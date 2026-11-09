@@ -61,7 +61,7 @@ test(page.includes('No hi ha plaça reservada, cobrament ni factura')
 test(!js.includes('pay-dev.prisma.cat') && !js.includes('/confirmacio/')
   && !js.includes('DS_ORDER') && !js.includes('request_token'),
   'branding script cannot navigate PAY or expose capabilities');
-test(page.includes("El servidor SMTP ha acceptat") && page.includes("no confirma"),
+test(page.includes("servidor SMTP ha acceptat") && page.includes("no confirma"),
   'SMTP accepted is not claimed as final inbox delivery');
 test(notifier.includes("['INSCRIPCIONS','SECRETARIA','STUDENT']")
   && notifier.includes('autentificacioInscripcioCopiaInscripcionsFormacio')
