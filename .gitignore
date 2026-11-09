@@ -22,7 +22,6 @@ runtime-secrets.ini
 *.key
 *.crt
 *.cer
-private/
 certificates/
 secrets/
 
