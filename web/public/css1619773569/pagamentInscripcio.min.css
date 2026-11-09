@@ -6,3 +6,15 @@
 .form-dades #doc.select>i{right:23px;top:50%;transform:translateY(-50%);pointer-events:none}
 .form-dades #doc.select>ul{margin-top:42px;z-index:40}
 .form-dades #input_doc{min-width:0}
+
+/* UC-014: keep the academic document type selector and ID field visually separate. */
+.form-dades #doc.select{height:44px;min-height:44px;padding:0 42px 0 13px;margin-top:25px!important;justify-content:center;overflow:visible}
+.form-dades #doc.select>.element-selected{line-height:1.35;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.form-dades #doc.select>i{top:50%;right:17px;transform:translateY(-50%);pointer-events:none}
+.form-dades #doc.select>ul{top:100%;left:0;margin-top:0;max-height:210px;overflow-y:auto;z-index:50}
+.form-dades #input_doc .form-group>label,.form-dades #input_doc .form-group>label.active{position:static;left:auto;display:block;margin:0 0 5px;padding:0;line-height:1.35;font-size:.9rem;transform:none;background:transparent;pointer-events:auto}
+.form-dades #input_doc .form-group>label .fons{display:none}
+.form-dades #input_doc .form-group>label .camp,.form-dades #input_doc .form-group>label.active .camp{padding:0}
+.form-dades #input_doc .form-group>label .req,.form-dades #input_doc .form-group>label.active .req{display:inline}
+.form-dades #input_doc .form-control{height:44px;min-width:0}
+@media(max-width:767px){.form-dades #doc.select{margin-top:0!important}}
