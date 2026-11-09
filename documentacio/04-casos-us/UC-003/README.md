@@ -1,3 +1,5 @@
+> **Incidència PAY-DEV 09/11/2026 — rellotge de la cua Redsys:** auditats una notificació bancària validada i un job QUEUED/0, amb una hora de desfasament MySQL/UTC. [Auditoria i runbook de recuperació](24-incidencia-cua-redsys-rellotge-2026-11-09.md). Correcció preparada en branca; execució real del cron/worker i liquidació/factura encara no verificades. No implica GO ni desplegament.
+
 # UC-003 — Processar cobrament Redsys asíncron
 
 ## Estat canònic posterior a les correccions — 18/10/2026

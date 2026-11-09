@@ -39,6 +39,7 @@ use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackWorker;
+use Prisma\Sif\Service\RedsysCallbackQueueClock;
 use Prisma\Sif\Service\RedsysWorkerResultClassifier;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
 use Prisma\Sif\Service\PaymentService;
@@ -98,8 +99,10 @@ if (!$argumentsValid || $limit < 1 || $limit > 100 || $workerId === ''
 }
 
 $baseDir = dirname(__DIR__);
+$stage = 'BOOTSTRAP';
 try {
     require $baseDir . '/src/autoload.php';
+    $stage = 'SIF_CONFIGURATION';
     $config = require $baseDir . '/config/sif.php';
     $allowProduction = filter_var(
         getenv('SIF_REDSYS_WORKER_ALLOW_PRODUCTION') ?: '0',
@@ -113,8 +116,11 @@ try {
         exit(1);
     }
 
+    $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
+    $stage = 'WEB_DATABASE';
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    $stage = 'WORKER_SETUP';
     $notifications = new RedsysNotificationRepository();
     // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
     // Conservar el wiring canònic actual; no restaurar constructors/emissors històrics #622/#631.
@@ -249,10 +255,13 @@ try {
     $resultClassifier = new RedsysWorkerResultClassifier();
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];
 
+    $stage = 'CLAIM_OR_PROCESS';
     for ($index = 0; $index < $limit; $index++) {
+        // The queued DATETIME values originate from the MySQL session clock.
+        $queueNow = RedsysCallbackQueueClock::now($db);
         $result = $targetedRequested
-            ? $worker->runOneForDsOrder($db, $dsOrder, $workerId, new DateTimeImmutable())
-            : $worker->runOne($db, $workerId, new DateTimeImmutable());
+            ? $worker->runOneForDsOrder($db, $dsOrder, $workerId, $queueNow)
+            : $worker->runOne($db, $workerId, $queueNow);
         if ($result === null) {
             break;
         }
@@ -282,6 +291,7 @@ try {
     exit(0);
 } catch (Throwable $exception) {
     // Bootstrap, configuration, database and runtime failures share a safe boundary.
-    echo json_encode(['ok' => false, 'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED'], JSON_PRETTY_PRINT), PHP_EOL;
+    echo json_encode(['ok' => false, 'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
+        'stage' => $stage], JSON_PRETTY_PRINT), PHP_EOL;
     exit(1);
 }

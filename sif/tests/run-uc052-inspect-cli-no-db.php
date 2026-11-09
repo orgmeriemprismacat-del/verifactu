@@ -152,6 +152,15 @@ final class FakeStatement
     }
 }
 namespace Prisma\Sif\Service;
+// UC-003 separately tests the REAL database-clock class; this legacy CLI
+// fixture substitutes only its clock adapter (FakeDb is not a real PDO).
+final class RedsysCallbackQueueClock
+{
+    public static function now(\Prisma\Sif\Database\FakeDb $db): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable();
+    }
+}
 // This isolated UC052 fixture tests adapter ordering and report redaction.
 // The real UC086 ledger/output barrier is exercised with MySQL in
 // PaymentClosureAuditTest; this stub does not claim durable persistence.
