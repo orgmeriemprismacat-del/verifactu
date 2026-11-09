@@ -301,20 +301,20 @@ try {
     ];
     if ($stage === 'WORKER_SETUP') {
         $failure['setup_error_kind'] = match (true) {
-            $exception instanceof \\ArgumentCountError => 'ARGUMENT_COUNT',
-            $exception instanceof \\TypeError => 'TYPE_ERROR',
-            $exception instanceof \\Error => 'PHP_ERROR',
-            $exception instanceof \\PDOException => 'PDO_ERROR',
-            $exception instanceof \\RuntimeException => 'RUNTIME_ERROR',
-            $exception instanceof \\InvalidArgumentException => 'INVALID_ARGUMENT',
+            $exception instanceof \ArgumentCountError => 'ARGUMENT_COUNT',
+            $exception instanceof \TypeError => 'TYPE_ERROR',
+            $exception instanceof \Error => 'PHP_ERROR',
+            $exception instanceof \PDOException => 'PDO_ERROR',
+            $exception instanceof \RuntimeException => 'RUNTIME_ERROR',
+            $exception instanceof \InvalidArgumentException => 'INVALID_ARGUMENT',
             default => 'OTHER',
         };
-        $source = str_replace('\\\\', '/', $exception->getFile());
-        $root = rtrim(str_replace('\\\\', '/', $baseDir), '/') . '/';
+        $source = str_replace('\\', '/', $exception->getFile());
+        $root = rtrim(str_replace('\\', '/', $baseDir), '/') . '/';
         if (str_starts_with($source, $root)) {
             $file = basename($source);
             $line = $exception->getLine();
-            if (preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,99}\\.php$/D', $file) === 1
+            if (preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,99}\.php$/D', $file) === 1
                 && $line > 0 && $line < 100000) {
                 $failure['setup_source_file'] = $file;
                 $failure['setup_source_line'] = $line;
