@@ -289,7 +289,7 @@ try {
 	}
 
 
-	
+
     // Legacy input is recovery-only: no original receipt means no new claim.
     Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
     // Preserve the current numeric account mapping without overflow or a float.
@@ -690,7 +690,7 @@ try {
 			$preuDescompte = (float) $preuApServidor;
 		}
 	}
-	
+
 	$uc107Scope->assertOwned();
 	$uc107SqlStage = 'UC107_START_RECEIPT';
 	$uc107Attempt->start();
@@ -938,7 +938,7 @@ try {
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
 	$uc107SqlStage = 'SMTP_CREDENTIALS_COPY';
 	$stmt->execute();
 	// mysqli prepared SELECTs are unbuffered by default. Drain the result
@@ -1480,5 +1480,3 @@ catch(Throwable $e) {
 }
 
 ?>
-
-
