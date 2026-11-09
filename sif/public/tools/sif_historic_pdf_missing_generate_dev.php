@@ -126,6 +126,43 @@ function hmgRunDir(string $home,array $state):string {
  * Per reconstruir factures historiques cal una connexio independent i explicita,
  * limitada a SELECT, configurada al runtime privat de PAY-DEV.
  */
+/**
+ * Diagnosi PDO segura: no exposar mai l'error original, el host, el DSN,
+ * les credencials ni la configuracio del servidor.
+ */
+function hmgGestioDevDiagnostic(PDOException $e, string $etapa):string {
+    $info=is_array($e->errorInfo??null)?$e->errorInfo:[];
+    $sqlstate=strtoupper(trim((string)($info[0]??$e->getCode())));
+    if(preg_match('/^[A-Z0-9]{5}$/D',$sqlstate)!==1)$sqlstate='00000';
+    $raw=$info[1]??null;
+    $mysql=(is_int($raw)||(is_string($raw)&&ctype_digit($raw)))?(int)$raw:0;
+    if($mysql===0 && preg_match('/\[(\d{3,5})\]/',(string)$e->getMessage(),$m)===1)
+        $mysql=(int)$m[1];
+    $classe=match($mysql) {
+        1045=>'USUARI_CONTRASENYA_O_HOST_NO_AUTORITZAT',
+        1044=>'SENSE_PERMIS_BASE_GESTIO_DEV',
+        1049=>'BASE_GESTIO_DEV_INEXISTENT_EN_AQUEST_MYSQL',
+        1142,1143=>'SENSE_PERMIS_SELECT_FACTURES',
+        1146=>'TAULA_FACTURES_INEXISTENT',
+        2002,2003=>'SERVIDOR_MYSQL_INACCESSIBLE',
+        2005=>'HOST_MYSQL_NO_ES_POT_RESOLDRE',
+        1040,1203=>'LIMIT_CONNEXIONS_MYSQL',
+        2054=>'PLUGIN_AUTENTICACIO_INCOMPATIBLE',
+        default=>match($sqlstate) {
+            '28000'=>'AUTENTICACIO_DENEGADA',
+            '42S02'=>'TAULA_INEXISTENT',
+            '08S01'=>'CONNEXIO_INTERRUMPDA',
+            default=>'ERROR_MYSQL_NO_CLASSIFICAT',
+        },
+    };
+    return sprintf('GESTIO_DEV_%s | etapa=%s | mysql=%d | sqlstate=%s. '
+        .'Cap lot iniciat. No modifiquis SIF_LEGACY_DB_* (web_dev).',
+        $classe,$etapa,$mysql,$sqlstate);
+}
+
+/**
+ * SIF_LEGACY_DB_* apunta a web_dev. Gestio DEV requereix un usuari de lectura.
+ */
 function hmgGestioDevConnection():PDO {
     $dsn=trim((string)(getenv('SIF_HISTORIC_GESTIO_DEV_DSN') ?: ''));
     $user=trim((string)(getenv('SIF_HISTORIC_GESTIO_DEV_USER') ?: ''));
@@ -137,7 +174,6 @@ function hmgGestioDevConnection():PDO {
             'al runtime privat de PAY-DEV. No modifiquis SIF_LEGACY_DB_* (web_dev).'
         );
     }
-    // No s'admet cap DSN indirecte, alias ni cap DB diferent de gestio_dev.
     if(!str_starts_with(strtolower($dsn),'mysql:')) {
         throw new RuntimeException('DSN Gestio DEV invalid: cal PDO mysql.');
     }
@@ -145,22 +181,21 @@ function hmgGestioDevConnection():PDO {
     if(count($matches[1]??[])!==1 || trim((string)$matches[1][0])!=='gestio_dev') {
         throw new RuntimeException("Connexio no segura: el DSN historic ha d'apuntar exclusivament a gestio_dev.");
     }
+    $etapa='CONNECTAR';
     try {
         $db=new PDO($dsn,$user,$password,[
             PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES=>false,
         ]);
+        $etapa='VERIFICAR_BASE';
         if($db->query('SELECT DATABASE()')->fetchColumn()!=='gestio_dev') {
             throw new RuntimeException('Connexio no segura: DATABASE() no es gestio_dev.');
         }
-        // La comprovacio es READ ONLY; un compte exclusiu de SELECT es recomanat.
-        $db->query('SELECT id FROM factures LIMIT 0');
+        $etapa='LLEGIR_FACTURES';
+        $db->query('SELECT 1 FROM factures LIMIT 1');
     } catch(PDOException $e) {
-        throw new RuntimeException(
-            'No es pot llegir gestio_dev des de PAY-DEV: comprova host, usuari i permisos SELECT sobre gestio_dev.factures.',
-            0,$e
-        );
+        throw new RuntimeException(hmgGestioDevDiagnostic($e,$etapa));
     }
     return $db;
 }
