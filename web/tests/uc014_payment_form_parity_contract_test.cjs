@@ -19,16 +19,21 @@ const doc = web('templates/vistes/paginaPagaments/html/inputDNI.php');
 assert.ok(doc.includes("prisma-payment-document-label'>Tipus de document"));
 assert.ok(doc.includes('prisma-payment-document-row'));
 assert.ok(doc.includes("id='doc'") && doc.includes("id='input_doc'"));
+assert.ok(doc.includes("style='margin-top:0!important'"),
+  'academic document selector must not inherit a 25px offset from older styles');
 
 const payment = web('templates/dades/pagaments/textManeresPagarVersioWebTargeta.php');
 assert.ok(payment.includes("id='frac' name='frac' value='0'"));
 assert.ok(payment.includes("id='frac' name='frac' value='1'"));
 assert.ok(payment.includes('$vistaImportAPagar = "[INPUT_FRACC]"'),
   'fraccionat remains editable only in its configured branch');
-assert.match(payment, /id='importPagare' name='importPagare'\s+value='\[PAY_FALTA\]' readonly/);
+assert.ok(payment.includes("<input type='hidden' id='importPagare' name='importPagare' value='[PAY_FALTA]'"),
+  'ordinary course amount remains a hidden POST field while the value is shown as explanatory text');
+assert.ok(payment.includes('$vistaImportAPagar = $textImportAPagar;'),
+  'the ordinary course amount must remain visible as plain text, not as an input');
+assert.doesNotMatch(payment, /readonly aria-readonly='true'/,
+  'do not present a non-editable amount as a form field');
 assert.equal((payment.match(/id='importPagare'/g) || []).length, 1);
-assert.ok(!payment.includes("<input type='hidden' id='importPagare'"),
-  'ordinary amount is visible, no duplicate field');
 assert.ok(payment.includes('".$vistaImportAPagar."'),
   'the selected amount block is rendered in both modes');
 
