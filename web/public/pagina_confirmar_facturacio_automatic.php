@@ -579,7 +579,6 @@ if (!$reviewScreen && $billingError === null) {
             <div><dt>Import abonat anteriorment</dt><dd><?= billingEscape($approved['already_paid_amount']) ?> €</dd></div>
             <div><dt>Import a pagar ara</dt><dd><strong><?= billingEscape($amount) ?> €</strong></dd></div>
             <div><dt>Pendent després d'aquest pagament, si es confirma</dt><dd><?= billingEscape($pendingAfter) ?> €</dd></div>
-            <div><dt>Dades de l'alumne introduïdes en accedir al pagament</dt><dd><?= billingEscape($payer['name'] ?? '') ?> · <?= billingEscape($payer['document'] ?? '') ?></dd></div>
           </dl>
         </section>
       </section>
