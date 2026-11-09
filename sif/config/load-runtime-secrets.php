@@ -64,8 +64,19 @@ if (!is_array($values)) {
     throw new RuntimeException('Private runtime secrets file is invalid.');
 }
 
+// PAY's legacy checkout signs the card handoff with these REDSYS_ values.
+// Load only the explicit list, never an arbitrary REDSYS_ key or a live fallback.
+$payRedsysAllowed = [
+    'REDSYS_MERCHANT_CODE' => true,
+    'REDSYS_MERCHANT_KEY' => true,
+    'REDSYS_TERMINAL' => true,
+    'REDSYS_GATEWAY_URL' => true,
+];
 foreach ($values as $name => $value) {
-    if (!is_string($name) || preg_match('/^SIF_[A-Z0-9_]+$/D', $name) !== 1) {
+    if (!is_string($name) || (
+        preg_match('/^SIF_[A-Z0-9_]+$/D', $name) !== 1
+        && !isset($payRedsysAllowed[$name])
+    )) {
         continue;
     }
     if (!is_string($value)) {
