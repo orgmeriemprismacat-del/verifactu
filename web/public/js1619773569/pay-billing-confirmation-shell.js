@@ -173,8 +173,71 @@
     });
     window.addEventListener('resize', syncFooterPanels);
 
-    // These GET requests are enhancements only. They never submit a form,
-    // change POST targets, alter fiscal fields or create a payment intent.
+    // Progressive enhancement: initial fiscal fields are readable and locked
+    // until the buyer elects to edit. Without JS they remain editable.
+    // Values are never copied into URLs or stored by this script.
+    var editForm = document.getElementById('billing-edit-form');
+    if (editForm) {
+        var toggle = editForm.querySelector('#billing-edit-toggle');
+        var message = editForm.querySelector('#billing-edit-message');
+        var controls = Array.from(editForm.querySelectorAll(
+            'input:not([type="hidden"]):not([type="checkbox"]),select'
+        ));
+        function unlockBillingFields() {
+            editForm.classList.remove('billing-edit-locked');
+            controls.forEach(function (control) {
+                if (control.tagName === 'SELECT') control.disabled = false;
+                else control.readOnly = false;
+            });
+            if (toggle) {
+                toggle.hidden = true;
+                toggle.setAttribute('aria-pressed', 'true');
+            }
+            if (message) message.textContent = 'Pots corregir les dades fiscals abans de revisar-les.';
+            var firstField = editForm.querySelector('#bill-name');
+            if (firstField) firstField.focus();
+        }
+        if (editForm.getAttribute('data-billing-input-error') === '1') {
+            unlockBillingFields();
+        } else {
+            controls.forEach(function (control) {
+                if (control.tagName === 'SELECT') control.disabled = true;
+                else control.readOnly = true;
+            });
+            editForm.classList.add('billing-edit-locked');
+            if (toggle) {
+                toggle.hidden = false;
+                toggle.addEventListener('click', unlockBillingFields);
+            }
+        }
+        // Disabled SELECT values must be present in the native POST even
+        // when the buyer accepts prefilled data without making changes.
+        editForm.addEventListener('submit', function () {
+            controls.forEach(function (control) {
+                if (control.tagName === 'SELECT') control.disabled = false;
+            });
+        });
+    }
+
+    // Prevent a rapid second click on the final review. Never disable the
+    // submitter before native form serialization, or its action is omitted.
+    var reviewForm = document.getElementById('billing-final-review-form');
+    if (reviewForm) {
+        reviewForm.addEventListener('submit', function (event) {
+            var button = event.submitter;
+            if (!button || button.name !== 'billing_final_action') return;
+            if (reviewForm.dataset.submitting === '1') {
+                event.preventDefault();
+                return;
+            }
+            reviewForm.dataset.submitting = '1';
+            button.setAttribute('aria-disabled', 'true');
+            button.style.pointerEvents = 'none';
+        });
+    }
+
+    // The footer/header GETs only enhance presentation. Billing and bank
+    // submissions remain native POSTs authorised by the server.
     loadHeader();
     loadFooter();
 }());

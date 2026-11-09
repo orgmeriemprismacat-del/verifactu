@@ -53,8 +53,12 @@ assert.match(page, /http_response_code\(403\)/,
     'denial must remain fail-closed');
 assert.match(page, /CourseCheckoutPostGuard::authorize/);
 assert.match(page, /CourseBillingConfirmation::begin/);
-assert.match(page, /CourseBillingConfirmation::confirm/);
-assert.match(page, /billing_confirmation_nonce/);
+assert.match(page, /CourseBillingConfirmation::review/);
+assert.match(page, /CourseBillingConfirmation::editReviewed/);
+assert.match(payment, /CourseBillingConfirmation::confirmReviewed/);
+assert.match(page, /billing_review_nonce/);
+assert.match(page, /billing_final_action/);
+assert.match(payment, /billing_confirmation_nonce/);
 assert.match(page, /\/efectPagAuto\//);
 assert.match(checkout, /url\(\$cutover\s*\?\s*'\/confirmarFacturacioAuto\/'\s*:\s*'\/efectPagAuto\/'\)/);
 
