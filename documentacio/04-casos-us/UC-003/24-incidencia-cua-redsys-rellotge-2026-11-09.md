@@ -24,7 +24,7 @@ Amb MySQL UTC+1 i PHP UTC, el claim pot endarrerir-se una hora. Però ATTEMPTS=0
 
 ## Runbook abans de liquidar l'ordre
 1. Fixar SHA i paritat de fitxers al hosting DEV. Confirmar SIF_ENV=development, runtime privat, connexió SIF_DB i SIF_LEGACY_DB (WEB).
-2. Comprovar tasca cron privada del hosting: PHP CLI, ruta absoluta real, periodicitat, logs protegits, sense URL HTTP pública. Si no s'executa, corregir scheduler independentment del rellotge.
+2. Comprovar tasca cron privada del hosting: PHP CLI, ruta absoluta real, periodicitat, logs protegits, sense URL HTTP pública. Si no s'executa, corregir scheduler independentment del rellotge. Si el worker retorna REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED, consultar el camp segur stage: BOOTSTRAP, SIF_CONFIGURATION, SIF_DATABASE, WEB_DATABASE, WORKER_SETUP o CLAIM_OR_PROCESS; no es publiquen errors de connexió ni secrets.
 3. Executar només lectura: preflight-redsys-callback-queue.php; verify-redsys-callback-queue-health.php; inspect-redsys-callback-queue.php --ds-order=373172386332.
 4. Conciliar custòdia signada, notificació, cua, payment_transaction, payment_allocation, factura, fact_rels i course_payment_fiscal_link. No generar segona intenció Redsys ni forçar STATUS.
 5. Només amb comprovació favorable i autorització operativa DEV: executar el worker ja existent acotat a l'ordre exacta:
