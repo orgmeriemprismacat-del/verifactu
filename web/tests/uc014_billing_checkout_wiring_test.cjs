@@ -10,6 +10,7 @@ const source = (filename) => fs.readFileSync(sourcePath(path.join(root, filename
 
 const routes = source('sif/config/pay-web-routes.php');
 const page = source('web/pagina_confirmar_facturacio_automatic.php');
+const billing = source('web/inc/CourseBillingConfirmation.php');
 const checkout = source('web/PagamentCursAutomatic.php');
 const cardTemplate = source('web/templates/dades/pagaments/textManeresPagarVersioWebTargeta.php');
 const payment = source('web/pagina_efectuar_pagament_automatic.php');
@@ -24,10 +25,40 @@ const dependencies = JSON.parse(source('sif/config/pay-web-dependencies.json'));
 assert.match(routes, /'confirmarFacturacioAuto'\s*=>\s*'pagina_confirmar_facturacio_automatic.php'/);
 assert.match(page, /HTTP_HOST/);
 assert.match(page, /HTTP_ORIGIN/);
+// PAY's no-referrer policy produces Origin: null for browser form navigation.
+// The exception is explicit and requires same-origin Fetch Metadata.
+assert.match(page, /HTTP_SEC_FETCH_MODE/);
+assert.match(page, /HTTP_SEC_FETCH_DEST/);
+assert.match(page, /CourseBillingConfirmation::isPrivacyNullOriginSameOriginNavigation/);
+assert.match(billing, /public static function isPrivacyNullOriginSameOriginNavigation/);
+for (const metadata of [
+    "$origin === 'null'",
+    "$fetchSite === 'same-origin'",
+    "$fetchMode === 'navigate'",
+    "$fetchDest === 'document'",
+]) {
+    assert.ok(billing.includes(metadata), 'missing strict browser metadata ' + metadata);
+}
+
+// An unexpected 403 must be traceable without storing request headers or secrets.
+for (const reason of [
+    'HOST_MISMATCH', 'ORIGIN_MISMATCH', 'FETCH_SITE_MISMATCH',
+    'COURSE_CUTOVER_DISABLED', 'LEGACY_DRAIN_NOT_CONFIRMED', 'METHOD_NOT_POST',
+]) {
+    assert.ok(page.includes("'" + reason + "'"), 'billing entry missing denial code ' + reason);
+}
+assert.ok(page.includes("error_log('UC014_BILLING_ENTRY_DENIED reason=' . $billingEntryDenyReason)"),
+    'billing entry must log only a fixed rejection reason');
+assert.match(page, /http_response_code\(403\)/,
+    'denial must remain fail-closed');
 assert.match(page, /CourseCheckoutPostGuard::authorize/);
 assert.match(page, /CourseBillingConfirmation::begin/);
-assert.match(page, /CourseBillingConfirmation::confirm/);
-assert.match(page, /billing_confirmation_nonce/);
+assert.match(page, /CourseBillingConfirmation::review/);
+assert.match(page, /CourseBillingConfirmation::editReviewed/);
+assert.match(payment, /CourseBillingConfirmation::confirmReviewed/);
+assert.match(page, /billing_review_nonce/);
+assert.match(page, /billing_final_action/);
+assert.match(payment, /billing_confirmation_nonce/);
 assert.match(page, /\/efectPagAuto\//);
 assert.match(checkout, /url\(\$cutover\s*\?\s*'\/confirmarFacturacioAuto\/'\s*:\s*'\/efectPagAuto\/'\)/);
 

@@ -128,9 +128,11 @@ final class PayBrowserPrivacy
                 $hosts = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
                     'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'];
                 $host = $hosts[(string) getenv('SIF_ENV')] ?? '';
-                if ($host === '' || ($_SERVER['HTTP_HOST'] ?? '') !== $host
-                    || ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://' . $host
-                ) {
+                $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+                $sameOrigin = $origin === 'https://' . $host
+                    || ($host === 'pay-dev.prisma.cat' && $origin === 'null'
+                        && ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'same-origin');
+                if ($host === '' || ($_SERVER['HTTP_HOST'] ?? '') !== $host || !$sameOrigin) {
                     http_response_code(403);
                     return true;
                 }
@@ -138,12 +140,20 @@ final class PayBrowserPrivacy
                 $token = is_string($value) ? $value : '';
             }
             // PrisMa's original payment invitations are bookmarkable:
-            // GET /pagaments/<HASH> must keep the HASH in the URL. The
+            // Payment and course confirmation links keep their original URL. The
             // path is interpreted only as an access capability; the AJAX
             // consumer still authenticates it before reading an IDPAG.
             // Supply a fresh opaque view to the private page server-side,
             // without moving the bearer into an AJAX query parameter.
-            if ($prefix === 'pagaments' && $method === 'GET' && $token !== '') {
+            if (in_array($prefix, ['confirmacio', 'pagament', 'pagaments'], true)
+                && $method === 'GET' && $token !== '') {
+                if ($prefix === 'confirmacio' && str_contains($token, '/')) {
+                    [$slug, $token] = explode('/', $token, 2);
+                    if ($slug === '' || $token === '') {
+                        http_response_code(400);
+                        return true;
+                    }
+                }
                 $query = parse_url($uri, PHP_URL_QUERY);
                 if ((is_string($query) && $query !== '')
                     || strlen($token) > 2048
@@ -156,7 +166,7 @@ final class PayBrowserPrivacy
                     return true;
                 }
                 $_GET['view'] = $view;
-                return false; // Render at /pagaments/HASH; no redirect.
+                return false; // Render at the original path without redirecting.
             }
             if ($token === '' && $method !== 'POST') {
                 // Strip unknown GET parameters at the gateway, before PHP renders
