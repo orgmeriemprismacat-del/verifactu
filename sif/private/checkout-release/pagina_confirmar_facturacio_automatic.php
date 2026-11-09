@@ -413,7 +413,7 @@ try {
           El destinatari fiscal pot ser una persona o entitat diferent.</p>
       </div>
 <?php endif; ?>
-      <p>Les dades de facturació poden ser diferents de les del titular de la targeta. <strong>Aquesta confirmació no efectua cap cobrament.</strong></p>
+      <p>Les dades de l'alumne introduïdes al pas anterior serveixen per comprovar la matrícula. No identifiquen necessàriament el titular de la targeta ni el destinatari de la factura. <strong>Aquesta confirmació no efectua cap cobrament.</strong></p>
 <?php if ($billingError !== null): ?>
       <div class="billing-notice billing-warning" role="alert"><?= billingEscape($billingError) ?></div>
 <?php endif; ?>
@@ -453,7 +453,7 @@ try {
             <div><dt>Import abonat anteriorment</dt><dd><?= billingEscape($approved['already_paid_amount']) ?> €</dd></div>
             <div><dt>Import a pagar ara</dt><dd><strong><?= billingEscape($amount) ?> €</strong></dd></div>
             <div><dt>Pendent després d'aquest pagament, si es confirma</dt><dd><?= billingEscape($pendingAfter) ?> €</dd></div>
-            <div><dt>Pagador declarat</dt><dd><?= billingEscape($payer['name'] ?? '') ?> · <?= billingEscape($payer['document'] ?? '') ?></dd></div>
+            <div><dt>Dades de l'alumne introduïdes en accedir al pagament</dt><dd><?= billingEscape($payer['name'] ?? '') ?> · <?= billingEscape($payer['document'] ?? '') ?></dd></div>
           </dl>
           <p class="billing-help">La revisió no emet cap factura ni registra cap cobrament. El pagament només es considerarà confirmat quan ho acrediti la passarel·la. Aquest pas no assigna dates de factura: si ja existeix una factura vàlida, se'n conserven el número i les dates; en una factura nova, la data d'expedició i, quan pertoqui, la data de l'operació es determinaran segons el fet fiscal corresponent.</p>
         </section>
