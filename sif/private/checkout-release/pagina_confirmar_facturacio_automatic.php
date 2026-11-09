@@ -421,8 +421,8 @@ if (!$reviewScreen && $billingError === null) {
     .billing-form .billing-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 22px}
     .billing-field{min-width:0}
     .billing-field--wide{grid-column:1 / -1}
-    .billing-form label{display:block;position:static;margin:0 0 6px;padding:0;pointer-events:auto;transform:none;color:#505d6c;font-weight:600;font-size:.92rem;line-height:1.45}
-    .billing-form input:not([type="hidden"]):not([type="checkbox"]),.billing-form select{box-sizing:border-box;width:100%;max-width:100%;min-height:43px;padding:7px 12px;color:var(--text-dark-gray,#505050);background:var(--bg-white,#fff);border:1px solid var(--border-input,#ced4da);border-radius:4px;font:inherit;line-height:1.5;box-shadow:inset 0 1px 1px rgba(0,0,0,.075)}
+    .billing-form label{display:block;position:static;margin:0 0 8px;padding:0;pointer-events:auto;transform:none;color:var(--color-label-input,#66758b);font-family:'Roboto',sans-serif;font-weight:500;font-size:.98rem;line-height:1.45}
+    .billing-form input:not([type="hidden"]):not([type="checkbox"]),.billing-form select{box-sizing:border-box;width:100%;max-width:100%;min-height:47px;padding:10px 13px;color:var(--text-dark-gray,#505050);background:var(--bg-white,#fff);border:1px solid var(--border-input,#ced4da);border-radius:2px;font:inherit;line-height:1.5;box-shadow:none;transition:border-color .2s ease,box-shadow .2s ease}
     .billing-form input:not([type="hidden"]):not([type="checkbox"]):focus,.billing-form select:focus{outline:0;border-color:var(--color-label-input-hover,#80bdff);box-shadow:0 0 0 3px rgba(73,107,170,.18)}
     .billing-form [aria-invalid="true"]{border-color:var(--bg-danger,#c94551)!important;box-shadow:0 0 0 2px rgba(201,69,81,.12)}
     .billing-form fieldset{border:1px solid #dce4f0;border-radius:6px;margin:24px 0 0;padding:20px}
