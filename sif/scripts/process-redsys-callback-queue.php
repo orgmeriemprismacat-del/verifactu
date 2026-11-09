@@ -99,8 +99,10 @@ if (!$argumentsValid || $limit < 1 || $limit > 100 || $workerId === ''
 }
 
 $baseDir = dirname(__DIR__);
+$stage = 'BOOTSTRAP';
 try {
     require $baseDir . '/src/autoload.php';
+    $stage = 'SIF_CONFIGURATION';
     $config = require $baseDir . '/config/sif.php';
     $allowProduction = filter_var(
         getenv('SIF_REDSYS_WORKER_ALLOW_PRODUCTION') ?: '0',
@@ -114,8 +116,11 @@ try {
         exit(1);
     }
 
+    $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
+    $stage = 'WEB_DATABASE';
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    $stage = 'WORKER_SETUP';
     $notifications = new RedsysNotificationRepository();
     // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
     // Conservar el wiring canònic actual; no restaurar constructors/emissors històrics #622/#631.
@@ -250,6 +255,7 @@ try {
     $resultClassifier = new RedsysWorkerResultClassifier();
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];
 
+    $stage = 'CLAIM_OR_PROCESS';
     for ($index = 0; $index < $limit; $index++) {
         // Queue AVAILABLE_AT/LOCKED_AT are MySQL-session DATETIME, not UTC.
         // Use that same session clock for claim, retry and stale recovery.
@@ -287,6 +293,9 @@ try {
     exit(0);
 } catch (Throwable $exception) {
     // Bootstrap, configuration, database and runtime failures share a safe boundary.
-    echo json_encode(['ok' => false, 'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED'], JSON_PRETTY_PRINT), PHP_EOL;
+    // A stable phase identifies failures before first claim without exposing
+    // database errors, connection strings, payloads, signatures or secrets.
+    echo json_encode(['ok' => false, 'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
+        'stage' => $stage], JSON_PRETTY_PRINT), PHP_EOL;
     exit(1);
 }
