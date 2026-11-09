@@ -62,7 +62,9 @@ for (const [source, mirror, script] of [
 
 const billing = canonical('web/pagina_confirmar_facturacio_automatic.php');
 assert.equal(billing, direct('sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php'));
-assert.ok(billing.includes("El titular de la targeta i el destinatari de la factura poden ser persones diferents."));
+assert.ok(billing.includes("La factura pot anar a nom de l'alumne o d'una altra persona o entitat"),
+  'fiscal guidance must explain the recipient without showing academic document details');
+assert.ok(!billing.includes('billing-student-document'), 'academic document card must stay removed');
 assert.ok(billing.includes("Dades de l'alumne introduïdes en accedir al pagament"));
 assert.doesNotMatch(billing, /<dt>Pagador declarat<\/dt>/);
 assert.ok(billing.includes("CourseCheckoutPostGuard::authorize"));
