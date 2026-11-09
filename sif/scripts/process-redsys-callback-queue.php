@@ -37,7 +37,7 @@ use Prisma\Sif\Service\LegacySyncService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
-use Prisma\Sif\Service\RedsysCallbackDispatcher;
+use Prisma\Sif\Service\RedsysDeferredCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackWorker;
 use Prisma\Sif\Service\RedsysCallbackQueueClock;
 use Prisma\Sif\Service\RedsysWorkerResultClassifier;
@@ -137,13 +137,16 @@ try {
         $courseCoverage
     );
     $redsysPayloads = new RedsysInvoicePayloadBuilder($notifications);
-    $noviceLinks = new NovicePromotionInvoiceLinkService();
-    $noviceGrants = new NovicePromotionGrantService(new UuidGenerator());
-    $noviceCodes = new NovicePromotionCodePreparationService(new UuidGenerator());
-    $noviceConfig = $config['novice_promotion'] ?? [];
     $stage = 'WORKER_SETUP_HANDLERS';
-    $dispatcher = new RedsysCallbackDispatcher([
-        new RedsysCourseSettlementHandler(
+    // Register factories without touching unrelated handler PHP classes.
+    // The selected signed SOURCE_TYPE is resolved only after a fenced claim.
+    $handlerFactories = [
+        'CURS' => static function () use ($notifications, $redsysPayloads, $invoiceService, $db, $config) {
+            $noviceLinks = new NovicePromotionInvoiceLinkService();
+            $noviceGrants = new NovicePromotionGrantService(new UuidGenerator());
+            $noviceCodes = new NovicePromotionCodePreparationService(new UuidGenerator());
+            $noviceConfig = $config['novice_promotion'] ?? [];
+            return new RedsysCourseSettlementHandler(
             new RedsysCourseInvoiceService(
                 $notifications,
                 new LegacyCourseSnapshotRepository(),
@@ -168,8 +171,9 @@ try {
                 new EnrollmentFundMovementRepository(new UuidGenerator())
             ),
             $notifications
-        ),
-        new RedsysPackInvoiceService(
+            );
+        },
+        'PACK' => static fn () => new RedsysPackInvoiceService(
             $notifications,
             new LegacyPackSnapshotRepository(),
             new LegacyPackInvoicePayloadBuilder(),
@@ -182,7 +186,7 @@ try {
                 new EnrollmentFundMovementRepository(new UuidGenerator())
             )
         ),
-        new RedsysGroupInvoiceService(
+        'GRUP' => static fn () => new RedsysGroupInvoiceService(
             $notifications,
             new LegacyGroupSnapshotRepository(),
             new LegacyGroupInvoicePayloadBuilder(),
@@ -194,7 +198,7 @@ try {
                 new NotificationOutboxRepository(new UuidGenerator())
             )
         ),
-        new RedsysGiftInvoiceService(
+        'REGAL' => static fn () => new RedsysGiftInvoiceService(
             $notifications,
             new LegacyGiftSnapshotRepository(),
             new LegacyGiftInvoicePayloadBuilder(
@@ -210,13 +214,13 @@ try {
                 new NotificationOutboxRepository(new UuidGenerator())
             )
         ),
-        new RedsysUsocInvoiceService($notifications, new LegacyUsocSnapshotRepository(), new LegacyUsocInvoicePayloadBuilder(), $redsysPayloads, $invoiceService),
-        // Strictly independent collection on ONE existing F1 of the ORIGINAL
-        // withdrawn enrollment. No fiscal emission or academic activation.
-        // Requires a separately confirmed, frozen PAY billing snapshot and
-        // an authorization already transitioned to REDSYS_PENDING.
-        ...(getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') === '1'
-            ? [new RedsysWithdrawnDebtSettlementHandler(
+        'USOC_ALUMNE' => static fn () => new RedsysUsocInvoiceService($notifications, new LegacyUsocSnapshotRepository(), new LegacyUsocInvoicePayloadBuilder(), $redsysPayloads, $invoiceService),
+    ];
+    // An unset opt-in does not register the source at all: no fallback
+    // from a withdrawn debt into another fiscal/payment handler.
+    if (getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') === '1') {
+        $handlerFactories['WITHDRAWN_COURSE_DEBT'] =
+            static fn () => new RedsysWithdrawnDebtSettlementHandler(
                 $legacyDb,
                 new PaymentService(
                     new TransactionRunner($db),
@@ -227,9 +231,9 @@ try {
                 new CourseEnrollmentFundAllocationService(
                     new EnrollmentFundMovementRepository(new UuidGenerator())
                 )
-            )]
-            : []),
-    ]);
+            );
+    }
+    $dispatcher = new RedsysDeferredCallbackDispatcher($handlerFactories);
     // UC-047 is strictly opt-in. OFF preserves the existing callback and
     // WEB commercial behavior, without opening summary-writer credentials.
     $stage = 'WORKER_SETUP_UC047_WRITER';
