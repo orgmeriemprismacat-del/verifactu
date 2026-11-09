@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {sourcePath} = require('./support/source-tree.cjs');
-const group = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'DescompteGrup.php')), 'utf8');
+const group = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'app', 'DescompteGrup.php')), 'utf8');
 const pack = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'ajax', 'enviarInscripcioPack.php')), 'utf8');
 const reader = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'ajax', 'mostrar_pagina_pagament_grup_automatic.php')), 'utf8');
 
