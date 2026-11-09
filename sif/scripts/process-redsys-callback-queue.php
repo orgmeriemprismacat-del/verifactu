@@ -290,8 +290,37 @@ try {
     echo json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);
 } catch (Throwable $exception) {
-    // Bootstrap, configuration, database and runtime failures share a safe boundary.
-    echo json_encode(['ok' => false, 'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
-        'stage' => $stage], JSON_PRETTY_PRINT), PHP_EOL;
+    // Bootstrap, configuration, database and runtime failures share a safe
+    // boundary. Report only a bounded PHP failure category and repository-local
+    // filename/line for WORKER_SETUP. Never serialize exception messages,
+    // traces, SQL, connection settings, bank orders or credentials.
+    $failure = [
+        'ok' => false,
+        'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
+        'stage' => $stage,
+    ];
+    if ($stage === 'WORKER_SETUP') {
+        $failure['setup_error_kind'] = match (true) {
+            $exception instanceof \\ArgumentCountError => 'ARGUMENT_COUNT',
+            $exception instanceof \\TypeError => 'TYPE_ERROR',
+            $exception instanceof \\Error => 'PHP_ERROR',
+            $exception instanceof \\PDOException => 'PDO_ERROR',
+            $exception instanceof \\RuntimeException => 'RUNTIME_ERROR',
+            $exception instanceof \\InvalidArgumentException => 'INVALID_ARGUMENT',
+            default => 'OTHER',
+        };
+        $source = str_replace('\\\\', '/', $exception->getFile());
+        $root = rtrim(str_replace('\\\\', '/', $baseDir), '/') . '/';
+        if (str_starts_with($source, $root)) {
+            $file = basename($source);
+            $line = $exception->getLine();
+            if (preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,99}\\.php$/D', $file) === 1
+                && $line > 0 && $line < 100000) {
+                $failure['setup_source_file'] = $file;
+                $failure['setup_source_line'] = $line;
+            }
+        }
+    }
+    echo json_encode($failure, JSON_PRETTY_PRINT), PHP_EOL;
     exit(1);
 }
