@@ -97,6 +97,7 @@ final class SifRedsysCourseIntentClient
         curl_close($ch);
 
         if ($raw === false || $error !== '') {
+            error_log('UC014_SIF_INTENT_TRANSPORT_FAILED request_id=' . $requestId . ' status=' . $status);
             throw new RuntimeException('SIF course intent request failed: ' . $error);
         }
 
@@ -104,6 +105,7 @@ final class SifRedsysCourseIntentClient
         if ($status < 200 || $status >= 300 || !is_array($response) || ($response['ok'] ?? false) !== true) {
             $message = is_array($response) && is_string($response['error'] ?? null)
                 ? $response['error'] : 'Invalid SIF response';
+            error_log('UC014_SIF_INTENT_HTTP_REJECTED request_id=' . $requestId . ' status=' . $status);
             throw new RuntimeException('SIF course intent rejected: ' . $message);
         }
 

@@ -35,12 +35,51 @@ foreach ($paths as $path) {
     ++$checks;
 }
 $private = file_get_contents($paths[0]);
-if (!str_contains($private, 'UC014_SIF_COURSE_CHECKOUT_FAILED')
-    || !str_contains($private, 'X-Prisma-Checkout-Trace:')
-    || !str_contains($private, 'CREATE_SIF_INTENT')
-    || !str_contains($private, 'REMEMBER_RETURN_CONTEXT')) {
-    fwrite(STDERR, "UC014 checkout trace regression\n");
+if ($private !== file_get_contents($paths[1])) {
+    fwrite(STDERR, "UC014 WEB and PAY checkout pages diverged\n");
     exit(1);
 }
-$checks += 4;
+++$checks;
+foreach ($paths as $path) {
+    $source = file_get_contents($path);
+    foreach ([
+        'UC014_SIF_COURSE_CHECKOUT_FAILED',
+        'X-Prisma-Checkout-Trace:',
+        'CREATE_SIF_INTENT',
+        'VERIFY_AUTHORISED_BILLING',
+        'REMEMBER_RETURN_CONTEXT',
+    ] as $required) {
+        if (!str_contains($source, $required)) {
+            fwrite(STDERR, "UC014 checkout trace regression\n");
+            exit(1);
+        }
+        ++$checks;
+    }
+}
+$clients = [
+    $root . '/sif/private/checkout-release/SifRedsysCourseIntentClient.php',
+    $root . '/web/app/SifRedsysCourseIntentClient.php',
+];
+$firstClient = @file_get_contents($clients[0]);
+$secondClient = @file_get_contents($clients[1]);
+if (!is_string($firstClient) || $firstClient === '' || $firstClient !== $secondClient) {
+    fwrite(STDERR, "UC014 WEB and PAY signed intent clients diverged\n");
+    exit(1);
+}
+++$checks;
+foreach ($clients as $path) {
+    $source = file_get_contents($path);
+    foreach ([
+        'UC014_SIF_INTENT_TRANSPORT_FAILED',
+        'UC014_SIF_INTENT_HTTP_REJECTED',
+        'CURLOPT_SSL_VERIFYPEER => true',
+        "hash_hmac('sha256'",
+    ] as $required) {
+        if (!str_contains($source, $required)) {
+            fwrite(STDERR, "UC014 signed-intent transport trace regression\n");
+            exit(1);
+        }
+        ++$checks;
+    }
+}
 echo 'UC014 private checkout static boundary PASS (' . $checks . " assertions)\n";
