@@ -36,7 +36,7 @@ final class RedsysDeferredCallbackDispatcher implements RedsysJobProcessor
         foreach ($factories as $sourceType => $factory) {
             if (!is_string($sourceType)
                 || preg_match('/^[A-Z][A-Z0-9_]{0,49}$/D', $sourceType) !== 1
-                || !$factory instanceof \Closure
+                || !($factory instanceof \Closure)
             ) {
                 throw new \InvalidArgumentException('Invalid Redsys handler factory');
             }
