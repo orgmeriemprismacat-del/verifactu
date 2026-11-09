@@ -15,6 +15,40 @@ namespace Prisma\Sif\Service;
 final class RedsysQueueCronRunRecorder
 {
     private const FILE = 'redsys-worker-last.json';
+    private static bool $debugEnabled = false;
+    private static ?string $debugRoot = null;
+    private static ?string $debugStartedAt = null;
+    /** @var list<array{at_utc: string, phase: string}> */
+    private static array $debugPhases = [];
+
+    /**
+     * Optional DEV-only breadcrumbs. Names are static allowlisted-looking
+     * identifiers: no DS_ORDER, money, customer, SQL, exception or secret data.
+     * The intermediate STARTED file survives a fatal process interruption.
+     */
+    public static function checkpoint(string $phase): void
+    {
+        if (!self::$debugEnabled || self::$debugRoot === null || self::$debugStartedAt === null
+            || preg_match('/^[A-Z][A-Z0-9_]{0,63}$/D', $phase) !== 1
+            || count(self::$debugPhases) >= 80) {
+            return;
+        }
+        self::$debugPhases[] = [
+            'at_utc' => gmdate('Y-m-d\\TH:i:s\\Z'),
+            'phase' => $phase,
+        ];
+        // Observability failure must never alter a payment already in flight.
+        self::write(self::$debugRoot, [
+            'started_at_utc' => self::$debugStartedAt,
+            'finished_at_utc' => null,
+            'environment' => 'development',
+            'mode' => 'RUN',
+            'status' => 'STARTED',
+            'ok' => null,
+            'debug_phases' => self::$debugPhases,
+        ]);
+    }
+
     private const COUNTERS = ['claimed', 'processed', 'retried', 'incidents', 'jasom_not_staged'];
     private const STAGES = [
         'BOOTSTRAP', 'SIF_CONFIGURATION', 'SIF_DATABASE', 'WEB_DATABASE',
@@ -48,7 +82,14 @@ final class RedsysQueueCronRunRecorder
 
     public static function start(string $root): bool
     {
-        $startedAt = gmdate('Y-m-d\TH:i:s\Z');
+        $startedAt = gmdate('Y-m-d\\TH:i:s\\Z');
+        self::$debugEnabled = getenv('SIF_REDSYS_CRON_DEV_DEBUG') === '1';
+        self::$debugRoot = self::$debugEnabled ? $root : null;
+        self::$debugStartedAt = self::$debugEnabled ? $startedAt : null;
+        self::$debugPhases = self::$debugEnabled ? [[
+            'at_utc' => $startedAt,
+            'phase' => 'CRON_START',
+        ]] : [];
         try {
             $started = [
                 'started_at_utc' => $startedAt,
@@ -58,6 +99,9 @@ final class RedsysQueueCronRunRecorder
                 'status' => 'STARTED',
                 'ok' => null,
             ];
+            if (self::$debugEnabled) {
+                $started['debug_phases'] = self::$debugPhases;
+            }
             if (!self::write($root, $started)) {
                 return false;
             }
@@ -69,6 +113,9 @@ final class RedsysQueueCronRunRecorder
                 try {
                     $raw = ob_get_contents();
                     $report = self::classify(is_string($raw) ? $raw : '', $startedAt);
+                    if (self::$debugEnabled) {
+                        $report['debug_phases'] = self::$debugPhases;
+                    }
                     if (!self::write($root, $report)) {
                         fwrite(STDERR, "REDSYS_CRON_RUN_RESULT_WRITE_FAILED\n");
                     }
