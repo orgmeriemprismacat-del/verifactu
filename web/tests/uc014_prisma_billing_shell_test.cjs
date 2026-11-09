@@ -84,7 +84,7 @@ assert.doesNotMatch(script, /checkout_token|billing_csrf|billing_confirmation_no
 // apareix a l'edició de les dades, després dels camps i abans del botó.
 const advisory = page.indexOf('class="billing-fiscal-advisory"');
 const fiscalFields = page.indexOf('FiscalRecipientIdentification::fieldsHtml($billing)');
-const fiscalSubmit = page.indexOf('>Revisar i continuar</button>');
+const fiscalSubmit = page.indexOf('>Continuar amb el pagament</span>');
 const verifiedSection = page.indexOf('<?php if ($reviewScreen): ?>');
 const editableSection = page.indexOf('<?php else: ?>', verifiedSection);
 assert.ok(advisory > fiscalFields && advisory < fiscalSubmit && advisory > editableSection,
