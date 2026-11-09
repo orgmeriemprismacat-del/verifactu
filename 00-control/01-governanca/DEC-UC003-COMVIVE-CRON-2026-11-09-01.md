@@ -30,5 +30,9 @@ En el pagament sandbox DS_ORDER 373172386332 (IDPAG 2000021, import 80,00 EUR), 
 
 Per instrucció expressa de la responsable («doncs fem-ho»), el llançador privat de Comvive conserva l'últim resultat del preflight en `htdocs/private/logs/redsys-preflight-last.json` per consultar-lo per FTP, sense SSH, sense URL pública i sense secrets. L'escriptura és atòmica (fitxer temporal i canvi de nom), amb permisos `0600` i dades explícitament filtrades. El resultat es desa també quan el preflight retorna `ok=false` o acaba amb `exit(1)`; els errors previs a carregar el llançador o la configuració no es poden confondre amb un preflight executat. `RUN` no genera ni modifica aquest fitxer. No canvia activació fiscal, cua, pagaments, AEAT ni el callback.
 
-## Registre de desplegament posterior
+## Addenda aprovada: telemetria de RUN (09/11/2026)
+
+La responsable comunica que, tot i tenir el cron en RUN, el job Redsys continua `QUEUED` amb `ATTEMPTS=0` i no hi ha factura. El fitxer `redsys-worker-last.json` no existia en el codi anterior; s'acorda afegir-lo per observar l'arrencada i el resultat del worker privat, sense modificar el callback, les liquidacions, els reintents ni el mode fiscal. Es desa a `htdocs/private/logs/` amb permisos `0600` i substitució atòmica; conté només hora d'inici/finalització, estat i comptadors o `stage` d'error. Un registre inicial `STARTED` permet distingir interrupcions abruptes. La sortida original CLI i els codis d'eixida es mantenen; si no es pot escriure el marcador inicial, RUN falla tancat i no intenta liquidar. Aquesta millora és codi: no acredita FTP/cron ni autoritza cap SQL o canvi fiscal.
+
+
 El desplegament i RUN requereixen una revisió pròpia del paquet PAY-DEV, cron, cron logs i evidència de processament. Mai inferir GO d'un merge.
