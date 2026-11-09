@@ -64,6 +64,10 @@ final class Uc029AtomicCourseCreditInvoiceCommand
         ) {
             throw SifException::validation('Invalid trusted course credit settlement request');
         }
+        $parsedDate = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$parsedDate instanceof \DateTimeImmutable || $parsedDate->format('Y-m-d') !== $date) {
+            throw SifException::validation('Invalid course credit movement date');
+        }
         $cents = StrictMoneyCents::parse((string) $amount);
         if ($cents <= 0 || $cents > 999999999999) {
             throw SifException::validation('Invalid course credit amount');
