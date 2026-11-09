@@ -151,7 +151,11 @@ try {
                 && is_file($preflightFile)
                 && (json_decode((string) file_get_contents($preflightFile), true)['ok'] ?? null) === true;
         } else {
-            $ok = $ok && !is_file($reportFile) && !is_file($preflightFile)
+            $ok = $ok && is_array($stored)
+                && ($stored['status'] ?? null) === 'BLOCKED'
+                && ($stored['error_code'] ?? null) === 'REDSYS_CRON_DISABLED'
+                && ($stored['mode'] ?? null) === 'RUN'
+                && !is_file($preflightFile)
                 && trim($stderr) === 'REDSYS_CRON_DISABLED';
         }
         echo ($ok ? 'PASS ' : 'FAIL '), $label, PHP_EOL;
