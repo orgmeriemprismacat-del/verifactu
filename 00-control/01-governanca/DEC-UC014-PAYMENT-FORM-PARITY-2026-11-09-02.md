@@ -1,0 +1,23 @@
+# DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02 — Coherència de les dues vistes de pagament CURS
+
+**Data:** 2026-11-09.  
+**Estat:** ACORDADA per la responsable en comparar les captures del formulari de pagament i el de confirmació.  
+**Àmbit:** UC-014, pagament complet i fraccionat del CURS, WEB i còpia privada PAY. Sense modificació de facturació, Redsys ni normativa.
+
+## Problema detectat
+Les dues vistes mostraven el mateix selector de document acadèmic amb fulls d'estil diferents: `pagamentInscripcio.min.css` tenia una compensació de 25 px i `confirmacioInscripcio.min.css` no aplicava les correccions del desplegable. La selecció de tipus no disposava d'etiqueta separada i quedava desalineada del camp DNI/NIE. El pagament ordinari mostrava l'import en un paràgraf o l'ocultava, mentre que el fraccionat disposava d'un camp d'import.
+
+## Decisió aprovada
+- Etiqueta pròpia «Tipus de document» sobre el desplegable, al mateix nivell que «DNI/NIE de l'alumne inscrit».
+- Selector i camp identificatiu amb alçada de 44 px, mateixa alineació a les dues pantalles; desplegable sempre per sota de la caixa. Conservació de `doc`, `input_doc`, `dni`, valors NIF/NIE i passaport, i validació acadèmica original.
+- Camp **Import a pagar ara** visible i de només lectura quan la matrícula és de pagament complet. `id/name=importPagare` envia exactament l'import pendent recalculat com abans. El fraccionat manté `[INPUT_FRACC]` editable i `frac=1`; el pagament complet conserva `frac=0` i no habilita noves fraccions.
+- Mateixes regles CSS afegides als dos fitxers de WEB i a les seves còpies PAY. Versions `?ver` incrementades als quatre entrypoints sense sincronitzar a cegues els JS diferents segons el canal.
+- En mòbil, els camps de document continuen apilats.
+
+**Alternatives descartades:** fer editable l'import en tots els casos (canvi de regla econòmica no aprovat), conservar la compensació visual de 25px o corregir únicament un dels CSS.
+
+**Controls intactes:** dades de la matrícula UC-087, comprovació de nom/doc, HMAC, `CourseCheckoutPostGuard`, sessió i confirmació fiscal, autorització de l'import al servidor, Redsys/SIF, política de fraccionament DEC-FRAC-2026-10-11-01..06. La discrepància semàntica de `declared_payer` segueix pendent (#1629).
+
+**Traçabilitat:** `web/app/templates/vistes/paginaPagaments/html/inputDNI.php`, `web/app/templates/dades/pagaments/textManeresPagarVersioWebTargeta.php`, miralls `sif/private/checkout-release/templates/`; `web/public/css1619773569/{pagamentInscripcio,confirmacioInscripcio}.min.css` i miralls; pàgines de càrrega WEB/PAY i tests `web/tests/uc014_payment_form_parity_contract_test.cjs` i `web/tests/uc014_student_identity_label_contract_test.cjs`.
+
+**Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT a `main`. Proves estàtiques escrites i verificació estructural per lectura; Node/PHP locals complets, navegador, hosting PAY-DEV/WEB-DEV, FTP, MySQL, Redsys i E2E pendents. No significa GO de cobrament.

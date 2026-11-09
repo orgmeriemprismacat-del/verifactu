@@ -1,3 +1,7 @@
+## 2026-11-09 · DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02 — Formularis CURS alineats visualment
+
+**ACORDADA expressament per la responsable:** pagament ordinari i fraccionat han de mostrar el mateix patró de nom, document (tipus i número), import i acció. El pagament complet mostra l'import aprovat de només lectura; el fraccionat conserva el camp editable. Els CSS diferents de pagament i confirmació, així com les còpies PAY i versions d'assets, s'alineen. Regles fiscals i econòmiques intactes. [Decisió i evidència de codi](DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02.md). Proves al hosting i desplegament pendents.
+
 ## 2026-11-09 · DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01 — Auditoria i correcció de la IU fiscal CURS
 
 **ACORDADA (11 punts observats en captures PAY-DEV):** capçalera/footer compartits sense duplicació, icones carregades amb CSP `font-src` restringit, validació de nom d'alumne mínim 2 caràcters abans de POST, indicador «Dades de l'alumne», retorn per historial quan és possible (reubicat a la fila inferior amb «Continuar amb el pagament»), eliminació del kicker redundant, tipografia i hover corporatius, lectura de les dades fiscals abans de mostrar formulari, edició opcional amb icona, identificació estrangera dins els detalls fiscals, botó en una línia i avís precoç d'adreça curta/província buida. **Sense canvis a les autoritzacions SIF/Redsys**; pendent de proves navegador/hosting i conciliació semàntica `declared_payer` (#1629). [Decisió i limitacions](DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01.md).

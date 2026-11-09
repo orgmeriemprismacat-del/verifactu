@@ -1,0 +1,58 @@
+'use strict';
+// CURS UX regression: no DB, browser or payment calls.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {sourcePath} = require('./support/source-tree.cjs');
+const root = path.resolve(__dirname, '../..');
+const web = p => fs.readFileSync(sourcePath(path.join(root, 'web', p)), 'utf8');
+const raw = p => fs.readFileSync(path.join(root, p), 'utf8');
+
+for (const relative of [
+  'templates/vistes/paginaPagaments/html/inputDNI.php',
+  'templates/dades/pagaments/textManeresPagarVersioWebTargeta.php',
+]) {
+  assert.equal(web(relative), raw('sif/private/checkout-release/' + relative),
+    'WEB/PAY checkout template parity: ' + relative);
+}
+const doc = web('templates/vistes/paginaPagaments/html/inputDNI.php');
+assert.ok(doc.includes("prisma-payment-document-label'>Tipus de document"));
+assert.ok(doc.includes('prisma-payment-document-row'));
+assert.ok(doc.includes("id='doc'") && doc.includes("id='input_doc'"));
+
+const payment = web('templates/dades/pagaments/textManeresPagarVersioWebTargeta.php');
+assert.ok(payment.includes("id='frac' name='frac' value='0'"));
+assert.ok(payment.includes("id='frac' name='frac' value='1'"));
+assert.ok(payment.includes('$vistaImportAPagar = "[INPUT_FRACC]"'),
+  'fraccionat remains editable only in its configured branch');
+assert.match(payment, /id='importPagare' name='importPagare'\s+value='\[PAY_FALTA\]' readonly/);
+assert.equal((payment.match(/id='importPagare'/g) || []).length, 1);
+assert.ok(!payment.includes("<input type='hidden' id='importPagare'"),
+  'ordinary amount is visible, no duplicate field');
+assert.ok(payment.includes('".$vistaImportAPagar."'),
+  'the selected amount block is rendered in both modes');
+
+for (const file of ['pagamentInscripcio.min.css','confirmacioInscripcio.min.css']) {
+  const css = raw('web/public/css1619773569/' + file);
+  assert.equal(css, raw('sif/private/checkout-release/css1619773569/' + file));
+  assert.ok(css.includes('.form-dades .prisma-payment-document-label{'));
+  assert.ok(css.includes('.form-dades .prisma-payment-document-row #doc.select{'));
+  assert.ok(css.includes('height:44px;min-height:44px;margin-top:0!important'));
+  assert.ok(css.includes('.form-dades .prisma-payment-document-row #input_doc .form-group>label.active{'));
+}
+for (const [page,css] of [
+  ['pagina_pagament_automatic.php','pagamentInscripcio.min.css'],
+  ['pagina_confirmacio_inscripcio_automatic.php','confirmacioInscripcio.min.css']
+]) {
+  for (const prefix of ['web/public/','sif/private/checkout-release/']) {
+    const entry = raw(prefix + page);
+    assert.ok(entry.includes(css + '?ver='));
+    assert.ok(entry.includes('uc014-form-parity-20261109'),
+      prefix + page + ' must bust old CSS and JS caches');
+  }
+}
+const course = web('PagamentCursAutomatic.php');
+assert.equal(course, raw('sif/private/checkout-release/PagamentCursAutomatic.php'));
+assert.ok(course.includes('$this->obtenirFraccionat()'));
+assert.ok(course.includes('CourseCheckoutToken::issue('));
+console.log('UC014 payment form parity: templates, styles, cache, fraction guards PASS (static only)');

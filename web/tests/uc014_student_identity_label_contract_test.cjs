@@ -94,6 +94,14 @@ assert.ok(checkoutCss.includes('.form-dades #doc.select>ul{top:100%'),
   'document list must open below the control, not over the student label');
 assert.ok(checkoutCss.includes('.form-dades #input_doc .form-group>label.active{position:static'),
   'student document label must stay outside its input on focus');
+const confirmCss = direct('web/public/css1619773569/confirmacioInscripcio.min.css');
+assert.equal(confirmCss, direct('sif/private/checkout-release/css1619773569/confirmacioInscripcio.min.css'),
+  'confirmation CSS must match private PAY');
+for (const css of [checkoutCss, confirmCss]) {
+  assert.ok(css.includes('.form-dades .prisma-payment-document-row #doc.select{'));
+  assert.ok(css.includes('.form-dades .prisma-payment-document-label{'));
+  assert.ok(css.includes('.form-dades .prisma-payment-document-row #input_doc .form-group>label.active{'));
+}
 
 for (const paymentPagePath of [
   'web/public/pagina_pagament_automatic.php',
