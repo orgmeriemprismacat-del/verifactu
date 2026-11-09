@@ -39,6 +39,7 @@ use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackWorker;
+use Prisma\Sif\Service\RedsysCallbackWorkerFactory;
 use Prisma\Sif\Service\RedsysCallbackQueueClock;
 use Prisma\Sif\Service\RedsysWorkerResultClassifier;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
@@ -121,137 +122,7 @@ try {
     $stage = 'WEB_DATABASE';
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $stage = 'WORKER_SETUP';
-    $notifications = new RedsysNotificationRepository();
-    // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
-    // Conservar el wiring canònic actual; no restaurar constructors/emissors històrics #622/#631.
-    $courseCoverage = new CommercialCourseInvoiceCoverageRepository();
-    $invoiceService = new InvoiceService(
-        new TransactionRunner($db),
-        new InvoicePayloadValidator(),
-        new FiscalSequenceRepository(),
-        new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
-        new PaymentPayloadValidator(),
-        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
-        null, null, null, null, null, null, null,
-        $courseCoverage
-    );
-    $redsysPayloads = new RedsysInvoicePayloadBuilder($notifications);
-    $noviceLinks = new NovicePromotionInvoiceLinkService();
-    $noviceGrants = new NovicePromotionGrantService(new UuidGenerator());
-    $noviceCodes = new NovicePromotionCodePreparationService(new UuidGenerator());
-    $noviceConfig = $config['novice_promotion'] ?? [];
-    $dispatcher = new RedsysCallbackDispatcher([
-        new RedsysCourseSettlementHandler(
-            new RedsysCourseInvoiceService(
-                $notifications,
-                new LegacyCourseSnapshotRepository(),
-                new LegacyCourseInvoicePayloadBuilder(),
-                $redsysPayloads,
-                $invoiceService,
-                $noviceLinks,
-                $noviceGrants,
-                $noviceCodes,
-                (string) ($noviceConfig['wrapping_key_hex'] ?? ''),
-                (string) ($noviceConfig['key_version'] ?? 'v1'),
-                new CourseEnrollmentFundAllocationService(
-                    new EnrollmentFundMovementRepository(new UuidGenerator())
-                )
-            ),
-            new PaymentService(
-                new TransactionRunner($db),
-                new PaymentPayloadValidator(),
-                new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
-            ),
-            new CourseEnrollmentFundAllocationService(
-                new EnrollmentFundMovementRepository(new UuidGenerator())
-            ),
-            $notifications
-        ),
-        new RedsysPackInvoiceService(
-            $notifications,
-            new LegacyPackSnapshotRepository(),
-            new LegacyPackInvoicePayloadBuilder(),
-            $redsysPayloads,
-            $invoiceService,
-            new PackPaymentNotificationService(
-                new NotificationOutboxRepository(new UuidGenerator())
-            ),
-            new PackEnrollmentFundAllocationService(
-                new EnrollmentFundMovementRepository(new UuidGenerator())
-            )
-        ),
-        new RedsysGroupInvoiceService(
-            $notifications,
-            new LegacyGroupSnapshotRepository(),
-            new LegacyGroupInvoicePayloadBuilder(),
-            $redsysPayloads,
-            $invoiceService,
-            null,
-            null,
-            new \Prisma\Sif\Service\GroupPaymentNotificationService(
-                new NotificationOutboxRepository(new UuidGenerator())
-            )
-        ),
-        new RedsysGiftInvoiceService(
-            $notifications,
-            new LegacyGiftSnapshotRepository(),
-            new LegacyGiftInvoicePayloadBuilder(
-                new GiftAeatInvoicePayloadEnricher(
-                    (array) ($config['issuer'] ?? []),
-                    (array) ($config['aeat'] ?? [])
-                )
-            ),
-            $redsysPayloads,
-            $invoiceService,
-            null,
-            new GiftPaymentNotificationService(
-                new NotificationOutboxRepository(new UuidGenerator())
-            )
-        ),
-        new RedsysUsocInvoiceService($notifications, new LegacyUsocSnapshotRepository(), new LegacyUsocInvoicePayloadBuilder(), $redsysPayloads, $invoiceService),
-        // Strictly independent collection on ONE existing F1 of the ORIGINAL
-        // withdrawn enrollment. No fiscal emission or academic activation.
-        // Requires a separately confirmed, frozen PAY billing snapshot and
-        // an authorization already transitioned to REDSYS_PENDING.
-        ...(getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') === '1'
-            ? [new RedsysWithdrawnDebtSettlementHandler(
-                $legacyDb,
-                new PaymentService(
-                    new TransactionRunner($db),
-                    new PaymentPayloadValidator(),
-                    new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
-                ),
-                $notifications,
-                new CourseEnrollmentFundAllocationService(
-                    new EnrollmentFundMovementRepository(new UuidGenerator())
-                )
-            )]
-            : []),
-    ]);
-    // UC-047 is strictly opt-in. OFF preserves the existing callback and
-    // WEB commercial behavior, without opening summary-writer credentials.
-    $summaryWriterDb = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1'
-        ? Uc047LegacyWebWriterConnection::open($config, $legacyDb)
-        : null;
-    $processor = new RedsysLegacySyncingProcessor(
-        $dispatcher,
-        $legacyDb,
-        new LegacySyncService(new LegacySyncRepository()),
-        new CourseLegacyPaymentSyncService(),
-        new CoursePaymentNotificationService(
-            new NotificationOutboxRepository(new UuidGenerator())
-        ),
-        $summaryWriterDb
-    );
-    $worker = new RedsysCallbackWorker(
-        new RedsysCallbackQueueRepository(new UuidGenerator()),
-        $processor,
-        new IncidentRepository(),
-        5,
-        null,
-        new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator()),
-        (string) ($config['env'] ?? 'local')
-    );
+    $worker = RedsysCallbackWorkerFactory::build($db, $legacyDb, $config);
     $resultClassifier = new RedsysWorkerResultClassifier();
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];
 
