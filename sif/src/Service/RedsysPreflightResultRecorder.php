@@ -113,6 +113,8 @@ final class RedsysPreflightResultRecorder
             || ($data['read_only'] ?? null) !== true
             || ($data['environment'] ?? null) !== 'development'
             || !is_array($data['checks'] ?? null)
+            || !is_array($data['failed'] ?? [])
+            || !is_array($data['errors'] ?? [])
         ) {
             $result['error'] = 'REDSYS_PREFLIGHT_OUTPUT_INVALID';
             return $result;
