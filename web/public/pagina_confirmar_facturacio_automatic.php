@@ -93,23 +93,21 @@ try {
     // gate. Bind its immutable REQUEST_ID, target and full NET amount to the
     // same billing session; never derive assent from the payment amount.
     $uc019AcceptanceRequired = Uc019DeniedOfferConsentPolicy::identity($approved) !== null;
-    // An existing billing challenge always denotes a correction attempt,
-    // including a missing/malformed action marker. It must not fall back to
-    // begin(), where the old nonce could survive a rejected initial payload.
-    $confirmed = array_key_exists('billing_csrf', $posted)
-        || array_key_exists('confirmar_facturacio', $posted);
-    // Missing assent to the same UC019 offer is an invalid correction too.
-    // Authenticate and revoke its old fiscal nonce at confirm() before denying
-    // the replacement; a rejected checkbox must not preserve stale consent.
-    $confirmationActionValid = ($posted['confirmar_facturacio'] ?? null) === '1'
-        && (!$uc019AcceptanceRequired || ($posted['uc019_accept_offer'] ?? null) === '1');
-
-    if ($confirmed) {
-        // Typed opaque challenge: arrays never become "Array" on recovery.
+    // UC-014 two-step decision: preview (no fiscal nonce), then final
+    // confirmation on /efectPagAuto/. No GET or browser data can skip review.
+    $billingAction = $posted['billing_action'] ?? null;
+    $attemptedReview = $billingAction === 'review';
+    $attemptedEdit = $billingAction === 'edit';
+    $reviewScreen = false;
+    if (!$attemptedReview && !$attemptedEdit
+        && ($billingAction !== null || array_key_exists('billing_csrf', $posted)
+            || array_key_exists('confirmar_facturacio', $posted))) {
+        throw new RuntimeException('BILLING_REVIEW_ACTION_INVALID');
+    }
+    if ($attemptedReview) {
         $billingCsrf = $posted['billing_csrf'] ?? null;
-        if (!is_string($billingCsrf)
-            || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
-            throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        if (!is_string($billingCsrf) || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
+            throw new RuntimeException('BILLING_REVIEW_STALE');
         }
         $input = [];
         $billingInputRecoverable = true;
@@ -117,21 +115,36 @@ try {
             $input[$key] = $posted['billing_' . $key] ?? null;
             $billingInputRecoverable = $billingInputRecoverable && is_string($input[$key]);
         }
-        foreach (['id_type', 'id_country'] as $identityField) {
-            if (array_key_exists('billing_' . $identityField, $posted)) {
-                $input[$identityField] = $posted['billing_' . $identityField];
-                $billingInputRecoverable = $billingInputRecoverable
-                    && is_string($input[$identityField]);
+        foreach (['id_type', 'id_country'] as $field) {
+            if (array_key_exists('billing_' . $field, $posted)) {
+                $input[$field] = $posted['billing_' . $field];
+                $billingInputRecoverable = $billingInputRecoverable && is_string($input[$field]);
             }
         }
-        // Authenticate the existing CSRF/scope/expiry before fiscal validation.
-        // Even a malformed authenticated correction must revoke the old nonce;
-        // only all-string inputs may be reflected in the editable 422 form.
-        $result = CourseBillingConfirmation::confirm(
-            $approved, $checkoutToken, $billingCsrf, $input, $confirmationActionValid
+        $acceptedOffer = !$uc019AcceptanceRequired
+            || ($posted['uc019_accept_offer'] ?? null) === '1';
+        $review = CourseBillingConfirmation::review(
+            $approved, $checkoutToken, $billingCsrf, $input, $acceptedOffer
         );
-        $billing = $result['billing'];
-        $nonce = $result['nonce'];
+        $billing = $review['billing'];
+        $payer = $review['payer'];
+        $student = $review['student'];
+        $reviewNonce = $review['review_nonce'];
+        $csrf = $review['csrf'];
+        $reviewScreen = true;
+    } elseif ($attemptedEdit) {
+        $billingCsrf = $posted['billing_csrf'] ?? null;
+        $oldReviewNonce = $posted['billing_review_nonce'] ?? null;
+        if (!is_string($billingCsrf) || !is_string($oldReviewNonce)) {
+            throw new RuntimeException('BILLING_REVIEW_STALE');
+        }
+        $edit = CourseBillingConfirmation::editReviewed(
+            $approved, $checkoutToken, $billingCsrf, $oldReviewNonce
+        );
+        $billing = $edit['billing'];
+        $payer = $edit['payer'];
+        $student = $edit['student'];
+        $csrf = $edit['csrf'];
     } else {
         $db = new ConnexioBBDDSTMT();
         $db->connectarBD();
@@ -174,7 +187,14 @@ try {
             'name' => $posted['nom-titular'],
             'document' => $posted['dni'],
         ];
-        $csrf = CourseBillingConfirmation::begin($approved, $checkoutToken, $payer);
+        $student = [
+            'name' => trim((string) $name . ' ' . (string) $surname),
+            'document' => (string) $nif,
+            'email' => (string) $email,
+        ];
+        $csrf = CourseBillingConfirmation::begin(
+            $approved, $checkoutToken, $payer, $student
+        );
         $billing = [
             'name' => trim((string) $name . ' ' . (string) $surname),
             'nif' => (string) $nif,
@@ -208,13 +228,13 @@ try {
         try { $db->desconectarBD(); } catch (Throwable $ignored) {}
     }
     $billingError = CourseBillingConfirmation::validationMessage($error);
-    if (($confirmed ?? false) && $billingError !== null
+    if (($attemptedReview ?? false) && $billingError !== null
         && ($billingInputRecoverable ?? false) && isset($input)) {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;
         $csrf = $billingCsrf;
-        $confirmed = false;
+        $reviewScreen = false;
         http_response_code(422);
     } else {
         error_log('UC014 billing confirmation denied: ' . get_class($error));
@@ -359,7 +379,7 @@ try {
       </div>
     </div>
     <div class="billing-content">
-<?php if (!$confirmed && isset($studentDocument) && is_array($studentDocument)): ?>
+<?php if (!$reviewScreen && isset($studentDocument) && is_array($studentDocument)): ?>
       <div class="billing-notice">
         <p>Document declarat a la matrícula: <strong><?= billingEscape($studentDocument['type']) ?></strong>;
           país emissor: <?= billingEscape($studentDocument['country']) ?>.
@@ -371,7 +391,7 @@ try {
 <?php if ($billingError !== null): ?>
       <div class="billing-notice billing-warning" role="alert"><?= billingEscape($billingError) ?></div>
 <?php endif; ?>
-<?php if ($confirmed): ?>
+<?php if ($reviewScreen): ?>
       <div class="billing-confirmed">
         <h2>Dades confirmades</h2>
         <p><strong><?= billingEscape($billing['name']) ?></strong> · <?= billingEscape($billing['nif']) ?></p>
