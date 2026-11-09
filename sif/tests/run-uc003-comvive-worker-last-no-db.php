@@ -34,6 +34,17 @@ switch ($case) {
             'stage' => 'WEB_DATABASE',
         ], JSON_THROW_ON_ERROR), PHP_EOL;
         exit(1);
+    case 'setup':
+        echo json_encode([
+            'ok' => false,
+            'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
+            'stage' => 'WORKER_SETUP_HANDLERS',
+            'setup_error_kind' => 'PHP_ERROR',
+            'setup_source_file' => 'process-redsys-callback-queue.php',
+            'setup_source_line' => 196,
+            'private_message' => 'PRIVATE_MERCHANT_KEY_MUST_NOT_BE_SAVED',
+        ], JSON_THROW_ON_ERROR), PHP_EOL;
+        exit(1);
     case 'garbage':
         echo 'PRIVATE_MERCHANT_KEY_MUST_NOT_BE_SAVED', PHP_EOL;
         exit(1);
@@ -69,6 +80,7 @@ $checks = [
     ['RUN successful with mixed outcomes', 'success', 'RUN', '1', 0, 'SUCCEEDED', 2],
     ['RUN with zero eligible jobs', 'zero', 'RUN', '1', 0, 'SUCCEEDED', 0],
     ['RUN bootstrapping error', 'failed', 'RUN', '1', 1, 'FAILED', null],
+    ['RUN setup class diagnostic redacted', 'setup', 'RUN', '1', 1, 'FAILED', null],
     ['RUN unstructured output', 'garbage', 'RUN', '1', 1, 'FAILED', null],
     ['RUN missing result', 'empty', 'RUN', '1', 1, 'FAILED', null],
     ['RUN inconsistent counters fail closed', 'bad_counts', 'RUN', '1', 0, 'FAILED', null],
@@ -142,6 +154,12 @@ try {
                     && !isset($stored['error_code']);
             } elseif ($case === 'failed') {
                 $ok = $ok && ($stored['stage'] ?? null) === 'WEB_DATABASE';
+            } elseif ($case === 'setup') {
+                $ok = $ok && ($stored['stage'] ?? null) === 'WORKER_SETUP_HANDLERS'
+                    && ($stored['setup_error_kind'] ?? null) === 'PHP_ERROR'
+                    && ($stored['setup_source_file'] ?? null) === 'process-redsys-callback-queue.php'
+                    && ($stored['setup_source_line'] ?? null) === 196
+                    && !array_key_exists('private_message', $stored);
             } else {
                 $ok = $ok && ($stored['error_code'] ?? null) === 'REDSYS_WORKER_NO_VALID_RESULT';
             }
