@@ -30,6 +30,12 @@ final class Uc116EnrollmentFailureDiagnostic
         'Internal API replay journal is not committed' => 'HMAC_JOURNAL_UNAVAILABLE',
         'UC116 enrollment actor has no submitted-document authority.' => 'UC116_ROLE_DENIED',
         'UC020b enrollment document intake disabled.' => 'UC020B_INTAKE_DISABLED',
+        'UC020B_INTAKE_REQUEST_ROLES_INVALID' => 'UC020B_INTAKE_REQUEST_ROLES_INVALID',
+        'UC020B_INTAKE_PENDING_STATES_INVALID' => 'UC020B_INTAKE_PENDING_STATES_INVALID',
+        'UC020B_INTAKE_BENEFICIARY_ROLES_INVALID' => 'UC020B_INTAKE_BENEFICIARY_ROLES_INVALID',
+        'UC020B_INTAKE_RULES_INVALID' => 'UC020B_INTAKE_RULES_INVALID',
+        'UC020B_INTAKE_RULE_PRODUCT_CODES_INVALID' => 'UC020B_INTAKE_RULE_PRODUCT_CODES_INVALID',
+        'UC020b documentary policy shape invalid.' => 'UC020B_INTAKE_POLICY_SHAPE_INVALID',
     ];
 
     public static function reason(\Throwable $error): string
@@ -55,7 +61,26 @@ final class Uc116EnrollmentFailureDiagnostic
                 default => 'SIF_UNAVAILABLE',
             };
         }
+        if ($error instanceof \TypeError) {
+            return 'PHP_TYPE_ERROR';
+        }
+        if ($error instanceof \ParseError) {
+            return 'PHP_PARSE_ERROR';
+        }
         if ($error instanceof \Error) {
+            // No exception details are ever returned to HTTP or logs.
+            // These fixed categories distinguish incomplete FTP deployment
+            // from a type mismatch without naming PHP classes/paths.
+            $message = $error->getMessage();
+            if (preg_match('/^Class "[^"]+" not found$/D', $message) === 1) {
+                return 'PHP_CLASS_NOT_DEPLOYED';
+            }
+            if (str_starts_with($message, 'Call to undefined method ')) {
+                return 'PHP_METHOD_NOT_FOUND';
+            }
+            if (str_contains($message, 'Failed opening required ')) {
+                return 'PHP_REQUIRED_FILE_MISSING';
+            }
             return 'PHP_RUNTIME_FAILURE';
         }
         return 'UNCLASSIFIED_FAILURE';
