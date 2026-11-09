@@ -56,7 +56,18 @@ try {
     $code = $exception instanceof \RuntimeException
         && str_starts_with($exception->getMessage(), 'PAY_WEB_DB_RUNTIME_')
         ? $exception->getMessage() : 'UNCLASSIFIED';
-    error_log('PAY checkout failure: ' . get_class($exception) . ' reason=' . $code . ' file=' . $route['file']);
+    $sqlStateDetail = '';
+    if ($exception instanceof \mysqli_sql_exception) {
+        // Numeric MySQL diagnostics only: no query text, credentials, or PII.
+        $code = 'MYSQL_ERRNO_' . max(0, (int) $exception->getCode());
+        $sqlState = $exception->getSqlState();
+        if (preg_match('/^[A-Z0-9]{5}$/D', $sqlState) === 1) {
+            $sqlStateDetail = ' sqlstate=' . $sqlState;
+        }
+    }
+    error_log('PAY checkout failure: ' . get_class($exception) . ' reason=' . $code
+        . $sqlStateDetail . ' file=' . $route['file']);
     http_response_code(500);
+    header('Content-Type: text/plain; charset=utf-8');
     echo 'El servei de pagament no està disponible temporalment.';
 }
