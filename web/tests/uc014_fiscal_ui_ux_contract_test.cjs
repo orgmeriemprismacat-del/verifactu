@@ -51,15 +51,24 @@ assert.ok(page.includes('.billing-actions .boto-blau') && page.includes('white-s
 assert.ok(!page.includes('.billing-actions button:hover,.billing-actions button:focus-visible'),
   'shared PrisMa button hover should not be overridden');
 
-// Default is a text summary (not a disabled-looking form). The button appears
-// after the data, the actual form is revealed only on edit/invalid.
+// Default is a text summary (not a disabled-looking form). The blue edit button
+// belongs in the summary title row, while the actual form opens only on edit/invalid.
 const summary = page.indexOf('id="billing-initial-summary"');
+const summaryHeader = page.indexOf('class="billing-initial-summary-header"', summary);
 const toggle = page.indexOf('id="billing-edit-toggle"');
+const summaryList = page.indexOf('<dl class="billing-review-grid">', summary);
+const summaryEnd = page.indexOf('</section>', summary);
 const editable = page.indexOf('id="billing-editable-fields"');
 const advisory = page.indexOf('id="billing-fiscal-advisory-heading"');
 const reviewButton = page.indexOf('billing-continue-button" type="submit">');
-assert.ok(summary > 0 && summary < toggle && toggle < editable && editable < advisory && advisory < reviewButton,
-  'text summary -> optional edit -> fiscal notice -> review button order');
+assert.ok(summary > 0 && summary < summaryHeader && summaryHeader < toggle
+  && toggle < summaryList && summaryList < summaryEnd && summaryEnd < editable
+  && editable < advisory && advisory < reviewButton,
+  'PrisMa edit button must sit beside the title, inside the fiscal summary');
+assert.match(page, /id="billing-edit-toggle" class="boto-blau billing-icon-button billing-edit-primary"/);
+assert.equal((page.match(/id="billing-edit-toggle"/g) || []).length, 1);
+assert.ok(page.includes('.billing-initial-summary .billing-edit-primary{width:100%'),
+  'on a phone the blue edit button must fit below the title');
 assert.ok(shell.includes('summary.hidden = false') && shell.includes('fields.hidden = true')
   && shell.includes("toggle.addEventListener('click'"), 'read-only summary must be progressive enhancement');
 assert.ok(shell.includes('fields.hidden = false') && shell.includes("editForm.addEventListener('invalid'"),
