@@ -82,7 +82,7 @@ assert.ok(direct('00-control/01-governanca/registre-decisions.md').includes(
   'DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01'));
 
 // Field errors must have an actual DOM target in both checkout presentations.
-assert.equal((course.match(/'nom-titular', 'nom_cognom_titular_erroni'\\)/g) || []).length, 2,
+assert.equal(course.split("'nom-titular', 'nom_cognom_titular_erroni'").length - 1, 2,
   'both CURS payment forms must provide the inline student-name error target');
 
 const checkoutCss = direct('web/public/css1619773569/pagamentInscripcio.min.css');
