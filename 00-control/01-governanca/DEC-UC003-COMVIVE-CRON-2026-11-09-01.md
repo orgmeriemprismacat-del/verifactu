@@ -26,5 +26,9 @@ En el pagament sandbox DS_ORDER 373172386332 (IDPAG 2000021, import 80,00 EUR), 
 - Proves de regressió de la classe de rellotge i suites UC-003/052 versionades; manca executar complet en repositori i amb MySQL de dues connexions. GitHub Actions continua fallant abans d'executar passos: no és evidència de fallada funcional.
 - Estats separats: DOCUMENTAT / IMPLEMENTAT en branca i fusionable; prova offline parcial / VERIFICAT EN HOSTING no / DESPLEGAT no.
 
+## Addenda acordada: resultat del preflight accessible per FTP (09/11/2026)
+
+Per instrucció expressa de la responsable («doncs fem-ho»), el llançador privat de Comvive conserva l'últim resultat del preflight en `htdocs/private/logs/redsys-preflight-last.json` per consultar-lo per FTP, sense SSH, sense URL pública i sense secrets. L'escriptura és atòmica (fitxer temporal i canvi de nom), amb permisos `0600` i dades explícitament filtrades. El resultat es desa també quan el preflight retorna `ok=false` o acaba amb `exit(1)`; els errors previs a carregar el llançador o la configuració no es poden confondre amb un preflight executat. `RUN` no genera ni modifica aquest fitxer. No canvia activació fiscal, cua, pagaments, AEAT ni el callback.
+
 ## Registre de desplegament posterior
 El desplegament i RUN requereixen una revisió pròpia del paquet PAY-DEV, cron, cron logs i evidència de processament. Mai inferir GO d'un merge.
