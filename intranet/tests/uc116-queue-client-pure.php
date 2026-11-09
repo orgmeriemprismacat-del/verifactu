@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__).'/SifInternalDiscountEvidenceQueueClient.php';
+require dirname(__DIR__).'/app/SifInternalDiscountEvidenceQueueClient.php';
 $pass=0;
 function ok(bool $v,string $msg):void{global $pass;if(!$v)throw new RuntimeException('FAIL '.$msg);$pass++;}
 function denied(callable $fn,string $msg):void{try{$fn();}catch(Throwable){ok(true,$msg);return;}throw new RuntimeException('Invalid allowed '.$msg);}
