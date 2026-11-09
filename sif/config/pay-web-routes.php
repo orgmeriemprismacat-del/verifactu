@@ -61,6 +61,7 @@ return [
         'mostrarErrorEfectuarPagamentAutomatic.php',
     ],
     'scripts' => [
+        'pay-billing-confirmation-shell.js',
         'pay-course-return.js',
         'pay-group-return.js',
         'pay-pack-return.js',

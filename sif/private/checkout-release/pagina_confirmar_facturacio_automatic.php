@@ -17,7 +17,19 @@ header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
-header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'");
+// PAY's browser policy allows trusted same-environment WEB assets. Keep this
+// form-only page narrower: no inline JS, no remote scripts, no third-party
+// connections, and POST destinations exclusively on the PAY origin.
+// PAY-TEST has no paired WEB-TEST host. Do not depend on WEB-DEV or WEB-PROD
+// assets in that environment; the self-contained fallback remains usable.
+$billingWebAssetsBase = (string) getenv('SIF_ENV') === 'test' ? '' : PrismaPayUrls::webBase();
+$billingMarketingBase = $billingWebAssetsBase !== '' ? $billingWebAssetsBase : 'https://www.prisma.cat';
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; "
+    . "style-src 'self' " . $billingWebAssetsBase . " 'unsafe-inline'; "
+    . "img-src 'self' " . $billingWebAssetsBase . " data:; "
+    . "font-src 'self' " . $billingWebAssetsBase . " data:; "
+    . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+    . "frame-src 'none'; object-src 'none'");
 header('Content-Type: text/html; charset=utf-8');
 
 $enabled = filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
@@ -216,95 +228,230 @@ try {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
   <title>Confirmació de dades de facturació · PrisMa</title>
-  <style>
-    body{font-family:Arial,Helvetica,sans-serif;line-height:1.5;color:#222;background:#f5f6f8;margin:0;padding:24px}
-    main{max-width:720px;margin:0 auto;background:white;padding:30px;border-radius:10px}
-    h1{font-size:1.7rem} label{display:block;margin:16px 0 6px;font-weight:bold}
-    input{box-sizing:border-box;width:100%;border:1px solid #9ca3af;padding:12px;font:inherit;border-radius:5px}
-    .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-    button{padding:13px 22px;border:0;border-radius:5px;background:#174b86;color:white;font:inherit;cursor:pointer}
-    p.info{background:#f2f4f7;padding:14px;border-radius:5px}
-    @media(max-width:600px){main{padding:18px}.row{display:block}}
-  </style>
-</head>
-<body>
-<main>
-  <h1>Confirma les dades de facturació</h1>
-<?php if (!$confirmed && isset($studentDocument) && is_array($studentDocument)): ?>
-  <p>Document declarat a la matrícula: <?= billingEscape($studentDocument['type']) ?>;
-  país emissor: <?= billingEscape($studentDocument['country']) ?>.
-  Hem comprovat automàticament el format, no l'autenticitat del document.
-  El destinatari fiscal pot ser una persona o entitat diferent.</p>
+  <?php // The shared WEB stylesheet is presentation-only; billing data stays on PAY. ?>
+<?php if ($billingWebAssetsBase !== ''): ?>
+  <link rel="stylesheet" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/estructura.min.css?ver=6.3">
+  <link rel="stylesheet" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/header.min.css?ver=5.2">
+  <link rel="stylesheet" media="screen and (min-width:769px)" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/header_wind.min.css?ver=5.0">
+  <link rel="stylesheet" media="screen and (max-width:768px)" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/header_mbl.min.css?ver=5.2">
+  <link rel="stylesheet" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/footer.min.css?ver=6.1">
+  <link rel="stylesheet" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/font-awesome-prisma.min.css?ver=1.2">
 <?php endif; ?>
-  <p class="info">Inscripció: <?= billingEscape($approved['course_title']) ?> · Import a pagar ara: <strong><?= billingEscape($amount) ?> €</strong>.</p>
-  <p>Revisa el destinatari de la factura abans de continuar. Aquestes dades són diferents del titular de la targeta. La confirmació no efectua cap cobrament.</p>
+  <style>
+    .billing-skip-link{position:absolute;left:-9999px;top:0;background:#fff;padding:12px 18px;z-index:500}
+    .billing-skip-link:focus{left:12px}
+    .billing-fallback-header{background:var(--text-blue-link,#496baa);padding:13px 0}
+    .billing-fallback-header .container{display:flex;justify-content:space-between;align-items:center;gap:20px}
+    .billing-fallback-header img{width:139px;height:auto;max-width:100%}
+    .billing-fallback-header a{color:#fff;text-decoration:none}
+    .billing-fallback-header .billing-fallback-title{font-weight:600;font-size:.95rem;color:#fff}
+    .billing-page{max-width:1010px;margin:0 auto;padding:35px 15px 64px;color:var(--text-dark-gray,#505050)}
+    .billing-progress{display:flex;justify-content:center;gap:12px;margin:0 0 24px;padding:0;list-style:none;flex-wrap:wrap;font-size:.88rem}
+    .billing-progress li{display:flex;align-items:center;gap:8px;color:#676767}
+    .billing-progress li+li::before{content:"›";margin-right:4px;color:#a5b0c1;font-size:1.3rem}
+    .billing-progress .is-current{color:var(--text-blue-link,#496baa);font-weight:700}
+    .billing-progress .is-complete{color:#44634e}
+    .billing-card{background:#fff;border:1px solid #e1e6ed;border-radius:9px;box-shadow:0 7px 26px rgba(45,61,88,.07);overflow:hidden}
+    .billing-card-heading{padding:30px 35px 20px;border-bottom:1px solid #ebeff5}
+    .billing-kicker{display:block;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-blue-link,#496baa);font-size:.76rem;margin-bottom:8px}
+    .billing-card h1{color:#3d5a92;font-size:1.75rem;line-height:1.25;font-weight:700;margin:0 0 12px}
+    .billing-card h2{font-size:1.22rem;line-height:1.4;color:#3d5a92;font-weight:700;margin:0 0 14px}
+    .billing-card p{line-height:1.65}
+    .billing-intro{margin-bottom:0;color:#5c6876}
+    .billing-summary{background:#f2f5fa;padding:19px 35px;display:flex;justify-content:space-between;gap:18px;align-items:center;border-bottom:1px solid #e1e7f0}
+    .billing-summary-label{display:block;font-size:.78rem;text-transform:uppercase;font-weight:700;letter-spacing:.06em;color:#69758b;margin-bottom:5px}
+    .billing-course{font-weight:600;max-width:650px;margin:0;line-height:1.5}
+    .billing-price{white-space:nowrap;font-size:1.6rem;font-weight:700;color:#3d5a92}
+    .billing-content{padding:30px 35px 36px}
+    .billing-notice{border-left:4px solid #496baa;background:#f3f6fb;padding:15px 18px;border-radius:4px;margin:0 0 24px}
+    .billing-notice p:last-child{margin-bottom:0}
+    .billing-warning{border-left-color:#c94551;background:#fff5f5}
+    .billing-form{margin-top:8px}
+    .billing-form .billing-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 22px}
+    .billing-field{min-width:0}
+    .billing-field--wide{grid-column:1 / -1}
+    .billing-form label{display:block;position:static;margin:0 0 6px;padding:0;pointer-events:auto;transform:none;color:#505d6c;font-weight:600;font-size:.92rem;line-height:1.45}
+    .billing-form input:not([type="hidden"]):not([type="checkbox"]),.billing-form select{box-sizing:border-box;width:100%;max-width:100%;height:45px;padding:9px 13px;color:#404e5e;background:#fff;border:1px solid #c5cdda;border-radius:4px;font:inherit;box-shadow:none}
+    .billing-form input:not([type="hidden"]):not([type="checkbox"]):focus,.billing-form select:focus{outline:2px solid rgba(73,107,170,.2);outline-offset:0;border-color:#496baa}
+    .billing-form fieldset{border:1px solid #dce4f0;border-radius:6px;margin:24px 0 0;padding:20px}
+    .billing-form legend{color:#3d5a92;font-size:1rem;font-weight:700;width:auto;padding:0 9px;margin:0}
+    .billing-form fieldset p{color:#616d7e;font-size:.9rem;margin-bottom:16px}
+    .billing-form fieldset label:not(:first-of-type){margin-top:15px}
+    .billing-consent{display:flex!important;align-items:flex-start;gap:10px;margin:16px 0 23px!important;cursor:pointer}
+    .billing-consent input{margin:4px 0 0!important;width:19px;height:19px;flex-shrink:0;accent-color:#496baa}
+    .billing-actions{margin:28px 0 0;padding-top:23px;border-top:1px solid #e7ecf3;display:flex;justify-content:flex-end;gap:14px;align-items:center}
+    .billing-actions button{background:var(--text-blue-link,#496baa);color:#fff;border:0;border-radius:4px;padding:12px 24px;font:inherit;font-weight:700;cursor:pointer;min-height:46px}
+    .billing-actions button:hover,.billing-actions button:focus-visible{background:var(--bg-button-hover,#445c8a)}
+    .billing-actions button:focus-visible{outline:3px solid #b0c5eb;outline-offset:3px}
+    .billing-help{font-size:.88rem;color:#606a77;margin:17px 0 0}
+    .billing-confirmed{border-left:4px solid #64a482;background:#f3faf5;padding:18px 20px;border-radius:4px;margin-bottom:20px}
+    .billing-confirmed p:last-child{margin-bottom:0}
+    .billing-fallback-footer{padding:24px 15px;text-align:center;font-size:.88rem;color:#555}
+    .billing-fallback-footer a{color:#496baa}
+    .prisma-footer .form-footer{display:none!important}
+    .prisma-footer [hidden]{display:none!important}
+    .prisma-footer .accordion-footer{border:0}
+    @media(max-width:768px){
+      .billing-page{padding:23px 13px 48px}
+      .billing-card-heading,.billing-content{padding:24px 21px}
+      .billing-summary{padding:18px 21px}
+      .billing-card h1{font-size:1.48rem}
+      .billing-fallback-header .billing-fallback-title{font-size:.84rem}
+    }
+    @media(max-width:575px){
+      .billing-summary{display:block}
+      .billing-price{margin-top:10px}
+      .billing-form .billing-fields{grid-template-columns:1fr;gap:16px}
+      .billing-field--wide{grid-column:auto}
+      .billing-actions{display:block}
+      .billing-actions button{width:100%}
+      .billing-progress{gap:5px;font-size:.76rem}
+      .billing-progress li{gap:4px}
+    }
+  </style>
+  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=20261109-1"></script>
+</head>
+<body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
+<a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
+<header id="prisma-checkout-header" aria-label="Capçalera de PrisMa">
+  <div class="billing-fallback-header">
+    <div class="container">
+      <a href="<?= billingEscape($billingMarketingBase) ?>/" title="Anar al web de PrisMa">
+<?php if ($billingWebAssetsBase !== ''): ?>
+        <img src="<?= billingEscape($billingWebAssetsBase) ?>/img/logo-prisma-light.png" alt="PrisMa">
+<?php else: ?>
+        <strong>PrisMa</strong>
+<?php endif; ?>
+      </a>
+      <span class="billing-fallback-title">Confirmació segura de facturació</span>
+    </div>
+  </div>
+</header>
+<main id="contingut-principal" class="prisma-container container billing-page">
+  <ol class="billing-progress" aria-label="Passos de la inscripció">
+    <li class="is-complete">Inscripció</li>
+    <li class="is-current" aria-current="step">Dades fiscals</li>
+    <li>Pagament</li>
+  </ol>
+  <section class="billing-card" aria-labelledby="billing-heading">
+    <div class="billing-card-heading">
+      <span class="billing-kicker">PrisMa · Compra segura</span>
+      <h1 id="billing-heading">Confirma les dades de facturació</h1>
+      <p class="billing-intro">Comprova les dades de la persona o entitat que rebrà la factura abans de continuar.</p>
+    </div>
+    <div class="billing-summary">
+      <div>
+        <span class="billing-summary-label">Inscripció</span>
+        <p class="billing-course"><?= billingEscape($approved['course_title']) ?></p>
+      </div>
+      <div>
+        <span class="billing-summary-label">Import a pagar ara</span>
+        <div class="billing-price"><?= billingEscape($amount) ?> €</div>
+      </div>
+    </div>
+    <div class="billing-content">
+<?php if (!$confirmed && isset($studentDocument) && is_array($studentDocument)): ?>
+      <div class="billing-notice">
+        <p>Document declarat a la matrícula: <strong><?= billingEscape($studentDocument['type']) ?></strong>;
+          país emissor: <?= billingEscape($studentDocument['country']) ?>.
+          N'hem comprovat el format, no l'autenticitat.
+          El destinatari fiscal pot ser una persona o entitat diferent.</p>
+      </div>
+<?php endif; ?>
+      <p>Les dades de facturació poden ser diferents de les del titular de la targeta. <strong>Aquesta confirmació no efectua cap cobrament.</strong></p>
 <?php if ($billingError !== null): ?>
-<p role="alert"><?= billingEscape($billingError) ?></p>
+      <div class="billing-notice billing-warning" role="alert"><?= billingEscape($billingError) ?></div>
 <?php endif; ?>
 <?php if ($confirmed): ?>
-  <h2>Dades confirmades</h2>
-  <p><strong><?= billingEscape($billing['name']) ?></strong> · <?= billingEscape($billing['nif']) ?></p>
-<?= FiscalRecipientIdentification::summaryHtml($billing) ?>
-  <p><?= billingEscape($billing['address']) ?>, <?= billingEscape($billing['cp']) ?> <?= billingEscape($billing['city']) ?> (<?= billingEscape($billing['country']) ?>)</p>
+      <div class="billing-confirmed">
+        <h2>Dades confirmades</h2>
+        <p><strong><?= billingEscape($billing['name']) ?></strong> · <?= billingEscape($billing['nif']) ?></p>
+        <?= FiscalRecipientIdentification::summaryHtml($billing) ?>
+        <p><?= billingEscape($billing['address']) ?>, <?= billingEscape($billing['cp']) ?> <?= billingEscape($billing['city']) ?> (<?= billingEscape($billing['country']) ?>)</p>
 <?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
-  <p>Província / regió: <?= billingEscape($billing['province']) ?></p>
+        <p>Província / regió: <?= billingEscape($billing['province']) ?></p>
 <?php endif; ?>
-  <p><?= billingEscape($billing['email']) ?></p>
-  <form action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
-    <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
-    <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
-    <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
-    <input type="hidden" name="billing_confirmation_nonce" value="<?= billingEscape($nonce) ?>">
-    <button type="submit">Continuar a efectuar el pagament</button>
-  </form>
-  <p>Si vols corregir les dades, torna a la pàgina anterior i inicia una nova confirmació abans de pagar.</p>
+        <p><?= billingEscape($billing['email']) ?></p>
+      </div>
+      <form class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
+        <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
+        <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
+        <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
+        <input type="hidden" name="billing_confirmation_nonce" value="<?= billingEscape($nonce) ?>">
+        <div class="billing-actions"><button class="boto-blau" type="submit">Continuar a efectuar el pagament</button></div>
+      </form>
+      <p class="billing-help">Si vols corregir les dades, torna a la pàgina anterior i inicia una nova confirmació abans de pagar.</p>
 <?php else: ?>
-  <form action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
-    <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
-    <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
-    <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
-    <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
-    <input type="hidden" name="confirmar_facturacio" value="1">
+      <form class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
+        <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
+        <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
+        <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
+        <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
+        <input type="hidden" name="confirmar_facturacio" value="1">
 <?php if ($uc019AcceptanceRequired): ?>
-    <p class="info">El descompte USOC s'ha denegat. L'import total de l'oferta
-    <?= ((int) $approved['discount_type'] === 1) ? 'Alumne PrisMa' : 'ordinària' ?>
-    és de <strong><?= billingEscape($approved['total_amount']) ?> €</strong>,
-    íntegrament a càrrec teu, sense import a càrrec d'USOC.
-    La confirmació no efectua el cobrament.</p>
-    <label for="uc019-accept-offer">
-      <input required type="checkbox" id="uc019-accept-offer" name="uc019_accept_offer"
-             value="1" style="width:auto;margin-right:8px">
-      Accepto expressament aquesta oferta i el seu preu abans de continuar
-    </label>
+        <div class="billing-notice">
+          <p>El descompte USOC s'ha denegat. L'import total de l'oferta
+          <?= ((int) $approved['discount_type'] === 1) ? 'Alumne PrisMa' : 'ordinària' ?>
+          és de <strong><?= billingEscape($approved['total_amount']) ?> €</strong>,
+          íntegrament a càrrec teu, sense import a càrrec d'USOC.
+          La confirmació no efectua el cobrament.</p>
+        </div>
+        <label class="billing-consent" for="uc019-accept-offer">
+          <input required type="checkbox" id="uc019-accept-offer" name="uc019_accept_offer" value="1">
+          <span>Accepto expressament aquesta oferta i el seu preu abans de continuar</span>
+        </label>
 <?php endif; ?>
-    <label for="bill-name">Nom i cognoms o raó social</label>
-    <input required id="bill-name" maxlength="120" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
-    <label for="bill-nif">NIF/CIF o document fiscal</label>
-    <input required id="bill-nif" maxlength="20" name="billing_nif" value="<?= billingEscape($billing['nif']) ?>">
-    <label for="bill-address">Adreça fiscal</label>
-    <input required id="bill-address" maxlength="180" name="billing_address" value="<?= billingEscape($billing['address']) ?>">
-    <div class="row"><div>
-      <label for="bill-cp">Codi postal</label>
-      <input required id="bill-cp" maxlength="20" name="billing_cp" value="<?= billingEscape($billing['cp']) ?>">
-    </div><div>
-      <label for="bill-city">Població</label>
-      <input required id="bill-city" maxlength="100" name="billing_city" value="<?= billingEscape($billing['city']) ?>">
-    </div></div>
-    <div class="row"><div>
-      <label for="bill-province">Província (obligatòria si país ES)</label>
-      <input id="bill-province" maxlength="100" name="billing_province" value="<?= billingEscape($billing['province']) ?>">
-    </div><div>
-      <label for="bill-country">País (ISO, 2 lletres)</label>
-      <input required id="bill-country" maxlength="2" name="billing_country" value="<?= billingEscape($billing['country']) ?>">
-    </div></div>
-    <label for="bill-email">Correu per a la factura</label>
-    <input required type="email" id="bill-email" maxlength="190" name="billing_email" value="<?= billingEscape($billing['email']) ?>">
-    <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
-<p><button type="submit">Confirmar dades de facturació</button></p>
-  </form>
+        <div class="billing-fields">
+          <div class="billing-field billing-field--wide">
+            <label for="bill-name">Nom i cognoms o raó social</label>
+            <input class="form-control" required id="bill-name" maxlength="120" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
+          </div>
+          <div class="billing-field">
+            <label for="bill-nif">NIF/CIF o document fiscal</label>
+            <input class="form-control" required id="bill-nif" maxlength="20" name="billing_nif" value="<?= billingEscape($billing['nif']) ?>">
+          </div>
+          <div class="billing-field">
+            <label for="bill-email">Correu per a la factura</label>
+            <input class="form-control" required type="email" id="bill-email" maxlength="190" name="billing_email" value="<?= billingEscape($billing['email']) ?>">
+          </div>
+          <div class="billing-field billing-field--wide">
+            <label for="bill-address">Adreça fiscal</label>
+            <input class="form-control" required id="bill-address" maxlength="180" name="billing_address" value="<?= billingEscape($billing['address']) ?>">
+          </div>
+          <div class="billing-field">
+            <label for="bill-cp">Codi postal</label>
+            <input class="form-control" required id="bill-cp" maxlength="20" name="billing_cp" value="<?= billingEscape($billing['cp']) ?>">
+          </div>
+          <div class="billing-field">
+            <label for="bill-city">Població</label>
+            <input class="form-control" required id="bill-city" maxlength="100" name="billing_city" value="<?= billingEscape($billing['city']) ?>">
+          </div>
+          <div class="billing-field">
+            <label for="bill-province">Província (obligatòria si país ES)</label>
+            <input class="form-control" id="bill-province" maxlength="100" name="billing_province" value="<?= billingEscape($billing['province']) ?>">
+          </div>
+          <div class="billing-field">
+            <label for="bill-country">País (ISO, 2 lletres)</label>
+            <input class="form-control" required id="bill-country" maxlength="2" name="billing_country" value="<?= billingEscape($billing['country']) ?>">
+          </div>
+        </div>
+        <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
+        <div class="billing-actions"><button class="boto-blau" type="submit">Confirmar dades de facturació</button></div>
+      </form>
 <?php endif; ?>
+    </div>
+  </section>
 </main>
-
+<footer id="prisma-checkout-footer" class="prisma-footer" aria-label="Peu de pàgina de PrisMa">
+  <div class="billing-fallback-footer">
+    <p>© <?= date('Y') ?> Associació PrisMa ·
+      <a href="<?= billingEscape($billingMarketingBase) ?>/avis-legal">Avís legal</a> ·
+      <a href="<?= billingEscape($billingMarketingBase) ?>/politica-privacitat">Privacitat</a> ·
+      <a href="<?= billingEscape($billingMarketingBase) ?>/cookies">Cookies</a>
+    </p>
+  </div>
+</footer>
 </body>
 </html>

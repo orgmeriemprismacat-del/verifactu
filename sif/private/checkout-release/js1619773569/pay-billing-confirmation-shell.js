@@ -1,0 +1,180 @@
+/* PAY UC-014: presentation-only PrisMa header/footer for the fiscal POST page.
+ * Pulls the existing same-origin fragments. Never reads or sends billing fields,
+ * checkout tokens, cookies, account data, payment intents or fiscal state.
+ */
+(function () {
+    'use strict';
+
+    var header = document.getElementById('prisma-checkout-header');
+    var footer = document.getElementById('prisma-checkout-footer');
+    if (!header || !footer || document.body.dataset.prismaShell !== 'enabled') return;
+
+    var fallbackLogoLink = header.querySelector('.billing-fallback-header a');
+    var webHost = fallbackLogoLink ? new URL(fallbackLogoLink.href).hostname : '';
+    var blocked = 'script,style,iframe,form,object,embed,link,meta,base,svg,math,template,video,audio';
+
+    function sanitize(fragment) {
+        // Legacy header has a campus login form and footer a newsletter form.
+        // PAY's fiscal confirmation must not expose unrelated POST surfaces.
+        fragment.querySelectorAll('#modalLoginForm,#modalError,#modalOK,#cntCookies,.form-footer').forEach(function (node) {
+            node.remove();
+        });
+        fragment.querySelectorAll(blocked).forEach(function (node) {
+            node.remove();
+        });
+        fragment.querySelectorAll('*').forEach(function (node) {
+            Array.from(node.attributes).forEach(function (attribute) {
+                var name = attribute.name.toLowerCase();
+                if (name.slice(0, 2) === 'on' || name === 'srcdoc' || name === 'formaction') {
+                    node.removeAttribute(attribute.name);
+                    return;
+                }
+                if (name !== 'href' && name !== 'src' && name !== 'srcset') return;
+                if (name === 'srcset') {
+                    node.removeAttribute(attribute.name);
+                    return;
+                }
+                var value = attribute.value.trim();
+                if (name === 'href' && value.charAt(0) === '#') return;
+                var url;
+                try { url = new URL(value, location.origin); }
+                catch (_) { node.removeAttribute(attribute.name); return; }
+                var isContact = name === 'href' && (url.protocol === 'mailto:' || url.protocol === 'tel:');
+                if (url.protocol !== 'https:' && !isContact) {
+                    node.removeAttribute(attribute.name);
+                    return;
+                }
+                // Only the paired WEB host and PAY may supply imagery.
+                if (name === 'src' && url.hostname !== location.hostname && url.hostname !== webHost) {
+                    node.remove();
+                }
+            });
+            if (node.tagName === 'A' && node.getAttribute('target') === '_blank') {
+                node.setAttribute('rel', 'noopener noreferrer');
+            }
+        });
+        return fragment;
+    }
+
+    async function loadFragment(path, rootSelector) {
+        var response = await fetch(path, {
+            method: 'GET',
+            mode: 'same-origin',
+            credentials: 'omit',
+            cache: 'no-store',
+            redirect: 'error',
+            headers: { 'Accept': 'text/html' }
+        });
+        if (!response.ok) throw new Error('PRISMA_SHELL_HTTP_UNAVAILABLE');
+        var html = await response.text();
+        if (html.length > 80000) throw new Error('PRISMA_SHELL_RESPONSE_TOO_LARGE');
+        var template = document.createElement('template');
+        template.innerHTML = html;
+        sanitize(template.content);
+        var element = template.content.querySelector(rootSelector);
+        if (!element) throw new Error('PRISMA_SHELL_FRAGMENT_INVALID');
+        return { element: element, template: template };
+    }
+
+    async function loadHeader() {
+        try {
+            var fragment = await loadFragment('/ajax/mostrar_header_2.php', '.prisma-header');
+            var topMenu = fragment.template.content.querySelector('.top-menu');
+            var nav = fragment.element.querySelector('#navBarPrisma');
+            if (!nav) throw new Error('PRISMA_SHELL_NAV_INVALID');
+            if (topMenu) header.replaceChildren(topMenu, fragment.element);
+            else header.replaceChildren(fragment.element);
+            header.setAttribute('data-shell-status', 'loaded');
+            closeNavigation();
+        } catch (_) {
+            // Keep the accessible PrisMa-branded HTML fallback.
+            header.setAttribute('data-shell-status', 'fallback');
+        }
+    }
+
+    function closeNavigation() {
+        var menu = header.querySelector('.navbarPrisma');
+        var closer = header.querySelector('.closebtn');
+        var opener = header.querySelector('.navbar-toggle');
+        if (menu) menu.style.width = '0';
+        if (closer) closer.style.display = 'none';
+        if (opener) opener.setAttribute('aria-expanded', 'false');
+        document.body.style.overflowY = '';
+    }
+
+    function openNavigation() {
+        var menu = header.querySelector('.navbarPrisma');
+        var closer = header.querySelector('.closebtn');
+        var opener = header.querySelector('.navbar-toggle');
+        if (menu) menu.style.width = '270px';
+        if (closer) closer.style.display = 'block';
+        if (opener) opener.setAttribute('aria-expanded', 'true');
+        document.body.style.overflowY = 'hidden';
+    }
+
+    function syncFooterPanels() {
+        var mobile = window.matchMedia('(max-width:600px)').matches;
+        footer.querySelectorAll('.accordion-footer').forEach(function (button) {
+            var panel = button.nextElementSibling;
+            if (!panel || !panel.classList.contains('panel')) return;
+            if (mobile) {
+                if (button.dataset.lastSize !== 'mobile') {
+                    panel.hidden = true;
+                    button.setAttribute('aria-expanded', 'false');
+                }
+            } else {
+                panel.hidden = false;
+                button.setAttribute('aria-expanded', 'true');
+            }
+            button.dataset.lastSize = mobile ? 'mobile' : 'desktop';
+        });
+    }
+
+    async function loadFooter() {
+        try {
+            var fragment = await loadFragment('/ajax/mostrar_footer_2.php', '.prisma-footer-content');
+            footer.replaceChildren(fragment.element);
+            footer.setAttribute('data-shell-status', 'loaded');
+            syncFooterPanels();
+        } catch (_) {
+            // The page must still show its legal/privacy links if WEB DB fails.
+            footer.setAttribute('data-shell-status', 'fallback');
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) return;
+        var node = event.target;
+        var toggle = node.closest('.navbar-toggle');
+        var close = node.closest('.closebtn');
+        if (toggle && header.contains(toggle)) {
+            event.preventDefault();
+            openNavigation();
+            return;
+        }
+        if (close && header.contains(close)) {
+            event.preventDefault();
+            closeNavigation();
+            return;
+        }
+        var accordion = node.closest('.prisma-footer .accordion-footer');
+        if (accordion && footer.contains(accordion) && window.matchMedia('(max-width:600px)').matches) {
+            event.preventDefault();
+            var panel = accordion.nextElementSibling;
+            if (!panel || !panel.classList.contains('panel')) return;
+            panel.hidden = !panel.hidden;
+            accordion.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+            accordion.classList.toggle('active', !panel.hidden);
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeNavigation();
+    });
+    window.addEventListener('resize', syncFooterPanels);
+
+    // These GET requests are enhancements only. They never submit a form,
+    // change POST targets, alter fiscal fields or create a payment intent.
+    loadHeader();
+    loadFooter();
+}());

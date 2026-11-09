@@ -51,6 +51,7 @@
   "PagamentRegalAutomatic.php",
   "PagamentTallerAutomatic.php",
   "pagina_confirmar_facturacio_automatic.php",
+  "js1619773569/pay-billing-confirmation-shell.js",
   "pagina_confirmar_facturacio_grup.php",
   "pagina_confirmar_facturacio_regal.php",
   "pagina_efectuar_pagament_regal_sif.php",
