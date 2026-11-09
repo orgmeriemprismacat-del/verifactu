@@ -1,3 +1,5 @@
+> **ACLARIMENT 09/11/2026:** al formulari CURS les dades `nom-titular` i `dni` són dades acadèmiques declarades de l'alumne inscrit, **no** identificació del titular bancari. Qualsevol menció històrica de «pagador declarat» en aquest contracte té una discrepància de procedència pendent de resolució a [#1629](https://github.com/orgmeriemprismacat-del/verifactu/issues/1629). Font [DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01](../../../00-control/01-governanca/DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01.md).
+
 # UC-014 · Revisió final de dades fiscals en dues pantalles (09/11/2026)
 
 **Contracte canònic:** [DEC-UC014-REVIEW-2026-11-09-01](../../../00-control/01-governanca/DEC-UC014-REVIEW-2026-11-09-01.md). Confirmació funcional expressa de la responsable. **Criteris de tercera persona/escola: PENDENT VALIDACIÓ FISCAL**.
