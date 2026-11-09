@@ -237,6 +237,15 @@ try {
         try { $db->desconectarBD(); } catch (Throwable $ignored) {}
     }
     $billingError = CourseBillingConfirmation::validationMessage($error);
+    // Only a safe field identifier is exposed, never the rejected fiscal data.
+    $billingInvalidField = '';
+    if ($billingError !== null && $error instanceof RuntimeException
+        && str_starts_with($error->getMessage(), 'BILLING_FIELD_INVALID_')) {
+        $candidateField = substr($error->getMessage(), strlen('BILLING_FIELD_INVALID_'));
+        if (in_array($candidateField, ['name','nif','address','cp','city','province','country','email'], true)) {
+            $billingInvalidField = $candidateField;
+        }
+    }
     if (($attemptedReview ?? false) && $billingError !== null
         && ($billingInputRecoverable ?? false) && isset($input)) {
         // Validation did not create a nonce; retain edits and the submitted
@@ -255,7 +264,7 @@ try {
 // Pre-existing WEB data may contain a one-character address or no province;
 // warn before the first review rather than making the buyer discover a 422.
 $billingPrefillWarnings = [];
-if (!$reviewScreen) {
+if (!$reviewScreen && $billingError === null) {
     $advisoryFields = [
         'name' => ['el nom o la raó social', 2],
         'address' => ["l'adreça fiscal", 3],
@@ -359,6 +368,7 @@ if (!$reviewScreen) {
     .billing-form label{display:block;position:static;margin:0 0 6px;padding:0;pointer-events:auto;transform:none;color:#505d6c;font-weight:600;font-size:.92rem;line-height:1.45}
     .billing-form input:not([type="hidden"]):not([type="checkbox"]),.billing-form select{box-sizing:border-box;width:100%;max-width:100%;min-height:43px;padding:7px 12px;color:var(--text-dark-gray,#505050);background:var(--bg-white,#fff);border:1px solid var(--border-input,#ced4da);border-radius:4px;font:inherit;line-height:1.5;box-shadow:inset 0 1px 1px rgba(0,0,0,.075)}
     .billing-form input:not([type="hidden"]):not([type="checkbox"]):focus,.billing-form select:focus{outline:0;border-color:var(--color-label-input-hover,#80bdff);box-shadow:0 0 0 3px rgba(73,107,170,.18)}
+    .billing-form [aria-invalid="true"]{border-color:var(--bg-danger,#c94551)!important;box-shadow:0 0 0 2px rgba(201,69,81,.12)}
     .billing-form fieldset{border:1px solid #dce4f0;border-radius:6px;margin:24px 0 0;padding:20px}
     .billing-form legend{color:#3d5a92;font-size:1rem;font-weight:700;width:auto;padding:0 9px;margin:0}
     .billing-form fieldset p{color:#616d7e;font-size:.9rem;margin-bottom:16px}
@@ -507,7 +517,7 @@ if (!$reviewScreen) {
         </div>
       </form>
 <?php else: ?>
-      <form id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
+      <form id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" data-billing-error-field="<?= billingEscape($billingInvalidField ?? '') ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
         <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
         <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
