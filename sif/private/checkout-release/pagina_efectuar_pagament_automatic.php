@@ -272,39 +272,24 @@ if ($useSifCourseCheckout) {
     }
 }
 ?>
-<!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
-<html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
+<!doctype html>
+<html lang="ca">
 <head>
-<script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
-<script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
-<script src="/js1619773569/prisma-pay.js?ver=2"></script>
-
-
    <meta charset="utf-8">
-   <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
-   <title>Pagament amb targeta | PrisMa</title>
    <meta name="robots" content="noindex,nofollow,noarchive">
-   <style>.url-no-mostrar{display:none}</style>
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
-   <script src="/js1619773569/jquery-3.5.1.min.js"></script>
-   <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
-
+   <meta name="referrer" content="no-referrer">
+   <title>Pagament amb targeta | PrisMa</title>
+   <style>
+      body { margin:0; background:#fff; color:#444; font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+      main { max-width:36rem; margin:10vh auto 0; padding:1.5rem; }
+      h1 { margin:0 0 1rem; font-size:1.5rem; }
+      p { margin:0 0 1.25rem; }
+      button { display:inline-block; border:0; border-radius:3px; padding:.8rem 1.2rem; background:#496baa; color:#fff; cursor:pointer; font:inherit; }
+      button:focus-visible { outline:3px solid #234273; outline-offset:3px; }
+   </style>
 </head>
-<body class="index">
-   <header></header>
-
-   <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
-      <div id='codiCurs' style='display:none'><?php echo htmlspecialchars($validatedCheckout['course_code'], ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='titol' style='display:none'><?php echo htmlspecialchars($validatedCheckout['course_title'], ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='dni' style='display:none'><?php echo htmlspecialchars((string) ($_POST['dni'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='nom-titular' style='display:none'><?php echo htmlspecialchars((string) ($_POST['nom-titular'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='nom-alumne' style='display:none'><?php echo htmlspecialchars((string) ($_POST['nom-alumne'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='import' style='display:none'><?php echo htmlspecialchars($validatedCheckout['total_amount'], ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='importPagat' style='display:none'><?php echo htmlspecialchars($validatedCheckout['already_paid_amount'], ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='frac' style='display:none'><?php echo $validatedCheckout['fractional'] ? '1' : '0'; ?></div>
-      <div id='email' style='display:none'><?php echo htmlspecialchars((string) ($_POST['email'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
-
+<body>
       <?php
       include_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
       include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
@@ -400,62 +385,26 @@ if ($useSifCourseCheckout) {
       $signature = $miObj->createMerchantSignatureV2($kc);
 
       ?>
-      <h1>Pagament amb targeta</h1>
-      <div class='d-flex flex-column tota-pagina'><div class='container'><div class='row'>
-         <div class='d-flex flex-column cnt_enviar_dades border-0 align-items-center w-100 mb-4'>
-            <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo htmlspecialchars($nomTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
-            <p><span class='font-weight-bold'>DNI: </span><?php echo htmlspecialchars($dniTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
-            <?php
-               if ($frac=='0') {
-            ?>
-               <p><span class='font-weight-bold'>Import a pagar: </span><?php echo htmlspecialchars($importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>
-            <?php
-               }
-               else {
-            ?>
-               <p><span class='font-weight-bold'>Preu del curs: </span><?php echo htmlspecialchars($importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>
-               <p><span class='font-weight-bold'>Import pagat: </span><?php echo htmlspecialchars($importPagat, ENT_QUOTES, 'UTF-8'); ?> euros</p>
-               <p><span class='font-weight-bold'>Import a pagar ara: </span><?php echo htmlspecialchars($importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>
-            <?php
-               }
-            ?>
-         </div>
-         <form id='frm' name='frm' action="<?php echo htmlspecialchars($gatewayUrl, ENT_QUOTES, 'UTF-8'); ?>" method='post'>
-   		   <input type="hidden" name="producto" value="<?php echo htmlspecialchars($producto, ENT_QUOTES, 'UTF-8'); ?>"/>
-            <input type="hidden" name="rebut" value="<?php echo $id; ?>"/>
-            <input type="hidden" name="Ds_SignatureVersion" value="<?php echo $version; ?>"/>
-            <input type="hidden" name="Ds_MerchantParameters" value="<?php echo $params; ?>"/>
-            <input type="hidden" name="Ds_Signature" value="<?php echo $signature; ?>"/>
-         </form>
-         <div class='d-flex cnt_enviar_dades border-0 justify-content-center w-100'>
-            <a id='form_cancelar_dades' role='button' class='boto-blau-disable
-               position-relative border-0 border-radius-2 text-center
-               w-100 mr-0 mr-md-2 px-4 py-2 my-2'>En un altre moment</a>
-            <a id='form_enviar_dades' role='button' class='boto-blau
-               position-relative border-0 border-radius-2 text-white text-center
-               w-100 mr-0 mr-md-2 px-4 py-2 my-2'>Confirmo el pagament</a>
-         </div>
-      </div></div></div>
-
-   </div>
-   <footer class="prisma-footer"></footer>
-   <script async>
-      var headerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.2' />";
-      if(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-         headerCSS += "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
-      }
-      else {
-         headerCSS += "<link rel='stylesheet' media='screen and (min-width: 769px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_wind.min.css?ver=5.0' />";
-         headerCSS += "<link rel='stylesheet' media='screen and (max-width: 768px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
-      }
-      var footerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.0' />";
-      $('head').append(headerCSS);
-      $('head').append(footerCSS);
-   </script>
-   <script async src="/js1619773569/mostrarEfectuarPagamentAutomatic.js?ver=pay-privacy-1-web-flow-20261030"></script>
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/efectuarPagament.min.css?ver=5.0"/>
-
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/404.min.css?ver=1.0"/>
-   <script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
+<main role="main" aria-live="polite">
+   <h1>Connectant amb el TPV segur…</h1>
+   <p>Estem obrint Redsys per completar el pagament. Si no s'obre automàticament, utilitza el botó següent.</p>
+   <form id="frm" name="frm" action="<?php echo htmlspecialchars($gatewayUrl, ENT_QUOTES, 'UTF-8'); ?>" method="post" accept-charset="UTF-8">
+      <input type="hidden" name="producto" value="<?php echo htmlspecialchars($producto, ENT_QUOTES, 'UTF-8'); ?>">
+      <input type="hidden" name="rebut" value="<?php echo htmlspecialchars((string) $id, ENT_QUOTES, 'UTF-8'); ?>">
+      <input type="hidden" name="Ds_SignatureVersion" value="<?php echo htmlspecialchars($version, ENT_QUOTES, 'UTF-8'); ?>">
+      <input type="hidden" name="Ds_MerchantParameters" value="<?php echo htmlspecialchars($params, ENT_QUOTES, 'UTF-8'); ?>">
+      <input type="hidden" name="Ds_Signature" value="<?php echo htmlspecialchars($signature, ENT_QUOTES, 'UTF-8'); ?>">
+      <button type="submit">Continuar al pagament segur</button>
+   </form>
+</main>
+<script>
+   // The final action on confirmarFacturacioAuto already confirmed the fiscal
+   // review. This is only a signed POST transport to Redsys, never a second
+   // consent/confirmation step, and it does not assert that money was charged.
+   (function () {
+      var form = document.getElementById('frm');
+      if (form) form.submit();
+   })();
+</script>
 </body>
 </html>
