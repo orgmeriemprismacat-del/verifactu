@@ -33,8 +33,16 @@ final class Uc020bEnrollmentEvidenceBridge
             || $ttl < 300 || $ttl > 604800) {
             throw SifException::unavailable('UC020b enrollment evidence bridge unavailable.');
         }
-        if (!in_array($role, $this->policy['request_roles'] ?? [], true)
-            || !in_array('PENDING_VALIDATION', $this->policy['pending_states'] ?? [], true)) {
+        // Defend direct service callers as well as the HTTP config loader.
+        // Invalid JSON shapes must not raise TypeError or grant access.
+        if (!is_array($this->policy['request_roles'] ?? null)
+            || !is_array($this->policy['pending_states'] ?? null)
+            || !is_array($this->policy['beneficiary_roles'] ?? null)
+            || !is_array($this->policy['rules'] ?? null)) {
+            throw SifException::unavailable('UC020b documentary policy shape invalid.');
+        }
+        if (!in_array($role, $this->policy['request_roles'], true)
+            || !in_array('PENDING_VALIDATION', $this->policy['pending_states'], true)) {
             throw SifException::forbidden('UC020b enrollment evidence role or status unapproved.');
         }
 
@@ -79,8 +87,11 @@ final class Uc020bEnrollmentEvidenceBridge
         if (!is_array($rule)
             || !is_string($rule['rule_code'] ?? null)
             || !is_string($rule['rule_version'] ?? null)
-            || !in_array((string)($op['PRODUCT_CODE'] ?? ''), $rule['product_codes'] ?? [], true)
-                && !in_array('TOTS', $rule['product_codes'] ?? [], true)) {
+            || !is_array($rule['product_codes'] ?? null)
+            || !array_is_list($rule['product_codes'])
+            || $rule['product_codes'] === []
+            || (!in_array((string)($op['PRODUCT_CODE'] ?? ''), $rule['product_codes'], true)
+                && !in_array('TOTS', $rule['product_codes'], true))) {
             throw SifException::unavailable('UC020b documentary rule has not been approved for this course.');
         }
 
