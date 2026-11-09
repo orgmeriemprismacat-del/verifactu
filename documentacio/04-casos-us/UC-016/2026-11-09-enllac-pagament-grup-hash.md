@@ -26,6 +26,9 @@ original i amb el lector PAY actual. Es respecta la política existent:
   token comercial de pagament i del journal.
 - El callback, worker, intencions de Redsys, SIF, factures i
   gestió de fraccions no canvien.
+- Si SIF_REDSYS_GROUP_CUTOVER_ENABLED i el circuit per receptor estan
+  desactivats, la vista no ofereix una targeta que el preflight rebutjaria
+  amb HTTP 503; en mostra la indisponibilitat sense crear intents.
 
 ## Acceptació pendent
 
