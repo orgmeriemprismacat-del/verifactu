@@ -43,8 +43,12 @@ try {
 
 $mode = strtoupper(trim((string) (getenv('SIF_REDSYS_CRON_DEV_MODE') ?: 'PREFLIGHT')));
 if ($mode === 'PREFLIGHT') {
-    // Preflight checks SIF and WEB legacy dependencies without taking jobs
-    // or emitting invoices. It is safe to run before enabling settlement.
+    // The canonical preflight calls exit(0/1) itself. Register a shutdown
+    // recorder BEFORE including it so both successful and failed results
+    // are saved as sanitized JSON in htdocs/private/logs/ via atomic rename.
+    // STDOUT and the preflight exit status are preserved.
+    require_once $root . '/src/Service/RedsysPreflightResultRecorder.php';
+    \Prisma\Sif\Service\RedsysPreflightResultRecorder::captureOnShutdown($root);
     require __DIR__ . '/preflight-redsys-callback-queue.php';
     exit(0);
 }
