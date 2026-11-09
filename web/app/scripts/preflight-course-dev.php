@@ -100,6 +100,39 @@ $apiHost = strtolower((string) parse_url($apiUrl, PHP_URL_HOST));
 $checks['sif_dev_url_configured'] = $apiHost === 'pay-dev.prisma.cat'
     && strtolower((string) parse_url($apiUrl, PHP_URL_SCHEME)) === 'https';
 
+// UC020b WEB->SIF readiness, strictly local/read-only. These checks never
+// send a signed request, generate a token, create an enrollment or expose keys.
+$uc020bStageKey = (string) getenv('SIF_INTERNAL_API_KEY_ID');
+$uc020bStageSecret = getenv('SIF_INTERNAL_API_SECRET');
+$checks['uc020b_pending_enrollment_enabled'] =
+    getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1';
+$checks['uc020b_web_stage_enabled'] =
+    getenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED') === '1';
+$checks['uc020b_evidence_upload_enabled'] =
+    getenv('WEB_UC020B_EVIDENCE_UPLOAD_DEV_ENABLED') === '1';
+$checks['uc020b_web_stage_url_exact'] =
+    getenv('WEB_UC020B_SIF_STAGE_URL') ===
+    'https://pay-dev.prisma.cat/api/discount-sensitive/stage-pending.php';
+$checks['uc020b_web_stage_hmac_key_id_format'] =
+    preg_match('/^[A-Za-z0-9._-]{1,64}$/D', $uc020bStageKey) === 1;
+$checks['uc020b_web_stage_hmac_secret_length'] =
+    is_string($uc020bStageSecret) && strlen($uc020bStageSecret) >= 32;
+$checks['uc020b_web_stage_curl_available'] =
+    function_exists('curl_init') && defined('CURLOPT_PROTOCOLS')
+    && defined('CURLPROTO_HTTPS');
+$checks['uc020b_web_stage_client_present'] =
+    is_file(PrismaWebLayout::path('inc/UC020bWebStageClient.php'));
+$checks['uc020b_web_stage_local_config_ready_not_http_tested'] =
+    $checks['environment_is_dev'] && $checks['web_database_is_web_dev']
+    && $checks['uc020b_pending_enrollment_enabled']
+    && $checks['uc020b_web_stage_enabled']
+    && $checks['uc020b_web_stage_url_exact']
+    && $checks['uc020b_web_stage_hmac_key_id_format']
+    && $checks['uc020b_web_stage_hmac_secret_length']
+    && $checks['uc020b_web_stage_curl_available']
+    && $checks['uc020b_web_stage_client_present'];
+unset($uc020bStageKey, $uc020bStageSecret);
+
 $db = null;
 if ($checks['environment_is_dev'] && $checks['web_database_is_web_dev']
     && $checks['mysqli_extension_available'] && $checks['configuration_class_exists']) {
