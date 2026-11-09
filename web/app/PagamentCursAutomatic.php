@@ -611,7 +611,7 @@ class PagamentCursAutomatic {
       	$mostrar = str_replace($names_template, $names_function, $msg);
          // This CURS form identifies the enrolled student. The bank card's
          // real holder and the invoice recipient may be different parties.
-         $identityNotice = "<p class='prisma-checkout-student-note'>Introdueix les dades de l'alumne inscrit per comprovar que accedeixes a la matrícula correcta. La targeta amb què es paga pot pertànyer a una altra persona o entitat. Les dades de facturació es revisaran al pas següent.</p>";
+         $identityNotice = "<p class='prisma-checkout-student-note'>Introdueix les dades de l'alumne inscrit per comprovar les dades de la matrícula. No cal que l'alumne sigui el titular de la targeta. Les dades de facturació es revisaran al pas següent.</p>";
          $formNomWithNotice = $identityNotice . $formNom;
          $mostrar = str_replace($formNom, $formNomWithNotice, $mostrar);
          if ($uc019DeniedView) {
