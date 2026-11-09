@@ -74,11 +74,15 @@
         }
         function revealEditor(shouldFocus) {
             if (summary) summary.hidden = true;
-            if (fields) fields.hidden = false;
+            if (fields) {
+                fields.hidden = false;
+                fields.inert = false;
+            }
             if (toggle) {
                 toggle.hidden = true;
                 toggle.setAttribute('aria-expanded', 'true');
             }
+            editForm.classList.remove('billing-readonly');
             editForm.classList.add('billing-editing');
             if (message) {
                 message.hidden = false;
@@ -120,6 +124,8 @@
         } else if (summary && fields) {
             summary.hidden = false;
             fields.hidden = true;
+            fields.inert = true;
+            editForm.classList.add('billing-readonly');
             if (toggle) {
                 toggle.hidden = false;
                 toggle.setAttribute('aria-expanded', 'false');
