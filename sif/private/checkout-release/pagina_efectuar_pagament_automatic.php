@@ -203,6 +203,7 @@ $sifCourseIntent = null;
 $courseReturnView = null;
 if ($useSifCourseCheckout) {
     require_once PrismaWebLayout::path('SifRedsysCourseIntentClient.php');
+    $checkoutIntentPhase = 'CREATE_SIF_INTENT';
     try {
         $terminalForIntent = $redsysTerminal;
         if (!preg_match('/^[0-9]{1,3}$/D', $terminalForIntent)) {
@@ -217,6 +218,7 @@ if ($useSifCourseCheckout) {
         // Some SIF flows (e.g. financed USOC) return an explicit billing
         // recipient. Validate it BEFORE remembering the browser return and
         // before output starts; an ordinary CURS need not return this field.
+        $checkoutIntentPhase = 'VERIFY_AUTHORISED_BILLING';
         if (array_key_exists('billing', $sifCourseIntent)) {
             $authorisedBilling = $sifCourseIntent['billing'];
             if (!is_array($authorisedBilling)) {
@@ -229,12 +231,40 @@ if ($useSifCourseCheckout) {
                 }
             }
         }
+        $checkoutIntentPhase = 'REMEMBER_RETURN_CONTEXT';
         require_once PrismaWebLayout::path('inc/PayCourseReturnContext.php');
         $courseReturnView = PayCourseReturnContext::remember(
             $sifCourseIntent, (int) $validatedCheckout['idpag']
         );
     } catch (Throwable $exception) {
-        error_log('UC014 SIF course checkout unavailable: ' . get_class($exception));
+        // Fixed, non-sensitive reason codes and a random trace: never log the
+        // checkout token, fiscal recipient, payer, cookies, SQL or raw cURL errors.
+        $safeReasons = [
+            'SIF internal API is not configured' => 'SIF_INTERNAL_API_CONFIG_MISSING',
+            'SIF internal API must use HTTPS' => 'SIF_INTERNAL_API_HTTPS_REQUIRED',
+            'SIF expected pay host is not configured' => 'SIF_EXPECTED_HOST_MISSING',
+            'SIF internal API origin mismatch' => 'SIF_INTERNAL_API_ORIGIN_MISMATCH',
+            'SIF course intent response is incomplete' => 'SIF_INTENT_RESPONSE_INCOMPLETE',
+            'SIF course intent identity or amount mismatch' => 'SIF_INTENT_RESPONSE_MISMATCH',
+            'SIF_AUTHORISED_BILLING_MISMATCH' => 'AUTHORISED_BILLING_MISMATCH',
+            'RETURN_ORIGIN_INVALID' => 'RETURN_ORIGIN_INVALID',
+            'RETURN_IDENTITY_INVALID' => 'RETURN_IDENTITY_INVALID',
+            'RETURN_SESSION_UNAVAILABLE' => 'RETURN_SESSION_UNAVAILABLE',
+            'RETURN_SESSION_INVALID' => 'RETURN_SESSION_INVALID',
+            'RETURN_CONTEXT_LIMIT' => 'RETURN_CONTEXT_LIMIT',
+        ];
+        $message = $exception instanceof RuntimeException ? $exception->getMessage() : '';
+        $safeReason = $safeReasons[$message] ?? 'UNCLASSIFIED';
+        if (str_starts_with($message, 'SIF course intent rejected: ')) {
+            $safeReason = 'SIF_API_REJECTED';
+        } elseif (str_starts_with($message, 'SIF course intent request failed: ')) {
+            $safeReason = 'SIF_API_TRANSPORT_FAILED';
+        }
+        $traceId = bin2hex(random_bytes(8));
+        header('X-Prisma-Checkout-Trace: ' . $traceId);
+        error_log('UC014_SIF_COURSE_CHECKOUT_FAILED trace=' . $traceId
+            . ' phase=' . $checkoutIntentPhase
+            . ' reason=' . $safeReason . ' class=' . get_class($exception));
         http_response_code(503);
         header('Content-Type: text/plain; charset=utf-8');
         exit('No podem preparar aquest pagament ara mateix. Contacta amb secretaria.');
