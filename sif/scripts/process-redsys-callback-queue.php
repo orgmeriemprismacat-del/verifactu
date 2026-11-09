@@ -125,6 +125,7 @@ try {
     // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
     // Conservar el wiring canònic actual; no restaurar constructors/emissors històrics #622/#631.
     $courseCoverage = new CommercialCourseInvoiceCoverageRepository();
+    $stage = 'WORKER_SETUP_INVOICE';
     $invoiceService = new InvoiceService(
         new TransactionRunner($db),
         new InvoicePayloadValidator(),
@@ -140,6 +141,7 @@ try {
     $noviceGrants = new NovicePromotionGrantService(new UuidGenerator());
     $noviceCodes = new NovicePromotionCodePreparationService(new UuidGenerator());
     $noviceConfig = $config['novice_promotion'] ?? [];
+    $stage = 'WORKER_SETUP_HANDLERS';
     $dispatcher = new RedsysCallbackDispatcher([
         new RedsysCourseSettlementHandler(
             new RedsysCourseInvoiceService(
@@ -230,9 +232,11 @@ try {
     ]);
     // UC-047 is strictly opt-in. OFF preserves the existing callback and
     // WEB commercial behavior, without opening summary-writer credentials.
+    $stage = 'WORKER_SETUP_UC047_WRITER';
     $summaryWriterDb = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1'
         ? Uc047LegacyWebWriterConnection::open($config, $legacyDb)
         : null;
+    $stage = 'WORKER_SETUP_PROCESSOR';
     $processor = new RedsysLegacySyncingProcessor(
         $dispatcher,
         $legacyDb,
@@ -243,6 +247,7 @@ try {
         ),
         $summaryWriterDb
     );
+    $stage = 'WORKER_SETUP_RUNNER';
     $worker = new RedsysCallbackWorker(
         new RedsysCallbackQueueRepository(new UuidGenerator()),
         $processor,
@@ -290,8 +295,37 @@ try {
     echo json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);
 } catch (Throwable $exception) {
-    // Bootstrap, configuration, database and runtime failures share a safe boundary.
-    echo json_encode(['ok' => false, 'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
-        'stage' => $stage], JSON_PRETTY_PRINT), PHP_EOL;
+    // Bootstrap, configuration, database and runtime failures share a safe
+    // boundary. Report only a bounded PHP failure category and repository-local
+    // filename/line for WORKER_SETUP. Never serialize exception messages,
+    // traces, SQL, connection settings, bank orders or credentials.
+    $failure = [
+        'ok' => false,
+        'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
+        'stage' => $stage,
+    ];
+    if (str_starts_with($stage, 'WORKER_SETUP')) {
+        $failure['setup_error_kind'] = match (true) {
+            $exception instanceof \ArgumentCountError => 'ARGUMENT_COUNT',
+            $exception instanceof \TypeError => 'TYPE_ERROR',
+            $exception instanceof \Error => 'PHP_ERROR',
+            $exception instanceof \PDOException => 'PDO_ERROR',
+            $exception instanceof \RuntimeException => 'RUNTIME_ERROR',
+            $exception instanceof \InvalidArgumentException => 'INVALID_ARGUMENT',
+            default => 'OTHER',
+        };
+        $source = str_replace('\\', '/', $exception->getFile());
+        $root = rtrim(str_replace('\\', '/', $baseDir), '/') . '/';
+        if (str_starts_with($source, $root)) {
+            $file = basename($source);
+            $line = $exception->getLine();
+            if (preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,99}\.php$/D', $file) === 1
+                && $line > 0 && $line < 100000) {
+                $failure['setup_source_file'] = $file;
+                $failure['setup_source_line'] = $line;
+            }
+        }
+    }
+    echo json_encode($failure, JSON_PRETTY_PRINT), PHP_EOL;
     exit(1);
 }

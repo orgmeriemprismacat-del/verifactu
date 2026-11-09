@@ -18,7 +18,13 @@ final class RedsysQueueCronRunRecorder
     private const COUNTERS = ['claimed', 'processed', 'retried', 'incidents', 'jasom_not_staged'];
     private const STAGES = [
         'BOOTSTRAP', 'SIF_CONFIGURATION', 'SIF_DATABASE', 'WEB_DATABASE',
-        'WORKER_SETUP', 'CLAIM_OR_PROCESS',
+        'WORKER_SETUP', 'WORKER_SETUP_INVOICE', 'WORKER_SETUP_HANDLERS',
+        'WORKER_SETUP_UC047_WRITER', 'WORKER_SETUP_PROCESSOR',
+        'WORKER_SETUP_RUNNER', 'CLAIM_OR_PROCESS',
+    ];
+    private const SETUP_ERRORS = [
+        'ARGUMENT_COUNT', 'TYPE_ERROR', 'PHP_ERROR', 'PDO_ERROR',
+        'RUNTIME_ERROR', 'INVALID_ARGUMENT', 'OTHER',
     ];
 
     /** Record that RUN was requested but the explicit enable flag is OFF. */
@@ -102,6 +108,22 @@ final class RedsysQueueCronRunRecorder
             $stage = $parsed['stage'] ?? null;
             if (is_string($stage) && in_array($stage, self::STAGES, true)) {
                 $report['stage'] = $stage;
+                // Whitelist only diagnostic metadata from a known setup stage.
+                // Never store arbitrary exception messages or full paths.
+                if (str_starts_with($stage, 'WORKER_SETUP')) {
+                    $kind = $parsed['setup_error_kind'] ?? null;
+                    if (is_string($kind) && in_array($kind, self::SETUP_ERRORS, true)) {
+                        $report['setup_error_kind'] = $kind;
+                    }
+                    $file = $parsed['setup_source_file'] ?? null;
+                    $line = $parsed['setup_source_line'] ?? null;
+                    if (is_string($file)
+                        && preg_match('/^[A-Za-z][A-Za-z0-9_-]{0,99}\\.php$/D', $file) === 1
+                        && is_int($line) && $line > 0 && $line < 100000) {
+                        $report['setup_source_file'] = $file;
+                        $report['setup_source_line'] = $line;
+                    }
+                }
             }
             return $report;
         }
