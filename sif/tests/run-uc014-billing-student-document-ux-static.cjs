@@ -19,3 +19,18 @@ assert.ok(!canonical.includes('Format comprovat; identitat no verificada.'));
 assert.ok(!canonical.includes('border-left:3px solid #496baa'));
 assert.ok(canonical.includes('.billing-checkout .billing-student-document-note{margin-left:0}'));
 console.log('UC-014 student-document card: template parity and static UX checks PASS (no live browser).');
+
+
+// The history-only return belongs to the final actions of the EDIT form,
+// alongside Continue; it must never submit or expose a checkout URL.
+const editFormStart = canonical.indexOf('<form id="billing-edit-form"');
+const editActionsStart = canonical.indexOf('<div class="billing-actions billing-actions--split">');
+const backButton = canonical.indexOf('id="billing-back-to-previous"');
+const continueButton = canonical.indexOf('Continuar amb el pagament');
+const editFormEnd = canonical.indexOf('</form>', editFormStart);
+assert.ok(editFormStart < editActionsStart && editActionsStart < backButton && backButton < continueButton && continueButton < editFormEnd,
+    'History return and Continue must share the final EDIT actions.');
+assert.equal((canonical.match(/id="billing-back-to-previous"/g) || []).length, 1);
+assert.match(canonical, /type="button" id="billing-back-to-previous" class="billing-back-link" hidden/);
+assert.match(canonical, /\\.billing-actions--split\\{justify-content:space-between\\}/);
+assert.doesNotMatch(canonical, /class="billing-back-navigation"/);
