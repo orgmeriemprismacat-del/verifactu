@@ -57,8 +57,8 @@ try {
     }
 
     // Resolve the persisted shared IDPAG before constructing the PACK reader.
-    // A changed/cancelled enrollment must not silently resolve to another
-    // student's IDPAG or create a fresh checkout.
+    // Only the active source enrollment may be resolved here. IDPAG changes
+    // and explicit link revocations remain subject to the separate UC-021 policy.
     $stmt = $connexio->prepare(
         "SELECT IDPAG FROM inscripcions
          WHERE ID = ? AND TIPUS_INSC = 'P'
