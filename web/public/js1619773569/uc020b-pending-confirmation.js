@@ -117,7 +117,7 @@
             event.preventDefault();
             const panel = accordion.nextElementSibling;
             if (panel?.classList.contains('panel')) {
-                const expanded = accordion.getAttribute('aria-expanded') !== 'false';
+                const expanded = window.getComputedStyle(panel).display !== 'none';
                 accordion.setAttribute('aria-expanded', String(!expanded));
                 panel.style.display = expanded ? 'none' : 'block';
                 accordion.classList.toggle('active', !expanded);
