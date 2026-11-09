@@ -7,7 +7,7 @@
 
     var header = document.getElementById('prisma-checkout-header');
     var footer = document.getElementById('prisma-checkout-footer');
-    if (!header || !footer) return;
+    if (!header || !footer || document.body.dataset.prismaShell !== 'enabled') return;
 
     var fallbackLogoLink = header.querySelector('.billing-fallback-header a');
     var webHost = fallbackLogoLink ? new URL(fallbackLogoLink.href).hostname : '';
