@@ -86,9 +86,9 @@ try{
     // DEV-only private log with fixed phase/category. Never write credentials,
     // signed headers, raw error messages, IDs, request data or SQL details.
     if (getenv('SIF_ENV') === 'development') {
-        $kind = $e instanceof \\PDOException ? 'DATABASE'
+        $kind = $e instanceof \PDOException ? 'DATABASE'
             : ($e instanceof SifException ? 'SIF_REJECTION'
-            : ($e instanceof \\Error ? 'PHP_RUNTIME' : 'CONFIG_OR_RUNTIME'));
+            : ($e instanceof \Error ? 'PHP_RUNTIME' : 'CONFIG_OR_RUNTIME'));
         error_log('UC020B_SIF_STAGE_FAILURE phase='.$uc020bStagePhase
             .' kind='.$kind.' http='.$status);
     }
