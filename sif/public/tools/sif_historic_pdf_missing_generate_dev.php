@@ -199,6 +199,68 @@ function hmgGestioDevConnection():PDO {
     }
     return $db;
 }
+/**
+ * Carrega un Dompdf complet (amb les dependencies) des de la carpeta privada.
+ * Accepta el SIF_DOMPDF_AUTOLOAD del runtime SIF; si no n'hi ha, prova els
+ * punts d'instal.lacio privats habituals. Mai no carrega code remot.
+ */
+function hmgLoadDompdf(string $project,string $base,string $configured):void {
+    if(class_exists(\Dompdf\Dompdf::class))return;
+    $configured=trim($configured);
+    if($configured!==''){
+        $absolute=str_starts_with($configured,'/') || preg_match('~^[A-Za-z]:[\\\\/]~',$configured)===1;
+        $loaders=$absolute?[$configured]:[
+            $project.'/'.ltrim($configured,'/'),
+            $base.'/'.ltrim($configured,'/'),
+        ];
+    }else{
+        $loaders=[
+            $project.'/private/vendor/dompdf/autoload.inc.php',
+            $project.'/private/vendor/autoload.php',
+            $project.'/private/vendor/dompdf/vendor/autoload.php',
+            $base.'/vendor/autoload.php',
+            $project.'/vendor/autoload.php',
+        ];
+    }
+    $seen=false;
+    foreach(array_unique($loaders) as $loader){
+        if(!is_file($loader))continue;
+        $seen=true;
+        $resolved=realpath($loader);$public=realpath($project.'/public');
+        if(!$resolved||($public&&($resolved===$public||str_starts_with($resolved,$public.'/'))))
+            throw new RuntimeException('DOMPDF_LOADER_PUBLIC_O_INVALID: instal.la el motor fora de public/.');
+        if(!is_readable($loader))
+            throw new RuntimeException('DOMPDF_AUTOLOAD_NO_LLEGIBLE: revisa permisos del fitxer privat.');
+        try{
+            require_once $loader;
+            if(class_exists(\Dompdf\Dompdf::class))return;
+        }catch(Throwable $e){
+            throw new RuntimeException('DOMPDF_DEPENDENCIES_INVALIDES: falta alguna llibreria o falla el carregador privat.');
+        }
+    }
+    if($configured!==''&&!$seen)
+        throw new RuntimeException('DOMPDF_AUTOLOAD_NO_TROBAT: comprova SIF_DOMPDF_AUTOLOAD al runtime privat.');
+    if($seen)
+        throw new RuntimeException('DOMPDF_AUTOLOAD_SENSE_CLASSE: puja la distribucio COMPLETA, inclosa la carpeta vendor/.');
+    throw new RuntimeException('DOMPDF_NO_INSTAL_LAT: puja el ZIP oficial empaquetat a private/vendor/dompdf/ (autoload.inc.php i vendor/).');
+}
+/**
+ * Prova un PDF sintetic nomes en memoria abans d'activar GENERAR.
+ * No toca originals, fitxers fiscals ni dades de BD.
+ */
+function hmgTestDompdfRender():void {
+    try{
+        $o=new \Dompdf\Options();$o->set('isRemoteEnabled',false);
+        $d=new \Dompdf\Dompdf($o);
+        $d->setPaper('A4','portrait');
+        $d->loadHtml('<!doctype html><html><body><p>PrisMa · prova privada Dompdf</p></body></html>','UTF-8');
+        $d->render();$pdf=$d->output();
+        if(!is_string($pdf)||strlen($pdf)<100||substr($pdf,0,5)!=='%PDF-')
+            throw new RuntimeException('format invalid');
+    }catch(Throwable $e){
+        throw new RuntimeException('DOMPDF_RENDER_TEST_FAILED: el carregador hi es, pero no pot crear un PDF de prova en memoria.');
+    }
+}
 function hmgRuntime(string $project,bool $requirePdfEngine):array {
     foreach ([$project,$project.'/sif'] as $base) {
         if (!is_file($base.'/config/sif.php')||!is_file($base.'/src/autoload.php'))continue;
@@ -216,15 +278,7 @@ function hmgRuntime(string $project,bool $requirePdfEngine):array {
         if (!$docRoot || !is_dir($docRoot) || is_link($docRoot)
             || ($public && ($docRoot===$public||str_starts_with($docRoot,$public.'/'))))
             throw new RuntimeException('SIF_DOCUMENT_ROOT no es privat o no existeix.');
-        if ($requirePdfEngine) {
-            $autoloads=array_filter(array_unique([
-                (string)($config['documents']['dompdf_autoload']??''),
-                $base.'/vendor/autoload.php',$project.'/vendor/autoload.php',
-            ]));
-            foreach($autoloads as $f)if(is_file($f))require_once $f;
-            if(!class_exists('Dompdf\\Dompdf'))
-                throw new RuntimeException('Dompdf no disponible a PAY-DEV: cal instal·lar-lo abans de generar.');
-        }
+        if ($requirePdfEngine) hmgLoadDompdf($project,$base,(string)($config['documents']['dompdf_autoload']??''));
         return [$sif,$legacy,$docRoot];
     }
     throw new RuntimeException('Runtime SIF no disponible.');
@@ -545,13 +599,17 @@ try {
          hmgSave($home,$s);return $s;
        });hmgJson(['ok'=>true,'state'=>$state]);
     }
+    if($action==='pdf_check'){
+       hmgRuntime($project,true);hmgTestDompdfRender();
+       hmgJson(['ok'=>true,'state'=>hmgState($home),'diagnostic'=>'DOMPDF_OK_PDF_EN_MEMORIA']);
+    }
     if($action==='generate_start'){
        $state=hmgLock($home,static function()use($project,$home,$auditHome):array{
          $s=hmgState($home);if(!$s||$s['stage']!=='READY')throw new RuntimeException('Cal PREVIEW acabada.');
          $expected='GENERAR '.$s['run_id'].' PUJADA_ACABADA';
          if(!hash_equals($expected,(string)($_POST['confirmation']??'')))
              throw new RuntimeException('Frase de confirmacio incorrecta.');
-         hmgRuntime($project,true);
+         hmgRuntime($project,true);hmgTestDompdfRender();
          $audit=hmgAudit($auditHome,(string)$s['audit_run_id']);
          if(!hash_equals((string)$s['audit_hash'],(string)$audit['hash']))
              throw new RuntimeException('Canvi de manifest.');
@@ -584,7 +642,7 @@ try {
 <p><strong>PREVIEW:</strong> comprova factura Gestió/SIF i si ja hi ha PDF. No genera ni modifica res fiscal.</p>
 <p><strong>GENERAR:</strong> només crea còpies reconstruïdes A/R físicament absents, amb nom <code>A2020-123_UUID.pdf</code>. No registra <code>factura_documents</code>; això es fa després amb l'eina de custòdia.</p>
 <p><strong>No executar GENERAR fins que acabi la pujada dels arxius i es repeteixi l'auditoria completa.</strong> La sèrie D, E_FACT i divergències queden bloquejades per revisar.</p>
-<button id="prepare">Nova PREVIEW</button><button id="continue">Continuar el lot</button><button id="pause">Pausar</button><p id="message"></p><pre id="state">Comprovant...</pre>
+<button id="prepare">Nova PREVIEW</button><button id="checkPdf">Comprovar Dompdf (sense generar)</button><button id="continue">Continuar el lot</button><button id="pause">Pausar</button><p id="message"></p><pre id="state">Comprovant...</pre>
 <div id="generate" hidden><p>Després de revisar els elegibles i els bloquejats, confirma literalment que la pujada ha acabat:</p><label>Frase <input id="confirmation" style="width:90%;max-width:600px"></label><button id="generateStart">Iniciar GENERAR</button></div>
 <p><a href="?download=resum">Resum</a><a href="?download=elegibles">Elegibles PREVIEW</a><a href="?download=bloquejats">Bloquejats</a><a href="?download=generats">Generats</a><a href="?download=omessos">Omesos</a><a href="?download=errors">Errors</a></p>
 <p>En acabar: auditoria nova DONE → PREVIEW de custòdia → APPLY de custòdia amb postflight.</p>
@@ -595,6 +653,7 @@ async function req(action,more={}){const b=new URLSearchParams({action,csrf,...m
 function draw(s){state.textContent=s?JSON.stringify({fase:s.stage,lot:s.run_id,auditoria:s.audit_run_id,comptadors:s.counts,ultim_error:s.last_error},null,2):'Sense cap lot';gate.hidden=!s||s.stage!=='READY';if(s?.stage==='READY')document.getElementById('confirmation').placeholder='GENERAR '+s.run_id+' PUJADA_ACABADA'}
 async function run(){if(active)return;active=true;try{let s=await req('status');draw(s);while(active&&s&&['PREVIEW','GENERATING'].includes(s.stage)){s=await req('tick');draw(s);await new Promise(resolve=>setTimeout(resolve,140))}if(s?.stage==='READY')message.textContent='PREVIEW acabada: revisa els rebuts abans de generar.';else if(s?.stage==='DONE')message.textContent='Generació acabada: torna a executar l\'auditor.';else if(s?.stage==='STOP_ERROR')message.textContent='Aturat per error: comprova rebuts. NO reintentar a cegues.';}catch(e){message.textContent=e.message}finally{active=false}}
 document.getElementById('prepare').onclick=async()=>{if(!confirm('Crear una PREVIEW nova des de la darrera auditoria DONE?'))return;try{draw(await req('prepare'));await run()}catch(e){message.textContent=e.message}};
+document.getElementById('checkPdf').onclick=async()=>{try{await req('pdf_check');message.textContent='DOMPDF_OK: prova PDF en memoria correcta. No s\'ha creat cap factura ni fitxer.'}catch(e){message.textContent=e.message}};
 document.getElementById('continue').onclick=run;
 document.getElementById('pause').onclick=()=>{active=false};
 document.getElementById('generateStart').onclick=async()=>{if(!confirm('Confirma que tots els PDF existents ja s\'han acabat de pujar i que has revisat els bloquejats.'))return;try{draw(await req('generate_start',{confirmation:document.getElementById('confirmation').value}));await run()}catch(e){message.textContent=e.message}};
