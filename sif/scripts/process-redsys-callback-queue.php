@@ -147,30 +147,30 @@ try {
             $noviceCodes = new NovicePromotionCodePreparationService(new UuidGenerator());
             $noviceConfig = $config['novice_promotion'] ?? [];
             return new RedsysCourseSettlementHandler(
-            new RedsysCourseInvoiceService(
-                $notifications,
-                new LegacyCourseSnapshotRepository(),
-                new LegacyCourseInvoicePayloadBuilder(),
-                $redsysPayloads,
-                $invoiceService,
-                $noviceLinks,
-                $noviceGrants,
-                $noviceCodes,
-                (string) ($noviceConfig['wrapping_key_hex'] ?? ''),
-                (string) ($noviceConfig['key_version'] ?? 'v1'),
+                new RedsysCourseInvoiceService(
+                    $notifications,
+                    new LegacyCourseSnapshotRepository(),
+                    new LegacyCourseInvoicePayloadBuilder(),
+                    $redsysPayloads,
+                    $invoiceService,
+                    $noviceLinks,
+                    $noviceGrants,
+                    $noviceCodes,
+                    (string) ($noviceConfig['wrapping_key_hex'] ?? ''),
+                    (string) ($noviceConfig['key_version'] ?? 'v1'),
+                    new CourseEnrollmentFundAllocationService(
+                        new EnrollmentFundMovementRepository(new UuidGenerator())
+                    )
+                ),
+                new PaymentService(
+                    new TransactionRunner($db),
+                    new PaymentPayloadValidator(),
+                    new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+                ),
                 new CourseEnrollmentFundAllocationService(
                     new EnrollmentFundMovementRepository(new UuidGenerator())
-                )
-            ),
-            new PaymentService(
-                new TransactionRunner($db),
-                new PaymentPayloadValidator(),
-                new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
-            ),
-            new CourseEnrollmentFundAllocationService(
-                new EnrollmentFundMovementRepository(new UuidGenerator())
-            ),
-            $notifications
+                ),
+                $notifications
             );
         },
         'PACK' => static fn () => new RedsysPackInvoiceService(
