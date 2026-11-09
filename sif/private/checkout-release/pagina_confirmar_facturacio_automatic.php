@@ -457,7 +457,35 @@ if (!$reviewScreen && $billingError === null) {
       .billing-progress{gap:5px;font-size:.76rem}
       .billing-progress li{gap:4px}
     }
+    /* Consistent PrisMa UI, independent of external icon fonts. */
+    .billing-academic-reference{display:flex;align-items:flex-start;gap:11px;margin:0 0 24px;padding:12px 15px;background:#f7f8fa;border:1px solid #e8eaef;border-radius:4px;color:var(--text-dark-gray,#505050);font-size:.89rem}
+    .billing-academic-reference svg{flex:0 0 18px;margin-top:4px;color:var(--text-blue-link,#496baa)}
+    .billing-academic-reference p{margin:0}
+    .billing-academic-reference span{color:#667085}
+    .billing-data-intro{margin:0 0 18px}
+    .billing-form .billing-fields .billing-field{position:relative;padding-top:16px}
+    .billing-form .billing-fields .billing-field label{position:absolute;top:7px;left:10px;z-index:1;background:var(--bg-white,#fff);padding:0 5px;margin:0;color:var(--color-label-active,#526584);font-size:.82rem;font-weight:500;line-height:1.2;pointer-events:auto}
+    .billing-form .billing-fields .billing-field input{margin-top:1px}
+    .billing-actions--center{justify-content:center}
+    .billing-actions .boto-blau,.billing-edit-tools .boto-blau{display:inline-flex;align-items:center;justify-content:center;gap:9px;position:relative;min-height:46px;line-height:1.3;text-align:center;vertical-align:middle;cursor:pointer}
+    .billing-actions .boto-blau .billing-button-icon,.billing-edit-tools .boto-blau .billing-button-icon{display:block;flex:0 0 18px;stroke:currentColor}
+    .billing-actions .billing-action-modify{min-width:235px}
+    .billing-edit-tools .billing-action-modify{width:auto;min-width:250px;max-width:100%;padding:12px 17px;margin:0;color:#fff;border:0;border-radius:2px;background:var(--text-blue-link,#496baa);font-weight:600;text-transform:uppercase}
+    .billing-actions .boto-blau:hover,.billing-edit-tools .boto-blau:hover{background:var(--text-blue-active,#375489);color:#fff}
+    .billing-actions .boto-blau:focus-visible,.billing-edit-tools .boto-blau:focus-visible{outline:3px solid #b0c5eb;outline-offset:3px}
+    .billing-actions .billing-continue{min-width:290px;white-space:nowrap}
+    .billing-form [hidden],.billing-checkout #billing-editable-fields[hidden]{display:none!important}
+    @media(max-width:650px){
+      .billing-actions .boto-blau,.billing-edit-tools .boto-blau{width:100%;min-width:0;white-space:normal}
+      .billing-actions--center{justify-content:stretch}
+      .billing-form .billing-fields .billing-field label{max-width:calc(100% - 20px)}
+    }
   </style>
+  <noscript><style>
+    /* JS-off fallback: allow editing even with server-rendered readonly view. */
+    .billing-checkout #billing-editable-fields{display:block!important}
+    .billing-checkout #billing-initial-summary{display:none!important}
+  </style></noscript>
   <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
@@ -504,14 +532,14 @@ if (!$reviewScreen && $billingError === null) {
     </div>
     <div class="billing-content">
 <?php if (!$reviewScreen && isset($studentDocument) && is_array($studentDocument)): ?>
-      <div class="billing-notice">
-        <p>Document declarat a la matrícula: <strong><?= billingEscape($studentDocument['type']) ?></strong>;
-          país emissor: <?= billingEscape($studentDocument['country']) ?>.
-          N'hem comprovat el format, no l'autenticitat.
-          El destinatari fiscal pot ser una persona o entitat diferent.</p>
+      <div class="billing-academic-reference" aria-label="Informació del document de l'alumne">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>
+        <p><strong>Document declarat a la matrícula:</strong>
+          <?= billingEscape($studentDocument['type']) ?> (<?= billingEscape($studentDocument['country']) ?>).
+          <span>Format comprovat automàticament.</span></p>
       </div>
 <?php endif; ?>
-      <p>Les dades de l'alumne introduïdes al pas anterior serveixen per comprovar la matrícula. No identifiquen necessàriament el titular de la targeta ni el destinatari de la factura. <strong>Aquesta confirmació no efectua cap cobrament.</strong></p>
+      <p class="billing-data-intro">El destinatari de la factura pot ser diferent de l'alumne inscrit i del titular de la targeta.</p>
 <?php if ($billingError !== null): ?>
       <div class="billing-notice billing-warning" role="alert"><?= billingEscape($billingError) ?></div>
 <?php endif; ?>
@@ -551,9 +579,7 @@ if (!$reviewScreen && $billingError === null) {
             <div><dt>Import abonat anteriorment</dt><dd><?= billingEscape($approved['already_paid_amount']) ?> €</dd></div>
             <div><dt>Import a pagar ara</dt><dd><strong><?= billingEscape($amount) ?> €</strong></dd></div>
             <div><dt>Pendent després d'aquest pagament, si es confirma</dt><dd><?= billingEscape($pendingAfter) ?> €</dd></div>
-            <div><dt>Dades de l'alumne introduïdes en accedir al pagament</dt><dd><?= billingEscape($payer['name'] ?? '') ?> · <?= billingEscape($payer['document'] ?? '') ?></dd></div>
           </dl>
-          <p class="billing-help">La revisió no emet cap factura ni registra cap cobrament. El pagament només es considerarà confirmat quan ho acrediti la passarel·la. Aquest pas no assigna dates de factura: si ja existeix una factura vàlida, se'n conserven el número i les dates; en una factura nova, la data d'expedició i, quan pertoqui, la data de l'operació es determinaran segons el fet fiscal corresponent.</p>
         </section>
       </section>
       <form id="billing-final-review-form" class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
@@ -563,8 +589,8 @@ if (!$reviewScreen && $billingError === null) {
         <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
         <input type="hidden" name="billing_review_nonce" value="<?= billingEscape($reviewNonce) ?>">
         <div class="billing-actions">
-          <button class="billing-secondary" type="submit" formaction="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" name="billing_action" value="edit" formnovalidate>Modificar dades fiscals</button>
-          <button class="boto-blau" id="billing-final-submit" type="submit" name="billing_final_action" value="confirm">Confirmar dades fiscals i continuar al pagament</button>
+          <button class="boto-blau billing-action-modify" type="submit" formaction="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" name="billing_action" value="edit" formnovalidate><svg class="billing-button-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg><span>Modificar dades fiscals</span></button>
+          <button class="boto-blau" id="billing-final-submit" type="submit" name="billing_final_action" value="confirm"><svg class="billing-button-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg><span>Confirmar dades fiscals i continuar al pagament</span></button>
         </div>
       </form>
 <?php else: ?>
@@ -587,8 +613,7 @@ if (!$reviewScreen && $billingError === null) {
           <span>Accepto expressament aquesta oferta i el seu preu abans de continuar</span>
         </label>
 <?php endif; ?>
-        <p class="billing-help billing-fiscal-explanation">Comprova que el destinatari fiscal correspon a la persona o entitat que realment contracta el servei. Que una escola faci el pagament no determina, per si sol, qui és el destinatari fiscal.</p>
-        <section id="billing-initial-summary" class="billing-initial-summary" aria-labelledby="billing-initial-summary-heading" hidden>
+        <section id="billing-initial-summary" class="billing-initial-summary" aria-labelledby="billing-initial-summary-heading"<?= $billingError !== null ? ' hidden' : '' ?>>
           <h2 id="billing-initial-summary-heading">Dades de facturació</h2>
           <dl class="billing-review-grid">
             <div><dt>Nom o raó social</dt><dd><?= billingEscape($billing['name'] ?? '') ?></dd></div>
@@ -614,13 +639,13 @@ if (!$reviewScreen && $billingError === null) {
 <?php endif; ?>
         <div id="billing-client-error" class="billing-notice billing-warning" role="alert" hidden></div>
         <div class="billing-edit-tools">
-          <button id="billing-edit-toggle" class="billing-secondary" type="button" hidden aria-controls="billing-editable-fields" aria-expanded="false">
+          <button id="billing-edit-toggle" class="boto-blau billing-action-modify" type="button" hidden aria-controls="billing-editable-fields" aria-expanded="false">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>
             Modificar dades fiscals
           </button>
           <p id="billing-edit-message" class="billing-help" role="status" hidden></p>
         </div>
-        <div id="billing-editable-fields">
+        <div id="billing-editable-fields"<?= $billingError === null ? ' hidden' : '' ?>>
           <div class="billing-fields">
           <div class="billing-field billing-field--wide form-group field-wrap">
             <label for="bill-name">Nom i cognoms o raó social</label>
@@ -672,7 +697,7 @@ if (!$reviewScreen && $billingError === null) {
             <p><strong>Tingues en compte que una rectificació no permet canviar retroactivament la data de compra ni la data d'emissió de la factura original.</strong></p>
           </div>
         </section>
-        <div class="billing-actions"><button class="boto-blau" type="submit">Revisar i continuar</button></div>
+        <div class="billing-actions billing-actions--center"><button class="boto-blau billing-continue" type="submit"><span>Continuar amb el pagament</span><svg class="billing-button-icon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button></div>
       </form>
 <?php endif; ?>
     </div>
