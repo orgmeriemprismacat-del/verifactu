@@ -51,6 +51,14 @@ Un `GO` tècnic significa que les comprovacions codificades han passat. No equiv
 
 Cada script nou hauria d'indicar entorns admesos, efectes, dependències, sortides i proves associades.
 
+## PAY-DEV · cron privat Redsys a Comvive (09/11/2026)
+
+El formulari del panell Comvive permet seleccionar un fitxer PHP però no ofereix arguments. El llançador privat `scripts/comvive-redsys-queue-cron.php` es desplega a `htdocs/scripts/` (fora de `htdocs/public/`) i delega en el worker **canònic** `process-redsys-callback-queue.php`. No és cap endpoint HTTP i rebutja SAPI diferent de CLI i entorns diferents de `development`.
+
+Per defecte executa el preflight UC-052 de **només lectura**. Per activar el processament ordinari cal aprovar la conciliació dels jobs històrics i configurar privadament `SIF_REDSYS_CRON_DEV_MODE=RUN` i `SIF_REDSYS_CRON_DEV_ENABLED=1`. Amb `RUN`, una única tasca cada minut gestiona `QUEUED`, `RETRY` quan venç `AVAILABLE_AT` i la recuperació amb locks de `PROCESSING` obsolets. No reencua `INCIDENT`; aquesta política continua pendent a #1139. Cada lot està limitat a 10 jobs i el worker conserva fencing, auditoria i idempotència.
+
+**Advertiment:** el cron general processarà també la comanda sandbox `373172386332`, encara `QUEUED` al darrer tall. No activar `RUN` fins decidir el tractament d'aquest job i verificar connexions, PHP CLI, rellotge i desplegament físic. No alterar estats per SQL. [Diagnòstic i runbook UC-003](../../documentacio/04-casos-us/UC-003/24-incidencia-cua-redsys-rellotge-2026-11-09.md).
+
 ## UC-052 · Operar la cua asíncrona Redsys (PAY privat)
 
 Les eines següents són **CLI privades** a `sif/scripts/`, mai endpoints del `public/`. No restauren el callback fiscal antic de `original/` o `codi-drive/`.
