@@ -18,7 +18,7 @@
    $missatge ="<div class='d-flex flex-column'>
       <div class=''>
          <h1 class='mb-4'>[TITOL_PAGE]</h1>
-         <p class='dades pt-3'>Curs regal: <span class='dada titol'>[TITOL]</span></p>
+         <p class='dades pt-3'>Curs: <span class='dada titol'>[TITOL]</span></p>
          <p class='dades'>Dates: <span class='dada'>[DATAI_FATAF]</span></p>
          <p class='dades'>Durada: <span class='dada'>[DURADA] hores</span></p>
          ".$textPreu."
