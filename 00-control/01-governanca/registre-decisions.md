@@ -1,3 +1,7 @@
+## 2026-11-09 · DEC-UC107-STAFF-ROLES-2026-11-09-01 — recuperació UC107 per rols numèrics reals
+
+**ACORDADA expressament per la responsable:** la recuperació de confirmacions UC107 des d'Intranet ha d'autoritzar Administrador (`1`), Secretaria (`2`), Developer (`8`) i Superadmin (`78`), amb `UC107_CONFIRMATION_RECOVERY_STAFF_ROLES="1,2,8,78"`. Els dos validadors WEB/client acceptaran rols numèrics d'un dígit i els carregadors privats WEB i Intranet permetran exclusivament les claus UC107 necessàries; sessions, CSRF, HMAC segregada, verificació personal i auditoria no es relaxen. **Implementació de codi i proves offline separades de l'activació i HTTP/hosting, pendents de verificació del rol 78 a intra_dev.** [Decisió detallada](DEC-UC107-STAFF-ROLES-2026-11-09-01.md).
+
 ## 2026-11-09 · DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01 — identificació de l'alumne al pagament
 
 **ACORDADA (còpia IU) per la responsable:** els camps `nom-titular` i `dni` de pagament CURS s'emplenen amb les dades **de l'alumne inscrit**, no necessàriament del titular bancari. Corregir les etiquetes, ajuda i missatges d'error, sense canviar la ruta fiscal posterior. **PENDENT DE DECISIÓ/VALIDACIÓ**: el SIF actual conserva aquests valors a `declared_payer` com si fossin dades del pagador; no s'ha reclassificat ni s'ha fet prova d'identitat server-side. Mantenir les barreres de HMAC, idempotència i la separació fiscal. [Decisió](DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01.md).
