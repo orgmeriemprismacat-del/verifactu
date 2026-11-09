@@ -40,6 +40,14 @@ anterior a DEV **només amb el host i la BD WEB-DEV vàlids**. Una cadena buida 
   quan `SIF_ENV=development`, `WEB_DB_NAME=web_dev` i
   `HTTP_HOST=web-dev.prisma.cat` coincideixen exactament.
   Mai a PRE/PROD, ni consumeix crèdit, ni activa pagaments.
+  A partir de la prova WEB-DEV del 06/11/2026, la targeta inclou el camp
+  `Saldo fictici disponible per a la prova`: 35,00 € inicials **editables**
+  directament al formulari (0–100.000 €; 2 decimals). En canviar-lo,
+  recalcula la previsualització de l'import aplicable i del pendent amb
+  targeta. No té relació amb el DNI introduït; no consulta SIF ni envia
+  aquesta xifra al servidor de cobrament. Per formalitzar una inscripció,
+  cal desmarcar el saldo simulat.
+
 * `real`: mode de preparació, **encara sense consulta operativa**. El mòdul
   fictici no es mostra. La consulta d'una persona requereix identitat
   autenticada/autoritzada, un lector SIF acotat i un contracte de saldo
