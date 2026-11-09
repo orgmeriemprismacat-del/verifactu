@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync(require('node:path').join(__dirname, '../js/uc019-secretaria.js'), 'utf8');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../public/js/uc019-secretaria.js'), 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const storage = new Map();
 function app() {
