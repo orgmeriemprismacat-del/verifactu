@@ -173,6 +173,15 @@
     });
     window.addEventListener('resize', syncFooterPanels);
 
+    // The original signed checkout URL is not available on a privacy-safe
+    // POST page. History is a best-effort return to the actual prior screen,
+    // never a fabricated or unsecured payment link.
+    var returnButton = document.getElementById('billing-back-to-previous');
+    if (returnButton && window.history.length > 1) {
+        returnButton.hidden = false;
+        returnButton.addEventListener('click', function () { window.history.back(); });
+    }
+
     // Display a readable fiscal summary instead of disabled form fields.
     // If script fails or is disabled, the native server-validated form stays
     // visible and usable. Hidden fields are never copied to URLs or storage.
@@ -219,6 +228,9 @@
                 return {id: 'bill-email', message: 'Revisa el correu de facturació.'};
             }
             var documentType = value('bill-id-type');
+            if (value('bill-country').toUpperCase() !== 'ES' && documentType === '') {
+                return {id: 'bill-id-type', message: 'Selecciona el tipus de document fiscal.'};
+            }
             if (documentType !== '' && documentType !== 'NIF' && value('bill-id-country') === '') {
                 return {id: 'bill-id-country', message: 'Indica el país emissor del document fiscal.'};
             }
@@ -248,6 +260,10 @@
                 errorBox.textContent = problem.message;
             }
             var control = get(problem.id);
+            if (problem.id === 'bill-id-type' || problem.id === 'bill-id-country') {
+                var details = get('billing-document-details');
+                if (details) details.open = true;
+            }
             if (control) {
                 control.setAttribute('aria-invalid', 'true');
                 control.focus();
@@ -258,6 +274,10 @@
             var invalidFromServer = editForm.getAttribute('data-billing-error-field') || '';
             var targetFromServer = get('bill-' + invalidFromServer);
             if (targetFromServer) {
+                if (invalidFromServer === 'id_type' || invalidFromServer === 'id_country') {
+                    var documentDetails = get('billing-document-details');
+                    if (documentDetails) documentDetails.open = true;
+                }
                 targetFromServer.setAttribute('aria-invalid', 'true');
                 targetFromServer.focus();
             }
