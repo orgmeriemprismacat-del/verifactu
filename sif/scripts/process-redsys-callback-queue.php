@@ -39,6 +39,7 @@ use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackWorker;
+use Prisma\Sif\Service\RedsysCallbackQueueClock;
 use Prisma\Sif\Service\RedsysWorkerResultClassifier;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
 use Prisma\Sif\Service\PaymentService;
@@ -250,9 +251,13 @@ try {
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];
 
     for ($index = 0; $index < $limit; $index++) {
+        // Queue AVAILABLE_AT/LOCKED_AT are MySQL-session DATETIME, not UTC.
+        // Use that same session clock for claim, retry and stale recovery.
+        // Refresh for every job: one batch can span several seconds.
+        $queueNow = RedsysCallbackQueueClock::now($db);
         $result = $targetedRequested
-            ? $worker->runOneForDsOrder($db, $dsOrder, $workerId, new DateTimeImmutable())
-            : $worker->runOne($db, $workerId, new DateTimeImmutable());
+            ? $worker->runOneForDsOrder($db, $dsOrder, $workerId, $queueNow)
+            : $worker->runOne($db, $workerId, $queueNow);
         if ($result === null) {
             break;
         }
