@@ -213,6 +213,7 @@
     "scripts/audit-pay-runtime-includes.php",
     "scripts/build-pay-dev-overlay.cjs",
     "scripts/build-release-manifest.php",
+    "scripts/comvive-redsys-queue-cron.php",
     "scripts/custody-historical-invoice-document.php",
     "scripts/e2e-incidents-panel.php",
     "scripts/go-no-go-preproduction.php",
