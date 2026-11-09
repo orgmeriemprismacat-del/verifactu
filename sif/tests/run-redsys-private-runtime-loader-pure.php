@@ -51,6 +51,22 @@ try {
         'Unlisted REDSYS_ environment keys ignored');
     $check(getenv('SIF_RUNTIME_SECRETS_LOADED') === '1',
         'Loader readiness still set');
+    // DEV-only scope: a production runtime must keep the existing process
+    // environment as its sole source of REDSYS_* merchant credentials.
+    $productionIni = str_replace('SIF_ENV="development"', 'SIF_ENV="production"', $ini);
+    if (file_put_contents($tmp, $productionIni) === false) {
+        throw new RuntimeException('Production fixture write failed');
+    }
+    foreach (['REDSYS_GATEWAY_URL','REDSYS_TERMINAL',
+              'REDSYS_MERCHANT_CODE','REDSYS_MERCHANT_KEY'] as $name) {
+        putenv($name);
+    }
+    require $loader;
+    $check(getenv('SIF_ENV') === 'production', 'Production SIF_ENV still loaded');
+    foreach (['REDSYS_GATEWAY_URL','REDSYS_TERMINAL',
+              'REDSYS_MERCHANT_CODE','REDSYS_MERCHANT_KEY'] as $name) {
+        $check(getenv($name) === false, 'No REDSYS_* INI import outside DEV: ' . $name);
+    }
     echo "RedSys private runtime fixture: {$checkCount} PASS\n";
 } finally {
     @unlink($tmp);
