@@ -7,15 +7,28 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
 $uc069GatePath = dirname(__DIR__, 3) . '/src/Service/Uc069DevHttpGate.php';
+$uc069PrivateLoader = dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
 $uc069Permitted = false;
-if (is_file($uc069GatePath)) {
-    require_once $uc069GatePath;
-    $uc069Permitted = \Prisma\Sif\Service\Uc069DevHttpGate::permits(
-        $_SERVER,
-        (string) (getenv('SIF_ENV') ?: ''),
-        (string) (getenv('SIF_DB_NAME') ?: ''),
-        (string) (getenv('SIF_UC069_DEV_HTTP_RELEASE_ENABLED') ?: '')
-    );
+try {
+    // Private runtime values may be loaded from INI, not the Apache process.
+    // The loader performs no DB connection. Require it only on the correct
+    // local development host; every other host exits with 503.
+    if (($_SERVER['HTTP_HOST'] ?? null) === 'pay-dev.prisma.cat'
+        && in_array(strtolower((string) ($_SERVER['HTTPS'] ?? '')), ['on', '1'], true)
+        && ($_SERVER['REQUEST_METHOD'] ?? null) === 'POST'
+        && is_file($uc069PrivateLoader)
+        && is_file($uc069GatePath)) {
+        require_once $uc069PrivateLoader;
+        require_once $uc069GatePath;
+        $uc069Permitted = \Prisma\Sif\Service\Uc069DevHttpGate::permits(
+            $_SERVER,
+            (string) (getenv('SIF_ENV') ?: ''),
+            (string) (getenv('SIF_DB_DSN') ?: ''),
+            (string) (getenv('SIF_UC069_DEV_HTTP_RELEASE_ENABLED') ?: '')
+        );
+    }
+} catch (\Throwable $ignored) {
+    $uc069Permitted = false;
 }
 if (!$uc069Permitted) {
     http_response_code(503);
