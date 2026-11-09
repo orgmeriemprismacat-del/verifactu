@@ -302,6 +302,22 @@ try {
     .billing-fiscal-advisory h2{margin:0 0 12px;font-size:1.05rem;line-height:1.45;color:#3d5a92;font-weight:700}
     .billing-fiscal-advisory p{font-size:.94rem;line-height:1.65;margin:0 0 12px}
     .billing-fiscal-advisory p:last-child{margin-bottom:0}
+    .billing-review{margin-top:8px}
+    .billing-review h2{font-size:1.3rem;color:#3d5a92;margin:0 0 8px}
+    .billing-review-section{margin:22px 0 0;padding:21px 23px;border:1px solid #e0e5ed;border-radius:6px;background:#fafbfd}
+    .billing-review-section h3{margin:0 0 16px;color:#3d5a92;font-size:1.06rem;font-weight:700}
+    .billing-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 22px;margin:0}
+    .billing-review-grid > div{min-width:0}
+    .billing-review-grid dt{font-size:.86rem;font-weight:600;color:#657386;margin:0 0 4px}
+    .billing-review-grid dd{margin:0;overflow-wrap:anywhere;line-height:1.55}
+    .billing-review-wide{grid-column:1/-1}
+    .billing-edit-tools{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:15px 0 20px}
+    .billing-edit-tools .billing-help{margin:0}
+    .billing-secondary{display:inline-block;padding:11px 17px;background:#fff;border:1px solid #496baa;border-radius:4px;color:#31578c;font:inherit;font-weight:700;cursor:pointer}
+    .billing-secondary:hover,.billing-secondary:focus-visible{background:#eef3fa;color:#233e68}
+    .billing-edit-locked input[readonly]{background:#f5f7fa!important;color:#535f70!important;cursor:default}
+    .billing-edit-locked select:disabled{background:#f5f7fa!important;color:#535f70!important;opacity:1}
+    .billing-form button[hidden]{display:none}
     .billing-form{margin-top:8px}
     .billing-form .billing-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 22px}
     .billing-field{min-width:0}
@@ -340,7 +356,10 @@ try {
       .billing-form .billing-fields{grid-template-columns:1fr;gap:16px}
       .billing-field--wide{grid-column:auto}
       .billing-actions{display:block}
-      .billing-actions button{width:100%}
+      .billing-actions button{width:100%;margin:7px 0}
+      .billing-review-grid{grid-template-columns:1fr}
+      .billing-review-wide{grid-column:auto}
+      .billing-review-section{padding:17px}
       .billing-progress{gap:5px;font-size:.76rem}
       .billing-progress li{gap:4px}
     }
