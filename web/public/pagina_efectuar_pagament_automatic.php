@@ -28,6 +28,20 @@ if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
     exit('Tall SIF en preparació. No es creen noves sessions TPV fins confirmar el drenatge legacy.');
 }
 
+// The SIF checkout runs under PAY's SIF-only private INI loader.
+// Never ask it for WEB/legacy REDSYS_* credentials: the fiscal callback
+// and signed browser request must use the same test/live merchant identity.
+// Legacy WEB still uses its REDSYS_* environment while cutover is disabled.
+$redsysMerchantCode = trim((string) getenv(
+    $useSifCourseCheckout ? 'SIF_REDSYS_MERCHANT_CODE' : 'REDSYS_MERCHANT_CODE'
+));
+$redsysMerchantKey = trim((string) getenv(
+    $useSifCourseCheckout ? 'SIF_REDSYS_MERCHANT_KEY' : 'REDSYS_MERCHANT_KEY'
+));
+$redsysTerminal = trim((string) getenv(
+    $useSifCourseCheckout ? 'SIF_REDSYS_TERMINAL' : 'REDSYS_TERMINAL'
+));
+
 // Validate transaction destinations before accessing the enrollment or creating an intent.
 // Redsys' official test endpoint uses port 25443. Allow it only for DEV,
 // TEST and PRE; production is bound to the canonical live endpoint.
@@ -66,8 +80,8 @@ if ($useSifCourseCheckout) {
     }
     // Check merchant credentials before authorising enrollment or persisting a SIF intent.
     // Otherwise a missing key/code can strand a pending order before the TPV form exists.
-    if (trim((string) getenv('REDSYS_MERCHANT_CODE')) === ''
-        || trim((string) getenv('REDSYS_MERCHANT_KEY')) === '') {
+    if ($redsysMerchantCode === '' || $redsysMerchantKey === ''
+        || preg_match('/^[0-9]{1,3}$/D', $redsysTerminal) !== 1) {
         http_response_code(503);
         header('Content-Type: text/plain; charset=utf-8');
         exit('El TPV de pagament no està configurat.');
@@ -190,7 +204,7 @@ $courseReturnView = null;
 if ($useSifCourseCheckout) {
     require_once PrismaWebLayout::path('SifRedsysCourseIntentClient.php');
     try {
-        $terminalForIntent = trim((string) getenv('REDSYS_TERMINAL'));
+        $terminalForIntent = $redsysTerminal;
         if (!preg_match('/^[0-9]{1,3}$/D', $terminalForIntent)) {
             throw new RuntimeException('INVALID_REDSYS_TERMINAL');
         }
@@ -284,11 +298,11 @@ if ($useSifCourseCheckout) {
       $miObj = new RedsysAPI;
 
       // Valores de entrada
-      $fuc = trim((string) getenv('REDSYS_MERCHANT_CODE'));
+      $fuc = $redsysMerchantCode;
       if ($fuc === '') {
          throw new RuntimeException('REDSYS_MERCHANT_CODE_NOT_CONFIGURED');
       }
-      $terminal = trim((string) getenv('REDSYS_TERMINAL'));
+      $terminal = $redsysTerminal;
       if ($terminal === '') {
          throw new RuntimeException('REDSYS_TERMINAL_NOT_CONFIGURED');
       }
@@ -343,7 +357,7 @@ if ($useSifCourseCheckout) {
 
       //Datos de configuración
       $version="HMAC_SHA512_V2";
-      $kc = trim((string) getenv('REDSYS_MERCHANT_KEY'));
+      $kc = $redsysMerchantKey;
       if ($kc === '') {
          throw new RuntimeException('REDSYS_MERCHANT_KEY_NOT_CONFIGURED');
       }
