@@ -34,7 +34,9 @@ try {
     $uc019 = $read('app/UC019SecretaryAccess.php');
     $uc116Gate = $read('app/UC116SecretaryAccess.php');
     $uc020bGate = $read('app/UC020bSecretaryEvidenceGate.php');
+    $grantOwner = $read('app/UC020bGrantOwnerAccess.php');
     $grantPage = $read('app/pages/administrar-descomptes-sensibles.php');
+    $evidencePost = $read('app/ajax/alumnes/manageSensitiveDiscountEvidence.php');
     $grantPost = $read('app/ajax/alumnes/manageSensitiveDiscountGrants.php');
 
     $url = '/alumnes/validar-descomptes/';
@@ -50,6 +52,11 @@ try {
     $check(str_contains($page, 'UC020bSecretaryEvidenceGate::pageActor('), 'UC020B_REVIEW_GUARD_MISSING');
     $check(str_contains($page, 'href="/validar-descomptes-sensibles.php"'), 'UC020B_LINK_MISSING');
     $check(str_contains($page, 'href="/uc116-justificants.php"'), 'UC116_LINK_MISSING');
+    $check(str_contains($page, 'UC020bGrantOwnerAccess::actor('), 'OWNER_LINK_AUTH_MISSING');
+    $check(str_contains($page, 'href="/administrar-descomptes-sensibles.php"'), 'OWNER_LINK_MISSING');
+    $check(str_contains($grantPage, 'UC020bGrantOwnerAccess::actor('), 'GRANT_PAGE_OWNER_GUARD_MISSING');
+    $check(str_contains($grantPost, 'UC020bGrantOwnerAccess::actor('), 'GRANT_POST_OWNER_GUARD_MISSING');
+    $check(str_contains($evidencePost, "'/app/SifInternalDiscountEvidenceClient.php'"), 'EVIDENCE_CLIENT_NOT_CANONICAL');
     $check(!str_contains($page, '/js/alumnes-validar-descomptes.js'), 'LEGACY_MUTATING_JS_REACTIVATED');
     $check(str_contains($sensitive, 'UC020bSecretaryEvidenceGate::assertEnabled()'), 'SENSITIVE_PAGE_GUARD_MISSING');
     $check(str_contains($uc116, 'UC116SecretaryAccess::assertEnabled()'), 'UC116_PAGE_GUARD_MISSING');
@@ -69,7 +76,7 @@ try {
     $check(str_contains($uc116Gate, "getenv('SIF_ENV')!=='development'"), 'UC116_NOT_DEV_ONLY');
     $check(str_contains($uc020bGate, "getenv('SIF_ENV') !== 'development'"), 'UC020B_NOT_DEV_ONLY');
     foreach (['UC019' => $uc019, 'UC116' => $uc116Gate, 'UC020B' => $uc020bGate,
-        'GRANT_PAGE' => $grantPage, 'GRANT_POST' => $grantPost] as $name => $source) {
+        'OWNER_GATE' => $grantOwner] as $name => $source) {
         $check(str_contains($source, 'IntranetRuntimeEnvironment::load();'),
             'PRIVATE_CONFIG_NOT_LOADED_BEFORE_GATE:' . $name);
     }
