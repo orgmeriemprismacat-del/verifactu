@@ -33,7 +33,7 @@ function curl_exec(object $handle):bool{
 function curl_getinfo(object $handle,int $option):int{return $GLOBALS['projectionCurl']['status'];}
 function curl_close(object $handle):void{++$GLOBALS['projectionCurl']['closed'];}
 }
-require dirname(__DIR__).'/SifInternalUC020bProjectionClient.php';
+require dirname(__DIR__).'/app/SifInternalUC020bProjectionClient.php';
 const CASE_UUID='22222222-2222-4222-8222-222222222222';
 const BUSINESS_ID='uc020b:business:original:01';
 $pass=0;$fail=0;
