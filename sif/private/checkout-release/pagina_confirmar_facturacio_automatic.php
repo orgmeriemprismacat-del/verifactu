@@ -391,18 +391,21 @@ if (!$reviewScreen && $billingError === null) {
     .billing-review-grid dt{font-size:.86rem;font-weight:600;color:#657386;margin:0 0 4px}
     .billing-review-grid dd{margin:0;overflow-wrap:anywhere;line-height:1.55}
     .billing-review-wide{grid-column:1/-1}
-    .billing-edit-tools{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:18px 0 20px}
-    .billing-edit-tools .billing-help{margin:0}
     .billing-secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 16px;background:#fff;border:2px solid var(--text-blue-link,#496baa);border-radius:2px;color:var(--text-blue-link,#496baa);font:inherit;font-weight:700;letter-spacing:.01em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s}
     .billing-secondary:hover,.billing-secondary:focus-visible{background:#eef3fa;color:#233e68}
     .billing-checkout [hidden]{display:none!important}
     .billing-initial-summary{margin:20px 0 0;padding:24px 25px;border:1px solid var(--border-input,#dee2e6);background:#fafafa;border-radius:4px}
-    .billing-initial-summary h2{color:var(--text-dark-gray,#333);font-size:1.2rem;margin:0 0 20px}
+    .billing-initial-summary-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 16px;margin:0 0 20px}
+    .billing-initial-summary-header h2{color:var(--text-dark-gray,#333);font-size:1.2rem;margin:0}
+    /* Keep the shared PrisMa .boto-blau hover, with self-contained PAY-TEST styling. */
+    .billing-initial-summary .billing-edit-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;flex:0 0 auto;min-height:44px;max-width:100%;width:auto;margin:0;padding:10px 16px;border:0;border-radius:2px;background:var(--text-blue-link,#496baa);color:#fff;font:inherit;font-weight:600;line-height:1.35;text-transform:uppercase;cursor:pointer}
+    .billing-initial-summary .billing-edit-primary:hover,.billing-initial-summary .billing-edit-primary:focus-visible{color:#fff}
+    .billing-initial-summary .billing-edit-primary:focus-visible{outline:3px solid #b0c5eb;outline-offset:3px}
     .billing-initial-summary dd{color:var(--text-dark-gray,#333)}
+    .billing-edit-message{margin:14px 0 18px}
     .billing-fiscal-explanation{margin:0 0 15px}
     .billing-prefill-warning{margin:16px 0 0}
     .billing-prefill-warning ul{margin:10px 0 0;padding-left:20px}
-    .billing-edit-tools svg{display:inline-block;flex-shrink:0}
     .billing-icon-button{display:inline-flex!important;align-items:center;justify-content:center;gap:9px}
     .billing-icon-button svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     .billing-actions.billing-actions--split{justify-content:space-between}
@@ -466,6 +469,9 @@ if (!$reviewScreen && $billingError === null) {
       .billing-actions button{width:100%;margin:7px 0}
       .billing-actions .boto-blau{width:100%;min-width:0;white-space:normal}
       .billing-initial-summary{padding:18px}
+      .billing-initial-summary-header{align-items:stretch}
+      .billing-initial-summary-header h2{flex-basis:100%}
+      .billing-initial-summary .billing-edit-primary{width:100%;flex:1 1 100%;white-space:normal}
       .billing-checkout .billing-student-document{padding:14px}
       .billing-checkout .billing-student-document-note{margin-left:0}
       .billing-review-grid{grid-template-columns:1fr}
@@ -616,7 +622,13 @@ if (!$reviewScreen && $billingError === null) {
         </label>
 <?php endif; ?>
         <section id="billing-initial-summary" class="billing-initial-summary" aria-labelledby="billing-initial-summary-heading" hidden>
-          <h2 id="billing-initial-summary-heading">Dades de facturació</h2>
+          <div class="billing-initial-summary-header">
+            <h2 id="billing-initial-summary-heading">Dades de facturació</h2>
+            <button id="billing-edit-toggle" class="boto-blau billing-icon-button billing-edit-primary" type="button" hidden aria-controls="billing-editable-fields" aria-expanded="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>
+              Modificar dades fiscals
+            </button>
+          </div>
           <dl class="billing-review-grid">
             <div><dt>Nom o raó social</dt><dd><?= billingEscape($billing['name'] ?? '') ?></dd></div>
             <div><dt>NIF o document fiscal</dt><dd><?= billingEscape($billing['nif'] ?? '') ?></dd></div>
@@ -640,13 +652,7 @@ if (!$reviewScreen && $billingError === null) {
         </div>
 <?php endif; ?>
         <div id="billing-client-error" class="billing-notice billing-warning" role="alert" hidden></div>
-        <div class="billing-edit-tools">
-          <button id="billing-edit-toggle" class="billing-secondary billing-icon-button" type="button" hidden aria-controls="billing-editable-fields" aria-expanded="false">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>
-            Modificar dades fiscals
-          </button>
-          <p id="billing-edit-message" class="billing-help" role="status" hidden></p>
-        </div>
+        <p id="billing-edit-message" class="billing-help billing-edit-message" role="status" hidden></p>
         <div id="billing-editable-fields">
           <div class="billing-fields">
           <div class="billing-field billing-field--wide form-group field-wrap">
