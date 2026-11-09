@@ -14,7 +14,7 @@
 5. **Tipografia i colors:** títol principal fosc `var(--text-dark-gray)`, sense fals blau corporatiu; botons recuperen la classe/hover `.boto-blau` de l'estil compartit.
 6. **Espais:** separar adequadament el títol, la línia decorativa original i el text introductori.
 7. **Formulari:** controls `.form-control` amb variables CSS i estils de focus PrisMa, agrupats a l'editor; missatges associats al camp i a resposta 422.
-8. **Consulta inicial real:** les dades fiscals inicialment apareixen en un `dl` de lectura; el botó «Modificar dades fiscals», amb icona accessible, queda **després** de les dades. L'editor és una millora progressiva JavaScript; sense JS el formulari natiu continua visible i la validació del servidor és obligatòria.
+8. **Consulta inicial real:** les dades fiscals inicialment apareixen en un `dl` de lectura; el botó «Modificar dades fiscals», amb icona accessible, queda **a la dreta del títol «Dades de facturació»** amb l'estil blau corporatiu `.boto-blau` (apilat sota el títol en mòbil). **SUPERADA PER aquest ajust** la ubicació inicial després de les dades. L'editor és una millora progressiva JavaScript; sense JS el formulari natiu continua visible i la validació del servidor és obligatòria.
 9. **Identificació fiscal:** es manté dins de facturació, en detalls addicionals oberts quan hi ha identificació estrangera; la pantalla final continua separant matrícula/alumne, destinatari fiscal i pagament.
 10. **Botó «Revisar i continuar»:** una sola línia en desktop, amplada flexible i adaptació a mòbil; no reescriure el hover corporatiu.
 11. **Dades preemplenades incompletes:** si l'adreça té menys de 3 caràcters o manca província en domicili ES, avisar **abans** de fer POST; focus a la dada quan cal editar i després d'un 422, sense suprimir `CourseBillingConfirmation::normalize()` ni inventar domicilis.
@@ -52,3 +52,11 @@ Es manté la paritat de `web/public/pagina_confirmar_facturacio_automatic.php` i
 **Traçabilitat:** plantilla canònica `web/public/pagina_confirmar_facturacio_automatic.php`, mirall privat `sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php` i assercions estàtiques `sif/tests/run-uc014-billing-student-document-ux-static.cjs`.
 
 **Estats:** DOCUMENTAT i IMPLEMENTAT en codi; prova estàtica incorporada (execució pendent), verificació visual PAY-DEV / mòbil i desplegament encara pendents.
+
+## Refinament del botó «Modificar dades fiscals» (09/11/2026)
+
+**Aprovació d'IU comunicada per la responsable:** el botó secundari de contorn no segueix l'estil habitual del web. A la consulta inicial de `/confirmarFacturacioAuto/`, s'integra a la mateixa capçalera del requadre «Dades de facturació», alineat a la dreta, amb la classe corporativa `.boto-blau`. En mòbil queda sota el títol i ocupa l'amplada disponible. **SUPERADA** la ubicació anterior fora del requadre, després del llistat fiscal.
+
+La mateixa acció JavaScript `billing-edit-toggle` segueix desplegant l'editor sense POST; en cas de validació 422 l'editor es mostra directament i sense JavaScript continua disponible el formulari natiu. No es modifiquen destinatari, imports, facturació, sessions, proteccions o l'acció final. S'actualitzen amb paritat la plantilla WEB i el mirall PAY, i el contracte estàtic `web/tests/uc014_fiscal_ui_ux_contract_test.cjs`.
+
+**Estat:** DOCUMENTAT i IMPLEMENTAT en branca; validació estàtica del contingut i estructura preparada, proves de navegador/PAY-DEV, mòbil i desplegament encara pendents.
