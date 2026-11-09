@@ -10,7 +10,7 @@ Les dues vistes mostraven el mateix selector de document acadèmic amb fulls d'e
 ## Decisió aprovada
 - Etiqueta pròpia «Tipus de document» sobre el desplegable, al mateix nivell que «DNI/NIE de l'alumne inscrit».
 - Selector i camp identificatiu amb alçada de 44 px, mateixa alineació a les dues pantalles; desplegable sempre per sota de la caixa. Conservació de `doc`, `input_doc`, `dni`, valors NIF/NIE i passaport, i validació acadèmica original.
-- Camp **Import a pagar ara** visible i de només lectura quan la matrícula és de pagament complet. `id/name=importPagare` envia exactament l'import pendent recalculat com abans. El fraccionat manté `[INPUT_FRACC]` editable i `frac=1`; el pagament complet conserva `frac=0` i no habilita noves fraccions.
+- Camp **Import a pagar ara** visible i de només lectura quan la matrícula és de pagament complet (**SUPERAT: el pagament ordinari torna a mostrar el preu en text, segons l'aclariment posterior**). `id/name=importPagare` envia exactament l'import pendent recalculat com abans. El fraccionat manté `[INPUT_FRACC]` editable i `frac=1`; el pagament complet conserva `frac=0` i no habilita noves fraccions.
 - Mateixes regles CSS afegides als dos fitxers de WEB i a les seves còpies PAY. Versions `?ver` incrementades als quatre entrypoints sense sincronitzar a cegues els JS diferents segons el canal.
 - En mòbil, els camps de document continuen apilats.
 
@@ -21,3 +21,11 @@ Les dues vistes mostraven el mateix selector de document acadèmic amb fulls d'e
 **Traçabilitat:** `web/app/templates/vistes/paginaPagaments/html/inputDNI.php`, `web/app/templates/dades/pagaments/textManeresPagarVersioWebTargeta.php`, miralls `sif/private/checkout-release/templates/`; `web/public/css1619773569/{pagamentInscripcio,confirmacioInscripcio}.min.css` i miralls; pàgines de càrrega WEB/PAY i tests `web/tests/uc014_payment_form_parity_contract_test.cjs` i `web/tests/uc014_student_identity_label_contract_test.cjs`.
 
 **Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT a `main`. Proves estàtiques escrites i verificació estructural per lectura; Node/PHP locals complets, navegador, hosting PAY-DEV/WEB-DEV, FTP, MySQL, Redsys i E2E pendents. No significa GO de cobrament.
+
+## Aclariment posterior: import ordinari com a text (09/11/2026)
+
+**ACORDADA expressament per la responsable:** el pagament de curs **sense fraccionament** recupera la frase original «L'import a pagar és de [PAY_FALTA] euros.» en lloc del camp de només lectura, perquè és més clar que el valor és fix. **SUPERADA PARCIALMENT** l'obligació anterior de mostrar un camp no editable. El mateix import es conserva en un `input hidden id/name=importPagare` per compatibilitat del POST, i el servidor continua revalidant-lo. Només el fraccionat manté `[INPUT_FRACC]` editable. Es conserven les banderes `frac=0/1`, proteccions, facturació i Redsys/SIF.
+
+**Ajust de presentació addicional:** el selector `doc` incorpora `margin-top:0!important` en la plantilla, a més de la correcció CSS, per evitar que una versió antiga d'estils reintrodueixi el desplaçament de 25 px si el servidor no actualitza simultàniament els fitxers.
+
+**Traçabilitat:** `web/app/templates/dades/pagaments/textManeresPagarVersioWebTargeta.php`, `web/app/templates/vistes/paginaPagaments/html/inputDNI.php` i còpies PAY; contracte estàtic `web/tests/uc014_payment_form_parity_contract_test.cjs`. IMPLEMENTAT a `main`; execució local, prova visual, desplegament i hosting encara pendents.

@@ -1,6 +1,8 @@
 ## 2026-11-09 · DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02 — Formularis CURS alineats visualment
 
-**ACORDADA expressament per la responsable:** pagament ordinari i fraccionat han de mostrar el mateix patró de nom, document (tipus i número), import i acció. El pagament complet mostra l'import aprovat de només lectura; el fraccionat conserva el camp editable. Els CSS diferents de pagament i confirmació, així com les còpies PAY i versions d'assets, s'alineen. Regles fiscals i econòmiques intactes. [Decisió i evidència de codi](DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02.md). Proves al hosting i desplegament pendents.
+**ACORDADA expressament per la responsable:** pagament ordinari i fraccionat han de mostrar el mateix patró de nom, document (tipus i número), import i acció. El pagament complet mostrava l'import aprovat de només lectura (**SUPERAT per l'aclariment posterior**); el fraccionat conserva el camp editable. Els CSS diferents de pagament i confirmació, així com les còpies PAY i versions d'assets, s'alineen. Regles fiscals i econòmiques intactes. [Decisió i evidència de codi](DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02.md). Proves al hosting i desplegament pendents.
+
+**ACLARIMENT POSTERIOR APROVAT:** el pagament ordinari recupera el text «L'import a pagar és de ... euros», i l'import del POST torna a ser un camp ocult (sense crear fraccions); el fraccionat continua editable. S'afegeix protecció de marge 0 al selector de tipus de document per evitar desalineaments amb estils antics. [Regla vigent](DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02.md).
 
 ## 2026-11-09 · DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01 — Auditoria i correcció de la IU fiscal CURS
 
