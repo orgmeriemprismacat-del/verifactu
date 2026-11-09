@@ -99,11 +99,21 @@ if (!$argumentsValid || $limit < 1 || $limit > 100 || $workerId === ''
 }
 
 $baseDir = dirname(__DIR__);
+// The Comvive launcher enables private DEV-only checkpoints. Direct CLI use
+// remains unchanged; no callback, invoice, SQL or customer data is recorded.
+$debugCheckpoint = static function (string $phase): void {
+    if (class_exists(\Prisma\Sif\Service\RedsysQueueCronRunRecorder::class, false)) {
+        \Prisma\Sif\Service\RedsysQueueCronRunRecorder::checkpoint($phase);
+    }
+};
 $stage = 'BOOTSTRAP';
+$debugCheckpoint('WORKER_ENTRY');
 try {
     require $baseDir . '/src/autoload.php';
+    $debugCheckpoint('AUTOLOAD_READY');
     $stage = 'SIF_CONFIGURATION';
     $config = require $baseDir . '/config/sif.php';
+    $debugCheckpoint('SIF_CONFIG_READY');
     $allowProduction = filter_var(
         getenv('SIF_REDSYS_WORKER_ALLOW_PRODUCTION') ?: '0',
         FILTER_VALIDATE_BOOLEAN
@@ -118,14 +128,17 @@ try {
 
     $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
+    $debugCheckpoint('SIF_DATABASE_READY');
     $stage = 'WEB_DATABASE';
     $legacyDb = ConnectionFactory::makeLegacy($config);
+    $debugCheckpoint('WEB_DATABASE_READY');
     $stage = 'WORKER_SETUP';
     $notifications = new RedsysNotificationRepository();
     // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
     // Conservar el wiring canònic actual; no restaurar constructors/emissors històrics #622/#631.
     $courseCoverage = new CommercialCourseInvoiceCoverageRepository();
     $stage = 'WORKER_SETUP_INVOICE';
+    $debugCheckpoint('INVOICE_SETUP_BEGIN');
     $invoiceService = new InvoiceService(
         new TransactionRunner($db),
         new InvoicePayloadValidator(),
@@ -142,6 +155,7 @@ try {
     $noviceCodes = new NovicePromotionCodePreparationService(new UuidGenerator());
     $noviceConfig = $config['novice_promotion'] ?? [];
     $stage = 'WORKER_SETUP_HANDLERS';
+    $debugCheckpoint('HANDLERS_SETUP_BEGIN');
     $dispatcher = new RedsysCallbackDispatcher([
         new RedsysCourseSettlementHandler(
             new RedsysCourseInvoiceService(
@@ -232,10 +246,12 @@ try {
     ]);
     // UC-047 is strictly opt-in. OFF preserves the existing callback and
     // WEB commercial behavior, without opening summary-writer credentials.
+    $debugCheckpoint('HANDLERS_SETUP_READY');
     $stage = 'WORKER_SETUP_UC047_WRITER';
     $summaryWriterDb = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1'
         ? Uc047LegacyWebWriterConnection::open($config, $legacyDb)
         : null;
+    $debugCheckpoint('UC047_WRITER_READY');
     $stage = 'WORKER_SETUP_PROCESSOR';
     $processor = new RedsysLegacySyncingProcessor(
         $dispatcher,
@@ -247,6 +263,7 @@ try {
         ),
         $summaryWriterDb
     );
+    $debugCheckpoint('LEGACY_PROCESSOR_READY');
     $stage = 'WORKER_SETUP_RUNNER';
     $worker = new RedsysCallbackWorker(
         new RedsysCallbackQueueRepository(new UuidGenerator()),
@@ -260,14 +277,17 @@ try {
     $resultClassifier = new RedsysWorkerResultClassifier();
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];
 
+    $debugCheckpoint('RUNNER_SETUP_READY');
     $stage = 'CLAIM_OR_PROCESS';
     for ($index = 0; $index < $limit; $index++) {
         // The queued DATETIME values originate from the MySQL session clock.
+        $debugCheckpoint('QUEUE_POLL_BEGIN');
         $queueNow = RedsysCallbackQueueClock::now($db);
         $result = $targetedRequested
             ? $worker->runOneForDsOrder($db, $dsOrder, $workerId, $queueNow)
             : $worker->runOne($db, $workerId, $queueNow);
         if ($result === null) {
+            $debugCheckpoint('QUEUE_NO_ELIGIBLE_JOB');
             break;
         }
 
@@ -280,13 +300,17 @@ try {
         }
         $terminal = $resultClassifier->classify($result);
         if ($terminal === 'RETRY') {
+            $debugCheckpoint('QUEUE_RESULT_RETRY');
             $counts['retried']++;
         } elseif ($terminal === 'INCIDENT') {
+            $debugCheckpoint('QUEUE_RESULT_INCIDENT');
             $counts['incidents']++;
         } else {
+            $debugCheckpoint('QUEUE_RESULT_PROCESSED');
             $counts['processed']++;
         }
     }
+    $debugCheckpoint('WORKER_LOOP_COMPLETE');
     $output = ['ok' => true] + $counts;
     if ($targetedRequested) {
         $output['ds_order'] = $dsOrder;
@@ -295,6 +319,7 @@ try {
     echo json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);
 } catch (Throwable $exception) {
+    $debugCheckpoint('WORKER_UNHANDLED_FAILURE');
     // Bootstrap, configuration, database and runtime failures share a safe
     // boundary. Report only a bounded PHP failure category and repository-local
     // filename/line for WORKER_SETUP. Never serialize exception messages,
