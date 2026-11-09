@@ -64,12 +64,31 @@ if (!is_array($values)) {
     throw new RuntimeException('Private runtime secrets file is invalid.');
 }
 
+// The private INI is also the only viable source of PAY-DEV merchant values
+// on FTP-only hosting. The previous SIF_* filter silently ignored the four
+// REDSYS_* runtime keys that CURS checks immediately before creating an intent.
+// Keep the exception strictly allowlisted: do not import arbitrary env names.
+$checkoutRedsysKeys = [
+    'REDSYS_GATEWAY_URL' => true,
+    'REDSYS_TERMINAL' => true,
+    'REDSYS_MERCHANT_CODE' => true,
+    'REDSYS_MERCHANT_KEY' => true,
+];
 foreach ($values as $name => $value) {
-    if (!is_string($name) || preg_match('/^SIF_[A-Z0-9_]+$/D', $name) !== 1) {
+    if (!is_string($name) || !is_string($value)) {
         continue;
     }
-    if (!is_string($value)) {
+    if (preg_match('/^SIF_[A-Z0-9_]+$/D', $name) !== 1
+        && !isset($checkoutRedsysKeys[$name])) {
         continue;
+    }
+    // Existing process-level Redsys credentials remain authoritative.
+    // Never fall back to the legacy verification merchant keys.
+    if (isset($checkoutRedsysKeys[$name])) {
+        $processValue = getenv($name);
+        if (is_string($processValue) && trim($processValue) !== '') {
+            continue;
+        }
     }
     putenv($name . '=' . $value);
 }
