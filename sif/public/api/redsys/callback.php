@@ -18,6 +18,7 @@ use Prisma\Sif\Service\RedsysCallbackService;
 use Prisma\Sif\Service\RedsysSignedCallbackReviewService;
 use Prisma\Sif\Service\RedsysSignatureValidator;
 use Prisma\Sif\Service\RedsysOrderCriticalSection;
+use Prisma\Sif\Service\RedsysInlineCallbackSettlement;
 use Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository;
 use Prisma\Sif\Exception\SifException;
 
@@ -169,10 +170,17 @@ try {
     $response = $result;
     } finally {
         RedsysOrderCriticalSection::release($db, $redsysOrderLock);
-        // Publish one response only after cleanup succeeds. A release failure
-        // must not append a second JSON document after an already-sent success.
+        // The canonical ingress transaction and DS_ORDER lock have finished.
+        // DEV may now settle its committed, signed callback immediately via
+        // the SAME fenced queue worker as the CLI. No cron, no second charge.
+        // If settlement fails, retain durable QUEUED/RETRY evidence; HTTP 503
+        // invites a bank notification retry without fabricating success.
+        // Never perform economic work for REVIEW/denied/retired-key callbacks.
         if ($response !== null) {
-            JsonResponse::send($response);
+            $settlement = RedsysInlineCallbackSettlement::afterSignedIngress(
+                $db, $config, $response
+            );
+            JsonResponse::send($settlement['response'], $settlement['http_status']);
         }
     }
 } catch (\Throwable $exception) {
