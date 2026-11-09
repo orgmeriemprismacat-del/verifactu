@@ -550,12 +550,12 @@ class PagamentCursAutomatic {
       if ($this->validDesc == 1 || $uc019DeniedView) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-         $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
+         $names_function   = array("Nom i cognoms de l'alumne inscrit", 'nom-titular');
          $formNom = str_replace($names_template, $names_function, $inputNom);
 
          $inputDni = $templates->getTemplate_Web_Formulari_Dni();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-         $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
+         $names_function   = array("DNI/NIE de l'alumne inscrit", 'nif', 'dni_erroni');
          $formDni = str_replace($names_template, $names_function, $inputDni);
 
 
@@ -595,12 +595,12 @@ class PagamentCursAutomatic {
 
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-         $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
+         $names_function   = array("Nom i cognoms de l'alumne inscrit", 'nom-titular');
          $formNom = str_replace($names_template, $names_function, $inputNom);
 
          $inputDni = $templates->getTemplate_Web_Formulari_Dni();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-         $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
+         $names_function   = array("DNI/NIE de l'alumne inscrit", 'nif', 'dni_erroni');
          $formDni = str_replace($names_template, $names_function, $inputDni);
 
          $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "N", 1, $this->obtenirFraccionat() );
@@ -609,6 +609,11 @@ class PagamentCursAutomatic {
       	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
             $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
       	$mostrar = str_replace($names_template, $names_function, $msg);
+         // This CURS form identifies the enrolled student. The bank card's
+         // real holder and the invoice recipient may be different parties.
+         $identityNotice = "<p class='prisma-checkout-student-note'>Introdueix les dades de l'alumne inscrit per comprovar que accedeixes a la matrícula correcta. La targeta amb què es paga pot pertànyer a una altra persona o entitat. Les dades de facturació es revisaran al pas següent.</p>";
+         $formNomWithNotice = $identityNotice . $formNom;
+         $mostrar = str_replace($formNom, $formNomWithNotice, $mostrar);
          if ($uc019DeniedView) {
             // The user sees the complete WEB price and must actively
             // reconfirm the offer during the separate billing step.
