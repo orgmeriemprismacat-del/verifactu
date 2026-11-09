@@ -1,0 +1,39 @@
+# DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01 — Correcció d'11 defectes de la confirmació fiscal PAY
+
+**Data:** 2026-11-09  
+**Estat de la decisió d'IU:** ACORDADA per la responsable a partir de les captures de PAY-DEV i les onze incidències comunicades.  
+**Estat fiscal escola/pagador:** continua PENDENT VALIDACIÓ FISCAL i PENDENT DE DECISIÓ (#1629) en la semàntica `declared_payer`.  
+**Abast:** aspecte i validacions informatives del checkout CURS UC-014, `/confirmarFacturacioAuto/` i formulari acadèmic anterior. Preserva `CourseCheckoutPostGuard`, `CourseBillingConfirmation::review/confirmReviewed`, la sessió i SIF/Redsys.
+
+## Defectes observats i resolució
+
+1. **Capçalera compartida:** es reutilitzen els fragments existents `/ajax/mostrar_header_2.php` i `mostrar_footer_2.php`; no es duplica el seu HTML. Les icones es dibuixen a partir dels CSS Font Awesome del WEB, que carreguen fonts des de `cdnjs.cloudflare.com` i `use.fontawesome.com`. Les capçaleres CSP simultànies de PHP, router i `.htaccess` han d'autoritzar **únicament font-src** en aquests dominis (sense afegir script-src/connect-src/form-action externs). El fitxer JS local `fontawesome-free-7.3.1.min.js` és buit i no resol per si sol els glifs.
+2. **Nom alumne d'una sola lletra:** la regla de mínim 2 caràcters que aplica el PHP s'exposa en les dues versions del formulari CURS amb `minlength=2`, i en els JavaScripts actuals de pagament/confirmació amb alerta al camp abans del POST. La verificació fiscal de servidor no es relaxa.
+3. **Etapes:** substituir «Inscripció» per «Dades de l'alumne» (pas completat, no enllaç de pagament), més botó de retorn només quan hi ha historial de navegador; retorna a la pàgina anterior sense reconstruir tokens secrets o URLs.
+4. **Capçalera duplicada:** retirar «PrisMa · Compra segura».
+5. **Tipografia i colors:** títol principal fosc `var(--text-dark-gray)`, sense fals blau corporatiu; botons recuperen la classe/hover `.boto-blau` de l'estil compartit.
+6. **Espais:** separar adequadament el títol, la línia decorativa original i el text introductori.
+7. **Formulari:** controls `.form-control` amb variables CSS i estils de focus PrisMa, agrupats a l'editor; missatges associats al camp i a resposta 422.
+8. **Consulta inicial real:** les dades fiscals inicialment apareixen en un `dl` de lectura; el botó «Modificar dades fiscals», amb icona accessible, queda **després** de les dades. L'editor és una millora progressiva JavaScript; sense JS el formulari natiu continua visible i la validació del servidor és obligatòria.
+9. **Identificació fiscal:** es manté dins de facturació, en detalls addicionals oberts quan hi ha identificació estrangera; la pantalla final continua separant matrícula/alumne, destinatari fiscal i pagament.
+10. **Botó «Revisar i continuar»:** una sola línia en desktop, amplada flexible i adaptació a mòbil; no reescriure el hover corporatiu.
+11. **Dades preemplenades incompletes:** si l'adreça té menys de 3 caràcters o manca província en domicili ES, avisar **abans** de fer POST; focus a la dada quan cal editar i després d'un 422, sense suprimir `CourseBillingConfirmation::normalize()` ni inventar domicilis.
+
+## Controls
+
+- El servidor és l'única font autoritzativa per dades fiscals, matrícules, imports i sessions. La validació JavaScript és exclusivament per evitar una mala experiència, mai per autoritzar un pagament.
+- Cap URL nova amb HMAC, NIF, cookie, nonce, informació fiscal o dades de targeta. `history.back()` és una comoditat, no una ruta signada ni una promesa de reentrada; el pas anterior es torna a validar.
+- Els dos formularis `POST`, l'avís legal rectificatives, acceptació UC019, anti-bypass, `Origin:null` amb Fetch Metadata, HMAC/CSRF, instantània SIF i idempotència no es modifiquen.
+- `sif/public/.htaccess` i `sif/src/Http/PayBrowserPrivacy.php` tenen impacte global de recursos de tipus **font**, sense autoritzar HTML/JS extern ni operacions; cal desplegar-los conjuntament amb el checkout, després de comparar l'entorn.
+- Manté `web/` com a codi canònic i `sif/private/checkout-release/` com a mirall versionat. Els fitxers d'entorns poden tenir variants anteriors diferents i no s'han de sobreescriure en bloc.
+
+## Evidències, estats i pendents
+
+- **DOCUMENTAT:** aquest fitxer i registre canònic.
+- **IMPLEMENTAT:** PR de correcció d'UX en branca.
+- **PROVAT:** només comprovacions estàtiques i sintaxi JS aïllada fins a disposar d'un entorn que executi Node/PHP; cap declaració d'E2E.
+- **VERIFICAT PAY-DEV:** pendent prova real en desktop, mòbil, 422/invalid, FontAwesome i navegació d'anada/tornada.
+- **DESPLEGAT:** no; git pull i merge no fan FTP.
+- Requereix GO separat per l'emissió, Redsys/AEAT, destinatari escola i traça pagador (#1629).
+
+**Traça:** DEC-UC014-REVIEW-2026-11-09-01, DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01, UC-014, issue #1629.

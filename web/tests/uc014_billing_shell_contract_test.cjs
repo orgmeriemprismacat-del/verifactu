@@ -48,7 +48,7 @@ for (const field of [
   'name="billing_email"', 'name="uc019_accept_offer"',
 ]) assert.ok(page.includes(field), 'Missing fiscal POST field: ' + field);
 for (const guard of [
-  'CourseCheckoutPostGuard::authorize', 'CourseBillingConfirmation::confirm',
+  'CourseCheckoutPostGuard::authorize', 'CourseBillingConfirmation::review',
   'CourseBillingConfirmation::begin', 'http_response_code(403)',
   'http_response_code(409)', 'http_response_code(422)',
 ]) assert.ok(page.includes(guard), 'Lost fiscal guard ' + guard);

@@ -84,8 +84,8 @@ assert.doesNotMatch(script, /checkout_token|billing_csrf|billing_confirmation_no
 // apareix a l'edició de les dades, després dels camps i abans del botó.
 const advisory = page.indexOf('class="billing-fiscal-advisory"');
 const fiscalFields = page.indexOf('FiscalRecipientIdentification::fieldsHtml($billing)');
-const fiscalSubmit = page.indexOf('>Confirmar dades de facturació</button>');
-const verifiedSection = page.indexOf('<?php if ($confirmed): ?>');
+const fiscalSubmit = page.indexOf('>Revisar i continuar</button>');
+const verifiedSection = page.indexOf('<?php if ($reviewScreen): ?>');
 const editableSection = page.indexOf('<?php else: ?>', verifiedSection);
 assert.ok(advisory > fiscalFields && advisory < fiscalSubmit && advisory > editableSection,
     'fiscal advisory must be inside the editable form, immediately before submit');

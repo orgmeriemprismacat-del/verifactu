@@ -552,6 +552,9 @@ class PagamentCursAutomatic {
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms de l'alumne inscrit", 'nom-titular');
          $formNom = str_replace($names_template, $names_function, $inputNom);
+         // UC014: server-side PAY requires at least two characters; enforce
+         // the same minimum on the enrolled-student field before handoff.
+         $formNom = str_replace("name='nom-titular'", "name='nom-titular' required minlength='2' maxlength='150'", $formNom);
 
          $inputDni = $templates->getTemplate_Web_Formulari_Dni();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
@@ -597,6 +600,9 @@ class PagamentCursAutomatic {
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms de l'alumne inscrit", 'nom-titular');
          $formNom = str_replace($names_template, $names_function, $inputNom);
+         // UC014: server-side PAY requires at least two characters; enforce
+         // the same minimum on the enrolled-student field before handoff.
+         $formNom = str_replace("name='nom-titular'", "name='nom-titular' required minlength='2' maxlength='150'", $formNom);
 
          $inputDni = $templates->getTemplate_Web_Formulari_Dni();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");

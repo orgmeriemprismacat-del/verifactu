@@ -173,50 +173,146 @@
     });
     window.addEventListener('resize', syncFooterPanels);
 
-    // Progressive enhancement: initial fiscal fields are readable and locked
-    // until the buyer elects to edit. Without JS they remain editable.
-    // Values are never copied into URLs or stored by this script.
+    // The original signed checkout URL is not available on a privacy-safe
+    // POST page. History is a best-effort return to the actual prior screen,
+    // never a fabricated or unsecured payment link.
+    var returnButton = document.getElementById('billing-back-to-previous');
+    if (returnButton && window.history.length > 1) {
+        returnButton.hidden = false;
+        returnButton.addEventListener('click', function () { window.history.back(); });
+    }
+
+    // Display a readable fiscal summary instead of disabled form fields.
+    // If script fails or is disabled, the native server-validated form stays
+    // visible and usable. Hidden fields are never copied to URLs or storage.
     var editForm = document.getElementById('billing-edit-form');
     if (editForm) {
+        var summary = editForm.querySelector('#billing-initial-summary');
+        var fields = editForm.querySelector('#billing-editable-fields');
         var toggle = editForm.querySelector('#billing-edit-toggle');
         var message = editForm.querySelector('#billing-edit-message');
-        var controls = Array.from(editForm.querySelectorAll(
-            'input:not([type="hidden"]):not([type="checkbox"]),select'
-        ));
-        function unlockBillingFields() {
-            editForm.classList.remove('billing-edit-locked');
-            controls.forEach(function (control) {
-                if (control.tagName === 'SELECT') control.disabled = false;
-                else control.readOnly = false;
-            });
+        var errorBox = editForm.querySelector('#billing-client-error');
+        var submitButton = editForm.querySelector('.billing-actions button[type="submit"]');
+        var namedFields = {
+            'bill-name': ['el nom o la raó social', 2],
+            'bill-nif': ['el NIF o document fiscal', 1],
+            'bill-email': ['el correu de facturació', 3],
+            'bill-address': ["l'adreça fiscal", 3],
+            'bill-cp': ['el codi postal', 2],
+            'bill-city': ['la població', 2],
+            'bill-country': ['el país', 2]
+        };
+
+        function get(id) { return editForm.querySelector('#' + id); }
+        function value(id) {
+            var field = get(id);
+            return field ? field.value.trim() : '';
+        }
+        function firstProblem() {
+            var ids = Object.keys(namedFields);
+            for (var i = 0; i < ids.length; i++) {
+                var entry = namedFields[ids[i]];
+                var val = value(ids[i]);
+                if (Array.from(val).length < entry[1]) {
+                    return {id: ids[i], message: 'Cal completar ' + entry[0]
+                        + ' (mínim ' + entry[1] + ' caràcters).'};
+                }
+            }
+            if (value('bill-country').toUpperCase() === 'ES'
+                && value('bill-province') === '') {
+                return {id: 'bill-province',
+                    message: 'Cal completar la província del domicili fiscal.'};
+            }
+            var email = get('bill-email');
+            if (email && !email.checkValidity()) {
+                return {id: 'bill-email', message: 'Revisa el correu de facturació.'};
+            }
+            var documentType = value('bill-id-type');
+            if (value('bill-country').toUpperCase() !== 'ES' && documentType === '') {
+                return {id: 'bill-id-type', message: 'Selecciona el tipus de document fiscal.'};
+            }
+            if (documentType !== '' && documentType !== 'NIF' && value('bill-id-country') === '') {
+                return {id: 'bill-id-country', message: 'Indica el país emissor del document fiscal.'};
+            }
+            return null;
+        }
+        function revealEditor(shouldFocus) {
+            if (summary) summary.hidden = true;
+            if (fields) fields.hidden = false;
             if (toggle) {
                 toggle.hidden = true;
-                toggle.setAttribute('aria-pressed', 'true');
+                toggle.setAttribute('aria-expanded', 'true');
             }
-            if (message) message.textContent = 'Pots corregir les dades fiscals abans de revisar-les.';
-            var firstField = editForm.querySelector('#bill-name');
-            if (firstField) firstField.focus();
+            editForm.classList.add('billing-editing');
+            if (message) {
+                message.hidden = false;
+                message.textContent = 'Pots corregir les dades fiscals abans de revisar-les.';
+            }
+            if (shouldFocus) {
+                var first = get('bill-name');
+                if (first) first.focus();
+            }
+        }
+        function showProblem(problem) {
+            revealEditor(false);
+            if (errorBox) {
+                errorBox.hidden = false;
+                errorBox.textContent = problem.message;
+            }
+            var control = get(problem.id);
+            if (problem.id === 'bill-id-type' || problem.id === 'bill-id-country') {
+                var details = get('billing-document-details');
+                if (details) details.open = true;
+            }
+            if (control) {
+                control.setAttribute('aria-invalid', 'true');
+                control.focus();
+            }
         }
         if (editForm.getAttribute('data-billing-input-error') === '1') {
-            unlockBillingFields();
-        } else {
-            controls.forEach(function (control) {
-                if (control.tagName === 'SELECT') control.disabled = true;
-                else control.readOnly = true;
-            });
-            editForm.classList.add('billing-edit-locked');
+            revealEditor(false);
+            var invalidFromServer = editForm.getAttribute('data-billing-error-field') || '';
+            var targetFromServer = get('bill-' + invalidFromServer);
+            if (targetFromServer) {
+                if (invalidFromServer === 'id_type' || invalidFromServer === 'id_country') {
+                    var documentDetails = get('billing-document-details');
+                    if (documentDetails) documentDetails.open = true;
+                }
+                targetFromServer.setAttribute('aria-invalid', 'true');
+                targetFromServer.focus();
+            }
+        } else if (summary && fields) {
+            summary.hidden = false;
+            fields.hidden = true;
             if (toggle) {
                 toggle.hidden = false;
-                toggle.addEventListener('click', unlockBillingFields);
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.addEventListener('click', function () {
+                    revealEditor(true);
+                });
             }
         }
-        // Disabled SELECT values must be present in the native POST even
-        // when the buyer accepts prefilled data without making changes.
-        editForm.addEventListener('submit', function () {
-            controls.forEach(function (control) {
-                if (control.tagName === 'SELECT') control.disabled = false;
+        if (fields) {
+            fields.addEventListener('input', function (event) {
+                if (event.target && event.target.removeAttribute) {
+                    event.target.removeAttribute('aria-invalid');
+                }
+                if (errorBox) errorBox.hidden = true;
             });
-        });
+        }
+        // Native required/email validity also operates when the summary is
+        // showing. Reveal the actual form before the browser focuses it.
+        editForm.addEventListener('invalid', function () {
+            revealEditor(false);
+        }, true);
+        function preventInvalidSubmit(event) {
+            var issue = firstProblem();
+            if (!issue) return;
+            event.preventDefault();
+            showProblem(issue);
+        }
+        if (submitButton) submitButton.addEventListener('click', preventInvalidSubmit);
+        editForm.addEventListener('submit', preventInvalidSubmit);
     }
 
     // Prevent a rapid second click on the final review. Never disable the

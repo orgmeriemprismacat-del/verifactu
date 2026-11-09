@@ -33,7 +33,7 @@ final class PayBrowserPrivacy
         // Inline legacy code still requires unsafe-inline; do not claim XSS isolation.
         return "default-src 'none'; script-src $assets 'unsafe-inline'; "
             . "connect-src $assets; style-src $assets 'unsafe-inline'; "
-            . "img-src $assets data:; font-src $assets data:; "
+            . "img-src $assets data:; font-src $assets https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
             . "form-action 'self' $bank; frame-src 'none'; object-src 'none'; "
             . "base-uri 'self'; frame-ancestors 'none'";
     }

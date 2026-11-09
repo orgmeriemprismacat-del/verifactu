@@ -31,3 +31,13 @@
 - No executar ni activar cap flag. **Provat només quan hi hagi rebut d'execució**. No declarar GO per fusió o comprovacions estàtiques.
 
 **Estats a l'inici de la PR:** DOCUMENTAT en branca; IMPLEMENTAT en branca; tests natius i HTTP pendents; VERIFICAT al hosting no; DESPLEGAT no.
+
+## Revisió de qualitat de la IU (09/11/2026)
+
+L'evidència visual de PAY-DEV ha detectat 11 incidències de presentació i validació. Les correccions (estats i límits) estan detallades a [DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01](../../../00-control/01-governanca/DEC-UC014-FISCAL-UI-QUALITY-2026-11-09-01.md). La capçalera/footer continuen reutilitzant les rutes genèriques, no s'ha creat una segona capçalera. La font d'icones és externa i s'ha autoritzat exclusivament a les tres capes `font-src` (pàgina, política PHP i fallback Apache), sense ampliar scripts/connexions.
+
+El primer pas ara mostra les dades fiscals com a resum de consulta i permet obrir l'editor amb botó i icona; sense JavaScript es manté el formulari de servidor. Es manté el text legal aprovat abans del botó. Una dada de matrícula insuficient (per exemple adreça d'una sola lletra i província ES buida) genera avís inicial i prevalidació UI abans del POST, i un 422 conserva el camp/edició. El nom d'alumne d'una sola lletra es rebutja al camp anterior amb `minlength=2` i avís JavaScript; el backend SIF/PAY no s'ha flexibilitzat.
+
+L'indicador **Dades de l'alumne → Dades fiscals → Pagament** és informatiu; el retorn a l'entrada anterior només s'ofereix quan hi ha historial, sense inventar un enllaç/token PAY. Dades acadèmiques, destinatari fiscal i import es mantenen separats en el resum final. El tipus/país de document fiscal addicional només es desplega a l'editor quan correspon. L'editor no canvia el snapshot final des del navegador.
+
+**Proves de hosting pendents:** verificar CSP i icones amb les dues capçaleres de política de seguretat, 422 fiscal (adreça curta, província ES absent), nom acadèmic d'1 caràcter abans de confirmar, estils i hover, resposta en mòbil, navegació enrere, noms d'empresa, identificació estrangera, UC019 i doble clic. **Cap GO** sense aquests rebuts.
