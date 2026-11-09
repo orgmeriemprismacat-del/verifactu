@@ -30,14 +30,25 @@ final class RedsysCallbackWorker
         $this->environment = $environment;
     }
 
+    /** Only the private Comvive DEV launcher preloads the optional recorder. */
+    private function debugCheckpoint(string $phase): void
+    {
+        if (class_exists(RedsysQueueCronRunRecorder::class, false)) {
+            RedsysQueueCronRunRecorder::checkpoint($phase);
+        }
+    }
+
     public function runOne(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array
     {
         // An invalid invocation must never reclaim another worker's queue lease.
         if (trim($workerId) === '') {
             throw SifException::validation('Redsys worker identity is required');
         }
+        $this->debugCheckpoint('STALE_LOCK_RECOVERY_BEGIN');
         $this->queue->recoverStaleLocks($db, $now);
+        $this->debugCheckpoint('STALE_LOCK_RECOVERY_READY');
         $job = $this->queue->claimNext($db, $workerId, $now);
+        $this->debugCheckpoint($job === null ? 'QUEUE_CLAIM_EMPTY' : 'QUEUE_CLAIM_ACQUIRED');
 
         return $this->processClaimedJob($db, $job, $now);
     }
@@ -54,8 +65,11 @@ final class RedsysCallbackWorker
         ) {
             throw SifException::validation('Valid DS_ORDER and Redsys worker identity are required');
         }
+        $this->debugCheckpoint('STALE_LOCK_RECOVERY_BEGIN');
         $this->queue->recoverStaleLockByDsOrder($db, $dsOrder, $now);
+        $this->debugCheckpoint('STALE_LOCK_RECOVERY_READY');
         $job = $this->queue->claimByDsOrder($db, $dsOrder, $workerId, $now);
+        $this->debugCheckpoint($job === null ? 'QUEUE_CLAIM_EMPTY' : 'QUEUE_CLAIM_ACQUIRED');
 
         return $this->processClaimedJob($db, $job, $now);
     }
@@ -70,7 +84,9 @@ final class RedsysCallbackWorker
         }
         // The claim is already committed. Without durable REQUESTED no fiscal
         // processor runs; PROCESSING is left to the existing fenced recovery.
+        $this->debugCheckpoint('CLAIM_AUDIT_BEGIN');
         $attempt = $this->beginAudit($db, $job);
+        $this->debugCheckpoint('CLAIM_AUDIT_READY');
 
         // Separate the committed terminal queue transition from cleanup errors.
         // Once PROCESSED has been persisted, a failed RELEASE_LOCK must not
@@ -80,7 +96,9 @@ final class RedsysCallbackWorker
         $transitionFailed = false;
         try {
             $dsOrder = (string) ($job['DS_ORDER'] ?? '');
+            $this->debugCheckpoint('ORDER_LOCK_BEGIN');
             $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
+            $this->debugCheckpoint('ORDER_LOCK_READY');
             try {
                 // A worker can lose its lease while paused before GET_LOCK.
                 // Fencing only markProcessed is too late: verify ownership
@@ -92,9 +110,13 @@ final class RedsysCallbackWorker
                 // The callback path holds this same session-level lock while
                 // committing bank evidence. No contradictory receipt can
                 // slip between the worker's preflight and invoice settlement.
+                $this->debugCheckpoint('CLAIM_OWNER_READY');
                 (new RedsysSignedCallbackEvidenceRepository())
                     ->assertWorkerMaySettle($db, $dsOrder);
+                $this->debugCheckpoint('SIGNED_RECEIPT_READY');
+                $this->debugCheckpoint('SETTLEMENT_BEGIN');
                 $result = $this->completedWorkerResult($this->processor->process($db, $job));
+                $this->debugCheckpoint('SETTLEMENT_RETURNED');
                 try {
                     $result = $this->transition($db, $attempt, $job, 'PROCESSED',
                         ($result['idempotency_reused'] ?? false) === true ? 'REUSED' : 'SUCCEEDED',
@@ -110,6 +132,7 @@ final class RedsysCallbackWorker
                     throw $failure;
                 }
                 $terminalPersisted = true;
+                $this->debugCheckpoint('QUEUE_PROCESSED_COMMITTED');
                 return $result;
             } finally {
                 try {
@@ -120,6 +143,7 @@ final class RedsysCallbackWorker
                 }
             }
         } catch (\Throwable $exception) {
+            $this->debugCheckpoint('CLAIM_PROCESSING_FAILED');
             if ($terminalPersisted || $lockReleaseFailed || $transitionFailed) {
                 // A failed lock release leaves session ownership uncertain:
                 // never reuse this connection for another queue transition.
@@ -138,6 +162,7 @@ final class RedsysCallbackWorker
                 && in_array($exception->getCode(), [409, 422], true);
 
             if ($functional || $attempts >= $this->maxAttempts) {
+                $this->debugCheckpoint('CLAIM_TO_INCIDENT');
                 return $this->transition($db, $attempt, $job, 'INCIDENT', $functional ? 'REJECTED' : 'FAILED',
                     function () use ($db, $job, $exception, $safeMessage): array {
                         $incident = $this->moveToIncident($db, $job, $exception, $safeMessage);
@@ -146,6 +171,7 @@ final class RedsysCallbackWorker
                     }, $exception);
             }
 
+            $this->debugCheckpoint('CLAIM_TO_RETRY');
             $delay = $this->retryDelayMinutes($attempts);
             return $this->transition($db, $attempt, $job, 'RETRY', 'QUEUED',
                 function () use ($db, $job, $now, $delay, $safeMessage): array {
