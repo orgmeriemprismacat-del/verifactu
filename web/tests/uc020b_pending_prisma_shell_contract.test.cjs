@@ -42,7 +42,9 @@ test(original.includes('/css1619773569/estructura.min.css')
 test(page.includes('/css1619773569/header.min.css')
   && page.includes('/css1619773569/header_mbl.min.css')
   && page.includes('/css1619773569/header_wind.min.css')
-  && page.includes('/css1619773569/footer.min.css'), 'original responsive header/footer CSS');
+  && page.includes('/css1619773569/footer.min.css')
+  && page.includes('/css1619773569/confirmacioInscripcio.min.css'),
+  'original responsive header/footer and enrollment confirmation CSS');
 test(js.includes("'/ajax/mostrar_header_2.php'")
   && js.includes("'/ajax/mostrar_footer_2.php'"), 'original WEB AJAX fragments');
 test(js.includes('.prisma-header') && js.includes('.prisma-footer-content'),
