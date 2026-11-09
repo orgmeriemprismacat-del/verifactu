@@ -137,6 +137,12 @@ final class Uc020bDocumentReadyNotifier
         $outcome = 'REVIEW_REQUIRED';
         $code = 'UC020B_NOTICE_DELIVERY_UNCONFIRMED';
         try {
+            // DEV mock records an explicit non-delivery. Do not load SMTP
+            // credentials or construct a network client in this mode.
+            if ($mode === 'mock') {
+                $outcome = 'MOCKED';
+                $code = '';
+            } else {
             $cred = self::credentials($db, $kind === 'INSCRIPCIONS'
                 ? 'autentificacioInscripcioCopiaInscripcionsFormacio'
                 : 'autentificacioInscripcio');
@@ -154,18 +160,20 @@ final class Uc020bDocumentReadyNotifier
                 $kind === 'STUDENT' ? 'Alumne/a' : 'Secretaria PrisMa',
                 $to, $subject, self::message($enrollment, $kind)
             );
-            $outcome = $mode === 'mock' ? 'MOCKED' : ($mail->enviat() === true ? 'SENT' : 'REVIEW_REQUIRED');
+            $outcome = $mail->enviat() === true ? 'SENT' : 'REVIEW_REQUIRED';
             $code = $outcome === 'REVIEW_REQUIRED' ? 'UC020B_NOTICE_SMTP_NOT_ACCEPTED' : '';
+            }
         } catch (Throwable) {
             // A sender exception can follow remote SMTP acceptance. No retry.
             $outcome = 'REVIEW_REQUIRED';
             $code = 'UC020B_NOTICE_SMTP_OUTCOME_UNCERTAIN';
         }
         $ack = $db->prepare(
-            'UPDATE uc020b_document_ready_notification
-             SET STATUS=?, CLAIM_UUID=NULL, ACCEPTED_AT=CASE WHEN ? IN ("SENT","MOCKED")
+            "UPDATE uc020b_document_ready_notification
+             SET STATUS=?, CLAIM_UUID=NULL,
+                 ACCEPTED_AT=CASE WHEN ? IN ('SENT','MOCKED')
                      THEN UTC_TIMESTAMP(6) ELSE NULL END, LAST_ERROR_CODE=?
-             WHERE ID_INSC=? AND RECIPIENT_KIND=? AND STATUS="SENDING" AND CLAIM_UUID=?'
+             WHERE ID_INSC=? AND RECIPIENT_KIND=? AND STATUS='SENDING' AND CLAIM_UUID=?"
         );
         $ack->execute([$outcome,$outcome,$code === '' ? null : $code,$id,$kind,$claim]);
         if ($ack->rowCount()!==1) {
