@@ -124,10 +124,6 @@ try {
     // SQL, configuration, exception messages or hosting paths on 5xx.
     $clientError = $exception instanceof SifException
         && $exception->getCode() >= 400 && $exception->getCode() < 500;
-    if ($clientError && class_exists(JsonResponse::class, false)) {
-        JsonResponse::fromThrowable($exception);
-        return;
-    }
     $status = $clientError ? $exception->getCode()
         : ($exception instanceof SifException
             && $exception->getCode() >= 500 && $exception->getCode() < 600
@@ -155,6 +151,10 @@ try {
         error_log('UC014_SIF_COURSE_INTENT_FAILED request_id=' . $safeRequestId
             . ' phase=' . $courseIntentPhase . ' reason=' . $reason
             . ' class=' . get_class($exception) . ' status=' . $status);
+    }
+    if ($clientError && class_exists(JsonResponse::class, false)) {
+        JsonResponse::fromThrowable($exception);
+        return;
     }
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
