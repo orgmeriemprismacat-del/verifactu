@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/**
+ * Private, bounded audit heartbeat for the permanent Comvive Redsys worker.
+ *
+ * It records that RUN was actually started, then captures the existing CLI
+ * worker's JSON result at shutdown (the worker calls exit() itself). It never
+ * records signed callbacks, DS_ORDER, customer data, raw exceptions or stdout.
+ * No invoice/payment writes, queue mutations or scheduler actions.
+ */
+final class RedsysQueueCronRunRecorder
+{
+    private const FILE = 'redsys-worker-last.json';
+    private const COUNTERS = ['claimed', 'processed', 'retried', 'incidents', 'jasom_not_staged'];
+    private const STAGES = [
+        'BOOTSTRAP', 'SIF_CONFIGURATION', 'SIF_DATABASE', 'WEB_DATABASE',
+        'WORKER_SETUP', 'CLAIM_OR_PROCESS',
+    ];
+
+    public static function start(string $root): bool
+    {
+        $startedAt = gmdate('Y-m-d\TH:i:s\Z');
+        try {
+            $started = [
+                'started_at_utc' => $startedAt,
+                'finished_at_utc' => null,
+                'environment' => 'development',
+                'mode' => 'RUN',
+                'status' => 'STARTED',
+                'ok' => null,
+            ];
+            if (!self::write($root, $started)) {
+                return false;
+            }
+
+            // The canonical worker uses exit(0/1). Any code placed after
+            // require would not run. Register before delegating instead.
+            ob_start();
+            register_shutdown_function(static function () use ($root, $startedAt): void {
+                try {
+                    $raw = ob_get_contents();
+                    $report = self::classify(is_string($raw) ? $raw : '', $startedAt);
+                    if (!self::write($root, $report)) {
+                        fwrite(STDERR, "REDSYS_CRON_RUN_RESULT_WRITE_FAILED\n");
+                    }
+                } catch (\Throwable) {
+                    fwrite(STDERR, "REDSYS_CRON_RUN_RESULT_WRITE_FAILED\n");
+                }
+                // Do not consume or modify worker STDOUT/exit code.
+            });
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function classify(string $stdout, string $startedAt): array
+    {
+        $report = [
+            'started_at_utc' => $startedAt,
+            'finished_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
+            'environment' => 'development',
+            'mode' => 'RUN',
+            'status' => 'FAILED',
+            'ok' => false,
+            'error_code' => 'REDSYS_WORKER_NO_VALID_RESULT',
+        ];
+        if (strlen($stdout) > 65536) {
+            return $report;
+        }
+        $parsed = json_decode(trim($stdout), true);
+        if (!is_array($parsed) || !is_bool($parsed['ok'] ?? null)) {
+            return $report;
+        }
+
+        if ($parsed['ok'] === false) {
+            $report['error_code'] = 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED';
+            $stage = $parsed['stage'] ?? null;
+            if (is_string($stage) && in_array($stage, self::STAGES, true)) {
+                $report['stage'] = $stage;
+            }
+            return $report;
+        }
+
+        $counts = [];
+        foreach (self::COUNTERS as $key) {
+            $value = $parsed[$key] ?? null;
+            if (!is_int($value) || $value < 0 || $value > 100) {
+                return $report;
+            }
+            $counts[$key] = $value;
+        }
+        if ($counts['processed'] + $counts['retried'] + $counts['incidents'] !== $counts['claimed']) {
+            return $report;
+        }
+        unset($report['error_code']);
+        $report['status'] = 'SUCCEEDED';
+        $report['ok'] = true;
+        $report['counts'] = $counts;
+        return $report;
+    }
+
+    /** @param array<string, mixed> $report */
+    private static function write(string $root, array $report): bool
+    {
+        $realRoot = realpath($root);
+        if (!is_string($realRoot) || $realRoot === '') {
+            return false;
+        }
+        $private = $realRoot . '/private';
+        if (!is_dir($private) || is_link($private) || realpath($private) !== $private) {
+            return false;
+        }
+        $directory = $private . '/logs';
+        if (!is_dir($directory) && !@mkdir($directory, 0700) && !is_dir($directory)) {
+            return false;
+        }
+        if (is_link($directory) || realpath($directory) !== $directory) {
+            return false;
+        }
+        $path = $directory . '/' . self::FILE;
+        if (is_link($path)) {
+            return false;
+        }
+
+        $json = json_encode(
+            $report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+        ) . "\n";
+        $temp = $directory . '/.redsys-worker-' . bin2hex(random_bytes(8)) . '.tmp';
+        $file = @fopen($temp, 'x');
+        if ($file === false) {
+            return false;
+        }
+        try {
+            if (!@chmod($temp, 0600)) {
+                return false;
+            }
+            $written = 0;
+            while ($written < strlen($json)) {
+                $n = @fwrite($file, substr($json, $written));
+                if ($n === false || $n === 0) {
+                    return false;
+                }
+                $written += $n;
+            }
+            if (!@fflush($file)) {
+                return false;
+            }
+            fclose($file);
+            $file = null;
+            return @rename($temp, $path);
+        } finally {
+            if (is_resource($file)) {
+                fclose($file);
+            }
+            if (is_file($temp)) {
+                @unlink($temp);
+            }
+        }
+    }
+}
