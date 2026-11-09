@@ -520,29 +520,29 @@ class InscripcioCurs {
    * @return Retorna el contingut del apartat de dades del curs de la pàgina d'inscripció d'un curs
    */
    private function __mostrarDadesCurs() {
-      $checkCarnetJove = "<div class='form-group field-wrap position-relative'>
-         <input class='checksNoAccum mr-2' type='checkbox' name='carnetjove' id='carnetjove'
-         value='Carnet Jove'><font id='text_carnet_jove'>Sóc titular d’un Carnet Jove vigent</font>
+      $checkCarnetJove = "<div class='form-group field-wrap position-relative prisma-discount-option'>
+         <input class='checksNoAccum' type='checkbox' name='carnetjove' id='carnetjove'
+         value='Carnet Jove'><label class='prisma-discount-label' for='carnetjove' id='text_carnet_jove'>Sóc titular d’un Carnet Jove vigent</label>
       </div>";
-      $checkCarnetUSOC = "<div class='form-group field-wrap position-relative'>
-         <input class='checksNoAccum mr-2' type='checkbox' name='usoc' id='usoc'
-         value='USOC'><font id='text_usoc'>Sóc titular d’un carnet d'afiliació a la USOC vigent</font>
+      $checkCarnetUSOC = "<div class='form-group field-wrap position-relative prisma-discount-option'>
+         <input class='checksNoAccum' type='checkbox' name='usoc' id='usoc'
+         value='USOC'><label class='prisma-discount-label' for='usoc' id='text_usoc'>Sóc titular d’un carnet d'afiliació a la USOC vigent</label>
       </div>";
-      $checkCarnetDiscapacitat = "<div class='form-group field-wrap position-relative'>
-         <input class='checksNoAccum mr-2' type='checkbox' name='discapacitat' id='discapacitat'
-         value='Discapacitat'><font id='text_discapacitat'>Sóc titular d’un carnet de discapacitat > 33% vigent</font>
+      $checkCarnetDiscapacitat = "<div class='form-group field-wrap position-relative prisma-discount-option'>
+         <input class='checksNoAccum' type='checkbox' name='discapacitat' id='discapacitat'
+         value='Discapacitat'><label class='prisma-discount-label' for='discapacitat' id='text_discapacitat'>Sóc titular d’un carnet de discapacitat > 33% vigent</label>
       </div>";
-      $checkCarnetFamiliaNumerosa = "<div class='form-group field-wrap position-relative'>
-         <input class='checksNoAccum mr-2' type='checkbox' name='familia_numerosa' id='familia_numerosa'
-         value='Familia numerosa'><font id='text_familia_numerosa'>Sóc titular d’un carnet de família nombrosa vigent</font>
+      $checkCarnetFamiliaNumerosa = "<div class='form-group field-wrap position-relative prisma-discount-option'>
+         <input class='checksNoAccum' type='checkbox' name='familia_numerosa' id='familia_numerosa'
+         value='Familia numerosa'><label class='prisma-discount-label' for='familia_numerosa' id='text_familia_numerosa'>Sóc titular d’un carnet de família nombrosa vigent</label>
       </div>";
-      $checkCarnetFamiliaMono = "<div class='form-group field-wrap position-relative'>
-         <input class='checksNoAccum mr-2' type='checkbox' name='familia_mono' id='familia_mono'
-         value='Familia monoparental'><font id='text_familia_mono'>Sóc titular d’un carnet de família monoparental vigent</font>
+      $checkCarnetFamiliaMono = "<div class='form-group field-wrap position-relative prisma-discount-option'>
+         <input class='checksNoAccum' type='checkbox' name='familia_mono' id='familia_mono'
+         value='Familia monoparental'><label class='prisma-discount-label' for='familia_mono' id='text_familia_mono'>Sóc titular d’un carnet de família monoparental vigent</label>
       </div>";
-      $checkVictimaViolencia = "<div class='form-group field-wrap position-relative'>
-         <input class='checksNoAccum mr-2' type='checkbox' name='victima_violencia' id='victima_violencia'
-         value='Víctima de violència de gènere'><font id='victima_violencia'>Sóc víctima de violència de gènere</font>
+      $checkVictimaViolencia = "<div class='form-group field-wrap position-relative prisma-discount-option'>
+         <input class='checksNoAccum' type='checkbox' name='victima_violencia' id='victima_violencia'
+         value='Víctima de violència de gènere'><label class='prisma-discount-label' for='victima_violencia' id='text_victima_violencia'>Sóc víctima de violència de gènere</label>
       </div>";
       // The provisional UC020b enrollment is deliberately not a document
       // ingress. Do not collect a sensitive file that will not be transmitted.
@@ -555,12 +555,12 @@ class InscripcioCurs {
       if ($uc020bPending && $uc020bEvidenceEnabled) {
           $checkCarnetFile = "<div id='cnt_input_carnet' data-uc020b-pending='1'
               data-uc020b-evidence-upload='1'
-              class='form-group field-wrap position-relative d-none'>
+              class='form-group field-wrap position-relative prisma-evidence-field d-none'>
               <label id='text_carnet' for='carnet'>Document per acreditar el descompte</label>
               <input class='form-control-file' type='file' name='carnet' id='carnet'
                   accept='.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'>
               <span id='carnet_erroni'></span>
-              <p class='mt-2'>Adjunta el document acreditatiu (PDF, JPG o PNG, màxim 2 MB).
+              <p class='prisma-evidence-help mt-2'>Adjunta el document acreditatiu (PDF, JPG o PNG, màxim 2 MB).
               Només es desarà a la custòdia privada de PrisMa després de confirmar
               la matrícula pendent. Secretaria en revisarà la validesa i, fins llavors,
               no es generarà cap cobrament.</p>
@@ -627,7 +627,7 @@ class InscripcioCurs {
           $mostrar .= $checkNovell;
           $mostrar .= $checkFileResguard;
         }
-        $mostrar .= "<p><strong>Descomptes a aplicar</strong></p>";
+        $mostrar .= "<p><strong>Descomptes a aplicar</strong></p><p class='prisma-discount-help'>Només se'n pot seleccionar un. Per canviar-lo, desmarca primer l'opció seleccionada.</p>";
         $mostrar .= $checkCarnetJove;
         $mostrar .= $checkCarnetDiscapacitat.$checkCarnetFamiliaNumerosa.$checkCarnetFamiliaMono.$checkVictimaViolencia;
         $mostrar .= $checkCarnetUSOC;
