@@ -20,7 +20,10 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 // PAY's browser policy allows trusted same-environment WEB assets. Keep this
 // form-only page narrower: no inline JS, no remote scripts, no third-party
 // connections, and POST destinations exclusively on the PAY origin.
-$billingWebAssetsBase = PrismaPayUrls::webBase();
+// PAY-TEST has no paired WEB-TEST host. Do not depend on WEB-DEV or WEB-PROD
+// assets in that environment; the self-contained fallback remains usable.
+$billingWebAssetsBase = (string) getenv('SIF_ENV') === 'test' ? '' : PrismaPayUrls::webBase();
+$billingMarketingBase = $billingWebAssetsBase !== '' ? $billingWebAssetsBase : 'https://www.prisma.cat';
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; "
     . "style-src 'self' " . $billingWebAssetsBase . " 'unsafe-inline'; "
     . "img-src 'self' " . $billingWebAssetsBase . " data:; "
@@ -228,12 +231,14 @@ try {
   <meta name="robots" content="noindex,nofollow,noarchive">
   <title>Confirmació de dades de facturació · PrisMa</title>
   <?php // The shared WEB stylesheet is presentation-only; billing data stays on PAY. ?>
+<?php if ($billingWebAssetsBase !== ''): ?>
   <link rel="stylesheet" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/estructura.min.css?ver=6.3">
   <link rel="stylesheet" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/header.min.css?ver=5.2">
   <link rel="stylesheet" media="screen and (min-width:769px)" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/header_wind.min.css?ver=5.0">
   <link rel="stylesheet" media="screen and (max-width:768px)" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/header_mbl.min.css?ver=5.2">
   <link rel="stylesheet" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/footer.min.css?ver=6.1">
   <link rel="stylesheet" href="<?= billingEscape($billingWebAssetsBase) ?>/css1619773569/font-awesome-prisma.min.css?ver=1.2">
+<?php endif; ?>
   <style>
     .billing-skip-link{position:absolute;left:-9999px;top:0;background:#fff;padding:12px 18px;z-index:500}
     .billing-skip-link:focus{left:12px}
@@ -308,13 +313,17 @@ try {
   </style>
   <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=20261109-1"></script>
 </head>
-<body class="index billing-checkout">
+<body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
 <header id="prisma-checkout-header" aria-label="Capçalera de PrisMa">
   <div class="billing-fallback-header">
     <div class="container">
-      <a href="<?= billingEscape($billingWebAssetsBase) ?>/" title="Anar al web de PrisMa">
+      <a href="<?= billingEscape($billingMarketingBase) ?>/" title="Anar al web de PrisMa">
+<?php if ($billingWebAssetsBase !== ''): ?>
         <img src="<?= billingEscape($billingWebAssetsBase) ?>/img/logo-prisma-light.png" alt="PrisMa">
+<?php else: ?>
+        <strong>PrisMa</strong>
+<?php endif; ?>
       </a>
       <span class="billing-fallback-title">Confirmació segura de facturació</span>
     </div>
@@ -438,9 +447,9 @@ try {
 <footer id="prisma-checkout-footer" class="prisma-footer" aria-label="Peu de pàgina de PrisMa">
   <div class="billing-fallback-footer">
     <p>© <?= date('Y') ?> Associació PrisMa ·
-      <a href="<?= billingEscape($billingWebAssetsBase) ?>/avis-legal">Avís legal</a> ·
-      <a href="<?= billingEscape($billingWebAssetsBase) ?>/politica-privacitat">Privacitat</a> ·
-      <a href="<?= billingEscape($billingWebAssetsBase) ?>/cookies">Cookies</a>
+      <a href="<?= billingEscape($billingMarketingBase) ?>/avis-legal">Avís legal</a> ·
+      <a href="<?= billingEscape($billingMarketingBase) ?>/politica-privacitat">Privacitat</a> ·
+      <a href="<?= billingEscape($billingMarketingBase) ?>/cookies">Cookies</a>
     </p>
   </div>
 </footer>
