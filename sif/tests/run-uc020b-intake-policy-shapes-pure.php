@@ -117,4 +117,10 @@ try {
         $old === false ? putenv($name) : putenv($name.'='.$old);
     }
 }
+$manifest = json_decode(
+    file_get_contents(dirname(__DIR__).'/config/pay-domain-deployment.json'),
+    true, 512, JSON_THROW_ON_ERROR
+);
+$check(in_array('src/Http/Uc116EnrollmentFailureDiagnostic.php',
+    $manifest['sifFiles'] ?? [], true), 'PAY-DEV manifest has UC116 diagnostics');
 echo 'UC020b intake policy shapes: '.$checks.' PASS (pure, no DB/HTTP)'.PHP_EOL;
