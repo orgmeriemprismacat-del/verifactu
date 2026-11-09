@@ -1,18 +1,30 @@
 <?php
 
-// UC069 DRAFT: SIF HTTP issuance is intentionally unavailable until the
-// atomic acceptance and replay contracts pass a separately authorized release.
-// Keep this unconditional 503 ahead of autoload, authentication, DB and issuer;
-// changing an environment variable alone must NOT activate fiscal writes.
+// UC-069: allow an explicitly reviewed DEV-only HTTP test path, never PRE/PROD.
+// This preflight does NOT authorize fiscal data; the signed internal actor,
+// preview fingerprint and fiscal confirmation evidence are still mandatory.
+// Missing dependency or a disabled flag returns 503 BEFORE autoload and DB.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, max-age=0');
-http_response_code(503);
-echo json_encode([
-    'ok' => false,
-    'status' => 'UNAVAILABLE',
-    'code' => 'UC069_SIF_HTTP_RELEASE_PENDING',
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-return;
+$uc069GatePath = dirname(__DIR__, 3) . '/src/Service/Uc069DevHttpGate.php';
+$uc069Permitted = false;
+if (is_file($uc069GatePath)) {
+    require_once $uc069GatePath;
+    $uc069Permitted = \Prisma\Sif\Service\Uc069DevHttpGate::permits(
+        $_SERVER,
+        (string) (getenv('SIF_ENV') ?: ''),
+        (string) (getenv('SIF_DB_NAME') ?: ''),
+        (string) (getenv('SIF_UC069_DEV_HTTP_RELEASE_ENABLED') ?: '')
+    );
+}
+if (!$uc069Permitted) {
+    http_response_code(503);
+    echo json_encode([
+        'ok' => false, 'status' => 'UNAVAILABLE',
+        'code' => 'UC069_SIF_HTTP_RELEASE_PENDING',
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    return;
+}
 
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
