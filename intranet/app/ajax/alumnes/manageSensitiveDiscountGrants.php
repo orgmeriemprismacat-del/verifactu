@@ -12,38 +12,14 @@ try {
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {
         header('Allow: POST'); throw new RuntimeException('Method not allowed.',405);
     }
-    require_once dirname(__DIR__, 3).'/app/IntranetRuntimeEnvironment.php';
-    IntranetRuntimeEnvironment::load();
-    if(getenv('SIF_ENV')!=='development'
-        || getenv('SIF_UC020B_SECRETARIA_DEV_ENABLED')!=='1'
-        || getenv('SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED')!=='1'
-        || getenv('SIF_UC116_GRANT_ADMIN_ENABLED')!=='1'
-        || (int)($_SERVER['CONTENT_LENGTH']??0)>4096) {
-        throw new RuntimeException('UC020b owner action unavailable.',503);
+    require_once dirname(__DIR__, 3).'/app/UC020bGrantOwnerAccess.php';
+    UC020bGrantOwnerAccess::assertEnabled();
+    if ((int)($_SERVER['CONTENT_LENGTH']??0)>4096) {
+        throw new RuntimeException('UC020b owner request too large.',422);
     }
     require dirname(__DIR__, 3).'/app/inc/comprovarSessio.php';
+    [$actor,$roles]=UC020bGrantOwnerAccess::actor((bool)($configOk??false));
     require_once dirname(__DIR__, 3).'/app/UC020bSecretaryEvidenceGate.php';
-    require_once dirname(__DIR__, 3).'/app/SifAuthenticatedActor.php';
-    if(!($configOk??false) || session_status()!==PHP_SESSION_ACTIVE
-        || !is_string($_SESSION['usuari']??null)
-        || strlen($_SESSION['usuari'])>65536) {
-        throw new RuntimeException('UC020b owner session unavailable.',401);
-    }
-    require_once dirname(__DIR__, 3).'/app/Usuari.php';
-    require_once dirname(__DIR__, 3).'/app/Text.php';
-    $user=@unserialize($_SESSION['usuari'],[
-        'allowed_classes'=>[Usuari::class,Text::class],'max_depth'=>64,
-    ]);
-    [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-    $roles=array_values(array_unique(array_map(
-        static fn(mixed $role):string=>strtoupper(trim((string)$role)),$roles
-    )));
-    $admin=(string)(getenv('SIF_UC116_GRANT_ADMIN_ACTOR')?:'');
-    $requiredRole=(string)(getenv('SIF_UC020B_GRANT_ADMIN_ROLE')?:'');
-    if($admin===''||!hash_equals($admin,$actor)
-        ||$requiredRole===''||!in_array($requiredRole,$roles,true)) {
-        throw new RuntimeException('UC020b owner permission not available.',403);
-    }
     UC020bSecretaryEvidenceGate::csrf(
         $_SESSION['csrf_uc020b_evidence']??null,$_POST['csrfToken']??null
     );
