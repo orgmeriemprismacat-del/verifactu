@@ -16,9 +16,11 @@ if (!is_string($source) || $source === '') {
 $root = sys_get_temp_dir() . '/uc003-cron-' . bin2hex(random_bytes(8));
 if (!mkdir($root, 0700)) throw new RuntimeException('Cannot create private fixture');
 $recorderSource = file_get_contents(dirname(__DIR__) . '/src/Service/RedsysPreflightResultRecorder.php');
-if (!is_string($recorderSource) || $recorderSource === '') throw new RuntimeException('Recorder unavailable');
+$workerRecorderSource = file_get_contents(dirname(__DIR__) . '/src/Service/RedsysQueueCronRunRecorder.php');
+if (!is_string($recorderSource) || $recorderSource === '' || !is_string($workerRecorderSource) || $workerRecorderSource === '') throw new RuntimeException('Recorder unavailable');
 $files = [
     'src/Service/RedsysPreflightResultRecorder.php' => $recorderSource,
+    'src/Service/RedsysQueueCronRunRecorder.php' => $workerRecorderSource,
     'scripts/comvive-redsys-queue-cron.php' => $source,
     'config/sif.php' => <<<'FIXTURE'
 <?php
@@ -37,6 +39,8 @@ FIXTURE,
     'scripts/process-redsys-callback-queue.php' => <<<'FIXTURE'
 <?php
 echo json_encode(['ok' => true, 'mode' => 'WORKER',
+    'claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0,
+    'jasom_not_staged' => 0,
     'argv' => $argv ?? null, 'argc' => $argc ?? null], JSON_THROW_ON_ERROR), PHP_EOL;
 exit(0);
 FIXTURE,
@@ -69,7 +73,9 @@ try {
 
     foreach ($cases as [$label, $overrides, $status, $expect]) {
         $reportPath = $root . '/private/logs/redsys-preflight-last.json';
+        $workerReportPath = $root . '/private/logs/redsys-worker-last.json';
         if (is_file($reportPath)) unlink($reportPath);
+        if (is_file($workerReportPath)) unlink($workerReportPath);
         $env = array_replace([
             'UC003_ENV' => 'development',
             'UC003_CONFIG_FAILURE' => '0',
@@ -100,7 +106,14 @@ try {
                     && preg_match('/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$/D', (string) ($report['checked_at_utc'] ?? '')) === 1
                     && (fileperms($reportPath) & 0777) === 0600;
             } else {
-                $ok = $ok && !is_file($reportPath);
+                $workerReport = is_file($workerReportPath)
+                    ? json_decode((string) file_get_contents($workerReportPath), true) : null;
+                $ok = $ok && !is_file($reportPath)
+                    && is_array($workerReport)
+                    && ($workerReport['mode'] ?? null) === 'RUN'
+                    && ($workerReport['status'] ?? null) === 'SUCCEEDED'
+                    && ($workerReport['ok'] ?? null) === true
+                    && ($workerReport['counts']['claimed'] ?? null) === 0;
             }
             if ($expect === 'WORKER') {
                 $argv = $body['argv'] ?? null;
@@ -113,6 +126,15 @@ try {
         } else {
             $ok = $ok && $stdout === '' && trim($stderr) === $expect
                 && !is_file($reportPath);
+            if ($name === 'disabled RUN rejected') {
+                $blocked = is_file($workerReportPath)
+                    ? json_decode((string) file_get_contents($workerReportPath), true) : null;
+                $ok = $ok && is_array($blocked)
+                    && ($blocked['status'] ?? null) === 'BLOCKED'
+                    && ($blocked['error_code'] ?? null) === 'REDSYS_CRON_DISABLED';
+            } else {
+                $ok = $ok && !is_file($workerReportPath);
+            }
         }
         echo ($ok ? 'PASS ' : 'FAIL '), $label, PHP_EOL;
         if ($ok) ++$passed; else ++$failed;
@@ -127,6 +149,7 @@ try {
 } finally {
     foreach ($files as $file => $_) if (is_file($root . '/' . $file)) unlink($root . '/' . $file);
     if (is_file($root . '/private/logs/redsys-preflight-last.json')) unlink($root . '/private/logs/redsys-preflight-last.json');
+    if (is_file($root . '/private/logs/redsys-worker-last.json')) unlink($root . '/private/logs/redsys-worker-last.json');
     if (is_dir($root . '/private/logs')) rmdir($root . '/private/logs');
     foreach (['src/Service', 'src', 'scripts', 'config', 'private'] as $dir) if (is_dir($root . '/' . $dir)) rmdir($root . '/' . $dir);
     if (is_dir($root)) rmdir($root);

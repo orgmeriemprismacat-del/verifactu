@@ -50,5 +50,11 @@ La captura del panell de Comvive permet seleccionar un fitxer PHP, però no most
 
 El cron privat de Comvive en mode `PREFLIGHT` conserva un JSON de només lectura a `/furanet/sites/pay-dev.prisma.cat/web/htdocs/private/logs/redsys-preflight-last.json`, consultable per FTP. El fitxer s'ha de crear automàticament quan s'executi el primer preflight i es reemplaça a cada execució, sense exposar contrasenyes ni dades bancàries. `ok=true` significa que s'han superat les comprovacions codificades del preflight (no una liquidació), `ok=false` inclou `failed` i `errors` sanejats. La marca `checked_at_utc` permet detectar un cron inactiu o una versió antiga del fitxer. Si no apareix, investigar l'arrencada de Comvive, la configuració i els permisos, sense habilitar RUN.
 
-## Estat de validació
+## Observabilitat de RUN per FTP (09/11/2026)
+
+Després de la integració UC-003 del recorder, quan el cron entra en `RUN` crea a `/furanet/sites/pay-dev.prisma.cat/web/htdocs/private/logs/redsys-worker-last.json` un marcador `STARTED` i, en acabar, `SUCCEEDED` o `FAILED`. Guarda només hora UTC d'inici/acabament, `mode=RUN`, recomptes agregats o `error_code`/`stage` segurs. Si el worker retorna error a la connexió WEB abans d'agafar cap treball, el fitxer identifica `WEB_DATABASE`; si retorna `ok=true` amb `claimed=0`, ha finalitzat el lot sense cap reclamació. Un fitxer `STARTED` antic pot indicar mort abrupta del procés. Si s'ha demanat RUN però el flag privat ENABLED no és `1`, queda `BLOCKED` amb `REDSYS_CRON_DISABLED`, sense tocar la cua. No s'hi inclouen identificadors de pagament, claus, secrets o excepcions.
+
+La manca de `redsys-worker-last.json` després de desplegar aquesta millora indica que la tasca no ha arribat al recorder: comprovar PHP CLI, mode/flags efectius, selecció del fitxer a Comvive, versions desplegades i permisos de `private/logs`. `redsys-preflight-last.json` és normal que deixi d'actualitzar-se en mode RUN. Cap d'aquests diagnòstics és prova automàtica d'una factura correcta; cal comparar la cua, el CHARGE i la factura a SIF.
+
+
 Inspecció estàtica de codi i SQL aportat: sí. Tests offline / PHP natiu: registrar resultat al PR. Cron PHP real, MySQL de Comvive, dades econòmiques DEV i E2E Redsys: no executats des d'aquest canal. Ni merge a main ni FTP ni canvis de BD queden implícits.

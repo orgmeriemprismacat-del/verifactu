@@ -54,6 +54,13 @@ if ($mode === 'PREFLIGHT') {
 }
 
 if ($mode !== 'RUN' || getenv('SIF_REDSYS_CRON_DEV_ENABLED') !== '1') {
+    // If RUN was requested but the enable flag is missing, leave a private
+    // diagnostic without claiming a payment, even before loading the worker.
+    $recorderPath = $root . '/src/Service/RedsysQueueCronRunRecorder.php';
+    if ($mode === 'RUN' && is_file($recorderPath)) {
+        require_once $recorderPath;
+        \Prisma\Sif\Service\RedsysQueueCronRunRecorder::blocked($root);
+    }
     fwrite(STDERR, "REDSYS_CRON_DISABLED\n");
     exit(1);
 }
@@ -72,6 +79,18 @@ try {
     $workerId = 'pay-dev-comvive-' . bin2hex(random_bytes(8));
 } catch (\Throwable) {
     fwrite(STDERR, "REDSYS_CRON_WORKER_ID_UNAVAILABLE\n");
+    exit(1);
+}
+
+// Require an observable RUN before starting any economic operation.
+$recorderPath = $root . '/src/Service/RedsysQueueCronRunRecorder.php';
+if (!is_file($recorderPath)) {
+    fwrite(STDERR, "REDSYS_CRON_RUN_RECORDER_UNAVAILABLE\n");
+    exit(1);
+}
+require_once $recorderPath;
+if (!\Prisma\Sif\Service\RedsysQueueCronRunRecorder::start($root)) {
+    fwrite(STDERR, "REDSYS_CRON_RUN_RECORD_UNAVAILABLE\n");
     exit(1);
 }
 
