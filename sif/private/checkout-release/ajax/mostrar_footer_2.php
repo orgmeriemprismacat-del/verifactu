@@ -177,7 +177,7 @@ try {
 				</div>
   		  </div>
 		  <div class='mt-3'>	
-			<img class='w-100' title='Departament d&#39;Educació i Formació Professional de la Generalitat de Catalunya ' src='https://identitatcorporativa.gencat.cat/web/.content/Documentacio/descarregues/dpt/BN/Educacio/educacio_bn_h2.png' style='max-width: 199px; margin-left: 5px;'>
+			<img class='w-100' title='Departament d&#39;Educació i Formació Professional de la Generalitat de Catalunya ' src='" . PrismaPayUrls::webBase() . "/img/logo-generalitat.png' alt='Generalitat de Catalunya' style='max-width: 199px; margin-left: 5px;'>
 		  </div>
 		</div>
 	</div>";
