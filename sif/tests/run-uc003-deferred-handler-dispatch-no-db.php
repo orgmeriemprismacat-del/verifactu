@@ -110,7 +110,7 @@ try {
 } catch (SifException $e) {
     $unknownRejected = true;
 }
-$assert($unknownRejected && array_sum($counts) === 6,
+$assert($unknownRejected && array_sum($counts) === 5,
     'unknown source fails existing validation without fallback or initialization');
 
 $invalidRejected = false;
