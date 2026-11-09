@@ -37,3 +37,9 @@
 - Requereix GO separat per l'emissió, Redsys/AEAT, destinatari escola i traça pagador (#1629).
 
 **Traça:** DEC-UC014-REVIEW-2026-11-09-01, DEC-UC014-ACADEMIC-IDENTITY-CHECKOUT-2026-11-09-01, UC-014, issue #1629.
+
+## Ajust de presentació del document acadèmic (09/11/2026)
+
+La responsable aprova el redisseny del missatge d'UC-087 a la pantalla de facturació CURS: en lloc de la banda blava, una targeta informativa neutra amb icona de document, tipus i país (per a ES es presenta «Espanya»), nota de validació **només del format** i distinció visual del possible tercer destinatari de factura. El text adjacent explica únicament que el titular de la targeta no té per què ser l'alumne, per evitar redundàncies. CSS encapsulat i adaptable a mòbil; sense dades noves, autenticació documental, mutacions fiscals ni alteracions de POST.
+
+Es manté la paritat de `web/public/pagina_confirmar_facturacio_automatic.php` i `sif/private/checkout-release/pagina_confirmar_facturacio_automatic.php`. Estat: implementació al codi, comprovació estàtica; validació visual PAY-DEV i desplegament pendents.
