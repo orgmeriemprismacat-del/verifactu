@@ -51,6 +51,22 @@ Un `GO` tècnic significa que les comprovacions codificades han passat. No equiv
 
 Cada script nou hauria d'indicar entorns admesos, efectes, dependències, sortides i proves associades.
 
+## Comvive PAY-DEV: tasca PHP sense arguments (09/11/2026)
+
+El formulari Furanet de Comvive ofereix `Ejecutar un archivo PHP` i escollir el fitxer amb un navegador de carpetes, sense camp fiable d'arguments CLI. La topologia confirmada és plana: des de l'arrel FTP `/furanet/sites/pay-dev.prisma.cat/web/`, el fitxer privat seleccionable un cop desplegat és `htdocs/scripts/comvive-redsys-callback-cron.php` (mai `htdocs/public/`).
+
+**No programar directament `process-redsys-callback-queue.php`: exigeix `--worker-id`.** L'adaptador privat:
+
+- exigeix `PHP_SAPI=cli` i entorn `SIF_ENV=development`;
+- per defecte `SIF_REDSYS_CRON_DEV_MODE=PREFLIGHT`: preflight existent, només lectura, sense moviments econòmics;
+- `TARGET` exigeix `SIF_REDSYS_CRON_DEV_ENABLED=1` i `SIF_REDSYS_CRON_DEV_DS_ORDER=<ordre-validada>`: worker de **només un** DS_ORDER i `--limit=1`;
+- `ALL` exigeix `SIF_REDSYS_CRON_DEV_ENABLED=1` i DS_ORDER **buit/absent**: worker ordinari `--limit=25`;
+- modes desconeguts, execució HTTP/CGI, entorns no DEV o modes econòmics sense habilitació fallen tancats.
+
+Variables privades carregades per `htdocs/config/sif.php` des de `htdocs/private/config/runtime-secrets.ini`; no publicar la configuració ni copiar secrets a Git. Comvive: cada minut/hora/dia/mes/dia de setmana; nom i versió PHP segons la pròpia UI. Aquest codi no configura el cron al servidor ni acredita que Comvive executi `PHP CLI`: revisar els logs d'execució.
+
+**Ordre de posada en marxa:** (1) inspeccionar treballs/efectes previs i comprovar la paritat del desplegament DEV; (2) activar el cron només en PREFLIGHT i verificar logs; (3) amb conciliació i autorització operativa, passar temporalment a TARGET per a una ordre signada i comprovar factura/pagament; (4) quan passi, esborrar la variable TARGET i passar explícitament a ALL; (5) monitorar `QUEUED`, `RETRY` i `INCIDENT`. No fer UPDATE de dates ni estats per phpMyAdmin i no exposar el worker per HTTP.
+
 ## UC-052 · Operar la cua asíncrona Redsys (PAY privat)
 
 Les eines següents són **CLI privades** a `sif/scripts/`, mai endpoints del `public/`. No restauren el callback fiscal antic de `original/` o `codi-drive/`.
