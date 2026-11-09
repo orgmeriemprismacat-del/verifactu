@@ -55,6 +55,38 @@ No canviar `SIF_DB_*` ni `SIF_LEGACY_DB_*`. Tampoc no copiar contrasenyes a GitH
 
 Per diagnosticar, després de desplegar via FTP el PHP actualitzat de `main`, clicar **Nova PREVIEW** i conservar únicament `etapa`, `mysql` i `sqlstate`. No executar `GENERAR` fins que `PREVIEW` sigui correcta.
 
+## Dompdf absent a PAY-DEV: instal·lació per FTP (09/11/2026)
+
+La PREVIEW no requereix Dompdf. Una PREVIEW `READY` es conserva quan falla la
+comprovació del motor en iniciar `GENERAR`. No cal perdre ni repetir el lot
+exclusivament per una dependència no carregada.
+
+El SIF versiona `tfpdf`, però no `dompdf`. No canviar el renderer històric
+HTML/CSS a tFPDF: no preservaria necessàriament el format.
+
+1. Baixar un **packaged release** de https://github.com/dompdf/dompdf/releases
+   (no pas l'arxiu automàtic **Source code** sense dependències).
+2. Descomprimir i pujar per FTP tot el paquet (incloent `vendor/`) a
+   `/htdocs/private/vendor/dompdf/` del servidor PAY-DEV.
+3. La ruta esperada és `/htdocs/private/vendor/dompdf/autoload.inc.php`,
+   amb `vendor/autoload.php` dins del mateix directori de distribució.
+4. El generador nou detecta aquesta ruta automàticament. Opcionalment es pot
+   indicar un altre fitxer autoload privat mitjançant
+   `SIF_DOMPDF_AUTOLOAD="private/vendor/dompdf/autoload.inc.php"` a
+   `/htdocs/private/config/runtime-secrets.ini` (mai al repositori).
+5. Desplegar el PHP de `main` per FTP i prémer
+   **Comprovar Dompdf (sense generar)**. Fa un PDF sintètic en memòria.
+6. Només amb `DOMPDF_OK` i una auditoria recent, autoritzar `GENERAR`.
+
+Diagnostics del loader: `DOMPDF_NO_INSTAL_LAT`, `DOMPDF_AUTOLOAD_NO_TROBAT`,
+`DOMPDF_AUTOLOAD_NO_LLEGIBLE`, `DOMPDF_LOADER_PUBLIC_O_INVALID`,
+`DOMPDF_AUTOLOAD_SENSE_CLASSE`, `DOMPDF_DEPENDENCIES_INVALIDES` i
+`DOMPDF_RENDER_TEST_FAILED`.
+
+**Nota:** GitHub no instal·la les biblioteques de tercers al servidor:
+el ZIP oficial s'ha de pujar per FTP fora de `public/`. No modifiquis
+`SIF_LEGACY_DB_*`, les factures o `factura_documents` per aquest bloqueig.
+
 ## Restriccions
 
 - PREVIEW fa només SELECT a `sif_dev` i `gestio_dev` i desa rebuts a la carpeta privada `/htdocs/private/evidence/historic-pdf-missing/`.
