@@ -50,6 +50,7 @@ $esc = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 
     <link rel="stylesheet" href="/css1619773569/header_wind.min.css?ver=5.0" media="screen and (min-width: 769px)">
     <link rel="stylesheet" href="/css1619773569/header_mbl.min.css?ver=5.2" media="screen and (max-width: 768px)">
     <link rel="stylesheet" href="/css1619773569/footer.min.css?ver=6.1">
+    <link rel="stylesheet" href="/css1619773569/confirmacioInscripcio.min.css?ver=5.0-uc014-form-parity-20261109">
     <link rel="stylesheet" href="/css1619773569/uc020b-pending-confirmation.css?ver=20261110-1">
     <script defer src="/js1619773569/jquery-3.5.1.min.js"></script>
     <script defer src="/js1619773569/bootstrap-4.5.0.min.js"></script>
