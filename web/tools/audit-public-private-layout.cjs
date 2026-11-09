@@ -135,6 +135,11 @@ function classify(relativePath) {
     return result('UNCLASSIFIED', null, true,
       'Unexpected non-PHP AJAX artifact; refuse to publish without review');
   }
+  if (relativePath === 'img/pagines/prisma-icon.png' ||
+      relativePath === 'manifest.json') {
+    return result('PUBLIC_ASSET', 'public/' + relativePath, false,
+      'Reviewed public PrisMa web manifest and icon');
+  }
   if ((prefix === 'css1619773569' || prefix === 'js1619773569') && tail) {
     return ASSET_EXTENSIONS.has(path.posix.extname(relativePath).toLowerCase())
       ? result('PUBLIC_ASSET', 'public/' + relativePath, false,
