@@ -45,10 +45,8 @@ final class WebRuntimeSecrets
         foreach ($values as $name => $value) {
             if (!is_string($name) || !is_string($value)
                 || preg_match(
-                    '/^(?:(?:WEB_|SIF_|REDSYS_|GROUPED_PAYMENT_)[A-Z0-9_]+'
-                    . '|UC091_GROUP_QUOTE_HMAC_SECRET'
-                    . '|UC107_CONFIRMATION_RECOVERY_(?:ENABLED|STAFF_ROLES)'
-                    . '|UC107_RECOVERY_(?:PORTAL|SECRETARY)_HMAC_SECRET)$/D',
+                    '/^(?:(?:WEB_|SIF_|REDSYS_|GROUPED_PAYMENT_|PRISMA_CAMPUS_)[A-Z0-9_]+'
+                    . '|UC[0-9]{3}[A-Z]?_[A-Z0-9_]+)$/D',
                     $name
                 ) !== 1
                 // The WEB process must not import private SIF database credentials.
