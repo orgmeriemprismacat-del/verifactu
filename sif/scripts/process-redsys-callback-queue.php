@@ -125,6 +125,7 @@ try {
     // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
     // Conservar el wiring canònic actual; no restaurar constructors/emissors històrics #622/#631.
     $courseCoverage = new CommercialCourseInvoiceCoverageRepository();
+    $stage = 'WORKER_SETUP_INVOICE';
     $invoiceService = new InvoiceService(
         new TransactionRunner($db),
         new InvoicePayloadValidator(),
@@ -140,6 +141,7 @@ try {
     $noviceGrants = new NovicePromotionGrantService(new UuidGenerator());
     $noviceCodes = new NovicePromotionCodePreparationService(new UuidGenerator());
     $noviceConfig = $config['novice_promotion'] ?? [];
+    $stage = 'WORKER_SETUP_HANDLERS';
     $dispatcher = new RedsysCallbackDispatcher([
         new RedsysCourseSettlementHandler(
             new RedsysCourseInvoiceService(
@@ -230,9 +232,11 @@ try {
     ]);
     // UC-047 is strictly opt-in. OFF preserves the existing callback and
     // WEB commercial behavior, without opening summary-writer credentials.
+    $stage = 'WORKER_SETUP_UC047_WRITER';
     $summaryWriterDb = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1'
         ? Uc047LegacyWebWriterConnection::open($config, $legacyDb)
         : null;
+    $stage = 'WORKER_SETUP_PROCESSOR';
     $processor = new RedsysLegacySyncingProcessor(
         $dispatcher,
         $legacyDb,
@@ -243,6 +247,7 @@ try {
         ),
         $summaryWriterDb
     );
+    $stage = 'WORKER_SETUP_RUNNER';
     $worker = new RedsysCallbackWorker(
         new RedsysCallbackQueueRepository(new UuidGenerator()),
         $processor,
@@ -299,7 +304,7 @@ try {
         'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
         'stage' => $stage,
     ];
-    if ($stage === 'WORKER_SETUP') {
+    if (str_starts_with($stage, 'WORKER_SETUP')) {
         $failure['setup_error_kind'] = match (true) {
             $exception instanceof \ArgumentCountError => 'ARGUMENT_COUNT',
             $exception instanceof \TypeError => 'TYPE_ERROR',
