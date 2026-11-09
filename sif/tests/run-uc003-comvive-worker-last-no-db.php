@@ -39,9 +39,11 @@ switch ($case) {
             'ok' => false,
             'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED',
             'stage' => 'WORKER_SETUP_HANDLERS',
-            'setup_error_kind' => 'PHP_ERROR',
-            'setup_source_file' => 'process-redsys-callback-queue.php',
-            'setup_source_line' => 196,
+            'setup_error_kind' => 'PARSE_ERROR',
+            'setup_php_version' => '8.4.24',
+            'setup_source_file' => 'RedsysGroupInvoiceService.php',
+            'setup_source_line' => 502,
+            'setup_source_blob_sha' => '28a03a3f33d00aaa3f76fd5466da0c57c50ed558',
             'private_message' => 'PRIVATE_MERCHANT_KEY_MUST_NOT_BE_SAVED',
         ], JSON_THROW_ON_ERROR), PHP_EOL;
         exit(1);
@@ -156,9 +158,11 @@ try {
                 $ok = $ok && ($stored['stage'] ?? null) === 'WEB_DATABASE';
             } elseif ($case === 'setup') {
                 $ok = $ok && ($stored['stage'] ?? null) === 'WORKER_SETUP_HANDLERS'
-                    && ($stored['setup_error_kind'] ?? null) === 'PHP_ERROR'
-                    && ($stored['setup_source_file'] ?? null) === 'process-redsys-callback-queue.php'
-                    && ($stored['setup_source_line'] ?? null) === 196
+                    && ($stored['setup_error_kind'] ?? null) === 'PARSE_ERROR'
+                    && ($stored['setup_php_version'] ?? null) === '8.4.24'
+                    && ($stored['setup_source_file'] ?? null) === 'RedsysGroupInvoiceService.php'
+                    && ($stored['setup_source_line'] ?? null) === 502
+                    && ($stored['setup_source_blob_sha'] ?? null) === '28a03a3f33d00aaa3f76fd5466da0c57c50ed558'
                     && !array_key_exists('private_message', $stored);
             } else {
                 $ok = $ok && ($stored['error_code'] ?? null) === 'REDSYS_WORKER_NO_VALID_RESULT';
