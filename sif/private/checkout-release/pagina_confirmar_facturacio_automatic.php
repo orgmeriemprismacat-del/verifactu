@@ -268,6 +268,13 @@ try {
     .billing-notice{border-left:4px solid #496baa;background:#f3f6fb;padding:15px 18px;border-radius:4px;margin:0 0 24px}
     .billing-notice p:last-child{margin-bottom:0}
     .billing-warning{border-left-color:#c94551;background:#fff5f5}
+    /* Informació fiscal prèvia al consentiment: no modifica les validacions SIF. */
+    .billing-fiscal-advisory{display:flex;align-items:flex-start;gap:16px;margin:28px 0 0;padding:21px 23px;background:#f2f4f7;border:1px solid #dce2ea;border-radius:6px;color:#485366}
+    .billing-fiscal-advisory-icon{display:flex;align-items:center;justify-content:center;flex:0 0 27px;width:27px;height:27px;border:2px solid #496baa;border-radius:50%;font:700 16px/1 Arial,sans-serif;color:#496baa}
+    .billing-fiscal-advisory-copy{flex:1;min-width:0}
+    .billing-fiscal-advisory h2{margin:0 0 12px;font-size:1.05rem;line-height:1.45;color:#3d5a92;font-weight:700}
+    .billing-fiscal-advisory p{font-size:.94rem;line-height:1.65;margin:0 0 12px}
+    .billing-fiscal-advisory p:last-child{margin-bottom:0}
     .billing-form{margin-top:8px}
     .billing-form .billing-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 22px}
     .billing-field{min-width:0}
@@ -438,6 +445,18 @@ try {
           </div>
         </div>
         <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
+        <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
+          <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>
+          <div class="billing-fiscal-advisory-copy">
+            <h2 id="billing-fiscal-advisory-heading">Important: revisa les dades de facturació abans de continuar</h2>
+            <p><strong>Un cop emesa una factura, no es pot modificar directament ni canviar-ne la data, el número o el titular.</strong>
+              Per aquest motiu, és important que comprovis que les dades fiscals introduïdes són correctes abans de confirmar-les.</p>
+            <p>Si necessites una factura a nom d'una empresa, entitat o una altra persona, assegura't d'indicar les dades fiscals corresponents abans de finalitzar el procés.</p>
+            <p>Si detectes un error després de l'emissió, hauràs de contactar amb la <strong>Secretaria de PrisMa</strong>.
+              Quan legalment correspongui, es podrà tramitar una factura rectificativa, que tindrà la seva pròpia data d'emissió i farà referència a la factura original.</p>
+            <p><strong>Tingues en compte que una rectificació no permet canviar retroactivament la data de compra ni la data d'emissió de la factura original.</strong></p>
+          </div>
+        </section>
         <div class="billing-actions"><button class="boto-blau" type="submit">Confirmar dades de facturació</button></div>
       </form>
 <?php endif; ?>
