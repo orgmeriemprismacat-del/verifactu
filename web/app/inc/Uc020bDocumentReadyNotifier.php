@@ -15,6 +15,27 @@ final class Uc020bDocumentReadyNotifier
     private const ADDRESS_INSCRIPCIONS = 'inscripcions@formacio.prisma.cat';
     private const ADDRESS_SECRETARIA = 'resguard.secretaria@formacio.prisma.cat';
 
+    /** Private diagnostic: never expose SMTP credentials, SQL or personal data. */
+    public static function reason(Throwable $error): string
+    {
+        $allowlisted = [
+            'UC020B_NOTICE_CONTEXT_REJECTED',
+            'UC020B_NOTICE_WEB_DATABASE_REJECTED',
+            'UC020B_NOTICE_RECEIPT_NOT_PENDING',
+            'UC020B_NOTICE_OUTBOX_NOT_READY',
+            'UC020B_NOTICE_OUTBOX_UNIQUE_REQUIRED',
+            'UC020B_NOTICE_DEV_MAIL_MODE_INVALID',
+            'UC020B_NOTICE_ACK_UNCERTAIN',
+        ];
+        if (in_array($error->getMessage(), $allowlisted, true)) {
+            return $error->getMessage();
+        }
+        if ($error instanceof PDOException) {
+            return 'UC020B_NOTICE_DATABASE_UNAVAILABLE';
+        }
+        return 'UC020B_NOTICE_UNCLASSIFIED';
+    }
+
     /** @return array{status:string,notification_sent:bool} */
     public static function dispatch(PDO $db, int $idInsc, string $requestHash): array
     {
