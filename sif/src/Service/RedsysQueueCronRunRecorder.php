@@ -34,7 +34,7 @@ final class RedsysQueueCronRunRecorder
             return;
         }
         self::$debugPhases[] = [
-            'at_utc' => gmdate('Y-m-d\\TH:i:s\\Z'),
+            'at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
             'phase' => $phase,
         ];
         // Observability failure must never alter a payment already in flight.
@@ -82,7 +82,7 @@ final class RedsysQueueCronRunRecorder
 
     public static function start(string $root): bool
     {
-        $startedAt = gmdate('Y-m-d\\TH:i:s\\Z');
+        $startedAt = gmdate('Y-m-d\TH:i:s\Z');
         self::$debugEnabled = getenv('SIF_REDSYS_CRON_DEV_DEBUG') === '1';
         self::$debugRoot = self::$debugEnabled ? $root : null;
         self::$debugStartedAt = self::$debugEnabled ? $startedAt : null;
