@@ -23,6 +23,8 @@ final class Uc069DevHttpGateTest
             [$valid, 'production', 'mysql:host=127.0.0.1;dbname=sif_dev;charset=utf8mb4', '1', false],
             [$valid, 'development', 'mysql:host=127.0.0.1;dbname=factures;charset=utf8mb4', '1', false],
             [$valid, 'development', 'mysql:host=127.0.0.1;dbname=sif_pre;charset=utf8mb4', '1', false],
+            [$valid, 'development', 'mysql:host=localhost;dbname=sif_dev;dbname=factures', '1', false],
+            [$valid, 'development', 'mysql:host=localhost;dbname=sif_dev;DBNAME=other', '1', false],
             [array_replace($valid, ['HTTP_HOST' => 'pay-pre.prisma.cat']), 'development', 'mysql:host=127.0.0.1;dbname=sif_dev;charset=utf8mb4', '1', false],
             [array_replace($valid, ['HTTP_HOST' => 'pay-dev.prisma.cat.attacker.com']), 'development', 'mysql:host=127.0.0.1;dbname=sif_dev;charset=utf8mb4', '1', false],
             [array_replace($valid, ['HTTPS' => 'off']), 'development', 'mysql:host=127.0.0.1;dbname=sif_dev;charset=utf8mb4', '1', false],
