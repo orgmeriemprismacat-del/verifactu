@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {http_response_code(404);exit(1);}
-require __DIR__.'/../SifInternalSensitiveDiscountIntakeClient.php';
+require __DIR__.'/../app/SifInternalSensitiveDiscountIntakeClient.php';
 $oldEnv=getenv('SIF_ENV');$oldFlag=getenv('SIF_UC020B_INTAKE_DEV_ENABLED');
 $passed=0;$failed=0;
 function ok(bool $check,string $label):void {global $passed,$failed;if($check){++$passed;echo '[PASS] '.$label.PHP_EOL;}else{++$failed;fwrite(STDERR,'[FAIL] '.$label.PHP_EOL);}}
@@ -39,7 +39,7 @@ $canonical=implode("\n",[
     'POST','/api/discount-sensitive/intake.php',$headers['X-SIF-Timestamp'],
     $headers['X-SIF-Request-Id'],'secretary','SECRETARIA',hash('sha256',$r['body'])
 ]);
-$clientSource=file_get_contents(__DIR__.'/../SifInternalSensitiveDiscountIntakeClient.php');
+$clientSource=file_get_contents(__DIR__.'/../app/SifInternalSensitiveDiscountIntakeClient.php');
 ok(is_string($clientSource)
     && str_contains($clientSource,"4[a-f0-9]{3}-[89ab][a-f0-9]{3}")
     && !str_contains($clientSource,"[a-f0-9-]{36}"),
