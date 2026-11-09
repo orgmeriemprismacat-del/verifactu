@@ -408,6 +408,7 @@ if (!$reviewScreen && $billingError === null) {
     .billing-fiscal-explanation{margin:0 0 15px}
     .billing-prefill-warning{margin:16px 0 0}
     .billing-prefill-warning ul{margin:10px 0 0;padding-left:20px}
+    .billing-province-hint{font-size:.83rem;color:#657386;margin:6px 0 0;line-height:1.45}
     .billing-icon-button{display:inline-flex!important;align-items:center;justify-content:center;gap:9px}
     .billing-icon-button svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
     .billing-actions.billing-actions--split{justify-content:space-between}
@@ -469,7 +470,7 @@ if (!$reviewScreen && $billingError === null) {
       .billing-progress li{gap:4px}
     }
   </style>
-  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b"></script>
+  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
@@ -604,7 +605,7 @@ if (!$reviewScreen && $billingError === null) {
             <div class="billing-review-wide"><dt>Adreça fiscal</dt><dd><?= billingEscape($billing['address'] ?? '') ?></dd></div>
             <div><dt>Codi postal</dt><dd><?= billingEscape($billing['cp'] ?? '') ?></dd></div>
             <div><dt>Població</dt><dd><?= billingEscape($billing['city'] ?? '') ?></dd></div>
-            <div><dt>Província o regió</dt><dd><?= trim((string) ($billing['province'] ?? '')) !== '' ? billingEscape($billing['province']) : 'Pendent de completar' ?></dd></div>
+            <div><dt>Província o regió</dt><dd id="billing-summary-province"><?= trim((string) ($billing['province'] ?? '')) !== '' ? billingEscape($billing['province']) : 'Pendent de completar' ?></dd></div>
             <div><dt>País del domicili</dt><dd><?= billingEscape($billing['country'] ?? '') ?></dd></div>
             <div><dt>Correu de facturació</dt><dd><?= billingEscape($billing['email'] ?? '') ?></dd></div>
             <div><dt>Tipus de document fiscal</dt><dd><?= billingEscape($billing['id_type'] ?? (($billing['country'] ?? '') === 'ES' ? 'NIF' : 'Pendent de confirmar')) ?><?= !empty($billing['id_country']) ? ' · ' . billingEscape($billing['id_country']) : '' ?></dd></div>
@@ -615,7 +616,7 @@ if (!$reviewScreen && $billingError === null) {
           <strong>Cal completar les dades fiscals abans de continuar:</strong>
           <ul>
 <?php foreach ($billingPrefillWarnings as $warning): ?>
-            <li><?= billingEscape($warning) ?></li>
+            <li<?= $warning === 'Cal completar la província del domicili fiscal.' ? ' data-billing-province-warning' : '' ?>><?= billingEscape($warning) ?></li>
 <?php endforeach; ?>
           </ul>
         </div>
@@ -651,7 +652,8 @@ if (!$reviewScreen && $billingError === null) {
           </div>
           <div class="billing-field">
             <label for="bill-province">Província (obligatòria si país ES)</label>
-            <input class="form-control" id="bill-province" maxlength="100" name="billing_province" value="<?= billingEscape($billing['province']) ?>">
+            <input class="form-control" id="bill-province" maxlength="100" name="billing_province" aria-describedby="billing-province-hint" value="<?= billingEscape($billing['province']) ?>">
+            <p class="billing-province-hint" id="billing-province-hint">Si el país és Espanya, proposem la província segons el codi postal. Pots corregir-la.</p>
           </div>
           <div class="billing-field">
             <label for="bill-country">País (ISO, 2 lletres)</label>
