@@ -11,11 +11,12 @@ namespace Prisma\Sif\Service;
  */
 final class Uc069DevHttpGate
 {
-    public static function permits(array $server, string $environment, string $database, string $flag): bool
+    public static function permits(array $server, string $environment, string $databaseDsn, string $flag): bool
     {
         return $flag === '1'
             && $environment === 'development'
-            && $database === 'sif_dev'
+            && str_starts_with($databaseDsn, 'mysql:')
+            && preg_match('/(?:^|;)dbname=sif_dev(?:;|$)/D', $databaseDsn) === 1
             && ($server['HTTP_HOST'] ?? null) === 'pay-dev.prisma.cat'
             && in_array(strtolower((string) ($server['HTTPS'] ?? '')), ['on', '1'], true)
             && ($server['REQUEST_METHOD'] ?? null) === 'POST'
