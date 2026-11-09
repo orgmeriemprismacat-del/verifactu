@@ -15,12 +15,27 @@ final class Uc069DevHttpGate
     {
         return $flag === '1'
             && $environment === 'development'
-            && str_starts_with($databaseDsn, 'mysql:')
-            && preg_match('/(?:^|;)dbname=sif_dev(?:;|$)/D', $databaseDsn) === 1
+            && self::isExactDevDsn($databaseDsn)
             && ($server['HTTP_HOST'] ?? null) === 'pay-dev.prisma.cat'
             && in_array(strtolower((string) ($server['HTTPS'] ?? '')), ['on', '1'], true)
             && ($server['REQUEST_METHOD'] ?? null) === 'POST'
             && (($server['CONTENT_TYPE'] ?? null) === 'application/json'
                 || str_starts_with((string) ($server['CONTENT_TYPE'] ?? ''), 'application/json;'));
+    }
+    private static function isExactDevDsn(string $dsn): bool
+    {
+        if (!str_starts_with($dsn, 'mysql:')) {
+            return false;
+        }
+        $count = 0;
+        foreach (explode(';', substr($dsn, 6)) as $part) {
+            if (str_starts_with(strtolower(trim($part)), 'dbname=')) {
+                ++$count;
+                if ($count > 1 || trim($part) !== 'dbname=sif_dev') {
+                    return false;
+                }
+            }
+        }
+        return $count === 1;
     }
 }
