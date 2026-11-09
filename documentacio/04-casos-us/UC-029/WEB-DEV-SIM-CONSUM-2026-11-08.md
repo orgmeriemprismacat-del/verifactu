@@ -36,4 +36,4 @@ Cal també un HTTP/HTTPS real amb flag OFF, clau incorrecta, Origin absent, PRE/
 ## Límits i següent fase
 El consum monetari real *ja existeix* al servei SIF CreditBalanceService::applyCreditByUuidInTransaction i a l'API privada /api/credits/apply.php. Per integrar-lo a inscripcions WEB cal identitat real del titular (issue #1494/PR #1598 DRAFT), identificació de saldo elegible, factura coherent, compensació transaccional amb assignació i cobrar el pendent només amb Redsys TEST. Si es cobreix tot el curs no s'ha d'obrir Redsys de 0 €. Això continua NO-GO i està documentat a #1619.
 
-**Estat a la data:** codi de prova en branca, no integrat ni desplegat ni validat amb MySQL/Redsys/SIF. La issue #1619 segueix oberta.
+**Estat verificat 09/11/2026:** PR #1620 i dependència #1603 integrades a `main@a42d6a26946595c253d483a30b194dbd13d0179b` (GitHub MERGED). És únicament integració de codi, flag OFF i sense desplegament WEB-DEV. Proves PHP, HTTP, MySQL, Redsys, SIF i FTP pendents. Issue #1619 continua oberta: consum real WEB→PAY→SIF no implementat.
