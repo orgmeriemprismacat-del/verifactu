@@ -31,7 +31,7 @@ function mock(state = {}, responses = {}) {
   elements.uc020bProjectionRequestId.value = state.requestId ?? '';
   elements.uc020bProjectionConsentProof.value = '';
   const fetch = async (url, init) => {
-    assert.equal(url,'ajax/alumnes/projectSensitiveDiscountPrice.php');
+    assert.equal(url,'/ajax/alumnes/projectSensitiveDiscountPrice.php');
     assert.equal(init.method, 'POST');
     assert.equal(init.credentials, 'same-origin');
     assert.equal(init.redirect, 'error');
