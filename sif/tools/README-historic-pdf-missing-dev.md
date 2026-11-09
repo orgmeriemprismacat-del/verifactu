@@ -44,3 +44,29 @@ Al PREVIEW, el generador verifica que `SIF_ENV=development`, que el SIF és **`s
 - El fitxer HTTP i la seva excepció `.htaccess` són temporals i s'han de retirar després del tancament de la migració.
 
 **Validació:** s'ha superat el control de sintaxi amb PHP 8.4 i els tests locals dels DSN absents, equivocats i duplicats. No s'ha fet cap prova contra el MySQL real de Comvive.
+
+## Custòdia HTTP dels PDFs existents i generats (DEV)
+
+L'eina `sif/public/tools/sif_historic_pdf_custody_dev.php` també és a `main`.
+L'excepció per a `/tools/sif_historic_pdf_custody_dev.php` queda limitada
+a `pay-dev.prisma.cat` per `sif/public/.htaccess` i el mateix PHP comprova
+host, HTTPS, contrasenya privada i CSRF.
+
+1. Executar una auditoria **DONE** després de completar les pujades dels anys.
+2. Executar `PREVIEW` de custòdia; verificar `hpc-rebut-resum.json`, elegibles
+   i bloquejats, i comprovar l'espai disponible.
+3. Només quan els rebuts siguin correctes, executar `APPLY` amb confirmació
+   literal i actor. El servei `HistoricalInvoiceDocumentCustodyService`
+   copia els PDF immutables a la custòdia canònica, registra
+   `sif_dev.factura_documents`, comprova hash i deixa evidència d'auditoria.
+4. Davant `STOP_ERROR` / `POSTCHECK`, **no reintentar a cegues**: inspeccionar
+   primer el document i la transacció. Fer una auditoria global final.
+5. Retirar les eines HTTP temporals i les seves excepcions de `.htaccess`
+   quan la migració estigui tancada.
+
+**No es tracta d'un desplegament automàtic.** Les eines en `main`
+s'han de copiar manualment a PAY-DEV via FTP juntament amb l'últim
+`.htaccess`. Els fitxers privats i credencials no es versionen.
+
+**No s'ha executat cap APPLY contra Comvive** des d'aquest repositori.
+L'eina utilitza la credencial privada de l'auditor ja configurada al host.
