@@ -74,6 +74,11 @@ $checkoutRedsysKeys = [
     'REDSYS_MERCHANT_CODE' => true,
     'REDSYS_MERCHANT_KEY' => true,
 ];
+// This FTP-only INI compatibility is deliberately DEV-only. TEST/PRE/PROD
+// retain their existing process-level Redsys credential contract until a
+// separately reviewed activation. Never enable a production merchant by
+// accidentally copying a DEV private INI.
+$devRedsysIni = strtolower(trim((string) ($values['SIF_ENV'] ?? getenv('SIF_ENV')))) === 'development';
 foreach ($values as $name => $value) {
     if (!is_string($name) || !is_string($value)) {
         continue;
@@ -85,6 +90,9 @@ foreach ($values as $name => $value) {
     // Existing process-level Redsys credentials remain authoritative.
     // Never fall back to the legacy verification merchant keys.
     if (isset($checkoutRedsysKeys[$name])) {
+        if (!$devRedsysIni) {
+            continue;
+        }
         $processValue = getenv($name);
         if (is_string($processValue) && trim($processValue) !== '') {
             continue;
