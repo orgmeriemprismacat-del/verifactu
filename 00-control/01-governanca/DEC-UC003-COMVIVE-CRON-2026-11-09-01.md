@@ -35,4 +35,11 @@ Per instrucció expressa de la responsable («doncs fem-ho»), el llançador pri
 La responsable comunica que, tot i tenir el cron en RUN, el job Redsys continua `QUEUED` amb `ATTEMPTS=0` i no hi ha factura. El fitxer `redsys-worker-last.json` no existia en el codi anterior; s'acorda afegir-lo per observar l'arrencada i el resultat del worker privat, sense modificar el callback, les liquidacions, els reintents ni el mode fiscal. Es desa a `htdocs/private/logs/` amb permisos `0600` i substitució atòmica; conté només hora d'inici/finalització, estat i comptadors o `stage` d'error. Un registre inicial `STARTED` permet distingir interrupcions abruptes. La sortida original CLI i els codis d'eixida es mantenen; si no es pot escriure el marcador inicial, RUN falla tancat i no intenta liquidar. Aquesta millora és codi: no acredita FTP/cron ni autoritza cap SQL o canvi fiscal.
 
 
+## Addenda tècnica · error de càrrega GRUP i paritat PHP (10/11/2026)
+
+La responsable aporta un error del cron en `WORKER_SETUP_HANDLERS`, `RedsysGroupInvoiceService.php:502`, amb categoria `PHP_ERROR` i captura de la sentència catch. El fragment és sintàcticament correcte a PHP 8, però l'etiqueta genèrica engloba també `ParseError`. Es registra un diagnòstic acotat de subtipus (`PARSE_ERROR`/`COMPILE_ERROR`), versió numèrica PHP CLI i empremta SHA-1 de tipus Git blob del fitxer real que ha originat l'error. El fitxer i la línia segueixen restringits a l'arbre propi; no es desa ni transmet cap codi, excepció crua, credencial, DS_ORDER ni dada financera.
+
+L'objectiu és identificar amb evidència si hi ha un error real de sintaxi o una discrepància entre GitHub i la còpia del hosting. Sense canviar handlers, factures, pagaments, cua, Redsys ni reintents; activació real i desplegament independents.
+
+
 El desplegament i RUN requereixen una revisió pròpia del paquet PAY-DEV, cron, cron logs i evidència de processament. Mai inferir GO d'un merge.

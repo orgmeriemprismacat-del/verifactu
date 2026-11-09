@@ -23,8 +23,8 @@ final class RedsysQueueCronRunRecorder
         'WORKER_SETUP_RUNNER', 'CLAIM_OR_PROCESS',
     ];
     private const SETUP_ERRORS = [
-        'ARGUMENT_COUNT', 'TYPE_ERROR', 'PHP_ERROR', 'PDO_ERROR',
-        'RUNTIME_ERROR', 'INVALID_ARGUMENT', 'OTHER',
+        'ARGUMENT_COUNT', 'TYPE_ERROR', 'PARSE_ERROR', 'COMPILE_ERROR',
+        'PHP_ERROR', 'PDO_ERROR', 'RUNTIME_ERROR', 'INVALID_ARGUMENT', 'OTHER',
     ];
 
     /** Record that RUN was requested but the explicit enable flag is OFF. */
@@ -115,6 +115,11 @@ final class RedsysQueueCronRunRecorder
                     if (is_string($kind) && in_array($kind, self::SETUP_ERRORS, true)) {
                         $report['setup_error_kind'] = $kind;
                     }
+                    $version = $parsed['setup_php_version'] ?? null;
+                    if (is_string($version)
+                        && preg_match('/^[0-9]{1,2}\\.[0-9]{1,2}\\.[0-9]{1,2}$/D', $version) === 1) {
+                        $report['setup_php_version'] = $version;
+                    }
                     $file = $parsed['setup_source_file'] ?? null;
                     $line = $parsed['setup_source_line'] ?? null;
                     if (is_string($file)
@@ -122,6 +127,11 @@ final class RedsysQueueCronRunRecorder
                         && is_int($line) && $line > 0 && $line < 100000) {
                         $report['setup_source_file'] = $file;
                         $report['setup_source_line'] = $line;
+                        $blob = $parsed['setup_source_blob_sha'] ?? null;
+                        if (is_string($blob)
+                            && preg_match('/^[a-f0-9]{40}$/D', $blob) === 1) {
+                            $report['setup_source_blob_sha'] = $blob;
+                        }
                     }
                 }
             }

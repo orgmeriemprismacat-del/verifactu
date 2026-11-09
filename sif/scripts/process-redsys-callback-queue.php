@@ -308,12 +308,16 @@ try {
         $failure['setup_error_kind'] = match (true) {
             $exception instanceof \ArgumentCountError => 'ARGUMENT_COUNT',
             $exception instanceof \TypeError => 'TYPE_ERROR',
+            $exception instanceof \ParseError => 'PARSE_ERROR',
+            $exception instanceof \CompileError => 'COMPILE_ERROR',
             $exception instanceof \Error => 'PHP_ERROR',
             $exception instanceof \PDOException => 'PDO_ERROR',
             $exception instanceof \RuntimeException => 'RUNTIME_ERROR',
             $exception instanceof \InvalidArgumentException => 'INVALID_ARGUMENT',
             default => 'OTHER',
         };
+        // Bounded interpreter identity, not environment secrets or ini paths.
+        $failure['setup_php_version'] = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION . '.' . PHP_RELEASE_VERSION;
         $source = str_replace('\\', '/', $exception->getFile());
         $root = rtrim(str_replace('\\', '/', $baseDir), '/') . '/';
         if (str_starts_with($source, $root)) {
@@ -323,6 +327,17 @@ try {
                 && $line > 0 && $line < 100000) {
                 $failure['setup_source_file'] = $file;
                 $failure['setup_source_line'] = $line;
+                // Git blob SHA-1 of the actual loaded PHP file. This permits
+                // comparison with the canonical GitHub blob without copying
+                // private source or exposing server paths.
+                $actualFile = realpath($exception->getFile());
+                if (is_string($actualFile)
+                    && str_starts_with(str_replace('\\', '/', $actualFile), $root)
+                    && is_file($actualFile) && is_readable($actualFile)
+                    && ($bytes = @file_get_contents($actualFile)) !== false
+                    && strlen($bytes) <= 1048576) {
+                    $failure['setup_source_blob_sha'] = sha1('blob ' . strlen($bytes) . "\0" . $bytes);
+                }
             }
         }
     }
