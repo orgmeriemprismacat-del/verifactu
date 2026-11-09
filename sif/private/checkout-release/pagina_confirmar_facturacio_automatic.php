@@ -442,6 +442,12 @@ try {
         </section>
         <section class="billing-review-section" aria-labelledby="billing-payment-heading">
           <h3 id="billing-payment-heading">Dades del pagament</h3>
+<?php if ($uc019AcceptanceRequired): ?>
+          <p class="billing-notice">Has acceptat expressament l'oferta
+            <?= ((int) $approved['discount_type'] === 1) ? 'Alumne PrisMa' : 'ordinària' ?>
+            per <?= billingEscape($approved['total_amount']) ?> €, íntegrament a càrrec teu i sense import a càrrec d'USOC.
+            Aquesta acceptació no implica cap cobrament.</p>
+<?php endif; ?>
           <dl class="billing-review-grid">
             <div><dt>Import total del curs</dt><dd><?= billingEscape($approved['total_amount']) ?> €</dd></div>
             <div><dt>Import abonat anteriorment</dt><dd><?= billingEscape($approved['already_paid_amount']) ?> €</dd></div>
