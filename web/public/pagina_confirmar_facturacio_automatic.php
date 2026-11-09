@@ -457,7 +457,35 @@ if (!$reviewScreen && $billingError === null) {
       .billing-progress{gap:5px;font-size:.76rem}
       .billing-progress li{gap:4px}
     }
+    /* Consistent PrisMa UI, independent of external icon fonts. */
+    .billing-academic-reference{display:flex;align-items:flex-start;gap:11px;margin:0 0 24px;padding:12px 15px;background:#f7f8fa;border:1px solid #e8eaef;border-radius:4px;color:var(--text-dark-gray,#505050);font-size:.89rem}
+    .billing-academic-reference svg{flex:0 0 18px;margin-top:4px;color:var(--text-blue-link,#496baa)}
+    .billing-academic-reference p{margin:0}
+    .billing-academic-reference span{color:#667085}
+    .billing-data-intro{margin:0 0 18px}
+    .billing-form .billing-fields .billing-field{position:relative;padding-top:16px}
+    .billing-form .billing-fields .billing-field label{position:absolute;top:7px;left:10px;z-index:1;background:var(--bg-white,#fff);padding:0 5px;margin:0;color:var(--color-label-active,#526584);font-size:.82rem;font-weight:500;line-height:1.2;pointer-events:auto}
+    .billing-form .billing-fields .billing-field input{margin-top:1px}
+    .billing-actions--center{justify-content:center}
+    .billing-actions .boto-blau,.billing-edit-tools .boto-blau{display:inline-flex;align-items:center;justify-content:center;gap:9px;position:relative;min-height:46px;line-height:1.3;text-align:center;vertical-align:middle;cursor:pointer}
+    .billing-actions .boto-blau .billing-button-icon,.billing-edit-tools .boto-blau .billing-button-icon{display:block;flex:0 0 18px;stroke:currentColor}
+    .billing-actions .billing-action-modify{min-width:235px}
+    .billing-edit-tools .billing-action-modify{width:auto;min-width:250px;max-width:100%;padding:12px 17px;margin:0;color:#fff;border:0;border-radius:2px;background:var(--text-blue-link,#496baa);font-weight:600;text-transform:uppercase}
+    .billing-actions .boto-blau:hover,.billing-edit-tools .boto-blau:hover{background:var(--text-blue-active,#375489);color:#fff}
+    .billing-actions .boto-blau:focus-visible,.billing-edit-tools .boto-blau:focus-visible{outline:3px solid #b0c5eb;outline-offset:3px}
+    .billing-actions .billing-continue{min-width:290px;white-space:nowrap}
+    .billing-form [hidden],.billing-checkout #billing-editable-fields[hidden]{display:none!important}
+    @media(max-width:650px){
+      .billing-actions .boto-blau,.billing-edit-tools .boto-blau{width:100%;min-width:0;white-space:normal}
+      .billing-actions--center{justify-content:stretch}
+      .billing-form .billing-fields .billing-field label{max-width:calc(100% - 20px)}
+    }
   </style>
+  <noscript><style>
+    /* JS-off fallback: allow editing even with server-rendered readonly view. */
+    .billing-checkout #billing-editable-fields{display:block!important}
+    .billing-checkout #billing-initial-summary{display:none!important}
+  </style></noscript>
   <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
