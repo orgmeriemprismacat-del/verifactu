@@ -455,7 +455,7 @@ try {
             <div><dt>Pendent després d'aquest pagament, si es confirma</dt><dd><?= billingEscape($pendingAfter) ?> €</dd></div>
             <div><dt>Pagador declarat</dt><dd><?= billingEscape($payer['name'] ?? '') ?> · <?= billingEscape($payer['document'] ?? '') ?></dd></div>
           </dl>
-          <p class="billing-help">La revisió no emet cap factura ni registra cap cobrament. El pagament només es considerarà confirmat quan ho acrediti la passarel·la. La data d'expedició i, quan pertoqui, la data de l'operació es determinaran segons el fet fiscal corresponent.</p>
+          <p class="billing-help">La revisió no emet cap factura ni registra cap cobrament. El pagament només es considerarà confirmat quan ho acrediti la passarel·la. Aquest pas no assigna dates de factura: si ja existeix una factura vàlida, se'n conserven el número i les dates; en una factura nova, la data d'expedició i, quan pertoqui, la data de l'operació es determinaran segons el fet fiscal corresponent.</p>
         </section>
       </section>
       <form id="billing-final-review-form" class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
