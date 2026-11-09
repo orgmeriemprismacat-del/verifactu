@@ -142,10 +142,37 @@ $billingConfirmation = null;
 if ($useSifCourseCheckout) {
     try {
         require_once PrismaWebLayout::path('inc/CourseBillingConfirmation.php');
+        // UC-014: the reviewed fiscal data becomes CONFIRMED only when the
+        // final button is pressed. This happens after authorising the checkout
+        // and before creating any SIF/Redsys intent. No billing fields from the
+        // final browser POST are trusted to replace the server-held review.
+        if (array_key_exists('billing_review_nonce', $_POST)) {
+            if (array_key_exists('billing_confirmation_nonce', $_POST)
+                || ($_POST['billing_final_action'] ?? null) !== 'confirm'
+                || !is_string($_POST['billing_csrf'] ?? null)
+                || !is_string($_POST['billing_review_nonce'])) {
+                throw new RuntimeException('BILLING_REVIEW_POST_MALFORMED');
+            }
+            $final = CourseBillingConfirmation::confirmReviewed(
+                $validatedCheckout,
+                (string) ($_POST['checkout_token'] ?? ''),
+                $_POST['billing_csrf'],
+                $_POST['billing_review_nonce']
+            );
+            $confirmedNonce = $final['nonce'];
+        } else {
+            // Compatibility for sessions confirmed by the previous page
+            // version while a staged release is being deployed.
+            if (array_key_exists('billing_final_action', $_POST)
+                || array_key_exists('billing_csrf', $_POST)) {
+                throw new RuntimeException('BILLING_REVIEW_POST_MALFORMED');
+            }
+            $confirmedNonce = (string) ($_POST['billing_confirmation_nonce'] ?? '');
+        }
         $billingConfirmation = CourseBillingConfirmation::requireConfirmed(
             $validatedCheckout,
             (string) ($_POST['checkout_token'] ?? ''),
-            (string) ($_POST['billing_confirmation_nonce'] ?? '')
+            $confirmedNonce
         );
         // The cardholder is operational data, not the fiscal invoice recipient.
         $_POST['nom-titular'] = $billingConfirmation['payer']['name'];
