@@ -23,9 +23,20 @@ else {
 
 $inputsHidden = "[INPUTS_HIDDEN]";
 if ( $potsFracc && !$fracc ) {
-   $inputsHidden .= "<input type='hidden' id='importPagare' name='importPagare' value='[PAY_FALTA]'>";
+   // Ordinary checkout: show the authorised remaining amount without enabling instalments.
    $inputsHidden .= "<input type='hidden' id='frac' name='frac' value='0'>";
-   $vistaImportAPagar = $textImportAPagar;
+   $vistaImportAPagar = "<div class='row d-flex flex-row align-items-center justify-content-center'>
+      <div class='col-12'>
+         <div class='form-group field-wrap position-relative p-1 w-100 prisma-payment-fixed-amount'>
+            <label class='active' for='importPagare'>
+               <span class='fons'></span><span class='camp'>Import a pagar ara</span>
+            </label>
+            <input type='text' class='form-control' id='importPagare' name='importPagare'
+               value='[PAY_FALTA]' readonly aria-readonly='true'>
+            <span id='import_erroni'></span>
+         </div>
+      </div>
+   </div>";
 }
 else if ( $potsFracc && $fracc ) {
    $inputsHidden .= "<input type='hidden' id='frac' name='frac' value='1'>";
