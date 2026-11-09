@@ -55,7 +55,7 @@ write('inventory/connections.json', {
     payBusinessData:{database:'web_dev',configuration:'PHP process WEB_DB_* plus SIF_LEGACY_DB_* for SIF adapters'},
     intranetBridge:{database:'intra_dev',configuration:'SIF_LEGACY_INTRANET_DB_*; verify if enabled'},
     external:{smtp:'MailSMTP smtp.gmail.com: TLS; MailSMTPComvive/MailSMTPFile prisma.cat: TLS; credentials supplied by callers, not a universal SMTP env loader',redsys:'sandbox and keys pending physical verification',aeat:'TEST transport, private certificate and evidence paths pending physical verification',carnetJove:'disabled by default; HTTPS/SOAP configuration required'},
-    runtimeLoader:'SIF_* only; WEB_* and REDSYS_* in INI are ignored'
+    runtimeLoader:'SIF_* plus the explicitly allowlisted PAY REDSYS_MERCHANT_CODE, REDSYS_MERCHANT_KEY, REDSYS_TERMINAL and REDSYS_GATEWAY_URL; WEB_* INI entries are ignored'
 });
 fs.copyFileSync(path.join(root,'sif/config/web-pay-dependency-inventory.json'),path.join(output,'inventory/dependencies.json'));
 const runbook = path.join(root,'documentacio/07-operacio-i-desplegaments/PAQUET-FTP-WEB-PAY-2026-10-12.md');
