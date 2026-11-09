@@ -6,6 +6,7 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
+header('X-Prisma-Pay-Revision: uc014-redsys-runtime-20261109');
 
 $courseCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0',
@@ -66,8 +67,12 @@ if ($useSifCourseCheckout) {
     }
     // Check merchant credentials before authorising enrollment or persisting a SIF intent.
     // Otherwise a missing key/code can strand a pending order before the TPV form exists.
-    if (trim((string) getenv('REDSYS_MERCHANT_CODE')) === ''
-        || trim((string) getenv('REDSYS_MERCHANT_KEY')) === '') {
+    $merchantCodeReady = trim((string) getenv('REDSYS_MERCHANT_CODE')) !== '';
+    $merchantKeyReady = trim((string) getenv('REDSYS_MERCHANT_KEY')) !== '';
+    if (!$merchantCodeReady || !$merchantKeyReady) {
+        // Fixed booleans only, no credential values or browser identities.
+        error_log('UC014_TPV_RUNTIME_MISSING code=' . ($merchantCodeReady ? '0' : '1')
+            . ' key=' . ($merchantKeyReady ? '0' : '1'));
         http_response_code(503);
         header('Content-Type: text/plain; charset=utf-8');
         exit('El TPV de pagament no està configurat.');
