@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__).'/UC116SecretaryAccess.php';
+require dirname(__DIR__).'/app/UC116SecretaryAccess.php';
 $pass=0;
 function ok(bool $v,string $m):void{global $pass;if(!$v)throw new RuntimeException('FAIL '.$m);$pass++;}
 function denied(callable $fn,string $m):void{try{$fn();}catch(Throwable){ok(true,$m);return;}throw new RuntimeException('Accepted '.$m);}

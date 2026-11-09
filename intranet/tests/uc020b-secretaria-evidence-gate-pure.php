@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if(PHP_SAPI!=='cli'){http_response_code(404);exit(1);}
-require __DIR__.'/../UC020bSecretaryEvidenceGate.php';
+require __DIR__.'/../app/UC020bSecretaryEvidenceGate.php';
 const CASE_ID='22222222-2222-4222-8222-222222222222';
 const HEX='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 $pass=0;$fail=0;

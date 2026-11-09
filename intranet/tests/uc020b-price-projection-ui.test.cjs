@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { webcrypto } = require('node:crypto');
-const source = fs.readFileSync(path.join(__dirname, '..', 'js', 'uc020b-price-projection.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'uc020b-price-projection.js'), 'utf8');
 const CASE = '22222222-2222-4222-8222-222222222222';
 const BASE_ID = 'uc020b:recovery:existing:01';
 let pass = 0;
@@ -31,7 +31,7 @@ function mock(state = {}, responses = {}) {
   elements.uc020bProjectionRequestId.value = state.requestId ?? '';
   elements.uc020bProjectionConsentProof.value = '';
   const fetch = async (url, init) => {
-    assert.equal(url,'ajax/alumnes/projectSensitiveDiscountPrice.php');
+    assert.equal(url,'/ajax/alumnes/projectSensitiveDiscountPrice.php');
     assert.equal(init.method, 'POST');
     assert.equal(init.credentials, 'same-origin');
     assert.equal(init.redirect, 'error');

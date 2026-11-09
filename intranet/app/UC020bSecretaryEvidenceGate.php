@@ -19,6 +19,8 @@ final class UC020bSecretaryEvidenceGate
 
     public static function assertEnabled(): void
     {
+        require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
+        IntranetRuntimeEnvironment::load();
         if (getenv('SIF_ENV') !== 'development'
             || getenv('SIF_UC020B_SECRETARIA_DEV_ENABLED') !== '1') {
             throw new RuntimeException('UC020b secretary evidence route is not enabled.',503);

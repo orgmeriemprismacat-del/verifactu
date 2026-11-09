@@ -13,6 +13,26 @@ final class IntranetRuntimeEnvironment
         foreach (['SIF_LEGACY_INTRANET_DB', 'SIF_LEGACY_DB', 'SIF_LEGACY_HISTORY_DB'] as $prefix) {
             foreach (['DSN', 'USER', 'PASSWORD'] as $suffix) $keys[] = $prefix . '_' . $suffix;
         }
+        // Explicit opt-in configuration for the already guarded discount
+        // endpoints. These values may only be supplied by the private file or
+        // pre-existing process environment, never from public PHP, Git or HTTP.
+        // Listing a key does not enable any feature or grant a SIF case right.
+        foreach ([
+            'SIF_INTERNAL_API_KEY_ID', 'SIF_INTERNAL_API_SECRET',
+            'SIF_INTERNAL_USOC_URL', 'SIF_INTERNAL_USOC_SIGNED_PATH',
+            'SIF_UC019_SECRETARIA_DEV_ENABLED', 'SIF_USOC_MANAGE_ROLES',
+            'SIF_UC116_SECRETARY_DEV_ENABLED', 'SIF_UC116_SECRETARY_ROLES',
+            'SIF_UC116_INTERNAL_URL',
+            'SIF_UC020B_SECRETARIA_DEV_ENABLED',
+            'SIF_UC020B_SECRETARIA_ACTION_ROLES_JSON',
+            'SIF_UC020B_INTAKE_DEV_ENABLED', 'SIF_UC020B_INTAKE_URL',
+            'SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED',
+            'SIF_UC020B_PROJECTION_URL',
+            'SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED',
+            'SIF_UC116_GRANT_ADMIN_ENABLED', 'SIF_UC116_GRANT_ADMIN_ACTOR',
+            'SIF_UC020B_GRANT_ADMIN_ROLE', 'SIF_UC020B_GRANT_ADMIN_KEY_ID',
+            'SIF_UC020B_GRANT_ADMIN_SECRET',
+        ] as $name) $keys[] = $name;
         foreach ([
             'INTRANET_ACCESS_MANAGER_ENABLED',
             'INTRANET_ACCESS_MANAGER_WRITE_ENABLED',

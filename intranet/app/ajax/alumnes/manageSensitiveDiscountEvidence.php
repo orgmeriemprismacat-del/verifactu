@@ -26,7 +26,7 @@ try {
     [$actor,$roles]=UC020bSecretaryEvidenceGate::actor((bool)($configOk??false),$action);
     UC020bSecretaryEvidenceGate::csrf($_SESSION['csrf_uc020b_evidence']??null,$_POST['csrfToken']??null);
     $payload=UC020bSecretaryEvidenceGate::payload($_POST);
-    $file=dirname(__DIR__, 3).'/SifInternalDiscountEvidenceClient.php';
+    $file=dirname(__DIR__, 3).'/app/SifInternalDiscountEvidenceClient.php';
     if(!is_file($file))throw new RuntimeException('UC116 private client is not integrated.',503);
     require_once $file;
     $client=new SifInternalDiscountEvidenceClient(

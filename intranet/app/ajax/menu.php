@@ -121,6 +121,7 @@ try {
                 '/alumnes/mostrar-alumne/' => '/alumnes/mostrar-alumne/',
                 '/alumnes/factura/' => '/alumnes/factura/',
                 '/alumnes/pagaments/' => '/alumnes/pagaments/',
+                '/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/',
             ];
             if (isset($known[$route])) return $known[$route];
             if (preg_match('~^/[a-z0-9-]+\.php$~iD', $route) !== 1) return null;

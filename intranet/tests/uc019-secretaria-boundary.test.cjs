@@ -11,10 +11,10 @@ function check(name, test) {
     assert.ok(test, name);
     passed++;
 }
-const endpoint = read('intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php');
-const page = read('intranet/alumnes-validar-descomptes.php');
-const access = read('intranet/UC019SecretaryAccess.php');
-const client = read('intranet/SifInternalUsocClient.php');
+const endpoint = read('intranet/app/ajax/alumnes/sendMsgValidatCurosDescomptes.php');
+const page = read('intranet/app/pages/alumnes-validar-descomptes.php');
+const access = read('intranet/app/UC019SecretaryAccess.php');
+const client = read('intranet/app/SifInternalUsocClient.php');
 const api = read('sif/public/api/usoc/manage.php');
 const writer = read('sif/src/Service/UsocSecretaryLegacyWriter.php');
 const service = read('sif/src/Service/UsocSecretaryValidationService.php');
