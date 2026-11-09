@@ -458,7 +458,7 @@ if (!$reviewScreen && $billingError === null) {
       .billing-progress li{gap:4px}
     }
   </style>
-  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-fiscal-ux-20261109"></script>
+  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
