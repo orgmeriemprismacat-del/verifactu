@@ -89,6 +89,13 @@ try {
     $idPag = (string) $approved['idpag'];
     $checkoutToken = (string) $posted['checkout_token'];
     $amount = (string) $approved['payment_amount'];
+    // All three amounts are decimal strings revalidated from WEB; integer cents
+    // avoid floats and never create a payment, invoice or fiscal date.
+    $totalCents = (int) str_replace('.', '', (string) $approved['total_amount']);
+    $paidCents = (int) str_replace('.', '', (string) $approved['already_paid_amount']);
+    $nowCents = (int) str_replace('.', '', $amount);
+    $afterCents = max(0, $totalCents - $paidCents - $nowCents);
+    $pendingAfter = intdiv($afterCents, 100) . '.' . str_pad((string) ($afterCents % 100), 2, '0', STR_PAD_LEFT);
     // The approved WEB denial offer, if present, is reread by the PAY POST
     // gate. Bind its immutable REQUEST_ID, target and full NET amount to the
     // same billing session; never derive assent from the payment amount.
@@ -392,31 +399,58 @@ try {
       <div class="billing-notice billing-warning" role="alert"><?= billingEscape($billingError) ?></div>
 <?php endif; ?>
 <?php if ($reviewScreen): ?>
-      <div class="billing-confirmed">
-        <h2>Dades confirmades</h2>
-        <p><strong><?= billingEscape($billing['name']) ?></strong> · <?= billingEscape($billing['nif']) ?></p>
-        <?= FiscalRecipientIdentification::summaryHtml($billing) ?>
-        <p><?= billingEscape($billing['address']) ?>, <?= billingEscape($billing['cp']) ?> <?= billingEscape($billing['city']) ?> (<?= billingEscape($billing['country']) ?>)</p>
-<?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
-        <p>Província / regió: <?= billingEscape($billing['province']) ?></p>
-<?php endif; ?>
-        <p><?= billingEscape($billing['email']) ?></p>
-      </div>
-      <form class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
-        <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
-        <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
-        <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
-        <input type="hidden" name="billing_confirmation_nonce" value="<?= billingEscape($nonce) ?>">
-        <div class="billing-actions"><button class="boto-blau" type="submit">Continuar a efectuar el pagament</button></div>
-      </form>
-      <p class="billing-help">Si vols corregir les dades, torna a la pàgina anterior i inicia una nova confirmació abans de pagar.</p>
-<?php else: ?>
-      <form class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
+      <section class="billing-review" aria-labelledby="billing-review-title">
+        <h2 id="billing-review-title">Revisió final de les dades</h2>
+        <p class="billing-help">Comprova el destinatari fiscal, les dades de la matrícula i l'import. Si cal corregir alguna dada fiscal, selecciona «Modificar dades fiscals».</p>
+        <section class="billing-review-section" aria-labelledby="billing-student-heading">
+          <h3 id="billing-student-heading">Dades de la matrícula</h3>
+          <dl class="billing-review-grid">
+            <div><dt>Alumne</dt><dd><?= billingEscape($student['name'] ?? '') ?></dd></div>
+            <div><dt>Document de l'alumne</dt><dd><?= billingEscape($student['document'] ?? '') ?></dd></div>
+            <div><dt>Correu de la matrícula</dt><dd><?= billingEscape($student['email'] ?? '') ?></dd></div>
+            <div><dt>Curs</dt><dd><?= billingEscape($approved['course_title']) ?></dd></div>
+          </dl>
+        </section>
+        <section class="billing-review-section" aria-labelledby="billing-fiscal-heading">
+          <h3 id="billing-fiscal-heading">Destinatari de la factura</h3>
+          <dl class="billing-review-grid">
+            <div><dt>Nom o raó social</dt><dd><?= billingEscape($billing['name']) ?></dd></div>
+            <div><dt>Document fiscal</dt><dd><?= billingEscape($billing['nif']) ?></dd></div>
+            <div class="billing-review-wide"><dt>Adreça fiscal</dt><dd><?= billingEscape($billing['address']) ?>, <?= billingEscape($billing['cp']) ?> <?= billingEscape($billing['city']) ?><?= $billing['province'] !== '' ? ', ' . billingEscape($billing['province']) : '' ?> · <?= billingEscape($billing['country']) ?></dd></div>
+            <div><dt>Correu de la factura</dt><dd><?= billingEscape($billing['email']) ?></dd></div>
+            <div><dt>Tipus de document fiscal</dt><dd><?= billingEscape($billing['id_type'] ?? 'NIF') ?><?= isset($billing['id_country']) ? ' · ' . billingEscape($billing['id_country']) : '' ?></dd></div>
+          </dl>
+        </section>
+        <section class="billing-review-section" aria-labelledby="billing-payment-heading">
+          <h3 id="billing-payment-heading">Dades del pagament</h3>
+          <dl class="billing-review-grid">
+            <div><dt>Import total del curs</dt><dd><?= billingEscape($approved['total_amount']) ?> €</dd></div>
+            <div><dt>Import abonat anteriorment</dt><dd><?= billingEscape($approved['already_paid_amount']) ?> €</dd></div>
+            <div><dt>Import a pagar ara</dt><dd><strong><?= billingEscape($amount) ?> €</strong></dd></div>
+            <div><dt>Pendent després d'aquest pagament, si es confirma</dt><dd><?= billingEscape($pendingAfter) ?> €</dd></div>
+            <div><dt>Pagador declarat</dt><dd><?= billingEscape($payer['name'] ?? '') ?> · <?= billingEscape($payer['document'] ?? '') ?></dd></div>
+          </dl>
+          <p class="billing-help">La revisió no emet cap factura ni registra cap cobrament. El pagament només es considerarà confirmat quan ho acrediti la passarel·la. La data d'expedició i, quan pertoqui, la data de l'operació es determinaran segons el fet fiscal corresponent.</p>
+        </section>
+      </section>
+      <form id="billing-final-review-form" class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
         <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
         <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
         <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
-        <input type="hidden" name="confirmar_facturacio" value="1">
+        <input type="hidden" name="billing_review_nonce" value="<?= billingEscape($reviewNonce) ?>">
+        <div class="billing-actions">
+          <button class="billing-secondary" type="submit" formaction="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" name="billing_action" value="edit" formnovalidate>Modificar dades fiscals</button>
+          <button class="boto-blau" id="billing-final-submit" type="submit" name="billing_final_action" value="confirm">Confirmar dades fiscals i continuar al pagament</button>
+        </div>
+      </form>
+<?php else: ?>
+      <form id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
+        <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
+        <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
+        <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
+        <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
+        <input type="hidden" name="billing_action" value="review">
 <?php if ($uc019AcceptanceRequired): ?>
         <div class="billing-notice">
           <p>El descompte USOC s'ha denegat. L'import total de l'oferta
@@ -430,7 +464,12 @@ try {
           <span>Accepto expressament aquesta oferta i el seu preu abans de continuar</span>
         </label>
 <?php endif; ?>
-        <div class="billing-fields">
+        <div class="billing-edit-tools">
+          <p class="billing-help">Comprova que el destinatari fiscal correspon a la persona o entitat que realment contracta el servei. Que una escola faci el pagament no determina, per si sol, qui és el destinatari fiscal.</p>
+          <button id="billing-edit-toggle" class="billing-secondary" type="button" hidden aria-controls="billing-editable-fields" aria-pressed="false">Modificar dades fiscals</button>
+          <p id="billing-edit-message" class="billing-help" role="status">Dades fiscals preemplenades. Revisa-les abans de continuar.</p>
+        </div>
+        <div id="billing-editable-fields" class="billing-fields">
           <div class="billing-field billing-field--wide">
             <label for="bill-name">Nom i cognoms o raó social</label>
             <input class="form-control" required id="bill-name" maxlength="120" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
@@ -477,7 +516,7 @@ try {
             <p><strong>Tingues en compte que una rectificació no permet canviar retroactivament la data de compra ni la data d'emissió de la factura original.</strong></p>
           </div>
         </section>
-        <div class="billing-actions"><button class="boto-blau" type="submit">Confirmar dades de facturació</button></div>
+        <div class="billing-actions"><button class="boto-blau" type="submit">Revisar i continuar</button></div>
       </form>
 <?php endif; ?>
     </div>
