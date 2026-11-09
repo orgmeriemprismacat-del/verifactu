@@ -42,8 +42,8 @@ assert.match(shell, /name\.slice\(0,\s*2\)\s*===\s*'on'/, 'Shell must remove inl
 // hidden checkout identity, server-side CSRF/nonce, or protected destinations.
 for (const field of [
   'name="idPag"', 'name="checkout_token"', 'name="importPagare"',
-  'name="billing_csrf"', 'name="confirmar_facturacio"',
-  'name="billing_confirmation_nonce"', 'name="billing_name"',
+  'name="billing_csrf"', 'name="billing_action"',
+  'name="billing_review_nonce"', 'name="billing_final_action"', 'name="billing_name"',
   'name="billing_nif"', 'name="billing_address"',
   'name="billing_email"', 'name="uc019_accept_offer"',
 ]) assert.ok(page.includes(field), 'Missing fiscal POST field: ' + field);
