@@ -65,7 +65,7 @@ SQL;
         $allowed=[];
         foreach (explode(',',strtoupper($raw)) as $item) {
             $item=trim($item);
-            if (preg_match('/^[A-Z0-9_-]{2,50}$/D',$item)!==1) return false;
+            if (preg_match('/^(?:[1-9]|[A-Z0-9_-]{2,50})$/D',$item)!==1) return false;
             $allowed[]=$item;
         }
         foreach ($roles as $role) {
