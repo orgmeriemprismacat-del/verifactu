@@ -19,4 +19,4 @@ PR #1603, PR #1620, issue #1619, issue #1494 i PR #1598 DRAFT. Preservar DEC-WEB
 
 **Decisió expressament limitada al merge del codi de prova**; no és cap aprovació fiscal ni una instrucció per retirar bloquejos del checkout real.
 
-**Estat:** DOCUMENTAT i IMPLEMENTAT EN BRANCA; integració a `main` i SHA pendents de verificació posterior a l'operació; DESPLEGAT: no.
+**Estat verificat 09/11/2026:** DOCUMENTAT i IMPLEMENTAT; PR #1620 MERGED a `main@a42d6a26946595c253d483a30b194dbd13d0179b` i PR #1603 marcada MERGED per GitHub en contenir-se els seus commits. VERIFICAT a GitHub: blobs principals; proves de càlcul V8 20/20. PROVES PHP/HTTP/FTP i DESPLEGAMENT: pendents. Consum econòmic real: NO-GO.
