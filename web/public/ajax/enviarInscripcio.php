@@ -1383,6 +1383,17 @@ try {
 
 	$uc107SqlStage = 'CLOSE_AFTER_COMMIT';
 	$connexio->desconectarBD();
+	// Successful UC107 enrollment does not prove delivery to a mailbox.
+	// Show DEV's deliberately isolated delivery policy without any recipient,
+	// token, SMTP secret, or personal data in response headers.
+	if (strtolower(trim((string) getenv('SIF_ENV'))) === 'development') {
+		$devMailMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+		if (in_array($devMailMode, ['mock', 'sink', 'redirect'], true)) {
+			header('X-Prisma-Enrollment-Mail-Mode: ' . strtoupper($devMailMode));
+			header('X-Prisma-Enrollment-Mail-Handoff: '
+			. ($devMailMode === 'mock' ? 'NOT_SENT' : 'TRANSPORT_ACCEPTED_NOT_DELIVERED'));
+		}
+	}
 	echo $hashIdInserit;
 }
 catch(Throwable $e) {

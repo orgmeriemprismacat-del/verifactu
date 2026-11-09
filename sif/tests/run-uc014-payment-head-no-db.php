@@ -19,6 +19,12 @@ foreach ($paths as $path) {
         'SifRedsysCourseIntentClient.php',
         '<title>Pagament amb targeta | PrisMa</title>',
         'noindex,nofollow,noarchive',
+        'id="prisma-checkout-header"',
+        'id="prisma-checkout-footer"',
+        'pay-billing-confirmation-shell.js',
+        'form.submit();',
+        'Ds_MerchantParameters',
+        'boto-blau',
     ] as $required) {
         if (!str_contains($source, $required)) {
             fwrite(STDERR, "UC014 checkout required source guard missing\n");
