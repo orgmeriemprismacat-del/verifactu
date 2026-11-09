@@ -108,6 +108,40 @@ En la topologia imbricada, el DocumentRoot és `<arrel-entorn>/sif/public/`. En 
 
 ## Secrets/configuració
 
+### Connexió WEB del checkout privat PAY
+
+El checkout legacy executat per `sif/public/pay-web.php` consulta la BD WEB mitjançant
+`WebDatabaseConfig::read()`, que espera `WEB_DB_HOST`, `WEB_DB_NAME`,
+`WEB_DB_USER`, `WEB_DB_PASSWORD` i opcionalment `WEB_DB_PORT` (3306 per defecte).
+El carregador privat de PAY **no** importa `WEB_DB_*` genèrics: per a un
+desplegament només per FTP, cal configurar **al fitxer privat de PAY**
+`private/config/runtime-secrets.ini` aquests alias específics:
+
+```ini
+SIF_PAY_WEB_DB_HOST="<host-mysql-de-web_dev>"
+SIF_PAY_WEB_DB_NAME="web_dev"
+SIF_PAY_WEB_DB_USER="<usuari-mysql-exclusiu-checkout>"
+SIF_PAY_WEB_DB_PASSWORD="<contrasenya-privada>"
+SIF_PAY_WEB_DB_PORT="3306"
+```
+
+`PayCheckoutWebDatabaseEnvironment::apply()` només els tradueix a `WEB_DB_*`
+dins les rutes PHP del checkout, mai per servir JS ni per als processos WEB de
+l'altre host. Si ja existeixen variables `WEB_DB_*` al procés PHP, continuen
+sent vàlides; qualsevol conflicte amb els alias privats fa fallar tancat.
+La BD queda fixada per entorn (`web_dev`, `web_pre`, `gestio`/`web`
+només després del cutover autoritzat). Per TEST, només fixtures a loopback.
+
+No deduir credencials de `SIF_DB_*` ni heretar les de
+`SIF_LEGACY_DB_*`: aquest últim és el lector del nucli SIF i pot tenir
+privilegis diferents. Assignar al checkout els permisos mínims necessaris
+sobre **la BD WEB del mateix entorn**. No publicar cap secret al repositori
+ni a `public/`. El canvi de codi per si sol **no acredita** la connexió MySQL,
+les taules de matrícula, l'FTP ni el pagament Redsys. Davant
+`WEB_DATABASE_CONFIGURATION_INVALID`, comprovar nom, presència i
+importació de credencials abans de diagnosticar errors SQL.
+
+
 No guardar valors reals a Git, Trello o documentació. Per cada entorn crear un `private/config/runtime-secrets.ini` propi.
 
 Plantilles de referència:
