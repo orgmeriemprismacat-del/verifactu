@@ -75,6 +75,18 @@ try {
     exit(1);
 }
 
+// Require an observable RUN before starting any economic operation.
+$recorderPath = $root . '/src/Service/RedsysQueueCronRunRecorder.php';
+if (!is_file($recorderPath)) {
+    fwrite(STDERR, "REDSYS_CRON_RUN_RECORDER_UNAVAILABLE\n");
+    exit(1);
+}
+require_once $recorderPath;
+if (!\Prisma\Sif\Service\RedsysQueueCronRunRecorder::start($root)) {
+    fwrite(STDERR, "REDSYS_CRON_RUN_RECORD_UNAVAILABLE\n");
+    exit(1);
+}
+
 $argv = [$workerPath, '--worker-id=' . $workerId, '--limit=10'];
 $argc = count($argv);
 $_SERVER['argv'] = $argv;
