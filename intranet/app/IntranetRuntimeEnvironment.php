@@ -40,6 +40,12 @@ final class IntranetRuntimeEnvironment
             'INTRANET_ACCESS_MANAGER_DB_DSN',
             'INTRANET_ACCESS_MANAGER_DB_USER',
             'INTRANET_ACCESS_MANAGER_DB_PASSWORD',
+            // UC107 secretary recovery: isolated WEB HMAC, never the Moodle key.
+            'UC107_CONFIRMATION_RECOVERY_ENABLED',
+            'UC107_CONFIRMATION_RECOVERY_STAFF_ROLES',
+            'UC107_RECOVERY_SECRETARY_HMAC_SECRET',
+            // Private code root used by the signed secretary handoff.
+            'PRISMA_COURSE_ACCESS_CODE_ROOT',
         ] as $name) $keys[] = $name;
         foreach (['HOST', 'NAME', 'USER', 'PASSWORD', 'PORT', 'SOCKET'] as $suffix) {
             $keys[] = 'GESTIO_ADMIN_DB_' . $suffix;
