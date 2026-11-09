@@ -432,6 +432,7 @@
     "src/Http/IncidentPanelSession.php",
     "src/Http/JsonResponse.php",
     "src/Http/PayBrowserPrivacy.php",
+    "src/Http/PayCheckoutWebDatabaseEnvironment.php",
     "src/Http/PayWebRouter.php",
     "src/Http/VersionPanelSession.php",
     "src/README.md",
