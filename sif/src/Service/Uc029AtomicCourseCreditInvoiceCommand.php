@@ -140,6 +140,9 @@ final class Uc029AtomicCourseCreditInvoiceCommand
                 $this->assertSingleCourseCoverage(
                     $db, $uuidFactura, $request['target_enrollment_id']
                 );
+                $this->assertExplicitFiscalHolderMatch(
+                    $db, $request['credit_uuid'], $uuidFactura
+                );
 
                 if (($invoice['idempotency_reused'] ?? false) === true) {
                     // Never attach a fresh credit to a previously issued
@@ -193,6 +196,34 @@ final class Uc029AtomicCourseCreditInvoiceCommand
             'web_projection_status' => 'PENDING_POSTCOMMIT',
             'redsys_intent_created' => false,
         ];
+    }
+
+    /** Never spend a historical name-only credit from a self-declared WEB form. */
+    private function assertExplicitFiscalHolderMatch(
+        \PDO $db,
+        string $uuidCredit,
+        string $uuidFactura
+    ): void {
+        $credit = $db->prepare(
+            'SELECT HOLDER_NIF_CIF FROM credit_balance WHERE UUID_CREDIT = ? FOR UPDATE'
+        );
+        $credit->execute([$uuidCredit]);
+        $holder = $credit->fetchColumn();
+        $invoice = $db->prepare(
+            'SELECT BILLING_NIF_CIF FROM factura WHERE UUID_FACTURA = ? FOR UPDATE'
+        );
+        $invoice->execute([$uuidFactura]);
+        $recipient = $invoice->fetchColumn();
+        if (!is_string($holder) || !is_string($recipient)) {
+            throw SifException::conflict('Credit and invoice require explicit fiscal holder IDs');
+        }
+        $normalize = static fn (string $value): string =>
+            preg_replace('/[^A-Z0-9]/', '', strtoupper(trim($value))) ?? '';
+        $actual = $normalize($holder);
+        $expected = $normalize($recipient);
+        if ($actual === '' || $expected === '' || !hash_equals($actual, $expected)) {
+            throw SifException::conflict('Verified credit holder does not match invoice fiscal recipient');
+        }
     }
 
     private function assertSingleCourseCoverage(\PDO $db, string $uuidFactura, int $idInsc): void
