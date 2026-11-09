@@ -272,24 +272,56 @@ if ($useSifCourseCheckout) {
     }
 }
 ?>
+<?php
+// Shared brand presentation only: does not issue an intent, collect money or call any database.
+$checkoutWebBase = strtolower(trim((string) getenv('SIF_ENV'))) === 'test' ? '' : PrismaPayUrls::webBase();
+?>
 <!doctype html>
 <html lang="ca">
 <head>
-   <meta charset="utf-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1">
-   <meta name="robots" content="noindex,nofollow,noarchive">
-   <meta name="referrer" content="no-referrer">
-   <title>Pagament amb targeta | PrisMa</title>
-   <style>
-      body { margin:0; background:#fff; color:#444; font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-      main { max-width:36rem; margin:10vh auto 0; padding:1.5rem; }
-      h1 { margin:0 0 1rem; font-size:1.5rem; }
-      p { margin:0 0 1.25rem; }
-      button { display:inline-block; border:0; border-radius:3px; padding:.8rem 1.2rem; background:#496baa; color:#fff; cursor:pointer; font:inherit; }
-      button:focus-visible { outline:3px solid #234273; outline-offset:3px; }
-   </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Pagament amb targeta | PrisMa</title>
+<?php if ($checkoutWebBase !== ''): ?>
+<link rel="stylesheet" href="<?= htmlspecialchars($checkoutWebBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/estructura.min.css?ver=6.3">
+<link rel="stylesheet" href="<?= htmlspecialchars($checkoutWebBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header.min.css?ver=5.2">
+<link rel="stylesheet" media="screen and (min-width:769px)" href="<?= htmlspecialchars($checkoutWebBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header_wind.min.css?ver=5.0">
+<link rel="stylesheet" media="screen and (max-width:768px)" href="<?= htmlspecialchars($checkoutWebBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header_mbl.min.css?ver=5.2">
+<link rel="stylesheet" href="<?= htmlspecialchars($checkoutWebBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/footer.min.css?ver=6.1">
+<link rel="stylesheet" href="<?= htmlspecialchars($checkoutWebBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/font-awesome-prisma.min.css?ver=1.2">
+<link rel="icon" href="<?= htmlspecialchars($checkoutWebBase, ENT_QUOTES, 'UTF-8') ?>/favicon.ico">
+<?php endif; ?>
+<style>
+.billing-fallback-header{background:#496baa;color:#fff;padding:14px 0}
+.billing-fallback-header .container{max-width:1140px;margin:auto;padding:0 16px;display:flex;justify-content:space-between;align-items:center;gap:18px}
+.billing-fallback-header a{color:#fff;text-decoration:none;font-weight:700}
+.billing-fallback-header img{width:139px;max-width:100%;height:auto}
+.billing-fallback-title{font-size:.95rem;font-weight:600;color:#fff}
+.prisma-handoff{max-width:780px;margin:35px auto 55px;padding:24px 18px 52px;text-align:center;color:#444}
+.prisma-handoff h1{font-size:1.6rem;margin:0 0 16px;font-weight:700}
+.prisma-handoff p{max-width:630px;margin:0 auto 24px;line-height:1.65}
+.prisma-handoff .boto-blau{display:inline-block;width:auto;min-height:46px;max-width:100%;padding:12px 22px;border:0;border-radius:2px;background:#496baa;color:#fff;font:inherit;font-weight:600;text-transform:uppercase;cursor:pointer}
+.prisma-handoff .boto-blau:focus-visible{outline:3px solid #234273;outline-offset:3px}
+.billing-fallback-footer{padding:23px 15px;text-align:center;background:#f7f8fa;color:#505c6c;font-size:.89rem}
+.billing-fallback-footer a{color:#496baa;text-decoration:underline}
+.prisma-footer .form-footer{display:none!important}
+.prisma-footer [hidden]{display:none!important}
+.prisma-footer .accordion-footer{border:0}
+@media(max-width:575px){.prisma-handoff{margin:22px auto 35px}.prisma-handoff h1{font-size:1.38rem}.billing-fallback-title{font-size:.83rem}}
+</style>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-prisma-handoff-20261109"></script>
 </head>
-<body>
+<body class="index billing-checkout" data-prisma-shell="<?= $checkoutWebBase !== '' ? 'enabled' : 'fallback' ?>">
+<header id="prisma-checkout-header" aria-label="Capçalera de PrisMa">
+<div class="billing-fallback-header"><div class="container">
+<?php if ($checkoutWebBase !== ''): ?>
+<a href="<?= htmlspecialchars($checkoutWebBase, ENT_QUOTES, 'UTF-8') ?>/" aria-label="Anar al web de PrisMa"><img src="<?= htmlspecialchars($checkoutWebBase, ENT_QUOTES, 'UTF-8') ?>/img/logo-prisma-light.png" alt="PrisMa"></a>
+<?php else: ?><strong>PrisMa</strong><?php endif; ?>
+<span class="billing-fallback-title">Pagament segur</span>
+</div></div>
+</header>
       <?php
       include_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
       include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
@@ -385,7 +417,7 @@ if ($useSifCourseCheckout) {
       $signature = $miObj->createMerchantSignatureV2($kc);
 
       ?>
-<main role="main" aria-live="polite">
+<main class="prisma-handoff prisma-container container separacio-peu" role="main" aria-live="polite">
    <h1>Connectant amb el TPV segur…</h1>
    <p>Estem obrint Redsys per completar el pagament. Si no s'obre automàticament, utilitza el botó següent.</p>
    <form id="frm" name="frm" action="<?php echo htmlspecialchars($gatewayUrl, ENT_QUOTES, 'UTF-8'); ?>" method="post" accept-charset="UTF-8">
@@ -394,9 +426,17 @@ if ($useSifCourseCheckout) {
       <input type="hidden" name="Ds_SignatureVersion" value="<?php echo htmlspecialchars($version, ENT_QUOTES, 'UTF-8'); ?>">
       <input type="hidden" name="Ds_MerchantParameters" value="<?php echo htmlspecialchars($params, ENT_QUOTES, 'UTF-8'); ?>">
       <input type="hidden" name="Ds_Signature" value="<?php echo htmlspecialchars($signature, ENT_QUOTES, 'UTF-8'); ?>">
-      <button type="submit">Continuar al pagament segur</button>
+      <button type="submit" class="boto-blau">Continuar al pagament segur</button>
    </form>
 </main>
+<footer id="prisma-checkout-footer" class="prisma-footer" aria-label="Peu de pàgina de PrisMa">
+<div class="billing-fallback-footer">PrisMa
+<?php if ($checkoutWebBase !== ''): ?> ·
+<a href="<?= htmlspecialchars(PrismaPayUrls::webUrl('/avis-legal'), ENT_QUOTES, 'UTF-8') ?>">Avís legal</a> ·
+<a href="<?= htmlspecialchars(PrismaPayUrls::webUrl('/politica-privacitat'), ENT_QUOTES, 'UTF-8') ?>">Privacitat</a> ·
+<a href="<?= htmlspecialchars(PrismaPayUrls::webUrl('/contacte'), ENT_QUOTES, 'UTF-8') ?>">Contacte</a>
+<?php endif; ?>
+</div></footer>
 <script>
    // The final action on confirmarFacturacioAuto already confirmed the fiscal
    // review. This is only a signed POST transport to Redsys, never a second
