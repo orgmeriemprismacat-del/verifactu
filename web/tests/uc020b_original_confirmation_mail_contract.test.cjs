@@ -1,0 +1,65 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {sourcePath} = require('./support/source-tree.cjs');
+const root = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(sourcePath(path.join(root,p)), 'utf8');
+const check=(ok,label)=>assert.ok(ok,label);
+
+const frontend = read('web/public/js1619773569/mostrarInscripcions.min.js');
+const upload = read('web/public/ajax/uc020b-submeter-justificant.php');
+const page = read('web/public/pagina_confirmacio_descompte_pendent.php');
+const session = read('web/app/inc/Uc020bPendingConfirmationSession.php');
+const notifier = read('web/app/inc/Uc020bDocumentReadyNotifier.php');
+const ddl = read('web/database/migrations/2026_11_09_uc020b_document_ready_notifications.sql');
+const htaccess = read('web/public/.htaccess');
+const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
+const version = read('web/public/pagina_inscripcions.php');
+const original = read('original/web/js1619773569/mostrarInscripcions.min.js');
+let count=0;
+const test=(ok,label)=>{check(ok,label);count++};
+
+test(original.includes('window.location.replace(urlConf)'), 'original redirected after enrollment');
+test(frontend.includes("pendingReceipt.confirmationUrl === '/inscripcions/confirmacio-pendent/'"), 'new pending redirect requires exact path');
+test(frontend.includes('PrismaPay.webUrl(pendingReceipt.confirmationUrl)'), 'redirect stays on WEB, never PAY');
+test(frontend.includes("PrismaPay.url('/confirmacio/')"), 'other UC107 confirmations remain intact');
+test(version.includes('20261109-uc020b-confirmacio-correus-1'), 'JS cache bust');
+test(htaccess.indexOf('^inscripcions/confirmacio-pendent/?$')
+    < htaccess.indexOf('^inscripcions/(.+)'), 'dedicated route before wildcard');
+test(page.includes('Uc020bPendingConfirmationSession::read()'), 'confirmation has server-bound session guard');
+test(page.includes('http_response_code(403)'), 'direct access without grant denied');
+test(page.includes('No hi ha plaça reservada ni factura')
+    || page.includes('No hi ha plaça reservada, cobrament ni factura'), 'no economic confirmation');
+test(!page.includes('efectPagAuto') && !page.includes('<form'), 'no payment UI or forms');
+test(session.includes("'httponly' => true") && session.includes("'secure' => true"), 'confirmation cookie guarded');
+test(!session.includes('requestToken') || session.includes('NEVER be placed in a URL'), 'session does not store original request token');
+test(session.includes("'expires' => time() + self::LIFETIME"), 'time-bound grant');
+test(upload.indexOf("($saved['storage_status'] ?? null) !== 'READY'")
+    < upload.indexOf('Uc020bDocumentReadyNotifier::dispatch'), 'notices occur after READY');
+test(upload.indexOf("hash_equals($digest,$saved['content_hash'])")
+    < upload.indexOf('Uc020bPendingConfirmationSession::grant'), 'redirect only after digest');
+test(upload.includes("'paymentEnabled'=>false,'placeReserved'=>false"), 'pending API cannot pay');
+test(upload.includes("notificationStatus") && upload.includes("'confirmationUrl'=>$confirmationUrl"), 'separate notification and page outcomes');
+test(notifier.includes("['INSCRIPCIONS','SECRETARIA','STUDENT']"), 'three original recipient types');
+test(notifier.includes('autentificacioInscripcioCopiaInscripcionsFormacio')
+    && notifier.includes("'autentificacioInscripcio'"), 'restored legacy credential identities');
+test(notifier.includes('WEB_DEV_SMTP_MODE') && notifier.includes('WEB_DEV_SMTP_TEST_RECIPIENT'), 'DEV mail isolated');
+test(notifier.includes('STATUS=\'SENDING\'') || notifier.includes("STATUS='SENDING'"), 'one-shot send CAS');
+test(notifier.includes("STATUS='PENDING' AND CLAIM_UUID IS NULL"), 'no automatic repeat');
+test(notifier.includes("REVIEW_REQUIRED") && notifier.includes('SMTP may accept a message'), 'uncertain send remains review');
+test(notifier.includes("INSERT INTO uc020b_document_ready_notification"), 'durable outbox');
+test(ddl.includes('PRIMARY KEY (ID_INSC,RECIPIENT_KIND)'), 'DB recipient uniqueness');
+test(ddl.includes("ENUM('STUDENT','SECRETARIA','INSCRIPCIONS')"), 'DB scope');
+test(!notifier.includes('content_base64') && !notifier.includes('payment_url')
+    && !notifier.includes('factura_linia'), 'no evidence bytes or payment links in notices');
+test(manifest.webRuntimeFiles.includes('inc/Uc020bDocumentReadyNotifier.php')
+    && manifest.webRuntimeFiles.includes('inc/Uc020bPendingConfirmationSession.php')
+    && manifest.webRuntimeFiles.includes('pagina_confirmacio_descompte_pendent.php'), 'release manifest includes new runtime');
+test(notifier.includes("INDEX_NAME='PRIMARY'") && notifier.includes("COLUMN_NAME']!=='RECIPIENT_KIND'"),
+    'verify exact physical PK before sending mail');
+test(notifier.includes('UC020B_NOTICE_OUTBOX_NOT_READY')
+    && upload.includes('Uc020bDocumentReadyNotifier::reason($noticeError)'), 'safe private outbox failure diagnosis');
+test(!upload.includes('error_log($noticeError') && !notifier.includes('return $error->getMessage()'),
+    'no SQL/SMTP exception text logged');
+console.log('UC020b original confirmation + mail: '+count+'/'+count+' static checks PASS; no SMTP/DB/HTTP');

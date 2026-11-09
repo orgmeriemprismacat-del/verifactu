@@ -157,9 +157,48 @@ try {
         || !hash_equals($digest,$saved['content_hash'])) {
         throw new RuntimeException('UC020B_PROOF_CUSTODY_NOT_CONFIRMED',409);
     }
+    // UC020b retains the committed receipt and SIF case even if a notice
+    // cannot be sent. Notifications are a separate, durable post-READY
+    // outcome; never re-enroll, re-upload or create payment tokens for mail.
+    $notification=['status'=>'PENDING','notification_sent'=>false];
+    try {
+        require_once PrismaWebLayout::path('inc/Uc020bDocumentReadyNotifier.php');
+        $noticeDb=new PDO($dsn,$config['user'],$config['password'],[
+            PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_EMULATE_PREPARES=>false,
+            PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
+        ]);
+        $notification=Uc020bDocumentReadyNotifier::dispatch($noticeDb,$id,$requestHash);
+        unset($noticeDb);
+    } catch (Throwable $noticeError) {
+        // Only a closed set of private reason codes: no SQL, SMTP credentials,
+        // recipients, request hash, enrollment identity or stack traces.
+        $noticeReason=class_exists('Uc020bDocumentReadyNotifier',false)
+            ? Uc020bDocumentReadyNotifier::reason($noticeError)
+            : 'UC020B_NOTICE_CLASS_UNAVAILABLE';
+        error_log('UC020B_NOTICE_POSTREADY_FAILURE ref='.bin2hex(random_bytes(8))
+            .' reason='.$noticeReason);
+    }
+
+    // A private confirmation page replaces the legacy PAY confirmation.
+    // Its session contains only a short-lived, non-fiscal status, never
+    // the 256-bit request token or any beneficiary/document identity.
+    $confirmationUrl=null;
+    try {
+        require_once PrismaWebLayout::path('inc/Uc020bPendingConfirmationSession.php');
+        Uc020bPendingConfirmationSession::grant($id,$notification['status']);
+        $confirmationUrl=Uc020bPendingConfirmationSession::PATH;
+    } catch (Throwable $sessionError) {
+        error_log('UC020B_CONFIRMATION_SESSION_FAILURE ref='.bin2hex(random_bytes(8))
+            .' reason=CONFIRMATION_UNAVAILABLE');
+    }
+
     echo json_encode([
         'ok'=>true,'status'=>'PENDING_REVIEW','documentStored'=>true,
         'reviewCaseCreated'=>true,'paymentEnabled'=>false,'placeReserved'=>false,
+        'notificationSent'=>$notification['notification_sent'],
+        'notificationStatus'=>$notification['status'],
+        'confirmationUrl'=>$confirmationUrl,
     ],JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     $http=(int)$error->getCode();

@@ -1,3 +1,7 @@
+## 2026-11-09 · DEC-UC020B-CONFIRMACIO-AVISOS-2026-11-09-01 — Restaurar confirmació i avisos d'inscripció amb document
+
+**ACORDADA expressament per la responsable** després de comparar `original/web`: recuperar la sortida del formulari cap a una confirmació de matrícula pendent i els correus a alumne/Secretaria, però únicament després de la custòdia `READY` verificada. La ruta és **WEB-only** `/inscripcions/confirmacio-pendent/`, no el checkout `/confirmacio/` de PAY; sessió temporal sense requestToken ni DNI a la URL. Avisos de descompte documental 5–8 via outbox MySQL idempotent, sense fitxers, motiu sensible ni pagament; en DEV els correus no es lliuren a alumnat real. **Cap autorització per desplegar, aplicar DDL, enviar SMTP real ni habilitar pagament**. [Decisió detallada](DEC-UC020B-CONFIRMACIO-AVISOS-2026-11-09-01.md). IMPLEMENTAT en branca, proves i desplegament pendents.
+
 ## 2026-11-09 · DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02 — Formularis CURS alineats visualment
 
 **ACORDADA expressament per la responsable:** pagament ordinari i fraccionat han de mostrar el mateix patró de nom, document (tipus i número), import i acció. El pagament complet mostrava l'import aprovat de només lectura (**SUPERAT per l'aclariment posterior**); el fraccionat conserva el camp editable. Els CSS diferents de pagament i confirmació, així com les còpies PAY i versions d'assets, s'alineen. Regles fiscals i econòmiques intactes. [Decisió i evidència de codi](DEC-UC014-PAYMENT-FORM-PARITY-2026-11-09-02.md). Proves al hosting i desplegament pendents.
