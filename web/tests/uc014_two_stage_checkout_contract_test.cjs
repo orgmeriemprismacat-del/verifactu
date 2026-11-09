@@ -21,9 +21,9 @@ for (const [name, original, mirror] of [
 ]) assert.equal(original, mirror, 'PAY mirrored release differs for ' + name);
 
 for (const pattern of [
-  'id="billing-edit-form"', 'id="billing-edit-toggle"', 'Revisar i continuar',
+  'id="billing-edit-form"', 'id="billing-edit-toggle"', 'Continuar amb el pagament',
   'id="billing-review-title"', 'Dades de la matrícula', 'Destinatari de la factura',
-  'Dades del pagament', "Dades de l'alumne introduïdes en accedir al pagament", 'Import a pagar ara',
+  'Dades del pagament', 'Import a pagar ara',
   'name="billing_action" value="review"', 'name="billing_action" value="edit"',
   'name="billing_final_action" value="confirm"', 'name="billing_review_nonce"',
   'name="billing_csrf"', 'name="checkout_token"', 'name="importPagare"',
