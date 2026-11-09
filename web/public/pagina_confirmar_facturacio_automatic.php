@@ -33,6 +33,8 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
     . "frame-src 'none'; object-src 'none'");
 header('Content-Type: text/html; charset=utf-8');
+// Operational revision marker: permits detecting a partially deployed PAY checkout.
+header('X-Prisma-Billing-Revision: uc014-409-trace-20261109');
 
 $enabled = filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
 $drain = filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
@@ -77,6 +79,7 @@ function billingEscape(mixed $value): string
 $billingError = null;
 $posted = $_POST;
 $db = null;
+$billingStage = 'AUTHORIZE_CHECKOUT';
 try {
     $approved = CourseCheckoutPostGuard::authorize('POST', $posted, static function (array $values): array {
         $conn = new ConnexioBBDDSTMT();
@@ -88,6 +91,7 @@ try {
         }
     });
 
+    $billingStage = 'APPROVED_CONTEXT';
     $idPag = (string) $approved['idpag'];
     $checkoutToken = (string) $posted['checkout_token'];
     $amount = (string) $approved['payment_amount'];
@@ -132,6 +136,7 @@ try {
         }
         $acceptedOffer = !$uc019AcceptanceRequired
             || ($posted['uc019_accept_offer'] ?? null) === '1';
+        $billingStage = 'REVIEW_SESSION';
         $review = CourseBillingConfirmation::review(
             $approved, $checkoutToken, $billingCsrf, $input, $acceptedOffer
         );
@@ -147,6 +152,7 @@ try {
         if (!is_string($billingCsrf) || !is_string($oldReviewNonce)) {
             throw new RuntimeException('BILLING_REVIEW_STALE');
         }
+        $billingStage = 'EDIT_SESSION';
         $edit = CourseBillingConfirmation::editReviewed(
             $approved, $checkoutToken, $billingCsrf, $oldReviewNonce
         );
@@ -155,8 +161,10 @@ try {
         $student = $edit['student'];
         $csrf = $edit['csrf'];
     } else {
+        $billingStage = 'ENROLLMENT_READ';
         $db = new ConnexioBBDDSTMT();
         $db->connectarBD();
+        $billingStage = 'ENROLLMENT_FETCH';
         $stmt = $db->connexio->prepare(
             'SELECT NOM, COGNOMS, DNI, ADRECA, Codi_Postal, Poblacio, CORREU, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT
                FROM inscripcions WHERE IDPAG = ? AND ID = ? LIMIT 1'
@@ -201,6 +209,7 @@ try {
             'document' => (string) $nif,
             'email' => (string) $email,
         ];
+        $billingStage = 'BEGIN_BILLING_SESSION';
         $csrf = CourseBillingConfirmation::begin(
             $approved, $checkoutToken, $payer, $student
         );
@@ -255,7 +264,36 @@ try {
         $reviewScreen = false;
         http_response_code(422);
     } else {
-        error_log('UC014 billing confirmation denied: ' . get_class($error));
+        // Known fixed reasons only: never log the raw exception message,
+        // request payload, fiscal data, enrollment IDs, cookies or HMAC.
+        $safeReasons = [
+            'PAYMENT_NOT_AVAILABLE', 'NOVICE_REVIEW_PENDING',
+            'COURSE_CHECKOUT_TOKEN_INVALID', 'COURSE_CHECKOUT_TOKEN_EXPIRED',
+            'COURSE_CHECKOUT_IDENTITY_INVALID',
+            'UC014_COURSE_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED',
+            'BILLING_REVIEW_ACTION_INVALID', 'BILLING_REVIEW_STALE',
+            'BILLING_REVIEW_POST_MALFORMED', 'BILLING_CONFIRMATION_STALE',
+            'BILLING_CONFIRMATION_IDENTITY_MISMATCH',
+            'BILLING_PAYER_POST_MALFORMED', 'PAYMENT_PAYER_DATA_INVALID',
+            'BILLING_ENROLLMENT_NOT_FOUND',
+            'UC087_STUDENT_DOCUMENT_INCOMPLETE', 'UC087_STUDENT_DOCUMENT_INVALID',
+            'UC019_DENIAL_BILLING_PROOF_MISSING', 'UC019_DENIED_OFFER_PREVIEW_MISSING',
+            'UC019_DENIED_OFFER_PREVIEW_CHANGED',
+            'BILLING_SESSION_ALREADY_ACTIVE', 'BILLING_SESSION_UNAVAILABLE',
+        ];
+        $rawReason = $error instanceof RuntimeException ? $error->getMessage() : '';
+        $reason = in_array($rawReason, $safeReasons, true) ? $rawReason : 'UNCLASSIFIED';
+        $errorKind = match (get_class($error)) {
+            'RuntimeException' => 'RUNTIME',
+            'mysqli_sql_exception' => 'DATABASE',
+            'TypeError' => 'TYPE',
+            'Error' => 'PHP_ERROR',
+            default => 'OTHER',
+        };
+        $traceId = bin2hex(random_bytes(8));
+        header('X-Prisma-Billing-Trace: ' . $traceId);
+        error_log('UC014_BILLING_409 trace=' . $traceId
+            . ' stage=' . $billingStage . ' reason=' . $reason . ' kind=' . $errorKind);
         http_response_code(409);
         exit('No s\'ha pogut confirmar la facturació. Torna a la pàgina de pagament o contacta amb secretaria.');
     }
