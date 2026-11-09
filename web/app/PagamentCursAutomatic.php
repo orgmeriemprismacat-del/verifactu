@@ -570,6 +570,7 @@ class PagamentCursAutomatic {
          $formDni = str_replace("<div id='doc'",
             "<span class='prisma-student-doc-type-label'>Tipus de document de l'alumne</span><div id='doc'",
             $formDni);
+         $formDni = "<div class='prisma-course-student-document'>" . $formDni . "</div>";
 
 
          $input = $templates->getTemplate_Web_Formulari_Fraccionat();
@@ -628,6 +629,7 @@ class PagamentCursAutomatic {
          $formDni = str_replace("<div id='doc'",
             "<span class='prisma-student-doc-type-label'>Tipus de document de l'alumne</span><div id='doc'",
             $formDni);
+         $formDni = "<div class='prisma-course-student-document'>" . $formDni . "</div>";
 
          $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "N", 1, $this->obtenirFraccionat() );
       	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
