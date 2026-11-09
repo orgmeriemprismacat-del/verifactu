@@ -22,18 +22,18 @@ Amb MySQL UTC+1 i PHP UTC, el claim pot endarrerir-se una hora. Però ATTEMPTS=0
 
 **No és una migració global UTC.** El DateTimeImmutable del helper representa una cadena local MySQL sense zona horària, amb un fus fix per efectuar aritmètica; no és un instant UTC vàlid per AEAT, Redsys o factura. No aplicar SET time_zone='+00:00' a cegues ni editar files històriques. Una migració global posterior exigiria conversió controlada de DATETIME i validació DST.
 
-## Runbook abans de liquidar l'ordre
-1. Fixar SHA i paritat de fitxers al hosting DEV. Confirmar SIF_ENV=development, runtime privat, connexió SIF_DB i SIF_LEGACY_DB (WEB).
-2. Des del panell gràfic Furanet de Comvive (sense SSH), seleccionar l'opció "Ejecutar un archivo PHP" i, **després de desplegar la PR**, escollir amb la lupa `htdocs/scripts/comvive-redsys-callback-cron.php` relatiu a l'arrel mostrada `/furanet/sites/pay-dev.prisma.cat/web/`. Es desplega fora de `htdocs/public/`. Periodicitat cada minut; hores/dies/mesos i dies de setmana tots. El primer mode és `PREFLIGHT` (només lectura). No configurar el script original perquè necessita arguments i el formulari no els mostra. Si el panell no pot executar PHP CLI de la carpeta privada, **no publicar el fitxer**: consultar Comvive per una execució privada compatible.
-   Variables privades a `htdocs/private/config/runtime-secrets.ini` (no copiar secrets):
-   - Inicialment: `SIF_REDSYS_CRON_DEV_MODE="PREFLIGHT"`; `SIF_REDSYS_CRON_DEV_ENABLED="0"`.
-   - Per a recuperació **autoritzada** d'una sola comanda: `SIF_REDSYS_CRON_DEV_MODE="TARGET"`, `SIF_REDSYS_CRON_DEV_ENABLED="1"`, `SIF_REDSYS_CRON_DEV_DS_ORDER="373172386332"`. Worker `--limit=1`; després comprovar el resultat.
-   - Només després del GO, mode ordinari: `SIF_REDSYS_CRON_DEV_MODE="ALL"` i DS_ORDER buit/absent, conservant ENABLED=1.
-   - Si el worker falla, el camp segur `stage` distingeix BOOTSTRAP, SIF_CONFIGURATION, SIF_DATABASE, WEB_DATABASE, WORKER_SETUP, CLAIM_OR_PROCESS; sense detalls d'excepcions ni credencials.
-3. Executar només lectura: preflight-redsys-callback-queue.php; verify-redsys-callback-queue-health.php; inspect-redsys-callback-queue.php --ds-order=373172386332.
-4. Conciliar custòdia signada, notificació, cua, payment_transaction, payment_allocation, factura, fact_rels i course_payment_fiscal_link. No generar segona intenció Redsys ni forçar STATUS.
-5. Només amb comprovació favorable i autorització operativa DEV: canviar les variables privades a mode TARGET segons el punt 2. L'adaptador delega al worker existent amb `--limit=1 --ds-order=373172386332` sense Bash. **Aquesta tasca pot emetre factura i registrar cobrament**, no és un preflight. Un cop processada, verificar els registres abans de passar al mode ALL.
-6. Validar el mateix DS_ORDER amb PROCESSED, UUID_PAYMENT, UUID_FACTURA, assignació, import de 80,00 EUR, projecció WEB i CONFIRMED. Comprovar PDF/AEAT/SMTP per separat. Si apareix RETRY o INCIDENT, no reencuar manualment.
+## Per què existeix una cua asíncrona
 
+El registre canònic del 19/06/2026 estableix un receptor HTTP curt que valida la signatura, fa commit de la notificació i crea el job. La resposta a Redsys NO pot dependre de facturació ni de consultes legacy. UC-003/00 i UC-003/23 prohibeixen mutació fiscal des del callback HTTP. La separació permet deduplicació, recuperació de caigudes, leases i reintents sense un segon CHARGE ni factura.
+
+La proposta provisional de liquidar directament dins callback.php s'ha RETIRAT de la branca: contradeia la decisió i, sense un consumidor posterior, un timeout després de la notificació tornaria a deixar el cobrament pendent. No substituir un problema operatiu per un canvi que deteriora la recuperació. Cal una font independent i durable de processament.
+
+## Runbook de comprovació no destructiva
+
+1. Fixar SHA desplegat a PAY-DEV, configuració i manifest; Git main no acredita FTP.
+2. Confirmar l'execució regular del consumidor privat scripts/process-redsys-callback-queue.php. El panell Comvive mostra Executar un archivo PHP però sense arguments; el script CLI actual NO es pot seleccionar directament. No publicar-lo per URL. L'adaptador Comvive provisional s'ha retirat d'aquesta PR.
+3. Fer preflight de només lectura i verificar dependències MySQL SIF i WEB legacy, PHP CLI, logs protegits i rellotge. Sense processament fiable, NO-GO per a nous pagaments que s'esperin liquidar automàticament.
+4. Abans de recuperar DS_ORDER 373172386332, conciliar redsys_signed_callback_evidence, redsys_notifications, redsys_callback_queue, payment_transaction, payment_allocation, factura, fact_rels i course_payment_fiscal_link. No canviar dates/estats SQL ni generar altra intenció.
+5. Quan hi hagi executor verificat i autorització operativa DEV, fer represa idempotent d'aquest DS_ORDER i verificar PROCESSED, UUID_PAYMENT, UUID_FACTURA, import 80,00 EUR, assignació i estat CONFIRMED. PDF/AEAT/SMTP són processos separats.
 ## Estat de validació
 Inspecció estàtica de codi i SQL aportat: sí. Tests offline / PHP natiu: registrar resultat al PR. Cron PHP real, MySQL de Comvive, dades econòmiques DEV i E2E Redsys: no executats des d'aquest canal. Ni merge a main ni FTP ni canvis de BD queden implícits.
