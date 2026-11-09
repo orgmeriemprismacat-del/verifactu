@@ -41,3 +41,13 @@ h2,.h2{font-size:1.71rem;line-height:2.33rem}h2 .nom-curs{color:var(--text-gray)
     min-width:0
   }
 }
+
+/* UC020b: the general floating-label rule must not overlay native file inputs. */
+.prisma-container #cnt_input_carnet[data-uc020b-evidence-upload="1"] #text_carnet{
+  position:static;left:auto;display:block;margin:0 0 .5rem;
+  pointer-events:auto;transform:none;background:transparent;
+  color:var(--text-dark-gray,#505050);font-size:1rem;line-height:1.4
+}
+.prisma-container #cnt_input_carnet[data-uc020b-evidence-upload="1"] #carnet{
+  display:block;width:100%;max-width:100%;min-width:0;height:auto
+}
