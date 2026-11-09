@@ -46,5 +46,9 @@ La captura del panell de Comvive permet seleccionar un fitxer PHP, però no most
 4. Abans d'activar `RUN`, conciliar les notificacions i jobs pendents, especialment `373172386332`, amb payment_transaction, payment_allocation, factura, fact_rels i course_payment_fiscal_link. No modificar dates, estats ni generar altra intenció per SQL.
 5. Amb preflight correcte i decisió operativa sobre els jobs antics, habilitar `RUN`, cada minut. Verificar que la cua progressa a `PROCESSED`, els UUID existeixen i les assignacions coincideixen; revisar `RETRY` i `INCIDENT` i la salut del cron. PDF/AEAT/SMTP són processos separats.
 
+## Resultat privat i observabilitat del preflight (09/11/2026)
+
+El cron privat de Comvive en mode `PREFLIGHT` conserva un JSON de només lectura a `/furanet/sites/pay-dev.prisma.cat/web/htdocs/private/logs/redsys-preflight-last.json`, consultable per FTP. El fitxer s'ha de crear automàticament quan s'executi el primer preflight i es reemplaça a cada execució, sense exposar contrasenyes ni dades bancàries. `ok=true` significa que s'han superat les comprovacions codificades del preflight (no una liquidació), `ok=false` inclou `failed` i `errors` sanejats. La marca `checked_at_utc` permet detectar un cron inactiu o una versió antiga del fitxer. Si no apareix, investigar l'arrencada de Comvive, la configuració i els permisos, sense habilitar RUN.
+
 ## Estat de validació
 Inspecció estàtica de codi i SQL aportat: sí. Tests offline / PHP natiu: registrar resultat al PR. Cron PHP real, MySQL de Comvive, dades econòmiques DEV i E2E Redsys: no executats des d'aquest canal. Ni merge a main ni FTP ni canvis de BD queden implícits.
