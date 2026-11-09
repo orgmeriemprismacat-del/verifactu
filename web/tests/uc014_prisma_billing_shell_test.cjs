@@ -80,4 +80,32 @@ assert.doesNotMatch(script, /method:\s*['"]POST['"]/,
 assert.doesNotMatch(script, /checkout_token|billing_csrf|billing_confirmation_nonce|Redsys|localStorage|sessionStorage/,
     'the chrome script must not touch PAY private state or browser storage');
 
+// L'avís fiscal és informatiu (sense checkbox ni nova transacció) i només
+// apareix a l'edició de les dades, després dels camps i abans del botó.
+const advisory = page.indexOf('class="billing-fiscal-advisory"');
+const fiscalFields = page.indexOf('FiscalRecipientIdentification::fieldsHtml($billing)');
+const fiscalSubmit = page.indexOf('>Confirmar dades de facturació</button>');
+const verifiedSection = page.indexOf('<?php if ($confirmed): ?>');
+const editableSection = page.indexOf('<?php else: ?>', verifiedSection);
+assert.ok(advisory > fiscalFields && advisory < fiscalSubmit && advisory > editableSection,
+    'fiscal advisory must be inside the editable form, immediately before submit');
+assert.equal((page.match(/class="billing-fiscal-advisory"/g) || []).length, 1,
+    'advisory must be displayed only once, not in the confirmed/payment view');
+assert.match(page, /aria-labelledby="billing-fiscal-advisory-heading"/);
+assert.match(page, /class="billing-fiscal-advisory-icon" aria-hidden="true"/);
+assert.match(page, /\.billing-fiscal-advisory\{[^}]*background:#f2f4f7/,
+    'fiscal notice must use a light grey PrisMa panel');
+for (const text of [
+    'Important: revisa les dades de facturació abans de continuar',
+    'Un cop emesa una factura, no es pot modificar directament',
+    'canviar-ne la data, el número o el titular',
+    'Si necessites una factura a nom d\'una empresa, entitat o una altra persona',
+    'Secretaria de PrisMa',
+    'Quan legalment correspongui, es podrà tramitar una factura rectificativa',
+    'farà referència a la factura original',
+    'no permet canviar retroactivament la data de compra',
+]) assert.ok(page.includes(text), 'missing legal copy: ' + text);
+assert.doesNotMatch(page, /name="billing_acknowledge_legal_notice"/,
+    'information must not introduce a new SIF consent or hidden payment field');
+
 console.log('UC-014 PrisMa billing shell: assets, mirrors, static security and form contract PASS');
