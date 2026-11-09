@@ -47,5 +47,9 @@ RewriteRule ^tools/sif_historic_pdf_audit_dev\.php$ - [END]
 RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
 RewriteRule ^tools/sif_historic_pdf_missing_generate_dev\.php$ - [END]
 
+# Custodia temporal de PDF historics - exclusivament PAY-DEV i amb autenticacio propia
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^tools/sif_historic_pdf_custody_dev\.php$ - [END]
+
 # Front controller PAY
 RewriteRule ^ pay-web.php [END]
