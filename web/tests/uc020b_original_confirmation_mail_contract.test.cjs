@@ -56,4 +56,10 @@ test(!notifier.includes('content_base64') && !notifier.includes('payment_url')
 test(manifest.webRuntimeFiles.includes('inc/Uc020bDocumentReadyNotifier.php')
     && manifest.webRuntimeFiles.includes('inc/Uc020bPendingConfirmationSession.php')
     && manifest.webRuntimeFiles.includes('pagina_confirmacio_descompte_pendent.php'), 'release manifest includes new runtime');
+test(notifier.includes("INDEX_NAME='PRIMARY'") && notifier.includes("COLUMN_NAME']!=='RECIPIENT_KIND'"),
+    'verify exact physical PK before sending mail');
+test(notifier.includes('UC020B_NOTICE_OUTBOX_NOT_READY')
+    && upload.includes('Uc020bDocumentReadyNotifier::reason($noticeError)'), 'safe private outbox failure diagnosis');
+test(!upload.includes('error_log($noticeError') && !notifier.includes('return $error->getMessage()'),
+    'no SQL/SMTP exception text logged');
 console.log('UC020b original confirmation + mail: '+count+'/'+count+' static checks PASS; no SMTP/DB/HTTP');
