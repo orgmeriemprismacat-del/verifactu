@@ -36,6 +36,22 @@ final class Uc116EnrollmentFailureDiagnostic
         'UC020B_INTAKE_RULES_INVALID' => 'UC020B_INTAKE_RULES_INVALID',
         'UC020B_INTAKE_RULE_PRODUCT_CODES_INVALID' => 'UC020B_INTAKE_RULE_PRODUCT_CODES_INVALID',
         'UC020b documentary policy shape invalid.' => 'UC020B_INTAKE_POLICY_SHAPE_INVALID',
+        // UC116 manage.php / evidence storage, all classified only in private logs.
+        'UC116 case access denied.' => 'UC116_SUBMIT_GRANT_DENIED',
+        'Discount evidence private root is not safely configured.' => 'UC116_PRIVATE_ROOT_UNAVAILABLE',
+        'Discount evidence private root permissions are too broad.' => 'UC116_PRIVATE_ROOT_PERMISSIONS',
+        'Private evidence folder is unavailable.' => 'UC116_PRIVATE_FOLDER_UNAVAILABLE',
+        'Private evidence folder is not isolated.' => 'UC116_PRIVATE_FOLDER_PERMISSIONS',
+        'UC116 staging failed.' => 'UC116_PRIVATE_STAGING_FAILED',
+        'Could not allocate private evidence staging.' => 'UC116_PRIVATE_ALLOCATION_FAILED',
+        'Could not write private discount evidence.' => 'UC116_PRIVATE_WRITE_FAILED',
+        'Could not publish private discount evidence.' => 'UC116_PRIVATE_PUBLISH_FAILED',
+        'Private discount evidence is unavailable.' => 'UC116_PRIVATE_EVIDENCE_UNAVAILABLE',
+        'UC-116 evidence retry conflicts with an existing record.' => 'UC116_EVIDENCE_RETRY_CONFLICT',
+        'UC-116 private evidence metadata is not ready.' => 'UC116_EVIDENCE_NOT_READY',
+        'UC-116 validation is not pending for this internal subject and operation.' => 'UC116_CASE_NOT_PENDING',
+        'UC-116 evidence binding changed during private storage.' => 'UC116_EVIDENCE_BINDING_CHANGED',
+        'UC-116 evidence status changed during private storage.' => 'UC116_EVIDENCE_STATE_CHANGED',
     ];
 
     public static function reason(\Throwable $error): string
