@@ -30,6 +30,29 @@ $check(isset($_GET['view']) && is_string($_GET['view'])
 $check(!isset($_GET['accessToken']) && !isset($_GET['keyEncr']),
     'no bearer token in AJAX query arguments');
 
+$courseConfirmPath = '/confirmacio/uc107v2.Synthetic_-';
+$courseConfirm = $router->resolve($courseConfirmPath, 'GET');
+$check($courseConfirm['status'] === 200
+    && $courseConfirm['file'] === 'pagina_confirmacio_inscripcio_automatic.php'
+    && $courseConfirm['key'] === 'uc107v2.Synthetic_-',
+    'CURS V2 confirmation HASH is an original bookmarkable path');
+$_GET = [];
+$check(PayBrowserPrivacy::exchange($courseConfirm, $courseConfirmPath, 'GET') === false,
+    'direct CURS confirmation does not redirect away from HASH');
+$check(isset($_GET['view']) && preg_match('/^[a-f0-9]{16}$/D', $_GET['view']) === 1,
+    'direct CURS confirmation provides only an opaque AJAX view');
+$coursePage = (string) file_get_contents(dirname(__DIR__, 2)
+    . '/web/public/pagina_confirmacio_inscripcio_automatic.php');
+$courseJs = (string) file_get_contents(dirname(__DIR__, 2)
+    . '/web/public/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js');
+$check(str_contains($coursePage, 'data-prisma-pay-view')
+    && str_contains($coursePage, 'window.prismaPayBrowserView')
+    && str_contains($courseJs, 'window.prismaPayBrowserView')
+    && str_contains($courseJs, 'data-prisma-pay-view'),
+    'server-validated selector reaches the AJAX consumer without moving the HASH');
+$check(!str_contains($coursePage, 'buscarMetaTags.php'),
+    'CURS confirmation never queries WEB CMS metadata with bearer HASH path');
+
 $confirmPath = '/packs/confirmacio/v2.Synthetic_-';
 $confirm = $router->resolve($confirmPath, 'GET');
 $check($confirm['status'] === 200
