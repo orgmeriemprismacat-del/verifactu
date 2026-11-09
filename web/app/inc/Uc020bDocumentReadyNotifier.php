@@ -27,8 +27,10 @@ final class Uc020bDocumentReadyNotifier
             'UC020B_NOTICE_DEV_MAIL_MODE_INVALID',
             'UC020B_NOTICE_ACK_UNCERTAIN',
         ];
-        if (in_array($error->getMessage(), $allowlisted, true)) {
-            return $error->getMessage();
+        $candidate = $error->getMessage();
+        if (in_array($candidate, $allowlisted, true)) {
+            // The only emitted value is one of the literal allowlist entries.
+            return $candidate;
         }
         if ($error instanceof PDOException) {
             return 'UC020B_NOTICE_DATABASE_UNAVAILABLE';
