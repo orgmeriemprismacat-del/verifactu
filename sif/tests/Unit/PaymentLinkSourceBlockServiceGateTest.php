@@ -21,14 +21,16 @@ final class PaymentLinkSourceBlockServiceGateTest
         ];
     }
 
-    public function testSourceBlockIsOffUnlessExplicitlyEnabled(): void
+    public function testDevBlockChecksIdentityEvenWithLegacyToggleOff(): void
     {
         $this->withConfig('dev', '0', function (): void {
-            Assert::throws(SifException::class, fn () =>
+            // Reaching the fake legacy query proves the old feature toggle
+            // is not an authorization gate anymore; real SQL is tested E2E.
+            Assert::throws(\RuntimeException::class, fn () =>
                 (new PaymentLinkSourceBlockService())->block(
                     new LinkSourceGatePdo('sif_dev'), new LinkSourceGatePdo('web_dev'),
                     $this->payload()
-                ), 409);
+                ));
         });
     }
 
