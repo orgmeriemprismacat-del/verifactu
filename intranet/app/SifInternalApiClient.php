@@ -870,7 +870,7 @@ class SifInternalApiClient
     public function previewOriginalCoursePaymentLink(
         string $actorId, array $roles, int $idInsc, int $idpag
     ): array {
-        return $this->blockOriginalCoursePaymentLink(
+        return $this->requestOriginalCoursePaymentLink(
             $actorId, $roles, $idInsc, $idpag, 'ADMIN_INVALIDATION', 'CURS', true
         );
     }
@@ -881,8 +881,21 @@ class SifInternalApiClient
         int $idInsc,
         int $idpag,
         string $reasonCode,
-        string $sourceType = 'CURS',
-        bool $preview = false
+        string $sourceType = 'CURS'
+    ): array {
+        return $this->requestOriginalCoursePaymentLink(
+            $actorId, $roles, $idInsc, $idpag, $reasonCode, $sourceType, false
+        );
+    }
+
+    private function requestOriginalCoursePaymentLink(
+        string $actorId,
+        array $roles,
+        int $idInsc,
+        int $idpag,
+        string $reasonCode,
+        string $sourceType,
+        bool $preview
     ): array {
         if ($idInsc <= 0 || $idpag <= 0
             || !in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)
