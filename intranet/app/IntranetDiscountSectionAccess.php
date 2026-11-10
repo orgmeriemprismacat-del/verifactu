@@ -82,6 +82,8 @@ final class IntranetDiscountSectionAccess
                 $permitted = [];
                 foreach (explode('|', $acl) as $entry) {
                     $token = trim($entry);
+                    // Legacy apartats allows a trailing |; empty entries grant nothing.
+                    if ($token === '') continue;
                     if (preg_match('/^(0|[1-9][0-9]{0,9})$/D', $token) !== 1
                         || (float) $token > 2147483647) return false;
                     $permitted[$token] = true;
