@@ -25,6 +25,7 @@ $report = [
     'schema' => [],
     'schema_columns' => [],
     'phpmailer_private_library_present' => false,
+    'qa_enqueue_gates_ready' => false,
     'qa_send_gates_ready' => false,
     'smtp_profile' => [
         'source' => 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT',
@@ -267,9 +268,12 @@ try {
         && $report['rollout_cutoff_configured'];
     // Readiness and permission to send are separate. These booleans
     // describe explicit DEV QA gates, not an SMTP delivery attempt.
+    $report['qa_enqueue_gates_ready'] = $report['ready']
+        && $report['enqueuing_enabled'];
+    // Enqueue may be disabled again after a batch has already been staged.
+    // Existing PENDING notifications still have a separately gated QA worker.
     $report['qa_send_gates_ready'] = $report['ready']
         && $report['global_smtp_enabled']
-        && $report['enqueuing_enabled']
         && $report['mailing_enabled'];
     // Readiness is not authorization to transmit and does not prove SMTP.
     $report['status'] = $report['ready'] ? 'PREFLIGHT_READY_NO_SEND' : 'REVIEW_REQUIRED';
