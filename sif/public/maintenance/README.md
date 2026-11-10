@@ -13,13 +13,23 @@ L'endpoint **temporal de només lectura** és `public/maintenance/uc049-payment-
 5. **El token desapareix abans de llegir cap dada**: per a una segona consulta cal crear-ne un altre. Si la consulta falla, no reintentar amb el mateix token. Després de la verificació, esborrar el PHP públic per FTP.
 6. No activar `SIF_REDSYS_CRON_DEV_MODE=RUN`, `SIF_COURSE_FISCAL_INVOICE_AUTO_ENQUEUE=1` ni SMTP com a part d'aquest diagnòstic. L'endpoint mai inicia cap operació econòmica.
 
+### Comprovació de preparació abans de pujar-lo
+
+- El PHP públic està **fora** del manifest estàndard PAY: no arribarà a producció en un desplegament ordinari. Cal copiar-lo manualment només a `htdocs/public/maintenance/` de PAY-DEV i eliminar-lo al final de la diagnosi.
+- L'endpoint comprova els fitxers PHP reals del servidor amb `token_get_all(..., TOKEN_PARSE)` **sense executar-los**, i compara els SHA Git exactes de la versió revisada. Això permet detectar FTP incomplet o PHP incompatible.
+- L'accés al token fa `flock(LOCK_EX | LOCK_NB)`, comprova inode i fitxer regular, el deixa buit i el destrueix **sota el mateix bloqueig** abans d'entrar a MySQL. Per això un token utilitzat o una segona petició simultània no dona una altra consulta. El servidor PHP necessita permís de lectura **i escriptura** del fitxer de token privat, i permís per eliminar-lo de `private/config/`.
+- La connexió SIF obre una transacció MySQL `READ ONLY`; el PHP no incorpora cap consulta de modificació ni invoca serveis d'efectes fiscals. Per un diagnòstic de només lectura, no activis mai els flags de worker/SMTP.
+- Si el diagnòstic queda en `PARTIAL`, la part que sí s'ha pogut consultar continua disponible. No exigeix tenir SIF operativa per mostrar les versions dels PHP carregats al servidor.
+
 ### Com interpretar el JSON
 
 - `source_checks.*=EXACT_DEPLOYMENT`: el fitxer privat PHP és idèntic byte a byte al Git blob auditat; `DIFFERENT_VERSION` indica un desplegament diferent (també per salts de línia) i `PHP_PARSE_ERROR` una errada detectada pel parser **del PHP del hosting**. Els fitxers no s'executen durant aquesta comprovació. `php_runtime` indica versió i extensions del servidor.
+- `schema_checks.*`: comparació de les columnes mínimes de 12 taules SIF; `MISSING_COLUMNS_OR_TABLE` identifica les peces absents i no executa cap migració.
+- `diagnostic_status=PARTIAL`, `issues[]`: mostra quina lectura ha fallat sense divulgar SQL ni excepcions. Si `sif_database_connected=false`, revisa DSN, usuari, contrasenya, permisos i el `runtime-secrets.ini` privat; la comprovació de versions PHP continua sent utilitzable.
 - `runtime.redsys_deferred_dispatcher=false`: el hosting no té desplegat el dispatcher per origen de la PR #1668, encara que GitHub `main` sí.
 - `redsys_last_run.status=FAILED`: comprovar `stage` i el log privat `redsys-worker-last.json` via FTP; el diagnòstic no revela errors SQL ni codi PHP.
 - `worker_job=QUEUED`, `worker_attempts=0`, `job_due_mysql=true`: el worker no ha reclamat aquella fila. Verificar cron, config, despliegue, PHP CLI i connectivitat.
-- `sif_charge=CONFIRMED` però `worker_job` no és `PROCESSED`: pot haver-se confirmat el cobrament a SIF i fallat una projecció posterior; **no crear cap altra factura**. El diagnòstic consulta `payment_allocation` per detectar-ho.
+- `sif_charge=CONFIRMED`, `invoice=ISSUED` i `worker_job=INCIDENT`: s'ha confirmat el cobrament, i la incidència pot ser **postcommit**. Mira `economic_committed`, `postcommit_incident`, `attention[]` i `next_check`: si l'AEAT està pendent, és el pas següent, mentre la incidència Redsys/SMTP es concilia per separat. **No repetir el cobrament ni la factura.** Per a les dues incidències UC-058 conegudes, existeix el llançador privat `comvive-course-notice-recovery.php` en mode `INSPECT` per defecte.
 - `aeat_queue` pendent o `pdf_document` no READY: comprovar els seus workers independents. `mail` només informa dels estats del outbox.
 - `pipeline_activity`: últim treball finalitzat segons el rellotge **MySQL local** (AEAT, PDF, correu de cobrament i correu fiscal). No demostra per si sol que el cron estigui actiu; un valor buit pot indicar que no s'ha executat mai, que encara no hi ha feina o que la taula no conté enviaments complets.
 - `ok=true` significa **consulta completada**, no AEAT ACCEPTED, pagament confirmat, QR llegible ni SMTP lliurat.
