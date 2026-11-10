@@ -14,6 +14,8 @@ final class PostPaymentCronResultRecorder
         'AEAT_TEST' => 'postpayment-aeat-test-last.json',
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
+        'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
+        'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
     ];
 
     public static function blocked(string $root, string $role, string $code): void
@@ -67,7 +69,9 @@ final class PostPaymentCronResultRecorder
             ];
             // Retain only aggregate integers, not invoices, addresses or
             // provider/AEAT payload details.
-            foreach (['selected', 'processed', 'failed', 'attempts'] as $key) {
+            foreach (['selected', 'processed', 'failed', 'attempts',
+                'scanned_confirmed', 'scanned_denied', 'eligible_messages',
+                'enqueued', 'reused', 'review'] as $key) {
                 if (isset($payload[$key]) && is_int($payload[$key])
                     && $payload[$key] >= 0) {
                     $summary['worker_result'][$key] = $payload[$key];
