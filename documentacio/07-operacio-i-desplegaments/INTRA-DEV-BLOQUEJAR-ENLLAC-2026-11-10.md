@@ -15,9 +15,9 @@
 1. Comprovar per phpMyAdmin que intra_dev.apartats, intra_dev.rols, intra_dev.usuaris són InnoDB, que l'apartat Facturació és únic i que el rol SUPERADMIN és únic i pertany als usuaris autoritzats. Fer backup de les files d'apartats abans de la migració.
 2. Comprovar a **sif_dev** l'estructura i índex únic de payment_link_source_block i redsys_payment_intent_revocation, plus la taula redsys_payment_intent. Si manquen, seguir els fitxers SIF originals:
    - sif/database/migrations/2026_10_12_000011_add_payment_link_source_block.sql
-   - sif/database/migrations/2026_10_12_000010_add_redsys_payment_intent_revocation.sql (verificar el nom real si difereix).
+   - sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql.
    Cal completar aquestes migracions **abans de desplegar el guard del checkout**; la consulta d'un ledger absent falla tancada en DEV.
-3. Comprovar que INTRA DEV obre la sessió amb comprobarSessio.php i que el runtime HMAC de SifInternalApiClient ja té la configuració de comunicació INTRA-DEV → PAY-DEV. No afegir SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES com a rol d'usuari ni activar SIF_PAYMENT_LINK_REVOCATION_ENABLED per autoritzar persones.
+3. Comprovar que INTRA DEV obre la sessió amb comprovarSessio.php i que el runtime HMAC de SifInternalApiClient ja té la configuració de comunicació INTRA-DEV → PAY-DEV. No afegir SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES com a rol d'usuari ni activar SIF_PAYMENT_LINK_REVOCATION_ENABLED per autoritzar persones.
 4. Desplegar **conjuntament** els fitxers PHP/JS/CSS modificats de la PR a INTRA DEV i el controlador/servei/guard SIF a PAY DEV, sense cap canvi a PRE/PROD. Fer còpia de seguretat de cada fitxer substituït; comprovar que el codi nou i la migració corresponen al mateix SHA.
 5. Executar, amb permisos de phpMyAdmin sobre **intra_dev**, intranet/database/migrations/2026_11_10_000001_payment_link_admin_menu_acl_dev.sql. Exigir preflight_ok=1 i comprovar les tres files de Facturació, Gestió de pagaments i Anul·lar enllaç. La migració és DML-only i idempotent; no altera usuaris/rols ni restableix ACL modificades.
 6. En «Developer → Gestionar accessos», verificar el permís de la nova ruta. Inicialment només SUPERADMIN. Si s'assigna Secretaria/Facturació, donar VISUALITZAR i EDITAR a la ruta i VISUALITZAR als dos pares; provar que retirar EDITAR impedeix el POST.
