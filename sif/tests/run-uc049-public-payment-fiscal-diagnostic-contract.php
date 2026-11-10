@@ -18,7 +18,7 @@ $count = count(array_filter((array) ($manifest['sifFiles'] ?? []),
         $name === 'public/maintenance/uc049-payment-fiscal-diagnostic.php'
 ));
 $checks = [
-    'PAY release manifest unique' => $count === 1,
+    'Temporary public diagnostic excluded from standard PAY release' => $count === 0,
     'DEV host restricted' => str_contains($source, "'pay-dev.prisma.cat'"),
     'DEV environment restricted' => str_contains($source, "'development'"),
     'HTTPS required' => str_contains($source, '$https'),
