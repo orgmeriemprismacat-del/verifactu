@@ -123,7 +123,7 @@ try {
             $result = $service->run($sif, $web, $order, $mode === 'APPLY');
             $report['results'][] = $result;
             if (!in_array($result['status'] ?? null,
-                ['READY_TO_ENQUEUE', 'ENQUEUED', 'EXISTING_NOTICE_REQUIRES_REVIEW'], true)) {
+                ['READY_TO_ENQUEUE', 'ENQUEUED'], true)) {
                 $allOk = false;
             }
         } catch (\Throwable) {
