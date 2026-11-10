@@ -40,7 +40,7 @@ final class PostPaymentPipelineInspector
         $report = [
             'read_only' => true,
             'environment' => 'development',
-            'configs' => $this->configChecks($config),
+            'configs' => $this->configChecks($db, $config),
             'orders' => [],
         ];
         foreach ($orders as $order) {
@@ -178,7 +178,7 @@ final class PostPaymentPipelineInspector
     }
 
     /** @param array<string,mixed> $config @return array<string,mixed> */
-    private function configChecks(array $config): array
+    private function configChecks(\PDO $db, array $config): array
     {
         $aeat = is_array($config['aeat'] ?? null) ? $config['aeat'] : [];
         $docs = is_array($config['documents'] ?? null) ? $config['documents'] : [];
@@ -237,11 +237,34 @@ final class PostPaymentPipelineInspector
             $aeatCheck = ['ready' => false, 'failed_checks' => ['AEAT_PREFLIGHT_FAILED']];
         }
 
+        // A prior REVIEW/DEAD_LETTER or throttled queue head can prevent
+        // the later invoices from being sent even if their own job is PENDING.
+        // Use the canonical queue metrics, not a guessed per-invoice ETA.
+        $queueMetrics = [
+            'readable' => false,
+            'head_status' => 'UNKNOWN',
+            'flow_control_hold' => null,
+        ];
+        try {
+            $metrics = (new \Prisma\Sif\Repository\FiscalQueueMetricsRepository())->snapshot($db);
+            $queueMetrics = [
+                'readable' => true,
+                'head_status' => (string) ($metrics['head']['status'] ?? 'NONE'),
+                'head_attempts' => (int) ($metrics['head']['attempts'] ?? 0),
+                'due' => (int) ($metrics['due'] ?? 0),
+                'unresolved_dead_letter' => (int) ($metrics['unresolved_dead_letter'] ?? 0),
+                'flow_control_hold' => ($metrics['flow_control_hold'] ?? null),
+            ];
+        } catch (\Throwable) {
+            // Error remains visible as UNKNOWN; do not promote a false READY.
+        }
+
         return [
             'aeat' => [
                 'mode' => $mode,
                 'test_mode_selected' => $mode === 'test',
                 'preflight' => $aeatCheck,
+                'queue_global' => $queueMetrics,
             ],
             'pdf' => [
                 'document_root_private_and_writable' => $privateRootOkay,
