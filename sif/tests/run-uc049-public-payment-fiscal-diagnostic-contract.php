@@ -38,6 +38,10 @@ $checks = [
     'No business secrets in output' => !str_contains($source, 'LAST_ERROR')
         && !str_contains($source, 'BILLING_NIF')
         && !str_contains($source, 'IMPORT_ASSIGNAT'),
+    'Native parse validation of deployed PHP files' => str_contains($source, 'token_get_all($source, TOKEN_PARSE)')
+        && str_contains($source, "'PHP_PARSE_ERROR'"),
+    'Exact deployed source fingerprints' => str_contains($source, "'EXACT_DEPLOYMENT'")
+        && str_contains($source, "'DIFFERENT_VERSION'"),
     'No error trace output' => !str_contains($source, 'getTraceAsString'),
     'PDF and AEAT are read-only status checks' =>
         str_contains($source, 'FROM fiscal_queue')
