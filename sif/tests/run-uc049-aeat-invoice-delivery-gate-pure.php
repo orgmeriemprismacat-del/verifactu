@@ -13,7 +13,7 @@ $ready = [
     'RECORD_TYPE' => 'ALTA', 'RECORD_AEAT' => 'ACCEPTED',
     'RECORD_ORDER' => 12, 'QUEUE_ORDER' => '12', 'QUEUE_STATUS' => 'SENT',
     'RECORD_SENT_AT' => '2026-11-10 10:01:00', 'QUEUE_SENT_AT' => '2026-11-10 10:01:00',
-    'RECORD_RESPONSE' => '{"requires_review":false,"duplicate":false}',
+    'RECORD_RESPONSE' => '{"estado_registro":"Correcto","requires_review":false,"duplicate":false,"response_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}',
 ];
 $cases = [
     ['clean ALTA', [], true, 'AEAT_ACCEPTED'],
