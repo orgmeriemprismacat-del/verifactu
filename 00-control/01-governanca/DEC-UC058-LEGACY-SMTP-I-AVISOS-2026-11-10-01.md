@@ -80,6 +80,16 @@ El planificador ja no usa únicament l'absència de `COURSE_TPV_GESTIO` com a se
 
 El compositor comprova de nou abans d'SMTP les igualtats binàries de `DS_ORDER` entre banc, intenció i enllaç fiscal, així com `IDPAG` i `SOURCE_ID` de l'intent contra el `SNAPSHOT_JSON` immutable. S'han afegit regressions sense DB real per aquests casos; falta executar-les amb PHP natiu i després validar SQL/MySQL8 a DEV. **Cap SMTP, cron ni desplegament habilitats.**
 
+## Compatibilitat explícita amb el runtime privat de WEB
+
+La configuració dels correus de WEB **ja existia** en `web/app/inc/WebRuntimeSecrets.php` i en el bootstrap `web/private/config/web-runtime-bootstrap.php`: mode DEV `WEB_DEV_SMTP_MODE` (`mock`, `sink` o `redirect`) i bústia `WEB_DEV_SMTP_TEST_RECIPIENT`. Els mòduls de matrícula de WEB utilitzen `MailSMTPComvive.php` amb aquestes opcions i els perfils d'autenticació vigents a `web_dev.params`. **No s'ha d'inventar un segon compte SMTP per a PAY.**
+
+El SIF disposa de `sif/config/load-runtime-secrets.php`, que pot importar les dues claus `WEB_*` del runtime PRIVAT de PAY si hi són, però no `WEB_DB_*`. El bootstrap HTTP de WEB valida el host `web-dev.prisma.cat` i **no es pot incloure** com a dependència d'un cron `pay-dev.prisma.cat`. Els processos PHP de WEB i PAY no comparteixen automàticament les variables. L'accés de PAY a la taula WEB continua emprant l'accés existent `SIF_LEGACY_DB_*` en lectura, sense duplicar contrasenyes en INI ni copiar fitxers de WEB.
+
+El nou worker CURS tracta la política WEB com una restricció addicional **quan és present** a PAY: `mock`/ `sink` bloquegen SMTP remot, `redirect` exigeix la mateixa bústia de proves que el control SIF ja existent, i un mode inexistent a PAY no relaxa ni substitueix `SIF_DEV_SMTP_TEST_RECIPIENT`. El preflight privat mostra només el mode i el booleà de compatibilitat, mai les adreces ni les claus. Així no s'introdueixen noves variables de credencials ni es canvia el destinatari real dels correus de PAY. El correu fiscal de factura manté el seu worker canònic independent.
+
+La verificació real de mode i compte a Comvive resta pendent; les comprovacions PHP de la branca continuen sense execució nativa. Cap SMTP ni cron s'ha activat.
+
 ## Controls abans del GO
 
 - Verificar exclusivament a `WEB_DEV` l'existència de `params` i una sola fila activa `TIPUS=autentificacioPagament`, sense imprimir `VALOR`.
