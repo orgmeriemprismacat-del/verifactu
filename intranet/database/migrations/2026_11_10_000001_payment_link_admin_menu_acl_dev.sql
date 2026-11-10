@@ -16,14 +16,11 @@ SET @fact_parent_id := (
   WHERE BINARY URL=BINARY '/facturacio/'
 );
 SET @fact_parent_level := (SELECT NIVELL FROM apartats WHERE ID=@fact_parent_id);
-SET @fact_admin_count := (SELECT COUNT(*) FROM rols WHERE UPPER(ROL)='ADMINISTRADOR');
-SET @fact_finance_count := (SELECT COUNT(*) FROM rols WHERE UPPER(ROL)='FACTURACIÓ');
 SET @fact_super_count := (SELECT COUNT(*) FROM rols WHERE UPPER(ROL)='SUPERADMIN');
-SET @fact_admin_id := (SELECT MIN(ID) FROM rols WHERE UPPER(ROL)='ADMINISTRADOR');
-SET @fact_finance_id := (SELECT MIN(ID) FROM rols WHERE UPPER(ROL)='FACTURACIÓ');
 SET @fact_super_id := (SELECT MIN(ID) FROM rols WHERE UPPER(ROL)='SUPERADMIN');
-SET @fact_initial_acl := CONCAT(@fact_admin_id, '|', @fact_finance_id,
-  IF(@fact_super_id IS NULL,'',CONCAT('|',@fact_super_id)));
+-- Grant only the existing SUPERADMIN by default; use the existing Intranet
+-- role-permission manager to grant the action to Finance/Secretary if desired.
+SET @fact_initial_acl := CAST(@fact_super_id AS CHAR);
 SET @fact_group_count := (
   SELECT COUNT(*) FROM apartats WHERE BINARY URL=BINARY @fact_group_url
 );
@@ -36,8 +33,8 @@ SET @fact_leaf_count := (
 SET @fact_preflight_ok := IF(
   DATABASE()='intra_dev'
   AND @fact_parent_count=1 AND @fact_parent_level BETWEEN 1 AND 5
-  AND @fact_admin_count=1 AND @fact_finance_count=1 AND @fact_super_count <= 1
-  AND CHAR_LENGTH(@fact_initial_acl) <= 20
+  AND @fact_super_count=1
+  AND CHAR_LENGTH(@fact_initial_acl) BETWEEN 1 AND 20
   AND @fact_group_count IN (0,1)
   AND @fact_leaf_count IN (0,1)
   AND (@fact_group_count=0 OR
