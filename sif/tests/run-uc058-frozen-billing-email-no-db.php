@@ -176,6 +176,14 @@ $check('payment, fiscal and SMTP are separate',
     && !str_contains($worker, 'registerPayment(')
     && !str_contains($producer, 'send('));
 
+$usoc = (string) file_get_contents(
+    dirname(__DIR__) . '/src/Service/UsocStudentPaymentNoticeVerifier.php'
+);
+$check('USOC student receipt also binds to confirmed PAY billing mail',
+    str_contains($usoc, 'CoursePaymentBillingRecipient::fromSnapshot($snapshot)')
+    && str_contains($usoc, 'CoursePaymentBillingRecipient::RESOLUTION')
+    && !str_contains($usoc, 'LEGACY_INSCRIPTION_EMAIL_HASH'));
+
 $manifest = json_decode(
     (string) file_get_contents(dirname(__DIR__) . '/config/pay-domain-deployment.json'),
     true, 512, JSON_THROW_ON_ERROR
