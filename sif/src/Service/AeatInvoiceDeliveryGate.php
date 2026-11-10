@@ -114,8 +114,13 @@ final class AeatInvoiceDeliveryGate
             return ['ready' => false, 'reason' => 'AEAT_EVIDENCE_MISMATCH'];
         }
         if (!is_array($decoded)
-            || ($decoded['requires_review'] ?? false) === true
-            || ($decoded['duplicate'] ?? false) === true) {
+            || ($decoded['estado_registro'] ?? null) !== 'Correcto'
+            || !is_string($decoded['response_sha256'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $decoded['response_sha256']) !== 1) {
+            return ['ready' => false, 'reason' => 'AEAT_EVIDENCE_MISMATCH'];
+        }
+        if (($decoded['requires_review'] ?? null) !== false
+            || ($decoded['duplicate'] ?? null) !== false) {
             return ['ready' => false, 'reason' => 'AEAT_REVIEW'];
         }
         return ['ready' => true, 'reason' => 'AEAT_ACCEPTED'];
