@@ -74,9 +74,9 @@ Per al PDF amb QR, l'ordre nou és **QR tributari (una vegada, al principi de la
 ### Dues notificacions separades
 
 - `COURSE_PAYMENT_CONFIRMED`: correu curt del cobrament confirmat sense dades fiscals adjuntes; correspon al worker CURS existent `process-course-notification-outbox.php`.
-- `COURSE_FISCAL_INVOICE_READY`: correu amb **un PDF fiscal amb QR**. Només es prepara després que el correu de cobrament consti `SENT` i de validar `factura.ESTAT_AEAT=ACCEPTED`, l'últim `factura_registres` ALTA ACCEPTED i la `fiscal_queue` corresponent `SENT` (sense error o revisió), `factura_documents` PDF `READY`, CHARGE confirmat i email de la notificació original CURS igual al destinatari fiscal de la factura congelada. Cada factura només origina una notificació fiscal (clau idempotent per `UUID_FACTURA`); fraccions addicionals no reenvien el mateix PDF. Factures empresarials o amb contacte diferent es deixen per la via signada UC-049, mai s'envien a l'alumne per simple rol de pagador.
+- `COURSE_FISCAL_INVOICE_READY`: correu independent amb **un PDF fiscal amb QR** després de validar `factura.ESTAT_AEAT=ACCEPTED`, ALTA i cua AEAT corresponents, PDF `READY`, CHARGE confirmat i dades fiscals **confirmades al checkout original**, contrastades amb la factura immutable. El correu de cobrament pot seguir `PENDING` o tenir incidència SMTP: **no bloqueja l'obligació de lliurar la factura**. L'adreça fiscal confirmada pot diferir de l'email acadèmic; mai s'envia el PDF a l'alumne pel simple fet de ser pagador. Una notificació per UUID_FACTURA; una factura emesa prèviament o sense prova de confirmació fiscal entra a la via signada UC-049.
 - `UC049_FISCAL_INVOICE` (manual): aprovat per operador, també espera acceptació AEAT i document fiscal READY abans de passar a SMTP.
-- PACK/REGAL que adjuntin PDF fiscal esperen igualment una acceptació AEAT neta; GRUP conserva el seu correu de rebut sense PDFs de tercers.
+- PACK/REGAL/GRUP mantenen els seus circuits de notificació actuals: aquest lot **no altera** llurs guards d'enviament. La coordinació AEAT global queda fora d'aquest canvi fins a una revisió independent.
 
 ### Control des de Comvive sense SSH
 
