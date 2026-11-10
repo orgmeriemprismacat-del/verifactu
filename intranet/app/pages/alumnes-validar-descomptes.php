@@ -18,9 +18,8 @@ try {
     // This check only opens the shell; business scopes remain independent.
     require_once dirname(__DIR__) . '/IntranetDiscountSectionAccess.php';
     IntranetDiscountSectionAccess::actor((bool) ($configOk ?? false), 'READ');
-    // Independent business permissions: neither screen disables the other.
-    // UC116 read roles (Gestió/Facturació/Secretaria) are resolved from rols
-    // in the same rechecked Intranet session, not the USOC action policy.
+    // The menu's apartats permissions are the only staff-role source. READ
+    // controls metadata and WRITE controls actions; SIF keeps per-case grants.
     $uc116Authorized = false;
     $csrfUc116DiscountSummary = '';
     try {
@@ -32,6 +31,7 @@ try {
         // Metadata view stays hidden; UC019 authority is evaluated separately.
     }
     $uc019Authorized = false;
+    $uc019CanEdit = false;
     $csrfToken = '';
     $actorScope = '';
     try {
@@ -46,6 +46,12 @@ try {
         $csrfToken = $_SESSION['csrf_validar_descomptes'];
         $actorScope = hash('sha256', $actorId);
         $uc019Authorized = true;
+        try {
+            UC019SecretaryAccess::actor((bool) ($configOk ?? false), 'WRITE');
+            $uc019CanEdit = true;
+        } catch (Throwable $ignored) {
+            // READ permits consulting the queue without approving it.
+        }
     } catch (Throwable $ignored) {
         // USOC decision controls remain hidden; no authorization fallback.
     }
@@ -67,7 +73,7 @@ try {
         UC020bSecretaryEvidenceGate::pageActor((bool) ($configOk ?? false));
         $uc020bSecretaryAuthorized = true;
     } catch (Throwable $ignored) {
-        // A current configured action-role is required just to offer the link;
+        // Current apartats roles control the section; SIF grants control a case.
         // each operation also requires its own SIF revocable per-case grant.
     }
     $uc020bGrantOwnerAuthorized = false;
@@ -117,7 +123,7 @@ output { display: block; white-space: pre-wrap; min-height: 2rem; }
 small { color: #444; }
 </style>
 </head>
-<body data-uc019-actor="<?= htmlspecialchars($actorScope, ENT_QUOTES, 'UTF-8') ?>">
+<body data-uc019-actor="<?= htmlspecialchars($actorScope, ENT_QUOTES, 'UTF-8') ?>" data-uc019-can-write="<?= $uc019CanEdit ? '1' : '0' ?>">
 <main>
 <h1>Validació de descomptes</h1>
 <?php if ($noBusinessViews): ?>
@@ -165,7 +171,8 @@ Cada expedient requereix permisos individuals vigents al SIF.</small></p>
 <?php endif; ?>
 <?php if ($uc019Authorized): ?>
 <h2>Afiliació USOC · Secretaria</h2>
-<p>Consulta una inscripció i confirma l'afiliació comunicada per FEUSOC. L'acceptació no genera cap cobrament ni factura per si mateixa.</p>
+<p>Consulta les inscripcions i, si tens permís d'edició a l'apartat, confirma l'afiliació comunicada per FEUSOC. L'acceptació no genera cap cobrament ni factura per si mateixa.</p>
+<?php if (!$uc019CanEdit): ?><p><small>Mode consulta: el teu rol no està inclòs a ROLS_EDITAR d'aquest apartat.</small></p><?php endif; ?>
 <section aria-labelledby="uc019-cua-titol">
 <h2 id="uc019-cua-titol">Inscripcions pendents</h2>
 <button type="button" id="uc019-carregar">Actualitzar pendents</button>
