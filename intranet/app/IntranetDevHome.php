@@ -32,8 +32,12 @@ final class IntranetDevHome
         } finally { $db->closeStmt(); }
     }
 
-    private static function icon(string $html): string
+    private static function icon(string $html, string $route): string
     {
+        // Safe display fallback until intra_dev.apartats.ICONA is reconciled.
+        if (rtrim($route, '/') === '/alumnes/validar-descomptes') {
+            return '<i class="material-icons" aria-hidden="true">fact_check</i>';
+        }
         preg_match('/class=[\'\"][^\'\"]*material-icons[^\'\"]*[\'\"][^>]*>\s*([a-z0-9_]+)\s*</i', $html, $match);
         return '<i class="material-icons" aria-hidden="true">' . self::e($match[1] ?? 'folder') . '</i>';
     }
@@ -68,7 +72,7 @@ final class IntranetDevHome
                 || (int) $a['ID_NIVELL_PARE'] !== $parent
                 || (int) $a['ID'] === $parent) continue;
             $children = self::tree($sections, (int) $a['ID'], $depth + 1);
-            $label = self::icon((string) $a['ICONA']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
+            $label = self::icon((string) $a['ICONA'], (string) $a['URL']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
             if ($children !== '') {
                 // Developer may itself be the legacy calendar route. Once the
                 // new submenu is attached, preserve that existing action as
