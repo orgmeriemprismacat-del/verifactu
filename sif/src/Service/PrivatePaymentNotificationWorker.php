@@ -165,7 +165,10 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED', 'sent' => false];
         }
         if ($prepared['ready'] !== true) {
-            if ($sendReal && ($prepared['reason'] ?? '') === 'WAIT_DOCUMENT') {
+            if ($sendReal && in_array(($prepared['reason'] ?? ''), [
+                'WAIT_DOCUMENT', 'WAIT_AEAT', 'AEAT_REVIEW', 'AEAT_INCIDENT',
+                'AEAT_EVIDENCE_MISMATCH', 'INVOICE_MISSING', 'INVOICE_NOT_ISSUED',
+            ], true)) {
                 $postpone = $sif->prepare(
                     "UPDATE notification_outbox
                      SET NEXT_ATTEMPT_AT = ?
