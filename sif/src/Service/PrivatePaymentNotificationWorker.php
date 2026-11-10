@@ -41,10 +41,26 @@ final class PrivatePaymentNotificationWorker
             throw new \InvalidArgumentException('Unapproved legacy notice worker scope');
         }
         $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
+        $this->legacyCourseScope = $scopedCodes !== null;
     }
 
     /** @var list<string> */
     private array $allowedCodes;
+    private bool $legacyCourseScope = false;
+
+    private function assertLegacyCourseSmtpEnabled(bool $sendReal): void
+    {
+        // Both the private Comvive wrapper AND the worker itself enforce
+        // this boundary. A caller cannot bypass it by invoking processOne()
+        // directly or passing an approved custom scope in another environment.
+        if ($this->legacyCourseScope && $sendReal
+            && (getenv('SIF_ENV') !== 'development'
+                || getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1'
+                || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
+                || !filter_var(getenv('SIF_DEV_SMTP_TEST_RECIPIENT'), FILTER_VALIDATE_EMAIL))) {
+            throw new \LogicException('Legacy CURS SMTP requires explicit DEV QA authorization');
+        }
+    }
 
     public function runBatch(
         \PDO $sif,
@@ -56,6 +72,7 @@ final class PrivatePaymentNotificationWorker
         if ($limit < 1 || $limit > 100) {
             throw new \InvalidArgumentException('Notification batch limit must be 1..100');
         }
+        $this->assertLegacyCourseSmtpEnabled($sendReal);
         // Batch entrypoint has the same pre-I/O safety fence as processOne().
         // A bad real-send configuration must not even enumerate outbox rows.
         if ($sendReal && $this->transport === null) {
@@ -112,6 +129,7 @@ final class PrivatePaymentNotificationWorker
         if (!self::validNotificationUuid($uuid)) {
             throw new \InvalidArgumentException('Invalid notification UUID');
         }
+        $this->assertLegacyCourseSmtpEnabled($sendReal);
         // Fail BEFORE any source read, composer or outbox claim. Otherwise a
         // pre-SMTP preparation failure could be marked FAILED even though no
         // transport was configured for this invocation.
