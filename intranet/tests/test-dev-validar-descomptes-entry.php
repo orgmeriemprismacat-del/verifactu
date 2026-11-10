@@ -43,9 +43,18 @@ try {
     $check(str_contains($rewrite, 'RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]'), 'REWRITE_MISSING');
     $check(str_contains($menu, "'/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/'"), 'AJAX_MENU_UNLINKED');
     $check(str_contains($home, "if (\$a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';"), 'HOME_MENU_UNLINKED');
+    $check(str_contains($menu, "\$entry['url'] === '/alumnes/validar-descomptes/'")
+        && str_contains($menu, "? 'fact_check'"), 'AJAX_ICON_NOT_FIXED');
+    $check(str_contains($home, "rtrim(\$route, '/') === '/alumnes/validar-descomptes'")
+        && str_contains($home, '>fact_check</i>'), 'HOME_ICON_NOT_FIXED');
     $check(str_contains($gateway, "IntranetPublicBoundary::enforce(__FILE__)"), 'PUBLIC_BOUNDARY_MISSING');
     $check(str_contains($gateway, "/app/pages/alumnes-validar-descomptes.php"), 'GATEWAY_PRIVATE_TARGET_MISSING');
     $check(str_contains($page, "require dirname(__DIR__) . '/inc/comprovarSessio.php'"), 'SESSION_RECHECK_MISSING');
+    $check(str_contains($page, "LegacyInvoiceReadAuthorization::assertCanView(\$viewer, '/alumnes/validar-descomptes/')"), 'SECTION_RBAC_MISSING');
+    $check(str_contains($page, "if (!(\$configOk ?? false)"), 'SECTION_SESSION_GUARD_MISSING');
+    $check(str_contains($page, 'if ($noBusinessViews):')
+        && str_contains($page, 'Funcionalitats no disponibles'), 'SAFE_EMPTY_STATE_MISSING');
+    $check(!str_contains($page, 'No authorized discount view is available.'), 'OLD_GENERIC_403_REMAINS');
     $check(str_contains($page, 'UC019SecretaryAccess::assertEnabled()'), 'USOC_GUARD_MISSING');
     $check(str_contains($page, 'UC116DiscountSummaryAccess::actor('), 'HISTORIC_READ_GUARD_MISSING');
     $check(str_contains($page, 'UC116SecretaryAccess::assertEnabled()'), 'UC116_REVIEW_GUARD_MISSING');
