@@ -35,6 +35,11 @@ try {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','QA_RECIPIENT_UNAVAILABLE');
         exit(1);
     }
+    $cutoff=trim((string)getenv('SIF_COURSE_LEGACY_NOTICES_START_AT'));
+    if (!\Prisma\Sif\Service\CourseLegacyNoticePolicy::validCutoff($cutoff)) {
+        $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','LEGACY_NOTICES_CUTOFF_REQUIRED');
+        exit(1);
+    }
     try {
         $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
         $smtp=(new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
