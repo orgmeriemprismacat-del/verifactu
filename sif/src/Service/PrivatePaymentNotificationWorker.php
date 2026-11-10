@@ -136,12 +136,12 @@ final class PrivatePaymentNotificationWorker
         if (!is_array($row)) {
             throw new \RuntimeException('Notification outbox result invalid');
         }
+        if ((string) $row['STATUS'] !== 'PENDING') {
+            return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
+        }
         if ((string) $row['TEMPLATE_CODE'] === 'COURSE_FISCAL_INVOICE_READY'
             && getenv('SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED') !== '1') {
             return ['uuid_notification' => $uuid, 'status' => 'FISCAL_EMAIL_DISABLED', 'sent' => false];
-        }
-        if ((string) $row['STATUS'] !== 'PENDING') {
-            return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
         }
         if ((string) $row['TEMPLATE_CODE'] === 'UC049_DEV_INVOICE_QA'
             && getenv('SIF_ENV') !== 'development') {
