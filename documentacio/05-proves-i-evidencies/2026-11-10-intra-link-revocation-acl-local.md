@@ -12,6 +12,14 @@
 - Còpia local exacta: **3641 bytes**, Adler32 **1713580771**.
 - php -l: **No syntax errors detected**.
 
+## Control PHP del subflux de deute de baixa preservat
+
+- Fitxer: sif/public/api/withdrawn-course-debt/manage.php (versió de la mateixa branca).
+- Bytes GitHub i còpia PHP local: **4261**.
+- Adler32 GitHub i còpia PHP local: **819346024**.
+- PHP 8.4.24: **php -l PASS**.
+- Les accions de deute conserven els seus gates operatius; no hi ha proves MySQL/HTTP del subflux.
+
 ## Proves pures executades
 
 Amb una classe PDO fake local i SifException substituïda només per a l'assaig (sense connexió real), **8/8 PASS**:
