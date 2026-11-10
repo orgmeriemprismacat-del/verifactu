@@ -62,17 +62,24 @@ try {
         $transport,$scope
     );
     $results=$worker->runBatch($sif,$web,'',20,true);
-    $failed=count(array_filter($results,static fn(array $x): bool =>
+    $accepted=count(array_filter($results,static fn(array $x): bool =>
+        ($x['status']??null)==='SENT' && ($x['sent']??null)===true
+    ));
+    $review=count(array_filter($results,static fn(array $x): bool =>
         in_array((string)($x['status']??''),[
             'FAILED','FAILED_PRE_SEND','AMBIGUOUS_REVIEW','REVIEW_REQUIRED',
             'ACCEPTED_UNRECORDED_REVIEW'
         ],true)
     ));
+    $blocked=count($results)-$accepted-$review;
+    // "processed" means SMTP ACK and persisted SENT, not simply a selected
+    // PENDING row. Ambiguous acceptance is NOT reported as a success.
     echo json_encode([
-        'ok'=>$failed===0,'status'=>$failed===0?'BATCH_COMPLETED':'BATCH_REVIEW',
-        'selected'=>count($results),'processed'=>count($results),'failed'=>$failed,
+        'ok'=>$review===0,'status'=>$review===0?'BATCH_COMPLETED':'BATCH_REVIEW',
+        'selected'=>count($results),'processed'=>$accepted,'failed'=>$review,
+        'not_sent'=>$blocked,
     ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
-    exit($failed===0?0:1);
+    exit($review===0?0:1);
 } catch (\Throwable) {
     // Fail before the first outbox operation or SMTP socket. An armed worker
     // already has a shutdown recorder that will mark the run unsuccessful.
