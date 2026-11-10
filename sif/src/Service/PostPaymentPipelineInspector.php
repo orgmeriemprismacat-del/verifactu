@@ -62,7 +62,7 @@ final class PostPaymentPipelineInspector
     {
         $intent = $this->one($db,
             'SELECT i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID, i.SNAPSHOT_JSON,
-                    p.UUID_PAYMENT, p.ESTAT AS PAYMENT_STATUS,
+                    i.EXPECTED_AMOUNT, p.UUID_PAYMENT, p.ESTAT AS PAYMENT_STATUS,
                     l.UUID_FACTURA, f.NUM_VISIBLE, f.ESTAT_FACTURA, f.ESTAT_AEAT
              FROM redsys_payment_intent i
              LEFT JOIN payment_transaction p ON p.DS_ORDER = i.DS_ORDER
@@ -83,15 +83,13 @@ final class PostPaymentPipelineInspector
             // fiscal pipeline. It must have no CHARGE or invoice at all.
             if ($invoice === '' && $uuidPayment === '') {
                 $rejected = $this->one($db,
-                    'SELECT STATUS, SIGNATURE_VALID, RESPONSE_CODE
+                    'SELECT STATUS, SIGNATURE_VALID, RESPONSE_CODE, IMPORT AS BANK_AMOUNT
                      FROM redsys_notifications
                      WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?',
                     [$order,$order]
                 );
-                $response = (string)($rejected['RESPONSE_CODE'] ?? '');
-                if (($rejected['STATUS'] ?? null) === 'ERROR'
-                    && (int)($rejected['SIGNATURE_VALID'] ?? 0) === 1
-                    && ctype_digit($response) && (int)$response >= 100) {
+                if ($rejected !== null
+                    && self::signedDenialMatchesFrozenIntent($intent, $rejected)) {
                     return [
                         'ds_order'=>$order, 'status'=>'INSPECTED',
                         'bank_outcome'=>'SIGNED_DENIED_NO_FISCAL_EFFECT',
@@ -102,6 +100,11 @@ final class PostPaymentPipelineInspector
                         ],
                         'next_steps'=>['mail'=>'CHECK_DECLINED_BUYER_AND_INTERNAL_QA'],
                     ];
+                }
+                if ($rejected !== null && ($rejected['STATUS'] ?? '') === 'ERROR'
+                    && (int) ($rejected['SIGNATURE_VALID'] ?? 0) === 1) {
+                    return ['ds_order' => $order, 'status' => 'REVIEW_REQUIRED',
+                        'reason' => 'SIGNED_DENIAL_SOURCE_MISMATCH'];
                 }
             }
             return ['ds_order' => $order, 'status' => 'REVIEW_REQUIRED',
@@ -208,6 +211,44 @@ final class PostPaymentPipelineInspector
                         : 'REVIEW_RECIPIENT_PROVENANCE'),
             ],
         ];
+    }
+
+    /**
+     * A signed failure alone is not sufficient to classify a declined CURS:
+     * the frozen intent and amount must still match its bank notification.
+     * No fiscal effect or source can be reconstructed by this inspector.
+     */
+    private static function signedDenialMatchesFrozenIntent(array $intent, array $bank): bool
+    {
+        $response = (string) ($bank['RESPONSE_CODE'] ?? '');
+        if (($bank['STATUS'] ?? '') !== 'ERROR'
+            || (int) ($bank['SIGNATURE_VALID'] ?? 0) !== 1
+            || !ctype_digit($response) || (int) $response < 100
+            || (int) $response > 9999
+            || ($intent['SOURCE_TYPE'] ?? null) !== 'CURS') {
+            return false;
+        }
+        try {
+            $snapshot = json_decode(
+                (string) ($intent['SNAPSHOT_JSON'] ?? ''),
+                true, 64, JSON_THROW_ON_ERROR
+            );
+            if (!is_array($snapshot)
+                || (string) ($intent['SOURCE_ID'] ?? '') !==
+                    (string) ($snapshot['inscription']['ID'] ?? '')
+                || (string) ($intent['IDPAG'] ?? '') !==
+                    (string) ($snapshot['payment']['idpag'] ?? '')) {
+                return false;
+            }
+            $expected = CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT'] ?? null);
+            return $expected > 0
+                && $expected === CourseLegacyNoticePolicy::cents($bank['BANK_AMOUNT'] ?? null)
+                && $expected === CourseLegacyNoticePolicy::cents(
+                    $snapshot['payment']['amount'] ?? null
+                );
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /** @return array<string,string> */
@@ -364,8 +405,8 @@ final class PostPaymentPipelineInspector
                 'course_legacy_notice_smtp_dev_enabled' =>
                     getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') === '1',
                 'course_legacy_notice_start_at_configured' =>
-                    preg_match('/^20\d\d-\d\d-\d\d \d\d:\d\d:\d\d$/D',
-                        (string) getenv('SIF_COURSE_LEGACY_NOTICES_START_AT')) === 1,
+                    CourseLegacyNoticePolicy::validCutoff(
+                        (string) getenv('SIF_COURSE_LEGACY_NOTICES_START_AT')),
             ],
         ];
     }
