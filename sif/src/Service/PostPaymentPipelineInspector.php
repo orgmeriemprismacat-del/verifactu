@@ -131,6 +131,25 @@ final class PostPaymentPipelineInspector
         $aeatStatus = $aeatJobs === [] ? 'MISSING_AEAT_JOB' : (string) $aeatJobs[0]['STATUS'];
         $mailStatus = $mail === null ? 'MISSING_MAIL_OUTBOX' : (string) $mail['STATUS'];
         $readyPdfCount = (int) ($pdfDocs['READY_TOTAL'] ?? 0);
+        // Preserve the distinct original recipients as separate durable
+        // notification rows. Never infer a Sent status from the fiscal mail.
+        $legacyMessages = $this->rows($db,
+            "SELECT TEMPLATE_CODE, STATUS FROM notification_outbox
+             WHERE CORRELATION_ID = ? AND TEMPLATE_CODE IN (
+                'COURSE_TPV_GESTIO','COURSE_TPV_SUPORT','COURSE_TPV_RESGUARD',
+                'COURSE_TPV_MOROSITAT','COURSE_TPV_DENEGAT_GESTIO',
+                'COURSE_TPV_DENEGAT_RESGUARD','COURSE_TPV_DENEGAT_COMPRADOR')
+             ORDER BY ID ASC LIMIT 8",
+            ['REDSYS|' . $order]
+        );
+        $legacyStatus = [];
+        foreach ($legacyMessages as $legacyMessage) {
+            $code = (string) $legacyMessage['TEMPLATE_CODE'];
+            if (isset($legacyStatus[$code])) {
+                throw SifException::conflict('Duplicate legacy notice template scope');
+            }
+            $legacyStatus[$code] = (string) $legacyMessage['STATUS'];
+        }
 
         return [
             'ds_order' => $order,
@@ -158,6 +177,11 @@ final class PostPaymentPipelineInspector
             'mail' => [
                 'status' => $mailStatus,
                 'frozen_billing_recipient_matches' => $emailMatches,
+            ],
+            'legacy_internal_mail' => [
+                'message_count' => count($legacyStatus),
+                'statuses' => $legacyStatus,
+                'buyer_fiscal_mail_is_independent' => true,
             ],
             'next_steps' => [
                 'aeat' => $aeatStatus === 'MISSING_AEAT_JOB'
@@ -303,6 +327,13 @@ final class PostPaymentPipelineInspector
             ],
             'cron' => [
                 'scheduling_cannot_be_confirmed_from_database' => true,
+                'course_legacy_notice_enqueue_dev_enabled' =>
+                    getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') === '1',
+                'course_legacy_notice_smtp_dev_enabled' =>
+                    getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') === '1',
+                'course_legacy_notice_start_at_configured' =>
+                    preg_match('/^20\d\d-\d\d-\d\d \d\d:\d\d:\d\d$/D',
+                        (string) getenv('SIF_COURSE_LEGACY_NOTICES_START_AT')) === 1,
             ],
         ];
     }
