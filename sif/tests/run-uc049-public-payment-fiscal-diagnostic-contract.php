@@ -26,6 +26,25 @@ $checks = [
         && !str_contains($source, "\$_GET['token']"),
     'One-use private token' => str_contains($source, 'runtime-payment-diagnostic.token')
         && str_contains($source, '@unlink($tokenPath)'),
+    'Concurrent token reuse prevented' => str_contains($source, '@flock($handle, LOCK_EX | LOCK_NB)')
+        && str_contains($source, '@ftruncate($handle, 0)')
+        && str_contains($source, "$stat['ino'] === $pathStat['ino']"),
+    'Token must be outside DocumentRoot' => str_contains($source, "$configReal === $privateReal . '/config'")
+        && str_contains($source, 'str_starts_with($configReal'),
+    'Evidence collected before SIF connection' => strpos($source, "$stage = 'SOURCE_CHECK'")
+        < strpos($source, "$stage = 'SIF_DATABASE'"),
+    'Read-only MySQL transaction' => str_contains($source, "'SET TRANSACTION READ ONLY'")
+        && str_contains($source, '$db->beginTransaction()'),
+    'Partial diagnostics rather than blank failures' => str_contains($source, "'PARTIAL'")
+        && str_contains($source, "'SIF_DATABASE_UNAVAILABLE'")
+        && str_contains($source, "'ORDER_READ_UNAVAILABLE'"),
+    'Schema inventory names are fixed' => str_contains($source, 'information_schema.COLUMNS')
+        && str_contains($source, "'course_payment_fiscal_link'"),
+    'Postcommit incident avoids economic replay' => str_contains($source, 'POSTCOMMIT_INCIDENT_NO_ECONOMIC_REPLAY')
+        && str_contains($source, 'CHECK_AEAT_WORKER_WITHOUT_REISSUING_INVOICE'),
+    'Three Comvive worker heartbeats' => str_contains($source, 'redsys-worker-last.json')
+        && str_contains($source, 'course-notice-recovery-last.json')
+        && str_contains($source, 'course-fiscal-mail-last.json'),
     'No exposed secrets in GET' => str_contains($source, "if (\$method === 'GET')"),
     'Read-only queue SQL' => !preg_match(
         '/\b(?:INSERT\s+INTO|UPDATE\s+[A-Za-z_]+\s+SET|DELETE\s+FROM|REPLACE\s+INTO|FOR\s+UPDATE|LOCK\s+TABLES)\b/i',
