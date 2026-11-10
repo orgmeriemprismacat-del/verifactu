@@ -22,7 +22,7 @@ try {
         throw new \RuntimeException('DEV_ONLY');
     }
     $cutoff=(string)(getenv('SIF_COURSE_LEGACY_NOTICES_START_AT')?:'');
-    if ($cutoff==='' || preg_match('/^20\d\d-\d\d-\d\d \d\d:\d\d:\d\d$/D',$cutoff)!==1) {
+    if (!\Prisma\Sif\Service\CourseLegacyNoticePolicy::validCutoff($cutoff)) {
         $recorder::blocked($root,'COURSE_LEGACY_PLAN','LEGACY_NOTICES_CUTOFF_REQUIRED');
         exit(1);
     }
@@ -35,7 +35,7 @@ try {
     $result=(new \Prisma\Sif\Service\CourseLegacyNoticeOutboxPlanner())
         ->run($db,$cutoff,$apply,20);
     echo json_encode($result,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
-    exit(0);
+    exit(($result['ok'] ?? false) === true ? 0 : 1);
 } catch (\Throwable) {
     // Fail before the first outbox operation or SMTP socket. An armed worker
     // already has a shutdown recorder that will mark the run unsuccessful.
