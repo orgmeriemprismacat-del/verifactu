@@ -43,6 +43,19 @@ El planificador privat `CourseLegacyNoticeOutboxPlanner` consulta només testimo
 
 `PostPaymentPipelineInspector` mostra per DS_ORDER `legacy_internal_mail.statuses` i les dues flags DEV; no confirma l'enviament fins que el transport i l'outbox consten `SENT`. L'error de SMTP ambigu es manté com a `SENDING` per revisió, sense reintent automàtic.
 
+## Auditoria de compatibilitat (continuació 10/11/2026)
+
+La revisió posterior a la implementació ha detectat i corregit aquestes condicions de seguretat:
+
+- **Tall temporal doble**: l'avís canònic i la intenció Redsys han d'haver-se creat **tots dos** després de `SIF_COURSE_LEGACY_NOTICES_START_AT`. Una recuperació tardana d'UC-058 d'una comanda antiga no habilita notificacions de Gestió/Suport que l'original podria haver enviat.
+- **Evidència econòmica completa**: `DS_ORDER` i `IDPAG` del `CHARGE` han de coincidir amb la intenció i la notificació signada, amb import positiu i idèntic entre snapshot, banc i CHARGE. La prova es repeteix abans del transport SMTP.
+- **Scope del worker**: `PrivatePaymentNotificationWorker` conserva la llista genèrica de PACK/GRUP/REGAL i només admet la llista completa de set codis de CURS amb una configuració explícita. La classe mateixa, no només el llançador, exigeix DEV, `SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED=1`, SMTP global habilitat i QA vàlid.
+- **NO-GO de lote**: un candidat invàlid produeix `status=REVIEW_REQUIRED` i `ok=false`, sense falsejar una tramesa correcta. Errors de transacció/COMMIT no es classifiquen com a simples candidats ignorats.
+- **Diagnòstic Comvive sense efectes**: `scripts/comvive-course-legacy-notice-preflight.php` verifica, sense cap mutació ni socket SMTP, la sintaxi PHP dels fitxers desplegats, el perfil original actiu a `web_dev.params`, vuit taules SIF, destinatari QA i flags/cutoff. L'informe sanejat és `htdocs/private/logs/course-legacy-notice-preflight-last.json`; `PREFLIGHT_READY_NO_SEND` no acredita lliurament.
+- **Regressions connectades**: el contracte UC-058 de propietat dels consumidors s'ha adaptat per comprovar el scoped worker sense relaxar la regla que el genèric no pot enviar `COURSE_PAYMENT_CONFIRMED`. Els tests sintètics i la prova estàtica del preflight estan inclosos a `run-uc058-implementation-offline.php`. **Pendents d'execució real.**
+
+Els tres crons originals de postpagament AEAT TEST/PDF/correu fiscal queden independents. El nou paquet no autoritza CAP canvi a PRE/PROD ni posa en servei aquests nous missatges.
+
 ## Controls abans del GO
 
 - Verificar exclusivament a `WEB_DEV` l'existència de `params` i una sola fila activa `TIPUS=autentificacioPagament`, sense imprimir `VALOR`.
