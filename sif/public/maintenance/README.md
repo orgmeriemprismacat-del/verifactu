@@ -21,6 +21,7 @@ L'endpoint **temporal de només lectura** és `public/maintenance/uc049-payment-
 - `worker_job=QUEUED`, `worker_attempts=0`, `job_due_mysql=true`: el worker no ha reclamat aquella fila. Verificar cron, config, despliegue, PHP CLI i connectivitat.
 - `sif_charge=CONFIRMED` però `worker_job` no és `PROCESSED`: pot haver-se confirmat el cobrament a SIF i fallat una projecció posterior; **no crear cap altra factura**. El diagnòstic consulta `payment_allocation` per detectar-ho.
 - `aeat_queue` pendent o `pdf_document` no READY: comprovar els seus workers independents. `mail` només informa dels estats del outbox.
+- `pipeline_activity`: últim treball finalitzat segons el rellotge **MySQL local** (AEAT, PDF, correu de cobrament i correu fiscal). No demostra per si sol que el cron estigui actiu; un valor buit pot indicar que no s'ha executat mai, que encara no hi ha feina o que la taula no conté enviaments complets.
 - `ok=true` significa **consulta completada**, no AEAT ACCEPTED, pagament confirmat, QR llegible ni SMTP lliurat.
 
 **Important:** no deixar l'endpoint disponible permanentment, no fer servir un token compartit amb els altres verificadors temporals, i no posar mai l'identificador de comanda ni el token a la URL. La visibilitat del HTTP no substitueix la traça dels crons privats ni l'evidència del coteig del QR.
