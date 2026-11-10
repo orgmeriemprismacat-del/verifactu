@@ -1,3 +1,7 @@
+## 2026-11-10 · DEC-UC014-049-QR-DELIVERY-2026-11-10-01 — QR legal i correu de factura després d'AEAT
+
+**ACORDADA expressament** per la responsable: QR fiscal únic al principi de la primera pàgina (30–40 mm, correcció M, llegenda visible); lliurament del PDF amb QR al destinatari fiscal, coordinat amb l'acceptació AEAT, PDF READY i controls de recipient. CURS conserva el rebut immediat separat; PDF fiscal només al mateix contacte verificat per checkout, diferències empresa/tercers per via signada UC-049. Planificador de correus DEV per defecte **PREFLIGHT** i inspector per UUID_FACTURA. No activa SMTP, cron, AEAT real, ni modifica registres fiscals. **IMPLEMENTAT EN BRANCA / NO PROVAT AL HOSTING / NO DESPLEGAT**. [Decisió i límits](DEC-UC014-049-QR-DELIVERY-2026-11-10-01.md).
+
 ## 2026-11-09 · DEC-UC014-UC107-RESTORE-PRISMA-SHELL-DIRECT-HASH-2026-11-09-01 — UI original, HASH directe i correus DEV
 
 **ACORDADA expressament:** restaurar capçalera, footer i estil PrisMa a PAY sense recuperar un pas intermedi ni alterar Redsys/SIF; fer que la confirmació de matrícula CURS mantingui `/confirmacio/HASH` amb token V2 verificat i selector AJAX opac, sense fragment `#`. Conservar el mail d'inscripció UC107 (mode DEV `mock/sink/redirect`, sense entrega a alumnes a DEV) separat del correu SIF després de cobrament confirmat. [Decisió, restriccions i evidència de codi](DEC-UC014-UC107-RESTORE-PRISMA-SHELL-DIRECT-HASH-2026-11-09-01.md). Cap HTTP/FTP/SMTP real autoritzat per aquesta implementació.
