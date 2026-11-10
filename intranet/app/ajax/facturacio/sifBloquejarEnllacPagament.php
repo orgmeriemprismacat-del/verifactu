@@ -25,12 +25,11 @@ try {
         throw new RuntimeException('Intranet runtime unavailable', 503);
     }
     require_once $root . '/app/IntranetPaymentLinkAuthorization.php';
-    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
     require_once $root . '/app/SifPaymentLinkAdminService.php';
 
     // The bootstrap revalidates current roles/credential against intra_dev.
     $sessionUser = IntranetPaymentLinkAuthorization::open();
-    LegacyInvoiceMutationAuthorization::assertSameOrigin();
+    IntranetPaymentLinkAuthorization::assertSameOrigin();
 
     $csrfSession = $_SESSION['csrf_sif_link_admin'] ?? null;
     $csrfHeader = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
@@ -39,6 +38,7 @@ try {
         || !hash_equals($csrfSession, $csrfHeader)) {
         throw new RuntimeException('CSRF de la intranet no vàlid', 403);
     }
+    $_SESSION['dev_seen_at'] = time();
     $raw = file_get_contents('php://input');
     if (!is_string($raw) || $raw === '' || strlen($raw) > 4096) {
         throw new RuntimeException('JSON d’entrada no vàlid', 422);
