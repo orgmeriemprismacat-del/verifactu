@@ -1,4 +1,32 @@
-# Verificador temporal PDF + QR VERI*FACTU via FTP
+# Eines temporals de diagnòstic PAY-DEV via FTP
+
+## Diagnòstic temporal Redsys → SIF → AEAT → PDF → correu (PAY-DEV)
+
+L'endpoint **temporal de només lectura** és `public/maintenance/uc049-payment-fiscal-diagnostic.php` (`https://pay-dev.prisma.cat/maintenance/uc049-payment-fiscal-diagnostic.php`). Serveix per a entorns Comvive sense SSH: una petició HTTP **no** executa cap worker, no reclama feines i no modifica BD, pagaments, factures, registres AEAT, documents ni correus.
+
+### Accés segur per FTP + HTTPS
+
+1. Desplegar selectivament a PAY-DEV l'endpoint amb les dependències del manifest PAY, fora de PROD. El codi exigeix **host exacte pay-dev.prisma.cat, HTTPS i SIF_ENV=development**; rebutja la resta.
+2. Generar localment una clau aleatòria **de 32 bytes o més** i codificar-la en base64url (mínim 32 caràcters: `A-Z`, `a-z`, `0-9`, `_`, `-`). **No** copiar-la a GitHub, ni a la URL, ni a un correu.
+3. Crear via FTP `htdocs/private/config/runtime-payment-diagnostic.token` amb **només aquesta clau** en una línia. La carpeta és germana de `public/` i no és servida per HTTP.
+4. Obrir l'URL HTTPS anterior, introduir la clau al formulari **POST** i opcionalment un `DS_ORDER` concret. El navegador rebrà **JSON sanejat** amb estats de cua, connexions, worker i document, sense NIF, noms, imports, mails, signatures, claus o SQL.
+5. **El token desapareix abans de llegir cap dada**: per a una segona consulta cal crear-ne un altre. Si la consulta falla, no reintentar amb el mateix token. Després de la verificació, esborrar el PHP públic per FTP.
+6. No activar `SIF_REDSYS_CRON_DEV_MODE=RUN`, `SIF_COURSE_FISCAL_INVOICE_AUTO_ENQUEUE=1` ni SMTP com a part d'aquest diagnòstic. L'endpoint mai inicia cap operació econòmica.
+
+### Com interpretar el JSON
+
+- `runtime.redsys_deferred_dispatcher=false`: el hosting no té desplegat el dispatcher per origen de la PR #1668, encara que GitHub `main` sí.
+- `redsys_last_run.status=FAILED`: comprovar `stage` i el log privat `redsys-worker-last.json` via FTP; el diagnòstic no revela errors SQL ni codi PHP.
+- `worker_job=QUEUED`, `worker_attempts=0`, `job_due_mysql=true`: el worker no ha reclamat aquella fila. Verificar cron, config, despliegue, PHP CLI i connectivitat.
+- `sif_charge=CONFIRMED` però `worker_job` no és `PROCESSED`: pot haver-se confirmat el cobrament a SIF i fallat una projecció posterior; **no crear cap altra factura**. El diagnòstic consulta `payment_allocation` per detectar-ho.
+- `aeat_queue` pendent o `pdf_document` no READY: comprovar els seus workers independents. `mail` només informa dels estats del outbox.
+- `ok=true` significa **consulta completada**, no AEAT ACCEPTED, pagament confirmat, QR llegible ni SMTP lliurat.
+
+**Important:** no deixar l'endpoint disponible permanentment, no fer servir un token compartit amb els altres verificadors temporals, i no posar mai l'identificador de comanda ni el token a la URL. La visibilitat del HTTP no substitueix la traça dels crons privats ni l'evidència del coteig del QR.
+
+---
+
+## Verificador PDF + QR
 
 Aquest directori conté eines temporals de verificació operativa. No són endpoints de negoci.
 
