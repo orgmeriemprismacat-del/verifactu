@@ -16,16 +16,8 @@ try {
     require dirname(__DIR__) . '/inc/comprovarSessio.php';
     // Entry visibility follows the current apartats ACL, not the menu HTML.
     // This check only opens the shell; business scopes remain independent.
-    $sessionUser = $_SESSION['usuari'] ?? null;
-    if (!($configOk ?? false) || session_status() !== PHP_SESSION_ACTIVE
-        || !is_string($sessionUser) || strlen($sessionUser) > 65536) {
-        throw new RuntimeException('INTRA_DISCOUNTS_SESSION_REQUIRED', 401);
-    }
-    require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
-    $viewer = @unserialize($sessionUser, [
-        'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64,
-    ]);
-    LegacyInvoiceReadAuthorization::assertCanView($viewer, '/alumnes/validar-descomptes/');
+    require_once dirname(__DIR__) . '/IntranetDiscountSectionAccess.php';
+    IntranetDiscountSectionAccess::actor((bool) ($configOk ?? false), 'READ');
     // Independent business permissions: neither screen disables the other.
     // UC116 read roles (Gestió/Facturació/Secretaria) are resolved from rols
     // in the same rechecked Intranet session, not the USOC action policy.
@@ -33,7 +25,7 @@ try {
     $csrfUc116DiscountSummary = '';
     try {
         require_once dirname(__DIR__, 2) . '/app/UC116DiscountSummaryAccess.php';
-        UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
+        UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false), '/alumnes/validar-descomptes/');
         $csrfUc116DiscountSummary = UC116DiscountSummaryAccess::csrfToken();
         $uc116Authorized = true;
     } catch (Throwable $ignored) {
