@@ -34,7 +34,7 @@ final class CourseLegacyNoticeOutboxPlanner
             || $sif->inTransaction()
             || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
             || $limit < 1 || $limit > 30
-            || preg_match('/^20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]) (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/D', $startAt) !== 1) {
+            || !CourseLegacyNoticePolicy::validCutoff($startAt)) {
             throw SifException::forbidden('Course legacy notices require a bounded DEV postcommit cutoff');
         }
         $schema = $sif->query('SELECT DATABASE()');
@@ -63,7 +63,9 @@ final class CourseLegacyNoticeOutboxPlanner
              JOIN redsys_payment_intent i ON i.DS_ORDER =
                     JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.ds_order'))
              JOIN redsys_notifications bank ON bank.DS_ORDER = i.DS_ORDER
+                 AND BINARY bank.DS_ORDER = BINARY i.DS_ORDER
              JOIN course_payment_fiscal_link l ON l.DS_ORDER = i.DS_ORDER
+                 AND BINARY l.DS_ORDER = BINARY i.DS_ORDER
              JOIN payment_transaction p ON p.UUID_PAYMENT = l.UUID_PAYMENT
              JOIN factura f ON f.UUID_FACTURA = l.UUID_FACTURA
              WHERE n.TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'
@@ -114,6 +116,7 @@ final class CourseLegacyNoticeOutboxPlanner
                     i.SOURCE_ID, i.IDPAG, i.SNAPSHOT_JSON, i.EXPECTED_AMOUNT
              FROM redsys_notifications n
              JOIN redsys_payment_intent i ON i.DS_ORDER = n.DS_ORDER
+                 AND BINARY i.DS_ORDER = BINARY n.DS_ORDER
              WHERE i.SOURCE_TYPE = 'CURS' AND i.CREATED_AT >= ?
                AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
                AND NOT EXISTS (
