@@ -1,0 +1,141 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli'||count($argv)!==1)exit(2);
+require dirname(__DIR__).'/src/autoload.php';
+use Prisma\Sif\Service\CourseLegacyNoticeComposer;
+use Prisma\Sif\Service\CourseLegacyNoticePolicy as Policy;
+use Prisma\Sif\Service\CoursePaymentBillingRecipient;
+use Prisma\Sif\Exception\SifException;
+
+final class ScopedComposerFakeDb extends PDO {
+    public array $sources=[];
+    public function __construct(){}
+    public function prepare(string $query,array $options=[]):PDOStatement|false {
+        if(!str_starts_with(ltrim($query),'SELECT ')||str_contains($query,'FOR UPDATE'))
+            throw new RuntimeException('Non-read-only source');
+        $type=match(true){
+            str_contains($query,'FROM notification_outbox WHERE UUID_NOTIFICATION')=>'source',
+            str_contains($query,'FROM redsys_payment_intent i')=>'receipt',
+            str_contains($query,'FROM redsys_payment_intent WHERE DS_ORDER')=>'intent',
+            str_contains($query,'FROM payment_allocation')=>'allocation',
+            str_contains($query,'FROM redsys_notifications n')=>'denied',
+            default=>throw new RuntimeException('Unknown lookup'),
+        };
+        return new ScopedComposerFakeStmt($this,$type);
+    }
+}
+final class ScopedComposerFakeStmt extends PDOStatement {
+    public function __construct(private ScopedComposerFakeDb $db,private string $scope){}
+    public function execute(?array $params=null):bool {
+        if(!is_array($params)||$params===[])throw new RuntimeException('Unbound source');
+        return true;
+    }
+    public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$rest):array {
+        if($mode!==PDO::FETCH_ASSOC)throw new RuntimeException('Wrong fetch mode');
+        return $this->db->sources[$this->scope]??[];
+    }
+    public function errorCode():?string{return '00000';}
+}
+$order='123456789012';$invoice='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+$payment='ffffffff-ffff-4aaa-8bbb-cccccccccccc';
+$origin='11111111-2222-4333-8444-555555555555';
+$snapshot=[
+ 'inscription'=>['ID'=>456,'IDPAG'=>123,'INSC CURS'=>'M','CORREU'=>'alumne@example.test'],
+ 'payment'=>['idpag'=>123,'amount'=>'100.00'],'course'=>['NOM_CURS'=>'Curs prova'],
+ 'confirmed_billing'=>['email'=>'factura@example.test','name'=>'Receptor Fiscal'],
+];
+$original=[
+ 'source_type'=>'CURS','ds_order'=>$order,'idpag'=>123,'inscription_id'=>456,
+ 'course_title'=>'Curs prova','payment_amount'=>'100.00',
+ 'payment_status'=>'PAID','remaining_after'=>'0.00','num_visible'=>'A2026/100',
+ 'recipient_resolution'=>CoursePaymentBillingRecipient::RESOLUTION,
+];
+$db=new ScopedComposerFakeDb();
+$db->sources=[
+ 'source'=>[[
+  'IDEMPOTENCY_KEY'=>'NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:'.$order,
+  'TEMPLATE_CODE'=>'COURSE_PAYMENT_CONFIRMED','STATUS'=>'PENDING',
+  'PAYLOAD_JSON'=>json_encode($original,JSON_THROW_ON_ERROR),
+  'RECIPIENT_HASH'=>hash('sha256','factura@example.test'),
+  'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,
+ ]],
+ 'receipt'=>[[
+  'IDPAG'=>123,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>456,
+  'SNAPSHOT_JSON'=>json_encode($snapshot,JSON_THROW_ON_ERROR),
+  'EXPECTED_AMOUNT'=>'100.00','BANK_STATUS'=>'VALIDATED',
+  'SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0000','BANK_AMOUNT'=>'100.00',
+  'LINK_INVOICE'=>$invoice,'LINK_PAYMENT'=>$payment,'CHARGE_STATUS'=>'CONFIRMED',
+  'TIPUS_MOVIMENT'=>'CHARGE','CHARGE_AMOUNT'=>'100.00',
+  'ESTAT_FACTURA'=>'ISSUED','NUM_VISIBLE'=>'A2026/100',
+ ]],
+ 'intent'=>[[
+  'IDPAG'=>123,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>456,
+  'SNAPSHOT_JSON'=>json_encode($snapshot,JSON_THROW_ON_ERROR),
+ ]],
+ 'allocation'=>[['UUID_FACTURA'=>$invoice]],
+ 'denied'=>[[
+  'ID'=>44,'STATUS'=>'ERROR','SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0190',
+  'IMPORT'=>'100.00','IDPAG'=>123,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>456,
+  'EXPECTED_AMOUNT'=>'100.00','SNAPSHOT_JSON'=>json_encode($snapshot,JSON_THROW_ON_ERROR),
+  'PAYMENTS'=>0,'LINKS'=>0,
+ ]],
+];
+$base=[
+ 'STATUS'=>'PENDING','TEMPLATE_CODE'=>'COURSE_TPV_GESTIO','TEMPLATE_VERSION'=>'v1',
+ 'RECIPIENT_TYPE'=>'GESTIO','RECIPIENT_HASH'=>hash('sha256','gestio@prisma.cat'),
+ 'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,'CORRELATION_ID'=>'REDSYS|'.$order,
+ 'IDEMPOTENCY_KEY'=>Policy::key('COURSE_TPV_GESTIO',$order),
+ 'PAYLOAD_JSON'=>json_encode(['source'=>'SIGNED_REDSYS_SIF','event'=>'ACCEPTED',
+  'ds_order'=>$order,'recipient_role'=>'GESTIO','source_notification_uuid'=>$origin],JSON_THROW_ON_ERROR),
+];
+$composer=new CourseLegacyNoticeComposer();$checks=0;
+$check=static function(bool $ok,string $name)use(&$checks):void{
+ if(!$ok)throw new RuntimeException('FAIL '.$name);
+ ++$checks;echo "PASS {$name}\n";
+};
+$reject=static function(callable $run,string $name)use($check):void{
+ try{$run();}catch(SifException){$check(true,$name);return;}
+ throw new RuntimeException('Expected rejection '.$name);
+};
+$prepared=$composer->prepare($db,$base);
+$check($prepared['ready']===true&&$prepared['to']==='gestio@prisma.cat'
+ &&$prepared['attachments']===[]&&str_contains($prepared['text'],'Factura: A2026/100'),
+ 'Staff gets confirmed receipt information without fiscal attachment');
+$bad=$base;$bad['RECIPIENT_HASH']=hash('sha256','other@example.test');
+$reject(static fn()=>$composer->prepare($db,$bad),'Staff recipient hash cannot be redirected');
+$db->sources['receipt'][0]['CHARGE_STATUS']='PENDING';
+$reject(static fn()=>$composer->prepare($db,$base),'Unconfirmed CHARGE denied');
+$db->sources['receipt'][0]['CHARGE_STATUS']='CONFIRMED';
+$debt=$base;$debt['TEMPLATE_CODE']='COURSE_TPV_MOROSITAT';
+$debt['RECIPIENT_TYPE']='SECRETARIA';
+$debt['RECIPIENT_HASH']=hash('sha256','secretaria@prisma.cat');
+$debt['IDEMPOTENCY_KEY']=Policy::key('COURSE_TPV_MOROSITAT',$order);
+$debtPayload=json_decode($debt['PAYLOAD_JSON'],true);
+$debtPayload['recipient_role']='SECRETARIA';
+$debt['PAYLOAD_JSON']=json_encode($debtPayload,JSON_THROW_ON_ERROR);
+$check(str_contains($composer->prepare($db,$debt)['text'],'liquidat'),
+ 'Secretaria notice only with frozen paid debt');
+$db->sources['source'][0]['PAYLOAD_JSON']=json_encode(
+  array_replace($original,['payment_status'=>'PARTIALLY_PAID','remaining_after'=>'10.00']),
+  JSON_THROW_ON_ERROR);
+$reject(static fn()=>$composer->prepare($db,$debt),'Unpaid debt cannot notify Secretaria');
+$db->sources['source'][0]['PAYLOAD_JSON']=json_encode($original,JSON_THROW_ON_ERROR);
+$declined=[
+ 'STATUS'=>'PENDING','TEMPLATE_CODE'=>'COURSE_TPV_DENEGAT_COMPRADOR','TEMPLATE_VERSION'=>'v1',
+ 'RECIPIENT_TYPE'=>'COMPRADOR','RECIPIENT_HASH'=>hash('sha256','alumne@example.test'),
+ 'UUID_FACTURA'=>null,'UUID_PAYMENT'=>null,'CORRELATION_ID'=>'REDSYS|'.$order,
+ 'IDEMPOTENCY_KEY'=>Policy::key('COURSE_TPV_DENEGAT_COMPRADOR',$order),
+ 'PAYLOAD_JSON'=>json_encode(['source'=>'SIGNED_REDSYS_SIF','event'=>'DENIED',
+   'ds_order'=>$order,'recipient_role'=>'COMPRADOR','source_bank_id'=>44],JSON_THROW_ON_ERROR),
+];
+$out=$composer->prepare($db,$declined);
+$check($out['ready']===true&&$out['to']==='alumne@example.test'
+ &&$out['attachments']===[],'Signed denial to frozen academic buyer, never fiscal PDF');
+$db->sources['denied'][0]['PAYMENTS']=1;
+$reject(static fn()=>$composer->prepare($db,$declined),
+ 'No rejection mail if actual CHARGE exists');
+$db->sources['denied'][0]['PAYMENTS']=0;
+$db->sources['denied'][0]['SIGNATURE_VALID']=0;
+$reject(static fn()=>$composer->prepare($db,$declined),
+ 'Unsigned refusal cannot mail buyer');
+echo "UC058 scoped mail composer {$checks}/8 checks PASS, synthetic PDO\n";
