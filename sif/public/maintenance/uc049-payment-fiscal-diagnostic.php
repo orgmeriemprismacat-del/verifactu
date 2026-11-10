@@ -83,23 +83,67 @@ if (!is_string($provided) || strlen($provided) < 32 || strlen($provided) > 128
     exit;
 }
 $tokenPath = $root . '/private/config/runtime-payment-diagnostic.token';
-$token = (!is_link($tokenPath) && is_file($tokenPath) && is_readable($tokenPath))
-    ? trim((string) @file_get_contents($tokenPath)) : '';
-if (strlen($token) < 32 || strlen($token) > 128
-    || preg_match('/^[A-Za-z0-9_-]{32,128}$/D', $token) !== 1
-    || !hash_equals($token, $provided)) {
-    http_response_code(403);
-    echo '{"ok":false,"error":"UNAUTHORIZED"}';
-    exit;
-}
-// Never grant a reusable authenticated URL/session. Consume the single-use
-// private token before opening either database or loading business services.
-if (!@unlink($tokenPath)) {
-    http_response_code(503);
-    echo '{"ok":false,"error":"TOKEN_NOT_CONSUMED"}';
-    exit;
+$private = $root . '/private';
+$privateConfig = $private . '/config';
+$webroot = realpath($root . '/public');
+// Never read a token from a symlink or a directory served by HTTP.
+$privateOk = is_dir($private) && !is_link($private)
+    && is_dir($privateConfig) && !is_link($privateConfig)
+    && realpath($privateConfig) === $privateConfig
+    && ($webroot === false || !str_starts_with($privateConfig . '/', $webroot . '/'));
+$authenticated = false;
+$authUnavailable = false;
+if ($privateOk && !is_link($tokenPath) && is_file($tokenPath)) {
+    // ftruncate and unlink UNDER an exclusive file lock: two concurrent
+    // requests cannot both authenticate with the same one-use credential.
+    $handle = @fopen($tokenPath, 'r+');
+    if (is_resource($handle)) {
+        try {
+            if (@flock($handle, LOCK_EX | LOCK_NB)) {
+                try {
+                    clearstatcache(true, $tokenPath);
+                    $stat = @fstat($handle);
+                    $pathStat = @lstat($tokenPath);
+                    $regular = is_array($stat) && is_array($pathStat)
+                        && (((int) $stat['mode'] & 0170000) === 0100000)
+                        && ((int) ($stat['nlink'] ?? 0) === 1)
+                        && $stat['ino'] === $pathStat['ino']
+                        && $stat['dev'] === $pathStat['dev'];
+                    if ($regular) {
+                        @rewind($handle);
+                        $token = @stream_get_contents($handle, 256);
+                        $token = is_string($token) ? trim($token) : '';
+                        if (strlen($token) >= 32 && strlen($token) <= 128
+                            && preg_match('/^[A-Za-z0-9_-]{32,128}$/D', $token) === 1
+                            && hash_equals($token, $provided)) {
+                            // Consume before any database or fiscal read.
+                            $authenticated = @ftruncate($handle, 0)
+                                && @fflush($handle) && @unlink($tokenPath);
+                            if (!$authenticated) $authUnavailable = true;
+                        }
+                    }
+                } finally {
+                    @flock($handle, LOCK_UN);
+                }
+            } else {
+                $authUnavailable = true;
+            }
+        } finally {
+            @fclose($handle);
+        }
+    } else {
+        $authUnavailable = true;
+    }
 }
 unset($token, $provided, $_POST['token']);
+if (!$authenticated) {
+    http_response_code($authUnavailable ? 503 : 403);
+    echo $authUnavailable
+        ? '{"ok":false,"error":"TOKEN_LOCK_OR_CONSUMPTION_UNAVAILABLE"}'
+        : '{"ok":false,"error":"UNAUTHORIZED"}';
+    exit;
+}
+
 
 $stage = 'BOOTSTRAP';
 try {
