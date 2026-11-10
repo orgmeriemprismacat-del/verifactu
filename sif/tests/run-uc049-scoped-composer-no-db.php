@@ -62,6 +62,14 @@ namespace Prisma\Sif\Service {
             ? \file_get_contents($filename, $useIncludePath, $context, $offset)
             : \file_get_contents($filename, $useIncludePath, $context, $offset, $length);
     }
+
+    // Fiscal AEAT readiness is separately covered by its real pure policy test.
+    // This fixture only exercises the original document/recipient boundaries.
+    final class AeatInvoiceDeliveryGate {
+        public function inspect(\PDO $db, string $invoiceUuid): array {
+            return ['ready' => true, 'reason' => 'AEAT_ACCEPTED'];
+        }
+    }
     final class Uc049FiscalMailRecipientResolver {
         public function revalidate(\PDO $db, string $invoiceUuid, string $expectedHash): array {
             State::$events[] = 'revalidate';
