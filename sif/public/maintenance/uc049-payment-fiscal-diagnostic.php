@@ -258,7 +258,7 @@ try {
             [$invoiceUuid]
         );
         $fiscal = $invoiceUuid === '' ? null : $one($db,
-            'SELECT STATUS, AEAT_ERROR_CODE FROM fiscal_queue
+            'SELECT STATUS FROM fiscal_queue
              WHERE UUID_FACTURA = ? ORDER BY ID DESC LIMIT 1',
             [$invoiceUuid]
         );
