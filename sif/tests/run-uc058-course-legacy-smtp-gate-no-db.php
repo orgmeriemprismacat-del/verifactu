@@ -34,7 +34,20 @@ putenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED=1');
 putenv('SIF_NOTIFICATION_SMTP_ENABLED=1');
 putenv('SIF_DEV_SMTP_TEST_RECIPIENT=qa@example.test');
 putenv('SIF_COURSE_LEGACY_NOTICES_START_AT=2026-11-11 00:00:00');
+// The PAY runtime may also carry WEB_DEV_SMTP_* settings because the private
+// loader already supports WEB_ (excluding WEB_DB_) keys.
+putenv('WEB_DEV_SMTP_MODE=redirect');
+putenv('WEB_DEV_SMTP_TEST_RECIPIENT=qa@example.test');
 $assert(true, 'authorized DEV QA scoped worker guard');
+putenv('WEB_DEV_SMTP_MODE=mock');
+$assert(false, 'existing WEB mock mode blocks remote scoped SMTP');
+putenv('WEB_DEV_SMTP_MODE=sink');
+$assert(false, 'existing WEB local sink cannot be reinterpreted as remote SMTP');
+putenv('WEB_DEV_SMTP_MODE=redirect');
+putenv('WEB_DEV_SMTP_TEST_RECIPIENT=other@example.test');
+$assert(false, 'WEB and SIF QA test inboxes must agree');
+putenv('WEB_DEV_SMTP_TEST_RECIPIENT=qa@example.test');
+$assert(true, 'WEB runtime redirect reuses existing SIF QA mailbox');
 
 putenv('SIF_COURSE_LEGACY_NOTICES_START_AT');
 $assert(false, 'missing migration cutoff blocks worker before DB');
@@ -58,4 +71,4 @@ putenv('SIF_ENV=production');
 $assert(false, 'scoped worker never sends in production');
 putenv('SIF_ENV=development');
 
-echo "UC058 scoped SMTP pre-I/O gate: {$passed}/7 checks PASS, no I/O\n";
+echo "UC058 scoped SMTP pre-I/O gate: {$passed}/11 checks PASS, no I/O\n";
