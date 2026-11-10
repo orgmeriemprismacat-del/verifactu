@@ -54,6 +54,17 @@ $assert(Policy::eventFor('COURSE_TPV_MOROSITAT')==='ACCEPTED'
 $assert(Policy::key('COURSE_TPV_GESTIO','123456789012')
     !== Policy::key('COURSE_TPV_RESGUARD','123456789012'),
     'idempotency keys differ by role, not only order');
+$assert(Policy::webRuntimeQaCompatible(false,false,'qa@example.test'),
+    'PAY without WEB mail settings still uses existing SIF QA policy');
+$assert(Policy::webRuntimeQaCompatible('redirect','QA@EXAMPLE.TEST','qa@example.test'),
+    'WEB redirect mode and same QA inbox are compatible');
+$assert(!Policy::webRuntimeQaCompatible('mock','qa@example.test','qa@example.test')
+    && !Policy::webRuntimeQaCompatible('sink','qa@example.test','qa@example.test'),
+    'WEB mock/sink isolation never permits SIF remote SMTP');
+$assert(!Policy::webRuntimeQaCompatible('redirect','other@example.test','qa@example.test')
+    && !Policy::webRuntimeQaCompatible('redirect','invalid','qa@example.test')
+    && !Policy::webRuntimeQaCompatible('unknown','qa@example.test','qa@example.test'),
+    'WEB-SIF QA disagreement or invalid settings fail closed');
 $assert(Policy::cents('12.30')===1230 && Policy::cents('12')===1200,
     'exact fixed-decimal money without floats');
 $assert(Policy::validCutoff('2026-11-11 00:00:00')
