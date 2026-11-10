@@ -143,4 +143,6 @@ $assert($result['review']===1 && $result['eligible_messages']===0,
 try{$planner->run($db,'2026-11-11 00:00:00',true,20);throw new RuntimeException('unsafe apply');}
 catch(SifException) {$assert(true,'DB enqueue requires independent enabled flag');}
 putenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED=0');
-echo "UC058 legacy notice planner: {$passed}/5 assertions PASS, synthetic PDO\n";
+try{$planner->run($db,'2026-02-30 00:00:00',false,20);throw new RuntimeException('bad calendar day');}
+catch(SifException) {$assert(true,'nonexistent calendar cutoff is rejected before any SQL');}
+echo "UC058 legacy notice planner: {$passed}/6 assertions PASS, synthetic PDO\n";
