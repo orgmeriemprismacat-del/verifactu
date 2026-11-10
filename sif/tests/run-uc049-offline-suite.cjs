@@ -109,6 +109,7 @@ const phpTests = [
   'sif/tests/run-uc049-aeat-invoice-delivery-gate-pure.php',
   'sif/tests/run-uc049-aeat-delivery-read-pdo-no-db.php',
   'sif/tests/run-uc049-course-fiscal-checkout-contact-no-db.php',
+  'sif/tests/run-uc049-public-payment-fiscal-diagnostic-contract.php',
   'sif/tests/run-uc049-scoped-status-cancel-api-no-db.php',
   'sif/tests/run-uc049-scoped-composer-no-db.php',
   'sif/tests/run-uc049-mail-operator-pure.php',
