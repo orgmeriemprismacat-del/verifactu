@@ -91,6 +91,19 @@ final class CourseFiscalInvoiceMailComposer
             || ($payment['ESTAT'] ?? '') !== 'CONFIRMED') {
             throw SifException::conflict('Course invoice mail source CHARGE is not confirmed');
         }
+        $allocation = self::one($db,
+            'SELECT 1 AS FOUND FROM payment_allocation
+             WHERE UUID_PAYMENT = ? AND UUID_FACTURA = ? LIMIT 1',
+            [$paymentUuid, $uuid]);
+        $fiscalLink = self::one($db,
+            'SELECT UUID_PAYMENT, UUID_FACTURA FROM course_payment_fiscal_link
+             WHERE DS_ORDER = ? LIMIT 1',
+            [$sourceOrder]);
+        if ($allocation === null
+            || ($fiscalLink['UUID_PAYMENT'] ?? null) !== $paymentUuid
+            || ($fiscalLink['UUID_FACTURA'] ?? null) !== $uuid) {
+            throw SifException::conflict('Course invoice mail is not linked to original fiscal receipt');
+        }
         $invoice = self::one($db,
             "SELECT NUM_VISIBLE, BILLING_EMAIL FROM factura WHERE UUID_FACTURA = ? LIMIT 1",
             [$uuid]);
