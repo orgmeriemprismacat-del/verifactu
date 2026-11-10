@@ -132,6 +132,34 @@ La porta productiva és deliberadament doble: el script worker valida l'autoritz
 
 
 
+## UC-058 · Destinatari de la confirmació de pagament CURS (10/11/2026)
+
+**Autoritat:** el correu de `confirmed_billing.email` validat en el formulari PAY, no `WEB.inscripcions.CORREU`. El productor `CoursePaymentNotificationService` i el consumidor `process-course-notification-outbox.php` comparteixen `CoursePaymentBillingRecipient` i el hash SHA-256 de la intenció Redsys immutable. El correu es rellegeix contra `redsys_payment_intent` per `DS_ORDER + SOURCE_TYPE + SOURCE_ID + IDPAG` abans i després de reclamar la notificació; no hi ha fallback a WEB ni acceptació d'email lliure en el CLI. Els avisos històrics `PENDING` amb marcador `LEGACY_INSCRIPTION_EMAIL_HASH` es bloquegen per revisió per evitar enviar una factura al destinatari acadèmic equivocat. Les plantilles i els modes SMTP/DEV es conserven; el camp `RECIPIENT_TYPE=ALUMNE` és només compatibilitat del tipus de plantilla, no la font del correu.
+
+**Incidències actuals:** dos CURS de DEV amb `CONFIRMED/ISSUED` però cua `INCIDENT` per manca de `inscription.CORREU` congelat. Aquest canvi no en reintenta Redsys, no reemeten factures i no envia correu per si sol. Cal preparar una conciliació postcommit específica de `notification_outbox` i de l'incident, amb verificació fiscal, idempotència i auditoria. [Decisió](../../00-control/01-governanca/DEC-UC058-PAY-BILLING-EMAIL-2026-11-10-01.md), [dossier](../../documentacio/04-casos-us/UC-058/2026-11-10-correu-facturacio-confirmacio-pagament.md).
+
+## Recuperació puntual de notificacions CURS amb F1 ja emesa (10/11/2026)
+
+**NO reprocessar els jobs Redsys en `INCIDENT`.** Dos cobraments de PAY-DEV estan confirmats a `payment_transaction` i amb factures `ISSUED`, però sense `notification_outbox` perquè el productor antigament buscava `inscription.CORREU`. El recuperador privat inspecciona la font correcta `confirmed_billing.email` i només pot crear un outbox PENDING per un únic CHARGE/factura original. No toca el banc, la cua, la factura, l'AEAT, el PDF o SMTP.
+
+Per Comvive sense SSH, desplegar:
+- `sif/scripts/comvive-course-notice-recovery.php` → `htdocs/scripts/`
+- `sif/src/Service/CoursePaymentPostcommitNoticeRecovery.php` → `htdocs/src/Service/`
+
+Al `htdocs/private/config/runtime-secrets.ini` de PAY-DEV, sense canviar el cron Redsys habitual:
+
+```ini
+SIF_UC058_COURSE_RECOVERY_DEV_ORDERS="375760856418,622133539556"
+SIF_UC058_COURSE_RECOVERY_DEV_MODE="INSPECT"
+SIF_UC058_COURSE_RECOVERY_DEV_ENABLED="0"
+```
+
+Comvive → «Ejecutar un archivo PHP» → `htdocs/scripts/comvive-course-notice-recovery.php`, **execució puntual** en mode INSPECT. Recollir el resultat per FTP a `htdocs/private/logs/course-notice-recovery-last.json` (privat, `0600`). `READY_TO_ENQUEUE` vol dir prova completa i sense cap notificació anterior; `BLOCKED` indica una font inconsistent; `EXISTING_NOTICE_REQUIRES_REVIEW` prohibeix reenviar. El fitxer no conté l'email, snapshots, claus ni missatges d'error interns.
+
+Només després d'avaluar la inspecció i autoritzar una **inserció postcommit limitada a l'outbox** canviar a `MODE="APPLY"` i `ENABLED="1"`, executar la tasca i retornar a `INSPECT/0`. `ENQUEUED` vol dir que s'ha creat un registre `PENDING` una única vegada, **no** que s'hagi enviat el correu. `EXISTING_NOTICE_REQUIRES_REVIEW` és un no-op per evitar duplicats. No modificar la cua Redsys, no fer INSERT/UPDATE SQL manual ni provocar un nou cobrament. L'operador ha d'inspeccionar després l'outbox i qualificar el worker SMTP UC-058 de forma separada. Les incidències `errors_verifactu` continuen obertes per conciliació; el recuperador no les tanca.
+
+És una utilitat **específica DEV**, amb doble flag, llista de comandes explícita, <=5 comandes per execució, només casos simples d'un cobrament, un enllaç fiscal i cap saldo inicial. Casos fraccionats/acumulats, preus contradictoris, assignacions múltiples o altres moviments queden bloquejats i necessiten un procés de conciliació específic. Les proves a `sif/tests/run-uc058-course-notice-recovery-no-db.php` no són E2E. [Decisió](../../00-control/01-governanca/DEC-UC058-POSTCOMMIT-NOTICE-RECOVERY-2026-11-10-01.md).
+
 ## UC-058 — worker CURS i inspecció privada (codi integrat; transport OFF)
 
 **Tall de codi:** `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`. `process-course-notification-outbox.php [UUID] [--dry-run]` té consulta read-only dels estats terminals, retorn `NOT_DUE_YET` per PENDING futur, i lots limitats a 20 registres. `--dry-run` valida només destinatari i plantilla; **no** valida de manera funcional el CHARGE ni autoritza SMTP. El consum real només és possible amb els opt-ins d'entorn específics, SMTP i CHARGE/CONFIRMED + vincle fiscal coherents abans i després del claim. Un enviament dubtós queda `SENDING` per revisió, sense reenviament automàtic.
