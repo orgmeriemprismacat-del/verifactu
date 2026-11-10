@@ -82,6 +82,7 @@ $checks = [
         && $has($src['courseFiscalComposer'], 'readVerified(')
         && $has($src['aeatFiscalGate'], "'ACCEPTED'")
         && $has($src['supplemental'], "'COURSE_FISCAL_INVOICE_READY'")
+        && $has($src['supplemental'], "getenv('SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED') !== '1'")
         && $has($src['genericComposer'], "'COURSE_FISCAL_INVOICE_READY'")
         && !$has($src['supplemental'], "'COURSE_PAYMENT_CONFIRMED'"),
     'PACK: full and partial receipt templates handled once' =>
