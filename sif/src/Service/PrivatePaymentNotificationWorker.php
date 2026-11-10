@@ -57,6 +57,11 @@ final class PrivatePaymentNotificationWorker
         if (getenv('SIF_ENV') !== 'development') {
             $eligible = array_values(array_diff($eligible, ['UC049_DEV_INVOICE_QA']));
         }
+        // Do not silently start a new fiscal-PDF SMTP flow just because the
+        // preexisting generic notification worker is enabled in DEV.
+        if (getenv('SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED') !== '1') {
+            $eligible = array_values(array_diff($eligible, ['COURSE_FISCAL_INVOICE_READY']));
+        }
         $codes = implode(', ', array_map(
             static fn(string $code): string => "'" . $code . "'",
             $eligible
@@ -130,6 +135,10 @@ final class PrivatePaymentNotificationWorker
         }
         if (!is_array($row)) {
             throw new \RuntimeException('Notification outbox result invalid');
+        }
+        if ((string) $row['TEMPLATE_CODE'] === 'COURSE_FISCAL_INVOICE_READY'
+            && getenv('SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED') !== '1') {
+            return ['uuid_notification' => $uuid, 'status' => 'FISCAL_EMAIL_DISABLED', 'sent' => false];
         }
         if ((string) $row['STATUS'] !== 'PENDING') {
             return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
