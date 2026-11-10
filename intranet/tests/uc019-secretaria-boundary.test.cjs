@@ -22,10 +22,13 @@ const js = read('intranet/public/js/uc019-secretaria.js');
 check('Default DEV gate on page and endpoint',
     page.includes('UC019SecretaryAccess::assertEnabled()') &&
     endpoint.includes('UC019SecretaryAccess::assertEnabled()'));
-check('Role and DB-backed session recheck',
-    access.includes('SIF_USOC_MANAGE_ROLES') &&
+check('Business role from apartats and DB-backed session recheck',
+    access.includes('IntranetDiscountSectionAccess::actor(') &&
+    !access.includes("getenv('SIF_USOC_MANAGE_ROLES')") &&
     endpoint.includes("inc/comprovarSessio.php") &&
     page.includes("inc/comprovarSessio.php"));
+check('Read vs write actions are separated',
+    endpoint.includes("['list', 'preview'], true) ? 'READ' : 'WRITE'"));
 check('Default OFF, strictly DEV and not PROD',
     access.includes("getenv('SIF_ENV') !== 'development'") &&
     access.includes("getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1'"));
