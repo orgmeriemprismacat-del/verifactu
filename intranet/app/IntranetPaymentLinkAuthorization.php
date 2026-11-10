@@ -41,10 +41,49 @@ final class IntranetPaymentLinkAuthorization
         if (!$configOk || session_status() !== PHP_SESSION_ACTIVE) {
             throw new RuntimeException('Sessió de la intranet no autoritzada', 401);
         }
+        $lastSeen = $_SESSION['dev_seen_at'] ?? null;
+        if (!is_int($lastSeen) || $lastSeen > time()
+            || time() - $lastSeen > 1800) {
+            throw new RuntimeException('La sessió DEV ha caducat', 401);
+        }
         $serialized = $_SESSION['usuari'] ?? null;
         $user = SifAuthenticatedActor::fromSerializedSession($serialized);
         self::assertCanWrite($user);
         return $user;
+    }
+
+    /** Fixed DEV origin is part of the trusted host contract, not a role flag. */
+    public static function assertSameOrigin(): void
+    {
+        if (!in_array((string) ($_SERVER['HTTP_HOST'] ?? ''), [
+            'intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'
+        ], true)) {
+            throw new RuntimeException('Origen de la intranet no autoritzat', 403);
+        }
+        if (strtolower(trim((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')))
+            !== 'xmlhttprequest') {
+            throw new RuntimeException('Petició AJAX requerida', 403);
+        }
+        $expected = 'https://intranet-dev.prisma.cat';
+        $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+        $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+        if ($origin === '' && $referer === '') {
+            throw new RuntimeException('Origen de la petició no identificat', 403);
+        }
+        if ($origin !== '' && !hash_equals($expected, $origin)) {
+            throw new RuntimeException('Origen de la petició no autoritzat', 403);
+        }
+        if ($referer !== '') {
+            $parts = parse_url($referer);
+            if (!is_array($parts)
+                || ($parts['scheme'] ?? null) !== 'https'
+                || ($parts['host'] ?? null) !== 'intranet-dev.prisma.cat'
+                || isset($parts['user'], $parts['pass'])
+                || isset($parts['port'])
+                || isset($parts['fragment'])) {
+                throw new RuntimeException('Referència de la petició no autoritzada', 403);
+            }
+        }
     }
 
     public static function assertCanWrite(object $user): void
