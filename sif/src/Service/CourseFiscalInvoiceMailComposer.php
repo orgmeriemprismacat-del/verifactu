@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Second, invoice-only mail for a confirmed CURS receipt.
+ * The first COURSE_PAYMENT_CONFIRMED mail remains a receipt without an invoice.
+ * A different fiscal contact is never silently replaced by the student email.
+ */
+final class CourseFiscalInvoiceMailComposer
+{
+    /** @return array<string,mixed> */
+    public function prepare(\PDO $db, array $row, string $documentRoot): array
+    {
+        if (($row['TEMPLATE_CODE'] ?? null) !== 'COURSE_FISCAL_INVOICE_READY'
+            || ($row['TEMPLATE_VERSION'] ?? null) !== 'v1'
+            || ($row['RECIPIENT_TYPE'] ?? null) !== 'FISCAL_CONTACT'
+            || !in_array($row['STATUS'] ?? null, ['PENDING', 'SENDING'], true)) {
+            throw SifException::conflict('Unexpected course fiscal invoice mail scope');
+        }
+        $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true);
+        if (!is_array($payload) || array_is_list($payload)) {
+            throw SifException::conflict('Invalid course fiscal invoice mail snapshot');
+        }
+        $uuid = $payload['invoice_uuid'] ?? null;
+        $sourceUuid = $payload['source_notification_uuid'] ?? null;
+        $paymentUuid = $payload['source_payment_uuid'] ?? null;
+        $docId = $payload['document_id'] ?? null;
+        $sha = $payload['document_sha256'] ?? null;
+        if (($payload['purpose'] ?? null) !== 'COURSE_FISCAL_INVOICE_READY'
+            || count($payload) !== 6
+            || !is_string($uuid) || !self::validUuid($uuid)
+            || !is_string($sourceUuid) || !self::validUuid($sourceUuid)
+            || !is_string($paymentUuid) || !self::validUuid($paymentUuid)
+            || !is_int($docId) || $docId < 1
+            || !is_string($sha) || preg_match('/^[a-f0-9]{64}$/D', $sha) !== 1
+            || ($row['UUID_FACTURA'] ?? null) !== $uuid
+            || ($row['UUID_PAYMENT'] ?? null) !== $paymentUuid
+            || ($row['IDEMPOTENCY_KEY'] ?? null) !== 'COURSE_FISCAL_INVOICE|FACTURA:' . $uuid
+            || ($row['CORRELATION_ID'] ?? null) !== 'COURSE_FISCAL_INVOICE|FACTURA:' . $uuid
+            || !is_string($row['RECIPIENT_HASH'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $row['RECIPIENT_HASH']) !== 1) {
+            throw SifException::conflict('Course fiscal invoice mail identity has changed');
+        }
+
+        // Postponed without SMTP claim until the exact immutable ALTA is
+        // acknowledged; the worker calls prepare again just before SMTP.
+        $accepted = (new AeatInvoiceDeliveryGate())->inspect($db, $uuid);
+        if ($accepted['ready'] !== true) {
+            return [
+                'ready' => false,
+                'reason' => $accepted['reason'] === 'AEAT_PENDING' ? 'WAIT_AEAT' : $accepted['reason'],
+            ];
+        }
+
+        $source = self::one($db,
+            "SELECT TEMPLATE_CODE, STATUS, UUID_FACTURA, UUID_PAYMENT, RECIPIENT_HASH
+             FROM notification_outbox WHERE UUID_NOTIFICATION = ? LIMIT 1",
+            [$sourceUuid]);
+        if ($source === null
+            || ($source['TEMPLATE_CODE'] ?? null) !== 'COURSE_PAYMENT_CONFIRMED'
+            || !in_array($source['STATUS'] ?? null, ['PENDING', 'SENT', 'SENDING'], true)
+            || ($source['UUID_FACTURA'] ?? null) !== $uuid
+            || ($source['UUID_PAYMENT'] ?? null) !== $paymentUuid
+            || !hash_equals((string) ($row['RECIPIENT_HASH'] ?? ''), (string) ($source['RECIPIENT_HASH'] ?? ''))) {
+            throw SifException::conflict('Course invoice mail has no confirmed originating receipt');
+        }
+        $payment = self::one($db,
+            "SELECT TIPUS_MOVIMENT, ESTAT FROM payment_transaction WHERE UUID_PAYMENT = ? LIMIT 1",
+            [$paymentUuid]);
+        if ($payment === null || ($payment['TIPUS_MOVIMENT'] ?? '') !== 'CHARGE'
+            || ($payment['ESTAT'] ?? '') !== 'CONFIRMED') {
+            throw SifException::conflict('Course invoice mail source CHARGE is not confirmed');
+        }
+        $invoice = self::one($db,
+            "SELECT NUM_VISIBLE, BILLING_EMAIL FROM factura WHERE UUID_FACTURA = ? LIMIT 1",
+            [$uuid]);
+        $email = is_array($invoice) ? strtolower(trim((string) ($invoice['BILLING_EMAIL'] ?? ''))) : '';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)
+            || !hash_equals((string) $row['RECIPIENT_HASH'], hash('sha256', $email))) {
+            throw SifException::conflict('Course invoice fiscal email differs from confirmed student contact');
+        }
+        // This guard also matches the frozen fiscal name/NIF and the ALTA.
+        (new Uc049FiscalAttachmentRecipientGuard())->assertCanAttach($db, $uuid, $email);
+
+        $document = self::one($db,
+            "SELECT ID, HASH_FITXER, STORAGE_REF, PATH_FITXER
+             FROM factura_documents
+             WHERE UUID_FACTURA = ? AND TIPUS = 'PDF' AND ESTAT = 'READY'
+             ORDER BY ID DESC LIMIT 1",
+            [$uuid]);
+        if ($document === null) {
+            return ['ready' => false, 'reason' => 'WAIT_DOCUMENT'];
+        }
+        if ((int) ($document['ID'] ?? 0) !== $docId
+            || !is_string($document['HASH_FITXER'] ?? null)
+            || !hash_equals($sha, strtolower((string) $document['HASH_FITXER']))) {
+            throw SifException::conflict('Course fiscal invoice PDF changed since enqueue');
+        }
+        $ref = trim((string) ($document['STORAGE_REF'] ?? ''));
+        if ($ref === '') {
+            $ref = trim((string) ($document['PATH_FITXER'] ?? ''));
+        }
+        if ($ref === '') {
+            throw SifException::conflict('Course fiscal PDF private custody missing');
+        }
+        $bytes = (new PrivateDocumentStore($documentRoot))->readVerified($ref, $sha);
+        if (!str_starts_with($bytes, '%PDF-')
+            || preg_match('/%%EOF[ \t\r\n]*\z/', $bytes) !== 1) {
+            throw SifException::conflict('Course fiscal invoice PDF invalid');
+        }
+        $number = trim((string) ($invoice['NUM_VISIBLE'] ?? ''));
+        if ($number === '' || strlen($number) > 60 || preg_match('/[\x00-\x1f\x7f]/', $number)) {
+            throw SifException::conflict('Invoice number cannot be rendered in email');
+        }
+        $safeNumber = htmlspecialchars($number, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $text = "Adjunt trobaràs la factura " . $number
+            . " de PrisMa, amb el codi QR tributari VERI*FACTU.\n"
+            . "El registre de la factura consta com a acceptat per l'AEAT.\n\nSecretaria PrisMa";
+        return [
+            'ready' => true,
+            'to' => $email,
+            'subject' => 'Factura ' . $number . ' · PrisMa',
+            'text' => $text,
+            'html' => '<p>Adjunt trobaràs la factura <strong>' . $safeNumber
+                . '</strong> de PrisMa, amb el codi QR tributari VERI*FACTU.</p>'
+                . '<p>El registre de la factura consta com a acceptat per l’AEAT.</p>'
+                . '<p>Secretaria PrisMa</p>',
+            'attachments' => [['name' => 'factura-' . $uuid . '.pdf', 'bytes' => $bytes]],
+        ];
+    }
+
+    private static function validUuid(string $value): bool
+    {
+        return preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $value) === 1;
+    }
+
+    /** @return array<string,mixed>|null */
+    private static function one(\PDO $db, string $sql, array $args): ?array
+    {
+        $stmt = $db->prepare($sql);
+        if (!$stmt instanceof \PDOStatement || $stmt->execute($args) !== true) {
+            throw SifException::unavailable('Course invoice mail source unavailable');
+        }
+        $record = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('Course invoice mail source fetch unavailable');
+        }
+        if ($record === false) return null;
+        if (!is_array($record)) {
+            throw SifException::conflict('Course invoice mail source row malformed');
+        }
+        return $record;
+    }
+}
