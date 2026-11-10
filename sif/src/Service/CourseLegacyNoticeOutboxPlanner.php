@@ -91,12 +91,15 @@ final class CourseLegacyNoticeOutboxPlanner
                         'uuid_factura' => (string)$row['UUID_FACTURA'],
                         'uuid_payment' => (string)$row['UUID_PAYMENT'],
                     ]);
-                $this->stage($sif,$messages,$apply,$counts);
             } catch (\Throwable) {
                 ++$counts['review'];
                 // A bad candidate never authorizes a mutation, nor a skipped
                 // recipient filled in from mutable WEB data.
+                continue;
             }
+            // An INSERT/COMMIT error must not be disguised as a skipped
+            // candidate; stop the cron and show an operational failure.
+            $this->stage($sif,$messages,$apply,$counts);
         }
 
         // Redsys stores signed failed authorizations as STATUS=ERROR without
@@ -131,10 +134,11 @@ final class CourseLegacyNoticeOutboxPlanner
                     CourseLegacyNoticePolicy::forDenied(),$snapshot,[
                         'source_bank_id'=>(int)$row['BANK_ID'],
                     ]);
-                $this->stage($sif,$messages,$apply,$counts);
             } catch (\Throwable) {
                 ++$counts['review'];
+                continue;
             }
+            $this->stage($sif,$messages,$apply,$counts);
         }
         return $counts;
     }
@@ -245,14 +249,18 @@ final class CourseLegacyNoticeOutboxPlanner
             throw SifException::unavailable('Legacy notice outbox transaction unavailable');
         }
         try {
+            $created=0;
+            $reused=0;
             foreach ($messages as $message) {
                 $result=$this->outbox->enqueue($sif,$message);
-                if (($result['idempotency_reused']??false)===true) ++$counts['reused'];
-                else ++$counts['enqueued'];
+                if (($result['idempotency_reused']??false)===true) ++$reused;
+                else ++$created;
             }
             if (!$sif->commit()) {
                 throw SifException::unavailable('Legacy notice outbox commit was not confirmed');
             }
+            $counts['reused']+=$reused;
+            $counts['enqueued']+=$created;
         } catch (\Throwable $error) {
             if ($sif->inTransaction()) $sif->rollBack();
             throw $error;
