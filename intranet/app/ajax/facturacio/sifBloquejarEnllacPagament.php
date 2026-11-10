@@ -69,6 +69,104 @@ try {
         return;
     }
 
+    if ($action === 'read_original_economics') {
+        // This read does not authorize a new CHARGE or infer a debt from WEB.
+        $result = $admin->viewOriginalCourseEconomics($sessionUser, $idInsc);
+        $pendingReview = (array) ($result['pending_review'] ?? []);
+        $hasReviewItems = false;
+        foreach ($pendingReview as $items) {
+            if (is_array($items) && $items !== []) {
+                $hasReviewItems = true;
+                break;
+            }
+        }
+        echo json_encode([
+            'ok' => true,
+            'read_only' => true,
+            'anchor_enrollment_id' => $idInsc,
+            'requires_fiscal_balance_review' => true,
+            'pending_review' => $hasReviewItems,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return;
+    }
+    if (in_array($action, ['preview_withdrawn_debt', 'prepare_withdrawn_debt'], true)) {
+        if (getenv('SIF_WITHDRAWAL_DEBT_AUTHORIZATION_ENABLED') !== '1') {
+            throw new RuntimeException('Preparació del deute de baixes desactivada', 503);
+        }
+        $prepare = $action === 'prepare_withdrawn_debt';
+        if ($prepare && ($data['confirmed'] ?? null) !== true) {
+            throw new RuntimeException('Cal confirmar la preparació de l’expedient', 422);
+        }
+        $fingerprint = $prepare ? ($data['expected_fingerprint'] ?? null) : null;
+        if ($prepare && (!is_string($fingerprint)
+            || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1)
+        ) {
+            throw new RuntimeException('Empremta fiscal invàlida', 422);
+        }
+        $result = $admin->manageWithdrawnCourseDebt(
+            $sessionUser, $idInsc, $prepare ? 'prepare' : 'preview',
+            $prepare ? $fingerprint : null
+        );
+        if (!$prepare) {
+            echo json_encode([
+                'ok' => true, 'read_only' => true,
+                'id_insc' => $idInsc, 'idpag' => (int) ($result['idpag'] ?? 0),
+                'amount' => (string) ($result['amount'] ?? ''),
+                'fingerprint' => (string) ($result['fingerprint'] ?? ''),
+                'course' => $result['course'] ?? [],
+                'can_start_redsys' => false,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        } else {
+            echo json_encode([
+                'ok' => true,
+                'uuid_auth' => (string) ($result['uuid_auth'] ?? ''),
+                'status' => 'PREPARED_NOT_PAYABLE',
+                'amount' => (string) ($result['amount'] ?? ''),
+                'can_start_redsys' => false,
+                'idempotency_reused' => (bool) ($result['idempotency_reused'] ?? false),
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        }
+        return;
+    }
+
+    if ($action === 'cancel_withdrawn_debt_link') {
+        if (getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1'
+            || ($data['confirmed'] ?? null) !== true
+            || !is_string($data['uuid_auth'] ?? null)
+            || preg_match('/^[a-f0-9-]{36}$/D', $data['uuid_auth']) !== 1
+        ) {
+            throw new RuntimeException('Cal confirmar l’anul·lació del nou enllaç', 422);
+        }
+        $cancelled = $admin->cancelWithdrawnCourseDebtLink(
+            $sessionUser, $idInsc, $data['uuid_auth']
+        );
+        echo json_encode([
+            'ok' => true,
+            'state' => 'CANCELLED',
+            'idempotency_reused' => (bool) ($cancelled['idempotency_reused'] ?? false),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return;
+    }
+
+    if ($action === 'publish_withdrawn_debt_link') {
+        if (getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1'
+            || ($data['confirmed'] ?? null) !== true
+            || !is_string($data['uuid_auth'] ?? null)
+        ) {
+            throw new RuntimeException('Publicació no autoritzada', 422);
+        }
+        $published = $admin->publishWithdrawnCourseDebtLink(
+            $sessionUser, $idInsc, $data['uuid_auth']
+        );
+        echo json_encode([
+            'ok' => true, 'state' => $published['state'],
+            'url' => $published['url'],
+            'expires_at' => $published['expires_at'],
+            'can_start_redsys' => false,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return;
+    }
+
     if (($data['confirmed'] ?? null) !== true
         || ($data['source_type'] ?? null) !== 'CURS'
         || !is_string($data['reason_code'] ?? null)
