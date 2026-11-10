@@ -330,9 +330,11 @@ final class IntranetDevAccess
     {
         try { $id = bin2hex(random_bytes(12)); }
         catch (Throwable) { $id = 'unavailable'; }
+        $source = preg_replace('/[^A-Za-z0-9_.-]/', '_', basename($error->getFile()));
         error_log('INTRA_DEV_ACCESS_FAILURE diagnostic_id=' . $id
             . ' category=' . self::safeDiagnosticCategory($error)
-            . ' type=' . get_class($error));
+            . ' type=' . get_class($error)
+            . ' source=' . ($source === '' ? 'unknown' : $source) . ':' . $error->getLine());
         return $id;
     }
 
