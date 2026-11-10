@@ -140,6 +140,59 @@ try {
             'smtp_enabled' => getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1',
         ],
     ];
+    // Read-only deployment fingerprint and native PHP parse check. Critical
+    // for FTP deployments: main's source may differ from what Comvive runs.
+    // PHP_TOKEN_PARSE compiles syntax without including or executing the file.
+    $stage = 'SOURCE_CHECK';
+    $expected = [
+        'REDSYS_WORKER' => ['scripts/process-redsys-callback-queue.php', '52c8311ce8e0d6cfbd4d6172d72a0bcc81c780a0'],
+        'REDSYS_DISPATCHER' => ['src/Service/RedsysDeferredCallbackDispatcher.php', '12b80f65f3f49f564da2ffab5edfd018616e0d41'],
+        'REDSYS_GROUP_HANDLER' => ['src/Service/RedsysGroupInvoiceService.php', '28a03a3f33d00aaa3f76fd5466da0c57c50ed558'],
+        'COURSE_EMAIL_RECIPIENT' => ['src/Service/CoursePaymentBillingRecipient.php', 'b3e8e0a0e03dc1f1c3c29f17f54a1820f836263d'],
+        'COURSE_NOTICE_RECOVERY' => ['src/Service/CoursePaymentPostcommitNoticeRecovery.php', 'bbadba77c9c6def6f653ef7766216dfcfc058d9a'],
+        'AEAT_WORKER' => ['scripts/run-aeat-worker.php', '41d14f8f6e33252d33e3625b0ba7ddfae94131e3'],
+        'DOCUMENT_WORKER' => ['scripts/run-document-worker.php', 'adfe7bc0c9a3c5ee45669ccd6a675ce41ec72b89'],
+        'FISCAL_PDF_RENDERER' => ['src/Service/VerifactuFiscalPdfRenderer.php', '734f836b7785e33857ec53e66dcac1c741fd9a91'],
+        'AEAT_DELIVERY_GATE' => ['src/Service/AeatInvoiceDeliveryGate.php', 'e3369fc718e10f107ee43cef808837319eb3741d'],
+        'FISCAL_CHECKOUT_GUARD' => ['src/Service/CourseFiscalCheckoutContactGuard.php', '9cb23033a454db64b3c302d0dc29a7741c2df66b'],
+        'COURSE_INVOICE_MAIL' => ['src/Service/CourseFiscalInvoiceMailComposer.php', 'adc5add4a6d6c1bfdcd1db6d861ab95c2e94b9d6'],
+        'COURSE_INVOICE_PLANNER' => ['src/Service/CourseFiscalInvoiceOutboxPlanner.php', '0241106d6b9acfc08b9e98c96ef016ca1e4d15c8'],
+        'SMTP_WORKER' => ['scripts/run-payment-notifications.php', '5de607e1467fc0c50fc04fb7a3e3421a0f267206'],
+        'SMTP_COMPOSER' => ['src/Service/NotificationMailComposer.php', '6473f64435b13febbe954ad689771cbeef5321f0'],
+        'SMTP_OUTBOX_WORKER' => ['src/Service/PrivatePaymentNotificationWorker.php', '81c8b79ef2a32bb96c093416c0a3230865eb4fa6'],
+    ];
+    $out['php_runtime'] = [
+        'version' => PHP_VERSION,
+        'pdo_mysql' => in_array('mysql', \PDO::getAvailableDrivers(), true),
+        'openssl' => extension_loaded('openssl'),
+        'curl' => extension_loaded('curl'),
+        'dom' => extension_loaded('dom'),
+        'soap' => extension_loaded('soap'),
+    ];
+    $out['source_checks'] = [];
+    foreach ($expected as $label => [$relative, $expectedSha]) {
+        $file = $root . '/' . $relative;
+        if (!is_file($file) || is_link($file) || !is_readable($file)) {
+            $out['source_checks'][$label] = 'MISSING_OR_UNREADABLE';
+            continue;
+        }
+        $source = @file_get_contents($file);
+        if (!is_string($source)) {
+            $out['source_checks'][$label] = 'READ_FAILED';
+            continue;
+        }
+        try {
+            token_get_all($source, TOKEN_PARSE);
+            $actualSha = sha1('blob ' . strlen($source) . "\0" . $source);
+            $out['source_checks'][$label] = hash_equals($expectedSha, $actualSha)
+                ? 'EXACT_DEPLOYMENT' : 'DIFFERENT_VERSION';
+        } catch (\ParseError) {
+            $out['source_checks'][$label] = 'PHP_PARSE_ERROR';
+        } catch (\Throwable) {
+            $out['source_checks'][$label] = 'PHP_SOURCE_CHECK_FAILED';
+        }
+    }
+    unset($expected, $source, $actualSha);
     $stage = 'WEB_DATABASE';
     try {
         $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
