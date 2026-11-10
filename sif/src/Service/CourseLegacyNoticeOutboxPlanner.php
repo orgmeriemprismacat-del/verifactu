@@ -68,6 +68,7 @@ final class CourseLegacyNoticeOutboxPlanner
              JOIN factura f ON f.UUID_FACTURA = l.UUID_FACTURA
              WHERE n.TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'
                AND n.CREATED_AT >= ?
+               AND i.CREATED_AT >= ?
                AND n.STATUS IN ('PENDING','SENDING','SENT','FAILED')
                AND i.SOURCE_TYPE = 'CURS'
                AND NOT EXISTS (
@@ -80,7 +81,7 @@ final class CourseLegacyNoticeOutboxPlanner
                    WHERE pa.UUID_FACTURA = l.UUID_FACTURA
                      AND pa.UUID_PAYMENT = l.UUID_PAYMENT
                )
-             ORDER BY n.ID ASC LIMIT " . $limit, [$startAt]);
+             ORDER BY n.ID ASC LIMIT " . $limit, [$startAt,$startAt]);
         foreach ($confirmed as $row) {
             ++$counts['scanned_confirmed'];
             try {
