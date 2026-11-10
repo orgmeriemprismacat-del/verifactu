@@ -1,3 +1,7 @@
+## 2026-11-10 · DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01 — rols de validació exclusivament des d’apartats
+
+**ACORDADA expressament:** a `/alumnes/validar-descomptes/`, els rols de lectura/edició són exclusivament `apartats.ROLS_VISUALITZAR` i `apartats.ROLS_EDITAR`, sense mapes extra d'ofici ni variables de rols INTRA. Sessions, CSRF, HMAC, idempotència, flags de desplegament i concessions privades per expedient SIF continuen sent controls tècnics separats. La correspondència de rols al SIF i la paritat de cues de correu/enllaços estan **NO-GO** fins a verificació tècnica. [Decisió](DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01.md) · [Auditoria de paritat](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-VALIDAR-DESCOMPTES-PARITAT-2026-11-10.md) · [PR #1673](https://github.com/orgmeriemprismacat-del/verifactu/pull/1673).
+
 ## 2026-11-09 · DEC-UC014-UC107-RESTORE-PRISMA-SHELL-DIRECT-HASH-2026-11-09-01 — UI original, HASH directe i correus DEV
 
 **ACORDADA expressament:** restaurar capçalera, footer i estil PrisMa a PAY sense recuperar un pas intermedi ni alterar Redsys/SIF; fer que la confirmació de matrícula CURS mantingui `/confirmacio/HASH` amb token V2 verificat i selector AJAX opac, sense fragment `#`. Conservar el mail d'inscripció UC107 (mode DEV `mock/sink/redirect`, sense entrega a alumnes a DEV) separat del correu SIF després de cobrament confirmat. [Decisió, restriccions i evidència de codi](DEC-UC014-UC107-RESTORE-PRISMA-SHELL-DIRECT-HASH-2026-11-09-01.md). Cap HTTP/FTP/SMTP real autoritzat per aquesta implementació.
