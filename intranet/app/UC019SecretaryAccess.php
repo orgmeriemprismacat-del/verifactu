@@ -21,12 +21,12 @@ final class UC019SecretaryAccess
     }
 
     /** @return array{0:string,1:list<string>} */
-    public static function actor(bool $configOk): array
+    public static function actor(bool $configOk, string $permission = 'READ'): array
     {
-        // The page's only business-role policy is apartats.ROLS_EDITAR.
-        // The independent SIF cutover flag remains an operational kill switch.
+        // The only staff role policy is intra_dev.apartats. SIF deployment
+        // switches remain operational gates, not role configuration.
         require_once __DIR__ . '/IntranetDiscountSectionAccess.php';
-        return IntranetDiscountSectionAccess::actor($configOk, 'WRITE');
+        return IntranetDiscountSectionAccess::actor($configOk, $permission);
     }
 
     public static function enrollmentId(mixed $raw): int
