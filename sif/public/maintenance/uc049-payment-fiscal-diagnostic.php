@@ -500,6 +500,18 @@ try {
              WHERE UUID_FACTURA = ? ORDER BY ID DESC LIMIT 1',
             [$invoiceUuid]
         );
+        $aeatRecord = $invoiceUuid === '' ? null : $one($db,
+            'SELECT TIPUS_REGISTRE, ESTAT_AEAT, DATE_SENT
+             FROM factura_registres WHERE UUID_FACTURA = ?
+             ORDER BY FISCAL_ORDER DESC LIMIT 1',
+            [$invoiceUuid]
+        );
+        $pdfJob = $invoiceUuid === '' ? null : $one($db,
+            "SELECT STATUS, ATTEMPTS FROM document_job
+             WHERE UUID_FACTURA = ? AND DOCUMENT_TYPE = 'PDF'
+             ORDER BY ID DESC LIMIT 1",
+            [$invoiceUuid]
+        );
         $pdf = $invoiceUuid === '' ? null : $one($db,
             "SELECT ESTAT FROM factura_documents
              WHERE UUID_FACTURA = ? AND TIPUS = 'PDF' ORDER BY ID DESC LIMIT 1",
@@ -546,7 +558,13 @@ try {
             'invoice' => $invoice === null ? 'MISSING' : (string) $invoice['ESTAT_FACTURA'],
             'invoice_aeat' => $invoice === null ? null : (string) $invoice['ESTAT_AEAT'],
             'aeat_queue' => $fiscal === null ? 'MISSING' : (string) $fiscal['STATUS'],
+            'aeat_record' => $aeatRecord === null ? 'MISSING' : (string) $aeatRecord['ESTAT_AEAT'],
+            'aeat_record_sent' => is_string($aeatRecord['DATE_SENT'] ?? null)
+                && $aeatRecord['DATE_SENT'] !== '',
+            'pdf_job' => $pdfJob === null ? 'MISSING' : (string) $pdfJob['STATUS'],
+            'pdf_job_attempts' => $pdfJob === null ? null : (int) $pdfJob['ATTEMPTS'],
             'pdf_document' => $pdf === null ? 'MISSING' : (string) $pdf['ESTAT'],
+            'qr_aeat_cotejo' => 'NOT_CHECKED',
             'mail' => $mail,
         ];
         // An INCIDENT can occur AFTER invoice and CHARGE commit. Such a job
@@ -566,6 +584,8 @@ try {
             $economicCommitted && (
                 $fiscal === null || $fiscal['STATUS'] !== 'SENT'
                 || $invoice['ESTAT_AEAT'] !== 'ACCEPTED'
+                || $aeatRecord === null || $aeatRecord['ESTAT_AEAT'] !== 'ACCEPTED'
+                || empty($aeatRecord['DATE_SENT'])
             ) => 'CHECK_AEAT_WORKER_WITHOUT_REISSUING_INVOICE',
             $economicCommitted && ($pdf === null || $pdf['ESTAT'] !== 'READY')
                 => 'CHECK_PDF_WORKER_WITHOUT_REISSUING_INVOICE',
