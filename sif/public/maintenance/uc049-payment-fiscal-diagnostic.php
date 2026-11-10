@@ -286,6 +286,7 @@ try {
     }
 
     $stage = 'QUEUES';
+    if ($db instanceof \PDO) {
     $statusCounts = static function (\PDO $conn, string $table): array {
         $sql = match ($table) {
             'redsys_callback_queue' => 'SELECT STATUS, COUNT(*) AS CNT FROM redsys_callback_queue GROUP BY STATUS',
@@ -308,7 +309,12 @@ try {
         return $counts;
     };
     foreach (['redsys_callback_queue', 'fiscal_queue', 'document_job', 'notification_outbox'] as $table) {
-        $out['queue_counts'][$table] = $statusCounts($db, $table);
+        try {
+            $out['queue_counts'][$table] = $statusCounts($db, $table);
+        } catch (\Throwable) {
+            $out['queue_counts'][$table] = null;
+            $issues[] = strtoupper($table) . '_UNAVAILABLE';
+        }
     }
 
     // Last completed work is evidence of progress, not proof that a cron is
@@ -329,18 +335,24 @@ try {
                AND STATUS = 'SENT'",
     ];
     foreach ($lastActivityQueries as $key => $sql) {
-        $stampQuery = $db->query($sql);
-        if (!$stampQuery) {
-            throw new \RuntimeException('Read-only pipeline activity unavailable');
+        try {
+            $stampQuery = $db->query($sql);
+            if (!$stampQuery) {
+                throw new \RuntimeException('Read-only pipeline activity unavailable');
+            }
+            $stamp = $stampQuery->fetchColumn();
+            $out['pipeline_activity'][$key] =
+                is_string($stamp) && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d{1,6})?$/D', $stamp)
+                    ? $stamp : null;
+        } catch (\Throwable) {
+            $out['pipeline_activity'][$key] = null;
+            $issues[] = strtoupper($key) . '_UNAVAILABLE';
         }
-        $stamp = $stampQuery->fetchColumn();
-        $out['pipeline_activity'][$key] =
-            is_string($stamp) && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d{1,6})?$/D', $stamp)
-                ? $stamp : null;
     }
 
     if ($dsOrder !== '') {
         $stage = 'ORDER_LOOKUP';
+        try {
         $one = static function (\PDO $conn, string $sql, array $params): ?array {
             $stmt = $conn->prepare($sql);
             if (!$stmt || $stmt->execute($params) !== true) {
@@ -460,7 +472,22 @@ try {
             $pdf === null || (string) $pdf['ESTAT'] !== 'READY' => 'CHECK_PDF_WORKER',
             default => 'CHECK_FISCAL_MAIL',
         };
+        } catch (\Throwable) {
+            $issues[] = 'ORDER_READ_UNAVAILABLE';
+            $out['order'] = ['status' => 'UNAVAILABLE', 'next_check' => 'CHECK_DIAGNOSTIC_SCHEMA'];
+        }
     }
+    if ($db->inTransaction()) $db->rollBack();
+    } else {
+        $out['queue_counts'] = null;
+        $out['pipeline_activity'] = null;
+        if ($dsOrder !== '') $out['order'] = [
+            'status' => 'UNAVAILABLE', 'next_check' => 'CHECK_SIF_CONNECTION',
+        ];
+    }
+    $out['diagnostic_status'] = $issues === [] ? 'COMPLETE' : 'PARTIAL';
+    $out['issues'] = array_values(array_unique($issues));
+    $out['ok'] = $issues === [];
     echo json_encode($out, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
 } catch (\Throwable) {
     // Errors are restricted to a fixed stage; SQL/errors/paths and PII never
