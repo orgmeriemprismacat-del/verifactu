@@ -60,6 +60,14 @@ $checks = [
         && str_contains($php, "'mailing_enabled'")
         && str_contains($php, '&& $report[\'enqueuing_enabled\']')
         && str_contains($php, '&& $report[\'mailing_enabled\']'),
+    'existing WEB mail runtime is inspected without loading WEB bootstrap' =>
+        str_contains($php, "'web_runtime_mail_mode'")
+        && str_contains($php, "'web_runtime_qa_compatible'")
+        && str_contains($php, "'WEB_DEV_SMTP_MODE'")
+        && str_contains($php, "'WEB_DEV_SMTP_TEST_RECIPIENT'")
+        && str_contains($php, 'CourseLegacyNoticePolicy::webRuntimeQaCompatible')
+        && str_contains($php, '&& $report[\'web_runtime_qa_compatible\']')
+        && !str_contains($php, 'WebRuntimeSecrets::load'),
     'calendar-valid rollout cutoff only' =>
         str_contains($php, 'CourseLegacyNoticePolicy::validCutoff')
         && !str_contains($php, "preg_match('/^20\\d\\d"),
