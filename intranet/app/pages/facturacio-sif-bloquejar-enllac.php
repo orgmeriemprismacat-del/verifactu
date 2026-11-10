@@ -44,7 +44,7 @@ try {
 <section class="payment-link-card" id="payment-link-admin"
   data-api="/ajax/facturacio/sifBloquejarEnllacPagament.php"
   data-csrf="<?= $csrf ?>"
-  data-link-enabled="<?= getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') === '1' ? '1' : '0' ?>">
+  data-link-enabled="0">
 <h2>Anul·lar un enllaç de pagament</h2>
 <p class="payment-link-intro">Només anul·la l'autorització de pagament de la inscripció original. No elimina deutes, factures ni cobraments confirmats.</p>
 <form id="payment-link-admin-form" autocomplete="off">
@@ -62,7 +62,7 @@ try {
 <option value="ADMIN_INVALIDATION">Anul·lació administrativa</option>
 </select>
 </label>
-<button id="preview-link" type="button">Verificar la inscripció original</button>
+<button id="preview-link" type="button">Verificar inscripció i IDPAG</button>
 <p id="preview-result" role="status" aria-live="polite"></p>
 <label class="confirm">
 <input id="confirm-link" type="checkbox" required disabled>
@@ -71,46 +71,7 @@ Confirmo que vull invalidar aquest enllaç antic. Sé que no s’anul·la el deu
 <button id="block-link" type="submit" disabled>Confirmar l'anul·lació de l'enllaç</button>
 <p id="block-result" role="status" aria-live="polite"></p>
 </form>
-<section aria-labelledby="debt-original-title">
-<h2 id="debt-original-title">Deute del curs original després d'una baixa</h2>
-<p>Aquesta consulta revisa una única factura original vigent i els seus cobraments.
-Si hi ha rectificacions, devolucions, crèdits, cobraments compartits o dades
-incompletes, es bloqueja i requereix conciliació. No es pot cobrar des d'aquesta pantalla.</p>
-<button id="preview-debt" type="button">Previsualitzar el deute del curs original</button>
-<p id="debt-preview-result" role="status" aria-live="polite"></p>
-<label class="confirm">
-<input id="confirm-debt" type="checkbox" disabled>
-Entenc que només es prepara un expedient intern: encara no genera cap enllaç cobrable,
-ordre Redsys, factura o càrrec.
-</label>
-<button id="prepare-debt" type="button" disabled>Preparar expedient (no cobrable)</button>
-<p id="debt-prepare-result" role="status" aria-live="polite"></p>
-<div id="withdrawn-link-publish-area" hidden>
-<label class="confirm">
-<input id="confirm-publication" type="checkbox">
-Confirmo que aquest pendent correspon a la factura original indicada,
-que la secretaria ha autoritzat enviar un nou enllaç al pagador
-i que l'enllaç caducarà sense reactivar-ne l'antic.
-</label>
-<button id="publish-debt-link" type="button" disabled>Publicar nou enllaç de pagament</button>
-<p id="published-debt-url" role="status" aria-live="polite"></p>
-</div>
-<section aria-labelledby="cancel-new-link-title">
-<h3 id="cancel-new-link-title">Anul·lar un enllaç nou de baixa</h3>
-<p>Indica l'identificador de l'expedient original. No s'anul·la cap deute,
-factura o cobrament bancari existent.</p>
-<label>UUID de l'expedient de deute
-<input type="text" id="cancel-new-link-uuid" maxlength="36" autocomplete="off">
-</label>
-<label class="confirm">
-<input type="checkbox" id="confirm-cancel-new-link">
-Confirmo l'anul·lació d'aquesta autorització de cobrament.
-</label>
-<button type="button" id="cancel-new-link" disabled>Anul·lar nou enllaç</button>
-<p id="cancel-new-link-result" role="status" aria-live="polite"></p>
-</section>
-</section>
-<p>No utilitzis aquesta pantalla per traspassar un grup a una escola: aquesta operació ha de ser atòmica i està pendent.</p>
+<p class="payment-link-intro">Per als canvis de pagador de grups i els deutes després d’una baixa, cal seguir el procediment de conciliació corresponent. Aquesta acció no emet enllaços nous ni modifica els imports.</p>
 </section>
     <?php
     $content = (string) ob_get_clean();
