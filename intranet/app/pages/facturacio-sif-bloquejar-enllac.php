@@ -12,6 +12,7 @@ header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
 
 $root = dirname(__DIR__, 2);
+$renderBufferLevel = ob_get_level();
 try {
     require_once $root . '/app/IntranetPaymentLinkAuthorization.php';
     require_once $root . '/app/IntranetDevHome.php';
@@ -43,8 +44,7 @@ try {
     ?>
 <section class="payment-link-card" id="payment-link-admin"
   data-api="/ajax/facturacio/sifBloquejarEnllacPagament.php"
-  data-csrf="<?= $csrf ?>"
-  data-link-enabled="0">
+  data-csrf="<?= $csrf ?>">
 <h2>Anul·lar un enllaç de pagament</h2>
 <p class="payment-link-intro">Només anul·la l'autorització de pagament de la inscripció original. No elimina deutes, factures ni cobraments confirmats.</p>
 <form id="payment-link-admin-form" autocomplete="off">
@@ -90,10 +90,8 @@ Confirmo que vull invalidar aquest enllaç antic. Sé que no s’anul·la el deu
     }
     IntranetDevAccess::renderPaymentLinkAdminPortal($shell);
 } catch (Throwable $error) {
-    if (ob_get_level() > 0) {
-        // Do not leave partially rendered private markup after a failed gate.
-        while (ob_get_level() > 0) { ob_end_clean(); }
-    }
+    // Never discard unrelated output buffers opened by the runtime.
+    while (ob_get_level() > $renderBufferLevel) { ob_end_clean(); }
     $status = (int) $error->getCode();
     http_response_code(in_array($status, [401, 403, 404, 405], true) ? $status : 503);
     header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
