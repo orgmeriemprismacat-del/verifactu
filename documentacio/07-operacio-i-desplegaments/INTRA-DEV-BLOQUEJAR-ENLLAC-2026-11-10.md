@@ -30,6 +30,7 @@
 - Repetició idempotent per mateix actor/motiu: idempotency_reused=true. Intent d'anul·lació concurrent per actor/motiu diferent: 409, sense cap duplicació.
 - Obrir de nou la URL antiga i intentar generar DS_ORDER: el checkout DEV ha de rebutjar-la. Un enllaç legítim reautoritzat amb identificador **nou** no ha de quedar blocat per la revocació de l'identificador antic.
 - Intent amb notificació Redsys signada / CHARGE confirmat / callback tardà: cap anul·lació de diners, cap segona factura/càrrec i transició a conciliació/REVIEW quan pertoqui.
+- Enllaç de deute de baixa ja publicat, amb la funció de publicació posteriorment desactivada: un operador amb ACL vigent ha de poder cancel·lar-lo si no hi ha resultat bancari ni estat no revocable. Publicar un altre enllaç segueix desactivat.
 - Contrastar abans/després en sif_dev: factura, factura_linia, payment_transaction i payment_allocation sense modificacions a causa del bloqueig.
 - Test PHP (amb checkout complet): php intranet/tests/run-payment-link-admin-pure.php i php sif/tests/run-payment-link-revocation-pure.php (inclou proves del control independent d'ACL SIF i preflight IDPAG); executar també php -l als PHP canviats. Executar proves de dues sessions MySQL8 si hi ha concurrència.
 
