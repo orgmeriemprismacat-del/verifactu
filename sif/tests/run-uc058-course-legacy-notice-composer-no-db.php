@@ -106,6 +106,14 @@ $reject(static fn()=>$composer->prepare($db,$bad),'Staff recipient hash cannot b
 $db->sources['receipt'][0]['CHARGE_STATUS']='PENDING';
 $reject(static fn()=>$composer->prepare($db,$base),'Unconfirmed CHARGE denied');
 $db->sources['receipt'][0]['CHARGE_STATUS']='CONFIRMED';
+$db->sources['receipt'][0]['CHARGE_ORDER']='123456789013';
+$reject(static fn()=>$composer->prepare($db,$base),
+ 'Cross-order CHARGE cannot authorize internal notice');
+$db->sources['receipt'][0]['CHARGE_ORDER']=$order;
+$db->sources['receipt'][0]['BANK_AMOUNT']='99.00';
+$reject(static fn()=>$composer->prepare($db,$base),
+ 'Original receipt amount must match signed Redsys amount');
+$db->sources['receipt'][0]['BANK_AMOUNT']='100.00';
 $debt=$base;$debt['TEMPLATE_CODE']='COURSE_TPV_MOROSITAT';
 $debt['RECIPIENT_TYPE']='SECRETARIA';
 $debt['RECIPIENT_HASH']=hash('sha256','secretaria@prisma.cat');
@@ -138,4 +146,4 @@ $db->sources['denied'][0]['PAYMENTS']=0;
 $db->sources['denied'][0]['SIGNATURE_VALID']=0;
 $reject(static fn()=>$composer->prepare($db,$declined),
  'Unsigned refusal cannot mail buyer');
-echo "UC058 scoped mail composer {$checks}/8 checks PASS, synthetic PDO\n";
+echo "UC058 scoped mail composer {$checks}/10 checks PASS, synthetic PDO\n";
