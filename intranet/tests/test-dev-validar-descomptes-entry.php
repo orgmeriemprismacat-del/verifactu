@@ -59,9 +59,11 @@ try {
     $check(str_contains($gateway, "/app/pages/alumnes-validar-descomptes.php"), 'GATEWAY_PRIVATE_TARGET_MISSING');
     $check(str_contains($page, "require dirname(__DIR__) . '/inc/comprovarSessio.php'"), 'SESSION_RECHECK_MISSING');
     $check(str_contains($page, "IntranetDiscountSectionAccess::actor((bool) (\$configOk ?? false), 'READ')"), 'SECTION_RBAC_MISSING');
-    $check(str_contains($sectionAccess, "LegacyInvoiceReadAuthorization::assertCanView(\$user, self::ROUTE)"), 'APARTATS_READ_PERMISSION_MISSING');
-    $check(str_contains($sectionAccess, "'SELECT ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2'"), 'APARTATS_WRITE_PERMISSION_MISSING');
-    $check(str_contains($sectionAccess, "IntranetRbacAuthorization::username(\$user), self::ROUTE, 'WRITE'"), 'APARTATS_NORMALIZED_WRITE_MISSING');
+    $check(str_contains($sectionAccess, "'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2'"), 'APARTATS_ONLY_POLICY_MISSING');
+    $check(str_contains($sectionAccess, "'WRITE' && !\$allowed(\$writeAcl)"), 'APARTATS_WRITE_PERMISSION_MISSING');
+    $check(str_contains($sectionAccess, "!\$allowed(\$readAcl)"), 'APARTATS_READ_PERMISSION_MISSING');
+    $check(!str_contains($sectionAccess, 'IntranetRbacAuthorization')
+        && !str_contains($sectionAccess, 'LegacyInvoiceReadAuthorization'), 'EXTRA_RBAC_SOURCE_PRESENT');
     $check(str_contains($uc116Metadata, 'IntranetDiscountSectionAccess::actor($sessionRechecked, \'READ\')'), 'UC116_READ_NO_APARTATS');
     $check(!str_contains($uc116Metadata, 'SECRETARIA\', \'GESTIO\', \'FACTURACIO'), 'UC116_HARDCODED_ROLE_REMAINS');
     $check(str_contains($uc019, "IntranetDiscountSectionAccess::actor(\$configOk, \$permission)"), 'UC019_ROLE_REQUIRES_APARTATS');
