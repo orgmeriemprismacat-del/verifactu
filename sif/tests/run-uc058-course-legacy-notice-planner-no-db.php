@@ -36,7 +36,7 @@ final class LegacyMailPlannerDb extends PDO
             str_contains($query,'FROM redsys_notifications n')?'denied':(
             str_contains($query,'FROM redsys_payment_intent WHERE DS_ORDER = ?')?'intent':'unexpected'));
         if($scope==='unexpected') throw new RuntimeException('Unknown source lookup');
-        if($scope==='accepted' && !str_contains($query,'payment_allocation')) {
+        if($scope==='accepted' && (!str_contains($query,'payment_allocation') || !str_contains($query,'i.CREATED_AT >= ?'))) {
             throw new RuntimeException('Missing fiscal ownership in planner');
         }
         if($scope==='denied' && !str_contains($query,'NOT EXISTS')) {
@@ -51,7 +51,10 @@ final class LegacyMailPlannerStmt extends PDOStatement
     public function fetchColumn(int $column=0): mixed { return 'sif_dev'; }
     public function execute(?array $params=null): bool {
         if($this->scope==='accepted'||$this->scope==='denied') {
-            if($params!==['2026-11-11 00:00:00'])throw new RuntimeException('Rollout cutoff not bound');
+            $expected=$this->scope==='accepted'
+                ? ['2026-11-11 00:00:00','2026-11-11 00:00:00']
+                : ['2026-11-11 00:00:00'];
+            if($params!==$expected)throw new RuntimeException('Rollout cutoff not bound');
         }elseif($this->scope==='intent' && $params!==['123456789012']) {
             throw new RuntimeException('Signed order not bound');
         }
