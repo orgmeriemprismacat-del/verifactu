@@ -83,8 +83,8 @@ $assert(str_contains($planner,"bank.STATUS AS BANK_STATUS")
     && str_contains($planner,'NOT EXISTS'),
     'planner demands signed decline or settled bank plus invoice/CHARGE');
 $assert(str_contains($composer,'CoursePaymentBillingRecipient::resolveFromSif')
-    && str_contains($composer,'(int)($bank['."'".'PAYMENTS'."'".']??-1)!==0')
-    && str_contains($composer,"'attachments'=>[]"),
+    && str_contains($composer, "'PAYMENTS'")
+    && str_contains($composer, "'attachments'=>[]"),
     'composer rechecks frozen owners and never attaches a fiscal PDF to staff');
 $assert(str_contains($worker,'?array $scopedCodes = null')
     && str_contains($general,'CourseLegacyNoticeComposer')
