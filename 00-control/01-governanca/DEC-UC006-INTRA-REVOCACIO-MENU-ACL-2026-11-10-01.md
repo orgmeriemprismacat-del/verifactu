@@ -1,6 +1,6 @@
 # DEC-UC006-INTRA-REVOCACIO-MENU-ACL-2026-11-10-01
 
-**Estat:** ACORDADA expressament per al menú i la política de permisos el 10/11/2026; separació visual del subflux de deute de baixa PENDENT DE REVISIÓ.
+**Estat:** ACORDADA expressament per al menú i la política de permisos el 10/11/2026. Els controls auxiliars preexistents de deute de baixa es conserven sense activar-los automàticament.
 **Origen:** accepta la jerarquia Facturació → Gestió de pagaments → Anul·lar enllaç de pagament i demana integrar-la a la intranet nova, actualitzar apartats i gestionar permisos exclusivament amb el sistema de rols de la intranet.
 **Relacions:** DEC-UC006-BAIXA-DEUTE-CURS-2026-10-12-01, UC-006/015/016/021, issue #741 i #702, PR #747.
 
@@ -16,7 +16,7 @@ La pantalla /facturacio-sif-bloquejar-enllac.php ja existeix, però està aïlla
 - Alta inicial **només** per a SUPERADMIN existent (rol identificat per la BD, mai per un ID inventat). La responsable pot donar permisos a Secretaria, Facturació o altres rols amb el gestor d'accessos existent; el submenú i els pares han de ser visibles per al rol escollit. Una segona execució del SQL no sobreescriu les decisions posteriors de permisos.
 - Els originals Intranet.php i IntranetProva.php ja consulten apartats per URL quan cal el permís d'edició; la intranet DEV té un gateway PHP directe canònic, així que no s'afegeix un dispatch nou al monòlit històric.
 - No es canvia el cicle de cobraments: revocar un IDPAG no esborra matrícula, deute, factura, rectificativa, cobrament confirmat ni causa un CHARGE nou. Les notificacions Redsys tardanes amb resultats bancaris es concilien/REVIEW. El canvi de pagador de grup continua sent atòmic, no una revocació manual PAYER_TRANSFER.
-- **Decisió d'UX pendent de validació independent:** aquesta candidata centra la pantalla exclusivament en la revocació de l'enllaç original i deixa fora del formulari els controls auxiliars de deute de baixa que la pàgina històrica mostrava. **La responsable ha aprovat el menú i els permisos, però no ha aprovat expressament retirar aquests controls.** Els serveis de deute existents NO s'han eliminat. Abans de fusionar cal revisar la preservació o reubicació d'aquest subflux per evitar una regressió.
+- **Compatibilitat preservada:** els controls preexistents de consulta/preparació de deute de baixa, publicació i anul·lació d'enllaç nou es mantenen a la mateixa pantalla; l'ACL d'INTRA DEV substitueix també els whitelists de rols d'entorn per a aquestes accions. Les condicions SIF_WITHDRAWAL_DEBT_AUTHORIZATION_ENABLED i SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED continuen com a **gates operatius** del subflux avançat (no són permisos de rol). L'activació funcional i la fiscalitat d'aquest subflux **no** han estat aprovades en aquesta PR.
 - Per DEV/TEST, el checkout comprova els bloquejos persistents fins i tot si el vell rollout SIF_PAYMENT_LINK_REVOCATION_ENABLED és OFF; la BD i l'entorn han de seguir aïllats. El valor SIF_ENV i les credencials HMAC són controls tècnics, no nous rols d'intranet.
 
 ## Alternatives rebutjades
