@@ -38,6 +38,16 @@ $checks = [
         str_contains($php, 'information_schema.TABLES')
         && str_contains($php, "'course_payment_fiscal_link'")
         && !preg_match('/\b(?:ALTER\s+TABLE|DROP\s+TABLE|UPDATE\s+\w+\s+SET|INSERT\s+INTO|DELETE\s+FROM)\b/i', $php),
+    'real read-only column inventory gates readiness' =>
+        str_contains($php, 'information_schema.COLUMNS')
+        && str_contains($php, "'schema_columns'")
+        && str_contains($php, "'MISSING_COLUMNS'")
+        && str_contains($php, '$allColumns')
+        && str_contains($php, '&& $allColumns')
+        && str_contains($php, "'notification_delivery_attempt'"),
+    'calendar-valid rollout cutoff only' =>
+        str_contains($php, 'CourseLegacyNoticePolicy::validCutoff')
+        && !str_contains($php, "preg_match('/^20\\d\\d"),
     'development QA inbox required' =>
         str_contains($php, "'SIF_DEV_SMTP_TEST_RECIPIENT'")
         && str_contains($php, "'qa_recipient_valid'"),
