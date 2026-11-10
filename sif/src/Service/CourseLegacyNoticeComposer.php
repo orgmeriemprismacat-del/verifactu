@@ -19,6 +19,12 @@ final class CourseLegacyNoticeComposer
         if (($row['STATUS'] ?? null) !== 'PENDING' && ($row['STATUS'] ?? null) !== 'SENDING') {
             throw SifException::conflict('Legacy internal notice is not pending/sending');
         }
+        // Even a late recovery must not resend the historic notices the
+        // original WEB callback may already have dispatched before rollout.
+        $cutoff=(string)(getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: '');
+        if (!CourseLegacyNoticePolicy::validCutoff($cutoff)) {
+            throw SifException::forbidden('Original course email cutoff not configured');
+        }
         $code=(string)($row['TEMPLATE_CODE']??'');
         $event=CourseLegacyNoticePolicy::eventFor($code);
         $payload=json_decode((string)($row['PAYLOAD_JSON']??''),true);
@@ -33,9 +39,9 @@ final class CourseLegacyNoticeComposer
         }
         $order=(string)$payload['ds_order'];
         if ($event==='ACCEPTED') {
-            $info=$this->accepted($sif,$row,$payload,$order);
+            $info=$this->accepted($sif,$row,$payload,$order,$cutoff);
         } else {
-            $info=$this->denied($sif,$row,$payload,$order);
+            $info=$this->denied($sif,$row,$payload,$order,$cutoff);
         }
         $recipient=CourseLegacyNoticePolicy::recipient($code,$info['snapshot']);
         if (!hash_equals((string)$row['RECIPIENT_HASH'],hash('sha256',$recipient['email']))
@@ -81,16 +87,16 @@ final class CourseLegacyNoticeComposer
     }
 
     /** @return array<string,mixed> */
-    private function accepted(\PDO $sif,array $row,array $payload,string $order): array
+    private function accepted(\PDO $sif,array $row,array $payload,string $order,string $cutoff): array
     {
         $src=$this->one($sif,
             "SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, TEMPLATE_CODE, STATUS,
-                    PAYLOAD_JSON, RECIPIENT_HASH, UUID_FACTURA, UUID_PAYMENT
+                    CREATED_AT, PAYLOAD_JSON, RECIPIENT_HASH, UUID_FACTURA, UUID_PAYMENT
              FROM notification_outbox WHERE UUID_NOTIFICATION = ?",
             [$payload['source_notification_uuid']??null]);
         $bank=$this->one($sif,
             "SELECT i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID, i.SNAPSHOT_JSON,
-                    i.EXPECTED_AMOUNT, n.STATUS AS BANK_STATUS,
+                    i.CREATED_AT AS INTENT_CREATED_AT, i.EXPECTED_AMOUNT, n.STATUS AS BANK_STATUS,
                     n.SIGNATURE_VALID, n.RESPONSE_CODE, n.IMPORT AS BANK_AMOUNT,
                     l.UUID_FACTURA AS LINK_INVOICE, l.UUID_PAYMENT AS LINK_PAYMENT,
                     p.ESTAT AS CHARGE_STATUS, p.TIPUS_MOVIMENT, p.IMPORT AS CHARGE_AMOUNT,
@@ -106,6 +112,8 @@ final class CourseLegacyNoticeComposer
         $original=is_array($src)?json_decode((string)($src['PAYLOAD_JSON']??''),true):null;
         $snapshot=is_array($bank)?json_decode((string)($bank['SNAPSHOT_JSON']??''),true):null;
         if (!is_array($original) || !is_array($snapshot)
+            || !CourseLegacyNoticePolicy::createdAfterCutoff($src['CREATED_AT']??null,$cutoff)
+            || !CourseLegacyNoticePolicy::createdAfterCutoff($bank['INTENT_CREATED_AT']??null,$cutoff)
             || ($src['TEMPLATE_CODE']??null)!=='COURSE_PAYMENT_CONFIRMED'
             || !in_array(($src['STATUS']??null),['PENDING','SENDING','SENT','FAILED'],true)
             || ($src['IDEMPOTENCY_KEY']??null)!=='NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:'.$order
@@ -161,7 +169,7 @@ final class CourseLegacyNoticeComposer
     }
 
     /** @return array<string,mixed> */
-    private function denied(\PDO $sif,array $row,array $payload,string $order): array
+    private function denied(\PDO $sif,array $row,array $payload,string $order,string $cutoff): array
     {
         if (($row['UUID_FACTURA']??null)!==null
             || ($row['UUID_PAYMENT']??null)!==null
@@ -172,6 +180,7 @@ final class CourseLegacyNoticeComposer
             "SELECT n.ID, n.STATUS, n.SIGNATURE_VALID, n.RESPONSE_CODE,
                     n.IMPORT, i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID,
                     i.EXPECTED_AMOUNT, i.SNAPSHOT_JSON,
+                    i.CREATED_AT AS INTENT_CREATED_AT,
                     (SELECT COUNT(*) FROM payment_transaction p
                      WHERE p.DS_ORDER = n.DS_ORDER) AS PAYMENTS,
                     (SELECT COUNT(*) FROM course_payment_fiscal_link l
@@ -183,6 +192,7 @@ final class CourseLegacyNoticeComposer
         $snapshot=is_array($bank)?json_decode((string)($bank['SNAPSHOT_JSON']??''),true):null;
         $response=(string)($bank['RESPONSE_CODE']??'');
         if (!is_array($snapshot)
+            || !CourseLegacyNoticePolicy::createdAfterCutoff($bank['INTENT_CREATED_AT']??null,$cutoff)
             || (int)($bank['ID']??0)!==$payload['source_bank_id']
             || ($bank['STATUS']??null)!=='ERROR'
             || (int)($bank['SIGNATURE_VALID']??0)!==1
