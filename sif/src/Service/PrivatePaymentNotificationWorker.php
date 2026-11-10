@@ -32,9 +32,19 @@ final class PrivatePaymentNotificationWorker
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
         private NotificationMailComposer $composer,
-        private ?NotificationMailTransportInterface $transport = null
+        private ?NotificationMailTransportInterface $transport = null,
+        ?array $scopedCodes = null
     ) {
+        // Only the explicit CURS-legacy worker may select the new roles. The
+        // generic PACK/GIFT worker remains unable to claim their messages.
+        if ($scopedCodes !== null && $scopedCodes !== CourseLegacyNoticePolicy::codes()) {
+            throw new \InvalidArgumentException('Unapproved legacy notice worker scope');
+        }
+        $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
     }
+
+    /** @var list<string> */
+    private array $allowedCodes;
 
     public function runBatch(
         \PDO $sif,
@@ -51,7 +61,7 @@ final class PrivatePaymentNotificationWorker
         if ($sendReal && $this->transport === null) {
             throw new \LogicException('Real notification delivery has no configured transport');
         }
-        $eligible = self::APPROVED_CODES;
+        $eligible = $this->allowedCodes;
         if (getenv('SIF_ENV') !== 'development') {
             $eligible = array_values(array_diff($eligible, ['UC049_DEV_INVOICE_QA']));
         }
@@ -136,7 +146,7 @@ final class PrivatePaymentNotificationWorker
             && getenv('SIF_ENV') !== 'development') {
             return ['uuid_notification' => $uuid, 'status' => 'QA_ENV_DENIED', 'sent' => false];
         }
-        if (!in_array((string) $row['TEMPLATE_CODE'], self::APPROVED_CODES, true)) {
+        if (!in_array((string) $row['TEMPLATE_CODE'], $this->allowedCodes, true)) {
             return ['uuid_notification' => $uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];
         }
         if ($row['TEMPLATE_CODE']==='COURSE_CHANGE_CONFIRMED' && (json_decode((string)$row['PAYLOAD_JSON'],true)['usoc'] ?? null)!==true) {
