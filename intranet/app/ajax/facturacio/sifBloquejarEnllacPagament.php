@@ -15,51 +15,18 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
     return;
 }
-if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
-    || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
-) {
-    http_response_code(503);
-    echo json_encode(['ok' => false, 'error' => 'Payment link administration is disabled']);
-    return;
-}
-
 $root = dirname(__DIR__, 3);
 chdir($root);
 $sessionUser = null;
-$sessionIntranet = null;
 
 try {
-    // Existing Intranet controls, shared with SIF course-change preview.
-    ob_start();
-    try {
-        require_once $root . '/app/inc/comprovarSessio.php';
-    } finally {
-        ob_end_clean();
-    }
-    if (!isset($configOk) || !$configOk
-        || !isset($_SESSION['usuari'], $_SESSION['intranet'])
-    ) {
-        throw new RuntimeException('Session not authorized', 401);
-    }
-
-    // Load the classes before the established serialized-session format.
-    require_once $root . '/app/Usuari.php';
-    require_once $root . '/app/Intranet.php';
+    // The canonical INTRA session is revalidated and roles refreshed from DB;
+    // no legacy $_SESSION['intranet'] object or environment role allowlist.
+    require_once $root . '/app/IntranetPaymentLinkAuthorization.php';
     require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
     require_once $root . '/app/SifPaymentLinkAdminService.php';
-
-    $sessionUser = is_object($_SESSION['usuari'])
-        ? $_SESSION['usuari'] : unserialize((string) $_SESSION['usuari']);
-    $sessionIntranet = is_object($_SESSION['intranet'])
-        ? $_SESSION['intranet'] : unserialize((string) $_SESSION['intranet']);
-    if (!is_object($sessionUser) || !is_object($sessionIntranet)) {
-        throw new RuntimeException('Invalid authenticated Intranet session', 401);
-    }
-
+    $sessionUser = IntranetPaymentLinkAuthorization::open();
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
-    LegacyInvoiceMutationAuthorization::assertCanEdit(
-        $sessionUser, $sessionIntranet, '/alumnes/factura/'
-    );
 
     $csrfSession = (string) ($_SESSION['csrf_sif_link_admin'] ?? '');
     $csrfHeader = trim((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
@@ -84,6 +51,21 @@ try {
     }
 
     $admin = new SifPaymentLinkAdminService();
+    if ($action === 'preview_original_course_link') {
+        $idpag = $data['idpag'] ?? null;
+        if (!is_int($idpag) || $idpag < 1) {
+            throw new RuntimeException('Identificador IDPAG no vàlid', 422);
+        }
+        $result = $admin->previewOriginalCourseLink($sessionUser, $id, $idpag);
+        echo json_encode([
+            'ok' => true,
+            'read_only' => true,
+            'anchor_enrollment_id' => $id,
+            'idpag' => $idpag,
+            'link_blocked' => (bool) ($result['link_blocked'] ?? false),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return;
+    }
     if ($action === 'read_original_economics') {
         // This read does not authorize a new CHARGE or infer a debt from WEB.
         $result = $admin->viewOriginalCourseEconomics($sessionUser, $id);
@@ -221,8 +203,5 @@ try {
     // identity and avoiding unintentional mutation of other session data.
     if (is_object($sessionUser)) {
         $_SESSION['usuari'] = serialize($sessionUser);
-    }
-    if (is_object($sessionIntranet)) {
-        $_SESSION['intranet'] = serialize($sessionIntranet);
     }
 }
