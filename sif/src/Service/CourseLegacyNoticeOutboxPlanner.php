@@ -207,6 +207,7 @@ final class CourseLegacyNoticeOutboxPlanner
             || (int)($row['BANK_ID']??0)<1
             || (string)($row['SOURCE_ID']??'')!==(string)($snapshot['inscription']['ID']??'')
             || (string)($row['IDPAG']??'')!==(string)($snapshot['payment']['idpag']??'')
+            || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT']??null) <= 0
             || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT']??null)
                 !== CourseLegacyNoticePolicy::cents($row['BANK_AMOUNT']??null)
             || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT']??null)
