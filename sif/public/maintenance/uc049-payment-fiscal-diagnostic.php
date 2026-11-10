@@ -132,8 +132,8 @@ try {
             'pdf_worker' => is_file($root . '/scripts/run-document-worker.php'),
             'course_mail_worker' => is_file($root . '/scripts/process-course-notification-outbox.php'),
             'fiscal_mail_planner' => is_file($root . '/scripts/queue-course-fiscal-invoice-mail.php'),
-            'aeat_mode' => in_array(getenv('SIF_AEAT_MODE'), ['test', 'production'], true)
-                ? (string) getenv('SIF_AEAT_MODE') : 'disabled_or_unknown',
+            'aeat_mode' => in_array(($config['aeat']['mode'] ?? null), ['test', 'production'], true)
+                ? (string) $config['aeat']['mode'] : 'disabled_or_unknown',
             'fiscal_mail_auto_enqueue' => getenv('SIF_COURSE_FISCAL_INVOICE_AUTO_ENQUEUE') === '1',
             'redsys_cron_mode' => strtoupper((string) (getenv('SIF_REDSYS_CRON_DEV_MODE') ?: 'PREFLIGHT')) === 'RUN' ? 'RUN' : 'PREFLIGHT_OR_UNKNOWN',
             'redsys_cron_enabled' => getenv('SIF_REDSYS_CRON_DEV_ENABLED') === '1',
