@@ -570,6 +570,7 @@
     "src/Service/CourseLegacyPaymentSyncService.php",
     "src/Service/CoursePaymentCommercialStager.php",
     "src/Service/CoursePaymentBillingRecipient.php",
+    "src/Service/CoursePaymentFiscalMailAttachment.php",
     "src/Service/CoursePaymentPostcommitNoticeRecovery.php",
     "src/Service/CoursePaymentNotificationService.php",
     "src/Service/CourseReceiptCoveragePlanner.php",
