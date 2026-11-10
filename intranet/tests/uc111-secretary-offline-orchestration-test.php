@@ -10,31 +10,25 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
 $root = dirname(__DIR__);
 $fixture = sys_get_temp_dir() . '/uc111-secretary-offline-' . bin2hex(random_bytes(8));
-$ajax = $fixture . '/ajax/alumnes';
-if (!mkdir($ajax, 0700, true)) throw new RuntimeException('No temporary fixture directory');
+$app = $fixture . '/app';
+$ajax = $app . '/ajax/alumnes';
+$inc = $app . '/inc';
+if (!mkdir($ajax, 0700, true) || !mkdir($inc, 0700, true)) {
+    throw new RuntimeException('No temporary fixture directory');
+}
 $stubs = [
-    'LegacyInvoiceReadContext.php' => <<<'STUB'
+    'IntranetDiscountSectionAccess.php' => <<<'STUB'
 <?php
-final class Uc111FakeUser {
-    public function getUsuari(): string { return 'secretary-test'; }
-    public function getRols(): array { return ['SECRETARIA']; }
-    public function tePermisVisualitzacio(string $role): bool {
-        return ($GLOBALS['uc111_can_edit'] ?? true) && $role === 'SECRETARIA';
-    }
-}
-final class Uc111FakeIntranet {
-    public function consultaRolsEdiicio(string $page): string {
-        if ($page !== '/alumnes/validar-descomptes/') throw new RuntimeException('wrong page');
-        return 'SECRETARIA';
-    }
-}
-final class LegacyInvoiceReadContext {
-    public static function open(string $page): array {
+final class IntranetDiscountSectionAccess {
+    public static function actor(bool $sessionRechecked,string $permission='READ'): array {
         ++$GLOBALS['uc111_bootstraps'];
-        if (!is_string($_SESSION['usuari'] ?? null) || !is_string($_SESSION['intranet'] ?? null)) {
-            throw new RuntimeException('SESSION MUST STAY SERIALIZED');
+        if (!$sessionRechecked || !is_string($_SESSION['usuari'] ?? null)) {
+            throw new RuntimeException('Rechecked intranet session required', 401);
         }
-        return [new Uc111FakeUser(), new Uc111FakeIntranet()];
+        if ($permission !== 'WRITE' || !($GLOBALS['uc111_can_edit'] ?? true)) {
+            throw new RuntimeException('apartats.ROLS_EDITAR required', 403);
+        }
+        return ['secretary-test', ['2']];
     }
 }
 STUB,
@@ -42,11 +36,6 @@ STUB,
 <?php
 final class LegacyInvoiceMutationAuthorization {
     public static function assertSameOrigin(): void { ++$GLOBALS['uc111_origin_checks']; }
-    public static function assertCanEdit($user, $intranet, string $page): void {
-        if (!$user instanceof Uc111FakeUser || !$intranet instanceof Uc111FakeIntranet) {
-            throw new RuntimeException('wrong authenticated objects');
-        }
-    }
 }
 STUB,
     'LegacyConnexioWeb.php' => <<<'STUB'
@@ -108,14 +97,15 @@ $check = static function(bool $good, string $label) use (&$passed): void {
     ++$passed;
 };
 try {
-    if (!copy($root.'/ajax/alumnes/sendMsgValidatProfessorNovell.php', $ajax.'/sendMsgValidatProfessorNovell.php')) {
+    if (!copy($root.'/app/ajax/alumnes/sendMsgValidatProfessorNovell.php', $ajax.'/sendMsgValidatProfessorNovell.php')) {
         throw new RuntimeException('Missing real secretary handler');
     }
     foreach (['NoviceSecretaryRuntimeGate.php', 'NoviceSecretaryCutoverGuard.php',
         'NoviceValidationRequestMemo.php', 'SifAuthenticatedActor.php'] as $file) {
-        if (!copy($root.'/'.$file, $fixture.'/'.$file)) throw new RuntimeException('Missing real '.$file);
+        if (!copy($root.'/app/'.$file, $app.'/'.$file)) throw new RuntimeException('Missing real '.$file);
     }
-    foreach ($stubs as $name => $code) file_put_contents($fixture.'/'.$name, $code);
+    foreach ($stubs as $name => $code) file_put_contents($app.'/'.$name, $code);
+    file_put_contents($inc.'/comprovarSessio.php', "<?php \$configOk = true;\n");
     putenv('SIF_ENV=development');
     putenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED=1');
     putenv('SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED=1');
@@ -123,7 +113,7 @@ try {
     $target = $ajax.'/sendMsgValidatProfessorNovell.php';
     $request = static function (string $reqId, mixed $decision = '1', string $csrf = 'valid') use ($target): array {
         $_SERVER['REQUEST_METHOD']='POST';
-        $_SESSION = ['usuari'=>'serialized-user', 'intranet'=>'serialized-intranet',
+        $_SESSION = ['usuari'=>'serialized-user',
             'csrf_validar_descomptes'=>'valid', 'validar_docent_novell_requests'=>[]];
         $_POST=['idInsc'=>'77','verificat'=>$decision,'csrfToken'=>$csrf,'requestId'=>$reqId];
         http_response_code(200);
@@ -140,7 +130,8 @@ try {
     $check($GLOBALS['uc111_writes']===1 && $GLOBALS['uc111_web_close']===1 && $GLOBALS['uc111_preclaims']===1
         && $GLOBALS['uc111_projections']===1, 'one WEB write before durable outbox');
     $check(isset($session['validar_docent_novell_requests']['req-valid']), 'memo saved only on success');
-    $check(is_string($session['usuari']) && is_string($session['intranet']), 'no fake session deserialization side effect');
+    $check(is_string($session['usuari']) && !isset($session['intranet']),
+        'does not rely on legacy serialized intranet session');
 
     // Real user/role object returned by the bootstrap is required, not a serialized session string.
     $GLOBALS['uc111_can_edit']=false;
@@ -191,10 +182,11 @@ try {
     foreach ($original as $name=>$value) {
         if ($value===false) putenv($name); else putenv($name.'='.$value);
     }
-    foreach (array_keys($stubs) as $name) @unlink($fixture.'/'.$name);
+    foreach (array_keys($stubs) as $name) @unlink($app.'/'.$name);
     foreach (['NoviceSecretaryRuntimeGate.php','NoviceSecretaryCutoverGuard.php',
-        'NoviceValidationRequestMemo.php','SifAuthenticatedActor.php'] as $name) @unlink($fixture.'/'.$name);
+        'NoviceValidationRequestMemo.php','SifAuthenticatedActor.php'] as $name) @unlink($app.'/'.$name);
+    @unlink($inc.'/comprovarSessio.php');
     @unlink($ajax.'/sendMsgValidatProfessorNovell.php');
-    @rmdir($ajax); @rmdir(dirname($ajax)); @rmdir($fixture);
+    @rmdir($ajax); @rmdir(dirname($ajax)); @rmdir($inc); @rmdir($app); @rmdir($fixture);
 }
 echo "UC111 secretary HTTP two-phase fake integrations: {$passed} PASS / 0 FAIL; no DB/SMTP.\n";
