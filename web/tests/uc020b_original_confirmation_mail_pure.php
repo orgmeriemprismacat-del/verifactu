@@ -13,31 +13,55 @@ $check = static function(bool $condition, string $label) use (&$checks): void {
     if (!$condition) throw new RuntimeException('UC020b notification regression: '.$label);
     ++$checks;
 };
-$row = ['ID'=>125316,'CURS'=>'NEURO','NOM'=>'Fictici','COGNOMS'=>'Prova',
-    'CORREU'=>'no-real@example.test','TIPUS_DESC'=>8];
+$row = [
+    'ID'=>125316, 'CURS'=>'NEURO', 'NOM_CURS'=>'Neuroeducació i aprenentatge',
+    'DATAI'=>'2026-11-11', 'DATAF'=>'2026-12-17',
+    'NOM'=>'Fictici','COGNOMS'=>'Prova',
+    'CORREU'=>'no-real@example.test','TIPUS_DESC'=>8,
+];
 $student = Uc020bDocumentReadyNotifier::message($row, 'STUDENT');
 $secretaria = Uc020bDocumentReadyNotifier::message($row, 'SECRETARIA');
 $inscripcions = Uc020bDocumentReadyNotifier::message($row, 'INSCRIPCIONS');
-$check(str_contains($student,'hem rebut') || str_contains($student,'Hem rebut'), 'student receipt');
-$check(str_contains($student,'Secretaria'), 'student pending approval');
-$check(str_contains($student,'No hi ha plaça reservada ni factura'), 'student no payment');
-$check(!str_contains($student,'125316'), 'student no internal ID');
-$check(str_contains($secretaria,'125316'), 'secretaria private reference');
-$check(str_contains($inscripcions,'125316'), 'inscripcions private reference');
+
+$check(str_contains($student, 'Benvolgut/da Fictici,'), 'original personalized greeting');
+$check(str_contains($student, 'Neuroeducació i aprenentatge'), 'canonical course title');
+$check(str_contains($student, '11/11/2026 – 17/12/2026'), 'correct edition dates');
+$check(str_contains($student, 'background-color:#e8ecf5'), 'original details box');
+$check(str_contains($student, 'Un cop confirmat, acabarem el procés de reserva'), 'original pending-discount template');
+$check(str_contains($student, 'Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres'), 'original mail closing');
+$check(str_contains($student, 'Secretaria'), 'student review notice');
+$check(str_contains($student, 'No hi ha plaça reservada ni factura'), 'student no payment');
+$check(!str_contains($student, '125316'), 'student no internal ID');
+$check(str_contains($secretaria, '125316'), 'secretaria private reference');
+$check(str_contains($inscripcions, '125316'), 'inscripcions private reference');
+$check(!str_contains($inscripcions, 'Fictici'), 'no learner name in admin notification');
+
 foreach ([$student,$secretaria,$inscripcions] as $body) {
-    foreach (['discapacitat','família nombrosa','monoparental',
-              'violència de gènere','PASSAPORT','DNI','content_base64',
-              'https://pay-dev.prisma.cat/','efectPagAuto',
-              'no-real@example.test','Fictici'] as $secret) {
+    foreach ([
+        'discapacitat','família nombrosa','monoparental', 'violència de gènere',
+        'PASSAPORT','DNI','content_base64','https://pay-dev.prisma.cat/',
+        'efectPagAuto','no-real@example.test', '[NOM_ALUMNE]',
+        '[TEXT_INTRO_CAS_DESCOMPTE]', '[TEXT_DADES_ALUMNECURS]'
+    ] as $secret) {
         $check(!str_contains($body,$secret), 'no sensitive detail '.$secret);
     }
 }
 $check(Uc020bPendingConfirmationSession::PATH==='/inscripcions/confirmacio-pendent/',
     'WEB-only pending path');
+$withoutName = $row;
+$withoutName['NOM'] = '';
+$check(str_contains(Uc020bDocumentReadyNotifier::message($withoutName,'STUDENT'),
+    'Benvolgut/da,'), 'original greeting still grammatical without a name');
+$malicious = $row;
+$malicious['NOM'] = '<script>alert(1)</script>';
+$malicious['NOM_CURS'] = '<img src=x onerror=alert(1)>Curs';
+$escaped = Uc020bDocumentReadyNotifier::message($malicious, 'STUDENT');
+$check(!str_contains($escaped, '<script>') && !str_contains($escaped, '<img'),
+    'untrusted course and name cannot inject HTML');
 try {
     Uc020bDocumentReadyNotifier::message($row, 'INVALID');
     throw new RuntimeException('Invalid notice role was accepted');
 } catch (InvalidArgumentException) {
     ++$checks;
 }
-echo 'UC020b original mail privacy: '.$checks.' PASS / 0 FAIL (pure, no SMTP/DB)'.PHP_EOL;
+echo 'UC020b original mail privacy and template: '.$checks.' PASS / 0 FAIL (pure, no SMTP/DB)'.PHP_EOL;
