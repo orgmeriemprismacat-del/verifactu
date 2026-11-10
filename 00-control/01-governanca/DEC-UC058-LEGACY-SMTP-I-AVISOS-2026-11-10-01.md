@@ -1,8 +1,8 @@
 # DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01 — Autenticació DB de pagament i pluralitat d'avisos
 
 **Data:** 10/11/2026
-**Estat de decisió:** PROPOSADA / PENDENT DE VALIDACIÓ. La responsable ha requerit expressament revisar la font de credencials de l'original i ha preguntat «s'envien varis correus com realitzaPagamentAutomatic.php?». La pregunta no autoritza per si sola reenviar tots els emails històrics amb dades personals, reactivar enviaments immediats dins el callback ni canviar identitats SMTP de PRE/PROD.
-**Estat de lliurament:** IMPLEMENTAT EN BRANCA per al lector SMTP CURS DEV + preflight i tests sintètics; NO VALIDAT WEB_DEV.params, FTP, PHPMailer/SMTP o E2E; NO DESPLEGAT. La paritat de **diversos missatges** és pendent de desenvolupament/validació separada.
+**Estat de decisió:** ACORDADA expressament per la responsable, amb la petició de recuperar l'SMTP original de BD i, després d'aclarir que faltaven els avisos interns i de pagament denegat, l'ordre explícita «doncs fes». Manté vigents les polítiques de no enviament directe dins el callback, no reemissió fiscal i redirecció DEV obligatòria a QA. Els correus de depuració que enviaven DNI/identificadors abans del pagament s'exclouen per seguretat.
+**Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT EN BRANCA pel lector SMTP CURS DEV, la producció de múltiples avisos de pagament acceptat/denegat, el compositor i consumidor privat idempotents, el diagnòstic i les proves sintètiques. NO EXECUTADES les suites PHP/MySQL/SMTP; NO VALIDAT WEB_DEV.params real ni hosting, NO DESPLEGAT. Cap cron ni mode ENQUEUE/SMTP activat.
 
 ## Evidència del codi original
 
@@ -28,7 +28,20 @@ La font d'autenticació d'un correu i **quants missatges funcionals genera un co
 
 Per recuperar Gestió, Suport i resguard intern, cal definir **notificacions/outbox separades** amb idempotència per `DS_ORDER + tipus + destinatari`, font autoritzada i plantilles pròpies, no `addBCC()` al correu fiscal ni un `Mail()` directe des del callback. En DEV totes han d'anar **exclusivament** a la bústia QA, amb metadades que distingeixin el destinatari original; evitar dades personals excessives al diagnòstic. El canvi `M→1` amb deute liquidat ha de basar-se en evidència postcommit i no s'ha d'inferir d'un snapshot canviant. Denegacions bancàries són un tipus d'esdeveniment separat.
 
-Aquesta paritat està **PENDENT DE DECISIÓ I IMPLEMENTACIÓ**; no afirmar que el SIF ja envia tots els cinc missatges.
+La paritat funcional d'avisos **està implementada en codi en aquesta branca**, però no provada ni desplegada. No afirmar que s'hagin enviat missatges reals, ni que el text HTML sigui idèntic al template original. L'enllaç de reintent en pagaments denegats no es reconstrueix a partir d'URL encriptades antigues: queda pendent integrar-lo amb un generador signat canònic abans d'afegir-lo al correu.
+
+## Implementació de la distribució original (DEV only)
+
+El planificador privat `CourseLegacyNoticeOutboxPlanner` consulta només testimonis **ja persistits**:
+- **Aprovat:** `COURSE_PAYMENT_CONFIRMED` existent, notificación Redsys signada `VALIDATED` (resposta 0–99), `CHARGE CONFIRMED`, `course_payment_fiscal_link`, `payment_allocation` i factura `ISSUED`. Revalida el destinatari fiscal original via `CoursePaymentBillingRecipient`; no crea un altre correu fiscal al comprador, que ja l'obté pel canal canònic amb PDF.
+- **Denegat:** `redsys_notifications.STATUS='ERROR'`, signatura vàlida, resposta almenys 100, intent original `CURS` i import coincident, sense `payment_transaction` ni enllaç fiscal per aquesta comanda. No crea factura ni CHARGE. El comprador es resol a partir de `inscription.CORREU` congelat en la intenció original; cap lectura del correu acadèmic mutable.
+- **Morositat:** el codi `COURSE_TPV_MOROSITAT` només es prepara si la matrícula original tenia `INSC CURS='M'` i el snapshot de cobrament confirma `PAID` amb `remaining_after=0.00`.
+- **Missatges independents:** `COURSE_TPV_GESTIO`, `COURSE_TPV_SUPORT`, `COURSE_TPV_RESGUARD`, `COURSE_TPV_MOROSITAT` condicional, i `COURSE_TPV_DENEGAT_{GESTIO,RESGUARD,COMPRADOR}`. Cada un té clau `NOTIFY|COURSE_LEGACY|<template>|ORDER:<DS_ORDER>` i `RECIPIENT_HASH` verificat. Els avisos interns no adjunten el PDF fiscal, reservat al destinatari de facturació.
+- **Execució:** `comvive-course-legacy-notice-plan.php` i `comvive-course-legacy-notice-mail.php` només PHP CLI, privat PAY-DEV, separats del worker bancari. El primer és INSPECT sense escriptures si no existeix `SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED=1`; el segon no envia fins a `SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED=1` i compleix el gate genèric de QA. Tots dos tenen logs reduïts a `htdocs/private/logs/course-legacy-notice-{plan,mail}-last.json`.
+- **No històric automàtic:** `SIF_COURSE_LEGACY_NOTICES_START_AT='YYYY-MM-DD HH:MM:SS'` és obligatori i s'ha de fixar explícitament després d'apagar les fonts originals paral·leles, per evitar nous correus de comandes que WEB ja hagués notificat. La selecció és limitada, avança després de les comandes completes i mai canvia `SENT`/`SENDING` a `PENDING`.
+- **SMTP:** el transport reutilitza `NotificationPhpMailerTransport` i `NotificationOutboxDeliveryService`, amb el compte `web_dev.params.autentificacioPagament`. El worker genèric PACK/GRUP/REGAL **no pot reclamar** les plantilles CURS noves perquè requereixen un scope explícit separat. Tots els correus DEV van únicament a `SIF_DEV_SMTP_TEST_RECIPIENT` i els assumpte distingixen el rol original.
+
+`PostPaymentPipelineInspector` mostra per DS_ORDER `legacy_internal_mail.statuses` i les dues flags DEV; no confirma l'enviament fins que el transport i l'outbox consten `SENT`. L'error de SMTP ambigu es manté com a `SENDING` per revisió, sense reintent automàtic.
 
 ## Controls abans del GO
 
