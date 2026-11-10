@@ -1,7 +1,7 @@
 /* Page-local styles: never override the authenticated PrisMa intranet shell. */
 #payment-link-admin{max-width:960px;margin:0 auto;padding:0;background:transparent}
 #payment-link-admin .payment-link-intro{margin:.25rem 0 1.25rem;line-height:1.6}
-#payment-link-admin .payment-link-card{border:1px solid #e7ecf2;border-radius:12px;background:#fff;padding:clamp(1rem,2.5vw,2rem);margin-bottom:1.25rem}
+#payment-link-admin.payment-link-card{border:1px solid #e7ecf2;border-radius:12px;background:#fff;padding:clamp(1rem,2.5vw,2rem);margin-bottom:1.25rem}
 #payment-link-admin .payment-link-card h2{font-size:1.3rem;color:#204b8d;font-weight:700;margin:0 0 .65rem}
 #payment-link-admin .payment-link-card h3{font-size:1.12rem;color:#204b8d;margin:1.35rem 0 .55rem}
 #payment-link-admin p{line-height:1.6}
