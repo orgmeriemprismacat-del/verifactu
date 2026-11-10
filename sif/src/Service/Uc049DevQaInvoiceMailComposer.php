@@ -78,6 +78,16 @@ final class Uc049DevQaInvoiceMailComposer
         if ($db->inTransaction() || $db->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
             throw SifException::conflict('UC049 QA composition requires autocommit');
         }
+        if ($this->scope === Uc049InvoiceMailScope::FISCAL) {
+            $aeat = (new AeatInvoiceDeliveryGate())->inspect($db, $invoiceUuid);
+            if ($aeat['ready'] !== true) {
+                return [
+                    'ready' => false,
+                    'reason' => $aeat['reason'] === 'AEAT_PENDING' ? 'WAIT_AEAT' : $aeat['reason'],
+                    'uuid_notification' => $row['UUID_NOTIFICATION'] ?? null,
+                ];
+            }
+        }
         $documents = new DocumentAccessRepository();
         $document = $documents->findById($db, $payload['document_id']);
         if (!is_array($document) || ($document['UUID_FACTURA'] ?? null) !== $invoiceUuid) {

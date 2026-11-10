@@ -86,6 +86,12 @@ final class VerifactuFiscalPdfRendererTest
         Assert::same('M', $qr->level);
         Assert::stringContainsString('numserie=A-2026-0001', $qr->payload);
         Assert::stringContainsString('QR tributario:', $pdf->html);
+        // AEAT requires a single tax QR before all generated invoice content.
+        // A header/footer would repeat it in a multipage document.
+        Assert::same(1, substr_count($pdf->html, 'alt="QR tributario VERI*FACTU"'));
+        Assert::same(true, strpos($pdf->html, '<div class="qr">') < strpos($pdf->html, '<h1>'));
+        Assert::same(true, strpos($pdf->html, 'VERI*FACTU</div>') < strpos($pdf->html, '<h1>'));
+        Assert::stringContainsString('page-break-inside:avoid', $pdf->html);
         Assert::stringContainsString('VERI*FACTU', $pdf->html);
         Assert::stringContainsString('width:35mm;height:35mm', $pdf->html);
         Assert::stringContainsString('charset="UTF-8"', $pdf->html);

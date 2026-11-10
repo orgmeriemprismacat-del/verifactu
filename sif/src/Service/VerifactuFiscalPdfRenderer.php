@@ -129,14 +129,21 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
 
         $qrData = 'data:image/png;base64,' . base64_encode($png);
         $size = $this->qrSizeMm . 'mm';
+        // AEAT placement guidance: exactly one tax QR, as the first visible
+        // invoice element on page one, BEFORE the invoice heading/content.
+        // Do not use fixed-position headers (they repeat on later pages).
+        $qrHeader = '<div class="qr"><div class="qr-label">' . $this->e((string) $qr['label']) . '</div>'
+            . '<img alt="QR tributario VERI*FACTU" src="' . $qrData . '"'
+            . '><div class="vf">' . $this->e((string) $qr['verifactu_legend']) . '</div></div>';
 
         return '<!doctype html><html><head><meta charset="UTF-8"><style>'
             . '@page{margin:14mm}body{font-family:DejaVu Sans,sans-serif;font-size:10pt;color:#111}'
             . 'h1{font-size:17pt;margin:0 0 8mm}.grid{width:100%;border-collapse:collapse}'
             . '.grid th,.grid td{border-bottom:1px solid #ddd;padding:2.5mm}.num{text-align:right}'
-            . '.meta{margin-bottom:7mm}.qr{margin-top:9mm}.qr img{width:' . $size . ';height:' . $size . '}'
+            . '.meta{margin-bottom:7mm}.qr{margin:0 auto 7mm;text-align:center;page-break-inside:avoid}'
+            . '.qr img{display:block;margin:1mm auto 0;width:' . $size . ';height:' . $size . '}'
             . '.qr-label{font-weight:bold}.vf{font-weight:bold;font-size:11pt;margin-top:2mm}'
-            . '</style></head><body>'
+            . '</style></head><body>' . $qrHeader
             . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
             . '<div class="meta"><strong>' . $this->e($frozenIssuer['name']) . '</strong> — '
             . $this->e($frozenIssuer['nif']) . '<br>'
@@ -151,9 +158,6 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . $rows . '</tbody></table>'
             . '<p style="text-align:right;font-size:13pt"><strong>Total factura: '
             . $this->e((string) ($payload['totals']['total'] ?? '')) . ' €</strong></p>'
-            . '<div class="qr"><div class="qr-label">' . $this->e((string) $qr['label']) . '</div>'
-            . '<img alt="QR tributario VERI*FACTU" src="' . $qrData . '">'
-            . '<div class="vf">' . $this->e((string) $qr['verifactu_legend']) . '</div></div>'
             . '</body></html>';
     }
 

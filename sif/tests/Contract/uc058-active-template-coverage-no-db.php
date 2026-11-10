@@ -14,6 +14,9 @@ if (PHP_SAPI !== 'cli' || count($argv) !== 1) {
 $root = dirname(__DIR__, 2);
 $paths = [
     'courseProducer' => 'src/Service/CoursePaymentNotificationService.php',
+    'courseFiscalPlanner' => 'src/Service/CourseFiscalInvoiceOutboxPlanner.php',
+    'courseFiscalComposer' => 'src/Service/CourseFiscalInvoiceMailComposer.php',
+    'aeatFiscalGate' => 'src/Service/AeatInvoiceDeliveryGate.php',
     'packProducer' => 'src/Service/PackPaymentNotificationService.php',
     'groupProducer' => 'src/Service/GroupPaymentNotificationService.php',
     'giftProducer' => 'src/Service/GiftPaymentNotificationService.php',
@@ -69,6 +72,19 @@ $checks = [
     'CURS: persisted outbox producer / dedicated consumer' =>
         $has($src['courseProducer'], "'COURSE_PAYMENT_CONFIRMED'")
         && $has($src['courseConsumer'], "COURSE_PAYMENT_CONFIRMED"),
+    'CURS: fiscal PDF mail is distinct, accepted by AEAT and invoice-bound' =>
+        $has($src['courseFiscalPlanner'], "'COURSE_FISCAL_INVOICE_READY'")
+        && !$has($src['courseFiscalPlanner'], "n.STATUS = 'SENT'")
+        && $has($src['courseFiscalPlanner'], 'CourseFiscalCheckoutContactGuard')
+        && $has($src['courseFiscalPlanner'], 'Uc049FiscalAttachmentRecipientGuard')
+        && $has($src['courseFiscalComposer'], 'CourseFiscalCheckoutContactGuard')
+        && $has($src['courseFiscalComposer'], 'new AeatInvoiceDeliveryGate()')
+        && $has($src['courseFiscalComposer'], 'readVerified(')
+        && $has($src['aeatFiscalGate'], "'ACCEPTED'")
+        && $has($src['supplemental'], "'COURSE_FISCAL_INVOICE_READY'")
+        && $has($src['supplemental'], "getenv('SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED') !== '1'")
+        && $has($src['genericComposer'], "'COURSE_FISCAL_INVOICE_READY'")
+        && !$has($src['supplemental'], "'COURSE_PAYMENT_CONFIRMED'"),
     'PACK: full and partial receipt templates handled once' =>
         $has($src['packProducer'], "'PACK_RECEIPT_CONFIRMED'")
         && $has($src['packProducer'], "'PACK_PAYMENT_CONFIRMED'")

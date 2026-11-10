@@ -27,6 +27,8 @@ final class PrivatePaymentNotificationWorker
         'UC049_DEV_INVOICE_QA',
         // Fixed fiscal invoice notice to the confirmed invoice-bound contact.
         'UC049_FISCAL_INVOICE',
+        // Separate from the immediate COURSE_PAYMENT_CONFIRMED receipt.
+        'COURSE_FISCAL_INVOICE_READY',
     ];
 
     public function __construct(
@@ -54,6 +56,11 @@ final class PrivatePaymentNotificationWorker
         $eligible = self::APPROVED_CODES;
         if (getenv('SIF_ENV') !== 'development') {
             $eligible = array_values(array_diff($eligible, ['UC049_DEV_INVOICE_QA']));
+        }
+        // Do not silently start a new fiscal-PDF SMTP flow just because the
+        // preexisting generic notification worker is enabled in DEV.
+        if (getenv('SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED') !== '1') {
+            $eligible = array_values(array_diff($eligible, ['COURSE_FISCAL_INVOICE_READY']));
         }
         $codes = implode(', ', array_map(
             static fn(string $code): string => "'" . $code . "'",
@@ -132,6 +139,10 @@ final class PrivatePaymentNotificationWorker
         if ((string) $row['STATUS'] !== 'PENDING') {
             return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
         }
+        if ((string) $row['TEMPLATE_CODE'] === 'COURSE_FISCAL_INVOICE_READY'
+            && getenv('SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED') !== '1') {
+            return ['uuid_notification' => $uuid, 'status' => 'FISCAL_EMAIL_DISABLED', 'sent' => false];
+        }
         if ((string) $row['TEMPLATE_CODE'] === 'UC049_DEV_INVOICE_QA'
             && getenv('SIF_ENV') !== 'development') {
             return ['uuid_notification' => $uuid, 'status' => 'QA_ENV_DENIED', 'sent' => false];
@@ -165,7 +176,10 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED', 'sent' => false];
         }
         if ($prepared['ready'] !== true) {
-            if ($sendReal && ($prepared['reason'] ?? '') === 'WAIT_DOCUMENT') {
+            if ($sendReal && in_array(($prepared['reason'] ?? ''), [
+                'WAIT_DOCUMENT', 'WAIT_AEAT', 'AEAT_REVIEW', 'AEAT_INCIDENT',
+                'AEAT_EVIDENCE_MISMATCH', 'INVOICE_MISSING', 'INVOICE_NOT_ISSUED',
+            ], true)) {
                 $postpone = $sif->prepare(
                     "UPDATE notification_outbox
                      SET NEXT_ATTEMPT_AT = ?

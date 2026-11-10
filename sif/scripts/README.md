@@ -67,6 +67,37 @@ L'única acció de desplegament de codi necessària per a aquesta millora, mante
 
 **Advertiment:** el cron general processarà també la comanda sandbox `373172386332`, encara `QUEUED` al darrer tall. No activar `RUN` fins decidir el tractament d'aquest job i verificar connexions, PHP CLI, rellotge i desplegament físic. No alterar estats per SQL. [Diagnòstic i runbook UC-003](../../documentacio/04-casos-us/UC-003/24-incidencia-cua-redsys-rellotge-2026-11-09.md).
 
+## UC-014 / UC-049 — QR legal i lliurament fiscal coordinat (10/11/2026)
+
+Per al PDF amb QR, l'ordre nou és **QR tributari (una vegada, al principi de la primera pàgina) → títol/dades de factura**; 35 mm per defecte i llegenda `VERI*FACTU`. Els PDFs ja custodiats no s'esborren ni se sobreescriuen. Cal validar la lectura **dels bytes exactes del PDF final** amb `verify-custodied-pdf-qr.php` i les eines de DEC-DOC-2026-10-12-01, no només el PNG.
+
+### Dues notificacions separades
+
+- `COURSE_PAYMENT_CONFIRMED`: correu curt del cobrament confirmat sense dades fiscals adjuntes; correspon al worker CURS existent `process-course-notification-outbox.php`.
+- `COURSE_FISCAL_INVOICE_READY`: correu independent amb **un PDF fiscal amb QR** després de validar `factura.ESTAT_AEAT=ACCEPTED`, ALTA i cua AEAT corresponents, PDF `READY`, CHARGE confirmat i dades fiscals **confirmades al checkout original**, contrastades amb la factura immutable. El correu de cobrament pot seguir `PENDING` o tenir incidència SMTP: **no bloqueja l'obligació de lliurar la factura**. L'adreça fiscal confirmada pot diferir de l'email acadèmic; mai s'envia el PDF a l'alumne pel simple fet de ser pagador. Una notificació per UUID_FACTURA; una factura emesa prèviament o sense prova de confirmació fiscal entra a la via signada UC-049.
+- `UC049_FISCAL_INVOICE` (manual): aprovat per operador, també espera acceptació AEAT i document fiscal READY abans de passar a SMTP.
+- PACK/REGAL/GRUP mantenen els seus circuits de notificació actuals: aquest lot **no altera** llurs guards d'enviament. La coordinació AEAT global queda fora d'aquest canvi fins a una revisió independent.
+
+### Control des de Comvive sense SSH
+
+Per defecte `scripts/queue-course-fiscal-invoice-mail.php` fa **PREFLIGHT sense mutacions a la BD**, fins i tot si el cron s'invoca sense arguments; només actualitza el fitxer privat de diagnòstic. Exposa comptadors sense identificadors personals. Desa un heartbeat atòmic `0600` consultable per FTP a:
+
+`htdocs/private/logs/course-fiscal-mail-last.json`
+
+Camps: `checked_at_utc`, `mode`, `status`, `scanned`, `eligible`, `queued`, `recipient_review`, `aeat_review`, `pdf_review`, `outbox_pending`, `outbox_sent`, `outbox_sending`, `outbox_failed`, `aeat_queue_pending`, `aeat_queue_review`, `document_job_pending`. `STARTED` sense finalització pot indicar una interrupció; `FAILED` inclou etapa segura. Sense PII, comanda, SQL, credencials o resposta SOAP.
+
+L'activació `SIF_COURSE_FISCAL_INVOICE_AUTO_ENQUEUE=1` està **limitada a SIF_ENV=development** i només encola notificacions, no les envia; després de validació, establir el cron per cada minut i provar amb un CURS de DEV. El lliurament SMTP real és un altre worker, `scripts/run-payment-notifications.php`, amb `SIF_NOTIFICATION_SMTP_ENABLED` i controls UC-058; **la nova plantilla `COURSE_FISCAL_INVOICE_READY` exigeix a més `SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED=1`**, desactivat per defecte, i en DEV sempre es redirigeix a la bústia QA. **No activar per un merge ni provar sobre pagaments reals sense conciliació.**
+
+Per una factura concreta, l'inspector read-only (quan hi hagi execució CLI amb arguments) és:
+`php sif/scripts/inspect-course-fiscal-invoice.php --uuid=UUID_FACTURA`.
+Retorna `aeat_delivery_gate`, `pdf_document_status`, `receipt_mail_status`, `fiscal_mail_status` i `next_action_state`, sense exposar receptor ni document. Si no es disposa de CLI al hosting, el heartbeat global FTP permet comprovar el cron, però **no substitueix l'inspector d'una factura**. Un estat `ACCEPTED` no prova que el portal QR ja digui «Factura encontrada»: cal un coteig independent a TEST/PROD.
+
+### Incidències que bloquegen el correu fiscal
+
+`AEAT_PENDING` / `WAIT_AEAT`: esperar i reavaluar; `ACCEPTED_WITH_ERRORS` / `REVIEW`: revisió humana; `REJECTED` / `DEAD_LETTER`: incidència fiscal; `WAIT_DOCUMENT`: revisar worker PDF/custòdia; `recipient_review`: no adjuntar a un receptor diferent, tramitar UC-049; `SENDING`/SMTP incert: **no** reenviar automàticament. Els terminis legals d'expedició/lliurament exigeixen una contingència fiscal independent; no convertir aquest gate operatiu en retenció indefinida.
+
+Decisió: [DEC-UC014-049-QR-DELIVERY-2026-11-10-01](../../00-control/01-governanca/DEC-UC014-049-QR-DELIVERY-2026-11-10-01.md). Codi **preparat**, MySQL/AEAT/Comvive/SMTP **NO VERIFICATS**, cap FTP ni cron activats.
+
 ## UC-052 · Operar la cua asíncrona Redsys (PAY privat)
 
 Les eines següents són **CLI privades** a `sif/scripts/`, mai endpoints del `public/`. No restauren el callback fiscal antic de `original/` o `codi-drive/`.
