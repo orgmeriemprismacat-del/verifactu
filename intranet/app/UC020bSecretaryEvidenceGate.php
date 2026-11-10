@@ -51,39 +51,12 @@ final class UC020bSecretaryEvidenceGate
     public static function actor(bool $configOk,string $action):array
     {
         $action=self::action($action);
-        if (!$configOk || session_status()!==PHP_SESSION_ACTIVE
-            || !is_string($_SESSION['usuari']??null)
-            || strlen($_SESSION['usuari'])>65536) {
-            throw new RuntimeException('UC020b secretary session is not verified.',401);
-        }
-        require_once __DIR__ . '/Text.php';
-        require_once __DIR__ . '/Usuari.php';
-        require_once __DIR__ . '/SifAuthenticatedActor.php';
-        $user=@unserialize($_SESSION['usuari'],[
-            'allowed_classes'=>[Usuari::class,Text::class],'max_depth'=>64,
-        ]);
-        [$actor,$currentRoles]=SifAuthenticatedActor::fromUser($user);
-        $configured=json_decode((string)(getenv('SIF_UC020B_SECRETARIA_ACTION_ROLES_JSON')?:'{}'),true,16);
-        if(!is_array($configured) || array_diff(array_keys($configured),array_keys(self::ACTIONS))!==[]) {
-            throw new RuntimeException('UC020b action roles are not configured.',503);
-        }
-        foreach($configured as $roles) {
-            if(!is_array($roles))throw new RuntimeException('UC020b action roles are invalid.',503);
-            foreach($roles as $role) {
-                if(!is_string($role)||preg_match('/^[A-Z0-9][A-Z0-9_.:-]{0,63}$/D',$role)!==1) {
-                    throw new RuntimeException('UC020b action roles are invalid.',503);
-                }
-            }
-        }
-        $required=$configured[$action]??[];
-        if(!is_array($required)||$required===[]) {
-            throw new RuntimeException('UC020b action has no approved role configuration.',503);
-        }
-        $roles=array_map(static fn($x)=>strtoupper(trim((string)$x)),$currentRoles);
-        if(array_intersect($required,$roles)===[]) {
-            throw new RuntimeException('UC020b secretary lacks documentary rights.',403);
-        }
-        return [$actor,$currentRoles];
+        // READ the section to inspect an already granted case; WRITE to
+        // request, submit or resolve. SIF rechecks an individual case grant.
+        $permission=in_array($action,['preview','download'],true)
+            ? 'READ' : 'WRITE';
+        require_once __DIR__ . '/IntranetDiscountSectionAccess.php';
+        return IntranetDiscountSectionAccess::actor($configOk,$permission);
     }
 
     /**
