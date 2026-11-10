@@ -74,8 +74,10 @@ $checks = [
         && $has($src['courseConsumer'], "COURSE_PAYMENT_CONFIRMED"),
     'CURS: fiscal PDF mail is distinct, accepted by AEAT and invoice-bound' =>
         $has($src['courseFiscalPlanner'], "'COURSE_FISCAL_INVOICE_READY'")
-        && $has($src['courseFiscalPlanner'], "n.STATUS = 'SENT'")
+        && $has($src['courseFiscalPlanner'], "n.STATUS IN (")
+        && $has($src['courseFiscalPlanner'], 'CourseFiscalCheckoutContactGuard')
         && $has($src['courseFiscalPlanner'], 'Uc049FiscalAttachmentRecipientGuard')
+        && $has($src['courseFiscalComposer'], 'CourseFiscalCheckoutContactGuard')
         && $has($src['courseFiscalComposer'], 'new AeatInvoiceDeliveryGate()')
         && $has($src['courseFiscalComposer'], 'readVerified(')
         && $has($src['aeatFiscalGate'], "'ACCEPTED'")
