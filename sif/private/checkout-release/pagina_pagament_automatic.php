@@ -26,7 +26,7 @@ $prismaPayBrowserView = is_string($prismaPayBrowserView)
         <meta name="referrer" content="no-referrer">
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
         <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.2">
-        <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.1">
+        <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.2-uc014-svg">
         <style>
           .prisma-route-fallback-head{min-height:76px;padding:16px max(16px,calc((100% - 1140px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px;background:#496baa;color:#fff}
           .prisma-route-fallback-head a{color:#fff;font-weight:700;text-decoration:none}
@@ -55,12 +55,12 @@ $prismaPayBrowserView = is_string($prismaPayBrowserView)
 				headerCSS += "<link rel='stylesheet' media='screen and (min-width: 769px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_wind.min.css?ver=5.0' />";
 				headerCSS += "<link rel='stylesheet' media='screen and (max-width: 768px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
 			}
-			var footerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.1' />";
+			var footerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.2-uc014-svg' />";
 			$('head').append(headerCSS);
 			$('head').append(footerCSS);
 		</script>
-		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentInscripcio.min.css?ver=5.2-uc014-document-row-20261109-uc014-form-parity-20261109' />
-		<script async src="/js1619773569/mostrarPagamentAutomatic.min.js?ver=pay-uc087-academic-lookup-20261026-web-flow-20261030-uc014-student-20261109-ux-validation-20261109-uc014-live-20261109b-uc014-reload-20261109c-uc014-form-parity-20261109-uc014-path-hash-selector-20261109"></script>
+		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentInscripcio.min.css?ver=5.2-uc014-document-row-20261109-uc014-form-parity-20261109-uc014-form-svg-20261110' />
+		<script async src="/js1619773569/mostrarPagamentAutomatic.min.js?ver=pay-uc087-academic-lookup-20261026-web-flow-20261030-uc014-student-20261109-ux-validation-20261109-uc014-live-20261109b-uc014-reload-20261109c-uc014-form-parity-20261109-uc014-path-hash-selector-20261109-uc014-form-svg-20261110"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>

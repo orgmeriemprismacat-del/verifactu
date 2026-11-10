@@ -374,7 +374,9 @@ label.active .req {
 .form-dades .prisma-payment-document-label{display:block;position:static;margin:0 0 6px;padding:0;color:var(--color-label-input,#66758b);font-size:.9rem;font-weight:500;line-height:1.35}
 .form-dades .prisma-payment-document-row #doc.select{box-sizing:border-box;min-width:0;width:100%;height:44px;min-height:44px;margin-top:0!important;padding:0 38px 0 12px;overflow:visible;border-radius:4px}
 .form-dades .prisma-payment-document-row #doc.select>.element-selected{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4}
-.form-dades .prisma-payment-document-row #doc.select>i{top:50%;right:16px;transform:translateY(-50%);pointer-events:none}
+.form-dades .prisma-payment-document-row #doc.select>i,.form-dades .prisma-payment-document-row #doc.select>svg{position:absolute;top:50%;right:16px;width:16px;height:16px;flex:none;color:var(--text-gray,#657184);transform:translateY(-50%);pointer-events:none}
+.form-dades .prisma-payment-document-row #doc.select[aria-expanded='true']>i,.form-dades .prisma-payment-document-row #doc.select[aria-expanded='true']>svg{transform:translateY(-50%) rotate(180deg)}
+.form-dades .prisma-payment-document-row #doc.select:focus-visible{outline:2px solid var(--text-blue-link,#496baa);outline-offset:2px}
 .form-dades .prisma-payment-document-row #doc.select>ul{top:100%;left:0;right:auto;width:100%;max-height:215px;margin-top:0;overflow-y:auto;z-index:50}
 .form-dades .prisma-payment-document-row #input_doc .form-group>label,.form-dades .prisma-payment-document-row #input_doc .form-group>label.active{display:block;position:static;left:auto;margin:0 0 6px;padding:0;background:transparent;font-size:.9rem;font-weight:500;line-height:1.35;transform:none;pointer-events:auto}
 .form-dades .prisma-payment-document-row #input_doc .form-group>label .fons{display:none}
