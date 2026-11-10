@@ -56,6 +56,30 @@ La revisió posterior a la implementació ha detectat i corregit aquestes condic
 
 Els tres crons originals de postpagament AEAT TEST/PDF/correu fiscal queden independents. El nou paquet no autoritza CAP canvi a PRE/PROD ni posa en servei aquests nous missatges.
 
+## Coteig dels textos amb el PHP original (pendent de paritat funcional)
+
+**La paritat de quantitat/destinataris NO implica paritat dels textos.** Abans de la posada en servei, cal conservar el sentit de cada plantilla original. No s'han alterat les plantilles que ara estan en branca en aquesta revisió:
+
+| Missatge | Original | Implementació actual / diferència |
+| --- | --- | --- |
+| Gestió i Suport (acceptat) | Assumpte TPV amb referències de curs/comanda i resum intern, DNI, nom, resultat bancari i import | Assumpte amb rol/comanda i resum de cobrament/factura; omet dades personals no imprescindibles |
+| Resguard intern (acceptat) | Còpia de la confirmació completa de matrícula | Avís intern abreujat, sense calendari/campus ni PDF; no és una còpia textual |
+| Comprador (acceptat) | Confirmació de matrícula, requadre de comanda, dates de curs, fraccionament, accés al campus i promocions condicionals | Un únic correu canònic de pagament/factura amb PDF fiscal després d'AEAT i custòdia; no reprodueix el contingut acadèmic de l'original |
+| Secretaria (morositat liquidada) | Resum amb alumne, curs, import, comanda i dates | Avís breu de liquidació, sense l'antic resum complet |
+| Gestió (denegat) | Assumpte i dades internes, resultat/causa bancària | Resum segur sense dades personals ni diagnòstic bancari detallat |
+| Resguard i comprador (denegat) | Text amb reintent de targeta, pagament per transferència i URL de pagament generada per l'antic sistema | Avís simplificat; deliberadament no fabrica una URL de pagament a partir de tokens sense validar |
+| Signatura HTML SMTP | Peu Departament de Formació, xarxes socials i avís de privacitat de `MailSMTPComvive.php` | El transport nou no reprodueix encara aquest peu; cal revisar-lo abans de reusar literalment un avís legal antic |
+
+**Decisió editorial encara pendent:** mantenir el text de matrícula de WEB amb les seves dades comercials/acadèmiques congelades, però el destinatari fiscal confirmat de PAY pot ser diferent del correu d'inscripció de WEB. No es pot duplicar una factura PDF al correu acadèmic sense validar abans la política de destinataris i protecció de dades. Per als denegats, l'enllaç antic `www.prisma.cat/pagament/{hash}` no es recrearà sense el nou servei de pagament vàlid i sense canviar-ne l'autorització.
+
+**Criteris de sortida per a les plantilles:** acordar els textos/destinataris comparant l'original, comprovar dades congelades realment disponibles en el SIF, executar rendering HTML/text i simular tots els rols a QA. No afirmar "correu igual a l'original" fins que aquest coteig passi. L'SMTP real resta OFF.
+
+## Reconciliació de rols incomplets i prova final de procedència
+
+El planificador ja no usa únicament l'absència de `COURSE_TPV_GESTIO` com a senyal per escanejar una comanda: verifica les tres destinacions fixes i, si l'evidència congelada correspon a morositat `M` liquidada, també Secretaria. Per als rebutjats signats comprova els tres rols; totes les comprovacions són per clau exacta/binària. Això evita abandonar un avís pendent per haver-se creat prèviament un altre del mateix `DS_ORDER`, i permet deixar fora dels lots les comandes completes. El repositori d'outbox manté la verificació de contingut de qualsevol clau reutilitzada abans del `COMMIT`.
+
+El compositor comprova de nou abans d'SMTP les igualtats binàries de `DS_ORDER` entre banc, intenció i enllaç fiscal, així com `IDPAG` i `SOURCE_ID` de l'intent contra el `SNAPSHOT_JSON` immutable. S'han afegit regressions sense DB real per aquests casos; falta executar-les amb PHP natiu i després validar SQL/MySQL8 a DEV. **Cap SMTP, cron ni desplegament habilitats.**
+
 ## Controls abans del GO
 
 - Verificar exclusivament a `WEB_DEV` l'existència de `params` i una sola fila activa `TIPUS=autentificacioPagament`, sense imprimir `VALOR`.
