@@ -58,7 +58,12 @@ final class PrivatePaymentNotificationWorker
                 || getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1'
                 || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
                 || !filter_var(getenv('SIF_DEV_SMTP_TEST_RECIPIENT'), FILTER_VALIDATE_EMAIL)
-                || !CourseLegacyNoticePolicy::validCutoff((string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: '')))) {
+                || !CourseLegacyNoticePolicy::validCutoff((string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: ''))
+                || !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+                    getenv('WEB_DEV_SMTP_MODE'),
+                    getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
+                    getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
+                ))) {
             throw new \LogicException('Legacy CURS SMTP requires explicit DEV QA authorization');
         }
     }
