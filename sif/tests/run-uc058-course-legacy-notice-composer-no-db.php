@@ -23,6 +23,15 @@ final class ScopedComposerFakeDb extends PDO {
             str_contains($query,'FROM redsys_notifications n')=>'denied',
             default=>throw new RuntimeException('Unknown lookup'),
         };
+        if($type==='receipt' && (
+            !str_contains($query,'BINARY n.DS_ORDER = BINARY i.DS_ORDER')
+            || !str_contains($query,'BINARY l.DS_ORDER = BINARY i.DS_ORDER'))) {
+            throw new RuntimeException('Accepted bank/fiscal joins are not binary');
+        }
+        if($type==='denied' &&
+            !str_contains($query,'BINARY i.DS_ORDER = BINARY n.DS_ORDER')) {
+            throw new RuntimeException('Denied original intent join is not binary');
+        }
         return new ScopedComposerFakeStmt($this,$type);
     }
 }
@@ -119,6 +128,19 @@ $db->sources['receipt'][0]['BANK_AMOUNT']='99.00';
 $reject(static fn()=>$composer->prepare($db,$base),
  'Original receipt amount must match signed Redsys amount');
 $db->sources['receipt'][0]['BANK_AMOUNT']='100.00';
+// The canonical buyer receipt and the bank intent must remain tied to the
+// same immutable enrollment/IDPAG after the SMTP claim (not just at planning).
+$wrongSnapshot=$snapshot;
+$wrongSnapshot['inscription']['ID']=999;
+$db->sources['receipt'][0]['SNAPSHOT_JSON']=json_encode($wrongSnapshot,JSON_THROW_ON_ERROR);
+$reject(static fn()=>$composer->prepare($db,$base),
+    'Different frozen inscription ID cannot authorize SMTP');
+$wrongSnapshot=$snapshot;
+$wrongSnapshot['payment']['idpag']=999;
+$db->sources['receipt'][0]['SNAPSHOT_JSON']=json_encode($wrongSnapshot,JSON_THROW_ON_ERROR);
+$reject(static fn()=>$composer->prepare($db,$base),
+    'Different frozen IDPAG cannot authorize SMTP');
+$db->sources['receipt'][0]['SNAPSHOT_JSON']=json_encode($snapshot,JSON_THROW_ON_ERROR);
 $debt=$base;$debt['TEMPLATE_CODE']='COURSE_TPV_MOROSITAT';
 $debt['RECIPIENT_TYPE']='SECRETARIA';
 $debt['RECIPIENT_HASH']=hash('sha256','secretaria@prisma.cat');
@@ -169,4 +191,4 @@ putenv('SIF_COURSE_LEGACY_NOTICES_START_AT');
 $reject(static fn()=>$composer->prepare($db,$base),
     'Missing cutoff blocks even an otherwise valid mail');
 putenv('SIF_COURSE_LEGACY_NOTICES_START_AT=2026-11-11 00:00:00');
-echo "UC058 scoped mail composer {$checks}/14 checks PASS, synthetic PDO\n";
+echo "UC058 scoped mail composer {$checks}/16 checks PASS, synthetic PDO\n";
