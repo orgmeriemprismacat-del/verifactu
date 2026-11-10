@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\FiscalDocumentAccessRepository;
 
 /**
  * Second, invoice-only mail for a confirmed CURS receipt.
@@ -138,10 +140,37 @@ final class CourseFiscalInvoiceMailComposer
         if ($ref === '') {
             throw SifException::conflict('Course fiscal PDF private custody missing');
         }
-        $bytes = (new PrivateDocumentStore($documentRoot))->readVerified($ref, $sha);
-        if (!str_starts_with($bytes, '%PDF-')
-            || preg_match('/%%EOF[ \t\r\n]*\z/', $bytes) !== 1) {
-            throw SifException::conflict('Course fiscal invoice PDF invalid');
+        // Match UC-049's durable document-access evidence. The private
+        // fiscal PDF must be audited before any SMTP preparation can finish.
+        $access = new FiscalDocumentAccessRepository(new UuidGenerator());
+        $event = [
+            'document_id' => $docId,
+            'uuid_factura' => $uuid,
+            'action' => 'MAIL_PREPARE',
+            'actor_type' => 'SYSTEM',
+            'actor_id' => 'COURSE_FISCAL_INVOICE_WORKER',
+            'actor_role' => 'UC049_COURSE_INVOICE_WORKER',
+            'source_channel' => 'WORKER',
+            'request_id' => 'COURSE_FISCAL_INVOICE|' . $uuid,
+            'correlation_id' => (string) $row['CORRELATION_ID'],
+        ];
+        $access->append($db, $event + [
+            'result' => 'REQUESTED', 'reason_code' => 'BEFORE_CUSTODY',
+        ]);
+        try {
+            $bytes = (new PrivateDocumentStore($documentRoot))->readVerified($ref, $sha);
+            if (!str_starts_with($bytes, '%PDF-')
+                || preg_match('/%%EOF[ \t\r\n]*\z/', $bytes) !== 1) {
+                throw SifException::conflict('Course fiscal invoice PDF invalid');
+            }
+            $access->append($db, $event + [
+                'result' => 'ALLOWED', 'reason_code' => 'COURSE_FISCAL_PDF_MAIL',
+            ]);
+        } catch (\Throwable $error) {
+            $access->append($db, $event + [
+                'result' => 'FAILED', 'reason_code' => 'PRE_SEND_DENIED',
+            ]);
+            throw $error;
         }
         $number = trim((string) ($invoice['NUM_VISIBLE'] ?? ''));
         if ($number === '' || strlen($number) > 60 || preg_match('/[\x00-\x1f\x7f]/', $number)) {
