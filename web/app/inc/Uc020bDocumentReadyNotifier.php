@@ -103,9 +103,11 @@ final class Uc020bDocumentReadyNotifier
         $stmt = $db->prepare(
             'SELECT i.ID,i.NOM,i.COGNOMS,i.CORREU,i.CURS,i.ANY,i.MES,
                     i.TIPUS_DESC,i.VALID_DESC,i.PAGAMENT,i.GENERAT,
-                    i.FACTURA_RELACIONADA,r.REQUEST_HASH
+                    i.FACTURA_RELACIONADA,r.REQUEST_HASH,
+                    c.NOM_CURS,c.DATAI,c.DATAF
              FROM uc020b_pending_enrollment_request r
              JOIN inscripcions i ON i.ID=r.ID_INSC
+             LEFT JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
              WHERE r.ID_INSC=? AND r.REQUEST_HASH=? LIMIT 2'
         );
         $stmt->execute([$id,$hash]);
@@ -194,15 +196,28 @@ final class Uc020bDocumentReadyNotifier
             $to = $kind === 'STUDENT' ? (string)$enrollment['CORREU']
                 : ($kind === 'SECRETARIA' ? self::ADDRESS_SECRETARIA : self::ADDRESS_INSCRIPCIONS);
             $from = $kind === 'INSCRIPCIONS' ? self::ADDRESS_INSCRIPCIONS : 'secretaria@prisma.cat';
-            $subject = $kind === 'STUDENT'
-                ? 'PrisMa · Sol·licitud d’inscripció pendent de verificació'
-                : 'PrisMa · Sol·licitud pendent de revisar';
+            $courseTitle = self::courseTitle($enrollment);
+            $courseCode = self::safeHeaderText((string)($enrollment['CURS'] ?? ''), 30);
+            $edition = self::safeHeaderText((string)($enrollment['MES'] ?? ''), 10);
+            // Preserve the original student/Secretaria subject and mail signature.
+            // Internal registration keeps the "+ O" review marker without a DNI.
+            $subject = $kind === 'INSCRIPCIONS'
+                ? 'Inscripció ' . $courseCode . ' ' . $edition . ' - revisió documental + O'
+                : 'Inscripció al curs ' . $courseTitle;
+            if ($kind === 'SECRETARIA') {
+                $subject .= ' ' . date('d-m-Y H:i');
+            }
+            $studentName = self::safeHeaderText(
+                trim((string)($enrollment['NOM'] ?? '') . ' ' . (string)($enrollment['COGNOMS'] ?? '')),
+                120
+            );
             require_once PrismaWebLayout::path('Text.php');
             require_once PrismaWebLayout::path('MailSMTPComvive.php');
             $mail = new MailSMTPComvive(
                 $cred[0], $cred[1], 'Secretaria PrisMa', $from,
-                'Secretaria PrisMa', 'secretaria@prisma.cat',
-                $kind === 'STUDENT' ? 'Alumne/a' : 'Secretaria PrisMa',
+                $kind === 'STUDENT' ? 'Secretaria PrisMa' : ($studentName ?: 'Secretaria PrisMa'),
+                $kind === 'STUDENT' ? 'secretaria@prisma.cat' : (string)$enrollment['CORREU'],
+                $kind === 'STUDENT' ? ($studentName ?: 'Alumne/a') : 'Secretaria PrisMa',
                 $to, $subject, self::message($enrollment, $kind)
             );
             $outcome = $mail->enviat() === true ? 'SENT' : 'REVIEW_REQUIRED';
@@ -246,8 +261,12 @@ final class Uc020bDocumentReadyNotifier
         return [$fields[0],$fields[1]];
     }
 
-    /** Generic text, never disclose documentary discount type, protected
-     * status, document bytes, fiscal data or a payment authorization/link.
+    /**
+     * Restore the original PrisMa documentary-discount email template, not
+     * the generic five-paragraph alternative. Deliberate pending-only changes:
+     * no unapproved price, discount category, document ID, payment link or
+     * uploaded evidence. Only the student name and course details are shown.
+     *
      * @param array<string,mixed> $enrollment
      */
     public static function message(array $enrollment, string $kind): string
@@ -255,25 +274,106 @@ final class Uc020bDocumentReadyNotifier
         if (!in_array($kind, self::KINDS, true)) {
             throw new InvalidArgumentException('UC020B_NOTICE_KIND_INVALID');
         }
-        $id=(int)($enrollment['ID']??0);
-        $course=htmlspecialchars((string)($enrollment['CURS']??''),ENT_QUOTES,'UTF-8');
-        if ($kind==='STUDENT') {
-            // Same sequence as the original documentary-discount confirmation:
-            // greeting, receipt, staff review, conditional reservation/payment.
-            // No identifying/sensitive data, grant, payment URL or document.
-            return '<p>Benvolgut/da,</p>'
-                .'<p>Hem rebut la teva sol·licitud d’inscripció i el document acreditatiu.</p>'
-                .'<p>Secretaria revisarà la documentació i el descompte sol·licitat.</p>'
-                .'<p>Un cop s’hagi validat, acabarem el procés de reserva de la plaça '
-                .'i t’enviarem les indicacions per fer el pagament amb el descompte.</p>'
-                .'<p>De moment no has de fer cap pagament. No hi ha plaça reservada ni factura.</p>'
-                .'<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb Secretaria PrisMa.</p>';
+        $id = (int)($enrollment['ID'] ?? 0);
+        $course = htmlspecialchars(self::courseTitle($enrollment), ENT_QUOTES, 'UTF-8');
+
+        if ($kind === 'INSCRIPCIONS') {
+            // Original administrative audience; do not reproduce its old
+            // document number, unconfirmed price or payment URL.
+            return '<p><strong>Inscripció pendent de verificació documental.</strong></p>'
+                . '<p><strong>Referència interna:</strong> ' . $id . '.</p>'
+                . '<p><strong>Curs:</strong> ' . $course . '.</p>'
+                . '<p>Secretaria ha de revisar el cas per la via administrativa autoritzada. '
+                . 'No s’adjunta cap document ni s’autoritza cap pagament.</p>';
         }
-        return '<p>Hi ha una sol·licitud de matrícula pendent de verificació documental.</p>'
-            .'<p>Referència interna: '.htmlspecialchars((string)$id,ENT_QUOTES,'UTF-8').'. '
-            .'Curs: '.$course.'.</p>'
-            .'<p>Consulteu el cas per la via administrativa autoritzada; '
-            .'no s’adjunten documents ni s’autoritza cap pagament.</p>';
+
+        // Reuse the exact original student/Secretaria email template. Its
+        // HTML footer/signature is still appended by MailSMTPComvive.
+        require_once dirname(__DIR__) . '/PrismaWebLayout.php';
+        require_once PrismaWebLayout::path('Template.php');
+        $firstName = htmlspecialchars(trim((string)($enrollment['NOM'] ?? '')), ENT_QUOTES, 'UTF-8');
+        $fullName = htmlspecialchars(
+            trim((string)($enrollment['NOM'] ?? '') . ' ' . (string)($enrollment['COGNOMS'] ?? '')),
+            ENT_QUOTES, 'UTF-8'
+        );
+        $dates = self::courseDates($enrollment);
+        $details = "<div style='background-color:#e8ecf5;border:1px solid #d7deee;"
+            . "border-radius:2px;padding:5px 25px;margin-bottom:20px'>";
+        if ($fullName !== '') {
+            $details .= '<p><strong>Nom:</strong> ' . $fullName . '</p>';
+        }
+        $details .= '<p><strong>Curs en línia:</strong> ' . $course . '</p>';
+        if ($dates !== '') {
+            $details .= '<p><strong>Dates:</strong> ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') . '</p>';
+        }
+        $details .= '</div>';
+
+        $intro = '<p>Hem rebut la teva sol·licitud amb les dades següents i '
+            . 'des de PrisMa validarem els documents que ens has enviat per '
+            . 'aplicar el descompte sol·licitat.</p>'
+            . '<p>Secretaria revisarà la documentació abans de confirmar la plaça. '
+            . 'De moment no has de fer cap pagament. No hi ha plaça reservada ni factura.</p>';
+
+        $body = (new Template())->getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false);
+        $body = str_replace(
+            ['[NOM_ALUMNE]', '[TEXT_INTRO_CAS_DESCOMPTE]', '[TEXT_DADES_ALUMNECURS]'],
+            [$firstName, $intro, $details],
+            $body
+        );
+        if ($firstName === '') {
+            $body = str_replace('Benvolgut/da ,', 'Benvolgut/da,', $body);
+        }
+        if ($kind === 'SECRETARIA') {
+            // Not visible in the student copy; reference helps match outbox.
+            $body = '<p><strong>Referència interna:</strong> ' . $id . '</p>' . $body;
+        }
+        return $body;
+    }
+
+    /** @param array<string,mixed> $enrollment */
+    private static function courseTitle(array $enrollment): string
+    {
+        $title = trim((string)($enrollment['NOM_CURS'] ?? ''));
+        if ($title === '') {
+            $title = trim((string)($enrollment['CURS'] ?? ''));
+        }
+        return self::safeHeaderText($title === '' ? 'el curs' : $title, 190);
+    }
+
+    private static function safeHeaderText(string $text, int $maxLength): string
+    {
+        $plain = trim(preg_replace('/[\\x00-\\x1f\\x7f]+/u', ' ', strip_tags($text)) ?? '');
+        // Limit header length without assuming the mbstring extension exists.
+        if (strlen($plain) > $maxLength) {
+            $plain = preg_replace('/\\X/u', '', $plain) === null
+                ? substr($plain, 0, $maxLength)
+                : (function (string $s, int $limit): string {
+                    $out = '';
+                    foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $char) {
+                        if (strlen($out) + strlen($char) > $limit) break;
+                        $out .= $char;
+                    }
+                    return $out;
+                })($plain, $maxLength);
+        }
+        return $plain;
+    }
+
+    /** @param array<string,mixed> $enrollment */
+    private static function courseDates(array $enrollment): string
+    {
+        $format = static function(mixed $input): string {
+            if (!is_string($input) || preg_match('/^\\d{4}-\\d{2}-\\d{2}/D', $input) !== 1) {
+                return '';
+            }
+            $day = substr($input, 0, 10);
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+            return $date instanceof DateTimeImmutable && $date->format('Y-m-d') === $day
+                ? $date->format('d/m/Y') : '';
+        };
+        $start = $format($enrollment['DATAI'] ?? null);
+        $end = $format($enrollment['DATAF'] ?? null);
+        return $start !== '' && $end !== '' ? $start . ' – ' . $end : '';
     }
 
     private static function validEmail(string $email): bool
