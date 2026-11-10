@@ -37,28 +37,24 @@ final class IntranetDiscountSectionAccess
         return [$actor, $roles];
     }
 
-    /** Authorization is always server-side; never accept permission from POST. */
+    /** The two ACL columns in apartats are the entire route permission policy. */
     public static function authorize(Usuari $user, string $permission): void
     {
         if (!in_array($permission, ['READ', 'WRITE'], true)) {
             throw new InvalidArgumentException('INTRA_DISCOUNTS_PERMISSION_UNKNOWN');
         }
-        require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
-        LegacyInvoiceReadAuthorization::assertCanView($user, self::ROUTE);
-        if ($permission === 'READ') return;
-
-        // Normalized lab policy is itself derived from apartats; no separate
-        // environment role list is introduced for editing.
-        if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
-            require_once __DIR__ . '/IntranetRbacAuthorization.php';
-            IntranetRbacAuthorization::withConnection(
-                static function (IntranetRbacAuthorization $reader) use ($user): void {
-                    $reader->assertUsernameRoute(
-                        IntranetRbacAuthorization::username($user), self::ROUTE, 'WRITE'
-                    );
-                }
-            );
-            return;
+        $raw = $user->getRols();
+        if (!is_array($raw) || $raw === [] || count($raw) > 32) {
+            throw new RuntimeException('INTRA_DISCOUNTS_CURRENT_ROLES_REQUIRED', 403);
+        }
+        $roles = [];
+        foreach ($raw as $item) {
+            $role = trim((string) $item);
+            if (preg_match('/^(0|[1-9][0-9]{0,9})$/D', $role) !== 1
+                || (float) $role > 2147483647) {
+                throw new RuntimeException('INTRA_DISCOUNTS_CURRENT_ROLES_INVALID', 403);
+            }
+            $roles[$role] = $role;
         }
 
         require_once __DIR__ . '/ConnexioIntranet.php';
@@ -67,20 +63,35 @@ final class IntranetDiscountSectionAccess
             $db->connectarBD();
             $route = self::ROUTE;
             $stmt = $db->prepare(
-                'SELECT ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2'
+                'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2'
             );
             $stmt->bind_param('s', $route);
             $stmt->execute();
             $stmt->store_result();
             if ($stmt->num_rows !== 1) {
-                throw new RuntimeException('INTRA_DISCOUNTS_EDIT_POLICY_MISSING', 403);
+                throw new RuntimeException('INTRA_DISCOUNTS_ROUTE_POLICY_MISSING', 403);
             }
-            $stmt->bind_result($editRoles);
-            if (!$stmt->fetch() || !is_string($editRoles) || trim($editRoles) === ''
-                || !$user->tePermisVisualitzacio($editRoles)) {
-                throw new RuntimeException('INTRA_DISCOUNTS_EDIT_NOT_GRANTED', 403);
+            $stmt->bind_result($readAcl, $writeAcl);
+            if (!$stmt->fetch()) {
+                throw new RuntimeException('INTRA_DISCOUNTS_ROUTE_POLICY_UNAVAILABLE', 503);
             }
             $db->closeStmt();
+
+            $allowed = static function (mixed $acl) use ($roles): bool {
+                if (!is_string($acl) || trim($acl) === '') return false;
+                $permitted = [];
+                foreach (explode('|', $acl) as $entry) {
+                    $token = trim($entry);
+                    if (preg_match('/^(0|[1-9][0-9]{0,9})$/D', $token) !== 1
+                        || (float) $token > 2147483647) return false;
+                    $permitted[$token] = true;
+                }
+                return array_intersect_key($roles, $permitted) !== [];
+            };
+
+            if (!$allowed($readAcl) || ($permission === 'WRITE' && !$allowed($writeAcl))) {
+                throw new RuntimeException('INTRA_DISCOUNTS_ROUTE_PERMISSION_DENIED', 403);
+            }
         } finally {
             if (isset($db->connexio) && $db->connexio instanceof mysqli) {
                 $db->desconectarBD();
