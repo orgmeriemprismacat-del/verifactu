@@ -38,6 +38,9 @@ final class CourseFiscalInvoiceOutboxPlanner
         // later instalments cannot generate a second delivery.
         $sql = "SELECT n.UUID_NOTIFICATION AS SOURCE_NOTIFICATION,
                        n.UUID_FACTURA, n.UUID_PAYMENT,
+                       n.RECIPIENT_HASH AS SOURCE_RECIPIENT_HASH,
+                       JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.recipient_resolution')) AS SOURCE_RECIPIENT_RESOLUTION,
+                       JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.source_type')) AS SOURCE_KIND,
                        JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.ds_order')) AS SOURCE_ORDER,
                        f.BILLING_EMAIL, f.NUM_VISIBLE,
                        fd.ID AS DOCUMENT_ID, fd.HASH_FITXER AS DOCUMENT_HASH
@@ -86,7 +89,17 @@ final class CourseFiscalInvoiceOutboxPlanner
             $hash = filter_var($mail, FILTER_VALIDATE_EMAIL) !== false
                 ? hash('sha256', $mail) : '';
             $sourceOrder = (string) ($candidate['SOURCE_ORDER'] ?? '');
-            if ($hash === '' || preg_match('/^[A-Za-z0-9]{4,40}$/D', $sourceOrder) !== 1) {
+            // Main/UC-058 canonically resolves the payment email from PAY's
+            // frozen billing confirmation, never from WEB.inscripcions.CORREU.
+            // Old pending notices with LEGACY_INSCRIPTION_EMAIL_HASH are not
+            // safe sources for automatic fiscal attachment.
+            $sourceRecipientHash = strtolower((string) ($candidate['SOURCE_RECIPIENT_HASH'] ?? ''));
+            if ($hash === ''
+                || ($candidate['SOURCE_RECIPIENT_RESOLUTION'] ?? null) !== 'FROZEN_PAY_BILLING_EMAIL_HASH'
+                || ($candidate['SOURCE_KIND'] ?? null) !== 'CURS'
+                || preg_match('/^[a-f0-9]{64}$/D', $sourceRecipientHash) !== 1
+                || !hash_equals($hash, $sourceRecipientHash)
+                || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $sourceOrder) !== 1) {
                 ++$counts['recipient_review'];
                 continue;
             }
