@@ -8,7 +8,7 @@ header('Referrer-Policy: no-referrer');
 try {
     require dirname(__DIR__) . '/inc/comprovarSessio.php';
     require_once dirname(__DIR__, 2) . '/app/UC116DiscountSummaryAccess.php';
-    UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
+    UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false), '/alumnes/validar-descomptes/');
     $csrf = UC116DiscountSummaryAccess::csrfToken();
 } catch (Throwable $error) {
     http_response_code(in_array((int) $error->getCode(),[401,403,503],true)?(int)$error->getCode():503);
