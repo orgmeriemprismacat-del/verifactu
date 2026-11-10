@@ -112,6 +112,58 @@ try {
     if (!$save($report + ['status' => 'STARTED'])) {
         throw new \RuntimeException('RECOVERY_PRIVATE_LOG_UNAVAILABLE');
     }
+    // For this particular incident, proving which PHP source is physically
+    // deployed is essential: GitHub/main and the FTP server are independent.
+    // Compare Git blob hashes, without publishing code, paths or secrets.
+    // A stale producer can still throw the original historic error. Refuse
+    // APPLY (and report BLOCKED in INSPECT) until these bytes are aligned.
+    $requiredSources = [
+        'course_notification_producer' => [
+            'src/Service/CoursePaymentNotificationService.php',
+            '26bb4a22aa71419d45af49f20f21aef15c0c606e',
+        ],
+        'billing_email_resolver' => [
+            'src/Service/CoursePaymentBillingRecipient.php',
+            'b3e8e0a0e03dc1f1c3c29f17f54a1820f836263d',
+        ],
+        'course_notification_sender' => [
+            'scripts/process-course-notification-outbox.php',
+            '69510af1c3fcd4fd7d4dccdee1e6be024900b288',
+        ],
+        'postcommit_recovery_service' => [
+            'src/Service/CoursePaymentPostcommitNoticeRecovery.php',
+            'bbadba77c9c6def6f653ef7766216dfcfc058d9a',
+        ],
+    ];
+    $report['source_parity'] = [];
+    $allSourcesMatch = true;
+    foreach ($requiredSources as $label => [$sourcePath, $expectedSha]) {
+        $file = $root . '/' . $sourcePath;
+        $real = realpath($file);
+        $bytes = false;
+        if (is_string($real)
+            && str_starts_with(str_replace('\\', '/', $real),
+                rtrim(str_replace('\\', '/', $root), '/') . '/')
+            && is_file($real) && !is_link($file) && is_readable($real)
+            && ($size = @filesize($real)) !== false
+            && $size <= 1048576) {
+            $bytes = @file_get_contents($real);
+        }
+        $match = is_string($bytes)
+            && hash_equals(
+                $expectedSha,
+                sha1('blob ' . strlen($bytes) . "\0" . $bytes)
+            );
+        $report['source_parity'][$label] = $match ? 'MATCH' : 'MISMATCH_OR_MISSING';
+        if (!$match) {
+            $allSourcesMatch = false;
+        }
+    }
+    if (!$allSourcesMatch) {
+        $report['error_code'] = 'RECOVERY_DEPLOYMENT_VERSION_MISMATCH';
+        throw new \RuntimeException('Recovery source deployment is not aligned');
+    }
+
     require $root . '/src/autoload.php';
 
     $sif = \Prisma\Sif\Database\ConnectionFactory::make($config);
@@ -139,7 +191,7 @@ try {
     $report['ok'] = $allOk;
     $report['status'] = $allOk ? 'COMPLETE' : 'REVIEW_REQUIRED';
 } catch (\Throwable) {
-    $report['error_code'] = 'RECOVERY_STARTUP_FAILED';
+    $report['error_code'] ??= 'RECOVERY_STARTUP_FAILED';
     $report['status'] = 'BLOCKED';
 }
 $report['finished_at_utc'] = gmdate('Y-m-d\TH:i:s\Z');
