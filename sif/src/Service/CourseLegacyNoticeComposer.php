@@ -130,6 +130,8 @@ final class CourseLegacyNoticeComposer
             || (string)($original['inscription_id']??'')!==(string)($bank['SOURCE_ID']??'')
             || CourseLegacyNoticePolicy::cents($original['payment_amount']??null)
                 !==CourseLegacyNoticePolicy::cents($bank['CHARGE_AMOUNT']??null)
+            || CourseLegacyNoticePolicy::cents($original['payment_amount']??null)
+                !==CourseLegacyNoticePolicy::cents($bank['BANK_AMOUNT']??null)
             || CourseLegacyNoticePolicy::cents($bank['EXPECTED_AMOUNT']??null)
                 !==CourseLegacyNoticePolicy::cents($bank['BANK_AMOUNT']??null)
         ) {
