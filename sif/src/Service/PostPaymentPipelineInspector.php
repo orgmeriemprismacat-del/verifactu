@@ -84,8 +84,9 @@ final class PostPaymentPipelineInspector
             if ($invoice === '' && $uuidPayment === '') {
                 $rejected = $this->one($db,
                     'SELECT STATUS, SIGNATURE_VALID, RESPONSE_CODE
-                     FROM redsys_notifications WHERE DS_ORDER = ?',
-                    [$order]
+                     FROM redsys_notifications
+                     WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?',
+                    [$order,$order]
                 );
                 $response = (string)($rejected['RESPONSE_CODE'] ?? '');
                 if (($rejected['STATUS'] ?? null) === 'ERROR'
