@@ -85,12 +85,19 @@ if (!is_string($provided) || strlen($provided) < 32 || strlen($provided) > 128
 $tokenPath = $root . '/private/config/runtime-payment-diagnostic.token';
 $private = $root . '/private';
 $privateConfig = $private . '/config';
+$rootReal = realpath($root);
+$privateReal = realpath($private);
+$configReal = realpath($privateConfig);
 $webroot = realpath($root . '/public');
-// Never read a token from a symlink or a directory served by HTTP.
-$privateOk = is_dir($private) && !is_link($private)
+// Support canonical hosting paths even when a parent of htdocs is an alias;
+// never accept private/config itself as a symlink or inside the webroot.
+$privateOk = is_string($rootReal) && is_string($privateReal)
+    && is_string($configReal)
+    && is_dir($private) && !is_link($private)
     && is_dir($privateConfig) && !is_link($privateConfig)
-    && realpath($privateConfig) === $privateConfig
-    && ($webroot === false || !str_starts_with($privateConfig . '/', $webroot . '/'));
+    && $privateReal === $rootReal . '/private'
+    && $configReal === $privateReal . '/config'
+    && ($webroot === false || !str_starts_with($configReal . '/', $webroot . '/'));
 $authenticated = false;
 $authUnavailable = false;
 if ($privateOk && !is_link($tokenPath) && is_file($tokenPath)) {
