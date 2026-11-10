@@ -188,6 +188,32 @@ final class SifPaymentLinkAdminService
         return $result;
     }
 
+    /**
+     * Read-only identity check for the EXACT enrollment + IDPAG that will be
+     * cancelled. No invoice-read feature flag and no economic mutation.
+     */
+    public function previewOriginalCourseLink(
+        object $authenticatedUser, int $idInsc, int $idpag
+    ): array {
+        if ($idInsc < 1 || $idpag < 1) {
+            throw new InvalidArgumentException('Invalid original course payment identity', 422);
+        }
+        require_once __DIR__ . '/IntranetPaymentLinkAuthorization.php';
+        [$actorId] = SifAuthenticatedActor::fromUser($authenticatedUser);
+        $roles = IntranetPaymentLinkAuthorization::signedRolesFor($authenticatedUser);
+        $result = ($this->client ?? new SifInternalApiClient())
+            ->previewOriginalCoursePaymentLink($actorId, $roles, $idInsc, $idpag);
+        if (($result['ok'] ?? false) !== true
+            || ($result['read_only'] ?? false) !== true
+            || (int) ($result['anchor_enrollment_id'] ?? 0) !== $idInsc
+            || (int) ($result['idpag'] ?? 0) !== $idpag
+            || (int) ($result['_http_status'] ?? 0) !== 200
+        ) {
+            throw new RuntimeException('El SIF no ha verificat la identitat del pagament original', 409);
+        }
+        return $result;
+    }
+
     public function blockOriginalCourseLink(
         object $authenticatedUser,
         int $idInsc,
@@ -195,22 +221,9 @@ final class SifPaymentLinkAdminService
         string $reasonCode,
         string $sourceType = 'CURS'
     ): array {
-        [$actorId, $roles] = SifAuthenticatedActor::fromUser($authenticatedUser);
-        $normalized = array_values(array_unique(array_filter(array_map(
-            static fn ($role): string => strtoupper(trim((string) $role)),
-            $roles
-        ))));
-        $allowed = array_values(array_filter(array_map(
-            'trim',
-            explode(',', strtoupper((string) (
-                getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES') ?: ''
-            )))
-        )));
-        if ($allowed === [] || array_intersect($allowed, $normalized) === []) {
-            throw new RuntimeException(
-                'No autoritzat a anul·lar enllaços de cobrament', 403
-            );
-        }
+        require_once __DIR__ . '/IntranetPaymentLinkAuthorization.php';
+        [$actorId] = SifAuthenticatedActor::fromUser($authenticatedUser);
+        $normalized = IntranetPaymentLinkAuthorization::signedRolesFor($authenticatedUser);
         if ($reasonCode === 'PAYER_TRANSFER') {
             throw new RuntimeException(
                 'El canvi de pagador a escola requereix operació atòmica de grup', 409
