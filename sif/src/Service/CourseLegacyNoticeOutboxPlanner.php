@@ -142,6 +142,12 @@ final class CourseLegacyNoticeOutboxPlanner
             }
             $this->stage($sif,$messages,$apply,$counts);
         }
+        if ($counts['review'] > 0) {
+            // A partial scan is not a clean success: the operator must inspect
+            // source inconsistencies before promoting this batch.
+            $counts['ok'] = false;
+            $counts['status'] = 'REVIEW_REQUIRED';
+        }
         return $counts;
     }
 
