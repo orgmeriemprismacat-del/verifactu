@@ -56,6 +56,14 @@ $assert(Policy::key('COURSE_TPV_GESTIO','123456789012')
     'idempotency keys differ by role, not only order');
 $assert(Policy::cents('12.30')===1230 && Policy::cents('12')===1200,
     'exact fixed-decimal money without floats');
+$assert(Policy::validCutoff('2026-11-11 00:00:00')
+    && !Policy::validCutoff('2026-02-30 00:00:00')
+    && !Policy::validCutoff('2026-11-11 25:00:00'),
+    'rollout cutoff requires a real local calendar timestamp');
+$assert(Policy::createdAfterCutoff('2026-11-11 00:00:01.000000','2026-11-11 00:00:00')
+    && !Policy::createdAfterCutoff('2026-11-10 23:59:59','2026-11-11 00:00:00')
+    && !Policy::createdAfterCutoff('not-a-timestamp','2026-11-11 00:00:00'),
+    'frozen event timestamps cannot predate the migration cutoff');
 $blocked=static function (callable $fn,string $label) use ($assert): void {
     try {$fn();} catch(SifException) {$assert(true,$label);return;}
     throw new RuntimeException('Expected refusal: '.$label);
@@ -94,4 +102,8 @@ $assert(str_contains($cmd,'SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED')
     && str_contains($send,'SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED')
     && str_contains($send,'SIF_DEV_SMTP_TEST_RECIPIENT'),
     'independent DEV-only enqueue and SMTP flags with QA redirection');
+$assert(str_contains($cmd,"exit((\$result['ok'] ?? false) === true ? 0 : 1)")
+    && str_contains($send,'LEGACY_NOTICES_CUTOFF_REQUIRED')
+    && str_contains($worker,'CourseLegacyNoticePolicy::validCutoff'),
+    'no green cron on review and no scoped SMTP claim without cutoff');
 echo "UC-058 legacy TPV policies: {$passed} checks PASS (pure/offline)\n";
