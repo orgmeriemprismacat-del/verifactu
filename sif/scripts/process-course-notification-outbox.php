@@ -178,14 +178,14 @@ function processCourseNotification(
         throw new RuntimeException('COURSE_NOTIFICATION_ENV_NOT_AUTHORIZED');
     }
 
-    // Only a candidate PENDING delivery needs the WEB recipient and SMTP runtime.
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    // Billing contact is frozen by PAY/SIF at checkout. The academic WEB
+    // email is not the payment-confirmation recipient.
     $payload = json_decode((string) $row['PAYLOAD_JSON'], true);
     if (!is_array($payload)) {
         throw SifException::conflict('Course notification payload is invalid');
     }
 
-    $recipient = resolveRecipient($legacyDb, $payload, (string) $row['RECIPIENT_HASH']);
+    $recipient = resolveRecipient($sifDb, $payload, (string) $row['RECIPIENT_HASH']);
 
     // Read-only inspection: validate the existing renderers but do not load
     // PHPMailer, require SMTP credentials, claim, complete or contact SMTP.
@@ -296,7 +296,7 @@ function processCourseNotification(
             throw SifException::conflict('Claimed course notification payload is invalid');
         }
         $latestRecipient = resolveRecipient(
-            $legacyDb,
+            $sifDb,
             $latestPayload,
             (string) $afterClaim['RECIPIENT_HASH']
         );
@@ -420,35 +420,14 @@ function loadCourseNotification(\PDO $db, string $uuid): array
     return $row;
 }
 
-function resolveRecipient(\PDO $legacyDb, array $payload, string $expectedHash): array
+function resolveRecipient(\PDO $sifDb, array $payload, string $expectedHash): array
 {
-    $idInsc = $payload['inscription_id'] ?? null;
-    $idpag = $payload['idpag'] ?? null;
-    if (!is_int($idInsc) || $idInsc < 1 || !is_int($idpag) || $idpag < 1) {
-        throw SifException::validation('Course notification lacks canonical recipient identity');
-    }
-
-    $stmt = $legacyDb->prepare(
-        'SELECT NOM, COGNOMS, CORREU
-         FROM inscripcions
-         WHERE ID = ? AND IDPAG = ?
-         LIMIT 2'
+    // The outbox carries only a recipient hash, not a plaintext email.
+    // Resolve against the immutable bank intent before SMTP; reject any
+    // historical outbox record that selected academic WEB/CORREU.
+    return \Prisma\Sif\Service\CoursePaymentBillingRecipient::resolveFromSif(
+        $sifDb, $payload, $expectedHash
     );
-    $stmt->execute([$idInsc, $idpag]);
-    $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-    if (count($rows) !== 1) {
-        throw SifException::conflict('Course notification recipient is missing or ambiguous');
-    }
-
-    $email = strtolower(trim((string) ($rows[0]['CORREU'] ?? '')));
-    $name = trim((string) ($rows[0]['NOM'] ?? '') . ' ' . (string) ($rows[0]['COGNOMS'] ?? ''));
-    if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-        || !hash_equals(strtolower(trim($expectedHash)), hash('sha256', $email))
-    ) {
-        throw SifException::conflict('Course notification recipient hash mismatch');
-    }
-
-    return ['email' => $email, 'name' => $name !== '' ? $name : 'Alumne/a'];
 }
 
 /**
