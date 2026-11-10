@@ -30,10 +30,11 @@ final class CoursePaymentNotificationService
             throw SifException::validation('Invalid course notification snapshot');
         }
 
-        $email = strtolower(trim((string) ($inscription['CORREU'] ?? $inscription['correu'] ?? '')));
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            throw SifException::validation('Invalid course notification recipient');
-        }
+        // The person/entity paying may use a different mailbox from WEB's
+        // academic enrollment. PAY already validated confirmed_billing.email
+        // before signing this immutable Redsys intent. Never use CORREU here.
+        $recipient = CoursePaymentBillingRecipient::fromSnapshot($snapshot);
+        $email = $recipient['email'];
 
         $idpag = $this->positiveInt(
             $legacyPaymentSync['idpag'] ?? $payment['idpag'] ?? $inscription['IDPAG'] ?? null,
@@ -137,7 +138,7 @@ final class CoursePaymentNotificationService
                 'remaining_after' => $remainingAfter,
                 'payment_status' => $paymentStatus,
                 'num_visible' => $numVisible,
-                'recipient_resolution' => 'LEGACY_INSCRIPTION_EMAIL_HASH',
+                'recipient_resolution' => CoursePaymentBillingRecipient::RESOLUTION,
             ],
         ];
 
