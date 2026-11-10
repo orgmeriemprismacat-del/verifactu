@@ -33,6 +33,9 @@ try {
     $uc116History = $read('app/pages/alumnes-descomptes-historics.php');
     $uc116Post = $read('app/ajax/alumnes/uc116ResumDescompte.php');
     $novicePost = $read('app/ajax/alumnes/sendMsgValidatProfessorNovell.php');
+    $uc019Post = $read('app/ajax/alumnes/sendMsgValidatCurosDescomptes.php');
+    $uc116EvidencePost = $read('app/ajax/uc116-justificants.php');
+    $uc019Js = $read('public/js/uc019-secretaria.js');
     $env = $read('app/IntranetRuntimeEnvironment.php');
     $sensitive = $read('app/pages/validar-descomptes-sensibles.php');
     $uc116 = $read('app/pages/uc116-justificants.php');
@@ -61,14 +64,18 @@ try {
     $check(str_contains($sectionAccess, "IntranetRbacAuthorization::username(\$user), self::ROUTE, 'WRITE'"), 'APARTATS_NORMALIZED_WRITE_MISSING');
     $check(str_contains($uc116Metadata, 'IntranetDiscountSectionAccess::actor($sessionRechecked, \'READ\')'), 'UC116_READ_NO_APARTATS');
     $check(!str_contains($uc116Metadata, 'SECRETARIA\', \'GESTIO\', \'FACTURACIO'), 'UC116_HARDCODED_ROLE_REMAINS');
-    $check(str_contains($uc019, "IntranetDiscountSectionAccess::actor(\$configOk, 'WRITE')"), 'UC019_ROLE_REQUIRES_APARTATS');
-    $check(str_contains($uc116Gate, "IntranetDiscountSectionAccess::actor(\$sessionVerified, 'WRITE')"), 'UC116_ROLE_REQUIRES_APARTATS');
+    $check(str_contains($uc019, "IntranetDiscountSectionAccess::actor(\$configOk, \$permission)"), 'UC019_ROLE_REQUIRES_APARTATS');
+    $check(str_contains($uc116Gate, "IntranetDiscountSectionAccess::actor(\$sessionVerified,\$permission)"), 'UC116_ROLE_REQUIRES_APARTATS');
     $check(str_contains($uc020bGate, "IntranetDiscountSectionAccess::actor(\$configOk,\$permission)"), 'UC020B_ROLE_REQUIRES_APARTATS');
     $check(str_contains($uc116History, "'/alumnes/validar-descomptes/'"), 'UC116_HISTORIC_PERMISSION_ROUTE_MISSING');
     $check(str_contains($uc116Post, "'/alumnes/validar-descomptes/'")
         && str_contains($uc116Post, "'/alumnes/mostrar-alumne/'"), 'UC116_POST_PERMISSION_ROUTES_MISSING');
     $check(str_contains($novicePost, "IntranetDiscountSectionAccess::actor(")
         && !str_contains($novicePost, "LegacyInvoiceReadContext::open("), 'UC111_STILL_USES_LEGACY_SESSION_ROLES');
+    $check(str_contains($uc019Post, "['list', 'preview'], true) ? 'READ' : 'WRITE'"), 'UC019_READ_WRITE_NOT_SPLIT');
+    $check(str_contains($uc116EvidencePost, "$action==='resolve'?'WRITE':'READ'"), 'UC116_READ_WRITE_NOT_SPLIT');
+    $check(str_contains($uc019Js, "const canWrite = document.body.getAttribute('data-uc019-can-write') === '1'"), 'UC019_UI_PERMISSION_HINT_MISSING');
+    $check(str_contains($page, 'data-uc019-can-write='), 'UC019_UI_PERMISSION_MARKER_MISSING');
     $check(str_contains($page, 'if ($noBusinessViews):')
         && str_contains($page, 'Funcionalitats no disponibles'), 'SAFE_EMPTY_STATE_MISSING');
     $check(!str_contains($page, 'No authorized discount view is available.'), 'OLD_GENERIC_403_REMAINS');
