@@ -1,0 +1,48 @@
+# PAY-DEV · Verificar conjuntament AEAT TEST, PDF/QR i correu després de Redsys — 10/11/2026
+
+## Cas concret
+
+Per `375760856418` i `622133539556`, els cobraments `CONFIRMED` i factures `A2026/002923` i `A2026/002922` `ISSUED` ja estan al SIF. L'outbox de correu va passar a `PENDING` en la recuperació #1675. Les dues factures figuren amb `ESTAT_AEAT=PENDING` i zero files a `factura_documents`. No s'ha provat que existeixin feines `fiscal_queue` ni `document_job`, ni que hi hagi crons executant-les. **No tornar a cobrar ni reemetre F1**.
+
+## Diagnòstic únic, segur, sense SSH ni arguments
+
+El codi inclou el nou script privat `sif/scripts/comvive-postpayment-pipeline-inspect.php`, per seleccionar-lo a Comvive «Ejecutar un archivo PHP» de manera puntual. Utilitza la llista de DS_ORDER ja configurada a `SIF_UC058_COURSE_RECOVERY_DEV_ORDERS` (màxim cinc, mai POST/navegador), i desa:
+
+`htdocs/private/logs/postpayment-pipeline-last.json`
+
+Els resultats inclouen per factura:
+- `aeat.invoice_state`, `aeat.queue_state`, attempts i si hi ha `ALTA`; `MISSING_AEAT_JOB` indica absència de feina i no s'ha de fabricar cap registre. El resum `configs.aeat.queue_global` també mostra capçalera FIFO, `unresolved_dead_letter` i `flow_control_hold`: una factura PENDING pot quedar bloquejada per un registre fiscal anterior. Les dades provenen de `FiscalQueueMetricsRepository` sense reclamar la cua.
+- `pdf.queue_state`, attempts i `pdf.ready_documents`; `MISSING_PDF_JOB` exigeix conciliació documental (hi ha `recover-missing-pdf-jobs.php` que per defecte és read-only).
+- `mail.status` i `frozen_billing_recipient_matches`; en `PENDING`, la recuperació del correu no significa lliurament real.
+- Configuració sense secrets: `configs.aeat.preflight.ready` i checks faltants, `configs.pdf.document_root_private_and_writable`, inicialització dels motors PDF/QR, SMTP QA/PHPMailer i flags. El script **no pot confirmar la programació del cron a partir de la BD**.
+- No fa cap escriptura en SIF/WEB, no obre SMTP, no transporta a AEAT, no crea documents. Si la consulta falla, `REVIEW_REQUIRED`. El report de mode READ_ONLY tampoc no acredita readback del QR.
+
+## Adaptadors Comvive per a operació ordinària (tots els jobs nous)
+
+Cal desplegar els scripts següents a `htdocs/scripts/` i el recorder a `htdocs/src/Service/`, juntament amb les dependències del manifest. Són wrappers **privats CLI**, cadascun delega al servei canònic, no a un segon emissor.
+
+| Adaptador Comvive sense arguments | Executor canònic | Flag privats (OFF per defecte) | Log privat |
+| --- | --- | --- | --- |
+| `comvive-postpayment-aeat-test.php` | `run-aeat-worker.php --send-test` | `SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED=1` | `postpayment-aeat-test-last.json` |
+| `comvive-postpayment-pdf.php` | `run-document-worker.php` | `SIF_POSTPAYMENT_PDF_DEV_ENABLED=1` | `postpayment-pdf-last.json` |
+| `comvive-postpayment-course-mail.php` | `process-course-notification-outbox.php` | `SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED=1` | `postpayment-course-mail-last.json` |
+
+**NO programar-los com RUN fins revisar el report i les cues.** Les tres flags OFF poden romandre absents o valdre `0`. Comvive només admet «Executar un fitxer PHP» sense paràmetres; per això l'adaptador AEAT injecta exclusivament el paràmetre fix `--send-test`, i el propi worker valida el certificat, el mode i l'endpoint oficial abans de transport. Mai s'utilitza `--send-production`.
+
+L'executor PDF no genera F1 ni crida AEAT, només consumeix `document_job.PENDING/RETRY` amb custòdia privada immutable i QR fiscal. Si hi ha factura sense job, usar el recuperador documental **després de confirmar-ne l'elegibilitat**; no crear el job manualment.
+
+L'executor de correu DEV envia exclusivament a la bústia QA de `SIF_DEV_SMTP_TEST_RECIPIENT`, per més que `confirmed_billing.email` sigui el destinatari congelat. El consumidor CURS comprova que el CHARGE existeix, que el destinatari coincideix amb el contacte fiscal ALTA, que `ESTAT_AEAT=ACCEPTED` i que `factura_documents` té un únic PDF `READY` amb hash i contingut verificats. Prepara l'adjunt abans del claim, repeteix controls després i no lliura res si el PDF/AEAT estan pendents. No converteix un resultat SMTP ambigu en un reenviament automàtic.
+
+## Ordre d'activació proposat
+
+1. Després de desplegar, executar només `comvive-postpayment-pipeline-inspect.php` i revisar l'informe conjunt. Qualsevol AEAT `REVIEW/DEAD_LETTER` o PDF `ERROR` requereix conciliació específica, no un retry forçat.
+2. Si el PDF job existeix `PENDING/RETRY` i el motor PDF/QR/arrel privada estan preparats, es pot activar el cron documental. Comprovar `factura_documents.READY` i executar lectura independent del QR final abans de qualificar-lo.
+3. Si hi ha feina fiscal `PENDING/RETRY`, preflight `ready=true`, `SIF_AEAT_MODE=test`, endpoint de TEST oficial i cadena no bloquejada, autoritzar cron AEAT TEST, respectant controls de flux, evidència/CSV i incidències. Un `PENDING` no és necessàriament un error.
+4. Només quan la cadena fiscal/documental s'hagi verificat, activar el cron de correu QA. `COURSE_PAYMENT_CONFIRMED` es mantindrà `PENDING` amb `WAIT_AEAT/WAIT_PDF` si aquests requisits no estan satisfets. Les proves SMTP DEV s'envien a QA, no a alumnes.
+5. Tornar a inspeccionar fins observar `aeat.invoice_state=ACCEPTED`, `pdf.ready_documents>0` i `mail.status=SENT` en els dos casos. Els incidents Redsys originals queden per resoldre en el seu flux auditable i no es reencuen. Deixar el recuperador especial `SIF_UC058_COURSE_RECOVERY_DEV_ENABLED=0`.
+
+**No recomanar executar AEAT TEST sobre dades d'una altra BD o passar el servidor al mode production per obtenir un PASS.** Ni els UUID del report, ni un job `COMPLETED`, ni la inclusió del QR com a PNG són prova de lliurament o verificació del PDF final: continua vigent `DEC-PDF-QR-FINAL-2026-10-12`.
+
+## Estat i traçabilitat
+
+PR de l'operativa: [DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01](../../../00-control/01-governanca/DEC-UC014-POSTPAYMENT-PIPELINE-2026-11-10-01.md). Prova offline: `sif/tests/run-uc014-postpayment-pipeline-offline.php`. La implementació és codi i dependències; **no acredita** FTP, cron Comvive, certificat AEAT TEST, motor PDF, transport SMTP ni E2E de les dues factures.

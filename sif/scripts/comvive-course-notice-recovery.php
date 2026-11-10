@@ -156,7 +156,7 @@ try {
         ],
         'course_notification_sender' => [
             'scripts/process-course-notification-outbox.php',
-            '69510af1c3fcd4fd7d4dccdee1e6be024900b288',
+            '642a274fb40c3960f210a66836caae62197dcf10',
         ],
         'postcommit_recovery_service' => [
             'src/Service/CoursePaymentPostcommitNoticeRecovery.php',
