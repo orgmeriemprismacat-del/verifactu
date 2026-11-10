@@ -345,16 +345,14 @@ final class Uc020bDocumentReadyNotifier
         $plain = trim(preg_replace('/[\\x00-\\x1f\\x7f]+/u', ' ', strip_tags($text)) ?? '');
         // Limit header length without assuming the mbstring extension exists.
         if (strlen($plain) > $maxLength) {
-            $plain = preg_replace('/\\X/u', '', $plain) === null
-                ? substr($plain, 0, $maxLength)
-                : (function (string $s, int $limit): string {
-                    $out = '';
-                    foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $char) {
-                        if (strlen($out) + strlen($char) > $limit) break;
-                        $out .= $char;
-                    }
-                    return $out;
-                })($plain, $maxLength);
+            $chars = preg_split('//u', $plain, -1, PREG_SPLIT_NO_EMPTY);
+            if (!is_array($chars)) return '';
+            $short = '';
+            foreach ($chars as $char) {
+                if (strlen($short) + strlen($char) > $maxLength) break;
+                $short .= $char;
+            }
+            $plain = $short;
         }
         return $plain;
     }
