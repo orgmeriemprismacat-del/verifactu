@@ -12,6 +12,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 $root=dirname(__DIR__);
+$armed=false;
 try {
     $config=require $root.'/config/sif.php';
     require_once $root.'/src/autoload.php';
@@ -28,6 +29,7 @@ try {
     if (!$recorder::arm($root,'COURSE_LEGACY_PLAN')) {
         throw new \RuntimeException('Private notification planner heartbeat unavailable');
     }
+    $armed=true;
     $db=\Prisma\Sif\Database\ConnectionFactory::make($config);
     $apply=getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED')==='1';
     $result=(new \Prisma\Sif\Service\CourseLegacyNoticeOutboxPlanner())
@@ -35,6 +37,11 @@ try {
     echo json_encode($result,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
     exit(0);
 } catch (\Throwable) {
+    // Fail before the first outbox operation or SMTP socket. An armed worker
+    // already has a shutdown recorder that will mark the run unsuccessful.
+    if (!$armed && isset($recorder)) {
+        $recorder::blocked($root,'COURSE_LEGACY_PLAN','LEGACY_NOTICE_PLAN_SETUP_FAILED');
+    }
     fwrite(STDERR,"COURSE_LEGACY_NOTICE_PLANNER_BLOCKED\n");
     exit(1);
 }
