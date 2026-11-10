@@ -184,6 +184,7 @@ try {
             'aeat_mode' => in_array(($config['aeat']['mode'] ?? null), ['test', 'production'], true)
                 ? (string) $config['aeat']['mode'] : 'disabled_or_unknown',
             'fiscal_mail_auto_enqueue' => getenv('SIF_COURSE_FISCAL_INVOICE_AUTO_ENQUEUE') === '1',
+            'fiscal_mail_smtp_enabled' => getenv('SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED') === '1',
             'redsys_cron_mode' => strtoupper((string) (getenv('SIF_REDSYS_CRON_DEV_MODE') ?: 'PREFLIGHT')) === 'RUN' ? 'RUN' : 'PREFLIGHT_OR_UNKNOWN',
             'redsys_cron_enabled' => getenv('SIF_REDSYS_CRON_DEV_ENABLED') === '1',
             'smtp_enabled' => getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1',
@@ -208,7 +209,7 @@ try {
         'COURSE_INVOICE_PLANNER' => ['src/Service/CourseFiscalInvoiceOutboxPlanner.php', '79c55679d3009d8440c246f81181f160fbb84be1'],
         'SMTP_WORKER' => ['scripts/run-payment-notifications.php', '5de607e1467fc0c50fc04fb7a3e3421a0f267206'],
         'SMTP_COMPOSER' => ['src/Service/NotificationMailComposer.php', '6473f64435b13febbe954ad689771cbeef5321f0'],
-        'SMTP_OUTBOX_WORKER' => ['src/Service/PrivatePaymentNotificationWorker.php', '81c8b79ef2a32bb96c093416c0a3230865eb4fa6'],
+        'SMTP_OUTBOX_WORKER' => ['src/Service/PrivatePaymentNotificationWorker.php', '5322b82a7af869af4d82f1474a4a3c23c749c4b8'],
     ];
     $out['php_runtime'] = [
         'version' => PHP_VERSION,
