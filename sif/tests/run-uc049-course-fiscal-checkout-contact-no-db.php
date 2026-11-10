@@ -29,7 +29,7 @@ namespace {
             return $name === PDO::ATTR_ERRMODE ? $this->mode : null;
         }
         public function prepare(string $sql, array $options = []): PDOStatement|false {
-            if (!str_starts_with(ltrim($sql), 'SELECT SNAPSHOT_JSON FROM redsys_payment_intent')
+            if (!str_starts_with(ltrim($sql), 'SELECT IDPAG, SOURCE_ID, SNAPSHOT_JSON FROM redsys_payment_intent')
                 || !str_contains($sql, "SOURCE_TYPE = 'CURS'")
                 || str_contains($sql, 'FOR UPDATE')) {
                 throw new RuntimeException('Unexpected or mutating PDO query');
@@ -55,9 +55,12 @@ namespace {
     $email = 'company-fiscal@example.test';
     $uuid = '11111111-2222-4333-8444-555555555555';
     $billing = ['name'=>'Empresa S.A.','nif'=>'B12345678','email'=>$email];
-    $confirmed = ['confirmed_billing'=>$billing, 'billing_confirmed_at'=>'2026-11-10 07:30:00'];
+    $confirmed = [
+        'confirmed_billing'=>$billing, 'billing_confirmed_at'=>'2026-11-10 07:30:00',
+        'inscription'=>['ID'=>125319], 'payment'=>['idpag'=>2000022],
+    ];
     $db = new FiscalContactFakeDb();
-    $db->rows = [['SNAPSHOT_JSON'=>json_encode($confirmed, JSON_THROW_ON_ERROR)]];
+    $db->rows = [['IDPAG'=>2000022, 'SOURCE_ID'=>125319, 'SNAPSHOT_JSON'=>json_encode($confirmed, JSON_THROW_ON_ERROR)]];
     Snap::$snapshot = ['payload'=>['billing'=>$billing]];
     $guard = new CourseFiscalCheckoutContactGuard();
     $pass = 0;
@@ -77,10 +80,14 @@ namespace {
     $reject(static fn () => $guard->assertConfirmed($db,'123456789012',$uuid,$email),
         'fiscal NIF mismatch denied');
     Snap::$snapshot['payload']['billing'] = $billing;
-    $db->rows = [['SNAPSHOT_JSON'=>json_encode(['confirmed_billing'=>$billing], JSON_THROW_ON_ERROR)]];
+    $db->rows = [['IDPAG'=>2000022, 'SOURCE_ID'=>125319, 'SNAPSHOT_JSON'=>json_encode(['confirmed_billing'=>$billing], JSON_THROW_ON_ERROR)]];
     $reject(static fn () => $guard->assertConfirmed($db,'123456789012',$uuid,$email),
         'missing checkout confirmation denied');
-    $db->rows = [['SNAPSHOT_JSON'=>json_encode($confirmed, JSON_THROW_ON_ERROR)]];
+    $db->rows = [['IDPAG'=>2000022, 'SOURCE_ID'=>125319, 'SNAPSHOT_JSON'=>json_encode($confirmed, JSON_THROW_ON_ERROR)]];
+    $db->rows = [['IDPAG'=>2000022, 'SOURCE_ID'=>125318, 'SNAPSHOT_JSON'=>json_encode($confirmed, JSON_THROW_ON_ERROR)]];
+    $reject(static fn () => $guard->assertConfirmed($db,'123456789012',$uuid,$email),
+        'other enrollment cannot receive fiscal invoice');
+    $db->rows = [['IDPAG'=>2000022, 'SOURCE_ID'=>125319, 'SNAPSHOT_JSON'=>json_encode($confirmed, JSON_THROW_ON_ERROR)]];
     $db->inTx = true;
     $reject(static fn () => $guard->assertConfirmed($db,'123456789012',$uuid,$email),
         'transaction boundary denied');
@@ -92,5 +99,5 @@ namespace {
     $db->rows = [];
     $reject(static fn () => $guard->assertConfirmed($db,'123456789012',$uuid,$email),
         'missing intent denied');
-    echo "UC-049 signed original fiscal contact: {$pass}/7 checks PASS (synthetic)\n";
+    echo "UC-049 signed original fiscal contact: {$pass}/8 checks PASS (synthetic)\n";
 }
