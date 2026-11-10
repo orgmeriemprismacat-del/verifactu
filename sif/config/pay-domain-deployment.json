@@ -214,6 +214,7 @@
     "scripts/build-pay-dev-overlay.cjs",
     "scripts/build-release-manifest.php",
     "scripts/comvive-course-notice-recovery.php",
+    "scripts/comvive-course-legacy-notice-preflight.php",
     "scripts/comvive-course-legacy-notice-plan.php",
     "scripts/comvive-course-legacy-notice-mail.php",
     "scripts/comvive-postpayment-aeat-test.php",
