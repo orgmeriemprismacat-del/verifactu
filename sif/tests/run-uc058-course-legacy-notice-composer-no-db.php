@@ -6,6 +6,8 @@ use Prisma\Sif\Service\CourseLegacyNoticeComposer;
 use Prisma\Sif\Service\CourseLegacyNoticePolicy as Policy;
 use Prisma\Sif\Service\CoursePaymentBillingRecipient;
 use Prisma\Sif\Exception\SifException;
+putenv('SIF_ENV=development');
+putenv('SIF_COURSE_LEGACY_NOTICES_START_AT=2026-11-11 00:00:00');
 
 final class ScopedComposerFakeDb extends PDO {
     public array $sources=[];
@@ -55,6 +57,7 @@ $db->sources=[
  'source'=>[[
   'IDEMPOTENCY_KEY'=>'NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:'.$order,
   'TEMPLATE_CODE'=>'COURSE_PAYMENT_CONFIRMED','STATUS'=>'PENDING',
+  'CREATED_AT'=>'2026-11-11 00:00:01',
   'PAYLOAD_JSON'=>json_encode($original,JSON_THROW_ON_ERROR),
   'RECIPIENT_HASH'=>hash('sha256','factura@example.test'),
   'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,
@@ -62,6 +65,7 @@ $db->sources=[
  'receipt'=>[[
   'IDPAG'=>123,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>456,
   'SNAPSHOT_JSON'=>json_encode($snapshot,JSON_THROW_ON_ERROR),
+  'INTENT_CREATED_AT'=>'2026-11-11 00:00:02',
   'EXPECTED_AMOUNT'=>'100.00','BANK_STATUS'=>'VALIDATED',
   'SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0000','BANK_AMOUNT'=>'100.00',
   'LINK_INVOICE'=>$invoice,'LINK_PAYMENT'=>$payment,'CHARGE_STATUS'=>'CONFIRMED',
@@ -77,6 +81,7 @@ $db->sources=[
   'ID'=>44,'STATUS'=>'ERROR','SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0190',
   'IMPORT'=>'100.00','IDPAG'=>123,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>456,
   'EXPECTED_AMOUNT'=>'100.00','SNAPSHOT_JSON'=>json_encode($snapshot,JSON_THROW_ON_ERROR),
+  'INTENT_CREATED_AT'=>'2026-11-11 00:00:02',
   'PAYMENTS'=>0,'LINKS'=>0,
  ]],
 ];
@@ -146,4 +151,22 @@ $db->sources['denied'][0]['PAYMENTS']=0;
 $db->sources['denied'][0]['SIGNATURE_VALID']=0;
 $reject(static fn()=>$composer->prepare($db,$declined),
  'Unsigned refusal cannot mail buyer');
-echo "UC058 scoped mail composer {$checks}/10 checks PASS, synthetic PDO\n";
+// Migration cutoff is checked again immediately before SMTP, not only at planning.
+$db->sources['source'][0]['CREATED_AT']='2026-11-10 23:59:59';
+$reject(static fn()=>$composer->prepare($db,$base),
+    'Recovered canonical outbox created before migration cutoff cannot send');
+$db->sources['source'][0]['CREATED_AT']='2026-11-11 00:00:01';
+$db->sources['receipt'][0]['INTENT_CREATED_AT']='2026-11-10 23:59:59';
+$reject(static fn()=>$composer->prepare($db,$base),
+    'Late recovered old original payment intent cannot send staff mail');
+$db->sources['receipt'][0]['INTENT_CREATED_AT']='2026-11-11 00:00:02';
+$db->sources['denied'][0]['SIGNATURE_VALID']=1;
+$db->sources['denied'][0]['INTENT_CREATED_AT']='2026-11-10 23:59:59';
+$reject(static fn()=>$composer->prepare($db,$declined),
+    'Historic signed rejection cannot re-send buyer mail');
+$db->sources['denied'][0]['INTENT_CREATED_AT']='2026-11-11 00:00:02';
+putenv('SIF_COURSE_LEGACY_NOTICES_START_AT');
+$reject(static fn()=>$composer->prepare($db,$base),
+    'Missing cutoff blocks even an otherwise valid mail');
+putenv('SIF_COURSE_LEGACY_NOTICES_START_AT=2026-11-11 00:00:00');
+echo "UC058 scoped mail composer {$checks}/14 checks PASS, synthetic PDO\n";
