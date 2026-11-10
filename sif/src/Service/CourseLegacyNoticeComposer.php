@@ -104,7 +104,9 @@ final class CourseLegacyNoticeComposer
                     f.ESTAT_FACTURA, f.NUM_VISIBLE
              FROM redsys_payment_intent i
              JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+                 AND BINARY n.DS_ORDER = BINARY i.DS_ORDER
              JOIN course_payment_fiscal_link l ON l.DS_ORDER = i.DS_ORDER
+                 AND BINARY l.DS_ORDER = BINARY i.DS_ORDER
              JOIN payment_transaction p ON p.UUID_PAYMENT = l.UUID_PAYMENT
              JOIN factura f ON f.UUID_FACTURA = l.UUID_FACTURA
              WHERE i.DS_ORDER = ? AND BINARY i.DS_ORDER = BINARY ?",
@@ -136,6 +138,8 @@ final class CourseLegacyNoticeComposer
             || ($original['num_visible']??null)!==($bank['NUM_VISIBLE']??null)
             || (string)($original['idpag']??'')!==(string)($bank['IDPAG']??'')
             || (string)($original['inscription_id']??'')!==(string)($bank['SOURCE_ID']??'')
+            || (string)($bank['SOURCE_ID']??'')!==(string)($snapshot['inscription']['ID']??'')
+            || (string)($bank['IDPAG']??'')!==(string)($snapshot['payment']['idpag']??'')
             || CourseLegacyNoticePolicy::cents($original['payment_amount']??null)
                 !==CourseLegacyNoticePolicy::cents($bank['CHARGE_AMOUNT']??null)
             || CourseLegacyNoticePolicy::cents($original['payment_amount']??null)
@@ -187,6 +191,7 @@ final class CourseLegacyNoticeComposer
                      WHERE l.DS_ORDER = n.DS_ORDER) AS LINKS
              FROM redsys_notifications n
              JOIN redsys_payment_intent i ON i.DS_ORDER = n.DS_ORDER
+                 AND BINARY i.DS_ORDER = BINARY n.DS_ORDER
              WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?",
             [$order,$order]);
         $snapshot=is_array($bank)?json_decode((string)($bank['SNAPSHOT_JSON']??''),true):null;
