@@ -126,6 +126,36 @@ final class CourseLegacyNoticePolicy
             && substr($createdAt, 0, 19) >= $cutoff;
     }
 
+    /**
+     * The existing WEB runtime already owns WEB_DEV_SMTP_MODE and its QA
+     * recipient. PAY/SIF never includes WEB's host-locked bootstrap, but its
+     * shared private runtime loader can expose these existing nonsecret
+     * settings. When provided, DEV's WEB mail policy must not be contradicted
+     * by the separate SIF worker.
+     *
+     * Empty WEB mode means there is no shared policy to reconcile; the
+     * original strict SIF QA recipient guard remains mandatory.
+     */
+    public static function webRuntimeQaCompatible(
+        mixed $webMode, mixed $webRecipient, mixed $sifRecipient
+    ): bool {
+        $mode = is_string($webMode) ? strtolower(trim($webMode)) : '';
+        if ($mode === '') return true;
+        if ($mode !== 'redirect') return false;
+        if (!is_string($webRecipient) || !is_string($sifRecipient)) return false;
+        $web = strtolower(trim($webRecipient));
+        $sif = strtolower(trim($sifRecipient));
+        foreach ([$web, $sif] as $email) {
+            if ($email === '' || strlen($email) > 254
+                || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+                || preg_match('/[\x00-\x1f\x7f]/D', $email) === 1) {
+                return false;
+            }
+        }
+        // Compare only in memory. Never return/log either address.
+        return hash_equals($web, $sif);
+    }
+
     public static function isValidMoney(mixed $amount): bool
     {
         return (is_string($amount) || is_int($amount))
