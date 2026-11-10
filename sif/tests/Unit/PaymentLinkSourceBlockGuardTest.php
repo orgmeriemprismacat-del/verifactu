@@ -49,13 +49,20 @@ final class PaymentLinkSourceBlockGuardTest
         }
     }
 
-    public function testOffFeatureDoesNotQueryUnmigratedDatabase(): void
+    public function testProductionWithOldFeatureOffDoesNotQueryUnmigratedTable(): void
     {
-        $this->withFeature('0', function (): void {
-            $db = new LinkBlockGuardFakePdo(true);
-            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db, 501, 950);
-            Assert::same([], $db->params);
-        });
+        $envBefore = getenv('SIF_ENV');
+        try {
+            putenv('SIF_ENV=production');
+            $this->withFeature('0', function (): void {
+                $db = new LinkBlockGuardFakePdo(true);
+                (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($db, 501, 950);
+                Assert::same([], $db->params);
+            });
+        } finally {
+            $envBefore === false ? putenv('SIF_ENV')
+                : putenv('SIF_ENV=' . $envBefore);
+        }
     }
 
     public function testInvalidOriginalCourseScopeIsAlwaysRejected(): void
