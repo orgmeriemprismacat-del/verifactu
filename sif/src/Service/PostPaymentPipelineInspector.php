@@ -195,15 +195,34 @@ final class PostPaymentPipelineInspector
         $mailLibrary = is_file($mailFiles . 'Exception.php')
             && is_file($mailFiles . 'PHPMailer.php')
             && is_file($mailFiles . 'SMTP.php');
-        $smtpConfigured = true;
-        foreach (['SIF_SMTP_HOST', 'SIF_SMTP_USERNAME',
-            'SIF_SMTP_PASSWORD', 'SIF_SMTP_FROM_EMAIL'] as $field) {
-            if (trim((string) getenv($field)) === '') {
+        $smtpSource = 'PRIVATE_RUNTIME_ENV';
+        $smtpConfigured = false;
+        if (($config['env'] ?? '') === 'development') {
+            // Original CURS payment SMTP lives in the currently effective
+            // web_dev.params row (DATAI/DATAF), not in SIF_SMTP_* variables.
+            // This is a credential-availability check only: no mail, no
+            // password/address in returned JSON, no SQL writer.
+            $smtpSource = CoursePaymentLegacySmtpProfile::SOURCE;
+            try {
+                $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+                $smtpConfigured = (new CoursePaymentLegacySmtpProfile())
+                    ->inspect($web, 'development')['ready'];
+            } catch (\Throwable) {
                 $smtpConfigured = false;
+            } finally {
+                unset($web);
             }
+        } else {
+            $smtpConfigured = true;
+            foreach (['SIF_SMTP_HOST', 'SIF_SMTP_USERNAME',
+                'SIF_SMTP_PASSWORD', 'SIF_SMTP_FROM_EMAIL'] as $field) {
+                if (trim((string) getenv($field)) === '') {
+                    $smtpConfigured = false;
+                }
+            }
+            $smtpConfigured = $smtpConfigured
+                && filter_var(getenv('SIF_SMTP_FROM_EMAIL'), FILTER_VALIDATE_EMAIL) !== false;
         }
-        $smtpConfigured = $smtpConfigured
-            && filter_var(getenv('SIF_SMTP_FROM_EMAIL'), FILTER_VALIDATE_EMAIL) !== false;
 
         // Constructors validate availability without rendering, writing
         // files or invoking a QR/SMTP/AEAT transport.
@@ -277,7 +296,9 @@ final class PostPaymentPipelineInspector
                 'dev_test_inbox_valid' =>
                     filter_var($inbox, FILTER_VALIDATE_EMAIL) !== false,
                 'smtp_enabled' => getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1',
+                'smtp_credentials_source' => $smtpSource,
                 'smtp_settings_present' => $smtpConfigured,
+                'smtp_transport_verified' => false,
                 'phpmailer_private_library_present' => $mailLibrary,
             ],
             'cron' => [
