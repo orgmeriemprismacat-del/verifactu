@@ -14,7 +14,7 @@ Fonts originals consultades:
 - `original/web/ajax/enviarInscripcio.php`
 - `original/web/templates/inscripcions/enviamentInscripcioAmbDescompte.php`
 
-## Pàgina: text proposat per a validació editorial
+## Pàgina: text concretat per la responsable (10/11/2026)
 
 **Títol:** Confirmació de la inscripció
 
@@ -22,7 +22,7 @@ Fonts originals consultades:
 >
 > Un cop confirmat, acabarem el procés de reserva de la plaça i t'enviarem les dades per fer el pagament amb el descompte.
 >
-> De moment no has de fer cap pagament. No hi ha plaça reservada ni factura.
+> De moment no has de fer cap pagament.
 >
 > Referència de la sol·licitud: [ID]
 
@@ -34,11 +34,11 @@ Tancament **reutilitzat literalment** de `getTemplate_Pagament_VistaPagFooter()`
 
 Per a l'alumne i el resguard de Secretaria es torna a utilitzar **el fitxer original** `web/app/templates/inscripcions/enviamentInscripcioAmbDescompte.php`, a través de `Template::getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false)`, i `MailSMTPComvive` continua afegint la signatura corporativa original.
 
-La salutació, el requadre de dades del curs (nom, títol, dates), el paràgraf original «Un cop confirmat, acabarem el procés de reserva ...» i el tancament original es conserven. **Intro genèric adaptat** (pendent aprovació de redacció):
+La responsable prefereix el correu original, no la redacció nova proposada. Per tant, es mantenen la salutació, el requadre de dades del curs (nom, títol, dates), el paràgraf original «Un cop confirmat, acabarem el procés de reserva ...», el tancament i la signatura originals. L'única adaptació necessària és neutralitzar la referència específica al motiu sensible en l'entrada original:
 
-> Hem rebut la teva sol·licitud amb les dades següents i des de PrisMa validarem els documents que ens has enviat per aplicar el descompte sol·licitat.
+> Hem rebut la teva sol·licitud amb les dades següents i des de PrisMa validarem els documents que ens has enviat per aplicar el descompte.
 >
-> Secretaria revisarà la documentació abans de confirmar la plaça. De moment no has de fer cap pagament. No hi ha plaça reservada ni factura.
+**No s'afegeix** el paràgraf proposat «Secretaria revisarà la documentació abans de confirmar la plaça...» ni «No hi ha plaça reservada ni factura» al correu. L'estat pendent continua acreditat pel flux i per la plantilla original, sense prometre reserva o pagament confirmat.
 
 Assumpte alumne i Secretaria seguint original: `Inscripció al curs {títol}` (el resguard hi incorpora data/hora). Avís a Inscripcions amb codi/edició i marca `+ O`, però **sense document/DNI**. Còpia administrativa curta per evitar informació personal innecessària.
 
@@ -49,4 +49,4 @@ Assumpte alumne i Secretaria seguint original: `Inscripció al curs {títol}` (e
 - **Sense tocar:** la redirecció només després de `READY`, verificació hash de custòdia, outbox idempotent per destinatari, estats `REVIEW_REQUIRED`, aïllament SMTP DEV `mock/sink/redirect`, protecció HttpOnly de sessió o pagaments SIF/Redsys.
 - **Canvis:** `pagina_confirmacio_descompte_pendent.php`, CSS acotat, `Uc020bDocumentReadyNotifier.php` i tres proves associades.
 - **Evidència:** comprovacions estàtiques sobre 17 invariants de fonts, 17/17 conformes. Les suites PHP/Node reals, el navegador i el transport SMTP/hosting **no s'han executat ni acreditat** per aquesta revisió.
-- **Pendent de la responsable:** revisió de la redacció proposada abans de donar-la per aprovada/editorialment definitiva. PR separada; no es fusiona ni es desplega automàticament.
+- **Aclariment de la responsable (10/11/2026):** a la pàgina queda «De moment no has de fer cap pagament», sense la frase de plaça/factura; el correu es manté com l'original, retirant els paràgrafs nous. En la plantilla original, la referència específica al motiu de descompte es neutralitza per la decisió UC020b de privadesa. PR separada; no es fusiona ni es desplega automàticament.
