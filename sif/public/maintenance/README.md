@@ -6,7 +6,7 @@ L'endpoint **temporal de només lectura** és `public/maintenance/uc049-payment-
 
 ### Accés segur per FTP + HTTPS
 
-1. Desplegar selectivament a PAY-DEV l'endpoint amb les dependències del manifest PAY, fora de PROD. El codi exigeix **host exacte pay-dev.prisma.cat, HTTPS i SIF_ENV=development**; rebutja la resta.
+1. Copiar **manualment només per FTP a PAY-DEV** el fitxer `sif/public/maintenance/uc049-payment-fiscal-diagnostic.php` a `htdocs/public/maintenance/`; no forma part del manifest de desplegament ordinari PAY per evitar que arribi accidentalment a TEST/PRE/PROD. Les dependències SIF ja han d'estar desplegades. El codi exigeix **host exacte pay-dev.prisma.cat, HTTPS i SIF_ENV=development**; rebutja la resta.
 2. Generar localment una clau aleatòria **de 32 bytes o més** i codificar-la en base64url (mínim 32 caràcters: `A-Z`, `a-z`, `0-9`, `_`, `-`). **No** copiar-la a GitHub, ni a la URL, ni a un correu.
 3. Crear via FTP `htdocs/private/config/runtime-payment-diagnostic.token` amb **només aquesta clau** en una línia. La carpeta és germana de `public/` i no és servida per HTTP.
 4. Obrir l'URL HTTPS anterior, introduir la clau al formulari **POST** i opcionalment un `DS_ORDER` concret. El navegador rebrà **JSON sanejat** amb estats de cua, connexions, worker i document, sense NIF, noms, imports, mails, signatures, claus o SQL.
