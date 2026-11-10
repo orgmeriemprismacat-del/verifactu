@@ -71,7 +71,7 @@ final class CoursePaymentBillingRecipient
             || !is_int($idpag) || $idpag <= 0
             || !is_int($inscriptionId) || $inscriptionId <= 0
             || !in_array($source, ['CURS', 'USOC_ALUMNE'], true)
-            || preg_match('/^[a-f0-9]{64}$/DiD', $expectedHash) !== 1
+            || preg_match('/^[a-f0-9]{64}$/iD', $expectedHash) !== 1
         ) {
             throw SifException::conflict('Course payment notice recipient identity is invalid');
         }
