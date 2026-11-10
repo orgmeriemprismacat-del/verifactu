@@ -204,6 +204,21 @@ final class PostPaymentPipelineInspector
         }
         $smtpConfigured = $smtpConfigured
             && filter_var(getenv('SIF_SMTP_FROM_EMAIL'), FILTER_VALIDATE_EMAIL) !== false;
+
+        // Constructors validate availability without rendering, writing
+        // files or invoking a QR/SMTP/AEAT transport.
+        $pdfEngineReady = false;
+        $qrEncoderReady = false;
+        try {
+            PdfEngineFactory::fromConfig($docs);
+            $pdfEngineReady = true;
+        } catch (\Throwable) {
+        }
+        try {
+            QrCodePngEncoderFactory::fromConfig($docs);
+            $qrEncoderReady = true;
+        } catch (\Throwable) {
+        }
         $mode = strtolower(trim((string) ($aeat['mode'] ?? 'disabled')));
 
         $aeatCheck = ['ready' => false, 'failed_checks' => ['AEAT_PREFLIGHT_NOT_EXECUTED']];
@@ -231,7 +246,9 @@ final class PostPaymentPipelineInspector
             'pdf' => [
                 'document_root_private_and_writable' => $privateRootOkay,
                 'pdf_engine' => (string) ($docs['pdf_engine'] ?? 'tfpdf'),
+                'pdf_engine_initialized' => $pdfEngineReady,
                 'qr_encoder' => (string) ($docs['qr_encoder'] ?? 'php'),
+                'qr_encoder_initialized' => $qrEncoderReady,
             ],
             'smtp' => [
                 'dev_test_inbox_valid' =>
