@@ -12,7 +12,7 @@
 - En cobrament acceptat: `Mail` natiu a `gestio@prisma.cat` i `suport.informatic@prisma.cat` amb resum intern; `MailSMTPComvive` a `resguard.gestio@formacio.prisma.cat` i a l'email del comprador amb confirmació de matrícula; `MailSMTPComvive` addicional a `secretaria@prisma.cat` si la matrícula era `M` i el saldo esdevé zero. A més, envia un correu de diagnòstic previ (fins i tot abans de confirmar pagament) i un d'error en exceptions; aquests dos són mala pràctica per a una migració segura, no s'han de copiar literalment.
 - En denegació: `Mail` a Gestió i `MailSMTPComvive` a resguard intern i comprador, amb missatge de denegació independent. Una denegació **no crea CHARGE ni factura fiscal**.
 
-## Correcció tècnica proposta, acotada a PAY-DEV
+## Correcció tècnica implementada en branca, acotada a PAY-DEV
 
 El codi canònic `sif/scripts/process-course-notification-outbox.php` només consulta avui `SIF_SMTP_*` en `buildMailer()`, mentre WEB-DEV conserva la taula `params` del sistema original quan la BD s'ha migrat íntegra. El preflight `PostPaymentPipelineInspector` declarava `smtp_settings_present=false` basant-se exclusivament en variables d'entorn; per això podia donar un fals negatiu respecte a la configuració original.
 
@@ -22,11 +22,11 @@ El worker privat recupera aquesta configuració **només després del CHARGE/ALT
 
 **No s'han activat tasques ni SMTP.** La inspecció WEB_DEV real de `params` encara està pendent. El DEV no pot enviar cap correu si el perfil original no existeix o no és únic.
 
-## Paritat de múltiples avisos: pendent i no confondre amb la configuració SMTP
+## Paritat de múltiples avisos: implementació i límits
 
 La font d'autenticació d'un correu i **quants missatges funcionals genera un cobrament** són dues responsabilitats diferents. `CoursePaymentNotificationService` escriu una sola notificació fiscal per `DS_ORDER`, amb destinatari de facturació confirmat a PAY i adjunt PDF després d'AEAT ACCEPTED + document READY.
 
-Per recuperar Gestió, Suport i resguard intern, cal definir **notificacions/outbox separades** amb idempotència per `DS_ORDER + tipus + destinatari`, font autoritzada i plantilles pròpies, no `addBCC()` al correu fiscal ni un `Mail()` directe des del callback. En DEV totes han d'anar **exclusivament** a la bústia QA, amb metadades que distingeixin el destinatari original; evitar dades personals excessives al diagnòstic. El canvi `M→1` amb deute liquidat ha de basar-se en evidència postcommit i no s'ha d'inferir d'un snapshot canviant. Denegacions bancàries són un tipus d'esdeveniment separat.
+S'han creat **notificacions/outbox separades** amb idempotència per `DS_ORDER + plantilla + destinatari`, font signada i plantilles pròpies, sense `addBCC()` al correu fiscal ni crides `Mail()` des del callback. En DEV tots els missatges van **exclusivament** a la bústia QA i els assumpte identifiquen el rol original, sense publicar contrasenyes o PII al diagnòstic. El canvi `M→1` només es notifica amb evidència congelada de saldo liquidat i les denegacions bancàries són un esdeveniment independent sense efecte fiscal.
 
 La paritat funcional d'avisos **està implementada en codi en aquesta branca**, però no provada ni desplegada. No afirmar que s'hagin enviat missatges reals, ni que el text HTML sigui idèntic al template original. L'enllaç de reintent en pagaments denegats no es reconstrueix a partir d'URL encriptades antigues: queda pendent integrar-lo amb un generador signat canònic abans d'afegir-lo al correu.
 
