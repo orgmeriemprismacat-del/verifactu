@@ -445,16 +445,9 @@ class PagamentCursAutomatic {
         $mostrar .= $this->__mostrarPagamentTransferencia(2);
       }
 
-      $mostrar .= "<div class='d-flex flex-column'>";
-      $mostrar .= "<div class='container'><div class='row'>";
-      if ( $this->validDesc == 1  ) $mostrar .= $templates->getTemplate_Pagament_VistaPagFooter();
-      else $mostrar .= "<p>Si la inscripció no s'ha realitzat correctament, contacta amb
-                    nosaltres al telèfon 972 21 75 65 o a través del correu electrònic
-                    <span class='font-weight-bold email'>secretaria@prisma.cat</span>.</p>
-                    <p style='margin-bottom: 100px'>Gràcies per confiar en PrisMa.</p>";
-      $mostrar .= "</div></div></div>";
-
-      $mostrar .= $templates->getTemplate_Pagament_VistaPagFooter();
+      // The footer template already contains the contact and thank-you message.
+      // Render the shared footer once for all enrollment discount states.
+      $mostrar .= "<div class='mb-5'>" . $templates->getTemplate_Pagament_VistaPagFooter() . "</div>";
       $mostrar .= $this->__modalLoading();
       return $mostrar;
    }
