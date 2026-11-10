@@ -299,6 +299,35 @@ foreach ($expectedSources as $source => $expectedBlobSha) {
         'stale/mutated source is detected: ' . basename($source));
 }
 
+$launcher = (string) file_get_contents(
+    dirname(__DIR__) . '/scripts/comvive-course-notice-recovery.php'
+);
+$guardStart = strpos($launcher, '$stage = \'CONFIG_LOAD\';');
+$guardOrders = strpos($launcher, '$stage = \'ORDER_LIST_GUARD\';');
+$connectionAt = strpos($launcher, 'ConnectionFactory::make($config)');
+$check($guardStart !== false && $guardOrders !== false
+    && $connectionAt !== false
+    && $guardStart < $guardOrders && $guardOrders < $connectionAt,
+    'startup configuration guards run before opening SIF/WEB connections');
+$check(str_contains($launcher, "'diagnostic_version' => 'UC058_RECOVERY_STARTUP_V2'")
+    && str_contains($launcher, "'environment' => 'UNVERIFIED'")
+    && str_contains($launcher, "'mode' => 'UNVERIFIED'")
+    && str_contains($launcher, "'startup_stage'")
+    && str_contains($launcher, "'sif_environment_development'")
+    && str_contains($launcher, "'runtime_secrets_loaded'"),
+    'unverified config is never presented as confirmed DEV/INSPECT');
+$check(str_contains($launcher, 'RECOVERY_ORDERS_NOT_CONFIGURED')
+    && str_contains($launcher, 'RECOVERY_ORDER_LIST_INVALID')
+    && str_contains($launcher, "'orders_configured'")
+    && str_contains($launcher, "'order_count'"),
+    'missing and invalid order allowlists get distinct sanitized diagnostics');
+$check(str_contains($launcher, 'RECOVERY_CONFIG_LOAD_FAILED')
+    && str_contains($launcher, 'RECOVERY_DEV_ENV_NOT_CONFIRMED')
+    && str_contains($launcher, 'RECOVERY_SIF_DB_UNAVAILABLE')
+    && str_contains($launcher, 'RECOVERY_WEB_DB_UNAVAILABLE')
+    && str_contains($launcher, 'RECOVERY_DEPLOYMENT_VERSION_MISMATCH'),
+    'sanitized startup codes distinguish config, DEV, database and deployment errors');
+
 putenv('SIF_UC058_COURSE_RECOVERY_DEV_ENABLED');
 putenv('SIF_ENV');
 echo "UC-058 postcommit notice recovery: {$passed} PASS, {$failed} FAIL (synthetic PDO/no SMTP).\n";
