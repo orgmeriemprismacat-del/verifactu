@@ -191,6 +191,7 @@
     "public/maintenance/vendor/jsQR.js",
     "public/maintenance/verifactu-document-runtime.js",
     "public/maintenance/verifactu-document-runtime.php",
+    "public/maintenance/uc049-payment-fiscal-diagnostic.php",
     "public/maintenance/verify-fiscal-pdf-synthetic.php",
     "public/pay-web.php",
     "public/robots.txt",
