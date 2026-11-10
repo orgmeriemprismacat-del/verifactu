@@ -130,8 +130,7 @@ try {
     }
 
     if ($action === 'cancel_withdrawn_debt_link') {
-        if (getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1'
-            || ($data['confirmed'] ?? null) !== true
+        if (($data['confirmed'] ?? null) !== true
             || !is_string($data['uuid_auth'] ?? null)
             || preg_match('/^[a-f0-9-]{36}$/D', $data['uuid_auth']) !== 1
         ) {
