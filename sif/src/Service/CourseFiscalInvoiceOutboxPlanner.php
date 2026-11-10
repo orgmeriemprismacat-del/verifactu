@@ -37,7 +37,8 @@ final class CourseFiscalInvoiceOutboxPlanner
         // documented CURS receipt source. Earliest receipt owns invoice mail;
         // later instalments cannot generate a second delivery.
         $sql = "SELECT n.UUID_NOTIFICATION AS SOURCE_NOTIFICATION,
-                       n.UUID_FACTURA, n.UUID_PAYMENT, n.RECIPIENT_HASH,
+                       n.UUID_FACTURA, n.UUID_PAYMENT,
+                       JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.ds_order')) AS SOURCE_ORDER,
                        f.BILLING_EMAIL, f.NUM_VISIBLE,
                        fd.ID AS DOCUMENT_ID, fd.HASH_FITXER AS DOCUMENT_HASH
                 FROM notification_outbox n
@@ -83,10 +84,10 @@ final class CourseFiscalInvoiceOutboxPlanner
             ++$counts['scanned'];
             $uuid = strtolower((string) ($candidate['UUID_FACTURA'] ?? ''));
             $mail = strtolower(trim((string) ($candidate['BILLING_EMAIL'] ?? '')));
-            $hash = strtolower((string) ($candidate['RECIPIENT_HASH'] ?? ''));
-            if (!filter_var($mail, FILTER_VALIDATE_EMAIL)
-                || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
-                || !hash_equals($hash, hash('sha256', $mail))) {
+            $hash = filter_var($mail, FILTER_VALIDATE_EMAIL) !== false
+                ? hash('sha256', $mail) : '';
+            $sourceOrder = (string) ($candidate['SOURCE_ORDER'] ?? '');
+            if ($hash === '' || preg_match('/^[A-Za-z0-9]{4,40}$/D', $sourceOrder) !== 1) {
                 ++$counts['recipient_review'];
                 continue;
             }
@@ -106,6 +107,9 @@ final class CourseFiscalInvoiceOutboxPlanner
             // send another person's invoice, including enterprise invoices.
             try {
                 (new Uc049FiscalAttachmentRecipientGuard())->assertCanAttach($db, $uuid, $mail);
+                // The email must come from the original trusted fiscal checkout,
+                // not the academic recipient hash of the payment receipt.
+                (new CourseFiscalCheckoutContactGuard())->assertConfirmed($db, $sourceOrder, $uuid, $mail);
             } catch (SifException) {
                 ++$counts['recipient_review'];
                 continue;
@@ -135,6 +139,7 @@ final class CourseFiscalInvoiceOutboxPlanner
                     'invoice_uuid' => $uuid,
                     'source_notification_uuid' => $source,
                     'source_payment_uuid' => $payment,
+                    'source_ds_order' => $sourceOrder,
                     'document_id' => $docId,
                     'document_sha256' => $sha,
                 ],
