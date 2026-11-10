@@ -29,3 +29,11 @@ El resum de l'última execució es desa a `htdocs/private/logs/course-notice-rec
 ## Tests i límits
 
 Fitxers: `sif/src/Service/CoursePaymentPostcommitNoticeRecovery.php`, `sif/scripts/comvive-course-notice-recovery.php` i `sif/tests/run-uc058-course-notice-recovery-no-db.php`, amb el manifest PAY. Els tests sense BD comproven idempotència i negative cases. Cap test real de MySQL, bank, FTP, SMTP, PDF ni AEAT s'ha executat, ni cap efecte econòmic. Aquesta decisió no autoritza tornar a executar Redsys ni generar F1. És només codi en desenvolupament fins a integrar-se i desplegar-se per separat.
+
+## Addenda tècnica de diagnòstic de desplegament — 10/11/2026
+
+La responsable confirma que l'error de destinatari continua apareixent. Una incidència antiga conserva `LAST_ERROR` encara que el codi nou funcioni: no és evidència per si sola d'una fallada nova. A més, el merge GitHub #1672 no garanteix FTP actualitzat. Per això, abans de qualsevol recuperació, el llançador `INSPECT` comprova en mode només lectura les empremtes Git blob de quatre fonts privades: el productor de l'outbox, el resolver del correu PAY, el consumidor SMTP i el recuperador postcommit. El JSON privat informa exclusivament `source_parity` amb `MATCH` o `MISMATCH_OR_MISSING`; no mostra codi, paths, secrets ni correus.
+
+Si hi ha desajust, informa `RECOVERY_DEPLOYMENT_VERSION_MISMATCH` i bloqueja tant la inspecció funcional com `APPLY` **abans de crear cap connexió de BD**. No s'admet reparar l'outbox amb un productor antic ni ocultar una diferència de bytes entre GitHub i Comvive. Comprovar-ho no reencua treballs, no envia correus, no crea factures i no modifica la BD. El llançador actualitzat també s'ha de desplegar per FTP; si el JSON no conté `source_parity`, la còpia del mateix llançador és anterior.
+
+Aquesta addenda és una mesura de verificació de codi desplegat, no una decisió fiscal ni l'autorització d'executar el mode `APPLY`.

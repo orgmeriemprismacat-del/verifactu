@@ -28,6 +28,13 @@ SIF_UC058_COURSE_RECOVERY_DEV_ENABLED="0"
 4. Si les dues ordres són `READY_TO_ENQUEUE` i la revisió fiscal i de destinatari està acceptada, habilitar puntualment `APPLY/1` i tornar a executar la mateixa tasca. Després deixar de nou `INSPECT/0` i retirar la tasca de recuperació puntual.
 5. Confirmar que `notification_outbox` només té un `PENDING` per DS_ORDER; continuar amb la verificació del worker SMTP UC-058 i amb la conciliació separada de les incidències `REDSYS_CALLBACK`. No reencuar el worker econòmic, no enviar un correu directe ni fer SQL manual.
 
+
+## Diagnòstic de recurrència (sense un altre Redsys)
+
+Quan `redsys_callback_queue.STATUS=INCIDENT`, `LAST_ERROR` és històric i no desapareix en actualitzar el PHP. En el codi actual de `main`, `CoursePaymentNotificationService` ja no llança literalment `Invalid course notification recipient`: el destinatari surt de `confirmed_billing.email`. Si apareix aquest text en un **nou** treball, abans d'atribuir-lo a una regressió cal comprovar el desplegament.
+
+El llançador privat incorpora la comprovació `source_parity` abans d'obrir MySQL. Els quatre camps són `course_notification_producer`, `billing_email_resolver`, `course_notification_sender` i `postcommit_recovery_service`; només poden ser `MATCH` o `MISMATCH_OR_MISSING`. Si qualsevol és diferent, retorna `RECOVERY_DEPLOYMENT_VERSION_MISMATCH` i no permet `APPLY`, ni tan sols després d'activar-ne els flags. Si el JSON no inclou aquests camps, també cal actualitzar el llançador per FTP. Després de verificar totes les còpies, executar `INSPECT` i estudiar la fase de bloqueig que consti a `results[].stage`, sense tocar els UUID econòmics.
+
 ## Límits de verificació
 
 Tests de codi sintètic a `sif/tests/run-uc058-course-notice-recovery-no-db.php`. Encara no hi ha prova real MySQL8/Comvive/SMTP/AEAT/PDF; els indicadors READY o ENQUEUED no equivalen a EMAIL SENT. El merge no desplega ni modifica dades, i les operacions d'aplicació s'han de fer sota l'aprovació operativa de DEV.
