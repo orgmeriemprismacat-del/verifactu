@@ -119,9 +119,6 @@ final class SifPaymentLinkAdminService
         require_once __DIR__ . '/IntranetPaymentLinkAuthorization.php';
         [$actorId] = SifAuthenticatedActor::fromUser($authenticatedUser);
         $normalized = IntranetPaymentLinkAuthorization::signedRolesFor($authenticatedUser);
-        if (getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1') {
-            throw new RuntimeException('Publicació de deute de baixa no habilitada', 503);
-        }
         $response = ($this->client ?? new SifInternalApiClient())
             ->cancelWithdrawnCourseDebtLink($actorId, $normalized, $idInsc, $uuidAuth);
         $result = $response['result'] ?? null;
