@@ -30,10 +30,12 @@ final class IntranetDevAccess
             self::fail('DEV_ACCESS_PATH_ONLY', 404);
         }
     }
-    private static function fail(string $code, int $status = 503): never
+    private static function fail(string $code, int $status = 503, ?string $diagnosticId = null): never
     {
         http_response_code($status);header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['status' => $code], JSON_THROW_ON_ERROR);exit;
+        $body = ['status' => $code];
+        if ($diagnosticId !== null) $body['diagnostic_id'] = $diagnosticId;
+        echo json_encode($body, JSON_THROW_ON_ERROR);exit;
     }
 
     private static function scope(): array
@@ -310,6 +312,30 @@ final class IntranetDevAccess
             . '<button>Entrar</button></form>');
     }
 
+    /**
+     * Only controlled, fixed-shape categories reach the private error log.
+     * Never log Throwable::getMessage() for SQL, JSON or unknown exceptions.
+     */
+    private static function safeDiagnosticCategory(Throwable $error): string
+    {
+        $message = $error->getMessage();
+        if (preg_match('/^INTRA_RUNTIME_[A-Z0-9_]+$/D', $message) === 1) return $message;
+        if ($error instanceof JsonException) return 'DEV_PRIVATE_JSON_PARSE_FAILED';
+        if ($error instanceof mysqli_sql_exception) return 'DEV_DATABASE_EXCEPTION';
+        return 'DEV_UNEXPECTED_EXCEPTION';
+    }
+
+    /** Opaque correlation ID; no user data, credentials or stack traces in HTTP. */
+    private static function logUnexpectedAccessError(Throwable $error): string
+    {
+        try { $id = bin2hex(random_bytes(12)); }
+        catch (Throwable) { $id = 'unavailable'; }
+        error_log('INTRA_DEV_ACCESS_FAILURE diagnostic_id=' . $id
+            . ' category=' . self::safeDiagnosticCategory($error)
+            . ' type=' . get_class($error));
+        return $id;
+    }
+
     public static function serve(bool $setup): never
     {
         header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: same-origin');
@@ -334,8 +360,14 @@ final class IntranetDevAccess
             self::login($scope);
         } catch (Throwable $error) {
             $code = $error->getMessage();
-            if (preg_match('/^DEV_(?:ACCESS|ACCOUNT)_[A-Z0-9_]+$/D', $code) !== 1) $code = 'DEV_ACCESS_CONFIGURATION_OR_CONNECTION_FAILED';
-            self::fail($code, in_array($error->getCode(), [400,403,404], true) ? $error->getCode() : 503);
+            $diagnosticId = null;
+            if (preg_match('/^DEV_(?:ACCESS|ACCOUNT)_[A-Z0-9_]+$/D', $code) !== 1) {
+                // Keep the public error generic; the private PHP log is actionable
+                // without leaking database messages, filesystem paths or secrets.
+                $diagnosticId = self::logUnexpectedAccessError($error);
+                $code = 'DEV_ACCESS_CONFIGURATION_OR_CONNECTION_FAILED';
+            }
+            self::fail($code, in_array($error->getCode(), [400,403,404], true) ? $error->getCode() : 503, $diagnosticId);
         }
     }
 
