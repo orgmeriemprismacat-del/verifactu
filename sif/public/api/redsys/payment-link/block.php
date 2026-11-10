@@ -10,6 +10,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentLinkSourceBlockService;
+use Prisma\Sif\Service\PaymentLinkIntranetAcl;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -67,6 +68,15 @@ try {
     $sourceId = $data['source_id'] ?? null;
     $idpag = $data['idpag'] ?? null;
     $reason = $data['reason_code'] ?? null;
+    // The HMAC assertion proves that a trusted service made this request;
+    // it does not by itself prove that this actor currently has the right.
+    // Independently re-read the canonical Intranet ACL before any mutation.
+    $intranetDb = ConnectionFactory::makeLegacyIntranet($config);
+    (new PaymentLinkIntranetAcl())->assertAllowed(
+        $intranetDb, (string) $actor['actor_id']
+    );
+    $intranetDb = null;
+
     // Actor is derived ONLY from the verified HMAC headers, never JSON.
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $service = new PaymentLinkSourceBlockService();
