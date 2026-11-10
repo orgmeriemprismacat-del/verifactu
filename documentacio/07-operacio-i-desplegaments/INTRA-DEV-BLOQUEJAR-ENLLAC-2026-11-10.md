@@ -22,6 +22,20 @@
 5. Executar, amb permisos de phpMyAdmin sobre **intra_dev**, intranet/database/migrations/2026_11_10_000001_payment_link_admin_menu_acl_dev.sql. Exigir preflight_ok=1 i comprovar les tres files de Facturació, Gestió de pagaments i Anul·lar enllaç. La migració és DML-only i idempotent; no altera usuaris/rols ni restableix ACL modificades.
 6. En «Developer → Gestionar accessos», verificar el permís de la nova ruta. Inicialment només SUPERADMIN. Si s'assigna Secretaria/Facturació, donar VISUALITZAR i EDITAR a la ruta i VISUALITZAR als dos pares; provar que retirar EDITAR impedeix el POST.
 
+## Diagnòstic del menú deshabilitat (captura DEV 10/11/2026)
+
+Si **Gestió de pagaments** surt al menú però **Anul·lar enllaç de pagament** apareix en gris amb classe `pending-route`, la BD ja ha retornat el registre a la navegació. No és un problema de concedir més rols.
+
+El renderer de `main` abans de la PR no tenia la ruta a `IntranetDevHome::link()` i retornava `null`, que `tree()` transforma en una entrada no navegable. El renderer corregit la reconeix, però segueix requerint que existeixi físicament `intranet/public/facturacio-sif-bloquejar-enllac.php` en el desplegament, sense symlinks.
+
+Comprovació:
+1. Consultar la fila a `intra_dev.apartats` amb URL exacta, nivell i parent. La seva presència no crea un fitxer PHP.
+2. Verificar per FTP que el servidor té la **versió de la PR** del fitxer privat `intranet/app/IntranetDevHome.php`, a més de `intranet/public/facturacio-sif-bloquejar-enllac.php` i `intranet/app/pages/facturacio-sif-bloquejar-enllac.php`.
+3. Desplegar totes les dependències de la PR abans de considerar la pantalla funcional. El nou gateway comprova sessió i rol; no suprimir aquests controls per fer clicable el menú.
+4. Buidar memòria cau de PHP OPcache segons el hosting (si n'hi ha) i recarregar la pàgina. El codi desplegat pot continuar sent antic després de canviar només `apartats`.
+
+El preflight SIF d'abans retornava tres taules PRESENT/InnoDB però zero files per a COLUMNS i STATISTICS. No concloure que les taules són buides o incorrectes: executar la versió actual de `sif/database/diagnostics/2026_11_10_payment_link_revocation_preflight_readonly.sql`, ara amb `TABLE_SCHEMA='sif_dev'` i `SHOW FULL COLUMNS / SHOW INDEX` directes. Si les consultes directes també són buides, revisar el compte i els privilegis de MySQL.
+
 ## Proves HTTP i MySQL que faltaran
 
 - Com a usuari amb permís: la pàgina s'obre amb el mateix menú lateral, header i CSS de la intranet; el preflight per un ID_INSC + IDPAG de prova retorna identitat coincident i no modifica res.
