@@ -142,7 +142,10 @@ try {
                 if ($entry['parent'] !== $parent || $entry['id'] === $parent) continue;
                 $children = $render($entry['id'], $ancestors);
                 preg_match('~>([a-z_]{2,40})<~i', $entry['icon'], $m);
-                $glyph = '<i class="material-icons" aria-hidden="true">' . $esc($m[1] ?? 'folder') . '</i>';
+                // A validation action is not a folder; preserve other DB icons.
+                $iconName = $entry['url'] === '/alumnes/validar-descomptes/'
+                    ? 'fact_check' : ($m[1] ?? 'folder');
+                $glyph = '<i class="material-icons" aria-hidden="true">' . $esc($iconName) . '</i>';
                 $active = $selected === $entry['url'] ? ' active' : '';
                 $n = $count++;
                 $out .= '<li class="nav-item' . $active . '" data-nitem="' . $n . '">';
