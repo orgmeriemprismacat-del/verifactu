@@ -132,6 +132,7 @@ final class CourseLegacyNoticeComposer
                 !==CourseLegacyNoticePolicy::cents($bank['CHARGE_AMOUNT']??null)
             || CourseLegacyNoticePolicy::cents($original['payment_amount']??null)
                 !==CourseLegacyNoticePolicy::cents($bank['BANK_AMOUNT']??null)
+            || CourseLegacyNoticePolicy::cents($bank['EXPECTED_AMOUNT']??null) <= 0
             || CourseLegacyNoticePolicy::cents($bank['EXPECTED_AMOUNT']??null)
                 !==CourseLegacyNoticePolicy::cents($bank['BANK_AMOUNT']??null)
         ) {
