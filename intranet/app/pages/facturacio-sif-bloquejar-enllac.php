@@ -1,104 +1,52 @@
 <?php
-
 declare(strict_types=1);
 
-/** Manual backoffice entry, not a public PAY checkout and not a debt writer. */
+/**
+ * Real Intranet DEV page. Permissions are read on each request from
+ * intra_dev.apartats by the same authority used by the sidebar.
+ */
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
-header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
-
-if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
-    || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
-) {
-    http_response_code(503);
-    exit('Gestió d’enllaços no activada en aquest entorn.');
-}
 
 $root = dirname(__DIR__, 2);
-$authorized = false;
-$user = null;
-$intranet = null;
 try {
-    ob_start();
-    try {
-        require_once $root . '/app/inc/comprovarSessio.php';
-    } finally {
-        ob_end_clean();
+    require_once $root . '/app/IntranetPaymentLinkAuthorization.php';
+    require_once $root . '/app/IntranetDevHome.php';
+    require_once $root . '/app/IntranetDevAccess.php';
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('Mètode no permès', 405);
     }
-    if (!isset($configOk) || !$configOk
-        || !isset($_SESSION['usuari'], $_SESSION['intranet'])
-    ) {
-        throw new RuntimeException('Sessió no autoritzada', 401);
+    if (!in_array($_SERVER['HTTP_HOST'] ?? '', [
+        'intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'
+    ], true)) {
+        throw new RuntimeException('Ruta exclusiva d’INTRA DEV', 404);
     }
-    require_once $root . '/app/Usuari.php';
-    require_once $root . '/app/Intranet.php';
-    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
-    require_once $root . '/app/SifAuthenticatedActor.php';
-
-    $user = is_object($_SESSION['usuari'])
-        ? $_SESSION['usuari'] : unserialize((string) $_SESSION['usuari']);
-    $intranet = is_object($_SESSION['intranet'])
-        ? $_SESSION['intranet'] : unserialize((string) $_SESSION['intranet']);
-    if (!is_object($user) || !is_object($intranet)) {
-        throw new RuntimeException('Sessió no autoritzada', 401);
-    }
-
-    LegacyInvoiceMutationAuthorization::assertCanEdit(
-        $user, $intranet, '/alumnes/factura/'
-    );
-    [, $roles] = SifAuthenticatedActor::fromUser($user);
-    $allowedRoles = array_values(array_filter(array_map('trim', explode(',',
-        strtoupper((string) (getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES') ?: ''))
-    ))));
-    $actualRoles = array_map(static fn ($role): string => strtoupper(trim((string) $role)), $roles);
-    if ($allowedRoles === [] || array_intersect($allowedRoles, $actualRoles) === []) {
-        throw new RuntimeException('Accés restringit a gestió de facturació', 403);
-    }
-
-    if (empty($_SESSION['csrf_sif_link_admin'])) {
+    $user = IntranetPaymentLinkAuthorization::open();
+    if (!isset($_SESSION['csrf_sif_link_admin'])
+        || !is_string($_SESSION['csrf_sif_link_admin'])
+        || preg_match('/^[a-f0-9]{64}$/D', $_SESSION['csrf_sif_link_admin']) !== 1) {
         $_SESSION['csrf_sif_link_admin'] = bin2hex(random_bytes(32));
     }
-    $csrf = htmlspecialchars((string) $_SESSION['csrf_sif_link_admin'], ENT_QUOTES, 'UTF-8');
+    $csrf = htmlspecialchars($_SESSION['csrf_sif_link_admin'], ENT_QUOTES, 'UTF-8');
     $id = filter_input(INPUT_GET, 'id_insc', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $idpag = filter_input(INPUT_GET, 'idpag', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $authorized = true;
-} catch (Throwable $error) {
-    $status = in_array((int) $error->getCode(), [401, 403], true) ? (int) $error->getCode() : 503;
-    http_response_code($status);
-    exit($status === 503 ? 'Gestió d’enllaços no disponible.' : 'No tens accés a aquesta gestió.');
-} finally {
-    if (is_object($user)) {
-        $_SESSION['usuari'] = serialize($user);
+    $logoutCsrf = htmlspecialchars((string) ($_SESSION['dev_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');
+    if ($logoutCsrf === '') {
+        throw new RuntimeException('Sessió DEV incompleta', 401);
     }
-    if (is_object($intranet)) {
-        $_SESSION['intranet'] = serialize($intranet);
-    }
-}
 
-if (!$authorized) {
-    http_response_code(403);
-    exit;
-}
-?>
-<!doctype html>
-<html lang="ca">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bloquejar enllaç de pagament · Intranet PrisMa</title>
-<link rel="stylesheet" href="/css/sif-payment-link-admin.css">
-<script defer src="/js/sif-payment-link-admin.js"></script>
-</head>
-<body>
-<main id="payment-link-admin"
+    ob_start();
+    ?>
+<section class="payment-link-card" id="payment-link-admin"
   data-api="/ajax/facturacio/sifBloquejarEnllacPagament.php"
   data-csrf="<?= $csrf ?>"
   data-link-enabled="<?= getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') === '1' ? '1' : '0' ?>">
-<h1>Bloquejar un enllaç antic de pagament</h1>
-<p>Només anul·la l'autorització de pagament de la inscripció original. No elimina deutes, factures ni cobraments confirmats.</p>
+<h2>Anul·lar un enllaç de pagament</h2>
+<p class="payment-link-intro">Només anul·la l'autorització de pagament de la inscripció original. No elimina deutes, factures ni cobraments confirmats.</p>
 <form id="payment-link-admin-form" autocomplete="off">
 <label>ID de la inscripció del curs original
 <input name="id_insc" id="id_insc" type="number" min="1" step="1" required value="<?= $id ?: '' ?>">
@@ -163,6 +111,33 @@ Confirmo l'anul·lació d'aquesta autorització de cobrament.
 </section>
 </section>
 <p>No utilitzis aquesta pantalla per traspassar un grup a una escola: aquesta operació ha de ser atòmica i està pendent.</p>
-</main>
-</body>
-</html>
+</section>
+    <?php
+    $content = (string) ob_get_clean();
+    $reader = new ConnexioIntranet();
+    try {
+        $reader->connectarBD();
+        $shell = IntranetDevHome::render(
+            $reader, $user, '',
+            '<input type="hidden" name="csrf" value="' . $logoutCsrf . '">',
+            null,
+            ['route' => IntranetPaymentLinkAuthorization::ROUTE, 'content' => $content]
+        );
+    } finally {
+        try { $reader->closeStmt(); } catch (Throwable) {}
+        $reader->desconectarBD();
+    }
+    IntranetDevAccess::renderPaymentLinkAdminPortal($shell);
+} catch (Throwable $error) {
+    if (ob_get_level() > 0) {
+        // Do not leave partially rendered private markup after a failed gate.
+        while (ob_get_level() > 0) { ob_end_clean(); }
+    }
+    $status = (int) $error->getCode();
+    http_response_code(in_array($status, [401, 403, 404, 405], true) ? $status : 503);
+    header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+    header('Content-Type: text/plain; charset=utf-8');
+    exit(in_array($status, [401, 403], true)
+        ? 'No tens permís per anul·lar enllaços de pagament.'
+        : 'Gestió d’enllaços de pagament no disponible.');
+}
