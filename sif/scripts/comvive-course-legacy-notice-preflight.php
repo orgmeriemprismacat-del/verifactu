@@ -23,6 +23,7 @@ $report = [
     'stage' => 'CONFIG',
     'code' => [],
     'schema' => [],
+    'schema_columns' => [],
     'smtp_profile' => [
         'source' => 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT',
         'ready' => false,
@@ -113,10 +114,11 @@ try {
     $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     $report['qa_recipient_valid'] = filter_var($qa, FILTER_VALIDATE_EMAIL) !== false
         && strpbrk($qa, "\r\n") === false;
-    $report['rollout_cutoff_configured'] = preg_match(
-        '/^20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]) (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/D',
-        (string) getenv('SIF_COURSE_LEGACY_NOTICES_START_AT')
-    ) === 1;
+    require_once $root . '/src/autoload.php';
+    $report['rollout_cutoff_configured'] =
+        \Prisma\Sif\Service\CourseLegacyNoticePolicy::validCutoff(
+            (string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: '')
+        );
     $report['enqueuing_enabled'] =
         getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') === '1';
     $report['mailing_enabled'] =
@@ -163,8 +165,72 @@ try {
             $report['schema'][$table] = in_array($table, $seen, true)
                 ? 'PRESENT' : 'MISSING';
         }
+        // A table may exist with stale or incomplete columns. Checking only
+        // TABLES would turn a broken rollout into a misleading green preflight.
+        // Only field names are reported; no rows, recipient data or credentials.
+        $requiredColumns = [
+            'redsys_payment_intent' => [
+                'DS_ORDER','IDPAG','SOURCE_TYPE','SOURCE_ID',
+                'SNAPSHOT_JSON','EXPECTED_AMOUNT','CREATED_AT',
+            ],
+            'redsys_notifications' => [
+                'ID','DS_ORDER','STATUS','SIGNATURE_VALID','RESPONSE_CODE','IMPORT',
+            ],
+            'payment_transaction' => [
+                'UUID_PAYMENT','DS_ORDER','IDPAG','ESTAT','TIPUS_MOVIMENT','IMPORT',
+            ],
+            'course_payment_fiscal_link' => [
+                'DS_ORDER','UUID_FACTURA','UUID_PAYMENT',
+            ],
+            'payment_allocation' => [
+                'UUID_PAYMENT','UUID_FACTURA',
+            ],
+            'factura' => [
+                'UUID_FACTURA','NUM_VISIBLE','ESTAT_FACTURA',
+            ],
+            'notification_outbox' => [
+                'ID','UUID_NOTIFICATION','IDEMPOTENCY_KEY','TEMPLATE_CODE',
+                'TEMPLATE_VERSION','RECIPIENT_TYPE','RECIPIENT_HASH',
+                'PAYLOAD_JSON','UUID_FACTURA','UUID_PAYMENT','STATUS',
+                'CORRELATION_ID','CREATED_AT','NEXT_ATTEMPT_AT',
+            ],
+            'notification_delivery_attempt' => [
+                'UUID_DELIVERY_ATTEMPT','UUID_NOTIFICATION','ATTEMPT_NO','STATUS',
+            ],
+        ];
+        $columns = $sif->prepare(
+            'SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' . $in . ')'
+        );
+        if (!$columns instanceof PDOStatement || !$columns->execute($required)) {
+            throw new RuntimeException('COLUMN_INVENTORY_FAILED');
+        }
+        $foundColumns = $columns->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($foundColumns)
+            || !in_array($columns->errorCode(), ['00000','02000'], true)) {
+            throw new RuntimeException('COLUMN_FETCH_FAILED');
+        }
+        $byTable = [];
+        foreach ($foundColumns as $column) {
+            $table = (string) ($column['TABLE_NAME'] ?? '');
+            $name = (string) ($column['COLUMN_NAME'] ?? '');
+            if (isset($requiredColumns[$table])) {
+                $byTable[$table][$name] = true;
+            }
+        }
+        foreach ($requiredColumns as $table => $names) {
+            $missing = array_values(array_filter(
+                $names, static fn (string $name): bool =>
+                    !isset($byTable[$table][$name])
+            ));
+            $report['schema_columns'][$table] = [
+                'status' => $missing === [] ? 'PRESENT' : 'MISSING_COLUMNS',
+                'missing' => $missing,
+            ];
+        }
     } catch (Throwable) {
         $report['schema'] = ['status' => 'SIF_DATABASE_UNAVAILABLE_OR_WRONG_TARGET'];
+        $report['schema_columns'] = ['status' => 'SIF_COLUMN_INVENTORY_UNAVAILABLE'];
     }
 
     $report['stage'] = 'FINISHED';
@@ -174,7 +240,11 @@ try {
     $allTables = count($report['schema']) === 8
         && count(array_filter($report['schema'],
             static fn (string $status): bool => $status === 'PRESENT')) === 8;
-    $report['ready'] = $allSources && $allTables
+    $allColumns = count($report['schema_columns']) === 8
+        && count(array_filter($report['schema_columns'],
+            static fn (array $item): bool =>
+                ($item['status'] ?? null) === 'PRESENT')) === 8;
+    $report['ready'] = $allSources && $allTables && $allColumns
         && $report['smtp_profile']['ready'] === true
         && $report['qa_recipient_valid']
         && $report['rollout_cutoff_configured'];
