@@ -74,9 +74,10 @@ test(page.includes('getTemplate_Pagament_VistaPagFooter()')
 test(notifier.includes("['INSCRIPCIONS','SECRETARIA','STUDENT']")
   && notifier.includes('autentificacioInscripcioCopiaInscripcionsFormacio')
   && notifier.includes("'autentificacioInscripcio'"), 'three original notification audiences and auth identities');
-test(notifier.includes('Benvolgut/da') && notifier.includes('pagament amb el descompte')
-  && notifier.includes('No hi ha plaça reservada ni factura'),
-  'mail mirrors original pending documentary flow without promising a booking');
+test(notifier.includes('getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false)')
+  && notifier.includes('No hi ha plaça reservada ni factura')
+  && notifier.includes("['[NOM_ALUMNE]', '[TEXT_INTRO_CAS_DESCOMPTE]', '[TEXT_DADES_ALUMNECURS]"),
+  'mail reuses the original discounted-enrollment template without promising a booking');
 test(notifier.includes("WEB_DEV_SMTP_MODE") && notifier.includes("WEB_DEV_SMTP_TEST_RECIPIENT")
   && notifier.includes("REVIEW_REQUIRED"), 'DEV redirect and uncertain-send recovery guarded');
 
