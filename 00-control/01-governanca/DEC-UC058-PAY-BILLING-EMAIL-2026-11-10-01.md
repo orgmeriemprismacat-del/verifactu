@@ -26,5 +26,5 @@ En PAY-DEV es van processar dues intencions signades amb rebuts SIF confirmats i
 ## Implementació, proves i estats
 
 - Fitxers: `sif/src/Service/CoursePaymentBillingRecipient.php` (nou), `CoursePaymentNotificationService.php`, `sif/scripts/process-course-notification-outbox.php`, manifest i proves de regressió.
-- Tests proposats: `sif/tests/run-uc058-frozen-billing-email-no-db.php` amb PDO sintètic i `sif/tests/run-uc058-replay-pure.php`; cap MySQL/SMTP/FTP o fiscal real s'ha d'inferir.
+- Tests versionats: `sif/tests/run-uc058-frozen-billing-email-no-db.php` amb PDO sintètic i `sif/tests/run-uc058-replay-pure.php`. **Verificació local executada:** `php -l` PASS sobre el fitxer `CoursePaymentBillingRecipient.php` amb el mateix SHA Git que la branca (`b3e8e0a0e03dc1f1c3c29f17f54a1820f836263d`) i 13/13 casos PHP amb PDO fals PASS/0 FAIL (còpia de classe exacta, `SifException` de prova). No és execució del runner complet versionat ni de l'E2E. Cap MySQL/SMTP/FTP o fiscal real s'ha d'inferir.
 - Documentat/implementat en branca PR pendent; integració a `main` només si passa revisió. Desplegament, recuperació de les 2 incidències, acceptació AEAT, PDF/QR i enviament de correus **PENDENTS**.
