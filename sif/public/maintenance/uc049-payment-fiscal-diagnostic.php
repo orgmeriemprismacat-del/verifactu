@@ -249,6 +249,34 @@ try {
         $out['queue_counts'][$table] = $statusCounts($db, $table);
     }
 
+    // Last completed work is evidence of progress, not proof that a cron is
+    // currently scheduled. Times below are MySQL-local, never relabeled UTC.
+    $stage = 'PIPELINE_ACTIVITY';
+    $lastActivityQueries = [
+        'aeat_last_sent_mysql' =>
+            "SELECT MAX(SENT_AT) FROM fiscal_queue WHERE STATUS = 'SENT'",
+        'pdf_last_finished_mysql' =>
+            "SELECT MAX(FINISHED_AT) FROM document_job
+             WHERE DOCUMENT_TYPE = 'PDF' AND STATUS = 'COMPLETED'",
+        'course_receipt_last_sent_mysql' =>
+            "SELECT MAX(SENT_AT) FROM notification_outbox
+             WHERE TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED' AND STATUS = 'SENT'",
+        'fiscal_invoice_mail_last_sent_mysql' =>
+            "SELECT MAX(SENT_AT) FROM notification_outbox
+             WHERE TEMPLATE_CODE IN ('COURSE_FISCAL_INVOICE_READY','UC049_FISCAL_INVOICE')
+               AND STATUS = 'SENT'",
+    ];
+    foreach ($lastActivityQueries as $key => $sql) {
+        $stampQuery = $db->query($sql);
+        if (!$stampQuery) {
+            throw new \RuntimeException('Read-only pipeline activity unavailable');
+        }
+        $stamp = $stampQuery->fetchColumn();
+        $out['pipeline_activity'][$key] =
+            is_string($stamp) && preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d{1,6})?$/D', $stamp)
+                ? $stamp : null;
+    }
+
     if ($dsOrder !== '') {
         $stage = 'ORDER_LOOKUP';
         $one = static function (\PDO $conn, string $sql, array $params): ?array {
