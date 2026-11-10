@@ -27,6 +27,8 @@ $report = [
     'phpmailer_private_library_present' => false,
     'qa_enqueue_gates_ready' => false,
     'qa_send_gates_ready' => false,
+    'web_runtime_mail_mode' => 'NOT_SET',
+    'web_runtime_qa_compatible' => false,
     'smtp_profile' => [
         'source' => 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT',
         'ready' => false,
@@ -142,6 +144,17 @@ try {
         getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') === '1';
     $report['global_smtp_enabled'] =
         getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1';
+    // WEB already has its own private runtime SMTP policy (mock/sink/redirect).
+    // In PAY this is visible only when present in its own private INI. Never
+    // include WEB's host-specific loader in a SIF CLI worker.
+    $webMode = strtolower(trim((string) (getenv('WEB_DEV_SMTP_MODE') ?: '')));
+    $report['web_runtime_mail_mode'] = $webMode === ''
+        ? 'NOT_SET' : (in_array($webMode, ['mock','sink','redirect'], true)
+            ? strtoupper($webMode) : 'INVALID');
+    $report['web_runtime_qa_compatible'] =
+        \Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+            $webMode, getenv('WEB_DEV_SMTP_TEST_RECIPIENT'), $qa
+        );
     $report['php_version'] = PHP_VERSION;
 
     $report['stage'] = 'WEB_READ';
@@ -274,7 +287,8 @@ try {
     // Existing PENDING notifications still have a separately gated QA worker.
     $report['qa_send_gates_ready'] = $report['ready']
         && $report['global_smtp_enabled']
-        && $report['mailing_enabled'];
+        && $report['mailing_enabled']
+        && $report['web_runtime_qa_compatible'];
     // Readiness is not authorization to transmit and does not prove SMTP.
     $report['status'] = $report['ready'] ? 'PREFLIGHT_READY_NO_SEND' : 'REVIEW_REQUIRED';
 } catch (Throwable) {
