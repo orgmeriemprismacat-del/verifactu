@@ -1,0 +1,202 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * PAY-DEV private no-args Comvive preflight for the original CURS TPV mails.
+ * ALL OPERATIONS ARE READ-ONLY: no payment, invoice, Redsys, AEAT, PDF, email,
+ * queue claim, outbox mutation or SMTP connection.
+ * Result: htdocs/private/logs/course-legacy-notice-preflight-last.json.
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(1);
+}
+
+$root = dirname(__DIR__);
+$report = [
+    'diagnostic_version' => 'COURSE_LEGACY_NOTICE_PREFLIGHT_V1',
+    'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
+    'mode' => 'READ_ONLY',
+    'ready' => false,
+    'status' => 'BLOCKED',
+    'stage' => 'CONFIG',
+    'code' => [],
+    'schema' => [],
+    'smtp_profile' => [
+        'source' => 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT',
+        'ready' => false,
+        'transport_verified' => false,
+    ],
+    'qa_recipient_valid' => false,
+    'rollout_cutoff_configured' => false,
+    'enqueuing_enabled' => false,
+    'mailing_enabled' => false,
+];
+
+$save = static function (array $output) use ($root): bool {
+    $private = $root . '/private';
+    $dir = $private . '/logs';
+    if (!is_dir($private) || is_link($private)
+        || realpath($private) !== $private
+        || (!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir))
+        || is_link($dir) || realpath($dir) !== $dir) {
+        return false;
+    }
+    $target = $dir . '/course-legacy-notice-preflight-last.json';
+    if (is_link($target)) return false;
+    $temp = $dir . '/.course-legacy-preflight-' . bin2hex(random_bytes(8));
+    try {
+        $data = json_encode(
+            $output,
+            JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+        ) . "\n";
+        $handle = @fopen($temp, 'x');
+        if (!is_resource($handle)) return false;
+        try {
+            if (!@chmod($temp, 0600)) return false;
+            $written = 0;
+            while ($written < strlen($data)) {
+                $length = @fwrite($handle, substr($data, $written));
+                if (!is_int($length) || $length < 1) return false;
+                $written += $length;
+            }
+            if (!@fflush($handle)) return false;
+        } finally {
+            fclose($handle);
+        }
+        return @rename($temp, $target);
+    } finally {
+        if (is_file($temp)) @unlink($temp);
+    }
+};
+
+try {
+    $config = require $root . '/config/sif.php';
+    if (($config['env'] ?? null) !== 'development'
+        || getenv('SIF_ENV') !== 'development') {
+        throw new RuntimeException('DEV_ONLY');
+    }
+
+    $report['stage'] = 'CODE';
+    $paths = [
+        'PROFILE' => 'src/Service/CoursePaymentLegacySmtpProfile.php',
+        'POLICY' => 'src/Service/CourseLegacyNoticePolicy.php',
+        'PLANNER' => 'src/Service/CourseLegacyNoticeOutboxPlanner.php',
+        'COMPOSER' => 'src/Service/CourseLegacyNoticeComposer.php',
+        'OUTBOX_WORKER' => 'src/Service/PrivatePaymentNotificationWorker.php',
+        'MAIL_COMPOSER' => 'src/Service/NotificationMailComposer.php',
+        'COURSE_WORKER' => 'scripts/process-course-notification-outbox.php',
+        'PLAN_CRON' => 'scripts/comvive-course-legacy-notice-plan.php',
+        'MAIL_CRON' => 'scripts/comvive-course-legacy-notice-mail.php',
+    ];
+    foreach ($paths as $label => $relative) {
+        $path = $root . '/' . $relative;
+        if (!is_file($path) || is_link($path) || !is_readable($path)) {
+            $report['code'][$label] = 'MISSING';
+            continue;
+        }
+        $source = @file_get_contents($path);
+        if (!is_string($source) || $source === '') {
+            $report['code'][$label] = 'READ_UNAVAILABLE';
+            continue;
+        }
+        try {
+            token_get_all($source, TOKEN_PARSE); // syntax only: never include
+            $report['code'][$label] = 'SYNTAX_OK';
+        } catch (ParseError) {
+            $report['code'][$label] = 'PHP_PARSE_ERROR';
+        }
+    }
+
+    $report['stage'] = 'RUNTIME';
+    $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+    $report['qa_recipient_valid'] = filter_var($qa, FILTER_VALIDATE_EMAIL) !== false
+        && strpbrk($qa, "\r\n") === false;
+    $report['rollout_cutoff_configured'] = preg_match(
+        '/^20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]) (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/D',
+        (string) getenv('SIF_COURSE_LEGACY_NOTICES_START_AT')
+    ) === 1;
+    $report['enqueuing_enabled'] =
+        getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') === '1';
+    $report['mailing_enabled'] =
+        getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') === '1';
+    $report['global_smtp_enabled'] =
+        getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1';
+    $report['php_version'] = PHP_VERSION;
+
+    $report['stage'] = 'WEB_READ';
+    try {
+        require_once $root . '/src/autoload.php';
+        $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $report['smtp_profile'] =
+            (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
+                ->inspect($web, 'development');
+    } catch (Throwable) {
+        $report['smtp_profile']['ready'] = false;
+    }
+
+    $report['stage'] = 'SIF_READ';
+    try {
+        $sif = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        $name = $sif->query('SELECT DATABASE()');
+        if (!$name || $name->fetchColumn() !== 'sif_dev') {
+            throw new RuntimeException('NOT_SIF_DEV');
+        }
+        $required = [
+            'redsys_payment_intent', 'redsys_notifications',
+            'payment_transaction', 'course_payment_fiscal_link',
+            'payment_allocation', 'factura', 'notification_outbox',
+            'notification_delivery_attempt',
+        ];
+        $in = implode(',', array_fill(0, count($required), '?'));
+        $stmt = $sif->prepare(
+            'SELECT TABLE_NAME FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (' . $in . ')'
+        );
+        if (!$stmt || !$stmt->execute($required)) {
+            throw new RuntimeException('TABLE_INVENTORY_FAILED');
+        }
+        $seen = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        if (!is_array($seen)) throw new RuntimeException('TABLE_FETCH_FAILED');
+        foreach ($required as $table) {
+            $report['schema'][$table] = in_array($table, $seen, true)
+                ? 'PRESENT' : 'MISSING';
+        }
+    } catch (Throwable) {
+        $report['schema'] = ['status' => 'SIF_DATABASE_UNAVAILABLE_OR_WRONG_TARGET'];
+    }
+
+    $report['stage'] = 'FINISHED';
+    $allSources = count($report['code']) === 9
+        && count(array_filter($report['code'],
+            static fn (string $status): bool => $status === 'SYNTAX_OK')) === 9;
+    $allTables = count($report['schema']) === 8
+        && count(array_filter($report['schema'],
+            static fn (string $status): bool => $status === 'PRESENT')) === 8;
+    $report['ready'] = $allSources && $allTables
+        && $report['smtp_profile']['ready'] === true
+        && $report['qa_recipient_valid']
+        && $report['rollout_cutoff_configured'];
+    // Readiness is not authorization to transmit and does not prove SMTP.
+    $report['status'] = $report['ready'] ? 'PREFLIGHT_READY_NO_SEND' : 'REVIEW_REQUIRED';
+} catch (Throwable) {
+    $report['error_code'] = 'LEGACY_NOTICE_' . match ($report['stage']) {
+        'CONFIG' => 'CONFIG_UNAVAILABLE',
+        'CODE' => 'CODE_CHECK_FAILED',
+        'RUNTIME' => 'RUNTIME_CHECK_FAILED',
+        'WEB_READ' => 'WEB_CHECK_FAILED',
+        'SIF_READ' => 'SIF_CHECK_FAILED',
+        default => 'PREFLIGHT_UNAVAILABLE',
+    };
+}
+$report['finished_at_utc'] = gmdate('Y-m-d\TH:i:s\Z');
+if (!$save($report)) {
+    fwrite(STDERR, "LEGACY_NOTICE_PREFLIGHT_PRIVATE_LOG_UNAVAILABLE\n");
+    exit(1);
+}
+echo json_encode([
+    'ready' => $report['ready'], 'status' => $report['status'],
+    'diagnostic_version' => $report['diagnostic_version'],
+], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
+exit($report['ready'] ? 0 : 1);
