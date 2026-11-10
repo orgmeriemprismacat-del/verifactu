@@ -29,8 +29,9 @@ $check(str_contains($student, '11/11/2026 – 17/12/2026'), 'correct edition dat
 $check(str_contains($student, 'background-color:#e8ecf5'), 'original details box');
 $check(str_contains($student, 'Un cop confirmat, acabarem el procés de reserva'), 'original pending-discount template');
 $check(str_contains($student, 'Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres'), 'original mail closing');
-$check(str_contains($student, 'Secretaria'), 'student review notice');
-$check(str_contains($student, 'No hi ha plaça reservada ni factura'), 'student no payment');
+$check(str_contains($student, 'Hem rebut la teva sol·licitud amb les dades següents'), 'original student mail opening');
+$check(!str_contains($student, 'Secretaria revisarà la documentació abans de confirmar la plaça.'), 'no added mail copy');
+$check(!str_contains($student, 'No hi ha plaça reservada ni factura'), 'no extra mail disclaimer');
 $check(!str_contains($student, '125316'), 'student no internal ID');
 $check(str_contains($secretaria, '125316'), 'secretaria private reference');
 $check(str_contains($inscripcions, '125316'), 'inscripcions private reference');
