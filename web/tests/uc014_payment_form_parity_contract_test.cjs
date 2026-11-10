@@ -60,4 +60,26 @@ const course = web('PagamentCursAutomatic.php');
 assert.equal(course, raw('sif/private/checkout-release/PagamentCursAutomatic.php'));
 assert.ok(course.includes('$this->obtenirFraccionat()'));
 assert.ok(course.includes('CourseCheckoutToken::issue('));
+
+/* PAY /pagament/G/... uses distinct assets from /confirmacio/HASH.
+ * Validate the static SVG selector, labels and keyboard behavior without HTTP. */
+const paymentJs = raw('web/public/js1619773569/mostrarPagamentAutomatic.min.js');
+assert.equal(paymentJs, raw('sif/private/checkout-release/js1619773569/mostrarPagamentAutomatic.min.js'),
+  'course payment JS source WEB/PAY mirror must match');
+assert.ok(paymentJs.includes('aria-expanded') && paymentJs.includes('aria-selected'));
+assert.ok(paymentJs.includes('.on("keydown", "li"'), 'selector accessible via keyboard');
+assert.ok(paymentJs.includes("for='dni' class='prisma-payment-document-label'"),
+  'academic ID field must display a fixed label as on confirmation');
+assert.ok(!paymentJs.includes('triangle.removeClass("fa-angle-up")'),
+  'do not toggle removed Font Awesome <i> classes');
+const paymentCss = raw('web/public/css1619773569/pagamentInscripcio.min.css');
+assert.ok(paymentCss.includes('#doc.select>svg'), 'Font Awesome svg arrow has visible CSS');
+assert.ok(paymentCss.includes("#doc.select[aria-expanded='true']>svg"),
+  'SVG arrow responds to expanded state');
+assert.ok(paymentCss.includes('#doc.select:focus-visible'), 'keyboard focus visible');
+const paymentPage = raw('web/public/pagina_pagament_automatic.php');
+assert.equal(paymentPage, raw('sif/private/checkout-release/pagina_pagament_automatic.php'));
+assert.ok(paymentPage.includes('pagamentInscripcio.min.css?ver=5.2-uc014-document-row-20261109-uc014-form-parity-20261109-uc014-form-svg-20261110'));
+assert.ok(paymentPage.includes('uc014-path-hash-selector-20261109-uc014-form-svg-20261110'));
+assert.ok(paymentPage.includes('footer.min.css?ver=6.2-uc014-svg'));
 console.log('UC014 payment form parity: templates, styles, cache, fraction guards PASS (static only)');
