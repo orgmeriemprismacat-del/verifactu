@@ -44,20 +44,21 @@ try {
             ?? '/api/redsys/payment-link/block.php')
     );
 
-    $policy = (array) ($config['payment_link_revocation'] ?? []);
-    $allowed = array_values(array_unique(array_filter(array_map(
-        static fn ($role): string => strtoupper(trim((string) $role)),
-        (array) ($policy['write_roles'] ?? [])
-    ))));
+    // The backoffice checked the actual intra_dev.apartats VIEW + EDIT ACL
+    // before signing this request. A PAYMENT_CHANNEL role cannot revoke.
     $roles = array_map('strtoupper', (array) ($actor['roles'] ?? []));
-    if ($allowed === [] || array_intersect($allowed, $roles) === []) {
-        throw SifException::forbidden('Authorized intranet finance role required');
+    if (!in_array('INTRANET_PAYMENT_LINK_REVOCATION_GRANTED', $roles, true)
+        || in_array('PAYMENT_CHANNEL', $roles, true)
+    ) {
+        throw SifException::forbidden('Signed Intranet payment-link grant required');
     }
     // PAYMENT_CHANNEL is never sufficient authority to cancel an existing
     // link, even when it can create an intent.
     $data = json_decode($rawBody, true);
     if (!is_array($data)
-        || ($data['action'] ?? null) !== 'block_original_course_link'
+        || !in_array($data['action'] ?? null, [
+            'preview_original_course_link', 'block_original_course_link'
+        ], true)
     ) {
         throw SifException::validation('Unknown payment link action');
     }
@@ -68,7 +69,9 @@ try {
     $reason = $data['reason_code'] ?? null;
     // Actor is derived ONLY from the verified HMAC headers, never JSON.
     $legacyDb = ConnectionFactory::makeLegacy($config);
-    $result = (new PaymentLinkSourceBlockService())->block(
+    $service = new PaymentLinkSourceBlockService();
+    $method = $data['action'] === 'preview_original_course_link' ? 'preview' : 'block';
+    $result = $service->{$method}(
         $sifDb,
         $legacyDb,
         [
