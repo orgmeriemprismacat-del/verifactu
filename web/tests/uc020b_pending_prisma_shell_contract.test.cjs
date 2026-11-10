@@ -58,7 +58,8 @@ test(page.includes("script-src 'self'") && page.includes("connect-src 'self'"),
   'scripts and browser requests only same origin');
 test(page.includes("noindex, nofollow, noarchive") && page.includes("no-referrer")
   && page.includes('private, no-store'), 'privacy and no-cache');
-test(page.includes('No hi ha plaça reservada ni factura')
+test(page.includes('De moment no has de fer cap pagament.')
+  && !page.includes('No hi ha plaça reservada ni factura.')
   && !page.includes('efectPagAuto') && !page.includes('<form'), 'no checkout or payment forms');
 test(!js.includes('pay-dev.prisma.cat') && !js.includes('/confirmacio/')
   && !js.includes('DS_ORDER') && !js.includes('request_token'),
@@ -75,9 +76,10 @@ test(notifier.includes("['INSCRIPCIONS','SECRETARIA','STUDENT']")
   && notifier.includes('autentificacioInscripcioCopiaInscripcionsFormacio')
   && notifier.includes("'autentificacioInscripcio'"), 'three original notification audiences and auth identities');
 test(notifier.includes('getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false)')
-  && notifier.includes('No hi ha plaça reservada ni factura')
+  && notifier.includes('Hem rebut la teva sol·licitud amb les dades següents')
+  && !notifier.includes('Secretaria revisarà la documentació abans de confirmar la plaça.')
   && notifier.includes("['[NOM_ALUMNE]', '[TEXT_INTRO_CAS_DESCOMPTE]', '[TEXT_DADES_ALUMNECURS]"),
-  'mail reuses the original discounted-enrollment template without promising a booking');
+  'mail reuses original discounted-enrollment copy without added explanatory paragraphs');
 test(notifier.includes("WEB_DEV_SMTP_MODE") && notifier.includes("WEB_DEV_SMTP_TEST_RECIPIENT")
   && notifier.includes("REVIEW_REQUIRED"), 'DEV redirect and uncertain-send recovery guarded');
 
