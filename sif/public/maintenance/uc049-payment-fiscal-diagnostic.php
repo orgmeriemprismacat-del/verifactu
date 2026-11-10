@@ -294,6 +294,54 @@ try {
 
     $stage = 'QUEUES';
     if ($db instanceof \PDO) {
+    // Diagnose schema drift before a specific SELECT fails. No table or
+    // column names come from the browser: all identifiers are fixed code.
+    $stage = 'SCHEMA';
+    $requiredColumns = [
+        'redsys_payment_intent' => ['UUID_INTENT','DS_ORDER','STATUS','SOURCE_TYPE','SNAPSHOT_JSON'],
+        'redsys_notifications' => ['ID','DS_ORDER','STATUS','SIGNATURE_VALID','RESPONSE_CODE'],
+        'redsys_callback_queue' => ['UUID_INTENT','STATUS','ATTEMPTS','UUID_FACTURA','UUID_PAYMENT','AVAILABLE_AT'],
+        'payment_transaction' => ['UUID_PAYMENT','DS_ORDER','TIPUS_MOVIMENT','ESTAT'],
+        'payment_allocation' => ['UUID_PAYMENT','UUID_FACTURA'],
+        'factura' => ['UUID_FACTURA','ESTAT_FACTURA','ESTAT_AEAT'],
+        'factura_registres' => ['UUID_FACTURA','FISCAL_ORDER','ESTAT_AEAT','DATE_SENT'],
+        'fiscal_queue' => ['UUID_FACTURA','STATUS','SENT_AT','PAYLOAD_JSON'],
+        'document_job' => ['UUID_FACTURA','DOCUMENT_TYPE','STATUS','FINISHED_AT'],
+        'factura_documents' => ['UUID_FACTURA','TIPUS','ESTAT'],
+        'notification_outbox' => ['ID','UUID_NOTIFICATION','UUID_FACTURA','TEMPLATE_CODE','STATUS','SENT_AT'],
+        'course_payment_fiscal_link' => ['DS_ORDER','UUID_FACTURA','UUID_PAYMENT'],
+    ];
+    try {
+        $schema = $db->query(
+            "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE()
+               AND TABLE_NAME IN ('redsys_payment_intent','redsys_notifications',
+               'redsys_callback_queue','payment_transaction','payment_allocation',
+               'factura','factura_registres','fiscal_queue','document_job',
+               'factura_documents','notification_outbox','course_payment_fiscal_link')"
+        );
+        if (!$schema) throw new \RuntimeException('Read-only schema inventory unavailable');
+        $present = [];
+        foreach ($schema->fetchAll(\PDO::FETCH_ASSOC) as $column) {
+            $tableName = (string) ($column['TABLE_NAME'] ?? '');
+            $columnName = (string) ($column['COLUMN_NAME'] ?? '');
+            if (isset($requiredColumns[$tableName])) {
+                $present[$tableName][$columnName] = true;
+            }
+        }
+        foreach ($requiredColumns as $tableName => $names) {
+            $missing = array_values(array_filter($names,
+                static fn (string $name): bool => !isset($present[$tableName][$name])));
+            $out['schema_checks'][$tableName] = $missing === [] ? 'OK' : [
+                'status' => 'MISSING_COLUMNS_OR_TABLE',
+                'columns' => $missing,
+            ];
+        }
+    } catch (\Throwable) {
+        $issues[] = 'SCHEMA_INVENTORY_UNAVAILABLE';
+        $out['schema_checks'] = null;
+    }
+    $stage = 'QUEUES';
     $statusCounts = static function (\PDO $conn, string $table): array {
         $sql = match ($table) {
             'redsys_callback_queue' => 'SELECT STATUS, COUNT(*) AS CNT FROM redsys_callback_queue GROUP BY STATUS',
