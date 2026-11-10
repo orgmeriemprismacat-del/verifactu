@@ -292,6 +292,34 @@ try {
         }
     }
 
+    // Private Comvive cron evidence. Never echo raw JSON: recovery logs can
+    // contain DS_ORDER, invoice number or user-selected reasons.
+    $stage = 'MORE_WORKER_HEARTBEATS';
+    foreach ([
+        'course_notice_recovery_last' => 'course-notice-recovery-last.json',
+        'course_fiscal_mail_last' => 'course-fiscal-mail-last.json',
+    ] as $kind => $filename) {
+        $path = $root . '/private/logs/' . $filename;
+        $out[$kind] = null;
+        if (!is_file($path) || is_link($path) || !is_readable($path)) continue;
+        $raw = @file_get_contents($path);
+        $report = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($report)) continue;
+        $safe = [];
+        foreach (['status','mode','error_code'] as $field) {
+            $value = $report[$field] ?? null;
+            if (is_string($value) && preg_match('/^[A-Z0-9_]{1,70}$/D', $value) === 1) {
+                $safe[$field] = $value;
+            }
+        }
+        if (is_string($report['checked_at_utc'] ?? null)
+            && preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/D',
+                $report['checked_at_utc']) === 1) {
+            $safe['checked_at_utc'] = $report['checked_at_utc'];
+        }
+        $out[$kind] = $safe;
+    }
+
     $stage = 'QUEUES';
     if ($db instanceof \PDO) {
     // Diagnose schema drift before a specific SELECT fails. No table or
