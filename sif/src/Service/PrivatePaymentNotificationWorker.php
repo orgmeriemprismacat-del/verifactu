@@ -27,6 +27,8 @@ final class PrivatePaymentNotificationWorker
         'UC049_DEV_INVOICE_QA',
         // Fixed fiscal invoice notice to the confirmed invoice-bound contact.
         'UC049_FISCAL_INVOICE',
+        // Separate from the immediate COURSE_PAYMENT_CONFIRMED receipt.
+        'COURSE_FISCAL_INVOICE_READY',
     ];
 
     public function __construct(
