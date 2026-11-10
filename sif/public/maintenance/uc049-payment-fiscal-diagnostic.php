@@ -155,7 +155,7 @@ try {
         'FISCAL_PDF_RENDERER' => ['src/Service/VerifactuFiscalPdfRenderer.php', '734f836b7785e33857ec53e66dcac1c741fd9a91'],
         'AEAT_DELIVERY_GATE' => ['src/Service/AeatInvoiceDeliveryGate.php', 'e3369fc718e10f107ee43cef808837319eb3741d'],
         'FISCAL_CHECKOUT_GUARD' => ['src/Service/CourseFiscalCheckoutContactGuard.php', '9cb23033a454db64b3c302d0dc29a7741c2df66b'],
-        'COURSE_INVOICE_MAIL' => ['src/Service/CourseFiscalInvoiceMailComposer.php', 'aa786559afab69303e5d12665a4aef192dfd8a2e'],
+        'COURSE_INVOICE_MAIL' => ['src/Service/CourseFiscalInvoiceMailComposer.php', '23b6175c358a781c9b4df5e971d4ccec3ed43c46'],
         'COURSE_INVOICE_PLANNER' => ['src/Service/CourseFiscalInvoiceOutboxPlanner.php', '79c55679d3009d8440c246f81181f160fbb84be1'],
         'SMTP_WORKER' => ['scripts/run-payment-notifications.php', '5de607e1467fc0c50fc04fb7a3e3421a0f267206'],
         'SMTP_COMPOSER' => ['src/Service/NotificationMailComposer.php', '6473f64435b13febbe954ad689771cbeef5321f0'],
