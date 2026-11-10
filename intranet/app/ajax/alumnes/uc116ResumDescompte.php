@@ -24,12 +24,27 @@ try {
     require_once dirname(__DIR__, 3) . '/app/UC116DiscountSummaryAccess.php';
     require_once dirname(__DIR__, 3) . '/app/UC116DiscountSummary.php';
     require_once dirname(__DIR__, 3) . '/app/UC116DiscountSummaryReader.php';
-    UC116DiscountSummaryAccess::actor((bool) ($configOk ?? false));
-    UC116DiscountSummaryAccess::assertCsrf($_POST['csrf'] ?? null);
     $action = $_POST['action'] ?? null;
     if (!in_array($action, ['detail', 'history', 'search_document'], true)) {
         throw new RuntimeException('UC116_DISCOUNT_READ_ACTION_INVALID', 422);
     }
+    $sessionRechecked = (bool) ($configOk ?? false);
+    if ($action === 'history') {
+        // The validation section controls the documentary history.
+        UC116DiscountSummaryAccess::actor($sessionRechecked, '/alumnes/validar-descomptes/');
+    } elseif ($action === 'search_document') {
+        // Only Consulta alumne may search by an identity document.
+        UC116DiscountSummaryAccess::actor($sessionRechecked, '/alumnes/mostrar-alumne/');
+    } else {
+        // Individual metadata detail is offered on both section screens.
+        try {
+            UC116DiscountSummaryAccess::actor($sessionRechecked, '/alumnes/mostrar-alumne/');
+        } catch (RuntimeException $error) {
+            if ((int) $error->getCode() !== 403) throw $error;
+            UC116DiscountSummaryAccess::actor($sessionRechecked, '/alumnes/validar-descomptes/');
+        }
+    }
+    UC116DiscountSummaryAccess::assertCsrf($_POST['csrf'] ?? null);
 
     // Same read account used by the credential-rechecking Intranet bootstrap.
     // The new endpoint neither mutates WEB nor attempts a SIF write.
