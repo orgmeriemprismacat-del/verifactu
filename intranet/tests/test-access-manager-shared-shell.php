@@ -32,6 +32,15 @@ $checks = [
         && str_contains($manager, 'assertCanView($user, $aclRoute)'),
     'writer still gated' => str_contains($manager, 'if (!$writeEnabled) {')
         && str_contains($manager, '$passwordResetEnabled = $writeEnabled'),
+    'read screen is authorized by real ACL, not an extra toggle' =>
+        str_contains($manager, "if (getenv('SIF_ENV') !== 'development')")
+        && !str_contains($manager, "|| getenv('INTRANET_ACCESS_MANAGER_ENABLED') !== '1'")
+        && str_contains($manager, 'assertCanView($user, $aclRoute)'),
+    'database writer and POST both require double opt in' =>
+        str_contains($manager, 'function accessManagerWriteEnabled(): bool')
+        && substr_count($manager, 'accessManagerWriteEnabled()') === 3
+        && str_contains($manager, "getenv('INTRANET_ACCESS_MANAGER_ENABLED') === '1'")
+        && str_contains($manager, "getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1'"),
     'audit still in same transaction' => str_contains($manager, '$db->begin_transaction();')
         && str_contains($manager, 'INSERT INTO access_manager_audit')
         && str_contains($manager, '$db->commit();'),
