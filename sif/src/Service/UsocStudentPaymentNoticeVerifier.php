@@ -37,8 +37,10 @@ final class UsocStudentPaymentNoticeVerifier
             || (string) $snapshot['payment']['idpag'] !== (string) $idpag
             || trim((string) $snapshot['inscription']['CURS']) !== ($payload['course_code'] ?? null)
             || trim((string) $snapshot['course']['NOM_CURS']) !== ($payload['course_title'] ?? null)
-            || !hash_equals(hash('sha256', strtolower(trim((string) ($snapshot['inscription']['CORREU'] ?? '')))),
-                (string) ($row['RECIPIENT_HASH'] ?? ''))) {
+            || !hash_equals(
+                hash('sha256', CoursePaymentBillingRecipient::fromSnapshot($snapshot)['email']),
+                strtolower((string) ($row['RECIPIENT_HASH'] ?? ''))
+            )) {
             throw SifException::conflict('USOC notice differs from frozen enrollment');
         }
         $uuid = $row['UUID_FACTURA'] ?? '';
@@ -70,7 +72,7 @@ final class UsocStudentPaymentNoticeVerifier
     public static function assertPayload(array $payload): void
     {
         if (($payload['source_type'] ?? null) !== 'USOC_ALUMNE'
-            || ($payload['recipient_resolution'] ?? null) !== 'LEGACY_INSCRIPTION_EMAIL_HASH'
+            || ($payload['recipient_resolution'] ?? null) !== CoursePaymentBillingRecipient::RESOLUTION
             || ($payload['payment_status'] ?? null) !== 'PAID'
             || ($payload['remaining_after'] ?? null) !== '0.00') {
             throw SifException::conflict('USOC notice must describe the paid student share');
