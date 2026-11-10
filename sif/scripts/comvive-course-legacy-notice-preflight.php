@@ -24,6 +24,8 @@ $report = [
     'code' => [],
     'schema' => [],
     'schema_columns' => [],
+    'phpmailer_private_library_present' => false,
+    'qa_send_gates_ready' => false,
     'smtp_profile' => [
         'source' => 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT',
         'ready' => false,
@@ -87,6 +89,7 @@ try {
         'COMPOSER' => 'src/Service/CourseLegacyNoticeComposer.php',
         'OUTBOX_WORKER' => 'src/Service/PrivatePaymentNotificationWorker.php',
         'MAIL_COMPOSER' => 'src/Service/NotificationMailComposer.php',
+        'SMTP_TRANSPORT' => 'src/Service/NotificationPhpMailerTransport.php',
         'COURSE_WORKER' => 'scripts/process-course-notification-outbox.php',
         'PLAN_CRON' => 'scripts/comvive-course-legacy-notice-plan.php',
         'MAIL_CRON' => 'scripts/comvive-course-legacy-notice-mail.php',
@@ -107,6 +110,19 @@ try {
             $report['code'][$label] = 'SYNTAX_OK';
         } catch (ParseError) {
             $report['code'][$label] = 'PHP_PARSE_ERROR';
+        }
+    }
+
+    // SMTP transport requires an entirely private vendored PHPMailer.
+    // An otherwise green preflight must not encourage enabling SMTP when
+    // the actual mail transport would fail before connecting.
+    $mailLibrary = $root . '/vendor/phpmailer/src/';
+    $report['phpmailer_private_library_present'] = true;
+    foreach (['Exception.php', 'PHPMailer.php', 'SMTP.php'] as $file) {
+        $path = $mailLibrary . $file;
+        if (!is_file($path) || is_link($path) || !is_readable($path)) {
+            $report['phpmailer_private_library_present'] = false;
+            break;
         }
     }
 
@@ -234,9 +250,9 @@ try {
     }
 
     $report['stage'] = 'FINISHED';
-    $allSources = count($report['code']) === 9
+    $allSources = count($report['code']) === 10
         && count(array_filter($report['code'],
-            static fn (string $status): bool => $status === 'SYNTAX_OK')) === 9;
+            static fn (string $status): bool => $status === 'SYNTAX_OK')) === 10;
     $allTables = count($report['schema']) === 8
         && count(array_filter($report['schema'],
             static fn (string $status): bool => $status === 'PRESENT')) === 8;
@@ -245,9 +261,16 @@ try {
             static fn (array $item): bool =>
                 ($item['status'] ?? null) === 'PRESENT')) === 8;
     $report['ready'] = $allSources && $allTables && $allColumns
+        && $report['phpmailer_private_library_present']
         && $report['smtp_profile']['ready'] === true
         && $report['qa_recipient_valid']
         && $report['rollout_cutoff_configured'];
+    // Readiness and permission to send are separate. These booleans
+    // describe explicit DEV QA gates, not an SMTP delivery attempt.
+    $report['qa_send_gates_ready'] = $report['ready']
+        && $report['global_smtp_enabled']
+        && $report['enqueuing_enabled']
+        && $report['mailing_enabled'];
     // Readiness is not authorization to transmit and does not prove SMTP.
     $report['status'] = $report['ready'] ? 'PREFLIGHT_READY_NO_SEND' : 'REVIEW_REQUIRED';
 } catch (Throwable) {
