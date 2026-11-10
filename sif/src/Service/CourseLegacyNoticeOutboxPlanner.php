@@ -47,6 +47,9 @@ final class CourseLegacyNoticeOutboxPlanner
             'eligible_messages' => 0, 'enqueued' => 0, 'reused' => 0,
             'review' => 0,
         ];
+        // Reconcile an incomplete legacy recipient set, not only its first
+        // role. This also covers a manual partial migration/recovery without
+        // endlessly rescanning fully emitted orders ahead of new candidates.
         // The canonical course mail is an immutable ownership witness.
         // Nothing is staged from an unconfirmed bank callback or stale WEB.
         $confirmed = $this->rows($sif,
@@ -73,10 +76,32 @@ final class CourseLegacyNoticeOutboxPlanner
                AND i.CREATED_AT >= ?
                AND n.STATUS IN ('PENDING','SENDING','SENT','FAILED')
                AND i.SOURCE_TYPE = 'CURS'
-               AND NOT EXISTS (
-                   SELECT 1 FROM notification_outbox staged
-                   WHERE staged.IDEMPOTENCY_KEY =
-                       CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_GESTIO|ORDER:', i.DS_ORDER)
+               AND (
+                   NOT EXISTS (
+                       SELECT 1 FROM notification_outbox staged
+                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
+                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_GESTIO|ORDER:', i.DS_ORDER)
+                   )
+                   OR NOT EXISTS (
+                       SELECT 1 FROM notification_outbox staged
+                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
+                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_SUPORT|ORDER:', i.DS_ORDER)
+                   )
+                   OR NOT EXISTS (
+                       SELECT 1 FROM notification_outbox staged
+                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
+                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_RESGUARD|ORDER:', i.DS_ORDER)
+                   )
+                   OR (
+                       JSON_UNQUOTE(JSON_EXTRACT(i.SNAPSHOT_JSON, '$.inscription."INSC CURS"')) = 'M'
+                       AND JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.payment_status')) = 'PAID'
+                       AND JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.remaining_after')) = '0.00'
+                       AND NOT EXISTS (
+                           SELECT 1 FROM notification_outbox staged
+                           WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
+                               CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_MOROSITAT|ORDER:', i.DS_ORDER)
+                       )
+                   )
                )
                AND EXISTS (
                    SELECT 1 FROM payment_allocation pa
@@ -119,10 +144,22 @@ final class CourseLegacyNoticeOutboxPlanner
                  AND BINARY i.DS_ORDER = BINARY n.DS_ORDER
              WHERE i.SOURCE_TYPE = 'CURS' AND i.CREATED_AT >= ?
                AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
-               AND NOT EXISTS (
-                   SELECT 1 FROM notification_outbox staged
-                   WHERE staged.IDEMPOTENCY_KEY =
-                       CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_GESTIO|ORDER:', i.DS_ORDER)
+               AND (
+                   NOT EXISTS (
+                       SELECT 1 FROM notification_outbox staged
+                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
+                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_GESTIO|ORDER:', i.DS_ORDER)
+                   )
+                   OR NOT EXISTS (
+                       SELECT 1 FROM notification_outbox staged
+                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
+                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_RESGUARD|ORDER:', i.DS_ORDER)
+                   )
+                   OR NOT EXISTS (
+                       SELECT 1 FROM notification_outbox staged
+                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
+                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_COMPRADOR|ORDER:', i.DS_ORDER)
+                   )
                )
                AND NOT EXISTS (
                    SELECT 1 FROM payment_transaction p WHERE p.DS_ORDER = n.DS_ORDER
