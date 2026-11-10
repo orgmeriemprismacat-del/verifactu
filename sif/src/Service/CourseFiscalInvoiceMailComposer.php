@@ -61,12 +61,11 @@ final class CourseFiscalInvoiceMailComposer
         }
 
         $source = self::one($db,
-            "SELECT TEMPLATE_CODE, STATUS, UUID_FACTURA, UUID_PAYMENT, PAYLOAD_JSON
+            "SELECT TEMPLATE_CODE, UUID_FACTURA, UUID_PAYMENT, PAYLOAD_JSON
              FROM notification_outbox WHERE UUID_NOTIFICATION = ? LIMIT 1",
             [$sourceUuid]);
         if ($source === null
             || ($source['TEMPLATE_CODE'] ?? null) !== 'COURSE_PAYMENT_CONFIRMED'
-            || !in_array(($source['STATUS'] ?? null), ['PENDING', 'SENDING', 'SENT', 'FAILED', 'CANCELLED'], true)
             || ($source['UUID_FACTURA'] ?? null) !== $uuid
             || ($source['UUID_PAYMENT'] ?? null) !== $paymentUuid) {
             throw SifException::conflict('Course invoice mail has no confirmed originating receipt');
