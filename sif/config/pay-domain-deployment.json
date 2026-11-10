@@ -564,6 +564,7 @@
     "src/Service/CourseChangeTargetInvoiceBindingService.php",
     "src/Service/CourseCommercialReceiptScope.php",
     "src/Service/CourseFiscalInvoiceMailComposer.php",
+    "src/Service/CourseFiscalInvoiceRunRecorder.php",
     "src/Service/CourseFiscalInvoiceOutboxPlanner.php",
     "src/Service/CourseEnrollmentFundAllocationService.php",
     "src/Service/CourseInstallmentDiscountAllocator.php",
