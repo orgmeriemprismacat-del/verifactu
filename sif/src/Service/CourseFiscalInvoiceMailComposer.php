@@ -63,7 +63,7 @@ final class CourseFiscalInvoiceMailComposer
             [$sourceUuid]);
         if ($source === null
             || ($source['TEMPLATE_CODE'] ?? null) !== 'COURSE_PAYMENT_CONFIRMED'
-            || ($source['STATUS'] ?? null) !== 'SENT'
+            || !in_array(($source['STATUS'] ?? null), ['PENDING', 'SENDING', 'SENT', 'FAILED', 'CANCELLED'], true)
             || ($source['UUID_FACTURA'] ?? null) !== $uuid
             || ($source['UUID_PAYMENT'] ?? null) !== $paymentUuid
             || !hash_equals((string) ($row['RECIPIENT_HASH'] ?? ''), (string) ($source['RECIPIENT_HASH'] ?? ''))) {
