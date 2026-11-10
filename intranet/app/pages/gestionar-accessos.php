@@ -20,10 +20,18 @@ function accessManagerError(int $status): never {
 function accessManagerEsc(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+/**
+ * Read access is granted by the actual apartats ACL together with owner and
+ * SUPERADMIN checks. Mutations require both independent deployment switches.
+ */
+function accessManagerWriteEnabled(): bool {
+    return getenv('INTRANET_ACCESS_MANAGER_ENABLED') === '1'
+        && getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1';
+}
 function accessManagerDb(): mysqli {
     $db = null;
     try {
-        if (getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1') {
+        if (accessManagerWriteEnabled()) {
             // A dedicated writer with a verified target is required for mutations.
             $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
             $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
@@ -104,9 +112,12 @@ function accessManagerLegacyPassword(string $password, string $key): string {
 
 try {
     IntranetRuntimeEnvironment::load();
-} catch (Throwable) { accessManagerError(503); }
-if (getenv('SIF_ENV') !== 'development'
-    || getenv('INTRANET_ACCESS_MANAGER_ENABLED') !== '1') {
+} catch (Throwable $error) {
+    error_log('INTRA_ACCESS_MANAGER_RUNTIME_FAILED class=' . get_class($error));
+    accessManagerError(503);
+}
+if (getenv('SIF_ENV') !== 'development') {
+    error_log('INTRA_ACCESS_MANAGER_ENV_NOT_DEV');
     accessManagerError(503);
 }
 require dirname(__DIR__) . '/inc/comprovarSessio.php';
@@ -115,6 +126,7 @@ if (!($configOk ?? false) || session_status() !== PHP_SESSION_ACTIVE
     || !isset($_SESSION['dev_seen_at']) || !is_int($_SESSION['dev_seen_at'])
     || $_SESSION['dev_seen_at'] > time()
     || time() - $_SESSION['dev_seen_at'] > 1800) {
+    error_log('INTRA_ACCESS_MANAGER_SESSION_NOT_VALID');
     accessManagerError(401);
 }
 $user = @unserialize($_SESSION['usuari'], [
@@ -127,6 +139,7 @@ try {
     accessManagerError(in_array($status, [401, 403], true) ? $status : 503);
 }
 if (!IntranetAccessManagerPolicy::isOwner($actor)) {
+    error_log('INTRA_ACCESS_MANAGER_OWNER_DENIED');
     accessManagerError(403);
 }
 
@@ -196,7 +209,7 @@ if (!isset($_SESSION['csrf_access_manager'])
 $csrf = $_SESSION['csrf_access_manager'];
 $message = '';
 $oneTimePassword = '';
-$writeEnabled = getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1';
+$writeEnabled = accessManagerWriteEnabled();
 $passwordResetEnabled = $writeEnabled
     && getenv('INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED') === '1';
 $users = [];
@@ -208,6 +221,7 @@ try {
             accessManagerError(403);
         }
         if (!$writeEnabled) {
+            error_log('INTRA_ACCESS_MANAGER_WRITE_DISABLED');
             accessManagerError(403);
         }
         $action = $_POST['action'] ?? null;
