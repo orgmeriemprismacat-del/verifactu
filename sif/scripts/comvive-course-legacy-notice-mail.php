@@ -15,6 +15,7 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 $root=dirname(__DIR__);
+$armed=false;
 try {
     $config=require $root.'/config/sif.php';
     require_once $root.'/src/autoload.php';
@@ -50,6 +51,7 @@ try {
     if (!$recorder::arm($root,'COURSE_LEGACY_SMTP_QA')) {
         throw new \RuntimeException('Private SMTP worker heartbeat unavailable');
     }
+    $armed=true;
     $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
     $scope=\Prisma\Sif\Service\CourseLegacyNoticePolicy::codes();
     $worker=new \Prisma\Sif\Service\PrivatePaymentNotificationWorker(
@@ -72,6 +74,11 @@ try {
     ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
     exit($failed===0?0:1);
 } catch (\Throwable) {
+    // Fail before the first outbox operation or SMTP socket. An armed worker
+    // already has a shutdown recorder that will mark the run unsuccessful.
+    if (!$armed && isset($recorder)) {
+        $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','LEGACY_NOTICE_SMTP_SETUP_FAILED');
+    }
     fwrite(STDERR,"COURSE_LEGACY_NOTICE_SMTP_BLOCKED_OR_FAILED\n");
     exit(1);
 }
