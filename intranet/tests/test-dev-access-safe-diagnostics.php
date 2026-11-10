@@ -12,10 +12,15 @@ $method = new ReflectionMethod(IntranetDevAccess::class, 'safeDiagnosticCategory
 $cases = [
     ['recognized_runtime_error', new RuntimeException('INTRA_RUNTIME_KEYS_INVALID_OR_DUPLICATED'), 'INTRA_RUNTIME_KEYS_INVALID_OR_DUPLICATED'],
     ['json_parse_error', new JsonException('invalid JSON containing secret abc123'), 'DEV_PRIVATE_JSON_PARSE_FAILED'],
-    ['sql_exception', new mysqli_sql_exception('Access denied for user: sensitive'), 'DEV_DATABASE_EXCEPTION'],
     ['untrusted_message', new RuntimeException('DB_HOST=secret.internal PASSWORD=sensitive'), 'DEV_UNEXPECTED_EXCEPTION'],
     ['malformed_runtime_code', new RuntimeException('INTRA_RUNTIME_BAD_VALUE password=secret'), 'DEV_UNEXPECTED_EXCEPTION'],
 ];
+$skipped = [];
+if (class_exists('mysqli_sql_exception')) {
+    $cases[] = ['sql_exception', new mysqli_sql_exception('Access denied for user: sensitive'), 'DEV_DATABASE_EXCEPTION'];
+} else {
+    $skipped[] = 'sql_exception:mysqli_extension_not_available_in_cli';
+}
 $checks = [];
 foreach ($cases as [$name, $exception, $expected]) {
     $checks[$name] = $method->invoke(null, $exception) === $expected;
@@ -38,6 +43,7 @@ echo json_encode([
     'status' => $failed === [] ? 'PASS' : 'FAIL',
     'checks' => $checks,
     'failed' => $failed,
+    'skipped' => $skipped,
     'http_verified' => false,
     'hosting_verified' => false,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
