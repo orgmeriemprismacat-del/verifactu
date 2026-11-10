@@ -69,6 +69,11 @@ final class CourseLegacyNoticeOutboxPlanner
                AND n.CREATED_AT >= ?
                AND n.STATUS IN ('PENDING','SENDING','SENT','FAILED')
                AND i.SOURCE_TYPE = 'CURS'
+               AND NOT EXISTS (
+                   SELECT 1 FROM notification_outbox staged
+                   WHERE staged.IDEMPOTENCY_KEY =
+                       CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_GESTIO|ORDER:', i.DS_ORDER)
+               )
                AND EXISTS (
                    SELECT 1 FROM payment_allocation pa
                    WHERE pa.UUID_FACTURA = l.UUID_FACTURA
@@ -106,6 +111,11 @@ final class CourseLegacyNoticeOutboxPlanner
              JOIN redsys_payment_intent i ON i.DS_ORDER = n.DS_ORDER
              WHERE i.SOURCE_TYPE = 'CURS' AND i.CREATED_AT >= ?
                AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
+               AND NOT EXISTS (
+                   SELECT 1 FROM notification_outbox staged
+                   WHERE staged.IDEMPOTENCY_KEY =
+                       CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_GESTIO|ORDER:', i.DS_ORDER)
+               )
                AND NOT EXISTS (
                    SELECT 1 FROM payment_transaction p WHERE p.DS_ORDER = n.DS_ORDER
                )
