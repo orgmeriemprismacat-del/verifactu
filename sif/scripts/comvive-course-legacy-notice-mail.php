@@ -35,6 +35,17 @@ try {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','QA_RECIPIENT_UNAVAILABLE');
         exit(1);
     }
+    // Mirror an already configured WEB runtime policy, without loading its
+    // host-locked bootstrap, copying credentials, or changing SIF QA defaults.
+    // WEB mock/sink must not accidentally trigger remote SMTP from this job.
+    if (!\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+        getenv('WEB_DEV_SMTP_MODE'),
+        getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
+        $qa
+    )) {
+        $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','WEB_RUNTIME_SMTP_MODE_CONFLICT');
+        exit(1);
+    }
     $cutoff=trim((string)getenv('SIF_COURSE_LEGACY_NOTICES_START_AT'));
     if (!\Prisma\Sif\Service\CourseLegacyNoticePolicy::validCutoff($cutoff)) {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','LEGACY_NOTICES_CUTOFF_REQUIRED');
