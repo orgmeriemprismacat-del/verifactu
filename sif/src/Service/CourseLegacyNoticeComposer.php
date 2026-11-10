@@ -192,6 +192,7 @@ final class CourseLegacyNoticeComposer
             || ($bank['SOURCE_TYPE']??null)!=='CURS'
             || (string)($bank['SOURCE_ID']??'')!==(string)($snapshot['inscription']['ID']??'')
             || (string)($bank['IDPAG']??'')!==(string)($snapshot['payment']['idpag']??'')
+            || CourseLegacyNoticePolicy::cents($bank['EXPECTED_AMOUNT']??null) <= 0
             || CourseLegacyNoticePolicy::cents($bank['EXPECTED_AMOUNT']??null)
                 !==CourseLegacyNoticePolicy::cents($bank['IMPORT']??null)
             || CourseLegacyNoticePolicy::cents($bank['EXPECTED_AMOUNT']??null)
