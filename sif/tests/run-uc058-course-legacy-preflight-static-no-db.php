@@ -52,11 +52,14 @@ $checks = [
         && str_contains($php, "'NotificationPhpMailerTransport.php'")
         && str_contains($php, '&& $report[\'phpmailer_private_library_present\']')
         && str_contains($php, 'count($report[\'code\']) === 10'),
-    'QA send authorization is distinct from read-only readiness' =>
-        str_contains($php, "'qa_send_gates_ready'")
+    'QA SMTP and enqueue authorization are independent from each other' =>
+        str_contains($php, "'qa_enqueue_gates_ready'")
+        && str_contains($php, "'qa_send_gates_ready'")
         && str_contains($php, "'global_smtp_enabled'")
         && str_contains($php, "'enqueuing_enabled'")
-        && str_contains($php, "'mailing_enabled'"),
+        && str_contains($php, "'mailing_enabled'")
+        && str_contains($php, '&& $report[\'enqueuing_enabled\']')
+        && str_contains($php, '&& $report[\'mailing_enabled\']'),
     'calendar-valid rollout cutoff only' =>
         str_contains($php, 'CourseLegacyNoticePolicy::validCutoff')
         && !str_contains($php, "preg_match('/^20\\d\\d"),
