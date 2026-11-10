@@ -255,7 +255,7 @@ function processCourseNotification(
         }
         require_once $mailerDir . '/' . $sourceFile;
     }
-    $mail = buildMailer();
+    $mail = buildMailer($config);
     if ($devRecipient !== null) {
         // Never send a course payment notification to the student in DEV;
         // the QA inbox receives the actual rendered template.
@@ -566,14 +566,37 @@ function assertConfirmedCourseReceipt(\PDO $db, array $row, array $payload): voi
     }
 }
 
-function buildMailer(): PHPMailer
+function buildMailer(array $config): PHPMailer
 {
-    $host = trim((string) getenv('SIF_SMTP_HOST'));
-    $port = (int) (getenv('SIF_SMTP_PORT') ?: 587);
-    $username = trim((string) getenv('SIF_SMTP_USERNAME'));
-    $password = (string) getenv('SIF_SMTP_PASSWORD');
-    $fromEmail = trim((string) getenv('SIF_SMTP_FROM_EMAIL'));
-    $fromName = trim((string) (getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa'));
+    if (($config['env'] ?? '') === 'development') {
+        // The original CURS payment email does not store SMTP credentials
+        // in the runtime INI: WEB_DEV.params has the active, dated profile.
+        // Fail closed on missing/overlapping credentials; no fallback to
+        // mutable academic email, production WEB or untrusted request data.
+        $web = ConnectionFactory::makeLegacy($config);
+        $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
+            ->resolve($web, 'development');
+        unset($web);
+        $host = $smtp['host'];
+        $port = $smtp['port'];
+        $username = $smtp['username'];
+        $password = $smtp['password'];
+        $fromEmail = $smtp['from_email'];
+        $fromName = $smtp['from_name'];
+        $replyTo = $smtp['reply_to'];
+        $security = $smtp['security'];
+    } else {
+        // PRE/PROD keep the existing explicit/private transport policy until
+        // a separately approved migration of their credential source.
+        $host = trim((string) getenv('SIF_SMTP_HOST'));
+        $port = (int) (getenv('SIF_SMTP_PORT') ?: 587);
+        $username = trim((string) getenv('SIF_SMTP_USERNAME'));
+        $password = (string) getenv('SIF_SMTP_PASSWORD');
+        $fromEmail = trim((string) getenv('SIF_SMTP_FROM_EMAIL'));
+        $fromName = trim((string) (getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa'));
+        $replyTo = trim((string) (getenv('SIF_SMTP_REPLY_TO') ?: $fromEmail));
+        $security = trim((string) (getenv('SIF_SMTP_ENCRYPTION') ?: 'tls'));
+    }
 
     if ($host === '' || $port < 1 || $port > 65535 || $username === ''
         || $password === '' || filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false
@@ -589,13 +612,10 @@ function buildMailer(): PHPMailer
     $mail->SMTPAuth = true;
     $mail->Username = $username;
     $mail->Password = $password;
-    $mail->SMTPSecure = trim((string) (getenv('SIF_SMTP_ENCRYPTION') ?: 'tls'));
+    $mail->SMTPSecure = $security;
     $mail->Timeout = 15;
     $mail->setFrom($fromEmail, $fromName);
-    $mail->addReplyTo(
-        trim((string) (getenv('SIF_SMTP_REPLY_TO') ?: $fromEmail)),
-        $fromName
-    );
+    $mail->addReplyTo($replyTo, $fromName);
 
     return $mail;
 }
