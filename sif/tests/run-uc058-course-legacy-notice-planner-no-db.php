@@ -42,6 +42,32 @@ final class LegacyMailPlannerDb extends PDO
         if($scope==='denied' && !str_contains($query,'NOT EXISTS')) {
             throw new RuntimeException('Denied message must exclude paid receipt');
         }
+        // A crash/recovery must not strand another role after the first one
+        // was inserted manually, and completed sets must not starve new work.
+        if($scope==='accepted') {
+            foreach (['COURSE_TPV_GESTIO','COURSE_TPV_SUPORT','COURSE_TPV_RESGUARD',
+                      'COURSE_TPV_MOROSITAT'] as $role) {
+                if(!str_contains($query,'|'.$role.'|ORDER:')) {
+                    throw new RuntimeException('Missing accepted-role reconciliation: '.$role);
+                }
+            }
+            if(!str_contains($query,"'$.inscription.\"INSC CURS\"'")
+                || !str_contains($query,"'$.remaining_after'")
+                || !str_contains($query,'BINARY staged.IDEMPOTENCY_KEY')) {
+                throw new RuntimeException('Inexact or incomplete morosity/outbox selector');
+            }
+        }
+        if($scope==='denied') {
+            foreach (['COURSE_TPV_DENEGAT_GESTIO','COURSE_TPV_DENEGAT_RESGUARD',
+                      'COURSE_TPV_DENEGAT_COMPRADOR'] as $role) {
+                if(!str_contains($query,'|'.$role.'|ORDER:')) {
+                    throw new RuntimeException('Missing denied-role reconciliation: '.$role);
+                }
+            }
+            if(!str_contains($query,'BINARY staged.IDEMPOTENCY_KEY')) {
+                throw new RuntimeException('Inexact denied-role selector');
+            }
+        }
         return new LegacyMailPlannerStmt($this,$scope);
     }
 }
