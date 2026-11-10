@@ -439,7 +439,14 @@ try {
                 ];
             }
         }
+        $economicCommitted = $pay !== null && ($pay['ESTAT'] ?? null) === 'CONFIRMED'
+            && ($pay['TIPUS_MOVIMENT'] ?? null) === 'CHARGE'
+            && $invoice !== null && ($invoice['ESTAT_FACTURA'] ?? null) === 'ISSUED';
+        $isPostcommitIncident = $economicCommitted
+            && $q !== null && ($q['STATUS'] ?? null) === 'INCIDENT';
         $out['order'] = [
+            'economic_committed' => $economicCommitted,
+            'postcommit_incident' => $isPostcommitIncident,
             'intent' => $i === null ? 'MISSING' : (string) $i['STATUS'],
             'source_type' => $i === null ? null : (string) $i['SOURCE_TYPE'],
             'bank_callback' => $n === null ? 'MISSING' : (string) $n['STATUS'],
@@ -459,18 +466,32 @@ try {
             'pdf_document' => $pdf === null ? 'MISSING' : (string) $pdf['ESTAT'],
             'mail' => $mail,
         ];
+        // An INCIDENT can occur AFTER invoice and CHARGE commit. Such a job
+        // must NOT be replayed just to recover an SMTP/outbox failure.
+        $attention = [];
+        if ($isPostcommitIncident) $attention[] = 'POSTCOMMIT_INCIDENT_NO_ECONOMIC_REPLAY';
+        if ($pay !== null && $paymentAllocationCount > 1) $attention[] = 'MULTI_INVOICE_REQUIRES_SCOPED_REVIEW';
+        if ($economicCommitted && $invoice['ESTAT_AEAT'] !== 'ACCEPTED') {
+            $attention[] = 'AEAT_STATUS_REQUIRES_FOLLOWUP';
+        }
+        if ($economicCommitted && $mail === []) $attention[] = 'COURSE_NOTICE_RECOVERY_MAY_BE_NEEDED';
+        $out['order']['attention'] = $attention;
         $out['order']['next_check'] = match (true) {
             $i === null => 'CHECK_PAY_INTENT',
             $n === null => 'CHECK_BANK_CALLBACK',
             (int) $n['SIGNATURE_VALID'] !== 1 => 'CHECK_BANK_SIGNATURE',
+            $economicCommitted && (
+                $fiscal === null || $fiscal['STATUS'] !== 'SENT'
+                || $invoice['ESTAT_AEAT'] !== 'ACCEPTED'
+            ) => 'CHECK_AEAT_WORKER_WITHOUT_REISSUING_INVOICE',
+            $economicCommitted && ($pdf === null || $pdf['ESTAT'] !== 'READY')
+                => 'CHECK_PDF_WORKER_WITHOUT_REISSUING_INVOICE',
+            $economicCommitted => 'CHECK_COURSE_INVOICE_MAIL_AND_POSTCOMMIT_NOTICES',
             $q === null => 'CHECK_CALLBACK_QUEUE',
-            (string) $q['STATUS'] === 'INCIDENT' => 'RECONCILE_REDSYS_INCIDENT',
+            $q['STATUS'] === 'INCIDENT' => 'RECONCILE_REDSYS_INCIDENT',
             (int) $q['ATTEMPTS'] === 0 && (bool) $q['IS_DUE'] => 'REDSYS_WORKER_NOT_CLAIMING',
-            (string) $q['STATUS'] !== 'PROCESSED' => 'CHECK_REDSYS_WORKER',
-            $pay === null || $invoice === null => 'RECONCILE_SIF_MONEY_FISCAL_GRAPH',
-            $fiscal === null || (string) $fiscal['STATUS'] !== 'SENT' => 'CHECK_AEAT_WORKER',
-            $pdf === null || (string) $pdf['ESTAT'] !== 'READY' => 'CHECK_PDF_WORKER',
-            default => 'CHECK_FISCAL_MAIL',
+            $q['STATUS'] !== 'PROCESSED' => 'CHECK_REDSYS_WORKER',
+            default => 'RECONCILE_SIF_MONEY_FISCAL_GRAPH',
         };
         } catch (\Throwable) {
             $issues[] = 'ORDER_READ_UNAVAILABLE';
