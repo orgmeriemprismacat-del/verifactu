@@ -23,7 +23,11 @@ final class PaymentLinkIntranetAcl
             throw SifException::forbidden('Invalid Intranet payment-link actor');
         }
         try {
-            $database = $intranetDb->query('SELECT DATABASE()')?->fetchColumn();
+            $identityQuery = $intranetDb->query('SELECT DATABASE()');
+            if ($identityQuery === false) {
+                throw SifException::unavailable('Intranet database identity unreadable');
+            }
+            $database = $identityQuery->fetchColumn();
             $environment = strtolower(trim((string) getenv('SIF_ENV')));
             if (($environment === 'development' || $environment === 'dev')
                 ? $database !== 'intra_dev'
