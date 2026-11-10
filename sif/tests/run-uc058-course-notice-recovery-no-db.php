@@ -265,6 +265,40 @@ $check(($again['status'] ?? null) === 'EXISTING_NOTICE_REQUIRES_REVIEW'
     && $sif->writes === 1,
     'repeating APPLY never creates a second email or bank/fiscal action');
 
+// The actual Comvive launcher must fail-closed on stale PHP files, before
+// opening any database. Validate the Git blob parity contract offline.
+$launcher = (string) file_get_contents(
+    dirname(__DIR__) . '/scripts/comvive-course-notice-recovery.php'
+);
+$parityStart = strpos($launcher, '$requiredSources = [');
+$dbOpen = strpos($launcher, 'ConnectionFactory::make($config)');
+$check($parityStart !== false && $dbOpen !== false
+    && $parityStart < $dbOpen
+    && str_contains($launcher, 'RECOVERY_DEPLOYMENT_VERSION_MISMATCH')
+    && str_contains($launcher, "'MISMATCH_OR_MISSING'")
+    && str_contains($launcher, '$report[' . "'source_parity'" . ']'),
+    'Comvive checks source parity before DB or possible APPLY');
+$expectedSources = [
+    'src/Service/CoursePaymentNotificationService.php' =>
+        '26bb4a22aa71419d45af49f20f21aef15c0c606e',
+    'src/Service/CoursePaymentBillingRecipient.php' =>
+        'b3e8e0a0e03dc1f1c3c29f17f54a1820f836263d',
+    'scripts/process-course-notification-outbox.php' =>
+        '69510af1c3fcd4fd7d4dccdee1e6be024900b288',
+    'src/Service/CoursePaymentPostcommitNoticeRecovery.php' =>
+        'bbadba77c9c6def6f653ef7766216dfcfc058d9a',
+];
+foreach ($expectedSources as $source => $expectedBlobSha) {
+    $body = (string) file_get_contents(dirname(__DIR__) . '/' . $source);
+    $sha = sha1('blob ' . strlen($body) . "\0" . $body);
+    $check($sha === $expectedBlobSha
+        && str_contains($launcher, "'" . $expectedBlobSha . "'"),
+        'expected Comvive Git blob parity: ' . basename($source));
+    $check(sha1('blob ' . strlen($body . ' ') . "\0" . $body . ' ')
+        !== $expectedBlobSha,
+        'stale/mutated source is detected: ' . basename($source));
+}
+
 putenv('SIF_UC058_COURSE_RECOVERY_DEV_ENABLED');
 putenv('SIF_ENV');
 echo "UC-058 postcommit notice recovery: {$passed} PASS, {$failed} FAIL (synthetic PDO/no SMTP).\n";
