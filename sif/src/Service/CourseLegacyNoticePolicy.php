@@ -92,6 +92,40 @@ final class CourseLegacyNoticePolicy
         return 'NOTIFY|COURSE_LEGACY|' . $code . '|ORDER:' . $order;
     }
 
+    /**
+     * A local SIF/MySQL wall-clock cutoff is mandatory for the DEV migration.
+     * Invalid calendar dates must not silently roll over to a different day.
+     */
+    public static function validCutoff(string $cutoff): bool
+    {
+        if (preg_match(
+            '/^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01]) (?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$/D',
+            $cutoff
+        ) !== 1) {
+            return false;
+        }
+        $date = \\DateTimeImmutable::createFromFormat(
+            '!Y-m-d H:i:s', $cutoff, new \\DateTimeZone('Europe/Madrid')
+        );
+        return $date instanceof \\DateTimeImmutable
+            && $date->format('Y-m-d H:i:s') === $cutoff;
+    }
+
+    /**
+     * An original message and its payment intent must BOTH predate neither
+     * the rollout nor any manual recovery of an older financial operation.
+     */
+    public static function createdAfterCutoff(mixed $createdAt, string $cutoff): bool
+    {
+        return self::validCutoff($cutoff)
+            && is_string($createdAt)
+            && preg_match(
+                '/^20\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01]) (?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,6})?$/D',
+                $createdAt
+            ) === 1
+            && substr($createdAt, 0, 19) >= $cutoff;
+    }
+
     public static function isValidMoney(mixed $amount): bool
     {
         return (is_string($amount) || is_int($amount))
