@@ -51,7 +51,6 @@ final class CourseFiscalInvoiceOutboxPlanner
                       AND d.ESTAT = 'READY' ORDER BY d.ID DESC LIMIT 1
                 )
                 WHERE n.TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'
-                  AND n.STATUS IN ('PENDING', 'SENDING', 'SENT', 'FAILED', 'CANCELLED')
                   AND f.ESTAT_FACTURA = 'ISSUED' AND f.ESTAT_AEAT = 'ACCEPTED'
                   AND n.ID = (
                       SELECT MIN(firstn.ID) FROM notification_outbox firstn
