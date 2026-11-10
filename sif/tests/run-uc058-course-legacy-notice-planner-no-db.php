@@ -98,7 +98,7 @@ $db->accepted=[[
     'ESTAT_FACTURA'=>'ISSUED','LINK_PAYMENT'=>'ffffffff-ffff-4aaa-8bbb-cccccccccccc',
     'LINK_INVOICE'=>'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
     'CHARGE_STATUS'=>'CONFIRMED','TIPUS_MOVIMENT'=>'CHARGE',
-    'CHARGE_AMOUNT'=>'100.00','SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0000',
+    'CHARGE_AMOUNT'=>'100.00','CHARGE_ORDER'=>'123456789012','CHARGE_IDPAG'=>123,'SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0000',
     'BANK_STATUS'=>'VALIDATED','BANK_AMOUNT'=>'100.00',
 ]];
 $db->intent=[[
