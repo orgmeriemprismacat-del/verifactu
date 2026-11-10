@@ -247,6 +247,19 @@ final class NotificationMailComposer
             throw new \RuntimeException('Too many invoice attachments for notification');
         }
 
+        // A verified fiscal invoice email may be composed only after an
+        // unambiguous ACCEPTED ALTA. A bank receipt without a PDF is separate.
+        foreach ($invoiceIds as $invoiceId) {
+            $aeat = (new AeatInvoiceDeliveryGate())->inspect($sif, $invoiceId);
+            if ($aeat['ready'] !== true) {
+                return [
+                    'ready' => false,
+                    'reason' => $aeat['reason'] === 'AEAT_PENDING' ? 'WAIT_AEAT' : $aeat['reason'],
+                    'uuid_notification' => $row['UUID_NOTIFICATION'],
+                ];
+            }
+        }
+
         // Validate EVERY frozen fiscal receiver before touching private PDF
         // bytes. Payment/inscription contact and outbox hash alone are not
         // authorization to transmit a different person's fiscal invoice.
