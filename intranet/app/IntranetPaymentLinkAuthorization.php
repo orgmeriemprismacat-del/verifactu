@@ -78,8 +78,8 @@ final class IntranetPaymentLinkAuthorization
             if (!is_array($parts)
                 || ($parts['scheme'] ?? null) !== 'https'
                 || ($parts['host'] ?? null) !== 'intranet-dev.prisma.cat'
-                || isset($parts['user'], $parts['pass'])
-                || isset($parts['port'])
+                || isset($parts['user']) || isset($parts['pass'])
+                || (isset($parts['port']) && $parts['port'] !== 443)
                 || isset($parts['fragment'])) {
                 throw new RuntimeException('Referència de la petició no autoritzada', 403);
             }
