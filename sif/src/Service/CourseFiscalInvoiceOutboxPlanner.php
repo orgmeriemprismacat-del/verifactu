@@ -55,6 +55,17 @@ final class CourseFiscalInvoiceOutboxPlanner
                 )
                 WHERE n.TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'
                   AND f.ESTAT_FACTURA = 'ISSUED' AND f.ESTAT_AEAT = 'ACCEPTED'
+                  AND EXISTS (
+                      SELECT 1 FROM payment_allocation pa
+                      WHERE pa.UUID_PAYMENT = n.UUID_PAYMENT
+                        AND pa.UUID_FACTURA = n.UUID_FACTURA
+                  )
+                  AND EXISTS (
+                      SELECT 1 FROM course_payment_fiscal_link cfl
+                      WHERE cfl.DS_ORDER = JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.ds_order'))
+                        AND cfl.UUID_PAYMENT = n.UUID_PAYMENT
+                        AND cfl.UUID_FACTURA = n.UUID_FACTURA
+                  )
                   AND n.ID = (
                       SELECT MIN(firstn.ID) FROM notification_outbox firstn
                       WHERE firstn.UUID_FACTURA = n.UUID_FACTURA
