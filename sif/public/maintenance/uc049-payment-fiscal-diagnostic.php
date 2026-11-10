@@ -152,23 +152,19 @@ try {
     if (($config['env'] ?? null) !== 'development') {
         throw new \RuntimeException('Unexpected environment');
     }
-    $stage = 'SIF_DATABASE';
-    $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
-    // All queries below are fixed, parameterized SELECTs. This endpoint
-    // must never include any worker script or acquire a queue lock.
-    $clock = $db->query(
-        'SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW()) AS OFFSET_MINUTES'
-    );
-    if (!$clock) throw new \RuntimeException('Database clock unavailable');
-
+    // Gather deployment evidence even when SIF DB is down. This is the
+    // main reason this temporary diagnostic exists; do not return an empty 503
+    // before checking the actual PHP files loaded on the server.
+    $db = null;
+    $issues = [];
     $out = [
         'ok' => true,
         'read_only' => true,
         'environment' => 'development',
         'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
-        'sif_database_connected' => true,
+        'sif_database_connected' => false,
         'web_database_connected' => false,
-        'mysql_clock_offset_minutes' => (int) $clock->fetchColumn(),
+        'mysql_clock_offset_minutes' => null,
         'runtime' => [
             'redsys_deferred_dispatcher' => is_file($root . '/src/Service/RedsysDeferredCallbackDispatcher.php'),
             'redsys_worker' => is_file($root . '/scripts/process-redsys-callback-queue.php'),
@@ -237,6 +233,28 @@ try {
         }
     }
     unset($expected, $source, $actualSha);
+    $stage = 'SIF_DATABASE';
+    try {
+        $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        // The database server enforces SELECT-only for this entire diagnostic,
+        // even if an accidental writer query is introduced in the future.
+        $db->exec('SET TRANSACTION READ ONLY');
+        if (!$db->beginTransaction()) {
+            throw new \RuntimeException('Read-only transaction unavailable');
+        }
+        $clock = $db->query(
+            'SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW()) AS OFFSET_MINUTES'
+        );
+        if (!$clock) throw new \RuntimeException('Database clock unavailable');
+        $out['mysql_clock_offset_minutes'] = (int) $clock->fetchColumn();
+        $out['sif_database_connected'] = true;
+    } catch (\Throwable) {
+        $issues[] = 'SIF_DATABASE_UNAVAILABLE';
+        if ($db instanceof \PDO && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        $db = null;
+    }
     $stage = 'WEB_DATABASE';
     try {
         $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
