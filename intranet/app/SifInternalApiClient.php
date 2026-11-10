@@ -866,13 +866,23 @@ class SifInternalApiClient
      * authorization, not the course debt, invoice or already collected money.
      * The SIF will bind the action to the signed actor identity.
      */
+    /** Minimal SIF identity preflight; does not inspect or alter fiscal debt. */
+    public function previewOriginalCoursePaymentLink(
+        string $actorId, array $roles, int $idInsc, int $idpag
+    ): array {
+        return $this->blockOriginalCoursePaymentLink(
+            $actorId, $roles, $idInsc, $idpag, 'ADMIN_INVALIDATION', 'CURS', true
+        );
+    }
+
     public function blockOriginalCoursePaymentLink(
         string $actorId,
         array $roles,
         int $idInsc,
         int $idpag,
         string $reasonCode,
-        string $sourceType = 'CURS'
+        string $sourceType = 'CURS',
+        bool $preview = false
     ): array {
         if ($idInsc <= 0 || $idpag <= 0
             || !in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)
@@ -903,7 +913,7 @@ class SifInternalApiClient
         return $this->requestTo(
             $url, $signedPath, $actorId, $roles,
             [
-                'action' => 'block_original_course_link',
+                'action' => $preview ? 'preview_original_course_link' : 'block_original_course_link',
                 'source_type' => $sourceType,
                 'source_id' => (string) $idInsc,
                 'idpag' => $idpag,
