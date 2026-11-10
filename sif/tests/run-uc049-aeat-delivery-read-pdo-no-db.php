@@ -59,7 +59,7 @@ $db->rows = [[
     'RECORD_ORDER' => 4, 'QUEUE_ORDER' => '4', 'RECORD_TYPE' => 'ALTA',
     'RECORD_AEAT' => 'ACCEPTED', 'QUEUE_STATUS' => 'SENT',
     'RECORD_SENT_AT' => '2026-11-10 10:00:00', 'QUEUE_SENT_AT' => '2026-11-10 10:00:00',
-    'RECORD_RESPONSE' => '{"requires_review":false}',
+    'RECORD_RESPONSE' => '{"estado_registro":"Correcto","requires_review":false,"duplicate":false,"response_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}',
 ]];
 $gate = new AeatInvoiceDeliveryGate();
 $assert = static function (bool $ok, string $label): void {
