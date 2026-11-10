@@ -26,7 +26,7 @@ final class CourseFiscalCheckoutContactGuard
             throw SifException::conflict('Course fiscal contact requires verified original checkout identity');
         }
         $stmt = $db->prepare(
-            "SELECT SNAPSHOT_JSON FROM redsys_payment_intent
+            "SELECT IDPAG, SOURCE_ID, SNAPSHOT_JSON FROM redsys_payment_intent
              WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
                AND SOURCE_TYPE = 'CURS' LIMIT 2"
         );
@@ -43,7 +43,16 @@ final class CourseFiscalCheckoutContactGuard
         } catch (\JsonException) {
             throw SifException::conflict('Course fiscal checkout snapshot corrupted');
         }
-        $confirmed = is_array($snapshot) ? ($snapshot['confirmed_billing'] ?? null) : null;
+        if (!is_array($snapshot)
+            || !ctype_digit((string) ($rows[0]['SOURCE_ID'] ?? ''))
+            || !ctype_digit((string) ($rows[0]['IDPAG'] ?? ''))
+            || (int) $rows[0]['SOURCE_ID'] <= 0
+            || (int) $rows[0]['IDPAG'] <= 0
+            || (string) ($snapshot['inscription']['ID'] ?? '') !== (string) $rows[0]['SOURCE_ID']
+            || (string) ($snapshot['payment']['idpag'] ?? '') !== (string) $rows[0]['IDPAG']) {
+            throw SifException::conflict('Course fiscal contact differs from signed intent enrollment ownership');
+        }
+        $confirmed = $snapshot['confirmed_billing'] ?? null;
         if (!is_array($confirmed)
             || !is_string($snapshot['billing_confirmed_at'] ?? null)
             || trim($snapshot['billing_confirmed_at']) === '') {
