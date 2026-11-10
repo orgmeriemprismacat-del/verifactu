@@ -122,6 +122,13 @@ foreach($cronScripts as $file=>$markers){
     $check('private gated Comvive worker: '.$file,$ok);
 }
 $inspector=(string)file_get_contents($root.'/src/Service/PostPaymentPipelineInspector.php');
+
+$check('inspector reads AEAT canonical global head/hold without queue writes',
+    str_contains($inspector, 'FiscalQueueMetricsRepository())->snapshot($db)')
+    && str_contains($inspector, "'head_status'")
+    && str_contains($inspector, "'unresolved_dead_letter'")
+    && str_contains($inspector, "'flow_control_hold'")
+    && !str_contains($inspector, 'runOnce('));
 $launch=(string)file_get_contents($root.'/scripts/comvive-postpayment-pipeline-inspect.php');
 $check('combined triage is read-only and CLI-only',
     str_contains($launch,"PHP_SAPI !== 'cli'")
