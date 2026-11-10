@@ -11,11 +11,11 @@ final class UC116SecretaryAccess
             throw new RuntimeException('UC116_SECRETARY_DISABLED',503);
         }
     }
-    /** The only staff role policy is apartats.ROLS_EDITAR. */
-    public static function actor(bool $sessionVerified):array
+    /** The only staff role policy is the matching apartats column. */
+    public static function actor(bool $sessionVerified,string $permission='READ'):array
     {
         require_once __DIR__ . '/IntranetDiscountSectionAccess.php';
-        return IntranetDiscountSectionAccess::actor($sessionVerified, 'WRITE');
+        return IntranetDiscountSectionAccess::actor($sessionVerified,$permission);
     }
 
     public static function csrf():string
