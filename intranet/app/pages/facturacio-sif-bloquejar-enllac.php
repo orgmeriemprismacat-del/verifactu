@@ -27,6 +27,7 @@ try {
         throw new RuntimeException('Ruta exclusiva d’INTRA DEV', 404);
     }
     $user = IntranetPaymentLinkAuthorization::open();
+    $_SESSION['dev_seen_at'] = time();
     if (!isset($_SESSION['csrf_sif_link_admin'])
         || !is_string($_SESSION['csrf_sif_link_admin'])
         || preg_match('/^[a-f0-9]{64}$/D', $_SESSION['csrf_sif_link_admin']) !== 1) {
