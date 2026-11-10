@@ -14,6 +14,18 @@ try {
         throw new RuntimeException('Metode no permes', 405);
     }
     require dirname(__DIR__) . '/inc/comprovarSessio.php';
+    // Entry visibility follows the current apartats ACL, not the menu HTML.
+    // This check only opens the shell; business scopes remain independent.
+    $sessionUser = $_SESSION['usuari'] ?? null;
+    if (!($configOk ?? false) || session_status() !== PHP_SESSION_ACTIVE
+        || !is_string($sessionUser) || strlen($sessionUser) > 65536) {
+        throw new RuntimeException('INTRA_DISCOUNTS_SESSION_REQUIRED', 401);
+    }
+    require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
+    $viewer = @unserialize($sessionUser, [
+        'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64,
+    ]);
+    LegacyInvoiceReadAuthorization::assertCanView($viewer, '/alumnes/validar-descomptes/');
     // Independent business permissions: neither screen disables the other.
     // UC116 read roles (Gestió/Facturació/Secretaria) are resolved from rols
     // in the same rechecked Intranet session, not the USOC action policy.
@@ -74,11 +86,11 @@ try {
     } catch (Throwable $ignored) {
         // Owner rights are independent of secretary evidence and USOC rights.
     }
-    if (!$uc116Authorized && !$uc019Authorized
+    // Menu access is not a right to read sensitive cases or approve discounts.
+    // Keep the page visible with no business data when no scope is granted.
+    $noBusinessViews = !$uc116Authorized && !$uc019Authorized
         && !$uc116SecretaryAuthorized && !$uc020bSecretaryAuthorized
-        && !$uc020bGrantOwnerAuthorized) {
-        throw new RuntimeException('No authorized discount view is available.', 403);
-    }
+        && !$uc020bGrantOwnerAuthorized;
 } catch (Throwable $error) {
     $code = (int) $error->getCode();
     http_response_code(in_array($code, [401, 403, 405, 503], true) ? $code : 503);
@@ -116,6 +128,13 @@ small { color: #444; }
 <body data-uc019-actor="<?= htmlspecialchars($actorScope, ENT_QUOTES, 'UTF-8') ?>">
 <main>
 <h1>Validació de descomptes</h1>
+<?php if ($noBusinessViews): ?>
+<section aria-labelledby="descomptes-no-disponibles">
+<h2 id="descomptes-no-disponibles">Funcionalitats no disponibles</h2>
+<p>Tens accés a aquest apartat de la intranet, però actualment no hi ha cap funció de consulta o validació habilitada per als teus permisos i la configuració d'aquest entorn.</p>
+<p><small>L'accés al menú no autoritza consultar descomptes sensibles, obrir justificants ni aprovar una matrícula. Secretaria o l'administració de rols poden revisar els permisos corresponents.</small></p>
+</section>
+<?php endif; ?>
 <?php if ($uc020bGrantOwnerAuthorized): ?>
 <section aria-labelledby="administrar-permisos-documentals">
 <h2 id="administrar-permisos-documentals">Administració de permisos documentals</h2>
