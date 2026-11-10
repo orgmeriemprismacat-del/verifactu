@@ -135,6 +135,9 @@ try {
             'aeat_mode' => in_array(getenv('SIF_AEAT_MODE'), ['test', 'production'], true)
                 ? (string) getenv('SIF_AEAT_MODE') : 'disabled_or_unknown',
             'fiscal_mail_auto_enqueue' => getenv('SIF_COURSE_FISCAL_INVOICE_AUTO_ENQUEUE') === '1',
+            'redsys_cron_mode' => strtoupper((string) (getenv('SIF_REDSYS_CRON_DEV_MODE') ?: 'PREFLIGHT')) === 'RUN' ? 'RUN' : 'PREFLIGHT_OR_UNKNOWN',
+            'redsys_cron_enabled' => getenv('SIF_REDSYS_CRON_DEV_ENABLED') === '1',
+            'smtp_enabled' => getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1',
         ],
     ];
     $stage = 'WEB_DATABASE';
@@ -225,11 +228,31 @@ try {
             [$i['UUID_INTENT']]
         );
         $pay = $one($db,
-            'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, ESTAT
-             FROM payment_transaction WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 2',
+            "SELECT UUID_PAYMENT, TIPUS_MOVIMENT, ESTAT
+             FROM payment_transaction
+             WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?
+               AND TIPUS_MOVIMENT = 'CHARGE' LIMIT 2",
             [$dsOrder, $dsOrder]
         );
         $invoiceUuid = is_string($q['UUID_FACTURA'] ?? null) ? $q['UUID_FACTURA'] : '';
+        $paymentAllocationCount = 0;
+        if ($pay !== null) {
+            // Money/invoice may have COMMITTED even if a later legacy
+            // projection failed before queue PROCESSED persisted its UUID.
+            $alloc = $db->prepare(
+                'SELECT DISTINCT UUID_FACTURA FROM payment_allocation
+                 WHERE UUID_PAYMENT = ? LIMIT 2'
+            );
+            if (!$alloc || !$alloc->execute([(string) $pay['UUID_PAYMENT']])) {
+                throw new \RuntimeException('Read-only payment linkage unavailable');
+            }
+            $allocations = $alloc->fetchAll(\PDO::FETCH_COLUMN);
+            if (!is_array($allocations)) throw new \RuntimeException('Payment linkage fetch failed');
+            $paymentAllocationCount = count($allocations);
+            if ($invoiceUuid === '' && $paymentAllocationCount === 1) {
+                $invoiceUuid = (string) $allocations[0];
+            }
+        }
         $invoice = $invoiceUuid === '' ? null : $one($db,
             'SELECT ESTAT_FACTURA, ESTAT_AEAT FROM factura WHERE UUID_FACTURA = ? LIMIT 2',
             [$invoiceUuid]
@@ -274,6 +297,7 @@ try {
             'job_due_mysql' => $q === null ? null : (bool) $q['IS_DUE'],
             'sif_charge' => $pay === null ? 'MISSING' : (string) $pay['ESTAT'],
             'sif_charge_type' => $pay === null ? null : (string) $pay['TIPUS_MOVIMENT'],
+            'payment_invoice_allocations' => $paymentAllocationCount,
             'invoice' => $invoice === null ? 'MISSING' : (string) $invoice['ESTAT_FACTURA'],
             'invoice_aeat' => $invoice === null ? null : (string) $invoice['ESTAT_AEAT'],
             'aeat_queue' => $fiscal === null ? 'MISSING' : (string) $fiscal['STATUS'],
