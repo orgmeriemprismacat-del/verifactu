@@ -15,6 +15,7 @@ L'endpoint **temporal de només lectura** és `public/maintenance/uc049-payment-
 
 ### Com interpretar el JSON
 
+- `source_checks.*=EXACT_DEPLOYMENT`: el fitxer privat PHP és idèntic byte a byte al Git blob auditat; `DIFFERENT_VERSION` indica un desplegament diferent (també per salts de línia) i `PHP_PARSE_ERROR` una errada detectada pel parser **del PHP del hosting**. Els fitxers no s'executen durant aquesta comprovació. `php_runtime` indica versió i extensions del servidor.
 - `runtime.redsys_deferred_dispatcher=false`: el hosting no té desplegat el dispatcher per origen de la PR #1668, encara que GitHub `main` sí.
 - `redsys_last_run.status=FAILED`: comprovar `stage` i el log privat `redsys-worker-last.json` via FTP; el diagnòstic no revela errors SQL ni codi PHP.
 - `worker_job=QUEUED`, `worker_attempts=0`, `job_due_mysql=true`: el worker no ha reclamat aquella fila. Verificar cron, config, despliegue, PHP CLI i connectivitat.
