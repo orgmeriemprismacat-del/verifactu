@@ -11,22 +11,13 @@ final class UC116SecretaryAccess
             throw new RuntimeException('UC116_SECRETARY_DISABLED',503);
         }
     }
+    /** The only staff role policy is apartats.ROLS_EDITAR. */
     public static function actor(bool $sessionVerified):array
     {
-        if(!$sessionVerified||session_status()!==PHP_SESSION_ACTIVE
-            ||!is_string($_SESSION['usuari']??null)||strlen($_SESSION['usuari'])>65536){
-            throw new RuntimeException('UC116_SECRETARY_SESSION_UNVERIFIED',401);
-        }
-        require_once __DIR__ . '/Text.php';require_once __DIR__ . '/Usuari.php';
-        require_once __DIR__ . '/SifAuthenticatedActor.php';
-        $user=@unserialize($_SESSION['usuari'],['allowed_classes'=>[Usuari::class,Text::class],'max_depth'=>64]);
-        [$actor,$roles]=SifAuthenticatedActor::fromUser($user);
-        $permitted=array_values(array_filter(array_map('trim',explode(',',(string)(getenv('SIF_UC116_SECRETARY_ROLES')?:'')))));
-        if($permitted===[]||array_intersect($roles,$permitted)===[]){
-            throw new RuntimeException('UC116_SECRETARY_ROLE_NOT_GRANTED',403);
-        }
-        return [$actor,$roles];
+        require_once __DIR__ . '/IntranetDiscountSectionAccess.php';
+        return IntranetDiscountSectionAccess::actor($sessionVerified, 'WRITE');
     }
+
     public static function csrf():string
     {
         if(session_status()!==PHP_SESSION_ACTIVE)throw new RuntimeException('UC116_SESSION_REQUIRED',401);
