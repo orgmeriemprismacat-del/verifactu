@@ -176,6 +176,30 @@ $check('payment, fiscal and SMTP are separate',
     && !str_contains($worker, 'registerPayment(')
     && !str_contains($producer, 'send('));
 
+$usocPayload = [
+    'source_type' => 'USOC_ALUMNE',
+    'recipient_resolution' => CoursePaymentBillingRecipient::RESOLUTION,
+    'payment_status' => 'PAID',
+    'remaining_after' => '0.00',
+    'payment_amount' => '10.00',
+    'confirmed_amount' => '10.00',
+    'projected_payment' => '10.00',
+    'contract_total' => '10.00',
+];
+$usocApproved = true;
+try {
+    \Prisma\Sif\Service\UsocStudentPaymentNoticeVerifier::assertPayload($usocPayload);
+} catch (Throwable) {
+    $usocApproved = false;
+}
+$check('USOC student notice accepts frozen PAY billing recipient',
+    $usocApproved);
+$oldUsoc = $usocPayload;
+$oldUsoc['recipient_resolution'] = 'LEGACY_INSCRIPTION_EMAIL_HASH';
+$check('USOC old academic email marker is blocked',
+    $reject(static fn() =>
+        \Prisma\Sif\Service\UsocStudentPaymentNoticeVerifier::assertPayload($oldUsoc)));
+
 $usoc = (string) file_get_contents(
     dirname(__DIR__) . '/src/Service/UsocStudentPaymentNoticeVerifier.php'
 );
