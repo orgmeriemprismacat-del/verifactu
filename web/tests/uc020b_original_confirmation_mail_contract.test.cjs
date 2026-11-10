@@ -34,8 +34,8 @@ test(page.includes('getTemplate_Pagament_VistaPagFooter()')
 test(!page.includes('servidor SMTP ha acceptat') && !page.includes('Entorn de proves:'),
   'no DEV SMTP implementation details in public confirmation');
 test(page.includes('http_response_code(403)'), 'direct access without grant denied');
-test(page.includes('No hi ha plaça reservada ni factura')
-    || page.includes('No hi ha plaça reservada, cobrament ni factura'), 'no economic confirmation');
+test(page.includes('De moment no has de fer cap pagament.')
+    && !page.includes('No hi ha plaça reservada ni factura'), 'pending confirmation without unwanted economic phrase');
 test(!page.includes('efectPagAuto') && !page.includes('<form'), 'no payment UI or forms');
 test(session.includes("'httponly' => true") && session.includes("'secure' => true"), 'confirmation cookie guarded');
 test(!session.includes('requestToken') || session.includes('NEVER be placed in a URL'), 'session does not store original request token');
