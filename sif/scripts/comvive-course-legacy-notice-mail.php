@@ -34,9 +34,14 @@ try {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','QA_RECIPIENT_UNAVAILABLE');
         exit(1);
     }
-    $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
-    $smtp=(new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web,'development');
+    try {
+        $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $smtp=(new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
+            ->resolve($web,'development');
+    } catch (\Throwable) {
+        $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','SMTP_PROFILE_UNAVAILABLE');
+        exit(1);
+    }
     $smtp['env']='development';
     $smtp['dev_test_recipient']=$qa;
     $transport=new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
