@@ -101,6 +101,18 @@ La porta productiva és deliberadament doble: el script worker valida l'autoritz
 
 
 
+## UC-058 · Credencials SMTP originals de pagament CURS (proposta DEV)
+
+**Origen auditat:** `original/web/realitzaPagamentAutomatic.php` llegeix `WEB.params` amb `TIPUS='autentificacioPagament'`, `DATAI<=CURRENT_TIMESTAMP` i `DATAF` buit o futur. `VALOR` es compon de `username|password|nomFrom`. `MailSMTPComvive` utilitza host `prisma.cat`, port `587` i TLS. Aquest identificador **no és** `autentificacioInscripcio` ni `autentificacioInscripcioCopiaInscripcionsFormacio`.
+
+**A PAY-DEV:** `CoursePaymentLegacySmtpProfile` utilitza l'accés canònic `SIF_LEGACY_DB_*` ja disponible, verifica que `DATABASE()=web_dev` i recupera una sola fila activa `params`, de manera estrictament read-only. El mailer CURS pren aquesta configuració abans del claim SMTP, sense duplicar password en `runtime-secrets.ini`. En absència o amb diversos registres actius, **no envia**, i no torna a un altre compte. El QA continua redirigit exclusivament a `SIF_DEV_SMTP_TEST_RECIPIENT`.
+
+El preflight `comvive-postpayment-pipeline-inspect.php` mostrarà `smtp.smtp_credentials_source=WEB_PARAMS_AUTENTIFICACIO_PAGAMENT`, `smtp_settings_present=true|false` i `smtp_transport_verified=false`: `true` només vol dir que el registre actiu té estructura coherent, no que el servidor SMTP l'hagi acceptat. No s'imprimeixen usuari, contrasenya, remitent o `VALOR`. **Cal verificar que `web_dev.params` contingui aquest registre** abans de l'enviament de prova; la connexió a `web_dev` per si sola no ho acredita. PRE/PROD mantenen les variables SMTP vigents.
+
+**Avisos múltiples de l'original:** en pagament aprovat, `Mail` a Gestió i Suport, `MailSMTPComvive` a resguard intern i al comprador, i Secretaria addicional en liquidació de morositat; denegacions amb avís intern i dos correus. El SIF actual només té el correu fiscal del cobrament CURS: **no s'han reintroduït ni activat** els altres avisos en aquesta proposta. Han de tenir contractes d'outbox i claus d'idempotència pròpies per destinatari/tipus, no BCC ni SMTP dins la notificació Redsys. Els correus tècnics prepagament amb dades personals del legacy no s'han de restaurar.
+
+Prova sense xarxa/BD real: `php sif/tests/run-uc058-legacy-web-params-smtp-no-db.php`. [Decisió pendent i traçabilitat](../../00-control/01-governanca/DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01.md). **Implementat en branca; FTP, WEB_DEV.params i SMTP QA no verificats.**
+
 ## PAY-DEV · circuit complet després del cobrament: AEAT TEST, PDF/QR i SMTP QA (10/11/2026)
 
 **Tres cues independents, cap reemissió fiscal.** El SIF emet factura i encola AEAT/PDF, però els workers `run-aeat-worker.php --send-test`, `run-document-worker.php` i `process-course-notification-outbox.php` s'han d'executar per separat. Ni `ESTAT_FACTURA=ISSUED` ni `notification_outbox=PENDING` són prova de PDF generat, de registre AEAT acceptat o de correu enviat. Les factures DEV `A2026/002923` i `A2026/002922` estaven `ISSUED` amb AEAT PENDING, 0 documents i avisos PENDING.
