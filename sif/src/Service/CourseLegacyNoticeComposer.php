@@ -48,10 +48,12 @@ final class CourseLegacyNoticeComposer
             throw SifException::conflict('Frozen course title cannot be used in notice');
         }
         $amount=(string)$info['amount'];
-        $subject=$event==='ACCEPTED' ? 'Pagament TPV · PrisMa · '.$order
-            : 'Pagament denegat · PrisMa · '.$order;
+        $role=(string)$recipient['type'];
+        $subject=$event==='ACCEPTED'
+            ? 'Pagament TPV · '.$role.' · PrisMa · '.$order
+            : 'Pagament denegat · '.$role.' · PrisMa · '.$order;
         if (str_starts_with($code,'COURSE_TPV_DENEGAT_')) {
-            $text="Hem rebut un resultat de pagament denegat per al curs «{$title}».\n"
+            $text="Avís: {$role}.\nHem rebut un resultat de pagament denegat per al curs «{$title}».\n"
                 ."Comanda: {$order}\nImport intentat: {$amount} €\n"
                 ."No consta cap cobrament confirmat d'aquest intent. "
                 ."Per continuar, revisa el teu mitjà de pagament o contacta amb Secretaria.\n\nPrisMa";
@@ -62,7 +64,7 @@ final class CourseLegacyNoticeComposer
             }
             $summary=$info['payment_status']==='PAID' ? 'Pagament complet'
                 : 'Pagament parcial';
-            $text="Pagament TPV confirmat a PrisMa.\nComanda: {$order}\n"
+            $text="Avís intern: {$role}.\nPagament TPV confirmat a PrisMa.\nComanda: {$order}\n"
                 ."Curs: {$title}\nImport cobrat: {$amount} €\n"
                 ."Factura: {$number}\nEstat després del cobrament: {$summary}\n";
             if ($code==='COURSE_TPV_MOROSITAT') {
