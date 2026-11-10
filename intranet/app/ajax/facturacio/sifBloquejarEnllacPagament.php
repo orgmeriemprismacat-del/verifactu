@@ -1,92 +1,77 @@
 <?php
-
 declare(strict_types=1);
 
 /**
- * Opt-in Intranet AJAX controller. No public web/PAY access and no HTML form.
- * The existing Intranet bootstrap owns the authenticated session.
+ * Authorized Intranet DEV endpoint for the original CURS link only.
+ * Debt issuance, school payer changes and fiscal operations have their own
+ * separate policies; this route must never be an administrative bypass.
  */
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, private, max-age=0');
 header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
 
-if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     http_response_code(405);
-    echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
+    header('Allow: POST');
+    echo '{"ok":false,"error":"Method not allowed"}';
     return;
 }
-if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
-    || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
-) {
-    http_response_code(503);
-    echo json_encode(['ok' => false, 'error' => 'Payment link administration is disabled']);
-    return;
-}
-
 $root = dirname(__DIR__, 3);
-chdir($root);
 $sessionUser = null;
-$sessionIntranet = null;
 
 try {
-    // Existing Intranet controls, shared with SIF course-change preview.
-    ob_start();
-    try {
-        require_once $root . '/app/inc/comprovarSessio.php';
-    } finally {
-        ob_end_clean();
+    if (!@chdir($root)) {
+        throw new RuntimeException('Intranet runtime unavailable', 503);
     }
-    if (!isset($configOk) || !$configOk
-        || !isset($_SESSION['usuari'], $_SESSION['intranet'])
-    ) {
-        throw new RuntimeException('Session not authorized', 401);
-    }
-
-    // Load the classes before the established serialized-session format.
-    require_once $root . '/app/Usuari.php';
-    require_once $root . '/app/Intranet.php';
-    require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+    require_once $root . '/app/IntranetPaymentLinkAuthorization.php';
     require_once $root . '/app/SifPaymentLinkAdminService.php';
 
-    $sessionUser = is_object($_SESSION['usuari'])
-        ? $_SESSION['usuari'] : unserialize((string) $_SESSION['usuari']);
-    $sessionIntranet = is_object($_SESSION['intranet'])
-        ? $_SESSION['intranet'] : unserialize((string) $_SESSION['intranet']);
-    if (!is_object($sessionUser) || !is_object($sessionIntranet)) {
-        throw new RuntimeException('Invalid authenticated Intranet session', 401);
+    // The bootstrap revalidates current roles/credential against intra_dev.
+    $sessionUser = IntranetPaymentLinkAuthorization::open();
+    IntranetPaymentLinkAuthorization::assertSameOrigin();
+
+    $csrfSession = $_SESSION['csrf_sif_link_admin'] ?? null;
+    $csrfHeader = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+    if (!is_string($csrfSession) || !is_string($csrfHeader)
+        || strlen($csrfSession) !== 64 || strlen($csrfHeader) !== 64
+        || !hash_equals($csrfSession, $csrfHeader)) {
+        throw new RuntimeException('CSRF de la intranet no vàlid', 403);
     }
-
-    LegacyInvoiceMutationAuthorization::assertSameOrigin();
-    LegacyInvoiceMutationAuthorization::assertCanEdit(
-        $sessionUser, $sessionIntranet, '/alumnes/factura/'
-    );
-
-    $csrfSession = (string) ($_SESSION['csrf_sif_link_admin'] ?? '');
-    $csrfHeader = trim((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
-    if ($csrfSession === '' || $csrfHeader === ''
-        || !hash_equals($csrfSession, $csrfHeader)
-    ) {
-        throw new RuntimeException('Invalid Intranet CSRF token', 403);
-    }
-
+    $_SESSION['dev_seen_at'] = time();
     $raw = file_get_contents('php://input');
-    if (!is_string($raw) || strlen($raw) > 4096) {
-        throw new RuntimeException('Invalid JSON request size', 422);
+    if (!is_string($raw) || $raw === '' || strlen($raw) > 4096) {
+        throw new RuntimeException('JSON d’entrada no vàlid', 422);
     }
     $data = json_decode($raw, true);
     if (!is_array($data)) {
-        throw new RuntimeException('Invalid JSON request', 422);
+        throw new RuntimeException('JSON d’entrada no vàlid', 422);
     }
+    $idInsc = $data['id_insc'] ?? null;
+    $idpag = $data['idpag'] ?? null;
     $action = $data['action'] ?? null;
-    $id = $data['id_insc'] ?? null;
-    if (!is_int($id) || $id < 1) {
-        throw new RuntimeException('Invalid original course enrollment ID', 422);
+    if (!is_int($idInsc) || $idInsc < 1
+        || !is_int($idpag) || $idpag < 1
+        || !is_string($action)
+        || !in_array($action, ['preview_original_course_link','block_original_course_link'], true)) {
+        throw new RuntimeException('Identitat de l’enllaç o acció no vàlida', 422);
     }
 
     $admin = new SifPaymentLinkAdminService();
+    if ($action === 'preview_original_course_link') {
+        $verified = $admin->previewOriginalCourseLink($sessionUser, $idInsc, $idpag);
+        echo json_encode([
+            'ok' => true, 'read_only' => true,
+            'anchor_enrollment_id' => $idInsc,
+            'idpag' => $idpag,
+            'link_blocked' => (bool) ($verified['link_blocked'] ?? false),
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return;
+    }
+
     if ($action === 'read_original_economics') {
         // This read does not authorize a new CHARGE or infer a debt from WEB.
-        $result = $admin->viewOriginalCourseEconomics($sessionUser, $id);
+        $result = $admin->viewOriginalCourseEconomics($sessionUser, $idInsc);
         $pendingReview = (array) ($result['pending_review'] ?? []);
         $hasReviewItems = false;
         foreach ($pendingReview as $items) {
@@ -98,7 +83,7 @@ try {
         echo json_encode([
             'ok' => true,
             'read_only' => true,
-            'anchor_enrollment_id' => $id,
+            'anchor_enrollment_id' => $idInsc,
             'requires_fiscal_balance_review' => true,
             'pending_review' => $hasReviewItems,
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -119,13 +104,13 @@ try {
             throw new RuntimeException('Empremta fiscal invàlida', 422);
         }
         $result = $admin->manageWithdrawnCourseDebt(
-            $sessionUser, $id, $prepare ? 'prepare' : 'preview',
+            $sessionUser, $idInsc, $prepare ? 'prepare' : 'preview',
             $prepare ? $fingerprint : null
         );
         if (!$prepare) {
             echo json_encode([
                 'ok' => true, 'read_only' => true,
-                'id_insc' => $id, 'idpag' => (int) ($result['idpag'] ?? 0),
+                'id_insc' => $idInsc, 'idpag' => (int) ($result['idpag'] ?? 0),
                 'amount' => (string) ($result['amount'] ?? ''),
                 'fingerprint' => (string) ($result['fingerprint'] ?? ''),
                 'course' => $result['course'] ?? [],
@@ -145,15 +130,14 @@ try {
     }
 
     if ($action === 'cancel_withdrawn_debt_link') {
-        if (getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') !== '1'
-            || ($data['confirmed'] ?? null) !== true
+        if (($data['confirmed'] ?? null) !== true
             || !is_string($data['uuid_auth'] ?? null)
             || preg_match('/^[a-f0-9-]{36}$/D', $data['uuid_auth']) !== 1
         ) {
             throw new RuntimeException('Cal confirmar l’anul·lació del nou enllaç', 422);
         }
         $cancelled = $admin->cancelWithdrawnCourseDebtLink(
-            $sessionUser, $id, $data['uuid_auth']
+            $sessionUser, $idInsc, $data['uuid_auth']
         );
         echo json_encode([
             'ok' => true,
@@ -171,7 +155,7 @@ try {
             throw new RuntimeException('Publicació no autoritzada', 422);
         }
         $published = $admin->publishWithdrawnCourseDebtLink(
-            $sessionUser, $id, $data['uuid_auth']
+            $sessionUser, $idInsc, $data['uuid_auth']
         );
         echo json_encode([
             'ok' => true, 'state' => $published['state'],
@@ -182,47 +166,34 @@ try {
         return;
     }
 
-    if ($action !== 'block_original_course_link'
-        || ($data['confirmed'] ?? null) !== true
-    ) {
-        throw new RuntimeException('Explicit payment link block confirmation is required', 422);
+    if (($data['confirmed'] ?? null) !== true
+        || ($data['source_type'] ?? null) !== 'CURS'
+        || !is_string($data['reason_code'] ?? null)
+        || !in_array($data['reason_code'],
+            ['WITHDRAWAL', 'COURSE_CHANGE', 'ADMIN_INVALIDATION'], true)) {
+        throw new RuntimeException('Cal confirmar el motiu i l’anul·lació de l’enllaç', 422);
     }
-    $idpag = $data['idpag'] ?? null;
-    if (!is_int($idpag) || $idpag <= 0) {
-        throw new RuntimeException('Invalid original payment IDPAG', 422);
-    }
-    $reason = $data['reason_code'] ?? null;
-    $source = $data['source_type'] ?? 'CURS';
-    if (!is_string($reason) || !is_string($source)) {
-        throw new RuntimeException('Invalid original payment link scope', 422);
-    }
-    // PAYER_TRANSFER intentionally remains a separate atomic group workflow.
     $result = $admin->blockOriginalCourseLink(
-        $sessionUser, $id, $idpag, $reason, $source
+        $sessionUser, $idInsc, $idpag, $data['reason_code'], 'CURS'
     );
-    http_response_code(200);
+    if (($result['blocked'] ?? null) !== true) {
+        throw new RuntimeException('SIF no ha confirmat el bloqueig', 409);
+    }
     echo json_encode([
-        'ok' => true,
-        'blocked' => true,
+        'ok' => true, 'blocked' => true,
         'idempotency_reused' => (bool) ($result['idempotency_reused'] ?? false),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 } catch (Throwable $error) {
     $code = (int) $error->getCode();
-    $status = $code >= 400 && $code <= 499 ? $code : 503;
+    $status = in_array($code, [401,403,405,409,422], true) ? $code : 503;
     http_response_code($status);
     echo json_encode([
         'ok' => false,
-        'error' => $status === 503
-            ? 'SIF link administration is unavailable'
+        'error' => $status === 503 ? 'El servei SIF no està disponible.'
             : $error->getMessage(),
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } finally {
-    // Restore the current Intranet session format, keeping existing object
-    // identity and avoiding unintentional mutation of other session data.
-    if (is_object($sessionUser)) {
+    if (is_object($sessionUser) && session_status() === PHP_SESSION_ACTIVE) {
         $_SESSION['usuari'] = serialize($sessionUser);
-    }
-    if (is_object($sessionIntranet)) {
-        $_SESSION['intranet'] = serialize($sessionIntranet);
     }
 }

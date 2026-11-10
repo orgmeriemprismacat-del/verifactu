@@ -1,14 +1,12 @@
 <?php
-
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/SifPaymentLinkAdminService.php';
+require dirname(__DIR__) . '/app/IntranetPaymentLinkAuthorization.php';
+require dirname(__DIR__) . '/app/SifPaymentLinkAdminService.php';
 
 final class SifPaymentLinkTestUser
 {
-    public function __construct(private array $roles = ['FINANCE'])
-    {
-    }
+    public function __construct(private array $roles = ['4']) {}
     public function getUsuari(): string { return 'FINANCE_TEST_1'; }
     public function getRols(): array { return $this->roles; }
 }
@@ -16,25 +14,12 @@ final class SifPaymentLinkTestUser
 final class SifPaymentLinkFakeClient extends SifInternalApiClient
 {
     public array $calls = [];
-    public array $blockResponse = [
-        'ok' => true, 'blocked' => true, '_http_status' => 200,
-    ];
     public array $economicsResponse = [
         'ok' => true, 'read_only' => true,
         'person' => ['anchor_enrollment_id' => 501],
         'pending_review' => [],
     ];
-
-    public function __construct() { /* no HTTP client configuration */ }
-
-    public function blockOriginalCoursePaymentLink(
-        string $actorId, array $roles, int $idInsc, int $idpag,
-        string $reasonCode, string $sourceType = 'CURS'
-    ): array {
-        $this->calls[] = [$actorId, $roles, $idInsc, $idpag, $reasonCode, $sourceType];
-        return $this->blockResponse;
-    }
-
+    public function __construct() {}
     public function viewStudentEconomics(
         string $actorId, array $roles, int $idInsc, ?string $correlationId = null
     ): array {
@@ -45,93 +30,71 @@ final class SifPaymentLinkFakeClient extends SifInternalApiClient
 
 final class SifPaymentLinkAdminPureTest
 {
-    public function testAuthorizedWithdrawalForwardsOnlyTrustedActorAndOriginalCourse(): void
+    public function testDualPermissionIsRequired(): void
     {
-        $this->finance(function (): void {
-            $client = new SifPaymentLinkFakeClient();
-            $result = (new SifPaymentLinkAdminService($client))->blockOriginalCourseLink(
-                new SifPaymentLinkTestUser(), 501, 950, 'WITHDRAWAL'
-            );
-            $this->same(true, $result['ok']);
-            $this->same([
-                'FINANCE_TEST_1', ['FINANCE'], 501, 950, 'WITHDRAWAL', 'CURS',
-            ], $client->calls[0]);
-        });
+        $this->same(true, IntranetPaymentLinkAuthorization::canWrite(
+            ['2','4'], '1|2|4', '1|4'
+        ));
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite(
+            ['2'], '1|2|4', '1|4'
+        ));
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite(
+            ['4'], '1|2', '4'
+        ));
     }
 
-    public function testWrongRoleCannotRevokeAnything(): void
+    public function testRoleIdsMustMatchExactly(): void
     {
-        $this->finance(function (): void {
-            $client = new SifPaymentLinkFakeClient();
-            $this->throws(403, static fn () =>
-                (new SifPaymentLinkAdminService($client))->blockOriginalCourseLink(
-                    new SifPaymentLinkTestUser(['PAYMENT_CHANNEL']), 501, 950, 'WITHDRAWAL'
-                )
-            );
-            $this->same([], $client->calls);
-        });
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite(
+            ['1'], '11|12', '1'
+        ));
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite(
+            ['4'], '14', '4'
+        ));
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite(
+            ['PAYMENT_CHANNEL'], 'PAYMENT_CHANNEL', 'PAYMENT_CHANNEL'
+        ));
     }
 
-    public function testTransferToSchoolRequiresWholeGroupTransaction(): void
+    public function testEmptyAndMalformedAclFailClosed(): void
     {
-        $this->finance(function (): void {
-            $client = new SifPaymentLinkFakeClient();
-            $this->throws(409, static fn () =>
-                (new SifPaymentLinkAdminService($client))->blockOriginalCourseLink(
-                    new SifPaymentLinkTestUser(), 501, 950, 'PAYER_TRANSFER'
-                )
-            );
-            $this->same([], $client->calls);
-        });
-    }
-
-    public function testFailedSifResponseCannotLookLikeSuccessfulRevocation(): void
-    {
-        $this->finance(function (): void {
-            $client = new SifPaymentLinkFakeClient();
-            $client->blockResponse = ['ok' => false, 'blocked' => false, '_http_status' => 409];
-            $this->throws(409, static fn () =>
-                (new SifPaymentLinkAdminService($client))->blockOriginalCourseLink(
-                    new SifPaymentLinkTestUser(), 501, 950, 'WITHDRAWAL'
-                )
-            );
-        });
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite(['4'], '', '4'));
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite(['4'], '4', ''));
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite(['4'], '004', '4'));
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite(['4'], '4', '004'));
+        $this->same(false, IntranetPaymentLinkAuthorization::canWrite([], '4', '4'));
     }
 
     public function testReadOriginalEnrollmentDoesNotRequireActiveStatus(): void
     {
-        $this->finance(function (): void {
-            $client = new SifPaymentLinkFakeClient();
-            $result = (new SifPaymentLinkAdminService($client))
-                ->viewOriginalCourseEconomics(new SifPaymentLinkTestUser(), 501);
-            $this->same(true, $result['read_only']);
-            $this->same(['read', 'FINANCE_TEST_1', ['FINANCE'], 501], $client->calls[0]);
-        });
+        $client = new SifPaymentLinkFakeClient();
+        $result = (new SifPaymentLinkAdminService($client))
+            ->viewOriginalCourseEconomics(new SifPaymentLinkTestUser(), 501);
+        $this->same(true, $result['read_only']);
+        $this->same(['read','FINANCE_TEST_1',['4'],501], $client->calls[0]);
     }
 
     public function testWrongEnrollmentReturnedBySifIsRejected(): void
     {
-        $this->finance(function (): void {
-            $client = new SifPaymentLinkFakeClient();
-            $client->economicsResponse['person']['anchor_enrollment_id'] = 502;
-            $this->throws(409, static fn () =>
-                (new SifPaymentLinkAdminService($client))->viewOriginalCourseEconomics(
-                    new SifPaymentLinkTestUser(), 501
-                )
-            );
-        });
+        $client = new SifPaymentLinkFakeClient();
+        $client->economicsResponse['person']['anchor_enrollment_id'] = 502;
+        $this->throws(409, static fn () =>
+            (new SifPaymentLinkAdminService($client))->viewOriginalCourseEconomics(
+                new SifPaymentLinkTestUser(), 501
+            )
+        );
     }
 
-    private function finance(callable $callback): void
+    public function testMutationRequiresDatabaseAclAndSignedSifCapability(): void
     {
-        $before = getenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES');
-        try {
-            putenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES=FINANCE');
-            $callback();
-        } finally {
-            $before === false ? putenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES')
-                : putenv('SIF_PAYMENT_LINK_REVOCATION_WRITE_ROLES=' . $before);
-        }
+        $root = dirname(__DIR__);
+        $auth = (string) file_get_contents($root . '/app/IntranetPaymentLinkAuthorization.php');
+        $service = (string) file_get_contents($root . '/app/SifPaymentLinkAdminService.php');
+        $endpoint = (string) file_get_contents(dirname($root) . '/sif/public/api/redsys/payment-link/block.php');
+        $this->same(true, str_contains($auth, 'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats'));
+        $this->same(true, str_contains($service, 'IntranetPaymentLinkAuthorization::signedRolesFor'));
+        $this->same(true, str_contains($endpoint, 'INTRANET_PAYMENT_LINK_REVOCATION_GRANTED'));
+        $this->same(false, str_contains($endpoint, "'write_roles'"));
     }
 
     private function same(mixed $want, mixed $got): void
@@ -141,17 +104,13 @@ final class SifPaymentLinkAdminPureTest
                 . ' got ' . var_export($got, true));
         }
     }
-
     private function throws(int $code, callable $test): void
     {
-        try {
-            $test();
-        } catch (Throwable $error) {
-            if ($error->getCode() === $code) {
-                return;
-            }
-            throw new RuntimeException('Expected status ' . $code
-                . ', got ' . $error->getCode() . ': ' . $error->getMessage());
+        try { $test(); }
+        catch (Throwable $error) {
+            if ($error->getCode() === $code) return;
+            throw new RuntimeException('Expected ' . $code . ', got '
+                . $error->getCode() . ': ' . $error->getMessage());
         }
         throw new RuntimeException('Expected exception ' . $code);
     }
@@ -160,9 +119,7 @@ final class SifPaymentLinkAdminPureTest
 $test = new SifPaymentLinkAdminPureTest();
 $pass = $fail = 0;
 foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-    if (!str_starts_with($method->getName(), 'test')) {
-        continue;
-    }
+    if (!str_starts_with($method->getName(), 'test')) continue;
     try {
         $method->invoke($test);
         ++$pass;

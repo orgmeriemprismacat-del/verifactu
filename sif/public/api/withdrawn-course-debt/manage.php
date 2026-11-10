@@ -10,6 +10,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\WithdrawalDebtAuthorizationService;
+use Prisma\Sif\Service\PaymentLinkIntranetAcl;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -40,16 +41,18 @@ try {
             ?? '/api/withdrawn-course-debt/manage.php')
     );
 
-    $financeRoles = array_values(array_unique(array_filter(array_map(
-        static fn ($value): string => strtoupper(trim((string) $value)),
-        (array) (($config['payment_link_revocation'] ?? [])['write_roles'] ?? [])
-    ))));
-    $actual = array_map('strtoupper', (array) ($actor['roles'] ?? []));
-    if ($financeRoles === [] || array_intersect($financeRoles, $actual) === []
-        || in_array('PAYMENT_CHANNEL', $actual, true)
+    // The existing INTRA DEV apartats table is the source of all human
+    // permissions. HMAC authenticates the internal caller; SIF also checks
+    // current actor roles and exact VIEW+EDIT policy directly in intra_dev.
+    $roles = array_map('strtoupper', (array) ($actor['roles'] ?? []));
+    if (!in_array('INTRANET_PAYMENT_LINK_REVOCATION_GRANTED', $roles, true)
+        || in_array('PAYMENT_CHANNEL', $roles, true)
     ) {
-        throw SifException::forbidden('Dedicated finance backoffice role required');
+        throw SifException::forbidden('Signed Intranet link administration grant required');
     }
+    $intranetDb = ConnectionFactory::makeLegacyIntranet($config);
+    (new PaymentLinkIntranetAcl())->assertAllowed($intranetDb, (string) $actor['actor_id']);
+    $intranetDb = null;
 
     $data = json_decode($body, true);
     if (!is_array($data) || !is_int($data['id_insc'] ?? null)

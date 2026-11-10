@@ -1,3 +1,7 @@
+## 2026-11-10 · DEC-UC006-INTRA-REVOCACIO-MENU-ACL-2026-11-10-01 — Gestió d’enllaços amb apartats i rols de la intranet
+
+**ACORDADA expressament per la responsable:** el mòdul «Anul·lar enllaç de pagament» depèn de «Facturació → Gestió de pagaments», utilitza la mateixa UI, sessió i menú d'INTRA DEV, i autoritza amb els camps vigents ROLS_VISUALITZAR i ROLS_EDITAR de intra_dev.apartats en lloc de configurar rols al runtime SIF. Per defecte només SUPERADMIN; els altres rols es gestionen a l'apartat existent «Gestionar accessos». El SIF rep una afirmació de privilegi signada i manté intactes deutes, factures i cobraments. **Codi i SQL en branca, no desplegat ni verificat en MySQL/HTTP.** [Decisió i GO/NO-GO](DEC-UC006-INTRA-REVOCACIO-MENU-ACL-2026-11-10-01.md).
+
 ## 2026-11-09 · DEC-UC014-UC107-RESTORE-PRISMA-SHELL-DIRECT-HASH-2026-11-09-01 — UI original, HASH directe i correus DEV
 
 **ACORDADA expressament:** restaurar capçalera, footer i estil PrisMa a PAY sense recuperar un pas intermedi ni alterar Redsys/SIF; fer que la confirmació de matrícula CURS mantingui `/confirmacio/HASH` amb token V2 verificat i selector AJAX opac, sense fragment `#`. Conservar el mail d'inscripció UC107 (mode DEV `mock/sink/redirect`, sense entrega a alumnes a DEV) separat del correu SIF després de cobrament confirmat. [Decisió, restriccions i evidència de codi](DEC-UC014-UC107-RESTORE-PRISMA-SHELL-DIRECT-HASH-2026-11-09-01.md). Cap HTTP/FTP/SMTP real autoritzat per aquesta implementació.
