@@ -29,9 +29,12 @@ $cases = [
     ['missing sent date', ['RECORD_SENT_AT'=>null], false, 'AEAT_EVIDENCE_MISMATCH'],
     ['missing response', ['RECORD_RESPONSE'=>null], false, 'AEAT_EVIDENCE_MISMATCH'],
     ['malformed response', ['RECORD_RESPONSE'=>'{'], false, 'AEAT_EVIDENCE_MISMATCH'],
-    ['duplicate acceptance', ['RECORD_RESPONSE'=>'{"duplicate":true}'], false, 'AEAT_REVIEW'],
-    ['review required', ['RECORD_RESPONSE'=>'{"requires_review":true}'], false, 'AEAT_REVIEW'],
+    ['duplicate acceptance', ['RECORD_RESPONSE'=>'{"estado_registro":"Correcto","duplicate":true,"requires_review":false,"response_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'], false, 'AEAT_REVIEW'],
+    ['review required', ['RECORD_RESPONSE'=>'{"estado_registro":"Correcto","duplicate":false,"requires_review":true,"response_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'], false, 'AEAT_REVIEW'],
     ['not issued', ['INVOICE_STATUS'=>'DRAFT'], false, 'INVOICE_NOT_ISSUED'],
+    ['missing correct AEAT line', ['RECORD_RESPONSE'=>'{"requires_review":false,"duplicate":false,"response_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'], false, 'AEAT_EVIDENCE_MISMATCH'],
+    ['incorrect AEAT line', ['RECORD_RESPONSE'=>'{"estado_registro":"Incorrecto","requires_review":false,"duplicate":false,"response_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'], false, 'AEAT_EVIDENCE_MISMATCH'],
+    ['missing response proof', ['RECORD_RESPONSE'=>'{"estado_registro":"Correcto","requires_review":false,"duplicate":false}'], false, 'AEAT_EVIDENCE_MISMATCH'],
 ];
 $passed = 0;
 foreach ($cases as [$label, $change, $expectedReady, $reason]) {
