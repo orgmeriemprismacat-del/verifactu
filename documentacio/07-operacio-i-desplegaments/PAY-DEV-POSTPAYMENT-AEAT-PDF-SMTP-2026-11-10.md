@@ -11,7 +11,7 @@ El codi inclou el nou script privat `sif/scripts/comvive-postpayment-pipeline-in
 `htdocs/private/logs/postpayment-pipeline-last.json`
 
 Els resultats inclouen per factura:
-- `aeat.invoice_state`, `aeat.queue_state`, attempts i si hi ha `ALTA`; `MISSING_AEAT_JOB` indica absència de feina i no s'ha de fabricar cap registre.
+- `aeat.invoice_state`, `aeat.queue_state`, attempts i si hi ha `ALTA`; `MISSING_AEAT_JOB` indica absència de feina i no s'ha de fabricar cap registre. El resum `configs.aeat.queue_global` també mostra capçalera FIFO, `unresolved_dead_letter` i `flow_control_hold`: una factura PENDING pot quedar bloquejada per un registre fiscal anterior. Les dades provenen de `FiscalQueueMetricsRepository` sense reclamar la cua.
 - `pdf.queue_state`, attempts i `pdf.ready_documents`; `MISSING_PDF_JOB` exigeix conciliació documental (hi ha `recover-missing-pdf-jobs.php` que per defecte és read-only).
 - `mail.status` i `frozen_billing_recipient_matches`; en `PENDING`, la recuperació del correu no significa lliurament real.
 - Configuració sense secrets: `configs.aeat.preflight.ready` i checks faltants, `configs.pdf.document_root_private_and_writable`, inicialització dels motors PDF/QR, SMTP QA/PHPMailer i flags. El script **no pot confirmar la programació del cron a partir de la BD**.
