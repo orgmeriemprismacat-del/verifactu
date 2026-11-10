@@ -73,7 +73,7 @@ try {
     $check(str_contains($novicePost, "IntranetDiscountSectionAccess::actor(")
         && !str_contains($novicePost, "LegacyInvoiceReadContext::open("), 'UC111_STILL_USES_LEGACY_SESSION_ROLES');
     $check(str_contains($uc019Post, "['list', 'preview'], true) ? 'READ' : 'WRITE'"), 'UC019_READ_WRITE_NOT_SPLIT');
-    $check(str_contains($uc116EvidencePost, "$action==='resolve'?'WRITE':'READ'"), 'UC116_READ_WRITE_NOT_SPLIT');
+    $check(str_contains($uc116EvidencePost, "\$action==='resolve'?'WRITE':'READ'"), 'UC116_READ_WRITE_NOT_SPLIT');
     $check(str_contains($uc019Js, "const canWrite = document.body.getAttribute('data-uc019-can-write') === '1'"), 'UC019_UI_PERMISSION_HINT_MISSING');
     $check(str_contains($page, 'data-uc019-can-write='), 'UC019_UI_PERMISSION_MARKER_MISSING');
     $check(str_contains($page, 'if ($noBusinessViews):')
