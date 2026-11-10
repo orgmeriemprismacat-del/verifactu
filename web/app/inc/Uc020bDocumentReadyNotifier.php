@@ -308,11 +308,12 @@ final class Uc020bDocumentReadyNotifier
         }
         $details .= '</div>';
 
+        // The original discount-confirmation template supplies the rest of
+        // the email unchanged. Only the original introductory sentence needs
+        // a neutral discount reference (never disclose categories 5–8).
         $intro = '<p>Hem rebut la teva sol·licitud amb les dades següents i '
-            . 'des de PrisMa validarem els documents que ens has enviat per '
-            . 'aplicar el descompte sol·licitat.</p>'
-            . '<p>Secretaria revisarà la documentació abans de confirmar la plaça. '
-            . 'De moment no has de fer cap pagament. No hi ha plaça reservada ni factura.</p>';
+            . 'des de PrisMa validarem els documents que ens has enviat '
+            . 'per aplicar el descompte.</p>';
 
         $body = (new Template())->getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false);
         $body = str_replace(
