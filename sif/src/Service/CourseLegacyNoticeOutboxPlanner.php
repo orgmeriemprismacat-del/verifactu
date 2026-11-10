@@ -180,6 +180,7 @@ final class CourseLegacyNoticeOutboxPlanner
             || (string)($snapshot['payment']['idpag']??'')!==(string)($row['IDPAG']??'')
             || CourseLegacyNoticePolicy::cents($payload['payment_amount']??null)
                 !== CourseLegacyNoticePolicy::cents($row['CHARGE_AMOUNT']??null)
+            || CourseLegacyNoticePolicy::cents($row['BANK_AMOUNT']??null) <= 0
             || CourseLegacyNoticePolicy::cents($row['BANK_AMOUNT']??null)
                 !== CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT']??null)
             || CourseLegacyNoticePolicy::cents($row['BANK_AMOUNT']??null)
