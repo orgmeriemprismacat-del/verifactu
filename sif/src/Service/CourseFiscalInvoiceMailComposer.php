@@ -61,7 +61,7 @@ final class CourseFiscalInvoiceMailComposer
         }
 
         $source = self::one($db,
-            "SELECT TEMPLATE_CODE, UUID_FACTURA, UUID_PAYMENT, PAYLOAD_JSON
+            "SELECT TEMPLATE_CODE, UUID_FACTURA, UUID_PAYMENT, RECIPIENT_HASH, PAYLOAD_JSON
              FROM notification_outbox WHERE UUID_NOTIFICATION = ? LIMIT 1",
             [$sourceUuid]);
         if ($source === null
@@ -73,7 +73,15 @@ final class CourseFiscalInvoiceMailComposer
         $original = json_decode((string) ($source['PAYLOAD_JSON'] ?? ''), true);
         if (!is_array($original)
             || ($original['ds_order'] ?? null) !== $sourceOrder
-            || ($original['source_type'] ?? null) !== 'CURS') {
+            || ($original['source_type'] ?? null) !== 'CURS'
+            || ($original['recipient_resolution'] ?? null) !== 'FROZEN_PAY_BILLING_EMAIL_HASH'
+            || !is_string($source['RECIPIENT_HASH'] ?? null)
+            || !hash_equals(
+                strtolower((string) $row['RECIPIENT_HASH']),
+                strtolower($source['RECIPIENT_HASH'])
+            )) {
+            // The UC-058 canonical course notification binds to frozen PAY
+            // fiscal billing. Never convert an old academic recipient silently.
             throw SifException::conflict('Course invoice mail does not match original signed checkout');
         }
         $payment = self::one($db,
