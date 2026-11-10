@@ -37,6 +37,6 @@
 
 ## Abast negatiu i retorn segur
 
-- Aquesta pantalla **només** anul·la l'enllaç original i no emet nous cobraments. La preparació/edició d'expedients de deute de baixa i els traspassos a escola continuen en altres fluxos i amb les seues polítiques de risc.
+- L'operació principal anul·la l'enllaç original i no emet cobraments. Els controls històrics de deute de baixa **es conserven** a la pàgina, però la seva preparació/publicació continua sotmesa a gates operatius independents i no queda activada automàticament pel nou menú. Els traspassos a escola continuen en altres fluxos i amb les seves polítiques de risc.
 - Si la migració falla o els serveis no concorden, no forçar un bypass ni relaxar el guard: restaurar la versió de PHP anterior, reexaminar l'estat dels registres de bloqueig i evitar activar un checkout que ignori revocacions ja persistides.
 - No esborrar registres de payment_link_source_block o redsys_payment_intent_revocation com a mètode de rollback.
