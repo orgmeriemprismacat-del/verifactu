@@ -271,8 +271,7 @@
   });
 
   const refreshCancelEnabled = () => {
-    cancelNewButton.disabled = busy || !publicationAllowed
-      || !cancelNewConfirm.checked
+    cancelNewButton.disabled = busy || !cancelNewConfirm.checked
       || !/^[a-f0-9-]{36}$/.test(cancelNewUuid.value.trim());
   };
   cancelNewConfirm.addEventListener('change', refreshCancelEnabled);
@@ -282,17 +281,17 @@
   });
 
   cancelNewButton.addEventListener('click', async () => {
-    if (busy || !publicationAllowed || !cancelNewConfirm.checked) return;
+    if (busy || !cancelNewConfirm.checked) return;
     const uuid = cancelNewUuid.value.trim();
     if (!/^[a-f0-9-]{36}$/.test(uuid)) {
       cancelNewResult.textContent = 'Indica un UUID d’expedient vàlid.';
       return;
     }
-    let idInsc;
-    try {
-      idInsc = debtScope().id_insc;
-    } catch (error) {
-      cancelNewResult.textContent = error.message;
+    const enrollmentRaw = document.getElementById('id_insc').value.trim();
+    const idInsc = /^[1-9]\\d*$/.test(enrollmentRaw)
+      ? Number(enrollmentRaw) : NaN;
+    if (!Number.isSafeInteger(idInsc) || idInsc < 1) {
+      cancelNewResult.textContent = 'Indica la inscripció original de l’expedient.';
       return;
     }
     busy = true;
