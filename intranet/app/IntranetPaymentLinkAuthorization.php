@@ -75,15 +75,19 @@ final class IntranetPaymentLinkAuthorization
             if (!$query->fetch()) {
                 throw new RuntimeException('Permisos de l’apartat no disponibles', 503);
             }
-            if (!self::matches($roles, (string) $view)
-                || !self::matches($roles, (string) $edit)
-            ) {
+            if (!self::canWrite($roles, (string) $view, (string) $edit)) {
                 throw new RuntimeException('No tens permís per anul·lar enllaços de pagament', 403);
             }
         } finally {
             try { $db->closeStmt(); } catch (Throwable) {}
             $db->desconectarBD();
         }
+    }
+
+    /** Pure ACL policy for unit tests; never a substitute for querying DB. */
+    public static function canWrite(array $roles, string $view, string $edit): bool
+    {
+        return self::matches($roles, $view) && self::matches($roles, $edit);
     }
 
     private static function matches(array $currentRoles, string $acl): bool
