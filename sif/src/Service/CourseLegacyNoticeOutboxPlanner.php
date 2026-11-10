@@ -56,6 +56,7 @@ final class CourseLegacyNoticeOutboxPlanner
                     f.NUM_VISIBLE, f.ESTAT_FACTURA, l.UUID_PAYMENT AS LINK_PAYMENT,
                     l.UUID_FACTURA AS LINK_INVOICE, p.ESTAT AS CHARGE_STATUS,
                     p.TIPUS_MOVIMENT, p.IMPORT AS CHARGE_AMOUNT,
+                    p.DS_ORDER AS CHARGE_ORDER, p.IDPAG AS CHARGE_IDPAG,
                     bank.SIGNATURE_VALID, bank.RESPONSE_CODE, bank.STATUS AS BANK_STATUS,
                     bank.IMPORT AS BANK_AMOUNT
              FROM notification_outbox n
@@ -158,6 +159,8 @@ final class CourseLegacyNoticeOutboxPlanner
             || ($row['ESTAT_FACTURA']??null)!=='ISSUED'
             || ($row['CHARGE_STATUS']??null)!=='CONFIRMED'
             || ($row['TIPUS_MOVIMENT']??null)!=='CHARGE'
+            || ($row['CHARGE_ORDER']??null)!==$order
+            || (string)($row['CHARGE_IDPAG']??'')!==(string)($row['IDPAG']??'')
             || ($row['LINK_PAYMENT']??null)!==($row['UUID_PAYMENT']??null)
             || ($row['LINK_INVOICE']??null)!==($row['UUID_FACTURA']??null)
             || ($payload['num_visible']??null)!==($row['NUM_VISIBLE']??null)
