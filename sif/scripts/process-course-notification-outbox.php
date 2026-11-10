@@ -212,6 +212,26 @@ function processCourseNotification(
     // Dry-run deliberately stops above: it is recipient/template-only.
     assertConfirmedCourseReceipt($sifDb, $row, $payload);
 
+    // A payment confirmation email must carry its actual fiscal PDF, with
+    // an acknowledged AEAT registration. WAIT states preserve PENDING and
+    // never claim an SMTP delivery attempt. This is a distinct workflow
+    // from the fiscal issue/AEAT and document workers.
+    $attachmentGuard = new \Prisma\Sif\Service\CoursePaymentFiscalMailAttachment();
+    $preparedAttachment = $attachmentGuard->prepare(
+        $sifDb,
+        (string) $row['UUID_FACTURA'],
+        $recipient['email'],
+        (string) ($config['documents']['root'] ?? '')
+    );
+    if (($preparedAttachment['ready'] ?? false) !== true) {
+        return ['exit_code' => 0, 'result' => [
+            'ok' => true,
+            'status' => 'PENDING',
+            'reason' => (string) ($preparedAttachment['reason'] ?? 'WAIT_FISCAL_DOCUMENT'),
+            'uuid_notification' => $uuid,
+        ]];
+    }
+
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
     // a bad test address can leave an item stuck in ambiguous SENDING state.
     $devRecipient = null;
@@ -255,6 +275,18 @@ function processCourseNotification(
         $mail->AltBody = renderCoursePaymentText($payload, $recipient['name']);
     }
 
+
+    // Attach only the private hash-verified fiscal PDF, never a recomputed
+    // invoice or a file supplied by WEB/browser. This is prepared BEFORE
+    // claiming the SMTP delivery, so deterministic errors keep PENDING.
+    if ($mail->addStringAttachment(
+        $preparedAttachment['bytes'],
+        $preparedAttachment['name'],
+        'base64',
+        'application/pdf'
+    ) !== true) {
+        throw new RuntimeException('COURSE_PAYMENT_FISCAL_PDF_ATTACH_FAILED');
+    }
 
     // From this boundary onward, a failure stops the batch conservatively.
     $claimAttempted = true;
@@ -307,6 +339,24 @@ function processCourseNotification(
         // The original CHARGE may change independently of the outbox row.
         // This second SIF read narrows the race before an SMTP handoff.
         assertConfirmedCourseReceipt($sifDb, $afterClaim, $latestPayload);
+        // After the durable SENDING claim, repeat the AEAT/fiscal recipient
+        // and immutable PDF custody checks. A changed or missing PDF must
+        // fail before SMTP and be reconciled, not silently resent.
+        $latestAttachment = $attachmentGuard->prepare(
+            $sifDb,
+            (string) $afterClaim['UUID_FACTURA'],
+            $latestRecipient['email'],
+            (string) ($config['documents']['root'] ?? '')
+        );
+        if (($latestAttachment['ready'] ?? false) !== true
+            || !hash_equals(
+                (string) $preparedAttachment['sha256'],
+                (string) ($latestAttachment['sha256'] ?? '')
+            )) {
+            throw SifException::conflict(
+                'Course payment fiscal PDF or AEAT state changed before SMTP'
+            );
+        }
     } catch (\Throwable $preSendFailure) {
         error_log('COURSE_NOTIFICATION_POSTCLAIM_PRE_SEND_FAILED ' . get_class($preSendFailure));
         // SMTP has NOT been invoked. Reconcile the claimed delivery attempt
