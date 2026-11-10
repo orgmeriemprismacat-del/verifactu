@@ -34,7 +34,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 // The canonical session bootstrap revalidates the current DB credentials,
 // roles and serialized-class allowlist before any WEB/SIF operation.
 try {
-require_once $root . '/app/LegacyInvoiceReadContext.php';
+require_once $root . '/app/IntranetDiscountSectionAccess.php';
 require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/app/LegacyConnexioWeb.php';
 require_once $root . '/app/LegacyNoviceDecisionWriter.php';
@@ -44,21 +44,16 @@ require_once $root . '/app/SifAuthenticatedActor.php';
 require_once $root . '/app/SifInternalNovicePromotionClient.php';
 require_once $root . '/app/NoviceValidationRequestMemo.php';
 
-	[$secretaryUser, $secretaryIntranet] = LegacyInvoiceReadContext::open('/alumnes/validar-descomptes/');
-	LegacyInvoiceMutationAuthorization::assertSameOrigin();
-	LegacyInvoiceMutationAuthorization::assertCanEdit(
-		$secretaryUser, $secretaryIntranet, '/alumnes/validar-descomptes/'
+	require $root . '/app/inc/comprovarSessio.php';
+	[$actorId, $actorRoles] = IntranetDiscountSectionAccess::actor(
+		(bool) ($configOk ?? false), 'WRITE'
 	);
+	LegacyInvoiceMutationAuthorization::assertSameOrigin();
 
 	$csrfSessio = (string) ($_SESSION['csrf_validar_descomptes'] ?? '');
 	$csrfRebut = (string) ($_POST['csrfToken'] ?? '');
 	if ($csrfSessio === '' || $csrfRebut === '' || !hash_equals($csrfSessio, $csrfRebut)) {
 		throw new RuntimeException('Error: token CSRF no vàlid.', 403);
-	}
-
-	$rolsEdicio = (string) $secretaryIntranet->consultaRolsEdiicio('/alumnes/validar-descomptes/');
-	if ($rolsEdicio === '' || !$secretaryUser->tePermisVisualitzacio($rolsEdicio)) {
-		throw new RuntimeException('Error: no tens permisos per validar docents novells.', 403);
 	}
 
 	$idInscRaw = $_POST['idInsc'] ?? null;
@@ -81,7 +76,6 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
 
 	$idInsc = (int) $idInscRaw;
 	$verificat = (int) $verificatRaw;
-	[$actorId, $actorRoles] = SifAuthenticatedActor::fromUser($secretaryUser);
 
 	try {
 		$cachedResponse = NoviceValidationRequestMemo::cachedResponse(
