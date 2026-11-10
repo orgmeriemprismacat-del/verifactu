@@ -80,7 +80,7 @@ Per al PDF amb QR, l'ordre nou és **QR tributari (una vegada, al principi de la
 
 ### Control des de Comvive sense SSH
 
-Per defecte `scripts/queue-course-fiscal-invoice-mail.php` fa **PREFLIGHT de només lectura**, fins i tot si el cron s'invoca sense arguments. Exposa comptadors sense identificadors personals. Desa un heartbeat atòmic `0600` consultable per FTP a:
+Per defecte `scripts/queue-course-fiscal-invoice-mail.php` fa **PREFLIGHT sense mutacions a la BD**, fins i tot si el cron s'invoca sense arguments; només actualitza el fitxer privat de diagnòstic. Exposa comptadors sense identificadors personals. Desa un heartbeat atòmic `0600` consultable per FTP a:
 
 `htdocs/private/logs/course-fiscal-mail-last.json`
 
