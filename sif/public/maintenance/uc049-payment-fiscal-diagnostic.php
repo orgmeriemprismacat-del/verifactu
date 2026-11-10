@@ -170,7 +170,9 @@ try {
         'environment' => 'development',
         'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
         'sif_database_connected' => false,
+        'sif_database_target' => 'NOT_VERIFIED',
         'web_database_connected' => false,
+        'web_database_target' => 'NOT_VERIFIED',
         'mysql_clock_offset_minutes' => null,
         'runtime' => [
             'redsys_deferred_dispatcher' => is_file($root . '/src/Service/RedsysDeferredCallbackDispatcher.php'),
@@ -241,6 +243,7 @@ try {
     }
     unset($expected, $source, $actualSha);
     $stage = 'SIF_DATABASE';
+    $wrongDatabase = false;
     try {
         $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
         // The database server enforces SELECT-only for this entire diagnostic,
@@ -249,6 +252,15 @@ try {
         if (!$db->beginTransaction()) {
             throw new \RuntimeException('Read-only transaction unavailable');
         }
+        // Host/env labels alone are not proof that runtime-secrets.ini targets
+        // the DEV schema. Refuse all fiscal reads when credentials point to
+        // any other SIF database, especially production's 'factures'.
+        $dbName = $db->query('SELECT DATABASE()');
+        if (!$dbName || $dbName->fetchColumn() !== 'sif_dev') {
+            $wrongDatabase = true;
+            throw new \RuntimeException('Unexpected fiscal database target');
+        }
+        $out['sif_database_target'] = 'SIF_DEV_VERIFIED';
         $clock = $db->query(
             'SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW()) AS OFFSET_MINUTES'
         );
@@ -256,7 +268,9 @@ try {
         $out['mysql_clock_offset_minutes'] = (int) $clock->fetchColumn();
         $out['sif_database_connected'] = true;
     } catch (\Throwable) {
-        $issues[] = 'SIF_DATABASE_UNAVAILABLE';
+        $issues[] = $wrongDatabase
+            ? 'SIF_DATABASE_TARGET_MISMATCH' : 'SIF_DATABASE_UNAVAILABLE';
+        if ($wrongDatabase) $out['sif_database_target'] = 'MISMATCH';
         if ($db instanceof \PDO && $db->inTransaction()) {
             $db->rollBack();
         }
@@ -265,8 +279,11 @@ try {
     $stage = 'WEB_DATABASE';
     try {
         $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
-        $web->query('SELECT 1');
-        $out['web_database_connected'] = true;
+        $webDbName = $web->query('SELECT DATABASE()');
+        $out['web_database_connected'] = $webDbName
+            && $webDbName->fetchColumn() === 'web_dev';
+        $out['web_database_target'] = $out['web_database_connected']
+            ? 'WEB_DEV_VERIFIED' : 'MISMATCH';
     } catch (\Throwable) {
         $out['web_database_connected'] = false;
     }
