@@ -288,7 +288,7 @@
       return;
     }
     const enrollmentRaw = document.getElementById('id_insc').value.trim();
-    const idInsc = /^[1-9]\\d*$/.test(enrollmentRaw)
+    const idInsc = /^[1-9]\d*$/.test(enrollmentRaw)
       ? Number(enrollmentRaw) : NaN;
     if (!Number.isSafeInteger(idInsc) || idInsc < 1) {
       cancelNewResult.textContent = 'Indica la inscripció original de l’expedient.';
