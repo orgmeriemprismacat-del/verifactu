@@ -79,6 +79,30 @@ final class PostPaymentPipelineInspector
         $uuidPayment = trim((string) ($intent['UUID_PAYMENT'] ?? ''));
         if ($invoice === '' || $uuidPayment === ''
             || ($intent['PAYMENT_STATUS'] ?? null) !== 'CONFIRMED') {
+            // A signed rejection is a valid bank outcome, not a missing
+            // fiscal pipeline. It must have no CHARGE or invoice at all.
+            if ($invoice === '' && $uuidPayment === '') {
+                $rejected = $this->one($db,
+                    'SELECT STATUS, SIGNATURE_VALID, RESPONSE_CODE
+                     FROM redsys_notifications WHERE DS_ORDER = ?',
+                    [$order]
+                );
+                $response = (string)($rejected['RESPONSE_CODE'] ?? '');
+                if (($rejected['STATUS'] ?? null) === 'ERROR'
+                    && (int)($rejected['SIGNATURE_VALID'] ?? 0) === 1
+                    && ctype_digit($response) && (int)$response >= 100) {
+                    return [
+                        'ds_order'=>$order, 'status'=>'INSPECTED',
+                        'bank_outcome'=>'SIGNED_DENIED_NO_FISCAL_EFFECT',
+                        'invoice_issued'=>false,'payment_confirmed'=>false,
+                        'legacy_internal_mail'=>[
+                            'statuses'=>$this->legacyMailStatuses($db,$order),
+                            'buyer_fiscal_mail_is_independent'=>true,
+                        ],
+                        'next_steps'=>['mail'=>'CHECK_DECLINED_BUYER_AND_INTERNAL_QA'],
+                    ];
+                }
+            }
             return ['ds_order' => $order, 'status' => 'REVIEW_REQUIRED',
                 'reason' => 'PAYMENT_OR_INVOICE_NOT_SETTLED'];
         }
@@ -133,23 +157,7 @@ final class PostPaymentPipelineInspector
         $readyPdfCount = (int) ($pdfDocs['READY_TOTAL'] ?? 0);
         // Preserve the distinct original recipients as separate durable
         // notification rows. Never infer a Sent status from the fiscal mail.
-        $legacyMessages = $this->rows($db,
-            "SELECT TEMPLATE_CODE, STATUS FROM notification_outbox
-             WHERE CORRELATION_ID = ? AND TEMPLATE_CODE IN (
-                'COURSE_TPV_GESTIO','COURSE_TPV_SUPORT','COURSE_TPV_RESGUARD',
-                'COURSE_TPV_MOROSITAT','COURSE_TPV_DENEGAT_GESTIO',
-                'COURSE_TPV_DENEGAT_RESGUARD','COURSE_TPV_DENEGAT_COMPRADOR')
-             ORDER BY ID ASC LIMIT 8",
-            ['REDSYS|' . $order]
-        );
-        $legacyStatus = [];
-        foreach ($legacyMessages as $legacyMessage) {
-            $code = (string) $legacyMessage['TEMPLATE_CODE'];
-            if (isset($legacyStatus[$code])) {
-                throw SifException::conflict('Duplicate legacy notice template scope');
-            }
-            $legacyStatus[$code] = (string) $legacyMessage['STATUS'];
-        }
+        $legacyStatus = $this->legacyMailStatuses($db,$order);
 
         return [
             'ds_order' => $order,
@@ -199,6 +207,29 @@ final class PostPaymentPipelineInspector
                         : 'REVIEW_RECIPIENT_PROVENANCE'),
             ],
         ];
+    }
+
+    /** @return array<string,string> */
+    private function legacyMailStatuses(\PDO $db,string $order): array
+    {
+        $legacyMessages = $this->rows($db,
+            "SELECT TEMPLATE_CODE, STATUS FROM notification_outbox
+             WHERE CORRELATION_ID = ? AND TEMPLATE_CODE IN (
+                'COURSE_TPV_GESTIO','COURSE_TPV_SUPORT','COURSE_TPV_RESGUARD',
+                'COURSE_TPV_MOROSITAT','COURSE_TPV_DENEGAT_GESTIO',
+                'COURSE_TPV_DENEGAT_RESGUARD','COURSE_TPV_DENEGAT_COMPRADOR')
+             ORDER BY ID ASC LIMIT 8",
+            ['REDSYS|' . $order]
+        );
+        $statuses = [];
+        foreach ($legacyMessages as $message) {
+            $code = (string)$message['TEMPLATE_CODE'];
+            if (isset($statuses[$code])) {
+                throw SifException::conflict('Duplicate original TPV notice');
+            }
+            $statuses[$code] = (string)$message['STATUS'];
+        }
+        return $statuses;
     }
 
     /** @param array<string,mixed> $config @return array<string,mixed> */
