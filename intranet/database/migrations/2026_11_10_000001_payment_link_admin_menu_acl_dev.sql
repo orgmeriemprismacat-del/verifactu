@@ -32,6 +32,9 @@ SET @fact_leaf_count := (
 );
 SET @fact_preflight_ok := IF(
   DATABASE()='intra_dev'
+  AND (SELECT COUNT(*) FROM information_schema.TABLES
+       WHERE TABLE_SCHEMA='intra_dev' AND TABLE_NAME IN ('apartats','rols')
+         AND ENGINE='InnoDB')=2
   AND @fact_parent_count=1 AND @fact_parent_level BETWEEN 1 AND 5
   AND @fact_super_count=1
   AND CHAR_LENGTH(@fact_initial_acl) BETWEEN 1 AND 20
