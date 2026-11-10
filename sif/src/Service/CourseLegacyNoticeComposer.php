@@ -94,6 +94,7 @@ final class CourseLegacyNoticeComposer
                     n.SIGNATURE_VALID, n.RESPONSE_CODE, n.IMPORT AS BANK_AMOUNT,
                     l.UUID_FACTURA AS LINK_INVOICE, l.UUID_PAYMENT AS LINK_PAYMENT,
                     p.ESTAT AS CHARGE_STATUS, p.TIPUS_MOVIMENT, p.IMPORT AS CHARGE_AMOUNT,
+                    p.DS_ORDER AS CHARGE_ORDER, p.IDPAG AS CHARGE_IDPAG,
                     f.ESTAT_FACTURA, f.NUM_VISIBLE
              FROM redsys_payment_intent i
              JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
@@ -117,6 +118,8 @@ final class CourseLegacyNoticeComposer
             || (int)$bank['RESPONSE_CODE']>99
             || ($bank['CHARGE_STATUS']??null)!=='CONFIRMED'
             || ($bank['TIPUS_MOVIMENT']??null)!=='CHARGE'
+            || ($bank['CHARGE_ORDER']??null)!==$order
+            || (string)($bank['CHARGE_IDPAG']??'')!==(string)($bank['IDPAG']??'')
             || ($bank['ESTAT_FACTURA']??null)!=='ISSUED'
             || ($src['UUID_FACTURA']??null)!==($row['UUID_FACTURA']??null)
             || ($src['UUID_PAYMENT']??null)!==($row['UUID_PAYMENT']??null)
