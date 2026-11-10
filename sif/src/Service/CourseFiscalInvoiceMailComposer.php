@@ -29,13 +29,16 @@ final class CourseFiscalInvoiceMailComposer
         $uuid = $payload['invoice_uuid'] ?? null;
         $sourceUuid = $payload['source_notification_uuid'] ?? null;
         $paymentUuid = $payload['source_payment_uuid'] ?? null;
+        $sourceOrder = $payload['source_ds_order'] ?? null;
         $docId = $payload['document_id'] ?? null;
         $sha = $payload['document_sha256'] ?? null;
         if (($payload['purpose'] ?? null) !== 'COURSE_FISCAL_INVOICE_READY'
-            || count($payload) !== 6
+            || count($payload) !== 7
             || !is_string($uuid) || !self::validUuid($uuid)
             || !is_string($sourceUuid) || !self::validUuid($sourceUuid)
             || !is_string($paymentUuid) || !self::validUuid($paymentUuid)
+            || !is_string($sourceOrder)
+            || preg_match('/^[A-Za-z0-9]{4,40}$/D', $sourceOrder) !== 1
             || !is_int($docId) || $docId < 1
             || !is_string($sha) || preg_match('/^[a-f0-9]{64}$/D', $sha) !== 1
             || ($row['UUID_FACTURA'] ?? null) !== $uuid
@@ -58,16 +61,21 @@ final class CourseFiscalInvoiceMailComposer
         }
 
         $source = self::one($db,
-            "SELECT TEMPLATE_CODE, STATUS, UUID_FACTURA, UUID_PAYMENT, RECIPIENT_HASH
+            "SELECT TEMPLATE_CODE, STATUS, UUID_FACTURA, UUID_PAYMENT, PAYLOAD_JSON
              FROM notification_outbox WHERE UUID_NOTIFICATION = ? LIMIT 1",
             [$sourceUuid]);
         if ($source === null
             || ($source['TEMPLATE_CODE'] ?? null) !== 'COURSE_PAYMENT_CONFIRMED'
             || !in_array(($source['STATUS'] ?? null), ['PENDING', 'SENDING', 'SENT', 'FAILED', 'CANCELLED'], true)
             || ($source['UUID_FACTURA'] ?? null) !== $uuid
-            || ($source['UUID_PAYMENT'] ?? null) !== $paymentUuid
-            || !hash_equals((string) ($row['RECIPIENT_HASH'] ?? ''), (string) ($source['RECIPIENT_HASH'] ?? ''))) {
+            || ($source['UUID_PAYMENT'] ?? null) !== $paymentUuid) {
             throw SifException::conflict('Course invoice mail has no confirmed originating receipt');
+        }
+        $original = json_decode((string) ($source['PAYLOAD_JSON'] ?? ''), true);
+        if (!is_array($original)
+            || ($original['ds_order'] ?? null) !== $sourceOrder
+            || ($original['source_type'] ?? null) !== 'CURS') {
+            throw SifException::conflict('Course invoice mail does not match original signed checkout');
         }
         $payment = self::one($db,
             "SELECT TIPUS_MOVIMENT, ESTAT FROM payment_transaction WHERE UUID_PAYMENT = ? LIMIT 1",
@@ -84,8 +92,10 @@ final class CourseFiscalInvoiceMailComposer
             || !hash_equals((string) $row['RECIPIENT_HASH'], hash('sha256', $email))) {
             throw SifException::conflict('Course invoice fiscal email differs from confirmed student contact');
         }
-        // This guard also matches the frozen fiscal name/NIF and the ALTA.
+        // The checkout's confirmed fiscal contact may differ from the student.
+        // Check both immutable fiscal ALTA and original signed PAY confirmation.
         (new Uc049FiscalAttachmentRecipientGuard())->assertCanAttach($db, $uuid, $email);
+        (new CourseFiscalCheckoutContactGuard())->assertConfirmed($db, $sourceOrder, $uuid, $email);
 
         $document = self::one($db,
             "SELECT ID, HASH_FITXER, STORAGE_REF, PATH_FITXER
