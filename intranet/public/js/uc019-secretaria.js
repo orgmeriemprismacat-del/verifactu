@@ -5,6 +5,8 @@
 (() => {
     const byId = id => document.getElementById(id);
     const actor = document.body.getAttribute('data-uc019-actor') || '';
+    // UI convenience only; each POST rechecks apartats.ROLS_EDITAR.
+    const canWrite = document.body.getAttribute('data-uc019-can-write') === '1';
     const csrf = document.querySelector('meta[name="csrf-token-validar-descomptes"]')?.content || '';
     const result = byId('uc019-resultat');
     const message = byId('uc019-missatge');
@@ -99,7 +101,7 @@
                 throw new Error('La consulta no correspon a la inscripcio USOC esperada.');
             }
             enrollment = row;
-            accessButton.hidden = ![1, 2].includes(Number(row.valid_desc));
+            accessButton.hidden = !canWrite || ![1, 2].includes(Number(row.valid_desc));
             const modelLabel = row.denial_offer ? 'USOC denegada, import integre a carrec de l alumne' : row.payment_model === 'ENTITY_FINANCING'
                 ? 'Curs financat per USOC' : 'Afiliacio ordinaria, sense deute USOC';
             const stateLabel = ({ 0: 'Pendent', 1: 'Aprovada', 2: 'Denegada' })[Number(row.valid_desc)] || 'Desconeguda';
@@ -118,7 +120,7 @@
                     + ': alumne ' + row.denial_offer.student_amount + ' EUR; USOC 0.00 EUR'] : [])
             ].join(' · ');
             const replay = pending(idInsc);
-            if (Number(row.valid_desc) === 0 || (replay && [1, 2].includes(Number(row.valid_desc)))) {
+            if (canWrite && (Number(row.valid_desc) === 0 || (replay && [1, 2].includes(Number(row.valid_desc))))) {
                 details.hidden = false;
                 byId('uc019-sentit').value = replay?.decision ?? '1';
                 byId('uc019-acreditacio').checked = false;
@@ -132,7 +134,7 @@
     });
 
     confirm.addEventListener('click', async () => {
-        if (decisionBusy) return;
+        if (!canWrite || decisionBusy) return;
         if (!enrollment || !byId('uc019-acreditacio').checked) {
             show('Confirma abans que has comprovat la resposta de FEUSOC.', true, message);
             return;
@@ -167,7 +169,7 @@
             details.hidden = true;
             enrollment.valid_desc = response.validDesc;
             enrollment.denial_offer = response.denialOffer || null;
-            accessButton.hidden = ![1, 2].includes(response.validDesc);
+            accessButton.hidden = !canWrite || ![1, 2].includes(response.validDesc);
             const notice = response.notificationStatus === 'PENDING'
                 ? 'Avís enregistrat, encara no enviat.'
                 : (response.notificationStatus === 'SENDING'
@@ -231,7 +233,7 @@
     queueReload.addEventListener('click', () => loadQueue(0));
     queueNext.addEventListener('click', () => loadQueue(queueCursor));
     accessButton.addEventListener('click', async () => {
-        if (!enrollment || ![1, 2].includes(Number(enrollment.valid_desc)) || decisionBusy) return;
+        if (!canWrite || !enrollment || ![1, 2].includes(Number(enrollment.valid_desc)) || decisionBusy) return;
         const id = enrollment.id_insc;
         const version = previewVersion;
         accessButton.disabled = true;
