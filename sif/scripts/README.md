@@ -86,7 +86,7 @@ Per defecte `scripts/queue-course-fiscal-invoice-mail.php` fa **PREFLIGHT sense 
 
 Camps: `checked_at_utc`, `mode`, `status`, `scanned`, `eligible`, `queued`, `recipient_review`, `aeat_review`, `pdf_review`, `outbox_pending`, `outbox_sent`, `outbox_sending`, `outbox_failed`, `aeat_queue_pending`, `aeat_queue_review`, `document_job_pending`. `STARTED` sense finalització pot indicar una interrupció; `FAILED` inclou etapa segura. Sense PII, comanda, SQL, credencials o resposta SOAP.
 
-L'activació `SIF_COURSE_FISCAL_INVOICE_AUTO_ENQUEUE=1` està **limitada a SIF_ENV=development** i només encola notificacions, no les envia; després de validació, establir el cron per cada minut i provar amb un CURS de DEV. El lliurament SMTP real és un altre worker, `scripts/run-payment-notifications.php`, amb `SIF_NOTIFICATION_SMTP_ENABLED` i controls UC-058; en DEV redirigeix a la bústia QA. **No activar per un merge ni provar sobre pagaments reals sense conciliació.**
+L'activació `SIF_COURSE_FISCAL_INVOICE_AUTO_ENQUEUE=1` està **limitada a SIF_ENV=development** i només encola notificacions, no les envia; després de validació, establir el cron per cada minut i provar amb un CURS de DEV. El lliurament SMTP real és un altre worker, `scripts/run-payment-notifications.php`, amb `SIF_NOTIFICATION_SMTP_ENABLED` i controls UC-058; **la nova plantilla `COURSE_FISCAL_INVOICE_READY` exigeix a més `SIF_COURSE_FISCAL_EMAIL_SMTP_ENABLED=1`**, desactivat per defecte, i en DEV sempre es redirigeix a la bústia QA. **No activar per un merge ni provar sobre pagaments reals sense conciliació.**
 
 Per una factura concreta, l'inspector read-only (quan hi hagi execució CLI amb arguments) és:
 `php sif/scripts/inspect-course-fiscal-invoice.php --uuid=UUID_FACTURA`.
