@@ -13,7 +13,7 @@
 ## Abans del desplegament (obligatori)
 
 1. Comprovar per phpMyAdmin que intra_dev.apartats, intra_dev.rols, intra_dev.usuaris són InnoDB, que l'apartat Facturació és únic i que el rol SUPERADMIN és únic i pertany als usuaris autoritzats. Fer backup de les files d'apartats abans de la migració.
-2. Comprovar a **sif_dev** l'estructura i índex únic de payment_link_source_block i redsys_payment_intent_revocation, plus la taula redsys_payment_intent. Si manquen, seguir els fitxers SIF originals:
+2. Executar el diagnòstic **SELECT-only** sif/database/diagnostics/2026_11_10_payment_link_revocation_preflight_readonly.sql amb phpMyAdmin a **sif_dev** i comprovar l'estructura i índex únic de payment_link_source_block i redsys_payment_intent_revocation, més la taula redsys_payment_intent. Si manquen, seguir els fitxers SIF originals:
    - sif/database/migrations/2026_10_12_000011_add_payment_link_source_block.sql
    - sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql.
    Cal completar aquestes migracions **abans de desplegar el guard del checkout**; la consulta d'un ledger absent falla tancada en DEV.
