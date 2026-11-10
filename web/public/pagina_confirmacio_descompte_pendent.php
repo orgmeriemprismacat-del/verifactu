@@ -80,7 +80,7 @@ $templates = new Template();
                 <div class="row">
                     <?php if ($confirmed): ?>
                         <h1 id="prisma-uc020b-title" class="mb-4">Confirmació de la inscripció</h1>
-                        <p>Hem rebut la teva sol·licitud d'inscripció i el document acreditatiu. Des de PrisMa revisarem la documentació per validar el descompte sol·licitat.</p>
+                        <p>Hem rebut la teva sol·licitud d'inscripció i el document acreditatiu, que hem desat en custòdia privada. Des de PrisMa revisarem la documentació per validar el descompte sol·licitat.</p>
                         <p>Un cop confirmat, acabarem el procés de reserva de la plaça i t'enviarem les dades per fer el pagament amb el descompte.</p>
                         <p>De moment no has de fer cap pagament. No hi ha plaça reservada ni factura.</p>
                         <p class="prisma-uc020b-reference">Referència de la sol·licitud: <strong><?= $esc($reference) ?></strong></p>
