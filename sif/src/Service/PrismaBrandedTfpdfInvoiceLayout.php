@@ -86,12 +86,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetLineWidth(0.35);
         $pdf->Line(14, 60.5, 196, 60.5);
         $pdf->SetFillColor(...self::BLUE);
-        $pdf->Rect(14, 14, 2.5, 25, 'F');
+        // The original mockup uses a tall, slender left accent instead
+        // of the short, heavy bar from the first PHP reproduction.
+        $pdf->Rect(14, 11.5, 1.15, 38.0, 'F');
 
-        // Derived directly from the previously approved original PrisMa logo:
-        // subtitle removed, white pixels converted to transparency. Kept as a
-        // separate immutable, versioned PNG; the original logo is unchanged.
-        // Never try to erase text visually in the issued fiscal PDF.
+        // Display the unchanged PNG supplied and approved by PrisMa.
+        // Never substitute a generated logo, and never flatten its alpha
+        // channel or attempt to remove text dynamically.
         $resourceRoot = dirname(__DIR__, 2) . '/resources';
         $assetDir = $resourceRoot . '/branding';
         $logoPath = $assetDir . '/logo_prisma_sense_subtitol.png';
@@ -115,9 +116,12 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // The original wordmark stays geometrically intact: no subtitle
         // or white box, proportionate to the title/date column.
         $ratio = (float) $logo[0] / (float) $logo[1];
-        $width = min(50.0, 19.0 * $ratio);
+        // Increase the horizontal presence of the approved wordmark while
+        // preserving its natural ratio (1983 × 793 in the deployed asset).
+        // Its visible height now tracks the invoice/title/date cluster.
+        $width = min(62.0, 24.8 * $ratio);
         $height = $width / $ratio;
-        $pdf->Image($logoPath, 18.5, 18.0, $width, $height, 'PNG');
+        $pdf->Image($logoPath, 18.0, 18.0, $width, $height, 'PNG');
 
         $heading = match ($type) {
             'F2' => 'FACTURA SIMPLIFICADA',
@@ -125,23 +129,40 @@ final class PrismaBrandedTfpdfInvoiceLayout
             'R1', 'R2', 'R3', 'R4' => 'FACTURA RECTIFICATIVA',
             default => 'FACTURA',
         };
-        // Preserve the hierarchy from the approved mockup: blue title,
-        // restrained invoice number, then clearly separated lighter dates.
-        $pdf->SetXY(83, 15.5);
+        // Three explicit columns, as in the approved mockup:
+        // wordmark (18–80mm), invoice identity (89–153mm), QR (157–196mm).
+        // Date data is read from the immutable document; no demo date or
+        // operation date is invented.
+        $identityX = 89.0;
+        $identityWidth = 64.0;
+        $pdf->SetXY($identityX, 16.1);
         $pdf->SetTextColor(...self::BLUE);
-        $pdf->SetFont('Roboto', 'B', strlen($heading) > 22 ? 8.4 : 10.7);
-        $pdf->MultiCell(73, 4.5, $heading, 0, 'L');
-        $pdf->SetXY(83, 21.2);
-        $pdf->SetFont('Roboto', 'B', 10.8);
+        $headingSize = $type === 'F1' ? 11.4 : 9.3;
+        $pdf->SetFont('Roboto', 'B', $headingSize);
+        while ($pdf->GetStringWidth($heading) > $identityWidth && $headingSize > 6.8) {
+            $headingSize -= 0.4;
+            $pdf->SetFont('Roboto', 'B', $headingSize);
+        }
+        if ($pdf->GetStringWidth($heading) > $identityWidth) {
+            throw SifException::validation('Fiscal invoice heading exceeds fixed header column');
+        }
+        $pdf->Cell($identityWidth, 5.8, $heading, 0, 1, 'L');
+
+        $pdf->SetXY($identityX, 24.0);
+        $pdf->SetFont('Roboto', 'B', 11.2);
         $pdf->SetTextColor(...self::INK);
-        $pdf->MultiCell(73, 5.0, $number, 0, 'L');
-        $pdf->SetFont('Roboto', '', 8.0);
+        $pdf->MultiCell($identityWidth, 5.3, $number, 0, 'L');
+
+        $pdf->SetFont('Roboto', '', 8.25);
         $pdf->SetTextColor(...self::MUTED);
-        $dateY = 28.7;
+        $dateY = max(33.2, $pdf->GetY() + 2.0);
         foreach ($dates as $date) {
-            $pdf->SetXY(83, $dateY);
-            $pdf->MultiCell(73, 4.4, $date, 0, 'L');
-            $dateY = $pdf->GetY() + 0.5;
+            if ($dateY > 50.0) {
+                throw SifException::validation('Fiscal invoice dates exceed fixed header column');
+            }
+            $pdf->SetXY($identityX, $dateY);
+            $pdf->MultiCell($identityWidth, 4.5, $date, 0, 'L');
+            $dateY = $pdf->GetY() + 1.3;
         }
     }
 
@@ -172,34 +193,34 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $x = 194.0 - $size;
         $pdf->SetDrawColor(210, 222, 241);
         $pdf->SetFillColor(255, 255, 255);
+        // Keep the real scannable 30–40mm AEAT QR. Only its card geometry
+        // changes: a thinner, better-balanced frame like the mockup.
         if ($pdf instanceof PrismaTfpdfCanvas) {
-            $pdf->roundedRect($x - 2.0, 7.5, $size + 4.0, 49.5, 2.3, 'DF');
+            $pdf->roundedRect($x - 2.0, 9.2, $size + 4.0, 46.0, 2.1, 'DF');
         } else {
-            $pdf->Rect($x - 2.0, 7.5, $size + 4.0, 49.5, 'DF');
+            $pdf->Rect($x - 2.0, 9.2, $size + 4.0, 46.0, 'DF');
         }
-        $pdf->SetFont('Roboto', 'B', 7.4);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->SetXY($x, 9.0);
+        $pdf->SetXY($x, 10.0);
         $legend = $this->text($xpath, '//*[contains(concat(" ", normalize-space(@class), " "), " vf ")]');
         // The AEAT QR is genuinely scannable, so the demo-only legend
         // "MOSTRA / No escanejable" is intentionally NOT reproduced.
-        $pdf->SetFont('Roboto', 'B', 7.0);
+        $pdf->SetFont('Roboto', 'B', 6.9);
         $pdf->SetTextColor(...self::MUTED);
-        $pdf->Cell($size, 5.0, 'QR TRIBUTARI', 0, 0, 'C');
+        $pdf->Cell($size, 4.2, 'QR TRIBUTARI', 0, 0, 'C');
         $tmp = tempnam(sys_get_temp_dir(), 'sif-prisma-qr-');
         if ($tmp === false) throw new \RuntimeException('Cannot allocate QR PNG');
         try {
             if (file_put_contents($tmp, $png, LOCK_EX) !== strlen($png)) {
                 throw new \RuntimeException('Cannot stage QR PNG');
             }
-            $pdf->Image($tmp, $x, 15.0, $size, $size, 'PNG');
+            $pdf->Image($tmp, $x, 14.6, $size, $size, 'PNG');
         } finally {
             @unlink($tmp);
         }
-        $pdf->SetXY($x, 50.6);
-        $pdf->SetFont('Roboto', 'B', 7.6);
+        $pdf->SetXY($x, 49.95);
+        $pdf->SetFont('Roboto', 'B', 7.1);
         $pdf->SetTextColor(...self::BLUE);
-        $pdf->Cell($size, 5.0, $legend !== '' ? $legend : 'VERI*FACTU', 0, 0, 'C');
+        $pdf->Cell($size, 4.0, $legend !== '' ? $legend : 'VERI*FACTU', 0, 0, 'C');
     }
 
     private function cardHeight(\tFPDF $pdf, array $lines, float $width): float
