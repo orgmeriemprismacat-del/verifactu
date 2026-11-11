@@ -119,6 +119,11 @@ final class IntranetDevAccess
         $profileCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/perfil-info.css'), 0, 12) : '';
         $notificationsEnabled = $portal
             && filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+        // The existing login CSP denies fetch by default. Only authenticated
+        // portal pages with the notification flag may call the same-origin inbox.
+        if ($notificationsEnabled) {
+            header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        }
         $notificationsCssVersion = $notificationsEnabled
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/notificacions.css'), 0, 12) : '';
         $notificationsJsVersion = $notificationsEnabled
