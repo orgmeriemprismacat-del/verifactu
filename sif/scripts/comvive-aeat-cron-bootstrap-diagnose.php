@@ -73,7 +73,9 @@ $write = function ($directory, $location) use (&$report, $reportName) {
     if (is_link($target)) {
         return false;
     }
-    $tmp = $directory . '/.aeat-cron-probe-' . bin2hex(random_bytes(8));
+    $nonce = function_exists('random_bytes') ? bin2hex(random_bytes(8))
+        : str_replace('.', '', uniqid('', true));
+    $tmp = $directory . '/.aeat-cron-probe-' . $nonce;
     $candidate = $report;
     $candidate['report_written_to'] = $location;
     $data = json_encode($candidate, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
