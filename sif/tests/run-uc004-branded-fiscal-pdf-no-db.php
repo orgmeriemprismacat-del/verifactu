@@ -126,5 +126,36 @@ $check('Preview Comvive script declared in PAY manifest exactly once',
     count(array_filter($manifest['sifFiles'] ?? [],
         static fn ($f): bool => $f === 'scripts/comvive-uc004-fiscal-pdf-preview.php')) === 1);
 
+
+$check('Blue palette matches the original PrisMa CSS variable #496BAA',
+    str_contains($layout, 'private const BLUE = [73, 107, 170]')
+    && !str_contains($layout, 'ORANGE')
+    && str_contains($renderer, 'color:#496BAA')
+    && str_contains($renderer, 'background:#EAEEF6'));
+$check('Real private PrisMa logo required; no remote or synthetic logo fallback',
+    str_contains($layout, '/private/assets/logo_factura.png')
+    || (str_contains($layout, "'/private'") && str_contains($layout, "'/assets'")
+        && str_contains($layout, "'/logo_factura.png'")));
+$check('Roboto Regular/Bold are loaded from private TTF files, not CSS only',
+    str_contains($engine, '_SYSTEM_TTFONTS')
+    && str_contains($engine, 'Roboto-Regular.ttf')
+    && str_contains($engine, 'Roboto-Bold.ttf')
+    && str_contains($engine, "'Roboto', 'B'")
+    && str_contains($layout, "SetFont('Roboto'"));
+$check('Legal exemption is conditional and printed below total in PDF',
+    str_contains($renderer, 'PrismaInvoiceExemptionLegalNotice::fromFrozenPayload($payload)')
+    && str_contains($renderer, 'invoice-exemption-law')
+    && str_contains($layout, 'legalNote($pdf, $exemptionNotice)'));
+$check('Frozen multiline concepts keep explicit line breaks and print in tFPDF',
+    str_contains($renderer, "implode('<br>'")
+    && str_contains($layout, 'cleanMultiline($this->textWithBreaks($td))'));
+$check('Private PDF preview reports font/logo readiness separately',
+    str_contains($preview, 'logo_prisma_png_ready')
+    && str_contains($preview, 'roboto_regular_ttf_ready')
+    && str_contains($preview, 'roboto_bold_ttf_ready'));
+$check('Prisma IVA helper present in PAY manifest once',
+    count(array_filter($manifest['sifFiles'] ?? [],
+        static fn ($f): bool => $f === 'src/Service/PrismaInvoiceExemptionLegalNotice.php')) === 1);
+
 echo "UC004 brand/custody checks: {$passed} PASS, {$failed} FAIL (no live PDF)\n";
 exit($failed === 0 ? 0 : 1);
