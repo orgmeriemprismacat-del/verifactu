@@ -6,6 +6,14 @@ declare(strict_types=1);
  * No utilitzar-lo com a cron ni habilitar a producció.
  * OFF per defecte fins que E2E PHP/MySQL/CSRF/rols estigui verificat.
  */
+$root = dirname(__DIR__, 2);
+try {
+    require_once $root . '/app/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
+} catch (Throwable $error) {
+    http_response_code(503);
+    exit('SIF notification synchronization unavailable');
+}
 if (!filter_var(getenv('INTRA_NOTIFICACIONS_SYNC_WEB_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
     http_response_code(404);
     exit;
@@ -22,7 +30,6 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
     exit;
 }
-$root = dirname(__DIR__, 2);
 chdir($root);
 ob_start();
 require_once $root . '/app/inc/comprovarSessio.php';
