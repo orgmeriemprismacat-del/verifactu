@@ -194,7 +194,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . 'NIF: ' . $this->e($frozenIssuer['nif']) . '<br>'
             . $issuerPostalLines . '</div>'
             . '<div class="invoice-dates">Data d’emissió: '
-            . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br>'
+            . $this->e($this->printDate((string) ($invoice['issued_at'] ?? ''))) . '<br>'
             . $operationDate . '</div>'
             . '<div class="invoice-recipient"><strong>'
             . $this->e((string) ($billing['name'] ?? '')) . '</strong><br>'
@@ -329,6 +329,20 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             throw SifException::conflict('PDF IDOtro differs from immutable AEAT recipient');
         }
         return 'IDOtro (' . $other['IDType'] . ', ' . $other['CodigoPais'] . '): ' . $other['ID'];
+    }
+
+    /**
+     * Display-only Catalan date; never changes the immutable issuance date or
+     * the date used in the AEAT registration and fiscal QR.
+     */
+    private function printDate(string $dateTime): string
+    {
+        $ymd = substr(trim($dateTime), 0, 10);
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $ymd, $parts) !== 1
+            || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            throw SifException::conflict('Invalid immutable issue date for PDF presentation');
+        }
+        return $parts[3] . '/' . $parts[2] . '/' . $parts[1];
     }
 
     private function operationDateMetadata(array $invoice, array $payload): string
