@@ -78,6 +78,13 @@ final class PostPaymentCronResultRecorder
                         ? $state : 'UNKNOWN',
                 ],
             ];
+            if ($role === 'AEAT_TEST' && !is_array($data)) {
+                // The canonical worker can exit with stderr only during
+                // preflight/transport setup. This is not an AEAT rejection.
+                // The read-only AEAT readiness worker identifies the phase.
+                $summary['worker_result']['status'] = 'NO_MACHINE_RESULT';
+                $summary['worker_result']['reason'] = 'AEAT_WORKER_EXITED_BEFORE_RESULT';
+            }
             // Retain only aggregate integers, not invoices, addresses or
             // provider/AEAT payload details.
             foreach (['selected', 'processed', 'failed', 'not_sent', 'attempts',
