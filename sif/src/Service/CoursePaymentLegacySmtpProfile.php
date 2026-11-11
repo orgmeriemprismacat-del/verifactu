@@ -93,20 +93,35 @@ final class CoursePaymentLegacySmtpProfile
      * Safe, read-only diagnostics. Never return the credentials, mailbox or
      * VALOR. A readiness PASS does not prove SMTP connect/send acceptance.
      *
-     * @return array{source:string,ready:bool,transport_verified:bool}
+     * @return array{source:string,ready:bool,transport_verified:bool,status_code:string}
      */
     public function inspect(\PDO $web, string $environment): array
     {
+        $ready = false;
+        $status = 'SOURCE_READ_FAILED';
         try {
             $this->resolve($web, $environment);
             $ready = true;
-        } catch (\Throwable) {
-            $ready = false;
+            $status = 'PROFILE_READY_NO_SMTP_TEST';
+        } catch (\Throwable $error) {
+            // Only map explicitly known, code-owned constant messages.
+            // Never copy PDO exceptions, raw VALOR, addresses or credentials
+            // to a diagnostic. These statuses are safe across environments.
+            $status = match ($error->getMessage()) {
+                'Legacy course SMTP source requires independent DEV read' => 'SOURCE_NOT_DEV_READONLY',
+                'Legacy course SMTP WEB database target invalid' => 'SOURCE_NOT_WEB_DEV',
+                'Legacy course SMTP profile cannot be read' => 'PROFILE_QUERY_FAILED',
+                'Legacy course SMTP profile missing or overlapping' => 'PROFILE_MISSING_OR_MULTIPLE',
+                'Legacy course SMTP profile malformed' => 'PROFILE_FORMAT_INVALID',
+                'Legacy course SMTP profile credentials invalid' => 'PROFILE_FIELDS_INVALID',
+                default => 'SOURCE_READ_FAILED',
+            };
         }
         return [
             'source' => self::SOURCE,
             'ready' => $ready,
             'transport_verified' => false,
+            'status_code' => $status,
         ];
     }
 }
