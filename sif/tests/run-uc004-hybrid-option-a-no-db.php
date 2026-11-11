@@ -37,15 +37,17 @@ $check('No added bar, only approved owner transparent PNG',
     && str_contains($layout, 'Image($logoPath, 18.5, $logoY')
     && !str_contains($layout, '$barHeight =')
     && !str_contains($layout, 'Rect(14.0, $barY'));
-$check('FACTURA pill is visibly legible but still within the blue-gray palette',
-    str_contains($layout, '$pillHeight = 9.1;')
-    && str_contains($layout, 'SetFillColor(225, 234, 247)')
+$check('FACTURA badge size is measured from actual text and centered in the header',
+    str_contains($layout, '$headingTextWidth = $pdf->GetStringWidth($heading);')
+    && str_contains($layout, '$pillWidth = $headingTextWidth + 8.0;')
+    && str_contains($layout, '$pillX = $identityX + ($identityWidth - $pillWidth) / 2;')
     && str_contains($layout, '$headingSize = $type ===')
     && str_contains($layout, 'roundedRect($pillX, $pillY')
-    && str_contains($layout, 'Fiscal invoice heading exceeds the pill width'));
-$check('Header label and number use immutable content, not sample values',
-    str_contains($layout, 'Cell($identityWidth - 5.0, 6.1, $heading')
-    && str_contains($layout, 'MultiCell($identityWidth, 5.3, $number')
+    && str_contains($layout, 'Fiscal invoice heading exceeds centered badge width'));
+$check('Centered header prints immutable title, number and date list without samples',
+    str_contains($layout, 'Cell($pillWidth, 6.0, $heading, 0, 0, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 7.2, $number, 0, 1, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 4.8, $date, 0, 1, \'C\')')
     && str_contains($layout, 'foreach ($dates as $date)')
     && !str_contains($layout, '2026/002922'));
 $check('QR size, blue image and full bleed divider remain unchanged',
@@ -62,12 +64,13 @@ $check('Existing clean totals card is restored without colored inner badge',
     && !str_contains($layout, 'roundedRect($x + 2.0, $y + 23.0')
     && str_contains($layout, '$this->localeAmount($totalValue)')
     && str_contains($layout, "Cell(48, 7, 'TOTAL FACTURA'"));
-$check('Invoice number is a true visual anchor and supports long series',
-    str_contains($layout, '$numberSize = 14.2;')
+$check('Invoice number is 15.4pt by default, shrinks for long series without clipping',
+    str_contains($layout, '$numberSize = 15.4;')
     && str_contains($layout, '$numberSize = max(9.0, $numberSize - 0.4);')
-    && str_contains($layout, 'Fiscal invoice number exceeds fixed header column'));
-$check('Date text is readable, dark blue-gray, with no invented dates',
-    str_contains($layout, "SetFont('Roboto', '', 8.9)")
+    && str_contains($layout, 'Fiscal invoice number exceeds centered header column'));
+$check('Dates default to 9.4pt and fit independently without fabricating operation dates',
+    str_contains($layout, '$dateSize = 9.4;')
+    && str_contains($layout, '$dateSize = max(7.5, $dateSize - 0.3);')
     && str_contains($layout, 'SetTextColor(82, 100, 133)')
     && str_contains($layout, 'foreach ($dates as $date)'));
 

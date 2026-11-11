@@ -49,15 +49,23 @@ $check('Rejected generated asset excluded from PAY deployment manifest',
             $name === 'resources/branding/logo_prisma_sense_subtitol.png')) === 0);
 $check('Private preview checks the new branded logo asset',
     str_contains($preview, "resources/branding/logo_prisma_sense_subtitol.png"));
-$check('Approved A header uses a visible pill and stronger number hierarchy',
-    str_contains($layout, '$identityX = 81.5')
-    && str_contains($layout, '$identityWidth = 62.0')
-    && str_contains($layout, '$pillHeight = 9.1;')
-    && str_contains($layout, 'SetFillColor(225, 234, 247)')
-    && str_contains($layout, '$pdf->roundedRect($pillX, $pillY')
-    && str_contains($layout, '$numberSize = 14.2;')
-    && str_contains($layout, '$dateY = max(35.2,')
-    && str_contains($layout, 'GetStringWidth($heading)'));
+$check('FACTURA badge hugs the text instead of filling the centered column',
+    str_contains($layout, '$identityX = 81.5;')
+    && str_contains($layout, '$identityWidth = 62.0;')
+    && str_contains($layout, '$pillHeight = 8.2;')
+    && str_contains($layout, '$headingTextWidth = $pdf->GetStringWidth($heading);')
+    && str_contains($layout, '$pillWidth = $headingTextWidth + 8.0;')
+    && str_contains($layout, '$pillX = $identityX + ($identityWidth - $pillWidth) / 2;')
+    && str_contains($layout, '$pdf->roundedRect($pillX, $pillY, $pillWidth')
+    && str_contains($layout, 'heading exceeds centered badge width'));
+$check('Invoice number and each date center independently and enlarge safely',
+    str_contains($layout, '$numberSize = 15.4;')
+    && str_contains($layout, 'Cell($identityWidth, 7.2, $number, 0, 1, \'C\')')
+    && str_contains($layout, '$dateSize = 9.4;')
+    && str_contains($layout, 'Cell($identityWidth, 4.8, $date, 0, 1, \'C\')')
+    && str_contains($layout, '$dateY = max(34.2,')
+    && str_contains($layout, 'GetStringWidth($date)')
+    && str_contains($layout, 'Fiscal invoice dates exceed available header height'));
 $check('Owner logo stays at 52mm, uncropped and without a separate bar',
     str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
     && str_contains($layout, '$logoY = 18.0 + (24.8 - $height) / 2;')
@@ -119,7 +127,7 @@ $check('Issuer/recipient cards use the same spacing for bold and secondary lines
     && str_contains($layout, '$pdf->Ln(1.3)')
     && str_contains($layout, '$pdf->MultiCell($width - 10.0, 5.1'));
 $check('VAT exemption note has matched horizontal and balanced vertical padding',
-    str_contains($layout, '$lineHeight = 4.1;')
+    str_contains($layout, '$lineHeight = 4.5;')
     && str_contains($layout, '$needed = 11.5 + $lines * $lineHeight + 4.9;')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 4.0)')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 11.5)')
