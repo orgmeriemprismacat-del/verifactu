@@ -82,7 +82,21 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
         $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
         $exemptionLegalText = PrismaInvoiceExemptionLegalNotice::fromFrozenPayload($payload);
-        $issuerPostalMeta = $this->issuerAddressMetadata($payload);
+        // Validate the complete fiscal address before presentation. All
+        // values remain owned by the immutable ALTA (never by live settings).
+        $this->issuerAddressMetadata($payload);
+        $issuerFrozen = $payload['fiscal_snapshot']['issuer'];
+        $issuerPostalLines = $this->e(trim((string) $issuerFrozen['address']))
+            . '<br>' . $this->e(trim((string) $issuerFrozen['postal_code']) . ' '
+                . trim((string) $issuerFrozen['city']));
+        $issuerProvince = trim((string) ($issuerFrozen['province'] ?? ''));
+        $issuerCountry = trim((string) ($issuerFrozen['country'] ?? ''));
+        if ($issuerProvince !== '' && strcasecmp($issuerProvince, trim((string) $issuerFrozen['city'])) !== 0) {
+            $issuerPostalLines .= '<br>' . $this->e($issuerProvince);
+        }
+        if ($issuerCountry !== '' && strtoupper($issuerCountry) !== 'ES') {
+            $issuerPostalLines .= '<br>' . $this->e($issuerCountry);
+        }
         $title = match ($invoiceType) {
             'F2' => 'Factura simplificada ',
             'R5' => 'Factura rectificativa de factura simplificada ',
@@ -128,12 +142,21 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
                 . '<td class="num">' . $this->e((string) ($line['total'] ?? '')) . '</td></tr>';
         }
 
-        $address = array_filter([
-            trim((string) ($billing['address'] ?? '')),
-            trim((string) ($billing['cp'] ?? '')) . ' ' . trim((string) ($billing['city'] ?? '')),
-            trim((string) ($billing['province'] ?? '')),
-            trim((string) ($billing['country'] ?? '')),
-        ], static fn (string $v): bool => trim($v) !== '');
+        $street = trim((string) ($billing['address'] ?? ''));
+        $postalCity = trim(trim((string) ($billing['cp'] ?? ''))
+            . ' ' . trim((string) ($billing['city'] ?? '')));
+        $city = trim((string) ($billing['city'] ?? ''));
+        $province = trim((string) ($billing['province'] ?? ''));
+        $country = trim((string) ($billing['country'] ?? ''));
+        $address = array_values(array_filter([
+            $street,
+            $postalCity,
+            ($province !== '' && strcasecmp($province, $city) !== 0) ? $province : '',
+            ($country !== '' && strtoupper($country) !== 'ES') ? $country : '',
+        ], static fn (string $v): bool => $v !== ''));
+        $recipientPostalLines = implode('<br>', array_map(
+            fn (string $value): string => $this->e($value), $address
+        ));
 
         $qrData = 'data:image/png;base64,' . base64_encode($png);
         $size = $this->qrSizeMm . 'mm';
@@ -167,15 +190,16 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . $qrHeader
             . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
             . '<div class="meta">'
-            . '<div class="invoice-issuer"><strong>' . $this->e($frozenIssuer['name']) . '</strong> — '
-            . $this->e($frozenIssuer['nif']) . '<br>' . $issuerPostalMeta . '</div>'
+            . '<div class="invoice-issuer"><strong>' . $this->e($frozenIssuer['name']) . '</strong><br>'
+            . 'NIF: ' . $this->e($frozenIssuer['nif']) . '<br>'
+            . $issuerPostalLines . '</div>'
             . '<div class="invoice-dates">Data d’emissió: '
             . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br>'
             . $operationDate . '</div>'
-            . '<div class="invoice-recipient"><strong>Destinatari:</strong> '
-            . $this->e((string) ($billing['name'] ?? '')) . ' — '
+            . '<div class="invoice-recipient"><strong>'
+            . $this->e((string) ($billing['name'] ?? '')) . '</strong><br>'
             . $this->e($recipientIdentifier) . '<br>'
-            . $this->e(implode(' · ', $address)) . '</div>'
+            . $recipientPostalLines . '</div>'
             . '<div class="invoice-rectification">' . $rectificationMeta . '</div>'
             . '<div class="invoice-tax">' . $taxMeta . '</div></div>'
             . '<table class="grid"><thead><tr><th>Concepte</th><th>Quantitat</th><th>Preu unitari</th><th>Total</th></tr></thead><tbody>'
@@ -322,12 +346,10 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             || $operation->format('Y-m-d') !== substr($date, 0, 10)) {
             throw SifException::conflict('Invalid frozen invoice issue or operation date');
         }
-        if ($operation->format('Y-m-d') === $issueDate->format('Y-m-d')) {
-            return '';
-        }
-
-        return '<strong>Data de l’operació:</strong> '
-            . $this->e($operation->format('d-m-Y')) . '<br>';
+        // A valid frozen operation date is shown even when it happens on the
+        // issue day. Do not infer one if the ALTA does not contain it.
+        return '<strong>Data d’operació:</strong> '
+            . $this->e($operation->format('d/m/Y')) . '<br>';
     }
 
     private function frozenIssuerIdentity(array $payload): array
