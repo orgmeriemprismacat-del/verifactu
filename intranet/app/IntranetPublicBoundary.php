@@ -48,6 +48,11 @@ final class IntranetPublicBoundary
                 $allowed[] = self::PREFIX . 'alumnes/validar-descomptes';
                 $allowed[] = self::PREFIX . 'alumnes/validar-descomptes/';
                 break;
+            case 'facturacio-sif-bloquejar-enllac.php':
+                // Same privileged gateway; a URL alias never grants access.
+                $allowed[] = self::PREFIX . 'facturacio/gestio-pagaments/anullar-enllac-pagament';
+                $allowed[] = self::PREFIX . 'facturacio/gestio-pagaments/anullar-enllac-pagament/';
+                break;
         }
         if (!is_string($path) || !in_array($path, $allowed, true)) return 'PATH_ONLY';
         if (!in_array(strtolower((string) ($req['HTTPS'] ?? '')), ['on', '1'], true)

@@ -128,7 +128,7 @@ final class IntranetDevAccess
         $paymentJsVersion = $paymentLinkAdmin
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')) . '</title>'
+            . '<title>' . ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV'))) . '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')

@@ -19,6 +19,18 @@ $access = $read('app/IntranetDevAccess.php');
 $auth = $read('app/IntranetPaymentLinkAuthorization.php');
 $privatePage = $read('app/pages/facturacio-sif-bloquejar-enllac.php');
 $gateway = $read('public/facturacio-sif-bloquejar-enllac.php');
+$boundary = $read('app/IntranetPublicBoundary.php');
+$htaccess = $read('public/.htaccess');
+$layoutCss = $read('public/css/intra-dev-access.css');
+require_once $root . '/app/IntranetPublicBoundary.php';
+$gatewayFile = $root . '/public/facturacio-sif-bloquejar-enllac.php';
+$httpRequest = [
+    'HTTP_HOST' => 'intranet-dev.prisma.cat',
+    'SCRIPT_FILENAME' => $gatewayFile,
+    'DOCUMENT_ROOT' => $root . '/public',
+    'HTTPS' => 'on',
+    'REQUEST_URI' => '/facturacio/gestio-pagaments/anullar-enllac-pagament/',
+];
 $ajax = $read('app/ajax/facturacio/sifBloquejarEnllacPagament.php');
 $js = $read('public/js/sif-payment-link-admin.js');
 $css = $read('public/css/sif-payment-link-admin.css');
@@ -26,6 +38,21 @@ $css = $read('public/css/sif-payment-link-admin.css');
 $assertions = [
     'menu has exact route' => str_contains($home, "if (\$a['URL'] === '/facturacio-sif-bloquejar-enllac.php')"),
     'menu points to physical gateway' => str_contains($home, "is_file(\$file) && !is_link(\$file)"),
+    'menu links to its nested canonical location' => str_contains($home, "private const PAYMENT_LINK_ADMIN_PATH = '/facturacio/gestio-pagaments/anullar-enllac-pagament/'")
+        && str_contains($home, "? self::PAYMENT_LINK_ADMIN_PATH : null;"),
+    'nested menu is expanded and current' => str_contains($home, "str_contains(\$children, 'aria-current=\"page\"')")
+        && str_contains($home, "' aria-current=\"page\"'"),
+    'rewrite target shares existing protected gateway' => str_contains($htaccess,
+        'RewriteRule ^facturacio/gestio-pagaments/anullar-enllac-pagament/?$ facturacio-sif-bloquejar-enllac.php [END,QSA]'),
+    'public boundary recognizes nested route' => str_contains($boundary, "case 'facturacio-sif-bloquejar-enllac.php':")
+        && IntranetPublicBoundary::inspect($httpRequest, $gatewayFile) === null,
+    'public boundary denies other origin' => IntranetPublicBoundary::inspect(
+        array_replace($httpRequest, ['HTTP_HOST' => 'intranet.prisma.cat']), $gatewayFile) === 'HOST_ONLY',
+    'public boundary denies similar sibling' => IntranetPublicBoundary::inspect(
+        array_replace($httpRequest, ['REQUEST_URI' => '/facturacio/gestio-pagaments/enviar-enllac/']), $gatewayFile) === 'PATH_ONLY',
+    'legacy PHP link still supported' => IntranetPublicBoundary::inspect(
+        array_replace($httpRequest, ['REQUEST_URI' => '/facturacio-sif-bloquejar-enllac.php']), $gatewayFile) === null,
+    'active link styling' => str_contains($layoutCss, '.sidebar .nav-link[aria-current="page"]'),
     'shared shell routes authorized page' => str_contains($home, "INTRA_DEV_AUTHORIZED_PAGE_NOT_VISIBLE"),
     'shared shell assets loaded' => str_contains($access, '/css/sif-payment-link-admin.css')
         && str_contains($access, '/js/sif-payment-link-admin.js'),

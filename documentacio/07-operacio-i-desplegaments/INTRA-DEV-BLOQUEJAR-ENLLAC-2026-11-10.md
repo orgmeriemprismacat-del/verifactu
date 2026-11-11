@@ -6,7 +6,8 @@
 
 - Només **INTRA DEV**: intranet-dev.prisma.cat amb DocumentRoot intranet/public i BD intra_dev.
 - Només **SIF DEV**: pay-dev.prisma.cat amb DocumentRoot sif/public, SIF_ENV=development, BD sif_dev, WEB-DEV llegida per SIF via credencials limitades.
-- URL de la pantalla: https://intranet-dev.prisma.cat/facturacio-sif-bloquejar-enllac.php
+- URL de navegació de la pantalla: https://intranet-dev.prisma.cat/facturacio/gestio-pagaments/anullar-enllac-pagament/
+- URL PHP anterior (compatibilitat): https://intranet-dev.prisma.cat/facturacio-sif-bloquejar-enllac.php. Les dues URL arriben al mateix gateway autenticat; **l'ACL canònica segueix sent la fila existent** `apartats.URL='/facturacio-sif-bloquejar-enllac.php'`.
 - Menú: Facturació → Gestió de pagaments → Anul·lar enllaç de pagament.
 - No exposar els fitxers sota app/ al DocumentRoot ni executar cap SQL a producció.
 
@@ -21,6 +22,13 @@
 4. Desplegar **conjuntament** els fitxers PHP/JS/CSS modificats de la PR a INTRA DEV i el controlador/servei/guard SIF a PAY DEV, sense cap canvi a PRE/PROD. Fer còpia de seguretat de cada fitxer substituït; comprovar que el codi nou i la migració corresponen al mateix SHA.
 5. Executar, amb permisos de phpMyAdmin sobre **intra_dev**, intranet/database/migrations/2026_11_10_000001_payment_link_admin_menu_acl_dev.sql. Exigir preflight_ok=1 i comprovar les tres files de Facturació, Gestió de pagaments i Anul·lar enllaç. La migració és DML-only i idempotent; no altera usuaris/rols ni restableix ACL modificades.
 6. En «Developer → Gestionar accessos», verificar el permís de la nova ruta. Inicialment només SUPERADMIN. Si s'assigna Secretaria/Facturació, donar VISUALITZAR i EDITAR a la ruta i VISUALITZAR als dos pares; provar que retirar EDITAR impedeix el POST.
+
+## Integració de la navegació (correcció 11/11/2026)
+
+- La ubicació visible és **Facturació → Gestió de pagaments → Anul·lar enllaç de pagament**. El clic del menú obre una URL neta dins d'aquesta jerarquia, amb el mateix shell de sessió, barra lateral, capçalera, CSS i JS d'INTRA DEV. La branca activa s'expandeix i marca `aria-current="page"`.
+- **No cal canviar el valor d'`apartats.URL` ni els rols** per aquest canvi de navegació. El registre `/facturacio-sif-bloquejar-enllac.php` creat per #1674 és l'autoritat única de `ROLS_VISUALITZAR` i `ROLS_EDITAR` per INTRA i SIF; canviar-lo unilateralment trencaria el control independent de SIF.
+- Per FTP, actualitzar conjuntament `app/IntranetDevHome.php`, `app/IntranetDevAccess.php`, `app/IntranetPublicBoundary.php`, `public/.htaccess`, `public/css/intra-dev-access.css` i mantenir `public/facturacio-sif-bloquejar-enllac.php`, `app/pages/facturacio-sif-bloquejar-enllac.php` i l'ACL SQL de #1674. Les rutes d'Apache requereixen `AllowOverride` per `.htaccess` i `mod_rewrite` com les altres pàgines.
+- Validar en navegador autenticat el menú, el fil visual de la pàgina i el GET a la URL neta (200 amb permís, 403 sense permís), i el POST d'operació des del mateix origen. **No provar la revocació sobre enllaços reals sense completar el gate DEV de #1674.**
 
 ## Diagnòstic del menú deshabilitat (captura DEV 10/11/2026)
 

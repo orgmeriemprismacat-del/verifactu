@@ -11,6 +11,8 @@ require_once __DIR__ . '/IntranetAccessManagerRoute.php';
 final class IntranetDevHome
 {
     private const BASE_PATH = '/';
+    // The ACL key remains the existing apartats.URL; only the navigation URL is clean.
+    private const PAYMENT_LINK_ADMIN_PATH = '/facturacio/gestio-pagaments/anullar-enllac-pagament/';
     private const CALENDARS = [
         '/calendar_meriem/' => '%%', '/devolper/calendar/' => '%10%',
         '/marqueting/calendar/' => '%01%', '/xarxes/calendar/' => '%04%', '/mailing/calendar/' => '%05%',
@@ -45,7 +47,7 @@ final class IntranetDevHome
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
         if ($a['URL'] === '/facturacio-sif-bloquejar-enllac.php') {
             $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
-            return is_file($file) && !is_link($file) ? $a['URL'] : null;
+            return is_file($file) && !is_link($file) ? self::PAYMENT_LINK_ADMIN_PATH : null;
         }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
@@ -63,7 +65,7 @@ final class IntranetDevHome
         return rtrim((string)($section['URL'] ?? ''), '/') !== '/perfil/mostra-perfil';
     }
 
-    private static function tree(array $sections, int $parent = 0, int $depth = 0): string
+    private static function tree(array $sections, int $parent = 0, int $depth = 0, ?string $activeRoute = null): string
     {
         if ($depth > 8) return '';
         $html = '';
@@ -71,7 +73,7 @@ final class IntranetDevHome
             if (!self::isSidebarSection($a)
                 || (int) $a['ID_NIVELL_PARE'] !== $parent
                 || (int) $a['ID'] === $parent) continue;
-            $children = self::tree($sections, (int) $a['ID'], $depth + 1);
+            $children = self::tree($sections, (int) $a['ID'], $depth + 1, $activeRoute);
             $label = self::icon((string) $a['ICONA']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
             if ($children !== '') {
                 // Developer may itself be the legacy calendar route. Once the
@@ -88,10 +90,12 @@ final class IntranetDevHome
                             . '<span class="sidebar-normal">Calendari</span></a></li>' . $children;
                     }
                 }
-                $html .= '<li class="nav-item"><details class="nav-group"><summary class="nav-link">' . $label . '<span class="caret"></span></summary><ul class="nav">' . $children . '</ul></details></li>';
+                $expanded = $activeRoute !== null && str_contains($children, 'aria-current="page"');
+                $html .= '<li class="nav-item"><details class="nav-group"' . ($expanded ? ' open' : '') . '><summary class="nav-link">' . $label . '<span class="caret"></span></summary><ul class="nav">' . $children . '</ul></details></li>';
             } else {
                 $href = self::link($a);
-                $html .= '<li class="nav-item">' . ($href !== null ? '<a class="nav-link" href="' . self::e($href) . '">' . $label . '</a>'
+                $current = $activeRoute !== null && (string) $a['URL'] === $activeRoute;
+                $html .= '<li class="nav-item">' . ($href !== null ? '<a class="nav-link" href="' . self::e($href) . '"' . ($current ? ' aria-current="page"' : '') . '>' . $label . '</a>'
                     : '<span class="nav-link pending-route" aria-disabled="true" title="Pantalla pendent de desplegar a DEV">' . $label . '</span>') . '</li>';
             }
         }
@@ -250,7 +254,8 @@ final class IntranetDevHome
             . '<div class="sidebar-background position-absolute h-100 w-100"></div><div class="sidebar-wrapper position-relative pb-5 ps">'
             . '<div class="user pb-3 mt-2 mb-4 position-relative"><a class="brand" href="/">PrisMa <small>INTRANET · DEV</small></a>'
             . '<a class="profile-link" href="/perfil/mostra-perfil/">' . self::avatar($profile['IMG_PERFIL'], $name ?: $username) . '<span class="sidebar-normal">' . self::e($name ?: $username) . '</span></a></div>'
-            . '<ul class="nav">' . self::tree($sections) . '</ul></div></aside>'
+            . '<ul class="nav">' . self::tree($sections, 0, 0,
+                is_string($authorizedPage['route'] ?? null) ? $authorizedPage['route'] : null) . '</ul></div></aside>'
             . '<main class="mainpanel h-100 position-relative float-end ps"><header class="page-heading"><button id="dev-menu-toggle" class="btn-menu" aria-label="Obre o tanca el menú" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="material-icons" aria-hidden="true">menu</i></button>'
             . '<h1>' . self::e($title) . '</h1><span class="session-state">Sessió iniciada</span><a href="/perfil/mostra-perfil/" class="account-link">' . self::e($name ?: $username) . '</a>'
             . '<form method="post" action="/">' . $csrf . '<input type="hidden" name="action" value="logout"><button class="logout-button" aria-label="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i><span>Tancar sessió</span></button></form></header>'
