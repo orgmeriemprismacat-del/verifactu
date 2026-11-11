@@ -12,9 +12,10 @@ use Prisma\Sif\Exception\SifException;
  */
 final class PrismaBrandedTfpdfInvoiceLayout
 {
-    private const INK = [34, 55, 70];
-    private const ORANGE = [219, 111, 50];
-    private const MUTED = [92, 109, 121];
+    // Canonical original/intranet/css/variables.css: --blauPrisma #496BAA.
+    private const BLUE = [73, 107, 170];
+    private const INK = [42, 59, 82];
+    private const MUTED = [96, 117, 154];
 
     public function render(\tFPDF $pdf, \DOMXPath $xpath, string $html): void
     {
@@ -36,6 +37,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $rectification = $this->lines($xpath, 'invoice-rectification');
         $rows = $this->tableRows($xpath);
         $total = $this->text($xpath, '//strong[contains(., "Total factura:")]');
+        $exemptionNotice = $this->text($xpath, '//*[contains(concat(" ", normalize-space(@class), " "), " invoice-exemption-law ")]');
         if ($issuer === [] || $dates === [] || $tax === [] || $rows === [] || $total === '') {
             throw SifException::validation('Invoice PDF is missing required printable sections');
         }
@@ -67,40 +69,51 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $this->detailSection($pdf, 'DESGLOSSAMENT FISCAL', $tax);
         $this->ensureSpace($pdf, 25);
         $y = $pdf->GetY() + 5;
-        $pdf->SetFillColor(244, 246, 247);
+        $pdf->SetFillColor(234, 238, 246);
         $pdf->Rect(108, $y, 88, 18, 'F');
-        $pdf->SetFillColor(...self::ORANGE);
+        $pdf->SetFillColor(...self::BLUE);
         $pdf->Rect(108, $y, 2.3, 18, 'F');
-        $pdf->SetFont('DejaVu', 'B', 12.2);
+        $pdf->SetFont('Roboto', 'B', 12.2);
         $pdf->SetTextColor(...self::INK);
         $pdf->SetXY(112, $y + 4.0);
         $pdf->MultiCell(80, 6.0, $total, 0, 'R');
+        $pdf->SetY(max($pdf->GetY(), $y + 18.0) + 5.0);
+        if ($exemptionNotice !== '') {
+            $this->legalNote($pdf, $exemptionNotice);
+        }
         $this->footer($pdf);
     }
 
     private function header(\tFPDF $pdf, string $type, string $number, array $dates): void
     {
-        $pdf->SetFillColor(247, 249, 250);
+        $pdf->SetFillColor(248, 250, 253);
         $pdf->Rect(0, 0, 210, 61, 'F');
-        $pdf->SetFillColor(...self::ORANGE);
+        $pdf->SetFillColor(...self::BLUE);
         $pdf->Rect(14, 14, 2.5, 25, 'F');
 
-        // Optional original PrisMa invoice logo. No external URL or public path.
-        $logoPath = dirname(__DIR__, 2) . '/private/assets/logo_factura.png';
-        $logo = is_file($logoPath) && is_readable($logoPath) && !is_link($logoPath)
-            ? @getimagesize($logoPath) : false;
-        if (is_array($logo) && ($logo['mime'] ?? '') === 'image/png') {
-            $pdf->Image($logoPath, 19.0, 17.0, 44.0, 0.0, 'PNG');
-        } else {
-            $pdf->SetXY(19, 18);
-            $pdf->SetFont('DejaVu', 'B', 21);
-            $pdf->SetTextColor(...self::INK);
-            $pdf->Cell(50, 10, 'PrisMa', 0, 0, 'L');
+        // Use the actual "PrisMa Formació Psicopedagògica" invoice logo.
+        // A missing/misconfigured private asset blocks the branded PDF rather
+        // than silently falling back to a different visual identity.
+        $private = dirname(__DIR__, 2) . '/private';
+        $assetDir = $private . '/assets';
+        $logoPath = $assetDir . '/logo_factura.png';
+        if (!is_dir($private) || is_link($private)
+            || !is_dir($assetDir) || is_link($assetDir)
+            || !is_file($logoPath) || is_link($logoPath)
+            || !is_readable($logoPath) || realpath($logoPath) !== $logoPath
+            || filesize($logoPath) === false || filesize($logoPath) > 1500000) {
+            throw SifException::unavailable('Private PrisMa invoice logo is not deployed');
         }
-        $pdf->SetFont('DejaVu', '', 7.3);
-        $pdf->SetTextColor(...self::MUTED);
-        $pdf->SetXY(19, 39);
-        $pdf->Cell(70, 4, 'FORMACIÓ I DESENVOLUPAMENT', 0, 0, 'L');
+        $logo = @getimagesize($logoPath);
+        if (!is_array($logo) || ($logo['mime'] ?? '') !== 'image/png'
+            || (int) ($logo[0] ?? 0) < 120 || (int) ($logo[1] ?? 0) < 35) {
+            throw SifException::validation('Private PrisMa invoice logo is not a valid PNG');
+        }
+        // Preserve the actual logo aspect ratio, including its subtitle.
+        $ratio = (float) $logo[0] / (float) $logo[1];
+        $width = min(52.0, 27.0 * $ratio);
+        $height = $width / $ratio;
+        $pdf->Image($logoPath, 19.0, 15.5, $width, $height, 'PNG');
 
         $heading = match ($type) {
             'F2' => 'FACTURA SIMPLIFICADA',
@@ -110,13 +123,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
         };
         $pdf->SetXY(83, 16);
         $pdf->SetTextColor(...self::MUTED);
-        $pdf->SetFont('DejaVu', 'B', 8.4);
+        $pdf->SetFont('Roboto', 'B', 8.4);
         $pdf->MultiCell(73, 4.2, $heading, 0, 'L');
         $pdf->SetX(83);
-        $pdf->SetFont('DejaVu', 'B', 13.5);
+        $pdf->SetFont('Roboto', 'B', 13.5);
         $pdf->SetTextColor(...self::INK);
         $pdf->MultiCell(73, 5.8, $number, 0, 'L');
-        $pdf->SetFont('DejaVu', '', 7.9);
+        $pdf->SetFont('Roboto', '', 7.9);
         $pdf->SetTextColor(...self::MUTED);
         foreach ($dates as $date) {
             $pdf->SetX(83);
@@ -146,7 +159,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
             throw SifException::validation('VERI*FACTU QR must be 30–40 mm');
         }
         $x = 196.0 - $size;
-        $pdf->SetFont('DejaVu', 'B', 7.4);
+        $pdf->SetFont('Roboto', 'B', 7.4);
         $pdf->SetTextColor(...self::INK);
         $pdf->SetXY($x, 9.0);
         $label = $this->text($xpath, '//*[contains(concat(" ", normalize-space(@class), " "), " qr-label ")]');
@@ -163,13 +176,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
             @unlink($tmp);
         }
         $pdf->SetXY($x, 50.5);
-        $pdf->SetFont('DejaVu', 'B', 8.6);
+        $pdf->SetFont('Roboto', 'B', 8.6);
         $pdf->Cell($size, 5.0, $legend !== '' ? $legend : 'VERI*FACTU', 0, 0, 'C');
     }
 
     private function cardHeight(\tFPDF $pdf, array $lines, float $width): float
     {
-        $pdf->SetFont('DejaVu', '', 8.8);
+        $pdf->SetFont('Roboto', '', 8.8);
         $rows = 0;
         foreach ($lines as $line) {
             $rows += $this->wrappedCount($pdf, $line, $width);
@@ -181,13 +194,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
         float $height, string $label, array $lines): void
     {
         $pdf->SetFillColor(250, 251, 251);
-        $pdf->SetDrawColor(224, 229, 231);
+        $pdf->SetDrawColor(213, 222, 238);
         $pdf->Rect($x, $y, $width, $height, 'DF');
-        $pdf->SetTextColor(...self::ORANGE);
-        $pdf->SetFont('DejaVu', 'B', 8);
+        $pdf->SetTextColor(...self::BLUE);
+        $pdf->SetFont('Roboto', 'B', 8);
         $pdf->SetXY($x + 4, $y + 4);
         $pdf->Cell($width - 8, 4, $label, 0, 1);
-        $pdf->SetFont('DejaVu', '', 8.8);
+        $pdf->SetFont('Roboto', '', 8.8);
         $pdf->SetTextColor(...self::INK);
         $pdf->SetXY($x + 4, $y + 11);
         foreach ($lines as $line) {
@@ -199,7 +212,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
     private function section(\tFPDF $pdf, string $title): void
     {
         $this->ensureSpace($pdf, 18);
-        $pdf->SetFont('DejaVu', 'B', 10);
+        $pdf->SetFont('Roboto', 'B', 10);
         $pdf->SetTextColor(...self::INK);
         $pdf->Cell(0, 7, $title, 0, 1, 'L');
         $pdf->Ln(1);
@@ -207,9 +220,9 @@ final class PrismaBrandedTfpdfInvoiceLayout
 
     private function tableHeader(\tFPDF $pdf): void
     {
-        $pdf->SetFillColor(240, 243, 244);
+        $pdf->SetFillColor(234, 238, 246);
         $pdf->SetTextColor(...self::INK);
-        $pdf->SetFont('DejaVu', 'B', 8.4);
+        $pdf->SetFont('Roboto', 'B', 8.4);
         $pdf->Cell(101, 8, 'CONCEPTE', 0, 0, 'L', true);
         $pdf->Cell(18, 8, 'QUANT.', 0, 0, 'C', true);
         $pdf->Cell(31, 8, 'PREU', 0, 0, 'R', true);
@@ -218,7 +231,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
 
     private function tableRow(\tFPDF $pdf, array $row): void
     {
-        $pdf->SetFont('DejaVu', '', 8.9);
+        $pdf->SetFont('Roboto', '', 8.9);
         $height = max(9.0, $this->wrappedCount($pdf, $row[0], 96.0) * 5.0 + 3.0);
         $pageBefore = $pdf->PageNo();
         $this->ensureSpace($pdf, $height + 4);
@@ -241,7 +254,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         if ($lines === []) return;
         $this->section($pdf, $title);
         $pdf->SetTextColor(...self::MUTED);
-        $pdf->SetFont('DejaVu', '', 8.2);
+        $pdf->SetFont('Roboto', '', 8.2);
         foreach ($lines as $line) {
             $height = $this->wrappedCount($pdf, $line, 178.0) * 4.7 + 1;
             $this->ensureSpace($pdf, $height);
@@ -251,12 +264,28 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->Ln(2);
     }
 
+    /**
+     * The statutory note is part of the printable PDF, not just HTML/CSS.
+     * It is emitted only when the verified fiscal breakdown is wholly E1
+     * exempt, as decided by PrismaInvoiceExemptionLegalNotice.
+     */
+    private function legalNote(\tFPDF $pdf, string $notice): void
+    {
+        $pdf->SetFont('Roboto', '', 7.3);
+        $pdf->SetTextColor(...self::MUTED);
+        $needed = $this->wrappedCount($pdf, $notice, 180.0) * 4.2 + 5.0;
+        $this->ensureSpace($pdf, $needed);
+        $pdf->SetX(15);
+        $pdf->MultiCell(180, 4.2, $notice, 0, 'L');
+        $pdf->Ln(2);
+    }
+
     private function ensureSpace(\tFPDF $pdf, float $height): void
     {
         if ($pdf->GetY() + $height <= 271.0) return;
         $this->footer($pdf);
         $pdf->AddPage();
-        $pdf->SetFont('DejaVu', 'B', 8.5);
+        $pdf->SetFont('Roboto', 'B', 8.5);
         $pdf->SetTextColor(...self::MUTED);
         $pdf->SetXY(14, 12);
         $pdf->Cell(182, 5, 'PrisMa · Continuació de factura', 0, 1);
@@ -271,7 +300,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetDrawColor(226, 232, 233);
         $pdf->Line(14, 281, 196, 281);
         $pdf->SetXY(14, 283);
-        $pdf->SetFont('DejaVu', '', 7.3);
+        $pdf->SetFont('Roboto', '', 7.3);
         $pdf->SetTextColor(...self::MUTED);
         $pdf->Cell(154, 5, 'PrisMa · Document fiscal', 0, 0);
         $pdf->Cell(28, 5, 'Pàgina ' . $pdf->PageNo(), 0, 0, 'R');
@@ -281,19 +310,27 @@ final class PrismaBrandedTfpdfInvoiceLayout
 
     private function wrappedCount(\tFPDF $pdf, string $text, float $width): int
     {
-        if ($text === '') return 1;
-        $count = 1;
-        $length = 0.0;
-        foreach (preg_split('/\s+/u', $text) ?: [] as $word) {
-            $size = $pdf->GetStringWidth($word . ' ');
-            if ($length > 0.0 && $length + $size > $width) {
-                ++$count;
-                $length = $size;
-            } else {
-                $length += $size;
+        $count = 0;
+        foreach (preg_split('/\R/u', $text) ?: [''] as $paragraph) {
+            $lineWidth = 0.0;
+            ++$count; // Preserve deliberate line breaks from school concepts.
+            foreach (preg_split('/[ \t]+/u', trim($paragraph)) ?: [] as $word) {
+                if ($word === '') continue;
+                $w = $pdf->GetStringWidth($word . ' ');
+                if ($lineWidth > 0.0 && $lineWidth + $w > $width) {
+                    ++$count;
+                    $lineWidth = 0.0;
+                }
+                // tFPDF itself may split an excessively long unbroken word.
+                if ($w > $width) {
+                    $count += max(0, (int) ceil($w / $width) - 1);
+                    $lineWidth = 0.0;
+                } else {
+                    $lineWidth += $w;
+                }
             }
         }
-        return $count;
+        return max(1, $count);
     }
 
     /** @return list<string> */
@@ -316,6 +353,17 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $result = '';
         foreach ($node->childNodes as $child) $result .= $this->textWithBreaks($child);
         return $result;
+    }
+
+    private function cleanMultiline(string $text): string
+    {
+        $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $paragraphs = preg_split('/\R/u', $text) ?: [];
+        return trim(implode("\n", array_map(
+            static fn (string $line): string =>
+                trim(preg_replace('/[\x{00A0}\t ]+/u', ' ', $line) ?? $line),
+            $paragraphs
+        )));
     }
 
     private function clean(string $text): string
@@ -342,7 +390,9 @@ final class PrismaBrandedTfpdfInvoiceLayout
             $cells = [];
             foreach ($tr->childNodes as $td) {
                 if ($td instanceof \DOMElement && strtolower($td->tagName) === 'td') {
-                    $cells[] = $this->clean((string) $td->textContent);
+                    $cells[] = count($cells) === 0
+                        ? $this->cleanMultiline($this->textWithBreaks($td))
+                        : $this->clean((string) $td->textContent);
                 }
             }
             if ($cells !== []) {
