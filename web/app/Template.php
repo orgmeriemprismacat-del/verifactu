@@ -233,7 +233,8 @@ class Template
 	* @return string del text curt d'enviament d'inscripció
 	*/
 	public function getTemplate_Inscripcions_EnviamentInscripcioShort($tipusCurs,
-	$codiCurs, $promocioATrobadaplicada, $promocioAplicada, $mailing, $tipusDescompte, $pagFrac) {
+	$codiCurs, $promocioATrobadaplicada, $promocioAplicada, $mailing, $tipusDescompte, $pagFrac,
+    bool $mostrarEnllacPagament=true) {
 		include PrismaWebLayout::path('templates/inscripcions/enviamentInscripcioCurt.php');
 		return $missatge;
 	}

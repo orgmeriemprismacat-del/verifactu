@@ -104,7 +104,9 @@ final class Uc020bDocumentReadyNotifier
             'SELECT i.ID,i.NOM,i.COGNOMS,i.CORREU,i.CURS,i.ANY,i.MES,
                     i.TIPUS_DESC,i.VALID_DESC,i.PAGAMENT,i.GENERAT,
                     i.FACTURA_RELACIONADA,r.REQUEST_HASH,
-                    c.NOM_CURS,c.DATAI,c.DATAF
+                    i.ADRECA,i.Codi_Postal,i.PERFIL,i.TITULACIO,
+                    i.TELEFON,i.COMENTARIS,i.INSC_MAILING,i.CONEGUT,i.DATA_INSC,
+                    r.GROSS_AMOUNT,r.NET_AMOUNT,c.NOM_CURS,c.DATAI,c.DATAF
              FROM uc020b_pending_enrollment_request r
              JOIN inscripcions i ON i.ID=r.ID_INSC
              LEFT JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
@@ -205,7 +207,7 @@ final class Uc020bDocumentReadyNotifier
                 ? 'Inscripció ' . $courseCode . ' ' . $edition . ' - revisió documental + O'
                 : 'Inscripció al curs ' . $courseTitle;
             if ($kind === 'SECRETARIA') {
-                $subject .= ' ' . date('d-m-Y H:i');
+                $subject .= ' ' . self::registrationDate($enrollment);
             }
             $studentName = self::safeHeaderText(
                 trim((string)($enrollment['NOM'] ?? '') . ' ' . (string)($enrollment['COGNOMS'] ?? '')),
@@ -280,13 +282,10 @@ final class Uc020bDocumentReadyNotifier
         $course = htmlspecialchars(self::courseTitle($enrollment), ENT_QUOTES, 'UTF-8');
 
         if ($kind === 'INSCRIPCIONS') {
-            // Original administrative audience; do not reproduce its old
-            // document number, unconfirmed price or payment URL.
-            return '<p><strong>Inscripció pendent de verificació documental.</strong></p>'
-                . '<p><strong>Referència interna:</strong> ' . $id . '.</p>'
-                . '<p><strong>Curs:</strong> ' . $course . '.</p>'
-                . '<p>Secretaria ha de revisar el cas per la via administrativa autoritzada. '
-                . 'No s’adjunta cap document ni s’autoritza cap pagament.</p>';
+            // Administrative receipt: reuses the original short registration
+            // template where the original WEB fields are actually available.
+            // Pending approval must NEVER include an IDPAG/payment URL.
+            return self::administrativeCopy($enrollment, $id, $course);
         }
 
         // Reuse the exact original student/Secretaria email template. Its
@@ -299,16 +298,38 @@ final class Uc020bDocumentReadyNotifier
             ENT_QUOTES, 'UTF-8'
         );
         $dates = self::courseDates($enrollment);
-        $details = "<div style='background-color:#e8ecf5;border:1px solid #d7deee;"
-            . "border-radius:2px;padding:5px 25px;margin-bottom:20px'>";
-        if ($fullName !== '') {
-            $details .= '<p><strong>Nom:</strong> ' . $fullName . '</p>';
+        $templates = new Template();
+        // New WEB-DEV receipts now persist the same source fields as the
+        // original form. Historical pending rows lack them; keep a truthful
+        // minimal fallback rather than inventing names, prices or addresses.
+        $extended=self::hasOriginalFields($enrollment);
+        if ($extended) {
+            $details=$templates->getTemplate_Dades_RequadreDadesPersonalsCurs(1);
+            $details=strtr($details, [
+                '[NOM_ALUMNE]' => $firstName,
+                '[COG_ALUMNE]' => htmlspecialchars((string)$enrollment['COGNOMS'],ENT_QUOTES,'UTF-8'),
+                '[DNI_ALUMNE]' => htmlspecialchars((string)$enrollment['DNI'],ENT_QUOTES,'UTF-8'),
+                '[EMAIL_ALUMNE]' => htmlspecialchars((string)$enrollment['CORREU'],ENT_QUOTES,'UTF-8'),
+                '[TEL_ALUMNE]' => htmlspecialchars((string)$enrollment['TELEFON'],ENT_QUOTES,'UTF-8'),
+                '[TITOL]' => $course,
+                '[DATAI_DATAF]' => htmlspecialchars($dates,ENT_QUOTES,'UTF-8'),
+                '[PAY_ORIG_ALUMNE]' => htmlspecialchars((string)$enrollment['GROSS_AMOUNT'],ENT_QUOTES,'UTF-8'),
+                '[PAY_DESC_ALUMNE]' => htmlspecialchars((string)$enrollment['NET_AMOUNT'],ENT_QUOTES,'UTF-8'),
+                '[MOTIU_DESCOMPTE_ALUMNE]' => htmlspecialchars(
+                    self::documentaryDiscountReason((int)$enrollment['TIPUS_DESC']),ENT_QUOTES,'UTF-8'
+                ),
+            ]);
+        } else {
+            $details = "<div style='background-color:#e8ecf5;border:1px solid #d7deee;"
+                . "border-radius:2px;padding:5px 25px;margin-bottom:20px'>";
+            if ($fullName !== '') $details .= '<p><strong>Nom:</strong> '.$fullName.'</p>';
+            $details .= '<p><strong>Curs en línia:</strong> '.$course.'</p>';
+            if ($dates !== '') {
+                $details .= '<p><strong>Dates:</strong> '
+                    .htmlspecialchars($dates,ENT_QUOTES,'UTF-8').'</p>';
+            }
+            $details .= '</div>';
         }
-        $details .= '<p><strong>Curs en línia:</strong> ' . $course . '</p>';
-        if ($dates !== '') {
-            $details .= '<p><strong>Dates:</strong> ' . htmlspecialchars($dates, ENT_QUOTES, 'UTF-8') . '</p>';
-        }
-        $details .= '</div>';
 
         // Recover the explanation from original/web/ajax/enviarInscripcio.php.
         // The approved status is still pending; this describes only the
@@ -322,7 +343,7 @@ final class Uc020bDocumentReadyNotifier
             . 'des de PrisMa validarem els documents que ens has enviat '
             . 'per aplicar els descomptes ' . $discountIntro . '.</p>';
 
-        $body = (new Template())->getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false);
+        $body = $templates->getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false);
         $body = str_replace(
             ['[NOM_ALUMNE]', '[TEXT_INTRO_CAS_DESCOMPTE]', '[TEXT_DADES_ALUMNECURS]'],
             [$firstName, $intro, $details],
@@ -336,6 +357,84 @@ final class Uc020bDocumentReadyNotifier
             $body = '<p><strong>Referència interna:</strong> ' . $id . '</p>' . $body;
         }
         return $body;
+    }
+
+    /** @param array<string,mixed> $enrollment */
+    private static function hasOriginalFields(array $enrollment): bool
+    {
+        foreach (['DNI','CORREU','TELEFON','ADRECA','Codi_Postal','PERFIL',
+            'TITULACIO','CONEGUT','INSC_MAILING','GROSS_AMOUNT','NET_AMOUNT'] as $field) {
+            if (!isset($enrollment[$field]) || trim((string)$enrollment[$field])==='') {
+                return false;
+            }
+        }
+        return in_array((string)$enrollment['INSC_MAILING'],['0','1','X'],true)
+            && preg_match('/^[0-9]+(?:\\.[0-9]{1,2})?$/D',(string)$enrollment['GROSS_AMOUNT'])===1
+            && preg_match('/^[0-9]+(?:\\.[0-9]{1,2})?$/D',(string)$enrollment['NET_AMOUNT'])===1;
+    }
+
+    /** @param array<string,mixed> $enrollment */
+    private static function administrativeCopy(array $enrollment, int $id, string $course): string
+    {
+        if (!self::hasOriginalFields($enrollment)) {
+            return '<p><strong>Inscripció pendent de verificació documental.</strong></p>'
+                . '<p><strong>Referència interna:</strong> ' . $id . '.</p>'
+                . '<p><strong>Curs:</strong> ' . $course . '.</p>'
+                . '<p>Secretaria ha de revisar el cas per la via administrativa autoritzada. '
+                . 'No s’adjunta cap document ni s’autoritza cap pagament.</p>';
+        }
+        require_once dirname(__DIR__).'/PrismaWebLayout.php';
+        require_once PrismaWebLayout::path('Template.php');
+        $templates=new Template();
+        $mailing=match ((string)$enrollment['INSC_MAILING']) {
+            'X'=>'Registred','1'=>'Yes',default=>'No',
+        };
+        $body=$templates->getTemplate_Inscripcions_EnviamentInscripcioShort(
+            'C',(string)$enrollment['CURS'],'','',$mailing,(int)$enrollment['TIPUS_DESC'],'No',
+            false
+        );
+        $values=[
+            '[NOM_ALUMNE]'=>$enrollment['NOM']??'',
+            '[COG_ALUMNE]'=>$enrollment['COGNOMS']??'',
+            '[DNI_ALUMNE]'=>$enrollment['DNI']??'',
+            '[EMAIL_ALUMNE]'=>$enrollment['CORREU']??'',
+            '[TEL_ALUMNE]'=>$enrollment['TELEFON']??'',
+            '[ADRECA_ALUMNE]'=>$enrollment['ADRECA']??'',
+            '[CP_ALUMNE]'=>$enrollment['Codi_Postal']??'',
+            '[POBLACIO_ALUMNE]'=>$enrollment['POBLACIO']??'',
+            '[PERFIL_ALUMNE]'=>$enrollment['PERFIL']??'',
+            '[TITULACIO_ALUMNE]'=>$enrollment['TITULACIO']??'',
+            '[TITOL]'=>$course,
+            '[DATAI_DATAF]'=>self::courseDates($enrollment),
+            '[CONEGUT_ALUMNE]'=>$enrollment['CONEGUT']??'',
+            '[PAY_DESC_ALUMNE]'=>$enrollment['NET_AMOUNT']??'',
+            '[COMENTARIS_ALUMNE]'=>$enrollment['COMENTARIS']??'',
+            '[TEXT_NOVELL]'=>'',
+            '[IDPAG_PAY]'=>'',
+            '[URL_PAGAMENT]'=>'',
+        ];
+        foreach ($values as $key=>$value) {
+            $values[$key]=htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8');
+        }
+        $body=strtr($body,$values);
+        return '<p><strong>Referència interna:</strong> '.$id.'. '
+            .'Pendent de validació documental; encara no s’autoritza cap pagament.</p>'
+            .$body;
+    }
+
+    /** @param array<string,mixed> $enrollment */
+    private static function registrationDate(array $enrollment): string
+    {
+        $date=$enrollment['DATA_INSC']??null;
+        if (!is_string($date) || preg_match('/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/D',$date)!==1) {
+            return date('d-m-Y H:i');
+        }
+        try {
+            return (new DateTimeImmutable($date,new DateTimeZone('UTC')))
+                ->setTimezone(new DateTimeZone('Europe/Madrid'))->format('d-m-Y H:i');
+        } catch (Throwable) {
+            return date('d-m-Y H:i');
+        }
     }
 
     /** Description of the documentary discount requested, never approval. */
