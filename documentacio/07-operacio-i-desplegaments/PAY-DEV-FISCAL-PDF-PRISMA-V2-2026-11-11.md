@@ -10,7 +10,7 @@ El PDF A2026/002922 es va generar amb el motor tFPDF simplificat i una clau fís
 - VerifactuFiscalPdfRenderer manté identitats, dades d'emissió/operació, línies/descomptes, informació de rectificació, desglossament fiscal i total del payload original.
 - PrismaBrandedTfpdfInvoiceLayout genera una factura A4 corporativa amb dues fitxes, taula, total i QR VERI*FACTU de 30–40 mm al començament de la primera pàgina.
 - Els HTML antics sense data-prisma-fiscal=v2 continuen amb el motor antic.
-- Cal copiar per FTP el logotip corporatiu original des d'original/intranet/img/logo_factura.png fins a htdocs/private/assets/logo_factura.png (fora del DocumentRoot). La plantilla v2 no s'executa sense aquest PNG real: cap substitut tipogràfic silenciós.
+- El logo corporatiu original de PrisMa està duplicat per SHA Git en `sif/resources/branding/logo_factura.png` i declarat al manifest PAY; es desplega automàticament a `htdocs/resources/branding/logo_factura.png`, fora de `public/`. No cal copiar-lo manualment ni es permet un substitut tipogràfic silenciós.
 - SIF_DOCUMENT_ROOT ha de ser la carpeta mare htdocs/private/documents, mai un subdirectori factures o invoices.
 
 ## Validació abans del primer PDF nou
@@ -44,7 +44,7 @@ El preview només és possible amb l'asset/logotip i el motor tFPDF v2 realment 
 ## Identitat corporativa, fonts i exempció educativa (revisió 11/11)
 
 - **Blau corporatiu:** `--blauPrisma: #496BAA` de `original/intranet/css/variables.css`. Seccions, detalls i franja de total en blau; cap accent taronja.
-- **Logo real:** `original/intranet/img/logo_factura.png` ha de ser un PNG privat a `htdocs/private/assets/logo_factura.png`, fora de `public/`, amb proporcions originals i el subtítol «Formació Psicopedagògica». Sense el logo, el PDF fiscal v2 falla explícitament.
+- **Logo real:** el mateix blob que `original/intranet/img/logo_factura.png` s'ha incorporat a `sif/resources/branding/logo_factura.png` (custòdia privada d'aplicació a `htdocs/resources/branding/logo_factura.png`, fora de `public/`). Es conserva la proporció i el subtítol «Formació Psicopedagògica». Sense el PNG real desplegat, el PDF fiscal v2 falla explícitament.
 - **Roboto:** el motor tFPDF només admet fonts Unicode **TTF**. Fer disponibles els fitxers legítims Roboto Regular i Bold a `htdocs/private/assets/fonts/Roboto-Regular.ttf` i `Roboto-Bold.ttf`; no són WOFF2 i no es descarreguen de Google Fonts en temps d'execució. La intranet disposa d'un WOFF2 regular que NO serveix directament per a tFPDF. No s'ha afegit cap binari de font a GitHub. Si falta algun TTF, el motor falla i la vista prèvia informa `brand_assets`.
 - **Text legal petit i condicional:** el peu mostra exactament «Factura exempta d'IVA d'acord amb l'article 20.1.9 de la Llei 37/1992, de 28 de desembre, de l'Impost sobre el Valor Afegit (formació i reciclatge professionals realitzats per entitats privades autoritzades per a l'exercici de les activitats).» només quan l'ALTA immutable acredita règim EXEMPT, quota zero i tots els detalls AEAT E1. Factures mixtes o E2/E3 no porten una afirmació genèrica E1.
 - **Conceptes llargs:** l'HTML conserva els salts de línia procedents del concepte fiscal congelat, i el motor tFPDF els dibuixa dins la taula. La modalitat manual de dues columnes «CONCEPTE | IMPORT», els camps escolars i el formulari de la intranet es treballaran en una fase posterior, sense inventar dades ni canviar l'ALTA.
@@ -52,7 +52,7 @@ El preview només és possible amb l'asset/logotip i el motor tFPDF v2 realment 
 
 ### Seqüència d'operació a PAY-DEV
 
-1. Desplegar tots els PHP modificats i el manifest de la PR sobre PAY-DEV, més el PNG i els dos TTF a la zona privada indicada.
+1. Desplegar tots els PHP modificats, el manifest i el PNG original empaquetat a `resources/branding/` sobre PAY-DEV. Pujar només els dos Roboto TTF a la zona privada `htdocs/private/assets/fonts/`.
 2. Confirmar `brand_assets.logo_prisma_png_ready`, `roboto_regular_ttf_ready` i `roboto_bold_ttf_ready` al JSON `uc004-fiscal-pdf-preview-last.json` (les tres han de ser `true`).
 3. Executar una vegada el previsualitzador CLI, amb `SIF_UC004_DEV_PDF_PREVIEW_ENABLED=1` i `SIF_UC004_DEV_PDF_PREVIEW_INVOICE=A2026/002922`; recuperar el PDF real de `private/previews/uc004/` per FTP.
 4. Verificar visualment logo, Roboto, desglossament, text legal, total i lectura òptica independent del QR del PDF final; provar factures E1, gravades, mixtes i rectificatives amb dades sintètiques.
