@@ -60,6 +60,27 @@ El worker PDF conserva l'algoritme original però ara retorna errors de fase `PR
 
 El fitxer de read-only readiness no genera cap XML, resposta SOAP ni correu; aquests registres només apareixeran en el seu circuit quan una tramesa autoritzada realment arribi a executar-se. **Totes les comprovacions d'aquesta secció són de DEV i no autoritzen PROD.**
 
+## Comprovació de cron quan no hi ha ni un sol JSON (11/11/2026)
+
+Si **tots dos** `aeat-preflight-last.json` i `postpayment-aeat-readiness-last.json` no existeixen malgrat disposar dels scripts, no és possible atribuir l'error a l'AEAT. Abans de provar qualsevol transport, hi ha dos punts de sortida del codi observables només via tasca/servidor:
+
+- Tots dos scripts tenen `PHP_SAPI !== 'cli'` i acaben abans del registrador. Cal que el panell Plesk/Comvive utilitzi **«Ejecutar un script PHP / Run a PHP script»**, ruta al PHP directament (no URL ni comanda `php`) i la **versió PHP seleccionada per a la tasca** compatible amb PAY; la del lloc web pot no ser la del cron.
+- `preflight-aeat-worker.php` omet expressament la persistència privada si `SIF_ENV` no és `development`; si el runtime falla abans de carregar-la no tindrà aquest log. Els wrappers intenten registrar bootstrap abans de carregar SIF, però igualment requereixen un `private/` i `private/logs/` reals i escrivibles.
+
+Per determinar el motiu sense la càrrega de cap dependència, s'ha creat **una prova temporal d'un únic fitxer**: `sif/scripts/comvive-aeat-cron-bootstrap-diagnose.php` → FTP `htdocs/scripts/comvive-aeat-cron-bootstrap-diagnose.php`. Seleccionar exclusivament aquest fitxer com a tasca PHP puntual. **No utilitza configuració privada ni llegeix el contingut de cap INI; no connecta a MySQL, AEAT, Redsys, SMTP, PDF ni crea cobraments.** Per evitar exposició web, si detecta una petició HTTP acaba amb 404. Només escriu el seu informe a:
+
+`htdocs/private/logs/aeat-cron-bootstrap-last.json`
+
+Si `private/logs` no és utilitzable, ho intenta a `htdocs/private/aeat-cron-bootstrap-last.json` com a alternativa; sempre imprimeix també el JSON a la **sortida de la tasca de Comvive** (sense secrets). Dins del JSON:
+
+- `sapi`: `CLI`, `CGI_FCGI` o `OTHER`; només `CLI` és admès pels workers fiscals actuals.
+- `php_version` / `php_82_or_later`: és **la versió de PHP del cron**, no la versió del navegador. Corregir-la a la tasca, no canviar el sistema fiscal.
+- `entrypoint_layout_valid` i `required_files`: permeten identificar un script seleccionat en una carpeta incorrecta o dependències no desplegades.
+- `runtime_ini_present` i `runtime_ini_readable`: només comprova existència/lectura, no mostra valors; `env_already_development=false` **no és necessàriament un error**, perquè el loader canònic encara no s'ha executat.
+- `private_directory_usable`, `logs_directory_writable` i `report_written_to`: diferencien problemes de permisos/symlinks, `PRIVATE_LOGS`, `PRIVATE_ROOT` o `NONE`.
+
+Si **ni el JSON ni la sortida de la tasca** existeixen, comprovar a Plesk/Comvive que s'ha fet **«Ejecutar ahora»** realment i consultar l'error de la tasca: molt probablement PHP no ha arribat a executar el fitxer correcte o hi ha una fallada d'arrencada prèvia al codi. Aquest probe es retira després d'identificar la causa; mai és un substitut dels crons originals ni autoritza els enviaments.
+
 ## Ordre d'activació proposat
 
 1. Després de desplegar, executar només `comvive-postpayment-pipeline-inspect.php` i revisar l'informe conjunt. Qualsevol AEAT `REVIEW/DEAD_LETTER` o PDF `ERROR` requereix conciliació específica, no un retry forçat.

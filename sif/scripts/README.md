@@ -142,6 +142,12 @@ Si el preflight dona `REVIEW_REQUIRED`, la font SMTP no es pot llegir, l'emissor
 
 Prova sense xarxa/BD real: `php sif/tests/run-uc058-legacy-web-params-smtp-no-db.php`. [Decisió i traçabilitat](../../00-control/01-governanca/DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01.md). **Implementat en branca; FTP, WEB_DEV.params i SMTP QA no verificats.**
 
+## Comvive: ni preflight ni readiness escriuen JSON (11/11/2026)
+
+**Diagnòstic de cron sense dependències:** si `aeat-preflight-last.json` i `postpayment-aeat-readiness-last.json` no es generen tot i tenir les classes desplegades, cal distingir si el PHP s'ha executat, si el cron usa el SAPI `cli`, si és una versió compatible i si el procés pot escriure a `private/logs`. El preflight original rebutja `PHP_SAPI !== 'cli'` abans de crear cap log i omet el log DEV si `SIF_ENV` no es carrega. No es pot deduir un rebuig d'AEAT d'aquesta absència.
+
+Pujar per FTP **només** `scripts/comvive-aeat-cron-bootstrap-diagnose.php` a `htdocs/scripts/` de PAY-DEV i executar-lo com a tasca PHP puntual **sense arguments**; no és un endpoint HTTP. El fitxer no carrega ni mostra configuracions, no toca BD, AEAT ni SMTP; informa de `sapi`, `php_version`, ubicació del script, fitxers presents, existència de l'INI privat i permisos del registre. Desa `private/logs/aeat-cron-bootstrap-last.json`; si el subdirectori de logs és inaccessible però `private/` és escrivible, desa `private/aeat-cron-bootstrap-last.json`; i sempre imprimeix un JSON a stdout. Si no hi ha ni informe ni stdout, revisar la tasca, la ruta seleccionada i els errors del panell. Retirar aquest diagnòstic temporal després de resoldre-ho. Contracte sense BD: `php sif/tests/run-aeat-cron-bootstrap-probe-no-db.php`.
+
 ## UC-058 · Desbloqueig del diagnòstic AEAT/PDF/correu (11/11/2026)
 
 **Evidència dels JSON reals de 10/11:** els DS_ORDER `375760856418` i `622133539556` tenen pagaments `CONFIRMED` i factures `A2026/002923` i `A2026/002922` emeses. Les cues AEAT/PDF consten `PENDING` amb **zero intents**; els correus fiscals `PENDING` esperen AEAT `ACCEPTED` i PDF `READY`. `postpayment-aeat-test-last.json` indicava `BLOCKED_OR_FAILED/status=UNKNOWN`: no és una resposta de l'AEAT, sinó manca de diagnòstic d'execució.
