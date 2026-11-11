@@ -65,3 +65,21 @@ El preview només és possible amb l'asset/logotip i el motor tFPDF v2 realment 
 - `php -l` als PHP modificats. La prova E2E amb tFPDF, dades reals i QR final segueix pendent del hosting.
 
 **No autoritzar merge a producció** únicament per l'existència dels fitxers: cal acceptació del PDF renderitzat amb els assets efectivament desplegats.
+
+## Prova real amb el disseny original aprovat (novembre 2026)
+
+La maqueta aprovada és `prisma_factura_automatica_disseny.png` (caixes EMISSOR/DESTINATARI, capçalera pàl·lida, taula de quatre columnes, resum dret i nota legal inferior). El motor tFPDF ha estat ajustat per dibuixar aquesta composició, amb les dades congelades de la factura existent A2026/002922. No utilitzar imatges generades com a PDF fiscal.
+
+### Un sol script Comvive, sense editar INI
+
+1. Desplegar la branca PR #1689 a PAY-DEV (tots els PHP del manifest, incloent `PrismaBrandedTfpdfInvoiceLayout.php`, `VerifactuFiscalPdfRenderer.php`, `TfpdfPdfEngine.php`, `PrismaInvoiceExemptionLegalNotice.php`, PNG privat del logo i script de previsualització).
+2. Tenir Roboto Regular/Bold en format TTF sota `htdocs/private/assets/fonts/Roboto-Regular.ttf` i `Roboto-Bold.ttf`. No compartir ni publicar aquests fitxers; el motor impedeix generacions v2 sense les fonts requerides. TTF no és WOFF2.
+3. Des del panell Comvive «Ejecutar un archivo PHP», executar **sense arguments** `htdocs/scripts/comvive-uc004-preview-a2026-002922.php`.
+4. Recuperar via FTP `htdocs/private/logs/uc004-fiscal-pdf-preview-last.json`, amb `pdf_relative_path`. El PDF és `htdocs/private/previews/uc004/preview-A2026-002922-*.pdf` i només es pot recuperar des de la zona privada.
+5. Revisar el PDF real amb un lector PDF, comparar-lo amb la imatge aprovada i fer una prova òptica del QR. Comprovar que els imports, descomptes, emissor, destinatari i dates segueixen sent els de l'ALTA immutable.
+
+El wrapper força el target a A2026/002922, requereix DEV + AEAT TEST + `sif_dev` i escriu només un fitxer de preview i un report. No executa processadors de cues, no reemeteix la factura, no registra document READY, no modifica SHA256, no envia AEAT ni correus.
+
+### Control de validació
+
+`php -l` i proves PHP reals (tFPDF/DOM/mbstring), revisió visual i readback QR pendents de Comvive. Si falta el logo o Roboto, es generarà un JSON amb `brand_assets` (no s'ha d'improvisar una font alternativa). No integrar a MAIN ni canviar la factura READY fins revisar la previsualització.
