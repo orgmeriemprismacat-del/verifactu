@@ -48,6 +48,18 @@ Quan s'autoritzi explícitament `SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED=1`, l'exe
 
 El worker PDF conserva l'algoritme original però ara retorna errors de fase `PRIVATE_STORAGE`, `SIF_DATABASE`, `RENDERER_SETUP`, `PROCESSOR_SETUP` o `DOCUMENT_QUEUE` al seu informe privat, en lloc d'imprimir l'excepció completa. L'inspector `postpayment-pipeline-last.json` afegeix `first_unfinished_stage` i `configs.cron.{aeat_test_dev_enabled,pdf_dev_enabled,course_fiscal_smtp_dev_enabled}`. Així `PENDING` amb 0 intents i flag `false` es pot distingir d'un processador fallit. Els correus fiscals només podran sortir quan `factura.ESTAT_AEAT=ACCEPTED`, el PDF privat consti `READY` i el contacte de facturació congelat coincideixi; les alertes del preflight no justifiquen enviar-los abans.
 
+## Si no apareix cap log d'AEAT (diagnosi sense enviament)
+
+**No confondre tres registres diferents:** `fiscal_queue` i els intents AEAT de MySQL, els resultats privats de les tasques Comvive, i les possibles respostes SOAP de l'AEAT. L'informe real de 10/11/2026 `postpayment-aeat-test-last.json` ja existia però mostrava `BLOCKED_OR_FAILED / UNKNOWN`; el mateix tall fiscal mostrava `fiscal_queue.PENDING` i `ATTEMPTS=0`. **No hi ha evidència que s'hagi contactat amb l'AEAT.**
+
+- **Primer comprovar el desplegament FTP:** el nou `htdocs/scripts/comvive-postpayment-aeat-readiness.php` i les dependències del manifest estan només a la branca PR #1684 fins que es despleguin. Abans d'executar-lo, `htdocs/private/logs/postpayment-aeat-readiness-last.json` **no existeix**; no és cap fallada AEAT.
+- **Si la tasca no s'executa:** revisar al panell de Comvive la ruta exacta a `htdocs/scripts/`, l'opció d'execució PHP i la sortida/error de la tasca. Un accés web HTTP a aquests scripts retorna 404 expressament; no és el procediment d'execució.
+- **Si ha executat però no hi ha JSON:** revisar si existeixen `htdocs/private/` i `htdocs/private/logs/`, propietari i permisos d'escriptura del PHP CLI. El registrador exigeix rutes canòniques privades (sense symlinks), fitxer final sense symlink, i escriu atòmicament un JSON de només lectura per a l'operador. Si falla, el codi actualitzat emet `POSTPAYMENT_PRIVATE_REPORT_WRITE_FAILED` a stderr de Comvive; no envia credencials ni paths.
+- **Si falla durant la configuració:** els wrappers AEAT carreguen ara el registrador **abans** de `config/sif.php`, de manera que `AEAT_CONFIG_BOOTSTRAP_FAILED` o `AEAT_READINESS_CONFIG_BOOTSTRAP_FAILED` queda registrat, si `private/logs` és escrivible. Això distingeix un `runtime-secrets.ini` incorrecte o absent d'una resposta del servidor AEAT.
+- **Si la tasca AEAT queda sense JSON de sortida:** `postpayment-aeat-test-last.json` identifica `NO_MACHINE_RESULT / AEAT_WORKER_EXITED_BEFORE_RESULT`. El següent pas és executar **només el preflight de lectura**; no forçar `RETRY`, ni tocar `fiscal_queue`, ni tornar a registrar les factures.
+
+El fitxer de read-only readiness no genera cap XML, resposta SOAP ni correu; aquests registres només apareixeran en el seu circuit quan una tramesa autoritzada realment arribi a executar-se. **Totes les comprovacions d'aquesta secció són de DEV i no autoritzen PROD.**
+
 ## Ordre d'activació proposat
 
 1. Després de desplegar, executar només `comvive-postpayment-pipeline-inspect.php` i revisar l'informe conjunt. Qualsevol AEAT `REVIEW/DEAD_LETTER` o PDF `ERROR` requereix conciliació específica, no un retry forçat.
