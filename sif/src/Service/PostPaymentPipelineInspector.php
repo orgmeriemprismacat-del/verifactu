@@ -400,6 +400,16 @@ final class PostPaymentPipelineInspector
             ],
             'cron' => [
                 'scheduling_cannot_be_confirmed_from_database' => true,
+                // These are effective private PAY runtime flags only, not
+                // evidence that a scheduled task exists or has executed.
+                'aeat_test_dev_enabled' =>
+                    getenv('SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED') === '1',
+                'pdf_dev_enabled' =>
+                    getenv('SIF_POSTPAYMENT_PDF_DEV_ENABLED') === '1',
+                'course_fiscal_smtp_dev_enabled' =>
+                    getenv('SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED') === '1',
+                'aeat_readiness_script_present' =>
+                    is_file(dirname(__DIR__, 2) . '/scripts/comvive-postpayment-aeat-readiness.php'),
                 'course_legacy_notice_enqueue_dev_enabled' =>
                     getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') === '1',
                 'course_legacy_notice_smtp_dev_enabled' =>
