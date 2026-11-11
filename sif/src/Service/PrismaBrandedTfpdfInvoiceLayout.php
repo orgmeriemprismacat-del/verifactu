@@ -129,7 +129,9 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // Center the reduced height in its original 24.8 mm vertical slot.
         $width = min(52.0, 20.8 * $ratio);
         $height = $width / $ratio;
-        $pdf->Image($logoPath, 18.0, 18.0 + (24.8 - $height) / 2, $width, $height, 'PNG');
+        // Join the visual mark to its single vertical accent: 1.8mm of
+        // clear separation, same owner PNG and unmodified proportions.
+        $pdf->Image($logoPath, 17.0, 18.0 + (24.8 - $height) / 2, $width, $height, 'PNG');
 
         $heading = match ($type) {
             'F2' => 'FACTURA SIMPLIFICADA',
@@ -141,11 +143,11 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // wordmark (18–80mm), invoice identity (89–153mm), QR (157–196mm).
         // Date data is read from the immutable document; no demo date or
         // operation date is invented.
-        $identityX = 89.0;
+        $identityX = 81.5;
         $identityWidth = 62.0; // Always stays left of a valid 40mm QR card.
-        $pdf->SetXY($identityX, 16.1);
+        $pdf->SetXY($identityX, 17.3);
         $pdf->SetTextColor(...self::BLUE);
-        $headingSize = $type === 'F1' ? 11.4 : 9.3;
+        $headingSize = $type === 'F1' ? 12.0 : 9.3;
         $pdf->SetFont('Roboto', 'B', $headingSize);
         while ($pdf->GetStringWidth($heading) > $identityWidth && $headingSize > 7.0) {
             $headingSize = max(7.0, $headingSize - 0.4);
@@ -156,14 +158,14 @@ final class PrismaBrandedTfpdfInvoiceLayout
         }
         $pdf->Cell($identityWidth, 5.8, $heading, 0, 1, 'L');
 
-        $pdf->SetXY($identityX, 24.0);
-        $pdf->SetFont('Roboto', 'B', 11.2);
+        $pdf->SetXY($identityX, 25.2);
+        $pdf->SetFont('Roboto', 'B', 11.0);
         $pdf->SetTextColor(...self::INK);
         $pdf->MultiCell($identityWidth, 5.3, $number, 0, 'L');
 
         $pdf->SetFont('Roboto', '', 8.25);
         $pdf->SetTextColor(...self::MUTED);
-        $dateY = max(33.2, $pdf->GetY() + 2.0);
+        $dateY = max(34.0, $pdf->GetY() + 2.1);
         foreach ($dates as $date) {
             if ($dateY > 50.0) {
                 throw SifException::validation('Fiscal invoice dates exceed fixed header column');
@@ -232,7 +234,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $legend = $this->text($xpath, '//*[contains(concat(" ", normalize-space(@class), " "), " vf ")]');
         // The AEAT QR is genuinely scannable, so the demo-only legend
         // "MOSTRA / No escanejable" is intentionally NOT reproduced.
-        $pdf->SetFont('Roboto', 'B', 6.9);
+        $pdf->SetFont('Roboto', 'B', 7.3);
         $pdf->SetTextColor(...self::MUTED);
         $pdf->Cell($size, 4.2, 'QR TRIBUTARI', 0, 0, 'C');
         $tmp = tempnam(sys_get_temp_dir(), 'sif-prisma-qr-');
@@ -246,7 +248,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
             @unlink($tmp);
         }
         $pdf->SetXY($x, $legendY);
-        $pdf->SetFont('Roboto', 'B', 7.1);
+        $pdf->SetFont('Roboto', 'B', 7.4);
         $pdf->SetTextColor(...self::BLUE);
         $pdf->Cell($size, 4.0, $legend !== '' ? $legend : 'VERI*FACTU', 0, 0, 'C');
     }
@@ -255,12 +257,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
     {
         $rows = 0;
         foreach ($lines as $i => $line) {
-            $pdf->SetFont('Roboto', $i === 0 ? 'B' : '', $i === 0 ? 8.9 : 8.2);
+            $pdf->SetFont('Roboto', $i === 0 ? 'B' : '', $i === 0 ? 9.2 : 8.5);
             $rows += $this->wrappedCount($pdf, $line, $width - 10.0);
         }
-        // Consistent 5mm interior margins: content starts at y+14mm,
-        // the name/NIF gap is 1mm, rows are 4.6mm, bottom >=4.5mm.
-        return max(39.0, 19.5 + $rows * 4.6);
+        // Both cards share one vertical rhythm, including multiline legal
+        // names. 14mm title-to-data inset + text lines + 1.3mm after name
+        // + at least 4.2mm below the final address line.
+        return max(40.0, 19.5 + $rows * 5.1);
     }
 
     private function card(\tFPDF $pdf, float $x, float $y, float $width,
@@ -275,7 +278,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
             $pdf->Rect($x, $y, $width, $height, 'DF');
         }
         $pdf->SetTextColor(...self::BLUE);
-        $pdf->SetFont('Roboto', 'B', 8.0);
+        $pdf->SetFont('Roboto', 'B', 8.5);
         $pdf->SetXY($x + 5.0, $y + 4.8);
         $pdf->Cell($width - 10.0, 4.1, $label, 0, 1);
 
@@ -283,29 +286,29 @@ final class PrismaBrandedTfpdfInvoiceLayout
         foreach ($lines as $i => $line) {
             if ($i === 0) {
                 // Identity remains the exact immutable fiscal name.
-                $pdf->SetFont('Roboto', 'B', 8.9);
+                $pdf->SetFont('Roboto', 'B', 9.2);
                 $pdf->SetTextColor(...self::INK);
             } else {
-                $pdf->SetFont('Roboto', '', 8.2);
+                $pdf->SetFont('Roboto', '', 8.5);
                 $pdf->SetTextColor(...self::MUTED);
-                if ($i === 1) $pdf->Ln(1.0);
+                if ($i === 1) $pdf->Ln(1.3);
             }
             $pdf->SetX($x + 5.0);
-            $pdf->MultiCell($width - 10.0, 4.6, $line, 0, 'L');
+            $pdf->MultiCell($width - 10.0, 5.1, $line, 0, 'L');
         }
     }
 
     private function section(\tFPDF $pdf, string $title): void
     {
         $this->ensureSpace($pdf, 18);
-        $pdf->SetFont('Roboto', 'B', 10);
+        $pdf->SetFont('Roboto', 'B', 10.5);
         $pdf->SetTextColor(...self::BLUE);
         $pdf->Cell(0, 7, $title, 0, 1, 'L');
         $lineY = $pdf->GetY() + 0.3;
         $pdf->SetDrawColor(212, 223, 241);
         $pdf->SetLineWidth(0.25);
         $pdf->Line(14, $lineY, 196, $lineY);
-        $pdf->Ln(3.0);
+        $pdf->Ln(3.7);
     }
 
     private function tableHeader(\tFPDF $pdf): void
@@ -428,7 +431,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         } else {
             $pdf->Rect($x, $y, 84, $summaryHeight, 'F');
         }
-        $pdf->SetFont('Roboto', '', 8.1);
+        $pdf->SetFont('Roboto', '', 8.5);
         $pdf->SetTextColor(...self::MUTED);
         $pdf->SetXY($x + 5, $y + 4.0);
         $pdf->Cell(46, 5, 'Base imposable', 0, 0, 'L');
@@ -447,7 +450,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetDrawColor(211, 222, 239);
         $pdf->Line($x + 5, $y + 21.7, $x + 79, $y + 21.7);
         $pdf->SetTextColor(...self::BLUE);
-        $pdf->SetFont('Roboto', 'B', 10.2);
+        $pdf->SetFont('Roboto', 'B', 10.6);
         $pdf->SetXY($x + 5, $y + 24.0);
         $pdf->Cell(48, 7, 'TOTAL FACTURA', 0, 0, 'L');
         $pdf->Cell(26, 7, $this->localeAmount($totalValue), 0, 1, 'R');
@@ -473,10 +476,10 @@ final class PrismaBrandedTfpdfInvoiceLayout
     {
         // Same horizontal padding as the cards, balanced top/bottom space.
         // The height grows with a long statutory notice, never clipping it.
-        $pdf->SetFont('Roboto', '', 7.3);
-        $lineHeight = 4.1;
+        $pdf->SetFont('Roboto', '', 8.0);
+        $lineHeight = 4.5;
         $lines = $this->wrappedCount($pdf, $notice, 172.0);
-        $needed = 10.8 + $lines * $lineHeight + 4.6;
+        $needed = 11.5 + $lines * $lineHeight + 4.9;
         $this->ensureSpace($pdf, $needed + 3.0);
         $x = 14.0;
         $y = $pdf->GetY() + 3.0;
@@ -486,13 +489,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
         } else {
             $pdf->Rect($x, $y, 182, $needed, 'F');
         }
-        $pdf->SetFont('Roboto', 'B', 8.3);
+        $pdf->SetFont('Roboto', 'B', 8.7);
         $pdf->SetTextColor(...self::BLUE);
-        $pdf->SetXY($x + 5.0, $y + 3.8);
+        $pdf->SetXY($x + 5.0, $y + 4.0);
         $pdf->Cell(172, 5.0, 'EXEMPCIÓ D’IVA', 0, 1, 'L');
-        $pdf->SetFont('Roboto', '', 7.3);
+        $pdf->SetFont('Roboto', '', 8.0);
         $pdf->SetTextColor(...self::MUTED);
-        $pdf->SetXY($x + 5.0, $y + 10.8);
+        $pdf->SetXY($x + 5.0, $y + 11.5);
         $pdf->MultiCell(172, $lineHeight, $notice, 0, 'L');
         $pdf->SetY($y + $needed + 3.0);
     }
@@ -518,12 +521,12 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetAutoPageBreak(false);
         $pdf->SetDrawColor(210, 221, 239);
         $pdf->Line(14, 280, 196, 280);
-        $pdf->SetFont('Roboto', '', 6.65);
+        $pdf->SetFont('Roboto', '', 7.1);
         $pdf->SetTextColor(...self::MUTED);
         $pdf->SetXY(14, 282);
         $pdf->MultiCell(154, 3.6, 'Associació per al Desenvolupament Infantil i Familiar PrisMa', 0, 'L');
         $pdf->SetXY(14, 287);
-        $pdf->SetFont('Roboto', '', 6.3);
+        $pdf->SetFont('Roboto', '', 6.9);
         $pdf->Cell(149, 3.2, $this->footerIssuerPostal, 0, 0, 'L');
         $pdf->SetXY(165, 282);
         $pdf->Cell(31, 4.1, 'www.prisma.cat', 0, 0, 'R');

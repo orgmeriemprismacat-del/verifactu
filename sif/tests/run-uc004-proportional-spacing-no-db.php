@@ -42,18 +42,18 @@ foreach ([29.0, 41.0] as $invalid) {
 $source = (string) file_get_contents(dirname(__DIR__)
     . '/src/Service/PrismaBrandedTfpdfInvoiceLayout.php');
 $check('Cards use one consistent line rhythm and 5mm horizontal inset',
-    str_contains($source, 'max(39.0, 19.5 + $rows * 4.6)')
+    str_contains($source, 'max(40.0, 19.5 + $rows * 5.1)')
     && str_contains($source, '$pdf->SetXY($x + 5.0, $y + 14.0)')
-    && str_contains($source, '$pdf->MultiCell($width - 10.0, 4.6'));
+    && str_contains($source, '$pdf->MultiCell($width - 10.0, 5.1'));
 $check('Totals card includes explicit symmetric interior spacing',
     str_contains($source, '$summaryHeight = 36.0;')
     && str_contains($source, '$y + 4.0')
     && str_contains($source, '$y + 24.0')
     && str_contains($source, '$y + $summaryHeight + 1.5'));
 $check('Legal VAT notice grows with its content and has balanced footer padding',
-    str_contains($source, '$needed = 10.8 + $lines * $lineHeight + 4.6;')
+    str_contains($source, '$needed = 11.5 + $lines * $lineHeight + 4.9;')
     && str_contains($source, '$this->ensureSpace($pdf, $needed + 3.0)')
-    && str_contains($source, '$pdf->SetXY($x + 5.0, $y + 10.8)'));
+    && str_contains($source, '$pdf->SetXY($x + 5.0, $y + 11.5)'));
 
 echo "UC004 proportional layout: {$passes} PASS, {$failures} FAIL (no DB)\n";
 exit($failures === 0 ? 0 : 1);

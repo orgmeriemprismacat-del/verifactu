@@ -50,10 +50,10 @@ $check('Rejected generated asset excluded from PAY deployment manifest',
 $check('Private preview checks the new branded logo asset',
     str_contains($preview, "resources/branding/logo_prisma_sense_subtitol.png"));
 $check('Header has the exact mockup hierarchy and balanced three-column placement',
-    str_contains($layout, '$identityX = 89.0')
+    str_contains($layout, '$identityX = 81.5')
     && str_contains($layout, '$identityWidth = 62.0')
-    && str_contains($layout, "SetFont('Roboto', 'B', 11.2)")
-    && str_contains($layout, '$dateY = max(33.2,')
+    && str_contains($layout, "SetFont('Roboto', 'B', 11.0)")
+    && str_contains($layout, '$dateY = max(34.0,')
     && str_contains($layout, '$headingSize = $type')
     && str_contains($layout, 'GetStringWidth($heading)'));
 $check('Approved owner logo is 52mm, centered vertically and never distorted',
@@ -82,7 +82,7 @@ $check('Fiscal QR has the correct real-print caption and retains VERI*FACTU',
     && str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale'));
 $check('Issuer and recipient names are bold; postal lines are muted blue',
     str_contains($layout, "if (\$i === 0)")
-    && str_contains($layout, "SetFont('Roboto', 'B', 8.9)")
+    && str_contains($layout, "SetFont('Roboto', 'B', 9.2)")
     && str_contains($layout, 'SetTextColor(...self::MUTED)'));
 $check('Concept header and row both preserve 5mm left inset',
     str_contains($layout, 'SetX(19)')
@@ -108,16 +108,16 @@ $check('Summary uses balanced 4–5mm interior margins without fiscal changes',
     && str_contains($layout, '$y + 24.0')
     && str_contains($layout, '$y + $summaryHeight + 1.5'));
 $check('Issuer/recipient cards use the same spacing for bold and secondary lines',
-    str_contains($layout, 'max(39.0, 19.5 + $rows * 4.6)')
+    str_contains($layout, 'max(40.0, 19.5 + $rows * 5.1)')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 4.8)')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 14.0)')
-    && str_contains($layout, '$pdf->Ln(1.0)')
-    && str_contains($layout, '$pdf->MultiCell($width - 10.0, 4.6'));
+    && str_contains($layout, '$pdf->Ln(1.3)')
+    && str_contains($layout, '$pdf->MultiCell($width - 10.0, 5.1'));
 $check('VAT exemption note has matched horizontal and balanced vertical padding',
     str_contains($layout, '$lineHeight = 4.1;')
-    && str_contains($layout, '$needed = 10.8 + $lines * $lineHeight + 4.6;')
-    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 3.8)')
-    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 10.8)')
+    && str_contains($layout, '$needed = 11.5 + $lines * $lineHeight + 4.9;')
+    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 4.0)')
+    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 11.5)')
     && str_contains($layout, '$this->ensureSpace($pdf, $needed + 3.0)'));
 $check('No effect on fiscal issuance/AEAT/SMTP/worker source',
     !str_contains($layout, 'issueInvoice(')
@@ -139,6 +139,15 @@ $check('Recipient city and province are printed as one line without rewriting fr
 $check('Frozen ALTA name still owns already-issued fiscal identity',
     str_contains($renderer, '$issuerFrozen = $payload')
     && str_contains($renderer, '$this->e($frozenIssuer'));
+
+$check('Original approved wordmark is aligned closely to the slender vertical accent',
+    str_contains($layout, 'Image($logoPath, 17.0, 18.0 + (24.8 - $height) / 2')
+    && str_contains($layout, '$pdf->Rect(14, 11.5, 1.15'));
+$check('Type hierarchy is consistent between invoice, sections, totals and legal note',
+    str_contains($layout, "SetFont('Roboto', 'B', 10.5)")
+    && str_contains($layout, "SetFont('Roboto', 'B', 10.6)")
+    && str_contains($layout, "SetFont('Roboto', '', 8.0)")
+    && str_contains($layout, "SetFont('Roboto', '', 7.1)"));
 
 echo "UC004 approved layout: {$passes} PASS, {$failures} FAIL\n";
 exit($failures === 0 ? 0 : 1);
