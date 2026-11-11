@@ -110,13 +110,19 @@ final class IntranetDevAccess
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, bool $notificationPage = false): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
         $generalCssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/general.min.css'), 0, 12);
         $homeCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/home-topics.css'), 0, 12) : '';
         $profileCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/perfil-info.css'), 0, 12) : '';
+        $notificationsEnabled = $portal
+            && filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+        $notificationsCssVersion = $notificationsEnabled
+            ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/notificacions.css'), 0, 12) : '';
+        $notificationsJsVersion = $notificationsEnabled
+            ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/notificacions.js'), 0, 12) : '';
         $managerFormsVersion = $accessManager
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/forms.min.css'), 0, 12) : '';
         $managerCssVersion = $accessManager
@@ -128,7 +134,7 @@ final class IntranetDevAccess
         $paymentJsVersion = $paymentLinkAdmin
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')) . '</title>'
+            . '<title>' . ($notificationPage ? 'Notificacions | Intranet DEV' : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV'))) . '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
@@ -139,7 +145,9 @@ final class IntranetDevAccess
             // Load only on this manager page; it must not alter the other screens.
             . ($accessManager ? '<link rel="stylesheet" href="/css/forms.min.css?v=' . $managerFormsVersion . '">' : '')
             . ($accessManager ? '<link rel="stylesheet" href="/css/gestionar-accessos.css?v=' . $managerCssVersion . '">' : '')
+            . ($notificationsEnabled ? '<link rel="stylesheet" href="/css/notificacions.css?v=' . $notificationsCssVersion . '">' : '')
             . '<script defer src="/js/intra-dev-shell.js"></script>'
+            . ($notificationsEnabled ? '<script defer src="/js/notificacions.js?v=' . $notificationsJsVersion . '"></script>' : '')
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
             . ($paymentLinkAdmin ? '<script defer src="/js/sif-payment-link-admin.js?v=' . $paymentJsVersion . '"></script>' : '')
@@ -175,6 +183,16 @@ final class IntranetDevAccess
         header('Referrer-Policy: no-referrer');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         self::page($body, true, false, true);
+    }
+
+    /** Notifications reuse the same verified shell; no independent layout or permission gate. */
+    public static function renderNotificationsPortal(string $body): never
+    {
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, true, false, false, true);
     }
 
     private static function webKey(): string
