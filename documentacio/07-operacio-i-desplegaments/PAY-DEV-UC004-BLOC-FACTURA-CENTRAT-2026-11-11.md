@@ -59,3 +59,12 @@ No es canvia `PrismaTfpdfCanvas::fillCurvedHeaderAccent()`; simplement
   tot el codi anterior i posterior roman idèntic.
 - Pendent a Comvive: execució PHP/tFPDF real i aprovació visual.
   Una PR integrada no equival a PDF real validat.
+
+
+## Ajust de llegibilitat i alineació (11/11/2026)
+- El grup FACTURA, número i dates baixa fins a **4,5 mm** amb `headerVerticalOffset()`, sense moure la línia blava, el QR ni el logotip.
+- El desplaçament s'adapta a les dates reals i el QR: amb 30 mm i tres dates queda en 0,4 mm, amb una o dues dates és 4,5 mm. Amb QR 35/40 mm i tres dates també baixa 4,5 mm.
+- EMISSOR/DESTINATARI: títols **9,3 pt** (abans 8,5), nom principal **10,1 pt** (abans 9,2), NIF i adreça **9,0 pt** (abans 8,5). Interlineat 5,6 mm i caixa mínima 44 mm; alçada més gran automàticament si es parteix un nom o una línia postal.
+- Les dades fiscals congelades es mostren sense modificar; si el nom d'emissor antic requereix revisió, es fa en un flux separat, no canviant silenciosament el PDF.
+- Només canvien les funcions de maquetació `header()`, `headerVerticalOffset()`, `cardHeight()` i `card()`. No canvien el QR, imports, descomptes, totals, peu, AEAT, SMTP, Redsys, workers o custòdia.
+- Proves sense BD: combinacions 30/35/40 mm × 1/2/3 dates. Desplegar el PHP per FTP amb backup i validar el PDF tFPDF real a Comvive.

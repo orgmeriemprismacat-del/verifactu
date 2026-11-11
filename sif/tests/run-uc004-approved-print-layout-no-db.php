@@ -58,12 +58,17 @@ $check('FACTURA badge hugs the text instead of filling the centered column',
     && str_contains($layout, '$pillX = $identityX + ($identityWidth - $pillWidth) / 2;')
     && str_contains($layout, '$pdf->roundedRect($pillX, $pillY, $pillWidth')
     && str_contains($layout, 'heading exceeds centered badge width'));
+$check('Lower fiscal identity adaptively without changing print content',
+    str_contains($layout, '$verticalOffset = $this->headerVerticalOffset($headerBottom, count($dates));')
+    && str_contains($layout, '$pillY = 11.6 + $verticalOffset;')
+    && str_contains($layout, '$pdf->SetXY($identityX, 24.3 + $verticalOffset);')
+    && str_contains($layout, 'headerVerticalOffset(float $headerBottom, int $dateCount)'));
 $check('Invoice number and each date center independently and enlarge safely',
     str_contains($layout, '$numberSize = 18.0;')
     && str_contains($layout, 'Cell($identityWidth, 8.4, $number, 0, 1, \'C\')')
     && str_contains($layout, '$dateSize = 10.2;')
     && str_contains($layout, 'Cell($identityWidth, 5.0, $date, 0, 1, \'C\')')
-    && str_contains($layout, '$dateY = max(34.1,')
+    && str_contains($layout, '$dateY = max(34.1 + $verticalOffset,')
     && str_contains($layout, 'GetStringWidth($date)')
     && str_contains($layout, 'Fiscal invoice dates exceed available header height'));
 $check('Owner logo stays at 52mm, uncropped and without a separate bar',
@@ -96,7 +101,8 @@ $check('Fiscal QR has the correct real-print caption and retains VERI*FACTU',
     && str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale'));
 $check('Issuer and recipient names are bold; postal lines are muted blue',
     str_contains($layout, "if (\$i === 0)")
-    && str_contains($layout, "SetFont('Roboto', 'B', 9.2)")
+    && str_contains($layout, "SetFont('Roboto', 'B', 10.1)")
+    && str_contains($layout, "SetFont('Roboto', '', 9.0)")
     && str_contains($layout, 'SetTextColor(...self::MUTED)'));
 $check('Concept header and row both preserve 5mm left inset',
     str_contains($layout, 'SetX(19)')
@@ -122,11 +128,11 @@ $check('Summary uses balanced 4–5mm interior margins without fiscal changes',
     && str_contains($layout, '$y + 24.0')
     && str_contains($layout, '$y + $summaryHeight + 1.5'));
 $check('Issuer/recipient cards use the same spacing for bold and secondary lines',
-    str_contains($layout, 'max(40.0, 19.5 + $rows * 5.1)')
+    str_contains($layout, 'max(44.0, 21.4 + $rows * 5.6)')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 4.8)')
-    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 14.0)')
+    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 15.0)')
     && str_contains($layout, '$pdf->Ln(1.3)')
-    && str_contains($layout, '$pdf->MultiCell($width - 10.0, 5.1'));
+    && str_contains($layout, '$pdf->MultiCell($width - 10.0, 5.6'));
 $check('VAT exemption note has matched horizontal and balanced vertical padding',
     str_contains($layout, '$lineHeight = 4.5;')
     && str_contains($layout, '$needed = 11.5 + $lines * $lineHeight + 4.9;')
