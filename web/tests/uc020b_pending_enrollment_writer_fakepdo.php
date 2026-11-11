@@ -117,12 +117,13 @@ final class Uc020bPendingWriterFakeStmt extends PDOStatement
             if(!$this->db->active||!$this->db->locked)throw new RuntimeException('Fake INSERT without academic lock and transaction');
             if(!str_contains($this->sql,'DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT'))throw new RuntimeException('Fake rejects a new unclassified pending enrollment');
             $this->db->lastId++;
-            $this->db->enrollments[]=['ID'=>$this->db->lastId,'ANY'=>$p[0],'MES'=>$p[1],'CURS'=>$p[2],
-                'NOM'=>$p[3],'COGNOMS'=>$p[4],'CORREU'=>$p[5],'DNI'=>$p[6],
-                'TIPUS_DOCUMENT'=>$p[7],'PAIS_EMISSOR_DOCUMENT'=>$p[8],
-                'POBLACIO'=>$p[9],'TELEFON'=>$p[10],'A_PAGAR'=>$p[11],
-                'IDPAG'=>$p[12],'PAGAMENT'=>'0.00','TIPUS_DESC'=>$p[13],'VALID_DESC'=>0,
-                'USUARI'=>0,'OBSERVACIONS'=>null,'COMENTARIS'=>null];
+            $names=['ANY','MES','CURS','NOM','COGNOMS','CORREU','DNI','TIPUS_DOCUMENT',
+                'PAIS_EMISSOR_DOCUMENT','ADRECA','Codi_Postal','POBLACIO','PERFIL','TITULACIO',
+                'TELEFON','OBSERVACIONS','COMENTARIS','FRACCIONAT','INSC_MAILING','A_PAGAR',
+                'USUARI','IDPAG','PAGAMENT','PERENNE','CONEGUT','TIPUS_DESC','VALID_DESC'];
+            if(count($p)!==count($names))throw new RuntimeException('Fake pending columns not in sync');
+            $values=array_combine($names,$p);
+            $this->db->enrollments[]=array_merge(['ID'=>$this->db->lastId],$values);
             $this->affected=1;$this->db->inserts++;
         } elseif(str_starts_with($this->sql,'INSERT INTO uc020b_pending_enrollment_request')){
             if($this->db->failReceipt)throw new RuntimeException('FAKE_INSERT_RECEIPT_FAIL');
@@ -167,7 +168,11 @@ function post():array{
     return ['tipusDescompte'=>'5','codiCurs'=>'COURSE_A','any'=>'2026','edicio'=>'O1',
       'dni'=>'12345678Z','tipus_document'=>'DNI','pais_emissor_document'=>'ES',
       'nom'=>'Alumne','cog'=>'Teste','poblacio'=>'Barcelona',
-      'email'=>'student@example.com','telf'=>'600000000','requestToken'=>str_repeat('a',64),
+      'adreca'=>'Carrer Major 3','codiPostal'=>'08001',
+      'perfil'=>'Docent','perfilAltres'=>'','titulacio'=>'Magisteri',
+      'titulacioAltres'=>'','titulacioSecundaria'=>'','titulacioEstudiant'=>'',
+      'tbTitulacio'=>'','conegut'=>'Cercador','comentaris'=>'',
+      'mailing'=>'registred','email'=>'student@example.com','telf'=>'600000000','requestToken'=>str_repeat('a',64),
       'preuCar'=>'100.00','preuDescompte'=>'80.00','checkDiscapacitat'=>'1',
       'checkFamNum'=>'0','checkFamMono'=>'0','checkVictViolencia'=>'0',
       'checkUSOC'=>'0','aplicarSaldo'=>'0','pagFrac'=>'no','novell'=>'no',

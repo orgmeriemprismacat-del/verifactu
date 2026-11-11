@@ -408,6 +408,12 @@ class Template
 		return $missatge;
 	}
 
+	/** Textos de la confirmació UC020b; el footer continua compartit. */
+	public function getTemplate_Web_ConfirmacioDescomptePendent(bool $confirmed, string $reference): string {
+		include PrismaWebLayout::path('templates/vistes/paginaConfirmacioDescomptePendent.php');
+		return $missatge;
+	}
+
 	/**
 	* @brief Missatge del vista pàgina footer del pagament
 	* @return string del vista pàgina footer del pagament: "

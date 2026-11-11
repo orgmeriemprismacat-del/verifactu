@@ -10,6 +10,8 @@ const check=(ok,label)=>assert.ok(ok,label);
 const frontend = read('web/public/js1619773569/mostrarInscripcions.min.js');
 const upload = read('web/public/ajax/uc020b-submeter-justificant.php');
 const page = read('web/public/pagina_confirmacio_descompte_pendent.php');
+const pageTemplate = read('web/app/templates/vistes/paginaConfirmacioDescomptePendent.php');
+const templateClass = read('web/app/Template.php');
 const session = read('web/app/inc/Uc020bPendingConfirmationSession.php');
 const notifier = read('web/app/inc/Uc020bDocumentReadyNotifier.php');
 const ddl = read('web/database/migrations/2026_11_09_uc020b_document_ready_notifications.sql');
@@ -30,13 +32,15 @@ test(htaccess.indexOf('^inscripcions/confirmacio-pendent/?$')
     < htaccess.indexOf('^inscripcions/(.+)'), 'dedicated route before wildcard');
 test(page.includes('Uc020bPendingConfirmationSession::read()'), 'confirmation has server-bound session guard');
 test(page.includes('getTemplate_Pagament_VistaPagFooter()')
-  && page.includes('Confirmació de la inscripció')
-  && !page.includes('prisma-uc020b-card'), 'original confirmation structure and closing');
+  && pageTemplate.includes('Confirmació de la inscripció')
+  && page.includes('getTemplate_Web_ConfirmacioDescomptePendent')
+  && templateClass.includes('templates/vistes/paginaConfirmacioDescomptePendent.php')
+  && !page.includes('prisma-uc020b-card'), 'original confirmation structure, templated copy and closing');
 test(!page.includes('servidor SMTP ha acceptat') && !page.includes('Entorn de proves:'),
   'no DEV SMTP implementation details in public confirmation');
 test(page.includes('http_response_code(403)'), 'direct access without grant denied');
-test(page.includes('De moment no has de fer cap pagament.')
-    && !page.includes('No hi ha plaça reservada ni factura'), 'pending confirmation without unwanted economic phrase');
+test(pageTemplate.includes('De moment no has de fer cap pagament.')
+    && !pageTemplate.includes('No hi ha plaça reservada ni factura'), 'pending confirmation without unwanted economic phrase');
 test(!page.includes('efectPagAuto') && !page.includes('<form'), 'no payment UI or forms');
 test(session.includes("'httponly' => true") && session.includes("'secure' => true"), 'confirmation cookie guarded');
 test(!session.includes('requestToken') || session.includes('NEVER be placed in a URL'), 'session does not store original request token');

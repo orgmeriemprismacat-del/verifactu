@@ -2392,6 +2392,7 @@
     "templates/vistes/inputText.php",
     "templates/vistes/paginaPagamentError.php",
     "templates/vistes/paginaPagamentVistaFooter.php",
+    "templates/vistes/paginaConfirmacioDescomptePendent.php",
     "templates/vistes/paginaPagamentVistaHeader.php",
     "templates/vistes/paginaPagaments/curs.php",
     "templates/vistes/paginaPagaments/grup.php",
