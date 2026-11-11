@@ -140,7 +140,11 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // text (4.5mm per side); dates remain sourced from frozen ALTA.
         $identityX = 76.5;
         $identityWidth = 72.0;
-        $pillY = 11.6;
+        // Lower the complete badge-number-date group up to 4.5mm. When
+        // three fiscal dates must fit beside a 30mm QR, reduce the shift
+        // rather than crossing the divider or dropping an immutable date.
+        $verticalOffset = $this->headerVerticalOffset($headerBottom, count($dates));
+        $pillY = 11.6 + $verticalOffset;
         $pillHeight = 10.6;
         $pdf->SetTextColor(...self::BLUE);
         $headingSize = $type === 'F1' ? 13.2 : 10.2;
@@ -167,7 +171,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
 
         // The number is the principal header element; center it and shrink
         // only when a longer immutable series would exceed this column.
-        $pdf->SetXY($identityX, 24.3);
+        $pdf->SetXY($identityX, 24.3 + $verticalOffset);
         $numberSize = 18.0;
         $pdf->SetFont('Roboto', 'B', $numberSize);
         while ($pdf->GetStringWidth($number) > $identityWidth - 1.0
@@ -185,7 +189,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // date text supplied by the frozen invoice: never duplicate a date
         // merely to fill blank space. All dates fit a 30mm QR header or fail
         // clearly rather than silently overflow the full-width separator.
-        $dateY = max(34.1, $pdf->GetY() + 1.4);
+        $dateY = max(34.1 + $verticalOffset, $pdf->GetY() + 1.4);
         foreach ($dates as $date) {
             if ($dateY + 5.0 > $headerBottom - 4.0) {
                 throw SifException::validation('Fiscal invoice dates exceed available header height');
@@ -205,6 +209,19 @@ final class PrismaBrandedTfpdfInvoiceLayout
             $pdf->Cell($identityWidth, 5.0, $date, 0, 1, 'C');
             $dateY = $pdf->GetY() + 0.4;
         }
+    }
+
+    /**
+     * Move the fiscal identity down without crossing the divider.
+     * A 0.2mm safety tolerance accommodates floating-point layout math.
+     * Four or more dates still fail the original per-date overflow guard.
+     */
+    private function headerVerticalOffset(float $headerBottom, int $dateCount): float
+    {
+        $datesHeight = $dateCount > 0
+            ? 5.0 * $dateCount + 0.4 * ($dateCount - 1)
+            : 0.0;
+        return max(0.0, min(4.5, $headerBottom - 4.2 - (34.1 + $datesHeight)));
     }
 
     /**
@@ -288,13 +305,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
     {
         $rows = 0;
         foreach ($lines as $i => $line) {
-            $pdf->SetFont('Roboto', $i === 0 ? 'B' : '', $i === 0 ? 9.2 : 8.5);
+            $pdf->SetFont('Roboto', $i === 0 ? 'B' : '', $i === 0 ? 10.1 : 9.0);
             $rows += $this->wrappedCount($pdf, $line, $width - 10.0);
         }
-        // Both cards share one vertical rhythm, including multiline legal
-        // names. 14mm title-to-data inset + text lines + 1.3mm after name
-        // + at least 4.2mm below the final address line.
-        return max(40.0, 19.5 + $rows * 5.1);
+        // Match enlarged names/postal lines in a 5.6mm rhythm. Preserve
+        // the 15mm title-to-data inset, the 1.3mm gap after the legal name,
+        // and at least 5mm under the final line, including wrapped names.
+        return max(44.0, 20.4 + $rows * 5.6);
     }
 
     private function card(\tFPDF $pdf, float $x, float $y, float $width,
@@ -309,23 +326,23 @@ final class PrismaBrandedTfpdfInvoiceLayout
             $pdf->Rect($x, $y, $width, $height, 'DF');
         }
         $pdf->SetTextColor(...self::BLUE);
-        $pdf->SetFont('Roboto', 'B', 8.5);
+        $pdf->SetFont('Roboto', 'B', 9.3);
         $pdf->SetXY($x + 5.0, $y + 4.8);
-        $pdf->Cell($width - 10.0, 4.1, $label, 0, 1);
+        $pdf->Cell($width - 10.0, 4.7, $label, 0, 1);
 
-        $pdf->SetXY($x + 5.0, $y + 14.0);
+        $pdf->SetXY($x + 5.0, $y + 15.0);
         foreach ($lines as $i => $line) {
             if ($i === 0) {
                 // Identity remains the exact immutable fiscal name.
-                $pdf->SetFont('Roboto', 'B', 9.2);
+                $pdf->SetFont('Roboto', 'B', 10.1);
                 $pdf->SetTextColor(...self::INK);
             } else {
-                $pdf->SetFont('Roboto', '', 8.5);
+                $pdf->SetFont('Roboto', '', 9.0);
                 $pdf->SetTextColor(...self::MUTED);
                 if ($i === 1) $pdf->Ln(1.3);
             }
             $pdf->SetX($x + 5.0);
-            $pdf->MultiCell($width - 10.0, 5.1, $line, 0, 'L');
+            $pdf->MultiCell($width - 10.0, 5.6, $line, 0, 'L');
         }
     }
 
