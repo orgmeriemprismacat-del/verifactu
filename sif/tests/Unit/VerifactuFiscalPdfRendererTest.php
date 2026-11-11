@@ -129,6 +129,23 @@ final class VerifactuFiscalPdfRendererTest
             $pdf->html
         );
 
+        // The school manual presentation is a frozen, explicit choice.
+        // It changes the PDF columns only, never amounts or tax calculations.
+        $manualPrint = $invoiceSnapshot;
+        $manualPrint['payload']['source_channel'] = 'INTRANET';
+        $manualPrint['payload']['document_presentation'] = [
+            'mode' => 'SCHOOL_CONCEPT_AMOUNT',
+        ];
+        $manualPrint['payload']['lines'][0]['concept'] =
+            "IMPARTICIÓ ACCIÓ FORMATIVA\n"
+            . "Tutoria Eficaç: Tècniques i Recursos Pràctics\n"
+            . "Núm. acció formativa: 029\nGrup: 001";
+        $renderer->render($this->withFrozenAeat($manualPrint), ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString('data-invoice-print-mode="SCHOOL_CONCEPT_AMOUNT"', $pdf->html);
+        Assert::stringContainsString('<th>Concepte</th><th>Import</th>', $pdf->html);
+        Assert::same(false, str_contains($pdf->html, '<th>Quantitat</th>'));
+        Assert::stringContainsString('Núm. acció formativa: 029<br>Grup: 001', $pdf->html);
+
         $missingRecipientAddress = $this->withFrozenAeat($invoiceSnapshot);
         unset($missingRecipientAddress['payload']['billing']['address']);
         Assert::throws(SifException::class, function () use ($renderer, $missingRecipientAddress): void {
