@@ -6,7 +6,7 @@ Aplicats sobre el PDF real `A2026/002922` i la maqueta aprovada original. Aquest
 
 ## Diferències corregides
 
-- **Logotip**: asset nou `resources/branding/logo_prisma_sense_subtitol.png`, derivat del logotip original, només «PrisMa», sense subtítol ni fons blanc, amb alpha RGBA. `logo_factura.png` queda intacte. La capçalera imprimeix el nou asset a proporció natural, una mica més petit, sense distorsió.
+- **Logotip**: el PNG `resources/branding/logo_prisma_sense_subtitol.png` és ara **aportat per l'usuària**, en substitució de l'asset anterior rebutjat. PNG original de 1983 × 793 píxels, RGBA, transparent, sense subtítol; no es retalla ni es torna a generar. El fitxer es provisiona al servidor per FTP i no es publica a l'artefacte de GitHub. `logo_factura.png` es conserva intacte. La capçalera el dibuixa a proporció natural.
 - **Capçalera**: títol FACTURA en blau, número de factura a mida més discreta i dates en blau apagat, amb alineació i espais com a la maqueta. Mai no s'inventa una data d'operació absent de l'ALTA original.
 - **QR**: se'n conserva la mateixa matriu fiscal d'alta, mida 30–40 mm, blanc/blau fosc i llegenda VERI*FACTU. L'etiqueta superior de presentació s'unifica a `QR TRIBUTARI`. No s'imprimeixen «MOSTRA» ni «No escanejable» perquè el QR real sí que és llegible.
 - **Emissor/destinatari**: nom fiscal immutable de cadascun en **negreta** i color fosc, línies NIF/carrer/CP+ciutat en blau apagat; targetes de fons blanc, vores fines, radius i padding de la maqueta.
@@ -17,9 +17,9 @@ Aplicats sobre el PDF real `A2026/002922` i la maqueta aprovada original. Aquest
 
 1. `src/Service/PrismaBrandedTfpdfInvoiceLayout.php` **substituir** (còpia de seguretat prèvia).
 2. `scripts/comvive-uc004-fiscal-pdf-preview.php` **substituir** (còpia de seguretat prèvia).
-3. `resources/branding/logo_prisma_sense_subtitol.png` **nou** (requereix PNG RGBA, conservar bytes exactes).
+3. `resources/branding/logo_prisma_sense_subtitol.png` **substituir al servidor per FTP amb el PNG exactament aportat per l'usuària** (RGBA, 1983 × 793, 671.697 bytes, SHA-256 `d439346a8f6b8b75e296dce9be90e0bc03ab91af007e33bdc2d12ff4705e3ea2`). El fitxer no s'inclou al manifest PAY perquè mai més no es reinstal·li el PNG que l'usuària ha rebutjat.
 
-El manifest `config/pay-domain-deployment.json` s'ha actualitzat al repositori; per a una pujada FTP manual no cal pujar-lo. **No** es modifica el worker PDF ni els fonts Roboto existents, ni es toca el logo original.
+El manifest `config/pay-domain-deployment.json` s'ha actualitzat per **excloure** aquest fitxer de la còpia automàtica. El PNG de l'usuària és un fitxer privat de desplegament, preservat al servidor, i s'ha de pujar una vegada per FTP; el codi PHP continua utilitzant la mateixa ruta. **No** es modifica el worker PDF ni les fonts Roboto, ni es toca el logotip original `logo_factura.png`.
 
 ## Prova i rollback
 
@@ -36,4 +36,4 @@ El nom d'emissor `Associacio PrisMa` és el que conté l'ALTA congelada i no es 
 
 ## Estat de validació
 
-Asset PNG nou comprovat visualment, transparència RGBA i crop abans del subtítol. Revisió estàtica de contracte preparada. **La validació òptica i el renderitzat real posterior al canvi de PHP segueixen pendents de PAY-DEV/Comvive**; no afirmar que aquest nou resultat ja s'hagi generat ni llegit a Comvive.
+Asset PNG de l'usuària comprovat visualment i detectat com a RGBA (sense manipulacions). Revisió estàtica de contracte preparada. **La validació òptica i el renderitzat real posterior al canvi de PHP segueixen pendents de PAY-DEV/Comvive**; no afirmar que aquest nou resultat ja s'hagi generat ni llegit a Comvive.
