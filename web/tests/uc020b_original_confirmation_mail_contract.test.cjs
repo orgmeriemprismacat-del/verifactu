@@ -26,7 +26,8 @@ const test=(ok,label)=>{check(ok,label);count++};
 test(original.includes('window.location.replace(urlConf)'), 'original redirected after enrollment');
 test(frontend.includes("pendingReceipt.confirmationUrl === '/inscripcions/confirmacio-pendent/'"), 'new pending redirect requires exact path');
 test(frontend.includes('PrismaPay.webUrl(pendingReceipt.confirmationUrl)'), 'redirect stays on WEB, never PAY');
-test(frontend.includes("PrismaPay.url('/confirmacio/')"), 'other UC107 confirmations remain intact');
+test(frontend.includes("PrismaPay.url('/confirmacio/' + encodeURIComponent(receiptToken))"),
+    'other UC107 confirmations retain original authenticated HASH URL');
 test(version.includes('20261109-uc020b-confirmacio-correus-1'), 'JS cache bust');
 test(htaccess.indexOf('^inscripcions/confirmacio-pendent/?$')
     < htaccess.indexOf('^inscripcions/(.+)'), 'dedicated route before wildcard');
