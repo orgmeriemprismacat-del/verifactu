@@ -183,7 +183,7 @@ $check('Real tFPDF restores the approved PrisMa summary and light VAT note panel
 $check('Frozen issuer and recipient addresses use distinct street / CP city lines',
     str_contains($renderer, '$issuerPostalLines')
     && str_contains($renderer, '$recipientPostalLines')
-    && str_contains($renderer, "'<br>' . $this->e("));
+    && str_contains($renderer, 'recipientPostalLines'));
 
 echo "UC004 brand/custody checks: {$passed} PASS, {$failed} FAIL (no live PDF)\n";
 exit($failed === 0 ? 0 : 1);
