@@ -217,6 +217,7 @@
     "scripts/comvive-course-legacy-notice-preflight.php",
     "scripts/comvive-course-legacy-notice-plan.php",
     "scripts/comvive-course-legacy-notice-mail.php",
+    "scripts/comvive-postpayment-aeat-readiness.php",
     "scripts/comvive-postpayment-aeat-test.php",
     "scripts/comvive-postpayment-course-mail.php",
     "scripts/comvive-postpayment-pdf.php",
