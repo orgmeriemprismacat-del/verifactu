@@ -162,5 +162,28 @@ $check('Prisma IVA helper present in PAY manifest once',
     count(array_filter($manifest['sifFiles'] ?? [],
         static fn ($f): bool => $f === 'src/Service/PrismaInvoiceExemptionLegalNotice.php')) === 1);
 
+$oneClick = (string) file_get_contents($root . '/scripts/comvive-uc004-preview-a2026-002922.php');
+$check('Dedicated Comvive CLI previews the already issued invoice without fiscal writes',
+    str_contains($oneClick, 'SIF_ENV')
+    && str_contains($oneClick, 'development')
+    && str_contains($oneClick, 'A2026/002922')
+    && str_contains($oneClick, 'comvive-uc004-fiscal-pdf-preview.php')
+    && !str_contains($oneClick, 'issueInvoice(')
+    && !str_contains($oneClick, '->processNext('));
+$check('Dedicated QA invoice preview declared exactly once in PAY manifest',
+    count(array_filter($manifest['sifFiles'] ?? [],
+        static fn ($f): bool => $f === 'scripts/comvive-uc004-preview-a2026-002922.php')) === 1);
+$check('Real tFPDF restores the approved PrisMa summary and light VAT note panel',
+    str_contains($layout, "private function totalsCard(")
+    && str_contains($layout, "TOTAL FACTURA")
+    && str_contains($layout, "EXEMPCIÓ D’IVA")
+    && str_contains($layout, "Base imposable")
+    && str_contains($layout, "Quota IVA")
+    && str_contains($layout, 'Associació per al Desenvolupament Infantil i Familiar PrisMa'));
+$check('Frozen issuer and recipient addresses use distinct street / CP city lines',
+    str_contains($renderer, '$issuerPostalLines')
+    && str_contains($renderer, '$recipientPostalLines')
+    && str_contains($renderer, "'<br>' . $this->e("));
+
 echo "UC004 brand/custody checks: {$passed} PASS, {$failed} FAIL (no live PDF)\n";
 exit($failed === 0 ? 0 : 1);
