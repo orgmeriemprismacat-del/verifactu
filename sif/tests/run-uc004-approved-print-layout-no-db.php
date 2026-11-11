@@ -49,24 +49,27 @@ $check('Rejected generated asset excluded from PAY deployment manifest',
             $name === 'resources/branding/logo_prisma_sense_subtitol.png')) === 0);
 $check('Private preview checks the new branded logo asset',
     str_contains($preview, "resources/branding/logo_prisma_sense_subtitol.png"));
-$check('Header has the exact mockup hierarchy and balanced three-column placement',
+$check('Hybrid header has three columns and a gentle, rounded FACTURA badge',
     str_contains($layout, '$identityX = 81.5')
     && str_contains($layout, '$identityWidth = 62.0')
-    && str_contains($layout, "SetFont('Roboto', 'B', 11.0)")
-    && str_contains($layout, '$dateY = max(34.0,')
-    && str_contains($layout, '$headingSize = $type')
+    && str_contains($layout, '$pillHeight = 8.5;')
+    && str_contains($layout, '$pdf->roundedRect($pillX, $pillY')
+    && str_contains($layout, "SetFont('Roboto', 'B', 11.5)")
+    && str_contains($layout, '$dateY = max(35.5,')
     && str_contains($layout, 'GetStringWidth($heading)'));
-$check('Approved owner logo stays 52mm and uses its own centered coordinates',
+$check('Owner logo stays at 52mm, uncropped and without a separate bar',
     str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
     && str_contains($layout, '$logoY = 18.0 + (24.8 - $height) / 2;')
-    && str_contains($layout, '$pdf->Image($logoPath, 16.0, $logoY, $width, $height')
-    && str_contains($layout, 'logo_prisma_sense_subtitol.png'));
-$check('Full-bleed horizontal separator coincides exactly with the background edge',
+    && str_contains($layout, '$pdf->Image($logoPath, 18.5, $logoY, $width, $height')
+    && str_contains($layout, 'logo_prisma_sense_subtitol.png')
+    && !str_contains($layout, '$pdf->Rect(14.0, $barY'));
+$check('Curved pale header shares one palette and a full-bleed divider',
     str_contains($layout, '$headerBottom = $qrSize + 24.5;')
     && str_contains($layout, '$pdf->Rect(0, 0, 210, $headerBottom,')
+    && str_contains($layout, '$pdf->fillCurvedHeaderAccent($headerBottom)')
     && str_contains($layout, '$pdf->Line(0, $headerBottom, 210, $headerBottom)')
     && !str_contains($layout, '$pdf->Line(14, $headerBottom, 196, $headerBottom)')
-    && str_contains($layout, '$top = $headerBottom + 10.5;'));
+    && str_contains($layout, '$top = $headerBottom + 8.0;'));
 $check('QR frame scales across 30/35/40mm without crossing divider',
     str_contains($layout, '$qrSize = $this->qrSizeMm($html);')
     && str_contains($layout, '$qrY = 13.7;')
@@ -141,17 +144,20 @@ $check('Frozen ALTA name still owns already-issued fiscal identity',
     str_contains($renderer, '$issuerFrozen = $payload')
     && str_contains($renderer, '$this->e($frozenIssuer'));
 
-$check('Single logo bar matches visible wordmark, not the QR or header height',
-    str_contains($layout, '$barHeight = $height * 0.90;')
-    && str_contains($layout, '$barY = $logoY + ($height - $barHeight) / 2;')
-    && str_contains($layout, '$pdf->Rect(14.0, $barY, 1.15, $barHeight')
-    && str_contains($layout, '$pdf->Image($logoPath, 16.0, $logoY')
-    && !str_contains($layout, '$headerBottom - 20.5'));
+$check('Hybrid design never adds an external vertical logo bar',
+    !str_contains($layout, '$barHeight')
+    && !str_contains($layout, '$pdf->Rect(14.0, $barY')
+    && str_contains($layout, '$pdf->Image($logoPath, 18.5, $logoY'));
 $check('Type hierarchy is consistent between invoice, sections, totals and legal note',
     str_contains($layout, "SetFont('Roboto', 'B', 10.5)")
     && str_contains($layout, "SetFont('Roboto', 'B', 10.6)")
     && str_contains($layout, "SetFont('Roboto', '', 8.0)")
     && str_contains($layout, "SetFont('Roboto', '', 7.1)"));
+
+$check('Final total has a subdued highlight without altering its amount',
+    str_contains($layout, '$pdf->SetFillColor(233, 239, 249);')
+    && str_contains($layout, '$pdf->roundedRect($x + 2.0, $y + 23.0, 80.0, 11.0')
+    && str_contains($layout, '$this->localeAmount($totalValue)'));
 
 echo "UC004 approved layout: {$passes} PASS, {$failures} FAIL\n";
 exit($failures === 0 ? 0 : 1);
