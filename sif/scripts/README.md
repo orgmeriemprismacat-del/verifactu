@@ -142,6 +142,18 @@ Si el preflight dona `REVIEW_REQUIRED`, la font SMTP no es pot llegir, l'emissor
 
 Prova sense xarxa/BD real: `php sif/tests/run-uc058-legacy-web-params-smtp-no-db.php`. [Decisió i traçabilitat](../../00-control/01-governanca/DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01.md). **Implementat en branca; FTP, WEB_DEV.params i SMTP QA no verificats.**
 
+## UC-058 · Desbloqueig del diagnòstic AEAT/PDF/correu (11/11/2026)
+
+**Evidència dels JSON reals de 10/11:** els DS_ORDER `375760856418` i `622133539556` tenen pagaments `CONFIRMED` i factures `A2026/002923` i `A2026/002922` emeses. Les cues AEAT/PDF consten `PENDING` amb **zero intents**; els correus fiscals `PENDING` esperen AEAT `ACCEPTED` i PDF `READY`. `postpayment-aeat-test-last.json` indicava `BLOCKED_OR_FAILED/status=UNKNOWN`: no és una resposta de l'AEAT, sinó manca de diagnòstic d'execució.
+
+**Nou Comvive sense arguments, sempre només lectura:** executar `sif/scripts/comvive-postpayment-aeat-readiness.php` a `htdocs/scripts/` en PAY-DEV amb mode AEAT TEST. Desa `htdocs/private/logs/postpayment-aeat-readiness-last.json` sense obrir xarxa AEAT ni reclamar cua. Distingeix `configuration_failed_checks`, `schema_ready`, `schema_failed_checks`, `alerts`, capçalera de cua i `error_stage`. En particular, la inspecció de `MigrationRunner` que executa l'AEAT compara *totes* les migracions i columnes del SIF, no només `AeatPreflight::ready`; si hi ha una diferència, **cal reparar la migració de forma auditada abans d'autoritzar l'enviament**. Cap SQL automàtic ni canvi de hash.
+
+**Report dels executors:** `run-aeat-worker.php` conserva les mateixes comprovacions i `SerialWorker::runOnce()`, però en una excepció posterior a preflight imprimeix únicament la fase `TRANSPORT_SETUP`, `SIF_DATABASE`, `SCHEMA_AUDIT`, `INVOICE_TYPE_SCOPE`, `SERIAL_WORKER_SETUP` o `QUEUE_PROCESS` i un `reason` sanejat. `run-document-worker.php` informa `PRIVATE_STORAGE`, `RENDERER_SETUP` o `DOCUMENT_QUEUE` en lloc de mostrar camins privats de l'excepció. `PostPaymentCronResultRecorder` conserva aquests codis sense SMTP, PDF, XML o altres secrets; el registre `SUCCEEDED` no és prova d'acceptació fiscal/remesa a destinatari.
+
+**Inspector conjunt:** `comvive-postpayment-pipeline-inspect.php` ara mostra `configs.cron.aeat_test_dev_enabled`, `pdf_dev_enabled`, `course_fiscal_smtp_dev_enabled`, i cada factura té `first_unfinished_stage` i `next_steps` més específics. Si la flag és OFF no s'ha d'atribuir `PENDING` amb zero intents a una denegació AEAT/SMTP. No s'activa cap flag amb el merge.
+
+**Ordre:** desplegar fitxers/manifest, executar el nou preflight i l'inspector sense enviaments, revisar per què no s'executa l'AEAT TEST, comprovar/desbloquejar el worker PDF independent, i **només després** provar el correu fiscal redirigit a QA. No repetir Redsys, `issueInvoice`, cap F1 ni un SMTP `SENDING` ambigu. Tests offline de font: `php sif/tests/run-uc058-postpayment-aeat-diagnostic-no-db.php` i suite `run-uc058-implementation-offline.php`; proves natives de DEV/Comvive pendents.
+
 ## PAY-DEV · circuit complet després del cobrament: AEAT TEST, PDF/QR i SMTP QA (10/11/2026)
 
 **Tres cues independents, cap reemissió fiscal.** El SIF emet factura i encola AEAT/PDF, però els workers `run-aeat-worker.php --send-test`, `run-document-worker.php` i `process-course-notification-outbox.php` s'han d'executar per separat. Ni `ESTAT_FACTURA=ISSUED` ni `notification_outbox=PENDING` són prova de PDF generat, de registre AEAT acceptat o de correu enviat. Les factures DEV `A2026/002923` i `A2026/002922` estaven `ISSUED` amb AEAT PENDING, 0 documents i avisos PENDING.
