@@ -128,7 +128,7 @@ $check('Summary uses balanced 4–5mm interior margins without fiscal changes',
     && str_contains($layout, '$y + 24.0')
     && str_contains($layout, '$y + $summaryHeight + 1.5'));
 $check('Issuer/recipient cards use the same spacing for bold and secondary lines',
-    str_contains($layout, 'max(44.0, 20.4 + $rows * 5.6)')
+    str_contains($layout, 'max(44.0, 21.4 + $rows * 5.6)')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 4.8)')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 15.0)')
     && str_contains($layout, '$pdf->Ln(1.3)')
