@@ -45,9 +45,9 @@ $check('FACTURA badge size is measured from actual text and centered in the head
     && str_contains($layout, 'roundedRect($pillX, $pillY')
     && str_contains($layout, 'Fiscal invoice heading exceeds centered badge width'));
 $check('Centered header prints immutable title, number and date list without samples',
-    str_contains($layout, "Cell($pillWidth, 6.0, $heading, 0, 0, 'C')")
-    && str_contains($layout, "Cell($identityWidth, 7.2, $number, 0, 1, 'C')")
-    && str_contains($layout, "Cell($identityWidth, 4.8, $date, 0, 1, 'C')")
+    str_contains($layout, 'Cell($pillWidth, 6.0, $heading, 0, 0, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 7.2, $number, 0, 1, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 4.8, $date, 0, 1, \'C\')')
     && str_contains($layout, 'foreach ($dates as $date)')
     && !str_contains($layout, '2026/002922'));
 $check('QR size, blue image and full bleed divider remain unchanged',
