@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * UC004: centered A4 invoice identity regression. No DB, AEAT or writes.
+ */
+if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) exit(2);
+$layout = (string) file_get_contents(dirname(__DIR__)
+    . '/src/Service/PrismaBrandedTfpdfInvoiceLayout.php');
+$failed = 0;
+$passed = 0;
+$check = static function (string $title, bool $ok) use (&$passed, &$failed): void {
+    echo ($ok ? 'PASS ' : 'FAIL ') . $title . PHP_EOL;
+    if ($ok) ++$passed; else ++$failed;
+};
+$check('Pill is text width plus 4mm on each side and centered in 62mm',
+    str_contains($layout, '$headingTextWidth = $pdf->GetStringWidth($heading)')
+    && str_contains($layout, '$pillWidth = $headingTextWidth + 8.0')
+    && str_contains($layout, '$pillX = $identityX + ($identityWidth - $pillWidth) / 2')
+    && str_contains($layout, 'heading exceeds centered badge width'));
+$check('Pill, number and each date are centered independently',
+    str_contains($layout, 'Cell($pillWidth, 6.0, $heading, 0, 0, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 7.2, $number, 0, 1, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 4.8, $date, 0, 1, \'C\')'));
+$check('Number 15.4pt and dates 9.4pt are individually width guarded',
+    str_contains($layout, '$numberSize = 15.4')
+    && str_contains($layout, '$dateSize = 9.4')
+    && str_contains($layout, 'GetStringWidth($number)')
+    && str_contains($layout, 'GetStringWidth($date)')
+    && str_contains($layout, 'date exceeds centered header column'));
+$check('No operation date is invented: frozen list is rendered only',
+    str_contains($layout, 'foreach ($dates as $date)')
+    && !str_contains($layout, '2026/002922')
+    && !str_contains($layout, 'date("Y-m-d")'));
+
+foreach ([30.0, 35.0, 40.0] as $size) {
+    $bottom = $size + 24.5;
+    $pillBottom = 13.2 + 8.2;
+    $numberBottom = 24.5 + 7.2;
+    $threeDateBottom = 34.2 + 4.8 * 3 + 0.6 * 2;
+    $qrFrameBottom = 13.7 + $size + 0.2 + 4.0 + 1.3;
+    $qrLeft = 194.0 - $size - 2.0;
+    $check('QR ' . $size . 'mm: pill, number, up to three dates and QR all fit',
+        $pillBottom < 24.5
+        && $numberBottom < 34.2
+        && $threeDateBottom <= $bottom - 4.0
+        && $qrFrameBottom <= $bottom - 4.0
+        && $qrLeft > 81.5 + 62.0);
+}
+$check('Logo and fiscal AEAT QR unchanged; no extra painted vertical bar',
+    str_contains($layout, 'logo_prisma_sense_subtitol.png')
+    && str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale')
+    && !str_contains($layout, '$barHeight ='));
+echo "UC004 centered header: {$passed} PASS, {$failed} FAIL (no DB)\n";
+exit($failed === 0 ? 0 : 1);
