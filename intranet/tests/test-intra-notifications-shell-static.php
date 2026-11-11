@@ -68,7 +68,8 @@ try {
         'menu migration idempotent' => str_contains($ddl, 'NOT EXISTS'),
         'menu migration checks original source version' => str_contains($ddl, 'ORIGEN_UPDATED_AT'),
         'read-only schema preflight checks version' => str_contains($preflight, 'ORIGEN_UPDATED_AT')
-            && !preg_match('/\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE)\s+(?:INTO|TABLE|FROM)\b/i', $preflight),
+            && !preg_match('/\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE)\s+(?:INTO|TABLE|FROM)\b/i',
+                preg_replace('/^[ \t]*--[^\r\n]*(?:\r?\n|$)/m', '', $preflight)),
     ];
 } catch (Throwable $e) {
     $checks['audit exception: ' . $e->getMessage()] = false;
