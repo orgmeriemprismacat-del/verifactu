@@ -93,7 +93,9 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetFillColor(248, 250, 253);
         $pdf->Rect(0, 0, 210, $headerBottom, 'F');
         if ($pdf instanceof PrismaTfpdfCanvas) {
-            $pdf->SetFillColor(243, 247, 253);
+            // Clearly perceptible yet restrained, matching PrisMa card blue
+            // and the curved reference (rather than two near-white shades).
+            $pdf->SetFillColor(232, 239, 250);
             $pdf->fillCurvedHeaderAccent($headerBottom);
         }
         $pdf->SetDrawColor(...self::BLUE);
@@ -146,16 +148,16 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $identityX = 81.5;
         $identityWidth = 62.0;
         $pillX = $identityX;
-        $pillY = 15.0;
-        $pillHeight = 8.5;
-        $pdf->SetFillColor(234, 240, 249);
+        $pillY = 13.2;
+        $pillHeight = 9.1;
+        $pdf->SetFillColor(225, 234, 247);
         if ($pdf instanceof PrismaTfpdfCanvas) {
             $pdf->roundedRect($pillX, $pillY, $identityWidth, $pillHeight, 2.4, 'F');
         } else {
             $pdf->Rect($pillX, $pillY, $identityWidth, $pillHeight, 'F');
         }
         $pdf->SetTextColor(...self::BLUE);
-        $headingSize = $type === 'F1' ? 10.8 : 9.0;
+        $headingSize = $type === 'F1' ? 12.4 : 9.5;
         $pdf->SetFont('Roboto', 'B', $headingSize);
         while ($pdf->GetStringWidth($heading) > $identityWidth - 5.0 && $headingSize > 7.0) {
             $headingSize = max(7.0, $headingSize - 0.4);
@@ -164,17 +166,27 @@ final class PrismaBrandedTfpdfInvoiceLayout
         if ($pdf->GetStringWidth($heading) > $identityWidth - 5.0) {
             throw SifException::validation('Fiscal invoice heading exceeds the pill width');
         }
-        $pdf->SetXY($identityX + 2.5, $pillY + 1.2);
+        $pdf->SetXY($identityX + 2.5, $pillY + 1.45);
         $pdf->Cell($identityWidth - 5.0, 6.1, $heading, 0, 0, 'C');
 
-        $pdf->SetXY($identityX, 26.3);
-        $pdf->SetFont('Roboto', 'B', 11.5);
+        // The invoice identifier must be the visual anchor of the middle
+        // column, as in the selected A mockup, but long series shrink safely.
+        $pdf->SetXY($identityX, 25.3);
+        $numberSize = 14.2;
+        $pdf->SetFont('Roboto', 'B', $numberSize);
+        while ($pdf->GetStringWidth($number) > $identityWidth - 1.0 && $numberSize > 9.0) {
+            $numberSize = max(9.0, $numberSize - 0.4);
+            $pdf->SetFont('Roboto', 'B', $numberSize);
+        }
+        if ($pdf->GetStringWidth($number) > $identityWidth - 1.0) {
+            throw SifException::validation('Fiscal invoice number exceeds fixed header column');
+        }
         $pdf->SetTextColor(...self::INK);
-        $pdf->MultiCell($identityWidth, 5.3, $number, 0, 'L');
+        $pdf->Cell($identityWidth, 6.5, $number, 0, 1, 'L');
 
-        $pdf->SetFont('Roboto', '', 8.3);
-        $pdf->SetTextColor(...self::MUTED);
-        $dateY = max(35.5, $pdf->GetY() + 1.8);
+        $pdf->SetFont('Roboto', '', 8.9);
+        $pdf->SetTextColor(82, 100, 133);
+        $dateY = max(35.2, $pdf->GetY() + 1.7);
         foreach ($dates as $date) {
             if ($dateY > $headerBottom - 6.0) {
                 throw SifException::validation('Fiscal invoice dates exceed available header height');
@@ -461,14 +473,8 @@ final class PrismaBrandedTfpdfInvoiceLayout
 
         $pdf->SetDrawColor(211, 222, 239);
         $pdf->Line($x + 5, $y + 21.7, $x + 79, $y + 21.7);
-        // A subtle highlight borrowed from the third visual proposal,
-        // applied ONLY behind the already validated final amount.
-        $pdf->SetFillColor(233, 239, 249);
-        if ($pdf instanceof PrismaTfpdfCanvas) {
-            $pdf->roundedRect($x + 2.0, $y + 23.0, 80.0, 11.0, 2.0, 'F');
-        } else {
-            $pdf->Rect($x + 2.0, $y + 23.0, 80.0, 11.0, 'F');
-        }
+        // Keep the original clean summary: no extra colored badge behind
+        // TOTAL FACTURA. The amount remains emphasized by blue bold text.
         $pdf->SetTextColor(...self::BLUE);
         $pdf->SetFont('Roboto', 'B', 10.6);
         $pdf->SetXY($x + 5, $y + 24.0);

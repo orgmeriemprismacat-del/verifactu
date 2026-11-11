@@ -26,9 +26,10 @@ $check('Curved wash uses a supported cubic PDF path with restricted A4 bounds',
     && str_contains($canvas, "'c'")
     && str_contains($canvas, "'h f'")
     && str_contains($canvas, '$this->_out('));
-$check('Header has the original pale gray plus just one extra pale brand tone',
+$check('Header curve now has visible corporate contrast, not near-white on near-white',
     str_contains($layout, 'SetFillColor(248, 250, 253)')
-    && str_contains($layout, 'SetFillColor(243, 247, 253)')
+    && str_contains($layout, 'SetFillColor(232, 239, 250)')
+    && !str_contains($layout, 'SetFillColor(243, 247, 253)')
     && str_contains($layout, 'fillCurvedHeaderAccent($headerBottom)'));
 $check('No added bar, only approved owner transparent PNG',
     str_contains($layout, 'logo_prisma_sense_subtitol.png')
@@ -36,9 +37,10 @@ $check('No added bar, only approved owner transparent PNG',
     && str_contains($layout, 'Image($logoPath, 18.5, $logoY')
     && !str_contains($layout, '$barHeight =')
     && !str_contains($layout, 'Rect(14.0, $barY'));
-$check('FACTURA pill uses a restrained blue tint and fails closed if text overflows',
-    str_contains($layout, '$pillHeight = 8.5;')
-    && str_contains($layout, 'SetFillColor(234, 240, 249)')
+$check('FACTURA pill is visibly legible but still within the blue-gray palette',
+    str_contains($layout, '$pillHeight = 9.1;')
+    && str_contains($layout, 'SetFillColor(225, 234, 247)')
+    && str_contains($layout, '$headingSize = $type ===')
     && str_contains($layout, 'roundedRect($pillX, $pillY')
     && str_contains($layout, 'Fiscal invoice heading exceeds the pill width'));
 $check('Header label and number use immutable content, not sample values',
@@ -55,10 +57,20 @@ $check('Cards are only moved 2.5 mm upward without changing personal data',
     str_contains($layout, '$top = $headerBottom + 8.0;')
     && str_contains($layout, "EMISSOR', \$issuer")
     && str_contains($layout, "DESTINATARI', \$recipient"));
-$check('Existing total card adds an understated background to its final line',
-    str_contains($layout, 'SetFillColor(233, 239, 249)')
-    && str_contains($layout, 'roundedRect($x + 2.0, $y + 23.0, 80.0, 11.0')
-    && str_contains($layout, '$this->localeAmount($totalValue)'));
+$check('Existing clean totals card is restored without colored inner badge',
+    !str_contains($layout, 'SetFillColor(233, 239, 249)')
+    && !str_contains($layout, 'roundedRect($x + 2.0, $y + 23.0')
+    && str_contains($layout, '$this->localeAmount($totalValue)')
+    && str_contains($layout, "Cell(48, 7, 'TOTAL FACTURA'"));
+$check('Invoice number is a true visual anchor and supports long series',
+    str_contains($layout, '$numberSize = 14.2;')
+    && str_contains($layout, '$numberSize = max(9.0, $numberSize - 0.4);')
+    && str_contains($layout, 'Fiscal invoice number exceeds fixed header column'));
+$check('Date text is readable, dark blue-gray, with no invented dates',
+    str_contains($layout, "SetFont('Roboto', '', 8.9)")
+    && str_contains($layout, 'SetTextColor(82, 100, 133)')
+    && str_contains($layout, 'foreach ($dates as $date)'));
+
 $check('VAT E1 legal notice and fiscal values are unchanged',
     str_contains($layout, "'EXEMPCIÓ D’IVA'")
     && str_contains($layout, 'MultiCell(172, $lineHeight, $notice')
