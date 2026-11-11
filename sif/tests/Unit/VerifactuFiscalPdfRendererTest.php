@@ -98,8 +98,11 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Base imposable:', $pdf->html);
         Assert::stringContainsString('Quota IVA:', $pdf->html);
         Assert::stringContainsString('Exempció:', $pdf->html);
+        Assert::stringContainsString('invoice-exemption-law', $pdf->html);
+        Assert::stringContainsString("article 20.1.9 de la Llei 37/1992", $pdf->html);
         Assert::stringContainsString('Desglossament fiscal per règim i tipus:', $pdf->html);
-        Assert::stringContainsString('Adreça fiscal emissor:', $pdf->html);
+        Assert::stringContainsString('Carrer de Prova 12<br>', $pdf->html);
+        Assert::stringContainsString('<strong>Associacio PrisMa</strong><br>NIF:', $pdf->html);
         Assert::stringContainsString('Carrer de Prova 12', $pdf->html);
         // Changing the currently configured emitter must not rewrite the
         // identity or tax QR of an already issued frozen invoice.
@@ -116,6 +119,17 @@ final class VerifactuFiscalPdfRendererTest
         Assert::same(false, str_contains($pdf->html, 'Nou Emissor Actual'));
         Assert::stringContainsString('G00000000', $qr->payload);
 
+        // Do not lose school-requested intentional line breaks when issuing
+        // future manual invoices from an immutable, verified snapshot.
+        $schoolInvoice = $invoiceSnapshot;
+        $schoolInvoice['payload']['lines'][0]['concept'] =
+            "IMPARTICIÓ ACCIÓ FORMATIVA\nTutoria Eficaç: Tècniques i Recursos Pràctics\nNúm. acció formativa: 029";
+        $renderer->render($this->withFrozenAeat($schoolInvoice), ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString(
+            'IMPARTICIÓ ACCIÓ FORMATIVA<br>Tutoria Eficaç: Tècniques i Recursos Pràctics<br>Núm. acció formativa: 029',
+            $pdf->html
+        );
+
         $missingRecipientAddress = $this->withFrozenAeat($invoiceSnapshot);
         unset($missingRecipientAddress['payload']['billing']['address']);
         Assert::throws(SifException::class, function () use ($renderer, $missingRecipientAddress): void {
@@ -127,8 +141,8 @@ final class VerifactuFiscalPdfRendererTest
         $differentOperationDay['payload']['lines'][0]['discount_amount'] = '10.00';
         $differentOperationDay['payload']['lines'][0]['unit_price'] = '130.00';
         $renderer->render($differentOperationDay, ['DOCUMENT_TYPE' => 'PDF']);
-        Assert::stringContainsString('Data de l’operació:', $pdf->html);
-        Assert::stringContainsString('02-10-2026', $pdf->html);
+        Assert::stringContainsString('Data d’operació:', $pdf->html);
+        Assert::stringContainsString('02/10/2026', $pdf->html);
         Assert::stringContainsString('Descompte no inclòs al preu unitari: 10.00 EUR', $pdf->html);
 
         $simplified = $this->withFrozenAeat($invoiceSnapshot);
@@ -242,6 +256,7 @@ final class VerifactuFiscalPdfRendererTest
         $result = $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
         Assert::same('pdf', $result['extension']);
         Assert::stringContainsString('Factura rectificativa R-2026-0001', $pdf->html);
+        Assert::same(false, str_contains($pdf->html, 'invoice-exemption-law'));
         Assert::same(1, substr_count($pdf->html, 'alt="QR tributario VERI*FACTU"'));
         Assert::same(true, strpos($pdf->html, '<div class="qr">') < strpos($pdf->html, '<h1>'));
         Assert::stringContainsString('Per substitució (S)', $pdf->html);

@@ -65,7 +65,7 @@ final class FiscalDocumentJobProcessor
                 (string) $job['UUID_FACTURA']
             );
             $expectedExtension = $this->extensionForType((string) $job['DOCUMENT_TYPE']);
-            $storageKey = $this->storageKey($job, $expectedExtension);
+            $storageKey = $this->chooseStorageKey($job, $expectedExtension, $snapshot);
 
             // Publication and SQL commit cannot be one transaction. If the
             // worker crashed after immutable publication, the exact verified
@@ -257,9 +257,9 @@ final class FiscalDocumentJobProcessor
 
                     // Do not bypass the immutable ALTA hash check simply
                     // because bytes already exist on disk.
-                    $this->snapshots->loadFrozen($db, (string) $current['UUID_FACTURA']);
+                    $snapshot = $this->snapshots->loadFrozen($db, (string) $current['UUID_FACTURA']);
                     $extension = $this->extensionForType((string) $current['DOCUMENT_TYPE']);
-                    $storageKey = $this->storageKey($current, $extension);
+                    $storageKey = $this->chooseStorageKey($current, $extension, $snapshot);
                     $published = $this->storage->readVerifiedIfExists($storageKey);
                     if ($published === null) {
                         return null;
@@ -370,15 +370,51 @@ final class FiscalDocumentJobProcessor
         return $contents;
     }
 
-    private function storageKey(array $job, string $extension): string
+    /**
+     * The logical custody directories are part of the PAY fiscal contract:
+     * invoices/ for ordinary documents and rectifications/ for R1-R5.
+     *
+     * A crash may have published immutable bytes using the old factures/
+     * key without a SQL commit. Keep that old key when those bytes already
+     * exist; never overwrite or render an alternate copy of the same job.
+     * Completed documents are never moved or rewritten by this worker.
+     *
+     * @param array<string,mixed> $job
+     * @param array<string,mixed> $snapshot Frozen, hash-verified ALTA snapshot
+     */
+    private function chooseStorageKey(array $job, string $extension, array $snapshot): string
     {
+        $type = strtoupper(trim((string) ($snapshot['invoice']['type'] ?? '')));
+        $directory = match ($type) {
+            'F1', 'F2' => 'invoices',
+            'R1', 'R2', 'R3', 'R4', 'R5' => 'rectifications',
+            default => throw SifException::conflict('Unknown frozen fiscal invoice type for PDF custody'),
+        };
+        $modern = $this->storageKey($job, $extension, $directory);
+        $legacy = $this->storageKey($job, $extension, 'factures');
+
+        $oldBytes = $this->storage->readVerifiedIfExists($legacy);
+        $newBytes = $this->storage->readVerifiedIfExists($modern);
+        if ($oldBytes !== null && $newBytes !== null) {
+            throw SifException::conflict(
+                'Document job has two physical custody candidates; manual reconciliation required'
+            );
+        }
+        return $oldBytes !== null ? $legacy : $modern;
+    }
+
+    private function storageKey(array $job, string $extension, string $directory): string
+    {
+        if (!in_array($directory, ['factures', 'invoices', 'rectifications'], true)) {
+            throw SifException::validation('Unsupported fiscal document custody directory');
+        }
         $versionHash = substr(
             hash('sha256', (string) $job['GENERATOR_VERSION']),
             0,
             16
         );
 
-        return 'factures/'
+        return $directory . '/'
             . strtolower((string) $job['UUID_FACTURA'])
             . '/'
             . strtolower((string) $job['DOCUMENT_TYPE'])
