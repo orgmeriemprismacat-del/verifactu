@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/NotificacionsService.php';
+require_once __DIR__ . '/NotificationAudienceResolver.php';
 
 /**
  * Contracte de publicacio d'errors per web/intranet.
@@ -69,4 +70,23 @@ final class IntranetErrorNotificationProducer
             $authorizedUserIds
         );
     }
+    /**
+     * Future trusted, server-side WEB/INTRANET hooks use the same current
+     * apartats role audience as the notifications page. This is not an HTTP
+     * ingestion endpoint and does not alter existing error emails.
+     */
+    public static function publishForNotificationSection(
+        mysqli $db,
+        string $origin,
+        string $eventId,
+        string $errorCode,
+        string $severity,
+        string $occurredAt
+    ): int {
+        $recipients = NotificationAudienceResolver::usersAllowedByApartat($db);
+        return self::publishKnownError(
+            $db, $origin, $eventId, $errorCode, $severity, $occurredAt, $recipients
+        );
+    }
+
 }
