@@ -16,6 +16,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
     private const BLUE = [73, 107, 170];
     private const INK = [42, 59, 82];
     private const MUTED = [96, 117, 154];
+    private string $footerIssuerPostal = '';
 
     public function render(\tFPDF $pdf, \DOMXPath $xpath, string $html): void
     {
@@ -31,6 +32,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
             throw SifException::validation('Invoice layout identity is incomplete');
         }
         $issuer = $this->lines($xpath, 'invoice-issuer');
+        $this->footerIssuerPostal = implode(' · ', array_slice($issuer, 2));
         $recipient = $this->lines($xpath, 'invoice-recipient');
         $dates = $this->lines($xpath, 'invoice-dates');
         $tax = $this->lines($xpath, 'invoice-tax');
@@ -218,7 +220,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetTextColor(...self::INK);
         $pdf->SetFont('Roboto', 'B', 8.4);
         $pdf->Cell(101, 8, 'CONCEPTE', 0, 0, 'L', true);
-        $pdf->Cell(18, 8, 'QUANT.', 0, 0, 'C', true);
+        $pdf->Cell(18, 8, 'Q.', 0, 0, 'C', true);
         $pdf->Cell(31, 8, 'PREU', 0, 0, 'R', true);
         $pdf->Cell(32, 8, 'IMPORT', 0, 1, 'R', true);
     }
@@ -235,9 +237,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetXY(14, $y + 2);
         $pdf->MultiCell(98, 5.0, $row[0], 0, 'L');
         $pdf->SetXY(115, $y + 2);
-        $pdf->Cell(18, 5, $row[1], 0, 0, 'C');
-        $pdf->Cell(31, 5, $row[2], 0, 0, 'R');
-        $pdf->Cell(32, 5, $row[3], 0, 0, 'R');
+        $quantity = trim((string) $row[1]);
+        if (preg_match('/^(-?[0-9]+)\\.00$/D', $quantity, $quantityParts) === 1) {
+            $quantity = $quantityParts[1];
+        }
+        $pdf->Cell(18, 5, $quantity, 0, 0, 'C');
+        $pdf->Cell(31, 5, $this->localeAmount((string) $row[2] . ' €'), 0, 0, 'R');
+        $pdf->Cell(32, 5, $this->localeAmount((string) $row[3] . ' €'), 0, 0, 'R');
         $pdf->SetDrawColor(229, 232, 234);
         $pdf->Line(14, $y + $height, 196, $y + $height);
         $pdf->SetY($y + $height + 1.5);
@@ -389,7 +395,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->MultiCell(154, 3.6, 'Associació per al Desenvolupament Infantil i Familiar PrisMa', 0, 'L');
         $pdf->SetXY(14, 287);
         $pdf->SetFont('Roboto', '', 6.3);
-        $pdf->Cell(149, 3.2, 'C. Sant Hipòlit, 16, baixos 2a · 17003 Girona', 0, 0, 'L');
+        $pdf->Cell(149, 3.2, $this->footerIssuerPostal, 0, 0, 'L');
         $pdf->SetXY(165, 282);
         $pdf->Cell(31, 4.1, 'www.prisma.cat', 0, 0, 'R');
         $pdf->SetXY(165, 287);
