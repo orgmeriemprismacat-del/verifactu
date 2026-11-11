@@ -66,18 +66,10 @@ final class PrismaBrandedTfpdfInvoiceLayout
         if ($rectification !== []) {
             $this->detailSection($pdf, 'DADES DE RECTIFICACIÓ', $rectification);
         }
-        $this->detailSection($pdf, 'DESGLOSSAMENT FISCAL', $tax);
-        $this->ensureSpace($pdf, 25);
-        $y = $pdf->GetY() + 5;
-        $pdf->SetFillColor(234, 238, 246);
-        $pdf->Rect(108, $y, 88, 18, 'F');
-        $pdf->SetFillColor(...self::BLUE);
-        $pdf->Rect(108, $y, 2.3, 18, 'F');
-        $pdf->SetFont('Roboto', 'B', 12.2);
-        $pdf->SetTextColor(...self::INK);
-        $pdf->SetXY(112, $y + 4.0);
-        $pdf->MultiCell(80, 6.0, $total, 0, 'R');
-        $pdf->SetY(max($pdf->GetY(), $y + 18.0) + 5.0);
+        // Original approved PrisMa composition: compact totals card on the
+        // right, statutory exemption panel below and plenty of whitespace.
+        // The numbers are display-formatted, never used for fiscal math.
+        $this->totalsCard($pdf, $tax, $total);
         if ($exemptionNotice !== '') {
             $this->legalNote($pdf, $exemptionNotice);
         }
@@ -271,15 +263,103 @@ final class PrismaBrandedTfpdfInvoiceLayout
      * It is emitted only when the verified fiscal breakdown is wholly E1
      * exempt, as decided by PrismaInvoiceExemptionLegalNotice.
      */
+    /**
+     * Compact summary matching the previously approved PrisMa invoice:
+     * base, VAT/exemption and a single highlighted final amount.
+     * Fiscal breakdown details remain readable in a secondary line when
+     * needed; all values originate in the validated immutable ALTA.
+     *
+     * @param list<string> $tax
+     */
+    private function totalsCard(\tFPDF $pdf, array $tax, string $total): void
+    {
+        $base = null;
+        $iva = null;
+        $regime = '';
+        $exemption = '';
+        $breakdown = [];
+        foreach ($tax as $line) {
+            if (str_starts_with($line, 'Base imposable:')) {
+                $base = trim(substr($line, strlen('Base imposable:')));
+            } elseif (str_starts_with($line, 'Quota IVA:')) {
+                $iva = trim(substr($line, strlen('Quota IVA:')));
+            } elseif (str_starts_with($line, 'Règim IVA:')) {
+                $regime = trim(substr($line, strlen('Règim IVA:')));
+            } elseif (str_starts_with($line, 'Exempció:')) {
+                $exemption = trim(substr($line, strlen('Exempció:')));
+            } elseif (str_starts_with($line, 'Impost ')) {
+                $breakdown[] = $line;
+            }
+        }
+        if ($base === null || $iva === null
+            || !str_starts_with($total, 'Total factura:')) {
+            throw SifException::conflict('Missing frozen fiscal amounts for printable totals');
+        }
+        $totalValue = trim(substr($total, strlen('Total factura:')));
+        $this->ensureSpace($pdf, 43);
+        $x = 112.0;
+        $y = $pdf->GetY() + 1.0;
+        $pdf->SetFillColor(247, 249, 252);
+        $pdf->Rect($x, $y, 84, 39, 'F');
+        $pdf->SetFont('Roboto', '', 8.1);
+        $pdf->SetTextColor(...self::MUTED);
+        $pdf->SetXY($x + 5, $y + 5);
+        $pdf->Cell(46, 5, 'Base imposable', 0, 0, 'L');
+        $pdf->SetTextColor(...self::INK);
+        $pdf->Cell(28, 5, $this->localeAmount($base), 0, 1, 'R');
+
+        $pdf->SetXY($x + 5, $y + 13);
+        $pdf->SetTextColor(...self::MUTED);
+        $vatLabel = $regime === 'EXEMPT'
+            ? 'Quota IVA (exempt' . ($exemption !== '' ? ' ' . $exemption : '') . ')'
+            : 'Quota IVA';
+        $pdf->Cell(48, 5, $vatLabel, 0, 0, 'L');
+        $pdf->SetTextColor(...self::INK);
+        $pdf->Cell(26, 5, $this->localeAmount($iva), 0, 1, 'R');
+
+        $pdf->SetDrawColor(211, 222, 239);
+        $pdf->Line($x + 5, $y + 25, $x + 79, $y + 25);
+        $pdf->SetTextColor(...self::BLUE);
+        $pdf->SetFont('Roboto', 'B', 10.2);
+        $pdf->SetXY($x + 5, $y + 28);
+        $pdf->Cell(48, 7, 'TOTAL FACTURA', 0, 0, 'L');
+        $pdf->Cell(26, 7, $this->localeAmount($totalValue), 0, 1, 'R');
+        $pdf->SetY($y + 42);
+
+        // For mixed regimes preserve the tax details as readable output;
+        // for a sole E1 the summary and the statutory text communicate it.
+        if (count($breakdown) > 1 || ($regime !== 'EXEMPT' && $breakdown !== [])) {
+            $this->detailSection($pdf, 'DESGLOSSAMENT FISCAL', $breakdown);
+        }
+    }
+
+    private function localeAmount(string $amount): string
+    {
+        if (preg_match('/^(-?)([0-9]+)\.([0-9]{2})\s*€$/uD', $amount, $m) !== 1) {
+            return $amount; // Printed text only; no floating point arithmetic.
+        }
+        return $m[1] . (preg_replace('/\B(?=(\d{3})+(?!\d))/', '.', $m[2]) ?? $m[2])
+            . ',' . $m[3] . ' €';
+    }
+
     private function legalNote(\tFPDF $pdf, string $notice): void
     {
         $pdf->SetFont('Roboto', '', 7.3);
-        $pdf->SetTextColor(...self::MUTED);
-        $needed = $this->wrappedCount($pdf, $notice, 180.0) * 4.2 + 5.0;
+        $needed = $this->wrappedCount($pdf, $notice, 172.0) * 3.9 + 17.0;
         $this->ensureSpace($pdf, $needed);
-        $pdf->SetX(15);
-        $pdf->MultiCell(180, 4.2, $notice, 0, 'L');
-        $pdf->Ln(2);
+        $x = 14.0;
+        $y = $pdf->GetY() + 3.0;
+        $pdf->SetFillColor(247, 249, 252);
+        $pdf->Rect($x, $y, 182, $needed, 'F');
+        $pdf->SetFont('Roboto', 'B', 8.3);
+        $pdf->SetTextColor(...self::BLUE);
+        $pdf->SetXY($x + 5, $y + 3);
+        $pdf->Cell(170, 5, 'EXEMPCIÓ D’IVA', 0, 1, 'L');
+        $pdf->SetFont('Roboto', '', 7.3);
+        $pdf->SetTextColor(...self::MUTED);
+        $pdf->SetXY($x + 5, $y + 10);
+        $pdf->MultiCell(172, 3.9, $notice, 0, 'L');
+        $pdf->SetY($y + $needed + 3);
     }
 
     private function ensureSpace(\tFPDF $pdf, float $height): void
@@ -296,16 +376,24 @@ final class PrismaBrandedTfpdfInvoiceLayout
 
     private function footer(\tFPDF $pdf): void
     {
+        // Full institutional identity is a corporate footer label, not an
+        // override of the immutable AEAT issuer in the EMISSOR card.
         $x = $pdf->GetX();
         $y = $pdf->GetY();
         $pdf->SetAutoPageBreak(false);
-        $pdf->SetDrawColor(226, 232, 233);
-        $pdf->Line(14, 281, 196, 281);
-        $pdf->SetXY(14, 283);
-        $pdf->SetFont('Roboto', '', 7.3);
+        $pdf->SetDrawColor(210, 221, 239);
+        $pdf->Line(14, 280, 196, 280);
+        $pdf->SetFont('Roboto', '', 6.65);
         $pdf->SetTextColor(...self::MUTED);
-        $pdf->Cell(154, 5, 'PrisMa · Document fiscal', 0, 0);
-        $pdf->Cell(28, 5, 'Pàgina ' . $pdf->PageNo(), 0, 0, 'R');
+        $pdf->SetXY(14, 282);
+        $pdf->MultiCell(154, 3.6, 'Associació per al Desenvolupament Infantil i Familiar PrisMa', 0, 'L');
+        $pdf->SetXY(14, 287);
+        $pdf->SetFont('Roboto', '', 6.3);
+        $pdf->Cell(149, 3.2, 'C. Sant Hipòlit, 16, baixos 2a · 17003 Girona', 0, 0, 'L');
+        $pdf->SetXY(165, 282);
+        $pdf->Cell(31, 4.1, 'www.prisma.cat', 0, 0, 'R');
+        $pdf->SetXY(165, 287);
+        $pdf->Cell(31, 4.1, 'Pàgina ' . $pdf->PageNo(), 0, 0, 'R');
         $pdf->SetXY($x, $y);
         $pdf->SetAutoPageBreak(true, 18);
     }
