@@ -24,6 +24,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
             || $body->getAttribute('data-prisma-fiscal') !== 'v2') {
             throw SifException::validation('Unknown invoice PDF layout');
         }
+        $printMode = $body->getAttribute('data-invoice-print-mode');
+        if ($printMode === '') $printMode = PrismaFiscalInvoicePrintMode::STANDARD;
+        if (!in_array($printMode, [PrismaFiscalInvoicePrintMode::STANDARD,
+            PrismaFiscalInvoicePrintMode::SCHOOL_CONCEPT_AMOUNT], true)) {
+            throw SifException::validation('Unknown fiscal PDF presentation mode');
+        }
+        $schoolMode = $printMode === PrismaFiscalInvoicePrintMode::SCHOOL_CONCEPT_AMOUNT;
         $number = trim($body->getAttribute('data-invoice-number'));
         $type = strtoupper(trim($body->getAttribute('data-invoice-type')));
         if ($number === '' || !in_array($type,
@@ -57,9 +64,16 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetY($top + $cardsHeight + 8);
 
         $this->section($pdf, 'DETALL DE LA FACTURA');
-        $this->tableHeader($pdf);
-        foreach ($rows as $row) {
-            $this->tableRow($pdf, $row);
+        if ($schoolMode) {
+            $this->tableHeaderSchool($pdf);
+            foreach ($rows as $row) {
+                $this->tableRowSchool($pdf, $row);
+            }
+        } else {
+            $this->tableHeader($pdf);
+            foreach ($rows as $row) {
+                $this->tableRow($pdf, $row);
+            }
         }
         $pdf->Ln(5);
 
@@ -229,6 +243,100 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->Cell(18, 8, 'QUANT.', 0, 0, 'C', true);
         $pdf->Cell(31, 8, 'PREU', 0, 0, 'R', true);
         $pdf->Cell(32, 8, 'IMPORT', 0, 1, 'R', true);
+    }
+
+    private function tableHeaderSchool(\tFPDF $pdf): void
+    {
+        $pdf->SetFillColor(234, 238, 246);
+        $pdf->SetTextColor(...self::BLUE);
+        $pdf->SetFont('Roboto', 'B', 8.4);
+        $pdf->Cell(141, 8, 'CONCEPTE', 0, 0, 'L', true);
+        $pdf->Cell(41, 8, 'IMPORT', 0, 1, 'R', true);
+    }
+
+    /**
+     * Two-column print variant for an explicitly frozen INTRANET F1 invoice.
+     * A very long school description may span pages. We split it into
+     * measured physical lines, repeating the table header after page breaks.
+     * The fiscal line amounts are NEVER recalculated or recombined here.
+     */
+    private function tableRowSchool(\tFPDF $pdf, array $row): void
+    {
+        $concept = (string) ($row[0] ?? '');
+        $amount = (string) ($row[3] ?? '');
+        if ($concept === '' || $amount === '') {
+            throw SifException::conflict('Manual PDF row missing original fiscal concept or amount');
+        }
+        $pdf->SetFont('Roboto', '', 8.9);
+        $wrapped = $this->wrapSchoolConcept($pdf, $concept, 132.0);
+        $pdf->SetTextColor(...self::INK);
+        $amountPrinted = false;
+        foreach ($wrapped as $line) {
+            $beforePage = $pdf->PageNo();
+            $this->ensureSpace($pdf, 6.5);
+            if ($pdf->PageNo() !== $beforePage) {
+                $this->tableHeaderSchool($pdf);
+            }
+            $y = $pdf->GetY();
+            $pdf->SetXY(16, $y + 0.5);
+            $pdf->Cell(137, 5.1, $line, 0, 0, 'L');
+            if (!$amountPrinted) {
+                $pdf->SetFont('Roboto', 'B', 9.3);
+                $pdf->SetXY(154, $y + 0.5);
+                $pdf->Cell(42, 5.1, $amount, 0, 0, 'R');
+                $amountPrinted = true;
+                $pdf->SetFont('Roboto', '', 8.9);
+            }
+            $pdf->SetY($y + 5.7);
+        }
+        $this->ensureSpace($pdf, 8);
+        $y = $pdf->GetY();
+        $pdf->SetDrawColor(213, 222, 238);
+        $pdf->Line(14, $y + 1, 196, $y + 1);
+        $pdf->SetY($y + 5);
+    }
+
+    /** @return list<string> */
+    private function wrapSchoolConcept(\tFPDF $pdf, string $value, float $width): array
+    {
+        $out = [];
+        foreach (preg_split('/\R/u', $value) ?: [] as $paragraph) {
+            if (trim($paragraph) === '') {
+                $out[] = '';
+                continue;
+            }
+            $current = '';
+            $words = preg_split('/\s+/u', trim($paragraph)) ?: [];
+            foreach ($words as $word) {
+                if ($word === '') continue;
+                $candidate = $current === '' ? $word : $current . ' ' . $word;
+                if ($pdf->GetStringWidth($candidate) <= $width) {
+                    $current = $candidate;
+                    continue;
+                }
+                if ($current !== '') {
+                    $out[] = $current;
+                    $current = '';
+                }
+                if ($pdf->GetStringWidth($word) <= $width) {
+                    $current = $word;
+                    continue;
+                }
+                // Split a long unbroken school identifier without truncating
+                // or drawing beyond the concept column.
+                $chars = preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+                foreach ($chars as $char) {
+                    if ($pdf->GetStringWidth($current . $char) > $width) {
+                        if ($current !== '') $out[] = $current;
+                        $current = $char;
+                    } else {
+                        $current .= $char;
+                    }
+                }
+            }
+            if ($current !== '') $out[] = $current;
+        }
+        return $out === [] ? [''] : $out;
     }
 
     private function tableRow(\tFPDF $pdf, array $row): void
