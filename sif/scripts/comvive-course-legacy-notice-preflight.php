@@ -33,6 +33,7 @@ $report = [
         'source' => 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT',
         'ready' => false,
         'transport_verified' => false,
+        'status_code' => 'NOT_INSPECTED',
     ],
     'qa_recipient_valid' => false,
     'rollout_cutoff_configured' => false,
@@ -166,6 +167,7 @@ try {
                 ->inspect($web, 'development');
     } catch (Throwable) {
         $report['smtp_profile']['ready'] = false;
+        $report['smtp_profile']['status_code'] = 'WEB_CONNECTION_UNAVAILABLE';
     }
 
     $report['stage'] = 'SIF_READ';
