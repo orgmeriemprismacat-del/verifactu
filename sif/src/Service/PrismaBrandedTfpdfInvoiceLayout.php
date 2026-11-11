@@ -124,14 +124,17 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // or white box, proportionate to the title/date column.
         $ratio = (float) $logo[0] / (float) $logo[1];
         // Keep the exact owner-supplied PNG at 52mm, unmodified and
-        // proportionally scaled. The slim vertical bar is a PART of this
-        // lockup: its y and height are computed from the LOGO, not from the
-        // QR/header height. It stays 0.9mm taller at either end.
+        // proportionally scaled. Its visible blue ink occupies ~84% of the
+        // file height because of transparent pixels above/below the lettering.
+        // A 90%-height accent, centered on the image, matches that visible
+        // mark (with slight extra cap) instead of following the QR/header.
         $width = min(52.0, 20.8 * $ratio);
         $height = $width / $ratio;
         $logoY = 18.0 + (24.8 - $height) / 2;
-        $pdf->Rect(14.0, $logoY - 0.9, 1.15, $height + 1.8, 'F');
-        $pdf->Image($logoPath, 17.0, $logoY, $width, $height, 'PNG');
+        $barHeight = $height * 0.90;
+        $barY = $logoY + ($height - $barHeight) / 2;
+        $pdf->Rect(14.0, $barY, 1.15, $barHeight, 'F');
+        $pdf->Image($logoPath, 16.0, $logoY, $width, $height, 'PNG');
 
         $heading = match ($type) {
             'F2' => 'FACTURA SIMPLIFICADA',
