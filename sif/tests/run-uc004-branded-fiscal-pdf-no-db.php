@@ -132,15 +132,17 @@ $check('Blue palette matches the original PrisMa CSS variable #496BAA',
     && !str_contains($layout, 'ORANGE')
     && str_contains($renderer, 'color:#496BAA')
     && str_contains($renderer, 'background:#EAEEF6'));
-$check('Exact original PrisMa logo is bundled outside PAY public',
+$check('Owner-provided transparent logo remains a private, external PAY asset',
     str_contains($layout, "'/resources'")
     && str_contains($layout, "'/branding'")
-    && str_contains($layout, "'/logo_factura.png'")
+    && str_contains($layout, "'/logo_prisma_sense_subtitol.png'")
     && str_contains($layout, 'Bundled PrisMa invoice logo is not deployed')
     && !str_contains($layout, "Cell(50, 10, 'PrisMa'"));
-$check('Original logo is included in PAY manifest once',
+$check('Legacy logo remains bundled but rejected logo is not deployed over owner asset',
     count(array_filter($manifest['sifFiles'] ?? [],
-        static fn ($f): bool => $f === 'resources/branding/logo_factura.png')) === 1);
+        static fn ($f): bool => $f === 'resources/branding/logo_factura.png')) === 1
+    && count(array_filter($manifest['sifFiles'] ?? [],
+        static fn ($f): bool => $f === 'resources/branding/logo_prisma_sense_subtitol.png')) === 0);
 $check('Roboto Regular/Bold are loaded from private TTF files, not CSS only',
     str_contains($engine, '_SYSTEM_TTFONTS')
     && str_contains($engine, 'Roboto-Regular.ttf')
