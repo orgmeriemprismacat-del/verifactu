@@ -1,0 +1,49 @@
+/* INTRA DEV notifications: scoped styles based on the existing PrisMa shell. */
+.portal-page .intra-notifications-shortcut{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:38px;height:38px;flex:0 0 38px;border-radius:50%;
+  color:var(--blauPrisma,#21678d);text-decoration:none;
+}
+.portal-page .intra-notifications-shortcut:hover,
+.portal-page .intra-notifications-shortcut:focus-visible{
+  background:rgba(35,103,141,.09);
+  outline-offset:2px;
+}
+.portal-page .intra-notifications-shortcut .material-icons{font-size:23px}
+.portal-page .intra-notifications-shortcut [data-notificacions-badge]{
+  position:absolute;top:-2px;right:-7px;min-width:19px;height:19px;
+  padding:0 4px;border-radius:12px;display:inline-flex;
+  align-items:center;justify-content:center;font-size:.67rem;font-weight:700;
+  background:#9e3640;color:#fff;line-height:1;
+}
+.portal-page .intra-notifications-shortcut [hidden]{display:none!important}
+.intra-notifications-card{max-width:980px;margin:1.5rem auto}
+.intra-notifications-card>.card-header h2{margin:0}
+.intra-notifications-card>.card-body{padding:1.3rem}
+.intra-notifications-toolbar{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.intra-notifications-toolbar p{margin:0;color:#526271}
+.intra-notifications-card button{
+  border:1px solid var(--blauPrisma,#21678d);background:transparent;
+  color:var(--blauPrisma,#21678d);border-radius:6px;
+  padding:7px 13px;font:inherit;font-size:.88rem;cursor:pointer;
+}
+.intra-notifications-card button:hover,
+.intra-notifications-card button:focus-visible{background:rgba(35,103,141,.08)}
+.intra-notifications-card button:disabled{opacity:.48;cursor:wait}
+.intra-notifications-card [data-notificacions-message]{margin:12px 0}
+.intra-notificacio{
+  border-bottom:1px solid #e7eaf0;
+  padding:17px 0;overflow-wrap:anywhere;
+}
+.intra-notificacio:last-child{border-bottom:0}
+.intra-notificacio.unread{border-left:3px solid var(--blauPrisma,#21678d);padding-left:13px}
+.intra-notificacio h3{font-size:1.04rem;font-weight:650;margin:0 0 5px;color:#25394b}
+.intra-notificacio p{margin:0 0 9px;line-height:1.5}
+.intra-notificacio .intra-notificacio-meta{font-size:.76rem;color:#667786}
+.intra-notificacio-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:640px){
+  .intra-notifications-card{margin:1rem 0}
+  .intra-notifications-card>.card-body{padding:.9rem}
+  .intra-notifications-toolbar{align-items:flex-start}
+  .portal-page .page-heading{gap:6px}
+}
