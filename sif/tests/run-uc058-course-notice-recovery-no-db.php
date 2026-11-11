@@ -265,6 +265,69 @@ $check(($again['status'] ?? null) === 'EXISTING_NOTICE_REQUIRES_REVIEW'
     && $sif->writes === 1,
     'repeating APPLY never creates a second email or bank/fiscal action');
 
+// The actual Comvive launcher must fail-closed on stale PHP files, before
+// opening any database. Validate the Git blob parity contract offline.
+$launcher = (string) file_get_contents(
+    dirname(__DIR__) . '/scripts/comvive-course-notice-recovery.php'
+);
+$parityStart = strpos($launcher, '$requiredSources = [');
+$dbOpen = strpos($launcher, 'ConnectionFactory::make($config)');
+$check($parityStart !== false && $dbOpen !== false
+    && $parityStart < $dbOpen
+    && str_contains($launcher, 'RECOVERY_DEPLOYMENT_VERSION_MISMATCH')
+    && str_contains($launcher, "'MISMATCH_OR_MISSING'")
+    && str_contains($launcher, '$report[' . "'source_parity'" . ']'),
+    'Comvive checks source parity before DB or possible APPLY');
+$expectedSources = [
+    'src/Service/CoursePaymentNotificationService.php' =>
+        '26bb4a22aa71419d45af49f20f21aef15c0c606e',
+    'src/Service/CoursePaymentBillingRecipient.php' =>
+        'b3e8e0a0e03dc1f1c3c29f17f54a1820f836263d',
+    'scripts/process-course-notification-outbox.php' =>
+        '642a274fb40c3960f210a66836caae62197dcf10',
+    'src/Service/CoursePaymentPostcommitNoticeRecovery.php' =>
+        'bbadba77c9c6def6f653ef7766216dfcfc058d9a',
+];
+foreach ($expectedSources as $source => $expectedBlobSha) {
+    $body = (string) file_get_contents(dirname(__DIR__) . '/' . $source);
+    $sha = sha1('blob ' . strlen($body) . "\0" . $body);
+    $check($sha === $expectedBlobSha
+        && str_contains($launcher, "'" . $expectedBlobSha . "'"),
+        'expected Comvive Git blob parity: ' . basename($source));
+    $check(sha1('blob ' . strlen($body . ' ') . "\0" . $body . ' ')
+        !== $expectedBlobSha,
+        'stale/mutated source is detected: ' . basename($source));
+}
+
+$launcher = (string) file_get_contents(
+    dirname(__DIR__) . '/scripts/comvive-course-notice-recovery.php'
+);
+$guardStart = strpos($launcher, '$stage = \'CONFIG_LOAD\';');
+$guardOrders = strpos($launcher, '$stage = \'ORDER_LIST_GUARD\';');
+$connectionAt = strpos($launcher, 'ConnectionFactory::make($config)');
+$check($guardStart !== false && $guardOrders !== false
+    && $connectionAt !== false
+    && $guardStart < $guardOrders && $guardOrders < $connectionAt,
+    'startup configuration guards run before opening SIF/WEB connections');
+$check(str_contains($launcher, "'diagnostic_version' => 'UC058_RECOVERY_STARTUP_V2'")
+    && str_contains($launcher, "'environment' => 'UNVERIFIED'")
+    && str_contains($launcher, "'mode' => 'UNVERIFIED'")
+    && str_contains($launcher, "'startup_stage'")
+    && str_contains($launcher, "'sif_environment_development'")
+    && str_contains($launcher, "'runtime_secrets_loaded'"),
+    'unverified config is never presented as confirmed DEV/INSPECT');
+$check(str_contains($launcher, 'RECOVERY_ORDERS_NOT_CONFIGURED')
+    && str_contains($launcher, 'RECOVERY_ORDER_LIST_INVALID')
+    && str_contains($launcher, "'orders_configured'")
+    && str_contains($launcher, "'order_count'"),
+    'missing and invalid order allowlists get distinct sanitized diagnostics');
+$check(str_contains($launcher, 'RECOVERY_CONFIG_LOAD_FAILED')
+    && str_contains($launcher, 'RECOVERY_DEV_ENV_NOT_CONFIRMED')
+    && str_contains($launcher, 'RECOVERY_SIF_DB_UNAVAILABLE')
+    && str_contains($launcher, 'RECOVERY_WEB_DB_UNAVAILABLE')
+    && str_contains($launcher, 'RECOVERY_DEPLOYMENT_VERSION_MISMATCH'),
+    'sanitized startup codes distinguish config, DEV, database and deployment errors');
+
 putenv('SIF_UC058_COURSE_RECOVERY_DEV_ENABLED');
 putenv('SIF_ENV');
 echo "UC-058 postcommit notice recovery: {$passed} PASS, {$failed} FAIL (synthetic PDO/no SMTP).\n";

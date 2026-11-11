@@ -123,14 +123,19 @@
     previewButton.disabled = true;
     try {
       const data = scope();
-      const summary = await post({action: 'read_original_economics', id_insc: data.id_insc});
-      if (summary.read_only !== true || summary.anchor_enrollment_id !== data.id_insc) {
-        throw new Error('El SIF no ha verificat la inscripció original.');
+      const summary = await post({
+        action: 'preview_original_course_link',
+        id_insc: data.id_insc, idpag: data.idpag
+      });
+      if (summary.read_only !== true
+        || summary.anchor_enrollment_id !== data.id_insc
+        || summary.idpag !== data.idpag) {
+        throw new Error('El SIF no ha verificat la inscripció i el seu IDPAG.');
       }
       verified = JSON.stringify(data);
-      previewText.textContent = summary.pending_review
-        ? 'La inscripció té incidències econòmiques pendents de revisar. El bloqueig no cancel·la el deute ni les factures.'
-        : 'Inscripció original reconeguda. El bloqueig no calcula ni cancel·la el deute, i no autoritza cap cobrament nou.';
+      previewText.textContent = summary.link_blocked
+        ? 'Aquest IDPAG ja està bloquejat. No s’anul·larà cap factura ni cobrament.'
+        : 'Inscripció i IDPAG originals verificats. El bloqueig no cancel·la deutes, factures ni pagaments.';
       confirmation.disabled = false;
     } catch (error) {
       previewText.textContent = error.message || 'No s’ha pogut verificar la inscripció.';
@@ -266,8 +271,7 @@
   });
 
   const refreshCancelEnabled = () => {
-    cancelNewButton.disabled = busy || !publicationAllowed
-      || !cancelNewConfirm.checked
+    cancelNewButton.disabled = busy || !cancelNewConfirm.checked
       || !/^[a-f0-9-]{36}$/.test(cancelNewUuid.value.trim());
   };
   cancelNewConfirm.addEventListener('change', refreshCancelEnabled);
@@ -277,17 +281,17 @@
   });
 
   cancelNewButton.addEventListener('click', async () => {
-    if (busy || !publicationAllowed || !cancelNewConfirm.checked) return;
+    if (busy || !cancelNewConfirm.checked) return;
     const uuid = cancelNewUuid.value.trim();
     if (!/^[a-f0-9-]{36}$/.test(uuid)) {
       cancelNewResult.textContent = 'Indica un UUID d’expedient vàlid.';
       return;
     }
-    let idInsc;
-    try {
-      idInsc = debtScope().id_insc;
-    } catch (error) {
-      cancelNewResult.textContent = error.message;
+    const enrollmentRaw = document.getElementById('id_insc').value.trim();
+    const idInsc = /^[1-9]\d*$/.test(enrollmentRaw)
+      ? Number(enrollmentRaw) : NaN;
+    if (!Number.isSafeInteger(idInsc) || idInsc < 1) {
+      cancelNewResult.textContent = 'Indica la inscripció original de l’expedient.';
       return;
     }
     busy = true;

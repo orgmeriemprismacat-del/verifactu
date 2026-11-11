@@ -40,15 +40,32 @@ tècnic** fix per mantenir una frontera d'autenticació segura.
    `/developer/gestionar-accessos/`. Si encara no s'ha executat,
    consultar-ne la guia i fer còpia de seguretat abans de migrar.
    **Aquesta integració visual no requereix cap SQL nou.**
-3. En `private/config/runtime-secrets.ini` mantenir:
+3. En `private/config/runtime-secrets.ini`, la lectura GET s'autoritza
+   per la fila real d'`apartats`, la sessió DEV vigent, el compte titular
+   i el rol SUPERADMIN; **no** requereix el flag addicional ENABLED.
+   Els flags d'escriptura continuen desactivats:
    ```ini
-   INTRANET_ACCESS_MANAGER_ENABLED=1
+   INTRANET_ACCESS_MANAGER_ENABLED=0
    INTRANET_ACCESS_MANAGER_WRITE_ENABLED=0
    INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED=0
    ```
-   Conservar els secrets existents sense duplicar claus. En mode consulta
-   es reutilitza la connexió de lectura `SIF_LEGACY_INTRANET_DB_*` i es
-   valida el `server_uuid` contra el manifest privat V2.
+   Si l'operador ja tenia `INTRANET_ACCESS_MANAGER_ENABLED=1`, també
+   funciona la consulta. Aquest flag és ara un requisit addicional
+   **només per a les escriptures**, que necessiten també
+   `INTRANET_ACCESS_MANAGER_WRITE_ENABLED=1`; el restabliment de
+   contrasenyes requereix, a més, el seu tercer flag. No modificar-los
+   ni activar-los amb aquesta correcció. Conservar els secrets existents
+   sense duplicar claus. En mode consulta es reutilitza la connexió
+   `SIF_LEGACY_INTRANET_DB_*` i es valida el `server_uuid` contra el
+   manifest privat V2.
+
+   Si la pantalla continua denegada, revisar el codi HTTP (401 sessió,
+   403 titular/rol/ACL, 503 entorn o BD), i els identificadors
+   `INTRA_ACCESS_MANAGER_RUNTIME_FAILED`,
+   `INTRA_ACCESS_MANAGER_ENV_NOT_DEV`,
+   `INTRA_ACCESS_MANAGER_SESSION_NOT_VALID` i
+   `INTRA_ACCESS_MANAGER_OWNER_DENIED` del log PHP, sense registrar
+   credencials ni valors privats.
 4. Tancar la sessió i entrar com a `meriem_developer`. Obrir
    Developer → Gestionar accessos i comprovar:
    - es manté el menú lateral, fotografia i nom del perfil, botó de

@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/**
+ * Private Comvive worker-result journal; whitelist only non-sensitive fields.
+ * Recording is required before invoking a transport or document writer.
+ */
+final class PostPaymentCronResultRecorder
+{
+    private const ROLES = [
+        'AEAT_TEST' => 'postpayment-aeat-test-last.json',
+        'AEAT_READINESS' => 'postpayment-aeat-readiness-last.json',
+        'PDF' => 'postpayment-pdf-last.json',
+        'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
+        'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
+        'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
+    ];
+
+    public static function blocked(string $root, string $role, string $code): void
+    {
+        if (!isset(self::ROLES[$role])) return;
+        if (!self::store($root, $role, [
+            'started_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
+            'finished_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
+            'environment' => 'development',
+            'status' => 'BLOCKED',
+            'error_code' => $code,
+            'worker_result' => null,
+        ])) {
+            // The absence of a report is itself an operational failure.
+            // Comvive can show this fixed stderr code without any paths,
+            // exception messages, runtime values or fiscal data.
+            fwrite(STDERR, "POSTPAYMENT_PRIVATE_REPORT_WRITE_FAILED\n");
+        }
+    }
+
+    public static function arm(string $root, string $role): bool
+    {
+        if (!isset(self::ROLES[$role])) {
+            return false;
+        }
+        $started = gmdate('Y-m-d\TH:i:s\Z');
+        if (!self::store($root, $role, [
+            'started_at_utc' => $started,
+            'environment' => 'development',
+            'status' => 'STARTED',
+        ])) {
+            return false;
+        }
+
+        // Capture canonical CLI output even when its script terminates using
+        // exit(). Never copy raw JSON, SMTP content or AEAT response to file.
+        ob_start();
+        register_shutdown_function(static function () use ($root, $role, $started): void {
+            $raw = ob_get_contents();
+            if (ob_get_level() > 0) ob_end_clean();
+            $data = is_string($raw) && strlen($raw) < 65536
+                ? json_decode($raw, true) : null;
+            $payload = is_array($data) ? $data : [];
+            $isAeatReadiness = $role === 'AEAT_READINESS';
+            $success = $isAeatReadiness
+                ? (($payload['ready_to_send'] ?? null) === true)
+                : (($payload['ok'] ?? null) === true);
+            $state = $payload['status'] ?? (
+                $isAeatReadiness ? ($success ? 'READY_NO_SEND' : 'REVIEW_REQUIRED') : null
+            );
+            $summary = [
+                'started_at_utc' => $started,
+                'finished_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
+                'environment' => 'development',
+                'status' => $success ? 'SUCCEEDED' : 'BLOCKED_OR_FAILED',
+                'worker_result' => [
+                    'ok' => $success,
+                    'status' => is_string($state) && preg_match('/^[A-Z0-9_]{1,45}$/D', $state)
+                        ? $state : 'UNKNOWN',
+                ],
+            ];
+            if ($role === 'AEAT_TEST' && !is_array($data)) {
+                // The canonical worker can exit with stderr only during
+                // preflight/transport setup. This is not an AEAT rejection.
+                // The read-only AEAT readiness worker identifies the phase.
+                $summary['worker_result']['status'] = 'NO_MACHINE_RESULT';
+                $summary['worker_result']['reason'] = 'AEAT_WORKER_EXITED_BEFORE_RESULT';
+            }
+            // Retain only aggregate integers, not invoices, addresses or
+            // provider/AEAT payload details.
+            foreach (['selected', 'processed', 'failed', 'not_sent', 'attempts',
+                'scanned_confirmed', 'scanned_denied', 'eligible_messages',
+                'enqueued', 'reused', 'review'] as $key) {
+                if (isset($payload[$key]) && is_int($payload[$key])
+                    && $payload[$key] >= 0) {
+                    $summary['worker_result'][$key] = $payload[$key];
+                }
+            }
+            // AEAT/worker source values are untrusted and may include private
+            // paths, provider responses or credentials. Whitelist bounded
+            // machine-readable reason/stage codes only; never copy stderr.
+            foreach (['reason', 'stage', 'error_stage', 'configuration_error', 'database_error'] as $field) {
+                $value = $payload[$field] ?? null;
+                if (is_string($value)
+                    && preg_match('/^[A-Z][A-Z0-9_]{0,79}$/D', $value) === 1) {
+                    $summary['worker_result'][$field] = $value;
+                }
+            }
+            if (isset($payload['processed']) && is_bool($payload['processed'])) {
+                $summary['worker_result']['processed_job'] = $payload['processed'];
+            }
+            if ($isAeatReadiness) {
+                $summary['worker_result']['ready_to_send'] = $success;
+                $schemaReady = $payload['checks']['schema_ready'] ?? null;
+                if (is_bool($schemaReady)) {
+                    $summary['worker_result']['schema_ready'] = $schemaReady;
+                }
+                $audit = $payload['schema_audit'] ?? null;
+                if (is_array($audit)) {
+                    if (is_int($audit['failed_check_count'] ?? null)
+                        && $audit['failed_check_count'] >= 0) {
+                        $summary['worker_result']['schema_failed_count'] =
+                            $audit['failed_check_count'];
+                    }
+                    $keys = [];
+                    foreach (($audit['failed_check_keys'] ?? []) as $key) {
+                        if (count($keys) >= 30) break;
+                        if (is_string($key)
+                            && preg_match('/^[a-zA-Z0-9_.:\-]{1,200}$/D', $key) === 1) {
+                            $keys[] = $key;
+                        }
+                    }
+                    $summary['worker_result']['schema_failed_checks'] = $keys;
+                }
+                $alerts = [];
+                foreach (($payload['alerts'] ?? []) as $alert) {
+                    if (count($alerts) >= 20) break;
+                    if (is_string($alert)
+                        && preg_match('/^[A-Z][A-Z0-9_]{0,79}$/D', $alert) === 1) {
+                        $alerts[] = $alert;
+                    }
+                }
+                $summary['worker_result']['alerts'] = $alerts;
+                $requiredFailures = [];
+                foreach (($payload['configuration_failed_checks'] ?? []) as $check) {
+                    if (count($requiredFailures) >= 30) break;
+                    if (is_string($check)
+                        && preg_match('/^[a-z][a-z0-9_]{1,79}$/D', $check) === 1) {
+                        $requiredFailures[] = $check;
+                    }
+                }
+                $summary['worker_result']['configuration_failed_checks'] =
+                    $requiredFailures;
+                $queue = $payload['queue'] ?? null;
+                if (is_array($queue)) {
+                    $headStatus = $queue['head']['status'] ?? null;
+                    if (is_string($headStatus)
+                        && preg_match('/^[A-Z_]{1,40}$/D', $headStatus) === 1) {
+                        $summary['worker_result']['queue_head_status'] = $headStatus;
+                    }
+                    foreach (['due', 'unresolved_dead_letter'] as $number) {
+                        if (is_int($queue[$number] ?? null) && $queue[$number] >= 0) {
+                            $summary['worker_result']['queue_' . $number] = $queue[$number];
+                        }
+                    }
+                }
+            }
+            if (!self::store($root, $role, $summary)) {
+                fwrite(STDERR, "POSTPAYMENT_WORKER_REPORT_WRITE_FAILED\n");
+            }
+            echo json_encode(['status' => $summary['status'], 'role' => $role],
+                JSON_UNESCAPED_SLASHES), PHP_EOL;
+        });
+        return true;
+    }
+
+    private static function store(string $root, string $role, array $report): bool
+    {
+        $private = $root . '/private';
+        $directory = $private . '/logs';
+        $target = $directory . '/' . self::ROLES[$role];
+        if (!is_dir($private) || is_link($private)
+            || realpath($private) !== $private) {
+            return false;
+        }
+        if (!is_dir($directory) && !@mkdir($directory, 0700)
+            && !is_dir($directory)) return false;
+        if (is_link($directory) || realpath($directory) !== $directory
+            || is_link($target)) return false;
+        $tmp = $directory . '/.postpayment-run-' . bin2hex(random_bytes(8));
+        try {
+            $bytes = json_encode($report, JSON_PRETTY_PRINT
+                | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+            $handle = @fopen($tmp, 'x');
+            if ($handle === false) return false;
+            try {
+                if (!@chmod($tmp, 0600)) return false;
+                $written = 0;
+                while ($written < strlen($bytes)) {
+                    $n = @fwrite($handle, substr($bytes, $written));
+                    if ($n === false || $n === 0) return false;
+                    $written += $n;
+                }
+                if (!@fflush($handle)) return false;
+            } finally {
+                fclose($handle);
+            }
+            return @rename($tmp, $target);
+        } finally {
+            if (is_file($tmp)) @unlink($tmp);
+        }
+    }
+}

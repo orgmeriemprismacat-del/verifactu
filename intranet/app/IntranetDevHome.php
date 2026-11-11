@@ -43,6 +43,10 @@ final class IntranetDevHome
         if ($a['URL'] === '/home/') return self::BASE_PATH;
         if (IntranetAccessManagerRoute::isProtected((string)$a['URL'])) return IntranetAccessManagerRoute::CANONICAL;
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
+        if ($a['URL'] === '/facturacio-sif-bloquejar-enllac.php') {
+            $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
+            return is_file($file) && !is_link($file) ? $a['URL'] : null;
+        }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
@@ -159,7 +163,7 @@ final class IntranetDevHome
         return $html . '</nav></div></section>';
     }
 
-    public static function render(ConnexioIntranet $db, object $user, string $rolesHtml, string $csrf, ?string $accessManagerContent = null): string
+    public static function render(ConnexioIntranet $db, object $user, string $rolesHtml, string $csrf, ?string $accessManagerContent = null, ?array $authorizedPage = null): string
     {
         $username = (string) $user->getUsuari()->get();
         $profile = self::rows($db, 'SELECT NOM,COGNOMS,DEPARTAMENT,IMG_PERFIL FROM usuaris WHERE USUARI=?', 's', [$username]);
@@ -201,6 +205,18 @@ final class IntranetDevHome
             }
             $title = 'Gestionar accessos';
             $body = $accessManagerContent;
+        } elseif ($authorizedPage !== null) {
+            // Only a server-authorized private controller may provide this
+            // content. The route must also be an actual visible apartats row.
+            $route = $authorizedPage['route'] ?? null;
+            $content = $authorizedPage['content'] ?? null;
+            if ($route !== '/facturacio-sif-bloquejar-enllac.php'
+                || !is_string($content)
+                || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $route)) {
+                throw new RuntimeException('INTRA_DEV_AUTHORIZED_PAGE_NOT_VISIBLE', 403);
+            }
+            $title = 'Anul·lar enllaç de pagament';
+            $body = $content;
         } elseif ($selected !== null) {
             if (!is_string($selected) || preg_match('/^[1-9][0-9]{0,9}$/D', $selected) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
             $s = $byId[(int) $selected] ?? null;

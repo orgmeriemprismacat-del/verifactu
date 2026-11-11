@@ -32,8 +32,40 @@ final class PrivatePaymentNotificationWorker
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
         private NotificationMailComposer $composer,
-        private ?NotificationMailTransportInterface $transport = null
+        private ?NotificationMailTransportInterface $transport = null,
+        ?array $scopedCodes = null
     ) {
+        // Only the explicit CURS-legacy worker may select the new roles. The
+        // generic PACK/GIFT worker remains unable to claim their messages.
+        if ($scopedCodes !== null && $scopedCodes !== CourseLegacyNoticePolicy::codes()) {
+            throw new \InvalidArgumentException('Unapproved legacy notice worker scope');
+        }
+        $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
+        $this->legacyCourseScope = $scopedCodes !== null;
+    }
+
+    /** @var list<string> */
+    private array $allowedCodes;
+    private bool $legacyCourseScope = false;
+
+    private function assertLegacyCourseSmtpEnabled(bool $sendReal): void
+    {
+        // Both the private Comvive wrapper AND the worker itself enforce
+        // this boundary. A caller cannot bypass it by invoking processOne()
+        // directly or passing an approved custom scope in another environment.
+        if ($this->legacyCourseScope && $sendReal
+            && (getenv('SIF_ENV') !== 'development'
+                || getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1'
+                || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
+                || !filter_var(getenv('SIF_DEV_SMTP_TEST_RECIPIENT'), FILTER_VALIDATE_EMAIL)
+                || !CourseLegacyNoticePolicy::validCutoff((string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: ''))
+                || !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+                    getenv('WEB_DEV_SMTP_MODE'),
+                    getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
+                    getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
+                ))) {
+            throw new \LogicException('Legacy CURS SMTP requires explicit DEV QA authorization');
+        }
     }
 
     public function runBatch(
@@ -46,12 +78,13 @@ final class PrivatePaymentNotificationWorker
         if ($limit < 1 || $limit > 100) {
             throw new \InvalidArgumentException('Notification batch limit must be 1..100');
         }
+        $this->assertLegacyCourseSmtpEnabled($sendReal);
         // Batch entrypoint has the same pre-I/O safety fence as processOne().
         // A bad real-send configuration must not even enumerate outbox rows.
         if ($sendReal && $this->transport === null) {
             throw new \LogicException('Real notification delivery has no configured transport');
         }
-        $eligible = self::APPROVED_CODES;
+        $eligible = $this->allowedCodes;
         if (getenv('SIF_ENV') !== 'development') {
             $eligible = array_values(array_diff($eligible, ['UC049_DEV_INVOICE_QA']));
         }
@@ -102,6 +135,7 @@ final class PrivatePaymentNotificationWorker
         if (!self::validNotificationUuid($uuid)) {
             throw new \InvalidArgumentException('Invalid notification UUID');
         }
+        $this->assertLegacyCourseSmtpEnabled($sendReal);
         // Fail BEFORE any source read, composer or outbox claim. Otherwise a
         // pre-SMTP preparation failure could be marked FAILED even though no
         // transport was configured for this invocation.
@@ -136,7 +170,7 @@ final class PrivatePaymentNotificationWorker
             && getenv('SIF_ENV') !== 'development') {
             return ['uuid_notification' => $uuid, 'status' => 'QA_ENV_DENIED', 'sent' => false];
         }
-        if (!in_array((string) $row['TEMPLATE_CODE'], self::APPROVED_CODES, true)) {
+        if (!in_array((string) $row['TEMPLATE_CODE'], $this->allowedCodes, true)) {
             return ['uuid_notification' => $uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];
         }
         if ($row['TEMPLATE_CODE']==='COURSE_CHANGE_CONFIRMED' && (json_decode((string)$row['PAYLOAD_JSON'],true)['usoc'] ?? null)!==true) {
