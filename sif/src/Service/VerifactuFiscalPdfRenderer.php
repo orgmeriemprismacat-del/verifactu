@@ -81,6 +81,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         $this->assertAeatDocumentAmounts($invoice, $payload);
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
         $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
+        $exemptionLegalText = PrismaInvoiceExemptionLegalNotice::fromFrozenPayload($payload);
         $issuerPostalMeta = $this->issuerAddressMetadata($payload);
         $title = match ($invoiceType) {
             'F2' => 'Factura simplificada ',
@@ -114,7 +115,14 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
                 $concept .= ' — Descompte no inclòs al preu unitari: '
                     . $this->centsAsMoney($this->moneyInCents((string) $discount)) . ' EUR';
             }
-            $rows .= '<tr><td>' . $this->e($concept) . '</td>'
+            // A school-issued manual invoice may contain intentional line breaks.
+            // Escape each line before inserting BR tags; never accept markup
+            // from the fiscal concept itself.
+            $conceptHtml = implode('<br>', array_map(
+                fn (string $line): string => $this->e($line),
+                preg_split('/\r\n|\r|\n/u', $concept) ?: [$concept]
+            ));
+            $rows .= '<tr><td>' . $conceptHtml . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['quantity'] ?? '')) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['unit_price'] ?? '')) . '</td>'
                 . '<td class="num">' . $this->e((string) ($line['total'] ?? '')) . '</td></tr>';
@@ -139,19 +147,20 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         // reads the fiscal sections and draws a print-native PrisMa layout.
         // No CSS-only assumption is allowed on PAY/Comvive.
         return '<!doctype html><html><head><meta charset="UTF-8"><style>'
-            . '@page{margin:14mm}body{font-family:DejaVu Sans,sans-serif;font-size:9pt;color:#223746}'
+            . '@page{margin:14mm}body{font-family:Roboto,Arial,sans-serif;font-size:9pt;color:#273B55}'
             . '.invoice-issuer,.invoice-recipient{display:inline-block;vertical-align:top;width:45%;'
             . 'padding:4mm;background:#fafbfb;border:1px solid #e5eaeb;border-radius:2mm}'
             . '.invoice-recipient{margin-left:2%}.invoice-dates{margin:2mm 0 5mm}'
-            . '.invoice-tax,.invoice-rectification{margin-top:5mm;font-size:8.5pt;color:#526573}'
+            . '.invoice-tax,.invoice-rectification{margin-top:5mm;font-size:8.5pt;color:#5A6A7C}'
             . '.grid{width:100%;border-collapse:collapse;margin-top:5mm}'
-            . '.grid th{background:#f0f3f4;color:#223746;text-align:left;font-size:8pt}'
+            . '.grid th{background:#EAEEF6;color:#496BAA;text-align:left;font-size:8pt}'
             . '.grid th,.grid td{border-bottom:1px solid #e4e8e9;padding:2.5mm}'
             . '.num{text-align:right}.qr{float:right;text-align:center;page-break-inside:avoid}'
             . '.qr img{display:block;margin:1mm auto 0;width:' . $size . ';height:' . $size . '}'
             . '.qr-label{font-weight:bold;font-size:8pt}.vf{font-weight:bold;font-size:9pt;margin-top:2mm}'
-            . 'h1{color:#223746;font-size:17pt;margin:0 0 5mm}.meta{margin-bottom:5mm}'
-            . '.invoice-total{text-align:right;background:#f4f6f7;padding:4mm;font-size:14pt}'
+            . 'h1{color:#496BAA;font-size:17pt;margin:0 0 5mm}.meta{margin-bottom:5mm}'
+            . '.invoice-total{text-align:right;background:#EAEEF6;padding:4mm;font-size:14pt}'
+            . '.invoice-exemption-law{font-size:7.3pt;line-height:1.3;color:#60759A;margin-top:5mm}'
             . '</style></head><body data-prisma-fiscal="v2"'
             . ' data-invoice-number="' . $this->e((string) ($invoice['num_visible'] ?? '')) . '"'
             . ' data-invoice-type="' . $this->e($invoiceType) . '">'
@@ -173,6 +182,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . $rows . '</tbody></table>'
             . '<p class="invoice-total"><strong>Total factura: '
             . $this->e((string) ($payload['totals']['total'] ?? '')) . ' €</strong></p>'
+            . ($exemptionLegalText === null ? ''
+                : '<p class="invoice-exemption-law">' . $this->e($exemptionLegalText) . '</p>')
             . '</body></html>';
     }
 
