@@ -107,7 +107,7 @@ try {
     // Make missing private brand assets visible through a safe Comvive JSON,
     // without exposing filesystem paths or font bytes.
     $assetsRoot = $root . '/private/assets';
-    $logoPath = $assetsRoot . '/logo_factura.png';
+    $logoPath = $root . '/resources/branding/logo_factura.png';
     $logoInfo = is_file($logoPath) && is_readable($logoPath) && !is_link($logoPath)
         ? @getimagesize($logoPath) : false;
     $fonts = $assetsRoot . '/fonts';
