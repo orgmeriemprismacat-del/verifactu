@@ -47,10 +47,11 @@ final class IntranetDevHome
             $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
             return is_file($file) && !is_link($file) ? $a['URL'] : null;
         }
-        if ($a['URL'] === '/notificacions.php') {
-            if (!filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) return null;
-            $file = dirname(__DIR__) . '/public/notificacions.php';
-            return is_file($file) && !is_link($file) ? '/notificacions.php' : null;
+        if ($a['URL'] === '/notificacions/') {
+            // The name and visibility come from apartats; the request is dispatched
+            // by the same index/IntranetDevHome route as the other clean URLs.
+            return filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+                ? '/notificacions/' : null;
         }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
@@ -196,12 +197,12 @@ final class IntranetDevHome
         $sections = array_values(array_filter($sections,
             static fn(array $section): bool =>
                 (!IntranetAccessManagerRoute::isProtected((string)$section['URL']) || $showProtectedMenu)
-                && ((string)$section['URL'] !== '/notificacions.php' || $notificationsEnabled)));
+                && ((string)$section['URL'] !== '/notificacions/' || $notificationsEnabled)));
         $byId = [];$home = null;
         foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
         $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'Perfil';
         $body = '';$view = $_GET['vista'] ?? 'home';$selected = $_GET['apartat'] ?? null;
-        if (!is_string($view) || !in_array($view, ['home','perfil'], true)) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
+        if (!is_string($view) || !in_array($view, ['home','perfil','notificacions'], true)) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
         if ($accessManagerContent !== null) {
             // A private, already-authorized page can share the exact sidebar,
             // top bar and profile shortcut. This override must never authorize
@@ -219,13 +220,22 @@ final class IntranetDevHome
             // content. The route must also be an actual visible apartats row.
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
-            if (!in_array($route, ['/facturacio-sif-bloquejar-enllac.php', '/notificacions.php'], true)
+            if ($route !== '/facturacio-sif-bloquejar-enllac.php'
                 || !is_string($content)
                 || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $route)) {
                 throw new RuntimeException('INTRA_DEV_AUTHORIZED_PAGE_NOT_VISIBLE', 403);
             }
-            $title = $route === '/notificacions.php' ? 'Notificacions' : 'Anul·lar enllaç de pagament';
+            $title = 'Anul·lar enllaç de pagament';
             $body = $content;
+        } elseif ($view === 'notificacions') {
+            if (!$notificationsEnabled || count(array_filter($sections,
+                static fn(array $section): bool => (string) $section['URL'] === '/notificacions/')) !== 1) {
+                throw new RuntimeException('INTRA_NOTIFICATIONS_SECTION_FORBIDDEN', 403);
+            }
+            LegacyInvoiceReadAuthorization::assertCanView($user, '/notificacions/');
+            require_once __DIR__ . '/pages/notificacions.php';
+            $title = 'Notificacions';
+            $body = IntranetNotificationsView::render();
         } elseif ($selected !== null) {
             if (!is_string($selected) || preg_match('/^[1-9][0-9]{0,9}$/D', $selected) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
             $s = $byId[(int) $selected] ?? null;
@@ -257,8 +267,8 @@ final class IntranetDevHome
         // The bell is a shortcut only: it never grants access independently of apartats.
         $notificationsShortcut = '';
         if ($notificationsEnabled && count(array_filter($sections,
-            static fn(array $section): bool => (string)$section['URL'] === '/notificacions.php')) === 1) {
-            $notificationsShortcut = '<a class="intra-notifications-shortcut" href="/notificacions.php"'
+            static fn(array $section): bool => (string)$section['URL'] === '/notificacions/')) === 1) {
+            $notificationsShortcut = '<a class="intra-notifications-shortcut" href="/notificacions/"'
                 . ' title="Notificacions" aria-label="Notificacions"><i class="material-icons" aria-hidden="true">notifications</i>'
                 . '<span data-notificacions-badge hidden></span></a>';
         }
