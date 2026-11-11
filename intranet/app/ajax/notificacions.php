@@ -56,6 +56,11 @@ require_once $root . '/app/SifAuthenticatedActor.php';
 $user = null;
 $connection = null;
 try {
+    // The AJAX session must expire on the same idle boundary as the INTRA shell.
+    $lastSeen = $_SESSION['dev_seen_at'] ?? null;
+    if (!is_int($lastSeen) || $lastSeen > time() || time() - $lastSeen > 1800) {
+        throw new RuntimeException('DEV session expired', 401);
+    }
     $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']);
     if (!is_object($user) || !method_exists($user, 'getUsuari') || !method_exists($user, 'getRols')) {
         throw new RuntimeException('Invalid identity', 401);
