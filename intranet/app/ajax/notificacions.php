@@ -44,11 +44,13 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
 require_once $root . '/app/NotificacionsService.php';
 require_once $root . '/app/NotificationAudienceResolver.php';
 require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
 
 $user = null;
 $connection = null;
 try {
-    $user = unserialize((string) $_SESSION['usuari']);
+    $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']);
     if (!is_object($user) || !method_exists($user, 'getUsuari') || !method_exists($user, 'getRols')) {
         throw new RuntimeException('Invalid identity', 401);
     }
@@ -59,6 +61,9 @@ try {
     if ($username === '' || !is_array($roles) || $roles === []) {
         throw new RuntimeException('Invalid identity', 401);
     }
+
+    // Apartats remains the source of truth for access to this page.
+    LegacyInvoiceReadAuthorization::assertCanView($user, '/notificacions.php');
 
     $connection = new ConnexioIntranet();
     $connection->connectarBD();
