@@ -196,6 +196,14 @@ $result = [
     'ready_to_send' => false,
     // Database structure is unknown until the read-only migration audit succeeds.
     'checks' => array_merge($preflight['checks'], ['schema_ready' => false]),
+    'configuration_failed_checks' => array_values(array_slice(array_filter(
+        (array) ($preflight['required_checks'] ?? []),
+        static fn (mixed $key): bool => is_string($key)
+            && preg_match('/^[a-z][a-z0-9_]{1,79}$/D', $key) === 1
+            && (($preflight['checks'][$key] ?? false) !== true)
+    ), 0, 30)),
+    'schema_audit' => ['failed_check_count' => null, 'failed_check_keys' => []],
+    'error_stage' => null,
     'environment' => $config['env'] ?? 'local',
     'aeat_mode' => $config['aeat']['mode'] ?? 'disabled',
     'production_release_gate_ready' => $preflight['checks']['production_release_gate_ready'] ?? false,
@@ -205,19 +213,27 @@ $result = [
 ];
 
 try {
+    $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
+    $stage = 'SCHEMA_AUDIT';
     $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
     // Expose only public schema-check identifiers, never SQL or credentials.
     $failedSchemaChecks = array_keys(array_filter($schemaChecks,
         static fn ($passed): bool => $passed !== true));
     $result['schema_failed_total'] = count($failedSchemaChecks);
     $result['schema_failed_checks'] = array_slice($failedSchemaChecks, 0, 40);
+    $result['schema_audit'] = [
+        'failed_check_count' => count($failedSchemaChecks),
+        'failed_check_keys' => array_slice($failedSchemaChecks, 0, 30),
+        'truncated' => count($failedSchemaChecks) > 30,
+    ];
     $result['checks']['schema_ready'] = $failedSchemaChecks === [];
     if (!$result['checks']['schema_ready']) {
         $result['alerts'][] = 'SCHEMA_NOT_READY';
         throw new \RuntimeException('SIF schema is not ready for AEAT preflight.');
     }
 
+    $stage = 'QUEUE_READ';
     $metrics = (new FiscalQueueMetricsRepository())->snapshot(
         $db,
         $staleLockSeconds
@@ -226,6 +242,7 @@ try {
 
     // DEC-AEAT-F3-2026-10-04: F3 is outside the declared SIF PrisMa 1.0.0 scope.
     // Keep the AEAT worker fail-closed if the authoritative SIF DB contradicts that decision.
+    $stage = 'INVOICE_TYPE_SCOPE';
     $invoiceTypeScope = (new InvoiceTypeCoverageAuditService())->audit($db);
     $result['invoice_type_scope'] = [
         'decision' => 'DEC-AEAT-F3-2026-10-04',
@@ -238,6 +255,7 @@ try {
         $result['alerts'][] = 'F3_OUT_OF_DECLARED_SCOPE';
     }
 
+    $stage = 'QUEUE_ALERTS';
     $deadLetterThreshold = AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DEAD_LETTER_ALERT'), 1);
     $dueThreshold = AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DUE_ALERT'), 100);
     $maxAttempts = $config['aeat']['max_attempts'] ?? 3;
@@ -252,6 +270,7 @@ try {
 } catch (\Throwable $exception) {
     // Never return DB/schema/credential details in an exportable diagnostic.
     $result['database_error'] = 'DATABASE_OR_SCHEMA_CHECK_FAILED';
+    $result['error_stage'] = $stage ?? 'UNKNOWN';
     $result['ready_to_send'] = false;
 }
 

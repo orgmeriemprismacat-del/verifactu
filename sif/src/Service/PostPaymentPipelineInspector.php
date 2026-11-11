@@ -62,7 +62,7 @@ final class PostPaymentPipelineInspector
     {
         $intent = $this->one($db,
             'SELECT i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID, i.SNAPSHOT_JSON,
-                    p.UUID_PAYMENT, p.ESTAT AS PAYMENT_STATUS,
+                    i.EXPECTED_AMOUNT, p.UUID_PAYMENT, p.ESTAT AS PAYMENT_STATUS,
                     l.UUID_FACTURA, f.NUM_VISIBLE, f.ESTAT_FACTURA, f.ESTAT_AEAT
              FROM redsys_payment_intent i
              LEFT JOIN payment_transaction p ON p.DS_ORDER = i.DS_ORDER
@@ -79,6 +79,34 @@ final class PostPaymentPipelineInspector
         $uuidPayment = trim((string) ($intent['UUID_PAYMENT'] ?? ''));
         if ($invoice === '' || $uuidPayment === ''
             || ($intent['PAYMENT_STATUS'] ?? null) !== 'CONFIRMED') {
+            // A signed rejection is a valid bank outcome, not a missing
+            // fiscal pipeline. It must have no CHARGE or invoice at all.
+            if ($invoice === '' && $uuidPayment === '') {
+                $rejected = $this->one($db,
+                    'SELECT STATUS, SIGNATURE_VALID, RESPONSE_CODE, IMPORT AS BANK_AMOUNT
+                     FROM redsys_notifications
+                     WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ?',
+                    [$order,$order]
+                );
+                if ($rejected !== null
+                    && self::signedDenialMatchesFrozenIntent($intent, $rejected)) {
+                    return [
+                        'ds_order'=>$order, 'status'=>'INSPECTED',
+                        'bank_outcome'=>'SIGNED_DENIED_NO_FISCAL_EFFECT',
+                        'invoice_issued'=>false,'payment_confirmed'=>false,
+                        'legacy_internal_mail'=>[
+                            'statuses'=>$this->legacyMailStatuses($db,$order),
+                            'buyer_fiscal_mail_is_independent'=>true,
+                        ],
+                        'next_steps'=>['mail'=>'CHECK_DECLINED_BUYER_AND_INTERNAL_QA'],
+                    ];
+                }
+                if ($rejected !== null && ($rejected['STATUS'] ?? '') === 'ERROR'
+                    && (int) ($rejected['SIGNATURE_VALID'] ?? 0) === 1) {
+                    return ['ds_order' => $order, 'status' => 'REVIEW_REQUIRED',
+                        'reason' => 'SIGNED_DENIAL_SOURCE_MISMATCH'];
+                }
+            }
             return ['ds_order' => $order, 'status' => 'REVIEW_REQUIRED',
                 'reason' => 'PAYMENT_OR_INVOICE_NOT_SETTLED'];
         }
@@ -131,10 +159,24 @@ final class PostPaymentPipelineInspector
         $aeatStatus = $aeatJobs === [] ? 'MISSING_AEAT_JOB' : (string) $aeatJobs[0]['STATUS'];
         $mailStatus = $mail === null ? 'MISSING_MAIL_OUTBOX' : (string) $mail['STATUS'];
         $readyPdfCount = (int) ($pdfDocs['READY_TOTAL'] ?? 0);
+        // Preserve the distinct original recipients as separate durable
+        // notification rows. Never infer a Sent status from the fiscal mail.
+        $legacyStatus = $this->legacyMailStatuses($db,$order);
+        $firstBlocker = ($intent['ESTAT_AEAT'] ?? null) !== 'ACCEPTED'
+            ? 'AEAT'
+            : ($readyPdfCount === 0 ? 'PDF' : (
+                $mailStatus === 'MISSING_MAIL_OUTBOX' ? 'MAIL_OUTBOX' : (
+                    !$emailMatches ? 'RECIPIENT_PROVENANCE' : (
+                        $mailStatus === 'SENT' ? 'COMPLETE' : 'SMTP_QA'
+                    )
+                )
+            ));
 
         return [
             'ds_order' => $order,
             'status' => 'INSPECTED',
+            // INSPECTED describes read-only query success, not delivery.
+            'first_unfinished_stage' => $firstBlocker,
             'invoice_number' => (string) ($intent['NUM_VISIBLE'] ?? ''),
             'invoice_issued' => ($intent['ESTAT_FACTURA'] ?? null) === 'ISSUED',
             'payment_confirmed' => true,
@@ -159,22 +201,101 @@ final class PostPaymentPipelineInspector
                 'status' => $mailStatus,
                 'frozen_billing_recipient_matches' => $emailMatches,
             ],
+            'legacy_internal_mail' => [
+                'message_count' => count($legacyStatus),
+                'statuses' => $legacyStatus,
+                'buyer_fiscal_mail_is_independent' => true,
+            ],
             'next_steps' => [
                 'aeat' => $aeatStatus === 'MISSING_AEAT_JOB'
                     ? 'RECONCILE_FISCAL_QUEUE' : (
                     ($intent['ESTAT_AEAT'] ?? null) === 'ACCEPTED'
-                    ? 'AEAT_ACCEPTED' : 'CHECK_AEAT_TEST_WORKER_AND_QUEUE'),
+                    ? 'AEAT_ACCEPTED' : (
+                        getenv('SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED') !== '1'
+                        ? 'AEAT_TEST_WORKER_DISABLED'
+                        : 'CHECK_AEAT_READINESS_AND_QUEUE'
+                    )),
                 'pdf' => $readyPdfCount > 0
                     ? 'CHECK_PDF_CUSTODY_AND_QR_READBACK' : (
                     $pdfStatus === 'MISSING_PDF_JOB'
-                        ? 'INSPECT_MISSING_PDF_JOB_RECOVERY'
-                        : 'CHECK_DOCUMENT_WORKER'),
-                'mail' => $mail === null
-                    ? 'OUTBOX_MISSING' : (
-                    $emailMatches ? 'WAIT_AEAT_AND_PDF_THEN_SMTP_QA'
-                        : 'REVIEW_RECIPIENT_PROVENANCE'),
+                        ? 'INSPECT_MISSING_PDF_JOB_RECOVERY' : (
+                        getenv('SIF_POSTPAYMENT_PDF_DEV_ENABLED') !== '1'
+                        ? 'PDF_WORKER_DISABLED' : 'CHECK_DOCUMENT_WORKER'
+                    )),
+                'mail' => $mail === null ? 'OUTBOX_MISSING' : (
+                    !$emailMatches ? 'REVIEW_RECIPIENT_PROVENANCE' : (
+                    $mailStatus === 'SENT' ? 'ALREADY_SENT' : (
+                    in_array($mailStatus, ['SENDING','FAILED'], true)
+                        ? 'MAIL_DELIVERY_REQUIRES_REVIEW' : (
+                    ($intent['ESTAT_AEAT'] ?? null) !== 'ACCEPTED'
+                        ? 'WAIT_AEAT_ACCEPTANCE' : (
+                    $readyPdfCount === 0 ? 'WAIT_PRIVATE_PDF' : (
+                    getenv('SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED') !== '1'
+                        ? 'COURSE_FISCAL_SMTP_QA_DISABLED' : 'CHECK_SMTP_QA_TRANSPORT'
+                    )))))),
             ],
         ];
+    }
+
+    /**
+     * A signed failure alone is not sufficient to classify a declined CURS:
+     * the frozen intent and amount must still match its bank notification.
+     * No fiscal effect or source can be reconstructed by this inspector.
+     */
+    private static function signedDenialMatchesFrozenIntent(array $intent, array $bank): bool
+    {
+        $response = (string) ($bank['RESPONSE_CODE'] ?? '');
+        if (($bank['STATUS'] ?? '') !== 'ERROR'
+            || (int) ($bank['SIGNATURE_VALID'] ?? 0) !== 1
+            || !ctype_digit($response) || (int) $response < 100
+            || (int) $response > 9999
+            || ($intent['SOURCE_TYPE'] ?? null) !== 'CURS') {
+            return false;
+        }
+        try {
+            $snapshot = json_decode(
+                (string) ($intent['SNAPSHOT_JSON'] ?? ''),
+                true, 64, JSON_THROW_ON_ERROR
+            );
+            if (!is_array($snapshot)
+                || (string) ($intent['SOURCE_ID'] ?? '') !==
+                    (string) ($snapshot['inscription']['ID'] ?? '')
+                || (string) ($intent['IDPAG'] ?? '') !==
+                    (string) ($snapshot['payment']['idpag'] ?? '')) {
+                return false;
+            }
+            $expected = CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT'] ?? null);
+            return $expected > 0
+                && $expected === CourseLegacyNoticePolicy::cents($bank['BANK_AMOUNT'] ?? null)
+                && $expected === CourseLegacyNoticePolicy::cents(
+                    $snapshot['payment']['amount'] ?? null
+                );
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** @return array<string,string> */
+    private function legacyMailStatuses(\PDO $db,string $order): array
+    {
+        $legacyMessages = $this->rows($db,
+            "SELECT TEMPLATE_CODE, STATUS FROM notification_outbox
+             WHERE CORRELATION_ID = ? AND TEMPLATE_CODE IN (
+                'COURSE_TPV_GESTIO','COURSE_TPV_SUPORT','COURSE_TPV_RESGUARD',
+                'COURSE_TPV_MOROSITAT','COURSE_TPV_DENEGAT_GESTIO',
+                'COURSE_TPV_DENEGAT_RESGUARD','COURSE_TPV_DENEGAT_COMPRADOR')
+             ORDER BY ID ASC LIMIT 8",
+            ['REDSYS|' . $order]
+        );
+        $statuses = [];
+        foreach ($legacyMessages as $message) {
+            $code = (string)$message['TEMPLATE_CODE'];
+            if (isset($statuses[$code])) {
+                throw SifException::conflict('Duplicate original TPV notice');
+            }
+            $statuses[$code] = (string)$message['STATUS'];
+        }
+        return $statuses;
     }
 
     /** @param array<string,mixed> $config @return array<string,mixed> */
@@ -195,15 +316,38 @@ final class PostPaymentPipelineInspector
         $mailLibrary = is_file($mailFiles . 'Exception.php')
             && is_file($mailFiles . 'PHPMailer.php')
             && is_file($mailFiles . 'SMTP.php');
-        $smtpConfigured = true;
-        foreach (['SIF_SMTP_HOST', 'SIF_SMTP_USERNAME',
-            'SIF_SMTP_PASSWORD', 'SIF_SMTP_FROM_EMAIL'] as $field) {
-            if (trim((string) getenv($field)) === '') {
+        $smtpSource = 'PRIVATE_RUNTIME_ENV';
+        $smtpConfigured = false;
+        $smtpProfileStatus = 'NOT_INSPECTED';
+        if (($config['env'] ?? '') === 'development') {
+            // Original CURS payment SMTP lives in the currently effective
+            // web_dev.params row (DATAI/DATAF), not in SIF_SMTP_* variables.
+            // This is a credential-availability check only: no mail, no
+            // password/address in returned JSON, no SQL writer.
+            $smtpSource = CoursePaymentLegacySmtpProfile::SOURCE;
+            try {
+                $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+                $profile = (new CoursePaymentLegacySmtpProfile())
+                    ->inspect($web, 'development');
+                $smtpConfigured = ($profile['ready'] ?? false) === true;
+                $smtpProfileStatus = (string) ($profile['status_code'] ?? 'SOURCE_READ_FAILED');
+            } catch (\Throwable) {
                 $smtpConfigured = false;
+                $smtpProfileStatus = 'WEB_CONNECTION_UNAVAILABLE';
+            } finally {
+                unset($web);
             }
+        } else {
+            $smtpConfigured = true;
+            foreach (['SIF_SMTP_HOST', 'SIF_SMTP_USERNAME',
+                'SIF_SMTP_PASSWORD', 'SIF_SMTP_FROM_EMAIL'] as $field) {
+                if (trim((string) getenv($field)) === '') {
+                    $smtpConfigured = false;
+                }
+            }
+            $smtpConfigured = $smtpConfigured
+                && filter_var(getenv('SIF_SMTP_FROM_EMAIL'), FILTER_VALIDATE_EMAIL) !== false;
         }
-        $smtpConfigured = $smtpConfigured
-            && filter_var(getenv('SIF_SMTP_FROM_EMAIL'), FILTER_VALIDATE_EMAIL) !== false;
 
         // Constructors validate availability without rendering, writing
         // files or invoking a QR/SMTP/AEAT transport.
@@ -277,11 +421,31 @@ final class PostPaymentPipelineInspector
                 'dev_test_inbox_valid' =>
                     filter_var($inbox, FILTER_VALIDATE_EMAIL) !== false,
                 'smtp_enabled' => getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1',
+                'smtp_credentials_source' => $smtpSource,
                 'smtp_settings_present' => $smtpConfigured,
+                'smtp_profile_status_code' => $smtpProfileStatus,
+                'smtp_transport_verified' => false,
                 'phpmailer_private_library_present' => $mailLibrary,
             ],
             'cron' => [
                 'scheduling_cannot_be_confirmed_from_database' => true,
+                // These are effective private PAY runtime flags only, not
+                // evidence that a scheduled task exists or has executed.
+                'aeat_test_dev_enabled' =>
+                    getenv('SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED') === '1',
+                'pdf_dev_enabled' =>
+                    getenv('SIF_POSTPAYMENT_PDF_DEV_ENABLED') === '1',
+                'course_fiscal_smtp_dev_enabled' =>
+                    getenv('SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED') === '1',
+                'aeat_readiness_script_present' =>
+                    is_file(dirname(__DIR__, 2) . '/scripts/comvive-postpayment-aeat-readiness.php'),
+                'course_legacy_notice_enqueue_dev_enabled' =>
+                    getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') === '1',
+                'course_legacy_notice_smtp_dev_enabled' =>
+                    getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') === '1',
+                'course_legacy_notice_start_at_configured' =>
+                    CourseLegacyNoticePolicy::validCutoff(
+                        (string) getenv('SIF_COURSE_LEGACY_NOTICES_START_AT')),
             ],
         ];
     }

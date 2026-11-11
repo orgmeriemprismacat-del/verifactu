@@ -20,6 +20,16 @@ $files = [
     'run-uc058-supplemental-postclaim-json-no-db.php',
     'run-uc058-notification-uuid-scope-no-db.php',
     'run-uc058-private-read-silent-pdo-no-db.php',
+    // CURS original TPV: signed outcome, seven distinct notices, WEB params
+    // SMTP, isolated scoped worker and synthetic no-write PDO contracts.
+    'run-uc058-legacy-web-params-smtp-no-db.php',
+    'run-uc058-course-legacy-notice-policy-no-db.php',
+    'run-uc058-course-legacy-notice-planner-no-db.php',
+    'run-uc058-course-legacy-notice-composer-no-db.php',
+    'run-uc058-course-legacy-inspector-signed-denial-no-db.php',
+    'run-uc058-course-legacy-smtp-gate-no-db.php',
+    'run-uc058-course-legacy-preflight-static-no-db.php',
+    'run-uc058-postpayment-aeat-diagnostic-no-db.php',
     'run-uc058-outbox-pdo-guards-no-db.php',
     'run-uc058-uc111-journal-membership-no-db.php',
     'run-uc058-outbox-enqueue-idempotency-no-db.php',
