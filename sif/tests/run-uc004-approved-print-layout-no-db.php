@@ -17,6 +17,8 @@ $check = static function (string $title, bool $condition) use (&$failures, &$pas
 };
 $read = static fn (string $path): string => (string) file_get_contents($root . '/' . $path);
 $layout = $read('src/Service/PrismaBrandedTfpdfInvoiceLayout.php');
+$renderer = $read('src/Service/VerifactuFiscalPdfRenderer.php');
+$sifConfig = $read('config/sif.php');
 $preview = $read('scripts/comvive-uc004-fiscal-pdf-preview.php');
 $manifest = json_decode($read('config/pay-domain-deployment.json'),
     true, 512, JSON_THROW_ON_ERROR);
@@ -89,6 +91,22 @@ $check('No effect on fiscal issuance/AEAT/SMTP/worker source',
     !str_contains($layout, 'issueInvoice(')
     && !str_contains($layout, 'registerPayment(')
     && !str_contains($layout, '->send('));
+
+
+$check('Configured default issuer uses the full legal name for future invoices',
+    str_contains($sifConfig,
+        "'name' => getenv('SIF_ISSUER_NAME') ?: 'Associació per al Desenvolupament Infantil i Familiar PrisMa'")
+    && !str_contains($sifConfig,
+        "'name' => getenv('SIF_ISSUER_NAME') ?: 'Associacio PrisMa'"));
+$check('Recipient city and province are printed as one line without rewriting frozen data',
+    str_contains($renderer, '$postalCity .= ')
+    && str_contains($renderer, '$province')
+    && str_contains($renderer, '($province !== ')
+    && str_contains($renderer, '$recipientPostalLines = implode')
+    && str_contains($renderer, 'immutableRecipientIdentifier'));
+$check('Frozen ALTA name still owns already-issued fiscal identity',
+    str_contains($renderer, '$issuerFrozen = $payload')
+    && str_contains($renderer, '$this->e($frozenIssuer'));
 
 echo "UC004 approved layout: {$passes} PASS, {$failures} FAIL\n";
 exit($failures === 0 ? 0 : 1);

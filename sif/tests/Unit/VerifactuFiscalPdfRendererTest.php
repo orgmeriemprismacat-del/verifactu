@@ -104,6 +104,35 @@ final class VerifactuFiscalPdfRendererTest
         Assert::stringContainsString('Carrer de Prova 12<br>', $pdf->html);
         Assert::stringContainsString('<strong>Associacio PrisMa</strong><br>NIF:', $pdf->html);
         Assert::stringContainsString('Carrer de Prova 12', $pdf->html);
+
+        // The recipient retains one bold name line, one street line and
+        // one CP + locality (province) line. The frozen AEAT recipient and
+        // billing snapshot must continue to match exactly.
+        $recipientWithProvince = $invoiceSnapshot;
+        $recipientWithProvince['payload']['billing'] = [
+            'name' => 'Client À',
+            'nif' => '12345678Z',
+            'address' => 'Pont, 29',
+            'cp' => '17486',
+            'city' => "Castelló d'Empúries",
+            'province' => 'Girona',
+            'country' => 'ES',
+        ];
+        $renderer->render($this->withFrozenAeat($recipientWithProvince), ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString(
+            'Pont, 29<br>17486 Castelló d&#039;Empúries (Girona)',
+            $pdf->html
+        );
+        Assert::same(false, str_contains($pdf->html, '<br>Girona</div>'));
+
+        $recipientSameCityAndProvince = $recipientWithProvince;
+        $recipientSameCityAndProvince['payload']['billing']['cp'] = '17003';
+        $recipientSameCityAndProvince['payload']['billing']['city'] = 'Girona';
+        $renderer->render($this->withFrozenAeat($recipientSameCityAndProvince),
+            ['DOCUMENT_TYPE' => 'PDF']);
+        Assert::stringContainsString('17003 Girona</div>', $pdf->html);
+        Assert::same(false, str_contains($pdf->html, 'Girona (Girona)'));
+
         // Changing the currently configured emitter must not rewrite the
         // identity or tax QR of an already issued frozen invoice.
         $newRuntimeIssuer = new VerifactuFiscalPdfRenderer(

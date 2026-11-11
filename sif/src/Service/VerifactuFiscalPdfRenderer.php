@@ -143,15 +143,20 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
         }
 
         $street = trim((string) ($billing['address'] ?? ''));
-        $postalCity = trim(trim((string) ($billing['cp'] ?? ''))
-            . ' ' . trim((string) ($billing['city'] ?? '')));
         $city = trim((string) ($billing['city'] ?? ''));
         $province = trim((string) ($billing['province'] ?? ''));
         $country = trim((string) ($billing['country'] ?? ''));
+        $postalCity = trim(trim((string) ($billing['cp'] ?? '')) . ' ' . $city);
+        // In the printed invoice, province belongs beside the city:
+        // 17486 Castelló d'Empúries (Girona). Keep the frozen spelling,
+        // avoid redundant (Girona) after Girona, and never alter the ALTA.
+        if ($province !== '' && $city !== '' && strcasecmp($province, $city) !== 0) {
+            $postalCity .= ' (' . $province . ')';
+        }
         $address = array_values(array_filter([
             $street,
             $postalCity,
-            ($province !== '' && strcasecmp($province, $city) !== 0) ? $province : '',
+            ($province !== '' && $city === '') ? $province : '',
             ($country !== '' && strtoupper($country) !== 'ES') ? $country : '',
         ], static fn (string $v): bool => $v !== ''));
         $recipientPostalLines = implode('<br>', array_map(
