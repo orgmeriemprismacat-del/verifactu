@@ -112,6 +112,7 @@ if (($preflight['ready'] ?? false) !== true) {
     exit(1);
 }
 
+$stage = 'TRANSPORT_SETUP';
 try {
     $transport = new SoapTransport(new ClientCertificate($aeat['certificate_path'], $aeat['certificate_password']),
         new EvidenceStore((string) ($aeat['evidence_directory'] ?? '')),
@@ -119,17 +120,21 @@ try {
         getenv('SIF_AEAT_CA_FILE') ?: null,
         $releaseGate
     );
+    $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
+    $stage = 'SCHEMA_AUDIT';
     $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
     if (in_array(false, $schemaChecks, true)) {
         throw new \RuntimeException('SIF schema is not ready for AEAT worker.');
     }
 
+    $stage = 'INVOICE_TYPE_SCOPE';
     $invoiceTypeScope = (new InvoiceTypeCoverageAuditService())->audit($db);
     if (($invoiceTypeScope['f3_absent'] ?? false) !== true) {
         throw new \RuntimeException('SIF invoice type scope is not ready for AEAT worker.');
     }
 
+    $stage = 'SERIAL_WORKER_SETUP';
     $worker = new SerialWorker(
         $db,
         $transport,
@@ -139,6 +144,7 @@ try {
         $submissionEnvironment,
         $submissionReleaseId
     );
+    $stage = 'QUEUE_PROCESS';
     $result = $worker->runOnce(in_array('--recover-stale', $argv, true));
     $result['aeat_mode'] = $mode;
     if ($mode === 'production' && $releaseGate !== null) {
@@ -147,10 +153,21 @@ try {
     echo json_encode($result, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT), PHP_EOL;
     exit($result['ok'] ? 0 : 1);
 } catch (\Throwable $error) {
-    // Neither exception traces nor configuration may expose certificate or release-file paths.
-    fwrite(
-        STDERR,
-        "AEAT worker blocked or failed; check private configuration, release gate, schema and queue evidence.\n"
-    );
+    // A private Comvive wrapper captures stdout. Expose only the fixed
+    // processing phase and a bounded reason code, never exception messages,
+    // certificate paths, payment data, SOAP payloads or DS_ORDER. In
+    // particular SCHEMA_AUDIT is not an AEAT rejection or an attempted send.
+    $safeStage = in_array($stage, [
+        'TRANSPORT_SETUP','SIF_DATABASE','SCHEMA_AUDIT',
+        'INVOICE_TYPE_SCOPE','SERIAL_WORKER_SETUP','QUEUE_PROCESS',
+    ], true) ? $stage : 'UNKNOWN';
+    echo json_encode([
+        'ok' => false,
+        'processed' => false,
+        'status' => 'BLOCKED_OR_FAILED',
+        'stage' => $safeStage,
+        'reason' => 'AEAT_' . $safeStage . '_FAILED',
+    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    fwrite(STDERR, "AEAT worker blocked or failed; inspect private preflight and queue evidence.\n");
     exit(1);
 }

@@ -86,6 +86,12 @@ final class VerifactuFiscalPdfRendererTest
         Assert::same('M', $qr->level);
         Assert::stringContainsString('numserie=A-2026-0001', $qr->payload);
         Assert::stringContainsString('QR tributario:', $pdf->html);
+        // AEAT: exactly one fiscal QR, as the first invoice element,
+        // above the heading on page one (never in a repeating footer).
+        Assert::same(1, substr_count($pdf->html, 'alt="QR tributario VERI*FACTU"'));
+        Assert::same(true, strpos($pdf->html, '<div class="qr">') < strpos($pdf->html, '<h1>'));
+        Assert::same(true, strpos($pdf->html, 'VERI*FACTU</div>') < strpos($pdf->html, '<h1>'));
+        Assert::stringContainsString('page-break-inside:avoid', $pdf->html);
         Assert::stringContainsString('VERI*FACTU', $pdf->html);
         Assert::stringContainsString('width:35mm;height:35mm', $pdf->html);
         Assert::stringContainsString('charset="UTF-8"', $pdf->html);
@@ -236,6 +242,8 @@ final class VerifactuFiscalPdfRendererTest
         $result = $renderer->render($snapshot, ['DOCUMENT_TYPE' => 'PDF']);
         Assert::same('pdf', $result['extension']);
         Assert::stringContainsString('Factura rectificativa R-2026-0001', $pdf->html);
+        Assert::same(1, substr_count($pdf->html, 'alt="QR tributario VERI*FACTU"'));
+        Assert::same(true, strpos($pdf->html, '<div class="qr">') < strpos($pdf->html, '<h1>'));
         Assert::stringContainsString('Per substitució (S)', $pdf->html);
         Assert::stringContainsString('A-2026-0001', $pdf->html);
         Assert::stringContainsString('Base rectificada:', $pdf->html);

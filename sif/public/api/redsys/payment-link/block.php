@@ -10,6 +10,7 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\PaymentLinkSourceBlockService;
+use Prisma\Sif\Service\PaymentLinkIntranetAcl;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -44,20 +45,21 @@ try {
             ?? '/api/redsys/payment-link/block.php')
     );
 
-    $policy = (array) ($config['payment_link_revocation'] ?? []);
-    $allowed = array_values(array_unique(array_filter(array_map(
-        static fn ($role): string => strtoupper(trim((string) $role)),
-        (array) ($policy['write_roles'] ?? [])
-    ))));
+    // The backoffice checked the actual intra_dev.apartats VIEW + EDIT ACL
+    // before signing this request. A PAYMENT_CHANNEL role cannot revoke.
     $roles = array_map('strtoupper', (array) ($actor['roles'] ?? []));
-    if ($allowed === [] || array_intersect($allowed, $roles) === []) {
-        throw SifException::forbidden('Authorized intranet finance role required');
+    if (!in_array('INTRANET_PAYMENT_LINK_REVOCATION_GRANTED', $roles, true)
+        || in_array('PAYMENT_CHANNEL', $roles, true)
+    ) {
+        throw SifException::forbidden('Signed Intranet payment-link grant required');
     }
     // PAYMENT_CHANNEL is never sufficient authority to cancel an existing
     // link, even when it can create an intent.
     $data = json_decode($rawBody, true);
     if (!is_array($data)
-        || ($data['action'] ?? null) !== 'block_original_course_link'
+        || !in_array($data['action'] ?? null, [
+            'preview_original_course_link', 'block_original_course_link'
+        ], true)
     ) {
         throw SifException::validation('Unknown payment link action');
     }
@@ -66,9 +68,20 @@ try {
     $sourceId = $data['source_id'] ?? null;
     $idpag = $data['idpag'] ?? null;
     $reason = $data['reason_code'] ?? null;
+    // The HMAC assertion proves that a trusted service made this request;
+    // it does not by itself prove that this actor currently has the right.
+    // Independently re-read the canonical Intranet ACL before any mutation.
+    $intranetDb = ConnectionFactory::makeLegacyIntranet($config);
+    (new PaymentLinkIntranetAcl())->assertAllowed(
+        $intranetDb, (string) $actor['actor_id']
+    );
+    $intranetDb = null;
+
     // Actor is derived ONLY from the verified HMAC headers, never JSON.
     $legacyDb = ConnectionFactory::makeLegacy($config);
-    $result = (new PaymentLinkSourceBlockService())->block(
+    $service = new PaymentLinkSourceBlockService();
+    $method = $data['action'] === 'preview_original_course_link' ? 'preview' : 'block';
+    $result = $service->{$method}(
         $sifDb,
         $legacyDb,
         [

@@ -85,7 +85,7 @@ final class WithdrawnDebtPaymentLinkService
     public function cancel(
         \PDO $db, string $uuidAuth, int $expectedEnrollmentId, string $actorId
     ): array {
-        $this->assertEnabled($db, 'SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED');
+        $this->assertCancellationAllowed($db);
         $uuidAuth = $this->uuid($uuidAuth);
         if ($expectedEnrollmentId < 1
             || $actorId === '' || trim($actorId) !== $actorId
@@ -460,6 +460,31 @@ final class WithdrawnDebtPaymentLinkService
             throw SifException::validation('Invalid withdrawn-course authorization ID');
         }
         return $raw;
+    }
+
+    /**
+     * A published bearer token must remain revocable when its ability to
+     * publish new links is paused. Do not reuse issuance/settlement feature
+     * switches as authorization to cancel an existing unpaid link.
+     * Human authorization is enforced by the signed Intranet ACL in the API.
+     */
+    private function assertCancellationAllowed(\PDO $db): void
+    {
+        if (!in_array(strtolower((string) getenv('SIF_ENV')), [
+            'dev', 'development', 'test'
+        ], true)) {
+            throw SifException::conflict('Withdrawn-debt cancellation is restricted to DEV/TEST');
+        }
+        $databaseQuery = $db->query('SELECT DATABASE()');
+        if ($databaseQuery === false) {
+            throw SifException::unavailable('SIF database identity unavailable');
+        }
+        $database = (string) $databaseQuery->fetchColumn();
+        if ($database !== 'sif_dev'
+            && preg_match('/^sif_test(?:_[a-z0-9]+)*$/D', $database) !== 1
+        ) {
+            throw SifException::conflict('Withdrawn-debt cancellation requires isolated SIF DEV/TEST');
+        }
     }
 
     private function assertEnabled(\PDO $db, string $flag): void

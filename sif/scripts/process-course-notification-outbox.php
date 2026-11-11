@@ -178,14 +178,14 @@ function processCourseNotification(
         throw new RuntimeException('COURSE_NOTIFICATION_ENV_NOT_AUTHORIZED');
     }
 
-    // Only a candidate PENDING delivery needs the WEB recipient and SMTP runtime.
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    // Billing contact is frozen by PAY/SIF at checkout. The academic WEB
+    // email is not the payment-confirmation recipient.
     $payload = json_decode((string) $row['PAYLOAD_JSON'], true);
     if (!is_array($payload)) {
         throw SifException::conflict('Course notification payload is invalid');
     }
 
-    $recipient = resolveRecipient($legacyDb, $payload, (string) $row['RECIPIENT_HASH']);
+    $recipient = resolveRecipient($sifDb, $payload, (string) $row['RECIPIENT_HASH']);
 
     // Read-only inspection: validate the existing renderers but do not load
     // PHPMailer, require SMTP credentials, claim, complete or contact SMTP.
@@ -212,6 +212,26 @@ function processCourseNotification(
     // Dry-run deliberately stops above: it is recipient/template-only.
     assertConfirmedCourseReceipt($sifDb, $row, $payload);
 
+    // A payment confirmation email must carry its actual fiscal PDF, with
+    // an acknowledged AEAT registration. WAIT states preserve PENDING and
+    // never claim an SMTP delivery attempt. This is a distinct workflow
+    // from the fiscal issue/AEAT and document workers.
+    $attachmentGuard = new \Prisma\Sif\Service\CoursePaymentFiscalMailAttachment();
+    $preparedAttachment = $attachmentGuard->prepare(
+        $sifDb,
+        (string) $row['UUID_FACTURA'],
+        $recipient['email'],
+        (string) ($config['documents']['root'] ?? '')
+    );
+    if (($preparedAttachment['ready'] ?? false) !== true) {
+        return ['exit_code' => 0, 'result' => [
+            'ok' => true,
+            'status' => 'PENDING',
+            'reason' => (string) ($preparedAttachment['reason'] ?? 'WAIT_FISCAL_DOCUMENT'),
+            'uuid_notification' => $uuid,
+        ]];
+    }
+
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
     // a bad test address can leave an item stuck in ambiguous SENDING state.
     $devRecipient = null;
@@ -235,7 +255,7 @@ function processCourseNotification(
         }
         require_once $mailerDir . '/' . $sourceFile;
     }
-    $mail = buildMailer();
+    $mail = buildMailer($config);
     if ($devRecipient !== null) {
         // Never send a course payment notification to the student in DEV;
         // the QA inbox receives the actual rendered template.
@@ -255,6 +275,18 @@ function processCourseNotification(
         $mail->AltBody = renderCoursePaymentText($payload, $recipient['name']);
     }
 
+
+    // Attach only the private hash-verified fiscal PDF, never a recomputed
+    // invoice or a file supplied by WEB/browser. This is prepared BEFORE
+    // claiming the SMTP delivery, so deterministic errors keep PENDING.
+    if ($mail->addStringAttachment(
+        $preparedAttachment['bytes'],
+        $preparedAttachment['name'],
+        'base64',
+        'application/pdf'
+    ) !== true) {
+        throw new RuntimeException('COURSE_PAYMENT_FISCAL_PDF_ATTACH_FAILED');
+    }
 
     // From this boundary onward, a failure stops the batch conservatively.
     $claimAttempted = true;
@@ -296,7 +328,7 @@ function processCourseNotification(
             throw SifException::conflict('Claimed course notification payload is invalid');
         }
         $latestRecipient = resolveRecipient(
-            $legacyDb,
+            $sifDb,
             $latestPayload,
             (string) $afterClaim['RECIPIENT_HASH']
         );
@@ -307,6 +339,24 @@ function processCourseNotification(
         // The original CHARGE may change independently of the outbox row.
         // This second SIF read narrows the race before an SMTP handoff.
         assertConfirmedCourseReceipt($sifDb, $afterClaim, $latestPayload);
+        // After the durable SENDING claim, repeat the AEAT/fiscal recipient
+        // and immutable PDF custody checks. A changed or missing PDF must
+        // fail before SMTP and be reconciled, not silently resent.
+        $latestAttachment = $attachmentGuard->prepare(
+            $sifDb,
+            (string) $afterClaim['UUID_FACTURA'],
+            $latestRecipient['email'],
+            (string) ($config['documents']['root'] ?? '')
+        );
+        if (($latestAttachment['ready'] ?? false) !== true
+            || !hash_equals(
+                (string) $preparedAttachment['sha256'],
+                (string) ($latestAttachment['sha256'] ?? '')
+            )) {
+            throw SifException::conflict(
+                'Course payment fiscal PDF or AEAT state changed before SMTP'
+            );
+        }
     } catch (\Throwable $preSendFailure) {
         error_log('COURSE_NOTIFICATION_POSTCLAIM_PRE_SEND_FAILED ' . get_class($preSendFailure));
         // SMTP has NOT been invoked. Reconcile the claimed delivery attempt
@@ -420,35 +470,14 @@ function loadCourseNotification(\PDO $db, string $uuid): array
     return $row;
 }
 
-function resolveRecipient(\PDO $legacyDb, array $payload, string $expectedHash): array
+function resolveRecipient(\PDO $sifDb, array $payload, string $expectedHash): array
 {
-    $idInsc = $payload['inscription_id'] ?? null;
-    $idpag = $payload['idpag'] ?? null;
-    if (!is_int($idInsc) || $idInsc < 1 || !is_int($idpag) || $idpag < 1) {
-        throw SifException::validation('Course notification lacks canonical recipient identity');
-    }
-
-    $stmt = $legacyDb->prepare(
-        'SELECT NOM, COGNOMS, CORREU
-         FROM inscripcions
-         WHERE ID = ? AND IDPAG = ?
-         LIMIT 2'
+    // The outbox carries only a recipient hash, not a plaintext email.
+    // Resolve against the immutable bank intent before SMTP; reject any
+    // historical outbox record that selected academic WEB/CORREU.
+    return \Prisma\Sif\Service\CoursePaymentBillingRecipient::resolveFromSif(
+        $sifDb, $payload, $expectedHash
     );
-    $stmt->execute([$idInsc, $idpag]);
-    $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
-    if (count($rows) !== 1) {
-        throw SifException::conflict('Course notification recipient is missing or ambiguous');
-    }
-
-    $email = strtolower(trim((string) ($rows[0]['CORREU'] ?? '')));
-    $name = trim((string) ($rows[0]['NOM'] ?? '') . ' ' . (string) ($rows[0]['COGNOMS'] ?? ''));
-    if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false
-        || !hash_equals(strtolower(trim($expectedHash)), hash('sha256', $email))
-    ) {
-        throw SifException::conflict('Course notification recipient hash mismatch');
-    }
-
-    return ['email' => $email, 'name' => $name !== '' ? $name : 'Alumne/a'];
 }
 
 /**
@@ -537,14 +566,37 @@ function assertConfirmedCourseReceipt(\PDO $db, array $row, array $payload): voi
     }
 }
 
-function buildMailer(): PHPMailer
+function buildMailer(array $config): PHPMailer
 {
-    $host = trim((string) getenv('SIF_SMTP_HOST'));
-    $port = (int) (getenv('SIF_SMTP_PORT') ?: 587);
-    $username = trim((string) getenv('SIF_SMTP_USERNAME'));
-    $password = (string) getenv('SIF_SMTP_PASSWORD');
-    $fromEmail = trim((string) getenv('SIF_SMTP_FROM_EMAIL'));
-    $fromName = trim((string) (getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa'));
+    if (($config['env'] ?? '') === 'development') {
+        // The original CURS payment email does not store SMTP credentials
+        // in the runtime INI: WEB_DEV.params has the active, dated profile.
+        // Fail closed on missing/overlapping credentials; no fallback to
+        // mutable academic email, production WEB or untrusted request data.
+        $web = ConnectionFactory::makeLegacy($config);
+        $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
+            ->resolve($web, 'development');
+        unset($web);
+        $host = $smtp['host'];
+        $port = $smtp['port'];
+        $username = $smtp['username'];
+        $password = $smtp['password'];
+        $fromEmail = $smtp['from_email'];
+        $fromName = $smtp['from_name'];
+        $replyTo = $smtp['reply_to'];
+        $security = $smtp['security'];
+    } else {
+        // PRE/PROD keep the existing explicit/private transport policy until
+        // a separately approved migration of their credential source.
+        $host = trim((string) getenv('SIF_SMTP_HOST'));
+        $port = (int) (getenv('SIF_SMTP_PORT') ?: 587);
+        $username = trim((string) getenv('SIF_SMTP_USERNAME'));
+        $password = (string) getenv('SIF_SMTP_PASSWORD');
+        $fromEmail = trim((string) getenv('SIF_SMTP_FROM_EMAIL'));
+        $fromName = trim((string) (getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa'));
+        $replyTo = trim((string) (getenv('SIF_SMTP_REPLY_TO') ?: $fromEmail));
+        $security = trim((string) (getenv('SIF_SMTP_ENCRYPTION') ?: 'tls'));
+    }
 
     if ($host === '' || $port < 1 || $port > 65535 || $username === ''
         || $password === '' || filter_var($fromEmail, FILTER_VALIDATE_EMAIL) === false
@@ -560,13 +612,10 @@ function buildMailer(): PHPMailer
     $mail->SMTPAuth = true;
     $mail->Username = $username;
     $mail->Password = $password;
-    $mail->SMTPSecure = trim((string) (getenv('SIF_SMTP_ENCRYPTION') ?: 'tls'));
+    $mail->SMTPSecure = $security;
     $mail->Timeout = 15;
     $mail->setFrom($fromEmail, $fromName);
-    $mail->addReplyTo(
-        trim((string) (getenv('SIF_SMTP_REPLY_TO') ?: $fromEmail)),
-        $fromName
-    );
+    $mail->addReplyTo($replyTo, $fromName);
 
     return $mail;
 }

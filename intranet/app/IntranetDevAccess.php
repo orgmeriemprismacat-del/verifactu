@@ -110,7 +110,7 @@ final class IntranetDevAccess
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false, bool $accessManager = false): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
@@ -123,6 +123,10 @@ final class IntranetDevAccess
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/gestionar-accessos.css'), 0, 12) : '';
         $managerJsVersion = $accessManager
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/gestionar-accessos.js'), 0, 12) : '';
+        $paymentCssVersion = $paymentLinkAdmin
+            ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/sif-payment-link-admin.css'), 0, 12) : '';
+        $paymentJsVersion = $paymentLinkAdmin
+            ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<title>' . ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')) . '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
@@ -137,6 +141,8 @@ final class IntranetDevAccess
             . ($accessManager ? '<link rel="stylesheet" href="/css/gestionar-accessos.css?v=' . $managerCssVersion . '">' : '')
             . '<script defer src="/js/intra-dev-shell.js"></script>'
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
+            . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
+            . ($paymentLinkAdmin ? '<script defer src="/js/sif-payment-link-admin.js?v=' . $paymentJsVersion . '"></script>' : '')
             . '</head>'
             . '<body class="' . ($portal ? 'portal-page' : 'auth-page') . '">';
         if ($portal) echo $body;
@@ -156,6 +162,19 @@ final class IntranetDevAccess
         header('Referrer-Policy: no-referrer');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         self::page($body, true, true);
+    }
+
+    /**
+     * Reuse the exact authenticated INTRA DEV chrome, menu and styles for the
+     * payment-link page. The calling controller has already checked apartats.
+     */
+    public static function renderPaymentLinkAdminPortal(string $body): never
+    {
+        header('Cache-Control: no-store, private, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, true, false, true);
     }
 
     private static function webKey(): string

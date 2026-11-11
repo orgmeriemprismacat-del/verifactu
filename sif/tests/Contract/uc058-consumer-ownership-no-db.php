@@ -82,7 +82,7 @@ $exclusive = static fn (array $list): bool => $list !== []
     && !in_array($courseCode, $list, true)
     && count($list) === count(array_unique($list));
 
-$directGuard = "if (!in_array((string) \$row['TEMPLATE_CODE'], self::APPROVED_CODES, true))";
+$directGuard = "if (!in_array((string) \$row['TEMPLATE_CODE'], \$this->allowedCodes, true))";
 $directReturn = "return ['uuid_notification' => \$uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];";
 $courseGuard = "(string) \$row['TEMPLATE_CODE'] !== 'COURSE_PAYMENT_CONFIRMED'";
 $checkDirect = static function (string $method) use ($directGuard, $directReturn): bool {
@@ -201,8 +201,15 @@ $checks = [
         && count($codes) === count(array_unique($codes)),
     'supplemental worker never owns COURSE' => $exclusive($codes),
     'supplemental batch uses only its approved template list' => $batch !== ''
-        && str_contains($batch, '$eligible = self::APPROVED_CODES;')
+        && str_contains($batch, '$eligible = $this->allowedCodes;')
+        && str_contains($source['supplemental'], '$this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;')
         && str_contains($batch, 'TEMPLATE_CODE IN ('),
+    'legacy CURS mail requires separate scope and DEV-only SMTP' =>
+        str_contains($source['supplemental'], 'CourseLegacyNoticePolicy::codes()')
+        && str_contains($source['supplemental'], 'private bool $legacyCourseScope = false;')
+        && str_contains($source['supplemental'], 'assertLegacyCourseSmtpEnabled($sendReal)')
+        && str_contains($source['supplemental'], "getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1'")
+        && !in_array('COURSE_TPV_GESTIO', $codes, true),
     'supplemental per-UUID guard precedes claim' => $checkDirect($one),
     'CURS batch SQL restricts template to COURSE' => $courseBatch !== ''
         && str_contains($courseBatch, "TEMPLATE_CODE = 'COURSE_PAYMENT_CONFIRMED'"),
