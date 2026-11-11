@@ -66,7 +66,7 @@ $check('Larger card fonts accompanied by dynamic card height',
     str_contains($layout, "SetFont('Roboto', 'B', 9.3)")
     && str_contains($layout, "SetFont('Roboto', 'B', 10.1)")
     && str_contains($layout, "SetFont('Roboto', '', 9.0)")
-    && str_contains($layout, 'max(44.0, 20.4 + $rows * 5.6)')
+    && str_contains($layout, 'max(44.0, 21.4 + $rows * 5.6)')
     && str_contains($layout, 'MultiCell($width - 10.0, 5.6'));
 $check('Solid header has no rendered gradient or curved accent',
     str_contains($layout, '$pdf->SetFillColor(248, 250, 253)')
