@@ -54,7 +54,7 @@ $check('Full-bleed separator coincides with header fill edge',
     && !str_contains($source, '$pdf->Rect(0, 0, 210, $headerBottom + 0.5'));
 $check('Pale curve is implemented as vector paint only',
     str_contains($source, '$pdf->fillCurvedHeaderAccent($headerBottom)')
-    && str_contains($source, '$pdf->SetFillColor(243, 247, 253)'));
+    && str_contains($source, '$pdf->SetFillColor(232, 239, 250)'));
 
 $check('Cards use one consistent line rhythm and 5mm horizontal inset',
     str_contains($source, 'max(40.0, 19.5 + $rows * 5.1)')
