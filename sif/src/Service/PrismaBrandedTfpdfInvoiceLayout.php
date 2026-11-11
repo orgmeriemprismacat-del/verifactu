@@ -86,16 +86,16 @@ final class PrismaBrandedTfpdfInvoiceLayout
     private function header(\tFPDF $pdf, string $type, string $number,
         array $dates, float $headerBottom): void
     {
-        // A fixed 61mm header leaves excessive whitespace with a 30mm QR.
-        // The background and separator follow the actual 30–40mm QR size.
+        // Header color ends at the very same y as the separator. The
+        // separator spans the ENTIRE A4 width instead of stopping at the
+        // content margins; this removes the mismatched 14mm side gutters.
+        // Both remain proportional to the configured 30–40mm fiscal QR.
         $pdf->SetFillColor(248, 250, 253);
-        $pdf->Rect(0, 0, 210, $headerBottom + 0.5, 'F');
+        $pdf->Rect(0, 0, 210, $headerBottom, 'F');
         $pdf->SetDrawColor(...self::BLUE);
         $pdf->SetLineWidth(0.35);
-        $pdf->Line(14, $headerBottom, 196, $headerBottom);
+        $pdf->Line(0, $headerBottom, 210, $headerBottom);
         $pdf->SetFillColor(...self::BLUE);
-        // Slender accent scales with the header, retaining a 9mm end inset.
-        $pdf->Rect(14, 11.5, 1.15, $headerBottom - 20.5, 'F');
 
         // Display the unchanged PNG supplied and approved by PrisMa.
         // Never substitute a generated logo, and never flatten its alpha
@@ -123,15 +123,15 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // The original wordmark stays geometrically intact: no subtitle
         // or white box, proportionate to the title/date column.
         $ratio = (float) $logo[0] / (float) $logo[1];
-        // Keep the exact PrisMa-owned transparent wordmark and its native
-        // aspect ratio. A 52 mm width balances the invoice identity and the
-        // smaller 30 mm QR; do not crop, stretch or substitute the image.
-        // Center the reduced height in its original 24.8 mm vertical slot.
+        // Keep the exact owner-supplied PNG at 52mm, unmodified and
+        // proportionally scaled. The slim vertical bar is a PART of this
+        // lockup: its y and height are computed from the LOGO, not from the
+        // QR/header height. It stays 0.9mm taller at either end.
         $width = min(52.0, 20.8 * $ratio);
         $height = $width / $ratio;
-        // Join the visual mark to its single vertical accent: 1.8mm of
-        // clear separation, same owner PNG and unmodified proportions.
-        $pdf->Image($logoPath, 17.0, 18.0 + (24.8 - $height) / 2, $width, $height, 'PNG');
+        $logoY = 18.0 + (24.8 - $height) / 2;
+        $pdf->Rect(14.0, $logoY - 0.9, 1.15, $height + 1.8, 'F');
+        $pdf->Image($logoPath, 17.0, $logoY, $width, $height, 'PNG');
 
         $heading = match ($type) {
             'F2' => 'FACTURA SIMPLIFICADA',
