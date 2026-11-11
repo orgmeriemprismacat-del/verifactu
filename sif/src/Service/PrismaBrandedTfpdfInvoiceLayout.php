@@ -263,7 +263,8 @@ final class PrismaBrandedTfpdfInvoiceLayout
     private function tableRowSchool(\tFPDF $pdf, array $row): void
     {
         $concept = (string) ($row[0] ?? '');
-        $amount = (string) ($row[3] ?? '');
+        // In the 2-column HTML, the second cell is the immutable line total.
+        $amount = (string) ($row[1] ?? '');
         if ($concept === '' || $amount === '') {
             throw SifException::conflict('Manual PDF row missing original fiscal concept or amount');
         }
