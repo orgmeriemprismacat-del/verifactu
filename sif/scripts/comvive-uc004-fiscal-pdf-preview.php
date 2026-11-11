@@ -107,7 +107,7 @@ try {
     // Make missing private brand assets visible through a safe Comvive JSON,
     // without exposing filesystem paths or font bytes.
     $assetsRoot = $root . '/private/assets';
-    $logoPath = $root . '/resources/branding/logo_factura.png';
+    $logoPath = $root . '/resources/branding/logo_prisma_sense_subtitol.png';
     $logoInfo = is_file($logoPath) && is_readable($logoPath) && !is_link($logoPath)
         ? @getimagesize($logoPath) : false;
     $fonts = $assetsRoot . '/fonts';
@@ -122,7 +122,9 @@ try {
     };
     $report['brand_assets'] = [
         'logo_prisma_png_ready' => is_array($logoInfo)
-            && ($logoInfo['mime'] ?? null) === 'image/png',
+            && ($logoInfo['mime'] ?? null) === 'image/png'
+            && ($logoInfo[0] ?? 0) >= 120
+            && ($logoInfo[1] ?? 0) >= 35,
         'roboto_regular_ttf_ready' => $fontReady($fonts . '/Roboto-Regular.ttf'),
         'roboto_bold_ttf_ready' => $fontReady($fonts . '/Roboto-Bold.ttf'),
     ];
