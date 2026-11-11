@@ -318,6 +318,7 @@ final class PostPaymentPipelineInspector
             && is_file($mailFiles . 'SMTP.php');
         $smtpSource = 'PRIVATE_RUNTIME_ENV';
         $smtpConfigured = false;
+        $smtpProfileStatus = 'NOT_INSPECTED';
         if (($config['env'] ?? '') === 'development') {
             // Original CURS payment SMTP lives in the currently effective
             // web_dev.params row (DATAI/DATAF), not in SIF_SMTP_* variables.
@@ -326,10 +327,13 @@ final class PostPaymentPipelineInspector
             $smtpSource = CoursePaymentLegacySmtpProfile::SOURCE;
             try {
                 $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
-                $smtpConfigured = (new CoursePaymentLegacySmtpProfile())
-                    ->inspect($web, 'development')['ready'];
+                $profile = (new CoursePaymentLegacySmtpProfile())
+                    ->inspect($web, 'development');
+                $smtpConfigured = ($profile['ready'] ?? false) === true;
+                $smtpProfileStatus = (string) ($profile['status_code'] ?? 'SOURCE_READ_FAILED');
             } catch (\Throwable) {
                 $smtpConfigured = false;
+                $smtpProfileStatus = 'WEB_CONNECTION_UNAVAILABLE';
             } finally {
                 unset($web);
             }
@@ -419,6 +423,7 @@ final class PostPaymentPipelineInspector
                 'smtp_enabled' => getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1',
                 'smtp_credentials_source' => $smtpSource,
                 'smtp_settings_present' => $smtpConfigured,
+                'smtp_profile_status_code' => $smtpProfileStatus,
                 'smtp_transport_verified' => false,
                 'phpmailer_private_library_present' => $mailLibrary,
             ],
