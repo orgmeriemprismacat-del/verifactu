@@ -60,6 +60,21 @@ final class TfpdfPdfEngine implements PdfEngineInterface
         $pdf->AddFont('DejaVu', 'B', 'DejaVuSans-Bold.ttf', true);
         $pdf->SetTextColor(17, 17, 17);
 
+        // The existing lightweight renderer ignores CSS. The frozen fiscal
+        // invoice now has a dedicated print-native layout; legacy probes and
+        // historical HTML without its explicit marker keep the old fallback.
+        $body = $xpath->query('//body')->item(0);
+        if ($body instanceof \DOMElement
+            && $body->getAttribute('data-prisma-fiscal') === 'v2') {
+            (new PrismaBrandedTfpdfInvoiceLayout())->render($pdf, $xpath, $html);
+            $bytes = $pdf->Output('S');
+            if (!is_string($bytes) || !str_starts_with($bytes, '%PDF-')
+                || preg_match('/%%EOF[ \t\r\n]*\z/', $bytes) !== 1) {
+                throw SifException::conflict('Branded tFPDF engine did not produce a valid PDF');
+            }
+            return $bytes;
+        }
+
         $rendered = false;
 
         $heading = $this->firstNodeText($xpath, '//h1');
