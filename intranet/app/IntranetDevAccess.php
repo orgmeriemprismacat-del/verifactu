@@ -191,16 +191,6 @@ final class IntranetDevAccess
         self::page($body, true, false, true);
     }
 
-    /** Notifications reuse the same verified shell; no independent layout or permission gate. */
-    public static function renderNotificationsPortal(string $body): never
-    {
-        header('Cache-Control: private, no-store, max-age=0');
-        header('X-Content-Type-Options: nosniff');
-        header('Referrer-Policy: no-referrer');
-        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
-        self::page($body, true, false, false, true);
-    }
-
     private static function webKey(): string
     {
         require_once __DIR__ . '/ConnexioWeb.php';$reader = new ConnexioWeb();
