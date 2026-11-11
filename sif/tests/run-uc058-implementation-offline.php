@@ -29,6 +29,7 @@ $files = [
     'run-uc058-course-legacy-inspector-signed-denial-no-db.php',
     'run-uc058-course-legacy-smtp-gate-no-db.php',
     'run-uc058-course-legacy-preflight-static-no-db.php',
+    'run-uc058-postpayment-aeat-diagnostic-no-db.php',
     'run-uc058-outbox-pdo-guards-no-db.php',
     'run-uc058-uc111-journal-membership-no-db.php',
     'run-uc058-outbox-enqueue-idempotency-no-db.php',
