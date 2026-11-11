@@ -24,6 +24,8 @@ $worker = $read('scripts/run-aeat-worker.php');
 $pdf = $read('scripts/run-document-worker.php');
 $recorder = $read('src/Service/PostPaymentCronResultRecorder.php');
 $inspector = $read('src/Service/PostPaymentPipelineInspector.php');
+$smtpProfile = $read('src/Service/CoursePaymentLegacySmtpProfile.php');
+$smtpPreflight = $read('scripts/comvive-course-legacy-notice-preflight.php');
 $manifest = json_decode($read('config/pay-domain-deployment.json'), true, 512, JSON_THROW_ON_ERROR);
 
 $checks = [
@@ -78,6 +80,13 @@ $checks = [
         && str_contains($inspector, "'course_fiscal_smtp_dev_enabled'")
         && str_contains($inspector, "'aeat_readiness_script_present'")
         && !str_contains($inspector, 'runOnce('),
+    'SMTP diagnostics classify WEB.params issues without exposing credentials' =>
+        str_contains($smtpProfile, "'PROFILE_MISSING_OR_MULTIPLE'")
+        && str_contains($smtpProfile, "'PROFILE_FIELDS_INVALID'")
+        && str_contains($smtpProfile, "'SOURCE_NOT_WEB_DEV'")
+        && str_contains($smtpProfile, "'status_code'")
+        && str_contains($inspector, "'smtp_profile_status_code'")
+        && str_contains($smtpPreflight, "'WEB_CONNECTION_UNAVAILABLE'"),
     'private diagnostic deployed exactly once to PAY' =>
         count(array_filter(
             $manifest['sifFiles'] ?? [],
