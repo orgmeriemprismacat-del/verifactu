@@ -7,6 +7,13 @@ declare(strict_types=1);
  * Requereix overlay runtime de la intranet (inc/comprovarSessio.php, ConnexioIntranet.php).
  */
 $root = dirname(__DIR__, 2);
+try {
+    require_once $root . '/app/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
+} catch (Throwable $error) {
+    http_response_code(503);
+    exit('INTRA_NOTIFICATIONS_RUNTIME_UNAVAILABLE');
+}
 if (!filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
     http_response_code(404);
     exit;
