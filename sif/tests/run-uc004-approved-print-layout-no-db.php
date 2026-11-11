@@ -60,15 +60,21 @@ $check('Approved owner logo is 52mm, centered vertically and never distorted',
     str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
     && str_contains($layout, '18.0 + (24.8 - $height) / 2')
     && str_contains($layout, 'logo_prisma_sense_subtitol.png'));
-$check('Header uses a slim, long accent and preserves the original 60.5mm divider',
-    str_contains($layout, '$pdf->Rect(14, 11.5, 1.15, 38.0')
-    && str_contains($layout, '$pdf->Line(14, 60.5, 196, 60.5)'));
-$check('QR frame size follows actual fiscal QR width and stays within the header',
-    str_contains($layout, '$qrY = 13.7;')
+$check('Header uses proportional background/divider and balanced card gap',
+    str_contains($layout, '$headerBottom = $qrSize + 24.5;')
+    && str_contains($layout, '$pdf->Rect(0, 0, 210, $headerBottom + 0.5')
+    && str_contains($layout, '$pdf->Line(14, $headerBottom, 196, $headerBottom)')
+    && str_contains($layout, '$pdf->Rect(14, 11.5, 1.15, $headerBottom - 20.5')
+    && str_contains($layout, '$top = $headerBottom + 10.5;'));
+$check('QR frame scales across 30/35/40mm without crossing divider',
+    str_contains($layout, '$qrSize = $this->qrSizeMm($html);')
+    && str_contains($layout, '$qrY = 13.7;')
     && str_contains($layout, '$legendY = $qrY + $size + 0.2;')
     && str_contains($layout, '$frameHeight = $legendY + 4.0 + 1.3 - $frameY;')
-    && str_contains($layout, '$frameY + $frameHeight > 60.0')
-    && (13.7 + 40.0 + 0.2 + 4.0 + 1.3) < 60.0
+    && str_contains($layout, '$frameY + $frameHeight > $headerBottom - 4.0')
+    && (13.7 + 30.0 + 0.2 + 4.0 + 1.3) < (30.0 + 24.5) - 4.0
+    && (13.7 + 35.0 + 0.2 + 4.0 + 1.3) < (35.0 + 24.5) - 4.0
+    && (13.7 + 40.0 + 0.2 + 4.0 + 1.3) < (40.0 + 24.5) - 4.0
     && str_contains($layout, '$size < 30.0 || $size > 40.0'));
 $check('Fiscal QR has the correct real-print caption and retains VERI*FACTU',
     str_contains($layout, "'QR TRIBUTARI'")
@@ -94,11 +100,25 @@ $check('Quantity, price and amount columns align with the rows and preserve righ
     && str_contains($layout, 'Cell(31, $labelHeight')
     && str_contains($layout, 'Cell(28, $labelHeight')
     && str_contains($layout, 'Cell(28, 5, $this->localeAmount((string) $row[3]'));
-$check('Summary has reduced vertical padding without changing fiscal inputs',
-    str_contains($layout, '84, 34.5')
-    && str_contains($layout, '$y + 2.6')
-    && str_contains($layout, '$y + 9.7')
-    && str_contains($layout, '$y + 36.4'));
+$check('Summary uses balanced 4–5mm interior margins without fiscal changes',
+    str_contains($layout, '$summaryHeight = 36.0;')
+    && str_contains($layout, '$y + 4.0')
+    && str_contains($layout, '$y + 11.8')
+    && str_contains($layout, '$y + 21.7')
+    && str_contains($layout, '$y + 24.0')
+    && str_contains($layout, '$y + $summaryHeight + 1.5'));
+$check('Issuer/recipient cards use the same spacing for bold and secondary lines',
+    str_contains($layout, 'max(39.0, 19.5 + $rows * 4.6)')
+    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 4.8)')
+    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 14.0)')
+    && str_contains($layout, '$pdf->Ln(1.0)')
+    && str_contains($layout, '$pdf->MultiCell($width - 10.0, 4.6'));
+$check('VAT exemption note has matched horizontal and balanced vertical padding',
+    str_contains($layout, '$lineHeight = 4.1;')
+    && str_contains($layout, '$needed = 10.8 + $lines * $lineHeight + 4.6;')
+    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 3.8)')
+    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 10.8)')
+    && str_contains($layout, '$this->ensureSpace($pdf, $needed + 3.0)'));
 $check('No effect on fiscal issuance/AEAT/SMTP/worker source',
     !str_contains($layout, 'issueInvoice(')
     && !str_contains($layout, 'registerPayment(')
