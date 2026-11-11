@@ -1,33 +1,39 @@
-# INTRA-DEV · Preparació del sistema de notificacions — 11/11/2026
+# INTRA-DEV · Integració de notificacions per rol — 11/11/2026
 
-**Estat:** candidat de codi a la branca `feat/intra-dev-notifications-shell-2026-11-11`. Cap merge a main, desplegament, SQL, HMAC, enviament, ni activació executats.
+**Estat:** PR #1691 DRAFT. Codi candidat, sense merge, desplegament, execució SQL, emails ni activació. La intranet original no tenia safata de notificacions; la nova conserva el servei, l'API i el feed SIF ja preparats a main.
 
-## Punt de partida
+## Confirmacions de la BD, facilitades per la responsable (11/11/2026)
 
-La intranet original no tenia notificacions. A la nova ja existien a main `NotificacionsService`, `NotificationAudienceResolver`, un feed d'incidències SIF, API i una pàgina HTML bàsica, sense integració al shell de DEV. Aquesta branca prepara la campana, el comptador i la safata dins del portal actual de PrisMa, sense crear un segon sistema ni modificar els circuits de correus i incidències fiscals.
+- `intra_dev` MySQL 8.0.40; sis taules presents i InnoDB: `apartats`, `rols`, `usuaris`, `intra_user_role`, `notificacions` i `notificacions_usuaris`.
+- `notificacions.ORIGEN_UPDATED_AT` existeix (`datetime(6)`); índex `uq_intra_notif_origin_event` i índexs de destinataris/versions presents.
+- `notificacions` i `notificacions_usuaris` tenen 0 files. No s'ha fet cap ingesta de notificacions.
+- No hi ha fila d'apartat `/notificacions.php` (ruta anterior incorrecta).
+- Comptadors normalitzats `intra_user_role`: «Meriem» 1, «Developer» 6, «SUPERADMIN» 0. **No s'han contrastat amb `usuaris.ROLS`**, que és el camp real usat pel menú de DEV: aquesta és la següent comprovació.
 
-## Implementació preparada
+**NO tornar a executar migracions CREATE del 11/10 ni afegir la columna ORIGEN_UPDATED_AT: ja existeixen.**
 
-- La capçalera de `IntranetDevHome` incorpora una campana i el nombre de no llegides quan el flag és ON i la fila d'`apartats` de notificacions és visible per l'usuari.
-- La ruta `/notificacions.php` utilitza `IntranetDevHome::render` i `IntranetDevAccess::renderNotificationsPortal`; hi ha CSS scoped, script amb `textContent`, consulta, actualització, «Marcar com a llegida» i «Descartar».
-- La pàgina i l'API comproven sessió revalidada, host DEV i permisos actuals a `apartats.ROLS_VISUALITZAR`. L'API conserva també els filtres de destinatari i origen existents; el POST exigeix CSRF i mateix origen.
-- S'han substituït els `unserialize` no restringits dels dos endpoints per `SifAuthenticatedActor::fromSerializedSession`, que només accepta les classes de sessió previstes.
-- El carregador de configuració privada ara admet les variables de notificacions i els entrypoints les llegeixen abans de comprovar els flags. No hi ha cap secret ni valor d'activació al codi versionat.
-- Migració opcional `intranet/database/migrations/2026_11_11_000001_add_notifications_menu_dev.sql`: afegeix una entrada principal a `apartats` només si les comprovacions prèvies passen, amb visibilitat inicial exclusiva de l'actual SUPERADMIN, no reescriu ACL existents.
-- Diagnòstic `intranet/database/diagnostics/2026_11_11_intra_notifications_cutover_readonly.sql`: només lectura sobre estructura, rol, comptatges i versió d'origen.
+## Correcció del circuit de la intranet
 
-## Abans d'activar a DEV
+La responsable exigeix que el rol i la ruta siguin com a l'aplicació actual: `apartats.NOM='Notificacions'`, `apartats.URL='/notificacions/'`, `ROLS_VISUALITZAR` i `ROLS_EDITAR`. La ruta es resol amb el dispatcher (Apache `.htaccess` → `public/index.php` → `IntranetDevAccess` → `IntranetDevHome`). El fitxer `public/notificacions.php` és només un àlies de redirecció a la ruta neta. La vista privada és un fragment de la plantilla existent, no una segona pàgina/login.
 
-1. Verificar físicament a `intra_dev` les taules `notificacions`, `notificacions_usuaris`, `rols`, `usuaris`, `apartats` i `intra_user_role`. Les taules de notificacions es van declarar importades el 11/10, però no s'ha acreditat el postflight real.
-2. No reexecutar les migracions CREATE del 11/10. El greenfield antic manca la columna `ORIGEN_UPDATED_AT` que requereix el servei; si falta, preparar un ALTER additiu després d'inspeccionar el DDL real i sense pèrdua de dades.
-3. Verificar la política d'audiència: l'accés a la pantalla prové d'`apartats`; el filtre actual per origen depèn de `intra_user_role`, `rols` i `INTRA_NOTIFICACIONS_SIF_ROLS/WEB_ROLS/INTRANET_ROLS`. No assignar rols addicionals ni activar la safata fins a conciliar-ho amb els rols efectius.
-4. Desplegar els fitxers aprovats només al host `intranet-dev.prisma.cat`; revisar PHP 8.4, DocumentRoot `public/`, CSP, CSS, login i compatibilitat amb altres pantalles. Si el preflight ho permet, aplicar després la migració opcional de menú manualment a `intra_dev` i comprovar les ACL.
-5. Activar `INTRA_NOTIFICACIONS_ENABLED=1` exclusivament al runtime privat de DEV **només després** d'aquestes comprovacions. Provar un usuari autoritzat i un sense permís, revocació de rols, compte de no llegides, lectura i descart per destinatari, CSRF, expiració, errors 401/403 i mòbil.
-6. Mantenir `INTRA_NOTIFICACIONS_SYNC_ENABLED=0` i `INTRA_NOTIFICACIONS_SYNC_WEB_ENABLED=0` fins a validar l'API signada `sync_page` amb `sif_dev`, HMAC, UUIDs, versions, paginació, concurrència, reintents i fonts. No connectar encara els productors d'errors reals de WEB/INTRA.
-7. La safata no és un correu SMTP ni un gestor fiscal. Llegir/descartar no resol ni altera `errors_verifactu`. La font autoritativa del SIF i els seus treballadors d'outbox segueixen separats.
+La campana i la safata únicament es mostren als usuaris amb permís real a `apartats`. La sessió recarrega els rols de `usuaris.ROLS`, les APIs tornen a comprovar el rol i cadascun veu només els registres propis de `notificacions_usuaris`. La revocació del rol bloqueja la consulta. El projector SIF i el productor de noves notificacions utilitzen la mateixa audiència numeric-legacy; no necessiten que `intra_user_role` s'hagi migrat completament. Només la sincronització manual necessita a més `ROLS_EDITAR`; la signatura SIF HMAC segueix independent.
 
-## Verificació i estat
+## Què cal fer per activar la pantalla
 
-La prova `intranet/tests/test-intra-notifications-shell-static.php` és un contracte offline de connexions, autorització, CSP, CSRF, entrades, JS i SQL. Cap test live MySQL/HTTP/HMAC/hosting ha estat executat en aquesta sessió. Les PR #594/#609/#817/#820 són antecedents; cap es reobre ni s'importa en bloc.
+1. Executar **només lectura** `intranet/database/diagnostics/2026_11_11_intra_notifications_role_parity_readonly.sql` en `intra_dev`. Comparar el rol «Meriem» i els altres entre `usuaris.ROLS` i `intra_user_role`; comprovar ID i exclusions d'IDs històrics (10,11,12,72).
+2. Després de verificar el rol triat, revisar la migració opcional `intranet/database/migrations/2026_11_11_000001_add_notifications_menu_dev.sql`. Per defecte proposa únicament el rol existent «Meriem» per a una prova restringida, sense endevinar-ne l'ID ni crear-lo. Si el preflight retorna 0, **aturar-se** i conciliar els rols, no forçar INSERT. La migració no reescriu una fila existent.
+3. Desplegar els fitxers de la PR quan s'aprovin, verificar PHP 8.4, rewrite d'Apache, host/document root de DEV, login, expiració i navegació. Els components CSS i JS només es carreguen al portal amb flag d'activació.
+4. Amb la ruta i els rols comprovats, habilitar `INTRA_NOTIFICACIONS_ENABLED=1` **només al runtime privat de DEV**, comprovar la campana (inicialment 0), la safata, els 401/403, lectura/descart amb CSRF i els efectes d'una revocació de rol.
+5. Per portar errors SIF, fer proves específiques de `sync_page`, HMAC, UUID, dades minimitzades, MySQL, idempotència, versions i concurrència; només aleshores considerar `INTRA_NOTIFICACIONS_SYNC_ENABLED=1`. El trigger manual web roman desactivat per defecte i també exigeix `ROLS_EDITAR`. El SIF no es modifica en marcar llegit.
+6. Els correus d'errors actuals es mantenen: el codi no toca SMTP ni la cua de correus. Els errors nous WEB i INTRANET han d'enviar-se a `IntranetErrorNotificationProducer::publishForNotificationSection` només des del backend després d'un registre amb ID estable. **Els hooks reals de logs/correus encara no estan connectats**, així que no es pot afirmar que tots els correus apareguin a la safata.
+7. Proves offline versionades: `intranet/tests/test-intra-notifications-shell-static.php`. **No s'ha executat** amb PHP CLI en aquest treball ni tests HTTP/BDD/HMAC/FTP al servidor.
 
-**IMPLEMENTAT EN BRANCA / VALIDACIÓ D'ENTORN PENDENT / NO DESPLEGAT.** El desenvolupament no equival a GO, a executar DDL, a activar workers ni a enviar avisos.
+## Regla de seguretat i responsabilitats
+
+- `apartats` controla qui veu/gestiona; `notificacions_usuaris` vincula l'alerta a cada usuari; `notificacions` és la projecció local.
+- `sif_dev.errors_verifactu` i l'historial d'accions són la font dels incidents; `notification_outbox` i SMTP són canals diferents.
+- Lectura/descart no equival a resolució. No s'exposen NIF, XML, claus, credencials, cossos dels correus ni detalls fiscals a les notificacions.
+- Si es volen audiències diferents per error de facturació, acadèmic, tècnic o seguretat, decidir-ne permisos per categoria abans d'augmentar rols públics.
+
+**Decisió canònica:** `00-control/01-governanca/DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01.md`.  
+**Estats:** documentat i implementat en branca; proves al servidor pendents; no desplegat.
