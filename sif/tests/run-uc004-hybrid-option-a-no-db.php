@@ -42,7 +42,7 @@ $check('FACTURA pill uses a restrained blue tint and fails closed if text overfl
     && str_contains($layout, 'roundedRect($pillX, $pillY')
     && str_contains($layout, 'Fiscal invoice heading exceeds the pill width'));
 $check('Header label and number use immutable content, not sample values',
-    str_contains($layout, "Cell($identityWidth - 5.0, 6.1, $heading")
+    str_contains($layout, 'Cell($identityWidth - 5.0, 6.1, $heading')
     && str_contains($layout, 'MultiCell($identityWidth, 5.3, $number')
     && str_contains($layout, 'foreach ($dates as $date)')
     && !str_contains($layout, '2026/002922'));
@@ -53,8 +53,8 @@ $check('QR size, blue image and full bleed divider remain unchanged',
     && str_contains($layout, '$size < 30.0 || $size > 40.0'));
 $check('Cards are only moved 2.5 mm upward without changing personal data',
     str_contains($layout, '$top = $headerBottom + 8.0;')
-    && str_contains($layout, "'EMISSOR', $issuer")
-    && str_contains($layout, "'DESTINATARI', $recipient"));
+    && str_contains($layout, "EMISSOR', \$issuer")
+    && str_contains($layout, "DESTINATARI', \$recipient"));
 $check('Existing total card adds an understated background to its final line',
     str_contains($layout, 'SetFillColor(233, 239, 249)')
     && str_contains($layout, 'roundedRect($x + 2.0, $y + 23.0, 80.0, 11.0')
