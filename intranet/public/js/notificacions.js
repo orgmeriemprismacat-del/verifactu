@@ -1,13 +1,14 @@
-/* Safata de notificacions INTRANET. Només presenta registres assignats al servidor. */
+/* Safata i comptador de notificacions INTRA DEV; les dades sempre provenen de l'API autenticada. */
 (() => {
   "use strict";
   const root = document.querySelector("[data-intra-notificacions]");
-  if (!root) return;
+  const badges = document.querySelectorAll("[data-notificacions-badge]");
+  if (!root && badges.length === 0) return;
 
-  const list = root.querySelector("[data-notificacions-list]");
-  const counter = root.querySelector("[data-notificacions-count]");
-  const message = root.querySelector("[data-notificacions-message]");
-  const refreshButton = root.querySelector("[data-notificacions-refresh]");
+  const list = root?.querySelector("[data-notificacions-list]");
+  const counter = root?.querySelector("[data-notificacions-count]");
+  const message = root?.querySelector("[data-notificacions-message]");
+  const refreshButton = root?.querySelector("[data-notificacions-refresh]");
   let csrf = "";
 
   function showMessage(value) {
@@ -19,35 +20,53 @@
     if (className) node.className = className;
     return node;
   }
+  function showUnread(total) {
+    const count = Number.isInteger(total) && total >= 0 ? total : null;
+    if (counter) counter.textContent = count === null ? "—" : String(count);
+    badges.forEach(badge => {
+      badge.hidden = count === null || count === 0;
+      badge.textContent = count !== null && count > 99 ? "99+" : String(count ?? 0);
+      const link = badge.closest("a");
+      if (link) link.setAttribute("aria-label", count > 0
+        ? "Notificacions, " + count + " no llegides" : "Notificacions");
+    });
+  }
+
   async function load() {
-    if (!list) return;
     showMessage("");
     const response = await fetch("/ajax/notificacions.php?limit=30", {
       method: "GET", cache: "no-store", credentials: "same-origin",
       headers: { Accept: "application/json" }
     });
-    if (!response.ok) throw new Error("El servei de notificacions no està disponible");
+    if (!response.ok) throw new Error(response.status === 403
+      ? "No tens permís per consultar aquesta safata."
+      : "El servei de notificacions no està disponible.");
     const data = await response.json();
-    if (!data.ok || !Array.isArray(data.notifications) || typeof data.csrf_token !== "string") {
-      throw new Error("Resposta de notificacions invàlida");
+    if (!data.ok || !Array.isArray(data.notifications)
+      || typeof data.csrf_token !== "string") {
+      throw new Error("Resposta de notificacions invàlida.");
     }
     csrf = data.csrf_token;
+    showUnread(data.unread_total);
+    if (!list) return; // The shared header only needs the unread count.
+
     const fragment = document.createDocumentFragment();
     for (const item of data.notifications) {
       const article = el("article", undefined, "intra-notificacio");
+      if (!item.read_at) article.classList.add("unread");
       const heading = el("h3", item.title || "Notificació");
-      const metadata = el("p", [item.origin, item.severity, item.status].filter(Boolean).join(" · "));
+      const metadata = el("p", [
+        item.origin, item.severity, item.status, item.occurred_at
+      ].filter(Boolean).join(" · "), "intra-notificacio-meta");
       const description = el("p", item.message || "");
-      const actions = el("div");
+      const actions = el("div", undefined, "intra-notificacio-actions");
       if (!item.read_at) actions.append(makeAction("Marcar com a llegida", "read", item.id));
       actions.append(makeAction("Descartar", "dismiss", item.id));
       article.append(heading, metadata, description, actions);
       fragment.append(article);
     }
     list.replaceChildren(fragment);
-    if (counter) counter.textContent = Number.isInteger(data.unread_total)
-      ? String(data.unread_total) : "—";
-    if (!data.notifications.length) showMessage("No tens notificacions pendents.");
+    if (data.notifications.length === 0) showMessage("No tens notificacions per mostrar.");
   }
 
   function makeAction(label, action, notificationId) {
@@ -57,8 +76,7 @@
       button.disabled = true;
       try {
         const response = await fetch("/ajax/notificacions.php", {
-          method: "POST",
-          credentials: "same-origin", cache: "no-store",
+          method: "POST", credentials: "same-origin", cache: "no-store",
           headers: {
             "Content-Type": "application/json",
             "X-Requested-With": "XMLHttpRequest",
@@ -67,19 +85,19 @@
           body: JSON.stringify({ notification_id: notificationId, action })
         });
         if (!response.ok || !(await response.json()).ok) {
-          throw new Error("No s'ha pogut desar el canvi");
+          throw new Error("No s'ha pogut desar el canvi.");
         }
         await load();
       } catch (error) {
-        showMessage(error.message || "Error de notificacions");
+        showMessage(error?.message || "Error de notificacions.");
         button.disabled = false;
       }
     });
     return button;
   }
 
-  if (refreshButton) {
-    refreshButton.addEventListener("click", () => load().catch(error => showMessage(error.message)));
-  }
+  if (refreshButton) refreshButton.addEventListener("click", () => {
+    load().catch(error => showMessage(error.message));
+  });
   load().catch(error => showMessage(error.message));
 })();
