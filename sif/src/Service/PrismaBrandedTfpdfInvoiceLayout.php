@@ -294,20 +294,30 @@ final class PrismaBrandedTfpdfInvoiceLayout
 
     private function tableHeader(\tFPDF $pdf): void
     {
+        // Draw actual internal padding; tFPDF's Cell() does not interpret CSS.
+        // The approved table has a 5 mm concept inset, 4 mm right inset and
+        // generous vertical space, with labels aligned to the fiscal values.
+        $headerHeight = 11.0;
+        $verticalPadding = 2.5;
+        $labelHeight = $headerHeight - 2 * $verticalPadding;
+        $this->ensureSpace($pdf, $headerHeight);
+        $y = $pdf->GetY();
         $pdf->SetFillColor(234, 238, 246);
         $pdf->SetTextColor(...self::BLUE);
         $pdf->SetFont('Roboto', 'B', 8.4);
         if ($pdf instanceof PrismaTfpdfCanvas) {
-            $pdf->roundedRect(14, $pdf->GetY(), 182, 8, 1.8, 'F');
+            $pdf->roundedRect(14, $y, 182, $headerHeight, 1.8, 'F');
         } else {
-            $pdf->Rect(14, $pdf->GetY(), 182, 8, 'F');
+            $pdf->Rect(14, $y, 182, $headerHeight, 'F');
         }
-        // The mockup has 5mm of left inset in the concept column.
+        $pdf->SetY($y + $verticalPadding);
         $pdf->SetX(19);
-        $pdf->Cell(96, 8, 'CONCEPTE', 0, 0, 'L');
-        $pdf->Cell(18, 8, 'Q.', 0, 0, 'C');
-        $pdf->Cell(31, 8, 'PREU', 0, 0, 'R');
-        $pdf->Cell(32, 8, 'IMPORT', 0, 1, 'R');
+        // Exactly the same horizontal column boundaries as tableRow().
+        $pdf->Cell(96, $labelHeight, 'CONCEPTE', 0, 0, 'L');
+        $pdf->Cell(18, $labelHeight, 'Q.', 0, 0, 'C');
+        $pdf->Cell(31, $labelHeight, 'PREU', 0, 0, 'R');
+        $pdf->Cell(28, $labelHeight, 'IMPORT', 0, 0, 'R');
+        $pdf->SetY($y + $headerHeight);
     }
 
     private function tableRow(\tFPDF $pdf, array $row): void
@@ -331,7 +341,8 @@ final class PrismaBrandedTfpdfInvoiceLayout
         }
         $pdf->Cell(18, 5, $quantity, 0, 0, 'C');
         $pdf->Cell(31, 5, $this->localeAmount((string) $row[2] . ' €'), 0, 0, 'R');
-        $pdf->Cell(32, 5, $this->localeAmount((string) $row[3] . ' €'), 0, 0, 'R');
+        // Keep amount flush with the IMPORT label, with 4 mm of right padding.
+        $pdf->Cell(28, 5, $this->localeAmount((string) $row[3] . ' €'), 0, 0, 'R');
         $pdf->SetDrawColor(213, 222, 238);
         $pdf->SetLineWidth(0.22);
         $pdf->Line(19.0, $y + $height, 194.0, $y + $height);

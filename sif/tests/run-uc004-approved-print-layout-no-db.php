@@ -78,10 +78,22 @@ $check('Issuer and recipient names are bold; postal lines are muted blue',
     str_contains($layout, "if (\$i === 0)")
     && str_contains($layout, "SetFont('Roboto', 'B', 8.9)")
     && str_contains($layout, 'SetTextColor(...self::MUTED)'));
-$check('Concept header and row both have 5mm left inset',
+$check('Concept header and row both preserve 5mm left inset',
     str_contains($layout, 'SetX(19)')
     && str_contains($layout, 'SetXY(19.0, $y + 4.0)')
     && str_contains($layout, 'max(15.0,'));
+$check('Blue table header has 2.5mm of top and bottom padding',
+    str_contains($layout, '$headerHeight = 11.0;')
+    && str_contains($layout, '$verticalPadding = 2.5;')
+    && str_contains($layout, '$labelHeight = $headerHeight - 2 * $verticalPadding;')
+    && str_contains($layout, '$pdf->SetY($y + $verticalPadding);')
+    && str_contains($layout, '$pdf->SetY($y + $headerHeight);'));
+$check('Quantity, price and amount columns align with the rows and preserve right padding',
+    str_contains($layout, 'Cell(96, $labelHeight')
+    && str_contains($layout, 'Cell(18, $labelHeight')
+    && str_contains($layout, 'Cell(31, $labelHeight')
+    && str_contains($layout, 'Cell(28, $labelHeight')
+    && str_contains($layout, 'Cell(28, 5, $this->localeAmount((string) $row[3]'));
 $check('Summary has reduced vertical padding without changing fiscal inputs',
     str_contains($layout, '84, 34.5')
     && str_contains($layout, '$y + 2.6')
