@@ -262,10 +262,12 @@ final class Uc020bDocumentReadyNotifier
     }
 
     /**
-     * Restore the original PrisMa documentary-discount email template, not
-     * the generic five-paragraph alternative. Deliberate pending-only changes:
-     * no unapproved price, discount category, document ID, payment link or
-     * uploaded evidence. Only the student name and course details are shown.
+     * Restore the original PrisMa documentary-discount email template and
+     * its category-specific explanation for the intended learner and the
+     * authorized Secretaria copy (owner's explicit instruction 11/11/2026).
+     * The administrative INSCRIPCIONS copy stays generic. None of the three
+     * emails includes document bytes, identification numbers, an unapproved
+     * price or a payment URL; category 5–8 never appears in the subject.
      *
      * @param array<string,mixed> $enrollment
      */
@@ -308,12 +310,17 @@ final class Uc020bDocumentReadyNotifier
         }
         $details .= '</div>';
 
-        // The original discount-confirmation template supplies the rest of
-        // the email unchanged. Only the original introductory sentence needs
-        // a neutral discount reference (never disclose categories 5–8).
+        // Recover the explanation from original/web/ajax/enviarInscripcio.php.
+        // The approved status is still pending; this describes only the
+        // requested discount and the evidence to be checked by Secretaria.
+        $discountType = (int)($enrollment['TIPUS_DESC'] ?? 0);
+        $discountReason = self::documentaryDiscountReason($discountType);
+        $discountIntro = $discountType === 8
+            ? 'per la situació de víctima de violència de gènere'
+            : 'per ser titular d’un ' . $discountReason;
         $intro = '<p>Hem rebut la teva sol·licitud amb les dades següents i '
             . 'des de PrisMa validarem els documents que ens has enviat '
-            . 'per aplicar el descompte.</p>';
+            . 'per aplicar els descomptes ' . $discountIntro . '.</p>';
 
         $body = (new Template())->getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false);
         $body = str_replace(
@@ -329,6 +336,18 @@ final class Uc020bDocumentReadyNotifier
             $body = '<p><strong>Referència interna:</strong> ' . $id . '</p>' . $body;
         }
         return $body;
+    }
+
+    /** Description of the documentary discount requested, never approval. */
+    private static function documentaryDiscountReason(int $type): string
+    {
+        return match ($type) {
+            5 => 'carnet de discapacitat',
+            6 => 'carnet de família nombrosa',
+            7 => 'carnet de família monoparental',
+            8 => 'situació de víctima de violència de gènere',
+            default => throw new InvalidArgumentException('UC020B_NOTICE_DISCOUNT_TYPE_INVALID'),
+        };
     }
 
     /** @param array<string,mixed> $enrollment */
