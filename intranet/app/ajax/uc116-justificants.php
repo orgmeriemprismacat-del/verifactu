@@ -12,11 +12,13 @@ try {
     require_once dirname(__DIR__, 2).'/app/UC116SecretaryAccess.php';
     UC116SecretaryAccess::assertEnabled();
     require dirname(__DIR__, 2).'/app/inc/comprovarSessio.php';
-    [$actor,$roles]=UC116SecretaryAccess::actor((bool)($configOk??false));
-    UC116SecretaryAccess::assertCsrf($_POST['csrf']??null);
     $action=$_POST['action']??null;
     if(!in_array($action,['list','preview','download','resolve'],true))
         throw new RuntimeException('UC116_SECRETARY_ACTION_UNAVAILABLE',422);
+    [$actor,$roles]=UC116SecretaryAccess::actor(
+        (bool)($configOk??false),$action==='resolve'?'WRITE':'READ'
+    );
+    UC116SecretaryAccess::assertCsrf($_POST['csrf']??null);
     $env=(string)getenv('SIF_ENV');
     $key=(string)(getenv('SIF_INTERNAL_API_KEY_ID')?:'');
     $secret=(string)(getenv('SIF_INTERNAL_API_SECRET')?:'');
@@ -97,3 +99,4 @@ try {
     header('Content-Type: application/json; charset=utf-8');
     echo '{"ok":false,"status":"REVIEW_REQUIRED"}';
 }
+

@@ -8,6 +8,8 @@ use Prisma\Sif\Service\DiscountEvidenceNoticeDeliverySource;
 use Prisma\Sif\Service\DiscountEvidenceNoticeContent;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\NotificationPhpMailerTransport;
+use Prisma\Sif\Service\DiscountSecretaryLegacySmtpProfile;
+use Prisma\Sif\Service\CourseLegacyNoticePolicy;
 
 // Never perform SMTP unless --send, explicit DEV flag and QA target.
 $send=in_array('--send',$argv,true);
@@ -15,10 +17,11 @@ if(count($argv)>2||isset($argv[1])&&!in_array($argv[1],['--send','--dry-run'],tr
     fwrite(STDERR,"Usage: php process-discount-evidence-notices.php [--dry-run|--send]\n");exit(64);
 }
 try{
+    // Cron inherits no web environment: load the private runtime before gates.
+    $config=require dirname(__DIR__).'/config/sif.php';
     if(getenv('SIF_ENV')!=='development'||($send && getenv('SIF_UC116_SMTP_DEV_ENABLED')!=='1')){
         throw new RuntimeException('UC116 SMTP remains disabled.');
     }
-    $config=require dirname(__DIR__).'/config/sif.php';
     $sif=ConnectionFactory::make($config);$web=ConnectionFactory::makeLegacy($config);
     if((string)$sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
         ||(string)$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'){
@@ -34,19 +37,15 @@ try{
     $verified=$source->load($sif,$web,$uuid);
     if(!$send){echo '{"ok":true,"status":"READY","send":false,"sensitive_document_included":false}',PHP_EOL;exit(0);}
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-    if(!filter_var($qa,FILTER_VALIDATE_EMAIL)||strpbrk($qa,"\r\n")!==false){
+    if(getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
+        ||!filter_var($qa,FILTER_VALIDATE_EMAIL)||strpbrk($qa,"\r\n")!==false
+        ||!CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+            getenv('WEB_DEV_SMTP_MODE'),getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),$qa)){
         throw new RuntimeException('UC116 QA SMTP address is required.');
     }
-    $transport=new NotificationPhpMailerTransport([
-        'env'=>'development','host'=>(string)getenv('SIF_SMTP_HOST'),
-        'username'=>(string)getenv('SIF_SMTP_USERNAME'),
-        'password'=>(string)getenv('SIF_SMTP_PASSWORD'),
-        'from_email'=>(string)getenv('SIF_SMTP_FROM_EMAIL'),
-        'from_name'=>(string)(getenv('SIF_SMTP_FROM_NAME')?:'Secretaria PrisMa'),
-        'security'=>(string)(getenv('SIF_SMTP_ENCRYPTION')?:'tls'),
-        'port'=>(int)(getenv('SIF_SMTP_PORT')?:587),
-        'dev_test_recipient'=>$qa,
-    ]);
+    $smtp=(new DiscountSecretaryLegacySmtpProfile())->resolve($web,'development');
+    $smtp['env']='development';$smtp['dev_test_recipient']=$qa;
+    $transport=new NotificationPhpMailerTransport($smtp);
     $message=DiscountEvidenceNoticeContent::build($verified['email'],$verified['review_result']??null);
     $delivery=new NotificationOutboxDeliveryService(new UuidGenerator());
     $claim=$delivery->claim($sif,$uuid,'SMTP');

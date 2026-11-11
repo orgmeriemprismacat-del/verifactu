@@ -20,30 +20,13 @@ final class UC019SecretaryAccess
         }
     }
 
-    public static function actor(bool $configOk): array
+    /** @return array{0:string,1:list<string>} */
+    public static function actor(bool $configOk, string $permission = 'READ'): array
     {
-        if (!$configOk || session_status() !== PHP_SESSION_ACTIVE
-            || !is_string($_SESSION['usuari'] ?? null)
-            || strlen($_SESSION['usuari']) > 65536) {
-            throw new RuntimeException('Sessio de secretaria no acreditada', 401);
-        }
-        require_once __DIR__ . '/Text.php';
-        require_once __DIR__ . '/Usuari.php';
-        require_once __DIR__ . '/SifAuthenticatedActor.php';
-        $user = @unserialize($_SESSION['usuari'], [
-            'allowed_classes' => [Usuari::class, Text::class],
-            'max_depth' => 64,
-        ]);
-        [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
-        $allowed = array_values(array_filter(array_map(
-            static fn ($s): string => strtoupper(trim($s)),
-            explode(',', (string) (getenv('SIF_USOC_MANAGE_ROLES') ?: ''))
-        )));
-        $given = array_map(static fn ($s): string => strtoupper(trim((string) $s)), $roles);
-        if ($allowed === [] || array_intersect($allowed, $given) === []) {
-            throw new RuntimeException('Sense autoritzacio per validar afiliacions USOC', 403);
-        }
-        return [$actorId, $roles];
+        // The only staff role policy is intra_dev.apartats. SIF deployment
+        // switches remain operational gates, not role configuration.
+        require_once __DIR__ . '/IntranetDiscountSectionAccess.php';
+        return IntranetDiscountSectionAccess::actor($configOk, $permission);
     }
 
     public static function enrollmentId(mixed $raw): int
@@ -73,3 +56,4 @@ final class UC019SecretaryAccess
         return strtolower($raw);
     }
 }
+

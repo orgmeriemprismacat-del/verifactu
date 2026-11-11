@@ -1,3 +1,7 @@
+## 2026-11-12 · Validar descomptes operatiu a INTRA DEV
+
+**ACORDADA per Meriem:** corregir «Consulta de descomptes no disponible o no autoritzada» i preparar l'apartat per utilitzar-lo. Autorització del personal exclusivament amb `apartats`, comprovació independent al SIF, integració visual, separació READ/WRITE i cua de docent novell amb reintents. Es reprèn #1673 sense restaurar el monòlit ni accessos públics als justificants. [Decisió, límits i traça](DEC-INTRA-DESCOMPTES-OPERATIU-DEV-2026-11-12-01.md) · [acord original d'apartats](DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01.md). Estat de proves i desplegament al procediment de lliurament.
+
 ## 2026-11-11 · DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01 — Restaurar el motiu del descompte al correu original
 
 **ACORDADA expressament per la responsable:** recuperar l'explicació específica dels tipus documentals 5–8 del correu original de matrícula en els **cossos** dirigits a l'alumne i al resguard de Secretaria; la còpia genèrica d'Inscripcions, l'assumpte, la pàgina pública i les URLs continuen sense aquest motiu. Queda **SUPERADA PARCIALMENT** l'exclusió de categoria de `DEC-UC020B-CONFIRMACIO-AVISOS-2026-11-09-01`; la custòdia, el bloqueig de cobrament i l'SMTP DEV es mantenen. **PENDENT VALIDACIÓ DE PRIVADESA abans de SMTP real.** [Decisió i traçabilitat](DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01.md) · PR #1677. Cap FTP/DDL/desplegament autoritzat.

@@ -32,8 +32,12 @@ final class IntranetDevHome
         } finally { $db->closeStmt(); }
     }
 
-    private static function icon(string $html): string
+    private static function icon(string $html, string $route): string
     {
+        // Safe display fallback until intra_dev.apartats.ICONA is reconciled.
+        if (rtrim($route, '/') === '/alumnes/validar-descomptes') {
+            return '<i class="material-icons" aria-hidden="true">fact_check</i>';
+        }
         preg_match('/class=[\'\"][^\'\"]*material-icons[^\'\"]*[\'\"][^>]*>\s*([a-z0-9_]+)\s*</i', $html, $match);
         return '<i class="material-icons" aria-hidden="true">' . self::e($match[1] ?? 'folder') . '</i>';
     }
@@ -72,7 +76,7 @@ final class IntranetDevHome
                 || (int) $a['ID_NIVELL_PARE'] !== $parent
                 || (int) $a['ID'] === $parent) continue;
             $children = self::tree($sections, (int) $a['ID'], $depth + 1);
-            $label = self::icon((string) $a['ICONA']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
+            $label = self::icon((string) $a['ICONA'], (string) $a['URL']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
             if ($children !== '') {
                 // Developer may itself be the legacy calendar route. Once the
                 // new submenu is attached, preserve that existing action as
@@ -188,6 +192,16 @@ final class IntranetDevHome
         $sections = array_values(array_filter($sections,
             static fn(array $section): bool => !IntranetAccessManagerRoute::isProtected((string)$section['URL'])
                 || $showProtectedMenu));
+        $visibleIds = array_column($sections, 'ID');
+        foreach ($sections as &$section) {
+            // An authorized child must remain reachable even if its grouping
+            // label has no permission. This grants no access to that parent.
+            if ($section['URL'] === '/alumnes/validar-descomptes/'
+                && !in_array($section['ID_NIVELL_PARE'], $visibleIds)) {
+                $section['ID_NIVELL_PARE'] = 0;
+            }
+        }
+        unset($section);
         $byId = [];$home = null;
         foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
         $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'Perfil';
@@ -210,12 +224,16 @@ final class IntranetDevHome
             // content. The route must also be an actual visible apartats row.
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
-            if ($route !== '/facturacio-sif-bloquejar-enllac.php'
+            $pageTitles = [
+                '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
+                '/alumnes/validar-descomptes/' => 'Validació de descomptes',
+            ];
+            if (!is_string($route) || !isset($pageTitles[$route])
                 || !is_string($content)
                 || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $route)) {
                 throw new RuntimeException('INTRA_DEV_AUTHORIZED_PAGE_NOT_VISIBLE', 403);
             }
-            $title = 'Anul·lar enllaç de pagament';
+            $title = $pageTitles[$route];
             $body = $content;
         } elseif ($selected !== null) {
             if (!is_string($selected) || preg_match('/^[1-9][0-9]{0,9}$/D', $selected) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
@@ -257,3 +275,4 @@ final class IntranetDevHome
             . '<div id="content-page" class="px-3 py-2">' . $body . '</div></main></div>';
     }
 }
+

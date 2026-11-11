@@ -20,7 +20,16 @@ try {
     }
 
     require dirname(__DIR__, 3) . '/app/inc/comprovarSessio.php';
-    [$actorId, $roles] = UC019SecretaryAccess::actor((bool) ($configOk ?? false));
+    $action = $_POST['action'] ?? null;
+    if (!is_string($action) || !in_array($action, [
+        'list', 'preview', 'decide', 'payment-access'
+    ], true)) {
+        throw new RuntimeException('Accio de secretaria no admesa', 422);
+    }
+    [$actorId, $roles] = UC019SecretaryAccess::actor(
+        (bool) ($configOk ?? false),
+        in_array($action, ['list', 'preview'], true) ? 'READ' : 'WRITE'
+    );
 
     $expectedCsrf = $_SESSION['csrf_validar_descomptes'] ?? null;
     $csrf = $_POST['csrfToken'] ?? null;
@@ -31,7 +40,6 @@ try {
         throw new RuntimeException('Token de sessio no valid', 403);
     }
 
-    $action = $_POST['action'] ?? null;
     require_once dirname(__DIR__, 3) . '/app/SifInternalUsocClient.php';
     $client = new SifInternalUsocClient();
     if ($action === 'list') {
@@ -119,3 +127,4 @@ try {
             : 'Operacio de secretaria no disponible o no autoritzada.',
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 }
+

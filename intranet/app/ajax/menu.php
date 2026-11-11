@@ -36,11 +36,14 @@ try {
     $username = trim((string) $user->getUsuari()->get());
     if ($username === '' || strlen($username) > 120) $deny(401);
     $roles = [];
+    $discountRoles = [];
     foreach (($user->getRols() ?: []) as $role) {
         $r = (string) $role;
-        if (preg_match('/^[1-9][0-9]{0,9}$/D', $r) === 1
-            && (float) $r <= 2147483647
-            && !in_array($r, ['10','11','12','72'], true)) $roles[$r] = $r;
+        if (preg_match('/^(0|[1-9][0-9]{0,9})$/D', $r) === 1
+            && (float) $r <= 2147483647) {
+            $discountRoles[$r] = $r;
+            if (!in_array($r, ['10','11','12','72'], true)) $roles[$r] = $r;
+        }
     }
     $roles = array_values($roles);
     if ($action === 'shell') {
@@ -56,7 +59,7 @@ try {
     }
     if ($action === 'roles_user') {
         // A UI hint only. Business permissions are checked at each controller.
-        echo implode('|', $roles);
+        echo implode('|', ($_GET['url'] ?? null) === '/alumnes/validar-descomptes/' ? $discountRoles : $roles);
         return;
     }
     $db = new ConnexioIntranet();
@@ -90,6 +93,11 @@ try {
             if (!is_string($path) || strlen($path) > 200 || !str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '..'))
                 throw new RuntimeException('INVALID_ROUTE', 422);
             $route = $path;
+            if ($route === '/alumnes/validar-descomptes/') {
+                require_once $intranetRoot . '/app/IntranetDiscountSectionAccess.php';
+                IntranetDiscountSectionAccess::authorize($user, 'READ');
+                $roles = array_values($discountRoles);
+            }
             $stmt = $db->prepare('SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2');
             $stmt->bind_param('s', $route);
             $stmt->execute();
@@ -98,7 +106,8 @@ try {
             $stmt->bind_result($viewRoles, $editRoles);
             $stmt->fetch();
             $db->closeStmt();
-            if (!$user->tePermisVisualitzacio((string) $viewRoles)) throw new RuntimeException('ACCESS_DENIED', 403);
+            if ($route !== '/alumnes/validar-descomptes/'
+                && !$user->tePermisVisualitzacio((string) $viewRoles)) throw new RuntimeException('ACCESS_DENIED', 403);
             echo implode('|', array_values(array_intersect(explode('|', (string) $editRoles), $roles)));
             return;
         }
@@ -109,11 +118,18 @@ try {
         $items = [];
         while ($stmt->fetch()) {
             if (count($items) >= 500) throw new RuntimeException('MENU_TOO_LARGE', 503);
-            if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $roles) === []) continue;
+            $visibleRoles = (string) $url === '/alumnes/validar-descomptes/' ? $discountRoles : $roles;
+            if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $visibleRoles) === []) continue;
             $items[(int) $id] = ['id'=>(int) $id,'parent'=>(int) $parent,'icon'=>(string) $icon,
                 'name'=>(string) $name,'url'=>(string) $url];
         }
         $db->closeStmt();
+        foreach ($items as &$entry) {
+            if ($entry['url'] === '/alumnes/validar-descomptes/' && !isset($items[$entry['parent']])) {
+                $entry['parent'] = 0;
+            }
+        }
+        unset($entry);
         $href = static function (string $route) use ($intranetRoot): ?string {
             $known = [
                 '/home/' => '/',
@@ -142,7 +158,10 @@ try {
                 if ($entry['parent'] !== $parent || $entry['id'] === $parent) continue;
                 $children = $render($entry['id'], $ancestors);
                 preg_match('~>([a-z_]{2,40})<~i', $entry['icon'], $m);
-                $glyph = '<i class="material-icons" aria-hidden="true">' . $esc($m[1] ?? 'folder') . '</i>';
+                // A validation action is not a folder; preserve other DB icons.
+                $iconName = $entry['url'] === '/alumnes/validar-descomptes/'
+                    ? 'fact_check' : ($m[1] ?? 'folder');
+                $glyph = '<i class="material-icons" aria-hidden="true">' . $esc($iconName) . '</i>';
                 $active = $selected === $entry['url'] ? ' active' : '';
                 $n = $count++;
                 $out .= '<li class="nav-item' . $active . '" data-nitem="' . $n . '">';
@@ -171,3 +190,4 @@ try {
     $status = (int) $error->getCode();
     $deny(in_array($status, [401,403,405,422,503], true) ? $status : 503);
 }
+

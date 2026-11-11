@@ -2,13 +2,26 @@
 declare(strict_types=1);
 
 /**
- * UC-116 metadata-only permission. This does not grant access to evidence
- * bytes or to DECIDE_DISCOUNT, and never derives an actor from a browser ID.
+ * UC-116 metadata only. No separate role allowlist: section permissions are
+ * resolved from intra_dev.apartats for the route that exposes the data.
+ * Private evidence/case grants and commercial decisions are separate.
  */
 final class UC116DiscountSummaryAccess
 {
-    public static function actor(bool $sessionRechecked): array
-    {
+    public static function actor(
+        bool $sessionRechecked,
+        string $page = '/alumnes/mostrar-alumne/'
+    ): array {
+        if (!in_array($page, [
+            '/alumnes/mostrar-alumne/',
+            '/alumnes/validar-descomptes/',
+        ], true)) {
+            throw new RuntimeException('UC116_DISCOUNT_SUMMARY_ROUTE_UNKNOWN', 403);
+        }
+        if ($page === '/alumnes/validar-descomptes/') {
+            require_once __DIR__ . '/IntranetDiscountSectionAccess.php';
+            return IntranetDiscountSectionAccess::actor($sessionRechecked, 'READ');
+        }
         if (!$sessionRechecked || session_status() !== PHP_SESSION_ACTIVE
             || !is_string($_SESSION['usuari'] ?? null)
             || strlen($_SESSION['usuari']) > 65536) {
@@ -17,70 +30,11 @@ final class UC116DiscountSummaryAccess
         require_once __DIR__ . '/Text.php';
         require_once __DIR__ . '/Usuari.php';
         require_once __DIR__ . '/SifAuthenticatedActor.php';
-        $user = @unserialize($_SESSION['usuari'], [
-            'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64,
-        ]);
+        require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
+        $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']);
         [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-        // Reuse the legacy source of truth: usuaris.ROLS stores role IDs
-        // and intranet.rols maps (ID -> ROL). Session roles were already
-        // refreshed from usuaris by comprovarSessio.php. No guessed numeric
-        // IDs, default grants, or deployment role-list configuration.
-        if (!self::hasMetadataRole($roles)) {
-            throw new RuntimeException('UC116_DISCOUNT_SUMMARY_ROLE_REQUIRED', 403);
-        }
+        LegacyInvoiceReadAuthorization::assertCanView($user, $page);
         return [$actor, $roles];
-    }
-
-    /** Resolve only the three business-approved read roles, from Intranet DB. */
-    private static function hasMetadataRole(array $roles): bool
-    {
-        $db = null;
-        try {
-            require_once __DIR__ . '/ConnexioIntranet.php';
-            $db = new ConnexioIntranet();
-            $db->connectarBD();
-            $ids = array_values(array_unique(array_map(
-                static fn($v): string => trim((string) $v), $roles
-            )));
-            if ($ids === [] || count($ids) > 32) return false;
-            foreach ($ids as $rawId) {
-                // Historical role IDs are numeric; reject malformed role
-                // tokens rather than comparing names supplied by the client.
-                if (!preg_match('/^[1-9][0-9]{0,8}$/D', $rawId)) return false;
-                $id = (int) $rawId;
-                $stmt = $db->prepare('SELECT ROL FROM rols WHERE ID=?');
-                $stmt->bind_param('i', $id);
-                $stmt->execute();
-                $stmt->store_result();
-                if ($stmt->num_rows !== 1) return false;
-                $stmt->bind_result($roleName);
-                if (!$stmt->fetch()) return false;
-                $db->closeStmt();
-                if (in_array(self::canonicalRole((string) $roleName), [
-                    'SECRETARIA', 'GESTIO', 'FACTURACIO'
-                ], true)) return true;
-            }
-            return false;
-        } catch (Throwable $error) {
-            // DB grants/schema unavailable: no reading private student state.
-            return false;
-        } finally {
-            if ($db !== null) {
-                try { $db->desconectarBD(); } catch (Throwable $ignored) {}
-            }
-        }
-    }
-
-    /** Canonical human role names from Intranet. No broad substring checks. */
-    private static function canonicalRole(string $value): string
-    {
-        $ascii = strtr(trim($value), [
-            'à'=>'a','è'=>'e','é'=>'e','í'=>'i','ï'=>'i','ò'=>'o',
-            'ó'=>'o','ú'=>'u','ü'=>'u','ç'=>'c',
-            'À'=>'A','È'=>'E','É'=>'E','Í'=>'I','Ï'=>'I','Ò'=>'O',
-            'Ó'=>'O','Ú'=>'U','Ü'=>'U','Ç'=>'C',
-        ]);
-        return strtoupper($ascii);
     }
 
     public static function csrfToken(): string
@@ -115,3 +69,4 @@ final class UC116DiscountSummaryAccess
         return (int) $value;
     }
 }
+

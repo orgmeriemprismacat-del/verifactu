@@ -6,6 +6,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\DiscountSectionIntranetAcl;
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
@@ -22,11 +23,6 @@ try {
     $actor=(new InternalApiAuthenticator($db,new InternalApiRequestRepository(),
         (string)($api['key_id']??''),(string)($api['secret']??''),(int)($api['max_clock_skew_seconds']??300)))
         ->authenticate($_SERVER,$raw,'POST','/api/discount-evidence/queue.php');
-    $policy=require dirname(__DIR__,3).'/config/discount-evidence.php';
-    $readRoles=(array)($policy['roles_by_action']['READ_EVIDENCE']??[]);
-    if($readRoles===[]||array_intersect((array)$actor['roles'],$readRoles)===[]) {
-        throw SifException::forbidden('UC116 queue read access not configured.');
-    }
     try{$body=json_decode($raw,true,8,JSON_THROW_ON_ERROR);}
     catch(JsonException){throw SifException::validation('Invalid UC116 queue JSON.');}
     $after=$body['after']??null;
@@ -35,6 +31,7 @@ try {
             ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$after)!==1))) {
         throw SifException::validation('Invalid UC116 queue cursor.');
     }
+    DiscountSectionIntranetAcl::authorize($config, $actor, 'uc116-queue', 'list');
     $sql="SELECT v.UUID_VALIDATION,o.PRODUCT_CODE,o.PRODUCT_EDITION "
         ."FROM discount_validation v JOIN commercial_operation o ON o.UUID_OPERATION=v.UUID_OPERATION "
         ."JOIN discount_evidence_access_grant g ON g.UUID_VALIDATION=v.UUID_VALIDATION "

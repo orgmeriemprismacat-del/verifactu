@@ -10,8 +10,19 @@ header('Referrer-Policy: no-referrer');
 require_once dirname(__DIR__, 2).'/app/UC020bSecretaryEvidenceGate.php';
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+        header('Allow: GET');
+        throw new RuntimeException('METHOD_NOT_ALLOWED', 405);
+    }
     require dirname(__DIR__).'/inc/comprovarSessio.php';
     UC020bSecretaryEvidenceGate::pageActor((bool)($configOk??false));
+    $canWrite = false;
+    try {
+        UC020bSecretaryEvidenceGate::actor((bool)($configOk??false), 'resolve');
+        $canWrite = true;
+    } catch (RuntimeException $denied) {
+        if ($denied->getCode() !== 403) throw $denied;
+    }
     if(!is_string($_SESSION['csrf_uc020b_evidence']??null)
         || preg_match('/^[a-f0-9]{64}$/D',$_SESSION['csrf_uc020b_evidence'])!==1) {
         $_SESSION['csrf_uc020b_evidence']=bin2hex(random_bytes(32));
@@ -19,7 +30,7 @@ try {
     $csrf=$_SESSION['csrf_uc020b_evidence'];
 } catch(Throwable $e) {
     $code=(int)$e->getCode();
-    $code=in_array($code,[401,403,503],true)?$code:503;
+    $code=in_array($code,[401,403,405,503],true)?$code:503;
     http_response_code($code);
     header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
     echo 'La revisio documental no esta disponible.';
@@ -41,12 +52,14 @@ button{padding:.6rem 1rem;cursor:pointer}button:disabled{opacity:.5;cursor:defau
 output{display:block;white-space:pre-wrap;background:#f4f4f4;border-radius:6px;padding:1rem;min-height:2rem}
 small{color:#555}
 </style></head>
-<body>
+<body data-uc020b-can-write="<?= $canWrite ? '1' : '0' ?>">
 <h1>Revisió documental restringida</h1>
+<p><a href="/alumnes/validar-descomptes/">Tornar a Validació de descomptes</a></p>
+<?php if (!$canWrite): ?><p>Tens permís de consulta; les modificacions requereixen permís d’edició de l’apartat.</p><?php endif; ?>
 <p>Només expedients ja registrats al SIF. No s'hi aproven imports ni es genera cap cobrament.</p>
 <form id="evidence" autocomplete="off">
 <input type="hidden" name="csrfToken" value="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
-<fieldset><legend>Sol·licitar expedient sensible pendent</legend>
+<fieldset<?= $canWrite ? '' : ' hidden disabled' ?>><legend>Sol·licitar expedient sensible pendent</legend>
 <p><small>Només per a una operació comercial que ja existeix al SIF i per a la qual tens una concessió explícita. No aprova cap preu.</small></p>
 <label for="operationUuid">UUID d’operació comercial SIF</label>
 <input id="operationUuid" type="text" maxlength="36" spellcheck="false" autocomplete="off">
@@ -60,17 +73,17 @@ small{color:#555}
 <label for="validation">UUID de validació</label>
 <input id="validation" name="uuid_validation" type="text" inputmode="text" spellcheck="false" maxlength="36" required placeholder="xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx">
 <p><button id="preview" type="button">Comprovar evidència</button> <button id="download" type="button" disabled>Descarregar per revisar</button></p></fieldset>
-<fieldset><legend>Adjuntar prova privada (només si tens permís)</legend>
+<fieldset<?= $canWrite ? '' : ' hidden disabled' ?>><legend>Adjuntar prova privada (només si tens permís)</legend>
 <label for="proof">Document PDF, JPEG o PNG (màxim 2 MiB)</label>
 <input id="proof" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
 <p><button id="submit" type="button">Enviar a custòdia privada</button></p></fieldset>
-<fieldset><legend>Decisió manual</legend>
+<fieldset<?= $canWrite ? '' : ' hidden disabled' ?>><legend>Decisió manual</legend>
 <p><small>Primer has de consultar la prova. La decisió es vincula al hash de la versió revisada.</small></p>
 <label for="decision">Decisió</label>
 <select id="decision"><option value="APPROVED">Aprovar document</option><option value="REJECTED">Denegar document</option></select>
 <label><input id="reviewed" type="checkbox" disabled> Confirmo que he revisat el document descarregat.</label>
 <p><button id="resolve" type="button" disabled>Registrar decisió</button></p></fieldset>
-<fieldset id="uc020bProjectionPanel"><legend>Projecció comercial després de la revisió documental</legend>
+<fieldset id="uc020bProjectionPanel"<?= $canWrite ? '' : ' hidden disabled' ?>><legend>Projecció comercial després de la revisió documental</legend>
 <p><small>Cal un expedient documental resolt i permisos concedits per la responsable. Cap acció d'aquesta pantalla emet factura, cobra o envia correus.</small></p>
 <label for="uc020bProjectionRequestId">Identificador estable de petició de preu</label>
 <input id="uc020bProjectionRequestId" type="text" maxlength="120" spellcheck="false" autocomplete="off" placeholder="Automàtic en consultar; o el mateix ID de la recuperació">
@@ -92,6 +105,7 @@ small{color:#555}
 (() => {
   'use strict';
   const form = document.getElementById('evidence');
+  const canWrite = document.body.getAttribute('data-uc020b-can-write') === '1';
   const uuid = document.getElementById('validation');
   const output = document.getElementById('status');
   const button = document.getElementById('resolve');
@@ -158,7 +172,7 @@ small{color:#555}
     return result;
   }
   async function createCase() {
-    if(busy)return;
+    if(!canWrite||busy)return;
     if(resolveRequestId!==null){
       setStatus('Hi ha una decisió pendent de reconciliar. No obris un altre expedient en aquesta sessió.');
       return;
@@ -194,6 +208,7 @@ small{color:#555}
   }
   async function run(action) {
     if(busy)return;
+    if(!canWrite && !['preview','download'].includes(action)) return;
     busy=true;
     document.getElementById('preview').disabled=true;
     document.getElementById('submit').disabled=true;
@@ -246,3 +261,4 @@ small{color:#555}
 </script>
 <script nonce="<?= htmlspecialchars($nonce,ENT_QUOTES,'UTF-8') ?>" src="/js/uc020b-price-projection.js"></script>
 </body></html>
+

@@ -1,0 +1,19 @@
+.discount-workspace{max-width:1120px;margin:0 auto;color:#263549;line-height:1.55}
+.discount-workspace .discount-intro{font-size:1.05rem;margin-bottom:1.25rem}
+.discount-workspace section,.discount-workspace details{background:#fff;border:1px solid #dce5ee;border-radius:12px;padding:1.35rem;margin:1.15rem 0;box-shadow:0 2px 7px #253e5b08}
+.discount-workspace h2{font-size:1.2rem;color:#245181;margin:0 0 .9rem;font-weight:600}
+.discount-workspace label{display:block;margin:.75rem 0 .35rem}
+.discount-workspace input,.discount-workspace select{padding:.6rem .75rem;border:1px solid #b8c9da;border-radius:6px;font:inherit;max-width:100%}
+.discount-workspace button{border:1px solid #276294;background:#276294;color:#fff;border-radius:6px;padding:.6rem 1rem;font:inherit;margin:.45rem .5rem .45rem 0;cursor:pointer}
+.discount-workspace button:hover{background:#1d4d78}
+.discount-workspace button:disabled{opacity:.5;cursor:not-allowed}
+.discount-workspace button:focus-visible,.discount-workspace input:focus-visible,.discount-workspace a:focus-visible{outline:3px solid #5daae1;outline-offset:3px}
+.discount-workspace ul{padding-left:1.3rem}
+.discount-workspace li{padding:.3rem 0}
+.discount-workspace output{display:block;white-space:pre-wrap;margin-top:.5rem;min-height:1.5rem}
+.discount-workspace .error{color:#a11919}
+.discount-workspace .discount-notice{border-left:4px solid #2e76a5;background:#f0f6fb;padding:.85rem 1rem;border-radius:6px}
+.discount-workspace summary{cursor:pointer;font-weight:600}
+.discount-workspace small{color:#516375}
+.discount-workspace [hidden]{display:none!important}
+@media(max-width:600px){.discount-workspace section{padding:1rem}.discount-workspace button{max-width:100%}}

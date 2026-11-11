@@ -4,6 +4,17 @@
 // production flag prevents an accidental PROD activation when testing DEV.
 $root = dirname(__DIR__, 3);
 require_once $root . '/app/NoviceSecretaryRuntimeGate.php';
+require_once $root . '/app/IntranetRuntimeEnvironment.php';
+try {
+    IntranetRuntimeEnvironment::load();
+} catch (Throwable $error) {
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store, max-age=0');
+    echo json_encode(['ok'=>false, 'error_code'=>'UC111_RUNTIME_UNAVAILABLE',
+        'mutation_performed'=>false, 'notification_queued'=>false]);
+    return;
+}
 
 if (!NoviceSecretaryRuntimeGate::fromEnvironment()) {
     http_response_code(503);
@@ -34,9 +45,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 // The canonical session bootstrap revalidates the current DB credentials,
 // roles and serialized-class allowlist before any WEB/SIF operation.
 try {
-require_once $root . '/app/LegacyInvoiceReadContext.php';
+require_once $root . '/app/IntranetDiscountSectionAccess.php';
 require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
-require_once $root . '/app/LegacyConnexioWeb.php';
+require_once $root . '/app/NoviceSecretaryWebWriterConnection.php';
 require_once $root . '/app/LegacyNoviceDecisionWriter.php';
 require_once $root . '/app/NoviceSecretaryCutoverGuard.php';
 require_once $root . '/app/LegacyNoviceValidationLookup.php';
@@ -44,21 +55,18 @@ require_once $root . '/app/SifAuthenticatedActor.php';
 require_once $root . '/app/SifInternalNovicePromotionClient.php';
 require_once $root . '/app/NoviceValidationRequestMemo.php';
 
-	[$secretaryUser, $secretaryIntranet] = LegacyInvoiceReadContext::open('/alumnes/validar-descomptes/');
-	LegacyInvoiceMutationAuthorization::assertSameOrigin();
-	LegacyInvoiceMutationAuthorization::assertCanEdit(
-		$secretaryUser, $secretaryIntranet, '/alumnes/validar-descomptes/'
+	require $root . '/app/inc/comprovarSessio.php';
+	[$actorId, $actorRoles] = IntranetDiscountSectionAccess::actor(
+		(bool) ($configOk ?? false), 'WRITE'
 	);
+	LegacyInvoiceMutationAuthorization::assertSameOrigin();
 
-	$csrfSessio = (string) ($_SESSION['csrf_validar_descomptes'] ?? '');
-	$csrfRebut = (string) ($_POST['csrfToken'] ?? '');
-	if ($csrfSessio === '' || $csrfRebut === '' || !hash_equals($csrfSessio, $csrfRebut)) {
+	$csrfSessio = $_SESSION['csrf_validar_docent_novell'] ?? null;
+	$csrfRebut = $_POST['csrfToken'] ?? null;
+	if (!is_string($csrfSessio) || !is_string($csrfRebut)
+        || preg_match('/^[a-f0-9]{64}$/D', $csrfSessio) !== 1
+        || !hash_equals($csrfSessio, $csrfRebut)) {
 		throw new RuntimeException('Error: token CSRF no vàlid.', 403);
-	}
-
-	$rolsEdicio = (string) $secretaryIntranet->consultaRolsEdiicio('/alumnes/validar-descomptes/');
-	if ($rolsEdicio === '' || !$secretaryUser->tePermisVisualitzacio($rolsEdicio)) {
-		throw new RuntimeException('Error: no tens permisos per validar docents novells.', 403);
 	}
 
 	$idInscRaw = $_POST['idInsc'] ?? null;
@@ -81,7 +89,6 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
 
 	$idInsc = (int) $idInscRaw;
 	$verificat = (int) $verificatRaw;
-	[$actorId, $actorRoles] = SifAuthenticatedActor::fromUser($secretaryUser);
 
 	try {
 		$cachedResponse = NoviceValidationRequestMemo::cachedResponse(
@@ -113,17 +120,14 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
 	);
 
 	if ($currentLegacyStatus === 0) {
-		$web = new LegacyConnexioWeb();
+		$web = NoviceSecretaryWebWriterConnection::open();
 		try {
-			$web->connectarBD();
-			if (!$web->connexio instanceof mysqli || !$web->connexio->set_charset('utf8mb4')) {
+			if (!$web instanceof mysqli || !$web->set_charset('utf8mb4')) {
 				throw new RuntimeException('UC111_WEB_CONNECTION_UNTRUSTED', 503);
 			}
-			$write = (new LegacyNoviceDecisionWriter())->apply($web->connexio, $idInsc, $verificat);
+			$write = (new LegacyNoviceDecisionWriter())->apply($web, $idInsc, $verificat);
 		} finally {
-			if ($web->connexio instanceof mysqli) {
-				$web->desconectarBD();
-			}
+			$web->close();
 		}
 		$resultat = $write['status'] === 'REUSED'
 			? 'La decisió de docent novell ja constava aplicada al sistema WEB.'
@@ -152,6 +156,17 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
 		$requestId, $idInsc, $verificat, $actorId, $resultat
 	);
 
+	if (($_POST['responseFormat'] ?? null) === 'json') {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        echo json_encode([
+            'ok'=>true, 'idInsc'=>$idInsc, 'requestId'=>$requestId,
+            'status'=>$currentLegacyStatus === $desiredLegacyStatus ? 'ALREADY_APPLIED' : 'APPLIED',
+            'notification_queued'=>true, 'message'=>$resultat,
+        ], JSON_THROW_ON_ERROR);
+        return;
+    }
 	header('Content-Type: text/plain; charset=utf-8');
 	header('Cache-Control: private, no-store, max-age=0');
 	header('X-Content-Type-Options: nosniff');
@@ -160,10 +175,17 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
 } catch (Throwable $error) {
     $code = (int) $error->getCode();
     http_response_code(in_array($code, [401, 403, 405, 409, 422, 503], true) ? $code : 503);
-    header('Content-Type: text/plain; charset=utf-8');
     header('Cache-Control: private, no-store, max-age=0');
+    if (($_POST['responseFormat'] ?? null) === 'json') {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok'=>false, 'code'=>'UC111_DECISION_INCOMPLETE',
+            'message'=>'La decisió no s’ha completat. Conserva el mateix identificador per recuperar-la.']);
+        return;
+    }
+    header('Content-Type: text/plain; charset=utf-8');
     // Never echo SQL, actor credentials, signed requests or transport errors.
     echo 'Error: la decisió JASOM no s’ha completat; conserva el mateix identificador de petició per recuperar-la.';
 }
 
 ?>
+

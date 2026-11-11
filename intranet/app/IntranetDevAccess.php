@@ -110,7 +110,7 @@ final class IntranetDevAccess
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
@@ -128,7 +128,7 @@ final class IntranetDevAccess
         $paymentJsVersion = $paymentLinkAdmin
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')) . '</title>'
+            . '<title>' . ($discountPage !== null ? 'Validació de descomptes | Intranet DEV' : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV'))) . '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
@@ -143,8 +143,12 @@ final class IntranetDevAccess
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
             . ($paymentLinkAdmin ? '<script defer src="/js/sif-payment-link-admin.js?v=' . $paymentJsVersion . '"></script>' : '')
-            . '</head>'
-            . '<body class="' . ($portal ? 'portal-page' : 'auth-page') . '">';
+            . ($discountPage !== null ? self::discountAssets($discountPage) : '')
+            . '</head><body class="' . ($portal ? 'portal-page' : 'auth-page') . '"'
+            . ($discountPage !== null
+                ? ' data-uc019-actor="' . self::escape($discountPage['actor_scope'])
+                    . '" data-uc019-can-write="' . (!empty($discountPage['can_write']) ? '1' : '0') . '"'
+                : '') . '>';
         if ($portal) echo $body;
         else echo '<div class="contingut auth-frame"><main class="card auth-card"><header class="card-header"><p class="title fw-bold mb-0">ACCÉS A LA INTRANET <i class="material-icons" aria-hidden="true">login</i></p></header><div class="card-body">' . $body . '</div></main></div>';
         echo '</body></html>';exit;
@@ -175,6 +179,35 @@ final class IntranetDevAccess
         header('Referrer-Policy: no-referrer');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         self::page($body, true, false, true);
+    }
+
+    /** Calling controller has already authenticated and checked apartats. */
+    public static function renderDiscountPortal(string $body, array $page): never
+    {
+        header('Cache-Control: no-store, private, max-age=0');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, true, false, false, $page);
+    }
+
+    private static function discountAssets(array $page): string
+    {
+        $html = '<link rel="stylesheet" href="/css/validar-descomptes.css">';
+        foreach ([
+            'csrf-token-uc116-discount-summary' => 'csrf_summary',
+            'csrf-token-validar-descomptes' => 'csrf_usoc',
+            'csrf-token-validar-docent-novell' => 'csrf_novice',
+        ] as $name => $key) {
+            $html .= '<meta name="' . $name . '" content="' . self::escape((string) ($page[$key] ?? '')) . '">';
+        }
+        foreach ([
+            'summary' => 'uc116-descompte-consulta.js',
+            'usoc' => 'uc019-secretaria.js',
+            'novice' => 'uc111-secretaria.js',
+        ] as $key => $file) {
+            if (!empty($page[$key])) $html .= '<script defer src="/js/' . $file . '"></script>';
+        }
+        return $html;
     }
 
     private static function webKey(): string
@@ -422,3 +455,4 @@ final class IntranetDevAccess
     }
 
 }
+

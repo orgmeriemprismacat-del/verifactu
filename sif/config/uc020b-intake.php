@@ -35,7 +35,10 @@ $roleList = static function (array $values, string $reason, string $pattern): ar
     return $values;
 };
 
-$requestRoles = $roleList(
+$requestRoles = isset($intranetDiscountAuthorization)
+    && $intranetDiscountAuthorization instanceof \Prisma\Sif\Service\DiscountSectionIntranetAcl
+    ? $intranetDiscountAuthorization->intakeRoles()
+    : $roleList(
     $decode('SIF_UC020B_INTAKE_REQUEST_ROLES_JSON'),
     'UC020B_INTAKE_REQUEST_ROLES_INVALID',
     '/^[A-Z0-9][A-Z0-9_.:-]{0,63}$/D'
