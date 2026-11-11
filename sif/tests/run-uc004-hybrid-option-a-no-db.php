@@ -26,26 +26,31 @@ $check('Curved wash uses a supported cubic PDF path with restricted A4 bounds',
     && str_contains($canvas, "'c'")
     && str_contains($canvas, "'h f'")
     && str_contains($canvas, '$this->_out('));
-$check('Header curve now has visible corporate contrast, not near-white on near-white',
+$check('Header curve is softer and confined behind PrisMa',
     str_contains($layout, 'SetFillColor(248, 250, 253)')
-    && str_contains($layout, 'SetFillColor(232, 239, 250)')
-    && !str_contains($layout, 'SetFillColor(243, 247, 253)')
-    && str_contains($layout, 'fillCurvedHeaderAccent($headerBottom)'));
+    && str_contains($layout, 'SetFillColor(238, 243, 251)')
+    && !str_contains($layout, 'SetFillColor(232, 239, 250)')
+    && str_contains($layout, 'fillCurvedHeaderAccent($headerBottom)')
+    && str_contains($canvas, '$p(72.0, 0.0)')
+    && str_contains($canvas, '$p(75.0, 17.0)')
+    && str_contains($canvas, '$p(0.0, $curveEndY)'));
 $check('No added bar, only approved owner transparent PNG',
     str_contains($layout, 'logo_prisma_sense_subtitol.png')
     && str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
     && str_contains($layout, 'Image($logoPath, 18.5, $logoY')
     && !str_contains($layout, '$barHeight =')
     && !str_contains($layout, 'Rect(14.0, $barY'));
-$check('FACTURA pill is visibly legible but still within the blue-gray palette',
-    str_contains($layout, '$pillHeight = 9.1;')
-    && str_contains($layout, 'SetFillColor(225, 234, 247)')
+$check('FACTURA pill is smaller and its text is aligned with number and dates',
+    str_contains($layout, '$identityX = 84.0;')
+    && str_contains($layout, '$pillWidth = $type === ')
+    && str_contains($layout, '$pillHeight = 7.8;')
+    && str_contains($layout, 'SetFillColor(230, 237, 249)')
     && str_contains($layout, '$headingSize = $type ===')
     && str_contains($layout, 'roundedRect($pillX, $pillY')
     && str_contains($layout, 'Fiscal invoice heading exceeds the pill width'));
-$check('Header label and number use immutable content, not sample values',
-    str_contains($layout, 'Cell($identityWidth - 5.0, 6.1, $heading')
-    && str_contains($layout, 'MultiCell($identityWidth, 5.3, $number')
+$check('Compact invoice block prints the original fiscal number and dated lines',
+    str_contains($layout, 'Cell($pillWidth - 5.0, 6.0, $heading')
+    && str_contains($layout, 'Cell($identityWidth, 6.3, $number')
     && str_contains($layout, 'foreach ($dates as $date)')
     && !str_contains($layout, '2026/002922'));
 $check('QR size, blue image and full bleed divider remain unchanged',
