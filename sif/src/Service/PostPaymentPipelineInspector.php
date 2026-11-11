@@ -162,10 +162,21 @@ final class PostPaymentPipelineInspector
         // Preserve the distinct original recipients as separate durable
         // notification rows. Never infer a Sent status from the fiscal mail.
         $legacyStatus = $this->legacyMailStatuses($db,$order);
+        $firstBlocker = ($intent['ESTAT_AEAT'] ?? null) !== 'ACCEPTED'
+            ? 'AEAT'
+            : ($readyPdfCount === 0 ? 'PDF' : (
+                $mailStatus === 'MISSING_MAIL_OUTBOX' ? 'MAIL_OUTBOX' : (
+                    !$emailMatches ? 'RECIPIENT_PROVENANCE' : (
+                        $mailStatus === 'SENT' ? 'COMPLETE' : 'SMTP_QA'
+                    )
+                )
+            ));
 
         return [
             'ds_order' => $order,
             'status' => 'INSPECTED',
+            // INSPECTED describes read-only query success, not delivery.
+            'first_unfinished_stage' => $firstBlocker,
             'invoice_number' => (string) ($intent['NUM_VISIBLE'] ?? ''),
             'invoice_issued' => ($intent['ESTAT_FACTURA'] ?? null) === 'ISSUED',
             'payment_confirmed' => true,
@@ -199,16 +210,29 @@ final class PostPaymentPipelineInspector
                 'aeat' => $aeatStatus === 'MISSING_AEAT_JOB'
                     ? 'RECONCILE_FISCAL_QUEUE' : (
                     ($intent['ESTAT_AEAT'] ?? null) === 'ACCEPTED'
-                    ? 'AEAT_ACCEPTED' : 'CHECK_AEAT_TEST_WORKER_AND_QUEUE'),
+                    ? 'AEAT_ACCEPTED' : (
+                        getenv('SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED') !== '1'
+                        ? 'AEAT_TEST_WORKER_DISABLED'
+                        : 'CHECK_AEAT_READINESS_AND_QUEUE'
+                    )),
                 'pdf' => $readyPdfCount > 0
                     ? 'CHECK_PDF_CUSTODY_AND_QR_READBACK' : (
                     $pdfStatus === 'MISSING_PDF_JOB'
-                        ? 'INSPECT_MISSING_PDF_JOB_RECOVERY'
-                        : 'CHECK_DOCUMENT_WORKER'),
-                'mail' => $mail === null
-                    ? 'OUTBOX_MISSING' : (
-                    $emailMatches ? 'WAIT_AEAT_AND_PDF_THEN_SMTP_QA'
-                        : 'REVIEW_RECIPIENT_PROVENANCE'),
+                        ? 'INSPECT_MISSING_PDF_JOB_RECOVERY' : (
+                        getenv('SIF_POSTPAYMENT_PDF_DEV_ENABLED') !== '1'
+                        ? 'PDF_WORKER_DISABLED' : 'CHECK_DOCUMENT_WORKER'
+                    )),
+                'mail' => $mail === null ? 'OUTBOX_MISSING' : (
+                    !$emailMatches ? 'REVIEW_RECIPIENT_PROVENANCE' : (
+                    $mailStatus === 'SENT' ? 'ALREADY_SENT' : (
+                    in_array($mailStatus, ['SENDING','FAILED'], true)
+                        ? 'MAIL_DELIVERY_REQUIRES_REVIEW' : (
+                    ($intent['ESTAT_AEAT'] ?? null) !== 'ACCEPTED'
+                        ? 'WAIT_AEAT_ACCEPTANCE' : (
+                    $readyPdfCount === 0 ? 'WAIT_PRIVATE_PDF' : (
+                    getenv('SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED') !== '1'
+                        ? 'COURSE_FISCAL_SMTP_QA_DISABLED' : 'CHECK_SMTP_QA_TRANSPORT'
+                    )))))),
             ],
         ];
     }
