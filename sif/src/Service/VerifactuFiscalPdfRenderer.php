@@ -78,6 +78,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
     {
         $frozenIssuer = $this->frozenIssuerIdentity($payload);
         $invoiceType = $this->validatedInvoiceType($invoice, $payload);
+        $printMode = PrismaFiscalInvoicePrintMode::resolve($invoice, $payload);
         $this->assertAeatDocumentAmounts($invoice, $payload);
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
         $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
@@ -122,10 +123,17 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
                 fn (string $line): string => $this->e($line),
                 preg_split('/\r\n|\r|\n/u', $concept) ?: [$concept]
             ));
-            $rows .= '<tr><td>' . $conceptHtml . '</td>'
-                . '<td class="num">' . $this->e((string) ($line['quantity'] ?? '')) . '</td>'
-                . '<td class="num">' . $this->e((string) ($line['unit_price'] ?? '')) . '</td>'
-                . '<td class="num">' . $this->e((string) ($line['total'] ?? '')) . '</td></tr>';
+            if ($printMode === PrismaFiscalInvoicePrintMode::SCHOOL_CONCEPT_AMOUNT) {
+                // The two-column visual format does not change fiscal lines,
+                // taxes, quantities, unit prices or any amount in the ALTA.
+                $rows .= '<tr><td>' . $conceptHtml . '</td>'
+                    . '<td class="num">' . $this->e((string) ($line['total'] ?? '')) . '</td></tr>';
+            } else {
+                $rows .= '<tr><td>' . $conceptHtml . '</td>'
+                    . '<td class="num">' . $this->e((string) ($line['quantity'] ?? '')) . '</td>'
+                    . '<td class="num">' . $this->e((string) ($line['unit_price'] ?? '')) . '</td>'
+                    . '<td class="num">' . $this->e((string) ($line['total'] ?? '')) . '</td></tr>';
+            }
         }
 
         $address = array_filter([
@@ -163,7 +171,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '.invoice-exemption-law{font-size:7.3pt;line-height:1.3;color:#60759A;margin-top:5mm}'
             . '</style></head><body data-prisma-fiscal="v2"'
             . ' data-invoice-number="' . $this->e((string) ($invoice['num_visible'] ?? '')) . '"'
-            . ' data-invoice-type="' . $this->e($invoiceType) . '">'
+            . ' data-invoice-type="' . $this->e($invoiceType) . '"'
+            . ' data-invoice-print-mode="' . $this->e($printMode) . '">'
             . $qrHeader
             . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
             . '<div class="meta">'
@@ -178,7 +187,9 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . $this->e(implode(' · ', $address)) . '</div>'
             . '<div class="invoice-rectification">' . $rectificationMeta . '</div>'
             . '<div class="invoice-tax">' . $taxMeta . '</div></div>'
-            . '<table class="grid"><thead><tr><th>Concepte</th><th>Quantitat</th><th>Preu unitari</th><th>Total</th></tr></thead><tbody>'
+            . ($printMode === PrismaFiscalInvoicePrintMode::SCHOOL_CONCEPT_AMOUNT
+                ? '<table class="grid school"><thead><tr><th>Concepte</th><th>Import</th></tr></thead><tbody>'
+                : '<table class="grid"><thead><tr><th>Concepte</th><th>Quantitat</th><th>Preu unitari</th><th>Total</th></tr></thead><tbody>')
             . $rows . '</tbody></table>'
             . '<p class="invoice-total"><strong>Total factura: '
             . $this->e((string) ($payload['totals']['total'] ?? '')) . ' €</strong></p>'
