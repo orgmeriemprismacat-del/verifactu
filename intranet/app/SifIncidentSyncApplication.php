@@ -50,18 +50,15 @@ final class SifIncidentSyncApplication
             throw new RuntimeException('Unapproved SIF notification synchronization endpoint');
         }
 
-        $audienceRoles = NotificationAudienceResolver::parseRoleNames(
-            (string) (getenv('INTRA_NOTIFICACIONS_SIF_ROLS') ?: '')
-        );
         $signedRoles = NotificationAudienceResolver::parseRoleNames(
             (string) (getenv('SIF_INTERNAL_SYNC_ROLES') ?: '')
         );
         $actorId = trim((string) (getenv('SIF_INTERNAL_SYNC_ACTOR') ?: ''));
-        if ($audienceRoles === [] || $signedRoles === []
-            || $actorId === '' || strlen($actorId) > 120) {
+        if ($signedRoles === [] || $actorId === '' || strlen($actorId) > 120) {
             throw new RuntimeException('Missing configured SIF sync actor or recipient audience');
         }
-        $recipients = NotificationAudienceResolver::usersWithRoles($db, $audienceRoles);
+        // Match the same active apartats roles that expose the notifications screen.
+        $recipients = NotificationAudienceResolver::usersAllowedByApartat($db);
 
         // Runtime legacy component already present in intranet actual, not in this overlay.
         $clientPath = dirname(__DIR__) . '/SifInternalApiClient.php';
