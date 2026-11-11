@@ -47,10 +47,27 @@ $check('Rejected generated asset excluded from PAY deployment manifest',
             $name === 'resources/branding/logo_prisma_sense_subtitol.png')) === 0);
 $check('Private preview checks the new branded logo asset',
     str_contains($preview, "resources/branding/logo_prisma_sense_subtitol.png"));
-$check('Header uses the approved hierarchy: blue invoice word, smaller number, lighter dates',
-    str_contains($layout, "strlen(\$heading) > 22 ? 8.4 : 10.7")
-    && str_contains($layout, "SetFont('Roboto', 'B', 10.8)")
-    && str_contains($layout, '$dateY = 28.7'));
+$check('Header has the exact mockup hierarchy and balanced three-column placement',
+    str_contains($layout, '$identityX = 89.0')
+    && str_contains($layout, '$identityWidth = 62.0')
+    && str_contains($layout, "SetFont('Roboto', 'B', 11.2)")
+    && str_contains($layout, '$dateY = max(33.2,')
+    && str_contains($layout, '$headingSize = $type')
+    && str_contains($layout, 'GetStringWidth($heading)'));
+$check('Approved owner logo is larger but never distorted',
+    str_contains($layout, '$width = min(62.0, 24.8 * $ratio)')
+    && str_contains($layout, "18.0, 18.0, \$width, \$height, 'PNG'")
+    && str_contains($layout, 'logo_prisma_sense_subtitol.png'));
+$check('Header uses a slim, long accent and preserves the original 60.5mm divider',
+    str_contains($layout, '$pdf->Rect(14, 11.5, 1.15, 38.0')
+    && str_contains($layout, '$pdf->Line(14, 60.5, 196, 60.5)'));
+$check('QR frame size follows actual fiscal QR width and stays within the header',
+    str_contains($layout, '$qrY = 13.7;')
+    && str_contains($layout, '$legendY = $qrY + $size + 0.2;')
+    && str_contains($layout, '$frameHeight = $legendY + 4.0 + 1.3 - $frameY;')
+    && str_contains($layout, '$frameY + $frameHeight > 60.0')
+    && (13.7 + 40.0 + 0.2 + 4.0 + 1.3) < 60.0
+    && str_contains($layout, '$size < 30.0 || $size > 40.0'));
 $check('Fiscal QR has the correct real-print caption and retains VERI*FACTU',
     str_contains($layout, "'QR TRIBUTARI'")
     && str_contains($layout, "'VERI*FACTU'")
