@@ -86,7 +86,7 @@ final class PostPaymentCronResultRecorder
             // AEAT/worker source values are untrusted and may include private
             // paths, provider responses or credentials. Whitelist bounded
             // machine-readable reason/stage codes only; never copy stderr.
-            foreach (['reason', 'stage', 'error_stage'] as $field) {
+            foreach (['reason', 'stage', 'error_stage', 'configuration_error', 'database_error'] as $field) {
                 $value = $payload[$field] ?? null;
                 if (is_string($value)
                     && preg_match('/^[A-Z][A-Z0-9_]{0,79}$/D', $value) === 1) {
@@ -128,6 +128,16 @@ final class PostPaymentCronResultRecorder
                     }
                 }
                 $summary['worker_result']['alerts'] = $alerts;
+                $requiredFailures = [];
+                foreach (($payload['configuration_failed_checks'] ?? []) as $check) {
+                    if (count($requiredFailures) >= 30) break;
+                    if (is_string($check)
+                        && preg_match('/^[a-z][a-z0-9_]{1,79}$/D', $check) === 1) {
+                        $requiredFailures[] = $check;
+                    }
+                }
+                $summary['worker_result']['configuration_failed_checks'] =
+                    $requiredFailures;
                 $queue = $payload['queue'] ?? null;
                 if (is_array($queue)) {
                     $headStatus = $queue['head']['status'] ?? null;
