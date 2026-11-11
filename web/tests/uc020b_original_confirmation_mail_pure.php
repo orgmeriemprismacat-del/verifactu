@@ -30,6 +30,8 @@ $check(str_contains($student, 'background-color:#e8ecf5'), 'original details box
 $check(str_contains($student, 'Un cop confirmat, acabarem el procés de reserva'), 'original pending-discount template');
 $check(str_contains($student, 'Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres'), 'original mail closing');
 $check(str_contains($student, 'Hem rebut la teva sol·licitud amb les dades següents'), 'original student mail opening');
+$check(str_contains($student, 'per la situació de víctima de violència de gènere'), 'original discount reason for category 8');
+$check(str_contains($secretaria, 'per la situació de víctima de violència de gènere'), 'authorized Secretaria receives explanatory reason');
 $check(!str_contains($student, 'Secretaria revisarà la documentació abans de confirmar la plaça.'), 'no added mail copy');
 $check(!str_contains($student, 'No hi ha plaça reservada ni factura'), 'no extra mail disclaimer');
 $check(!str_contains($student, '125316'), 'student no internal ID');
@@ -37,15 +39,40 @@ $check(str_contains($secretaria, '125316'), 'secretaria private reference');
 $check(str_contains($inscripcions, '125316'), 'inscripcions private reference');
 $check(!str_contains($inscripcions, 'Fictici'), 'no learner name in admin notification');
 
+foreach ([5=>'carnet de discapacitat',
+          6=>'carnet de família nombrosa',
+          7=>'carnet de família monoparental',
+          8=>'situació de víctima de violència de gènere'] as $type=>$description) {
+    $testRow=$row;
+    $testRow['TIPUS_DESC']=$type;
+    foreach (['STUDENT','SECRETARIA'] as $kind) {
+        $body=Uc020bDocumentReadyNotifier::message($testRow,$kind);
+        $check(str_contains($body,$description), $kind.' original explanation for '.$type);
+        $check(str_contains($body,'validarem els documents'),$kind.' documentary review for '.$type);
+        $check(!str_contains($body,'[TEXT_INTRO_CAS_DESCOMPTE]'),$kind.' template bound for '.$type);
+    }
+    $admin=Uc020bDocumentReadyNotifier::message($testRow,'INSCRIPCIONS');
+    $check(!str_contains($admin,$description),'generic internal registration copy for '.$type);
+}
 foreach ([$student,$secretaria,$inscripcions] as $body) {
     foreach ([
-        'discapacitat','família nombrosa','monoparental', 'violència de gènere',
         'PASSAPORT','DNI','content_base64','https://pay-dev.prisma.cat/',
         'efectPagAuto','no-real@example.test', '[NOM_ALUMNE]',
         '[TEXT_INTRO_CAS_DESCOMPTE]', '[TEXT_DADES_ALUMNECURS]'
     ] as $secret) {
-        $check(!str_contains($body,$secret), 'no sensitive detail '.$secret);
+        $check(!str_contains($body,$secret), 'no document, address or payment detail '.$secret);
     }
+}
+foreach (['discapacitat','família nombrosa','monoparental','violència de gènere'] as $category) {
+    $check(!str_contains($inscripcions,$category),'no documentary category in generic internal copy '.$category);
+}
+try {
+    $bad=$row;
+    $bad['TIPUS_DESC']=9;
+    Uc020bDocumentReadyNotifier::message($bad,'STUDENT');
+    throw new RuntimeException('Unsupported discount category accepted');
+} catch (InvalidArgumentException) {
+    ++$checks;
 }
 $check(Uc020bPendingConfirmationSession::PATH==='/inscripcions/confirmacio-pendent/',
     'WEB-only pending path');
