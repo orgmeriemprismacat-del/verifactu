@@ -100,19 +100,28 @@ $assert($public === [
     'source' => 'WEB_PARAMS_AUTENTIFICACIO_PAGAMENT',
     'ready' => true,
     'transport_verified' => false,
+    'status_code' => 'PROFILE_READY_NO_SMTP_TEST',
 ], 'preflight does not contain credentials, emails or raw profile');
 
 $db->rows = [];
+$assert($resolver->inspect($db, 'development')['status_code'] ===
+    'PROFILE_MISSING_OR_MULTIPLE', 'missing active WEB.params row is diagnosable');
 $blocked(fn () => $resolver->resolve($db, 'development'));
 $db->rows = [
     ['VALOR' => 'comptabilitat@example.test|one|Secretaria'],
     ['VALOR' => 'comptabilitat@example.test|two|Secretaria'],
 ];
+$assert($resolver->inspect($db, 'development')['status_code'] ===
+    'PROFILE_MISSING_OR_MULTIPLE', 'overlapping profile rows are diagnosable');
 $blocked(fn () => $resolver->resolve($db, 'development'));
 $db->rows = [['VALOR' => 'invalid|fictional-password|Secretaria']];
+$assert($resolver->inspect($db, 'development')['status_code'] ===
+    'PROFILE_FIELDS_INVALID', 'invalid profile fields have a safe diagnostic code');
 $blocked(fn () => $resolver->resolve($db, 'development'));
 $db->rows = [['VALOR' => 'comptabilitat@example.test|fictional-password|Secretaria']];
 $db->name = 'gestio';
+$assert($resolver->inspect($db, 'development')['status_code'] ===
+    'SOURCE_NOT_WEB_DEV', 'wrong WEB schema is diagnosable without exposing DSN');
 $blocked(fn () => $resolver->resolve($db, 'development'));
 $db->name = 'web_dev';
 $db->inTx = true;
@@ -134,4 +143,4 @@ $assert(str_contains($inspector, 'CoursePaymentLegacySmtpProfile::SOURCE')
     && str_contains($inspector, 'smtp_transport_verified'),
     'existing preflight reports readiness but never credentials');
 
-echo "UC058 WEB params SMTP: {$pass}/12 tests PASS, synthetic PDO only\n";
+echo "UC058 WEB params SMTP: {$pass}/16 tests PASS, synthetic PDO only\n";
