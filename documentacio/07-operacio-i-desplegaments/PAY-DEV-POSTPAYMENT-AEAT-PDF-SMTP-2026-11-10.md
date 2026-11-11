@@ -81,6 +81,16 @@ Si `private/logs` no és utilitzable, ho intenta a `htdocs/private/aeat-cron-boo
 
 Si **ni el JSON ni la sortida de la tasca** existeixen, comprovar a Plesk/Comvive que s'ha fet **«Ejecutar ahora»** realment i consultar l'error de la tasca: molt probablement PHP no ha arribat a executar el fitxer correcte o hi ha una fallada d'arrencada prèvia al codi. Aquest probe es retira després d'identificar la causa; mai és un substitut dels crons originals ni autoritza els enviaments.
 
+## 11/11/2026 · Correcció del diagnòstic Comvive que no generava JSON
+
+En comparar amb `comvive-course-notice-recovery.php`, `comvive-redsys-queue-cron.php` i `comvive-postpayment-pipeline-inspect.php` s'ha observat una diferència real: la primera versió del `comvive-aeat-cron-bootstrap-diagnose.php` abandonava l'execució **si existia qualsevol** de `HTTP_HOST`, `REQUEST_METHOD` o `REMOTE_ADDR`, independentment del `PHP_SAPI`. Aquestes variables poden ser heretades per un procés PHP CLI; el script podia acabar en silenci abans d'escriure res. Els scripts canònics utilitzen `PHP_SAPI` per distingir peticions web.
+
+**Correcció:** el diagnòstic només descarta contextos web reals quan `PHP_SAPI !== 'cli'` i hi ha indicadors conjunts de petició HTTP. En CLI, les variables HTTP heretades ja no fan sortir l'script. Informa `cli_http_environment_inherited` al JSON perquè aquest cas sigui identificable. Si falla l'escriptura privada, mostra `AEAT_CRON_PROBE_PRIVATE_WRITE_UNAVAILABLE` a stderr de Plesk, i sempre intenta mostrar el resum a stdout. Les altres salvaguardes i el caràcter de només lectura es conserven.
+
+**Validació local de la causa:** amb PHP 8.4, `REQUEST_METHOD`, `HTTP_HOST`, `REMOTE_ADDR` i `SERVER_PROTOCOL` sintètics donaven `old_guard_blocks_cli=YES` i `new_guard_blocks_cli=NO`. S'ha afegit un test del fitxer real `run-aeat-cron-bootstrap-probe-no-db.php` que injecta aquests valors en una execució CLI. L'entorn Comvive continua sense verificar; aquest canvi no demostra que sigui l'únic problema real del hosting.
+
+**Prova d'aïllament:** actualitzar **només aquest mateix fitxer** amb la versió de `main` a `htdocs/scripts/`; reutilitzar la configuració d'una tasca PHP que ja hagi generat `postpayment-pipeline-last.json`, canviant únicament el fitxer seleccionat. Executar una vegada amb «Run now», i observar stdout o `private/logs/aeat-cron-bootstrap-last.json` (fallback `private/aeat-cron-bootstrap-last.json`). Si no hi ha ni stdout ni fitxer, s'ha de revisar la ruta efectiva de la tasca i el resultat del panell; no té relació provada amb AEAT. **No executar el worker AEAT de transmissió en aquesta prova.**
+
 ## Ordre d'activació proposat
 
 1. Després de desplegar, executar només `comvive-postpayment-pipeline-inspect.php` i revisar l'informe conjunt. Qualsevol AEAT `REVIEW/DEAD_LETTER` o PDF `ERROR` requereix conciliació específica, no un retry forçat.
