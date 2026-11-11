@@ -1,13 +1,15 @@
 <?php
-// Fixed public route; the page implementation remains outside DocumentRoot.
+// Historical PHP gateway. The canonical apartats entry is /notificacions/
+// and the INTRANET dispatcher resolves it through index.php.
 declare(strict_types=1);
 $intranetRoot = dirname(__DIR__);
 require_once $intranetRoot . '/app/IntranetPublicBoundary.php';
 IntranetPublicBoundary::enforce(__FILE__);
-$privateFile = $intranetRoot . '/app/pages/notificacions.php';
-if (!is_dir($intranetRoot) || !is_file($privateFile)
-    || is_link($privateFile) || !@chdir($intranetRoot)) {
-    http_response_code(503);
-    exit('INTRANET_RUNTIME_UNAVAILABLE');
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
+    header('Allow: GET');
+    http_response_code(405);
+    exit;
 }
-require $intranetRoot . '/app/pages/notificacions.php';
+header('Cache-Control: private, no-store, max-age=0');
+header('Location: /notificacions/', true, 308);
+exit;
