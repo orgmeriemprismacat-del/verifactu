@@ -1,3 +1,7 @@
+## 2026-11-10 · DEC-UC004-QR-PRIMERA-PAGINA-2026-11-10-01 — QR tributari a l'inici del PDF
+
+**ACORDADA expressament:** un únic QR fiscal de 35 mm i llegenda `VERI*FACTU` al principi de la **primera pàgina, abans del contingut**. Correcció de layout de `VerifactuFiscalPdfRenderer` sobre `main`, sense nous correus ni efectes fiscals. **IMPLEMENTAT EN BRANCA, NO EXECUTAT PDF FINAL / NO DESPLEGAT.** Conservar PDF custodiat immutable i jobs existents; lectura òptica final segons DEC-DOC-2026-10-12-01 obligatòria. [Decisió i controls](DEC-UC004-QR-PRIMERA-PAGINA-2026-11-10-01.md).
+
 ## 2026-11-10 · DEC-UC006-INTRA-REVOCACIO-MENU-ACL-2026-11-10-01 — Gestió d’enllaços amb apartats i rols de la intranet
 
 **ACORDADA expressament per la responsable:** el mòdul «Anul·lar enllaç de pagament» depèn de «Facturació → Gestió de pagaments», utilitza la mateixa UI, sessió i menú d'INTRA DEV, i autoritza amb els camps vigents ROLS_VISUALITZAR i ROLS_EDITAR de intra_dev.apartats en lloc de configurar rols al runtime SIF. Per defecte només SUPERADMIN; els altres rols es gestionen a l'apartat existent «Gestionar accessos». El SIF rep una afirmació de privilegi signada i manté intactes deutes, factures i cobraments. **Codi i SQL en branca, no desplegat ni verificat en MySQL/HTTP.** [Decisió i GO/NO-GO](DEC-UC006-INTRA-REVOCACIO-MENU-ACL-2026-11-10-01.md).
