@@ -16,10 +16,15 @@ if (PHP_SAPI !== 'cli') {
 
 $root = dirname(__DIR__);
 $armed = false;
+$recorder = null;
+$stage = 'RECORDER_BOOTSTRAP';
 try {
-    $config = require $root . '/config/sif.php';
+    // This file is isolated from configuration and the AEAT network, so a
+    // missing/broken runtime INI can still be recorded before SIF loads it.
     require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
+    $stage = 'CONFIG_BOOTSTRAP';
+    $config = require $root . '/config/sif.php';
     if (($config['env'] ?? null) !== 'development'
         || getenv('SIF_ENV') !== 'development') {
         throw new \RuntimeException('DEV_ONLY');
@@ -43,8 +48,11 @@ try {
     $_SERVER['argc'] = $argc;
     require $preflight; // exits with the preflight's read-only result
 } catch (\Throwable) {
-    if (!$armed && isset($recorder)) {
-        $recorder::blocked($root, 'AEAT_READINESS', 'AEAT_READINESS_SETUP_FAILED');
+    if (!$armed && $recorder !== null) {
+        $reason = $stage === 'CONFIG_BOOTSTRAP'
+            ? 'AEAT_READINESS_CONFIG_BOOTSTRAP_FAILED'
+            : 'AEAT_READINESS_SETUP_FAILED';
+        $recorder::blocked($root, 'AEAT_READINESS', $reason);
     }
     fwrite(STDERR, "POSTPAYMENT_AEAT_READINESS_BLOCKED\n");
     exit(1);
