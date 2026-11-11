@@ -139,8 +139,8 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetTextColor(...self::BLUE);
         $headingSize = $type === 'F1' ? 11.4 : 9.3;
         $pdf->SetFont('Roboto', 'B', $headingSize);
-        while ($pdf->GetStringWidth($heading) > $identityWidth && $headingSize > 6.8) {
-            $headingSize -= 0.4;
+        while ($pdf->GetStringWidth($heading) > $identityWidth && $headingSize > 7.0) {
+            $headingSize = max(7.0, $headingSize - 0.4);
             $pdf->SetFont('Roboto', 'B', $headingSize);
         }
         if ($pdf->GetStringWidth($heading) > $identityWidth) {
