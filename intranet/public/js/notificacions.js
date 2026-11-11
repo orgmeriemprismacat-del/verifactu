@@ -99,5 +99,25 @@
   if (refreshButton) refreshButton.addEventListener("click", () => {
     load().catch(error => showMessage(error.message));
   });
-  load().catch(error => showMessage(error.message));
+  load().catch(error => { showUnread(null); showMessage(error.message); });
+
+  // Small, same-origin refresh while the tab is visible: no new transport,
+  // push channel, SMTP, background worker or access to another user's items.
+  let polling = false;
+  async function refreshIfVisible() {
+    if (document.visibilityState !== "visible" || polling) return;
+    polling = true;
+    try {
+      await load();
+    } catch (error) {
+      showUnread(null);
+      showMessage(error?.message || "No es poden consultar les notificacions.");
+    } finally {
+      polling = false;
+    }
+  }
+  window.setInterval(refreshIfVisible, 60000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshIfVisible();
+  });
 })();
