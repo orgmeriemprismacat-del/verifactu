@@ -80,6 +80,14 @@ test(notifier.includes('getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte
   && !notifier.includes('Secretaria revisarà la documentació abans de confirmar la plaça.')
   && notifier.includes("['[NOM_ALUMNE]', '[TEXT_INTRO_CAS_DESCOMPTE]', '[TEXT_DADES_ALUMNECURS]"),
   'mail reuses original discounted-enrollment copy without added explanatory paragraphs');
+test(notifier.includes("5 => 'carnet de discapacitat'")
+  && notifier.includes("6 => 'carnet de família nombrosa'")
+  && notifier.includes("7 => 'carnet de família monoparental'")
+  && notifier.includes("8 => 'situació de víctima de violència de gènere'"),
+  'original documentary explanations restored for four discount kinds');
+test(notifier.indexOf("if ($kind === 'INSCRIPCIONS')") <
+  notifier.indexOf('self::documentaryDiscountReason($discountType)'),
+  'sensitive explanations are not appended to generic Inscripcions copy');
 test(notifier.includes("WEB_DEV_SMTP_MODE") && notifier.includes("WEB_DEV_SMTP_TEST_RECIPIENT")
   && notifier.includes("REVIEW_REQUIRED"), 'DEV redirect and uncertain-send recovery guarded');
 
