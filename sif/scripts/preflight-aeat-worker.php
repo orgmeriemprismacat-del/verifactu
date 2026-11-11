@@ -16,6 +16,156 @@ if (PHP_SAPI !== 'cli') {
 // Convert PHP warnings from malformed runtime INI or required files into
 // redacted bootstrap errors; PHP's default warning handler may reveal paths.
 // Keep the handler scoped to the bootstrap, never the subsequent DB checks.
+// Comvive does not expose stdout reliably. Persist a private, redacted DEV
+// snapshot for FTP retrieval; never touch the fiscal queue or send to AEAT.
+// Only known booleans, counters, statuses and check names leave this process.
+$saveDevReport = static function (array $result): bool {
+    if (getenv('SIF_ENV') !== 'development') {
+        return true; // Existing TEST/PRE/PROD CLI behavior is unchanged.
+    }
+    $root = dirname(__DIR__);
+    $private = $root . '/private';
+    $directory = $private . '/logs';
+    $target = $directory . '/aeat-preflight-last.json';
+
+    $checks = [];
+    foreach (($result['checks'] ?? []) as $name => $passed) {
+        if (is_string($name) && preg_match('/^[a-z0-9_]{1,90}$/D', $name)
+            && is_bool($passed)) {
+            $checks[$name] = $passed;
+        }
+    }
+    $failedSchemaChecks = [];
+    foreach (($result['schema_failed_checks'] ?? []) as $name) {
+        if (is_string($name) && preg_match('/^[A-Za-z0-9_.:-]{1,180}$/D', $name)) {
+            $failedSchemaChecks[] = $name;
+        }
+    }
+    $alerts = [];
+    foreach (($result['alerts'] ?? []) as $code) {
+        if (is_string($code) && preg_match('/^[A-Z0-9_]{1,90}$/D', $code)) {
+            $alerts[] = $code;
+        }
+    }
+    $report = [
+        'diagnostic_version' => 'AEAT_TEST_PREFLIGHT_PRIVATE_V1',
+        'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
+        'mode' => 'READ_ONLY',
+        'environment' => 'development',
+        'aeat_mode' => ($result['aeat_mode'] ?? null) === 'test' ? 'test' : 'NOT_TEST_OR_UNAVAILABLE',
+        'ok' => ($result['ok'] ?? false) === true,
+        'ready_to_send' => ($result['ready_to_send'] ?? false) === true,
+        'status' => ($result['ready_to_send'] ?? false) === true && ($result['ok'] ?? false) === true
+            ? 'READY_NO_SEND' : 'REVIEW_REQUIRED',
+        'checks' => $checks,
+        'schema_failed_total' => is_int($result['schema_failed_total'] ?? null)
+            ? $result['schema_failed_total'] : null,
+        'schema_failed_checks' => $failedSchemaChecks,
+        'queue' => null,
+        'invoice_type_scope' => null,
+        'alerts' => $alerts,
+    ];
+    foreach (['configuration_error', 'database_error'] as $key) {
+        $value = $result[$key] ?? null;
+        if (is_string($value) && preg_match('/^[A-Z0-9_]{1,90}$/D', $value)) {
+            $report[$key] = $value;
+        }
+    }
+    if (is_array($result['queue'] ?? null)) {
+        $queue = $result['queue'];
+        $safe = ['counts' => [], 'head' => null];
+        foreach (['PENDING', 'PROCESSING', 'RETRY', 'REVIEW', 'SENT', 'DEAD_LETTER'] as $state) {
+            $count = $queue['counts'][$state] ?? null;
+            if (is_int($count) && $count >= 0) {
+                $safe['counts'][$state] = $count;
+            }
+        }
+        foreach (['due', 'stale_locks', 'unresolved_dead_letter', 'resolved_terminal'] as $key) {
+            $count = $queue[$key] ?? null;
+            if (is_int($count) && $count >= 0) {
+                $safe[$key] = $count;
+            }
+        }
+        if (is_bool($queue['flow_control_hold'] ?? null)) {
+            $safe['flow_control_hold'] = $queue['flow_control_hold'];
+        }
+        if (is_array($queue['head'] ?? null)) {
+            $head = $queue['head'];
+            $safe['head'] = [
+                'queue_id' => is_int($head['queue_id'] ?? null) ? $head['queue_id'] : null,
+                'status' => in_array($head['status'] ?? null,
+                    ['PENDING', 'PROCESSING', 'RETRY', 'REVIEW', 'DEAD_LETTER'], true)
+                    ? $head['status'] : 'UNKNOWN',
+                'attempts' => is_int($head['attempts'] ?? null) ? $head['attempts'] : null,
+            ];
+        }
+        $report['queue'] = $safe;
+    }
+    if (is_array($result['invoice_type_scope'] ?? null)) {
+        $scope = $result['invoice_type_scope'];
+        $counts = [];
+        foreach (($scope['counts_by_type'] ?? []) as $type => $count) {
+            if (is_string($type) && preg_match('/^[A-Z0-9_()]{1,30}$/D', $type)
+                && is_int($count) && $count >= 0) {
+                $counts[$type] = $count;
+            }
+        }
+        $report['invoice_type_scope'] = [
+            'total_invoices' => is_int($scope['total_invoices'] ?? null)
+                ? $scope['total_invoices'] : null,
+            'counts_by_type' => $counts,
+            'f3_count' => is_int($scope['f3_count'] ?? null) ? $scope['f3_count'] : null,
+            'f3_absent' => ($scope['f3_absent'] ?? null) === true,
+        ];
+    }
+
+    try {
+        if (!is_dir($private) || is_link($private) || realpath($private) !== $private) {
+            return false;
+        }
+        if (!is_dir($directory) && !@mkdir($directory, 0700) && !is_dir($directory)) {
+            return false;
+        }
+        if (is_link($directory) || realpath($directory) !== $directory || is_link($target)) {
+            return false;
+        }
+        $bytes = json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
+            | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        $tmp = $directory . '/.aeat-preflight-' . bin2hex(random_bytes(8));
+        try {
+            $file = @fopen($tmp, 'x');
+            if ($file === false) return false;
+            try {
+                if (!@chmod($tmp, 0600)) return false;
+                $written = 0;
+                while ($written < strlen($bytes)) {
+                    $n = @fwrite($file, substr($bytes, $written));
+                    if (!is_int($n) || $n < 1) return false;
+                    $written += $n;
+                }
+                if (!@fflush($file)) return false;
+            } finally {
+                fclose($file);
+            }
+            return @rename($tmp, $target);
+        } finally {
+            if (is_file($tmp)) @unlink($tmp);
+        }
+    } catch (\Throwable) {
+        return false;
+    }
+};
+
+$finishPreflight = static function (array $result) use ($saveDevReport): never {
+    $saved = $saveDevReport($result);
+    if (!$saved) {
+        fwrite(STDERR, "AEAT_PREFLIGHT_PRIVATE_REPORT_UNAVAILABLE\n");
+    }
+    echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
+        | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit(($result['ok'] ?? false) === true && $saved ? 0 : 1);
+};
+
 set_error_handler(static function (int $severity): never {
     throw new \ErrorException('AEAT preflight bootstrap failed.', 0, $severity);
 });
@@ -28,7 +178,7 @@ try {
     $preflight = (new AeatPreflight())->check($config['aeat'] ?? []);
     $staleLockSeconds = AeatQueueOperationalAlerts::staleLockSeconds(getenv('SIF_AEAT_STALE_LOCK_SECONDS'));
 } catch (\Throwable $exception) {
-    echo json_encode([
+    $finishPreflight([
         'ok' => false,
         'ready_to_send' => false,
         'checks' => ['config_ready' => false, 'schema_ready' => false],
@@ -36,8 +186,7 @@ try {
         'invoice_type_scope' => null,
         'alerts' => ['CONFIGURATION_INVALID'],
         'configuration_error' => 'AEAT_CONFIGURATION_CHECK_FAILED',
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
-    exit(1);
+    ]);
 } finally {
     restore_error_handler();
 }
@@ -47,22 +196,19 @@ $result = [
     'ready_to_send' => false,
     // Database structure is unknown until the read-only migration audit succeeds.
     'checks' => array_merge($preflight['checks'], ['schema_ready' => false]),
-    // Report failed REQUIRED AEAT configuration checks by stable key only.
-    // Diagnostic-only keys (e.g. the unused production endpoint in TEST)
-    // are deliberately excluded. No configured values ever leave the worker.
     'configuration_failed_checks' => array_values(array_slice(array_filter(
         (array) ($preflight['required_checks'] ?? []),
-        static fn (mixed $key): bool =>
-            is_string($key) && preg_match('/^[a-z][a-z0-9_]{1,79}$/D', $key) === 1
+        static fn (mixed $key): bool => is_string($key)
+            && preg_match('/^[a-z][a-z0-9_]{1,79}$/D', $key) === 1
             && (($preflight['checks'][$key] ?? false) !== true)
     ), 0, 30)),
+    'schema_audit' => ['failed_check_count' => null, 'failed_check_keys' => []],
+    'error_stage' => null,
     'environment' => $config['env'] ?? 'local',
     'aeat_mode' => $config['aeat']['mode'] ?? 'disabled',
     'production_release_gate_ready' => $preflight['checks']['production_release_gate_ready'] ?? false,
     'queue' => null,
     'invoice_type_scope' => null,
-    'schema_audit' => ['failed_check_count' => null, 'failed_check_keys' => []],
-    'error_stage' => null,
     'alerts' => [],
 ];
 
@@ -71,25 +217,17 @@ try {
     $db = ConnectionFactory::make($config);
     $stage = 'SCHEMA_AUDIT';
     $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
-    // The AEAT worker checks every deployed migration hash and declared
-    // column. Report only bounded, repository-owned CHECK KEYS so an
-    // unapplied migration is distinguishable from an AEAT transport failure.
-    // Never include SQL, DB values, credentials, raw errors or private paths.
-    $failedKeys = [];
-    foreach ($schemaChecks as $key => $valid) {
-        if ($valid === true) continue;
-        if (is_string($key) && preg_match('/^[a-zA-Z0-9_.:\\-]{1,200}$/D', $key) === 1) {
-            $failedKeys[] = $key;
-        }
-    }
+    // Expose only public schema-check identifiers, never SQL or credentials.
+    $failedSchemaChecks = array_keys(array_filter($schemaChecks,
+        static fn ($passed): bool => $passed !== true));
+    $result['schema_failed_total'] = count($failedSchemaChecks);
+    $result['schema_failed_checks'] = array_slice($failedSchemaChecks, 0, 40);
     $result['schema_audit'] = [
-        'failed_check_count' => count(array_filter(
-            $schemaChecks, static fn (mixed $valid): bool => $valid !== true
-        )),
-        'failed_check_keys' => array_slice($failedKeys, 0, 30),
-        'truncated' => count($failedKeys) > 30,
+        'failed_check_count' => count($failedSchemaChecks),
+        'failed_check_keys' => array_slice($failedSchemaChecks, 0, 30),
+        'truncated' => count($failedSchemaChecks) > 30,
     ];
-    $result['checks']['schema_ready'] = $result['schema_audit']['failed_check_count'] === 0;
+    $result['checks']['schema_ready'] = $failedSchemaChecks === [];
     if (!$result['checks']['schema_ready']) {
         $result['alerts'][] = 'SCHEMA_NOT_READY';
         throw new \RuntimeException('SIF schema is not ready for AEAT preflight.');
@@ -136,5 +274,4 @@ try {
     $result['ready_to_send'] = false;
 }
 
-echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
-exit($result['ok'] ? 0 : 1);
+$finishPreflight($result);
