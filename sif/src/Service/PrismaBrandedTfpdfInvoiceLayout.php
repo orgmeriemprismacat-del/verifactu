@@ -226,25 +226,37 @@ final class PrismaBrandedTfpdfInvoiceLayout
     {
         $this->ensureSpace($pdf, 18);
         $pdf->SetFont('Roboto', 'B', 10);
-        $pdf->SetTextColor(...self::INK);
+        $pdf->SetTextColor(...self::BLUE);
         $pdf->Cell(0, 7, $title, 0, 1, 'L');
-        $pdf->Ln(1);
+        $lineY = $pdf->GetY() + 0.3;
+        $pdf->SetDrawColor(212, 223, 241);
+        $pdf->SetLineWidth(0.25);
+        $pdf->Line(14, $lineY, 196, $lineY);
+        $pdf->Ln(3.0);
     }
 
     private function tableHeader(\tFPDF $pdf): void
     {
         $pdf->SetFillColor(234, 238, 246);
-        $pdf->SetTextColor(...self::INK);
+        $pdf->SetTextColor(...self::BLUE);
         $pdf->SetFont('Roboto', 'B', 8.4);
-        $pdf->Cell(101, 8, 'CONCEPTE', 0, 0, 'L', true);
-        $pdf->Cell(18, 8, 'Q.', 0, 0, 'C', true);
-        $pdf->Cell(31, 8, 'PREU', 0, 0, 'R', true);
-        $pdf->Cell(32, 8, 'IMPORT', 0, 1, 'R', true);
+        if ($pdf instanceof PrismaTfpdfCanvas) {
+            $pdf->roundedRect(14, $pdf->GetY(), 182, 8, 1.8, 'F');
+        } else {
+            $pdf->Rect(14, $pdf->GetY(), 182, 8, 'F');
+        }
+        $pdf->Cell(101, 8, 'CONCEPTE', 0, 0, 'L');
+        $pdf->Cell(18, 8, 'Q.', 0, 0, 'C');
+        $pdf->Cell(31, 8, 'PREU', 0, 0, 'R');
+        $pdf->Cell(32, 8, 'IMPORT', 0, 1, 'R');
     }
 
     private function tableRow(\tFPDF $pdf, array $row): void
     {
-        $pdf->SetFont('Roboto', '', 8.9);
+        // Make the course line visually primary, discounts secondary,
+        // without altering or inventing any frozen commercial description.
+        $isCourse = preg_match('/^Curs\\s/iu', (string) ($row[0] ?? '')) === 1;
+        $pdf->SetFont('Roboto', $isCourse ? 'B' : '', 8.9);
         $height = max(9.0, $this->wrappedCount($pdf, $row[0], 96.0) * 5.0 + 3.0);
         $pageBefore = $pdf->PageNo();
         $this->ensureSpace($pdf, $height + 4);
