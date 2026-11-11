@@ -49,15 +49,14 @@ $check('Rejected generated asset excluded from PAY deployment manifest',
             $name === 'resources/branding/logo_prisma_sense_subtitol.png')) === 0);
 $check('Private preview checks the new branded logo asset',
     str_contains($preview, "resources/branding/logo_prisma_sense_subtitol.png"));
-$check('Compact FACTURA block aligns badge, fiscal number and frozen dates',
-    str_contains($layout, '$identityX = 84.0;')
-    && str_contains($layout, '$identityWidth = 62.0;')
-    && str_contains($layout, '$pillWidth = $type === ')
-    && str_contains($layout, '$pillHeight = 7.8;')
-    && str_contains($layout, 'SetFillColor(230, 237, 249)')
+$check('Approved A header uses a visible pill and stronger number hierarchy',
+    str_contains($layout, '$identityX = 81.5')
+    && str_contains($layout, '$identityWidth = 62.0')
+    && str_contains($layout, '$pillHeight = 9.1;')
+    && str_contains($layout, 'SetFillColor(225, 234, 247)')
     && str_contains($layout, '$pdf->roundedRect($pillX, $pillY')
-    && str_contains($layout, '$numberSize = 13.8;')
-    && str_contains($layout, '$dateY = max(35.5,')
+    && str_contains($layout, '$numberSize = 14.2;')
+    && str_contains($layout, '$dateY = max(35.2,')
     && str_contains($layout, 'GetStringWidth($heading)'));
 $check('Owner logo stays at 52mm, uncropped and without a separate bar',
     str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
@@ -120,7 +119,7 @@ $check('Issuer/recipient cards use the same spacing for bold and secondary lines
     && str_contains($layout, '$pdf->Ln(1.3)')
     && str_contains($layout, '$pdf->MultiCell($width - 10.0, 5.1'));
 $check('VAT exemption note has matched horizontal and balanced vertical padding',
-    str_contains($layout, '$lineHeight = 4.5;')
+    str_contains($layout, '$lineHeight = 4.1;')
     && str_contains($layout, '$needed = 11.5 + $lines * $lineHeight + 4.9;')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 4.0)')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 11.5)')
