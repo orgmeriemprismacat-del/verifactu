@@ -208,6 +208,7 @@
     "resources/aeat/SuministroLR.xsd",
     "resources/aeat/manifest.json",
     "resources/branding/logo_factura.png",
+    "resources/branding/logo_prisma_sense_subtitol.png",
     "resources/aeat/xmldsig-core-schema.xsd",
     "scripts/README.md",
     "scripts/audit-f3-scope.php",
