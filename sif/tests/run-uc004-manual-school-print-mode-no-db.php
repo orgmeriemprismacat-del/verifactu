@@ -68,13 +68,14 @@ $renderer = (string) file_get_contents($root . '/src/Service/VerifactuFiscalPdfR
 $layout = (string) file_get_contents($root . '/src/Service/PrismaBrandedTfpdfInvoiceLayout.php');
 $check('Immutable print mode reaches PDF HTML through hash-verified ALTA input',
     str_contains($renderer, 'PrismaFiscalInvoicePrintMode::resolve($invoice, $payload)')
-    && str_contains($renderer, 'data-invoice-print-mode='));
+    && str_contains($renderer, 'data-invoice-print-mode=')
+    && str_contains($renderer, '<th>Concepte</th><th>Import</th>'));
 $check('Manual tFPDF table uses only Concepte/Import and preserves original amount',
     str_contains($layout, "Cell(141, 8, 'CONCEPTE'")
     && str_contains($layout, "Cell(41, 8, 'IMPORT'")
     && str_contains($layout, "['CONCEPTE']")
     === false
-    && str_contains($layout, "\$row[3]"));
+    && str_contains($layout, "\$row[1]"));
 $check('Long concepts are wrapped across pages with table headers',
     str_contains($layout, 'wrapSchoolConcept($pdf, $concept')
     && str_contains($layout, '$this->ensureSpace($pdf, 6.5)')
