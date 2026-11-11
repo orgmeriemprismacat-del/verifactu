@@ -22,3 +22,20 @@ El PDF A2026/002922 es va generar amb el motor tFPDF simplificat i una clau fís
 
 ## Límits
 Cap reemissió de factura, cap canvi en hashes fiscals, AEAT, Redsys, correus o outbox. Codi candidat pendent de proves PHP natives / Comvive / verificació òptica i revisió visual.
+## Regeneració visual de la mateixa factura de proves (sense reemetre F1)
+Després de desplegar la branca de la PR, s'ha afegit un executor privat Comvive:
+- `sif/scripts/comvive-uc004-fiscal-pdf-preview.php` -> `htdocs/scripts/comvive-uc004-fiscal-pdf-preview.php`.
+- Requereix a `htdocs/private/config/runtime-secrets.ini` de PAY-DEV:
+
+```ini
+SIF_UC004_DEV_PDF_PREVIEW_ENABLED="1"
+SIF_UC004_DEV_PDF_PREVIEW_INVOICE="A2026/002922"
+```
+
+Executar **una vegada, sense arguments** amb «Ejecutar un archivo PHP». El resultat queda a `htdocs/private/logs/uc004-fiscal-pdf-preview-last.json` i indica el fitxer PDF exacte en `htdocs/private/previews/uc004/preview-*.pdf` per recuperar-lo amb FTP. Després retornar `SIF_UC004_DEV_PDF_PREVIEW_ENABLED=0`.
+
+El preview consulta únicament `sif_dev.factura` i l'ALTA fiscal immutable verificada, dibuixa la plantilla actual i desa bytes només a `private/previews/`. **No toca la BD**, ni factura_documents, ni document_job, ni el PDF original ni els enviaments. És una nova renderització de la factura existent, **no una substitució de la versió READY**.
+
+Per substituir formalment el PDF READY de la factura de proves, preparar una operació DEV de supersessió versionada, amb auditoria del document antic i nou, una única fila READY i verificació de custòdia. No sobreescriure el fitxer ni canviar-ne la ruta manualment.
+
+El preview només és possible amb l'asset/logotip i el motor tFPDF v2 realment desplegats. La maqueta local adjuntada al xat no prova el resultat de Comvive.
