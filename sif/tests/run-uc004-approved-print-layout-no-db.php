@@ -56,9 +56,9 @@ $check('Header has the exact mockup hierarchy and balanced three-column placemen
     && str_contains($layout, '$dateY = max(33.2,')
     && str_contains($layout, '$headingSize = $type')
     && str_contains($layout, 'GetStringWidth($heading)'));
-$check('Approved owner logo is larger but never distorted',
-    str_contains($layout, '$width = min(62.0, 24.8 * $ratio)')
-    && str_contains($layout, "18.0, 18.0, \$width, \$height, 'PNG'")
+$check('Approved owner logo is 52mm, centered vertically and never distorted',
+    str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
+    && str_contains($layout, '18.0 + (24.8 - $height) / 2')
     && str_contains($layout, 'logo_prisma_sense_subtitol.png'));
 $check('Header uses a slim, long accent and preserves the original 60.5mm divider',
     str_contains($layout, '$pdf->Rect(14, 11.5, 1.15, 38.0')

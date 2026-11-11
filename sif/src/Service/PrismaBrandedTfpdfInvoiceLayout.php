@@ -116,12 +116,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // The original wordmark stays geometrically intact: no subtitle
         // or white box, proportionate to the title/date column.
         $ratio = (float) $logo[0] / (float) $logo[1];
-        // Increase the horizontal presence of the approved wordmark while
-        // preserving its natural ratio (1983 × 793 in the deployed asset).
-        // Its visible height now tracks the invoice/title/date cluster.
-        $width = min(62.0, 24.8 * $ratio);
+        // Keep the exact PrisMa-owned transparent wordmark and its native
+        // aspect ratio. A 52 mm width balances the invoice identity and the
+        // smaller 30 mm QR; do not crop, stretch or substitute the image.
+        // Center the reduced height in its original 24.8 mm vertical slot.
+        $width = min(52.0, 20.8 * $ratio);
         $height = $width / $ratio;
-        $pdf->Image($logoPath, 18.0, 18.0, $width, $height, 'PNG');
+        $pdf->Image($logoPath, 18.0, 18.0 + (24.8 - $height) / 2, $width, $height, 'PNG');
 
         $heading = match ($type) {
             'F2' => 'FACTURA SIMPLIFICADA',
