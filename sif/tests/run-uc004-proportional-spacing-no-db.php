@@ -42,8 +42,8 @@ foreach ([29.0, 41.0] as $invalid) {
 $source = (string) file_get_contents(dirname(__DIR__)
     . '/src/Service/PrismaBrandedTfpdfInvoiceLayout.php');
 // The hybrid header removes the separate vertical bar entirely; the
-// approved owner-supplied PNG is the only logo asset. The pale curve is
-// a PDF vector primitive using the same background palette.
+// approved owner-supplied PNG is the only logo asset. No curved wash is
+// painted behind it; the top background is a single uniform tone.
 $check('Single owner logo without an external vertical bar',
     str_contains($source, '$pdf->Image($logoPath, 18.5, $logoY, $width, $height')
     && !str_contains($source, '$barHeight =')
@@ -52,9 +52,10 @@ $check('Full-bleed separator coincides with header fill edge',
     str_contains($source, '$pdf->Rect(0, 0, 210, $headerBottom,')
     && str_contains($source, '$pdf->Line(0, $headerBottom, 210, $headerBottom)')
     && !str_contains($source, '$pdf->Rect(0, 0, 210, $headerBottom + 0.5'));
-$check('Pale curve is implemented as vector paint only',
-    str_contains($source, '$pdf->fillCurvedHeaderAccent($headerBottom)')
-    && str_contains($source, '$pdf->SetFillColor(232, 239, 250)'));
+$check('Uniform header uses one background and no curve',
+    str_contains($source, '$pdf->SetFillColor(248, 250, 253)')
+    && !str_contains($source, '$pdf->fillCurvedHeaderAccent(')
+    && !str_contains($source, '$pdf->SetFillColor(232, 239, 250)'));
 
 $check('Cards use one consistent line rhythm and 5mm horizontal inset',
     str_contains($source, 'max(40.0, 19.5 + $rows * 5.1)')

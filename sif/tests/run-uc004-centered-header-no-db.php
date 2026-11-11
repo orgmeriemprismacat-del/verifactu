@@ -14,18 +14,18 @@ $check = static function (string $title, bool $ok) use (&$passed, &$failed): voi
     echo ($ok ? 'PASS ' : 'FAIL ') . $title . PHP_EOL;
     if ($ok) ++$passed; else ++$failed;
 };
-$check('Pill is text width plus 4mm on each side and centered in 62mm',
+$check('Pill is text width plus 4.5mm on each side and centered in 72mm',
     str_contains($layout, '$headingTextWidth = $pdf->GetStringWidth($heading)')
-    && str_contains($layout, '$pillWidth = $headingTextWidth + 8.0')
+    && str_contains($layout, '$pillWidth = $headingTextWidth + 9.0')
     && str_contains($layout, '$pillX = $identityX + ($identityWidth - $pillWidth) / 2')
     && str_contains($layout, 'heading exceeds centered badge width'));
 $check('Pill, number and each date are centered independently',
-    str_contains($layout, 'Cell($pillWidth, 6.0, $heading, 0, 0, \'C\')')
-    && str_contains($layout, 'Cell($identityWidth, 7.2, $number, 0, 1, \'C\')')
-    && str_contains($layout, 'Cell($identityWidth, 4.8, $date, 0, 1, \'C\')'));
-$check('Number 15.4pt and dates 9.4pt are individually width guarded',
-    str_contains($layout, '$numberSize = 15.4')
-    && str_contains($layout, '$dateSize = 9.4')
+    str_contains($layout, 'Cell($pillWidth, 6.8, $heading, 0, 0, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 8.4, $number, 0, 1, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 5.0, $date, 0, 1, \'C\')'));
+$check('Number 18pt and dates 10.2pt are individually width guarded',
+    str_contains($layout, '$numberSize = 18.0')
+    && str_contains($layout, '$dateSize = 10.2')
     && str_contains($layout, 'GetStringWidth($number)')
     && str_contains($layout, 'GetStringWidth($date)')
     && str_contains($layout, 'date exceeds centered header column'));
@@ -36,18 +36,21 @@ $check('No operation date is invented: frozen list is rendered only',
 
 foreach ([30.0, 35.0, 40.0] as $size) {
     $bottom = $size + 24.5;
-    $pillBottom = 13.2 + 8.2;
-    $numberBottom = 24.5 + 7.2;
-    $threeDateBottom = 34.2 + 4.8 * 3 + 0.6 * 2;
+    $pillBottom = 11.6 + 10.6;
+    $numberBottom = 24.3 + 8.4;
+    $threeDateBottom = 34.1 + 5.0 * 3 + 0.4 * 2;
     $qrFrameBottom = 13.7 + $size + 0.2 + 4.0 + 1.3;
     $qrLeft = 194.0 - $size - 2.0;
     $check('QR ' . $size . 'mm: pill, number, up to three dates and QR all fit',
-        $pillBottom < 24.5
-        && $numberBottom < 34.2
+        $pillBottom < 24.3
+        && $numberBottom < 34.1
         && $threeDateBottom <= $bottom - 4.0
         && $qrFrameBottom <= $bottom - 4.0
-        && $qrLeft > 81.5 + 62.0);
+        && $qrLeft > 76.5 + 72.0);
 }
+$check('Solid header has no rendered gradient or curved accent',
+    str_contains($layout, '$pdf->SetFillColor(248, 250, 253)')
+    && !str_contains($layout, '$pdf->fillCurvedHeaderAccent('));
 $check('Logo and fiscal AEAT QR unchanged; no extra painted vertical bar',
     str_contains($layout, 'logo_prisma_sense_subtitol.png')
     && str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale')

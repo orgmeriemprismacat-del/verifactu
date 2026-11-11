@@ -20,17 +20,16 @@ $check = static function (string $title, bool $ok) use (&$passed, &$failed): voi
     echo ($ok ? 'PASS ' : 'FAIL ') . $title . PHP_EOL;
     if ($ok) ++$passed; else ++$failed;
 };
-$check('Curved wash uses a supported cubic PDF path with restricted A4 bounds',
+$check('Legacy curve helper remains unchanged for compatibility',
     str_contains($canvas, 'public function fillCurvedHeaderAccent(float $headerBottom)')
     && str_contains($canvas, 'is_finite($headerBottom)')
     && str_contains($canvas, "'c'")
     && str_contains($canvas, "'h f'")
     && str_contains($canvas, '$this->_out('));
-$check('Header curve now has visible corporate contrast, not near-white on near-white',
+$check('Header is flat: no two-tone wash or curvature painted',
     str_contains($layout, 'SetFillColor(248, 250, 253)')
-    && str_contains($layout, 'SetFillColor(232, 239, 250)')
-    && !str_contains($layout, 'SetFillColor(243, 247, 253)')
-    && str_contains($layout, 'fillCurvedHeaderAccent($headerBottom)'));
+    && !str_contains($layout, 'SetFillColor(232, 239, 250)')
+    && !str_contains($layout, 'fillCurvedHeaderAccent($headerBottom)'));
 $check('No added bar, only approved owner transparent PNG',
     str_contains($layout, 'logo_prisma_sense_subtitol.png')
     && str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
@@ -39,15 +38,15 @@ $check('No added bar, only approved owner transparent PNG',
     && !str_contains($layout, 'Rect(14.0, $barY'));
 $check('FACTURA badge size is measured from actual text and centered in the header',
     str_contains($layout, '$headingTextWidth = $pdf->GetStringWidth($heading);')
-    && str_contains($layout, '$pillWidth = $headingTextWidth + 8.0;')
+    && str_contains($layout, '$pillWidth = $headingTextWidth + 9.0;')
     && str_contains($layout, '$pillX = $identityX + ($identityWidth - $pillWidth) / 2;')
     && str_contains($layout, '$headingSize = $type ===')
     && str_contains($layout, 'roundedRect($pillX, $pillY')
     && str_contains($layout, 'Fiscal invoice heading exceeds centered badge width'));
 $check('Centered header prints immutable title, number and date list without samples',
-    str_contains($layout, 'Cell($pillWidth, 6.0, $heading, 0, 0, \'C\')')
-    && str_contains($layout, 'Cell($identityWidth, 7.2, $number, 0, 1, \'C\')')
-    && str_contains($layout, 'Cell($identityWidth, 4.8, $date, 0, 1, \'C\')')
+    str_contains($layout, 'Cell($pillWidth, 6.8, $heading, 0, 0, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 8.4, $number, 0, 1, \'C\')')
+    && str_contains($layout, 'Cell($identityWidth, 5.0, $date, 0, 1, \'C\')')
     && str_contains($layout, 'foreach ($dates as $date)')
     && !str_contains($layout, '2026/002922'));
 $check('QR size, blue image and full bleed divider remain unchanged',
@@ -64,12 +63,12 @@ $check('Existing clean totals card is restored without colored inner badge',
     && !str_contains($layout, 'roundedRect($x + 2.0, $y + 23.0')
     && str_contains($layout, '$this->localeAmount($totalValue)')
     && str_contains($layout, "Cell(48, 7, 'TOTAL FACTURA'"));
-$check('Invoice number is 15.4pt by default, shrinks for long series without clipping',
-    str_contains($layout, '$numberSize = 15.4;')
+$check('Invoice number is 18pt by default, shrinks for long series without clipping',
+    str_contains($layout, '$numberSize = 18.0;')
     && str_contains($layout, '$numberSize = max(9.0, $numberSize - 0.4);')
     && str_contains($layout, 'Fiscal invoice number exceeds centered header column'));
-$check('Dates default to 9.4pt and fit independently without fabricating operation dates',
-    str_contains($layout, '$dateSize = 9.4;')
+$check('Dates default to 10.2pt and fit independently without fabricating operation dates',
+    str_contains($layout, '$dateSize = 10.2;')
     && str_contains($layout, '$dateSize = max(7.5, $dateSize - 0.3);')
     && str_contains($layout, 'SetTextColor(82, 100, 133)')
     && str_contains($layout, 'foreach ($dates as $date)'));

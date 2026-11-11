@@ -50,20 +50,20 @@ $check('Rejected generated asset excluded from PAY deployment manifest',
 $check('Private preview checks the new branded logo asset',
     str_contains($preview, "resources/branding/logo_prisma_sense_subtitol.png"));
 $check('FACTURA badge hugs the text instead of filling the centered column',
-    str_contains($layout, '$identityX = 81.5;')
-    && str_contains($layout, '$identityWidth = 62.0;')
-    && str_contains($layout, '$pillHeight = 8.2;')
+    str_contains($layout, '$identityX = 76.5;')
+    && str_contains($layout, '$identityWidth = 72.0;')
+    && str_contains($layout, '$pillHeight = 10.6;')
     && str_contains($layout, '$headingTextWidth = $pdf->GetStringWidth($heading);')
-    && str_contains($layout, '$pillWidth = $headingTextWidth + 8.0;')
+    && str_contains($layout, '$pillWidth = $headingTextWidth + 9.0;')
     && str_contains($layout, '$pillX = $identityX + ($identityWidth - $pillWidth) / 2;')
     && str_contains($layout, '$pdf->roundedRect($pillX, $pillY, $pillWidth')
     && str_contains($layout, 'heading exceeds centered badge width'));
 $check('Invoice number and each date center independently and enlarge safely',
-    str_contains($layout, '$numberSize = 15.4;')
-    && str_contains($layout, 'Cell($identityWidth, 7.2, $number, 0, 1, \'C\')')
-    && str_contains($layout, '$dateSize = 9.4;')
-    && str_contains($layout, 'Cell($identityWidth, 4.8, $date, 0, 1, \'C\')')
-    && str_contains($layout, '$dateY = max(34.2,')
+    str_contains($layout, '$numberSize = 18.0;')
+    && str_contains($layout, 'Cell($identityWidth, 8.4, $number, 0, 1, \'C\')')
+    && str_contains($layout, '$dateSize = 10.2;')
+    && str_contains($layout, 'Cell($identityWidth, 5.0, $date, 0, 1, \'C\')')
+    && str_contains($layout, '$dateY = max(34.1,')
     && str_contains($layout, 'GetStringWidth($date)')
     && str_contains($layout, 'Fiscal invoice dates exceed available header height'));
 $check('Owner logo stays at 52mm, uncropped and without a separate bar',
@@ -72,10 +72,11 @@ $check('Owner logo stays at 52mm, uncropped and without a separate bar',
     && str_contains($layout, '$pdf->Image($logoPath, 18.5, $logoY, $width, $height')
     && str_contains($layout, 'logo_prisma_sense_subtitol.png')
     && !str_contains($layout, '$pdf->Rect(14.0, $barY'));
-$check('Curved pale header shares one palette and a full-bleed divider',
+$check('Uniform pale header shares one palette and a full-bleed divider',
     str_contains($layout, '$headerBottom = $qrSize + 24.5;')
     && str_contains($layout, '$pdf->Rect(0, 0, 210, $headerBottom,')
-    && str_contains($layout, '$pdf->fillCurvedHeaderAccent($headerBottom)')
+    && str_contains($layout, '$pdf->SetFillColor(248, 250, 253)')
+    && !str_contains($layout, '$pdf->fillCurvedHeaderAccent(')
     && str_contains($layout, '$pdf->Line(0, $headerBottom, 210, $headerBottom)')
     && !str_contains($layout, '$pdf->Line(14, $headerBottom, 196, $headerBottom)')
     && str_contains($layout, '$top = $headerBottom + 8.0;'));
