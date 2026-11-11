@@ -86,16 +86,21 @@ final class PrismaBrandedTfpdfInvoiceLayout
     private function header(\tFPDF $pdf, string $type, string $number,
         array $dates, float $headerBottom): void
     {
-        // Header color ends at the very same y as the separator. The
-        // separator spans the ENTIRE A4 width instead of stopping at the
-        // content margins; this removes the mismatched 14mm side gutters.
-        // Both remain proportional to the configured 30–40mm fiscal QR.
+        // Hybrid PrisMa design: full-width very pale brand background,
+        // with ONE restrained vector curve at the upper left. The original
+        // body palette is shared; no saturated blues, gradients or images.
+        // The blue bottom rule coincides exactly with the background edge.
         $pdf->SetFillColor(248, 250, 253);
         $pdf->Rect(0, 0, 210, $headerBottom, 'F');
+        if ($pdf instanceof PrismaTfpdfCanvas) {
+            // Clearly perceptible yet restrained, matching PrisMa card blue
+            // and the curved reference (rather than two near-white shades).
+            $pdf->SetFillColor(232, 239, 250);
+            $pdf->fillCurvedHeaderAccent($headerBottom);
+        }
         $pdf->SetDrawColor(...self::BLUE);
-        $pdf->SetLineWidth(0.35);
+        $pdf->SetLineWidth(0.30);
         $pdf->Line(0, $headerBottom, 210, $headerBottom);
-        $pdf->SetFillColor(...self::BLUE);
 
         // Display the unchanged PNG supplied and approved by PrisMa.
         // Never substitute a generated logo, and never flatten its alpha
@@ -123,9 +128,9 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // The original wordmark stays geometrically intact: no subtitle
         // or white box, proportionate to the title/date column.
         $ratio = (float) $logo[0] / (float) $logo[1];
-        // Return to the clean, flat PrisMa invoice header. Use ONLY the
-        // transparent, owner-supplied wordmark: no painted vertical accent,
-        // decorative curve, badge or changes to the image's native ratio.
+        // Only the owner-provided transparent logo. The user explicitly
+        // rejected the extra vertical bar. Preserve image bytes, ratio and
+        // 52mm maximum width.
         $width = min(52.0, 20.8 * $ratio);
         $height = $width / $ratio;
         $logoY = 18.0 + (24.8 - $height) / 2;
@@ -137,40 +142,61 @@ final class PrismaBrandedTfpdfInvoiceLayout
             'R1', 'R2', 'R3', 'R4' => 'FACTURA RECTIFICATIVA',
             default => 'FACTURA',
         };
-        // Three explicit columns, as in the approved mockup:
-        // wordmark (18–80mm), invoice identity (89–153mm), QR (157–196mm).
-        // Date data is read from the immutable document; no demo date or
-        // operation date is invented.
+        // A-style identity: one quiet rounded label over the original
+        // fiscal number and dates. Three columns stay independent at QR
+        // sizes 30–40mm. All values come from the frozen invoice snapshot.
         $identityX = 81.5;
-        $identityWidth = 62.0; // Always stays left of a valid 40mm QR card.
-        $pdf->SetXY($identityX, 17.3);
+        $identityWidth = 62.0;
+        $pillX = $identityX;
+        $pillY = 13.2;
+        $pillHeight = 9.1;
+        $pdf->SetFillColor(225, 234, 247);
+        if ($pdf instanceof PrismaTfpdfCanvas) {
+            $pdf->roundedRect($pillX, $pillY, $identityWidth, $pillHeight, 2.4, 'F');
+        } else {
+            $pdf->Rect($pillX, $pillY, $identityWidth, $pillHeight, 'F');
+        }
         $pdf->SetTextColor(...self::BLUE);
-        $headingSize = $type === 'F1' ? 12.0 : 9.3;
+        $headingSize = $type === 'F1' ? 12.4 : 9.5;
         $pdf->SetFont('Roboto', 'B', $headingSize);
-        while ($pdf->GetStringWidth($heading) > $identityWidth && $headingSize > 7.0) {
+        while ($pdf->GetStringWidth($heading) > $identityWidth - 5.0 && $headingSize > 7.0) {
             $headingSize = max(7.0, $headingSize - 0.4);
             $pdf->SetFont('Roboto', 'B', $headingSize);
         }
-        if ($pdf->GetStringWidth($heading) > $identityWidth) {
-            throw SifException::validation('Fiscal invoice heading exceeds fixed header column');
+        if ($pdf->GetStringWidth($heading) > $identityWidth - 5.0) {
+            throw SifException::validation('Fiscal invoice heading exceeds the pill width');
         }
-        $pdf->Cell($identityWidth, 5.8, $heading, 0, 1, 'L');
+        $pdf->SetXY($identityX + 2.5, $pillY + 1.45);
+        $pdf->Cell($identityWidth - 5.0, 6.1, $heading, 0, 0, 'C');
 
-        $pdf->SetXY($identityX, 25.2);
-        $pdf->SetFont('Roboto', 'B', 11.0);
+        // The invoice identifier must be the visual anchor of the middle
+        // column, as in the selected A mockup, but long series shrink safely.
+        $pdf->SetXY($identityX, 25.3);
+        $numberSize = 14.2;
+        $pdf->SetFont('Roboto', 'B', $numberSize);
+        while ($pdf->GetStringWidth($number) > $identityWidth - 1.0 && $numberSize > 9.0) {
+            $numberSize = max(9.0, $numberSize - 0.4);
+            $pdf->SetFont('Roboto', 'B', $numberSize);
+        }
+        if ($pdf->GetStringWidth($number) > $identityWidth - 1.0) {
+            throw SifException::validation('Fiscal invoice number exceeds fixed header column');
+        }
         $pdf->SetTextColor(...self::INK);
-        $pdf->MultiCell($identityWidth, 5.3, $number, 0, 'L');
+        $pdf->Cell($identityWidth, 6.5, $number, 0, 1, 'L');
 
-        $pdf->SetFont('Roboto', '', 8.25);
-        $pdf->SetTextColor(...self::MUTED);
-        $dateY = max(34.0, $pdf->GetY() + 2.1);
+        $pdf->SetFont('Roboto', '', 8.9);
+        $pdf->SetTextColor(82, 100, 133);
+        $dateY = max(35.2, $pdf->GetY() + 1.7);
         foreach ($dates as $date) {
-            if ($dateY > 50.0) {
-                throw SifException::validation('Fiscal invoice dates exceed fixed header column');
+            if ($dateY > $headerBottom - 6.0) {
+                throw SifException::validation('Fiscal invoice dates exceed available header height');
             }
             $pdf->SetXY($identityX, $dateY);
             $pdf->MultiCell($identityWidth, 4.5, $date, 0, 'L');
-            $dateY = $pdf->GetY() + 1.3;
+            if ($pdf->GetY() > $headerBottom - 2.5) {
+                throw SifException::validation('Fiscal invoice date would overlap the divider');
+            }
+            $dateY = $pdf->GetY() + 1.2;
         }
     }
 

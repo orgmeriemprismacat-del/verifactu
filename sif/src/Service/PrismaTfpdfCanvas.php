@@ -83,18 +83,15 @@ final class PrismaTfpdfCanvas extends \tFPDF
         $p = static fn (float $x, float $y): string => sprintf(
             '%.2F %.2F', $x * $k, ($h - $y) * $k
         );
-        // Gentle, convex quarter-ellipse contained in the left ~34% of
-        // the page, behind the PrisMa logo only. The former 108mm-wide
-        // diagonal visibly crossed the FACTURA pill (starts at 84mm).
-        // Now every control point stays <= 75mm and the curve finishes
-        // 7mm or more above the footer rule, for QR sizes 30/35/40mm.
-        $curveEndY = min(47.0, $headerBottom - 7.0);
+        // Curve from the top left, behind the logo, and fade it into the
+        // baseline. Closed vector path (PDF cubic Bézier) with no outlines.
         $this->_out(implode(' ', [
             $p(0.0, 0.0), 'm',
-            $p(72.0, 0.0), 'l',
-            $p(72.0, 0.0), $p(75.0, 17.0), $p(69.0, 27.0), 'c',
-            $p(62.0, 40.0), $p(28.0, $curveEndY),
-            $p(0.0, $curveEndY), 'c',
+            $p(108.0, 0.0), 'l',
+            $p(97.0, 11.0), $p(83.0, 27.0), $p(68.0, 36.0), 'c',
+            $p(54.0, 45.0), $p(37.0, $headerBottom - 1.5),
+            $p(20.0, $headerBottom), 'c',
+            $p(0.0, $headerBottom), 'l',
             'h f',
         ]));
     }
