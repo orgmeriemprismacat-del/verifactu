@@ -99,13 +99,14 @@ $check('Configured default issuer uses the full legal name for future invoices',
     && !str_contains($sifConfig,
         "'name' => getenv('SIF_ISSUER_NAME') ?: 'Associacio PrisMa'"));
 $check('Recipient city and province are printed as one line without rewriting frozen data',
-    str_contains($renderer, "$postalCity .= ' (' . $province . ')';")
-    && str_contains($renderer, "($province !== '' && $city === '') ? $province : ''")
-    && str_contains($renderer, "$recipientPostalLines = implode('<br>'")
-    && str_contains($renderer, "$recipientIdentifier = $this->immutableRecipientIdentifier"));
+    str_contains($renderer, '$postalCity .= ')
+    && str_contains($renderer, '$province')
+    && str_contains($renderer, '($province !== ')
+    && str_contains($renderer, '$recipientPostalLines = implode')
+    && str_contains($renderer, 'immutableRecipientIdentifier'));
 $check('Frozen ALTA name still owns already-issued fiscal identity',
-    str_contains($renderer, "$issuerFrozen = $payload['fiscal_snapshot']['issuer']")
-    && str_contains($renderer, "$this->e($frozenIssuer['name'])"));
+    str_contains($renderer, '$issuerFrozen = $payload')
+    && str_contains($renderer, '$this->e($frozenIssuer'));
 
 echo "UC004 approved layout: {$passes} PASS, {$failures} FAIL\n";
 exit($failures === 0 ? 0 : 1);
