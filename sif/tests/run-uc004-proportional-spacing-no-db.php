@@ -25,11 +25,11 @@ foreach ([30.0, 35.0, 40.0] as $mm) {
     $resolved = $qrSize->invoke($layout, $html);
     $headerBottom = $resolved + 24.5;
     $frameBottom = 13.7 + $resolved + 0.2 + 4.0 + 1.3;
-    $cardsTop = $headerBottom + 10.5;
+    $cardsTop = $headerBottom + 8.0;
     $check('Exact size ' . $mm . 'mm survives parsing and keeps 5mm of QR breathing room',
         $resolved === $mm && $headerBottom - $frameBottom >= 5.0);
-    $check('Header/cards separation stays 10.5mm for QR ' . $mm . 'mm',
-        abs($cardsTop - $headerBottom - 10.5) < 0.0001);
+    $check('Header/cards separation stays 8mm for QR ' . $mm . 'mm',
+        abs($cardsTop - $headerBottom - 8.0) < 0.0001);
 }
 foreach ([29.0, 41.0] as $invalid) {
     try {
@@ -41,27 +41,20 @@ foreach ([29.0, 41.0] as $invalid) {
 }
 $source = (string) file_get_contents(dirname(__DIR__)
     . '/src/Service/PrismaBrandedTfpdfInvoiceLayout.php');
-// The bar must track the blue ink of the owner-supplied 1983x793 PNG,
- // not the height of the entire QR/header. The source canvas has transparent
- // top/bottom margins, hence the 90% of rendered image height.
-$logoRatio = 1983.0 / 793.0;
-$logoWidth = min(52.0, 20.8 * $logoRatio);
-$logoHeight = $logoWidth / $logoRatio;
-$logoY = 18.0 + (24.8 - $logoHeight) / 2;
-$barHeight = $logoHeight * 0.90;
-$barY = $logoY + ($logoHeight - $barHeight) / 2;
-$check('Logo bar is proportional to visible text and balanced around PNG',
-    $barHeight < $logoHeight
-    && abs($logoY - $barY - ($barHeight - $logoHeight) / 2) < 0.0001
-    && $barY >= 0 && $barY + $barHeight <= 54.5);
-$check('Header background and separator end at exactly the same Y edge',
+// The hybrid header removes the separate vertical bar entirely; the
+// approved owner-supplied PNG is the only logo asset. The pale curve is
+// a PDF vector primitive using the same background palette.
+$check('Single owner logo without an external vertical bar',
+    str_contains($source, '$pdf->Image($logoPath, 18.5, $logoY, $width, $height')
+    && !str_contains($source, '$barHeight =')
+    && !str_contains($source, '$pdf->Rect(14.0, $barY'));
+$check('Full-bleed separator coincides with header fill edge',
     str_contains($source, '$pdf->Rect(0, 0, 210, $headerBottom,')
     && str_contains($source, '$pdf->Line(0, $headerBottom, 210, $headerBottom)')
     && !str_contains($source, '$pdf->Rect(0, 0, 210, $headerBottom + 0.5'));
-$check('Bar comes from logo dimensions, not the QR size',
-    str_contains($source, '$barHeight = $height * 0.90;')
-    && str_contains($source, '$barY = $logoY + ($height - $barHeight) / 2;')
-    && str_contains($source, '$pdf->Rect(14.0, $barY, 1.15, $barHeight'));
+$check('Pale curve is implemented as vector paint only',
+    str_contains($source, '$pdf->fillCurvedHeaderAccent($headerBottom)')
+    && str_contains($source, '$pdf->SetFillColor(243, 247, 253)'));
 
 $check('Cards use one consistent line rhythm and 5mm horizontal inset',
     str_contains($source, 'max(40.0, 19.5 + $rows * 5.1)')
