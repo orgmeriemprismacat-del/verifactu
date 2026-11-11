@@ -7,12 +7,12 @@ La usuària ha triat la primera de tres maquetes completes com a referència, pe
 ## Canvis PHP (només presentació tFPDF)
 
 - **Només el PNG real** de PrisMa aportat per l'usuària, transparent i sense subtítol, a 52 mm d'amplada, sense barra vertical pintada ni recreació. El PNG privat no es torna a publicar al repositori.
-- Capçalera full-bleed amb el mateix gris pàl·lid `#F8FAFD`; afegit un **motiu corbat vectorial subtil** en `#F3F7FD` al quadrant superior esquerre, sense degradats, ombres ni recursos externs. Pintat amb una corba Bézier de PDF a `PrismaTfpdfCanvas::fillCurvedHeaderAccent()`.
-- `FACTURA` en un badge arrodonit de blau discret `RGB(234,240,249)`, amb identitat fiscal intacta en tinta fosca, data i número llegibles. Títols de factura rectificativa s'ajusten a la columna sense encavalcar el QR.
+- Capçalera full-bleed amb gris pàl·lid `#F8FAFD`; la corba vectorial té ara **contrast perceptible** `RGB(232,239,250)` (`#E8EFFA`) sobre el fons, tot mantenint la paleta de les targetes. No són degradats ni ombres. És la mateixa corba Bézier de `PrismaTfpdfCanvas::fillCurvedHeaderAccent()`.
+- `FACTURA` en un badge arrodonit **clarament visible** però sobri `RGB(225,234,247)`, títol principal en blau de 12,4 pt i número de factura en 14,2 pt (reducció automàtica en sèries llargues). Dates a 8,9 pt en blau gris més llegible. Cap data inventada.
 - Mantingut el QR AEAT real, blau de contrast, amb mida configurada 30–40 mm, correcció M i el seu marc. La corba decorativa no afecta els píxels ni l'URL fiscal.
 - Separació de la capçalera a les targetes reduïda **només de 10,5 a 8 mm**, com en la composició de la primera maqueta.
 - Les targetes EMISSOR/DESTINATARI, el detall, les files i descomptes, les bases/IVA i l'exempció legal a tota l'amplada **no es canvien**.
-- Dins del **resum econòmic existent**, una banda arrodonida de blau pàl·lid `RGB(233,239,249)` destaca subtilment la fila `TOTAL FACTURA`. Ni una sola quantitat es recalcula o reescriu.
+- **Resum econòmic restaurat:** es retira expressament la banda blava interior de `TOTAL FACTURA` perquè l'usuària no la vol. El total continua destacat només en blau i negreta, sobre el requadre gris clar original. Els imports no es recalculen.
 - Peu de pàgina amb l'emissor institucional complet, com abans. No usar el peu per alterar retroactivament la raó social de l'ALTA.
 
 ## Limitacions fiscals explícites
@@ -31,3 +31,11 @@ La previsualització A2026/002922 utilitza estrictament l'ALTA congelada de l'em
 ## Proves
 
 Es mantenen i s'actualitzen els tests no-DB existents: `run-uc004-approved-print-layout-no-db.php`, `run-uc004-proportional-spacing-no-db.php`, `run-uc004-branded-fiscal-pdf-no-db.php`, més prova específica de la corba. Les comprovacions estàtiques no substitueixen l'execució PHP/tFPDF ni l'avaluació visual posterior a Comvive. La integració a `main` habilita la prova, **no és acceptació definitiva de la maquetació**.
+
+## Correcció després de la prova real de 11/11/2026
+
+La previsualització `preview-A2026-002922-6ce22f6f40adb54a.pdf` va demostrar que la corba `#F3F7FD` resultava pràcticament invisible contra `#F8FAFD`, i que el número de factura de 11,5 pt continuava sense el pes de la maqueta seleccionada. En canvi, l'única diferència molt visible era el requadre addicional del total, expressament rebutjat per l'usuària.
+
+Aquesta iteració **no modifica `PrismaTfpdfCanvas.php` ni el seu dibuix vectorial**. Els únics canvis són al renderitzador `PrismaBrandedTfpdfInvoiceLayout.php`: corba més visible amb `RGB(232,239,250)`, badge `RGB(225,234,247)` i 9,1 mm d'altura, títol F1 12,4 pt, número 14,2 pt, dates 8,9 pt amb color secundari més contrastat i **eliminació completa de la banda interior del total**.
+
+Per provar-ho a PAY-DEV només s'ha de substituir **un fitxer**: `htdocs/src/Service/PrismaBrandedTfpdfInvoiceLayout.php` amb el de `main/sif/src/Service/`. Conservar `PrismaTfpdfCanvas.php`, Roboto i el PNG tal com estan desplegats. Executar el wrapper de previsualització d'A2026/002922; la factura original i el READY no canvien.
