@@ -41,6 +41,28 @@ foreach ([29.0, 41.0] as $invalid) {
 }
 $source = (string) file_get_contents(dirname(__DIR__)
     . '/src/Service/PrismaBrandedTfpdfInvoiceLayout.php');
+// The bar must track the blue ink of the owner-supplied 1983x793 PNG,
+ // not the height of the entire QR/header. The source canvas has transparent
+ // top/bottom margins, hence the 90% of rendered image height.
+$logoRatio = 1983.0 / 793.0;
+$logoWidth = min(52.0, 20.8 * $logoRatio);
+$logoHeight = $logoWidth / $logoRatio;
+$logoY = 18.0 + (24.8 - $logoHeight) / 2;
+$barHeight = $logoHeight * 0.90;
+$barY = $logoY + ($logoHeight - $barHeight) / 2;
+$check('Logo bar is proportional to visible text and balanced around PNG',
+    $barHeight < $logoHeight
+    && abs($logoY - $barY - ($barHeight - $logoHeight) / 2) < 0.0001
+    && $barY >= 0 && $barY + $barHeight <= 54.5);
+$check('Header background and separator end at exactly the same Y edge',
+    str_contains($source, '$pdf->Rect(0, 0, 210, $headerBottom,')
+    && str_contains($source, '$pdf->Line(0, $headerBottom, 210, $headerBottom)')
+    && !str_contains($source, '$pdf->Rect(0, 0, 210, $headerBottom + 0.5'));
+$check('Bar comes from logo dimensions, not the QR size',
+    str_contains($source, '$barHeight = $height * 0.90;')
+    && str_contains($source, '$barY = $logoY + ($height - $barHeight) / 2;')
+    && str_contains($source, '$pdf->Rect(14.0, $barY, 1.15, $barHeight'));
+
 $check('Cards use one consistent line rhythm and 5mm horizontal inset',
     str_contains($source, 'max(40.0, 19.5 + $rows * 5.1)')
     && str_contains($source, '$pdf->SetXY($x + 5.0, $y + 14.0)')

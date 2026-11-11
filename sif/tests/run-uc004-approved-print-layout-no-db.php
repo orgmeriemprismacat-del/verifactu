@@ -56,15 +56,16 @@ $check('Header has the exact mockup hierarchy and balanced three-column placemen
     && str_contains($layout, '$dateY = max(34.0,')
     && str_contains($layout, '$headingSize = $type')
     && str_contains($layout, 'GetStringWidth($heading)'));
-$check('Approved owner logo is 52mm, centered vertically and never distorted',
+$check('Approved owner logo stays 52mm and uses its own centered coordinates',
     str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
-    && str_contains($layout, '18.0 + (24.8 - $height) / 2')
+    && str_contains($layout, '$logoY = 18.0 + (24.8 - $height) / 2;')
+    && str_contains($layout, '$pdf->Image($logoPath, 16.0, $logoY, $width, $height')
     && str_contains($layout, 'logo_prisma_sense_subtitol.png'));
-$check('Header uses proportional background/divider and balanced card gap',
+$check('Full-bleed horizontal separator coincides exactly with the background edge',
     str_contains($layout, '$headerBottom = $qrSize + 24.5;')
-    && str_contains($layout, '$pdf->Rect(0, 0, 210, $headerBottom + 0.5')
-    && str_contains($layout, '$pdf->Line(14, $headerBottom, 196, $headerBottom)')
-    && str_contains($layout, '$pdf->Rect(14, 11.5, 1.15, $headerBottom - 20.5')
+    && str_contains($layout, '$pdf->Rect(0, 0, 210, $headerBottom,')
+    && str_contains($layout, '$pdf->Line(0, $headerBottom, 210, $headerBottom)')
+    && !str_contains($layout, '$pdf->Line(14, $headerBottom, 196, $headerBottom)')
     && str_contains($layout, '$top = $headerBottom + 10.5;'));
 $check('QR frame scales across 30/35/40mm without crossing divider',
     str_contains($layout, '$qrSize = $this->qrSizeMm($html);')
@@ -140,9 +141,12 @@ $check('Frozen ALTA name still owns already-issued fiscal identity',
     str_contains($renderer, '$issuerFrozen = $payload')
     && str_contains($renderer, '$this->e($frozenIssuer'));
 
-$check('Original approved wordmark is aligned closely to the slender vertical accent',
-    str_contains($layout, 'Image($logoPath, 17.0, 18.0 + (24.8 - $height) / 2')
-    && str_contains($layout, '$pdf->Rect(14, 11.5, 1.15'));
+$check('Single logo bar matches visible wordmark, not the QR or header height',
+    str_contains($layout, '$barHeight = $height * 0.90;')
+    && str_contains($layout, '$barY = $logoY + ($height - $barHeight) / 2;')
+    && str_contains($layout, '$pdf->Rect(14.0, $barY, 1.15, $barHeight')
+    && str_contains($layout, '$pdf->Image($logoPath, 16.0, $logoY')
+    && !str_contains($layout, '$headerBottom - 20.5'));
 $check('Type hierarchy is consistent between invoice, sections, totals and legal note',
     str_contains($layout, "SetFont('Roboto', 'B', 10.5)")
     && str_contains($layout, "SetFont('Roboto', 'B', 10.6)")
