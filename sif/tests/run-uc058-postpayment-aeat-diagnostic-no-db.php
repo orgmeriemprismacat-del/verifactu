@@ -19,6 +19,7 @@ $read = static function (string $path) use ($root): string {
 };
 
 $wrapper = $read('scripts/comvive-postpayment-aeat-readiness.php');
+$testWorkerWrapper = $read('scripts/comvive-postpayment-aeat-test.php');
 $preflight = $read('scripts/preflight-aeat-worker.php');
 $worker = $read('scripts/run-aeat-worker.php');
 $pdf = $read('scripts/run-document-worker.php');
@@ -33,6 +34,17 @@ $checks = [
         str_contains($wrapper, "PHP_SAPI !== 'cli'")
         && str_contains($wrapper, "'development'")
         && str_contains($wrapper, "'test'"),
+    'AEAT tasks initialize private log writer before loading configuration' =>
+        strpos($wrapper, 'require_once $root . \'/src/Service/PostPaymentCronResultRecorder.php\'')
+            < strpos($wrapper, '$config = require $root . \'/config/sif.php\'')
+        && strpos($testWorkerWrapper, 'require_once $root . \'/src/Service/PostPaymentCronResultRecorder.php\'')
+            < strpos($testWorkerWrapper, '$config = require $root . \'/config/sif.php\'')
+        && str_contains($wrapper, "'AEAT_READINESS_CONFIG_BOOTSTRAP_FAILED'")
+        && str_contains($testWorkerWrapper, "'AEAT_CONFIG_BOOTSTRAP_FAILED'"),
+    'missing private reports are reported to Comvive stderr' =>
+        str_contains($recorder, 'POSTPAYMENT_PRIVATE_REPORT_WRITE_FAILED')
+        && str_contains($recorder, "'AEAT_WORKER_EXITED_BEFORE_RESULT'")
+        && str_contains($recorder, "'NO_MACHINE_RESULT'"),
     'preflight never dispatches AEAT or fiscal/payment writes' =>
         str_contains($wrapper, "'/scripts/preflight-aeat-worker.php'")
         && !str_contains($wrapper, 'run-aeat-worker.php')
