@@ -229,7 +229,16 @@ check($res['id_insc']===1 && count($db->enrollments)===1,'only one pending WEB e
 check(count($db->receipts)===1&&$db->commits===1&&$db->inserts===2,'enrollment and receipt committed in same transaction');
 check(!$db->locked&&!$db->active,'academic named lock and transaction released on success');
 check($db->enrollments[0]['IDPAG']===901 && $db->enrollments[0]['PAGAMENT']==='0.00','canonical IDPAG reserved without payment intent');
-check($db->enrollments[0]['USUARI']===0 && $db->enrollments[0]['OBSERVACIONS']===null,'no Moodle account or private reason created');
+check($db->enrollments[0]['USUARI']===0
+    && $db->enrollments[0]['OBSERVACIONS']==='Carnet de discapacitat',
+    'no Moodle account and original category observation retained');
+check($db->enrollments[0]['ADRECA']==='Carrer Major 3'
+    && $db->enrollments[0]['Codi_Postal']==='08001'
+    && $db->enrollments[0]['PERFIL']==='Docent'
+    && $db->enrollments[0]['TITULACIO']==='Magisteri'
+    && $db->enrollments[0]['INSC_MAILING']==='X'
+    && $db->enrollments[0]['CONEGUT']==='Cercador',
+    'original WEB registration fields preserved for future notice context');
 check($db->enrollments[0]['TIPUS_DOCUMENT']==='DNI' && $db->enrollments[0]['PAIS_EMISSOR_DOCUMENT']==='ES',
     'new pending enrollment commits academic classification with its number');
 check($db->receipts[0]['QUOTE_FINGERPRINT']===pendingFingerprint(post(),901,
