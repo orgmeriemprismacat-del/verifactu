@@ -52,7 +52,7 @@ final class TfpdfPdfEngine implements PdfEngineInterface
         $dom = $this->parseHtml($html);
         $xpath = new \DOMXPath($dom);
 
-        $pdf = new \tFPDF('P', 'mm', 'A4');
+        $pdf = new PrismaTfpdfCanvas('P', 'mm', 'A4');
         $pdf->SetMargins(14, 14, 14);
         $pdf->SetAutoPageBreak(true, 15);
         $pdf->AddPage();
