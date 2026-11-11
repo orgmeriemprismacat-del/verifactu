@@ -58,7 +58,7 @@ $check('Uniform header uses one background and no curve',
     && !str_contains($source, '$pdf->SetFillColor(232, 239, 250)'));
 
 $check('Cards use one consistent line rhythm and 5mm horizontal inset',
-    str_contains($source, 'max(44.0, 20.4 + $rows * 5.6)')
+    str_contains($source, 'max(44.0, 21.4 + $rows * 5.6)')
     && str_contains($source, '$pdf->SetXY($x + 5.0, $y + 15.0)')
     && str_contains($source, '$pdf->MultiCell($width - 10.0, 5.6'));
 $check('Totals card includes explicit symmetric interior spacing',
