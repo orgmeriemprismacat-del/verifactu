@@ -6,6 +6,14 @@ declare(strict_types=1);
  * The route must exist in apartats and grant VIEW to the current session.
  * Neither this page nor marking an item as read modifies SIF incidents.
  */
+$root = dirname(__DIR__, 2);
+try {
+    require_once $root . '/app/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
+} catch (Throwable $error) {
+    http_response_code(503);
+    exit('Notificacions de la intranet no disponibles.');
+}
 if (!filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
     http_response_code(404);
     exit;
@@ -17,7 +25,6 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
 
-$root = dirname(__DIR__, 2);
 $level = ob_get_level();
 $connection = null;
 try {
