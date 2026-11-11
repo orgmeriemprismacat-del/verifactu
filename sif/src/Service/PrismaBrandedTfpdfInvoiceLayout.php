@@ -94,20 +94,22 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // Use the actual "PrisMa Formació Psicopedagògica" invoice logo.
         // A missing/misconfigured private asset blocks the branded PDF rather
         // than silently falling back to a different visual identity.
-        $private = dirname(__DIR__, 2) . '/private';
-        $assetDir = $private . '/assets';
+        // The exact original PNG blob is packaged under resources/branding
+        // by the PAY manifest, outside public/. No HTTP asset lookup.
+        $resourceRoot = dirname(__DIR__, 2) . '/resources';
+        $assetDir = $resourceRoot . '/branding';
         $logoPath = $assetDir . '/logo_factura.png';
-        if (!is_dir($private) || is_link($private)
+        if (!is_dir($resourceRoot) || is_link($resourceRoot)
             || !is_dir($assetDir) || is_link($assetDir)
             || !is_file($logoPath) || is_link($logoPath)
             || !is_readable($logoPath) || realpath($logoPath) !== $logoPath
             || filesize($logoPath) === false || filesize($logoPath) > 1500000) {
-            throw SifException::unavailable('Private PrisMa invoice logo is not deployed');
+            throw SifException::unavailable('Bundled PrisMa invoice logo is not deployed');
         }
         $logo = @getimagesize($logoPath);
         if (!is_array($logo) || ($logo['mime'] ?? '') !== 'image/png'
             || (int) ($logo[0] ?? 0) < 120 || (int) ($logo[1] ?? 0) < 35) {
-            throw SifException::validation('Private PrisMa invoice logo is not a valid PNG');
+            throw SifException::validation('Bundled PrisMa invoice logo is not a valid PNG');
         }
         // Preserve the actual logo aspect ratio, including its subtitle.
         $ratio = (float) $logo[0] / (float) $logo[1];
