@@ -19,7 +19,7 @@ if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
 
 $root = dirname(__DIR__);
 $report = [
-    'diagnostic_version' => 'UC004_FISCAL_PDF_PREVIEW_DEV_V1',
+    'diagnostic_version' => 'UC004_FISCAL_PDF_PREVIEW_DEV_V2_LOGO',
     'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
     'mode' => 'PREVIEW_ONLY',
     'environment' => 'development',
@@ -106,10 +106,66 @@ try {
 
     // Make missing private brand assets visible through a safe Comvive JSON,
     // without exposing filesystem paths or font bytes.
+    $report['stage'] = 'BRAND_ASSETS';
     $assetsRoot = $root . '/private/assets';
-    $logoPath = $root . '/resources/branding/logo_prisma_sense_subtitol.png';
-    $logoInfo = is_file($logoPath) && is_readable($logoPath) && !is_link($logoPath)
-        ? @getimagesize($logoPath) : false;
+    $brandDir = $root . '/resources/branding';
+    $logoPath = $brandDir . '/logo_prisma_sense_subtitol.png';
+    clearstatcache(true, $logoPath);
+    $logoPresent = is_file($logoPath);
+    $logoReadable = $logoPresent && is_readable($logoPath);
+    $logoLink = is_link($logoPath);
+    $logoCanonical = $logoPresent && realpath($logoPath) === $logoPath;
+    $logoBytes = $logoReadable ? @filesize($logoPath) : false;
+    $logoInfo = $logoReadable && !$logoLink ? @getimagesize($logoPath) : false;
+    $logoHeader = $logoReadable && !$logoLink
+        ? @file_get_contents($logoPath, false, null, 0, 26) : false;
+    $logoRgba = is_string($logoHeader)
+        && strlen($logoHeader) === 26
+        && str_starts_with($logoHeader, "\x89PNG\r\n\x1a\n")
+        && ord($logoHeader[25]) === 6;
+    $logoSha = $logoReadable && !$logoLink && is_int($logoBytes)
+        && $logoBytes <= 1500000
+        ? @hash_file('sha256', $logoPath) : false;
+    $logoMatchesOwnerUpload = is_string($logoSha) && hash_equals(
+        'd439346a8f6b8b75e296dce9be90e0bc03ab91af007e33bdc2d12ff4705e3ea2',
+        $logoSha
+    );
+    $logoReady = is_dir($root . '/resources')
+        && !is_link($root . '/resources')
+        && is_dir($brandDir) && !is_link($brandDir)
+        && $logoPresent && $logoReadable && !$logoLink && $logoCanonical
+        && is_int($logoBytes) && $logoBytes > 0 && $logoBytes <= 1500000
+        && is_array($logoInfo) && ($logoInfo['mime'] ?? '') === 'image/png'
+        && (int) ($logoInfo[0] ?? 0) >= 120
+        && (int) ($logoInfo[1] ?? 0) >= 35
+        && $logoRgba;
+
+    // All diagnostics are stored in the already private JSON. No credentials,
+    // absolute filesystem paths, image bytes or full SHA are disclosed.
+    $report['logo_diagnostics'] = [
+        'expected_relative_path' => 'resources/branding/logo_prisma_sense_subtitol.png',
+        'script_parent_directory_name' => basename($root),
+        'resources_dir_exists' => is_dir($root . '/resources'),
+        'branding_dir_exists' => is_dir($brandDir),
+        'logo_exists_at_expected_path' => file_exists($logoPath),
+        'logo_is_file' => $logoPresent,
+        'logo_readable' => $logoReadable,
+        'logo_is_symlink' => $logoLink,
+        'logo_canonical_path_matches' => $logoCanonical,
+        'logo_size_bytes' => is_int($logoBytes) ? $logoBytes : null,
+        'logo_png_mime' => is_array($logoInfo) ? ($logoInfo['mime'] ?? null) : null,
+        'logo_width' => is_array($logoInfo) ? ($logoInfo[0] ?? null) : null,
+        'logo_height' => is_array($logoInfo) ? ($logoInfo[1] ?? null) : null,
+        'logo_rgba' => $logoRgba,
+        'logo_matches_user_uploaded_png' => $logoMatchesOwnerUpload,
+        'original_logo_factura_exists' =>
+            is_file($brandDir . '/logo_factura.png'),
+        'misnamed_logo_factura_hyphen_exists' =>
+            is_file($brandDir . '/logo-factura.png'),
+        'old_preview_path_logo_factura_would_work' =>
+            is_file($brandDir . '/logo_factura.png')
+            && is_readable($brandDir . '/logo_factura.png'),
+    ];
     $fonts = $assetsRoot . '/fonts';
     $fontReady = static function (string $path): bool {
         if (!is_file($path) || !is_readable($path) || is_link($path)) return false;
@@ -121,10 +177,7 @@ try {
         return $head === "\x00\x01\x00\x00" || $head === 'true';
     };
     $report['brand_assets'] = [
-        'logo_prisma_png_ready' => is_array($logoInfo)
-            && ($logoInfo['mime'] ?? null) === 'image/png'
-            && ($logoInfo[0] ?? 0) >= 120
-            && ($logoInfo[1] ?? 0) >= 35,
+        'logo_prisma_png_ready' => $logoReady,
         'roboto_regular_ttf_ready' => $fontReady($fonts . '/Roboto-Regular.ttf'),
         'roboto_bold_ttf_ready' => $fontReady($fonts . '/Roboto-Bold.ttf'),
     ];
@@ -199,6 +252,7 @@ try {
     // No SQL/SMTP/AEAT exception messages or private directory paths.
     $report['error_code'] = match ($report['stage'] ?? 'CONFIG') {
         'CONFIG' => 'PREVIEW_CONFIG_OR_RENDERER_UNAVAILABLE',
+        'BRAND_ASSETS' => 'PREVIEW_BRAND_ASSETS_NOT_READY',
         'SIF_READ' => 'PREVIEW_INVOICE_OR_SNAPSHOT_UNAVAILABLE',
         'RENDER' => 'PREVIEW_PDF_RENDER_FAILED',
         'PRIVATE_PREVIEW' => 'PREVIEW_PRIVATE_OUTPUT_FAILED',
