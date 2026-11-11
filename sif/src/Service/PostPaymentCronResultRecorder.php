@@ -12,6 +12,7 @@ final class PostPaymentCronResultRecorder
 {
     private const ROLES = [
         'AEAT_TEST' => 'postpayment-aeat-test-last.json',
+        'AEAT_READINESS' => 'postpayment-aeat-readiness-last.json',
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
         'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
@@ -54,8 +55,13 @@ final class PostPaymentCronResultRecorder
             $data = is_string($raw) && strlen($raw) < 65536
                 ? json_decode($raw, true) : null;
             $payload = is_array($data) ? $data : [];
-            $success = ($payload['ok'] ?? null) === true;
-            $state = $payload['status'] ?? null;
+            $isAeatReadiness = $role === 'AEAT_READINESS';
+            $success = $isAeatReadiness
+                ? (($payload['ready_to_send'] ?? null) === true)
+                : (($payload['ok'] ?? null) === true);
+            $state = $payload['status'] ?? (
+                $isAeatReadiness ? ($success ? 'READY_NO_SEND' : 'REVIEW_REQUIRED') : null
+            );
             $summary = [
                 'started_at_utc' => $started,
                 'finished_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
@@ -75,6 +81,65 @@ final class PostPaymentCronResultRecorder
                 if (isset($payload[$key]) && is_int($payload[$key])
                     && $payload[$key] >= 0) {
                     $summary['worker_result'][$key] = $payload[$key];
+                }
+            }
+            // AEAT/worker source values are untrusted and may include private
+            // paths, provider responses or credentials. Whitelist bounded
+            // machine-readable reason/stage codes only; never copy stderr.
+            foreach (['reason', 'stage', 'error_stage'] as $field) {
+                $value = $payload[$field] ?? null;
+                if (is_string($value)
+                    && preg_match('/^[A-Z][A-Z0-9_]{0,79}$/D', $value) === 1) {
+                    $summary['worker_result'][$field] = $value;
+                }
+            }
+            if (isset($payload['processed']) && is_bool($payload['processed'])) {
+                $summary['worker_result']['processed_job'] = $payload['processed'];
+            }
+            if ($isAeatReadiness) {
+                $summary['worker_result']['ready_to_send'] = $success;
+                $schemaReady = $payload['checks']['schema_ready'] ?? null;
+                if (is_bool($schemaReady)) {
+                    $summary['worker_result']['schema_ready'] = $schemaReady;
+                }
+                $audit = $payload['schema_audit'] ?? null;
+                if (is_array($audit)) {
+                    if (is_int($audit['failed_check_count'] ?? null)
+                        && $audit['failed_check_count'] >= 0) {
+                        $summary['worker_result']['schema_failed_count'] =
+                            $audit['failed_check_count'];
+                    }
+                    $keys = [];
+                    foreach (($audit['failed_check_keys'] ?? []) as $key) {
+                        if (count($keys) >= 30) break;
+                        if (is_string($key)
+                            && preg_match('/^[a-zA-Z0-9_.:\-]{1,200}$/D', $key) === 1) {
+                            $keys[] = $key;
+                        }
+                    }
+                    $summary['worker_result']['schema_failed_checks'] = $keys;
+                }
+                $alerts = [];
+                foreach (($payload['alerts'] ?? []) as $alert) {
+                    if (count($alerts) >= 20) break;
+                    if (is_string($alert)
+                        && preg_match('/^[A-Z][A-Z0-9_]{0,79}$/D', $alert) === 1) {
+                        $alerts[] = $alert;
+                    }
+                }
+                $summary['worker_result']['alerts'] = $alerts;
+                $queue = $payload['queue'] ?? null;
+                if (is_array($queue)) {
+                    $headStatus = $queue['head']['status'] ?? null;
+                    if (is_string($headStatus)
+                        && preg_match('/^[A-Z_]{1,40}$/D', $headStatus) === 1) {
+                        $summary['worker_result']['queue_head_status'] = $headStatus;
+                    }
+                    foreach (['due', 'unresolved_dead_letter'] as $number) {
+                        if (is_int($queue[$number] ?? null) && $queue[$number] >= 0) {
+                            $summary['worker_result']['queue_' . $number] = $queue[$number];
+                        }
+                    }
                 }
             }
             if (!self::store($root, $role, $summary)) {
