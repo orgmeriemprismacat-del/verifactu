@@ -134,7 +134,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // Date data is read from the immutable document; no demo date or
         // operation date is invented.
         $identityX = 89.0;
-        $identityWidth = 64.0;
+        $identityWidth = 62.0; // Always stays left of a valid 40mm QR card.
         $pdf->SetXY($identityX, 16.1);
         $pdf->SetTextColor(...self::BLUE);
         $headingSize = $type === 'F1' ? 11.4 : 9.3;
@@ -193,14 +193,25 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $x = 194.0 - $size;
         $pdf->SetDrawColor(210, 222, 241);
         $pdf->SetFillColor(255, 255, 255);
-        // Keep the real scannable 30–40mm AEAT QR. Only its card geometry
-        // changes: a thinner, better-balanced frame like the mockup.
-        if ($pdf instanceof PrismaTfpdfCanvas) {
-            $pdf->roundedRect($x - 2.0, 9.2, $size + 4.0, 46.0, 2.1, 'DF');
-        } else {
-            $pdf->Rect($x - 2.0, 9.2, $size + 4.0, 46.0, 'DF');
+        // Keep the REAL 30–40 mm fiscal QR. The card grows only as much
+        // as required for the configured size and never crosses the 60.5 mm
+        // divider. Unlike the sample mockup, no fake QR or demo legend.
+        $qrY = 13.7;
+        $legendY = $qrY + $size + 0.2;
+        $frameY = 8.8;
+        $frameHeight = $legendY + 4.0 + 1.3 - $frameY;
+        if ($frameY + $frameHeight > 60.0) {
+            throw SifException::validation('Fiscal QR frame would overlap the header divider');
         }
-        $pdf->SetXY($x, 10.0);
+        $pdf->SetLineWidth(0.22);
+        if ($pdf instanceof PrismaTfpdfCanvas) {
+            $pdf->roundedRect($x - 2.0, $frameY, $size + 4.0,
+                $frameHeight, 2.1, 'DF');
+        } else {
+            $pdf->Rect($x - 2.0, $frameY, $size + 4.0,
+                $frameHeight, 'DF');
+        }
+        $pdf->SetXY($x, 9.3);
         $legend = $this->text($xpath, '//*[contains(concat(" ", normalize-space(@class), " "), " vf ")]');
         // The AEAT QR is genuinely scannable, so the demo-only legend
         // "MOSTRA / No escanejable" is intentionally NOT reproduced.
@@ -213,11 +224,11 @@ final class PrismaBrandedTfpdfInvoiceLayout
             if (file_put_contents($tmp, $png, LOCK_EX) !== strlen($png)) {
                 throw new \RuntimeException('Cannot stage QR PNG');
             }
-            $pdf->Image($tmp, $x, 14.6, $size, $size, 'PNG');
+            $pdf->Image($tmp, $x, $qrY, $size, $size, 'PNG');
         } finally {
             @unlink($tmp);
         }
-        $pdf->SetXY($x, 49.95);
+        $pdf->SetXY($x, $legendY);
         $pdf->SetFont('Roboto', 'B', 7.1);
         $pdf->SetTextColor(...self::BLUE);
         $pdf->Cell($size, 4.0, $legend !== '' ? $legend : 'VERI*FACTU', 0, 0, 'C');
