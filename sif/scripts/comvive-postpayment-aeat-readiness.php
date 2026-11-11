@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * PAY-DEV Comvive no-argument AEAT readiness check.
- * Completely read-only: no runOnce(), database write, AEAT HTTP/SOAP call,
+ * Completely read-only: no fiscal worker dispatch, SQL write or AEAT request,
  * PDF generation, notification claim or SMTP send. The canonical preflight
  * checks runtime, all migration hashes/columns, queue and F3 scope.
  * Private sanitized result: private/logs/postpayment-aeat-readiness-last.json.
