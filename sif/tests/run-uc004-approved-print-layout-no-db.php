@@ -23,23 +23,28 @@ $manifest = json_decode($read('config/pay-domain-deployment.json'),
 $newLogo = $root . '/resources/branding/logo_prisma_sense_subtitol.png';
 $oldLogo = $root . '/resources/branding/logo_factura.png';
 
+// The final logo is supplied by the PrisMa owner via private PAY-DEV FTP.
+// The rejected assistant-prepared image must not be bundled or overwritten
+// during future manifest deployments. On servers with the approved file,
+// validate PNG transparency, size and the exact owner-uploaded SHA256.
 $newInfo = is_file($newLogo) ? @getimagesize($newLogo) : false;
-$oldInfo = is_file($oldLogo) ? @getimagesize($oldLogo) : false;
-$newBytes = is_file($newLogo) ? file_get_contents($newLogo) : false;
-$check('A separate alpha PNG keeps the original PrisMa wordmark but excludes its subtitle',
-    is_array($newInfo) && is_array($oldInfo)
-    && ($newInfo['mime'] ?? null) === 'image/png'
-    && ($newInfo[0] ?? 0) >= 200
-    && ($newInfo[1] ?? 999) < ($oldInfo[1] ?? 0)
-    && is_string($newBytes) && strlen($newBytes) > 500
-    && ord($newBytes[25]) === 6);
-$check('Original invoice logo remains in its previous location',
+$newBytes = is_file($newLogo) ? @file_get_contents($newLogo) : false;
+$check('Owner-supplied logo is PNG RGBA with expected content when installed',
+    !is_file($newLogo) || (
+        is_array($newInfo) && ($newInfo['mime'] ?? null) === 'image/png'
+        && (int) ($newInfo[0] ?? 0) === 1983
+        && (int) ($newInfo[1] ?? 0) === 793
+        && is_string($newBytes) && strlen($newBytes) === 671697
+        && ord($newBytes[25]) === 6
+        && hash('sha256', $newBytes) === 'd439346a8f6b8b75e296dce9be90e0bc03ab91af007e33bdc2d12ff4705e3ea2'
+    ));
+$check('Bundled original invoice logo stays separate',
     is_file($oldLogo) && $oldLogo !== $newLogo
     && str_contains($layout, 'logo_prisma_sense_subtitol.png'));
-$check('PAY manifest deploys the new PNG just once',
+$check('Rejected generated asset excluded from PAY deployment manifest',
     count(array_filter($manifest['sifFiles'] ?? [],
         static fn ($name): bool =>
-            $name === 'resources/branding/logo_prisma_sense_subtitol.png')) === 1);
+            $name === 'resources/branding/logo_prisma_sense_subtitol.png')) === 0);
 $check('Private preview checks the new branded logo asset',
     str_contains($preview, "resources/branding/logo_prisma_sense_subtitol.png"));
 $check('Header uses the approved hierarchy: blue invoice word, smaller number, lighter dates',
