@@ -214,7 +214,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
     /**
      * Move the fiscal identity down without crossing the divider.
      * A 0.2mm safety tolerance accommodates floating-point layout math.
-     * Four or more dates still fail the original per-date overflow guard.
+     * Dates that cannot fit still hit the original per-date overflow guard.
      */
     private function headerVerticalOffset(float $headerBottom, int $dateCount): float
     {
@@ -311,7 +311,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // Match enlarged names/postal lines in a 5.6mm rhythm. Preserve
         // the 15mm title-to-data inset, the 1.3mm gap after the legal name,
         // and at least 5mm under the final line, including wrapped names.
-        return max(44.0, 20.4 + $rows * 5.6);
+        return max(44.0, 21.4 + $rows * 5.6);
     }
 
     private function card(\tFPDF $pdf, float $x, float $y, float $width,
