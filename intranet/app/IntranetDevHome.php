@@ -47,6 +47,11 @@ final class IntranetDevHome
             $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
             return is_file($file) && !is_link($file) ? $a['URL'] : null;
         }
+        if ($a['URL'] === '/notificacions.php') {
+            if (!filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) return null;
+            $file = dirname(__DIR__) . '/public/notificacions.php';
+            return is_file($file) && !is_link($file) ? '/notificacions.php' : null;
+        }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
@@ -185,9 +190,13 @@ final class IntranetDevHome
             }
         }
         $sections = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE ' . $where . ' ORDER BY NIVELL,ORDRE,ID', str_repeat('s', count($params)), $params);
+        $notificationsEnabled = filter_var(
+            getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN
+        );
         $sections = array_values(array_filter($sections,
-            static fn(array $section): bool => !IntranetAccessManagerRoute::isProtected((string)$section['URL'])
-                || $showProtectedMenu));
+            static fn(array $section): bool =>
+                (!IntranetAccessManagerRoute::isProtected((string)$section['URL']) || $showProtectedMenu)
+                && ((string)$section['URL'] !== '/notificacions.php' || $notificationsEnabled)));
         $byId = [];$home = null;
         foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
         $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'Perfil';
@@ -210,12 +219,12 @@ final class IntranetDevHome
             // content. The route must also be an actual visible apartats row.
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
-            if ($route !== '/facturacio-sif-bloquejar-enllac.php'
+            if (!in_array($route, ['/facturacio-sif-bloquejar-enllac.php', '/notificacions.php'], true)
                 || !is_string($content)
                 || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $route)) {
                 throw new RuntimeException('INTRA_DEV_AUTHORIZED_PAGE_NOT_VISIBLE', 403);
             }
-            $title = 'Anul·lar enllaç de pagament';
+            $title = $route === '/notificacions.php' ? 'Notificacions' : 'Anul·lar enllaç de pagament';
             $body = $content;
         } elseif ($selected !== null) {
             if (!is_string($selected) || preg_match('/^[1-9][0-9]{0,9}$/D', $selected) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
@@ -245,6 +254,14 @@ final class IntranetDevHome
             }
             $body .= $features === [] ? '<p>No disposes de cap funcionalitat.</p></div>' : '</div>';
         } else $body = self::profile($profile, $rolesHtml);
+        // The bell is a shortcut only: it never grants access independently of apartats.
+        $notificationsShortcut = '';
+        if ($notificationsEnabled && count(array_filter($sections,
+            static fn(array $section): bool => (string)$section['URL'] === '/notificacions.php')) === 1) {
+            $notificationsShortcut = '<a class="intra-notifications-shortcut" href="/notificacions.php"'
+                . ' title="Notificacions" aria-label="Notificacions"><i class="material-icons" aria-hidden="true">notifications</i>'
+                . '<span data-notificacions-badge hidden></span></a>';
+        }
         $open = $user->getMenuExt() ? ' active' : '';
         return '<div class="contingut"><aside class="sidebar' . $open . ' h-100 position-fixed bg-white" aria-label="Menú de la intranet">'
             . '<div class="sidebar-background position-absolute h-100 w-100"></div><div class="sidebar-wrapper position-relative pb-5 ps">'
@@ -252,7 +269,7 @@ final class IntranetDevHome
             . '<a class="profile-link" href="/perfil/mostra-perfil/">' . self::avatar($profile['IMG_PERFIL'], $name ?: $username) . '<span class="sidebar-normal">' . self::e($name ?: $username) . '</span></a></div>'
             . '<ul class="nav">' . self::tree($sections) . '</ul></div></aside>'
             . '<main class="mainpanel h-100 position-relative float-end ps"><header class="page-heading"><button id="dev-menu-toggle" class="btn-menu" aria-label="Obre o tanca el menú" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="material-icons" aria-hidden="true">menu</i></button>'
-            . '<h1>' . self::e($title) . '</h1><span class="session-state">Sessió iniciada</span><a href="/perfil/mostra-perfil/" class="account-link">' . self::e($name ?: $username) . '</a>'
+            . '<h1>' . self::e($title) . '</h1>' . $notificationsShortcut . '<span class="session-state">Sessió iniciada</span><a href="/perfil/mostra-perfil/" class="account-link">' . self::e($name ?: $username) . '</a>'
             . '<form method="post" action="/">' . $csrf . '<input type="hidden" name="action" value="logout"><button class="logout-button" aria-label="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i><span>Tancar sessió</span></button></form></header>'
             . '<div id="content-page" class="px-3 py-2">' . $body . '</div></main></div>';
     }
