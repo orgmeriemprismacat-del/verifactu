@@ -17,6 +17,7 @@ const htaccess = read('web/public/.htaccess');
 const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
 const version = read('web/public/pagina_inscripcions.php');
 const original = read('original/web/js1619773569/mostrarInscripcions.min.js');
+const revisedPolicy = read('00-control/01-governanca/DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01.md');
 let count=0;
 const test=(ok,label)=>{check(ok,label);count++};
 
@@ -28,9 +29,14 @@ test(version.includes('20261109-uc020b-confirmacio-correus-1'), 'JS cache bust')
 test(htaccess.indexOf('^inscripcions/confirmacio-pendent/?$')
     < htaccess.indexOf('^inscripcions/(.+)'), 'dedicated route before wildcard');
 test(page.includes('Uc020bPendingConfirmationSession::read()'), 'confirmation has server-bound session guard');
+test(page.includes('getTemplate_Pagament_VistaPagFooter()')
+  && page.includes('Confirmació de la inscripció')
+  && !page.includes('prisma-uc020b-card'), 'original confirmation structure and closing');
+test(!page.includes('servidor SMTP ha acceptat') && !page.includes('Entorn de proves:'),
+  'no DEV SMTP implementation details in public confirmation');
 test(page.includes('http_response_code(403)'), 'direct access without grant denied');
-test(page.includes('No hi ha plaça reservada ni factura')
-    || page.includes('No hi ha plaça reservada, cobrament ni factura'), 'no economic confirmation');
+test(page.includes('De moment no has de fer cap pagament.')
+    && !page.includes('No hi ha plaça reservada ni factura'), 'pending confirmation without unwanted economic phrase');
 test(!page.includes('efectPagAuto') && !page.includes('<form'), 'no payment UI or forms');
 test(session.includes("'httponly' => true") && session.includes("'secure' => true"), 'confirmation cookie guarded');
 test(!session.includes('requestToken') || session.includes('NEVER be placed in a URL'), 'session does not store original request token');
@@ -41,6 +47,18 @@ test(upload.indexOf("hash_equals($digest,$saved['content_hash'])")
     < upload.indexOf('Uc020bPendingConfirmationSession::grant'), 'redirect only after digest');
 test(upload.includes("'paymentEnabled'=>false,'placeReserved'=>false"), 'pending API cannot pay');
 test(upload.includes("notificationStatus") && upload.includes("'confirmationUrl'=>$confirmationUrl"), 'separate notification and page outcomes');
+test(notifier.includes('getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false)')
+  && notifier.includes('LEFT JOIN curs c ON')
+  && notifier.includes('Inscripció al curs '), 'student mail uses original PrisMa template and title');
+test(notifier.includes("5 => 'carnet de discapacitat'")
+    && notifier.includes("6 => 'carnet de família nombrosa'")
+    && notifier.includes("7 => 'carnet de família monoparental'")
+    && notifier.includes("8 => 'situació de víctima de violència de gènere'")
+    && notifier.includes('self::documentaryDiscountReason($discountType)'),
+    'original documentary explanations restored to private mail');
+test(revisedPolicy.includes('SUPERA PARCIALMENT') && revisedPolicy.includes('STUDENT')
+    && revisedPolicy.includes('SECRETARIA') && revisedPolicy.includes('INSCRIPCIONS'),
+    'express decision limits sensitive description to authorized mail copies');
 test(notifier.includes("['INSCRIPCIONS','SECRETARIA','STUDENT']"), 'three original recipient types');
 test(notifier.includes('autentificacioInscripcioCopiaInscripcionsFormacio')
     && notifier.includes("'autentificacioInscripcio'"), 'restored legacy credential identities');

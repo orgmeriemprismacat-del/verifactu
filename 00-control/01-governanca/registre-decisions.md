@@ -1,3 +1,7 @@
+## 2026-11-11 · DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01 — Restaurar el motiu del descompte al correu original
+
+**ACORDADA expressament per la responsable:** recuperar l'explicació específica dels tipus documentals 5–8 del correu original de matrícula en els **cossos** dirigits a l'alumne i al resguard de Secretaria; la còpia genèrica d'Inscripcions, l'assumpte, la pàgina pública i les URLs continuen sense aquest motiu. Queda **SUPERADA PARCIALMENT** l'exclusió de categoria de `DEC-UC020B-CONFIRMACIO-AVISOS-2026-11-09-01`; la custòdia, el bloqueig de cobrament i l'SMTP DEV es mantenen. **PENDENT VALIDACIÓ DE PRIVADESA abans de SMTP real.** [Decisió i traçabilitat](DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01.md) · PR #1677. Cap FTP/DDL/desplegament autoritzat.
+
 ## 2026-11-10 · DEC-UC004-QR-PRIMERA-PAGINA-2026-11-10-01 — QR tributari a l'inici del PDF
 
 **ACORDADA expressament:** un únic QR fiscal de 35 mm i llegenda `VERI*FACTU` al principi de la **primera pàgina, abans del contingut**. Correcció de layout de `VerifactuFiscalPdfRenderer` sobre `main`, sense nous correus ni efectes fiscals. **IMPLEMENTAT EN BRANCA, NO EXECUTAT PDF FINAL / NO DESPLEGAT.** Conservar PDF custodiat immutable i jobs existents; lectura òptica final segons DEC-DOC-2026-10-12-01 obligatòria. [Decisió i controls](DEC-UC004-QR-PRIMERA-PAGINA-2026-11-10-01.md).
