@@ -27,6 +27,8 @@ $action = $_GET['action'] ?? null;
 if (!is_string($action) || !in_array($action, ['shell','user','nav','state','roles_edit','roles_user'], true)) $deny(404);
 
 try {
+    require_once $intranetRoot . '/app/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
     require $intranetRoot . '/app/inc/comprovarSessio.php';
     if (!($configOk ?? false)) $deny(401);
     $raw = $_SESSION['usuari'] ?? null;
@@ -110,6 +112,8 @@ try {
         while ($stmt->fetch()) {
             if (count($items) >= 500) throw new RuntimeException('MENU_TOO_LARGE', 503);
             if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $roles) === []) continue;
+            if ((string)$url === '/notificacions/'
+                && !filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) continue;
             $items[(int) $id] = ['id'=>(int) $id,'parent'=>(int) $parent,'icon'=>(string) $icon,
                 'name'=>(string) $name,'url'=>(string) $url];
         }
@@ -117,6 +121,7 @@ try {
         $href = static function (string $route) use ($intranetRoot): ?string {
             $known = [
                 '/home/' => '/',
+                '/notificacions/' => '/notificacions/',
                 '/perfil/mostra-perfil/' => '/perfil/mostra-perfil/',
                 '/alumnes/mostrar-alumne/' => '/alumnes/mostrar-alumne/',
                 '/alumnes/factura/' => '/alumnes/factura/',
