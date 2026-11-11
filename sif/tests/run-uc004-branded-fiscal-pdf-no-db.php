@@ -105,5 +105,26 @@ $check('Brand layout is deployed exactly once in PAY manifest',
     count(array_filter($manifest['sifFiles'] ?? [],
         static fn ($f): bool => $f === 'src/Service/PrismaBrandedTfpdfInvoiceLayout.php')) === 1);
 
+
+$preview = (string) file_get_contents($root . '/scripts/comvive-uc004-fiscal-pdf-preview.php');
+$check('DEV PDF preview is CLI-only and not connected to invoice writer',
+    str_contains($preview, "PHP_SAPI !== 'cli'")
+    && str_contains($preview, "getenv('SIF_ENV') !== 'development'")
+    && str_contains($preview, "SIF_UC004_DEV_PDF_PREVIEW_ENABLED")
+    && str_contains($preview, "SIF_UC004_DEV_PDF_PREVIEW_INVOICE")
+    && str_contains($preview, 'InvoiceDocumentSnapshotRepository')
+    && !str_contains($preview, 'issueInvoice(')
+    && !str_contains($preview, 'registerPayment(')
+    && !str_contains($preview, '->registerDocument(')
+    && !str_contains($preview, '->processNext('));
+$check('DEV preview saves PDF and result only outside public DocumentRoot',
+    str_contains($preview, "'previews/uc004'")
+    && str_contains($preview, "'uc004-fiscal-pdf-preview-last.json'")
+    && str_contains($preview, "'private'")
+    && !str_contains($preview, "'public/"));
+$check('Preview Comvive script declared in PAY manifest exactly once',
+    count(array_filter($manifest['sifFiles'] ?? [],
+        static fn ($f): bool => $f === 'scripts/comvive-uc004-fiscal-pdf-preview.php')) === 1);
+
 echo "UC004 brand/custody checks: {$passed} PASS, {$failed} FAIL (no live PDF)\n";
 exit($failed === 0 ? 0 : 1);
