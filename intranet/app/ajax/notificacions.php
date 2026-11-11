@@ -49,7 +49,6 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
 }
 
 require_once $root . '/app/NotificacionsService.php';
-require_once $root . '/app/NotificationAudienceResolver.php';
 require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
 require_once $root . '/app/SifAuthenticatedActor.php';
@@ -70,7 +69,7 @@ try {
     }
 
     // Apartats remains the source of truth for access to this page.
-    LegacyInvoiceReadAuthorization::assertCanView($user, '/notificacions.php');
+    LegacyInvoiceReadAuthorization::assertCanView($user, '/notificacions/');
 
     $connection = new ConnexioIntranet();
     $connection->connectarBD();
@@ -91,26 +90,10 @@ try {
         throw new RuntimeException('Ambiguous or missing user identity', 403);
     }
     $userId = $matched[0];
-    // Recompute permissions from the current normalized RBAC every request.
-    // Empty configuration or revoked grants must never reveal assigned rows.
-    $origins = NotificationAudienceResolver::allowedOriginsForUser(
-        $db,
-        $userId,
-        [
-            'SIF' => NotificationAudienceResolver::parseRoleNames(
-                (string) (getenv('INTRA_NOTIFICACIONS_SIF_ROLS') ?: '')
-            ),
-            'WEB' => NotificationAudienceResolver::parseRoleNames(
-                (string) (getenv('INTRA_NOTIFICACIONS_WEB_ROLS') ?: '')
-            ),
-            'INTRANET' => NotificationAudienceResolver::parseRoleNames(
-                (string) (getenv('INTRA_NOTIFICACIONS_INTRANET_ROLS') ?: '')
-            ),
-        ]
-    );
-    if ($origins === []) {
-        throw new RuntimeException('Notification access forbidden', 403);
-    }
+    // Current numeric roles are reloaded by comprovarSessio. Access comes
+    // solely from apartats.ROLS_VISUALITZAR; notifications_usuaris binds
+    // each item to the authenticated user. No second origin-role gate.
+    $origins = ['SIF', 'WEB', 'INTRANET'];
 
     if ($method === 'GET') {
         $token = (string) ($_SESSION['intra_notificacions_csrf'] ?? '');
