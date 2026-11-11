@@ -47,6 +47,15 @@ $result = [
     'ready_to_send' => false,
     // Database structure is unknown until the read-only migration audit succeeds.
     'checks' => array_merge($preflight['checks'], ['schema_ready' => false]),
+    // Report failed REQUIRED AEAT configuration checks by stable key only.
+    // Diagnostic-only keys (e.g. the unused production endpoint in TEST)
+    // are deliberately excluded. No configured values ever leave the worker.
+    'configuration_failed_checks' => array_values(array_slice(array_filter(
+        (array) ($preflight['required_checks'] ?? []),
+        static fn (mixed $key): bool =>
+            is_string($key) && preg_match('/^[a-z][a-z0-9_]{1,79}$/D', $key) === 1
+            && (($preflight['checks'][$key] ?? false) !== true)
+    ), 0, 30)),
     'environment' => $config['env'] ?? 'local',
     'aeat_mode' => $config['aeat']['mode'] ?? 'disabled',
     'production_release_gate_ready' => $preflight['checks']['production_release_gate_ready'] ?? false,
