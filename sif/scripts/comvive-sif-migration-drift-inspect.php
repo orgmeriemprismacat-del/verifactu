@@ -18,7 +18,7 @@ if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
 
 $root = dirname(__DIR__);
 $report = [
-    'diagnostic_version' => 'SIF_DEV_MIGRATION_DRIFT_V1',
+    'diagnostic_version' => 'SIF_DEV_MIGRATION_DRIFT_V2',
     'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
     'environment' => 'development',
     'mode' => 'READ_ONLY',
@@ -133,6 +133,59 @@ try {
         }
     }
 
+    // Reconstruct the final SQL-declared trigger names in sorted migration
+    // order. This is an existence-only audit, never body equivalence or DDL.
+    $expectedTriggers = [];
+    foreach ($runner->files() as $migrationPath) {
+        $sql = (string) file_get_contents($migrationPath);
+        $sql = preg_replace('~^\s*--[^\r\n]*$~m', '', $sql) ?? $sql;
+        $sql = preg_replace('~/\*.*?\*/~s', '', $sql) ?? $sql;
+        preg_match_all(
+            '/^\s*(DROP\s+TRIGGER\s+(?:IF\s+EXISTS\s+)?|CREATE\s+TRIGGER\s+)(\x60?[A-Za-z0-9_]+\x60?)/mi',
+            $sql,
+            $triggerOps,
+            PREG_SET_ORDER
+        );
+        foreach ($triggerOps as $op) {
+            $name = trim($op[2], chr(96));
+            if (str_starts_with(strtoupper($op[1]), 'DROP')) {
+                unset($expectedTriggers[$name]);
+            } else {
+                $expectedTriggers[$name] = basename($migrationPath);
+            }
+        }
+    }
+    $actualTriggers = $db->query(
+        'SELECT TRIGGER_NAME FROM information_schema.TRIGGERS
+         WHERE TRIGGER_SCHEMA = DATABASE()'
+    )->fetchAll(\PDO::FETCH_COLUMN);
+    if (!is_array($actualTriggers)) {
+        throw new \RuntimeException('SIF_TRIGGERS_UNREADABLE');
+    }
+    $missingTriggers = [];
+    foreach ($expectedTriggers as $name => $origin) {
+        if (!in_array($name, $actualTriggers, true)) {
+            $missingTriggers[] = [
+                'trigger_name' => $name,
+                'latest_creation_migration' => $origin,
+            ];
+        }
+    }
+    $unexpectedTriggers = array_values(array_diff($actualTriggers, array_keys($expectedTriggers)));
+    $report['trigger_inventory'] = [
+        'source_expected_final_names' => count($expectedTriggers),
+        'visible_actual_count' => count($actualTriggers),
+        'missing_expected_count' => count($missingTriggers),
+        'missing_expected' => $missingTriggers,
+        'unexpected_actual_names' => array_values(array_filter(
+            $unexpectedTriggers,
+            static fn ($name): bool => is_string($name)
+                && preg_match('/^[A-Za-z0-9_]{1,128}$/D', $name) === 1
+        )),
+        'definition_and_definer_verified' => false,
+        'scope' => 'CREATE/DROP TRIGGER names in sorted SQL migrations only',
+    ];
+
     $report['stage'] = 'SCHEMA_READ';
     $checks = $runner->inspect($db);
     $failedChecks = array_keys(array_filter(
@@ -183,7 +236,7 @@ try {
         'seed_failed_check_names' => $seedFailed,
     ];
     $report['total_failed_checks'] = count($failedChecks);
-    $report['schema_ready'] = $failedChecks === [];
+    $report['schema_ready'] = $failedChecks === [] && $missingTriggers === [];
     $report['ok'] = true; // Inspection succeeded, NOT authorization to send AEAT.
     $report['status'] = $report['schema_ready'] ? 'SCHEMA_READY_NO_SEND' : 'SCHEMA_DRIFT_INSPECTED';
     $report['stage'] = 'FINISHED';
