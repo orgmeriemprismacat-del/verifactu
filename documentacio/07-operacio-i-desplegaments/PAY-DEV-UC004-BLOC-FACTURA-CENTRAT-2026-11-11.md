@@ -1,34 +1,61 @@
-# UC004 — Bloc de factura centrat, amb badge ajustat al text
+# UC004 — Capçalera plana i bloc FACTURA més gran (11/11/2026)
 
-## Sol·licitud aprovada
+## Decisió de disseny
+La combinació de colors a l'antic accent vectorial de Bézier es percebia
+com un degradat irregular; l'usuària ha autoritzat millorar-lo o retirar-lo.
+S'ha optat per **retirar-lo**: una única superfície `RGB(248,250,253)`,
+amb la línia corporativa blava original de 0,30 mm al peu de la capçalera.
+No es canvia `PrismaTfpdfCanvas::fillCurvedHeaderAccent()`; simplement
+**no es crida** des de la factura. Això evita tocar altres consumidors.
 
-L'usuària ha mostrat una referència amb `FACTURA` dins d'una pastilla curta, el número més gran i les dates centrades i més llegibles. Cal aplicar **només el bloc central** al PDF real, no tornar a modificar la corba, el logo, el QR, el cos fiscal ni el resum.
+## Bloc d'identificació fiscal
+`sif/src/Service/PrismaBrandedTfpdfInvoiceLayout.php`:
 
-## Implementació al tFPDF real
+- Columna central de 72 mm (`x=76,5 mm`, límit dret `148,5 mm`).
+  El logotip continua acabant com a màxim a `70,5 mm`; el marc del QR
+  de 40 mm comença a `152 mm`. Sense solapaments laterals.
+- Pastilla FACTURA: `y=11,6 mm`, alçada `10,6 mm`, amplada mesurada
+  amb `GetStringWidth($heading) + 9 mm` (4,5 mm per costat), centrada;
+  no és una banda que ocupi tota la columna. Lletra F1 13,2 pt;
+  altres tipus 10,2 pt, reducció progressiva si és necessari.
+- Número fiscal: `y=24,3 mm`, `18 pt`, cel·la de `8,4 mm`,
+  centrat i amb reducció segura de mida fins a 9 pt per a sèries llargues.
+- Dates: `10,2 pt`, cel·les de 5 mm, 0,4 mm entre línies,
+  cada valor centrat i reducció fins a 7,5 pt en textos llargs.
+  Només apareixen dates presents en la factura fiscal congelada.
+- Fins a tres línies de data: última cel·la acaba a `49,9 mm`;
+  amb QR mínim de 30 mm, la capçalera acaba a `54,5 mm` i es respecta
+  el marge de seguretat de 4 mm. Mateixa comprovació per a QR 35/40 mm.
+  Si un text fiscal excepcional no cap ni a la mida mínima, es conserva
+  l'error explícit en lloc d'imprimir-lo tallat.
 
-- `PrismaBrandedTfpdfInvoiceLayout::header()` manté la columna existent (`x=81,5 mm`, amplada `62 mm`).
-- Badge `FACTURA`: la seva amplada es calcula com `GetStringWidth($heading) + 8 mm` (4 mm de marge a cada banda) i la x es calcula per centrar-lo a la columna. Alçada 8,2 mm, color corporatiu suau conservat. No s'estén automàticament a tota la columna.
-- Per a factures simplificades i rectificatives, el títol es manté íntegre: si ocupa més espai, es redueix la mida de lletra progressivament fins al límit llegible de 7 pt; si continua sense cabre, es bloqueja el PDF abans de dibuixar informació tallada. No s'abreuja cap tipus fiscal.
-- Número: 15,4 pt per defecte, centrat en els 62 mm, amb reducció controlada fins a 9 pt per a identificacions llargues. No es modifica ni es trunca el número original.
-- Dates: 9,4 pt per defecte, cada línia centrada independentment. Es redueix la mida només si no caben en 61 mm, amb límit 7,5 pt. Interlineat 4,8 mm i separació 0,6 mm; no se'n crea cap d'artificial.
-- Alçada: el bloc té lloc per a fins a tres línies de data en una capçalera amb QR de 30 mm, i més espai amb QR de 35/40 mm. Les proves en limiten el desbordament.
+## Què no es toca
+- Logotip transparent de PrisMa, font Roboto, canvas i QR AEAT.
+- Contingut fiscal immutable, tipus F1/F2/R1–R5, imports, exenció,
+  emissor/destinatari, taula, resum sense ressalt, peu i signatures.
+- Escriptura/custòdia, estat READY, enviament de correu, AEAT, worker,
+  Redsys, cobraments o numeració.
 
-## Conservació estricta
+## Desplegament i prova segura
+1. Fer còpia del PHP actual a PAY-DEV:
+   `htdocs/src/Service/PrismaBrandedTfpdfInvoiceLayout.php`.
+2. Pujar aquest únic PHP de la branca `main` un cop integrada la PR
+   a la mateixa ruta. **No** pujar `PrismaTfpdfCanvas.php`, fonts ni PNG.
+3. Fer servir l'adaptador CLI de Comvive
+   `htdocs/scripts/comvive-uc004-preview-a2026-002922.php`
+   (sense arguments, no s'executa obrint-lo amb el navegador).
+   Obtenir `htdocs/private/logs/uc004-fiscal-pdf-preview-last.json`
+   i `htdocs/private/previews/uc004/preview-A2026-002922-*.pdf`.
+4. Verificar QR escanejable, FACTURA/rectificativa, número i dates,
+   absència de corba, cap text tallat i cos de la factura intacte.
+   Aquesta previsualització no emet una factura, no escriu READY
+   ni acredita que el worker de documents automàtic estigui funcionant.
+5. Si hi ha cap regressió, restaurar el PHP de la còpia local.
 
-- La corba i la seva paleta continuen exactament com a la versió #1706 que es va recuperar mitjançant la PR #1708.
-- El PNG privat original PrisMa sense subtítol no es modifica ni es recrea. No es dibuixa barra vertical extra.
-- El QR continua sent el QR AEAT real en blau i amb mida 30–40 mm. Totes les dades provenen de la factura immutable; si `operation_date` no està disponible, el renderitzador no l'inventa.
-- No es modifica el cos de la factura, la taula, els descomptes, el resum, el bloc de l'exempció E1, el footer, l'AEAT, Redsys, workers, SIF o cap PDF `READY`.
-
-## Desplegament i rollback a PAY-DEV
-
-1. Guardar còpia de `htdocs/src/Service/PrismaBrandedTfpdfInvoiceLayout.php`.
-2. Pujar únicament `sif/src/Service/PrismaBrandedTfpdfInvoiceLayout.php` de la branca `main` a aquesta mateixa ruta de PAY-DEV.
-3. No actualitzar `PrismaTfpdfCanvas.php`, el PNG, les fonts Roboto, la configuració ni els workers.
-4. Executar sense arguments `htdocs/scripts/comvive-uc004-preview-a2026-002922.php`. Recuperar `htdocs/private/logs/uc004-fiscal-pdf-preview-last.json` i el PDF privat de `htdocs/private/previews/uc004/`.
-5. Comparar l'aspecte del bloc FACTURA amb la captura aprovada, sense exigir una data d'operació que no existeix a l'ALTA congelada. Comprovar QR escanejable i cap text tallat.
-6. Si no agrada o hi ha errors, restaurar el PHP original per FTP. Hi ha una branca backup de main anterior a aquesta PR.
-
-## Proves
-
-Prova no-DB específica `sif/tests/run-uc004-centered-header-no-db.php` i actualitzades les suites de maquetació. Comprovacions de geometria QR de 30/35/40 mm; resta pendent `php -l`, execució real del motor tFPDF a Comvive i revisió visual. El merge a main només prepara la prova, no declara definitivament acceptada la nova capçalera.
+## Proves i límits d'evidència
+- Suites no-DB de maquetació actualitzades, amb checks del fons pla i
+  geometria per QR de 30, 35 i 40 mm, amb fins a tres dates.
+- Comparació de les dues revisions: només canvia `header()`;
+  tot el codi anterior i posterior roman idèntic.
+- Pendent a Comvive: execució PHP/tFPDF real i aprovació visual.
+  Una PR integrada no equival a PDF real validat.
