@@ -135,27 +135,43 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '<img alt="QR tributario VERI*FACTU" src="' . $qrData . '"'
             . '><div class="vf">' . $this->e((string) $qr['verifactu_legend']) . '</div></div>';
 
+        // The markup remains valid for Dompdf, but the bundled tFPDF engine
+        // reads the fiscal sections and draws a print-native PrisMa layout.
+        // No CSS-only assumption is allowed on PAY/Comvive.
         return '<!doctype html><html><head><meta charset="UTF-8"><style>'
-            . '@page{margin:14mm}body{font-family:DejaVu Sans,sans-serif;font-size:10pt;color:#111}'
-            . 'h1{font-size:17pt;margin:0 0 8mm}.grid{width:100%;border-collapse:collapse}'
-            . '.grid th,.grid td{border-bottom:1px solid #ddd;padding:2.5mm}.num{text-align:right}'
-            . '.meta{margin-bottom:7mm}.qr{margin:0 auto 7mm;text-align:center;page-break-inside:avoid}'
+            . '@page{margin:14mm}body{font-family:DejaVu Sans,sans-serif;font-size:9pt;color:#223746}'
+            . '.invoice-issuer,.invoice-recipient{display:inline-block;vertical-align:top;width:45%;'
+            . 'padding:4mm;background:#fafbfb;border:1px solid #e5eaeb;border-radius:2mm}'
+            . '.invoice-recipient{margin-left:2%}.invoice-dates{margin:2mm 0 5mm}'
+            . '.invoice-tax,.invoice-rectification{margin-top:5mm;font-size:8.5pt;color:#526573}'
+            . '.grid{width:100%;border-collapse:collapse;margin-top:5mm}'
+            . '.grid th{background:#f0f3f4;color:#223746;text-align:left;font-size:8pt}'
+            . '.grid th,.grid td{border-bottom:1px solid #e4e8e9;padding:2.5mm}'
+            . '.num{text-align:right}.qr{float:right;text-align:center;page-break-inside:avoid}'
             . '.qr img{display:block;margin:1mm auto 0;width:' . $size . ';height:' . $size . '}'
-            . '.qr-label{font-weight:bold}.vf{font-weight:bold;font-size:11pt;margin-top:2mm}'
-            . '</style></head><body>' . $qrHeader
+            . '.qr-label{font-weight:bold;font-size:8pt}.vf{font-weight:bold;font-size:9pt;margin-top:2mm}'
+            . 'h1{color:#223746;font-size:17pt;margin:0 0 5mm}.meta{margin-bottom:5mm}'
+            . '.invoice-total{text-align:right;background:#f4f6f7;padding:4mm;font-size:14pt}'
+            . '</style></head><body data-prisma-fiscal="v2"'
+            . ' data-invoice-number="' . $this->e((string) ($invoice['num_visible'] ?? '')) . '"'
+            . ' data-invoice-type="' . $this->e($invoiceType) . '">'
+            . $qrHeader
             . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
-            . '<div class="meta"><strong>' . $this->e($frozenIssuer['name']) . '</strong> — '
-            . $this->e($frozenIssuer['nif']) . '<br>'
-            . $issuerPostalMeta
-            . 'Data d’emissió: ' . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br>'
-            . $operationDate . '<br>'
-            . '<strong>Destinatari:</strong> ' . $this->e((string) ($billing['name'] ?? '')) . ' — '
+            . '<div class="meta">'
+            . '<div class="invoice-issuer"><strong>' . $this->e($frozenIssuer['name']) . '</strong> — '
+            . $this->e($frozenIssuer['nif']) . '<br>' . $issuerPostalMeta . '</div>'
+            . '<div class="invoice-dates">Data d’emissió: '
+            . $this->e((string) ($invoice['issued_at'] ?? '')) . '<br>'
+            . $operationDate . '</div>'
+            . '<div class="invoice-recipient"><strong>Destinatari:</strong> '
+            . $this->e((string) ($billing['name'] ?? '')) . ' — '
             . $this->e($recipientIdentifier) . '<br>'
-            . $this->e(implode(' · ', $address)) . '<br>'
-            . $rectificationMeta . $taxMeta . '</div>'
+            . $this->e(implode(' · ', $address)) . '</div>'
+            . '<div class="invoice-rectification">' . $rectificationMeta . '</div>'
+            . '<div class="invoice-tax">' . $taxMeta . '</div></div>'
             . '<table class="grid"><thead><tr><th>Concepte</th><th>Quantitat</th><th>Preu unitari</th><th>Total</th></tr></thead><tbody>'
             . $rows . '</tbody></table>'
-            . '<p style="text-align:right;font-size:13pt"><strong>Total factura: '
+            . '<p class="invoice-total"><strong>Total factura: '
             . $this->e((string) ($payload['totals']['total'] ?? '')) . ' €</strong></p>'
             . '</body></html>';
     }
