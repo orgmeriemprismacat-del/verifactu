@@ -68,11 +68,11 @@ $check('Existing clean totals card is restored without colored inner badge',
     && str_contains($layout, '$this->localeAmount($totalValue)')
     && str_contains($layout, "Cell(48, 7, 'TOTAL FACTURA'"));
 $check('Invoice number is a true visual anchor and supports long series',
-    str_contains($layout, '$numberSize = 14.2;')
+    str_contains($layout, '$numberSize = 13.8;')
     && str_contains($layout, '$numberSize = max(9.0, $numberSize - 0.4);')
     && str_contains($layout, 'Fiscal invoice number exceeds fixed header column'));
 $check('Date text is readable, dark blue-gray, with no invented dates',
-    str_contains($layout, "SetFont('Roboto', '', 8.9)")
+    str_contains($layout, "SetFont('Roboto', '', 8.7)")
     && str_contains($layout, 'SetTextColor(82, 100, 133)')
     && str_contains($layout, 'foreach ($dates as $date)'));
 
