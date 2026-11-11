@@ -15,7 +15,7 @@ const templateClass = read('web/app/Template.php');
 const session = read('web/app/inc/Uc020bPendingConfirmationSession.php');
 const notifier = read('web/app/inc/Uc020bDocumentReadyNotifier.php');
 const originalShort = read('web/app/templates/inscripcions/enviamentInscripcioCurt.php');
-const templateClass = read('web/app/Template.php');
+
 const pendingWriter = read('web/app/inc/UC020bPendingEnrollmentWriter.php');
 const ddl = read('web/database/migrations/2026_11_09_uc020b_document_ready_notifications.sql');
 const htaccess = read('web/public/.htaccess');
