@@ -82,6 +82,9 @@ final class PrismaBrandedTfpdfInvoiceLayout
     {
         $pdf->SetFillColor(248, 250, 253);
         $pdf->Rect(0, 0, 210, 61, 'F');
+        $pdf->SetDrawColor(...self::BLUE);
+        $pdf->SetLineWidth(0.35);
+        $pdf->Line(14, 60.5, 196, 60.5);
         $pdf->SetFillColor(...self::BLUE);
         $pdf->Rect(14, 14, 2.5, 25, 'F');
 
@@ -118,8 +121,8 @@ final class PrismaBrandedTfpdfInvoiceLayout
             default => 'FACTURA',
         };
         $pdf->SetXY(83, 16);
-        $pdf->SetTextColor(...self::MUTED);
-        $pdf->SetFont('Roboto', 'B', 8.4);
+        $pdf->SetTextColor(...self::BLUE);
+        $pdf->SetFont('Roboto', 'B', 8.8);
         $pdf->MultiCell(73, 4.2, $heading, 0, 'L');
         $pdf->SetX(83);
         $pdf->SetFont('Roboto', 'B', 13.5);
@@ -154,13 +157,23 @@ final class PrismaBrandedTfpdfInvoiceLayout
         if ($size < 30.0 || $size > 40.0) {
             throw SifException::validation('VERI*FACTU QR must be 30–40 mm');
         }
-        $x = 196.0 - $size;
+        // Print the identical fiscal QR matrix in high-contrast corporate
+        // dark blue, with a white quiet zone. It does not change its AEAT URL.
+        $png = PrismaFiscalBlueQrPng::fromGrayscale($png);
+        $x = 194.0 - $size;
+        $pdf->SetDrawColor(210, 222, 241);
+        $pdf->SetFillColor(255, 255, 255);
+        if ($pdf instanceof PrismaTfpdfCanvas) {
+            $pdf->roundedRect($x - 2.0, 7.5, $size + 4.0, 49.5, 2.3, 'DF');
+        } else {
+            $pdf->Rect($x - 2.0, 7.5, $size + 4.0, 49.5, 'DF');
+        }
         $pdf->SetFont('Roboto', 'B', 7.4);
         $pdf->SetTextColor(...self::INK);
         $pdf->SetXY($x, 9.0);
         $label = $this->text($xpath, '//*[contains(concat(" ", normalize-space(@class), " "), " qr-label ")]');
         $legend = $this->text($xpath, '//*[contains(concat(" ", normalize-space(@class), " "), " vf ")]');
-        $pdf->Cell($size, 5.0, $label !== '' ? $label : 'QR tributario:', 0, 0, 'C');
+        $pdf->Cell($size, 5.0, $label !== '' ? $label : 'QR TRIBUTARI', 0, 0, 'C');
         $tmp = tempnam(sys_get_temp_dir(), 'sif-prisma-qr-');
         if ($tmp === false) throw new \RuntimeException('Cannot allocate QR PNG');
         try {
@@ -191,7 +204,11 @@ final class PrismaBrandedTfpdfInvoiceLayout
     {
         $pdf->SetFillColor(250, 251, 251);
         $pdf->SetDrawColor(213, 222, 238);
-        $pdf->Rect($x, $y, $width, $height, 'DF');
+        if ($pdf instanceof PrismaTfpdfCanvas) {
+            $pdf->roundedRect($x, $y, $width, $height, 2.3, 'DF');
+        } else {
+            $pdf->Rect($x, $y, $width, $height, 'DF');
+        }
         $pdf->SetTextColor(...self::BLUE);
         $pdf->SetFont('Roboto', 'B', 8);
         $pdf->SetXY($x + 4, $y + 4);
@@ -306,7 +323,11 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $x = 112.0;
         $y = $pdf->GetY() + 1.0;
         $pdf->SetFillColor(247, 249, 252);
-        $pdf->Rect($x, $y, 84, 39, 'F');
+        if ($pdf instanceof PrismaTfpdfCanvas) {
+            $pdf->roundedRect($x, $y, 84, 39, 2.5, 'F');
+        } else {
+            $pdf->Rect($x, $y, 84, 39, 'F');
+        }
         $pdf->SetFont('Roboto', '', 8.1);
         $pdf->SetTextColor(...self::MUTED);
         $pdf->SetXY($x + 5, $y + 5);
@@ -356,7 +377,11 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $x = 14.0;
         $y = $pdf->GetY() + 3.0;
         $pdf->SetFillColor(247, 249, 252);
-        $pdf->Rect($x, $y, 182, $needed, 'F');
+        if ($pdf instanceof PrismaTfpdfCanvas) {
+            $pdf->roundedRect($x, $y, 182, $needed, 2.5, 'F');
+        } else {
+            $pdf->Rect($x, $y, 182, $needed, 'F');
+        }
         $pdf->SetFont('Roboto', 'B', 8.3);
         $pdf->SetTextColor(...self::BLUE);
         $pdf->SetXY($x + 5, $y + 3);
