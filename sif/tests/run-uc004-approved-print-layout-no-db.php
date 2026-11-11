@@ -49,13 +49,14 @@ $check('Rejected generated asset excluded from PAY deployment manifest',
             $name === 'resources/branding/logo_prisma_sense_subtitol.png')) === 0);
 $check('Private preview checks the new branded logo asset',
     str_contains($preview, "resources/branding/logo_prisma_sense_subtitol.png"));
-$check('Hybrid header has three columns and a gentle, rounded FACTURA badge',
+$check('Approved A header uses a visible pill and stronger number hierarchy',
     str_contains($layout, '$identityX = 81.5')
     && str_contains($layout, '$identityWidth = 62.0')
-    && str_contains($layout, '$pillHeight = 8.5;')
+    && str_contains($layout, '$pillHeight = 9.1;')
+    && str_contains($layout, 'SetFillColor(225, 234, 247)')
     && str_contains($layout, '$pdf->roundedRect($pillX, $pillY')
-    && str_contains($layout, "SetFont('Roboto', 'B', 11.5)")
-    && str_contains($layout, '$dateY = max(35.5,')
+    && str_contains($layout, '$numberSize = 14.2;')
+    && str_contains($layout, '$dateY = max(35.2,')
     && str_contains($layout, 'GetStringWidth($heading)'));
 $check('Owner logo stays at 52mm, uncropped and without a separate bar',
     str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
@@ -154,9 +155,9 @@ $check('Type hierarchy is consistent between invoice, sections, totals and legal
     && str_contains($layout, "SetFont('Roboto', '', 8.0)")
     && str_contains($layout, "SetFont('Roboto', '', 7.1)"));
 
-$check('Final total has a subdued highlight without altering its amount',
-    str_contains($layout, '$pdf->SetFillColor(233, 239, 249);')
-    && str_contains($layout, '$pdf->roundedRect($x + 2.0, $y + 23.0, 80.0, 11.0')
+$check('Clean original totals restored without an inner blue patch',
+    !str_contains($layout, '$pdf->SetFillColor(233, 239, 249);')
+    && !str_contains($layout, '$pdf->roundedRect($x + 2.0, $y + 23.0')
     && str_contains($layout, '$this->localeAmount($totalValue)'));
 
 echo "UC004 approved layout: {$passes} PASS, {$failures} FAIL\n";
