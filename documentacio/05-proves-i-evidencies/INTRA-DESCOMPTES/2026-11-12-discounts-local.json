@@ -1,0 +1,105 @@
+{
+  "checked_at_utc": "2026-11-11T23:19:37Z",
+  "project_date": "2026-11-12 Europe/Madrid",
+  "php": "8.4.27",
+  "node": "24.22.1",
+  "checks_passed": 411,
+  "checks_failed": 0,
+  "host_verified": false,
+  "mysql_verified": false,
+  "smtp_sent": false,
+  "flags_changed": false,
+  "browser_executed": false,
+  "browser_reason": "Chromium launch: socket() failed, EPERM",
+  "tests": [
+    {
+      "file": "intranet/tests/test-discounts-apartats-runtime.php",
+      "exit": 0,
+      "stdout": "Discount apartats actor/ACL and explicit writer settings: 86 PASS / 0 FAIL; no DB/network.\n",
+      "stderr": "",
+      "checks_passed": 86
+    },
+    {
+      "file": "intranet/tests/discounts-ui-permissions.test.cjs",
+      "exit": 0,
+      "stdout": "Discount PHP renderer and JS permission controls: 42 PASS / 0 FAIL (HTML/DOM/fetch fixtures; browser/host unverified).\n",
+      "stderr": "",
+      "checks_passed": 42
+    },
+    {
+      "file": "intranet/tests/test-dev-validar-descomptes-entry.php",
+      "exit": 0,
+      "stdout": "{\n    \"audit\": \"INTRA_DEV_DISCOUNT_ENTRY_BOUNDARY\",\n    \"status\": \"OFFLINE_PASS_HOST_E2E_PENDING\",\n    \"checks\": 65,\n    \"errors\": [],\n    \"host_verified\": false,\n    \"flags_changed\": false\n}\n",
+      "stderr": "",
+      "checks_passed": 65
+    },
+    {
+      "file": "intranet/tests/uc019-secretaria-boundary.test.cjs",
+      "exit": 0,
+      "stdout": "UC019 secretary boundary: 19 PASS / 0 FAIL\n",
+      "stderr": "",
+      "checks_passed": 19
+    },
+    {
+      "file": "intranet/tests/uc019-secretaria-runtime.test.cjs",
+      "exit": 0,
+      "stdout": "UC019 browser controller: 21 PASS / 0 FAIL (DOM/fetch fixtures)\n",
+      "stderr": "",
+      "checks_passed": 21
+    },
+    {
+      "file": "intranet/tests/uc111-secretary-offline-orchestration-test.php",
+      "exit": 0,
+      "stdout": "UC111 secretary HTTP two-phase fake integrations: 23 PASS / 0 FAIL; no DB/SMTP.\n",
+      "stderr": "",
+      "checks_passed": 23
+    },
+    {
+      "file": "intranet/tests/uc111-secretary-cutover-gated-http-test.php",
+      "exit": 0,
+      "stdout": "UC111 secretary gated HTTP preflight: 17 PASS / 0 FAIL; no DB/HMAC/SMTP.\n",
+      "stderr": "",
+      "checks_passed": 17
+    },
+    {
+      "file": "intranet/tests/uc111-secretary-queue-read-test.php",
+      "exit": 0,
+      "stdout": "PASS 33 UC111 queue/read boundary assertions (synthetic SQLite; no MySQL or live services)\n",
+      "stderr": "",
+      "checks_passed": 33
+    },
+    {
+      "file": "intranet/tests/uc111-secretary-queue-dom.test.cjs",
+      "exit": 0,
+      "stdout": "PASS 20 UC111 DOM integration assertions (jsdom, synthetic API; no browser/live services)\n",
+      "stderr": "",
+      "checks_passed": 20
+    },
+    {
+      "file": "sif/tests/discount-section-intranet-acl-test.php",
+      "exit": 0,
+      "stdout": "Discount section SIF independent ACL: 47 PASS / 0 FAIL; synthetic PDO, no network or user data.\n",
+      "stderr": "",
+      "checks_passed": 47
+    },
+    {
+      "file": "sif/tests/run-discount-secretaria-smtp-profile-no-db.php",
+      "exit": 0,
+      "stdout": "PASS original sender and Comvive host/587/TLS preserved\nPASS exactly two bounded read-only calls\nPASS preflight does not contain credentials, emails or raw profile\nPASS missing active WEB.params row is diagnosable\nPASS invalid/ambiguous source rejected\nPASS overlapping profile rows are diagnosable\nPASS invalid/ambiguous source rejected\nPASS invalid profile fields have a safe diagnostic code\nPASS invalid/ambiguous source rejected\nPASS wrong WEB schema is diagnosable without exposing DSN\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nDiscount Secretaria SMTP: 18 tests PASS, synthetic PDO only\n",
+      "stderr": "",
+      "checks_passed": 18
+    },
+    {
+      "file": "sif/tests/run-discount-notice-cron-offline.php",
+      "exit": 0,
+      "stdout": "Discount cron: 20 checks PASS, no real DB or SMTP\n",
+      "stderr": "",
+      "checks_passed": 20
+    }
+  ],
+  "lint": {
+    "php": 47,
+    "js": 8,
+    "failed": 0
+  }
+}

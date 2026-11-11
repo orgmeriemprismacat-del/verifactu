@@ -58,19 +58,36 @@ test(page.includes("script-src 'self'") && page.includes("connect-src 'self'"),
   'scripts and browser requests only same origin');
 test(page.includes("noindex, nofollow, noarchive") && page.includes("no-referrer")
   && page.includes('private, no-store'), 'privacy and no-cache');
-test(page.includes('No hi ha plaça reservada, cobrament ni factura')
+test(page.includes('De moment no has de fer cap pagament.')
+  && !page.includes('No hi ha plaça reservada ni factura.')
   && !page.includes('efectPagAuto') && !page.includes('<form'), 'no checkout or payment forms');
 test(!js.includes('pay-dev.prisma.cat') && !js.includes('/confirmacio/')
   && !js.includes('DS_ORDER') && !js.includes('request_token'),
   'branding script cannot navigate PAY or expose capabilities');
-test(page.includes("servidor SMTP ha acceptat") && page.includes("no confirma"),
-  'SMTP accepted is not claimed as final inbox delivery');
+test(!page.includes('Entorn de proves:') && !page.includes('servidor SMTP')
+  && !page.includes('prisma-uc020b-dev-note'),
+  'transport and DEV mail diagnostics never reach the public confirmation');
+test(page.includes('getTemplate_Pagament_VistaPagFooter()')
+  && page.includes('Confirmació de la inscripció')
+  && !page.includes('prisma-uc020b-card')
+  && !css.includes('.prisma-uc020b-card'),
+  'original confirmation content and shared footer without custom card');
 test(notifier.includes("['INSCRIPCIONS','SECRETARIA','STUDENT']")
   && notifier.includes('autentificacioInscripcioCopiaInscripcionsFormacio')
   && notifier.includes("'autentificacioInscripcio'"), 'three original notification audiences and auth identities');
-test(notifier.includes('Benvolgut/da') && notifier.includes('pagament amb el descompte')
-  && notifier.includes('No hi ha plaça reservada ni factura'),
-  'mail mirrors original pending documentary flow without promising a booking');
+test(notifier.includes('getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false)')
+  && notifier.includes('Hem rebut la teva sol·licitud amb les dades següents')
+  && !notifier.includes('Secretaria revisarà la documentació abans de confirmar la plaça.')
+  && notifier.includes("['[NOM_ALUMNE]', '[TEXT_INTRO_CAS_DESCOMPTE]', '[TEXT_DADES_ALUMNECURS]"),
+  'mail reuses original discounted-enrollment copy without added explanatory paragraphs');
+test(notifier.includes("5 => 'carnet de discapacitat'")
+  && notifier.includes("6 => 'carnet de família nombrosa'")
+  && notifier.includes("7 => 'carnet de família monoparental'")
+  && notifier.includes("8 => 'situació de víctima de violència de gènere'"),
+  'original documentary explanations restored for four discount kinds');
+test(notifier.indexOf("if ($kind === 'INSCRIPCIONS')") <
+  notifier.indexOf('self::documentaryDiscountReason($discountType)'),
+  'sensitive explanations are not appended to generic Inscripcions copy');
 test(notifier.includes("WEB_DEV_SMTP_MODE") && notifier.includes("WEB_DEV_SMTP_TEST_RECIPIENT")
   && notifier.includes("REVIEW_REQUIRED"), 'DEV redirect and uncertain-send recovery guarded');
 

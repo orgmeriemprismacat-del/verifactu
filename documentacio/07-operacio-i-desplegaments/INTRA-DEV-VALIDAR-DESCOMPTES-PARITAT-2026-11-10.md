@@ -1,5 +1,7 @@
 # Auditoria de paritat · Validar descomptes · INTRA-DEV
 
+> **Actualització 12/11/2026 — SUPERADA PARCIALMENT PER** `DEC-INTRA-DESCOMPTES-OPERATIU-DEV-2026-11-12-01`: el contracte independent d’apartats al SIF, la cua novella, la integració visual i el bootstrap SMTP/cron estan implementats i provats localment (411 comprovacions). Es conserva el diagnòstic històric següent. El visor privat de titulacions, la paritat completa dels correus i l’enllaç UC020b continuen pendents; no s’acredita desplegament. Vegeu el procediment `INTRA-DEV-DESCOMPTES-POSADA-EN-SERVEI-2026-11-12.md` i l’estat real de la PR #1673.
+
 **Data:** 10/11/2026. **Estat:** REVISIÓ DE CODI, no E2E. **Decisió de rols:** [DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01](../../00-control/01-governanca/DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01.md).
 **Pantalla:** `https://intranet-dev.prisma.cat/alumnes/validar-descomptes/`; repositori `orgmeriemprismacat-del/verifactu`; PR #1673.
 
@@ -49,3 +51,4 @@ L'original creava enllaços a documents sota `https://www.prisma.cat/ajax/carnet
 ## 5. Evidència i límit
 
 S'han inspeccionat els fitxers canònics i `original` a GitHub. Els tests que es modifiquen a PR #1673 són **estàtics/offline**, i encara no s'ha executat el conjunt real de PHP, MySQL, HTTP navegador, PAY-DEV, SIF, SMTP ni Comvive. No hi ha hagut FTP, SQL sobre `intra_dev`, correu ni pagament efectiu. **NO-GO funcional** fins als punts anteriors.
+

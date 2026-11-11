@@ -74,3 +74,4 @@ check('No false email success claim',
 check('UI uses textContent rather than HTML injection',
     js.includes('textContent =') && !js.includes('innerHTML ='));
 console.log('UC019 secretary boundary: ' + passed + ' PASS / 0 FAIL');
+

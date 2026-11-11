@@ -1,5 +1,7 @@
 # DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01
 
+> **Actualització 12/11/2026 — SUPERADA PARCIALMENT PER** `DEC-INTRA-DESCOMPTES-OPERATIU-DEV-2026-11-12-01`: el contracte independent d’apartats al SIF, la cua novella, la integració visual i el bootstrap SMTP/cron estan implementats i provats localment (411 comprovacions). Es conserva el diagnòstic històric següent. El visor privat de titulacions, la paritat completa dels correus i l’enllaç UC020b continuen pendents; no s’acredita desplegament. Vegeu el procediment `INTRA-DEV-DESCOMPTES-POSADA-EN-SERVEI-2026-11-12.md` i l’estat real de la PR #1673.
+
 **Data d'aprovació:** 10/11/2026.
 **Estat de la decisió:** ACORDADA expressament per la responsable.
 **Abast:** Intranet, apartat `/alumnes/validar-descomptes/`, USOC (UC019), documentació UC116/UC020b i docent novell (UC111), amb les seves entrades de consulta i decisió.
@@ -34,3 +36,4 @@ Aquesta decisió **supera només el filtre de rols de lectura** limitat a noms `
 `DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01` → UC019/UC020b/UC116/UC111 → `IntranetDiscountSectionAccess.php`, adaptadors i menús → PR #1673 → comprovació estàtica i test PHP offline pendent d'execució → HTTP/MySQL/SIF/SMTP pendents.
 
 **Pendent tècnic abans de fusió funcional:** els serveis SIF encara poden aplicar `manage_roles` o `roles_by_action` com a filtre paral·lel de rols. No relaxar ni simular aquests permisos. Cal establir un contracte de delegació autenticada de l'autorització `apartats` a PAY/SIF i validar-ne el *fail-closed* i els grants per expedient, per no tenir dos mapes de rols incompatibles.
+

@@ -65,8 +65,10 @@ try {
 // authenticated objects must be used; no serialized session values as objects.
 $checks = [
     'double-gated preflight' => str_contains($source, 'NoviceSecretaryRuntimeGate::fromEnvironment()'),
-    'no unconditional front 503' => strpos($source, 'NoviceSecretaryRuntimeGate::fromEnvironment()')
-        < strpos($source, 'http_response_code(503);'),
+    'private runtime loaded before feature gate' => strpos($source, 'IntranetRuntimeEnvironment::load()')
+        < strpos($source, 'NoviceSecretaryRuntimeGate::fromEnvironment()'),
+    'feature gate before session bootstrap' => strpos($source, 'NoviceSecretaryRuntimeGate::fromEnvironment()')
+        < strpos($source, "require \$root . '/app/inc/comprovarSessio.php'"),
     'method checked before session bootstrap' => strpos($source, 'METHOD_NOT_ALLOWED')
         < strpos($source, 'IntranetDiscountSectionAccess::actor('),
     'current apartats edit permission' => str_contains($source, "'WRITE'"),
@@ -83,3 +85,4 @@ foreach ($checks as $name => $ok) {
     ++$pass;
 }
 echo "UC111 secretary gated HTTP preflight: {$pass} PASS / 0 FAIL; no DB/HMAC/SMTP.\n";
+

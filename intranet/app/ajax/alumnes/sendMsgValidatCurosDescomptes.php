@@ -127,3 +127,4 @@ try {
             : 'Operacio de secretaria no disponible o no autoritzada.',
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 }
+

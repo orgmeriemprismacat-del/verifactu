@@ -83,3 +83,4 @@ try {
         try { $web->desconectarBD(); } catch (Throwable $ignored) {}
     }
 }
+

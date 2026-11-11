@@ -18,3 +18,4 @@ WHERE URL = '/alumnes/validar-descomptes/';
 SELECT ID, URL, ICONA
 FROM apartats
 WHERE URL = '/alumnes/validar-descomptes/';
+

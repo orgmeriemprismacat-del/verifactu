@@ -31,9 +31,7 @@ final class UC116DiscountSummaryAccess
         require_once __DIR__ . '/Usuari.php';
         require_once __DIR__ . '/SifAuthenticatedActor.php';
         require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
-        $user = @unserialize($_SESSION['usuari'], [
-            'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64,
-        ]);
+        $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']);
         [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
         LegacyInvoiceReadAuthorization::assertCanView($user, $page);
         return [$actor, $roles];
@@ -71,3 +69,4 @@ final class UC116DiscountSummaryAccess
         return (int) $value;
     }
 }
+

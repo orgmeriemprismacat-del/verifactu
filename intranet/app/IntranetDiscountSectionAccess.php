@@ -29,11 +29,14 @@ final class IntranetDiscountSectionAccess
         require_once __DIR__ . '/Text.php';
         require_once __DIR__ . '/Usuari.php';
         require_once __DIR__ . '/SifAuthenticatedActor.php';
-        $user = @unserialize($_SESSION['usuari'], [
-            'allowed_classes' => [Usuari::class, Text::class], 'max_depth' => 64,
-        ]);
+        $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']);
         [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
         self::authorize($user, $permission);
+        // HMAC signs this assertion together with the actor and payload. SIF
+        // independently re-reads usuaris/apartats before accepting it; this is
+        // neither a persisted role nor a wildcard permission for other APIs.
+        $roles[] = 'INTRANET_DISCOUNTS_READ_GRANTED';
+        if ($permission === 'WRITE') $roles[] = 'INTRANET_DISCOUNTS_WRITE_GRANTED';
         return [$actor, $roles];
     }
 
@@ -63,7 +66,7 @@ final class IntranetDiscountSectionAccess
             $db->connectarBD();
             $route = self::ROUTE;
             $stmt = $db->prepare(
-                'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2'
+                'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2'
             );
             $stmt->bind_param('s', $route);
             $stmt->execute();
@@ -101,3 +104,4 @@ final class IntranetDiscountSectionAccess
         }
     }
 }
+

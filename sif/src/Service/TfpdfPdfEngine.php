@@ -52,13 +52,29 @@ final class TfpdfPdfEngine implements PdfEngineInterface
         $dom = $this->parseHtml($html);
         $xpath = new \DOMXPath($dom);
 
-        $pdf = new \tFPDF('P', 'mm', 'A4');
+        $pdf = new PrismaTfpdfCanvas('P', 'mm', 'A4');
         $pdf->SetMargins(14, 14, 14);
         $pdf->SetAutoPageBreak(true, 15);
         $pdf->AddPage();
         $pdf->AddFont('DejaVu', '', 'DejaVuSans.ttf', true);
         $pdf->AddFont('DejaVu', 'B', 'DejaVuSans-Bold.ttf', true);
         $pdf->SetTextColor(17, 17, 17);
+
+        // The existing lightweight renderer ignores CSS. The frozen fiscal
+        // invoice now has a dedicated print-native layout; legacy probes and
+        // historical HTML without its explicit marker keep the old fallback.
+        $body = $xpath->query('//body')->item(0);
+        if ($body instanceof \DOMElement
+            && $body->getAttribute('data-prisma-fiscal') === 'v2') {
+            $this->registerPrivateRobotoFonts($pdf);
+            (new PrismaBrandedTfpdfInvoiceLayout())->render($pdf, $xpath, $html);
+            $bytes = $pdf->Output('S');
+            if (!is_string($bytes) || !str_starts_with($bytes, '%PDF-')
+                || preg_match('/%%EOF[ \t\r\n]*\z/', $bytes) !== 1) {
+                throw SifException::conflict('Branded tFPDF engine did not produce a valid PDF');
+            }
+            return $bytes;
+        }
 
         $rendered = false;
 
@@ -149,6 +165,62 @@ final class TfpdfPdfEngine implements PdfEngineInterface
         }
 
         return $bytes;
+    }
+
+    /**
+     * tFPDF Unicode AddFont() requires TrueType files, not WOFF/WOFF2 or CSS
+     * @font-face. These are private deployment assets, never fetched from a
+     * URL and never silently replaced with DejaVu in a PrisMa fiscal PDF.
+     *
+     * Expected PAY deployment:
+     *   htdocs/private/assets/fonts/Roboto-Regular.ttf
+     *   htdocs/private/assets/fonts/Roboto-Bold.ttf
+     */
+    private function registerPrivateRobotoFonts(\tFPDF $pdf): void
+    {
+        $private = dirname(__DIR__, 2) . '/private';
+        $assets = $private . '/assets';
+        $directory = $assets . '/fonts';
+        if (!is_dir($private) || is_link($private)
+            || !is_dir($assets) || is_link($assets)
+            || !is_dir($directory) || is_link($directory)
+            || realpath($directory) !== $directory) {
+            throw SifException::unavailable('Private Roboto font directory is not ready');
+        }
+        foreach (['Roboto-Regular.ttf', 'Roboto-Bold.ttf'] as $font) {
+            $file = $directory . '/' . $font;
+            if (!is_file($file) || !is_readable($file) || is_link($file)
+                || filesize($file) === false || filesize($file) > 4000000
+                || filesize($file) < 10000
+                || realpath($file) !== $file) {
+                throw SifException::unavailable('Roboto Regular/Bold TTF not deployed for fiscal PDF');
+            }
+            $handle = @fopen($file, 'rb');
+            if ($handle === false) {
+                throw SifException::unavailable('Roboto TTF cannot be opened');
+            }
+            try {
+                $signature = fread($handle, 4);
+            } finally {
+                fclose($handle);
+            }
+            if ($signature !== "\x00\x01\x00\x00" && $signature !== 'true') {
+                // OpenType/CFF/WOFF2 cannot be parsed by bundled tFPDF.
+                throw SifException::unavailable('Roboto TTF has an unsupported font format');
+            }
+        }
+        // Bundled tFPDF checks _SYSTEM_TTFONTS before the normal unifont
+        // directory. This is an absolute private directory, never webroot.
+        $prefix = $directory . '/';
+        if (defined('_SYSTEM_TTFONTS')) {
+            if (constant('_SYSTEM_TTFONTS') !== $prefix) {
+                throw SifException::conflict('Private font directory conflicts with PDF runtime');
+            }
+        } else {
+            define('_SYSTEM_TTFONTS', $prefix);
+        }
+        $pdf->AddFont('Roboto', '', 'Roboto-Regular.ttf', true);
+        $pdf->AddFont('Roboto', 'B', 'Roboto-Bold.ttf', true);
     }
 
     private function parseHtml(string $html): \DOMDocument

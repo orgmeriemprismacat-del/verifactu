@@ -26,3 +26,7 @@
 Complementa `DEC-UC020B-PROVA-DOCUMENTAL-MATRICULA-2026-11-03-01` i `DEC-WEB-INSCRIPCIONS-SMTP-FORMACIO-2026-11-04-01`. Supera **només** la finalització modal-sense-correu del nou flux UC020b; les barreres comercials/UC116 segueixen intactes.
 
 **Estat operatiu:** codi en desenvolupament; MySQL8/FTP/SMTP/navegador/Secretaria reals pendents. Cap autorització de PRE/PROD, factura, plaça, pagament ni classificació fiscal.
+
+## Aclariment aprovat 11/11/2026 — SUPERADA PARCIALMENT la restricció de l'apartat 3
+
+La responsable ha demanat expressament recuperar **al cos del correu individual a l'alumne i al resguard autoritzat de Secretaria** l'explicació del tipus de descompte documental 5–8 que figurava a `original/web/ajax/enviarInscripcio.php`. Per tant, l'expressió «text genèric sense tipus 5–8» de la regla 3 **queda SUPERADA PARCIALMENT PER** [DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01](DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01.md), exclusivament per aquests dos cossos de correu. La categoria continua exclosa de l'assumpte, de la còpia administrativa `INSCRIPCIONS`, de la pàgina de confirmació, dels adjunts i de tota URL. Les altres barreres de `READY`, outbox, DEV redirect i pagaments es conserven. Enviament real amb motiu potencialment sensible **PENDENT VALIDACIÓ DE PRIVADESA**; el merge de codi no n'autoritza el desplegament.

@@ -27,6 +27,7 @@ use Prisma\Sif\Repository\UsocLifecycleExecutionRepository;
 use Prisma\Sif\Repository\DocumentJobRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\DiscountSectionIntranetAcl;
 use Prisma\Sif\Service\InvoicePayloadValidator;
 use Prisma\Sif\Service\InvoiceService;
 use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
@@ -222,7 +223,16 @@ try {
         return;
     }
 
-    assertUsocRole($actor, $manageRoles, 'manage');
+    $discountSectionAuthorization = null;
+    if (DiscountSectionIntranetAcl::supports('uc019', $action)) {
+        // These four secretary operations use the same live apartats policy
+        // as INTRA. This grants no entity invoicing, payment or lifecycle right.
+        $discountSectionAuthorization = DiscountSectionIntranetAcl::authorize(
+            $config, $actor, 'uc019', $action
+        );
+    } else {
+        assertUsocRole($actor, $manageRoles, 'manage');
+    }
 
     if ($action === 'course_change_notification_recipient') {
         $status=buildUsocCourseChangeCommands($db,$cases)->status((string)$actor['actor_id'],requiredRequestId($payload['request_id'] ?? null));
@@ -423,7 +433,7 @@ try {
                 $idInsc,
                 desiredValidDesc($payload['desired_valid_desc'] ?? null),
                 (string) ($actor['actor_id'] ?? ''),
-                (array) ($actor['roles'] ?? [])
+                $discountSectionAuthorization->currentRoles()
             ),
         ]);
         return;

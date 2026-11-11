@@ -7,19 +7,16 @@ declare(strict_types=1);
 // never an authorization to charge or a browser-selected price.
 require dirname(__DIR__) . '/src/autoload.php';
 
-use PHPMailer\PHPMailer\PHPMailer;
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\UsocSecretaryNoticeDeliverySource;
+use Prisma\Sif\Service\DiscountSecretaryLegacySmtpProfile;
+use Prisma\Sif\Service\NotificationPhpMailerTransport;
+use Prisma\Sif\Service\CourseLegacyNoticePolicy;
 
 if (PHP_SAPI !== 'cli') {
-    exit(1);
-}
-if (getenv('SIF_ENV') !== 'development'
-    || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
-    fwrite(STDERR, "USOC decision delivery is available only in activated DEV.\n");
     exit(1);
 }
 
@@ -43,6 +40,11 @@ if ($uuid !== '' && preg_match('/^[a-f0-9-]{36}$/iD', $uuid) !== 1) {
 }
 try {
     $cfg = require dirname(__DIR__) . '/config/sif.php';
+    // CLI cron must read private runtime secrets before feature gates.
+    if (($cfg['env'] ?? null) !== 'development' || getenv('SIF_ENV') !== 'development'
+        || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
+        throw SifException::unavailable('USOC delivery is available only in activated DEV');
+    }
     $sif = ConnectionFactory::make($cfg);
     $web = ConnectionFactory::makeLegacy($cfg);
     if ((string) $sif->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev'
@@ -109,40 +111,17 @@ try {
         throw SifException::unavailable('UC-019 SMTP delivery has not been enabled');
     }
     $qaEmail = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-    if (filter_var($qaEmail, FILTER_VALIDATE_EMAIL) === false
-        || strpbrk($qaEmail, "\r\n") !== false) {
+    if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
+        || filter_var($qaEmail, FILTER_VALIDATE_EMAIL) === false
+        || strpbrk($qaEmail, "\r\n") !== false
+        || !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+            getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT'), $qaEmail)) {
         throw SifException::unavailable('UC-019 DEV SMTP recipient is not configured');
     }
-    $mailDir = dirname(__DIR__) . '/vendor/phpmailer/src';
-    foreach (['Exception.php', 'PHPMailer.php', 'SMTP.php'] as $source) {
-        if (!is_file($mailDir . '/' . $source)) {
-            throw SifException::unavailable('SIF SMTP transport is not available');
-        }
-        require_once $mailDir . '/' . $source;
-    }
-
-    $host = trim((string) getenv('SIF_SMTP_HOST'));
-    $port = (int) (getenv('SIF_SMTP_PORT') ?: 587);
-    $username = trim((string) getenv('SIF_SMTP_USERNAME'));
-    $password = (string) getenv('SIF_SMTP_PASSWORD');
-    $sender = trim((string) getenv('SIF_SMTP_FROM_EMAIL'));
-    if ($host === '' || $port < 1 || $port > 65535
-        || $username === '' || $password === ''
-        || filter_var($sender, FILTER_VALIDATE_EMAIL) === false) {
-        throw SifException::unavailable('SIF SMTP settings not configured');
-    }
-    $mailer = new PHPMailer(true);
-    $mailer->CharSet = 'UTF-8';
-    $mailer->isSMTP();
-    $mailer->Host = $host;
-    $mailer->Port = $port;
-    $mailer->SMTPAuth = true;
-    $mailer->Username = $username;
-    $mailer->Password = $password;
-    $mailer->SMTPSecure = trim((string) (getenv('SIF_SMTP_ENCRYPTION') ?: 'tls'));
-    $mailer->Timeout = 15;
-    $mailer->setFrom($sender, (string) (getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa'));
-    $mailer->addAddress($qaEmail, 'QA PrisMa');
+    $smtp = (new DiscountSecretaryLegacySmtpProfile())->resolve($web, 'development');
+    $smtp['env'] = 'development';
+    $smtp['dev_test_recipient'] = $qaEmail;
+    $transport = new NotificationPhpMailerTransport($smtp);
 
     $paymentUrl = null;
     {
@@ -153,8 +132,8 @@ try {
     }
     $decisionApproved = $desired === 1;
     $subject = $decisionApproved
-        ? '[DEV] Afiliació USOC validada'
-        : '[DEV] Afiliació USOC denegada';
+        ? 'Afiliació USOC validada'
+        : 'Afiliació USOC denegada';
     $description = $decisionApproved
         ? 'Secretaria ha confirmat l afiliacio USOC. Pots revisar la matricula i les dades de facturacio'
             . ' a l enllac segur de sota, valid durant 24 hores. El checkout comprovara el preu i el saldo abans de pagar.'
@@ -165,17 +144,18 @@ try {
             . ' EUR a carrec teu i 0.00 EUR a carrec de USOC. Revisa i confirma l oferta al checkout abans de pagar.'
             . ' L enllac es valid 24 hores; si caduca, contacta amb secretaria.';
     $name = htmlspecialchars(trim((string) ($row['NOM'] ?? '') . ' ' . (string) ($row['COGNOMS'] ?? '')), ENT_QUOTES, 'UTF-8');
-    $mailer->Subject = $subject;
-    $mailer->isHTML(true);
-    $mailer->Body = '<p><strong>DEV / simulació de notificació USOC</strong></p>'
+    $html = '<p><strong>DEV / simulació de notificació USOC</strong></p>'
         . '<p>Benvolgut/da ' . $name . ',</p><p>'
         . htmlspecialchars($description, ENT_QUOTES, 'UTF-8') . '</p>';
-    $mailer->AltBody = "DEV / prova de comunicació USOC\n" . $description;
+    $text = "DEV / prova de comunicació USOC\n" . $description;
     if ($paymentUrl !== null) {
-        $mailer->Body .= '<p><a href="' . htmlspecialchars($paymentUrl, ENT_QUOTES, 'UTF-8')
+        $html .= '<p><a href="' . htmlspecialchars($paymentUrl, ENT_QUOTES, 'UTF-8')
             . '">Revisar matricula i pagament</a></p>';
-        $mailer->AltBody .= "\n" . $paymentUrl;
+        $text .= "\n" . $paymentUrl;
     }
+
+    $message = ['to' => strtolower(trim((string) $row['CORREU'])), 'subject' => $subject,
+        'html' => $html, 'text' => $text, 'attachments' => []];
 
     $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
     $claim = $delivery->claim($sif, $uuid, 'SMTP');
@@ -200,7 +180,7 @@ try {
         exit(2);
     }
     try {
-        $accepted = $mailer->send();
+        $providerRef = $transport->send($message, 'UC019|DECISION|ID:' . $uuid);
     } catch (Throwable $smtpError) {
         // The provider may have accepted the message. Leave SENDING and
         // require human reconciliation: never retry automatically.
@@ -208,12 +188,6 @@ try {
         echo '{"ok":false,"status":"SENDING","reason":"AMBIGUOUS_SMTP"}', PHP_EOL;
         exit(2);
     }
-    if ($accepted !== true) {
-        $delivery->complete($sif, $uuid, (string) $claim['uuid_delivery_attempt'], false, null, 'SMTP_SEND_FAILED');
-        echo '{"ok":false,"status":"FAILED"}', PHP_EOL;
-        exit(1);
-    }
-    $providerRef = trim((string) $mailer->getLastMessageID());
     $complete = $delivery->complete(
         $sif, $uuid, (string) $claim['uuid_delivery_attempt'],
         true, $providerRef !== '' ? $providerRef : null

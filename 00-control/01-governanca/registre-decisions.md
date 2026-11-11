@@ -1,6 +1,10 @@
-## 2026-11-10 · DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01 — rols de validació exclusivament des d’apartats
+## 2026-11-12 · Validar descomptes operatiu a INTRA DEV
 
-**ACORDADA expressament:** a `/alumnes/validar-descomptes/`, els rols de lectura/edició són exclusivament `apartats.ROLS_VISUALITZAR` i `apartats.ROLS_EDITAR`, sense mapes extra d'ofici ni variables de rols INTRA. Sessions, CSRF, HMAC, idempotència, flags de desplegament i concessions privades per expedient SIF continuen sent controls tècnics separats. La correspondència de rols al SIF i la paritat de cues de correu/enllaços estan **NO-GO** fins a verificació tècnica. [Decisió](DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01.md) · [Auditoria de paritat](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-VALIDAR-DESCOMPTES-PARITAT-2026-11-10.md) · [PR #1673](https://github.com/orgmeriemprismacat-del/verifactu/pull/1673).
+**ACORDADA per Meriem:** corregir «Consulta de descomptes no disponible o no autoritzada» i preparar l'apartat per utilitzar-lo. Autorització del personal exclusivament amb `apartats`, comprovació independent al SIF, integració visual, separació READ/WRITE i cua de docent novell amb reintents. Es reprèn #1673 sense restaurar el monòlit ni accessos públics als justificants. [Decisió, límits i traça](DEC-INTRA-DESCOMPTES-OPERATIU-DEV-2026-11-12-01.md) · [acord original d'apartats](DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01.md). Estat de proves i desplegament al procediment de lliurament.
+
+## 2026-11-11 · DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01 — Restaurar el motiu del descompte al correu original
+
+**ACORDADA expressament per la responsable:** recuperar l'explicació específica dels tipus documentals 5–8 del correu original de matrícula en els **cossos** dirigits a l'alumne i al resguard de Secretaria; la còpia genèrica d'Inscripcions, l'assumpte, la pàgina pública i les URLs continuen sense aquest motiu. Queda **SUPERADA PARCIALMENT** l'exclusió de categoria de `DEC-UC020B-CONFIRMACIO-AVISOS-2026-11-09-01`; la custòdia, el bloqueig de cobrament i l'SMTP DEV es mantenen. **PENDENT VALIDACIÓ DE PRIVADESA abans de SMTP real.** [Decisió i traçabilitat](DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01.md) · PR #1677. Cap FTP/DDL/desplegament autoritzat.
 
 ## 2026-11-10 · DEC-UC004-QR-PRIMERA-PAGINA-2026-11-10-01 — QR tributari a l'inici del PDF
 

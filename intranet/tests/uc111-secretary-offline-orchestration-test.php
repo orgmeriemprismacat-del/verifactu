@@ -38,15 +38,15 @@ final class LegacyInvoiceMutationAuthorization {
     public static function assertSameOrigin(): void { ++$GLOBALS['uc111_origin_checks']; }
 }
 STUB,
-    'LegacyConnexioWeb.php' => <<<'STUB'
+    'NoviceSecretaryWebWriterConnection.php' => <<<'STUB'
 <?php
-class mysqli {
+class NoviceFixtureMysqli extends mysqli {
+    public function __construct() {}
     public function set_charset(string $charset): bool { return $charset === 'utf8mb4'; }
+    public function close(): bool { ++$GLOBALS['uc111_web_close']; return true; }
 }
-class LegacyConnexioWeb {
-    public ?mysqli $connexio = null;
-    public function connectarBD(): void { $this->connexio = new mysqli(); }
-    public function desconectarBD(): void { ++$GLOBALS['uc111_web_close']; }
+class NoviceSecretaryWebWriterConnection {
+    public static function open(): mysqli { return new NoviceFixtureMysqli(); }
 }
 STUB,
     'LegacyNoviceDecisionWriter.php' => <<<'STUB'
@@ -101,21 +101,27 @@ try {
         throw new RuntimeException('Missing real secretary handler');
     }
     foreach (['NoviceSecretaryRuntimeGate.php', 'NoviceSecretaryCutoverGuard.php',
-        'NoviceValidationRequestMemo.php', 'SifAuthenticatedActor.php'] as $file) {
+        'NoviceValidationRequestMemo.php', 'SifAuthenticatedActor.php', 'IntranetRuntimeEnvironment.php'] as $file) {
         if (!copy($root.'/app/'.$file, $app.'/'.$file)) throw new RuntimeException('Missing real '.$file);
     }
     foreach ($stubs as $name => $code) file_put_contents($app.'/'.$name, $code);
     file_put_contents($inc.'/comprovarSessio.php', "<?php \$configOk = true;\n");
-    putenv('SIF_ENV=development');
-    putenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED=1');
-    putenv('SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED=1');
-    putenv('SIF_NOVICE_SECRETARY_PRODUCTION_ENABLED=0');
+    // Exercise the real private loader before the real gate, not merely env
+    // variables already supplied by the CLI. The file contains no secrets.
+    mkdir($fixture.'/private/config', 0700, true);
+    file_put_contents($fixture.'/private/config/runtime-secrets.ini',
+        "SIF_ENV=development\nSIF_NOVICE_SECRETARY_DECISION_ENABLED=1\n"
+        . "SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED=1\nSIF_NOVICE_SECRETARY_PRODUCTION_ENABLED=0\n");
+    chmod($fixture.'/private/config/runtime-secrets.ini', 0600);
+    foreach (array_keys($original) as $name) putenv($name);
     $target = $ajax.'/sendMsgValidatProfessorNovell.php';
-    $request = static function (string $reqId, mixed $decision = '1', string $csrf = 'valid') use ($target): array {
+    $request = static function (string $reqId, mixed $decision = '1', ?string $csrf = null, bool $json = false) use ($target): array {
         $_SERVER['REQUEST_METHOD']='POST';
         $_SESSION = ['usuari'=>'serialized-user',
-            'csrf_validar_descomptes'=>'valid', 'validar_docent_novell_requests'=>[]];
-        $_POST=['idInsc'=>'77','verificat'=>$decision,'csrfToken'=>$csrf,'requestId'=>$reqId];
+            'csrf_validar_docent_novell'=>str_repeat('a',64),
+            'csrf_validar_descomptes'=>str_repeat('b',64), 'validar_docent_novell_requests'=>[]];
+        $_POST=['idInsc'=>'77','verificat'=>$decision,'csrfToken'=>$csrf ?? str_repeat('a',64),'requestId'=>$reqId];
+        if ($json) $_POST['responseFormat']='json';
         http_response_code(200);
         ob_start();
         include $target;
@@ -132,6 +138,8 @@ try {
     $check(isset($session['validar_docent_novell_requests']['req-valid']), 'memo saved only on success');
     $check(is_string($session['usuari']) && !isset($session['intranet']),
         'does not rely on legacy serialized intranet session');
+    $check(getenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED')==='1'
+        && getenv('SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED')==='1', 'private runtime loaded before cutover gate');
 
     // Real user/role object returned by the bootstrap is required, not a serialized session string.
     $GLOBALS['uc111_can_edit']=false;
@@ -141,6 +149,8 @@ try {
     $GLOBALS['uc111_can_edit']=true;
     [$status,$body,$session]=$request('req-csrf','1','wrong');
     $check($status===403 && $GLOBALS['uc111_preclaims']===1, 'CSRF before SIF journal');
+    [$status,$body,$session]=$request('req-old-csrf','1',str_repeat('b',64));
+    $check($status===403 && $GLOBALS['uc111_preclaims']===1, 'USOC CSRF cannot authorize novice decisions');
 
     // Simulate an uncertain SIF reply after WEB commit; retry with same ID must
     // not write WEB again or manufacture success without a fresh SIF checkpoint.
@@ -178,15 +188,35 @@ try {
     [$status,$body,$session]=$request("req-control\n",'1');
     $check($status===422 && $GLOBALS['uc111_preclaims']===$preclaimsAfterRejection,
         'noncanonical request ID rejected before SIF');
+    $GLOBALS['uc111_state']=0;
+    [$status,$body]=$request('req-json-ok','1',null,true);
+    $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+    $check($status===200 && ($reply['ok']??false)===true && ($reply['idInsc']??null)===77
+        && ($reply['requestId']??null)==='req-json-ok'
+        && ($reply['status']??null)==='APPLIED'
+        && ($reply['notification_queued']??null)===true, 'JSON acknowledgment binds exact durable request and enrollment');
+    [$status,$body]=$request('req-json-ok','1',null,true);
+    $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+    $check($status===200 && ($reply['status']??null)==='ALREADY_APPLIED'
+        && ($reply['requestId']??null)==='req-json-ok', 'JSON replay preserves business identity');
+    $GLOBALS['uc111_state']=0;$GLOBALS['uc111_uncertain_projection']=true;
+    [$status,$body]=$request('req-json-uncertain','1',null,true);
+    $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+    $check($status===503 && ($reply['ok']??null)===false
+        && ($reply['code']??null)==='UC111_DECISION_INCOMPLETE'
+        && !isset($reply['notification_queued']), 'JSON uncertain outcome never fabricates delivery or success');
 } finally {
     foreach ($original as $name=>$value) {
         if ($value===false) putenv($name); else putenv($name.'='.$value);
     }
     foreach (array_keys($stubs) as $name) @unlink($app.'/'.$name);
     foreach (['NoviceSecretaryRuntimeGate.php','NoviceSecretaryCutoverGuard.php',
-        'NoviceValidationRequestMemo.php','SifAuthenticatedActor.php'] as $name) @unlink($app.'/'.$name);
+        'NoviceValidationRequestMemo.php','SifAuthenticatedActor.php','IntranetRuntimeEnvironment.php'] as $name) @unlink($app.'/'.$name);
+    @unlink($fixture.'/private/config/runtime-secrets.ini');
+    @rmdir($fixture.'/private/config');@rmdir($fixture.'/private');
     @unlink($inc.'/comprovarSessio.php');
     @unlink($ajax.'/sendMsgValidatProfessorNovell.php');
     @rmdir($ajax); @rmdir(dirname($ajax)); @rmdir($inc); @rmdir($app); @rmdir($fixture);
 }
 echo "UC111 secretary HTTP two-phase fake integrations: {$passed} PASS / 0 FAIL; no DB/SMTP.\n";
+

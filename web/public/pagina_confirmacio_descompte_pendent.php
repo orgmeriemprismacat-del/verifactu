@@ -4,6 +4,7 @@ require_once (is_file(__DIR__.'/../app/PrismaWebLayout.php')
     ? __DIR__.'/../app/PrismaWebLayout.php' : __DIR__.'/PrismaWebLayout.php');
 require_once PrismaWebLayout::path('inc/Uc020bPendingConfirmationSession.php');
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('Template.php');
 
 // UC020b is a WEB-only document receipt, never a PAY/UC107 confirmation.
 // Retain the original PrisMa WEB shell without enabling a payment UI.
@@ -31,9 +32,9 @@ if ($receipt === null) {
 }
 $confirmed = $receipt !== null;
 $reference = $confirmed ? (string)$receipt['id_insc'] : '';
-$notice = $confirmed ? $receipt['notice'] : 'PENDING';
 $webBase = PrismaPayUrls::webBase();
 $esc = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+$templates = new Template();
 ?>
 <!doctype html>
 <html lang="ca">
@@ -49,9 +50,9 @@ $esc = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 
     <link rel="stylesheet" href="/css1619773569/header.min.css?ver=5.2">
     <link rel="stylesheet" href="/css1619773569/header_wind.min.css?ver=5.0" media="screen and (min-width: 769px)">
     <link rel="stylesheet" href="/css1619773569/header_mbl.min.css?ver=5.2" media="screen and (max-width: 768px)">
-    <link rel="stylesheet" href="/css1619773569/footer.min.css?ver=6.1">
-    <link rel="stylesheet" href="/css1619773569/confirmacioInscripcio.min.css?ver=5.0-uc014-form-parity-20261109">
-    <link rel="stylesheet" href="/css1619773569/uc020b-pending-confirmation.css?ver=20261110-1">
+    <link rel="stylesheet" href="/css1619773569/footer.min.css?ver=6.2-uc014-svg">
+    <link rel="stylesheet" href="/css1619773569/confirmacioInscripcio.min.css?ver=5.1-uc014-form-svg-20261110">
+    <link rel="stylesheet" href="/css1619773569/uc020b-pending-confirmation.css?ver=20261110-2">
     <script defer src="/js1619773569/jquery-3.5.1.min.js"></script>
     <script defer src="/js1619773569/bootstrap-4.5.0.min.js"></script>
     <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
@@ -71,34 +72,28 @@ $esc = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 
         </div>
     </header>
 
-    <main id="cnt-inscripcio" class="prisma-container container separacio-peu prisma-uc020b-main">
-        <section class="prisma-uc020b-card" aria-labelledby="prisma-uc020b-title">
-            <?php if ($confirmed): ?>
-                <p class="prisma-uc020b-kicker">Sol·licitud rebuda</p>
-                <h1 id="prisma-uc020b-title">Matrícula pendent de verificació</h1>
-                <p>Hem registrat la teva sol·licitud d'inscripció i <strong>hem rebut el document acreditatiu</strong>. L'hem desat en custòdia privada perquè Secretaria pugui revisar-lo.</p>
-                <p>Quan Secretaria hagi comprovat la documentació i resolt el descompte, t'informarem dels passos següents per completar la matrícula.</p>
-                <div class="prisma-uc020b-note" role="status">
-                    <strong>Encara no has de fer cap pagament.</strong>
-                    No hi ha plaça reservada, cobrament ni factura. Rebràs les indicacions de pagament només quan pertoqui.
+    <main id="cnt-inscripcio" class="prisma-container container separacio-peu prisma-uc020b-main" role="main">
+        <!-- The same content/container/row structure used by the original
+             paginaPagamentVistaHeader, without introducing a separate card. -->
+        <div class="d-flex flex-column prisma-uc020b-content">
+            <div class="container">
+                <div class="row">
+                    <?php if ($confirmed): ?>
+                        <h1 id="prisma-uc020b-title" class="mb-4">Confirmació de la inscripció</h1>
+                        <p>Hem rebut la teva sol·licitud d'inscripció i el document acreditatiu, que hem desat en custòdia privada. Des de PrisMa revisarem la documentació per validar el descompte sol·licitat.</p>
+                        <p>Un cop confirmat, acabarem el procés de reserva de la plaça i t'enviarem les dades per fer el pagament amb el descompte.</p>
+                        <p>De moment no has de fer cap pagament.</p>
+                        <p class="prisma-uc020b-reference">Referència de la sol·licitud: <strong><?= $esc($reference) ?></strong></p>
+                    <?php else: ?>
+                        <h1 id="prisma-uc020b-title" class="mb-4">Confirmació no disponible</h1>
+                        <p>No podem recuperar aquesta confirmació. Si ja has enviat la documentació, no tornis a iniciar la inscripció: contacta amb Secretaria perquè en comprovi l'estat.</p>
+                    <?php endif; ?>
                 </div>
-                <p class="prisma-uc020b-reference">Referència de la sol·licitud: <strong><?= $esc($reference) ?></strong></p>
-                <?php if ($notice === 'DEV_REDIRECTED'): ?>
-                    <p class="prisma-uc020b-dev-note">Entorn de proves: el servidor SMTP ha acceptat els avisos redirigits a la bústia de proves configurada. Això no confirma que s'hagin lliurat a la bústia; no s'han enviat a l'adreça real de l'alumne.</p>
-                <?php elseif ($notice === 'MOCKED'): ?>
-                    <p class="prisma-uc020b-dev-note">Entorn de proves: els avisos per correu s'han simulat i no s'han enviat a cap destinatari.</p>
-                <?php elseif ($notice === 'ACCEPTED'): ?>
-                    <p class="prisma-uc020b-dev-note">El transport de proves ha acceptat els avisos, però no se n'ha confirmat el lliurament a la bústia.</p>
-                <?php else: ?>
-                    <p class="prisma-uc020b-dev-note">La notificació per correu encara no està confirmada. La matrícula i el document continuen registrats; no tornis a iniciar la inscripció.</p>
-                <?php endif; ?>
-            <?php else: ?>
-                <p class="prisma-uc020b-kicker">Accés restringit</p>
-                <h1 id="prisma-uc020b-title">No podem recuperar aquesta confirmació</h1>
-                <p>Aquesta pàgina només es mostra després de registrar i custodiar el document d'una matrícula pendent. Si ja has completat la sol·licitud, no tornis a enviar-la: contacta amb Secretaria perquè en comprovi l'estat.</p>
-            <?php endif; ?>
-            <p class="prisma-uc020b-contact">Per a qualsevol consulta, contacta amb <a href="mailto:secretaria@prisma.cat">Secretaria PrisMa</a>.</p>
-        </section>
+            </div>
+        </div>
+        <!-- Exactly the original payment-confirmation closing template:
+             contact details and "Gràcies per confiar en PrisMa." once. -->
+        <?= $templates->getTemplate_Pagament_VistaPagFooter() ?>
     </main>
 
     <footer id="prisma-uc020b-footer" class="prisma-footer">

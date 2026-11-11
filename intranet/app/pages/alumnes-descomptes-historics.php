@@ -32,3 +32,4 @@ header('Content-Type: text/html; charset=utf-8');
 <p id="uc116-historic-status" role="status" aria-live="polite"></p>
 <p><small>Per consultar o decidir sobre justificants privats recents, Secretaria utilitza el circuit UC-116 específic amb grants per expedient. Aquesta pàgina no autoritza decisions, pagaments ni accés a documents.</small></p>
 </main><script defer src="/js/uc116-descompte-consulta.js"></script></body></html>
+

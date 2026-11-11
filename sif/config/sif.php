@@ -98,7 +98,7 @@ $configuration = [
     ],
     'issuer' => [
         'nif' => getenv('SIF_ISSUER_NIF') ?: 'G00000000',
-        'name' => getenv('SIF_ISSUER_NAME') ?: 'Associacio PrisMa',
+        'name' => getenv('SIF_ISSUER_NAME') ?: 'Associació per al Desenvolupament Infantil i Familiar PrisMa',
     ],
     'series' => [
         'invoice' => getenv('SIF_SERIES_INVOICE') ?: 'A',

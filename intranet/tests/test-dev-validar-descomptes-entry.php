@@ -26,6 +26,7 @@ try {
     $rewrite = $read('public/.htaccess');
     $menu = $read('app/ajax/menu.php');
     $home = $read('app/IntranetDevHome.php');
+    $portal = $read('app/IntranetDevAccess.php');
     $gateway = $read('public/alumnes-validar-descomptes.php');
     $page = $read('app/pages/alumnes-validar-descomptes.php');
     $sectionAccess = $read('app/IntranetDiscountSectionAccess.php');
@@ -59,7 +60,7 @@ try {
     $check(str_contains($gateway, "/app/pages/alumnes-validar-descomptes.php"), 'GATEWAY_PRIVATE_TARGET_MISSING');
     $check(str_contains($page, "require dirname(__DIR__) . '/inc/comprovarSessio.php'"), 'SESSION_RECHECK_MISSING');
     $check(str_contains($page, "IntranetDiscountSectionAccess::actor((bool) (\$configOk ?? false), 'READ')"), 'SECTION_RBAC_MISSING');
-    $check(str_contains($sectionAccess, "'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2'"), 'APARTATS_ONLY_POLICY_MISSING');
+    $check(str_contains($sectionAccess, "'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2'"), 'APARTATS_ONLY_POLICY_MISSING');
     $check(str_contains($sectionAccess, "'WRITE' && !\$allowed(\$writeAcl)"), 'APARTATS_WRITE_PERMISSION_MISSING');
     $check(str_contains($sectionAccess, "!\$allowed(\$readAcl)"), 'APARTATS_READ_PERMISSION_MISSING');
     $check(!str_contains($sectionAccess, 'IntranetRbacAuthorization')
@@ -77,7 +78,8 @@ try {
     $check(str_contains($uc019Post, "['list', 'preview'], true) ? 'READ' : 'WRITE'"), 'UC019_READ_WRITE_NOT_SPLIT');
     $check(str_contains($uc116EvidencePost, "\$action==='resolve'?'WRITE':'READ'"), 'UC116_READ_WRITE_NOT_SPLIT');
     $check(str_contains($uc019Js, "const canWrite = document.body.getAttribute('data-uc019-can-write') === '1'"), 'UC019_UI_PERMISSION_HINT_MISSING');
-    $check(str_contains($page, 'data-uc019-can-write='), 'UC019_UI_PERMISSION_MARKER_MISSING');
+    $check(str_contains($portal, 'data-uc019-can-write=')
+        && str_contains($page, 'renderDiscountPortal($shell'), 'UC019_UI_PERMISSION_MARKER_MISSING');
     $check(str_contains($page, 'if ($noBusinessViews):')
         && str_contains($page, 'Funcionalitats no disponibles'), 'SAFE_EMPTY_STATE_MISSING');
     $check(!str_contains($page, 'No authorized discount view is available.'), 'OLD_GENERIC_403_REMAINS');
@@ -154,3 +156,4 @@ echo json_encode([
     'flags_changed' => false,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
 exit($problems === [] ? 0 : 2);
+
