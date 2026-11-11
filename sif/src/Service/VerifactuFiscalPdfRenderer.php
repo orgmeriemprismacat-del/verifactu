@@ -78,6 +78,7 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
     {
         $frozenIssuer = $this->frozenIssuerIdentity($payload);
         $invoiceType = $this->validatedInvoiceType($invoice, $payload);
+        $printMode = PrismaFiscalInvoicePrintMode::resolve($invoice, $payload);
         $this->assertAeatDocumentAmounts($invoice, $payload);
         $rectificationMeta = $this->rectificationMetadata($invoiceType, $payload);
         $taxMeta = $this->taxMetadata($payload) . $this->taxBreakdownMetadata($payload);
@@ -163,7 +164,8 @@ final class VerifactuFiscalPdfRenderer implements FiscalDocumentRendererInterfac
             . '.invoice-exemption-law{font-size:7.3pt;line-height:1.3;color:#60759A;margin-top:5mm}'
             . '</style></head><body data-prisma-fiscal="v2"'
             . ' data-invoice-number="' . $this->e((string) ($invoice['num_visible'] ?? '')) . '"'
-            . ' data-invoice-type="' . $this->e($invoiceType) . '">'
+            . ' data-invoice-type="' . $this->e($invoiceType) . '"'
+            . ' data-invoice-print-mode="' . $this->e($printMode) . '">'
             . $qrHeader
             . '<h1>' . $title . $this->e((string) ($invoice['num_visible'] ?? '')) . '</h1>'
             . '<div class="meta">'
