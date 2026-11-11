@@ -22,14 +22,19 @@ final class PostPaymentCronResultRecorder
     public static function blocked(string $root, string $role, string $code): void
     {
         if (!isset(self::ROLES[$role])) return;
-        self::store($root, $role, [
+        if (!self::store($root, $role, [
             'started_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
             'finished_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
             'environment' => 'development',
             'status' => 'BLOCKED',
             'error_code' => $code,
             'worker_result' => null,
-        ]);
+        ])) {
+            // The absence of a report is itself an operational failure.
+            // Comvive can show this fixed stderr code without any paths,
+            // exception messages, runtime values or fiscal data.
+            fwrite(STDERR, "POSTPAYMENT_PRIVATE_REPORT_WRITE_FAILED\n");
+        }
     }
 
     public static function arm(string $root, string $role): bool
