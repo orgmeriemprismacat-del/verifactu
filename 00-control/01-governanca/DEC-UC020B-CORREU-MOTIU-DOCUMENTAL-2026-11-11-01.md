@@ -29,3 +29,9 @@ El correu electrònic no està prohibit com a canal per tractar informació de d
 - **Codi:** `web/app/inc/Uc020bDocumentReadyNotifier.php` i plantilla original immutable.
 - **Proves:** `web/tests/uc020b_original_confirmation_mail_pure.php`, contracts JS i dossier `documentacio/04-casos-us/UC-020b/70-confirmacio-i-correus-paritat-prisma-2026-11-10.md`.
 - **Integració demanada:** PR #1677 a `main`. Cap autorització de PHP/MySQL/SMTP/FTP al hosting implícita.
+
+## Ampliació de paritat proposada a PR #1670 (11/11/2026)
+
+Aquesta PR, encara en **esborrany**, incorpora la persistència dels camps del formulari original que mancaven a la matrícula pendent (adreça, codi postal, perfil, titulació, origen, comentaris, consentiment mailing), preservant els controls UC020b de custòdia i no-pagament. També recupera el requadre original de dades personals i preus de l'oferta comprovada des de WEB per al correu individual i la còpia autoritzada de Secretaria **només quan la matrícula disposa de tots els camps**; els expedients antics mantenen un text mínim sense dades inventades. Per a Inscripcions, la plantilla administrativa antiga es reutilitza amb supressió expressa de l'URL de pagament i l'IDPAG. Els assumptes continuen definits al notificador, no als fitxers de plantilla.
+
+**Canvi de privadesa rellevant respecte de la decisió del 11/11:** els nous correus detallats poden incloure identificació i import pendent de validació en el cos, seguint el correu que emetia el codi original; la còpia administrativa pot incloure la categoria en el cos. Cap d'aquests canvis pot autoritzar SMTP real ni PRE/PROD sense una revisió explícita de minimització, base jurídica, accessos de les bústies i exactitud dels imports. El motiu continua fora dels assumptes. Una matrícula pendent continua sense dret a pagar.

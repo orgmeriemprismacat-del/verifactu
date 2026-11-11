@@ -249,6 +249,10 @@ $replay=writer($db)->submit(post());
 check($replay['idempotency_reused']===true && $replay['id_insc']===1,'matching request replay safe');
 check(count($db->enrollments)===1&&count($db->receipts)===1,'replay creates no duplicate rows');
 $bad=post();$bad['email']='changed@example.com';err(409,fn()=>writer($db)->submit($bad),'replay with another email rejected');
+$bad=post();$bad['adreca']='Altra adreça 7';err(409,fn()=>writer($db)->submit($bad),
+    'replay with different original address rejected');
+$bad=post();$bad['mailing']='no';err(409,fn()=>writer($db)->submit($bad),
+    'replay with different consent rejected');
 $bad=post();$bad['requestToken']=str_repeat('b',64);err(409,fn()=>writer($db)->submit($bad),'different request for same academic key rejected');
 $db=new Uc020bPendingWriterFakeDb();$db->schema='gestio';err(503,fn()=>writer($db)->submit(post()),'production schema not accepted in DEV');
 $db=new Uc020bPendingWriterFakeDb();$db->engines[0]['ENGINE']='MyISAM';err(503,fn()=>writer($db)->submit(post()),'MyISAM enrollment blocked');
@@ -286,6 +290,12 @@ $db=new Uc020bPendingWriterFakeDb();$db->failCommit=true;err(409,fn()=>writer($d
 check($db->enrollments===[]&&$db->receipts===[]&&$db->rollbacks===1,'COMMIT false triggers best-effort rollback');
 $db=new Uc020bPendingWriterFakeDb();$db->failRelease=true;err(409,fn()=>writer($db)->submit(post()),'academic lock release failure never reports success');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['nom']='';err(422,fn()=>writer($db)->submit($bad),'missing student name blocked');
+$db=new Uc020bPendingWriterFakeDb();$bad=post();unset($bad['adreca']);
+err(422,fn()=>writer($db)->submit($bad),'new pending enrollment requires original address');
+$db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['mailing']='unknown';
+err(422,fn()=>writer($db)->submit($bad),'unrecognized mailing consent rejected');
+$db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['comentaris']=['unsafe'];
+err(422,fn()=>writer($db)->submit($bad),'non-text comments rejected');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['email']="bad\r\nBcc:test";err(422,fn()=>writer($db)->submit($bad),'mail injection blocked');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['dni']=true;err(422,fn()=>writer($db)->submit($bad),'boolean identity blocked');
 $db=new Uc020bPendingWriterFakeDb();

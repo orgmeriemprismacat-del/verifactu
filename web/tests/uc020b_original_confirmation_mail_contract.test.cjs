@@ -14,6 +14,9 @@ const pageTemplate = read('web/app/templates/vistes/paginaConfirmacioDescomptePe
 const templateClass = read('web/app/Template.php');
 const session = read('web/app/inc/Uc020bPendingConfirmationSession.php');
 const notifier = read('web/app/inc/Uc020bDocumentReadyNotifier.php');
+const originalShort = read('web/app/templates/inscripcions/enviamentInscripcioCurt.php');
+const templateClass = read('web/app/Template.php');
+const pendingWriter = read('web/app/inc/UC020bPendingEnrollmentWriter.php');
 const ddl = read('web/database/migrations/2026_11_09_uc020b_document_ready_notifications.sql');
 const htaccess = read('web/public/.htaccess');
 const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
@@ -54,7 +57,10 @@ test(upload.includes("'paymentEnabled'=>false,'placeReserved'=>false"), 'pending
 test(upload.includes("notificationStatus") && upload.includes("'confirmationUrl'=>$confirmationUrl"), 'separate notification and page outcomes');
 test(notifier.includes('getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte(false)')
   && notifier.includes('LEFT JOIN curs c ON')
-  && notifier.includes('Inscripció al curs '), 'student mail uses original PrisMa template and title');
+  && notifier.includes('Inscripció al curs ')
+  && notifier.includes('getTemplate_Dades_RequadreDadesPersonalsCurs(1)')
+  && notifier.includes('getTemplate_Inscripcions_EnviamentInscripcioShort('),
+  'student, Secretaria and Inscripcions messages reuse original WEB templates');
 test(notifier.includes("5 => 'carnet de discapacitat'")
     && notifier.includes("6 => 'carnet de família nombrosa'")
     && notifier.includes("7 => 'carnet de família monoparental'")
@@ -65,6 +71,13 @@ test(revisedPolicy.includes('SUPERA PARCIALMENT') && revisedPolicy.includes('STU
     && revisedPolicy.includes('SECRETARIA') && revisedPolicy.includes('INSCRIPCIONS'),
     'express decision limits sensitive description to authorized mail copies');
 test(notifier.includes("['INSCRIPCIONS','SECRETARIA','STUDENT']"), 'three original recipient types');
+test(originalShort.includes('!isset($mostrarEnllacPagament) || $mostrarEnllacPagament')
+  && templateClass.includes('bool $mostrarEnllacPagament=true')
+  && notifier.includes('false\n        );'),
+  'pending admin short template drops payment links; normal caller unchanged');
+test(pendingWriter.includes("'ADRECA','Codi_Postal'") && pendingWriter.includes("'INSC_MAILING'")
+  && pendingWriter.includes('UC020B_PENDING_ORIGINAL_FIELDS_REQUIRED'),
+  'original WEB form fields stored with fail-closed validation for new enrollment');
 test(notifier.includes('autentificacioInscripcioCopiaInscripcionsFormacio')
     && notifier.includes("'autentificacioInscripcio'"), 'restored legacy credential identities');
 test(notifier.includes('WEB_DEV_SMTP_MODE') && notifier.includes('WEB_DEV_SMTP_TEST_RECIPIENT'), 'DEV mail isolated');
