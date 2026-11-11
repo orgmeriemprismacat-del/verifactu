@@ -43,6 +43,7 @@ require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/app/NotificationAudienceResolver.php';
 require_once $root . '/app/SifIncidentSyncApplication.php';
 require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
 
 $user = null;
 $connection = null;
@@ -83,15 +84,10 @@ try {
     if (count($matched) !== 1) {
         throw new RuntimeException('No unambiguous authenticated user', 403);
     }
-    $syncRoles = NotificationAudienceResolver::parseRoleNames(
-        (string) (getenv('INTRA_NOTIFICACIONS_SYNC_ROLS') ?: '')
-    );
-    $origins = NotificationAudienceResolver::allowedOriginsForUser(
-        $db, $matched[0], ['SIF' => $syncRoles]
-    );
-    if (!in_array('SIF', $origins, true)) {
-        throw new RuntimeException('SIF notification sync permission denied', 403);
-    }
+    // The same section policy controls viewing and privileged sync actions.
+    // No normalized RBAC or extra INTRA_NOTIFICACIONS_SYNC_ROLS gate.
+    LegacyInvoiceReadAuthorization::assertCanView($user, '/notificacions/');
+    NotificationAudienceResolver::assertCanManageApartat($db, $user);
 
     // No input payload accepted: prevents caller-controlled target, cursor, recipients.
     $summary = SifIncidentSyncApplication::run($db);
