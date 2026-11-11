@@ -103,9 +103,14 @@ final class PrismaBrandedTfpdfInvoiceLayout
             throw SifException::unavailable('Bundled PrisMa invoice logo is not deployed');
         }
         $logo = @getimagesize($logoPath);
+        $pngHeader = @file_get_contents($logoPath, false, null, 0, 26);
         if (!is_array($logo) || ($logo['mime'] ?? '') !== 'image/png'
-            || (int) ($logo[0] ?? 0) < 120 || (int) ($logo[1] ?? 0) < 35) {
-            throw SifException::validation('Bundled PrisMa invoice logo is not a valid PNG');
+            || (int) ($logo[0] ?? 0) < 120 || (int) ($logo[1] ?? 0) < 35
+            || !is_string($pngHeader) || strlen($pngHeader) !== 26
+            || ord($pngHeader[25]) !== 6) {
+            // Color type 6 is PNG RGBA, which is the explicitly approved
+            // transparent wordmark, not a white-background image.
+            throw SifException::validation('Bundled PrisMa logo must be a transparent RGBA PNG');
         }
         // The original wordmark stays geometrically intact: no subtitle
         // or white box, proportionate to the title/date column.
