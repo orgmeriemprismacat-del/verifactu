@@ -1,5 +1,5 @@
-/* UC020b: page-specific spacing only. Brand colors, type, header and footer
-   are supplied by the original WEB estructura/header/footer stylesheets. */
+/* UC020b pending documentary confirmation: original PrisMa WEB confirmation
+   layout and shared header/footer. No independent card or checkout controls. */
 body.prisma-uc020b-receipt {
     min-height: 100vh;
     background: var(--bg-body-color, #fbfbfb);
@@ -35,78 +35,21 @@ body.prisma-uc020b-receipt {
     font-weight: 600;
 }
 .prisma-uc020b-receipt .prisma-uc020b-main {
-    display: flex;
-    justify-content: center;
+    display: block;
+    min-height: 330px;
+    padding-top: 24px;
+    padding-bottom: 80px;
+}
+.prisma-uc020b-receipt .prisma-uc020b-content .row {
     align-items: flex-start;
-    padding: 48px 16px 76px;
-    min-height: 380px;
 }
-.prisma-uc020b-receipt .prisma-uc020b-card {
+.prisma-uc020b-receipt .prisma-uc020b-content .row > h1,
+.prisma-uc020b-receipt .prisma-uc020b-content .row > p {
     width: 100%;
-    max-width: 850px;
-    padding: clamp(26px, 4.4vw, 52px);
-    background: var(--bg-white, #fff);
-    border-top: 4px solid var(--text-blue-link, #496baa);
-    border-radius: 4px;
-    box-shadow: 0 6px 24px rgb(55 70 95 / 5%);
-    font-family: 'Roboto', 'Nunito Sans', sans-serif;
-    font-size: 1rem;
-    line-height: 1.65;
 }
-.prisma-uc020b-receipt .prisma-uc020b-kicker {
-    margin: 0 0 10px;
-    color: var(--text-blue-link, #496baa);
-    font-size: .8rem;
-    font-weight: 700;
-    letter-spacing: .055em;
-    text-transform: uppercase;
-}
-.prisma-uc020b-receipt .prisma-uc020b-card h1 {
+.prisma-uc020b-receipt .prisma-uc020b-reference {
+    margin-top: 4px;
     color: var(--text-dark-gray, #505050);
-    margin: 0 0 22px;
-    font-size: clamp(1.55rem, 3.5vw, 2rem);
-    font-weight: 700;
-    line-height: 1.22;
-}
-.prisma-uc020b-receipt .prisma-uc020b-card p {
-    margin-bottom: 17px;
-}
-.prisma-uc020b-receipt .prisma-uc020b-note {
-    padding: 16px 20px;
-    margin: 26px 0;
-    background: var(--bg-mes-info, #e8ecf5);
-    border-left: 4px solid var(--text-blue-link, #496baa);
-    color: var(--text-dark-gray, #505050);
-}
-.prisma-uc020b-receipt .prisma-uc020b-note strong {
-    color: var(--text-blue-active, #3d5a92);
-}
-.prisma-uc020b-receipt .prisma-uc020b-reference,
-.prisma-uc020b-receipt .prisma-uc020b-dev-note {
-    font-size: .9rem;
-    color: var(--text-dark-gray, #505050);
-}
-.prisma-uc020b-receipt .prisma-uc020b-reference strong {
-    font-weight: 600;
-}
-.prisma-uc020b-receipt .prisma-uc020b-dev-note {
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--borders, #e1e1e1);
-}
-.prisma-uc020b-receipt .prisma-uc020b-contact {
-    margin-top: 20px;
-    margin-bottom: 0;
-}
-.prisma-uc020b-receipt .prisma-uc020b-card a,
-.prisma-uc020b-receipt .prisma-uc020b-fallback-foot a {
-    color: var(--text-blue-link, #496baa);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-.prisma-uc020b-receipt .prisma-uc020b-card a:focus-visible,
-.prisma-uc020b-receipt .prisma-uc020b-fallback-foot a:focus-visible {
-    outline: 2px solid var(--text-blue-link, #496baa);
-    outline-offset: 3px;
 }
 .prisma-uc020b-receipt .prisma-uc020b-fallback-foot {
     padding: 24px 15px;
@@ -118,6 +61,11 @@ body.prisma-uc020b-receipt {
 .prisma-uc020b-receipt .prisma-uc020b-fallback-foot p {
     margin: 0 0 5px;
 }
+.prisma-uc020b-receipt .prisma-uc020b-fallback-foot a {
+    color: var(--text-blue-link, #496baa);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
 .prisma-uc020b-receipt .prisma-uc020b-footer-status {
     margin: 8px 0 0;
     font-size: .9rem;
@@ -126,7 +74,5 @@ body.prisma-uc020b-receipt {
     .prisma-uc020b-receipt .prisma-uc020b-fallback-top { display: none; }
     .prisma-uc020b-receipt .prisma-uc020b-fallback-head-inner { min-height: 62px; padding: 0 15px; }
     .prisma-uc020b-receipt .prisma-uc020b-fallback-head span { font-size: .8rem; }
-    .prisma-uc020b-receipt .prisma-uc020b-main { padding: 24px 12px 48px; }
-    .prisma-uc020b-receipt .prisma-uc020b-card { padding: 26px 18px; }
-    .prisma-uc020b-receipt .prisma-uc020b-note { padding: 14px 16px; }
+    .prisma-uc020b-receipt .prisma-uc020b-main { padding-top: 20px; padding-bottom: 48px; }
 }
