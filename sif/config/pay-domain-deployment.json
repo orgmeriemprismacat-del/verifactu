@@ -929,6 +929,8 @@
     "src/Service/TemporalCourseInvoiceSnapshotGuard.php",
     "src/Service/TemporalCourseManualAmountGuard.php",
     "src/Service/PrismaBrandedTfpdfInvoiceLayout.php",
+    "src/Service/PrismaFiscalBlueQrPng.php",
+    "src/Service/PrismaTfpdfCanvas.php",
     "src/Service/PrismaInvoiceExemptionLegalNotice.php",
     "src/Service/TfpdfPdfEngine.php",
     "src/Service/TpvReconciliationService.php",
