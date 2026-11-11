@@ -104,6 +104,32 @@ try {
         throw new \RuntimeException('V2_RENDERER_UNAVAILABLE');
     }
 
+    // Make missing private brand assets visible through a safe Comvive JSON,
+    // without exposing filesystem paths or font bytes.
+    $assetsRoot = $root . '/private/assets';
+    $logoPath = $assetsRoot . '/logo_factura.png';
+    $logoInfo = is_file($logoPath) && is_readable($logoPath) && !is_link($logoPath)
+        ? @getimagesize($logoPath) : false;
+    $fonts = $assetsRoot . '/fonts';
+    $fontReady = static function (string $path): bool {
+        if (!is_file($path) || !is_readable($path) || is_link($path)) return false;
+        $size = filesize($path);
+        if (!is_int($size) || $size < 10000 || $size > 4000000) return false;
+        $h = @fopen($path, 'rb');
+        if ($h === false) return false;
+        try { $head = fread($h, 4); } finally { fclose($h); }
+        return $head === "\x00\x01\x00\x00" || $head === 'true';
+    };
+    $report['brand_assets'] = [
+        'logo_prisma_png_ready' => is_array($logoInfo)
+            && ($logoInfo['mime'] ?? null) === 'image/png',
+        'roboto_regular_ttf_ready' => $fontReady($fonts . '/Roboto-Regular.ttf'),
+        'roboto_bold_ttf_ready' => $fontReady($fonts . '/Roboto-Bold.ttf'),
+    ];
+    if (in_array(false, $report['brand_assets'], true)) {
+        throw new \RuntimeException('BRAND_ASSETS_NOT_READY');
+    }
+
     $report['stage'] = 'SIF_READ';
     $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
     if ($db->inTransaction()
