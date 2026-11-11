@@ -218,6 +218,7 @@
     "scripts/comvive-postpayment-course-mail.php",
     "scripts/comvive-postpayment-pdf.php",
     "scripts/comvive-postpayment-pipeline-inspect.php",
+    "scripts/comvive-sif-migration-drift-inspect.php",
     "scripts/comvive-redsys-queue-cron.php",
     "scripts/custody-historical-invoice-document.php",
     "scripts/e2e-incidents-panel.php",
