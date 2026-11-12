@@ -14,13 +14,13 @@ final class UC116DiscountSummaryAccess
     ): array {
         if (!in_array($page, [
             '/alumnes/mostrar-alumne/',
-            '/alumnes/validar-descomptes/',
+            '/dades/historic/validacio-descomptes/',
         ], true)) {
             throw new RuntimeException('UC116_DISCOUNT_SUMMARY_ROUTE_UNKNOWN', 403);
         }
-        if ($page === '/alumnes/validar-descomptes/') {
-            require_once __DIR__ . '/IntranetDiscountSectionAccess.php';
-            return IntranetDiscountSectionAccess::actor($sessionRechecked, 'READ');
+        if ($page === '/dades/historic/validacio-descomptes/') {
+            require_once __DIR__ . '/IntranetDiscountHistoryAccess.php';
+            return IntranetDiscountHistoryAccess::actor($sessionRechecked);
         }
         if (!$sessionRechecked || session_status() !== PHP_SESSION_ACTIVE
             || !is_string($_SESSION['usuari'] ?? null)

@@ -13,6 +13,7 @@ declare(strict_types=1);
 final class IntranetDiscountSectionAccess
 {
     public const ROUTE = '/alumnes/validar-descomptes/';
+    public const HISTORY_ROUTE = '/dades/historic/validacio-descomptes/';
 
     /** @return array{0:string,1:list<string>} Actor and current session roles */
     public static function actor(bool $sessionRechecked, string $permission = 'READ'): array
@@ -43,8 +44,22 @@ final class IntranetDiscountSectionAccess
     /** The two ACL columns in apartats are the entire route permission policy. */
     public static function authorize(Usuari $user, string $permission): void
     {
+        self::authorizeRoute($user, $permission, self::ROUTE);
+    }
+
+    /**
+     * Reuse the exact apartats reader for the relocated, read-only history.
+     * Route selection is a server-side allowlist, never a browser parameter.
+     * Authorizing history does not issue the validation section's SIF assertions.
+     */
+    public static function authorizeRoute(Usuari $user, string $permission, string $route): void
+    {
         if (!in_array($permission, ['READ', 'WRITE'], true)) {
             throw new InvalidArgumentException('INTRA_DISCOUNTS_PERMISSION_UNKNOWN');
+        }
+        if (!in_array($route, [self::ROUTE, self::HISTORY_ROUTE], true)
+            || ($route === self::HISTORY_ROUTE && $permission !== 'READ')) {
+            throw new RuntimeException('INTRA_DISCOUNTS_ROUTE_PERMISSION_DENIED', 403);
         }
         $raw = $user->getRols();
         if (!is_array($raw) || $raw === [] || count($raw) > 32) {
@@ -64,7 +79,6 @@ final class IntranetDiscountSectionAccess
         $db = new ConnexioIntranet();
         try {
             $db->connectarBD();
-            $route = self::ROUTE;
             $stmt = $db->prepare(
                 'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2'
             );

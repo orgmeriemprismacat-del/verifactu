@@ -13,7 +13,7 @@ try {
     UC116SecretaryAccess::assertEnabled();
     require dirname(__DIR__, 2).'/app/inc/comprovarSessio.php';
     $action=$_POST['action']??null;
-    if(!in_array($action,['list','preview','download','resolve'],true))
+    if(!in_array($action,['list','lookup','preview','download','resolve'],true))
         throw new RuntimeException('UC116_SECRETARY_ACTION_UNAVAILABLE',422);
     [$actor,$roles]=UC116SecretaryAccess::actor(
         (bool)($configOk??false),$action==='resolve'?'WRITE':'READ'
@@ -22,6 +22,26 @@ try {
     $env=(string)getenv('SIF_ENV');
     $key=(string)(getenv('SIF_INTERNAL_API_KEY_ID')?:'');
     $secret=(string)(getenv('SIF_INTERNAL_API_SECRET')?:'');
+    if($action==='lookup') {
+        $keys=array_keys($_POST);sort($keys);
+        $id=$_POST['idInsc']??null;
+        if($keys!==['action','csrf','idInsc']||!is_string($id)
+            ||preg_match('/^[1-9][0-9]{0,9}$/D',$id)!==1||(float)$id>2147483647)
+            throw new RuntimeException('UC116_LOOKUP_ID_INVALID',422);
+        $id=(int)$id;
+        require_once dirname(__DIR__, 2).'/app/SifInternalDiscountEvidenceQueueClient.php';
+        $lookup=(new SifInternalDiscountEvidenceQueueClient($env,$key,$secret))->lookup($actor,$roles,$id);
+        // The browser may only receive the exact requested enrollment binding.
+        // Never forward operation/subject metadata or an unverified response.
+        if(($lookup['id_insc']??null)!==$id||!is_string($lookup['uuid_validation']??null)
+            ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$lookup['uuid_validation'])!==1)
+            throw new RuntimeException('UC116_LOOKUP_RESPONSE_INVALID',503);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok'=>true,'lookup'=>[
+            'id_insc'=>$id,'uuid_validation'=>$lookup['uuid_validation'],
+        ]],JSON_THROW_ON_ERROR);
+        return;
+    }
     if($action==='list') {
         require_once dirname(__DIR__, 2).'/app/SifInternalDiscountEvidenceQueueClient.php';
         $after=$_POST['after']??null;

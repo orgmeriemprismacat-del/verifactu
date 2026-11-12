@@ -30,8 +30,8 @@ try {
     }
     $sessionRechecked = (bool) ($configOk ?? false);
     if ($action === 'history') {
-        // The validation section controls the documentary history.
-        UC116DiscountSummaryAccess::actor($sessionRechecked, '/alumnes/validar-descomptes/');
+        // History has its own apartats READ row; validation rights do not grant it.
+        UC116DiscountSummaryAccess::actor($sessionRechecked, '/dades/historic/validacio-descomptes/');
     } elseif ($action === 'search_document') {
         // Only Consulta alumne may search by an identity document.
         UC116DiscountSummaryAccess::actor($sessionRechecked, '/alumnes/mostrar-alumne/');
@@ -41,7 +41,7 @@ try {
             UC116DiscountSummaryAccess::actor($sessionRechecked, '/alumnes/mostrar-alumne/');
         } catch (RuntimeException $error) {
             if ((int) $error->getCode() !== 403) throw $error;
-            UC116DiscountSummaryAccess::actor($sessionRechecked, '/alumnes/validar-descomptes/');
+            UC116DiscountSummaryAccess::actor($sessionRechecked, '/dades/historic/validacio-descomptes/');
         }
     }
     UC116DiscountSummaryAccess::assertCsrf($_POST['csrf'] ?? null);

@@ -13,7 +13,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { createHash, webcrypto } = require('node:crypto');
 const vm = require('node:vm');
-const root = path.resolve(__dirname, '..');
+const root = process.env.INTRA_UI_PERMISSIONS_SOURCE_ROOT || path.resolve(__dirname, '..');
 const php = process.env.PHP_BIN || 'php';
 const validation = '123e4567-e89b-42d3-a456-426614174000';
 const bytes = Buffer.from('%PDF-1.4\nSynthetic evidence fixture only\n%%EOF');
@@ -64,21 +64,29 @@ function portalHtml(canWrite) {
   // IO inputs here; this is a renderer contract test, not a visual CSS test.
   const portalRoot = path.join(fixture, 'portal');
   fs.mkdirSync(path.join(portalRoot, 'app'), { recursive: true });
-  for (const name of ['IntranetDevAccess.php', 'IntranetRuntimeEnvironment.php', 'IntranetDevAllowedAccount.php']) {
+  for (const name of ['IntranetDevAccess.php', 'IntranetRuntimeEnvironment.php', 'IntranetDevAllowedAccount.php',
+    'IntranetDiscountValidationView.php']) {
     fs.copyFileSync(path.join(root, 'app', name), path.join(portalRoot, 'app', name));
   }
   for (const name of ['css/intra-dev-access.css', 'assets/css/general.min.css',
-    'assets/css/home-topics.css', 'css/perfil-info.css']) {
+    'assets/css/home-topics.css', 'css/perfil-info.css', 'css/table.css', 'css/table-responsive.css',
+    'css/alumnes-validar-descomptes.css', 'css/validar-descomptes-taules.css']) {
     const destination = path.join(portalRoot, 'public', name);
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     fs.writeFileSync(destination, '/* Renderer asset hash fixture. */');
   }
-  const options = { actor_scope: 'actor"><script>untrusted()</script>', can_write: canWrite,
-    csrf_summary: 'summary-fixture', csrf_usoc: 'usoc-fixture', csrf_novice: 'novice-fixture',
-    summary: true, usoc: true, novice: true };
+  fs.mkdirSync(path.join(portalRoot, 'public/js'), { recursive: true });
+  fs.copyFileSync(path.join(root, 'public/js/validar-descomptes-taules.js'),
+    path.join(portalRoot, 'public/js/validar-descomptes-taules.js'));
+  const options = { actor_scope: 'a'.repeat(64), can_write: canWrite,
+    csrf_pending: 'b'.repeat(64), csrf_usoc: 'c'.repeat(64), csrf_novice: 'd'.repeat(64),
+    csrf_lookup: 'e'.repeat(64), csrf_evidence: 'f'.repeat(64),
+    validation_tables: true, documentary_read: true, documentary_write: canWrite };
   return renderPhp(`require $argv[1];
-IntranetDevAccess::renderDiscountPortal($argv[2],json_decode($argv[3],true,32,JSON_THROW_ON_ERROR));`,
-  [path.join(portalRoot, 'app/IntranetDevAccess.php'), '<main id="discount-fixture">Discount fixture</main>', JSON.stringify(options)]);
+require dirname($argv[1]).'/IntranetDiscountValidationView.php';
+$options=json_decode($argv[2],true,32,JSON_THROW_ON_ERROR);
+IntranetDevAccess::renderDiscountPortal(IntranetDiscountValidationView::render($options),$options);`,
+  [path.join(portalRoot, 'app/IntranetDevAccess.php'), JSON.stringify(options)]);
 }
 
 function uc116Html(canWrite) {
@@ -191,19 +199,28 @@ async function response(app, body, action, status = 200) {
   const portal = parsed(portalHtml(false));
   const body = portal.find(n => n.tag === 'body');
   check(body.attrs.class === 'portal-page', 'discounts uses the DEV portal shell');
-  check(portal.find(n => n.tag === 'title').text === 'Validació de descomptes | Intranet DEV', 'discount page title rendered');
-  check(byId(portal, 'discount-fixture').text === 'Discount fixture', 'shared renderer embeds supplied content');
+  check(portal.find(n => n.tag === 'title').text === 'Validar descomptes | Intranet DEV', 'discount page title rendered');
+  check(byId(portal, 'validar-descomptes') && byId(portal, 'inscripcions_recent_titulat')
+    && byId(portal, 'inscripcions'), 'shared renderer embeds the two original validation tables');
   check(body.attrs['data-uc019-can-write'] === '0', 'READ marker reaches emitted HTML');
-  check(body.attrs['data-uc019-actor'] === 'actor"><script>untrusted()</script>', 'actor data stays an escaped attribute');
+  check(body.attrs['data-uc019-actor'] === 'a'.repeat(64)
+    && byId(portal, 'validar-descomptes').attrs['data-actor-scope'] === 'a'.repeat(64),
+    'actor scope reaches the shell and table controller');
   const styles = portal.filter(n => n.tag === 'link').map(n => n.attrs.href.split('?')[0]);
   check(styles.includes('/css/intra-dev-access.css') && styles.includes('/assets/css/home-topics.css')
-    && styles.includes('/css/validar-descomptes.css'), 'discounts retains DEV shell and discount styles');
-  const scripts = portal.filter(n => n.tag === 'script').map(n => n.attrs.src);
-  check(JSON.stringify(scripts) === JSON.stringify(['/js/intra-dev-shell.js', '/js/uc116-descompte-consulta.js',
-    '/js/uc019-secretaria.js', '/js/uc111-secretaria.js']), 'only the fixed enabled scripts are emitted');
-  const tokens = portal.filter(n => n.tag === 'meta' && n.attrs.name?.startsWith('csrf-token-')).map(n => n.attrs.content);
-  check(tokens.length === 3 && new Set(tokens).size === 3 && tokens.includes('novice-fixture') && tokens.includes('usoc-fixture'),
-    'summary, USOC and novice tokens are independent in emitted markup');
+    && ['/css/table.css', '/css/table-responsive.css', '/css/alumnes-validar-descomptes.css',
+      '/css/validar-descomptes-taules.css'].every(style => styles.includes(style)),
+    'discounts retains DEV shell and the original table styles');
+  const scripts = portal.filter(n => n.tag === 'script').map(n => n.attrs.src.split('?')[0]);
+  check(JSON.stringify(scripts) === JSON.stringify(['/js/intra-dev-shell.js', '/js/validar-descomptes-taules.js']),
+    'validation loads its table controller without history or superseded controllers');
+  const tokens = Object.fromEntries(portal.filter(n => n.tag === 'meta' && n.attrs.name?.startsWith('csrf-token-'))
+    .map(n => [n.attrs.name, n.attrs.content]));
+  const required = ['validation-pending', 'validar-descomptes', 'validar-docent-novell',
+    'validation-lookup', 'validation-evidence'].map(name => tokens[`csrf-token-${name}`]);
+  check(required.every(token => /^[a-f0-9]{64}$/.test(token)) && new Set(required).size === 5
+    && tokens['csrf-token-uc116-discount-summary'] === '',
+    'five independent table tokens are emitted and history has no active token');
 
   const uc116Source = fs.readFileSync(path.join(root, 'public/js/uc116-secretaria.js'), 'utf8');
   for (const canWrite of [false, true]) {

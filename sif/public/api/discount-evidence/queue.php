@@ -7,6 +7,8 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\DiscountSectionIntranetAcl;
+use Prisma\Sif\Service\DiscountEvidenceCaseAccess;
+use Prisma\Sif\Service\DiscountEvidenceEnrollmentLookup;
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('X-Content-Type-Options: nosniff');
@@ -25,6 +27,19 @@ try {
         ->authenticate($_SERVER,$raw,'POST','/api/discount-evidence/queue.php');
     try{$body=json_decode($raw,true,8,JSON_THROW_ON_ERROR);}
     catch(JsonException){throw SifException::validation('Invalid UC116 queue JSON.');}
+    if(is_array($body)&&($body['action']??null)==='lookup') {
+        $keys=array_keys($body);sort($keys);
+        if($keys!==['action','id_insc']||!is_int($body['id_insc'])
+            ||$body['id_insc']<1||$body['id_insc']>2147483647)
+            throw SifException::validation('Invalid UC116 enrollment lookup.');
+        $authorization=DiscountSectionIntranetAcl::authorize($config,$actor,'uc116-queue','lookup');
+        $access=new DiscountEvidenceCaseAccess($db,$authorization->evidenceRolesByAction());
+        $lookup=(new DiscountEvidenceEnrollmentLookup($db,$access))->find(
+            $actor['actor_id'],$actor['roles'],$body['id_insc']
+        );
+        JsonResponse::send(['ok'=>true,'result'=>$lookup]);
+        return;
+    }
     $after=$body['after']??null;
     if(!is_array($body)||($body['action']??null)!=='list'
         ||($after!==null&&(!is_string($after)

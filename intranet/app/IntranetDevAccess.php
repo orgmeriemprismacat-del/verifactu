@@ -128,7 +128,7 @@ final class IntranetDevAccess
         $paymentJsVersion = $paymentLinkAdmin
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? 'Validació de descomptes | Intranet DEV' : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')))) . '</title>'
+            . '<title>' . ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : 'Validar descomptes | Intranet DEV') : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')))) . '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
@@ -192,11 +192,21 @@ final class IntranetDevAccess
 
     private static function discountAssets(array $page): string
     {
-        $html = '<link rel="stylesheet" href="/css/validar-descomptes.css">';
+        $html = '';
+        $styles = !empty($page['validation_tables'])
+            ? ['table.css','table-responsive.css','alumnes-validar-descomptes.css','validar-descomptes-taules.css']
+            : ['validar-descomptes.css'];
+        foreach ($styles as $file) {
+            $version = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/' . $file), 0, 12);
+            $html .= '<link rel="stylesheet" href="/css/' . $file . '?v=' . $version . '">';
+        }
         foreach ([
             'csrf-token-uc116-discount-summary' => 'csrf_summary',
             'csrf-token-validar-descomptes' => 'csrf_usoc',
             'csrf-token-validar-docent-novell' => 'csrf_novice',
+            'csrf-token-validation-pending' => 'csrf_pending',
+            'csrf-token-validation-lookup' => 'csrf_lookup',
+            'csrf-token-validation-evidence' => 'csrf_evidence',
         ] as $name => $key) {
             $html .= '<meta name="' . $name . '" content="' . self::escape((string) ($page[$key] ?? '')) . '">';
         }
@@ -204,8 +214,12 @@ final class IntranetDevAccess
             'summary' => 'uc116-descompte-consulta.js',
             'usoc' => 'uc019-secretaria.js',
             'novice' => 'uc111-secretaria.js',
+            'validation_tables' => 'validar-descomptes-taules.js',
         ] as $key => $file) {
-            if (!empty($page[$key])) $html .= '<script defer src="/js/' . $file . '"></script>';
+            if (!empty($page[$key])) {
+                $version = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/' . $file), 0, 12);
+                $html .= '<script defer src="/js/' . $file . '?v=' . $version . '"></script>';
+            }
         }
         return $html;
     }
