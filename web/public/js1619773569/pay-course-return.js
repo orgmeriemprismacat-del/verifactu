@@ -8,23 +8,54 @@
     var view = values[0];
     var title = panel.querySelector('h1'), message = panel.querySelector('p');
     if (!title || !message || !root.fetch || !root.AbortController) return;
+    // A success indicator is decorative: the signed SIF status remains the only proof.
+    var successMark = root.document.createElement('span');
+    successMark.className = 'pay-return-success-mark';
+    successMark.setAttribute('aria-hidden', 'true');
+    successMark.textContent = '✓';
+    successMark.hidden = true;
+    if (typeof title.before === 'function') title.before(successMark);
+    else panel.appendChild(successMark);
+
+    var safetyText = 'No tornis a pagar des d’aquesta pantalla. La disponibilitat del document es comprova per separat.';
     var note = root.document.createElement('p');
-    note.textContent = 'No tornis a pagar des d’aquesta pantalla. La disponibilitat del document es comprova per separat.';
+    note.className = 'pay-return-payment-note';
+    note.textContent = safetyText;
     panel.appendChild(note);
+    var detail = root.document.createElement('p');
+    detail.className = 'pay-return-document-note';
+    detail.hidden = true;
+    panel.appendChild(detail);
+    var contactLink = panel.querySelector('a');
+    var contactRow = contactLink ? contactLink.parentNode : null;
     var retry = root.document.createElement('button');
     retry.type = 'button'; retry.textContent = 'Torna a consultar l’estat'; retry.hidden = true;
     panel.appendChild(retry);
     var states = {
         PENDING: ['Pagament pendent de confirmació', 'Encara no hi ha confirmació del sistema per a aquest intent.'],
         PROCESSING: ['Pagament en processament', 'La notificació s’està processant. No repeteixis el pagament.'],
-        CONFIRMED: ['Cobrament d’aquest intent confirmat', 'Aquest cobrament consta processat al SIF. Això no acredita que tot el curs estigui pagat ni que el PDF ja estigui disponible.'],
+        CONFIRMED: ['El pagament s’ha registrat correctament', 'Hem confirmat el cobrament d’aquest pagament.'],
         REJECTED: ['Aquest intent consta rebutjat', 'Consulta el circuit de pagament o secretaria abans d’iniciar un altre intent.'],
         REVIEW: ['Pagament en revisió', 'Secretaria ha de revisar aquesta operació. No tornis a pagar.'],
         CANCELLED: ['Intent cancel·lat o bloquejat', 'Aquest intent no està disponible. Contacta amb secretaria.']
     };
     var active = null, timer = null, serial = 0, stopped = false, attempts = 0;
     var endpoint = '/ajax/consultar_estat_pagament_curs.php?view=' + view;
+    function present(state) {
+        var confirmed = state === 'CONFIRMED';
+        panel.setAttribute('data-payment-state', state || '');
+        successMark.hidden = !confirmed;
+        note.textContent = confirmed
+            ? 'Si has escollit un pagament fraccionat, poden quedar imports pendents.'
+            : safetyText;
+        detail.textContent = confirmed
+            ? 'La factura i el correu de confirmació es gestionen per separat. Aquesta pantalla no acredita que el PDF estigui disponible ni que el correu s’hagi enviat.'
+            : '';
+        detail.hidden = !confirmed;
+        if (contactRow) contactRow.hidden = confirmed;
+    }
     function unavailable(terminal) {
+        present('');
         title.textContent = 'Estat del cobrament no disponible';
         message.textContent = terminal
             ? 'La sessió o la referència no és vàlida o ha caducat. Contacta amb secretaria; no repeteixis el pagament.'
@@ -55,6 +86,7 @@
                 unavailable(false); return;
             }
             var state = payment.status;
+            present(state);
             title.textContent = states[state][0]; message.textContent = states[state][1];
             if (state === 'PENDING' || state === 'PROCESSING') {
                 if (attempts < 6) {
