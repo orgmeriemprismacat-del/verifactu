@@ -1,3 +1,5 @@
+> **SUPERADA PARCIALMENT PER [DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02](DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02.md):** Meriem demana restaurar les taules originals i traslladar l’històric a Dades/Històric. Es conserva el contracte d’autorització i els circuits existents. #1673 ja es va integrar a `1dd2f8c9773cd227a108371496d49ef1f02b03c3`; la descripció inferior és el tall històric anterior a aquella fusió.
+
 # DEC-INTRA-DESCOMPTES-OPERATIU-DEV-2026-11-12-01
 
 **Data:** 12/11/2026 (Europe/Madrid). **Decisió:** ACORDADA per Meriem.

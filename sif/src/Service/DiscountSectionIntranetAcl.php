@@ -27,7 +27,7 @@ final class DiscountSectionIntranetAcl
             'secretary_payment_access' => 'WRITE',
         ],
         'uc116' => ['preview' => 'READ', 'download' => 'READ', 'submit' => 'WRITE', 'resolve' => 'WRITE'],
-        'uc116-queue' => ['list' => 'READ'],
+        'uc116-queue' => ['list' => 'READ', 'lookup' => 'READ'],
         'uc020b-intake' => ['request' => 'WRITE'],
         'uc020b-projection' => [
             'inspect' => 'READ', 'bind-approved-amount' => 'WRITE', 'prepare' => 'WRITE',

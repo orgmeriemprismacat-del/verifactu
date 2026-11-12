@@ -1,3 +1,5 @@
+> **SUPERAT PARCIALMENT PER [la correcció de pantalla original](INTRA-DEV-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12.md):** Validar recupera les dues taules i l’històric es trasllada a Dades/Històric amb una migració de menú pròpia. Les noves cues retornen també cognoms, DNI i correu per reproduir les columnes originals; la descripció inferior de la cua UC111 anterior és històrica. Configuració privada, workers i límits no resolts es mantenen. #1673 ja està fusionada; aquesta nota no acredita desplegament.
+
 # Validar descomptes · preparació de la posada en servei DEV
 
 **Data:** 12/11/2026 (Europe/Madrid). **PR:** [#1673](https://github.com/orgmeriemprismacat-del/verifactu/pull/1673).

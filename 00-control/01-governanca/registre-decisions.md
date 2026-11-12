@@ -1,3 +1,7 @@
+## 2026-11-12 · Restaurar Validar descomptes i traslladar l’històric
+
+**ACORDADA expressament per Meriem:** recuperar les dues taules, columnes i accions per alumne del codi original, i situar l’històric a `/dades/historic/validacio-descomptes/`, dins Dades → Històric. **SUPERADA PARCIALMENT PER aquesta correcció** la presentació de #1673; es mantenen apartats, HMAC, concessions documentals i writers. [Decisió, fonts i límits](DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02.md) · [codi, proves i desplegament pendent](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12.md).
+
 ## 2026-11-12 · Validar descomptes operatiu a INTRA DEV
 
 **ACORDADA per Meriem:** corregir «Consulta de descomptes no disponible o no autoritzada» i preparar l'apartat per utilitzar-lo. Autorització del personal exclusivament amb `apartats`, comprovació independent al SIF, integració visual, separació READ/WRITE i cua de docent novell amb reintents. Es reprèn #1673 sense restaurar el monòlit ni accessos públics als justificants. [Decisió, límits i traça](DEC-INTRA-DESCOMPTES-OPERATIU-DEV-2026-11-12-01.md) · [acord original d'apartats](DEC-INTRA-DESCOMPTES-APARTATS-2026-11-10-01.md). Estat de proves i desplegament al procediment de lliurament.

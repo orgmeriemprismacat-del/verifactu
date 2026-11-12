@@ -40,6 +40,9 @@ final class IntranetDevHome
         if (rtrim($route, '/') === '/alumnes/validar-descomptes') {
             return '<i class="material-icons" aria-hidden="true">fact_check</i>';
         }
+        if (rtrim($route, '/') === '/dades/historic/validacio-descomptes') {
+            return '<i class="material-icons" aria-hidden="true">history</i>';
+        }
         preg_match('/class=[\'\"][^\'\"]*material-icons[^\'\"]*[\'\"][^>]*>\s*([a-z0-9_]+)\s*</i', $html, $match);
         return '<i class="material-icons" aria-hidden="true">' . self::e($match[1] ?? 'folder') . '</i>';
     }
@@ -55,6 +58,7 @@ final class IntranetDevHome
         }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
+        if ($a['URL'] === '/dades/historic/validacio-descomptes/') return '/dades/historic/validacio-descomptes/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
     }
@@ -196,6 +200,25 @@ final class IntranetDevHome
         $sections = array_values(array_filter($sections,
             static fn(array $section): bool => !IntranetAccessManagerRoute::isProtected((string)$section['URL'])
                 || $showProtectedMenu));
+        // The authorized history leaf keeps its exact Dades/Històric location.
+        // Ancestors added here are group labels only, never page permissions.
+        if (array_filter($sections, static fn(array $s): bool => $s['URL'] === '/dades/historic/validacio-descomptes/')) {
+            $historyGroups = self::rows($db,
+                'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE URL IN (?,?) ORDER BY NIVELL,ORDRE,ID',
+                'ss', ['/dades/', '/dades/historic/']);
+            $byRoute = [];
+            foreach ($historyGroups as $group) $byRoute[$group['URL']][] = $group;
+            if (count($byRoute['/dades/'] ?? []) === 1 && count($byRoute['/dades/historic/'] ?? []) === 1
+                && (int) $byRoute['/dades/historic/'][0]['ID_NIVELL_PARE'] === (int) $byRoute['/dades/'][0]['ID']) {
+                $currentIds = array_map('intval', array_column($sections, 'ID'));
+                foreach ($historyGroups as $group) {
+                    if (!in_array((int) $group['ID'], $currentIds, true)) {
+                        $group['structural_only'] = true;
+                        $sections[] = $group;
+                    }
+                }
+            }
+        }
         $visibleIds = array_column($sections, 'ID');
         foreach ($sections as &$section) {
             // An authorized child must remain reachable even if its grouping
@@ -230,11 +253,12 @@ final class IntranetDevHome
             $content = $authorizedPage['content'] ?? null;
             $pageTitles = [
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
-                '/alumnes/validar-descomptes/' => 'Validació de descomptes',
+                '/alumnes/validar-descomptes/' => 'Validar descomptes',
+                '/dades/historic/validacio-descomptes/' => 'Històric de validació de descomptes',
             ];
             if (!is_string($route) || !isset($pageTitles[$route])
                 || !is_string($content)
-                || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $route)) {
+                || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $route && empty($s['structural_only']))) {
                 throw new RuntimeException('INTRA_DEV_AUTHORIZED_PAGE_NOT_VISIBLE', 403);
             }
             $title = $pageTitles[$route];
@@ -242,7 +266,7 @@ final class IntranetDevHome
         } elseif ($selected !== null) {
             if (!is_string($selected) || preg_match('/^[1-9][0-9]{0,9}$/D', $selected) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
             $s = $byId[(int) $selected] ?? null;
-            if ($s === null) throw new RuntimeException('DEV_ACCESS_HOME_FORBIDDEN', 403);
+            if ($s === null || !empty($s['structural_only'])) throw new RuntimeException('DEV_ACCESS_HOME_FORBIDDEN', 403);
             if (!isset(self::CALENDARS[$s['URL']])) throw new RuntimeException('DEV_ACCESS_HOME_ROUTE_NOT_DEPLOYED', 404);
             $title = $s['NOM'];$body = self::calendar($db, $user, $s);
         } elseif ($view === 'home' && $home !== null) {
