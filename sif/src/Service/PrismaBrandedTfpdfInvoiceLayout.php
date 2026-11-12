@@ -50,16 +50,17 @@ final class PrismaBrandedTfpdfInvoiceLayout
         // Shorten the header without shrinking the 30–40mm fiscal QR.
         // The minimum preserves room for three frozen date lines.
         $qrSize = $this->qrSizeMm($html);
-        $headerBottom = max($qrSize + 21.5, 54.1);
+        $headerBottom = max($qrSize + 24.0, 54.5);
         $this->header($pdf, $type, $number, $dates, $headerBottom);
         $this->qr($pdf, $xpath, $html, $qrSize, $headerBottom);
 
         $top = $headerBottom + 8.0; // 8mm consistent handoff into issuer/recipient cards
-        $leftHeight = $this->cardHeight($pdf, $issuer, 84.0);
-        $rightHeight = $this->cardHeight($pdf, $recipient, 84.0);
-        $cardsHeight = max(39.0, $leftHeight, $rightHeight);
-        $this->card($pdf, 14.0, $top, 88.0, $cardsHeight, 'EMISSOR', $issuer);
-        $this->card($pdf, 108.0, $top, 88.0, $cardsHeight, 'DESTINATARI', $recipient);
+        $leftHeight = $this->cardHeight($pdf, $issuer, 89.0);
+        $rightHeight = $this->cardHeight($pdf, $recipient, 89.0);
+        $cardsHeight = max(43.0, $leftHeight, $rightHeight);
+        // Use a 4mm gutter (rather than 6mm) and matching 79mm inner widths.
+        $this->card($pdf, 14.0, $top, 89.0, $cardsHeight, 'EMISSOR', $issuer);
+        $this->card($pdf, 107.0, $top, 89.0, $cardsHeight, 'DESTINATARI', $recipient);
         $pdf->SetY($top + $cardsHeight + 9.0);
 
         $this->section($pdf, 'DETALL DE LA FACTURA');
@@ -126,7 +127,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $width = min(52.0, 20.8 * $ratio);
         $height = $width / $ratio;
         $logoY = 18.0 + (24.8 - $height) / 2;
-        $pdf->Image($logoPath, 18.5, $logoY, $width, $height, 'PNG');
+        $pdf->Image($logoPath, 15.5, $logoY, $width, $height, 'PNG');
 
         $heading = match ($type) {
             'F2' => 'FACTURA SIMPLIFICADA',
@@ -146,7 +147,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pillY = 11.6 + $verticalOffset;
         $pillHeight = 10.6;
         $pdf->SetTextColor(...self::BLUE);
-        $headingSize = $type === 'F1' ? 13.2 : 10.2;
+        $headingSize = $type === 'F1' ? 13.8 : 10.6;
         $pdf->SetFont('Roboto', 'B', $headingSize);
         while ($pdf->GetStringWidth($heading) > $identityWidth - 9.0
             && $headingSize > 7.0) {
@@ -165,13 +166,13 @@ final class PrismaBrandedTfpdfInvoiceLayout
         } else {
             $pdf->Rect($pillX, $pillY, $pillWidth, $pillHeight, 'F');
         }
-        $pdf->SetXY($pillX, $pillY + 1.7);
+        $pdf->SetXY($pillX, $pillY + 1.9);
         $pdf->Cell($pillWidth, 6.8, $heading, 0, 0, 'C');
 
         // The number is the principal header element; center it and shrink
         // only when a longer immutable series would exceed this column.
         $pdf->SetXY($identityX, 24.3 + $verticalOffset);
-        $numberSize = 18.0;
+        $numberSize = 19.2;
         $pdf->SetFont('Roboto', 'B', $numberSize);
         while ($pdf->GetStringWidth($number) > $identityWidth - 1.0
             && $numberSize > 9.0) {
@@ -193,7 +194,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
             if ($dateY + 5.0 > $headerBottom - 4.0) {
                 throw SifException::validation('Fiscal invoice dates exceed available header height');
             }
-            $dateSize = 10.2;
+            $dateSize = 10.8;
             $pdf->SetFont('Roboto', '', $dateSize);
             while ($pdf->GetStringWidth($date) > $identityWidth - 1.0
                 && $dateSize > 7.5) {
@@ -254,19 +255,24 @@ final class PrismaBrandedTfpdfInvoiceLayout
         if (!is_string($png) || !str_starts_with($png, "\x89PNG\r\n\x1a\n")) {
             throw SifException::validation('Invoice QR PNG is invalid');
         }
-        // Print the identical fiscal QR matrix in high-contrast corporate
-        // dark blue, with a white quiet zone. It does not change its AEAT URL.
-        $png = PrismaFiscalBlueQrPng::fromGrayscale($png);
+        // Opt-in soft-blue digital palette (#7B8FB6). The QR matrix, its
+        // AEAT URL and pure white quiet zone remain pixel-for-pixel intact.
+        $png = PrismaFiscalBlueQrPng::fromGrayscale(
+            $png, PrismaFiscalBlueQrPng::DIGITAL_INVOICE_RGB
+        );
         $x = 194.0 - $size;
         $pdf->SetDrawColor(210, 222, 241);
         $pdf->SetFillColor(255, 255, 255);
         // Keep the REAL 30–40 mm fiscal QR. The card grows with its
         // actual size and must remain above the proportional divider.
-        // Compact the unused top band; keep 2mm after the QR caption.
-        $qrY = 11.5;
-        $legendY = $qrY + $size + 0.2;
-        $frameY = 4.8;
-        $frameHeight = $legendY + 4.0 + 1.3 - $frameY;
+        // Symmetric card: 1.8mm above the caption and below the lower
+        // legend; another 1.8mm between the caption and actual QR bitmap.
+        // Keep the fiscal QR square untouched at its real 30–40mm size.
+        $frameY = 5.8;
+        $captionY = $frameY + 1.8;
+        $qrY = $captionY + 4.2 + 1.8;
+        $legendY = $qrY + $size + 0.4;
+        $frameHeight = $legendY + 4.0 + 1.8 - $frameY;
         if ($frameY + $frameHeight > $headerBottom - 4.0) {
             throw SifException::validation('Fiscal QR frame would overlap the header divider');
         }
@@ -278,12 +284,12 @@ final class PrismaBrandedTfpdfInvoiceLayout
             $pdf->Rect($x - 2.0, $frameY, $size + 4.0,
                 $frameHeight, 'DF');
         }
-        $pdf->SetXY($x, 5.3);
+        $pdf->SetXY($x, $captionY);
         $legend = $this->text($xpath, '//*[contains(concat(" ", normalize-space(@class), " "), " vf ")]');
         // The AEAT QR is genuinely scannable, so the demo-only legend
         // "MOSTRA / No escanejable" is intentionally NOT reproduced.
-        $pdf->SetFont('Roboto', 'B', 7.3);
-        $pdf->SetTextColor(...self::MUTED);
+        $pdf->SetFont('Roboto', 'B', 8.0);
+        $pdf->SetTextColor(140, 155, 179); // #8C9BB3
         $pdf->Cell($size, 4.2, 'QR TRIBUTARI', 0, 0, 'C');
         $tmp = tempnam(sys_get_temp_dir(), 'sif-prisma-qr-');
         if ($tmp === false) throw new \RuntimeException('Cannot allocate QR PNG');
@@ -296,8 +302,8 @@ final class PrismaBrandedTfpdfInvoiceLayout
             @unlink($tmp);
         }
         $pdf->SetXY($x, $legendY);
-        $pdf->SetFont('Roboto', 'B', 7.4);
-        $pdf->SetTextColor(...self::BLUE);
+        $pdf->SetFont('Roboto', 'B', 8.1);
+        $pdf->SetTextColor(140, 155, 179); // #8C9BB3
         $pdf->Cell($size, 4.0, $legend !== '' ? $legend : 'VERI*FACTU', 0, 0, 'C');
     }
 
@@ -305,12 +311,12 @@ final class PrismaBrandedTfpdfInvoiceLayout
     {
         $rows = 0;
         foreach ($lines as $i => $line) {
-            $pdf->SetFont('Roboto', $i === 0 ? 'B' : '', $i === 0 ? 10.6 : 9.5);
+            $pdf->SetFont('Roboto', $i === 0 ? 'B' : '', $i === 0 ? 11.0 : 10.0);
             $rows += $this->wrappedCount($pdf, $line, $width - 10.0);
         }
-        // Move data 2mm closer to the title, keeping the same line rhythm
-        // and at least 5mm below the last line, including wrapped names.
-        return max(42.0, 19.4 + $rows * 5.6);
+        // Match the 79mm print width, the larger 5.9mm text rhythm and
+        // the 12mm title-to-data inset. Reserve at least 6mm at the bottom.
+        return max(43.0, 19.4 + $rows * 5.9);
     }
 
     private function card(\tFPDF $pdf, float $x, float $y, float $width,
@@ -325,23 +331,23 @@ final class PrismaBrandedTfpdfInvoiceLayout
             $pdf->Rect($x, $y, $width, $height, 'DF');
         }
         $pdf->SetTextColor(...self::BLUE);
-        $pdf->SetFont('Roboto', 'B', 9.6);
+        $pdf->SetFont('Roboto', 'B', 10.0);
         $pdf->SetXY($x + 5.0, $y + 4.8);
         $pdf->Cell($width - 10.0, 4.7, $label, 0, 1);
 
-        $pdf->SetXY($x + 5.0, $y + 13.0);
+        $pdf->SetXY($x + 5.0, $y + 12.0);
         foreach ($lines as $i => $line) {
             if ($i === 0) {
                 // Identity remains the exact immutable fiscal name.
-                $pdf->SetFont('Roboto', 'B', 10.6);
+                $pdf->SetFont('Roboto', 'B', 11.0);
                 $pdf->SetTextColor(...self::INK);
             } else {
-                $pdf->SetFont('Roboto', '', 9.5);
+                $pdf->SetFont('Roboto', '', 10.0);
                 $pdf->SetTextColor(...self::MUTED);
                 if ($i === 1) $pdf->Ln(1.3);
             }
             $pdf->SetX($x + 5.0);
-            $pdf->MultiCell($width - 10.0, 5.6, $line, 0, 'L');
+            $pdf->MultiCell($width - 10.0, 5.9, $line, 0, 'L');
         }
     }
 
@@ -487,9 +493,11 @@ final class PrismaBrandedTfpdfInvoiceLayout
 
         $pdf->SetXY($x + 5, $y + 11.8);
         $pdf->SetTextColor(...self::MUTED);
+        // Presentation-only name: retain "Quota IVA:" in the frozen
+        // source parser, but display the concise label requested by PrisMa.
         $vatLabel = $regime === 'EXEMPT'
-            ? 'Quota IVA (exempt' . ($exemption !== '' ? ' ' . $exemption : '') . ')'
-            : 'Quota IVA';
+            ? 'IVA (exempt' . ($exemption !== '' ? ' ' . $exemption : '') . ')'
+            : 'IVA';
         $pdf->Cell(48, 5, $vatLabel, 0, 0, 'L');
         $pdf->SetTextColor(...self::INK);
         $pdf->Cell(26, 5, $this->localeAmount($iva), 0, 1, 'R');
@@ -584,7 +592,11 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetXY(14, 283.2);
         $pdf->SetFont('Roboto', 'B', 8.6);
         $pdf->SetTextColor(...self::INK);
-        $pdf->Cell(31, 4.8, 'Associació PrisMa', 0, 0, 'L');
+        // Let the subtitle follow the actual label width, not a fixed
+        // 31mm cell which previously created an unnatural blank gap.
+        $footerLabel = 'Associació PrisMa';
+        $labelWidth = $pdf->GetStringWidth($footerLabel);
+        $pdf->Cell($labelWidth + 1.2, 4.8, $footerLabel, 0, 0, 'L');
         $pdf->SetFont('Roboto', '', 8.3);
         $pdf->SetTextColor(...self::MUTED);
         $pdf->Cell(74, 4.8, '— Formació psicopedagògica', 0, 0, 'L');

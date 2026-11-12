@@ -15,7 +15,8 @@ $encoder = new PhpQrCodePngEncoder(
 $url = 'https://prewww2.aeat.es/wlpl/TIKE-CONT/ValidarQR?nif=G00000000'
     . '&numserie=TEST-QR-BLAU-001&fecha=11-11-2026&importe=180.00';
 $original = $encoder->encode($url, 'M');
-$blue = Blue::fromGrayscale($original);
+$blue = Blue::fromGrayscale($original); // Legacy high-contrast default
+$digital = Blue::fromGrayscale($original, Blue::DIGITAL_INVOICE_RGB);
 $ihdr = static fn(string $png): array => [
     unpack('N', substr($png, 16, 4))[1],
     unpack('N', substr($png, 20, 4))[1],
@@ -23,6 +24,7 @@ $ihdr = static fn(string $png): array => [
 ];
 $before = $ihdr($original);
 $after = $ihdr($blue);
+$afterDigital = $ihdr($digital);
 $pass = 0;
 $fail = 0;
 $check = static function (string $label, bool $ok) use (&$pass, &$fail): void {
@@ -47,6 +49,7 @@ $readRgb = static function (string $png): string {
 };
 $grayBytes = $readRgb($original);
 $rgbBytes = $readRgb($blue);
+$rgbDigital = $readRgb($digital);
 $width = $before[0];
 $firstRow = substr($rgbBytes, 1, $width * 3);
 $check('Original four-module quiet zone stays pure white',
@@ -54,6 +57,8 @@ $check('Original four-module quiet zone stays pure white',
 $black = 0;
 $white = 0;
 $pixelParity = true;
+$digitalParity = $afterDigital === $after
+    && strlen($rgbDigital) === strlen($rgbBytes);
 for ($y = 0; $y < $width; $y++) {
     $gOffset = $y * ($width + 1);
     $cOffset = $y * ($width * 3 + 1);
@@ -67,16 +72,29 @@ for ($y = 0; $y < $width; $y++) {
         if ($mono === "\x00") {
             ++$black;
             if ($color !== "\x22\x48\x8C") $pixelParity = false;
+            if (substr($rgbDigital, $cOffset + 1 + $x * 3, 3)
+                !== "\x7B\x8F\xB6") $digitalParity = false;
         } elseif ($mono === "\xFF") {
             ++$white;
             if ($color !== "\xFF\xFF\xFF") $pixelParity = false;
+            if (substr($rgbDigital, $cOffset + 1 + $x * 3, 3)
+                !== "\xFF\xFF\xFF") $digitalParity = false;
         } else {
             $pixelParity = false;
         }
     }
 }
-$check('Every encoded module is identical after coloring (no AEAT payload change)',
+$check('Original QR palette stays #22488C for other callers',
     $pixelParity && $black > 0 && $white > 0);
+$check('Digital #7B8FB6 keeps identical modules, dimensions and quiet zone',
+    $digitalParity && $black > 0 && $white > 0
+    && substr($rgbDigital, 1, 24) === str_repeat("\xFF", 24));
+try {
+    Blue::fromGrayscale($original, "\xFF\xFF\xFF");
+    $check('Invalid white-on-white palette rejected', false);
+} catch (SifException) {
+    $check('Invalid white-on-white palette rejected', true);
+}
 $corrupt = substr_replace($original, "\xAA", 30, 1);
 try {
     Blue::fromGrayscale($corrupt);

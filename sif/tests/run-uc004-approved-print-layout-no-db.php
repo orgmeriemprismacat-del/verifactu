@@ -64,9 +64,9 @@ $check('Lower fiscal identity adaptively without changing print content',
     && str_contains($layout, '$pdf->SetXY($identityX, 24.3 + $verticalOffset);')
     && str_contains($layout, 'headerVerticalOffset(float $headerBottom, int $dateCount)'));
 $check('Invoice number and each date center independently and enlarge safely',
-    str_contains($layout, '$numberSize = 18.0;')
+    str_contains($layout, '$numberSize = 19.2;')
     && str_contains($layout, 'Cell($identityWidth, 8.4, $number, 0, 1, \'C\')')
-    && str_contains($layout, '$dateSize = 10.2;')
+    && str_contains($layout, '$dateSize = 10.8;')
     && str_contains($layout, 'Cell($identityWidth, 5.0, $date, 0, 1, \'C\')')
     && str_contains($layout, '$dateY = max(34.1 + $verticalOffset,')
     && str_contains($layout, 'GetStringWidth($date)')
@@ -74,11 +74,11 @@ $check('Invoice number and each date center independently and enlarge safely',
 $check('Owner logo stays at 52mm, uncropped and without a separate bar',
     str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
     && str_contains($layout, '$logoY = 18.0 + (24.8 - $height) / 2;')
-    && str_contains($layout, '$pdf->Image($logoPath, 18.5, $logoY, $width, $height')
+    && str_contains($layout, '$pdf->Image($logoPath, 15.5, $logoY, $width, $height')
     && str_contains($layout, 'logo_prisma_sense_subtitol.png')
     && !str_contains($layout, '$pdf->Rect(14.0, $barY'));
 $check('Uniform pale header shares one palette and a full-bleed divider',
-    str_contains($layout, '$headerBottom = max($qrSize + 21.5, 54.1);')
+    str_contains($layout, '$headerBottom = max($qrSize + 24.0, 54.5);')
     && str_contains($layout, '$pdf->Rect(0, 0, 210, $headerBottom,')
     && str_contains($layout, '$pdf->SetFillColor(248, 250, 253)')
     && !str_contains($layout, '$pdf->fillCurvedHeaderAccent(')
@@ -87,13 +87,13 @@ $check('Uniform pale header shares one palette and a full-bleed divider',
     && str_contains($layout, '$top = $headerBottom + 8.0;'));
 $check('QR frame scales across 30/35/40mm without crossing divider',
     str_contains($layout, '$qrSize = $this->qrSizeMm($html);')
-    && str_contains($layout, '$qrY = 11.5;')
-    && str_contains($layout, '$legendY = $qrY + $size + 0.2;')
-    && str_contains($layout, '$frameHeight = $legendY + 4.0 + 1.3 - $frameY;')
+    && str_contains($layout, '$qrY = $captionY + 4.2 + 1.8;')
+    && str_contains($layout, '$legendY = $qrY + $size + 0.4;')
+    && str_contains($layout, '$frameHeight = $legendY + 4.0 + 1.8 - $frameY;')
     && str_contains($layout, '$frameY + $frameHeight > $headerBottom - 4.0')
-    && (11.5 + 30.0 + 0.2 + 4.0 + 1.3) < max(30.0 + 21.5, 54.1) - 4.0
-    && (11.5 + 35.0 + 0.2 + 4.0 + 1.3) < max(35.0 + 21.5, 54.1) - 4.0
-    && (11.5 + 40.0 + 0.2 + 4.0 + 1.3) < max(40.0 + 21.5, 54.1) - 4.0
+    && (13.6 + 30.0 + 0.4 + 4.0 + 1.8) < max(30.0 + 24.0, 54.5) - 4.0
+    && (13.6 + 35.0 + 0.4 + 4.0 + 1.8) < max(35.0 + 24.0, 54.5) - 4.0
+    && (13.6 + 40.0 + 0.4 + 4.0 + 1.8) < max(40.0 + 24.0, 54.5) - 4.0
     && str_contains($layout, '$size < 30.0 || $size > 40.0'));
 $check('Fiscal QR has the correct real-print caption and retains VERI*FACTU',
     str_contains($layout, "'QR TRIBUTARI'")
@@ -101,8 +101,8 @@ $check('Fiscal QR has the correct real-print caption and retains VERI*FACTU',
     && str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale'));
 $check('Issuer and recipient names are bold; postal lines are muted blue',
     str_contains($layout, "if (\$i === 0)")
-    && str_contains($layout, "SetFont('Roboto', 'B', 10.6)")
-    && str_contains($layout, "SetFont('Roboto', '', 9.5)")
+    && str_contains($layout, "SetFont('Roboto', 'B', 11.0)")
+    && str_contains($layout, "SetFont('Roboto', '', 10.0)")
     && str_contains($layout, 'SetTextColor(...self::MUTED)'));
 $check('Concept header and row both preserve 5mm left inset',
     str_contains($layout, 'SetX(19)')
@@ -128,11 +128,11 @@ $check('Summary uses balanced 4–5mm interior margins without fiscal changes',
     && str_contains($layout, '$y + 24.0')
     && str_contains($layout, '$y + $summaryHeight + 1.5'));
 $check('Issuer/recipient cards use the same spacing for bold and secondary lines',
-    str_contains($layout, 'max(42.0, 19.4 + $rows * 5.6)')
+    str_contains($layout, 'max(43.0, 19.4 + $rows * 5.9)')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 4.8)')
-    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 13.0)')
+    && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 12.0)')
     && str_contains($layout, '$pdf->Ln(1.3)')
-    && str_contains($layout, '$pdf->MultiCell($width - 10.0, 5.6'));
+    && str_contains($layout, '$pdf->MultiCell($width - 10.0, 5.9'));
 $check('VAT exemption note has matched horizontal and balanced vertical padding',
     str_contains($layout, '$lineHeight = 5.0;')
     && str_contains($layout, '$needed = 11.5 + $lines * $lineHeight + 4.9;')
@@ -163,7 +163,7 @@ $check('Frozen ALTA name still owns already-issued fiscal identity',
 $check('Hybrid design never adds an external vertical logo bar',
     !str_contains($layout, '$barHeight')
     && !str_contains($layout, '$pdf->Rect(14.0, $barY')
-    && str_contains($layout, '$pdf->Image($logoPath, 18.5, $logoY'));
+    && str_contains($layout, '$pdf->Image($logoPath, 15.5, $logoY'));
 $check('Type hierarchy is consistent between invoice, sections, totals and legal note',
     str_contains($layout, "SetFont('Roboto', 'B', 11.4)")
     && str_contains($layout, "SetFont('Roboto', 'B', 12.0)")
@@ -174,6 +174,20 @@ $check('Larger course rows retain the 5mm concept inset and 4mm text top',
     str_contains($layout, '$height = max(15.0,')
     && str_contains($layout, '$pdf->SetXY(19.0, $y + 4.0)')
     && str_contains($layout, '$pdf->MultiCell(91.0, 5.3,'));
+$check('Issuer and recipient use 4mm gutter with wider equal cards',
+    str_contains($layout, '$this->card($pdf, 14.0, $top, 89.0')
+    && str_contains($layout, '$this->card($pdf, 107.0, $top, 89.0')
+    && str_contains($layout, '$this->cardHeight($pdf, $issuer, 89.0)'));
+$check('A true IVA label retains frozen Quota IVA source field',
+    str_contains($layout, "str_starts_with($line, 'Quota IVA:')")
+    && str_contains($layout, "'IVA (exempt'")
+    && str_contains($layout, ": 'IVA';"));
+$check('Qr color and legends use requested digital palette only',
+    str_contains($layout, 'PrismaFiscalBlueQrPng::DIGITAL_INVOICE_RGB')
+    && substr_count($layout, 'SetTextColor(140, 155, 179)') === 2);
+$check('Footer subtitle follows Associació PrisMa without fixed blank cell',
+    str_contains($layout, '$labelWidth = $pdf->GetStringWidth($footerLabel);')
+    && str_contains($layout, '$pdf->Cell($labelWidth + 1.2,'));
 $check('Footer is minimal and total pages are computed by tFPDF',
     str_contains($layout, '$pdf->AliasNbPages()')
     && str_contains($layout, '— Formació psicopedagògica')

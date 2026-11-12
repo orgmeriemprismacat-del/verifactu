@@ -33,7 +33,7 @@ $check('Header is flat: no two-tone wash or curvature painted',
 $check('No added bar, only approved owner transparent PNG',
     str_contains($layout, 'logo_prisma_sense_subtitol.png')
     && str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
-    && str_contains($layout, 'Image($logoPath, 18.5, $logoY')
+    && str_contains($layout, 'Image($logoPath, 15.5, $logoY')
     && !str_contains($layout, '$barHeight =')
     && !str_contains($layout, 'Rect(14.0, $barY'));
 $check('FACTURA badge size is measured from actual text and centered in the header',
@@ -50,9 +50,9 @@ $check('Centered header prints immutable title, number and date list without sam
     && str_contains($layout, 'foreach ($dates as $date)')
     && !str_contains($layout, '2026/002922'));
 $check('QR size, blue image and full bleed divider remain unchanged',
-    str_contains($layout, '$headerBottom = max($qrSize + 21.5, 54.1);')
+    str_contains($layout, '$headerBottom = max($qrSize + 24.0, 54.5);')
     && str_contains($layout, '$pdf->Line(0, $headerBottom, 210, $headerBottom)')
-    && str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale($png)')
+    && str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale(')
     && str_contains($layout, '$size < 30.0 || $size > 40.0'));
 $check('Cards are only moved 2.5 mm upward without changing personal data',
     str_contains($layout, '$top = $headerBottom + 8.0;')
@@ -64,18 +64,23 @@ $check('Existing clean totals card is restored without colored inner badge',
     && str_contains($layout, '$this->localeAmount($totalValue)')
     && str_contains($layout, "Cell(48, 7, 'TOTAL FACTURA'"));
 $check('Invoice number is 18pt by default, shrinks for long series without clipping',
-    str_contains($layout, '$numberSize = 18.0;')
+    str_contains($layout, '$numberSize = 19.2;')
     && str_contains($layout, '$numberSize = max(9.0, $numberSize - 0.4);')
     && str_contains($layout, 'Fiscal invoice number exceeds centered header column'));
 $check('Dates default to 10.2pt and fit independently without fabricating operation dates',
-    str_contains($layout, '$dateSize = 10.2;')
+    str_contains($layout, '$dateSize = 10.8;')
     && str_contains($layout, '$dateSize = max(7.5, $dateSize - 0.3);')
     && str_contains($layout, 'SetTextColor(82, 100, 133)')
     && str_contains($layout, 'foreach ($dates as $date)'));
 
-$check('QR remains high-contrast and the page footer is minimal',
-    str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale($png)')
-    && str_contains($layout, '$frameY = 4.8;')
+$check('Digital QR opt-in and symmetric card are visual-only',
+    str_contains($layout, 'PrismaFiscalBlueQrPng::DIGITAL_INVOICE_RGB')
+    && str_contains($layout, '$frameY = 5.8;')
+    && str_contains($layout, '$captionY = $frameY + 1.8;')
+    && str_contains($layout, 'SetTextColor(140, 155, 179)'));
+$check('QR keeps its source matrix and minimal page footer',
+    str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale(')
+    && str_contains($layout, '$frameY = 5.8;')
     && str_contains($layout, '$pdf->AliasNbPages()')
     && str_contains($layout, ' de {nb}'));
 $check('VAT E1 legal notice and fiscal values are unchanged',

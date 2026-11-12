@@ -27,8 +27,8 @@ $check('Pill, number and each date are centered independently',
     && str_contains($layout, 'Cell($identityWidth, 8.4, $number, 0, 1, \'C\')')
     && str_contains($layout, 'Cell($identityWidth, 5.0, $date, 0, 1, \'C\')'));
 $check('Number 18pt and dates 10.2pt are individually width guarded',
-    str_contains($layout, '$numberSize = 18.0')
-    && str_contains($layout, '$dateSize = 10.2')
+    str_contains($layout, '$numberSize = 19.2')
+    && str_contains($layout, '$dateSize = 10.8')
     && str_contains($layout, 'GetStringWidth($number)')
     && str_contains($layout, 'GetStringWidth($date)')
     && str_contains($layout, 'date exceeds centered header column'));
@@ -38,7 +38,7 @@ $check('No operation date is invented: frozen list is rendered only',
     && !str_contains($layout, 'date("Y-m-d")'));
 
 foreach ([30.0, 35.0, 40.0] as $size) {
-    $bottom = max($size + 21.5, 54.1);
+    $bottom = max($size + 24.0, 54.5);
     foreach ([1, 2, 3] as $dateCount) {
         $offset = $offsetMethod->invoke($subject, $bottom, $dateCount);
         $pillBottom = 11.6 + $offset + 10.6;
@@ -46,7 +46,7 @@ foreach ([30.0, 35.0, 40.0] as $size) {
         $numberBottom = $numberY + 8.4;
         $dateY = 34.1 + $offset;
         $dateBottom = $dateY + 5.0 * $dateCount + 0.4 * ($dateCount - 1);
-        $qrFrameBottom = 11.5 + $size + 0.2 + 4.0 + 1.3;
+        $qrFrameBottom = 13.6 + $size + 0.4 + 4.0 + 1.8;
         $qrLeft = 194.0 - $size - 2.0;
         $check('QR ' . $size . 'mm, ' . $dateCount . ' dates: content fits',
             $offset >= 0.0 && $offset <= 4.5
@@ -57,23 +57,37 @@ foreach ([30.0, 35.0, 40.0] as $size) {
             && $qrLeft > 76.5 + 72.0);
     }
 }
-$check('Adaptive offset preserves three dates beside QR 30/35/40',
-    abs($offsetMethod->invoke($subject, 54.1, 1) - 4.5) < 0.001
-    && abs($offsetMethod->invoke($subject, 54.1, 2) - 4.5) < 0.001
-    && abs($offsetMethod->invoke($subject, 54.1, 3) - 0.0) < 0.001
-    && abs($offsetMethod->invoke($subject, 56.5, 3) - 2.4) < 0.001
-    && abs($offsetMethod->invoke($subject, 61.5, 3) - 4.5) < 0.001);
+$check('Adaptive offset fits three frozen dates with any permitted QR',
+    abs($offsetMethod->invoke($subject, 54.5, 1) - 4.5) < 0.001
+    && abs($offsetMethod->invoke($subject, 54.5, 2) - 4.5) < 0.001
+    && abs($offsetMethod->invoke($subject, 54.5, 3) - 0.4) < 0.001
+    && abs($offsetMethod->invoke($subject, 59.0, 3) - 4.5) < 0.001
+    && abs($offsetMethod->invoke($subject, 64.0, 3) - 4.5) < 0.001);
 $check('Larger card fonts accompanied by dynamic card height',
-    str_contains($layout, "SetFont('Roboto', 'B', 9.6)")
-    && str_contains($layout, "SetFont('Roboto', 'B', 10.6)")
-    && str_contains($layout, "SetFont('Roboto', '', 9.5)")
-    && str_contains($layout, 'max(42.0, 19.4 + $rows * 5.6)')
-    && str_contains($layout, 'MultiCell($width - 10.0, 5.6'));
-$check('QR close to upper edge with adequate card bottom space',
-    str_contains($layout, '$headerBottom = max($qrSize + 21.5, 54.1);')
-    && str_contains($layout, '$qrY = 11.5;')
-    && str_contains($layout, '$frameY = 4.8;')
-    && str_contains($layout, '$pdf->SetXY($x, 5.3);'));
+    str_contains($layout, "SetFont('Roboto', 'B', 10.0)")
+    && str_contains($layout, "SetFont('Roboto', 'B', 11.0)")
+    && str_contains($layout, "SetFont('Roboto', '', 10.0)")
+    && str_contains($layout, 'max(43.0, 19.4 + $rows * 5.9)')
+    && str_contains($layout, 'MultiCell($width - 10.0, 5.9'));
+$check('QR has symmetric top, caption and bottom padding',
+    str_contains($layout, '$headerBottom = max($qrSize + 24.0, 54.5);')
+    && str_contains($layout, '$frameY = 5.8;')
+    && str_contains($layout, '$captionY = $frameY + 1.8;')
+    && str_contains($layout, '$qrY = $captionY + 4.2 + 1.8;')
+    && str_contains($layout, '$legendY = $qrY + $size + 0.4;')
+    && str_contains($layout, '$frameHeight = $legendY + 4.0 + 1.8 - $frameY;'));
+$check('Logo moves 3mm left with its original width and transparency',
+    str_contains($layout, '$pdf->Image($logoPath, 15.5, $logoY, $width, $height')
+    && str_contains($layout, '$width = min(52.0, 20.8 * $ratio)'));
+$check('Fiscal VAT caption is IVA while immutable source remains unchanged',
+    str_contains($layout, "'IVA (exempt'")
+    && str_contains($layout, "str_starts_with($line, 'Quota IVA:')"));
+$check('Footer subtitle follows actual label width with 1.2mm gap',
+    str_contains($layout, '$labelWidth = $pdf->GetStringWidth($footerLabel);')
+    && str_contains($layout, '$pdf->Cell($labelWidth + 1.2, 4.8, $footerLabel'));
+$check('QR uses opt-in blue and caption color on both sides',
+    str_contains($layout, 'PrismaFiscalBlueQrPng::DIGITAL_INVOICE_RGB')
+    && substr_count($layout, 'SetTextColor(140, 155, 179)') === 2);
 $check('Footer has concise label and real multi-page alias',
     str_contains($layout, '$pdf->AliasNbPages();')
     && str_contains($layout, 'Associació PrisMa')
