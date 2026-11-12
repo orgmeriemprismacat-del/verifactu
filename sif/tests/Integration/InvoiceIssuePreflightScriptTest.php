@@ -21,6 +21,9 @@ final class InvoiceIssuePreflightScriptTest
         Assert::stringContainsString('invoice_issue_write_roles_configured', $source);
         Assert::stringContainsString('issuer_nif_configured', $source);
         Assert::stringContainsString('issuer_name_configured', $source);
+        Assert::stringContainsString('issuer_name_matches_runtime', $source);
+        Assert::stringContainsString("getenv('SIF_ISSUER_NAME')", $source);
+        Assert::stringContainsString('hash_equals($runtimeIssuerName, $issuerName)', $source);
         foreach (['issuer_address_configured', 'issuer_postal_code_configured', 'issuer_city_configured', 'issuer_country_configured', 'issuer_province_within_pdf_limit'] as $check) {
             Assert::stringContainsString($check, $source);
         }
