@@ -1,0 +1,889 @@
+{
+  "audit_date": "2026-11-12",
+  "timezone": "Europe/Madrid",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "audited_commit": "05f5698ae8f7799cc61aac17b969091a90595240",
+  "original_reference": {
+    "commit": "1dd2f8c9773cd227a108371496d49ef1f02b03c3",
+    "path": "original/intranet/Intranet.php",
+    "git_blob": "b4b3ee742c705d823f79533bdf295a61484daf4b"
+  },
+  "conclusion": {
+    "full_functional_parity": false,
+    "original_mail_parity": false,
+    "smtp_verified": false,
+    "live_hosting_checked": false,
+    "ready_for_all_cases": false,
+    "uc111_same_session_retry_fixed_locally": true
+  },
+  "scope": "Read current source against immutable original, run synthetic local tests and mail composition probes, and fix the reproduced UC111 same-session retry defect. This does not close the other functional or delivery gaps.",
+  "runtime": {
+    "php": "8.4.27",
+    "node": "24.22.1",
+    "dom": "jsdom with actual PHP view and JavaScript, synthetic API"
+  },
+  "usoc": {
+    "tests": [
+      {
+        "suite": "sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+        "exit_code": 0,
+        "output": "UC019 secretary notice plan: 24 PASS / 0 FAIL"
+      },
+      {
+        "suite": "sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+        "exit_code": 0,
+        "output": "UC019 secretary CAS: 42 PASS / 0 FAIL"
+      },
+      {
+        "suite": "sif/tests/run-uc019-secretaria-outbox-no-db.php",
+        "exit_code": 255,
+        "output": "Fatal error: Uncaught Error: Uc019OutboxSpyStmt object is uninitialized in /workspace/scratch/b7ab881f1dfc/discount-full-audit/usoc/sif/src/Repository/NotificationOutboxRepository.php:152\nStack trace:\n#0 /workspace/scratch/b7ab881f1dfc/discount-full-audit/usoc/sif/src/Repository/NotificationOutboxRepository.php(152): PDOStatement->errorCode()\n#1 /workspace/scratch/b7ab881f1dfc/discount-full-audit/usoc/sif/src/Repository/NotificationOutboxRepository.php(65): Prisma\\Sif\\Repository\\NotificationOutboxRepository->findByIdempotencyKey(Object(Uc019OutboxSpyPdo), 'NOTIFY|UC019|VA...')\n#2 /workspace/scratch/b7ab881f1dfc/discount-full-audit/usoc/sif/src/Service/UsocSecretaryNotificationService.php(138): Prisma\\Sif\\Repository\\NotificationOutboxRepository->enqueue(Object(Uc019OutboxSpyPdo), Array)\n#3 /workspace/scratch/b7ab881f1dfc/discount-full-audit/usoc/sif/tests/run-uc019-secretaria-outbox-no-db.php(125): Prisma\\Sif\\Service\\UsocSecretaryNotificationService->enqueueCommitted(Object(Uc019OutboxSpyPdo), Object(Uc019OutboxSpyPdo), '123e4567-e89b-4...', 'secretaria.1', 101, 1)\n#4 {main}\n  thrown in /workspace/scratch/b7ab881f1dfc/discount-full-audit/usoc/sif/src/Repository/NotificationOutboxRepository.php on line 152"
+      },
+      {
+        "suite": "sif/tests/run-uc019-affiliate-discount-pure.php",
+        "exit_code": 0,
+        "output": "UC019 frozen affiliate: 48 PASS / 0 FAIL (real reader + simulated PDO)\nUC019 immutable affiliate policy: 3 PASS / 0 FAIL"
+      },
+      {
+        "suite": "sif/tests/run-uc019-funded-course-amounts-pure.php",
+        "exit_code": 0,
+        "output": "PASS: 12 assertions"
+      }
+    ],
+    "passed_assertions": 129,
+    "outbox_suite_passed": false,
+    "outbox_failure_classification": "Existing fake PDOStatement does not override errorCode; uninitialized PDOStatement. This is a test-fixture compatibility failure, not evidence of a production database failure.",
+    "composition_scope": "exact pure composition block; payment token is synthetic, SMTP/DB are not invoked",
+    "composition_observations": [
+      {
+        "model": "AFFILIATE_DISCOUNT",
+        "decision": "APPROVED",
+        "denial_offer": null,
+        "planned_recipient_types": [
+          "ALUMNE"
+        ],
+        "actual_recipient": "student@example.test",
+        "actual_subject": "Afiliació USOC validada",
+        "original_expected_subject": "Inscripció al curs {títol}",
+        "original_expected_recipient_types": [
+          "ALUMNE",
+          "SECRETARIA"
+        ],
+        "has_secretaria_copy": false,
+        "uses_original_subject": false,
+        "has_development_simulation_heading": true,
+        "has_course_title": false,
+        "has_original_personal_details_block": false,
+        "approved_notice_states_student_10_eur": false,
+        "has_expected_access_url": true,
+        "link_ttl_24_hours_claimed": true,
+        "denial_mentions_alumne_prisma": false,
+        "denial_mentions_no_entity_share": false,
+        "attachment_count": 0
+      },
+      {
+        "model": "AFFILIATE_DISCOUNT",
+        "decision": "REJECTED",
+        "denial_offer": "ORDINARY",
+        "planned_recipient_types": [
+          "ALUMNE"
+        ],
+        "actual_recipient": "student@example.test",
+        "actual_subject": "Afiliació USOC denegada",
+        "original_expected_subject": "Inscripció al curs {títol}",
+        "original_expected_recipient_types": [
+          "ALUMNE",
+          "SECRETARIA"
+        ],
+        "has_secretaria_copy": false,
+        "uses_original_subject": false,
+        "has_development_simulation_heading": true,
+        "has_course_title": false,
+        "has_original_personal_details_block": false,
+        "approved_notice_states_student_10_eur": false,
+        "has_expected_access_url": true,
+        "link_ttl_24_hours_claimed": true,
+        "denial_mentions_alumne_prisma": false,
+        "denial_mentions_no_entity_share": true,
+        "attachment_count": 0
+      },
+      {
+        "model": "AFFILIATE_DISCOUNT",
+        "decision": "REJECTED",
+        "denial_offer": "ALUMNE_PRISMA",
+        "planned_recipient_types": [
+          "ALUMNE"
+        ],
+        "actual_recipient": "student@example.test",
+        "actual_subject": "Afiliació USOC denegada",
+        "original_expected_subject": "Inscripció al curs {títol}",
+        "original_expected_recipient_types": [
+          "ALUMNE",
+          "SECRETARIA"
+        ],
+        "has_secretaria_copy": false,
+        "uses_original_subject": false,
+        "has_development_simulation_heading": true,
+        "has_course_title": false,
+        "has_original_personal_details_block": false,
+        "approved_notice_states_student_10_eur": false,
+        "has_expected_access_url": true,
+        "link_ttl_24_hours_claimed": true,
+        "denial_mentions_alumne_prisma": true,
+        "denial_mentions_no_entity_share": true,
+        "attachment_count": 0
+      },
+      {
+        "model": "ENTITY_FINANCING",
+        "decision": "APPROVED",
+        "denial_offer": null,
+        "planned_recipient_types": [
+          "ALUMNE"
+        ],
+        "actual_recipient": "student@example.test",
+        "actual_subject": "Afiliació USOC validada",
+        "original_expected_subject": "Inscripció al curs {títol}",
+        "original_expected_recipient_types": [
+          "ALUMNE",
+          "SECRETARIA"
+        ],
+        "has_secretaria_copy": false,
+        "uses_original_subject": false,
+        "has_development_simulation_heading": true,
+        "has_course_title": false,
+        "has_original_personal_details_block": false,
+        "approved_notice_states_student_10_eur": false,
+        "has_expected_access_url": true,
+        "link_ttl_24_hours_claimed": true,
+        "denial_mentions_alumne_prisma": false,
+        "denial_mentions_no_entity_share": false,
+        "attachment_count": 0
+      },
+      {
+        "model": "ENTITY_FINANCING",
+        "decision": "REJECTED",
+        "denial_offer": "ORDINARY",
+        "planned_recipient_types": [
+          "ALUMNE"
+        ],
+        "actual_recipient": "student@example.test",
+        "actual_subject": "Afiliació USOC denegada",
+        "original_expected_subject": "Inscripció al curs {títol}",
+        "original_expected_recipient_types": [
+          "ALUMNE",
+          "SECRETARIA"
+        ],
+        "has_secretaria_copy": false,
+        "uses_original_subject": false,
+        "has_development_simulation_heading": true,
+        "has_course_title": false,
+        "has_original_personal_details_block": false,
+        "approved_notice_states_student_10_eur": false,
+        "has_expected_access_url": true,
+        "link_ttl_24_hours_claimed": true,
+        "denial_mentions_alumne_prisma": false,
+        "denial_mentions_no_entity_share": true,
+        "attachment_count": 0
+      },
+      {
+        "model": "ENTITY_FINANCING",
+        "decision": "REJECTED",
+        "denial_offer": "ALUMNE_PRISMA",
+        "planned_recipient_types": [
+          "ALUMNE"
+        ],
+        "actual_recipient": "student@example.test",
+        "actual_subject": "Afiliació USOC denegada",
+        "original_expected_subject": "Inscripció al curs {títol}",
+        "original_expected_recipient_types": [
+          "ALUMNE",
+          "SECRETARIA"
+        ],
+        "has_secretaria_copy": false,
+        "uses_original_subject": false,
+        "has_development_simulation_heading": true,
+        "has_course_title": false,
+        "has_original_personal_details_block": false,
+        "approved_notice_states_student_10_eur": false,
+        "has_expected_access_url": true,
+        "link_ttl_24_hours_claimed": true,
+        "denial_mentions_alumne_prisma": true,
+        "denial_mentions_no_entity_share": true,
+        "attachment_count": 0
+      }
+    ],
+    "confirmed_gaps": [
+      "ALUMNE only; no independent SECRETARIA intent or transport CC/BCC.",
+      "DEV simulation heading and reduced enrollment content.",
+      "Funded approval mail omits the student advance.",
+      "USOC payment-link renewal action is not called by the restored tables UI.",
+      "Legacy type 4 without explicit USOC_PAYMENT_MODEL remains non-decidable."
+    ],
+    "business_models": [
+      "AFFILIATE_DISCOUNT uses frozen affiliate tariff, not an automatic 10 EUR advance.",
+      "ENTITY_FINANCING uses the explicit contractual funding model.",
+      "Denial uses frozen AP or ordinary alternative and retains economic-effect guards."
+    ]
+  },
+  "documentary": {
+    "tests": [
+      {
+        "suite": "sif/tests/run-uc020b-canonical-backend-fakepdo.php",
+        "passed": 117,
+        "failed": 0,
+        "summary": "UC020b canonical backend / delivery / payment fence: 117 PASS / 0 FAIL (synthetic PDO, no network/DB)",
+        "log_sha256": "737e189d8f6d432f592c7dc4271ac8eb2138d848d7f121edfb87b0bc8136e7ce"
+      },
+      {
+        "suite": "sif/tests/run-uc116-review-retention-pure.php",
+        "passed": 37,
+        "failed": 0,
+        "summary": "UC-116 synthetic review + retention: 37 PASS / 0 FAIL (no MySQL/HTTP/deletion)",
+        "log_sha256": "bf2344ac9c717b7264a00d6407d77e7b887cd24ab3effc06904f7c409d65fbe3"
+      },
+      {
+        "suite": "sif/tests/run-uc116-notice-content-pure.php",
+        "passed": 19,
+        "failed": 0,
+        "summary": "UC116 generic notice content: 19 PASS / 0 FAIL",
+        "log_sha256": "603b59c4237c961ef80baed2126cf93c74bbca6b9a44e96ace552755d8b412d6"
+      }
+    ],
+    "positive_canonical_fixture_discount_type": 5,
+    "all_four_types_positive_e2e_verified": false,
+    "synthetic_amount_examples_eur": {
+      "base": 100,
+      "approved": 80,
+      "denied_ordinary": 100,
+      "denied_alumne_prisma": 90
+    },
+    "missing_evidence_rejection_probe": {
+      "production_class": "DiscountEvidenceResolutionService",
+      "synthetic_io": true,
+      "cases": [
+        {
+          "discount_type": 5,
+          "evidence_state": "absent",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 5,
+          "evidence_state": "FAILED",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 5,
+          "evidence_state": "LEGACY_UNVERIFIED",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 5,
+          "evidence_state": "missing-bytes",
+          "http_status": 503,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 6,
+          "evidence_state": "absent",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 6,
+          "evidence_state": "FAILED",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 6,
+          "evidence_state": "LEGACY_UNVERIFIED",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 6,
+          "evidence_state": "missing-bytes",
+          "http_status": 503,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 7,
+          "evidence_state": "absent",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 7,
+          "evidence_state": "FAILED",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 7,
+          "evidence_state": "LEGACY_UNVERIFIED",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 7,
+          "evidence_state": "missing-bytes",
+          "http_status": 503,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 8,
+          "evidence_state": "absent",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 8,
+          "evidence_state": "FAILED",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 8,
+          "evidence_state": "LEGACY_UNVERIFIED",
+          "http_status": 409,
+          "writes": 0,
+          "transaction_released": true
+        },
+        {
+          "discount_type": 8,
+          "evidence_state": "missing-bytes",
+          "http_status": 503,
+          "writes": 0,
+          "transaction_released": true
+        }
+      ]
+    },
+    "rendered_current_notices": [
+      {
+        "decision": "APPROVED",
+        "recipient": "synthetic@example.test",
+        "subject": "Resultat de la validació del descompte",
+        "text": "La documentació aportada s’ha validat i s’ha aplicat el descompte a la teva matrícula. Aquest avís no confirma cap cobrament.",
+        "url_present": false,
+        "attachments": 0
+      },
+      {
+        "decision": "REJECTED",
+        "recipient": "synthetic@example.test",
+        "subject": "Resultat de la validació del descompte",
+        "text": "No hem pogut validar el descompte amb la documentació aportada. La inscripció es manté amb la tarifa que correspon. Si tens cap dubte o no vols continuar el curs, respon aquest correu i Secretaria ho tramitarà. Aquest avís no confirma cap cobrament.",
+        "url_present": false,
+        "attachments": 0
+      }
+    ],
+    "confirmed_gaps": [
+      "ALUMNE only, no Secretariat copy, payment_link_status NOT_PROVIDED.",
+      "No available-proof denial path for absent/FAILED/LEGACY_UNVERIFIED/unreadable evidence.",
+      "New WEB evidence enrollment grants SUBMIT_EVIDENCE only; Secretariat case actions need separately prepared grants.",
+      "Novice and documentary stagers require incompatible exclusive commercial-operation snapshots; source inspection, not full database reproduction."
+    ]
+  },
+  "novice": {
+    "pure_assertions_passed": 61,
+    "notices": [
+      {
+        "decision": "VALIDATED",
+        "recipient": "ALUMNE",
+        "template": "NOVICE_DECISION_VALIDATED_ALUMNE",
+        "subject": "Docent novell JASOM · validació aprovada",
+        "text": "La secretaria ha revisat la teva sol·licitud de docent novell del curs JASOM.\n\nLa condició de docent novell ha estat aprovada.\n\nAquesta aprovació no genera saldo utilitzable fins que JASOM estigui íntegrament cobrat i conciliat.\n\nSecretaria PrisMa",
+        "original_content_coverage": {
+          "personal_greeting": false,
+          "payment_url": false,
+          "amount": false,
+          "course_dates": false,
+          "pending_usoc_explanation": false,
+          "enrollment_subject": false
+        }
+      },
+      {
+        "decision": "VALIDATED",
+        "recipient": "SECRETARIA",
+        "template": "NOVICE_DECISION_VALIDATED_SECRETARIA",
+        "subject": "Docent novell JASOM · validació aprovada",
+        "text": "La secretaria ha registrat la revisió d’una sol·licitud de docent novell JASOM.\n\nLa condició de docent novell ha estat aprovada.\n\nAquesta aprovació no genera saldo utilitzable fins que JASOM estigui íntegrament cobrat i conciliat.\n\nSecretaria PrisMa",
+        "original_content_coverage": {
+          "personal_greeting": false,
+          "payment_url": false,
+          "amount": false,
+          "course_dates": false,
+          "pending_usoc_explanation": false,
+          "enrollment_subject": false
+        }
+      },
+      {
+        "decision": "REJECTED",
+        "recipient": "ALUMNE",
+        "template": "NOVICE_DECISION_REJECTED_ALUMNE",
+        "subject": "Docent novell JASOM · validació denegada",
+        "text": "La secretaria ha revisat la teva sol·licitud de docent novell del curs JASOM.\n\nLa condició de docent novell no ha estat aprovada.\n\nAquesta denegació no concedeix cap saldo promocional de docent novell.\n\nSecretaria PrisMa",
+        "original_content_coverage": {
+          "personal_greeting": false,
+          "payment_url": false,
+          "amount": false,
+          "course_dates": false,
+          "pending_usoc_explanation": false,
+          "enrollment_subject": false
+        }
+      },
+      {
+        "decision": "REJECTED",
+        "recipient": "SECRETARIA",
+        "template": "NOVICE_DECISION_REJECTED_SECRETARIA",
+        "subject": "Docent novell JASOM · validació denegada",
+        "text": "La secretaria ha registrat la revisió d’una sol·licitud de docent novell JASOM.\n\nLa condició de docent novell no ha estat aprovada.\n\nAquesta denegació no concedeix cap saldo promocional de docent novell.\n\nSecretaria PrisMa",
+        "original_content_coverage": {
+          "personal_greeting": false,
+          "payment_url": false,
+          "amount": false,
+          "course_dates": false,
+          "pending_usoc_explanation": false,
+          "enrollment_subject": false
+        }
+      }
+    ],
+    "combined_payment_gate_cases": [
+      {
+        "discount_type": 4,
+        "novice_status": 0,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 4,
+        "novice_status": 0,
+        "discount_status": 1,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 4,
+        "novice_status": 0,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 4,
+        "novice_status": 1,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 4,
+        "novice_status": 1,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 4,
+        "novice_status": 1,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 4,
+        "novice_status": 2,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 4,
+        "novice_status": 2,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 4,
+        "novice_status": 2,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 5,
+        "novice_status": 0,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 5,
+        "novice_status": 0,
+        "discount_status": 1,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 5,
+        "novice_status": 0,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 5,
+        "novice_status": 1,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 5,
+        "novice_status": 1,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 5,
+        "novice_status": 1,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 5,
+        "novice_status": 2,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 5,
+        "novice_status": 2,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 5,
+        "novice_status": 2,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 6,
+        "novice_status": 0,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 6,
+        "novice_status": 0,
+        "discount_status": 1,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 6,
+        "novice_status": 0,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 6,
+        "novice_status": 1,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 6,
+        "novice_status": 1,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 6,
+        "novice_status": 1,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 6,
+        "novice_status": 2,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 6,
+        "novice_status": 2,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 6,
+        "novice_status": 2,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 7,
+        "novice_status": 0,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 7,
+        "novice_status": 0,
+        "discount_status": 1,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 7,
+        "novice_status": 0,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 7,
+        "novice_status": 1,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 7,
+        "novice_status": 1,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 7,
+        "novice_status": 1,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 7,
+        "novice_status": 2,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 7,
+        "novice_status": 2,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 7,
+        "novice_status": 2,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 8,
+        "novice_status": 0,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 8,
+        "novice_status": 0,
+        "discount_status": 1,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 8,
+        "novice_status": 0,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "NOVICE_REVIEW_PENDING"
+      },
+      {
+        "discount_type": 8,
+        "novice_status": 1,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 8,
+        "novice_status": 1,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 8,
+        "novice_status": 1,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 8,
+        "novice_status": 2,
+        "discount_status": 0,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      },
+      {
+        "discount_type": 8,
+        "novice_status": 2,
+        "discount_status": 1,
+        "payment_allowed": true,
+        "block_reason": null
+      },
+      {
+        "discount_type": 8,
+        "novice_status": 2,
+        "discount_status": 2,
+        "payment_allowed": false,
+        "block_reason": "PAYMENT_NOT_AVAILABLE"
+      }
+    ],
+    "original_mail_branches": {
+      "types_0_to_3": "Enrollment details and payment information with novice decision paragraph.",
+      "type_4": "Enrollment notice explaining pending USOC, before payment details.",
+      "types_5_to_8": "No equivalent branch in original sendMsgValidatCurosProfessorNovell; current generic plan does not distinguish these."
+    },
+    "confirmed_gaps": [
+      "Writer and lookup are restricted to JASOM.",
+      "Generic templates omit enrollment/course/amount/payment context.",
+      "Secretary recipient is environment-configured; equality with original resguard is unverified.",
+      "Worker checks its enable flag before loading config/sif.php and requires inherited/exported configuration at that checkpoint.",
+      "Worker uses SIF_SMTP_* rather than the existing legacy Secretariat SMTP profile."
+    ],
+    "payment_gate_limit": "For retained types 4-8, the tested gate requires novice resolved (1/2) and discount validated (1). A denied discount rewritten to type 0/1 is a separate branch. No premature-payment bypass was demonstrated.",
+    "same_session_retry_before": {
+      "source_commit": "05f5698ae8f7799cc61aac17b969091a90595240",
+      "first_http_status": 200,
+      "replay_http_status": 409,
+      "replay_body": {
+        "ok": false,
+        "code": "UC111_DECISION_INCOMPLETE",
+        "message": "La decisió no s’ha completat. Conserva el mateix identificador per recuperar-la."
+      },
+      "same_session": true,
+      "same_request_id": true,
+      "same_decision": true,
+      "web_writes_before_replay": 4,
+      "web_writes_after_replay": 4,
+      "production_controller_and_memo": true,
+      "database_and_sif_io": "synthetic",
+      "smtp_executed": false
+    }
+  },
+  "patch": {
+    "changed_source_git_blobs": {
+      "intranet/app/ajax/alumnes/sendMsgValidatProfessorNovell.php": "248a30ce82281a937793c795b0ac86d6d8da3f5a",
+      "intranet/tests/uc111-secretary-offline-orchestration-test.php": "15b8b3d5b187b5ae43ca1d48a73af191111f5839"
+    },
+    "behavior": "Reuse the memoized text only after current session/WRITE/CSRF, request binding, live WEB state, SIF preclaim and completed SIF/outbox checkpoint checks. No cached early success and no repeat WEB write.",
+    "tests": [
+      {
+        "suite": "intranet/tests/uc111-secretary-offline-orchestration-test.php",
+        "assertions": 31,
+        "exit_code": 0,
+        "stdout": "UC111 secretary HTTP two-phase fake integrations: 31 PASS / 0 FAIL; no DB/SMTP."
+      },
+      {
+        "suite": "intranet/tests/uc111-secretary-cutover-gated-http-test.php",
+        "assertions": 17,
+        "exit_code": 0,
+        "stdout": "UC111 secretary gated HTTP preflight: 17 PASS / 0 FAIL; no DB/HMAC/SMTP."
+      },
+      {
+        "suite": "intranet/tests/discount-validation-tables-dom.test.cjs",
+        "assertions": 93,
+        "exit_code": 0,
+        "stdout": "PASS 93 validation table DOM assertions (actual PHP view and JS; jsdom/synthetic API)"
+      }
+    ],
+    "passed_assertions": 141,
+    "php_lints_passed": 2,
+    "old_endpoint_negative_control": {
+      "exit_code": 255,
+      "expected_failure": "JSON replay in the same session preserves business identity"
+    },
+    "replay_regressions": [
+      "Approval retry in the same session",
+      "Denial retry in the same session",
+      "Revoked WRITE still denied",
+      "Opposite decision with same request still rejected",
+      "Live SIF failure still does not return notification_queued"
+    ],
+    "independent_read_only_review": "No correctness or scope issues identified; no tests rerun by reviewer."
+  },
+  "source_git_blobs": {
+    "sif/src/Service/UsocSecretaryNotificationPlan.php": "b1023a7746e9e00e72ae42f2018832bcedde9231",
+    "sif/src/Service/UsocSecretaryNotificationService.php": "48b214c4d6fec2e82b795c099d124625a32e3008",
+    "sif/src/Service/UsocSecretaryNoticeDeliverySource.php": "118f865ae2273b2ce782284743c0194dfc686f79",
+    "sif/src/Service/UsocSecretaryDenialOffer.php": "c43f802bcdf531b5dfb4db2966ceff61c3a2d3e4",
+    "sif/src/Service/UsocCheckoutModelPolicy.php": "1153070a171c8c63399a32c2050477e7cddd6ac0",
+    "sif/src/Service/UsocFundedCourseAmounts.php": "779d8e65422ffde9b5c394db09745862650031b2",
+    "sif/scripts/process-usoc-secretary-notifications.php": "99adf7ddded16918efdb48b0e07f98110e35bebd",
+    "sif/src/Service/SensitiveDiscountNeutralNotificationPlan.php": "5b63eba019965421faf9580828eb20d5c9a07c8d",
+    "sif/src/Service/DiscountEvidenceNoticeContent.php": "1cd00842670220ee86f5cac8a7a6bca96a98ece0",
+    "sif/src/Service/DiscountEvidenceResolutionService.php": "13234959a5744bd8e39b729c9e179647e611332c",
+    "sif/src/Service/DiscountEvidenceReviewGate.php": "f701560fe2412d392d01f11fe556afd553c6312b",
+    "sif/src/Service/SensitiveDiscountPendingCommercialStager.php": "9677c9ce177e53ab494c353998340623d5bbdb4e",
+    "sif/src/Service/SensitiveDiscountProjectionBackend.php": "fc6144ae2d8b4151613dc163a1d99cd1a863d4c1",
+    "sif/src/Service/Uc020bEnrollmentEvidenceBridge.php": "bf2a4a8ae68741f50af5e6c1cb94ed645872cd74",
+    "sif/src/Service/DiscountEvidenceCaseAccess.php": "0689a40a84a3bd61d40396b185d89c664fabe3ea",
+    "sif/scripts/process-discount-evidence-notices.php": "cd6934f310a8ba3319e9123fa30c28ab3e10517f",
+    "sif/src/Service/NovicePromotionSecretaryNotificationPlan.php": "325f5f6eb6a24df77375857a3a6e26af12db4584",
+    "sif/src/Service/NoviceSecretaryNotificationTemplate.php": "a73fef16ada37cc8ec7f037e418b0b0740cc2a55",
+    "sif/scripts/process-uc111-secretary-outbox.php": "6029565f019b0234e38c8c2e78cd9b6b314d97ce"
+  },
+  "not_performed": {
+    "real_database_access": true,
+    "real_enrollment_verification": true,
+    "hosting_configuration_read": true,
+    "smtp_delivery": true,
+    "mailbox_receipt_verification": true,
+    "ftp_deployment": true,
+    "sql_migration": true,
+    "grant_or_flag_changes": true
+  },
+  "provenance_note": "Summaries and observations here are preserved evidence. Existing named repository suites and the expanded retry regression are versioned; ad-hoc composition/rejection probes were local audit artifacts and are not claimed as newly versioned test suites."
+}

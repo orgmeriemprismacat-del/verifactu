@@ -115,9 +115,9 @@ try {
     chmod($fixture.'/private/config/runtime-secrets.ini', 0600);
     foreach (array_keys($original) as $name) putenv($name);
     $target = $ajax.'/sendMsgValidatProfessorNovell.php';
-    $request = static function (string $reqId, mixed $decision = '1', ?string $csrf = null, bool $json = false) use ($target): array {
+    $request = static function (string $reqId, mixed $decision = '1', ?string $csrf = null, bool $json = false, ?array $priorSession = null) use ($target): array {
         $_SERVER['REQUEST_METHOD']='POST';
-        $_SESSION = ['usuari'=>'serialized-user',
+        $_SESSION = $priorSession ?? ['usuari'=>'serialized-user',
             'csrf_validar_docent_novell'=>str_repeat('a',64),
             'csrf_validar_descomptes'=>str_repeat('b',64), 'validar_docent_novell_requests'=>[]];
         $_POST=['idInsc'=>'77','verificat'=>$decision,'csrfToken'=>$csrf ?? str_repeat('a',64),'requestId'=>$reqId];
@@ -189,16 +189,72 @@ try {
     $check($status===422 && $GLOBALS['uc111_preclaims']===$preclaimsAfterRejection,
         'noncanonical request ID rejected before SIF');
     $GLOBALS['uc111_state']=0;
-    [$status,$body]=$request('req-json-ok','1',null,true);
+    [$status,$body,$savedSession]=$request('req-json-ok','1',null,true);
     $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
     $check($status===200 && ($reply['ok']??false)===true && ($reply['idInsc']??null)===77
         && ($reply['requestId']??null)==='req-json-ok'
         && ($reply['status']??null)==='APPLIED'
         && ($reply['notification_queued']??null)===true, 'JSON acknowledgment binds exact durable request and enrollment');
-    [$status,$body]=$request('req-json-ok','1',null,true);
+    $writesBeforeReplay=$GLOBALS['uc111_writes'];
+    $preclaimsBeforeReplay=$GLOBALS['uc111_preclaims'];
+    $projectionsBeforeReplay=$GLOBALS['uc111_projections'];
+    $firstReply=$reply;
+    [$status,$body,$replayedSession]=$request('req-json-ok','1',null,true,$savedSession);
     $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
     $check($status===200 && ($reply['status']??null)==='ALREADY_APPLIED'
-        && ($reply['requestId']??null)==='req-json-ok', 'JSON replay preserves business identity');
+        && ($reply['requestId']??null)==='req-json-ok'
+        && ($reply['notification_queued']??null)===true,
+        'JSON replay in the same session preserves business identity');
+    $check($GLOBALS['uc111_writes']===$writesBeforeReplay
+        && $GLOBALS['uc111_preclaims']===$preclaimsBeforeReplay+1
+        && $GLOBALS['uc111_projections']===$projectionsBeforeReplay+1,
+        'cached response still requires a fresh SIF checkpoint without another WEB write');
+    $check(($reply['message']??null)===($firstReply['message']??null)
+        && $replayedSession['validar_docent_novell_requests']===$savedSession['validar_docent_novell_requests'],
+        'same-session replay keeps the existing memo response stable');
+
+    // A prior success never bypasses current WRITE authority, decision identity
+    // or the live SIF checkpoint. Keep the original successful session for each.
+    $preclaimsBeforeDeniedReplay=$GLOBALS['uc111_preclaims'];
+    $GLOBALS['uc111_can_edit']=false;
+    [$status,$body]=$request('req-json-ok','1',null,true,$savedSession);
+    $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+    $check($status===403 && ($reply['ok']??null)===false
+        && $GLOBALS['uc111_preclaims']===$preclaimsBeforeDeniedReplay
+        && $GLOBALS['uc111_writes']===$writesBeforeReplay,
+        'cached result cannot bypass revoked WRITE');
+    $GLOBALS['uc111_can_edit']=true;
+    [$status,$body]=$request('req-json-ok','0',null,true,$savedSession);
+    $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+    $check($status===409 && ($reply['ok']??null)===false
+        && $GLOBALS['uc111_preclaims']===$preclaimsBeforeDeniedReplay
+        && $GLOBALS['uc111_writes']===$writesBeforeReplay,
+        'cached request cannot change approval into rejection');
+    $GLOBALS['uc111_uncertain_projection']=true;
+    [$status,$body,$failedReplaySession]=$request('req-json-ok','1',null,true,$savedSession);
+    $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+    $check($status===503 && ($reply['ok']??null)===false
+        && !isset($reply['notification_queued'])
+        && $GLOBALS['uc111_preclaims']===$preclaimsBeforeDeniedReplay+1
+        && $GLOBALS['uc111_writes']===$writesBeforeReplay,
+        'cached result cannot turn a live SIF failure into success');
+    $check($failedReplaySession['validar_docent_novell_requests']===$savedSession['validar_docent_novell_requests'],
+        'failed replay preserves the original successful memo');
+    $GLOBALS['uc111_uncertain_projection']=false;
+
+    $GLOBALS['uc111_state']=0;
+    [$status,$body,$rejectedSession]=$request('req-json-reject','0',null,true);
+    $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+    $check($status===200 && ($reply['status']??null)==='APPLIED'
+        && $GLOBALS['uc111_state']===2, 'rejection completes with a server-side memo');
+    $writesBeforeRejectedReplay=$GLOBALS['uc111_writes'];
+    [$status,$body]=$request('req-json-reject','0',null,true,$rejectedSession);
+    $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);
+    $check($status===200 && ($reply['status']??null)==='ALREADY_APPLIED'
+        && ($reply['requestId']??null)==='req-json-reject'
+        && ($reply['notification_queued']??null)===true
+        && $GLOBALS['uc111_state']===2 && $GLOBALS['uc111_writes']===$writesBeforeRejectedReplay,
+        'rejection replay in the same session remains a rejection without another WEB write');
     $GLOBALS['uc111_state']=0;$GLOBALS['uc111_uncertain_projection']=true;
     [$status,$body]=$request('req-json-uncertain','1',null,true);
     $reply=json_decode($body,true,512,JSON_THROW_ON_ERROR);

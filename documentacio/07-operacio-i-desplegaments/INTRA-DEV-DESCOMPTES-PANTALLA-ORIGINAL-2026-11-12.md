@@ -1,5 +1,9 @@
 # INTRA DEV · Validar descomptes amb l’estructura original
 
+> **Estat funcional revisat:** [auditoria de tots els circuits i correus](INTRA-DEV-DESCOMPTES-AUDITORIA-CASOS-CORREUS-2026-11-12.md).
+> La paritat dels correus i diversos casos continuen incomplets; les proves
+> locals d’aquesta pantalla no acrediten enviament ni funcionament global.
+
 > **Correcció posterior de càrrega (12/11/2026):** s’ha reproduït un 503 en
 > combinar el controlador de la cua amb el bootstrap de sessió real. Les
 > proves d’aquest lliurament no exercien aquesta combinació. [Reparació,
