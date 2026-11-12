@@ -122,6 +122,44 @@ $registeredWithPending = $ledger;
 $registeredWithPending[$pending[0]] = str_repeat('b',64);
 $run('pending_retroregistration', false, $registeredWithPending, [], $modified);
 
+// Verify Git object pinning in a separate temporary file tree. No DB is ever
+// opened and no file inside the checked-in migration directory is modified.
+$fixture = sys_get_temp_dir() . '/prisma-aeat-test-source-' . bin2hex(random_bytes(8));
+if (!mkdir($fixture, 0700)) {
+    throw new RuntimeException('Cannot create offline source fixture');
+}
+try {
+    $dir = $fixture . '/migrations';
+    if (!mkdir($dir, 0700)) throw new RuntimeException('Cannot create migration fixture');
+    foreach ($files as $path) {
+        if (!copy($path, $dir . '/' . basename($path))) {
+            throw new RuntimeException('Cannot prepare migration fixture source');
+        }
+    }
+    $fixtureRunner = new MigrationRunner($fixture);
+    $run('identical_source_files', true, $ledger, [], $checks);
+    $target = $dir . '/' . $pending[0];
+    if (file_put_contents($target, "\n-- deliberate offline test mutation\n", FILE_APPEND) === false) {
+        throw new RuntimeException('Unable to mutate disposable fixture');
+    }
+    $ok = false;
+    try {
+        $gate->assertKnownLedgerDrift(new AeatBridgeStubDatabase($ledger, []),
+            $fixtureRunner, $checks);
+        $ok = true;
+    } catch (RuntimeException $e) {
+        if ($e->getMessage() !== 'DEV_TEST_PENDING_SOURCE_BLOB_CHANGED') {
+            throw new RuntimeException('Unexpected source mutation result: '.$e->getMessage());
+        }
+    }
+    if ($ok) throw new RuntimeException('Changed pending SQL source unexpectedly accepted');
+    $passed++;
+} finally {
+    foreach (glob($fixture . '/migrations/*.sql') ?: [] as $path) unlink($path);
+    if (is_dir($fixture . '/migrations')) rmdir($fixture . '/migrations');
+    if (is_dir($fixture)) rmdir($fixture);
+}
+
 $originalEnv = getenv('SIF_ENV');
 $originalToggle = getenv('SIF_AEAT_DEV_KNOWN_DRIFT_TEST_ENABLED');
 try {
