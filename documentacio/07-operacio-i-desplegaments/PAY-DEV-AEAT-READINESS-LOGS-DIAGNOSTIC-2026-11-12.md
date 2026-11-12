@@ -36,7 +36,7 @@ No utilitza DB, AEAT, SMTP, certificats ni secrets en el JSON de sortida. Compro
 
 **Resultat esperat:** stdout mostra diagnostic_version=AEAT_READINESS_LOG_PROBE_V1, status=LOG_WRITE_PROBE_OK, checks.probe_saved=true i ok=true. El mateix resum s'haurà desat a private/logs/aeat-readiness-log-probe-last.json. No és un preflight fiscal ni una autorització per enviar cap factura.
 
-**Altres resultats:** RUNTIME_CONFIG_UNAVAILABLE, NOT_DEV_ENVIRONMENT, PRIVATE_ROOT_UNAVAILABLE_OR_NONCANONICAL, PRIVATE_LOG_DIRECTORY_UNAVAILABLE, PRIVATE_LOG_WRITE_FAILED, AEAT_MODE_NOT_TEST o PROBE_TARGET_UNSAFE. Si el fitxer privat no es pot escriure, el codi apareix tant al JSON de stdout com a l'error de la tasca Comvive, sense revelar rutes ni credencials.
+**Altres resultats:** RUNTIME_CONFIG_UNAVAILABLE, NOT_DEV_ENVIRONMENT, PRIVATE_ROOT_UNAVAILABLE_OR_NONCANONICAL, PRIVATE_LOG_DIRECTORY_UNAVAILABLE, PRIVATE_LOG_WRITE_FAILED, AEAT_MODE_NOT_TEST, REQUIRED_AEAT_SCRIPT_MISSING o PROBE_TARGET_UNSAFE. Si el fitxer privat no es pot escriure, el codi apareix tant al JSON de stdout com a l'error de la tasca Comvive, sense revelar rutes ni credencials.
 
 ## Segona comprovació: preflight real, encara sense enviament
 
