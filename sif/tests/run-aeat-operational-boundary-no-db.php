@@ -26,8 +26,8 @@ $checks = [
     'required_fiscal_schema_checks' =>
         str_contains($inspector, 'assertReadOnlyRuntimeContract($db)')
         && str_contains($inspector, 'assertFiscalForeignKeys($db)')
-        && str_contains($inspector, 'DEV_TEST_FISCAL_COLUMN_TYPE_MISMATCH')
-        && str_contains($inspector, 'DEV_TEST_REQUIRED_UNIQUE_INDEX_MISSING'),
+        && str_contains($inspector, 'AEAT_RUNTIME_FISCAL_COLUMN_TYPE_MISMATCH')
+        && str_contains($inspector, 'AEAT_RUNTIME_REQUIRED_UNIQUE_INDEX_MISSING'),
     'full_global_chain_snapshot' =>
         str_contains($inspector, 'new FiscalAuditChainVerifier()')
         && str_contains($inspector, 'REPEATABLE READ, READ ONLY')
