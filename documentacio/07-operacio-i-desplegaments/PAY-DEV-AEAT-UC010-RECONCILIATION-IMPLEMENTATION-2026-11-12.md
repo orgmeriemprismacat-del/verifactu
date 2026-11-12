@@ -35,6 +35,10 @@ Comprovacions sense BD:
     php sif/tests/run-uc010-null-hash-repair-offline.php
     php sif/tests/run-uc090-action-width-repair-offline.php
 
-Proves pendents i obligatòries en esquema descartable MySQL8 sif_test*: crear la versió DRAFT amb hash vàlid (acceptada), hash NULL (rebutjat), hash malformat (rebutjat), transició il·lícita (rebutjada); declaració APPROVED amb hash vàlid, NULL (rebutjat) i malformat (rebutjat); confirmar inviolabilitat de l'auditoria i tancament davant de replay/interrupció. Per UC090 provar VARCHAR(30), 40 i 64, comprovant les definicions i que cap valor es trunca.
+Test d'integració preparat a sif/tests/run-uc010-null-hash-mysql8.php: s'executa NOMÉS sobre una BD local descartable amb nom sif_test_uc010_* i SIF_ENV=test, amb DSN de loopback, credencial pròpia i schema/triggers ja instal·lats. No crea ni esborra taules, conserva les proves dins d'una transacció i sempre fa ROLLBACK. Rebutja per codi les connexions a sif_dev, PRE i PROD. Exemple (substitueix el nom de fixture i proporciona les credencials fora del repositori):
+
+    SIF_ENV=test UC010_TEST_DSN='mysql:host=127.0.0.1;dbname=sif_test_uc010_fixture;charset=utf8mb4' UC010_TEST_USER='fixture-user' UC010_TEST_PASSWORD='<secret-privat>' php sif/tests/run-uc010-null-hash-mysql8.php
+
+Valida la versió DRAFT/hash vàlid, NULL i malformat, la declaració APPROVED/hash vàlid, NULL i malformat, les transicions il·lícites i l'append-only, i els tres recomptes després del ROLLBACK. Un altre test pendent ha de cobrir interrupcions del DDL i l'ordre global dels 16 triggers. Per UC090 provar VARCHAR(30), 40 i 64, comprovant definicions i que cap valor no es trunca. No executar en un MySQL de Comvive ni sobre sif_dev.
 
 **No hi ha prova MySQL8 ni permisos root executats en aquesta PR.** No canviar preflight-aeat-worker.php, run-aeat-worker.php ni MigrationRunner::inspect.
