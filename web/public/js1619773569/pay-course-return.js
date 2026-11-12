@@ -136,7 +136,7 @@
         startedAt = Date.now();
         read();
     });
-    root.addEventListener('visibilitychange', function () {
+    root.document.addEventListener('visibilitychange', function () {
         if (stopped || terminal) return;
         if (root.document.hidden) {
             if (timer !== null) root.clearTimeout(timer);
