@@ -12,6 +12,35 @@ final class Uc010MigrationSafetyGuard
     public function assertBefore(\PDO $db, string $migrationFile): void
     {
         switch ($migrationFile) {
+            case '2026_11_12_000001_uc010_reject_null_payload_hash.sql':
+                // No replacement on a partially installed governance system.
+                // These are the 16 exact final UC010 trigger identities.
+                $this->requireTriggers($db, [
+                    'trg_operational_event_uc010_no_delete',
+                    'trg_operational_event_uc010_no_update',
+                    'trg_sif_audit_event_uc010_no_delete',
+                    'trg_sif_audit_event_uc010_no_update',
+                    'trg_sif_declaration_no_delete',
+                    'trg_sif_declaration_no_update',
+                    'trg_sif_declaration_validate_insert',
+                    'trg_sif_version_activation_no_delete',
+                    'trg_sif_version_activation_no_update',
+                    'trg_sif_version_activation_validate_chain',
+                    'trg_sif_version_activation_validate_insert',
+                    'trg_sif_version_no_delete',
+                    'trg_sif_version_state_no_delete',
+                    'trg_sif_version_state_validate_pointer',
+                    'trg_sif_version_validate_insert',
+                    'trg_sif_version_validate_update',
+                ]);
+                // Fail closed after an interrupted DROP/CREATE or an already
+                // patched definition: never silently claim a migration.
+                $this->requireTriggerBodiesWithout($db, [
+                    'trg_sif_version_validate_insert',
+                    'trg_sif_declaration_validate_insert',
+                ], 'NEW.IDEMPOTENCY_PAYLOAD_HASH IS NULL');
+                break;
+
             case '2026_10_08_000001_harden_uc010_declaration_immutability.sql':
                 $this->requireTriggersAbsent($db, [
                     'trg_sif_declaration_no_update',

@@ -1,3 +1,7 @@
+## 2026-11-12 · EXEC-AEAT-UC010-NULL-HASH-RECONCILIATION-2026-11-12-02 — Correcció UC010 i conciliació fiscal
+
+**AUTORITZAT PREPARAR, NO EXECUTAR («fem»):** dos SQL additius, guarda fail-closed, proves offline i procediment de conciliació; no DDL a sif_dev, no usar root, no inventar assentaments de les 85 migracions ni obrir el gate AEAT. [Decisió i límits](EXEC-AEAT-UC010-NULL-HASH-RECONCILIATION-2026-11-12-02.md).
+
 ## 2026-11-12 · DEC-UC014-RETOUR-CURS-AUTOESTAT-2026-11-12-01 — Espera amable i reconsulta CURS
 
 **ACORDADA expressament:** en retornar de Redsys, «Estem confirmant el teu pagament» substitueix els missatges tècnics PENDING/PROCESSING; GET de només lectura al SIF cada 3–8 segons, avís a partir de 30 segons i reconsulta manual als 120 segons/24 lectures. Només CONFIRMED del servei canònic acredita aquest cobrament. **Es conserva la confirmació ja aprovada** a [DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01](DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01.md), incloent-hi els textos de fraccionament i PDF/correu. REVIEW/REJECTED/CANCELLED, errors i caducitat diferenciats. Cap segon pagament, POST de checkout o canvi fiscal. [Decisió, proves i límits](DEC-UC014-RETOUR-CURS-AUTOESTAT-2026-11-12-01.md). Implementat **en branca**, encara no desplegat ni integrat a main.
