@@ -122,3 +122,11 @@ No es canvia `PrismaTfpdfCanvas::fillCurvedHeaderAccent()`; simplement
 - La fila impresa **IVA** substitueix el text visible anterior `Quota IVA`. En cas d'exempció conserva `IVA (exempt E1)` o l'exempció congelada. La lectura del `Quota IVA:` fiscal congelat i els imports es mantenen sense modificacions.
 - Desplegament a PAY-DEV: fer backup i pujar **dos** fitxers de `sif/src/Service/`: `PrismaBrandedTfpdfInvoiceLayout.php` i `PrismaFiscalBlueQrPng.php`. No tocar canvas, fonts, logotip, workers ni base de dades.
 - Regressió: prova estàtica de proporcions i prova de paritat de mòduls de QR en els colors antic i nou; execució PHP/tFPDF i revisió visual a Comvive pendents.
+
+
+## Retoc final del peu (12/11/2026): línia contínua sense separació artificial
+- La vista real encara mostrava un buit excessiu entre «Associació PrisMa» i «— Formació psicopedagògica» malgrat l'amplada de cel·la calculada. El motiu és l'espai intern `cMargin` propi de `tFPDF::Cell()`, que no representa una separació directa entre glifs.
+- La capçalera del peu conserva la línia de separació i el lloc, però es dibuixen **dos trams de `Text()`** sobre la mateixa línia base `y=286,5 mm`. El primer és en negreta (Roboto 8,6 pt), i el segon regular (Roboto 8,3 pt), respectant els colors originals.
+- El segon tram comença exactament a `x=14 mm + GetStringWidth('Associació PrisMa') + 0,8 mm` sense el padding que afegeixen les cel·les. Hi ha un límit de seguretat a x=131 mm per evitar envair la columna dreta.
+- Cap canvi a l'IVA, les fonts instal·lades, el QR fiscal, el peu dret i la paginació, ni a l'emissió, l'AEAT, Redsys, SMTP, workers o custòdia. Només cal actualitzar per FTP `htdocs/src/Service/PrismaBrandedTfpdfInvoiceLayout.php`, guardant-ne còpia prèvia.
+- Pendent de validar el resultat gràfic del PDF real a PAY-DEV; els tests de codi verifiquen que el posicionament no torna a `Cell()`.
