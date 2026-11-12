@@ -12,6 +12,6 @@ El mandat explícit «fem» és preparar la correcció dels dos BEFORE INSERT UC
 
 **Rebutjades:** inscriure els 85 hash manualment, executar run-migrations.php sobre sif_dev abans de conciliar-los, restablir fiscal_chain_state, recrear CHECK/taules, substituir DEFINER per root permanent, tocar configuració global sense canvi administratiu, provar DDL sobre dades fiscals.
 
-**Proves:** contractes PHP offline nous, proves MySQL8 reals pendents. GitHub/PR no equivalen a deploy. Segons configuració actual log_bin=1 i log_bin_trust_function_creators=0, l'autorització d'instal·lador/DEFINER s'ha de resoldre sense elevar el runtime.
+**Proves:** dos contractes PHP offline i un runner de proves mutacionals per a una BD descartable MySQL8 sif_test_uc010_*, amb ROLLBACK i rebuig explícit d'entorns/DSNs no autoritzats. Els tres fitxers de test han passat PHP lint, i els guards d'entorn/DSN de la prova MySQL han retornat exit 2 com s'espera. Les suites funcionals PHP i l'execució real MySQL8 continuen pendents, sense certificar l'entorn. GitHub/PR no equivalen a deploy. Segons configuració actual log_bin=1 i log_bin_trust_function_creators=0, l'autorització d'instal·lador/DEFINER s'ha de resoldre sense elevar el runtime.
 
 **Dependència:** EXEC-AEAT-MIGRATION-RECONCILIATION-2026-11-12-01 i PR #1688, diagnòstic V3 ja a main.
