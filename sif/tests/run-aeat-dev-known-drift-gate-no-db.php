@@ -137,7 +137,9 @@ try {
         }
     }
     $fixtureRunner = new MigrationRunner($fixture);
-    $run('identical_source_files', true, $ledger, [], $checks);
+    $gate->assertKnownLedgerDrift(new AeatBridgeStubDatabase($ledger, []),
+        $fixtureRunner, $checks);
+    $passed++; // Exact copied source bytes are accepted.
     $target = $dir . '/' . $pending[0];
     if (file_put_contents($target, "\n-- deliberate offline test mutation\n", FILE_APPEND) === false) {
         throw new RuntimeException('Unable to mutate disposable fixture');
