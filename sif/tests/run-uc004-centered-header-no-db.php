@@ -82,9 +82,14 @@ $check('Logo moves 3mm left with its original width and transparency',
 $check('Fiscal VAT caption is IVA while immutable source remains unchanged',
     str_contains($layout, "'IVA (exempt'")
     && str_contains($layout, "str_starts_with($line, 'Quota IVA:')"));
-$check('Footer subtitle follows actual label width with 1.2mm gap',
-    str_contains($layout, '$labelWidth = $pdf->GetStringWidth($footerLabel);')
-    && str_contains($layout, '$pdf->Cell($labelWidth + 1.2, 4.8, $footerLabel'));
+$check('Footer renders two contiguous text runs without Cell padding',
+    str_contains($layout, "$brandLabel = 'Associació PrisMa';")
+    && str_contains($layout, '$labelWidth = $pdf->GetStringWidth($brandLabel);')
+    && str_contains($layout, '$subtitleX = $brandX + $labelWidth + 0.8;')
+    && str_contains($layout, '$pdf->Text($brandX, $footerBaseline, $brandLabel);')
+    && str_contains($layout, '$pdf->Text($subtitleX, $footerBaseline, $subtitle);')
+    && str_contains($layout, 'footer signature would overlap website')
+    && !str_contains($layout, '$pdf->Cell($labelWidth + 1.2,'));
 $check('QR uses opt-in blue and caption color on both sides',
     str_contains($layout, 'PrismaFiscalBlueQrPng::DIGITAL_INVOICE_RGB')
     && substr_count($layout, 'SetTextColor(140, 155, 179)') === 2);

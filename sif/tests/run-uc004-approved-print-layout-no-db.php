@@ -185,9 +185,14 @@ $check('A true IVA label retains frozen Quota IVA source field',
 $check('Qr color and legends use requested digital palette only',
     str_contains($layout, 'PrismaFiscalBlueQrPng::DIGITAL_INVOICE_RGB')
     && substr_count($layout, 'SetTextColor(140, 155, 179)') === 2);
-$check('Footer subtitle follows Associació PrisMa without fixed blank cell',
-    str_contains($layout, '$labelWidth = $pdf->GetStringWidth($footerLabel);')
-    && str_contains($layout, '$pdf->Cell($labelWidth + 1.2,'));
+$check('Footer has directly adjacent brand and subtitle text runs',
+    str_contains($layout, '$brandX = 14.0;')
+    && str_contains($layout, '$footerBaseline = 286.5;')
+    && str_contains($layout, '$labelWidth = $pdf->GetStringWidth($brandLabel);')
+    && str_contains($layout, '$subtitleX = $brandX + $labelWidth + 0.8;')
+    && str_contains($layout, '$pdf->Text($brandX, $footerBaseline, $brandLabel);')
+    && str_contains($layout, '$pdf->Text($subtitleX, $footerBaseline, $subtitle);')
+    && !str_contains($layout, '$pdf->Cell($labelWidth + 1.2,'));
 $check('Footer is minimal and total pages are computed by tFPDF',
     str_contains($layout, '$pdf->AliasNbPages()')
     && str_contains($layout, '— Formació psicopedagògica')
