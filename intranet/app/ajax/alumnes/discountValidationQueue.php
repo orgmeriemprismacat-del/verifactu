@@ -19,14 +19,15 @@ try {
         || (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) {
         throw new RuntimeException('DISCOUNT_QUEUE_REQUEST_INVALID', 403);
     }
-    $root = dirname(__DIR__, 3);
-    require $root . '/app/inc/comprovarSessio.php';
-    require_once $root . '/app/IntranetDiscountSectionAccess.php';
-    require_once $root . '/app/DiscountValidationQueueReader.php';
-    require_once $root . '/app/NoviceSecretaryRuntimeGate.php';
-    require_once $root . '/app/UC019SecretaryAccess.php';
-    require_once $root . '/app/UC020bSecretaryEvidenceGate.php';
-    require_once $root . '/app/ConnexioWeb.php';
+    // The shared session bootstrap assigns its own $root in this include scope.
+    // File-relative paths keep subsequent dependencies independent of that state.
+    require dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
+    require_once dirname(__DIR__, 2) . '/IntranetDiscountSectionAccess.php';
+    require_once dirname(__DIR__, 2) . '/DiscountValidationQueueReader.php';
+    require_once dirname(__DIR__, 2) . '/NoviceSecretaryRuntimeGate.php';
+    require_once dirname(__DIR__, 2) . '/UC019SecretaryAccess.php';
+    require_once dirname(__DIR__, 2) . '/UC020bSecretaryEvidenceGate.php';
+    require_once dirname(__DIR__, 2) . '/ConnexioWeb.php';
 
     IntranetDiscountSectionAccess::actor((bool) ($configOk ?? false), 'READ');
     DiscountValidationQueueReader::assertCsrf($_POST['csrfToken'] ?? null);
