@@ -106,7 +106,7 @@ try {
                 . "SOURCE_TYPE, SOURCE_ID, REVIEW_AFTER, ESTAT "
                 . "FROM credit_balance "
                 . "WHERE UPPER(REPLACE(REPLACE(REPLACE(COALESCE(HOLDER_NIF_CIF,''), ' ', ''), '-', ''), '.', ''))=? "
-                . "ORDER BY UUID_CREDIT LIMIT 100"
+                . "ORDER BY UUID_CREDIT LIMIT 101"
             );
             $q->execute([$holderNif]);
             return $q->fetchAll(\PDO::FETCH_ASSOC);
