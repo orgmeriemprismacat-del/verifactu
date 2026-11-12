@@ -1,0 +1,40 @@
+# PAY-DEV AEAT / UC010 — candidata de reparació, no executar ara
+
+**Data:** 12/11/2026. **Decisió:** EXEC-AEAT-UC010-NULL-HASH-RECONCILIATION-2026-11-12-02.
+
+## Què està comprovat
+
+V3 14:51 UTC: 145 SQL d'origen; 60 al registre amb hash correcte, 85 absents, 1 seed sense registre, cap taula o columna absent segons MigrationRunner; 2 registres fiscals amb singleton consistent. No està auditada tota la cadena. 16 triggers UC010 esperats però 0 visibles. El resultat UC010 16:05 UTC verifica 0 versions, declaracions i activacions; 1 singleton LOCK_VERSION=0 punter NULL; 0 incidències de precondicions, 6 FKs. Metadades: 192 CHECK ENFORCED, 169 InnoDB. La presència no prova execució de les 85.
+
+## Canvis de la PR
+
+- 2026_11_12_000001_uc010_reject_null_payload_hash.sql: només dos triggers BEFORE INSERT, cos igual al rellotge autoritatiu anterior excepte IS NULL explícit abans del NOT REGEXP del payload hash. Exigeix 16 triggers canònics previs.
+- Uc010MigrationSafetyGuard: nou cas fail-closed, rebutja un conjunt parcial i un replay quan el nou predicat ja està instal·lat.
+- 2026_11_12_000002_uc090_reviewer_action_capacity.sql: correció de 30 a mínim 40 per ACTION_CODE, sense reduir amplades superiors. La columna de DEV ja és VARCHAR(40), per tant s'espera DO 0.
+- Dos tests de fonts offline: validen forma exacta i absència d'altres escriptures directes. No substitueixen MySQL8.
+
+## Per què NO aplicar a sif_dev avui
+
+El MigrationRunner recorre totes les SQL no registrades abans d'arribar a les noves. L'informe V3 ha trobat 13 reexecutions no segures i altres efectes condicionals/dinàmics; un intent pot fer DDL parcial amb commit implícit. Falten 85 registres del ledger de migracions i 1 seed; mai fer INSERT de SHA com si fossin executats ni obrir SCHEMA_AUDIT sense contracte acreditat.
+
+La matriu de conciliació per cadascuna de les 85 exigeix: fitxer SHA256 desplegat, verificació de DDL/índex/constraints/triggers i dades, prova de backfill si existeix, classificació (absent, parcial, equivalent observat no executat, executat amb prova), acció selectiva additiva i postflight. Una coincidència física no s'inscriu com a execució històrica.
+
+## Seqüència tècnica per preparar l'operació
+
+1. Conservar còpia restaurable de sif_dev i evidència V3/consulta de metadades. Mai reconstruir la cadena ni tocar les factures A2026/002925 i A2026/002926.
+2. Resoldre l'origen i els efectes de cadascuna de les 85 SQL. La migració UC087 comercial_operation_party.NIF_CIF de 20 a mínim 30 és candidata de reexecució real; comprovar metadades i integritat abans. Les 192 CHECK, 169 motors i les 6 FKs UC010 ja concorden.
+3. Executar el seed canònic de forma serialitzada, comparant LAST_FISCAL_ORDER/LAST_HASH i registres abans/després, i registrar SHA256 només després d'execució real. NO emprar run-migrations.php només per seed perquè executaria primer les 85.
+4. Instal·lar els 16 triggers uc010 en seqüència versionada i amb pre/post. El compte sif_env_dev té ALL sobre sif_dev però log_bin=1/trust_function_creators=0 i no consta SUPER global. La identitat privilegiada i el DEFINER de mínims permisos requereixen decisió administrativa, sense deixar root com a DEFINER permanent.
+5. Només després executar la correcció dels 2 triggers, la migració UC090 (idempotent sobre el VARCHAR(40) de DEV) i els tests de comportament en MySQL8 aïllat.
+6. Repetir V3/preflight amb noms i SHA actuals, comparar triggers, guardes i cadena, i exigir 0 fallades abans d'invocar el worker AEAT TEST. No activar remissions ni SMTP en aquesta fase.
+
+## Proves
+
+Comprovacions sense BD:
+
+    php sif/tests/run-uc010-null-hash-repair-offline.php
+    php sif/tests/run-uc090-action-width-repair-offline.php
+
+Proves pendents i obligatòries en esquema descartable MySQL8 sif_test*: crear la versió DRAFT amb hash vàlid (acceptada), hash NULL (rebutjat), hash malformat (rebutjat), transició il·lícita (rebutjada); declaració APPROVED amb hash vàlid, NULL (rebutjat) i malformat (rebutjat); confirmar inviolabilitat de l'auditoria i tancament davant de replay/interrupció. Per UC090 provar VARCHAR(30), 40 i 64, comprovant les definicions i que cap valor es trunca.
+
+**No hi ha prova MySQL8 ni permisos root executats en aquesta PR.** No canviar preflight-aeat-worker.php, run-aeat-worker.php ni MigrationRunner::inspect.
