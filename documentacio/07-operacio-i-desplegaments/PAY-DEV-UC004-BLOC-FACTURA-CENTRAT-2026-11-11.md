@@ -68,3 +68,43 @@ No es canvia `PrismaTfpdfCanvas::fillCurvedHeaderAccent()`; simplement
 - Les dades fiscals congelades es mostren sense modificar; si el nom d'emissor antic requereix revisió, es fa en un flux separat, no canviant silenciosament el PDF.
 - Només canvien les funcions de maquetació `header()`, `headerVerticalOffset()`, `cardHeight()` i `card()`. No canvien el QR, imports, descomptes, totals, peu, AEAT, SMTP, Redsys, workers o custòdia.
 - Proves sense BD: combinacions 30/35/40 mm × 1/2/3 dates. Desplegar el PHP per FTP amb backup i validar el PDF tFPDF real a Comvive.
+
+
+## Ajusts de llegibilitat i peu final (12/11/2026)
+- El QR i la targeta es desplacen cap al marge superior: `frameY=4,8 mm`,
+  `qrY=11,5 mm`, títol `y=5,3 mm`; queda 2 mm entre etiqueta i bitmap QR.
+  S'estalvia espai vertical de capçalera sense canviar la mida de 30–40 mm,
+  la matriu fiscal, el nivell de correcció o la URL AEAT.
+- Nou divisor: `max(qrSize + 21,5 mm, 54,1 mm)`; QR 30, 35 i 40 mm
+  produeixen capçaleres de 54,1, 56,5 i 61,5 mm. El marge mínim conserva
+  les tres possibles dates fiscals congelades, i el desplaçament vertical
+  de FACTURA s'adapta a l'espai, sense generar cap data artificial.
+- EMISSOR/DESTINATARI: títols 9,6 pt, noms 10,6 pt, dades 9,5 pt;
+  nom situat a y+13 mm en lloc de y+15 mm; caixa mínima 42 mm i creixement
+  calculat per a dades multilineals, amb espai inferior >=5 mm.
+- Lletra general més gran: seccions 11,4 pt, capçalera de taula 9,3 pt,
+  conceptes/imports 9,7 pt i interlineat 5,3 mm. S'han conservat el
+  padding lateral de conceptes de 5 mm, el superior de 4 mm i la seva
+  alçada mínima de 15 mm.
+- Resum: base i IVA 9,4 pt; TOTAL FACTURA 12 pt en negreta blava,
+  amb reducció de mida **només si el valor excedeix el seu requadre**.
+  Es conserva el fons clar, la ratlla fina i l'absència d'un ressalt blau.
+- Nota d'exempció E1: títol 9,7 pt, text 9 pt i alçada automàtica segons
+  els salts de línia.
+- Peu minimalista escollit: `Associació PrisMa — Formació psicopedagògica`
+  a l'esquerra; `www.prisma.cat | Pàg. N de M` a la dreta en una sola
+  línia. El total M és real: `AliasNbPages()` és compatible amb el
+  tFPDF Unicode inclòs; no s'imprimeix per duplicat l'adreça fiscal.
+  **No es modifica l'emissor congelat al registre fiscal**, visible
+  a la targeta EMISSOR del cos del PDF.
+- Proposta de colors posposada: QR `#7B8FB6` i llegendes `#8C9BB3`.
+  Contrast teòric sobre blanc de 3,26:1 i 2,82:1, respectivament. El
+  QR conserva l'original `#22488C` (8,85:1) i les llegendes
+  originals fins a una prova real d'impressió/escaneig.
+- Aquesta PR només canvia `PrismaBrandedTfpdfInvoiceLayout.php`,
+  proves i documentació. No canvia workers, cobraments, mails, AEAT,
+  dades, documents READY ni esquema.
+- PAY-DEV: fer backup i actualitzar el PHP per FTP.
+  Generar una previsualització amb l'script CLI de la factura fiscal
+  congelada A2026/002922. Revisar visualment **la versió real de tFPDF**.
+  Les comprovacions estàtiques no substitueixen una prova de renderitzat.
