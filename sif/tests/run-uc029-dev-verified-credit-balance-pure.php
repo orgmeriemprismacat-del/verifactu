@@ -79,7 +79,8 @@ $r = $read($claim, [$binding], [$credit]);
 $assert($r['monetary_available_cents'] === 3500, 'SIF fixture amount in exact cents');
 $assert($r['promotional_available_cents'] === 0, 'no promotional amount mixed');
 $assert($r['eligible_credit_count'] === 1, 'one eligible source');
-$assert(!isset($r['holder_nif_cif'], $r['uuid_credit']), 'minimal output');
+$assert(!array_key_exists('holder_nif_cif', $r)
+    && !array_key_exists('uuid_credit', $r), 'minimal output');
 
 $r = $read($claim, [$binding], [array_replace($credit, ['IMPORT_DISPONIBLE'=>'15.00'])]);
 $assert($r['monetary_available_cents'] === 1500, 'partial credit spend observable');
