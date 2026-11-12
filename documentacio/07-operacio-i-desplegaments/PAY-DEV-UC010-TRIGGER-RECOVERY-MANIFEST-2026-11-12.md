@@ -31,19 +31,24 @@ Llista de **16 definicions finals UC010 anteriors a la reparació del hash NULL*
 
 **Hash NULL:** les dues definicions de `2026_10_08_000007_harden_uc010_authoritative_clock.sql` són encara les versions històriques abans del canvi `IS NULL`. La candidata de la PR #1724 les substitueix només **després** d'una instal·lació completa i una evidència de pre/post. No deixar la instal·lació intermèdia en servei amb fluxos UC010 d'escriptura.
 
-## Requisits previs per provar-ho fora de DEV
+## Pla revisat: sense crear cap base de dades addicional
 
-1. Preparar una base de dades *descartable* `sif_test_uc010_*` a MySQL 8, amb estructura suficient per a les taules i claus utilitzades, sense dades personals ni factures. Construir-la amb un procés aïllat revisat, no copiant secrets de PAY-DEV.
-2. Comparar les 16 definicions finals i referències SQL amb el manifest i el catàleg de migracions. Provar primer l'absència total i fallar si n'hi ha algun de parcial, alien o amb un altre cos. A DEV no fer `DROP TRIGGER IF EXISTS` com a mecanisme de recuperació genèric.
-3. Decidir un **`DEFINER` permanent de mínims privilegis**, diferent de `root`. MySQL executa triggers en context de `DEFINER`: revisar `TRIGGER` de taula subjecta, `SELECT` sobre `OLD/NEW`, `UPDATE` quan hi ha `SET NEW`, i els drets dels `SELECT` interns. L'actor d'instal·lació administratiu pot necessitar `SUPER` per la configuració de binlog i `SET_USER_ID` o equivalent per assignar un `DEFINER` diferent. No atorgar aquests privilegis globals al runtime `sif_env_dev`.
-4. En una **finestra d'aïllament dels escriptors UC010**, crear les 16 definicions sobre la fixture respectant l'ordre, comprovar `SHOW CREATE TRIGGER`, `DEFINER`, característiques `sql_mode`, `ACTION_ORDER` i hashes/normalització del cos. Triggers tenen DDL amb commit implícit: simular una fallada al 1r, al 8è i a l'últim, deixar estat `REVIEW` i no registrar èxit parcial.
-5. Executar **només en fixture** la reparació dels 2 `BEFORE INSERT` i el test `sif/tests/run-uc010-null-hash-mysql8.php`: hash vàlid, NULL, malformat, DRAFT/APPROVED, immutabilitat, errors `SQLSTATE 45000` i `ROLLBACK`. Verificar que el `DEFINER` definit pot executar-los, sense tenir permisos elevats per a operacions habituals.
-6. Preparar una acta separada per a una instal·lació DEV autoritzada: operari, compte, backup restaurable, freeze dels escriptors, fitxers/hash, ordre, resultats per trigger, `DEFINER`, postflight i procediment d'aturada. **No deduir cap execució de les 85 migracions absents** només perquè un trigger de la seva font existeix.
+**Restricció explícita de la responsable del projecte:** no crear noves bases de dades de prova, ni `sif_test_uc010_*` ni clons de `sif_dev`. No oferir ni executar proves destructives sobre cap dels entorns existents. La prova `sif/tests/run-uc010-null-hash-mysql8.php` conserva per seguretat el seu bloqueig de connexió a `sif_dev`; queda **pendent/no executable amb aquesta estratègia**. No retirar el bloqueig per fer-la passar sobre dades existents.
+
+### Preparació sense canvis de base de dades
+
+1. Verificar amb tests offline l'origen i la comparació de les 16 definicions finals, incloent ordre dels dos `BEFORE INSERT ON sif_version_activation`, hash `NULL`, signatures, diferències i dependències. No presentar una inspecció estàtica com una prova funcional MySQL 8.
+2. Completar consultes `SELECT` / `information_schema` sobre `sif_dev`: esquema, permisos, contraintes CHECK, integritat dels registres UC010, seed fiscal i reconciliació dels 85 fitxers sense assentament. Cap `CREATE/DROP/ALTER`, `UPDATE` ni inserció al ledger.
+3. Preparar el paquet **operatiu encara no executable** amb les 16 definicions canòniques, una aplicació controlada posterior de les dues correccions `IS NULL`, comprovacions de `DEFINER` de mínims privilegis, binlog, còpia restaurable i instruccions de parada. Comprovar que els fitxers de migració històrics no canvien de hash. No executar `run-migrations.php`.
+4. Avaluar la finestra de manteniment real sobre `sif_dev` amb escriptors UC010 aturats, còpia restaurable verificada, persona/actor autoritzat, pla de retorn al servei i autorització **explícita i separada** per al DDL. La instal·lació de triggers no és transaccional; en cas d'error, interrompre, inspeccionar estat i revisar manualment. No experimentar amb interrupcions de DDL sobre DEV.
+5. **Només després d'autorització específica**, executar les definicions sobre `sif_dev` per ordre verificat i validar amb `SHOW CREATE TRIGGER`, `information_schema.TRIGGERS` i metadades de `DEFINER`/`ACTION_ORDER`. Les proves funcionals eventuals sobre DEV necessiten autorització independent i un pla de neteja auditable: no és lícit fingir que una transacció amb `ROLLBACK` reverteix DDL.
+
+Aquest pla **no equival** a executar una prova funcional completa MySQL 8 en un entorn aïllat. Cal deixar les proves de trigger amb dades mutades, els escenaris d'interrupció i el runner de fixture com a **no executats/no acreditats**, i acceptar conscientment aquesta limitació abans de qualsevol operació a DEV. No utilitzar `sif_pre` o producció per substituir el laboratori sense un mandat explícit.
 
 ## Bloquejos i criteri de sortida
 
 - A **DEV** actualment 0/16 triggers; el recompte 0 amb privilegi `TRIGGER` és evidència d'absència, no prova de la causa ni del moment en què es van ometre.
-- Cal validar en fixture el procediment de creació amb binlog i permisos, les dues definicions amb `NULL`, el resultat de transaccions i el contracte UC010. No canviar cap variable global només per fer passar la prova.
+- Queden pendents les proves funcionals en MySQL8 aïllat perquè no es crearà cap BD addicional. A DEV, només observacions de lectura fins que s'autoritzi un paquet de recuperació controlada. No canviar cap variable global només per fer passar una prova.
 - Encara que s'instal·lin correctament els triggers, `SCHEMA_AUDIT` continuarà fallant mentre faltin registres acreditats de les 85 SQL i del seed. Cal resoldre la conciliació dels efectes i el ledger amb un procediment auditable separat. El worker AEAT segueix sense cap bypass.
 
 **Acció d'aquest document:** només planificació i font de veritat per al futur paquet de reparació. **No hi ha cap DDL, cap fix de ledger, cap `root`, cap enviament AEAT ni fusió a `main`.**
