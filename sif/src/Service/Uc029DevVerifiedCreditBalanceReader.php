@@ -102,6 +102,11 @@ final class Uc029DevVerifiedCreditBalanceReader
             }
             $total += $available;
             ++$count;
+            if ($count > 1) {
+                // The pilot grants exactly one tagged fixture per holder.
+                // Fail closed instead of silently doubling a corrupted seed.
+                throw SifException::conflict('Duplicate eligible DEV credit fixture');
+            }
         }
 
         // No NIF, Moodle ID, UUID_CREDIT or personal data leave the SIF.
