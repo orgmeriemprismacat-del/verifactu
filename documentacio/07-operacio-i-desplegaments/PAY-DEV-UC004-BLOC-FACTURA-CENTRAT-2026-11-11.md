@@ -108,3 +108,17 @@ No es canvia `PrismaTfpdfCanvas::fillCurvedHeaderAccent()`; simplement
   Generar una previsualització amb l'script CLI de la factura fiscal
   congelada A2026/002922. Revisar visualment **la versió real de tFPDF**.
   Les comprovacions estàtiques no substitueixen una prova de renderitzat.
+
+
+## Ajust addicional del 12/11/2026 — proporcions, colors i IVA
+- Marca de PrisMa: el logo transparent es dibuixa a x=15,5 mm en lloc de x=18,5 mm, mantenint l'amplada màxima de 52 mm i el PNG original.
+- Capçalera amb QR: marc y=5,8 mm; etiqueta `QR TRIBUTARI` a y=7,6 mm, altura 4,2 mm; codi a y=13,6 mm. Queden **1,8 mm** entre marc i etiqueta, **1,8 mm** entre etiqueta i QR, i **1,8 mm** sota la llegenda final. La llegenda sota el QR comença 0,4 mm després de la matriu; es manté l'espai de silenci blanc original.
+- El divisor de capçalera es calcula `max(qrSize + 24,0, 54,5)`. Proves de QR 30/35/40 mm i fins a tres dates, conservant almenys 4 mm fins al divisor. No es retallen camps ni es redueix la matriu fiscal.
+- QR per a factura digital: modules `#7B8FB6` i llegendes `QR TRIBUTARI` / `VERI*FACTU` `#8C9BB3` (mides 8,0/8,1 pt). `PrismaFiscalBlueQrPng::fromGrayscale()` conserva el blau fosc antic per a consumidors genèrics i ofereix un opt-in a `DIGITAL_INVOICE_RGB` només en factures PrisMa. No es modifica l'URL, el patró ni la zona blanca.
+- Comprovació digital prèvia sobre el QR extret de la factura de prova: dos lectors han descodificat el color suau a 130 píxels; a 120 píxels, un lector ho ha aconseguit i l'altre ha fallat. No es tracta d'una garantia universal i queda pendent validar la renderització tFPDF final.
+- Pastilla `FACTURA`: text verticalment centrat amb marge teòric de 1,9 mm a cada banda; lletra F1 13,8 pt i títols especials 10,6 pt amb ajust automàtic. Número 19,2 pt i dates 10,8 pt, mantenint les comprovacions anti-desbordament.
+- Targetes fiscal emissor/destinatari: el canal horitzontal disminueix de 6 a 4 mm, targetes de 89 mm cadascuna (x=14 i 107), títols 10 pt, noms 11 pt, adreces/NIF 10 pt. Dades a y+12 mm (abans 13 mm), interlineat 5,9 mm i alçada calculada amb els mateixos amplades interiors de 79 mm.
+- Peu escollit: `Associació PrisMa` va seguit immediatament per `— Formació psicopedagògica` amb només 1,2 mm de marge després de l'amplada real calculada de l'etiqueta. No es modifica la paginació ni el text de la dreta.
+- La fila impresa **IVA** substitueix el text visible anterior `Quota IVA`. En cas d'exempció conserva `IVA (exempt E1)` o l'exempció congelada. La lectura del `Quota IVA:` fiscal congelat i els imports es mantenen sense modificacions.
+- Desplegament a PAY-DEV: fer backup i pujar **dos** fitxers de `sif/src/Service/`: `PrismaBrandedTfpdfInvoiceLayout.php` i `PrismaFiscalBlueQrPng.php`. No tocar canvas, fonts, logotip, workers ni base de dades.
+- Regressió: prova estàtica de proporcions i prova de paritat de mòduls de QR en els colors antic i nou; execució PHP/tFPDF i revisió visual a Comvive pendents.
