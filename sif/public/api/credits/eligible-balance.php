@@ -37,10 +37,19 @@ try {
     $course = getenv('SIF_UC029_DEV_BALANCE_COURSE_CODE');
     $general = getenv('SIF_INTERNAL_API_SECRET');
     $identitySecret = getenv('SIF_UC029_WEB_HMAC_SECRET');
+    $campus = is_string($origin) ? parse_url($origin) : false;
+    $campusOk = is_array($campus)
+        && ($campus['scheme'] ?? null) === 'https'
+        && is_string($campus['host'] ?? null)
+        && $campus['host'] !== ''
+        && $origin === 'https://' . $campus['host']
+        && $origin !== 'https://campus.prisma.cat'
+        && !isset($campus['port'], $campus['user'], $campus['pass'],
+            $campus['path'], $campus['query'], $campus['fragment']);
     if (!is_string($keyId) || trim($keyId) === ''
         || !is_string($secret) || strlen($secret) < 32
         || !is_string($pepper) || strlen($pepper) < 32
-        || !is_string($origin) || !str_starts_with($origin, 'https://')
+        || !$campusOk
         || !is_string($course) || preg_match('/^[A-Z0-9_-]{2,32}$/D', $course) !== 1
         || hash_equals($secret, $pepper)
         || (is_string($general) && $general !== '' && hash_equals($secret, $general))
