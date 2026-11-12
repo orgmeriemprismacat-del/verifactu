@@ -146,7 +146,7 @@ $check('No effect on fiscal issuance/AEAT/SMTP/worker source',
 
 
 $check('Fiscal issuer config cannot silently fall back in deployed environments',
-    str_contains($sifConfig, "'name' => getenv('SIF_ISSUER_NAME') ?: ($allowLocalFixtureFallback")
+    str_contains($sifConfig, "'name' => getenv('SIF_ISSUER_NAME') ?: (\$allowLocalFixtureFallback")
     && str_contains($sifConfig, "? 'Associació per al Desenvolupament Infantil i Familiar PrisMa' : '')")
     && !str_contains($sifConfig, "'name' => getenv('SIF_ISSUER_NAME') ?: 'Associacio PrisMa'"));
 $check('Recipient city and province are printed as one line without rewriting frozen data',
