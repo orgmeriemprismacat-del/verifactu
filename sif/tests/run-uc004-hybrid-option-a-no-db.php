@@ -33,7 +33,7 @@ $check('Header is flat: no two-tone wash or curvature painted',
 $check('No added bar, only approved owner transparent PNG',
     str_contains($layout, 'logo_prisma_sense_subtitol.png')
     && str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
-    && str_contains($layout, 'Image($logoPath, 15.5, $logoY')
+    && str_contains($layout, 'Image($logoPath, 14.0, $logoY')
     && !str_contains($layout, '$barHeight =')
     && !str_contains($layout, 'Rect(14.0, $barY'));
 $check('FACTURA badge size is measured from actual text and centered in the header',
