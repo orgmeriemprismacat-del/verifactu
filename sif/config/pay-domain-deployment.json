@@ -25,6 +25,8 @@
     "config/discount-evidence.php",
     "database/migrations/2026_10_26_000001_add_atomic_incident_commands.sql",
     "database/migrations/2026_10_26_000002_uc087_academic_participant_capacity.sql",
+    "database/migrations/2026_11_12_000001_uc010_reject_null_payload_hash.sql",
+    "database/migrations/2026_11_12_000002_uc090_reviewer_action_capacity.sql",
     "database/migrations/2026_06_02_000001_create_sif_core.sql",
     "database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql",
     "database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql",
