@@ -33,7 +33,7 @@ $check('Header is flat: no two-tone wash or curvature painted',
 $check('No added bar, only approved owner transparent PNG',
     str_contains($layout, 'logo_prisma_sense_subtitol.png')
     && str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
-    && str_contains($layout, 'Image($logoPath, 18.5, $logoY')
+    && str_contains($layout, 'Image($logoPath, 15.5, $logoY')
     && !str_contains($layout, '$barHeight =')
     && !str_contains($layout, 'Rect(14.0, $barY'));
 $check('FACTURA badge size is measured from actual text and centered in the header',
@@ -80,7 +80,7 @@ $check('Digital QR opt-in and symmetric card are visual-only',
     && str_contains($layout, 'SetTextColor(140, 155, 179)'));
 $check('QR keeps its source matrix and minimal page footer',
     str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale(')
-    && str_contains($layout, '$frameY = 4.8;')
+    && str_contains($layout, '$frameY = 5.8;')
     && str_contains($layout, '$pdf->AliasNbPages()')
     && str_contains($layout, ' de {nb}'));
 $check('VAT E1 legal notice and fiscal values are unchanged',
