@@ -7,7 +7,7 @@ use Prisma\Sif\Aeat\{
     SerialWorker,
     SoapTransport
 };
-use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner, AeatDevTestKnownDriftGate};
+use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner, AeatOperationalReadinessInspector};
 use Prisma\Sif\Service\{AeatPreflight, InvoiceTypeCoverageAuditService};
 
 if (PHP_SAPI !== 'cli') {
@@ -90,6 +90,15 @@ if ($sendTest) {
     }
 }
 
+// Explicit DEV send arm, even when invoking the canonical worker directly
+// rather than through the Comvive no-argument wrapper. The operational
+// inspector itself never arms or sends anything.
+if ($sendTest && $appEnvironment === 'development'
+    && getenv('SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED') !== '1') {
+    fwrite(STDERR, "AEAT TEST DEV delivery is disabled; no record was sent.\n");
+    exit(1);
+}
+
 $configuredEndpoint = trim((string) ($aeat['endpoint'] ?? ''));
 if ($configuredEndpoint === '' || !hash_equals($expectedEndpoint, $configuredEndpoint)) {
     fwrite(STDERR, "Configured AEAT endpoint does not match selected AEAT mode.\n");
@@ -122,20 +131,23 @@ try {
     );
     $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
-    $stage = 'SCHEMA_AUDIT';
-    $migrationRunner = new MigrationRunner(dirname(__DIR__) . '/database');
-    $schemaChecks = $migrationRunner->inspect($db);
-    $devTestKnownDrift = null;
-    if (in_array(false, $schemaChecks, true)) {
-        // This exception is opt-in, limited to the exact observed sif_dev
-        // drift and AEAT TEST. It is NOT a successful migration audit, and is
-        // NEVER accepted for production, PRE or general-purpose test schemas.
-        // Its gate independently verifies the full global fiscal chain.
-        if (!AeatDevTestKnownDriftGate::enabled($config)) {
+    // AEAT consumes a narrow fiscal runtime contract, not the history of
+    // unrelated WEB/discount/USOC migrations. This inspector does NOT read
+    // sif_schema_migration or sif_seed_migration and remains fail-closed on
+    // missing fiscal tables, integrity constraints or broken global chain.
+    $stage = 'AEAT_OPERATIONAL_AUDIT';
+    $operational = (new AeatOperationalReadinessInspector())
+        ->inspect($db, $appEnvironment);
+
+    // Preserve the pre-existing full deployment audit for PRE/PROD until
+    // separately reviewed. DEV AEAT TEST must not depend on 85 unrelated
+    // historical ledger rows; it still passes the operational audit above.
+    if (in_array($appEnvironment, ['preproduction', 'production'], true)) {
+        $stage = 'SCHEMA_AUDIT';
+        $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
+        if (in_array(false, $schemaChecks, true)) {
             throw new \RuntimeException('SIF schema is not ready for AEAT worker.');
         }
-        $devTestKnownDrift = (new AeatDevTestKnownDriftGate())
-            ->assertReady($db, $migrationRunner, $schemaChecks);
     }
 
     $stage = 'INVOICE_TYPE_SCOPE';
@@ -157,11 +169,10 @@ try {
     $stage = 'QUEUE_PROCESS';
     $result = $worker->runOnce(in_array('--recover-stale', $argv, true));
     $result['aeat_mode'] = $mode;
-    $result['schema_policy'] = $devTestKnownDrift !== null
-        ? 'LIMITED_DEV_AEAT_TEST_KNOWN_DRIFT'
-        : 'STRICT_MIGRATION_AUDIT';
-    $result['full_global_chain_prechecked'] = $devTestKnownDrift !== null
-        && ($devTestKnownDrift['full_chain_verified'] ?? false) === true;
+    $result['schema_policy'] = in_array($appEnvironment, ['preproduction', 'production'], true)
+        ? 'AEAT_OPERATIONAL_AND_DEPLOYMENT_AUDIT'
+        : 'AEAT_OPERATIONAL_TEST';
+    $result['full_global_chain_prechecked'] = ($operational['full_chain_verified'] ?? false) === true;
     if ($mode === 'production' && $releaseGate !== null) {
         $result['release_id'] = $releaseGate->releaseId();
     }
@@ -173,8 +184,8 @@ try {
     // certificate paths, payment data, SOAP payloads or DS_ORDER. In
     // particular SCHEMA_AUDIT is not an AEAT rejection or an attempted send.
     $safeStage = in_array($stage, [
-        'TRANSPORT_SETUP','SIF_DATABASE','SCHEMA_AUDIT',
-        'INVOICE_TYPE_SCOPE','SERIAL_WORKER_SETUP','QUEUE_PROCESS',
+        'TRANSPORT_SETUP','SIF_DATABASE','AEAT_OPERATIONAL_AUDIT',
+        'SCHEMA_AUDIT','INVOICE_TYPE_SCOPE','SERIAL_WORKER_SETUP','QUEUE_PROCESS',
     ], true) ? $stage : 'UNKNOWN';
     echo json_encode([
         'ok' => false,
