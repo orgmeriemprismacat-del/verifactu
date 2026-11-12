@@ -23,11 +23,11 @@ foreach ([30.0, 35.0, 40.0] as $mm) {
     $html = '<style>.qr img{display:block;margin:1mm;width:'
         . $mm . 'mm;height:' . $mm . 'mm}</style>';
     $resolved = $qrSize->invoke($layout, $html);
-    $headerBottom = $resolved + 24.5;
-    $frameBottom = 13.7 + $resolved + 0.2 + 4.0 + 1.3;
+    $headerBottom = max($resolved + 21.5, 54.1);
+    $frameBottom = 11.5 + $resolved + 0.2 + 4.0 + 1.3;
     $cardsTop = $headerBottom + 8.0;
-    $check('Exact size ' . $mm . 'mm survives parsing and keeps 5mm of QR breathing room',
-        $resolved === $mm && $headerBottom - $frameBottom >= 5.0);
+    $check('Exact size ' . $mm . 'mm survives parsing and keeps at least 4mm below the QR card',
+        $resolved === $mm && $headerBottom - $frameBottom >= 4.0);
     $check('Header/cards separation stays 8mm for QR ' . $mm . 'mm',
         abs($cardsTop - $headerBottom - 8.0) < 0.0001);
 }
@@ -58,9 +58,17 @@ $check('Uniform header uses one background and no curve',
     && !str_contains($source, '$pdf->SetFillColor(232, 239, 250)'));
 
 $check('Cards use one consistent line rhythm and 5mm horizontal inset',
-    str_contains($source, 'max(44.0, 21.4 + $rows * 5.6)')
-    && str_contains($source, '$pdf->SetXY($x + 5.0, $y + 15.0)')
+    str_contains($source, 'max(42.0, 19.4 + $rows * 5.6)')
+    && str_contains($source, '$pdf->SetXY($x + 5.0, $y + 13.0)')
     && str_contains($source, '$pdf->MultiCell($width - 10.0, 5.6'));
+$check('QR position moves up, retaining the unchanged fiscal encoder',
+    str_contains($source, 'PrismaFiscalBlueQrPng::fromGrayscale($png)')
+    && str_contains($source, '$frameY = 4.8;')
+    && str_contains($source, '$qrY = 11.5;'));
+$check('Minimal footer has real total-page alias, no duplicate address',
+    str_contains($source, '$pdf->AliasNbPages()')
+    && str_contains($source, ' de {nb}')
+    && !str_contains($source, 'footerIssuerPostal'));
 $check('Totals card includes explicit symmetric interior spacing',
     str_contains($source, '$summaryHeight = 36.0;')
     && str_contains($source, '$y + 4.0')
