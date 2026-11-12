@@ -103,7 +103,16 @@ Confirmar `STORAGE_STATUS=READY` i hash coincident abans de donar el justificant
 per rebut; la confirmació/correu posterior i la revisió de Secretaria es
 verifiquen separadament. Un altre error requerirà el nou registre privat real.
 
-**Estat:** DOCUMENTAT i IMPLEMENTAT en la correcció candidata; PROVAT localment
-en l’abast anterior; NO DESPLEGAT ni verificat al hosting. La fusió a main i la
-validació real es registraran quan s’executin. Cap canvi a dades, permisos,
-flags, correus o pagaments de l’entorn.
+## Autorització de fusió
+
+Meriem indica expressament «integra-ho amb el main» el 12/11/2026 després de
+la presentació de la correcció i les proves. La decisió
+`DEC-UC116-INTEGRACIO-MAIN-2026-11-12-01`, al registre canònic, autoritza integrar
+la [PR #1718](https://github.com/orgmeriemprismacat-del/verifactu/pull/1718).
+L’execució i el SHA efectius de fusió es consignen a aquesta PR. Aquesta
+autorització no amplia l’abast a FTP, DDL, flags, permisos o desplegament.
+
+**Estat a l’autorització de fusió:** DOCUMENTAT, IMPLEMENTAT i PROVAT localment
+en l’abast anterior; NO DESPLEGAT ni verificat al hosting. La validació real
+continua pendent. Cap canvi a dades, permisos, flags, correus o pagaments
+de l’entorn.
