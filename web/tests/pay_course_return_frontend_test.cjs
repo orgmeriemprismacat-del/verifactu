@@ -48,7 +48,7 @@ function poll(f){const entry=[...f.timers.entries()].find(([,t])=>t.ms<10000);as
         assert.match(note.textContent,/fraccionat.*pendents/);
         assert.equal(detail.hidden,false);
         assert.match(detail.textContent,/PDF.*no|no acredita.*PDF/);
-        assert.match(detail.textContent,/correu s’ha enviat/);
+        assert.match(detail.textContent,/correu s’hagi enviat/);
         assert.doesNotMatch(detail.textContent,/ja s’ha enviat|PDF disponible/);
         assert.equal(f.timers.size,0);assert.equal(f.retry().hidden,true);
         for(const r of f.requests){assert.equal(r.url,'/ajax/consultar_estat_pagament_curs.php?view='+view);assert.equal(r.options.method,'GET');assert.equal(r.options.credentials,'same-origin');assert.equal(r.options.redirect,'error');assert.equal(r.options.body,undefined);}
