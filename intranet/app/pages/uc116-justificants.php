@@ -10,6 +10,13 @@ try {
     if(($_SERVER['REQUEST_METHOD']??'')!=='GET')throw new RuntimeException('METHOD_NOT_ALLOWED',405);
     require dirname(__DIR__).'/inc/comprovarSessio.php';
     [$actor]=UC116SecretaryAccess::actor((bool)($configOk??false));
+    $canWrite = false;
+    try {
+        UC116SecretaryAccess::actor((bool)($configOk??false), 'WRITE');
+        $canWrite = true;
+    } catch (RuntimeException $denied) {
+        if ($denied->getCode() !== 403) throw $denied;
+    }
     $csrf=UC116SecretaryAccess::csrf();
     $actorScope=hash('sha256',$actor);
 } catch(Throwable $error) {
@@ -22,7 +29,9 @@ header('Content-Type: text/html; charset=utf-8');
 <meta name="uc116-csrf" content="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
 <meta name="uc116-actor-scope" content="<?= htmlspecialchars($actorScope,ENT_QUOTES,'UTF-8') ?>">
 <title>Secretaria · Justificants de descompte</title></head>
-<body><main><h1>Revisió manual de justificants de descompte</h1>
+<body data-uc116-can-write="<?= $canWrite ? '1' : '0' ?>"><main><h1>Revisió manual de justificants de descompte</h1>
+<p><a href="/alumnes/validar-descomptes/">Tornar a Validació de descomptes</a></p>
+<?php if (!$canWrite): ?><p>Tens permís de consulta; la resolució requereix permís d’edició de l’apartat.</p><?php endif; ?>
 <p>Documentació sensible. Cada lectura i decisió requereix un permís explícit d’expedient. No s’envia cap correu ni es cobra des d’aquesta pantalla.</p>
 <section><h2>Expedients pendents autoritzats</h2>
 <button id="uc116-refresh" type="button">Carregar pendents</button>
@@ -41,3 +50,4 @@ header('Content-Type: text/html; charset=utf-8');
 <p id="uc116-decision-status" role="status"></p></section>
 <p>Després de registrar-la, la decisió pot quedar pendent de projecció comercial a WEB. Una denegació conserva la matrícula i s'aplica la tarifa corresponent, sense exigir una nova acceptació de preu. La validació no genera cap cobrament automàtic.</p>
 </main><script defer src="/js/uc116-secretaria.js"></script></body></html>
+

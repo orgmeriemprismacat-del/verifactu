@@ -1,0 +1,291 @@
+{
+  "date": "2026-11-12",
+  "baseline_main": "07bd9ec4405df96ab38fefb7064bfa611f5df7e4",
+  "decision": "DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02",
+  "environment": "Local PHP 8.4.27 / Node 24.22.1 / SQLite / jsdom, synthetic IO only",
+  "results": [
+    {
+      "suite": "intranet/tests/test-discount-validation-queue-reader.php",
+      "command": "php intranet/tests/test-discount-validation-queue-reader.php",
+      "assertions": 53,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "Discount validation queue reader: 53 checks PASS; synthetic statements only",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/test-discount-validation-queue-endpoint.php",
+      "command": "php intranet/tests/test-discount-validation-queue-endpoint.php",
+      "assertions": 23,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "Discount validation queue endpoint: 23 checks PASS; isolated synthetic requests only",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/test-discount-history-route.php",
+      "command": "php intranet/tests/test-discount-history-route.php",
+      "assertions": 41,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "PASS 41 history route/ACL/CSRF/page assertions (synthetic SQLite and IO; no MySQL or live services)",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/test-discounts-apartats-runtime.php",
+      "command": "php intranet/tests/test-discounts-apartats-runtime.php",
+      "assertions": 86,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "Discount apartats actor/ACL and explicit writer settings: 86 PASS / 0 FAIL; no DB/network.",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/uc116-secretary-enrollment-lookup-test.php",
+      "command": "php intranet/tests/uc116-secretary-enrollment-lookup-test.php",
+      "assertions": 40,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "uc116-secretary-enrollment-lookup: 40 checks OK",
+      "stderr": ""
+    },
+    {
+      "suite": "sif/tests/discount-evidence-enrollment-lookup-test.php",
+      "command": "php sif/tests/discount-evidence-enrollment-lookup-test.php",
+      "assertions": 59,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "discount-evidence-enrollment-lookup: 59 checks OK",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/test-discount-history-menu-shell.php",
+      "command": "php intranet/tests/test-discount-history-menu-shell.php",
+      "assertions": 41,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "PASS 41 history/menu/shell/page assertions (synthetic SQLite and bootstrap; no live services)",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/test-payment-link-menu-integration.php",
+      "command": "php intranet/tests/test-payment-link-menu-integration.php",
+      "assertions": 22,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "{\n    \"suite\": \"INTRA_DEV_PAYMENT_LINK_MENU_STATIC\",\n    \"checked\": 22,\n    \"passed\": 22,\n    \"failed\": [],\n    \"database_checked\": false,\n    \"http_checked\": false\n}",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/test-validation-page-bootstrap.php",
+      "command": "php intranet/tests/test-validation-page-bootstrap.php",
+      "assertions": 99,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "PASS 99 real validation page bootstrap assertions (synthetic session/DB/shell IO; no live services)",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/discount-validation-tables-dom.test.cjs",
+      "command": "node intranet/tests/discount-validation-tables-dom.test.cjs",
+      "assertions": 46,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "PASS 46 validation table DOM assertions (actual PHP view and JS; jsdom/synthetic API)",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/discount-validation-documentary-dom.test.cjs",
+      "command": "node intranet/tests/discount-validation-documentary-dom.test.cjs",
+      "assertions": 92,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "discount-validation-documentary-dom: 92 checks OK",
+      "stderr": ""
+    },
+    {
+      "suite": "intranet/tests/discounts-ui-permissions.test.cjs",
+      "command": "node intranet/tests/discounts-ui-permissions.test.cjs",
+      "assertions": 42,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "Discount PHP renderer and JS permission controls: 42 PASS / 0 FAIL (HTML/DOM/fetch fixtures; browser/host unverified).",
+      "stderr": ""
+    }
+  ],
+  "assertions_passed": 644,
+  "lint": [
+    {
+      "file": "intranet/app/DiscountValidationQueueReader.php",
+      "git_blob": "857684a175bda7a66cfadd2cf7eee12307cd5053",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/IntranetDevAccess.php",
+      "git_blob": "78ea0db799da78786e5e0dc78a85627c039f1ca5",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/IntranetDevHome.php",
+      "git_blob": "d01fc6b9ca4edf4a01a14c6bb93b63720bdb0937",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/IntranetDiscountHistoryAccess.php",
+      "git_blob": "5fd027faeb41dd1e34f99bf61f9f2e0b69f03228",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/IntranetDiscountSectionAccess.php",
+      "git_blob": "60c64cca8316a4ab6e802d1a4bfce8aba72216de",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/IntranetDiscountValidationView.php",
+      "git_blob": "919b5e641c605af4156a418932b51ac0bd2e01d2",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/IntranetPublicBoundary.php",
+      "git_blob": "b42d96e19572a2fc7dff33161c9c904c9a6647b8",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/LegacyMenuRoleVisibility.php",
+      "git_blob": "fc0192c126b36b8c9bfade2b70c17ff785a24402",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/SifInternalDiscountEvidenceQueueClient.php",
+      "git_blob": "dc769ec6956b1f9948100ab82f5bee5b3a130a4f",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/UC116DiscountSummaryAccess.php",
+      "git_blob": "ae15176e2d1af9eee7ff4d43d97af211b9aae250",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/ajax/alumnes/discountValidationQueue.php",
+      "git_blob": "94d2b4e108d93e3864b307193ddaca4d071962b9",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/ajax/alumnes/uc116ResumDescompte.php",
+      "git_blob": "4a2f3bb9788f15aa4765f029710700ede2d02c94",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/ajax/menu.php",
+      "git_blob": "dbecfd10b17db8b1f293a01324153832c0d10c03",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/ajax/uc116-justificants.php",
+      "git_blob": "dcb5c8bbdacdcdd529dceea7dc25ea8482593e24",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/pages/alumnes-descomptes-historics.php",
+      "git_blob": "4281434688bdb84fa3bf07bad84491d1ae5d3d96",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/pages/alumnes-validar-descomptes.php",
+      "git_blob": "84500c05847e91f94778cc604e89f3d946a0aa2e",
+      "passed": true
+    },
+    {
+      "file": "intranet/app/pages/dades-historic-validacio-descomptes.php",
+      "git_blob": "064fac7a6ed13f3fc3745be7260f5f4909ed7e17",
+      "passed": true
+    },
+    {
+      "file": "intranet/public/ajax/alumnes/discountValidationQueue.php",
+      "git_blob": "a60f46a33692d999a66f5ae24f4b626cc609f9fe",
+      "passed": true
+    },
+    {
+      "file": "intranet/public/dades-historic-validacio-descomptes.php",
+      "git_blob": "506c4a7a926d574ec1fa693798a15d8c83f056c6",
+      "passed": true
+    },
+    {
+      "file": "intranet/public/js/validar-descomptes-taules.js",
+      "git_blob": "ec2011c1cb75d05a5818012098070b7d66eeb416",
+      "passed": true
+    },
+    {
+      "file": "intranet/tests/discount-validation-documentary-dom.test.cjs",
+      "git_blob": "10d4fb58676a34ab0fd390f74eb71796fc6c2346",
+      "passed": true
+    },
+    {
+      "file": "intranet/tests/discount-validation-tables-dom.test.cjs",
+      "git_blob": "03485d746ffad4984f235b6190211f7b666e30c6",
+      "passed": true
+    },
+    {
+      "file": "intranet/tests/discounts-ui-permissions.test.cjs",
+      "git_blob": "4dc6e5aa9d4cb3dd9cd257b518b575669989f742",
+      "passed": true
+    },
+    {
+      "file": "intranet/tests/test-discount-history-menu-shell.php",
+      "git_blob": "2491193d395cd1a08e84d4eab50ceb063e72c7c2",
+      "passed": true
+    },
+    {
+      "file": "intranet/tests/test-discount-history-route.php",
+      "git_blob": "2ecb2f66aa0dd4547686edf0aa71cf6e8b634cfe",
+      "passed": true
+    },
+    {
+      "file": "intranet/tests/test-discount-validation-queue-endpoint.php",
+      "git_blob": "161cd41960041e641ac6b8e5c6e08d4c0617cd4d",
+      "passed": true
+    },
+    {
+      "file": "intranet/tests/test-discount-validation-queue-reader.php",
+      "git_blob": "1571641f5068601e5f043c88f0006eb6e4545b10",
+      "passed": true
+    },
+    {
+      "file": "intranet/tests/test-validation-page-bootstrap.php",
+      "git_blob": "b99ecc50ecc8db16fcf7bbcba479639147fe44bf",
+      "passed": true
+    },
+    {
+      "file": "intranet/tests/uc116-secretary-enrollment-lookup-test.php",
+      "git_blob": "44ffb3b016f49420fb744c291a8aa1c9c9de5330",
+      "passed": true
+    },
+    {
+      "file": "sif/public/api/discount-evidence/queue.php",
+      "git_blob": "021735c0fa91cdd40f283ab40e4b7bb967c6d89e",
+      "passed": true
+    },
+    {
+      "file": "sif/src/Service/DiscountEvidenceEnrollmentLookup.php",
+      "git_blob": "53b1e8b5c67eaee5f10cceb559518a2485e8d733",
+      "passed": true
+    },
+    {
+      "file": "sif/src/Service/DiscountSectionIntranetAcl.php",
+      "git_blob": "1c6b7b23763909527ff6b5937b7bde6a47808aa3",
+      "passed": true
+    },
+    {
+      "file": "sif/tests/discount-evidence-enrollment-lookup-test.php",
+      "git_blob": "d274d7933a24ec7a4e376452a3c00129530188aa",
+      "passed": true
+    }
+  ],
+  "limits": {
+    "mysql_migration_executed": false,
+    "live_hosting_checked": false,
+    "deployed": false,
+    "chromium_verified": false,
+    "browser_note": "Prior launch failed before browser startup with socket EPERM; no new Chromium run claimed."
+  }
+}

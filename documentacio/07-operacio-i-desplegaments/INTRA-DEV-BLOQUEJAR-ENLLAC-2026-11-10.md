@@ -6,7 +6,8 @@
 
 - Només **INTRA DEV**: intranet-dev.prisma.cat amb DocumentRoot intranet/public i BD intra_dev.
 - Només **SIF DEV**: pay-dev.prisma.cat amb DocumentRoot sif/public, SIF_ENV=development, BD sif_dev, WEB-DEV llegida per SIF via credencials limitades.
-- URL de la pantalla: https://intranet-dev.prisma.cat/facturacio-sif-bloquejar-enllac.php
+- URL de navegació després del desplegament: https://intranet-dev.prisma.cat/facturacio/gestio-pagaments/anullar-enllac-pagament/
+- URL antiga de compatibilitat: https://intranet-dev.prisma.cat/facturacio-sif-bloquejar-enllac.php. Ambdues arriben al mateix gateway autenticat; **l'ACL canònica és la fila existent** `apartats.URL='/facturacio-sif-bloquejar-enllac.php'`.
 - Menú: Facturació → Gestió de pagaments → Anul·lar enllaç de pagament.
 - No exposar els fitxers sota app/ al DocumentRoot ni executar cap SQL a producció.
 
@@ -21,6 +22,14 @@
 4. Desplegar **conjuntament** els fitxers PHP/JS/CSS modificats de la PR a INTRA DEV i el controlador/servei/guard SIF a PAY DEV, sense cap canvi a PRE/PROD. Fer còpia de seguretat de cada fitxer substituït; comprovar que el codi nou i la migració corresponen al mateix SHA.
 5. Executar, amb permisos de phpMyAdmin sobre **intra_dev**, intranet/database/migrations/2026_11_10_000001_payment_link_admin_menu_acl_dev.sql. Exigir preflight_ok=1 i comprovar les tres files de Facturació, Gestió de pagaments i Anul·lar enllaç. La migració és DML-only i idempotent; no altera usuaris/rols ni restableix ACL modificades.
 6. En «Developer → Gestionar accessos», verificar el permís de la nova ruta. Inicialment només SUPERADMIN. Si s'assigna Secretaria/Facturació, donar VISUALITZAR i EDITAR a la ruta i VISUALITZAR als dos pares; provar que retirar EDITAR impedeix el POST.
+
+## Revisió de navegació després de 193 commits de main (12/11/2026)
+
+- Correcció de la PR #1690 conciliada sobre el `main` actual, sense revertir la integració de Validar descomptes ni les seves dependències d'UI.
+- La navegació entra dins **Facturació → Gestió de pagaments → Anul·lar enllaç de pagament**, mantenint el mateix shell PrisMa, el mateix login, barra lateral i CSS. Es despleguen els pares en obrir la subpàgina i es marca `aria-current="page"`.
+- No cal actualitzar `apartats.URL` ni concedir rols nous. Els permisos `ROLS_VISUALITZAR` i `ROLS_EDITAR` de la fila antiga són els únics que comproven INTRA i SIF. Si la migració de #1674 encara no s'ha executat, l'apartat no existirà al menú.
+- Per FTP s'han de desplegar conjuntament `intranet/app/IntranetDevHome.php`, `intranet/app/IntranetDevAccess.php`, `intranet/app/IntranetPublicBoundary.php`, `intranet/public/.htaccess`, `intranet/public/css/intra-dev-access.css`, conservant també el gateway `intranet/public/facturacio-sif-bloquejar-enllac.php` i la pàgina privada `intranet/app/pages/facturacio-sif-bloquejar-enllac.php` de #1674.
+- El **Not Found** del servidor no es pot donar per resolt només amb la integració a GitHub: cal verificar que el DocumentRoot del domini DEV sigui `intranet/public`, que `.htaccess` s'apliqui i que la versió PHP del gateway estigui al FTP. OPcache pot necessitar invalidació. Les proves HTTP autenticades i de base de dades continuen pendents.
 
 ## Diagnòstic del menú deshabilitat (captura DEV 10/11/2026)
 

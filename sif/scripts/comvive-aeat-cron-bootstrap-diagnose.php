@@ -6,8 +6,14 @@
  * Compatible with older PHP binaries to diagnose an incorrect cron PHP version.
  * Delete this temporary diagnostic after troubleshooting.
  */
-if (isset($_SERVER['REQUEST_METHOD']) || isset($_SERVER['HTTP_HOST'])
-    || isset($_SERVER['REMOTE_ADDR'])) {
+// Plesk's PHP CLI task may inherit HTTP_HOST/REQUEST_METHOD/REMOTE_ADDR
+// environment variables. They do NOT make a CLI process an HTTP request.
+// Only reject a genuine HTTP execution context; never silently exit a cron
+// before reporting its PHP version, SAPI and private-path readiness.
+$isHttpRequest = PHP_SAPI !== 'cli'
+    && isset($_SERVER['REQUEST_METHOD'], $_SERVER['SERVER_PROTOCOL'])
+    && (isset($_SERVER['REMOTE_ADDR']) || isset($_SERVER['HTTP_HOST']));
+if ($isHttpRequest) {
     if (function_exists('http_response_code')) {
         http_response_code(404);
     }
@@ -36,6 +42,9 @@ $report = array(
     'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
     'read_only_business_data' => true,
     'sapi' => $sapi,
+    'cli_http_environment_inherited' => PHP_SAPI === 'cli'
+        && (isset($_SERVER['REQUEST_METHOD'])
+            || isset($_SERVER['HTTP_HOST']) || isset($_SERVER['REMOTE_ADDR'])),
     'php_version' => PHP_VERSION,
     'php_82_or_later' => version_compare(PHP_VERSION, '8.2.0', '>='),
     'entrypoint_layout_valid' => $layout,
@@ -126,6 +135,11 @@ if ($privateUsable) {
 }
 if ($report['report_written_to'] === 'NONE') {
     $report['status'] = 'REPORT_WRITE_UNAVAILABLE';
+    // Plesk's execution output becomes the fallback evidence when all
+    // private directories are unwritable; no path or runtime value is logged.
+    if (defined('STDERR')) {
+        fwrite(STDERR, "AEAT_CRON_PROBE_PRIVATE_WRITE_UNAVAILABLE\n");
+    }
 }
 echo json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), "\n";
 exit($report['status'] === 'BOOTSTRAP_CONTEXT_OK' && $report['report_written_to'] !== 'NONE' ? 0 : 1);

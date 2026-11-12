@@ -1,3 +1,5 @@
+> **INTRA DEV · Validar descomptes (12/11/2026):** [correcció segons el codi original i històric separat a Dades/Històric](07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12.md). Dues taules, accions per alumne i READ propi d’Històric. Proves locals amb dades sintètiques; migració i desplegament pendents.
+
 > **Intranet DEV/PRE — decisió vigent:** dominis separats a l'arrel `intranet-dev.prisma.cat` i `intranet-pre.prisma.cat`. La topologia compartida és històrica i no s'ha de desplegar. [Acord](../00-control/01-governanca/DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02.md); retorn SIF segellat per entorn, sessions i login HTTP pendents d'acreditació (#1576).
 
 # Documentació vigent del projecte VERI*FACTU / SIF

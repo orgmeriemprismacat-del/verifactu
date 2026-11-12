@@ -1,7 +1,10 @@
 <?php
 declare(strict_types=1);
 // Trusted private host configuration. No implicit roles or case grants.
-$roles=json_decode(getenv('SIF_UC116_ROLES_BY_ACTION_JSON')?:'{}',true,16,JSON_THROW_ON_ERROR);
+$roles=isset($intranetDiscountAuthorization)
+    && $intranetDiscountAuthorization instanceof \Prisma\Sif\Service\DiscountSectionIntranetAcl
+    ? $intranetDiscountAuthorization->evidenceRolesByAction()
+    : json_decode(getenv('SIF_UC116_ROLES_BY_ACTION_JSON')?:'{}',true,16,JSON_THROW_ON_ERROR);
 if(!is_array($roles))throw new RuntimeException('UC116 role configuration is invalid.');
 foreach($roles as $action=>$list) {
     if(!in_array($action,['READ_EVIDENCE','DECIDE_DISCOUNT','SUBMIT_EVIDENCE','PURGE_EVIDENCE'],true)||!is_array($list))

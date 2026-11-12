@@ -19,6 +19,11 @@ final class IntranetRuntimeEnvironment
         // Listing a key does not enable any feature or grant a SIF case right.
         foreach ([
             'SIF_INTERNAL_API_KEY_ID', 'SIF_INTERNAL_API_SECRET',
+            'SIF_INTERNAL_NOVICE_PROMOTION_URL', 'SIF_INTERNAL_NOVICE_PROMOTION_SIGNED_PATH',
+            'SIF_NOVICE_SECRETARY_DECISION_ENABLED',
+            'SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED',
+            'SIF_NOVICE_SECRETARY_PRODUCTION_ENABLED',
+            'SIF_NOVICE_WEB_WRITE_DSN', 'SIF_NOVICE_WEB_WRITE_USER', 'SIF_NOVICE_WEB_WRITE_PASSWORD',
             'SIF_INTERNAL_USOC_URL', 'SIF_INTERNAL_USOC_SIGNED_PATH',
             'SIF_UC019_SECRETARIA_DEV_ENABLED', 'SIF_USOC_MANAGE_ROLES',
             'SIF_UC116_SECRETARY_DEV_ENABLED', 'SIF_UC116_SECRETARY_ROLES',
@@ -179,3 +184,4 @@ final class IntranetRuntimeEnvironment
         return true;
     }
 }
+

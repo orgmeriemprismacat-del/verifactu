@@ -8,6 +8,7 @@ use Prisma\Sif\Http\Uc116EnrollmentFailureDiagnostic;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\DiscountEvidenceServices;
+use Prisma\Sif\Service\DiscountSectionIntranetAcl;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');header('X-Content-Type-Options: nosniff');
@@ -23,8 +24,6 @@ try {
     if(!is_string($raw)||strlen($raw)>3000000)throw SifException::validation('UC116 request is too large.');
     $uc116ManagePhase='SIF_RUNTIME';
     $config=require dirname(__DIR__,3).'/config/sif.php';
-    $uc116ManagePhase='UC116_POLICY';
-    $policy=require dirname(__DIR__,3).'/config/discount-evidence.php';
     $uc116ManagePhase='SIF_DATABASE';
     $db=ConnectionFactory::make($config);$auth=$config['internal_api']??[];
     $uc116ManagePhase='HMAC_AUTHENTICATION';
@@ -37,6 +36,12 @@ try {
         throw SifException::validation('Invalid UC116 case identifier.');
     $action=$p['action']??null;
     if(!in_array($action,['submit','preview','download','resolve'],true))throw SifException::validation('Unknown UC116 action.');
+    // This endpoint also serves the existing non-INTRA custody clients. Only
+    // the explicitly asserted staff channel uses the independent apartats check.
+    $intranetDiscountAuthorization = DiscountSectionIntranetAcl::hasAssertion($actor)
+        ? DiscountSectionIntranetAcl::authorize($config, $actor, 'uc116', $action) : null;
+    $uc116ManagePhase='UC116_POLICY';
+    $policy=require dirname(__DIR__,3).'/config/discount-evidence.php';
     $uc116ManagePhase='PRIVATE_STORAGE_POLICY';
     $services=new DiscountEvidenceServices($db,$policy,$actor['roles']);
     $uc116ManagePhase='CASE_LOOKUP';

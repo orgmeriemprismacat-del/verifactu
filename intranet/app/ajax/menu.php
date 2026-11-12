@@ -25,6 +25,7 @@ if (($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat')
     || ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat/[^#]*$~D', $referer) !== 1)) $deny(403);
 $action = $_GET['action'] ?? null;
 if (!is_string($action) || !in_array($action, ['shell','user','nav','state','roles_edit','roles_user'], true)) $deny(404);
+$discountRoutes = ['/alumnes/validar-descomptes/', '/dades/historic/validacio-descomptes/'];
 
 try {
     require $intranetRoot . '/app/inc/comprovarSessio.php';
@@ -36,11 +37,14 @@ try {
     $username = trim((string) $user->getUsuari()->get());
     if ($username === '' || strlen($username) > 120) $deny(401);
     $roles = [];
+    $discountRoles = [];
     foreach (($user->getRols() ?: []) as $role) {
         $r = (string) $role;
-        if (preg_match('/^[1-9][0-9]{0,9}$/D', $r) === 1
-            && (float) $r <= 2147483647
-            && !in_array($r, ['10','11','12','72'], true)) $roles[$r] = $r;
+        if (preg_match('/^(0|[1-9][0-9]{0,9})$/D', $r) === 1
+            && (float) $r <= 2147483647) {
+            $discountRoles[$r] = $r;
+            if (!in_array($r, ['10','11','12','72'], true)) $roles[$r] = $r;
+        }
     }
     $roles = array_values($roles);
     if ($action === 'shell') {
@@ -56,7 +60,7 @@ try {
     }
     if ($action === 'roles_user') {
         // A UI hint only. Business permissions are checked at each controller.
-        echo implode('|', $roles);
+        echo implode('|', in_array($_GET['url'] ?? null, $discountRoutes, true) ? $discountRoles : $roles);
         return;
     }
     $db = new ConnexioIntranet();
@@ -90,6 +94,12 @@ try {
             if (!is_string($path) || strlen($path) > 200 || !str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '..'))
                 throw new RuntimeException('INVALID_ROUTE', 422);
             $route = $path;
+            if (in_array($route, $discountRoutes, true)) {
+                require_once $intranetRoot . '/app/IntranetDiscountSectionAccess.php';
+                IntranetDiscountSectionAccess::authorizeRoute($user, 'READ', $route);
+                $roles = array_values($discountRoles);
+                if ($route === '/dades/historic/validacio-descomptes/') return;
+            }
             $stmt = $db->prepare('SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2');
             $stmt->bind_param('s', $route);
             $stmt->execute();
@@ -98,7 +108,8 @@ try {
             $stmt->bind_result($viewRoles, $editRoles);
             $stmt->fetch();
             $db->closeStmt();
-            if (!$user->tePermisVisualitzacio((string) $viewRoles)) throw new RuntimeException('ACCESS_DENIED', 403);
+            if (!in_array($route, $discountRoutes, true)
+                && !$user->tePermisVisualitzacio((string) $viewRoles)) throw new RuntimeException('ACCESS_DENIED', 403);
             echo implode('|', array_values(array_intersect(explode('|', (string) $editRoles), $roles)));
             return;
         }
@@ -107,13 +118,33 @@ try {
         $stmt->execute();
         $stmt->bind_result($id, $icon, $name, $level, $url, $parent, $visibility);
         $items = [];
+        $catalog = [];
         while ($stmt->fetch()) {
-            if (count($items) >= 500) throw new RuntimeException('MENU_TOO_LARGE', 503);
-            if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $roles) === []) continue;
-            $items[(int) $id] = ['id'=>(int) $id,'parent'=>(int) $parent,'icon'=>(string) $icon,
+            if (count($catalog) >= 500) throw new RuntimeException('MENU_TOO_LARGE', 503);
+            $entry = ['id'=>(int) $id,'parent'=>(int) $parent,'icon'=>(string) $icon,
                 'name'=>(string) $name,'url'=>(string) $url];
+            $catalog[(int) $id] = $entry;
+            $visibleRoles = in_array((string) $url, $discountRoutes, true) ? $discountRoles : $roles;
+            if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $visibleRoles) === []) continue;
+            $items[(int) $id] = $entry;
         }
         $db->closeStmt();
+        if (array_filter($items, static fn(array $entry): bool => $entry['url'] === '/dades/historic/validacio-descomptes/')) {
+            $dades = array_values(array_filter($catalog, static fn(array $entry): bool => $entry['url'] === '/dades/'));
+            $historic = array_values(array_filter($catalog, static fn(array $entry): bool => $entry['url'] === '/dades/historic/'));
+            if (count($dades) === 1 && count($historic) === 1 && $historic[0]['parent'] === $dades[0]['id']) {
+                // Only grouping labels are added. Their pages keep their own ACL.
+                foreach ([$dades[0], $historic[0]] as $group) {
+                    if (!isset($items[$group['id']])) $items[$group['id']] = $group;
+                }
+            }
+        }
+        foreach ($items as &$entry) {
+            if ($entry['url'] === '/alumnes/validar-descomptes/' && !isset($items[$entry['parent']])) {
+                $entry['parent'] = 0;
+            }
+        }
+        unset($entry);
         $href = static function (string $route) use ($intranetRoot): ?string {
             $known = [
                 '/home/' => '/',
@@ -122,6 +153,7 @@ try {
                 '/alumnes/factura/' => '/alumnes/factura/',
                 '/alumnes/pagaments/' => '/alumnes/pagaments/',
                 '/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/',
+                '/dades/historic/validacio-descomptes/' => '/dades/historic/validacio-descomptes/',
             ];
             if (isset($known[$route])) return $known[$route];
             if (preg_match('~^/[a-z0-9-]+\.php$~iD', $route) !== 1) return null;
@@ -142,7 +174,10 @@ try {
                 if ($entry['parent'] !== $parent || $entry['id'] === $parent) continue;
                 $children = $render($entry['id'], $ancestors);
                 preg_match('~>([a-z_]{2,40})<~i', $entry['icon'], $m);
-                $glyph = '<i class="material-icons" aria-hidden="true">' . $esc($m[1] ?? 'folder') . '</i>';
+                // A validation action is not a folder; preserve other DB icons.
+                $iconName = $entry['url'] === '/alumnes/validar-descomptes/'
+                    ? 'fact_check' : ($entry['url'] === '/dades/historic/validacio-descomptes/' ? 'history' : ($m[1] ?? 'folder'));
+                $glyph = '<i class="material-icons" aria-hidden="true">' . $esc($iconName) . '</i>';
                 $active = $selected === $entry['url'] ? ' active' : '';
                 $n = $count++;
                 $out .= '<li class="nav-item' . $active . '" data-nitem="' . $n . '">';
@@ -171,3 +206,4 @@ try {
     $status = (int) $error->getCode();
     $deny(in_array($status, [401,403,405,422,503], true) ? $status : 503);
 }
+
