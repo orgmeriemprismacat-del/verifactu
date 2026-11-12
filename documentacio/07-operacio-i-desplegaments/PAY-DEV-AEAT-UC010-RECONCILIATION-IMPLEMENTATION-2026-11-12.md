@@ -31,6 +31,12 @@ Consta de quatre `SELECT` superiors separats: (1) identificador de la BD/versió
 
 **Procediment:** executar a phpMyAdmin les quatre consultes sobre `sif_dev` amb un compte de lectura, conservar/exportar els resultats privadament i tornar-los a conciliar amb el V3 de 14:51 UTC. Si la primera consulta no torna `TARGET_OK`, no usar l'informe. No executar aquesta font com a script de migració, no inserir els 85 SHA i no activar l'AEAT. **Sintaxi SQL no validada encara en MySQL 8 executable**; el diagnòstic és una candidata de lectura.
 
+## V4 real rebut i V5 preparada (12/11/2026)
+
+Els quatre resultats de la consulta V4 executada a `sif_dev` (MySQL 8.0.40, 18:48:06 UTC) consten a [l'informe de resultats V4](PAY-DEV-AEAT-MIGRATION-V4-RESULTS-2026-11-12.md): 85/85 SQL continuen sense registre, 129/129 observacions físiques són `PRESENT_ONLY`, 16/16 triggers UC010 `NOT_VISIBLE`, `commercial_operation_party.NIF_CIF=VARCHAR(20)` (UC087 pendent) i `ACTION_CODE=VARCHAR(40)` (amplada UC090 ja satisfeta). El text copiat de phpMyAdmin trunca algunes expressions CHECK; no s'ha acreditat equivalència completa.
+
+**Propera lectura acotada:** [V5 UC010/UC087 (4 SELECT, sense escriptures)](../../sif/database/diagnostics/2026_11_12_aeat_uc010_uc087_v5_readonly.sql). Recull `CURRENT_USER()`, recompte de triggers visibles, banderes binlog, metadades de capacitat, agregats sense dades personals i precondicions UC010/seed. No substituirà la comprovació amb actor privilegiat ni les proves en BD aïllada. **No és autorització de DDL ni de fusió.**
+
 ## Seqüència tècnica per preparar l'operació
 
 1. Conservar còpia restaurable de sif_dev i evidència V3/consulta de metadades. Mai reconstruir la cadena ni tocar les factures A2026/002925 i A2026/002926.
