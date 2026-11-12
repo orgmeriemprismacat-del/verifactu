@@ -1,3 +1,7 @@
+## 2026-11-12 · DEC-UC014-RETOUR-CURS-AUTOESTAT-2026-11-12-01 — Espera amable i reconsulta CURS
+
+**ACORDADA expressament:** en retornar de Redsys, «Estem confirmant el teu pagament» substitueix els missatges tècnics PENDING/PROCESSING; GET de només lectura al SIF cada 3–8 segons, avís a partir de 30 segons i reconsulta manual als 120 segons/24 lectures. Només CONFIRMED del servei canònic acredita aquest cobrament. **Es conserva la confirmació ja aprovada** a [DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01](DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01.md), incloent-hi els textos de fraccionament i PDF/correu. REVIEW/REJECTED/CANCELLED, errors i caducitat diferenciats. Cap segon pagament, POST de checkout o canvi fiscal. [Decisió, proves i límits](DEC-UC014-RETOUR-CURS-AUTOESTAT-2026-11-12-01.md). Implementat **en branca**, encara no desplegat ni integrat a main.
+
 ## 2026-11-12 · DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01 — Confirmació de cobrament clara a PAY
 
 **ACORDADA expressament («fem-ho»):** substituir l’etiqueta tècnica del cobrament `CONFIRMED` per «El pagament s’ha registrat correctament», amb indicador visual, advertiment prudent sobre fraccionament i estat de factura/correu no verificat. Sense canviar el lector signat SIF, la sessió opaca, els altres estats ni els reintents. [Decisió, abast, proves i publicació pendent](DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01.md). Implementació en branca; proves d’entorn i FTP separats.
