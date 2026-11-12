@@ -43,6 +43,26 @@ header('X-Content-Type-Options: nosniff');
       </div>
 	</div>");
 
+   if (!isset($_GET['groupview'])) {
+      $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
+         <div class='container'>
+            <div class='col-md-12'>
+               <div id='pay-course-return-status' class='page-error-content prisma-course-return text-center' role='status' aria-live='polite' aria-atomic='false' data-state='PROCESSING'>
+                  <span class='prisma-course-return-spinner' aria-hidden='true'></span>
+                  <h1>Estem confirmant el teu pagament</h1>
+                  <p class='prisma-course-return-message'>Estem comprovant que el pagament s'hagi registrat correctament. Aquest procés pot trigar uns instants.</p>
+                  <p class='prisma-course-return-advice'>No cal que facis res ni que tornis a pagar.</p>
+                  <p class='prisma-course-return-document-note' hidden></p>
+                  <p class='prisma-course-return-progress'>Actualitzant l'estat automàticament…</p>
+                  <button id='pay-course-return-retry' class='prisma-course-return-retry' type='button' hidden>Torna a consultar l'estat</button>
+                  <p class='prisma-course-return-contact' hidden><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
+                  <noscript><p>La consulta automàtica requereix JavaScript. Si necessites comprovar el cobrament, contacta amb secretaria. No tornis a pagar.</p></noscript>
+               </div>
+            </div>
+         </div>
+      </div>";
+   }
+
    echo $mostrar;
 
    ?>
