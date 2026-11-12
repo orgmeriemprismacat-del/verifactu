@@ -24,3 +24,9 @@ El gate original `MigrationRunner::inspect()` continua **sense canvis** i és ob
 - Cap fusió a `main` fins a testació del codi i revisió de la PR; l'evidència V3/V4/V5 resta immutable com a observació del servidor.
 
 **Traçabilitat:** procediment `documentacio/07-operacio-i-desplegaments/PAY-DEV-AEAT-WORKER-KNOWN-DRIFT-TEST-2026-11-12.md`, PR #1724.
+
+## Decisió successora — 12/11/2026, separació de responsabilitats
+
+Aquest enfocament de **llista específica de migracions conegudes** ha estat substituït abans de desplegar-se, perquè la responsable demana explícitament una funció exclusiva per al worker que no depengui de `MigrationRunner::inspect()` per a AEAT TEST a DEV.
+
+La nova decisió `EXEC-AEAT-OPERATIONAL-READINESS-2026-11-12-04` implementa `AeatOperationalReadinessInspector` per al contracte fiscal. La llista rígida de 87 SQL i la bandera `SIF_AEAT_DEV_KNOWN_DRIFT_TEST_ENABLED` **queden retirades**. La part històrica continua en `MigrationRunner` i els diagnòstics de migració, i l'auditoria estricta addicional es conserva provisionalment a PRE/PROD. **Mai no es va desplegar ni executar el prototip anterior.**
