@@ -1,0 +1,199 @@
+{
+  "date": "2026-11-12",
+  "baseline_main": "eacb2202ac28a270217e9113867dae39846706ab",
+  "decision": "DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02",
+  "scope": "Repair pending queue 503 caused by PHP session include scope; distinguish query failure from an uncertain validation.",
+  "environment": "Local PHP 8.4.27 / Node 24.22.1 / jsdom; real production session bootstrap and synthetic DB/API IO",
+  "reproduction": {
+    "fixture": "real production credential/session bootstrap, synthetic database IO",
+    "before": {
+      "endpoint_blob": "94d2b4e108d93e3864b307193ddaca4d071962b9",
+      "exit_code": 255,
+      "results": [
+        {
+          "kind": "novices",
+          "status": 503,
+          "ok": false,
+          "entries": 0,
+          "session_rechecked": true,
+          "current_roles": [
+            "72"
+          ],
+          "trace": [
+            "credential-key",
+            "credential-current-user"
+          ],
+          "duplicated_app_path_warning": true
+        },
+        {
+          "kind": "discounts",
+          "status": 503,
+          "ok": false,
+          "entries": 0,
+          "session_rechecked": true,
+          "current_roles": [
+            "72"
+          ],
+          "trace": [
+            "credential-key",
+            "credential-current-user"
+          ],
+          "duplicated_app_path_warning": true
+        }
+      ]
+    },
+    "after": {
+      "exit_code": 0,
+      "results": [
+        {
+          "kind": "novices",
+          "status": 200,
+          "ok": true,
+          "entries": 1,
+          "session_rechecked": true,
+          "current_roles": [
+            "72"
+          ],
+          "trace": [
+            "credential-key",
+            "credential-current-user",
+            "apartats",
+            "apartats",
+            "pending-data"
+          ],
+          "duplicated_app_path_warning": false
+        },
+        {
+          "kind": "discounts",
+          "status": 200,
+          "ok": true,
+          "entries": 1,
+          "session_rechecked": true,
+          "current_roles": [
+            "72"
+          ],
+          "trace": [
+            "credential-key",
+            "credential-current-user",
+            "apartats",
+            "apartats",
+            "pending-data"
+          ],
+          "duplicated_app_path_warning": false
+        }
+      ]
+    }
+  },
+  "results": [
+    {
+      "suite": "intranet/tests/test-discount-validation-queue-bootstrap.php",
+      "command": "php intranet/tests/test-discount-validation-queue-bootstrap.php",
+      "assertions": 51,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "Discount queue real-bootstrap regression: 51 checks PASS; synthetic DB IO only"
+    },
+    {
+      "suite": "intranet/tests/test-discount-validation-queue-endpoint.php",
+      "command": "php intranet/tests/test-discount-validation-queue-endpoint.php",
+      "assertions": 23,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "Discount validation queue endpoint: 23 checks PASS; isolated synthetic requests only"
+    },
+    {
+      "suite": "intranet/tests/test-discount-validation-queue-reader.php",
+      "command": "php intranet/tests/test-discount-validation-queue-reader.php",
+      "assertions": 53,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "Discount validation queue reader: 53 checks PASS; synthetic statements only"
+    },
+    {
+      "suite": "intranet/tests/discount-validation-tables-dom.test.cjs",
+      "command": "node intranet/tests/discount-validation-tables-dom.test.cjs",
+      "assertions": 93,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "PASS 93 validation table DOM assertions (actual PHP view and JS; jsdom/synthetic API)"
+    },
+    {
+      "suite": "intranet/tests/discount-validation-documentary-dom.test.cjs",
+      "command": "node intranet/tests/discount-validation-documentary-dom.test.cjs",
+      "assertions": 92,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "discount-validation-documentary-dom: 92 checks OK"
+    },
+    {
+      "suite": "intranet/tests/discounts-ui-permissions.test.cjs",
+      "command": "node intranet/tests/discounts-ui-permissions.test.cjs",
+      "assertions": 42,
+      "passed": true,
+      "exit_code": 0,
+      "stdout": "Discount PHP renderer and JS permission controls: 42 PASS / 0 FAIL (HTML/DOM/fetch fixtures; browser/host unverified)."
+    }
+  ],
+  "assertions_passed": 354,
+  "source_blobs": {
+    "intranet/app/ajax/alumnes/discountValidationQueue.php": {
+      "git_blob": "84ef1f699e2852bedc7cedefa0853a8cde46e48e",
+      "sha256": "f5944b620fb470a463ff724a28ef19f98fc607d88d1f5e5c34bb49b7ae322dc8"
+    },
+    "intranet/public/js/validar-descomptes-taules.js": {
+      "git_blob": "88b99d332bf759c7950f6f6d309d2cb720514d1d",
+      "sha256": "2d2be3c350fbca73905e3710a7d03e011a5ecc20f55fbfa34b04c8339103ae35"
+    },
+    "intranet/tests/test-discount-validation-queue-bootstrap.php": {
+      "git_blob": "9514eeca0c920ecac3d2d7d1fde2d07de0f288dc",
+      "sha256": "f96851aa39893a6064b06c01d5c7fb17e02f03022e1b85a08ffe1d9be131121c"
+    },
+    "intranet/tests/discount-validation-tables-dom.test.cjs": {
+      "git_blob": "6e8239fb6a5acf6bba825552a38843de0bed99e5",
+      "sha256": "c277f0a7a3df9e11cd84a3d09e8be9f60a5fffa9c8bed0091ef214be231eabac"
+    },
+    "intranet/app/inc/comprovarSessio.php": {
+      "git_blob": "fba5f6235ffe801cb61e23c2e04aa3522e397bc9",
+      "sha256": "d6b7a37d90e381d0d67c5b5374e75227c16ad12127267b1a2061209753b1fa0c"
+    },
+    "intranet/app/DiscountValidationQueueReader.php": {
+      "git_blob": "857684a175bda7a66cfadd2cf7eee12307cd5053",
+      "sha256": "c75a42fba2ef84f86ece4f1a689ca95e702500b4175d654a53a5cdf4fa3e468e"
+    },
+    "intranet/app/IntranetDiscountSectionAccess.php": {
+      "git_blob": "60c64cca8316a4ab6e802d1a4bfce8aba72216de",
+      "sha256": "8f2b62ef54ccc9d8a6652454c99c2158a3a5e8a694ff847b701ee9dccda5fce4"
+    },
+    "intranet/app/IntranetRuntimeEnvironment.php": {
+      "git_blob": "f600582f462fcd1511bee295fc4190f22bd35fac",
+      "sha256": "9059df1483929292bce7648c48525f1569771eb3d90947a3fef27fd568a12572"
+    }
+  },
+  "syntax": {
+    "passed": true,
+    "php_files": 2,
+    "javascript_files": 2
+  },
+  "data_contract_review": {
+    "writer_blob": "956edcfc77a207c5273fc0514167501c33a1ff3b",
+    "writer_sets_valid_desc": 0,
+    "insc_curs_default": "0",
+    "sources": [
+      "web/database/bootstrap/web_dev_2026-10-10.sql",
+      "web/database/schema-next/web_dev_greenfield_2026-10-10.sql"
+    ],
+    "source_commit": "eacb2202ac28a270217e9113867dae39846706ab",
+    "database_rows_read": false
+  },
+  "limits": {
+    "database_io_synthetic": true,
+    "live_mysql": false,
+    "live_hosting_checked": false,
+    "real_enrollment_verified": false,
+    "deployed": false,
+    "sql_changes": false,
+    "permissions_changed": false,
+    "flags_changed": false,
+    "chromium_verified": false
+  }
+}

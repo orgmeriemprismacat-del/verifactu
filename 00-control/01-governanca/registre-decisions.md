@@ -1,3 +1,7 @@
+## 2026-11-12 · Validar descomptes: reparar el 503 de la cua de pendents
+
+Continuació tècnica de `DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02`, arran de la incidència de Meriem: el missatge d’operació no confirmada apareix en carregar la pantalla i no es veu una inscripció pendent. El bootstrap de sessió real sobreescrivia `$root` i el controlador cercava dependències a `app/app`, retornant 503 abans de consultar els pendents. Rutes d’inclusió independents, error de lectura propi i regressió amb el bootstrap real; es conserven consultes originals, `apartats`, CSRF i reintents. [Causa, proves, dos fitxers de runtime i desplegament pendent](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-CUA-503-2026-11-12.md). No canvia cap regla comercial, fiscal ni de permisos.
+
 ## 2026-11-12 · Continuació del sistema nou de notificacions INTRA DEV
 
 **ENCARREGADA expressament per Meriem:** «continua doncs», després de la revisió de main i #1691. Es completen els hooks d’errors WEB/INTRANET, registre privat, feed WEB signat de només lectura i consumidor CLI idempotent; es corregeix el bootstrap de l’AJAX i es proven permisos, concurrència, HTTP i navegador amb dades sintètiques. Rols/ruta d’`apartats` i SMTP actual preservats. [Abast, alternatives i límits](EXEC-INTRA-NOTIFICACIONS-CONTINUACIO-2026-11-12-01.md). **En candidata #1691, sense fusió, DDL live, flags ni desplegament.**
