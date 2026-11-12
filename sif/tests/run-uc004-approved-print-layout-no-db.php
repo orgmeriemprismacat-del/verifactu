@@ -134,7 +134,7 @@ $check('Issuer/recipient cards use the same spacing for bold and secondary lines
     && str_contains($layout, '$pdf->Ln(1.3)')
     && str_contains($layout, '$pdf->MultiCell($width - 10.0, 5.6'));
 $check('VAT exemption note has matched horizontal and balanced vertical padding',
-    str_contains($layout, '$lineHeight = 4.5;')
+    str_contains($layout, '$lineHeight = 5.0;')
     && str_contains($layout, '$needed = 11.5 + $lines * $lineHeight + 4.9;')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 4.0)')
     && str_contains($layout, '$pdf->SetXY($x + 5.0, $y + 11.5)')
