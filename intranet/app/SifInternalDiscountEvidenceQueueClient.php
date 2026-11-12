@@ -12,12 +12,21 @@ final class SifInternalDiscountEvidenceQueueClient
     }
     public function prepare(string $actor,array $roles,?string $after):array
     {
+        if($after!==null&&!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$after))throw new InvalidArgumentException('UC116_QUEUE_CURSOR_INVALID');
+        return $this->preparePayload($actor,$roles,['action'=>'list','after'=>$after]);
+    }
+    public function prepareLookup(string $actor,array $roles,int $id):array
+    {
+        if($id<1||$id>2147483647)throw new InvalidArgumentException('UC116_LOOKUP_ID_INVALID');
+        return $this->preparePayload($actor,$roles,['action'=>'lookup','id_insc'=>$id]);
+    }
+    private function preparePayload(string $actor,array $roles,array $payload):array
+    {
         $hosts=['development'=>'pay-dev.prisma.cat','preproduction'=>'pay-pre.prisma.cat'];
         $path='/api/discount-evidence/queue.php';
         if(!preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$actor)||$roles===[])throw new RuntimeException('UC116_QUEUE_ACTOR_INVALID',401);
         foreach($roles as $role)if(!is_string($role)||!preg_match('/^[A-Z0-9][A-Z0-9_.:-]{0,63}$/D',$role))throw new RuntimeException('UC116_QUEUE_ROLE_INVALID',401);
-        if($after!==null&&!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$after))throw new InvalidArgumentException('UC116_QUEUE_CURSOR_INVALID');
-        $body=json_encode(['action'=>'list','after'=>$after],JSON_THROW_ON_ERROR);
+        $body=json_encode($payload,JSON_THROW_ON_ERROR);
         $roles=array_values(array_unique($roles));$joined=implode(',',$roles);
         if(strlen($joined)>500)throw new RuntimeException('UC116_QUEUE_ROLES_TOO_LONG',401);
         $random=random_bytes(16);$random[6]=chr((ord($random[6])&15)|64);$random[8]=chr((ord($random[8])&63)|128);
@@ -33,7 +42,20 @@ final class SifInternalDiscountEvidenceQueueClient
     }
     public function call(string $actor,array $roles,?string $after):array
     {
-        $prepared=$this->prepare($actor,$roles,$after);
+        return $this->send($this->prepare($actor,$roles,$after));
+    }
+    public function lookup(string $actor,array $roles,int $id):array
+    {
+        $result=$this->send($this->prepareLookup($actor,$roles,$id));
+        $keys=array_keys($result);sort($keys);
+        if($keys!==['id_insc','uuid_validation']||($result['id_insc']??null)!==$id
+            ||!is_string($result['uuid_validation']??null)
+            ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$result['uuid_validation'])!==1)
+            throw new RuntimeException('UC116_LOOKUP_RESPONSE_INVALID',503);
+        return $result;
+    }
+    private function send(array $prepared):array
+    {
         if(!function_exists('curl_init'))throw new RuntimeException('UC116_QUEUE_TLS_TRANSPORT_UNAVAILABLE',503);
         $handle=curl_init($prepared['url']);
         if($handle===false)throw new RuntimeException('UC116_QUEUE_TLS_TRANSPORT_UNAVAILABLE',503);

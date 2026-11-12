@@ -10,6 +10,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\NoviceSecretaryDecisionJournalRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\DiscountSectionIntranetAcl;
 use Prisma\Sif\Service\NovicePromotionSecretaryDecisionProjector;
 use Prisma\Sif\Service\NovicePromotionSecretaryNotificationPlan;
 use Prisma\Sif\Service\NovicePromotionSecretaryNotificationService;
@@ -24,12 +25,6 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-// PAY must explicitly opt in as well as INTRA; HMAC alone does not activate this cutover.
-if (getenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED') !== '1') {
-    JsonResponse::send(['ok' => false, 'error' => 'UC111_SECRETARY_CUTOVER_PENDING'], 503);
-    return;
-}
-
 $rawBody = file_get_contents('php://input');
 if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
@@ -38,6 +33,11 @@ if ($rawBody === false) {
 
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    // Private runtime is now loaded; HMAC alone never activates this cutover.
+    if (getenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED') !== '1') {
+        JsonResponse::send(['ok' => false, 'error' => 'UC111_SECRETARY_CUTOVER_PENDING'], 503);
+        return;
+    }
     $db = ConnectionFactory::make($config);
 
     $internalApi = $config['internal_api'] ?? [];
@@ -59,15 +59,11 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
-    assertNoviceManageRole(
-        $actor,
-        (array) (($config['novice_promotion'] ?? [])['manage_roles'] ?? [])
-    );
-
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
     if (!in_array($action, ['begin_decision', 'project_decision'], true)) {
         throw SifException::validation('Unknown novice promotion action');
     }
+    DiscountSectionIntranetAcl::authorize($config, $actor, 'uc111', $action);
 
     $requestId = requiredRequestId($payload['request_id'] ?? null);
     $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid novice enrollment ID');
@@ -181,22 +177,6 @@ try {
     ]);
 } catch (Throwable $exception) {
     JsonResponse::fromThrowable($exception);
-}
-
-function assertNoviceManageRole(array $actor, array $allowedRoles): void
-{
-    $actorRoles = array_values(array_filter(array_map(
-        static fn (mixed $role): string => strtoupper(trim((string) $role)),
-        (array) ($actor['roles'] ?? [])
-    )));
-    $allowed = array_values(array_filter(array_map(
-        static fn (mixed $role): string => strtoupper(trim((string) $role)),
-        $allowedRoles
-    )));
-
-    if ($allowed === [] || array_intersect($actorRoles, $allowed) === []) {
-        throw SifException::forbidden('Novice promotion manage role is not authorized');
-    }
 }
 
 function requiredRequestId(mixed $value): string

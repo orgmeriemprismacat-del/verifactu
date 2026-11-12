@@ -11,6 +11,8 @@ require_once __DIR__ . '/IntranetAccessManagerRoute.php';
 final class IntranetDevHome
 {
     private const BASE_PATH = '/';
+    // Only navigation is clean; the SIF/INTRA ACL key remains the existing apartats.URL.
+    private const PAYMENT_LINK_ADMIN_PATH = '/facturacio/gestio-pagaments/anullar-enllac-pagament/';
     private const CALENDARS = [
         '/calendar_meriem/' => '%%', '/devolper/calendar/' => '%10%',
         '/marqueting/calendar/' => '%01%', '/xarxes/calendar/' => '%04%', '/mailing/calendar/' => '%05%',
@@ -32,8 +34,15 @@ final class IntranetDevHome
         } finally { $db->closeStmt(); }
     }
 
-    private static function icon(string $html): string
+    private static function icon(string $html, string $route): string
     {
+        // Safe display fallback until intra_dev.apartats.ICONA is reconciled.
+        if (rtrim($route, '/') === '/alumnes/validar-descomptes') {
+            return '<i class="material-icons" aria-hidden="true">fact_check</i>';
+        }
+        if (rtrim($route, '/') === '/dades/historic/validacio-descomptes') {
+            return '<i class="material-icons" aria-hidden="true">history</i>';
+        }
         preg_match('/class=[\'\"][^\'\"]*material-icons[^\'\"]*[\'\"][^>]*>\s*([a-z0-9_]+)\s*</i', $html, $match);
         return '<i class="material-icons" aria-hidden="true">' . self::e($match[1] ?? 'folder') . '</i>';
     }
@@ -45,7 +54,7 @@ final class IntranetDevHome
         if ($a['URL'] === '/perfil/mostra-perfil/') return '/perfil/mostra-perfil/';
         if ($a['URL'] === '/facturacio-sif-bloquejar-enllac.php') {
             $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
-            return is_file($file) && !is_link($file) ? $a['URL'] : null;
+            return is_file($file) && !is_link($file) ? self::PAYMENT_LINK_ADMIN_PATH : null;
         }
         if ($a['URL'] === '/notificacions/') {
             // The name and visibility come from apartats; the request is dispatched
@@ -55,6 +64,7 @@ final class IntranetDevHome
         }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
+        if ($a['URL'] === '/dades/historic/validacio-descomptes/') return '/dades/historic/validacio-descomptes/';
         if (isset(self::CALENDARS[$a['URL']])) return self::BASE_PATH . '?apartat=' . (int) $a['ID'];
         return null;
     }
@@ -69,7 +79,7 @@ final class IntranetDevHome
         return rtrim((string)($section['URL'] ?? ''), '/') !== '/perfil/mostra-perfil';
     }
 
-    private static function tree(array $sections, int $parent = 0, int $depth = 0): string
+    private static function tree(array $sections, int $parent = 0, int $depth = 0, ?string $activeRoute = null): string
     {
         if ($depth > 8) return '';
         $html = '';
@@ -77,8 +87,8 @@ final class IntranetDevHome
             if (!self::isSidebarSection($a)
                 || (int) $a['ID_NIVELL_PARE'] !== $parent
                 || (int) $a['ID'] === $parent) continue;
-            $children = self::tree($sections, (int) $a['ID'], $depth + 1);
-            $label = self::icon((string) $a['ICONA']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
+            $children = self::tree($sections, (int) $a['ID'], $depth + 1, $activeRoute);
+            $label = self::icon((string) $a['ICONA'], (string) $a['URL']) . '<span class="sidebar-normal">' . self::e($a['NOM']) . '</span>';
             if ($children !== '') {
                 // Developer may itself be the legacy calendar route. Once the
                 // new submenu is attached, preserve that existing action as
@@ -94,10 +104,12 @@ final class IntranetDevHome
                             . '<span class="sidebar-normal">Calendari</span></a></li>' . $children;
                     }
                 }
-                $html .= '<li class="nav-item"><details class="nav-group"><summary class="nav-link">' . $label . '<span class="caret"></span></summary><ul class="nav">' . $children . '</ul></details></li>';
+                $expanded = $activeRoute !== null && str_contains($children, 'aria-current="page"');
+                $html .= '<li class="nav-item"><details class="nav-group"' . ($expanded ? ' open' : '') . '><summary class="nav-link">' . $label . '<span class="caret"></span></summary><ul class="nav">' . $children . '</ul></details></li>';
             } else {
                 $href = self::link($a);
-                $html .= '<li class="nav-item">' . ($href !== null ? '<a class="nav-link" href="' . self::e($href) . '">' . $label . '</a>'
+                $current = $activeRoute !== null && (string) $a['URL'] === $activeRoute;
+                $html .= '<li class="nav-item">' . ($href !== null ? '<a class="nav-link" href="' . self::e($href) . '"' . ($current ? ' aria-current="page"' : '') . '>' . $label . '</a>'
                     : '<span class="nav-link pending-route" aria-disabled="true" title="Pantalla pendent de desplegar a DEV">' . $label . '</span>') . '</li>';
             }
         }
@@ -198,6 +210,35 @@ final class IntranetDevHome
             static fn(array $section): bool =>
                 (!IntranetAccessManagerRoute::isProtected((string)$section['URL']) || $showProtectedMenu)
                 && ((string)$section['URL'] !== '/notificacions/' || $notificationsEnabled)));
+        // The authorized history leaf keeps its exact Dades/Històric location.
+        // Ancestors added here are group labels only, never page permissions.
+        if (array_filter($sections, static fn(array $s): bool => $s['URL'] === '/dades/historic/validacio-descomptes/')) {
+            $historyGroups = self::rows($db,
+                'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE URL IN (?,?) ORDER BY NIVELL,ORDRE,ID',
+                'ss', ['/dades/', '/dades/historic/']);
+            $byRoute = [];
+            foreach ($historyGroups as $group) $byRoute[$group['URL']][] = $group;
+            if (count($byRoute['/dades/'] ?? []) === 1 && count($byRoute['/dades/historic/'] ?? []) === 1
+                && (int) $byRoute['/dades/historic/'][0]['ID_NIVELL_PARE'] === (int) $byRoute['/dades/'][0]['ID']) {
+                $currentIds = array_map('intval', array_column($sections, 'ID'));
+                foreach ($historyGroups as $group) {
+                    if (!in_array((int) $group['ID'], $currentIds, true)) {
+                        $group['structural_only'] = true;
+                        $sections[] = $group;
+                    }
+                }
+            }
+        }
+        $visibleIds = array_column($sections, 'ID');
+        foreach ($sections as &$section) {
+            // An authorized child must remain reachable even if its grouping
+            // label has no permission. This grants no access to that parent.
+            if ($section['URL'] === '/alumnes/validar-descomptes/'
+                && !in_array($section['ID_NIVELL_PARE'], $visibleIds)) {
+                $section['ID_NIVELL_PARE'] = 0;
+            }
+        }
+        unset($section);
         $byId = [];$home = null;
         foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
         $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'Perfil';
@@ -220,12 +261,17 @@ final class IntranetDevHome
             // content. The route must also be an actual visible apartats row.
             $route = $authorizedPage['route'] ?? null;
             $content = $authorizedPage['content'] ?? null;
-            if ($route !== '/facturacio-sif-bloquejar-enllac.php'
+            $pageTitles = [
+                '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
+                '/alumnes/validar-descomptes/' => 'Validar descomptes',
+                '/dades/historic/validacio-descomptes/' => 'Històric de validació de descomptes',
+            ];
+            if (!is_string($route) || !isset($pageTitles[$route])
                 || !is_string($content)
-                || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $route)) {
+                || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $route && empty($s['structural_only']))) {
                 throw new RuntimeException('INTRA_DEV_AUTHORIZED_PAGE_NOT_VISIBLE', 403);
             }
-            $title = 'Anul·lar enllaç de pagament';
+            $title = $pageTitles[$route];
             $body = $content;
         } elseif ($view === 'notificacions') {
             if (!$notificationsEnabled || count(array_filter($sections,
@@ -239,7 +285,7 @@ final class IntranetDevHome
         } elseif ($selected !== null) {
             if (!is_string($selected) || preg_match('/^[1-9][0-9]{0,9}$/D', $selected) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
             $s = $byId[(int) $selected] ?? null;
-            if ($s === null) throw new RuntimeException('DEV_ACCESS_HOME_FORBIDDEN', 403);
+            if ($s === null || !empty($s['structural_only'])) throw new RuntimeException('DEV_ACCESS_HOME_FORBIDDEN', 403);
             if (!isset(self::CALENDARS[$s['URL']])) throw new RuntimeException('DEV_ACCESS_HOME_ROUTE_NOT_DEPLOYED', 404);
             $title = $s['NOM'];$body = self::calendar($db, $user, $s);
         } elseif ($view === 'home' && $home !== null) {
@@ -277,10 +323,12 @@ final class IntranetDevHome
             . '<div class="sidebar-background position-absolute h-100 w-100"></div><div class="sidebar-wrapper position-relative pb-5 ps">'
             . '<div class="user pb-3 mt-2 mb-4 position-relative"><a class="brand" href="/">PrisMa <small>INTRANET · DEV</small></a>'
             . '<a class="profile-link" href="/perfil/mostra-perfil/">' . self::avatar($profile['IMG_PERFIL'], $name ?: $username) . '<span class="sidebar-normal">' . self::e($name ?: $username) . '</span></a></div>'
-            . '<ul class="nav">' . self::tree($sections) . '</ul></div></aside>'
+            . '<ul class="nav">' . self::tree($sections, 0, 0,
+                is_string($authorizedPage['route'] ?? null) ? $authorizedPage['route'] : null) . '</ul></div></aside>'
             . '<main class="mainpanel h-100 position-relative float-end ps"><header class="page-heading"><button id="dev-menu-toggle" class="btn-menu" aria-label="Obre o tanca el menú" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="material-icons" aria-hidden="true">menu</i></button>'
             . '<h1>' . self::e($title) . '</h1>' . $notificationsShortcut . '<span class="session-state">Sessió iniciada</span><a href="/perfil/mostra-perfil/" class="account-link">' . self::e($name ?: $username) . '</a>'
             . '<form method="post" action="/">' . $csrf . '<input type="hidden" name="action" value="logout"><button class="logout-button" aria-label="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i><span>Tancar sessió</span></button></form></header>'
             . '<div id="content-page" class="px-3 py-2">' . $body . '</div></main></div>';
     }
 }
+

@@ -26,8 +26,17 @@ try {
     $rewrite = $read('public/.htaccess');
     $menu = $read('app/ajax/menu.php');
     $home = $read('app/IntranetDevHome.php');
+    $portal = $read('app/IntranetDevAccess.php');
     $gateway = $read('public/alumnes-validar-descomptes.php');
     $page = $read('app/pages/alumnes-validar-descomptes.php');
+    $sectionAccess = $read('app/IntranetDiscountSectionAccess.php');
+    $uc116Metadata = $read('app/UC116DiscountSummaryAccess.php');
+    $uc116History = $read('app/pages/alumnes-descomptes-historics.php');
+    $uc116Post = $read('app/ajax/alumnes/uc116ResumDescompte.php');
+    $novicePost = $read('app/ajax/alumnes/sendMsgValidatProfessorNovell.php');
+    $uc019Post = $read('app/ajax/alumnes/sendMsgValidatCurosDescomptes.php');
+    $uc116EvidencePost = $read('app/ajax/uc116-justificants.php');
+    $uc019Js = $read('public/js/uc019-secretaria.js');
     $env = $read('app/IntranetRuntimeEnvironment.php');
     $sensitive = $read('app/pages/validar-descomptes-sensibles.php');
     $uc116 = $read('app/pages/uc116-justificants.php');
@@ -43,9 +52,37 @@ try {
     $check(str_contains($rewrite, 'RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]'), 'REWRITE_MISSING');
     $check(str_contains($menu, "'/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/'"), 'AJAX_MENU_UNLINKED');
     $check(str_contains($home, "if (\$a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';"), 'HOME_MENU_UNLINKED');
+    $check(str_contains($menu, "\$entry['url'] === '/alumnes/validar-descomptes/'")
+        && str_contains($menu, "? 'fact_check'"), 'AJAX_ICON_NOT_FIXED');
+    $check(str_contains($home, "rtrim(\$route, '/') === '/alumnes/validar-descomptes'")
+        && str_contains($home, '>fact_check</i>'), 'HOME_ICON_NOT_FIXED');
     $check(str_contains($gateway, "IntranetPublicBoundary::enforce(__FILE__)"), 'PUBLIC_BOUNDARY_MISSING');
     $check(str_contains($gateway, "/app/pages/alumnes-validar-descomptes.php"), 'GATEWAY_PRIVATE_TARGET_MISSING');
     $check(str_contains($page, "require dirname(__DIR__) . '/inc/comprovarSessio.php'"), 'SESSION_RECHECK_MISSING');
+    $check(str_contains($page, "IntranetDiscountSectionAccess::actor((bool) (\$configOk ?? false), 'READ')"), 'SECTION_RBAC_MISSING');
+    $check(str_contains($sectionAccess, "'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2'"), 'APARTATS_ONLY_POLICY_MISSING');
+    $check(str_contains($sectionAccess, "'WRITE' && !\$allowed(\$writeAcl)"), 'APARTATS_WRITE_PERMISSION_MISSING');
+    $check(str_contains($sectionAccess, "!\$allowed(\$readAcl)"), 'APARTATS_READ_PERMISSION_MISSING');
+    $check(!str_contains($sectionAccess, 'IntranetRbacAuthorization')
+        && !str_contains($sectionAccess, 'LegacyInvoiceReadAuthorization'), 'EXTRA_RBAC_SOURCE_PRESENT');
+    $check(str_contains($uc116Metadata, 'IntranetDiscountSectionAccess::actor($sessionRechecked, \'READ\')'), 'UC116_READ_NO_APARTATS');
+    $check(!str_contains($uc116Metadata, 'SECRETARIA\', \'GESTIO\', \'FACTURACIO'), 'UC116_HARDCODED_ROLE_REMAINS');
+    $check(str_contains($uc019, "IntranetDiscountSectionAccess::actor(\$configOk, \$permission)"), 'UC019_ROLE_REQUIRES_APARTATS');
+    $check(str_contains($uc116Gate, "IntranetDiscountSectionAccess::actor(\$sessionVerified,\$permission)"), 'UC116_ROLE_REQUIRES_APARTATS');
+    $check(str_contains($uc020bGate, "IntranetDiscountSectionAccess::actor(\$configOk,\$permission)"), 'UC020B_ROLE_REQUIRES_APARTATS');
+    $check(str_contains($uc116History, "'/alumnes/validar-descomptes/'"), 'UC116_HISTORIC_PERMISSION_ROUTE_MISSING');
+    $check(str_contains($uc116Post, "'/alumnes/validar-descomptes/'")
+        && str_contains($uc116Post, "'/alumnes/mostrar-alumne/'"), 'UC116_POST_PERMISSION_ROUTES_MISSING');
+    $check(str_contains($novicePost, "IntranetDiscountSectionAccess::actor(")
+        && !str_contains($novicePost, "LegacyInvoiceReadContext::open("), 'UC111_STILL_USES_LEGACY_SESSION_ROLES');
+    $check(str_contains($uc019Post, "['list', 'preview'], true) ? 'READ' : 'WRITE'"), 'UC019_READ_WRITE_NOT_SPLIT');
+    $check(str_contains($uc116EvidencePost, "\$action==='resolve'?'WRITE':'READ'"), 'UC116_READ_WRITE_NOT_SPLIT');
+    $check(str_contains($uc019Js, "const canWrite = document.body.getAttribute('data-uc019-can-write') === '1'"), 'UC019_UI_PERMISSION_HINT_MISSING');
+    $check(str_contains($portal, 'data-uc019-can-write=')
+        && str_contains($page, 'renderDiscountPortal($shell'), 'UC019_UI_PERMISSION_MARKER_MISSING');
+    $check(str_contains($page, 'if ($noBusinessViews):')
+        && str_contains($page, 'Funcionalitats no disponibles'), 'SAFE_EMPTY_STATE_MISSING');
+    $check(!str_contains($page, 'No authorized discount view is available.'), 'OLD_GENERIC_403_REMAINS');
     $check(str_contains($page, 'UC019SecretaryAccess::assertEnabled()'), 'USOC_GUARD_MISSING');
     $check(str_contains($page, 'UC116DiscountSummaryAccess::actor('), 'HISTORIC_READ_GUARD_MISSING');
     $check(str_contains($page, 'UC116SecretaryAccess::assertEnabled()'), 'UC116_REVIEW_GUARD_MISSING');
@@ -119,3 +156,4 @@ echo json_encode([
     'flags_changed' => false,
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
 exit($problems === [] ? 0 : 2);
+

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 /**
  * PAY-DEV / Comvive CLI without arguments.
- * Classify SIF migration ledger drift vs the deployed SQL files and physical
- * schema using SELECT-only queries. Never applies migrations or repairs ledger.
+ * Classify SIF migration history, bootstrap provenance, visible UC010 trigger
+ * definitions and fiscal seed state using SELECT-only application queries.
+ * Never applies migrations, repairs history or authorizes an AEAT submission.
  *
  * Private result: htdocs/private/logs/sif-migration-drift-last.json
  * The report contains only checked-in SQL basenames, table/column/check names
@@ -18,12 +19,16 @@ if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
 
 $root = dirname(__DIR__);
 $report = [
-    'diagnostic_version' => 'SIF_DEV_MIGRATION_DRIFT_V1',
+    'diagnostic_version' => 'SIF_DEV_MIGRATION_DRIFT_V3',
     'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
     'environment' => 'development',
     'mode' => 'READ_ONLY',
     'ok' => false,
     'schema_ready' => false,
+    'migration_audit_ready' => false,
+    'ready_to_send' => false,
+    'auto_apply_allowed' => false,
+    'diagnostic_complete' => false,
     'status' => 'REVIEW_REQUIRED',
     'stage' => 'CONFIG',
 ];
@@ -69,6 +74,10 @@ $save = static function (array $data) use ($root): bool {
     }
 };
 
+// Bootstrap/source warnings must not disclose private paths or credentials.
+set_error_handler(static function (int $severity): never {
+    throw new \ErrorException('Migration inspection failed.', 0, $severity);
+});
 try {
     $config = require $root . '/config/sif.php';
     if (($config['env'] ?? '') !== 'development'
@@ -121,15 +130,10 @@ try {
             ++$matched;
         }
     }
-    $unknownLedger = [];
     $unknownLedgerCount = 0;
     foreach (array_keys($migrationLedger) as $name) {
         if (!isset($sourceNames[$name])) {
             ++$unknownLedgerCount;
-            if (is_string($name)
-                && preg_match('/^[A-Za-z0-9_.-]+\.sql$/D', $name) === 1) {
-                $unknownLedger[] = $name;
-            }
         }
     }
 
@@ -174,7 +178,8 @@ try {
         'hash_mismatch_count' => count($hashMismatch),
         'hash_mismatch_files' => $hashMismatch,
         'unknown_registration_count' => $unknownLedgerCount,
-        'unknown_registration_files_safe' => $unknownLedger,
+        // Unknown names originate in the database rather than reviewed SQL.
+        'unknown_registration_files_safe' => [],
     ];
     $report['physical_schema'] = [
         'missing_tables' => $missingTables,
@@ -183,9 +188,88 @@ try {
         'seed_failed_check_names' => $seedFailed,
     ];
     $report['total_failed_checks'] = count($failedChecks);
-    $report['schema_ready'] = $failedChecks === [];
-    $report['ok'] = true; // Inspection succeeded, NOT authorization to send AEAT.
-    $report['status'] = $report['schema_ready'] ? 'SCHEMA_READY_NO_SEND' : 'SCHEMA_DRIFT_INSPECTED';
+    $report['migration_audit_ready'] = $failedChecks === [];
+    $report['worker_schema_gate'] = [
+        'implementation' => 'MigrationRunner::inspect',
+        'passed' => $failedChecks === [],
+        'failed_check_count' => count($failedChecks),
+        'trigger_definitions_checked_by_worker_gate' => false,
+        'physical_seed_state_checked_by_worker_gate' => false,
+    ];
+
+    $report['stage'] = 'RECONCILIATION_PLAN';
+    $report['reconciliation_plan'] = (new \Prisma\Sif\Database\MigrationReconciliationPlan(
+        $root . '/database'
+    ))->inspect($migrationLedger, $tables, $columns);
+
+    $report['stage'] = 'TRIGGER_READ';
+    // Missing rows mean not visible to this account. They are not evidence
+    // about a privileged account's view, or proof of mutation enforcement.
+    $triggerInspector = new \Prisma\Sif\Database\MigrationTriggerInventory($root . '/database');
+    try {
+        $actualTriggers = $db->query(
+            'SELECT TRIGGER_NAME, EVENT_OBJECT_TABLE, ACTION_TIMING,
+                    EVENT_MANIPULATION, ACTION_STATEMENT
+             FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()'
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($actualTriggers)) {
+            throw new \UnexpectedValueException('TRIGGER_ROWS_UNREADABLE');
+        }
+        $report['trigger_inventory'] = $triggerInspector->inspect($actualTriggers);
+    } catch (\Throwable) {
+        $report['trigger_inventory'] = $triggerInspector->expected();
+        $report['trigger_inventory']['complete'] = false;
+        $report['trigger_inventory']['status'] = 'READ_UNAVAILABLE';
+    }
+    $report['trigger_inventory']['visibility_scope'] = 'CURRENT_ACCOUNT_ONLY';
+    $report['trigger_inventory']['complete_database_visibility_verified'] = false;
+    $report['trigger_inventory']['mutation_behavior_verified'] = false;
+
+    $report['stage'] = 'SEED_STATE_READ';
+    $report['seed_state'] = (new \Prisma\Sif\Database\FiscalSeedStateInspector())
+        ->inspect($db, $tables, $columns);
+    $seedLedger = in_array('sif_seed_migration', $tables, true)
+        ? $db->query('SELECT SEED_FILE, SHA256 FROM sif_seed_migration')
+            ->fetchAll(\PDO::FETCH_KEY_PAIR)
+        : [];
+    $seedRegistration = [];
+    foreach ($runner->seedFiles() as $seedFile) {
+        $seedName = basename($seedFile);
+        if (preg_match('/^[A-Za-z0-9_.-]+\.sql$/D', $seedName) !== 1) {
+            throw new \UnexpectedValueException('SEED_NAME_INVALID');
+        }
+        $seedRegistration[$seedName] = !in_array('sif_seed_migration', $tables, true)
+            ? 'LEDGER_TABLE_MISSING'
+            : (!array_key_exists($seedName, $seedLedger) ? 'REGISTRATION_MISSING'
+                : (is_string($seedLedger[$seedName])
+                    && hash_equals((string) hash_file('sha256', $seedFile), $seedLedger[$seedName])
+                    ? 'REGISTERED_HASH_MATCH' : 'HASH_MISMATCH'));
+    }
+    $report['seed_registration'] = $seedRegistration;
+
+    // Compatibility field: this is a stricter diagnostic result, never a
+    // replacement for the unchanged preflight/worker migration gate.
+    $report['schema_ready'] = $failedChecks === []
+        && ($report['reconciliation_plan']['ok'] ?? false) === true
+        && ($report['trigger_inventory']['complete'] ?? false) === true
+        && in_array($report['seed_state']['status'],
+            ['INITIAL_STATE_PRESENT', 'EXISTING_STATE_MATCHES_TAIL'], true);
+    $report['operational_contract_verified'] = false;
+    $report['next_action'] = 'REVIEW_RECONCILIATION_EVIDENCE';
+    $report['diagnostic_complete'] = is_array($report['reconciliation_plan']['summary'] ?? null)
+        && is_array($report['reconciliation_plan']['bootstrap_provenance'] ?? null)
+        && ($report['trigger_inventory']['status'] ?? '') !== 'READ_UNAVAILABLE'
+        && array_filter($report['trigger_inventory']['source_issues'] ?? [],
+            static fn (array $issue): bool => ($issue['code'] ?? '') !== 'DYNAMIC_SQL_REQUIRES_REVIEW') === []
+        && !in_array($report['seed_state']['status'], [
+            'NOT_VERIFIED', 'READ_UNAVAILABLE', 'PREREQUISITES_MISSING',
+            'ENGINE_REVIEW_REQUIRED', 'ISOLATION_REVIEW_REQUIRED',
+        ], true);
+    // A completed diagnostic may report unresolved drift. Unreadable sources
+    // or database sections are partial observations, never a successful audit.
+    $report['ok'] = $report['diagnostic_complete'];
+    $report['status'] = !$report['diagnostic_complete'] ? 'PARTIAL_INSPECTION'
+        : ($report['schema_ready'] ? 'SCHEMA_READY_NO_SEND' : 'SCHEMA_DRIFT_INSPECTED');
     $report['stage'] = 'FINISHED';
 } catch (\Throwable) {
     $report['error_code'] = 'SIF_DRIFT_' . match ($report['stage']) {
@@ -193,9 +277,14 @@ try {
         'DB_READ' => 'DB_OR_LEDGER_UNAVAILABLE',
         'MIGRATION_FILES' => 'MIGRATION_FILES_UNAVAILABLE',
         'SCHEMA_READ' => 'SCHEMA_INSPECT_UNAVAILABLE',
+        'RECONCILIATION_PLAN' => 'RECONCILIATION_PLAN_UNAVAILABLE',
+        'TRIGGER_READ' => 'TRIGGER_INSPECTION_UNAVAILABLE',
+        'SEED_STATE_READ' => 'SEED_STATE_UNAVAILABLE',
         default => 'INSPECTION_FAILED',
     };
     $report['status'] = 'REVIEW_REQUIRED';
+} finally {
+    restore_error_handler();
 }
 
 $report['finished_at_utc'] = gmdate('Y-m-d\TH:i:s\Z');

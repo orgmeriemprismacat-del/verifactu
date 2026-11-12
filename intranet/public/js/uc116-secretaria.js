@@ -3,6 +3,7 @@
     const el=id=>document.getElementById(id);
     const csrf=document.querySelector('meta[name="uc116-csrf"]')?.content||'';
     const scope=document.querySelector('meta[name="uc116-actor-scope"]')?.content||'';
+    const canWrite=document.body.getAttribute('data-uc116-can-write')==='1';
     const api='/ajax/uc116-justificants.php';
     const validate=v=>/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
     const list=el('uc116-list');
@@ -54,7 +55,7 @@
             preview=data.preview;
             display.textContent='Document privat de '+data.preview.size_bytes+' bytes; format '+data.preview.mime_type+'.';
             el('uc116-download').disabled=false;
-            review.hidden=false;el('uc116-reviewed').checked=false;
+            review.hidden=!canWrite;el('uc116-reviewed').checked=false;
             el('uc116-decision-status').textContent='Obre el document abans de decidir.';
         }catch(_){display.textContent='El cas no està pendent, no té prova única o no tens permís.';}
         finally{busy=false;}
@@ -76,7 +77,7 @@
     }
     function requestKey(id){return 'uc116:secretaria:'+scope+':'+id;}
     async function resolve(){
-        if(busy||!preview||preview.uuid_validation!==selected||!el('uc116-reviewed').checked)return;
+        if(!canWrite||busy||!preview||preview.uuid_validation!==selected||!el('uc116-reviewed').checked)return;
         const decision=el('uc116-decision').value;
         if(!['APPROVED','REJECTED'].includes(decision))return;
         const storageKey=requestKey(selected);
@@ -112,3 +113,4 @@
     el('uc116-resolve').addEventListener('click',resolve);
     queue();
 })();
+

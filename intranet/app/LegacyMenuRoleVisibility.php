@@ -12,15 +12,21 @@ final class LegacyMenuRoleVisibility
     /** Sidebar metadata visibility; an action still needs its runtime authorizer. */
     public static function apartatPredicate(array $roles): array
     {
-        return self::forColumn($roles, "apartats.ROLS_VISUALITZAR");
+        [$where, $params] = self::forColumn($roles, "apartats.ROLS_VISUALITZAR");
+        // Validar descomptes uses exactly its apartats ACL, including any
+        // numeric role formerly hidden by the historical menu exclusions.
+        [$discounts, $discountParams] = self::forColumn($roles, "apartats.ROLS_VISUALITZAR", true);
+        return ['(' . $where . " OR (apartats.URL IN ('/alumnes/validar-descomptes/', '/dades/historic/validacio-descomptes/') AND "
+            . $discounts . '))', array_merge($params, $discountParams)];
     }
 
-    private static function forColumn(array $roles, string $column): array
+    private static function forColumn(array $roles, string $column, bool $includeExcluded = false): array
     {
         $canonical = [];
         foreach ($roles as $role) {
             if (!is_string($role) || preg_match('/^(0|[1-9][0-9]{0,9})$/D', $role) !== 1
-                || (float) $role > 2147483647 || in_array($role, ['10','11','12','72'], true)) continue;
+                || (float) $role > 2147483647
+                || (!$includeExcluded && in_array($role, ['10','11','12','72'], true))) continue;
             $canonical[$role] = $role;
         }
         $roles = array_values($canonical);
@@ -32,3 +38,4 @@ final class LegacyMenuRoleVisibility
             . "CONCAT('|',COALESCE($column,''),'|')) > 0)", $roles];
     }
 }
+

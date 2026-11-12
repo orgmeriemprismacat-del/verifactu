@@ -22,9 +22,20 @@ $names = [
     'src/Service/PostPaymentCronResultRecorder.php',
 ];
 foreach ($names as $name) file_put_contents($root . '/' . $name, '');
-function runProbe(string $path): array {
+function runProbe(string $path, bool $inheritedHttp = false): array {
+    // Mimic a Plesk PHP CLI task that inherits HTTP-like server variables.
+    // The original overly broad guard exited before writing any JSON.
+    $command = $inheritedHttp
+        ? [PHP_BINARY, '-r',
+            '$_SERVER["HTTP_HOST"]="synthetic.invalid";'
+            . '$_SERVER["REQUEST_METHOD"]="GET";'
+            . '$_SERVER["REMOTE_ADDR"]="127.0.0.1";'
+            . '$_SERVER["SERVER_PROTOCOL"]="HTTP/1.1";'
+            . 'require $argv[1];',
+            '--', $path]
+        : [PHP_BINARY, $path];
     $process = proc_open(
-        [PHP_BINARY, $path],
+        $command,
         [0 => ['pipe','r'], 1 => ['pipe','w'], 2 => ['pipe','w']],
         $pipes, null, ['PATH' => getenv('PATH') ?: '', 'SIF_ENV' => '']
     );
@@ -46,6 +57,11 @@ try {
         && $report['report_written_to'] === 'PRIVATE_LOGS', 'writes logs without SIF_ENV');
     $assert(is_file($root . '/private/logs/aeat-cron-bootstrap-last.json'),
         'private log persisted');
+    [$code, $report] = runProbe($probe, true);
+    $assert($code === 0 && $report['status'] === 'BOOTSTRAP_CONTEXT_OK'
+        && $report['report_written_to'] === 'PRIVATE_LOGS'
+        && ($report['cli_http_environment_inherited'] ?? false) === true,
+        'CLI inherited HTTP variables must not cause a silent early exit');
     unlink($root . '/config/load-runtime-secrets.php');
     [$code, $report] = runProbe($probe);
     $assert($code === 1 && $report['status'] === 'REQUIRED_DEPLOYMENT_FILE_MISSING',

@@ -9,6 +9,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\DiscountSectionIntranetAcl;
 use Prisma\Sif\Service\SensitiveDiscountProjectionServiceFactory;
 use Prisma\Sif\Service\SensitiveDiscountProjectionWebConnection;
 
@@ -44,7 +45,6 @@ try {
     }
 
     $config = require dirname(__DIR__,3).'/config/sif.php';
-    $policy = require dirname(__DIR__,3).'/config/uc020b-projection.php';
     $sif = ConnectionFactory::make($config);
     $auth = $config['internal_api'] ?? [];
     $identity = (new InternalApiAuthenticator(
@@ -63,6 +63,13 @@ try {
     if (!is_array($body) || array_is_list($body)) {
         throw SifException::validation('UC020b signed request is not an object.');
     }
+    if (!is_string($body['action'] ?? null)) {
+        throw SifException::validation('UC020b signed action is invalid.');
+    }
+    $intranetDiscountAuthorization = DiscountSectionIntranetAcl::authorize(
+        $config, $identity, 'uc020b-projection', $body['action']
+    );
+    $policy = require dirname(__DIR__,3).'/config/uc020b-projection.php';
 
     // Isolated WEB-DEV account. The actual DATABASE() and autocommit are
     // verified before a quote is read or a transactional CAS is considered.

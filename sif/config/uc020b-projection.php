@@ -36,11 +36,17 @@ if (!is_string($webDsn) || !str_starts_with($webDsn, 'mysql:')
     throw new RuntimeException('UC020b WEB-DEV writer connection missing.',503);
 }
 
+$grantCodes = $readJson('SIF_UC020B_PROJECTION_GRANT_CODES_JSON');
+$roles = isset($intranetDiscountAuthorization)
+    && $intranetDiscountAuthorization instanceof \Prisma\Sif\Service\DiscountSectionIntranetAcl
+    ? $intranetDiscountAuthorization->projectionRolesByAction($grantCodes)
+    : $readJson('SIF_UC020B_PROJECTION_ROLES_JSON');
+
 return [
-    'roles_by_action' => $readJson('SIF_UC020B_PROJECTION_ROLES_JSON'),
+    'roles_by_action' => $roles,
     // bind-approved-amount and reconcile-notification need distinct, explicitly
     // approved roles/case grants. No role or code is supplied by this template.
-    'grant_codes_by_action' => $readJson('SIF_UC020B_PROJECTION_GRANT_CODES_JSON'),
+    'grant_codes_by_action' => $grantCodes,
     'pending_operation_statuses' => $readJson('SIF_UC020B_PROJECTION_PENDING_STATUSES_JSON',true),
     'web_writer' => ['dsn'=>$webDsn,'user'=>$webUser,'password'=>$webPassword],
     // An explicitly deployed private provider supplies six independent

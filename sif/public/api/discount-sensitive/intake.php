@@ -9,6 +9,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\DiscountSectionIntranetAcl;
 use Prisma\Sif\Service\SensitiveDiscountCaseIntakeAuthority;
 use Prisma\Sif\Service\SensitiveDiscountPendingEnrollmentGuard;
 
@@ -35,7 +36,6 @@ try {
         throw SifException::validation('UC020b pending-case request is too large.');
     }
     $config=require dirname(__DIR__,3).'/config/sif.php';
-    $policy=require dirname(__DIR__,3).'/config/uc020b-intake.php';
     $db=ConnectionFactory::make($config);
     $api=$config['internal_api']??[];
     $identity=(new InternalApiAuthenticator(
@@ -57,6 +57,10 @@ try {
         || !is_string($p['request_id'])) {
         throw SifException::validation('Invalid UC020b intake shape.');
     }
+    $intranetDiscountAuthorization = DiscountSectionIntranetAcl::authorize(
+        $config, $identity, 'uc020b-intake', 'request'
+    );
+    $policy=require dirname(__DIR__,3).'/config/uc020b-intake.php';
     // Authenticate and validate the signed request BEFORE opening WEB.
     // The separate read-only legacy connection must still prove web_dev/InnoDB.
     $webReadDb=ConnectionFactory::makeLegacy($config);
