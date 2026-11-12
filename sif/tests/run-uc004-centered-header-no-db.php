@@ -38,7 +38,7 @@ $check('No operation date is invented: frozen list is rendered only',
     && !str_contains($layout, 'date("Y-m-d")'));
 
 foreach ([30.0, 35.0, 40.0] as $size) {
-    $bottom = $size + 24.5;
+    $bottom = max($size + 21.5, 54.1);
     foreach ([1, 2, 3] as $dateCount) {
         $offset = $offsetMethod->invoke($subject, $bottom, $dateCount);
         $pillBottom = 11.6 + $offset + 10.6;
@@ -46,7 +46,7 @@ foreach ([30.0, 35.0, 40.0] as $size) {
         $numberBottom = $numberY + 8.4;
         $dateY = 34.1 + $offset;
         $dateBottom = $dateY + 5.0 * $dateCount + 0.4 * ($dateCount - 1);
-        $qrFrameBottom = 13.7 + $size + 0.2 + 4.0 + 1.3;
+        $qrFrameBottom = 11.5 + $size + 0.2 + 4.0 + 1.3;
         $qrLeft = 194.0 - $size - 2.0;
         $check('QR ' . $size . 'mm, ' . $dateCount . ' dates: content fits',
             $offset >= 0.0 && $offset <= 4.5
@@ -57,17 +57,29 @@ foreach ([30.0, 35.0, 40.0] as $size) {
             && $qrLeft > 76.5 + 72.0);
     }
 }
-$check('Adaptive drop: one/two dates 4.5mm, three with QR30 only 0.4mm',
-    abs($offsetMethod->invoke($subject, 54.5, 1) - 4.5) < 0.001
-    && abs($offsetMethod->invoke($subject, 54.5, 2) - 4.5) < 0.001
-    && abs($offsetMethod->invoke($subject, 54.5, 3) - 0.4) < 0.001
-    && abs($offsetMethod->invoke($subject, 59.5, 3) - 4.5) < 0.001);
+$check('Adaptive offset preserves three dates beside QR 30/35/40',
+    abs($offsetMethod->invoke($subject, 54.1, 1) - 4.5) < 0.001
+    && abs($offsetMethod->invoke($subject, 54.1, 2) - 4.5) < 0.001
+    && abs($offsetMethod->invoke($subject, 54.1, 3) - 0.0) < 0.001
+    && abs($offsetMethod->invoke($subject, 56.5, 3) - 2.4) < 0.001
+    && abs($offsetMethod->invoke($subject, 61.5, 3) - 4.5) < 0.001);
 $check('Larger card fonts accompanied by dynamic card height',
-    str_contains($layout, "SetFont('Roboto', 'B', 9.3)")
-    && str_contains($layout, "SetFont('Roboto', 'B', 10.1)")
-    && str_contains($layout, "SetFont('Roboto', '', 9.0)")
-    && str_contains($layout, 'max(44.0, 21.4 + $rows * 5.6)')
+    str_contains($layout, "SetFont('Roboto', 'B', 9.6)")
+    && str_contains($layout, "SetFont('Roboto', 'B', 10.6)")
+    && str_contains($layout, "SetFont('Roboto', '', 9.5)")
+    && str_contains($layout, 'max(42.0, 19.4 + $rows * 5.6)')
     && str_contains($layout, 'MultiCell($width - 10.0, 5.6'));
+$check('QR close to upper edge with adequate card bottom space',
+    str_contains($layout, '$headerBottom = max($qrSize + 21.5, 54.1);')
+    && str_contains($layout, '$qrY = 11.5;')
+    && str_contains($layout, '$frameY = 4.8;')
+    && str_contains($layout, '$pdf->SetXY($x, 5.3);'));
+$check('Footer has concise label and real multi-page alias',
+    str_contains($layout, '$pdf->AliasNbPages();')
+    && str_contains($layout, 'Associació PrisMa')
+    && str_contains($layout, '— Formació psicopedagògica')
+    && str_contains($layout, ' de {nb}')
+    && !str_contains($layout, 'footerIssuerPostal'));
 $check('Solid header has no rendered gradient or curved accent',
     str_contains($layout, '$pdf->SetFillColor(248, 250, 253)')
     && !str_contains($layout, '$pdf->fillCurvedHeaderAccent('));
