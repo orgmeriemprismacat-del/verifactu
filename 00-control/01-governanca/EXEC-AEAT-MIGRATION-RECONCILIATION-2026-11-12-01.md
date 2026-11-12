@@ -34,3 +34,15 @@ Continuació de la PR #1688, reconciliada amb el tall actual de main; no es crea
 ## Pas posterior
 
 Obtenir un informe V3 de PAY-DEV; comparar cada diferència amb el contracte real. El seed canònic preserva una fila existent, però reparar-ne el registre només és admissible amb execució real i estat fiscal coherent, mai amb un INSERT històric fictici. La conciliació dels altres 85 fitxers i qualsevol excepció DEV del gate queden pendents d'aquesta evidència. Una PR de diagnòstic no autoritza aquests canvis de dades.
+
+## 12/11/2026 — DEC-AEAT-DRIFT-MERGE-2026-11-12-01 · Integració autoritzada
+
+**Estat: ACORDADA expressament per Meriem.** La responsable indica: «si els canvis son menors i no presenten problemes integra'm la pr», per executar després `comvive-sif-migration-drift-inspect.php` i aportar `htdocs/private/logs/sif-migration-drift-last.json`.
+
+La revisió prèvia ha confirmat l'abast acotat al diagnòstic de lectura: cap migració/seed executat, cap canvi del preflight/worker ni de les seves portes d'enviament. Repetides les tres suites locals PHP 8.4.27 sobre els mateixos blobs publicats: **31 + 21 + 7 = 59 PASS, 0 FAIL**. Revisió independent sense defectes bloquejants identificats. Això no acredita execució MySQL8 o Comvive.
+
+S'incorpora `main@dc6ed5e771204e21abda57fe045a9fa579831f62`, preservant la correcció UC116 de #1718 i conciliant additivament el registre de decisions. **SUPERADA PER aquesta autorització** la restricció anterior d'integració pendent/draft de #1688; es conserven els límits de diagnòstic i de validació del hosting. Alternativa descartada: mantenir el diagnòstic en una branca obsoleta o fusionar-lo sobreescrivint el registre d'una altra PR.
+
+GitHub Actions del capçal anterior mostra fallades sense runner ni passos en els dos jobs inspeccionats (UC054 i SIF PHP/MySQL); no es declara CI PASS ni es modifiquen checks, workflows o proteccions. Es demana la fusió ordinària amb SHA esperat; l'estat efectiu i el commit de fusió consten a la [PR #1688](https://github.com/orgmeriemprismacat-del/verifactu/pull/1688).
+
+L'autorització cobreix la integració del diagnòstic i el pas de lectura DEV que executarà la responsable. La remissió AEAT, la reparació de dades, els triggers i l'aplicació de migracions continuen fora d'aquest canvi.
