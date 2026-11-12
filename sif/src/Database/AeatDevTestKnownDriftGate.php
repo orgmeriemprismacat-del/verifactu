@@ -122,6 +122,10 @@ final class AeatDevTestKnownDriftGate
      */
     public function assertReady(\PDO $db, MigrationRunner $runner, array $checks): array
     {
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('SIF_AEAT_DEV_KNOWN_DRIFT_TEST_ENABLED') !== '1') {
+            throw new \RuntimeException('DEV_TEST_KNOWN_DRIFT_NOT_OPTED_IN');
+        }
         if ($db->inTransaction()
             || $db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev'
             || $db->query('SELECT CURRENT_USER()')->fetchColumn() !== 'sif_env_dev@localhost') {
@@ -135,7 +139,9 @@ final class AeatDevTestKnownDriftGate
         // A full global predecessor/record/chain-head verification on one
         // consistent InnoDB snapshot, not merely the hash in an individual row.
         // It is SELECT-only. Fail closed on an incomplete scan or any issue.
-        $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        // MySQL 8: both characteristics apply to this transaction only.
+        // A read-only transaction prohibits accidental persistent writes.
+        $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
         if ($db->beginTransaction() !== true) {
             throw new \RuntimeException('DEV_TEST_CHAIN_SNAPSHOT_UNAVAILABLE');
         }
