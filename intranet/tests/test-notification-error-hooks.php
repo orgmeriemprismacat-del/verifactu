@@ -46,6 +46,16 @@ CODE;
         $pipes=[];$proc=proc_open([PHP_BINARY,'-n',$app.'/run.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
         $out=stream_get_contents($pipes[1]);$err=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($proc);
         if($exit!==0)throw new RuntimeException($channel.': '.$out.$err);
+        // A partial deployment must not expose PHP include warnings or replace the original error.
+        unlink($app . ($channel === 'web' ? '/app/inc/WebErrorNotificationLogger.php' : '/app/IntranetErrorNotificationLogger.php'));
+        $missing = $channel === 'web'
+            ? "require __DIR__.'/app/inc/LegacyWebErrorLogger.php'; putenv('SIF_ENV=development'); putenv('WEB_ERROR_NOTIFICATIONS_ENABLED=1'); LegacyWebErrorLogger::record('Error','704','https://example.invalid',__DIR__.'/saved-private/original.log'); echo 'ORIGINAL_OK';"
+            : "require __DIR__.'/app/inc/missatgesError.php'; putenv('SIF_ENV=development'); putenv('INTRA_ERROR_NOTIFICATIONS_ENABLED=1'); missatgeError('704'); echo 'ORIGINAL_OK';";
+        file_put_contents($app.'/missing.php', "<?php\n".$missing);
+        $proc=proc_open([PHP_BINARY,'-n',$app.'/missing.php'],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
+        $missingOut=stream_get_contents($pipes[1]);$missingErr=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
+        if(proc_close($proc)!==0 || !str_contains($missingOut,'ORIGINAL_OK') || str_contains($missingOut,'Warning')
+            || !str_contains($missingErr,'HOOK_UNAVAILABLE')) throw new RuntimeException('Missing dependency must preserve error response');
         ++$checks;echo $out," (byte-identical hook fixture)\n";
     }
 }finally{if(is_dir($base)){$it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as$f){if($f->isDir())rmdir($f->getPathname());else unlink($f->getPathname());}rmdir($base);}}

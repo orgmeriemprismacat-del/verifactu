@@ -33,8 +33,13 @@ final class IntranetDevAccess
     }
     private static function fail(string $code, int $status = 503): never
     {
-        if ($status >= 500) {
+        if ($status >= 500 && getenv('INTRA_ERROR_NOTIFICATIONS_ENABLED') === '1'
+            && getenv('SIF_ENV') === 'development') {
             try {
+                if (!is_file(__DIR__ . '/IntranetErrorNotificationLogger.php')
+                    || !is_file(__DIR__ . '/ApplicationErrorNotificationJournal.php')) {
+                    throw new RuntimeException('Notification hook dependency unavailable');
+                }
                 require_once __DIR__ . '/IntranetErrorNotificationLogger.php';
                 IntranetErrorNotificationLogger::record($code);
             } catch (Throwable $ignored) {
