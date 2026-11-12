@@ -249,7 +249,8 @@ final class AeatDevTestKnownDriftGate
         ];
         $tables = $db->query("SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
             WHERE TABLE_SCHEMA=DATABASE()")->fetchAll(\PDO::FETCH_KEY_PAIR);
-        $columns = $db->query("SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS
+        $columns = $db->query("SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE
+            FROM information_schema.COLUMNS
             WHERE TABLE_SCHEMA=DATABASE()")->fetchAll(\PDO::FETCH_ASSOC);
         if (!is_array($tables) || !is_array($columns)) {
             throw new \RuntimeException('DEV_TEST_RUNTIME_METADATA_UNREADABLE');
@@ -258,7 +259,10 @@ final class AeatDevTestKnownDriftGate
         foreach ($columns as $row) {
             if (is_array($row) && is_string($row['TABLE_NAME'] ?? null)
                 && is_string($row['COLUMN_NAME'] ?? null)) {
-                $byTable[$row['TABLE_NAME']][$row['COLUMN_NAME']] = true;
+                $byTable[$row['TABLE_NAME']][$row['COLUMN_NAME']] = [
+                    strtolower((string) ($row['COLUMN_TYPE'] ?? '')),
+                    (string) ($row['IS_NULLABLE'] ?? ''),
+                ];
             }
         }
         foreach ($required as $table => $names) {
@@ -268,6 +272,33 @@ final class AeatDevTestKnownDriftGate
             foreach ($names as $name) {
                 if (!isset($byTable[$table][$name])) {
                     throw new \RuntimeException('DEV_TEST_REQUIRED_COLUMN_MISSING');
+                }
+            }
+        }
+
+        // Presence alone cannot certify the typed fiscal payload boundary.
+        // Check the exact essential types and nullability used by the worker.
+        foreach ([
+            'factura_registres' => [
+                'HASH_FACT' => ['char(64)', 'NO'],
+                'HASH_FACT_ANT' => ['char(64)', 'YES'],
+                'PAYLOAD_JSON' => ['json', 'NO'],
+                'FISCAL_ORDER' => ['bigint', 'NO'],
+            ],
+            'fiscal_queue' => [
+                'IDEMPOTENCY_KEY' => ['varchar(140)', 'NO'],
+                'PAYLOAD_JSON' => ['json', 'NO'],
+                'CLAIM_TOKEN' => ['char(36)', 'YES'],
+            ],
+            'aeat_submission_attempt' => [
+                'UUID_ATTEMPT' => ['char(36)', 'NO'],
+                'REQUEST_HASH' => ['char(64)', 'NO'],
+                'RELEASE_ID' => ['varchar(128)', 'YES'],
+            ],
+        ] as $table => $typedFields) {
+            foreach ($typedFields as $name => $spec) {
+                if (($byTable[$table][$name] ?? null) !== $spec) {
+                    throw new \RuntimeException('DEV_TEST_FISCAL_COLUMN_TYPE_MISMATCH');
                 }
             }
         }
@@ -296,12 +327,54 @@ final class AeatDevTestKnownDriftGate
         foreach ([
             'factura_registres' => [['ID'], ['FISCAL_ORDER']],
             'fiscal_queue' => [['ID'], ['IDEMPOTENCY_KEY']],
-            'aeat_submission_attempt' => [['ID'], ['UUID_ATTEMPT']],
+            'aeat_submission_attempt' => [['ID'], ['UUID_ATTEMPT'],
+                ['FACTURA_REGISTRE_ID', 'ATTEMPT_NO']],
         ] as $table => $expected) {
             $found = array_values($keys[$table] ?? []);
             foreach ($expected as $columnsExpected) {
                 if (!in_array($columnsExpected, $found, true)) {
                     throw new \RuntimeException('DEV_TEST_REQUIRED_UNIQUE_INDEX_MISSING');
+                }
+            }
+        }
+        $this->assertFiscalForeignKeys($db);
+    }
+
+    private function assertFiscalForeignKeys(\PDO $db): void
+    {
+        $observed = $db->query("SELECT TABLE_NAME, COLUMN_NAME,
+               REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+            FROM information_schema.KEY_COLUMN_USAGE
+            WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL
+              AND TABLE_NAME IN ('factura_registres','fiscal_queue','aeat_submission_attempt')")
+            ->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($observed)) {
+            throw new \RuntimeException('DEV_TEST_FISCAL_FOREIGN_KEYS_UNREADABLE');
+        }
+        $keys = [];
+        foreach ($observed as $row) {
+            if (!is_array($row)
+                || !is_string($row['TABLE_NAME'] ?? null)
+                || !is_string($row['COLUMN_NAME'] ?? null)
+                || !is_string($row['REFERENCED_TABLE_NAME'] ?? null)
+                || !is_string($row['REFERENCED_COLUMN_NAME'] ?? null)) {
+                throw new \RuntimeException('DEV_TEST_FISCAL_FOREIGN_KEYS_INVALID');
+            }
+            $keys[$row['TABLE_NAME']][$row['COLUMN_NAME']] = [
+                $row['REFERENCED_TABLE_NAME'], $row['REFERENCED_COLUMN_NAME'],
+            ];
+        }
+        foreach ([
+            'factura_registres' => ['UUID_FACTURA' => ['factura', 'UUID_FACTURA']],
+            'fiscal_queue' => ['UUID_FACTURA' => ['factura', 'UUID_FACTURA']],
+            'aeat_submission_attempt' => [
+                'FACTURA_REGISTRE_ID' => ['factura_registres', 'ID'],
+                'FISCAL_QUEUE_ID' => ['fiscal_queue', 'ID'],
+            ],
+        ] as $table => $expected) {
+            foreach ($expected as $column => $target) {
+                if (($keys[$table][$column] ?? null) !== $target) {
+                    throw new \RuntimeException('DEV_TEST_FISCAL_FOREIGN_KEY_MISMATCH');
                 }
             }
         }
