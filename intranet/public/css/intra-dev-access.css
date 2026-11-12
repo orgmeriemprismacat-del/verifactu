@@ -6,3 +6,6 @@ body{font-family:Roboto,Arial,sans-serif}.auth-page{display:flex;align-items:cen
 @media(max-width:991px){.sidebar{transform:translateX(-100%);width:260px}.sidebar.active{transform:none;width:260px}.sidebar.active~.mainpanel,.mainpanel{width:100%}.page-heading{gap:8px}.account-link,.session-state,.logout-button span{display:none}.home-grid>.card{margin-top:3rem}.sidebar.active~.mainpanel{pointer-events:none}.sidebar.active~.mainpanel #dev-menu-toggle{pointer-events:auto}.sidebar.active{box-shadow:8px 0 30px #0005}.auth-frame{width:100%!important;max-width:450px}.page-heading h1{font-size:1.05rem}.sidebar.active~.mainpanel #dev-menu-toggle{position:relative;z-index:1070}}
 
 .profile-avatar-large{width:100px;min-width:100px;height:100px;font-size:3rem;margin:0 0 20px}
+
+/* Highlight the current payment-link action in the normal PrisMa sidebar. */
+.sidebar .nav-link[aria-current="page"]{font-weight:700;color:var(--blauPrisma);background:rgba(0,0,0,.04)}
