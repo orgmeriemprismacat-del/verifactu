@@ -50,7 +50,7 @@ $check('Centered header prints immutable title, number and date list without sam
     && str_contains($layout, 'foreach ($dates as $date)')
     && !str_contains($layout, '2026/002922'));
 $check('QR size, blue image and full bleed divider remain unchanged',
-    str_contains($layout, '$headerBottom = $qrSize + 24.5;')
+    str_contains($layout, '$headerBottom = max($qrSize + 21.5, 54.1);')
     && str_contains($layout, '$pdf->Line(0, $headerBottom, 210, $headerBottom)')
     && str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale($png)')
     && str_contains($layout, '$size < 30.0 || $size > 40.0'));
@@ -73,6 +73,11 @@ $check('Dates default to 10.2pt and fit independently without fabricating operat
     && str_contains($layout, 'SetTextColor(82, 100, 133)')
     && str_contains($layout, 'foreach ($dates as $date)'));
 
+$check('QR remains high-contrast and the page footer is minimal',
+    str_contains($layout, 'PrismaFiscalBlueQrPng::fromGrayscale($png)')
+    && str_contains($layout, '$frameY = 4.8;')
+    && str_contains($layout, '$pdf->AliasNbPages()')
+    && str_contains($layout, ' de {nb}'));
 $check('VAT E1 legal notice and fiscal values are unchanged',
     str_contains($layout, "'EXEMPCIÓ D’IVA'")
     && str_contains($layout, 'MultiCell(172, $lineHeight, $notice')
