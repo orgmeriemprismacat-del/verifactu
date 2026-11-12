@@ -7,7 +7,7 @@ use Prisma\Sif\Aeat\{
     SerialWorker,
     SoapTransport
 };
-use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner};
+use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner, AeatDevTestKnownDriftGate};
 use Prisma\Sif\Service\{AeatPreflight, InvoiceTypeCoverageAuditService};
 
 if (PHP_SAPI !== 'cli') {
@@ -123,9 +123,19 @@ try {
     $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
     $stage = 'SCHEMA_AUDIT';
-    $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
+    $migrationRunner = new MigrationRunner(dirname(__DIR__) . '/database');
+    $schemaChecks = $migrationRunner->inspect($db);
+    $devTestKnownDrift = null;
     if (in_array(false, $schemaChecks, true)) {
-        throw new \RuntimeException('SIF schema is not ready for AEAT worker.');
+        // This exception is opt-in, limited to the exact observed sif_dev
+        // drift and AEAT TEST. It is NOT a successful migration audit, and is
+        // NEVER accepted for production, PRE or general-purpose test schemas.
+        // Its gate independently verifies the full global fiscal chain.
+        if (!AeatDevTestKnownDriftGate::enabled($config)) {
+            throw new \RuntimeException('SIF schema is not ready for AEAT worker.');
+        }
+        $devTestKnownDrift = (new AeatDevTestKnownDriftGate())
+            ->assertReady($db, $migrationRunner, $schemaChecks);
     }
 
     $stage = 'INVOICE_TYPE_SCOPE';
@@ -147,6 +157,11 @@ try {
     $stage = 'QUEUE_PROCESS';
     $result = $worker->runOnce(in_array('--recover-stale', $argv, true));
     $result['aeat_mode'] = $mode;
+    $result['schema_policy'] = $devTestKnownDrift !== null
+        ? 'LIMITED_DEV_AEAT_TEST_KNOWN_DRIFT'
+        : 'STRICT_MIGRATION_AUDIT';
+    $result['full_global_chain_prechecked'] = $devTestKnownDrift !== null
+        && ($devTestKnownDrift['full_chain_verified'] ?? false) === true;
     if ($mode === 'production' && $releaseGate !== null) {
         $result['release_id'] = $releaseGate->releaseId();
     }
