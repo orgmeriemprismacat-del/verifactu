@@ -103,6 +103,7 @@ $denied(static fn () => $read($claim, [$binding], [$credit], 'development','fact
 $denied(static fn () => $read($claim, [$binding], [array_replace($credit,['HOLDER_NIF_CIF'=>'99999999R'])]), 'query leakage rejected');
 $denied(static fn () => $read($claim, [$binding], [array_replace($credit,['IMPORT_DISPONIBLE'=>'36.00'])]), 'overavailable rejected');
 $denied(static fn () => $read($claim, [$binding], [array_replace($credit,['IMPORT_DISPONIBLE'=>'-0.01'])]), 'negative rejected');
+$denied(static fn () => $read($claim, [$binding], [$credit,$credit]), 'duplicate fixture rejected');
 $denied(static fn () => $read(array_replace($claim,['environment'=>'production']), [$binding], [$credit]), 'wrong assertion environment rejected');
 $denied(static fn () => $read(array_replace($claim,['course_code'=>'OTHER']), [$binding], [$credit]), 'wrong course rejected');
 
