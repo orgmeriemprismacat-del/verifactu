@@ -71,6 +71,14 @@ S'ha creat una via **optativa, estrictament limitada a `sif_dev` + AEAT TEST**, 
 
 Vegeu el [runbook del worker AEAT TEST amb discrepància coneguda](PAY-DEV-AEAT-WORKER-KNOWN-DRIFT-TEST-2026-11-12.md) i la decisió [EXEC-AEAT-DEV-KNOWN-DRIFT-TEST-2026-11-12-03](../../00-control/01-governanca/EXEC-AEAT-DEV-KNOWN-DRIFT-TEST-2026-11-12-03.md). **El codi encara no està desplegat ni provat contra Comvive i el flag queda OFF.** Les referències històriques d'aquest document a "worker intacte" són vàlides per a la fase inicial, no per al nou abast de la PR.
 
+## Decisió successora: inspector propi AEAT, sense consulta del ledger a DEV
+
+La responsable ha optat per la separació d'arquitectura: **no modificar `MigrationRunner::inspect()` per fer-lo menys estricte** i **no mantenir una whitelist de 87 fitxers**. L'AEAT TEST a DEV utilitza ara `AeatOperationalReadinessInspector`, que no consulta les taules de migracions i només valida el contracte físic de factura/cua/intents i la cadena fiscal íntegra amb transacció de lectura. La política antiga de `SIF_AEAT_DEV_KNOWN_DRIFT_TEST_ENABLED` i la seva classe de gate queden retirades de la branca abans de desplegar.
+
+**PRE/PROD** mantenen temporalment un segon control de migracions estricte. El codi encara està en PR Draft, no desplegat; els informes V3/V4/V5 i la conciliació de les 85 SQL continuen igualment pendents i són necessaris per documentar el SIF, **però no per processar una factura AEAT TEST a DEV si l'inspector operatiu passa**. Segueix prohibit fer un registre retrospectiu del seed/migracions o executar-les massivament.
+
+Runbook vigent: [PAY-DEV-AEAT-OPERATIONAL-READINESS-2026-11-12.md](PAY-DEV-AEAT-OPERATIONAL-READINESS-2026-11-12.md). Decisió: [EXEC-AEAT-OPERATIONAL-READINESS-2026-11-12-04](../../00-control/01-governanca/EXEC-AEAT-OPERATIONAL-READINESS-2026-11-12-04.md). Les propostes intermèdies de "via de drift conegut" i la prohibició inicial de canviar el worker s'han superat explícitament.
+
 ## Seqüència tècnica per preparar l'operació
 
 1. Conservar còpia restaurable de sif_dev i evidència V3/consulta de metadades. Mai reconstruir la cadena ni tocar les factures A2026/002925 i A2026/002926.
