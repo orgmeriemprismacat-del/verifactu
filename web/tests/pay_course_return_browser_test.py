@@ -80,7 +80,8 @@ try:
         checks+=1
         (fixture/'state').write_text('PENDING')
         page.goto('https://bank.example.invalid/bounce?back='+quote(back,safe=''))
-        page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('pendent de confirmació')")
+        page.wait_for_function("document.querySelector('#pay-course-return-status').getAttribute('data-payment-status')==='PENDING'")
+        assert 'Estem confirmant el teu pagament' in page.locator('#pay-course-return-status h1').inner_text()
         checks+=1
         nav=[h for method,url,h in requests if url==back and method=='GET'][-1]
         ajax=[h for method,url,h in requests if '/ajax/consultar_estat' in url][-1]
@@ -88,15 +89,17 @@ try:
         assert 'PRISMA_PAY_RETURN=' in ajax.get('cookie','')
         checks+=2
         (fixture/'state').write_text('PROCESSING')
-        page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('processament')",timeout=10000)
+        page.wait_for_function("document.querySelector('#pay-course-return-status').getAttribute('data-payment-status')==='PROCESSING'",timeout=10000)
         (fixture/'state').write_text('CONFIRMED')
-        page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('registrat correctament')",timeout=10000)
+        page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('confirmat')",timeout=10000)
+        assert 'Hem confirmat el cobrament d’aquest pagament' in page.locator('#pay-course-return-status').inner_text()
+        assert 'La factura i el correu de confirmació es gestionen per separat' in page.locator('#pay-course-return-status').inner_text()
         assert 'no acredita que el PDF estigui disponible' in page.locator('#pay-course-return-status').inner_text()
         assert 'PII_CANARY' not in page.content()
         checks+=4
         count=len([r for r in requests if r[0]=='POST'])
         page.reload()
-        page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('registrat correctament')")
+        page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('confirmat')")
         assert len([r for r in requests if r[0]=='POST'])==count
         assert parse_qs(urlsplit(page.url).query)['view']==[view]
         checks+=2
@@ -106,8 +109,8 @@ try:
         other=json.loads(base64.b64decode(tab.locator('[name=Ds_MerchantParameters]').get_attribute('value')))
         assert other['DS_MERCHANT_URLKO']!=back
         tab.goto(other['DS_MERCHANT_URLKO'])
-        tab.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('registrat correctament')")
-        page.reload();page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('registrat correctament')")
+        tab.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('confirmat')")
+        page.reload();page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('confirmat')")
         assert json.loads((fixture/'reads.log').read_text().strip().splitlines()[-1])['ds_order']=='1234First'
         checks+=2
         context.clear_cookies()
