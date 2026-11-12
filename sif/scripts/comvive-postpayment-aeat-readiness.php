@@ -6,7 +6,7 @@ declare(strict_types=1);
  * PAY-DEV Comvive no-argument AEAT readiness check.
  * Completely read-only: no fiscal worker dispatch, SQL write or AEAT request,
  * PDF generation, notification claim or SMTP send. The canonical preflight
- * checks runtime, all migration hashes/columns, queue and F3 scope.
+ * checks runtime, fiscal contract/chain, queue and F3 scope.
  * Private sanitized result: private/logs/postpayment-aeat-readiness-last.json.
  */
 if (PHP_SAPI !== 'cli') {
@@ -38,22 +38,39 @@ try {
         $recorder::blocked($root, 'AEAT_READINESS', 'AEAT_PREFLIGHT_UNAVAILABLE');
         exit(1);
     }
+    $stage = 'REPORT_ARM';
     if (!$recorder::arm($root, 'AEAT_READINESS')) {
         throw new \RuntimeException('Private AEAT readiness recorder unavailable');
     }
     $armed = true;
+    $stage = 'CANONICAL_PREFLIGHT';
     $argv = [$preflight];
     $argc = 1;
     $_SERVER['argv'] = $argv;
     $_SERVER['argc'] = $argc;
     require $preflight; // exits with the preflight's read-only result
 } catch (\Throwable) {
+    // Comvive may not persist stdout or the private JSON if the runtime
+    // path is wrong or the FTP/cron user cannot write there. Expose a
+    // bounded, redacted code on BOTH output channels to distinguish the
+    // bootstrap phase from a failed fiscal/AEAT preflight. No exception
+    // messages, paths, credentials, database rows or SOAP data are leaked.
+    $reason = match ($stage) {
+        'CONFIG_BOOTSTRAP' => 'AEAT_READINESS_CONFIG_BOOTSTRAP_FAILED',
+        'REPORT_ARM' => 'AEAT_READINESS_REPORT_ARM_FAILED',
+        'CANONICAL_PREFLIGHT' => 'AEAT_READINESS_PREFLIGHT_BOOTSTRAP_FAILED',
+        default => 'AEAT_READINESS_SETUP_FAILED',
+    };
     if (!$armed && $recorder !== null) {
-        $reason = $stage === 'CONFIG_BOOTSTRAP'
-            ? 'AEAT_READINESS_CONFIG_BOOTSTRAP_FAILED'
-            : 'AEAT_READINESS_SETUP_FAILED';
         $recorder::blocked($root, 'AEAT_READINESS', $reason);
     }
-    fwrite(STDERR, "POSTPAYMENT_AEAT_READINESS_BLOCKED\n");
+    echo json_encode([
+        'ok' => false,
+        'ready_to_send' => false,
+        'status' => 'BLOCKED_OR_FAILED',
+        'stage' => $stage,
+        'reason' => $reason,
+    ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
+    fwrite(STDERR, $reason . "\n");
     exit(1);
 }
