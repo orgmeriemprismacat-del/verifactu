@@ -115,9 +115,10 @@ $novices = $reader->pending($db, 'novices', '', $all)['entries'];
 $check(count($novices) === 3 && $novices[1]['course'] === 'OTHER', 'non-JASOM original pending row retained');
 $check($novices[0]['can_start_decision'] === true && $novices[0]['decision_channel'] === 'NOVICE',
     'unambiguous pending JASOM candidate');
-$check($novices[1]['can_start_decision'] === false
-    && $novices[1]['decision_unavailable_reason'] === 'UNSUPPORTED_NOVICE_COURSE',
-    'non-JASOM mutation is explicitly unavailable');
+$check($novices[1]['can_start_decision'] === true
+    && $novices[1]['decision_channel'] === 'NOVICE'
+    && $novices[1]['decision_unavailable_reason'] === null,
+    'non-JASOM administrative validation is available without promotional rights');
 $check($novices[2]['record_count'] === 2 && $novices[2]['record_unambiguous'] === false
     && $novices[2]['state'] === 'REVIEW_REQUIRED' && !$novices[2]['can_start_decision'],
     'pending and finalized duplicate cannot look like one pending decision');

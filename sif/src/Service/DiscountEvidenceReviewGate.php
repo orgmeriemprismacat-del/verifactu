@@ -134,6 +134,45 @@ final class DiscountEvidenceReviewGate
         }
     }
 
+
+    /** Metadata-only explicit denial preflight; never returns evidence bytes or storage names. */
+    public function administrativeState(\PDO $db,string $actor,array $roles,string $validation,string $operation,string $subject,bool $locked=false):array
+    {
+        if($locked&&!$db->inTransaction())throw SifException::conflict('UC116 administrative review requires its writer transaction.');
+        $this->assertCaseAccess(self::DECIDE,$actor,$roles,$validation,$operation,$subject);
+        $suffix=$locked?' FOR UPDATE':'';
+        $s=$db->prepare('SELECT * FROM discount_validation WHERE UUID_VALIDATION=?'.$suffix);
+        if($s===false||$s->execute([$validation])!==true)throw SifException::unavailable('UC116 administrative case unavailable.');
+        $case=$s->fetch(\PDO::FETCH_ASSOC);
+        if(!is_array($case)||($case['UUID_OPERATION']??null)!==$operation||($case['SUBJECT_PARTY_KEY']??null)!==$subject
+            ||($case['STATUS']??null)!=='PENDING'||!isset($this->types[(string)($case['DISCOUNT_TYPE']??'')]))
+            throw SifException::conflict('UC116 administrative case changed.');
+        $s=$db->prepare('SELECT * FROM discount_evidence WHERE UUID_VALIDATION=? LIMIT 2'.$suffix);
+        if($s===false||$s->execute([$validation])!==true)throw SifException::unavailable('UC116 administrative evidence unavailable.');
+        $rows=$s->fetchAll(\PDO::FETCH_ASSOC);
+        if(!is_array($rows)||!in_array($s->errorCode(),['00000','02000',null,''],true))
+            throw SifException::unavailable('UC116 administrative evidence unavailable.');
+        if(count($rows)>1)throw SifException::conflict('UC116 multiple evidence versions require reconciliation.');
+        $state='NOT_PROVIDED';
+        if($rows!==[]){
+            $storage=$rows[0]['STORAGE_STATUS']??null;
+            $state=match($storage){'LEGACY_UNVERIFIED'=>'LEGACY_UNVERIFIED','FAILED','DELETED'=>'UNAVAILABLE','PREPARED'=>'IN_PROGRESS',default=>'UNAVAILABLE'};
+            if($storage==='READY'){
+                try{
+                    // This also validates classification, purpose, version and actual private bytes.
+                    $this->check($db,self::DECIDE,$actor,$roles,$validation,$operation,$subject,$locked);
+                    $state='REVIEWABLE';
+                }catch(SifException $e){
+                    if(!in_array($e->getCode(),[409,503],true))throw $e;
+                    $state='UNAVAILABLE';
+                }
+            }
+        }
+        return ['uuid_validation'=>$validation,'evidence_state'=>$state,
+            'evidence_state_hash'=>DiscountEvidenceReviewRecord::stateDigest($rows),
+            'allowed_decisions'=>$state==='REVIEWABLE'?['APPROVED','REJECTED']
+                :(in_array($state,DiscountEvidenceReviewRecord::REASONS,true)?['REJECTED']:[])];
+    }
     private function check(
         \PDO $db,
         string $action,

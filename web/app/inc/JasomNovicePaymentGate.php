@@ -51,14 +51,16 @@ final class JasomNovicePaymentGate
         $stmt->fetch();
         $stmt->close();
 
-        $uc019Offer = null;
+        $uc019Offer = null;$uc020bOffer=null;
         if (in_array((int) $discountType, [0, 1], true)
             && (int) $discountStatus === 2) {
             // Browser-side read-only preflight only; no denial can enter
             // LEGACY TPV. SIF makes the final actor-bound COMMITTED decision
             // and invoice/ledger checks before creating the bank intent.
             require_once PrismaWebLayout::path('inc/Uc019DeniedWebOfferGuard.php');
-            $uc019Offer = Uc019DeniedWebOfferGuard::assertFrozenWebOffer(
+            require_once PrismaWebLayout::path('inc/Uc020bDeniedWebOfferGuard.php');
+            $uc020bOffer=Uc020bDeniedWebOfferGuard::find($db,(int)$enrollmentId,(int)$idpag,(int)$discountType,$coursePrice);
+            if($uc020bOffer===null)$uc019Offer = Uc019DeniedWebOfferGuard::assertFrozenWebOffer(
                 $db, (int) $enrollmentId, (int) $idpag,
                 (int) $discountType, $coursePrice
             );
@@ -74,6 +76,7 @@ final class JasomNovicePaymentGate
             'discount_type' => (int) $discountType,
             'discount_status' => $discountStatus,
             'uc019_denied_web_offer' => $uc019Offer,
+            'uc020b_denied_web_offer' => $uc020bOffer,
             'novice_row_present' => $noviceRowId !== null,
             'novice_decision' => $noviceDecision,
         ], $post);
@@ -130,10 +133,16 @@ final class JasomNovicePaymentGate
         $deniedOffer = $enrollment['uc019_denied_web_offer'] ?? null;
         $deniedUsoc = in_array($discountType, [0, 1], true)
             && $discountStatus === 2;
-        $deniedVerified = $deniedUsoc && is_array($deniedOffer)
+        $deniedUsocVerified = $deniedUsoc && is_array($deniedOffer)
             && ($deniedOffer['source'] ?? null) === 'WEB_DENIAL_PREVIEW_ONLY'
             && ($deniedOffer['target_type'] ?? null) === $discountType
             && ($deniedOffer['amount'] ?? null) === self::amount($total);
+        $documentaryOffer=$enrollment['uc020b_denied_web_offer']??null;
+        $documentaryDeniedVerified=$deniedUsoc&&is_array($documentaryOffer)
+            &&($documentaryOffer['source']??null)==='UC020B_WEB_DENIAL_PREVIEW_ONLY'
+            &&($documentaryOffer['target_type']??null)===$discountType
+            &&($documentaryOffer['amount']??null)===self::amount($total);
+        $deniedVerified=$deniedUsocVerified||$documentaryDeniedVerified;
         // UC-019 is forbidden on the old TPV, and a browser POST cannot
         // invent this marker: assertCanPrepare derives it from the WEB
         // immutable offer after the DEV/SIF-only gates and exact amount.
@@ -170,7 +179,8 @@ final class JasomNovicePaymentGate
             'fractional' => $fractional,
             'discount_type' => $discountType,
             'discount_status' => $discountStatus,
-            'uc019_denied_offer' => $deniedVerified ? $deniedOffer : null,
+            'uc019_denied_offer' => $deniedUsocVerified ? $deniedOffer : null,
+            'uc020b_denied_offer' => $documentaryDeniedVerified ? $documentaryOffer : null,
             'novice_decision' => $noviceDecision === null ? null : (int) $noviceDecision,
         ];
     }

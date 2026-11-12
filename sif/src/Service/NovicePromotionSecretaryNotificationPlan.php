@@ -16,10 +16,12 @@ final class NovicePromotionSecretaryNotificationPlan
         int $enrollmentId,
         string $decision,
         string $studentEmail,
-        string $secretaryEmail
+        string $secretaryEmail,
+        string $courseCode = 'JASOM'
     ): array {
         $uuidOperation = strtolower(trim($uuidOperation));
         $decision = strtoupper(trim($decision));
+        $courseCode = NoviceSecretaryOperationPolicy::course($courseCode);
         if (!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $uuidOperation)
             || $enrollmentId < 1
             || !in_array($decision, ['VALIDATED', 'REJECTED'], true)
@@ -33,7 +35,7 @@ final class NovicePromotionSecretaryNotificationPlan
         $messages = [];
 
         foreach ([
-            ['ALUMNE', $studentEmail, 'LEGACY_JASOM_EMAIL_HASH'],
+            ['ALUMNE', $studentEmail, NoviceSecretaryOperationPolicy::recipientResolution($courseCode, 'ALUMNE')],
             ['SECRETARIA', $secretaryEmail, 'CONFIGURED_SECRETARY_EMAIL_HASH'],
         ] as [$recipientType, $email, $resolution]) {
             $template = 'NOVICE_DECISION_' . $decision . '_' . $recipientType;
@@ -46,7 +48,7 @@ final class NovicePromotionSecretaryNotificationPlan
                 'correlation_id' => $correlationId,
                 'payload' => [
                     'source_type' => 'CURS',
-                    'course_code' => 'JASOM',
+                    'course_code' => $courseCode,
                     'inscription_id' => $enrollmentId,
                     'decision' => $decision,
                     'recipient_resolution' => $resolution,

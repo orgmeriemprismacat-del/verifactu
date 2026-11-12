@@ -74,10 +74,24 @@ try {
         unset($bytes);
         return;
     }
-    $result=UC020bSecretaryEvidenceGate::publicResult(
-        $action,$reply,$payload['uuid_validation'],
-        $action==='resolve' ? $payload['decision'] : null
-    );
+    if(in_array($action,['prepare-enrollment','payment-access'],true)) {
+        $result=UC020bSecretaryEvidenceGate::enrollmentResult($action,$reply,$payload['id_insc']);
+        if($action==='prepare-enrollment') {
+            $result['can_manage_case_access']=false;
+            try {
+                require_once dirname(__DIR__, 3).'/app/UC020bGrantOwnerAccess.php';
+                UC020bGrantOwnerAccess::actor((bool)($configOk??false));
+                $result['can_manage_case_access']=true;
+            }catch(RuntimeException $ownerError) {
+                if(!in_array($ownerError->getCode(),[403,503],true))throw $ownerError;
+            }
+        }
+    }else{
+        $result=UC020bSecretaryEvidenceGate::publicResult(
+            $action,$reply,$payload['uuid_validation'],
+            in_array($action,['resolve','resolve-without-evidence'],true) ? $payload['decision'] : null
+        );
+    }
     http_response_code(200);
     echo json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 }catch(Throwable $e) {

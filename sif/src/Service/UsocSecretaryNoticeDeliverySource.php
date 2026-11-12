@@ -58,10 +58,16 @@ final class UsocSecretaryNoticeDeliverySource
                 && strtoupper(trim((string) ($row['ENTITAT'] ?? ''))) !== 'USOC')) {
             throw SifException::conflict('USOC notification WEB state changed');
         }
-        $plan = (new UsocSecretaryNotificationPlan())->build(
+        $plans = (new UsocSecretaryNotificationPlan())->buildAll(
             $payload['inscription_id'], $payload['idpag'], (string) $payload['payment_model'],
             $payload['desired_valid_desc'], (string) ($row['CORREU'] ?? ''), $payload['request_id'], $offer
         );
+        $recipient = (string) ($notice['RECIPIENT_TYPE'] ?? '');
+        if (!isset($plans[$recipient])) {
+            throw SifException::conflict('USOC notice recipient role is invalid');
+        }
+        $plan = $plans[$recipient];
+        $studentHash = $plans['ALUMNE']['recipient_hash'];
         foreach (['IDEMPOTENCY_KEY' => 'idempotency_key', 'TEMPLATE_CODE' => 'template_code',
                   'TEMPLATE_VERSION' => 'template_version', 'RECIPIENT_TYPE' => 'recipient_type',
                   'RECIPIENT_HASH' => 'recipient_hash', 'CORRELATION_ID' => 'correlation_id'] as $field => $key) {
@@ -85,12 +91,17 @@ final class UsocSecretaryNoticeDeliverySource
             $context = (new LegacyCourseSnapshotRepository())->loadCourseContextByIdpag($web, $payload['idpag']);
             if ((string) ($context['inscription']['ID'] ?? '') !== (string) $payload['inscription_id']
                 || (new UsocCheckoutModelPolicy())->resolve($context) !== $payload['payment_model']
-                || !hash_equals($plan['recipient_hash'], hash('sha256', strtolower(trim(
+                || !hash_equals($studentHash, hash('sha256', strtolower(trim(
                     (string) ($context['inscription']['CORREU'] ?? '')
                 ))))) {
                 throw SifException::conflict('USOC handoff differs from the authoritative checkout');
             }
         }
-        return ['notice' => $notice, 'payload' => $payload, 'row' => $row, 'context' => $context, 'denial_offer' => $offer];
+        return ['notice' => $notice, 'payload' => $payload, 'row' => $row,
+            'context' => $context, 'denial_offer' => $offer,
+            'student_recipient_hash' => $studentHash,
+            'recipient_email' => $recipient === 'SECRETARIA'
+                ? UsocSecretaryNotificationPlan::SECRETARY_RECIPIENT
+                : strtolower(trim((string) $row['CORREU']))];
     }
 }

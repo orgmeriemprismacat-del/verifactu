@@ -49,4 +49,18 @@ final class SifInternalNovicePromotionClient
             'id_insc' => $idInsc,
         ]);
     }
+
+    public function reviewEvidence(string $actorId,array $roles,int $idInsc): array
+    {
+        return $this->client->request($actorId,$roles,[
+            'action'=>'review_evidence','id_insc'=>$idInsc,
+        ]);
+    }
+
+    public function paymentAccess(string $actorId,array $roles,int $idInsc): array
+    {
+        return $this->client->request($actorId,$roles,[
+            'action'=>'payment_access','id_insc'=>$idInsc,
+        ]);
+    }
 }

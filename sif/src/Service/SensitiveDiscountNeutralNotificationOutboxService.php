@@ -95,27 +95,8 @@ final class SensitiveDiscountNeutralNotificationOutboxService
                 || ($projection['REQUEST_ID'] ?? null) !== $requestId) {
                 throw SifException::conflict('UC020b notification requires exactly two DONE SIF journals.');
             }
-            try {
-                $review = json_decode((string)($reviews[0]['PAYLOAD_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR);
-            } catch (\JsonException $error) { $review = null; }
-            if (!is_array($review)
-                || ($review['validation'] ?? null) !== $validation
-                || ($review['operation'] ?? null) !== $operationId
-                || ($review['subject'] ?? null) !== (string)($case['SUBJECT_PARTY_KEY'] ?? '')
-                || ($review['actor'] ?? null) !== (string)$case['VALIDATED_BY']
-                || ($review['decision'] ?? null) !== $case['STATUS']
-                || !self::sha($review['content_hash'] ?? null)) {
-                throw SifException::conflict('UC020b notification REVIEW binding invalid.');
-            }
-            $canonical = json_encode([
-                'actor'=>$review['actor'], 'validation'=>$validation, 'operation'=>$operationId,
-                'subject'=>$review['subject'], 'decision'=>$review['decision'],
-                'content_hash'=>$review['content_hash'],
-            ], JSON_THROW_ON_ERROR);
-            if (!self::sha($reviews[0]['PAYLOAD_HASH'] ?? null)
-                || !hash_equals((string)$reviews[0]['PAYLOAD_HASH'], hash('sha256',$canonical))) {
-                throw SifException::conflict('UC020b notification REVIEW payload changed.');
-            }
+            $review=DiscountEvidenceReviewRecord::decode($case,$reviews[0]);
+            DiscountEvidenceReviewRecord::assertCustody($sif,$case,$reviews[0],$review);
             $payload = SensitiveDiscountProjectionPayload::decodeVerified(
                 $projection['PAYLOAD_JSON'] ?? null, $projection['PAYLOAD_HASH'] ?? null,
                 SensitiveDiscountProjectionPayload::DONE
@@ -153,17 +134,21 @@ final class SensitiveDiscountNeutralNotificationOutboxService
             if ($webAmount !== $receiptAmount || $webAmount <= 0) {
                 throw SifException::conflict('UC020b notification price differs from durable receipt.');
             }
-            $message = $this->plan->build(
-                $case, $operation, $reviews[0], $projection, $receipt,
-                (string)($students[0]['CORREU'] ?? '')
-            );
-            $enqueued = $this->outbox->enqueue($sif, $message);
+            $deliveries=[];
+            foreach(['ALUMNE','SECRETARIA'] as $recipientType){
+                $message=$this->plan->build($case,$operation,$reviews[0],$projection,$receipt,(string)($students[0]['CORREU']??''),$recipientType);
+                if(($this->templateApproved)($message['template_code'],$this->plan->version(),$case)!==true)
+                    throw SifException::unavailable('UC020b recipient template policy not approved.');
+                $deliveries[$recipientType]=$this->outbox->enqueue($sif,$message);
+            }
+            $enqueued=$deliveries['ALUMNE'];
             SensitiveDiscountCommitAcknowledgement::commit($sif, 'UC020b notification outbox commit requires reconciliation.');
             return [
                 'request_id'=>$requestId,'uuid_validation'=>$validation,
                 'uuid_notification'=>(string)$enqueued['uuid_notification'],
                 'status'=>(string)$enqueued['status'],
-                'idempotency_reused'=>(bool)$enqueued['idempotency_reused'],
+                'idempotency_reused'=>(bool)$enqueued['idempotency_reused'] && (bool)$deliveries['SECRETARIA']['idempotency_reused'],
+                'deliveries'=>$deliveries,
                 'delivery_performed'=>false,
                 'payment_enabled'=>false,
             ];

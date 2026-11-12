@@ -16,7 +16,8 @@ final class UsocEntityPaymentService
         private UsocFinancingCaseRepository $cases,
         private ManualPaymentService $manualPayments,
         private UsocCaseReconciler $reconciler,
-        private ?PaymentActionEventWriter $paymentEvents = null
+        private ?PaymentActionEventWriter $paymentEvents = null,
+        private ?NovicePromotionUsocPostcommit $novicePostcommit = null
     ) {
     }
 
@@ -78,7 +79,7 @@ final class UsocEntityPaymentService
         $payment['reconciliation_pending'] = false;
         $payment['usoc_case'] = $reconciled;
 
-        return $payment;
+        return $this->afterCommittedEntityPayment($sifDb, $payment);
     }
 
     private function registerAudited(
@@ -112,6 +113,14 @@ final class UsocEntityPaymentService
             $payment['reconciliation_pending'] = true;
             $payment['reconciliation_error'] = $exception->getMessage();
         }
-        return $payment;
+        return $this->afterCommittedEntityPayment($db, $payment);
+    }
+
+    private function afterCommittedEntityPayment(\PDO $db, array $payment): array
+    {
+        if (($payment['reconciliation_pending'] ?? true) !== false || $this->novicePostcommit === null) {
+            return $payment;
+        }
+        return $payment + $this->novicePostcommit->afterCommit($db, $payment['usoc_case'] ?? []);
     }
 }

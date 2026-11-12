@@ -52,16 +52,20 @@ final class NovicePromotionCodePreparationService
         $now ??= new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $timestamp = $now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
 
-        $db->beginTransaction();
+        if (!$db->beginTransaction()) {
+            throw SifException::unavailable('Could not start novice code preparation.');
+        }
         try {
             $right = $this->one(
                 $db,
                 'SELECT e.UUID_ENTITLEMENT, e.CODE_HASH, e.STATUS, e.EXPIRES_AT,
-                        e.ORIGIN_UUID_OPERATION, g.AVAILABLE_AMOUNT,
+                        e.ORIGIN_UUID_OPERATION, e.FACE_VALUE, e.CURRENCY,
+                        g.AVAILABLE_AMOUNT, g.ORIGINAL_CASH_AMOUNT,
+                        g.ORIGIN_UUID_OPERATION AS GRANT_ORIGIN_UUID_OPERATION,
+                        g.UUID_FACTURA AS GRANT_UUID_FACTURA,
                         v.STATUS AS VALIDATION_STATUS,
                         o.STATUS AS DELIVERY_STATUS,
-                        op.STATUS AS ORIGIN_STATUS, op.SOURCE_ID AS ORIGIN_ENROLLMENT_ID,
-                        op.NET_AMOUNT AS ORIGIN_NET_AMOUNT,
+                        op.STATUS AS ORIGIN_STATUS, op.UUID_FACTURA AS ORIGIN_UUID_FACTURA,
                         f.ESTAT_COBRAMENT AS ORIGIN_INVOICE_PAYMENT_STATUS
                  FROM commercial_entitlement e
                  JOIN novice_promotion_grant g ON g.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
@@ -85,7 +89,7 @@ final class NovicePromotionCodePreparationService
                     throw SifException::conflict('An existing promotion outbox has no redemption hash.');
                 }
 
-                $db->commit();
+                $this->commit($db);
                 return [
                     'uuid_entitlement' => $uuidEntitlement,
                     'entitlement_status' => (string) $right['STATUS'],
@@ -106,66 +110,22 @@ final class NovicePromotionCodePreparationService
                 throw SifException::conflict('Novice promotion is not eligible for token activation.');
             }
 
-            // Recheck the ENTIRE JASOM enrollment at delivery preparation, not
-            // only its first UUID_FACTURA. A second installment may have been
-            // refunded after the original right was granted.
-            $sourceId = trim((string) $right['ORIGIN_ENROLLMENT_ID']);
-            if ($sourceId === '' || !ctype_digit($sourceId) || (int) $sourceId < 1) {
-                throw SifException::conflict('Promotion origin enrollment is invalid.');
-            }
-
-            $invoiceStmt = $db->prepare(
-                "SELECT f.UUID_FACTURA, f.TOTAL, f.ESTAT_FACTURA, f.ESTAT_COBRAMENT
-                 FROM factura f
-                 WHERE f.TIPUS_FACTURA IN ('F1', 'F2')
-                   AND EXISTS (
-                       SELECT 1 FROM fact_rels r
-                       WHERE r.UUID_FACTURA = f.UUID_FACTURA
-                         AND r.SOURCE_TYPE = 'INSCRIPCIO' AND r.SOURCE_ID = ?
-                   )
-                 ORDER BY f.DATA_EMISSIO, f.UUID_FACTURA FOR UPDATE"
-            );
-            $invoiceStmt->execute([(int) $sourceId]);
-            $invoices = $invoiceStmt->fetchAll(\PDO::FETCH_ASSOC);
-
-            $netInvoiced = 0;
-            $netPaid = 0;
-            foreach ($invoices as $invoice) {
-                if ($invoice['ESTAT_FACTURA'] !== 'ISSUED'
-                    || $invoice['ESTAT_COBRAMENT'] !== 'PAID'
-                ) {
-                    throw SifException::conflict('An origin JASOM invoice is not issued and fully paid.');
-                }
-
-                $totalCents = $this->cents((string) $invoice['TOTAL']);
-                if ($totalCents <= 0) {
-                    throw SifException::conflict('Invalid JASOM origin invoice total.');
-                }
-
-                $payment = $this->one(
-                    $db,
-                    "SELECT COALESCE(SUM(CASE
-                        WHEN pt.TIPUS_MOVIMENT = 'CHARGE' THEN pa.IMPORT_ASSIGNAT
-                        WHEN pt.TIPUS_MOVIMENT = 'REFUND' THEN -pa.IMPORT_ASSIGNAT
-                        ELSE 0 END), 0) AS NET_CASH
-                     FROM payment_allocation pa
-                     JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-                     WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'",
-                    [(string) $invoice['UUID_FACTURA']]
-                );
-                $paidCents = $this->cents((string) ($payment['NET_CASH'] ?? '0.00'));
-                if ($paidCents !== $totalCents) {
-                    throw SifException::conflict('An origin JASOM invoice was refunded or lacks reconciled cash.');
-                }
-
-                $netInvoiced += $totalCents;
-                $netPaid += $paidCents;
-            }
-
-            $expectedCents = $this->cents((string) $right['ORIGIN_NET_AMOUNT']);
-            if ($expectedCents <= 0 || $netInvoiced !== $expectedCents || $netPaid !== $expectedCents) {
+            // The original JASOM quote is immutable. A final documentary or
+            // USOC decision may have changed its payable contract; the paid
+            // contract reader verifies that decision and its actual receipts.
+            // The entity's share must still be reconciled, but cannot activate
+            // more promotional value than the student's own granted cash.
+            $grantedCash = $this->cents((string) $right['ORIGINAL_CASH_AMOUNT']);
+            if ($grantedCash <= 0 || $right['CURRENCY'] !== 'EUR'
+                || $this->cents((string) $right['FACE_VALUE']) !== $grantedCash
+                || $right['ORIGIN_UUID_OPERATION'] !== $right['GRANT_ORIGIN_UUID_OPERATION']
+                || $right['GRANT_UUID_FACTURA'] !== $right['ORIGIN_UUID_FACTURA']
+            ) {
                 throw SifException::conflict('Novice promotion origin has changed since its grant.');
             }
+            NovicePromotionPaidContractGuard::assertReconciled(
+                $db, (string) $right['ORIGIN_UUID_OPERATION'], $grantedCash
+            );
 
             // 160 bits of cryptographic randomness; no names, DNI, invoices,
             // enrollment IDs or sequential identifiers appear in the token.
@@ -193,7 +153,11 @@ final class NovicePromotionCodePreparationService
                  SET CODE_HASH = ?, STATUS = 'ACTIVE'
                  WHERE UUID_ENTITLEMENT = ? AND STATUS = 'ISSUED' AND CODE_HASH IS NULL"
             );
-            $stmt->execute([$digest, $uuidEntitlement]);
+            if ($stmt === false || !$stmt->execute([$digest, $uuidEntitlement])
+                || $stmt->errorCode() !== '00000'
+            ) {
+                throw SifException::unavailable('Could not activate the novice code.');
+            }
             if ($stmt->rowCount() !== 1) {
                 throw SifException::conflict('Promotion changed during token preparation.');
             }
@@ -228,7 +192,7 @@ final class NovicePromotionCodePreparationService
                 ]
             );
 
-            $db->commit();
+            $this->commit($db);
 
             return [
                 'uuid_entitlement' => $uuidEntitlement,
@@ -250,16 +214,32 @@ final class NovicePromotionCodePreparationService
     private function one(\PDO $db, string $sql, array $parameters): ?array
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($parameters);
-        $result = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return is_array($result) ? $result : null;
+        if ($stmt === false || !$stmt->execute($parameters)) {
+            throw SifException::unavailable('Novice code preparation read failed.');
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || !in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+            throw SifException::unavailable('Novice code preparation read incomplete.');
+        }
+        if (count($rows) > 1) {
+            throw SifException::conflict('Novice code preparation origin is ambiguous.');
+        }
+        return $rows[0] ?? null;
     }
 
     private function execute(\PDO $db, string $sql, array $parameters): void
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($parameters);
+        if ($stmt === false || !$stmt->execute($parameters) || $stmt->errorCode() !== '00000') {
+            throw SifException::unavailable('Novice code preparation write failed.');
+        }
+    }
+
+    private function commit(\PDO $db): void
+    {
+        if (!$db->commit()) {
+            throw SifException::unavailable('Novice code preparation commit is unconfirmed.');
+        }
     }
 
     private function cents(string $amount): int

@@ -45,7 +45,7 @@ final class NovicePromotionEnrollmentStager
 
         $legacy = $this->many(
             $legacyDb,
-            'SELECT i.ID, i.CURS, i.DNI, i.NOM, i.COGNOMS, i.A_PAGAR,
+            'SELECT i.ID, i.IDPAG, i.CURS, i.DNI, i.NOM, i.COGNOMS, i.A_PAGAR,
                     i.ANY, i.MES, r.VALIDAT
              FROM inscripcions i
              JOIN recent_titulat r ON r.ID_INSC = i.ID
@@ -140,18 +140,9 @@ final class NovicePromotionEnrollmentStager
                 ];
             }
 
-            $otherOrigins = $this->many(
-                $sifDb,
-                "SELECT UUID_OPERATION FROM commercial_operation
-                 WHERE SOURCE_TYPE = 'CURS' AND SOURCE_ID = ?
-                   AND PRODUCT_TYPE = 'CURS' AND PRODUCT_CODE = 'JASOM' FOR UPDATE",
-                [(string) $enrollmentId]
+            DiscountValidationOperationCoexistence::assertCanStage(
+                $sifDb, $enrollmentId, 'JASOM', $identity, (int) ($legacy[0]['IDPAG'] ?? 0), 'NOVICE'
             );
-            if ($otherOrigins !== []) {
-                throw SifException::conflict(
-                    'JASOM enrollment already has another operation; reconcile the original instead of duplicating it.'
-                );
-            }
 
             $uuidOperation = $this->uuids->generate();
             $this->execute(

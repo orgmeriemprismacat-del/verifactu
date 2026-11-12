@@ -5,7 +5,6 @@ require dirname(__DIR__).'/src/autoload.php';
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\DiscountEvidenceNoticeDeliverySource;
-use Prisma\Sif\Service\DiscountEvidenceNoticeContent;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\NotificationPhpMailerTransport;
 use Prisma\Sif\Service\DiscountSecretaryLegacySmtpProfile;
@@ -27,34 +26,47 @@ try{
         ||(string)$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'){
         throw new RuntimeException('UC116 notification schemas are not DEV.');
     }
-    $stmt=$sif->query("SELECT UUID_NOTIFICATION FROM notification_outbox WHERE STATUS='PENDING' "
-        ."AND TEMPLATE_CODE IN ('UC116_REVIEW_COMPLETED_ALUMNE','COURSE_PRICE_UPDATED_ALUMNE') "
-        .'AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT<=CURRENT_TIMESTAMP(6)) '
-        .'ORDER BY CREATED_AT,ID LIMIT 1');
-    $uuid=$stmt->fetchColumn();
-    if(!is_string($uuid)||$uuid===''){echo '{"ok":true,"status":"IDLE"}',PHP_EOL;exit(0);}
-    $source=new DiscountEvidenceNoticeDeliverySource();
-    $verified=$source->load($sif,$web,$uuid);
-    if(!$send){echo '{"ok":true,"status":"READY","send":false,"sensitive_document_included":false}',PHP_EOL;exit(0);}
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-    if(getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
+    $smtp=null;$source=null;$factory=null;$delivery=null;
+    $configure=static function()use($send,$qa,$web,&$smtp,&$source,&$factory,&$delivery):void{
+      if($smtp!==null)return;
+      if($send&&(getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
         ||!filter_var($qa,FILTER_VALIDATE_EMAIL)||strpbrk($qa,"\r\n")!==false
         ||!CourseLegacyNoticePolicy::webRuntimeQaCompatible(
-            getenv('WEB_DEV_SMTP_MODE'),getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),$qa)){
+            getenv('WEB_DEV_SMTP_MODE'),getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),$qa))){
         throw new RuntimeException('UC116 QA SMTP address is required.');
     }
-    $smtp=(new DiscountSecretaryLegacySmtpProfile())->resolve($web,'development');
-    $smtp['env']='development';$smtp['dev_test_recipient']=$qa;
-    $transport=new NotificationPhpMailerTransport($smtp);
-    $message=DiscountEvidenceNoticeContent::build($verified['email'],$verified['review_result']??null);
-    $delivery=new NotificationOutboxDeliveryService(new UuidGenerator());
+      $smtp=(new DiscountSecretaryLegacySmtpProfile())->resolve($web,'development');
+      $smtp['env']='development';$smtp['dev_test_recipient']=$qa;
+      $delivery=new NotificationOutboxDeliveryService(new UuidGenerator());
+      $source=new DiscountEvidenceNoticeDeliverySource();
+      $factory=new \Prisma\Sif\Service\DiscountEvidenceNoticeMessageFactory();
+    };
+    $quarantine=$send?static function(string $bad)use(&$delivery,$configure,$sif):void{
+        $configure();
+        $held=$delivery->claim($sif,$bad,'SMTP');
+        if(($held['should_send']??false)===true)$delivery->complete($sif,$bad,(string)$held['uuid_delivery_attempt'],false,null,'SOURCE_REVIEW_REQUIRED');
+    }:null;
+    $selected=(new \Prisma\Sif\Service\DiscountEvidenceNoticeQueue())->nextReady($sif,
+        static function(string $candidate)use(&$source,&$factory,$sif,$web,&$smtp,$configure):array{
+            $configure();
+            $sourceData=$source->load($sif,$web,$candidate);
+            return ['source'=>$sourceData,'built'=>$factory->build($sif,$web,$sourceData,$smtp)];
+        },$quarantine);
+    if($selected['status']!=='READY'){
+        echo json_encode(['ok'=>true,'status'=>$selected['status'],'blocked'=>$selected['blocked']],JSON_THROW_ON_ERROR),PHP_EOL;exit(0);
+    }
+    $uuid=$selected['uuid'];$verified=$selected['verified']['source'];$built=$selected['verified']['built'];
+    if(!$send){echo '{"ok":true,"status":"READY","send":false,"sensitive_document_included":false}',PHP_EOL;exit(0);}
+    $message=$built['message'];
     $claim=$delivery->claim($sif,$uuid,'SMTP');
     if(($claim['should_send']??false)!==true){
         echo json_encode(['ok'=>true,'status'=>$claim['status']??'REVIEW_REQUIRED'],JSON_THROW_ON_ERROR),PHP_EOL;exit(0);
     }
     try{
         $fresh=$source->load($sif,$web,$uuid);
-        if($fresh['plan']!==$verified['plan']||$fresh['email']!==$verified['email']
+        $freshBuilt=$factory->build($sif,$web,$fresh,$smtp);
+        if(!hash_equals($built['fingerprint'],$freshBuilt['fingerprint'])||$fresh['plan']!==$verified['plan']||$fresh['email']!==$verified['email']
             ||($fresh['review_result']??null)!==($verified['review_result']??null)){
             throw new RuntimeException('UC116 notification source changed.');
         }
@@ -62,7 +74,9 @@ try{
         $delivery->complete($sif,$uuid,(string)$claim['uuid_delivery_attempt'],false,null,'PRE_SEND_CONFLICT');
         echo '{"ok":false,"status":"FAILED","reason":"PRE_SEND_CONFLICT"}',PHP_EOL;exit(2);
     }
-    $messageKey=($verified['notification']['TEMPLATE_CODE']==='COURSE_PRICE_UPDATED_ALUMNE'?'UC020B|PRICE|ID:':'UC116|REVIEW|ID:').$uuid;
+    $message=$freshBuilt['message'];
+    $messageKey=(in_array($verified['notification']['TEMPLATE_CODE'],['COURSE_PRICE_UPDATED_ALUMNE','COURSE_PRICE_UPDATED_SECRETARIA'],true)?'UC020B|PRICE|ID:':'UC116|REVIEW|ID:').$uuid;
+    $transport=new NotificationPhpMailerTransport($smtp);
     try{$messageId=$transport->send($message,$messageKey);}
     catch(Throwable){
         // The SMTP service may have accepted this message. Leave SENDING:

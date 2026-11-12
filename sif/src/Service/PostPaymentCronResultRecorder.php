@@ -19,6 +19,7 @@ final class PostPaymentCronResultRecorder
         'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
         'USOC_SECRETARY_SMTP_QA' => 'usoc-secretary-mail-last.json',
         'DISCOUNT_EVIDENCE_SMTP_QA' => 'discount-evidence-mail-last.json',
+        'NOVICE_SECRETARY_SMTP_QA' => 'novice-secretary-mail-last.json',
     ];
 
     public static function blocked(string $root, string $role, string $code): void

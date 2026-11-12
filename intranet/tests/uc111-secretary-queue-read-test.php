@@ -104,15 +104,16 @@ try {
     check(count($first['entries']) === 50 && $first['has_more'] && $first['next_after'] === '50', 'bounded keyset page');
     check($first['entries'][0]['id_insc'] === '1' && $first['entries'][49]['id_insc'] === '50', 'ascending original enrollment order');
     $second = $reader->pending($web,50);
-    check(count($second['entries']) === 6 && !$second['has_more'] && $second['next_after'] === null, 'last page without false continuation');
-    check(array_column($second['entries'],'id_insc') === ['51','52','53','54','55','103'], 'exclude non JASOM and finalized records');
+    check(count($second['entries']) === 7 && !$second['has_more'] && $second['next_after'] === null, 'last page without false continuation');
+    check(array_column($second['entries'],'id_insc') === ['51','52','53','54','55','100','103'], 'include pending courses and exclude finalized records');
     $duplicate = end($second['entries']);
     check($duplicate['state'] === 'REVIEW_REQUIRED' && !$duplicate['can_start_decision'] && !$duplicate['record_unambiguous'], 'duplicate row cannot be approved');
     $approved = $reader->detail($web,101);
     check($approved['state'] === 'VALIDATED' && $approved['legacy_status'] === 1 && !$approved['can_start_decision'], 'finalized rows readable for recovery');
     $encoded = json_encode($first);
     check(!str_contains($encoded,'SECRET-DNI') && !str_contains($encoded,'private@example.test') && !str_contains($encoded,'resguards'), 'no identity document/email/public document paths');
-    rejects(fn()=> $reader->detail($web,100),409,'other course cannot be read as JASOM');
+    check($reader->detail($web,100)['course']==='OTHER' && $reader->detail($web,100)['can_start_decision'],
+        'other course keeps its identity and can be reviewed');
     check($reader->detail($web,104)['state'] === 'REVIEW_REQUIRED','invalid stored status cannot become pending');
     foreach ([null,[],true,'01','1e2','-1','2147483648'] as $bad) rejects(fn()=>NoviceSecretaryQueueReader::id($bad),422,'reject noncanonical id');
     $fail_fetch=1;
@@ -124,7 +125,7 @@ try {
     $lookup=new LegacyNoviceValidationLookup();
     check($lookup->status(55)===0 && $lookup->status(101)===1 && $lookup->status(102)===2,'modern lookup preserves exact original states');
     rejects(fn()=> $lookup->status(103),409,'modern lookup rejects duplicate enrollment');
-    rejects(fn()=> $lookup->status(100),409,'modern lookup restricted to JASOM');
+    check($lookup->status(100)===0,'modern lookup supports administrative review outside JASOM');
     rejects(fn()=> $lookup->status(104),409,'modern lookup rejects corrupt state');
     check($connections===$closed,'modern lookup closes every opened connection');
     $run = function(array $post, array $server = []) use ($temp): array {

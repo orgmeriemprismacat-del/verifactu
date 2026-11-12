@@ -13,10 +13,10 @@ final class SensitiveDiscountNoticeDeliverySource
     public function load(\PDO $sif,\PDO $web,array $notice):array
     {
         if($sif->inTransaction()||$web->inTransaction())throw SifException::conflict('UC020b notice source owns its read transactions.');
-        if(($notice['TEMPLATE_CODE']??null)!==self::TEMPLATE_CODE
+        if(!in_array($notice['TEMPLATE_CODE']??null,[self::TEMPLATE_CODE,'COURSE_PRICE_UPDATED_SECRETARIA'],true)
             ||($notice['TEMPLATE_VERSION']??null)!==self::TEMPLATE_VERSION
             ||!in_array($notice['STATUS']??null,['PENDING','SENDING'],true)
-            ||($notice['RECIPIENT_TYPE']??null)!=='ALUMNE'
+            ||!in_array($notice['RECIPIENT_TYPE']??null,['ALUMNE','SECRETARIA'],true)
             ||($notice['UUID_FACTURA']??null)!==null||($notice['UUID_PAYMENT']??null)!==null){
             throw SifException::conflict('UC020b notice is not an approved sendable template.');
         }
@@ -49,7 +49,7 @@ final class SensitiveDiscountNoticeDeliverySource
             }
             $receipt=(new SensitiveDiscountWebReceiptVerifier((string)$projection['REQUEST_ID']))->verify($web,$case,$operation,$signed);
             $plan=(new SensitiveDiscountNeutralNotificationPlan(self::TEMPLATE_CODE,self::TEMPLATE_VERSION))
-                ->build($case,$operation,$review,$projection,$receipt,(string)($enrollment['CORREU']??''));
+                ->build($case,$operation,$review,$projection,$receipt,(string)($enrollment['CORREU']??''),(string)$notice['RECIPIENT_TYPE']);
             foreach(['IDEMPOTENCY_KEY'=>'idempotency_key','TEMPLATE_CODE'=>'template_code',
                 'TEMPLATE_VERSION'=>'template_version','RECIPIENT_TYPE'=>'recipient_type',
                 'RECIPIENT_HASH'=>'recipient_hash','CORRELATION_ID'=>'correlation_id'] as $field=>$key){
@@ -59,8 +59,8 @@ final class SensitiveDiscountNoticeDeliverySource
             foreach($plan['payload'] as $key=>$value){
                 if(!array_key_exists($key,$payload)||$payload[$key]!==$value)throw SifException::conflict('UC020b notice no longer matches its committed source.');
             }
-            return ['email'=>strtolower(trim((string)$enrollment['CORREU'])),'notification'=>$notice,'plan'=>$plan,
-                'review_result'=>['decision'=>$case['STATUS'],'reason'=>$case['REJECTION_REASON']??null]];
+            return ['email'=>$notice['RECIPIENT_TYPE']==='SECRETARIA'?SensitiveDiscountNeutralNotificationPlan::SECRETARY_EMAIL:strtolower(trim((string)$enrollment['CORREU'])),'notification'=>$notice,'plan'=>$plan,
+                'review_result'=>['decision'=>$case['STATUS'],'reason'=>$case['REJECTION_REASON']??null,'discount_type'=>(int)$case['DISCOUNT_TYPE'],'net'=>$receipt['net']]];
         }finally{if($sif->inTransaction())$sif->rollBack();}
     }
 

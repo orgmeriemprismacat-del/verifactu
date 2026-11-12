@@ -163,11 +163,10 @@ final class SensitiveDiscountPendingCommercialStager
             $sifTransaction=true;
             $key='UC020B|WEB_PENDING|ID_INSC:'.$id;
             $existing=$this->operations->findByIdempotencyKey($sif,$key,true);
-            $sourceRows=$this->operations->findBySource($sif,'INSCRIPCIO',(string)$id,true);
-            if(count($sourceRows)>1||(count($sourceRows)===1
-                &&($existing===null||($sourceRows[0]['UUID_OPERATION']??null)!==($existing['UUID_OPERATION']??null)))){
-                throw SifException::conflict('UC020b WEB enrollment already has another SIF commercial operation.');
-            }
+            DiscountValidationOperationCoexistence::assertCanStage(
+                $sif,$id,$course,$nif,(int)$student['IDPAG'],'DOCUMENTARY',
+                $existing===null?null:(string)$existing['UUID_OPERATION']
+            );
             $reused=$existing!==null;
             if($reused){
                 if(($existing['IDEMPOTENCY_KEY']??null)!==$key

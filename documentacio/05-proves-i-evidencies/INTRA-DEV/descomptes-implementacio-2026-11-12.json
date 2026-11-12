@@ -1,0 +1,2184 @@
+{
+  "schema": "INTRA_DEV_DISCOUNT_IMPLEMENTATION_EVIDENCE_V1",
+  "recorded_at_utc": "2026-11-12T16:56:57.535933+00:00",
+  "status": "IMPLEMENTED_AND_LOCAL_VERIFIED_HOST_DEPLOYMENT_PENDING",
+  "decision": "DEC-INTRA-DESCOMPTES-CASOS-CORREUS-2026-11-12-03",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "comparison_base_commit": "267703cb45a1ee61c020a8620dc0bb989cbc71ba",
+  "integration_base_commit": "d745949d603df0f7585556e72cfdd139d5ce080f",
+  "concurrent_changes_preserved": {
+    "pull_request": 1723,
+    "scope": "PAY return polling and frontend, tests, governance decision and full updated registry; no runtime overlap with this patch"
+  },
+  "original_reference": {
+    "path": "original/intranet/Intranet.php",
+    "commit": "1dd2f8c9773cd227a108371496d49ef1f02b03c3",
+    "blob_sha": "b4b3ee742c705d823f79533bdf295a61484daf4b",
+    "modified": false
+  },
+  "executed_tests": {
+    "executed_at_utc": "2026-11-12T16:55:23.028132+00:00",
+    "runtime": {
+      "php": "PHP 8.4.27 (cli) (built: Oct 21 2026 07:53:46) (NTS)",
+      "node": "v24.22.1",
+      "jsdom_package": "/workspace/scratch/b7ab881f1dfc/novice-js-test/node_modules/jsdom"
+    },
+    "environment": "Synthetic PDO, temporary files and SQLite; no SMTP, MySQL, FTP or live grants",
+    "elapsed_seconds": 6.33,
+    "suites": [
+      {
+        "path": "intranet/tests/discount-validation-documentary-dom.test.cjs",
+        "command": [
+          "node",
+          "intranet/tests/discount-validation-documentary-dom.test.cjs"
+        ],
+        "sha256": "b0e8562288b49bd1553cfcf1047870b309a36febfd9eda6c1da5c33f17f531e3",
+        "exit_code": 0,
+        "stdout": "discount-validation-documentary-dom: 136 checks OK\n",
+        "stderr": "",
+        "elapsed_seconds": 6.295
+      },
+      {
+        "path": "intranet/tests/discount-validation-tables-dom.test.cjs",
+        "command": [
+          "node",
+          "intranet/tests/discount-validation-tables-dom.test.cjs"
+        ],
+        "sha256": "52d909c259ccc6dcef29b8e4a7ca197b15cbdac58643367ab91027ccc86791e8",
+        "exit_code": 0,
+        "stdout": "PASS 115 validation table DOM assertions (actual PHP view and JS; jsdom/synthetic API)\n",
+        "stderr": "",
+        "elapsed_seconds": 2.887
+      },
+      {
+        "path": "intranet/tests/test-dev-validar-descomptes-entry.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/test-dev-validar-descomptes-entry.php"
+        ],
+        "sha256": "d19d085864da43fa4c674f2ee9a3b4874fa5a82df471c4a21775bb0db8e394e6",
+        "exit_code": 0,
+        "stdout": "{\n    \"audit\": \"INTRA_DEV_DISCOUNT_ENTRY_BOUNDARY\",\n    \"status\": \"OFFLINE_PASS_HOST_E2E_PENDING\",\n    \"checks\": 65,\n    \"errors\": [],\n    \"host_verified\": false,\n    \"flags_changed\": false\n}\n",
+        "stderr": "",
+        "elapsed_seconds": 0.057
+      },
+      {
+        "path": "intranet/tests/test-discount-history-menu-shell.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/test-discount-history-menu-shell.php"
+        ],
+        "sha256": "db869f272b95717a01b0c01b52dcb91586ef50815eda2279cfddb1cb9c9dac99",
+        "exit_code": 0,
+        "stdout": "PASS 41 history/menu/shell/page assertions (synthetic SQLite and bootstrap; no live services)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.535
+      },
+      {
+        "path": "intranet/tests/test-discount-history-route.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/test-discount-history-route.php"
+        ],
+        "sha256": "ea692153a2ad2f670962ae458ad534fb56c63e08a6b93a800427b4286f7338ab",
+        "exit_code": 0,
+        "stdout": "PASS 41 history route/ACL/CSRF/page assertions (synthetic SQLite and IO; no MySQL or live services)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.03
+      },
+      {
+        "path": "intranet/tests/test-discount-validation-queue-bootstrap.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/test-discount-validation-queue-bootstrap.php"
+        ],
+        "sha256": "f96851aa39893a6064b06c01d5c7fb17e02f03022e1b85a08ffe1d9be131121c",
+        "exit_code": 0,
+        "stdout": "Discount queue real-bootstrap regression: 51 checks PASS; synthetic DB IO only\n",
+        "stderr": "",
+        "elapsed_seconds": 0.407
+      },
+      {
+        "path": "intranet/tests/test-discount-validation-queue-endpoint.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/test-discount-validation-queue-endpoint.php"
+        ],
+        "sha256": "54c8c881705342d0732098c6eaeae2f6d0221f82dc2177f1fae6939cb5526426",
+        "exit_code": 0,
+        "stdout": "Discount validation queue endpoint: 23 checks PASS; isolated synthetic requests only\n",
+        "stderr": "",
+        "elapsed_seconds": 0.429
+      },
+      {
+        "path": "intranet/tests/test-discount-validation-queue-reader.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/test-discount-validation-queue-reader.php"
+        ],
+        "sha256": "8d0d6e5fe3fa4ca1de1181b0d09920d585b7f06822cd2976a16bb07620b6b3fc",
+        "exit_code": 0,
+        "stdout": "Discount validation queue reader: 53 checks PASS; synthetic statements only\n",
+        "stderr": "",
+        "elapsed_seconds": 0.019
+      },
+      {
+        "path": "intranet/tests/test-discounts-apartats-runtime.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/test-discounts-apartats-runtime.php"
+        ],
+        "sha256": "9b4c183892a22c24a33028ac5b779c68c36d07a106ffcb6438b9587705d0479a",
+        "exit_code": 0,
+        "stdout": "Discount apartats actor/ACL and explicit writer settings: 86 PASS / 0 FAIL; no DB/network.\n",
+        "stderr": "",
+        "elapsed_seconds": 0.024
+      },
+      {
+        "path": "intranet/tests/uc020b-secretaria-evidence-gate-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/uc020b-secretaria-evidence-gate-pure.php"
+        ],
+        "sha256": "24ac3e9d0c8792751ec13cffdfd9dcdacc44c10dce718199af7e2fc56e2b3606",
+        "exit_code": 0,
+        "stdout": "[PASS] disabled by default even in DEV\n[PASS] production cannot enable sensitive route\n[PASS] explicit DEV-only flag passes\n[PASS] preview action accepted\n[PASS] submit action accepted\n[PASS] resolve action accepted\n[PASS] download requires separately authorized read grant\n[PASS] request-case has an independent role gate\n[PASS] screen cannot open without verified credentials\n[PASS] unsupported destructive action denied\n[PASS] 64-char CSRF accepted\n[PASS] wrong CSRF rejected\n[PASS] malformed session CSRF rejected\n[PASS] unverified session forbidden\n[PASS] preview payload strips session token\n[PASS] case creation must never route through UC116 evidence endpoint\n[PASS] download payload only contains case, no filename\n[PASS] browser supplied category forbidden\n[PASS] browser actor claim forbidden\n[PASS] invalid case UUID rejected\n[PASS] approved decision keeps stable business key\n[PASS] explicit rejection supported\n[PASS] unknown approval forbidden\n[PASS] reviewed content hash required\n[PASS] private reason cannot be submitted\n[PASS] invalid idempotency request blocked\n[PASS] base64 passed only for authorized SIF submit\n[PASS] invalid base64 rejected\n[PASS] over 2 MiB document rejected\n[PASS] original filename cannot enter request\n[PASS] preview only allowed evidence metadata\n[PASS] storage and case internals omitted\n[PASS] binary downloads must use attachment endpoint, not JSON\n[PASS] unsafe MIME denied\n[PASS] wrong validation response denied\n[PASS] ready storage acknowledged without path\n[PASS] failed storage cannot be claimed ready\n[PASS] resolved decision never grants payment\n[PASS] reviewer/private reason and notification not leaked\n[PASS] uncertain commercial projection rejected\n[PASS] unfinished review rejected\n[PASS] missing request decision binding rejected\n[PASS] SIF APPROVED response cannot confirm requested REJECTED decision\n[PASS] matching durable rejection allowed without granting payment\n[PASS] SIF REJECTED response cannot confirm requested APPROVED decision\n[PASS] string replay flag from SIF resolve rejected\n[PASS] missing replay proof in SIF resolve rejected\n[PASS] string replay flag in SIF submit rejected\n[PASS] missing SIF submit idempotency proof rejected\n[PASS] strict false replay acknowledged as boolean\n[PASS] UC116 download without embedded UUID accepted only after exact bound preview\n[PASS] future UC116 download with matching case UUID accepted\n[PASS] explicit foreign download UUID rejected\n[PASS] foreign signed preview UUID rejected\n[PASS] download changed since case preview hash refused\n[PASS] download MIME drift since preview refused\n[PASS] download size drift since preview refused\n[PASS] unsigned/unconfirmed case preview refused\n[PASS] unbound preview hash refused\n[PASS] download size must match integer-typed preview\n[PASS] prepare-enrollment is bound to integer enrollment\n[PASS] prepare-enrollment rejects invalid enrollment 0\n[PASS] prepare-enrollment rejects invalid enrollment -1\n[PASS] prepare-enrollment rejects invalid enrollment 1e2\n[PASS] prepare-enrollment rejects invalid enrollment 2147483648\n[PASS] prepare-enrollment cannot select another actor\n[PASS] payment-access is bound to integer enrollment\n[PASS] payment-access rejects invalid enrollment 0\n[PASS] payment-access rejects invalid enrollment -1\n[PASS] payment-access rejects invalid enrollment 1e2\n[PASS] payment-access rejects invalid enrollment 2147483648\n[PASS] payment-access cannot select another actor\n[PASS] Administrative denial does not fabricate a reviewed document\n[PASS] Administrative denial requires explicit permitted reason, decision and state digest\n[PASS] Administrative denial requires explicit permitted reason, decision and state digest\n[PASS] Administrative denial requires explicit permitted reason, decision and state digest\n[PASS] Administrative denial cannot mix proof modes\n[PASS] Administrative response can never confirm approval\n[PASS] Administrative rejection result retains ordinary durable binding\n[PASS] Review state reveals only allowed decisions and opaque digest\n[PASS] Missing proof cannot advertise approval\n[PASS] Unbound review state rejected\n[PASS] Case preparation exposes permission gap without claiming a grant\n[PASS] Preparation for another enrollment rejected\n[PASS] Permission result requires a boolean\n[PASS] Bound current DEV payment access accepted without charging or sending\n[PASS] Noncanonical payment URL rejected\n[PASS] Noncanonical payment URL rejected\n[PASS] Noncanonical payment URL rejected\n[PASS] Noncanonical payment URL rejected\n[PASS] Payment result cannot imply side effects or foreign identity\n[PASS] Payment result cannot imply side effects or foreign identity\n[PASS] Payment result cannot imply side effects or foreign identity\n[PASS] Payment result cannot imply side effects or foreign identity\n[PASS] No link when VALIDATION_PENDING\n[PASS] Unavailable response cannot retain payment URL\n[PASS] No link when NO_PENDING_AMOUNT\n[PASS] Unavailable response cannot retain payment URL\nUC020b secretary evidence gate: 98 PASS / 0 FAIL\n",
+        "stderr": "",
+        "elapsed_seconds": 0.028
+      },
+      {
+        "path": "intranet/tests/uc111-secretary-offline-orchestration-test.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/uc111-secretary-offline-orchestration-test.php"
+        ],
+        "sha256": "6a16a7b9e69f7f2bb49c6f2825b7f8f88b97b47d4a057d58aba7756ade5fe7fd",
+        "exit_code": 0,
+        "stdout": "UC111 secretary HTTP two-phase fake integrations: 31 PASS / 0 FAIL; no DB/SMTP.\n",
+        "stderr": "",
+        "elapsed_seconds": 0.023
+      },
+      {
+        "path": "intranet/tests/uc111-secretary-queue-read-test.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "intranet/tests/uc111-secretary-queue-read-test.php"
+        ],
+        "sha256": "5870b05621ec2753dba095e7efa5a4c92ad633632c00786e6149397e099234e3",
+        "exit_code": 0,
+        "stdout": "PASS 33 UC111 queue/read boundary assertions (synthetic SQLite; no MySQL or live services)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.019
+      },
+      {
+        "path": "sif/tests/discount-evidence-enrollment-lookup-test.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/discount-evidence-enrollment-lookup-test.php"
+        ],
+        "sha256": "7e745ab879e09ad03c312cebd70286a87b13316fb5d09230bc3d093632d3149a",
+        "exit_code": 0,
+        "stdout": "discount-evidence-enrollment-lookup: 59 checks OK\n",
+        "stderr": "",
+        "elapsed_seconds": 0.023
+      },
+      {
+        "path": "sif/tests/discount-section-intranet-acl-test.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/discount-section-intranet-acl-test.php"
+        ],
+        "sha256": "9a66117f8ff699aef634559e8098f15042511202bcee202477b91c3f43eb0761",
+        "exit_code": 0,
+        "stdout": "Discount section SIF independent ACL: 64 PASS / 0 FAIL; synthetic PDO, no network or user data.\n",
+        "stderr": "",
+        "elapsed_seconds": 0.016
+      },
+      {
+        "path": "sif/tests/run-discount-mail-transport-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-discount-mail-transport-pure.php"
+        ],
+        "sha256": "9c6399752603b05332a67ef2c1c0406f2842aaa588e70a33962de7d620195c5f",
+        "exit_code": 0,
+        "stdout": "discount-mail-transport-pure: 18 PASS / 0 FAIL\n",
+        "stderr": "",
+        "elapsed_seconds": 0.025
+      },
+      {
+        "path": "sif/tests/run-discount-notice-cron-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-discount-notice-cron-offline.php"
+        ],
+        "sha256": "f6d5fff504e6095993362fb5d470de0db0172eb55e461853768bb5cd4a5bfcd5",
+        "exit_code": 0,
+        "stdout": "Discount cron: 27 checks PASS, no real DB or SMTP\n",
+        "stderr": "",
+        "elapsed_seconds": 0.494
+      },
+      {
+        "path": "sif/tests/run-discount-secretaria-smtp-profile-no-db.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-discount-secretaria-smtp-profile-no-db.php"
+        ],
+        "sha256": "e56ee74fdad3fe81a7a5e52f46a292e11031ab5e53249647a182568365a950b4",
+        "exit_code": 0,
+        "stdout": "PASS original sender and Comvive host/587/TLS preserved\nPASS exactly two bounded read-only calls\nPASS preflight does not contain credentials, emails or raw profile\nPASS missing active WEB.params row is diagnosable\nPASS invalid/ambiguous source rejected\nPASS overlapping profile rows are diagnosable\nPASS invalid/ambiguous source rejected\nPASS invalid profile fields have a safe diagnostic code\nPASS invalid/ambiguous source rejected\nPASS wrong WEB schema is diagnosable without exposing DSN\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nPASS invalid/ambiguous source rejected\nDiscount Secretaria SMTP: 18 tests PASS, synthetic PDO only\n",
+        "stderr": "",
+        "elapsed_seconds": 0.014
+      },
+      {
+        "path": "sif/tests/run-discount-validation-original-mail-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-discount-validation-original-mail-pure.php"
+        ],
+        "sha256": "d32afbe5ffb53e074276a877b0e26551e88c96ad5478f83259c6d9c1e2eefa4a",
+        "exit_code": 0,
+        "stdout": "Original discount/novice enrollment mail: 445 PASS / 0 FAIL; synthetic PDO, no SMTP.\n",
+        "stderr": "",
+        "elapsed_seconds": 0.024
+      },
+      {
+        "path": "sif/tests/run-documentary-administrative-denial-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-documentary-administrative-denial-pure.php"
+        ],
+        "sha256": "5fd1dd46eb26d0c329b9e01d1045e4c1cd347cee8b693aff36d1a35213c76ea4",
+        "exit_code": 0,
+        "stdout": "Administrative no-document denials: 188 PASS / 0 FAIL (no real DB, storage or SMTP).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.021
+      },
+      {
+        "path": "sif/tests/run-documentary-completion-fakepdo.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-documentary-completion-fakepdo.php"
+        ],
+        "sha256": "cbc8b96e806857746a889c3bd6f47f5b079211ce1117a67abddc055604025ff4",
+        "exit_code": 0,
+        "stdout": "PASS real canonical backend prices APPROVED\nPASS manual review prepares without consent\nPASS bank entry blocked before SIF DONE (409)\nPASS direct payment blocked before SIF DONE (409)\nPASS invoice entry blocked before SIF DONE (409)\nPASS real invoice repository rejects pending documentary source before graph persistence (409)\nPASS real central PaymentService rejects pending documentary charge before persistence (409)\nPASS direct repository compensation cannot bypass documentary fence (409)\nPASS direct bank repository cannot persist a pending documentary order (409)\nPASS fund allocation cannot credit a pending documentary enrollment (409)\nPASS real provider/CAS/finalizer complete APPROVED\nPASS WEB persists exact canonical tariff\nPASS bank fence opens only after durable SIF completion\nPASS canonical checkout reuses the existing safe public fiscal component\nPASS existing invoice builder preserves net total and hides documentary case details\nPASS existing delivery dispatcher verifies canonical UC020b outbox and recipient\nPASS mail communicates the actual review result without proof attachments or reacceptance\nPASS handoff validation releases read transactions\nPASS changed email cannot receive original notice (409)\nPASS handoff rejects changed version (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed sent (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed recipient (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed private-payload (409)\nPASS failed handoff releases owned read transactions\nPASS real canonical backend prices REJECTED\nPASS manual review prepares without consent\nPASS bank entry blocked before SIF DONE (409)\nPASS direct payment blocked before SIF DONE (409)\nPASS invoice entry blocked before SIF DONE (409)\nPASS real invoice repository rejects pending documentary source before graph persistence (409)\nPASS real central PaymentService rejects pending documentary charge before persistence (409)\nPASS direct repository compensation cannot bypass documentary fence (409)\nPASS direct bank repository cannot persist a pending documentary order (409)\nPASS fund allocation cannot credit a pending documentary enrollment (409)\nPASS real provider/CAS/finalizer complete REJECTED\nPASS WEB persists exact canonical tariff\nPASS bank fence opens only after durable SIF completion\nPASS existing delivery dispatcher verifies canonical UC020b outbox and recipient\nPASS mail communicates the actual review result without proof attachments or reacceptance\nPASS handoff validation releases read transactions\nPASS changed email cannot receive original notice (409)\nPASS handoff rejects changed version (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed sent (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed recipient (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed private-payload (409)\nPASS failed handoff releases owned read transactions\nPASS real canonical backend prices REJECTED AP\nPASS manual review prepares without consent\nPASS bank entry blocked before SIF DONE (409)\nPASS direct payment blocked before SIF DONE (409)\nPASS invoice entry blocked before SIF DONE (409)\nPASS real invoice repository rejects pending documentary source before graph persistence (409)\nPASS real central PaymentService rejects pending documentary charge before persistence (409)\nPASS direct repository compensation cannot bypass documentary fence (409)\nPASS direct bank repository cannot persist a pending documentary order (409)\nPASS fund allocation cannot credit a pending documentary enrollment (409)\nPASS real provider/CAS/finalizer complete REJECTED AP\nPASS WEB persists exact canonical tariff\nPASS bank fence opens only after durable SIF completion\nPASS existing delivery dispatcher verifies canonical UC020b outbox and recipient\nPASS mail communicates the actual review result without proof attachments or reacceptance\nPASS handoff validation releases read transactions\nPASS changed email cannot receive original notice (409)\nPASS handoff rejects changed version (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed sent (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed recipient (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed private-payload (409)\nPASS failed handoff releases owned read transactions\nPASS canonical backend accepts documented absence marker\nPASS canonical backend accepts documented absence marker\nPASS canonical backend accepts documented absence marker\nPASS canonical backend accepts documented absence marker\nPASS legacy invoice blocks repricing (409)\nPASS legacy invoice blocks repricing (409)\nPASS invalid legacy relation fails closed (503)\nPASS invalid legacy relation fails closed (503)\nPASS invalid legacy relation fails closed (503)\nPASS invalid legacy relation fails closed (503)\nPASS canonical source rejects missing (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects ambiguous (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects wrong-base (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects wrong-document (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects payer (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects identity (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects paid (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects fiscal (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects boolean-tariff (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects overflow-tariff (409)\nPASS rejected canonical source makes no commercial change\nPASS AP history prepare failure is technical, never ordinary fallback (503)\nPASS AP history execute failure is technical, never ordinary fallback (503)\nPASS AP history fetchAll failure is technical, never ordinary fallback (503)\nPASS tariff drift between preview and write prevents CAS (409)\nPASS stale quote never changes WEB\nPASS owner revocation blocks concrete backend before price application (403)\nPASS revoked actor makes no WEB write\nPASS fence prepare failure never authorizes a bank entry (503)\nPASS fence execute failure never authorizes a bank entry (503)\nPASS fence fetchAll failure never authorizes a bank entry (503)\nUC020b canonical backend / delivery / payment fence: 117 PASS / 0 FAIL (synthetic PDO, no network/DB)\nPASS type 5 APPROVED AP=no no-proof=no exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 REJECTED AP=no no-proof=no exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 REJECTED AP=yes no-proof=no exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 REJECTED AP=no no-proof=yes exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 later evidence cannot rewrite administrative denial (409)\nPASS type 5 REJECTED AP=yes no-proof=yes exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 later evidence cannot rewrite administrative denial (409)\nPASS type 6 APPROVED AP=no no-proof=no exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 REJECTED AP=no no-proof=no exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 REJECTED AP=yes no-proof=no exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 REJECTED AP=no no-proof=yes exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 later evidence cannot rewrite administrative denial (409)\nPASS type 6 REJECTED AP=yes no-proof=yes exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 later evidence cannot rewrite administrative denial (409)\nPASS type 7 APPROVED AP=no no-proof=no exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 REJECTED AP=no no-proof=no exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 REJECTED AP=yes no-proof=no exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 REJECTED AP=no no-proof=yes exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 later evidence cannot rewrite administrative denial (409)\nPASS type 7 REJECTED AP=yes no-proof=yes exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 later evidence cannot rewrite administrative denial (409)\nPASS type 8 APPROVED AP=no no-proof=no exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 REJECTED AP=no no-proof=no exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 REJECTED AP=yes no-proof=no exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 REJECTED AP=no no-proof=yes exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 later evidence cannot rewrite administrative denial (409)\nPASS type 8 REJECTED AP=yes no-proof=yes exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 later evidence cannot rewrite administrative denial (409)\nPASS type 5 APPROVED AP=no no-proof=no exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 REJECTED AP=no no-proof=no exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 REJECTED AP=yes no-proof=no exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 REJECTED AP=no no-proof=yes exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 later evidence cannot rewrite administrative denial (409)\nPASS type 5 REJECTED AP=yes no-proof=yes exact quote\nPASS type 5 canonical WEB price committed\nPASS type 5 two independent outbox recipients\nPASS type 5 both source-verified recipients\nPASS type 5 replay preserves sent student and pending secretary\nPASS type 5 later evidence cannot rewrite administrative denial (409)\nPASS type 6 APPROVED AP=no no-proof=no exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 REJECTED AP=no no-proof=no exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 REJECTED AP=yes no-proof=no exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 REJECTED AP=no no-proof=yes exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 later evidence cannot rewrite administrative denial (409)\nPASS type 6 REJECTED AP=yes no-proof=yes exact quote\nPASS type 6 canonical WEB price committed\nPASS type 6 two independent outbox recipients\nPASS type 6 both source-verified recipients\nPASS type 6 replay preserves sent student and pending secretary\nPASS type 6 later evidence cannot rewrite administrative denial (409)\nPASS type 7 APPROVED AP=no no-proof=no exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 REJECTED AP=no no-proof=no exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 REJECTED AP=yes no-proof=no exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 REJECTED AP=no no-proof=yes exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 later evidence cannot rewrite administrative denial (409)\nPASS type 7 REJECTED AP=yes no-proof=yes exact quote\nPASS type 7 canonical WEB price committed\nPASS type 7 two independent outbox recipients\nPASS type 7 both source-verified recipients\nPASS type 7 replay preserves sent student and pending secretary\nPASS type 7 later evidence cannot rewrite administrative denial (409)\nPASS type 8 APPROVED AP=no no-proof=no exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 REJECTED AP=no no-proof=no exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 REJECTED AP=yes no-proof=no exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 REJECTED AP=no no-proof=yes exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 later evidence cannot rewrite administrative denial (409)\nPASS type 8 REJECTED AP=yes no-proof=yes exact quote\nPASS type 8 canonical WEB price committed\nPASS type 8 two independent outbox recipients\nPASS type 8 both source-verified recipients\nPASS type 8 replay preserves sent student and pending secretary\nPASS type 8 later evidence cannot rewrite administrative denial (409)\nDocumentary completion, types 5–8: 333 PASS / 0 FAIL (synthetic PDO, no SMTP).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.099
+      },
+      {
+        "path": "sif/tests/run-documentary-payment-access-fakepdo.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-documentary-payment-access-fakepdo.php"
+        ],
+        "sha256": "150b4bf83e1292f5555b3b9f996c6b265548332b1469ea29cb46b81e24460228",
+        "exit_code": 0,
+        "stdout": "PASS real canonical backend prices APPROVED\nPASS manual review prepares without consent\nPASS bank entry blocked before SIF DONE (409)\nPASS direct payment blocked before SIF DONE (409)\nPASS invoice entry blocked before SIF DONE (409)\nPASS real invoice repository rejects pending documentary source before graph persistence (409)\nPASS real central PaymentService rejects pending documentary charge before persistence (409)\nPASS direct repository compensation cannot bypass documentary fence (409)\nPASS direct bank repository cannot persist a pending documentary order (409)\nPASS fund allocation cannot credit a pending documentary enrollment (409)\nPASS real provider/CAS/finalizer complete APPROVED\nPASS WEB persists exact canonical tariff\nPASS bank fence opens only after durable SIF completion\nPASS canonical checkout reuses the existing safe public fiscal component\nPASS existing invoice builder preserves net total and hides documentary case details\nPASS existing delivery dispatcher verifies canonical UC020b outbox and recipient\nPASS mail communicates the actual review result without proof attachments or reacceptance\nPASS handoff validation releases read transactions\nPASS changed email cannot receive original notice (409)\nPASS handoff rejects changed version (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed sent (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed recipient (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed private-payload (409)\nPASS failed handoff releases owned read transactions\nPASS real canonical backend prices REJECTED\nPASS manual review prepares without consent\nPASS bank entry blocked before SIF DONE (409)\nPASS direct payment blocked before SIF DONE (409)\nPASS invoice entry blocked before SIF DONE (409)\nPASS real invoice repository rejects pending documentary source before graph persistence (409)\nPASS real central PaymentService rejects pending documentary charge before persistence (409)\nPASS direct repository compensation cannot bypass documentary fence (409)\nPASS direct bank repository cannot persist a pending documentary order (409)\nPASS fund allocation cannot credit a pending documentary enrollment (409)\nPASS real provider/CAS/finalizer complete REJECTED\nPASS WEB persists exact canonical tariff\nPASS bank fence opens only after durable SIF completion\nPASS existing delivery dispatcher verifies canonical UC020b outbox and recipient\nPASS mail communicates the actual review result without proof attachments or reacceptance\nPASS handoff validation releases read transactions\nPASS changed email cannot receive original notice (409)\nPASS handoff rejects changed version (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed sent (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed recipient (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed private-payload (409)\nPASS failed handoff releases owned read transactions\nPASS real canonical backend prices REJECTED AP\nPASS manual review prepares without consent\nPASS bank entry blocked before SIF DONE (409)\nPASS direct payment blocked before SIF DONE (409)\nPASS invoice entry blocked before SIF DONE (409)\nPASS real invoice repository rejects pending documentary source before graph persistence (409)\nPASS real central PaymentService rejects pending documentary charge before persistence (409)\nPASS direct repository compensation cannot bypass documentary fence (409)\nPASS direct bank repository cannot persist a pending documentary order (409)\nPASS fund allocation cannot credit a pending documentary enrollment (409)\nPASS real provider/CAS/finalizer complete REJECTED AP\nPASS WEB persists exact canonical tariff\nPASS bank fence opens only after durable SIF completion\nPASS existing delivery dispatcher verifies canonical UC020b outbox and recipient\nPASS mail communicates the actual review result without proof attachments or reacceptance\nPASS handoff validation releases read transactions\nPASS changed email cannot receive original notice (409)\nPASS handoff rejects changed version (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed sent (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed recipient (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed private-payload (409)\nPASS failed handoff releases owned read transactions\nPASS canonical backend accepts documented absence marker\nPASS canonical backend accepts documented absence marker\nPASS canonical backend accepts documented absence marker\nPASS canonical backend accepts documented absence marker\nPASS legacy invoice blocks repricing (409)\nPASS legacy invoice blocks repricing (409)\nPASS invalid legacy relation fails closed (503)\nPASS invalid legacy relation fails closed (503)\nPASS invalid legacy relation fails closed (503)\nPASS invalid legacy relation fails closed (503)\nPASS canonical source rejects missing (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects ambiguous (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects wrong-base (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects wrong-document (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects payer (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects identity (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects paid (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects fiscal (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects boolean-tariff (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects overflow-tariff (409)\nPASS rejected canonical source makes no commercial change\nPASS AP history prepare failure is technical, never ordinary fallback (503)\nPASS AP history execute failure is technical, never ordinary fallback (503)\nPASS AP history fetchAll failure is technical, never ordinary fallback (503)\nPASS tariff drift between preview and write prevents CAS (409)\nPASS stale quote never changes WEB\nPASS owner revocation blocks concrete backend before price application (403)\nPASS revoked actor makes no WEB write\nPASS fence prepare failure never authorizes a bank entry (503)\nPASS fence execute failure never authorizes a bank entry (503)\nPASS fence fetchAll failure never authorizes a bank entry (503)\nUC020b canonical backend / delivery / payment fence: 117 PASS / 0 FAIL (synthetic PDO, no network/DB)\nPASS type 5 pending cannot obtain payment URL\nPASS type 5 real payment access passes the actual INTRA response gate\nPASS type 5 APPROVED canonical expiring token\nPASS type 5 access makes no payment or grant mutation\nPASS type 5 APPROVED complete real source/context/payment/composer for ALUMNE\nPASS type 5 APPROVED complete real source/context/payment/composer for SECRETARIA\nPASS type 5 new handoff cannot fall back to legacy TPV (503)\nPASS type 5 second novice validation still blocks payment\nPASS type 5 pending second decision suppresses payment URL in actual mail factory\nPASS type 5 WEB novice status without durable journal is insufficient (409)\nPASS type 5 both durable decisions permit access\nPASS type 5 shared IDPAG blocked (409)\nPASS type 5 missing final checkpoint blocks access (409)\nPASS type 5 already paid does not create a new handoff\nPASS type 5 legitimate zero balance does not error\nPASS type 5 pending cannot obtain payment URL\nPASS type 5 real payment access passes the actual INTRA response gate\nPASS type 5 REJECTED canonical expiring token\nPASS type 5 access makes no payment or grant mutation\nPASS type 5 REJECTED complete real source/context/payment/composer for ALUMNE\nPASS type 5 REJECTED complete real source/context/payment/composer for SECRETARIA\nPASS type 5 new handoff cannot fall back to legacy TPV (503)\nPASS type 5 second novice validation still blocks payment\nPASS type 5 pending second decision suppresses payment URL in actual mail factory\nPASS type 5 WEB novice status without durable journal is insufficient (409)\nPASS type 5 both durable decisions permit access\nPASS type 5 shared IDPAG blocked (409)\nPASS type 5 missing final checkpoint blocks access (409)\nPASS type 5 denial enters documentary payment branch without USOC\nPASS type 5 changed WEB status alone is no offer\nPASS type 5 receipt corruption blocked\nPASS type 5 changed payer blocked\nPASS type 5 documentary denial does not bypass novice review\nPASS type 5 already paid does not create a new handoff\nPASS type 5 legitimate zero balance does not error\nPASS type 5 pending cannot obtain payment URL\nPASS type 5 real payment access passes the actual INTRA response gate\nPASS type 5 REJECTED canonical expiring token\nPASS type 5 access makes no payment or grant mutation\nPASS type 5 REJECTED complete real source/context/payment/composer for ALUMNE\nPASS type 5 REJECTED complete real source/context/payment/composer for SECRETARIA\nPASS type 5 new handoff cannot fall back to legacy TPV (503)\nPASS type 5 second novice validation still blocks payment\nPASS type 5 pending second decision suppresses payment URL in actual mail factory\nPASS type 5 WEB novice status without durable journal is insufficient (409)\nPASS type 5 both durable decisions permit access\nPASS type 5 shared IDPAG blocked (409)\nPASS type 5 missing final checkpoint blocks access (409)\nPASS type 5 denial enters documentary payment branch without USOC\nPASS type 5 changed WEB status alone is no offer\nPASS type 5 receipt corruption blocked\nPASS type 5 changed payer blocked\nPASS type 5 documentary denial does not bypass novice review\nPASS type 5 denied AP uses immutable documentary price without USOC offer\nPASS type 5 already paid does not create a new handoff\nPASS type 5 legitimate zero balance does not error\nPASS type 6 pending cannot obtain payment URL\nPASS type 6 real payment access passes the actual INTRA response gate\nPASS type 6 APPROVED canonical expiring token\nPASS type 6 access makes no payment or grant mutation\nPASS type 6 APPROVED complete real source/context/payment/composer for ALUMNE\nPASS type 6 APPROVED complete real source/context/payment/composer for SECRETARIA\nPASS type 6 new handoff cannot fall back to legacy TPV (503)\nPASS type 6 second novice validation still blocks payment\nPASS type 6 pending second decision suppresses payment URL in actual mail factory\nPASS type 6 WEB novice status without durable journal is insufficient (409)\nPASS type 6 both durable decisions permit access\nPASS type 6 shared IDPAG blocked (409)\nPASS type 6 missing final checkpoint blocks access (409)\nPASS type 6 already paid does not create a new handoff\nPASS type 6 legitimate zero balance does not error\nPASS type 6 pending cannot obtain payment URL\nPASS type 6 real payment access passes the actual INTRA response gate\nPASS type 6 REJECTED canonical expiring token\nPASS type 6 access makes no payment or grant mutation\nPASS type 6 REJECTED complete real source/context/payment/composer for ALUMNE\nPASS type 6 REJECTED complete real source/context/payment/composer for SECRETARIA\nPASS type 6 new handoff cannot fall back to legacy TPV (503)\nPASS type 6 second novice validation still blocks payment\nPASS type 6 pending second decision suppresses payment URL in actual mail factory\nPASS type 6 WEB novice status without durable journal is insufficient (409)\nPASS type 6 both durable decisions permit access\nPASS type 6 shared IDPAG blocked (409)\nPASS type 6 missing final checkpoint blocks access (409)\nPASS type 6 denial enters documentary payment branch without USOC\nPASS type 6 changed WEB status alone is no offer\nPASS type 6 receipt corruption blocked\nPASS type 6 changed payer blocked\nPASS type 6 documentary denial does not bypass novice review\nPASS type 6 already paid does not create a new handoff\nPASS type 6 legitimate zero balance does not error\nPASS type 6 pending cannot obtain payment URL\nPASS type 6 real payment access passes the actual INTRA response gate\nPASS type 6 REJECTED canonical expiring token\nPASS type 6 access makes no payment or grant mutation\nPASS type 6 REJECTED complete real source/context/payment/composer for ALUMNE\nPASS type 6 REJECTED complete real source/context/payment/composer for SECRETARIA\nPASS type 6 new handoff cannot fall back to legacy TPV (503)\nPASS type 6 second novice validation still blocks payment\nPASS type 6 pending second decision suppresses payment URL in actual mail factory\nPASS type 6 WEB novice status without durable journal is insufficient (409)\nPASS type 6 both durable decisions permit access\nPASS type 6 shared IDPAG blocked (409)\nPASS type 6 missing final checkpoint blocks access (409)\nPASS type 6 denial enters documentary payment branch without USOC\nPASS type 6 changed WEB status alone is no offer\nPASS type 6 receipt corruption blocked\nPASS type 6 changed payer blocked\nPASS type 6 documentary denial does not bypass novice review\nPASS type 6 denied AP uses immutable documentary price without USOC offer\nPASS type 6 already paid does not create a new handoff\nPASS type 6 legitimate zero balance does not error\nPASS type 7 pending cannot obtain payment URL\nPASS type 7 real payment access passes the actual INTRA response gate\nPASS type 7 APPROVED canonical expiring token\nPASS type 7 access makes no payment or grant mutation\nPASS type 7 APPROVED complete real source/context/payment/composer for ALUMNE\nPASS type 7 APPROVED complete real source/context/payment/composer for SECRETARIA\nPASS type 7 new handoff cannot fall back to legacy TPV (503)\nPASS type 7 second novice validation still blocks payment\nPASS type 7 pending second decision suppresses payment URL in actual mail factory\nPASS type 7 WEB novice status without durable journal is insufficient (409)\nPASS type 7 both durable decisions permit access\nPASS type 7 shared IDPAG blocked (409)\nPASS type 7 missing final checkpoint blocks access (409)\nPASS type 7 already paid does not create a new handoff\nPASS type 7 legitimate zero balance does not error\nPASS type 7 pending cannot obtain payment URL\nPASS type 7 real payment access passes the actual INTRA response gate\nPASS type 7 REJECTED canonical expiring token\nPASS type 7 access makes no payment or grant mutation\nPASS type 7 REJECTED complete real source/context/payment/composer for ALUMNE\nPASS type 7 REJECTED complete real source/context/payment/composer for SECRETARIA\nPASS type 7 new handoff cannot fall back to legacy TPV (503)\nPASS type 7 second novice validation still blocks payment\nPASS type 7 pending second decision suppresses payment URL in actual mail factory\nPASS type 7 WEB novice status without durable journal is insufficient (409)\nPASS type 7 both durable decisions permit access\nPASS type 7 shared IDPAG blocked (409)\nPASS type 7 missing final checkpoint blocks access (409)\nPASS type 7 denial enters documentary payment branch without USOC\nPASS type 7 changed WEB status alone is no offer\nPASS type 7 receipt corruption blocked\nPASS type 7 changed payer blocked\nPASS type 7 documentary denial does not bypass novice review\nPASS type 7 already paid does not create a new handoff\nPASS type 7 legitimate zero balance does not error\nPASS type 7 pending cannot obtain payment URL\nPASS type 7 real payment access passes the actual INTRA response gate\nPASS type 7 REJECTED canonical expiring token\nPASS type 7 access makes no payment or grant mutation\nPASS type 7 REJECTED complete real source/context/payment/composer for ALUMNE\nPASS type 7 REJECTED complete real source/context/payment/composer for SECRETARIA\nPASS type 7 new handoff cannot fall back to legacy TPV (503)\nPASS type 7 second novice validation still blocks payment\nPASS type 7 pending second decision suppresses payment URL in actual mail factory\nPASS type 7 WEB novice status without durable journal is insufficient (409)\nPASS type 7 both durable decisions permit access\nPASS type 7 shared IDPAG blocked (409)\nPASS type 7 missing final checkpoint blocks access (409)\nPASS type 7 denial enters documentary payment branch without USOC\nPASS type 7 changed WEB status alone is no offer\nPASS type 7 receipt corruption blocked\nPASS type 7 changed payer blocked\nPASS type 7 documentary denial does not bypass novice review\nPASS type 7 denied AP uses immutable documentary price without USOC offer\nPASS type 7 already paid does not create a new handoff\nPASS type 7 legitimate zero balance does not error\nPASS type 8 pending cannot obtain payment URL\nPASS type 8 real payment access passes the actual INTRA response gate\nPASS type 8 APPROVED canonical expiring token\nPASS type 8 access makes no payment or grant mutation\nPASS type 8 APPROVED complete real source/context/payment/composer for ALUMNE\nPASS type 8 APPROVED complete real source/context/payment/composer for SECRETARIA\nPASS type 8 new handoff cannot fall back to legacy TPV (503)\nPASS type 8 second novice validation still blocks payment\nPASS type 8 pending second decision suppresses payment URL in actual mail factory\nPASS type 8 WEB novice status without durable journal is insufficient (409)\nPASS type 8 both durable decisions permit access\nPASS type 8 shared IDPAG blocked (409)\nPASS type 8 missing final checkpoint blocks access (409)\nPASS type 8 already paid does not create a new handoff\nPASS type 8 legitimate zero balance does not error\nPASS type 8 pending cannot obtain payment URL\nPASS type 8 real payment access passes the actual INTRA response gate\nPASS type 8 REJECTED canonical expiring token\nPASS type 8 access makes no payment or grant mutation\nPASS type 8 REJECTED complete real source/context/payment/composer for ALUMNE\nPASS type 8 REJECTED complete real source/context/payment/composer for SECRETARIA\nPASS type 8 new handoff cannot fall back to legacy TPV (503)\nPASS type 8 second novice validation still blocks payment\nPASS type 8 pending second decision suppresses payment URL in actual mail factory\nPASS type 8 WEB novice status without durable journal is insufficient (409)\nPASS type 8 both durable decisions permit access\nPASS type 8 shared IDPAG blocked (409)\nPASS type 8 missing final checkpoint blocks access (409)\nPASS type 8 denial enters documentary payment branch without USOC\nPASS type 8 changed WEB status alone is no offer\nPASS type 8 receipt corruption blocked\nPASS type 8 changed payer blocked\nPASS type 8 documentary denial does not bypass novice review\nPASS type 8 already paid does not create a new handoff\nPASS type 8 legitimate zero balance does not error\nPASS type 8 pending cannot obtain payment URL\nPASS type 8 real payment access passes the actual INTRA response gate\nPASS type 8 REJECTED canonical expiring token\nPASS type 8 access makes no payment or grant mutation\nPASS type 8 REJECTED complete real source/context/payment/composer for ALUMNE\nPASS type 8 REJECTED complete real source/context/payment/composer for SECRETARIA\nPASS type 8 new handoff cannot fall back to legacy TPV (503)\nPASS type 8 second novice validation still blocks payment\nPASS type 8 pending second decision suppresses payment URL in actual mail factory\nPASS type 8 WEB novice status without durable journal is insufficient (409)\nPASS type 8 both durable decisions permit access\nPASS type 8 shared IDPAG blocked (409)\nPASS type 8 missing final checkpoint blocks access (409)\nPASS type 8 denial enters documentary payment branch without USOC\nPASS type 8 changed WEB status alone is no offer\nPASS type 8 receipt corruption blocked\nPASS type 8 changed payer blocked\nPASS type 8 documentary denial does not bypass novice review\nPASS type 8 denied AP uses immutable documentary price without USOC offer\nPASS type 8 already paid does not create a new handoff\nPASS type 8 legitimate zero balance does not error\nDocumentary payment access and denied WEB handoff: 341 PASS / 0 FAIL (no bank or real DB).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.085
+      },
+      {
+        "path": "sif/tests/run-documentary-preparation-fakepdo.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-documentary-preparation-fakepdo.php"
+        ],
+        "sha256": "8771443a366f7e73aa114cd3eb89f4e68bf90f0d40fee732a06689dedc5e531a",
+        "exit_code": 0,
+        "stdout": "PASS real canonical backend prices APPROVED\nPASS manual review prepares without consent\nPASS bank entry blocked before SIF DONE (409)\nPASS direct payment blocked before SIF DONE (409)\nPASS invoice entry blocked before SIF DONE (409)\nPASS real invoice repository rejects pending documentary source before graph persistence (409)\nPASS real central PaymentService rejects pending documentary charge before persistence (409)\nPASS direct repository compensation cannot bypass documentary fence (409)\nPASS direct bank repository cannot persist a pending documentary order (409)\nPASS fund allocation cannot credit a pending documentary enrollment (409)\nPASS real provider/CAS/finalizer complete APPROVED\nPASS WEB persists exact canonical tariff\nPASS bank fence opens only after durable SIF completion\nPASS canonical checkout reuses the existing safe public fiscal component\nPASS existing invoice builder preserves net total and hides documentary case details\nPASS existing delivery dispatcher verifies canonical UC020b outbox and recipient\nPASS mail communicates the actual review result without proof attachments or reacceptance\nPASS handoff validation releases read transactions\nPASS changed email cannot receive original notice (409)\nPASS handoff rejects changed version (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed sent (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed recipient (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed private-payload (409)\nPASS failed handoff releases owned read transactions\nPASS real canonical backend prices REJECTED\nPASS manual review prepares without consent\nPASS bank entry blocked before SIF DONE (409)\nPASS direct payment blocked before SIF DONE (409)\nPASS invoice entry blocked before SIF DONE (409)\nPASS real invoice repository rejects pending documentary source before graph persistence (409)\nPASS real central PaymentService rejects pending documentary charge before persistence (409)\nPASS direct repository compensation cannot bypass documentary fence (409)\nPASS direct bank repository cannot persist a pending documentary order (409)\nPASS fund allocation cannot credit a pending documentary enrollment (409)\nPASS real provider/CAS/finalizer complete REJECTED\nPASS WEB persists exact canonical tariff\nPASS bank fence opens only after durable SIF completion\nPASS existing delivery dispatcher verifies canonical UC020b outbox and recipient\nPASS mail communicates the actual review result without proof attachments or reacceptance\nPASS handoff validation releases read transactions\nPASS changed email cannot receive original notice (409)\nPASS handoff rejects changed version (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed sent (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed recipient (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed private-payload (409)\nPASS failed handoff releases owned read transactions\nPASS real canonical backend prices REJECTED AP\nPASS manual review prepares without consent\nPASS bank entry blocked before SIF DONE (409)\nPASS direct payment blocked before SIF DONE (409)\nPASS invoice entry blocked before SIF DONE (409)\nPASS real invoice repository rejects pending documentary source before graph persistence (409)\nPASS real central PaymentService rejects pending documentary charge before persistence (409)\nPASS direct repository compensation cannot bypass documentary fence (409)\nPASS direct bank repository cannot persist a pending documentary order (409)\nPASS fund allocation cannot credit a pending documentary enrollment (409)\nPASS real provider/CAS/finalizer complete REJECTED AP\nPASS WEB persists exact canonical tariff\nPASS bank fence opens only after durable SIF completion\nPASS existing delivery dispatcher verifies canonical UC020b outbox and recipient\nPASS mail communicates the actual review result without proof attachments or reacceptance\nPASS handoff validation releases read transactions\nPASS changed email cannot receive original notice (409)\nPASS handoff rejects changed version (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed sent (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed recipient (409)\nPASS failed handoff releases owned read transactions\nPASS handoff rejects changed private-payload (409)\nPASS failed handoff releases owned read transactions\nPASS canonical backend accepts documented absence marker\nPASS canonical backend accepts documented absence marker\nPASS canonical backend accepts documented absence marker\nPASS canonical backend accepts documented absence marker\nPASS legacy invoice blocks repricing (409)\nPASS legacy invoice blocks repricing (409)\nPASS invalid legacy relation fails closed (503)\nPASS invalid legacy relation fails closed (503)\nPASS invalid legacy relation fails closed (503)\nPASS invalid legacy relation fails closed (503)\nPASS canonical source rejects missing (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects ambiguous (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects wrong-base (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects wrong-document (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects payer (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects identity (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects paid (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects fiscal (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects boolean-tariff (409)\nPASS rejected canonical source makes no commercial change\nPASS canonical source rejects overflow-tariff (409)\nPASS rejected canonical source makes no commercial change\nPASS AP history prepare failure is technical, never ordinary fallback (503)\nPASS AP history execute failure is technical, never ordinary fallback (503)\nPASS AP history fetchAll failure is technical, never ordinary fallback (503)\nPASS tariff drift between preview and write prevents CAS (409)\nPASS stale quote never changes WEB\nPASS owner revocation blocks concrete backend before price application (403)\nPASS revoked actor makes no WEB write\nPASS fence prepare failure never authorizes a bank entry (503)\nPASS fence execute failure never authorizes a bank entry (503)\nPASS fence fetchAll failure never authorizes a bank entry (503)\nUC020b canonical backend / delivery / payment fence: 117 PASS / 0 FAIL (synthetic PDO, no network/DB)\nPASS 5 real prepared case passes real INTRA response gate\nPASS 5 preparation exposes missing case access\nPASS 5 preparation never changes WEB or silently grants access\nPASS 5 preparation appends only required SIF metadata\nPASS 5 preparation retry reuses exact case\nPASS 5 owner can explicitly grant DECIDE before proof exists\nPASS 5 no READ grant without ready bytes metadata (409)\nPASS 5 owner explicit case grants make denial and projection actionable\nPASS 5 grant replay does not extend validity\nPASS 5 revoked grant cannot be revived (403)\nPASS 5 live revocation becomes actionable missing access\nPASS 5 real prepared case passes real INTRA response gate\nPASS 5 preparation exposes missing case access\nPASS 5 preparation never changes WEB or silently grants access\nPASS 5 preparation appends only required SIF metadata\nPASS 5 preparation retry reuses exact case\nPASS 5 owner can explicitly grant DECIDE before proof exists\nPASS 5 no READ grant without ready bytes metadata (409)\nPASS 5 owner explicit case grants make denial and projection actionable\nPASS 5 grant replay does not extend validity\nPASS 5 revoked grant cannot be revived (403)\nPASS 5 live revocation becomes actionable missing access\nPASS 6 real prepared case passes real INTRA response gate\nPASS 6 preparation exposes missing case access\nPASS 6 preparation never changes WEB or silently grants access\nPASS 6 preparation appends only required SIF metadata\nPASS 6 preparation retry reuses exact case\nPASS 6 owner can explicitly grant DECIDE before proof exists\nPASS 6 no READ grant without ready bytes metadata (409)\nPASS 6 owner explicit case grants make denial and projection actionable\nPASS 6 grant replay does not extend validity\nPASS 6 revoked grant cannot be revived (403)\nPASS 6 live revocation becomes actionable missing access\nPASS 6 real prepared case passes real INTRA response gate\nPASS 6 preparation exposes missing case access\nPASS 6 preparation never changes WEB or silently grants access\nPASS 6 preparation appends only required SIF metadata\nPASS 6 preparation retry reuses exact case\nPASS 6 owner can explicitly grant DECIDE before proof exists\nPASS 6 no READ grant without ready bytes metadata (409)\nPASS 6 owner explicit case grants make denial and projection actionable\nPASS 6 grant replay does not extend validity\nPASS 6 revoked grant cannot be revived (403)\nPASS 6 live revocation becomes actionable missing access\nPASS 7 real prepared case passes real INTRA response gate\nPASS 7 preparation exposes missing case access\nPASS 7 preparation never changes WEB or silently grants access\nPASS 7 preparation appends only required SIF metadata\nPASS 7 preparation retry reuses exact case\nPASS 7 owner can explicitly grant DECIDE before proof exists\nPASS 7 no READ grant without ready bytes metadata (409)\nPASS 7 owner explicit case grants make denial and projection actionable\nPASS 7 grant replay does not extend validity\nPASS 7 revoked grant cannot be revived (403)\nPASS 7 live revocation becomes actionable missing access\nPASS 7 real prepared case passes real INTRA response gate\nPASS 7 preparation exposes missing case access\nPASS 7 preparation never changes WEB or silently grants access\nPASS 7 preparation appends only required SIF metadata\nPASS 7 preparation retry reuses exact case\nPASS 7 owner can explicitly grant DECIDE before proof exists\nPASS 7 no READ grant without ready bytes metadata (409)\nPASS 7 owner explicit case grants make denial and projection actionable\nPASS 7 grant replay does not extend validity\nPASS 7 revoked grant cannot be revived (403)\nPASS 7 live revocation becomes actionable missing access\nPASS 8 real prepared case passes real INTRA response gate\nPASS 8 preparation exposes missing case access\nPASS 8 preparation never changes WEB or silently grants access\nPASS 8 preparation appends only required SIF metadata\nPASS 8 preparation retry reuses exact case\nPASS 8 owner can explicitly grant DECIDE before proof exists\nPASS 8 no READ grant without ready bytes metadata (409)\nPASS 8 owner explicit case grants make denial and projection actionable\nPASS 8 grant replay does not extend validity\nPASS 8 revoked grant cannot be revived (403)\nPASS 8 live revocation becomes actionable missing access\nPASS 8 real prepared case passes real INTRA response gate\nPASS 8 preparation exposes missing case access\nPASS 8 preparation never changes WEB or silently grants access\nPASS 8 preparation appends only required SIF metadata\nPASS 8 preparation retry reuses exact case\nPASS 8 owner can explicitly grant DECIDE before proof exists\nPASS 8 no READ grant without ready bytes metadata (409)\nPASS 8 owner explicit case grants make denial and projection actionable\nPASS 8 grant replay does not extend validity\nPASS 8 revoked grant cannot be revived (403)\nPASS 8 live revocation becomes actionable missing access\nPASS preparation refuses paid (409)\nPASS paid preparation does not fabricate case authority\nPASS preparation refuses invoice (409)\nPASS invoice preparation does not fabricate case authority\nPASS preparation refuses drift (409)\nPASS drift preparation does not fabricate case authority\nPASS preparation refuses bademail (409)\nPASS bademail preparation does not fabricate case authority\nPASS preparation refuses boolean-tariff (409)\nPASS boolean-tariff preparation does not fabricate case authority\nPASS preparation refuses no-authority (403)\nPASS no-authority preparation does not fabricate case authority\nDocumentary preparation and explicit grants: 217 PASS / 0 FAIL (synthetic PDO, no real grants).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.051
+      },
+      {
+        "path": "sif/tests/run-documentary-v1-compatibility-fakepdo.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-documentary-v1-compatibility-fakepdo.php"
+        ],
+        "sha256": "23d76ccb6cb0252e52f54a13fecd9ad2f05a2434a0835ff76d087d4aea1a8845",
+        "exit_code": 0,
+        "stdout": "Documentary historical v1 compatibility: 80 PASS / 0 FAIL (real guards, source and factory; no SMTP).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.034
+      },
+      {
+        "path": "sif/tests/run-uc019-affiliate-discount-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-affiliate-discount-pure.php"
+        ],
+        "sha256": "8687756cc90bf5474e24aa9d2b59de8a2a0eda1c794c51aae2702326d6ac992c",
+        "exit_code": 0,
+        "stdout": "UC019 frozen affiliate: 48 PASS / 0 FAIL (real reader + simulated PDO)\nUC019 immutable affiliate policy: 3 PASS / 0 FAIL\n",
+        "stderr": "",
+        "elapsed_seconds": 0.018
+      },
+      {
+        "path": "sif/tests/run-uc019-funded-course-amounts-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-funded-course-amounts-pure.php"
+        ],
+        "sha256": "36f5a69888a904961df1084a6e59ebab3d304aaf5f66a0e7cdaf957335c4969b",
+        "exit_code": 0,
+        "stdout": "PASS: 12 assertions\n",
+        "stderr": "",
+        "elapsed_seconds": 0.013
+      },
+      {
+        "path": "sif/tests/run-uc019-secretaria-combined-review-no-db.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-secretaria-combined-review-no-db.php"
+        ],
+        "sha256": "9a8d0fdd98c1c092fb959926e06ea51df66ad894242f0b56aadd33a4e66d7aa0",
+        "exit_code": 0,
+        "stdout": "UC019 coexistence with a verified novice review: 14 PASS / 0 FAIL (SELECT-only fixtures)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.025,
+        "initial_final_pass_failure": {
+          "exit_code": 255,
+          "cause": "PDOStatement fixture did not implement errorCode for the explicit SQLSTATE check; only the fixture was corrected.",
+          "output_sha256": "b4e1b2ed8a4623f5691989ce32f6149743b55b5cbcdba7270db9d6ea3f20c4bc"
+        }
+      },
+      {
+        "path": "sif/tests/run-uc019-secretaria-delivery-source-no-db.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-secretaria-delivery-source-no-db.php"
+        ],
+        "sha256": "59a5d80892e1d1cdaa5b81edcb4aa23aff365c2d3a0c32a4acbddd4e23fcd313",
+        "exit_code": 0,
+        "stdout": "UC019 notice source and pre-send recheck: 27 PASS / 0 FAIL (PDO fixtures)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.017
+      },
+      {
+        "path": "sif/tests/run-uc019-secretaria-denial-offer-no-db.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-secretaria-denial-offer-no-db.php"
+        ],
+        "sha256": "f3cebdecfcdd90fb312b2f2af8ba9d0154d5f23453f0186ea8e644f4a4b7510c",
+        "exit_code": 0,
+        "stdout": "UC019 denial ordinary/AP transaction, recovery, notice and access: 97 PASS / 0 FAIL (PDO model, no MySQL/SMTP)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.016
+      },
+      {
+        "path": "sif/tests/run-uc019-secretaria-legacy-preparation-no-db.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-secretaria-legacy-preparation-no-db.php"
+        ],
+        "sha256": "73a77b3e9dd3eb4fb1f8c6a0909e76c783d98cefaeb549df30eadb43cd16dc56",
+        "exit_code": 0,
+        "stdout": "UC019 original route and atomic current-offer preparation: 74 PASS / 0 FAIL (PDO fixtures)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.015
+      },
+      {
+        "path": "sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-secretaria-notification-plan-pure.php"
+        ],
+        "sha256": "8c9462972c61037ae5b5c99f4be1032c1a2ac9dece8888013eee34bfa6b838c8",
+        "exit_code": 0,
+        "stdout": "UC019 secretary notice plan: 52 PASS / 0 FAIL\n",
+        "stderr": "",
+        "elapsed_seconds": 0.013
+      },
+      {
+        "path": "sif/tests/run-uc019-secretaria-original-mail-no-db.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-secretaria-original-mail-no-db.php"
+        ],
+        "sha256": "a457321f3abf2cdea7653c4d8f4e78b7eb2a469974b5bee81446e873cd44e327",
+        "exit_code": 0,
+        "stdout": "UC019 original correspondence, two recipients and student-bound access: 191 PASS / 0 FAIL (real composer/token, no SMTP)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.02
+      },
+      {
+        "path": "sif/tests/run-uc019-secretaria-outbox-no-db.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-secretaria-outbox-no-db.php"
+        ],
+        "sha256": "f37edee7c1fbb7b4dcc8c7a79abc33d9fa9ce89893c3faee904218e5836a7f65",
+        "exit_code": 0,
+        "stdout": "UC019 durable decision notices: 26 PASS / 0 FAIL\n",
+        "stderr": "",
+        "elapsed_seconds": 0.015
+      },
+      {
+        "path": "sif/tests/run-uc019-secretaria-payment-renewal-no-db.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-secretaria-payment-renewal-no-db.php"
+        ],
+        "sha256": "89a70c8b3bacc468bb10ff492592c33bb10d408e9e9da2929b48f1ce73e1d69b",
+        "exit_code": 0,
+        "stdout": "UC019 expiring payment access recovery: 64 PASS / 0 FAIL (real token, SELECT-only fixtures)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.019
+      },
+      {
+        "path": "sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc019-secretaria-web-cas-no-db.php"
+        ],
+        "sha256": "8590b578c7b5bc2c42e63a1940d5b004c66997dbeb9c79dcc79f84f58bdf0161",
+        "exit_code": 0,
+        "stdout": "UC019 secretary CAS: 64 PASS / 0 FAIL\n",
+        "stderr": "",
+        "elapsed_seconds": 0.015
+      },
+      {
+        "path": "sif/tests/run-uc111-documentary-contract-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-documentary-contract-offline.php"
+        ],
+        "sha256": "f3eec2a6a15c5b3287fc7f53562f7a45edbfc5a113a019f8bfc73cc2852d5593",
+        "exit_code": 0,
+        "stdout": "UC111 combined documentary contract/link/grant: 105 PASS / 0 FAIL (real services, synthetic PDO and local SQLite).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.022
+      },
+      {
+        "path": "sif/tests/run-uc111-durable-phases-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-durable-phases-offline.php"
+        ],
+        "sha256": "85763f1ca5333aef75596db925b0b38df6c82e4ab765bc1df2c0eb2aea9596d4",
+        "exit_code": 0,
+        "stdout": "UC111 durable secretary/outbox/grant phases: 824 PASS / 0 FAIL; scripted PDO, no DB/SMTP/fiscal effects.\n",
+        "stderr": "",
+        "elapsed_seconds": 0.019
+      },
+      {
+        "path": "sif/tests/run-uc111-enrollment-stager-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-enrollment-stager-offline.php"
+        ],
+        "sha256": "8bba4645fe5b53bbd8df35092a441680975c29aafb5c6643b7e6fdaee588909f",
+        "exit_code": 0,
+        "stdout": "UC111 actual enrollment stager: 54 PASS / 0 FAIL; fake PDO only, no DB or fiscal effects.\n",
+        "stderr": "",
+        "elapsed_seconds": 0.016
+      },
+      {
+        "path": "sif/tests/run-uc111-jasom-recovery-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-jasom-recovery-offline.php"
+        ],
+        "sha256": "e66cc3d1e9b975444d460377459423e403b9e35f75b95b10fc62ee40721642ab",
+        "exit_code": 0,
+        "stdout": "UC111 real JASOM approved-origin recovery: 23 PASS / 0 FAIL (canonical pure validators/stager, synthetic PDO).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.022
+      },
+      {
+        "path": "sif/tests/run-uc111-nonjasom-review-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-nonjasom-review-offline.php"
+        ],
+        "sha256": "7f73cab4f88af4e259c3a67bdcf51201e5b8f358ff98411b66e9146414b10bd7",
+        "exit_code": 0,
+        "stdout": "UC111 non-JASOM preparation/decision/outbox/guards: 34 PASS / 0 FAIL (synthetic PDO, no SMTP).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.019
+      },
+      {
+        "path": "sif/tests/run-uc111-paid-consumers-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-paid-consumers-offline.php"
+        ],
+        "sha256": "b8fe613f37abc79b2cf346057b4b376ca2095d12712b36382950bc9297c5ae6c",
+        "exit_code": 0,
+        "stdout": "UC111 paid contract consumers: 71 PASS / 0 FAIL (actual claim/handoff/reserve/confirm, synthetic PDO, no SMTP).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.023
+      },
+      {
+        "path": "sif/tests/run-uc111-private-qualification-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-private-qualification-offline.php"
+        ],
+        "sha256": "4640714146fe1e48dd0b35b383979fa3d3d771895843942e3ce9526b9b933fe9",
+        "exit_code": 0,
+        "stdout": "UC111 private qualification custody and live grants: 39 PASS / 0 FAIL (synthetic files/PDO).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.017
+      },
+      {
+        "path": "sif/tests/run-uc111-secretary-mail-template-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-secretary-mail-template-pure.php"
+        ],
+        "sha256": "b4f4f0bee3191e6148d8befb62be8b9df974d75c957d1b7ef76fe47c98f09fa2",
+        "exit_code": 0,
+        "stdout": "UC111 original enrollment templates: 944 PASS / 0 FAIL; real plan/composer, no DB/SMTP.\n",
+        "stderr": "",
+        "elapsed_seconds": 0.029
+      },
+      {
+        "path": "sif/tests/run-uc111-secretary-mail-worker-disabled.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-secretary-mail-worker-disabled.php"
+        ],
+        "sha256": "b631781d4fadc4882a6443fefd801dd93fe50b691b4500c63c79d69949fc7b70",
+        "exit_code": 0,
+        "stdout": "UC111 worker OFF, private runtime precedence and manifest: 4 PASS / 0 FAIL (no SMTP, DB, HTTP)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.032
+      },
+      {
+        "path": "sif/tests/run-uc111-secretary-message-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-secretary-message-offline.php"
+        ],
+        "sha256": "1cda5d1a25174dcc0cebaef7493aabab708f42ca7793b69d13ad8a96bf59b230",
+        "exit_code": 0,
+        "stdout": "UC111 real worker message composition: 362 PASS / 0 FAIL (synthetic PDO, no SMTP).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.024
+      },
+      {
+        "path": "sif/tests/run-uc111-smtp-recipient-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-smtp-recipient-pure.php"
+        ],
+        "sha256": "b1815250049aca54a19030b31d61757eb14c7f1a6258fee41326163e13595311",
+        "exit_code": 0,
+        "stdout": "[PASS] student address normalized and frozen\n[PASS] secretary role uses frozen hash and template\n[PASS] different recipient blocked\n[PASS] journal under review blocked\n[PASS] failed delivery attempt blocked\n[PASS] changed SIF decision blocked\n[PASS] participant drift blocked\n[PASS] extra recipient payload field blocked\n[PASS] notification journal binding mismatch blocked\n[PASS] missing evidence blocked\n[PASS] ambiguous evidence blocked\n[PASS] SQL outage fails closed\n[PASS] invalid address rejected before evidence lookup\nUC111 recipient guard: 13/13 passed; no SMTP\n",
+        "stderr": "",
+        "elapsed_seconds": 0.014
+      },
+      {
+        "path": "sif/tests/run-uc111-usoc-contract-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-usoc-contract-offline.php"
+        ],
+        "sha256": "fdb9c716151b8b5d3a18a9eaf2697007677a2f022d58e1635272c19d8b383771",
+        "exit_code": 0,
+        "stdout": "UC111 USOC paid contract: 196 PASS / 0 FAIL (real reader/validator, synthetic IO, no grants or SMTP).\n",
+        "stderr": "",
+        "elapsed_seconds": 0.021
+      },
+      {
+        "path": "sif/tests/run-uc111-usoc-postcommit-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-usoc-postcommit-offline.php"
+        ],
+        "sha256": "ccce7635d4ae6b766ddb670fa427f180e1689b9e2edfc2e9d08fe4dbff3568ef",
+        "exit_code": 0,
+        "stdout": "UC111 USOC actual postcommit boundaries: 38 PASS / 0 FAIL (synthetic PDO, no real invoices, payments or SMTP).\n",
+        "stderr": "UC111_USOC_POSTCOMMIT_RECOVERY stage=INVOICE_LINK id_insc=712\nUC111_USOC_POSTCOMMIT_RECOVERY stage=INVOICE_LINK id_insc=712\nUC111_USOC_POSTCOMMIT_RECOVERY stage=INVOICE_LINK id_insc=712\n",
+        "elapsed_seconds": 0.015
+      },
+      {
+        "path": "sif/tests/run-uc111-usoc-postpayment-offline.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc111-usoc-postpayment-offline.php"
+        ],
+        "sha256": "9506661dfce780e7887c6052f294443de103069c9375575127f09a4028d778ac",
+        "exit_code": 0,
+        "stdout": "UC111 real USOC link/grant/postcommit: 129 PASS / 0 FAIL (synthetic PDO, no SMTP or real financial effects).\n",
+        "stderr": "UC111_USOC_POSTCOMMIT_RECOVERY stage=CODE_PREPARATION id_insc=712\nUC111_USOC_POSTCOMMIT_RECOVERY stage=CODE_PREPARATION id_insc=712\n",
+        "elapsed_seconds": 0.021
+      },
+      {
+        "path": "sif/tests/run-uc116-lifecycle-fakepdo.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc116-lifecycle-fakepdo.php"
+        ],
+        "sha256": "1f8d05a2de75dedd9393b2855de108a6c3da3625f42b8510cbbf30e0e7d867ac",
+        "exit_code": 0,
+        "stdout": "PASS authorized read delivers exact bytes without reference\nPASS case grant required even for secretary role\nPASS grant alone does not give read role\nPASS cross-subject read rejected\nPASS decision binds the exact previewed content version\nPASS configured numeric role ids work without granting other roles\nPASS manual approval atomically records decision retention and outbox\nPASS denial records no sensitive reason and preserves commercial responsibility\nPASS decision replay is idempotent\nPASS decision replay cannot change decision\nPASS decision replay requires current grant\nPASS new request cannot decide resolved case again\nPASS resolution commit failure rolls back all metadata and outbox\nPASS month-end review schedules April 30 and purges exactly when due\nPASS old missing retention deadline is recoverable without a dry-run write\nPASS pending WEB projection does not extend document retention\nPASS purge refuses review with an invalid terminal projection state\nPASS dry run neither journals nor removes\nPASS historical hold does not extend mandatory retention\nPASS deadline not reached blocks purge\nPASS purge role without case grant is denied\nPASS missing bytes without prior journal are corruption\nPASS hold after durable intent does not extend mandatory retention\nPASS grant revoked after durable intent blocks before unlink\nPASS physical purge records tombstone and evidence proof\nPASS completed purge replay performs no new deletion\nPASS crash after unlink is recoverable using durable matching intent\nUC116 lifecycle: 27 PASS / 0 FAIL (synthetic filesystem + PDO fault injection)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.028
+      },
+      {
+        "path": "sif/tests/run-uc116-review-retention-pure.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc116-review-retention-pure.php"
+        ],
+        "sha256": "4611d26d28725a13f116604bb1dbf7fc8297e05c02485f7984c9d7dd562151d2",
+        "exit_code": 0,
+        "stdout": "PASS valid read-only preview and binding\nPASS valid decision preflight inside transaction\nPASS decision outside transaction rejected\nPASS missing grants deny by default\nPASS case scope denial before SQL\nPASS no ability to decide with view role\nPASS other role cannot access bytes\nPASS wrong commercial operation blocked\nPASS wrong enrolled subject blocked\nPASS resolved case not pending\nPASS USOC not documentary proof\nPASS two active versions ambiguous\nPASS PREPARED not reviewable\nPASS FAILED not reviewable\nPASS LEGACY_UNVERIFIED not reviewable\nPASS DELETED not reviewable\nPASS nonrestricted evidence denied\nPASS public path cannot be used\nPASS evidence hash tamper fails\nPASS missing bytes 503\nPASS read returns no path or bytes\nPASS authorized due date is candidate only, no removal\nPASS retention deadline is mandatory even with a historical hold\nPASS unreviewed pending cannot purge\nPASS no reviewer cannot purge\nPASS premature deletion blocked\nPASS wrong due date blocked\nPASS one month insufficient even if due agrees\nPASS overflow into fourth month is rejected\nPASS January month end clamps to April 30 at the same UTC time\nPASS month-end deadline still rejects one second early\nPASS calendar clamping handles leap year and year boundary\nPASS invalid calendar date rejected\nPASS already deleted cannot delete again\nPASS wrong policy does not allow purge\nPASS failed storage cannot purge\nPASS other validation cannot purge\nUC-116 synthetic review + retention: 37 PASS / 0 FAIL (no MySQL/HTTP/deletion)\n",
+        "stderr": "",
+        "elapsed_seconds": 0.023
+      },
+      {
+        "path": "sif/tests/run-uc116-secretary-grants-fakepdo.php",
+        "command": [
+          "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+          "sif/tests/run-uc116-secretary-grants-fakepdo.php"
+        ],
+        "sha256": "bb3c3b1a0460b417550d71112ec6a5996af34617d666ff40b30a695bff3d9d86",
+        "exit_code": 0,
+        "stdout": "UC116 secretary grant administration: 28 PASS / 0 FAIL\n",
+        "stderr": "",
+        "elapsed_seconds": 0.016
+      }
+    ],
+    "suite_count": 51,
+    "failed_suites": [],
+    "finalized_at_utc": "2026-11-12T16:56:20.811164+00:00"
+  },
+  "assertion_count_note": "51 distinct runner paths. Individual outputs include shared baseline checks; their assertion totals must not be presented as independent business cases.",
+  "syntax": {
+    "php_files": 146,
+    "php_failures": 0,
+    "node_check_exit_code": 0,
+    "files": [
+      "intranet/ajax/alumnes/novicePaymentAccess.php",
+      "intranet/app/DiscountValidationQueueReader.php",
+      "intranet/app/LegacyNoviceDecisionWriter.php",
+      "intranet/app/LegacyNoviceValidationLookup.php",
+      "intranet/app/NoviceSecretaryQueueReader.php",
+      "intranet/app/SifInternalDiscountEvidenceClient.php",
+      "intranet/app/SifInternalNovicePromotionClient.php",
+      "intranet/app/UC020bSecretaryEvidenceGate.php",
+      "intranet/app/ajax/alumnes/manageSensitiveDiscountEvidence.php",
+      "intranet/app/ajax/alumnes/manageSensitiveDiscountGrants.php",
+      "intranet/app/ajax/alumnes/novicePaymentAccess.php",
+      "intranet/app/ajax/alumnes/reviewNoviceQualification.php",
+      "intranet/app/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+      "intranet/public/ajax/alumnes/novicePaymentAccess.php",
+      "intranet/public/ajax/alumnes/reviewNoviceQualification.php",
+      "intranet/tests/test-dev-validar-descomptes-entry.php",
+      "intranet/tests/test-discount-validation-queue-endpoint.php",
+      "intranet/tests/test-discount-validation-queue-reader.php",
+      "intranet/tests/uc020b-secretaria-evidence-gate-pure.php",
+      "intranet/tests/uc111-secretary-queue-read-test.php",
+      "sif/private/checkout-release/PagamentCursAutomatic.php",
+      "sif/private/checkout-release/ajax/mostrar_pagina_pagament_automatic.php",
+      "sif/private/checkout-release/inc/JasomNovicePaymentGate.php",
+      "sif/private/checkout-release/inc/Uc020bDeniedWebOfferGuard.php",
+      "sif/public/api/discount-evidence/grants.php",
+      "sif/public/api/discount-evidence/manage.php",
+      "sif/public/api/novice-promotion/manage.php",
+      "sif/public/api/usoc/manage.php",
+      "sif/scripts/comvive-novice-secretary-notifications.php",
+      "sif/scripts/process-discount-evidence-notices.php",
+      "sif/scripts/process-redsys-callback-queue.php",
+      "sif/scripts/process-redsys-usoc.php",
+      "sif/scripts/process-uc111-secretary-outbox.php",
+      "sif/scripts/process-usoc-entity-payment.php",
+      "sif/scripts/process-usoc-secretary-notifications.php",
+      "sif/scripts/reconcile-usoc-case.php",
+      "sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php",
+      "sif/src/Service/DiscountEvidenceEnrollmentLookup.php",
+      "sif/src/Service/DiscountEvidenceGrantAdminService.php",
+      "sif/src/Service/DiscountEvidenceNoticeDeliverySource.php",
+      "sif/src/Service/DiscountEvidenceNoticeMessageFactory.php",
+      "sif/src/Service/DiscountEvidenceNoticeQueue.php",
+      "sif/src/Service/DiscountEvidencePurgeService.php",
+      "sif/src/Service/DiscountEvidenceResolutionService.php",
+      "sif/src/Service/DiscountEvidenceReviewGate.php",
+      "sif/src/Service/DiscountEvidenceReviewRecord.php",
+      "sif/src/Service/DiscountEvidenceServices.php",
+      "sif/src/Service/DiscountSectionIntranetAcl.php",
+      "sif/src/Service/DiscountValidationEnrollmentMailComposer.php",
+      "sif/src/Service/DiscountValidationEnrollmentMailContext.php",
+      "sif/src/Service/DiscountValidationOperationCoexistence.php",
+      "sif/src/Service/DiscountValidationPaymentAccess.php",
+      "sif/src/Service/NotificationPhpMailerTransport.php",
+      "sif/src/Service/NovicePromotionCodePreparationService.php",
+      "sif/src/Service/NovicePromotionDeliveryAttemptService.php",
+      "sif/src/Service/NovicePromotionEnrollmentStager.php",
+      "sif/src/Service/NovicePromotionGrantService.php",
+      "sif/src/Service/NovicePromotionInvoiceLinkService.php",
+      "sif/src/Service/NovicePromotionPaidContractGuard.php",
+      "sif/src/Service/NovicePromotionRedemptionService.php",
+      "sif/src/Service/NovicePromotionResolvedContract.php",
+      "sif/src/Service/NovicePromotionSecretaryDecisionProjector.php",
+      "sif/src/Service/NovicePromotionSecretaryNotificationPlan.php",
+      "sif/src/Service/NovicePromotionSecretaryNotificationService.php",
+      "sif/src/Service/NovicePromotionUsocPostcommit.php",
+      "sif/src/Service/NovicePromotionUsocResolvedContract.php",
+      "sif/src/Service/NoviceSecretaryJasomPreparation.php",
+      "sif/src/Service/NoviceSecretaryNotificationMessage.php",
+      "sif/src/Service/NoviceSecretaryNotificationRecipient.php",
+      "sif/src/Service/NoviceSecretaryNotificationTemplate.php",
+      "sif/src/Service/NoviceSecretaryOperationPolicy.php",
+      "sif/src/Service/NoviceSecretaryOperationResolver.php",
+      "sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php",
+      "sif/src/Service/NoviceSecretaryPaymentReadiness.php",
+      "sif/src/Service/NoviceSecretaryReviewEvidence.php",
+      "sif/src/Service/NoviceSecretarySmtpRecipientGuard.php",
+      "sif/src/Service/PostPaymentCronResultRecorder.php",
+      "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "sif/src/Service/RedsysUsocInvoiceService.php",
+      "sif/src/Service/SensitiveDiscountCheckoutProvenanceReader.php",
+      "sif/src/Service/SensitiveDiscountLegacyPendingOrigin.php",
+      "sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php",
+      "sif/src/Service/SensitiveDiscountNeutralNotificationPlan.php",
+      "sif/src/Service/SensitiveDiscountNoticeDeliverySource.php",
+      "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "sif/src/Service/SensitiveDiscountPendingCommercialStager.php",
+      "sif/src/Service/SensitiveDiscountProjectionBackend.php",
+      "sif/src/Service/SensitiveDiscountProjectionFinalizer.php",
+      "sif/src/Service/SensitiveDiscountProjectionJournal.php",
+      "sif/src/Service/SensitiveDiscountProjectionPreflight.php",
+      "sif/src/Service/SensitiveDiscountSecretaryPreparationService.php",
+      "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "sif/src/Service/UsocEntityPaymentService.php",
+      "sif/src/Service/UsocSecretaryDenialOffer.php",
+      "sif/src/Service/UsocSecretaryEnrollmentModel.php",
+      "sif/src/Service/UsocSecretaryEnrollmentPriceStage.php",
+      "sif/src/Service/UsocSecretaryLegacyWriter.php",
+      "sif/src/Service/UsocSecretaryNoticeDeliverySource.php",
+      "sif/src/Service/UsocSecretaryNoticeMail.php",
+      "sif/src/Service/UsocSecretaryNotificationPlan.php",
+      "sif/src/Service/UsocSecretaryNotificationService.php",
+      "sif/src/Service/UsocSecretaryPaymentAccessService.php",
+      "sif/src/Service/UsocSecretaryValidationService.php",
+      "sif/templates/mail/discount-validation/enrollment.php",
+      "sif/templates/mail/discount-validation/payment-instructions.php",
+      "sif/tests/Integration/NovicePromotionInvoiceLinkServiceTest.php",
+      "sif/tests/Support/NovicePromotionActivationPlan.php",
+      "sif/tests/Support/NoviceUsocContractFixture.php",
+      "sif/tests/Support/Uc019DeliveryFixture.php",
+      "sif/tests/Support/Uc019SecretaryWebFixture.php",
+      "sif/tests/Support/Uc020bProjectionFlowPdo.php",
+      "sif/tests/discount-section-intranet-acl-test.php",
+      "sif/tests/run-discount-mail-transport-pure.php",
+      "sif/tests/run-discount-notice-cron-offline.php",
+      "sif/tests/run-discount-validation-original-mail-pure.php",
+      "sif/tests/run-documentary-administrative-denial-pure.php",
+      "sif/tests/run-documentary-completion-fakepdo.php",
+      "sif/tests/run-documentary-payment-access-fakepdo.php",
+      "sif/tests/run-documentary-preparation-fakepdo.php",
+      "sif/tests/run-documentary-v1-compatibility-fakepdo.php",
+      "sif/tests/run-uc019-secretaria-combined-review-no-db.php",
+      "sif/tests/run-uc019-secretaria-denial-offer-no-db.php",
+      "sif/tests/run-uc019-secretaria-legacy-preparation-no-db.php",
+      "sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+      "sif/tests/run-uc019-secretaria-original-mail-no-db.php",
+      "sif/tests/run-uc019-secretaria-outbox-no-db.php",
+      "sif/tests/run-uc019-secretaria-payment-renewal-no-db.php",
+      "sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+      "sif/tests/run-uc111-documentary-contract-offline.php",
+      "sif/tests/run-uc111-durable-phases-offline.php",
+      "sif/tests/run-uc111-enrollment-stager-offline.php",
+      "sif/tests/run-uc111-jasom-recovery-offline.php",
+      "sif/tests/run-uc111-nonjasom-review-offline.php",
+      "sif/tests/run-uc111-paid-consumers-offline.php",
+      "sif/tests/run-uc111-private-qualification-offline.php",
+      "sif/tests/run-uc111-secretary-mail-template-pure.php",
+      "sif/tests/run-uc111-secretary-mail-worker-disabled.php",
+      "sif/tests/run-uc111-secretary-message-offline.php",
+      "sif/tests/run-uc111-usoc-contract-offline.php",
+      "sif/tests/run-uc111-usoc-postcommit-offline.php",
+      "sif/tests/run-uc111-usoc-postpayment-offline.php",
+      "sif/tests/support/Uc111FaultPdo.php",
+      "web/app/PagamentCursAutomatic.php",
+      "web/app/inc/JasomNovicePaymentGate.php",
+      "web/app/inc/Uc020bDeniedWebOfferGuard.php",
+      "web/public/ajax/mostrar_pagina_pagament_automatic.php"
+    ]
+  },
+  "deployment_manifest_review": {
+    "baseline": "267703cb45a1ee61c020a8620dc0bb989cbc71ba",
+    "inventory_count": 1328,
+    "manifest_counts": {
+      "sifFiles": 1580,
+      "webFiles": 151,
+      "webRuntimeFiles": 794
+    },
+    "runtime_missing": [],
+    "new_runtime_missing": [],
+    "new_web_runtime_missing": [],
+    "additions": {
+      "sifFiles": [
+        "database/migrations/2026_11_12_000117_documentary_administrative_denial.sql",
+        "scripts/comvive-discount-evidence-notices.php",
+        "scripts/comvive-novice-secretary-notifications.php",
+        "scripts/comvive-usoc-secretary-notifications.php",
+        "src/Service/DiscountEvidenceEnrollmentLookup.php",
+        "src/Service/DiscountEvidenceNoticeMessageFactory.php",
+        "src/Service/DiscountEvidenceNoticeQueue.php",
+        "src/Service/DiscountEvidenceReviewRecord.php",
+        "src/Service/DiscountSecretaryLegacySmtpProfile.php",
+        "src/Service/DiscountSectionIntranetAcl.php",
+        "src/Service/DiscountValidationEnrollmentMailComposer.php",
+        "src/Service/DiscountValidationEnrollmentMailContext.php",
+        "src/Service/DiscountValidationOperationCoexistence.php",
+        "src/Service/DiscountValidationPaymentAccess.php",
+        "src/Service/NovicePromotionPaidContractGuard.php",
+        "src/Service/NovicePromotionResolvedContract.php",
+        "src/Service/NovicePromotionUsocPostcommit.php",
+        "src/Service/NovicePromotionUsocResolvedContract.php",
+        "src/Service/NoviceSecretaryJasomPreparation.php",
+        "src/Service/NoviceSecretaryNotificationMessage.php",
+        "src/Service/NoviceSecretaryNotificationRecipient.php",
+        "src/Service/NoviceSecretaryOperationPolicy.php",
+        "src/Service/NoviceSecretaryOperationResolver.php",
+        "src/Service/NoviceSecretaryPaymentReadiness.php",
+        "src/Service/NoviceSecretaryReviewEvidence.php",
+        "src/Service/PaymentLinkIntranetAcl.php",
+        "src/Service/SensitiveDiscountLegacyPendingOrigin.php",
+        "src/Service/SensitiveDiscountSecretaryPreparationService.php",
+        "src/Service/UsocSecretaryEnrollmentModel.php",
+        "src/Service/UsocSecretaryEnrollmentPriceStage.php",
+        "src/Service/UsocSecretaryNoticeMail.php",
+        "templates/mail/discount-validation/enrollment.php",
+        "templates/mail/discount-validation/payment-instructions.php"
+      ],
+      "webFiles": [],
+      "webRuntimeFiles": [
+        "inc/Uc020bDeniedWebOfferGuard.php"
+      ]
+    },
+    "removals": {
+      "sifFiles": [],
+      "webFiles": [],
+      "webRuntimeFiles": []
+    },
+    "duplicates": {
+      "sifFiles": 0,
+      "webFiles": 0,
+      "webRuntimeFiles": 0
+    },
+    "metadata_unchanged": true,
+    "sha256": "a61828453006777a54917d8813529f25e76ecee9eb705164b9e8d0e0f26dbc1a",
+    "web_dependencies_sha256": "a869e856bb4fd7cee874f19e3fcb1a15af98a44a88217c798f99db6fc546f473",
+    "scope": "Declaration closure using full pinned Git tree plus local additions and canonical UC053/UC091 extensions; full FTP package was not built from this partial checkout.",
+    "intra_runtime_pin_review": "IntranetDevAccess::scope uses the private manifest for avatars, not executable asset pins; the 48-file CLI probe is advisory. No executable hash pin is required for the new endpoints."
+  },
+  "matching_checkout_mirrors": [
+    "PagamentCursAutomatic.php",
+    "inc/JasomNovicePaymentGate.php",
+    "inc/Uc020bDeniedWebOfferGuard.php"
+  ],
+  "independent_review": {
+    "scope": [
+      "INTRA/SIF actual response contracts and live grants",
+      "final documentary/USOC paid contract",
+      "invoice link and grant",
+      "code preparation with AES-GCM",
+      "delivery claim and private handoff",
+      "redemption reserve and apply"
+    ],
+    "concrete_defect_fixed": "Documentary payment allocations are bounded cumulatively by the confirmed payment amount; a confirmed50 payment cannot justify100 invoice allocations. The independent original counterexample now returns409, writes no grant and rolls back.",
+    "independent_final_tests": {
+      "sif/tests/run-uc111-documentary-contract-offline.php": 105,
+      "sif/tests/run-uc111-usoc-contract-offline.php": 196,
+      "sif/tests/run-uc111-paid-consumers-offline.php": 71,
+      "sif/tests/run-uc111-usoc-postpayment-offline.php": 129
+    },
+    "additional_concrete_blocker_found": false
+  },
+  "proved_scope": [
+    "Original two validation tables and separate history route with actual PHP view and browser controller in jsdom",
+    "USOC affiliate and explicit financed models, approval and ordinary/AP denial",
+    "Documentary5-8 approval and denial including explicit missing-proof rejection and historicalv1 compatibility",
+    "Novice JASOM and non-JASOM administrative decisions; private qualification custody and live access",
+    "Combined validation in either order; pending second validation suppresses payment instructions and URL",
+    "Two independent ALUMNE/SECRETARIA notification intents with original content, correct To/Reply-To and QA redirection",
+    "Replay after lost response preserves decision/phase; already SENT recipient is not sent again",
+    "Final immutable payment provenance and fully reconciled course; funded80 yields only student10 entitlement",
+    "Actual encrypted code activation, replay and final contract recheck through delivery and redemption"
+  ],
+  "not_executed": [
+    "Hosting MySQL connection, DDL, grants or real enrollment lookup",
+    "FTP deployment or full release archive build from the partial workspace",
+    "SMTP connection, server acceptance or real recipient inbox delivery",
+    "Live runtime flags, cron installation or real evidence custody changes",
+    "Real invoices, charges, refunds or promotion redemption",
+    "Hosted end-to-end browser session"
+  ],
+  "operational_limits": [
+    "Migration000117 and deployment/runtime prerequisites in the linked runbook are required before operation on hosting",
+    "JASOM reconstruction requires actual committedUC107 receipt, typed original identity, original quote and authorized fiscal policy; missing authority remains explicitly blocked",
+    "Legacy attachments outside authorized private custody remain unavailable until reconciled through the existing intake",
+    "Historical UC116 AWAITING_RECONFIRMATION notices retain original no-price/no-link content and need explicit reconciliation",
+    "Revoked or expired case grants are never silently renewed",
+    "Ambiguous SMTP SENDING requires reconciliation against SMTP and stable Message-ID, never automatic resend",
+    "Payment access UI is available on the resolved row in the current session; no persistent history-payment UI is claimed",
+    "No actual previously missing user enrollment has been identified on hosting in this session"
+  ],
+  "changed_files_excluding_this_evidence": [
+    {
+      "path": "00-control/01-governanca/DEC-INTRA-DESCOMPTES-CASOS-CORREUS-2026-11-12-03.md",
+      "change": "added",
+      "bytes": 6288,
+      "baseline_blob_sha": null,
+      "blob_sha": "2db79a21ef9b870e41348dc15fde98f95fd341ea",
+      "sha256": "7b54ef88804d883b375e33aa325c263bba323f3266112791e8fd45524a26710e"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "change": "modified",
+      "bytes": 475934,
+      "baseline_blob_sha": "ddba71f3ff041777e4966b532bf17b02eadf09c8",
+      "blob_sha": "f52422319d8a0d26721d1dd7b19b762ff672b989",
+      "sha256": "eaa43a7306e4f8014772b83b9eaa9403c24e228c1fbc291336a63122fe227511"
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-AUDITORIA-CASOS-CORREUS-2026-11-12.md",
+      "change": "modified",
+      "bytes": 12019,
+      "baseline_blob_sha": "8877401e7b10bfe43b3b36bbb8149148fc6a8bcd",
+      "blob_sha": "acf29c3480fb21329cc681a35c648d918b95b44b",
+      "sha256": "c24ff2bfce9ea033135e286443d19c8280bd8bf1f04835dbcb601352150b1344"
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-COMPLECIO-2026-11-12.md",
+      "change": "added",
+      "bytes": 12731,
+      "baseline_blob_sha": null,
+      "blob_sha": "39ffd9e5067dd8632b7d5bd1eaff4a2acf5206cd",
+      "sha256": "d0ed5d6f6f1287b377af7b370c61a5229854c46b36df8205443d76cad8bd2b2e"
+    },
+    {
+      "path": "intranet/ajax/alumnes/novicePaymentAccess.php",
+      "change": "added",
+      "bytes": 103,
+      "baseline_blob_sha": null,
+      "blob_sha": "a32908fe3378a8bdccd03003fe21b20dd5702aae",
+      "sha256": "30f171bcf7db6e6096186bde874689500e1595af3c63d3f60c19e8b18cea282a"
+    },
+    {
+      "path": "intranet/app/DiscountValidationQueueReader.php",
+      "change": "modified",
+      "bytes": 13997,
+      "baseline_blob_sha": "857684a175bda7a66cfadd2cf7eee12307cd5053",
+      "blob_sha": "a165b59d60ea545adb798ab97a55478a83c3545f",
+      "sha256": "0d445cbca09bd40a9bb4299313d507bca7c53e25121c7e7a677d5c63aaa0db5f"
+    },
+    {
+      "path": "intranet/app/LegacyNoviceDecisionWriter.php",
+      "change": "modified",
+      "bytes": 4220,
+      "baseline_blob_sha": "57e2d1f7aee2925ce0fa276d0862af4f66c9121d",
+      "blob_sha": "c8e1ba1c0b276604b45d58ec125bfdfaf7d3ecb8",
+      "sha256": "1ccb40324e284959c48a73fe0b4007633feac2718757f025fd2551acabef014e"
+    },
+    {
+      "path": "intranet/app/LegacyNoviceValidationLookup.php",
+      "change": "modified",
+      "bytes": 1560,
+      "baseline_blob_sha": "e4544528c458e3d1f225aafc8e1beec4784e4669",
+      "blob_sha": "1a47b4ac0ba279558877f49131e993b7ade6f1e3",
+      "sha256": "267ee7bbb6e85b7b6e7d56262aa195703b6ec470b5ce8fbc5cc6e745dca0704c"
+    },
+    {
+      "path": "intranet/app/NoviceSecretaryQueueReader.php",
+      "change": "modified",
+      "bytes": 4395,
+      "baseline_blob_sha": "e7e2c777ae31ba06c78427c77a55bee9ca1e02ab",
+      "blob_sha": "953ae053667b6afd80fc288deda16a129197075f",
+      "sha256": "934a12a801abaa2df63641f7e65e6d4e9d8a64d53ad9255e7cd973324f5ff73f"
+    },
+    {
+      "path": "intranet/app/SifInternalDiscountEvidenceClient.php",
+      "change": "modified",
+      "bytes": 4440,
+      "baseline_blob_sha": "fe89651499a4d33da243da49a77786434e685ca2",
+      "blob_sha": "f9aa8d13672fa98d130b1ad834141747d2100eca",
+      "sha256": "88a48e5c42b349603d2bafb7c09d3cc7db48a0760c2338f7e00b272fbab7f671"
+    },
+    {
+      "path": "intranet/app/SifInternalNovicePromotionClient.php",
+      "change": "modified",
+      "bytes": 2075,
+      "baseline_blob_sha": "9cbe48879007b5d03e08bafbaf1027ae584fc3f4",
+      "blob_sha": "a144c8960b1b0dc99d8f976f3a2adf64e13250ce",
+      "sha256": "616b9fee2bfb5e298d5867d76f030bb337dcb0de339c5c3a0cff1340a64ddf5c"
+    },
+    {
+      "path": "intranet/app/UC020bSecretaryEvidenceGate.php",
+      "change": "modified",
+      "bytes": 15442,
+      "baseline_blob_sha": "ed4c61540900db1700a9fcb5bf479e80a27010eb",
+      "blob_sha": "8e1c4adc728836e89c468a61075b13acd8633ebc",
+      "sha256": "3ced72ef2157c69121dd02d5c9ff1493b79c0b680efc2627b132cca0f1d44cb0"
+    },
+    {
+      "path": "intranet/app/ajax/alumnes/manageSensitiveDiscountEvidence.php",
+      "change": "modified",
+      "bytes": 5055,
+      "baseline_blob_sha": "0025830560adec942c442ce791a5a269f5bbdb83",
+      "blob_sha": "ad2379f80a9f1aa67bfcbadd679136e87a195e77",
+      "sha256": "f233b3948268dead4e824073cecaf14034912e0f366974b52331066b79fcb603"
+    },
+    {
+      "path": "intranet/app/ajax/alumnes/manageSensitiveDiscountGrants.php",
+      "change": "modified",
+      "bytes": 7782,
+      "baseline_blob_sha": "2291bbc1e75982906b479807ec49749e1c63a5ac",
+      "blob_sha": "46f61eef6e4a9ca5dfc8d0f1971c30fdaf4e14e3",
+      "sha256": "7a2caadbf095bb12320f70acf107722b8a1de3992a8133d33d93a2d796e765ef"
+    },
+    {
+      "path": "intranet/app/ajax/alumnes/novicePaymentAccess.php",
+      "change": "added",
+      "bytes": 2549,
+      "baseline_blob_sha": null,
+      "blob_sha": "cd2fac6b6c25894bd54253cac6c154f85dd8708d",
+      "sha256": "df011e80ff322c556ba37ffa4ec5cb5e52ca05784c4c0db737ffd6e02f58eca7"
+    },
+    {
+      "path": "intranet/app/ajax/alumnes/reviewNoviceQualification.php",
+      "change": "added",
+      "bytes": 3523,
+      "baseline_blob_sha": null,
+      "blob_sha": "4d7dfe944730470dc2a16b4f9ecb5399463f7ee7",
+      "sha256": "1ff88fbbdc91f40bf0c1708f0bbec1486c844b91152243c9bbe1df51a73e092d"
+    },
+    {
+      "path": "intranet/app/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+      "change": "modified",
+      "bytes": 8048,
+      "baseline_blob_sha": "248a30ce82281a937793c795b0ac86d6d8da3f5a",
+      "blob_sha": "fd460be40e17a1ab803ad81db988c40a94f2184a",
+      "sha256": "f77205d3ff87f717e6af0eabcffa428eb3e8418da4ce9505fe03e4a34e6f2dbc"
+    },
+    {
+      "path": "intranet/public/ajax/alumnes/novicePaymentAccess.php",
+      "change": "added",
+      "bytes": 103,
+      "baseline_blob_sha": null,
+      "blob_sha": "85fb9a0411948d07981c7dc4ad6a6b6cfc36c34d",
+      "sha256": "a7108740158baf6a141e4e73861ed1b74f0ff8faef7e9ece625974006d794d17"
+    },
+    {
+      "path": "intranet/public/ajax/alumnes/reviewNoviceQualification.php",
+      "change": "added",
+      "bytes": 109,
+      "baseline_blob_sha": null,
+      "blob_sha": "f967485aa2474ce401110b78394f07e9568e032e",
+      "sha256": "7581fc214716abfb1a27f06cb39f43c9d43efc66f903e793fe901200f138386b"
+    },
+    {
+      "path": "intranet/public/css/validar-descomptes-taules.css",
+      "change": "modified",
+      "bytes": 3109,
+      "baseline_blob_sha": "f5ecf477a780557b0f28a41b16fb89ff88840bd7",
+      "blob_sha": "f73c9e66d7f4b8c5c860ded9dd951346abd82eea",
+      "sha256": "701ba238daede184d8bcf7480ecee2765f2ae4417fd3fcc2365360ee987f8dee"
+    },
+    {
+      "path": "intranet/public/js/validar-descomptes-taules.js",
+      "change": "modified",
+      "bytes": 44414,
+      "baseline_blob_sha": "88b99d332bf759c7950f6f6d309d2cb720514d1d",
+      "blob_sha": "8278c2f3d38131d9852ca3ad0931e9ecd03f251b",
+      "sha256": "c525b1ce3ab20f20ab7fec763543383cd50e9ad0c029e07ff14fbbc845c0bba2"
+    },
+    {
+      "path": "intranet/tests/discount-validation-documentary-dom.test.cjs",
+      "change": "modified",
+      "bytes": 27916,
+      "baseline_blob_sha": "10d4fb58676a34ab0fd390f74eb71796fc6c2346",
+      "blob_sha": "76e41e0101347a750599cf08cc53971a94a94654",
+      "sha256": "b0e8562288b49bd1553cfcf1047870b309a36febfd9eda6c1da5c33f17f531e3"
+    },
+    {
+      "path": "intranet/tests/discount-validation-tables-dom.test.cjs",
+      "change": "modified",
+      "bytes": 30895,
+      "baseline_blob_sha": "6e8239fb6a5acf6bba825552a38843de0bed99e5",
+      "blob_sha": "6739e69a248d83331e8527ab5b81ca0f25f054b2",
+      "sha256": "52d909c259ccc6dcef29b8e4a7ca197b15cbdac58643367ab91027ccc86791e8"
+    },
+    {
+      "path": "intranet/tests/test-dev-validar-descomptes-entry.php",
+      "change": "modified",
+      "bytes": 11173,
+      "baseline_blob_sha": "b32225ae03cbbd5948202487a872bb0213f692b3",
+      "blob_sha": "0d32bcde6a2725dce411302aed61b9e6747f506e",
+      "sha256": "d19d085864da43fa4c674f2ee9a3b4874fa5a82df471c4a21775bb0db8e394e6"
+    },
+    {
+      "path": "intranet/tests/test-discount-validation-queue-endpoint.php",
+      "change": "modified",
+      "bytes": 10459,
+      "baseline_blob_sha": "161cd41960041e641ac6b8e5c6e08d4c0617cd4d",
+      "blob_sha": "ad9f7747a71c17f251d274e6281ffcb1bb5711da",
+      "sha256": "54c8c881705342d0732098c6eaeae2f6d0221f82dc2177f1fae6939cb5526426"
+    },
+    {
+      "path": "intranet/tests/test-discount-validation-queue-reader.php",
+      "change": "modified",
+      "bytes": 11531,
+      "baseline_blob_sha": "1571641f5068601e5f043c88f0006eb6e4545b10",
+      "blob_sha": "5a3f651b576065cbaa0728c271b8a0a113956ad0",
+      "sha256": "8d0d6e5fe3fa4ca1de1181b0d09920d585b7f06822cd2976a16bb07620b6b3fc"
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-evidence-gate-pure.php",
+      "change": "modified",
+      "bytes": 17145,
+      "baseline_blob_sha": "1a619375b865c807c2402d1bf852c97ad92d376f",
+      "blob_sha": "9a048682e55dfbf1b57568ac5f8e71ee2cb0d9ab",
+      "sha256": "24ac3e9d0c8792751ec13cffdfd9dcdacc44c10dce718199af7e2fc56e2b3606"
+    },
+    {
+      "path": "intranet/tests/uc111-secretary-queue-read-test.php",
+      "change": "modified",
+      "bytes": 10128,
+      "baseline_blob_sha": "4ddbfed97f6ff6e578e5edebe343d4c2590d7033",
+      "blob_sha": "0acaeeba640b0b3525cf0b20434fb7aa52e51723",
+      "sha256": "5870b05621ec2753dba095e7efa5a4c92ad633632c00786e6149397e099234e3"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "change": "modified",
+      "bytes": 137483,
+      "baseline_blob_sha": "f31abe108c594bb5ed30f04e22ff473961a71b26",
+      "blob_sha": "f32bc9edd7b939826d07eaad9c639e660da14ac6",
+      "sha256": "a61828453006777a54917d8813529f25e76ecee9eb705164b9e8d0e0f26dbc1a"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "change": "modified",
+      "bytes": 3319,
+      "baseline_blob_sha": "857d9124ccb614cf0a15fb3dbc39b02255d31b36",
+      "blob_sha": "217f05baff24daa2e2114db9bf32642770379ba3",
+      "sha256": "a869e856bb4fd7cee874f19e3fcb1a15af98a44a88217c798f99db6fc546f473"
+    },
+    {
+      "path": "sif/database/migrations/2026_11_12_000117_documentary_administrative_denial.sql",
+      "change": "added",
+      "bytes": 753,
+      "baseline_blob_sha": null,
+      "blob_sha": "e30202c1e33d5cf11dc1c6a617e289a698305f27",
+      "sha256": "312524f8a7750d740ff3a6e434a57ac213b0deba078f6a25dc57a757175f28c4"
+    },
+    {
+      "path": "sif/private/checkout-release/PagamentCursAutomatic.php",
+      "change": "modified",
+      "bytes": 32653,
+      "baseline_blob_sha": "05fd2ea07da16e37902cc30377021bc1437ad40c",
+      "blob_sha": "12e1e52d7573b66d5f69d88762bdb0f6966bad48",
+      "sha256": "3fdbb7715478b6ab4eeedbeb4a97c38b3003035f733f4c77818ecfddc0e4891f"
+    },
+    {
+      "path": "sif/private/checkout-release/ajax/mostrar_pagina_pagament_automatic.php",
+      "change": "modified",
+      "bytes": 7403,
+      "baseline_blob_sha": "c3bf25b192e8e947339d8d5dcd7052c4cf83fbfc",
+      "blob_sha": "a5b16434ee0b151919e60dd364b59b530440218c",
+      "sha256": "92a7503e9f3de52c4015583f537cf98f4a223d5d83bc70be30ffa8333a0e2feb"
+    },
+    {
+      "path": "sif/private/checkout-release/inc/JasomNovicePaymentGate.php",
+      "change": "modified",
+      "bytes": 9733,
+      "baseline_blob_sha": "d591717daba8fa9de7faacc42fba1a27095197b5",
+      "blob_sha": "c4edce680fb8f1b20b7f754188fee7b9d227da24",
+      "sha256": "54a4ed6de6cfd2db62b184a670b56afae5faa5e1b222fe67e8f626d36ddc6181"
+    },
+    {
+      "path": "sif/private/checkout-release/inc/Uc020bDeniedWebOfferGuard.php",
+      "change": "added",
+      "bytes": 5333,
+      "baseline_blob_sha": null,
+      "blob_sha": "a2edc2d6d996583e9300e12515260a29785a57d7",
+      "sha256": "f60dfcf81b1f9a31206f1f233a8bb206efe123839aff8e4931daf9de0bcd97ec"
+    },
+    {
+      "path": "sif/public/api/discount-evidence/grants.php",
+      "change": "modified",
+      "bytes": 15117,
+      "baseline_blob_sha": "c0f852698329ff74ed9de06cc308e163d596d2bc",
+      "blob_sha": "838935bc4875a3cf0030f46a0d659f198b530436",
+      "sha256": "ab1430a87e732c736e507c27ded6d2f9653e221482edd707f511da0bf328e670"
+    },
+    {
+      "path": "sif/public/api/discount-evidence/manage.php",
+      "change": "modified",
+      "bytes": 9306,
+      "baseline_blob_sha": "f87d0ac949a4a397d10efbaf8a06a6867b6dcfdc",
+      "blob_sha": "bda22462920da674f5cbe4bcffd8d85f8d578449",
+      "sha256": "49af1df40f5efb1d56962aeecc6570ebe43146b67cf751ccc0c07ecf275dea25"
+    },
+    {
+      "path": "sif/public/api/novice-promotion/manage.php",
+      "change": "modified",
+      "bytes": 9223,
+      "baseline_blob_sha": "70306efa73517a413e2cc98601af8331be3cd986",
+      "blob_sha": "f1da124f25ce8441ec90261f461d354ce2d48faa",
+      "sha256": "4230a73ebb0d70f01066f16bfe1c216ad11f58b0998c23a1753fc713f02b1fc9"
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "change": "modified",
+      "bytes": 39063,
+      "baseline_blob_sha": "ef9feaced356869af88aa950049e01b84c4f2e90",
+      "blob_sha": "0da998fd1e19bfe74924e33bfb90a8f97ac66e7f",
+      "sha256": "084f07ead149c092451d8e2b5fe6c0aeb6b9a3a49af08e18402b6fd20b785a6f"
+    },
+    {
+      "path": "sif/scripts/comvive-novice-secretary-notifications.php",
+      "change": "added",
+      "bytes": 1768,
+      "baseline_blob_sha": null,
+      "blob_sha": "c721cd9935f61cf04f2266173370dbf060763495",
+      "sha256": "5b40fe3aa7de923bed86ded0ffa6215897622eddf395d8a1c794d2e4ccb09822"
+    },
+    {
+      "path": "sif/scripts/process-discount-evidence-notices.php",
+      "change": "modified",
+      "bytes": 5383,
+      "baseline_blob_sha": "cd6934f310a8ba3319e9123fa30c28ab3e10517f",
+      "blob_sha": "0752557bf071d36dc57a78542606897858a311ea",
+      "sha256": "9c2e2b9a901674e535081e213b614bae6f2a99616de47c745b2e91eb64e37505"
+    },
+    {
+      "path": "sif/scripts/process-redsys-callback-queue.php",
+      "change": "modified",
+      "bytes": 15839,
+      "baseline_blob_sha": "52c8311ce8e0d6cfbd4d6172d72a0bcc81c780a0",
+      "blob_sha": "ef61d02a2cecec8e51cf3242cc8c48e3fe3a8333",
+      "sha256": "8ea0ed84cdbff10aa79494140d88d0ceab8249bc5b9be556f846228fd30ea4d6"
+    },
+    {
+      "path": "sif/scripts/process-redsys-usoc.php",
+      "change": "modified",
+      "bytes": 5053,
+      "baseline_blob_sha": "575fd72e76b65e37c1dee7c239a44bf43bf56ee7",
+      "blob_sha": "d670667e8d0c27353fabfdb9a7f4bdf1b848286a",
+      "sha256": "f2ed0acfc2d506fa7e96a9ae6ea854a1a7d1a1fdb39d885b9b0338418ab44aef"
+    },
+    {
+      "path": "sif/scripts/process-uc111-secretary-outbox.php",
+      "change": "modified",
+      "bytes": 6003,
+      "baseline_blob_sha": "6029565f019b0234e38c8c2e78cd9b6b314d97ce",
+      "blob_sha": "c6a38b0f8b3428e18e185381a19ffc92c6a4c465",
+      "sha256": "652e755fbd1bb0ba54b6d9446c167f90d2043443d5f755bd6bd7c35db443dfec"
+    },
+    {
+      "path": "sif/scripts/process-usoc-entity-payment.php",
+      "change": "modified",
+      "bytes": 4451,
+      "baseline_blob_sha": "23771fb5c9df8e9f562e2ae57e19db44f3cc9641",
+      "blob_sha": "9c5871d0302f6c5d9a312ed4b7d5e4e558eee208",
+      "sha256": "f62d75316004bb7b20753a8e0666f64d37981252cdb7746641b105cc7356e986"
+    },
+    {
+      "path": "sif/scripts/process-usoc-secretary-notifications.php",
+      "change": "modified",
+      "bytes": 7824,
+      "baseline_blob_sha": "99adf7ddded16918efdb48b0e07f98110e35bebd",
+      "blob_sha": "e14543387e76754ad6875be55dabd2889c3ce653",
+      "sha256": "6ceee4442d99392d58be0587b8dcfc27e3afb338933baa718815859202ca0e72"
+    },
+    {
+      "path": "sif/scripts/reconcile-usoc-case.php",
+      "change": "modified",
+      "bytes": 3170,
+      "baseline_blob_sha": "d8664a5495a516d60d46f538ee51728eaeea78e5",
+      "blob_sha": "1f61f74cff7e2b78b118844478f7a770a48a33f9",
+      "sha256": "83ce4070280d354ec1cbb5b93d65d942e85f699d7364fafe34232abcddbc5d1a"
+    },
+    {
+      "path": "sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php",
+      "change": "modified",
+      "bytes": 25524,
+      "baseline_blob_sha": "394ec97c893f88b62d2bfd5abf9d29cd6519dfd2",
+      "blob_sha": "7d9bca3183f5d8c60fcd7905f391966d122913f3",
+      "sha256": "367db28b1b519224707b0c78e366b9bc634c56972cfbc8f5a305561c6266b2fb"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentLookup.php",
+      "change": "modified",
+      "bytes": 3267,
+      "baseline_blob_sha": "53b1e8b5c67eaee5f10cceb559518a2485e8d733",
+      "blob_sha": "b6d9e7de9ef8714e992856bfc46965d841f81f3c",
+      "sha256": "2c158beb7e325fdcb64b0865bf7ccb049e4f46ccb2f299f3c222c97eb9155248"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceGrantAdminService.php",
+      "change": "modified",
+      "bytes": 6769,
+      "baseline_blob_sha": "63dee3a3f086b5d859afd47dddbdcfa5e48831de",
+      "blob_sha": "3ecc51bb1020b97e6508c4508ad2a609607dba14",
+      "sha256": "d76e56fecd304f104e99f3ef4cbf497cf3a6b50279a5545532dba0cf25946d73"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeDeliverySource.php",
+      "change": "modified",
+      "bytes": 5094,
+      "baseline_blob_sha": "f5cef59c108e00b72ca5b849fbdb0850178fda4b",
+      "blob_sha": "a17f345876748c5ffd2688241ad3c7f22f3c32c8",
+      "sha256": "cf74bbd34e5e3a9dde1584862856dd3498cc6ce6603ae63240e9e07343fb39ed"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeMessageFactory.php",
+      "change": "added",
+      "bytes": 3493,
+      "baseline_blob_sha": null,
+      "blob_sha": "9dc60ffbec1fd84bed1006e92321a7cabe6f0e33",
+      "sha256": "269a19fa7180785141167ba8fdeee94a8fb656cf00f5989805cf2a3b232fe50d"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeQueue.php",
+      "change": "added",
+      "bytes": 1849,
+      "baseline_blob_sha": null,
+      "blob_sha": "3ccadc4bc4ca2a4695419fc7142a5c430cb26205",
+      "sha256": "b29a452170573f925947e40d42b2129765c0e355a5d4cc385812b9114cd42928"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidencePurgeService.php",
+      "change": "modified",
+      "bytes": 8773,
+      "baseline_blob_sha": "ca72d8e9b7fe5a9a26776af0dd61d90e2f17f62c",
+      "blob_sha": "99815fde3d13856417b2cdd68c7775349d1d7974",
+      "sha256": "ba090f78c6af6db1747e1854b3e7265be96c293338388af721b24c407505ba01"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceResolutionService.php",
+      "change": "modified",
+      "bytes": 9080,
+      "baseline_blob_sha": "13234959a5744bd8e39b729c9e179647e611332c",
+      "blob_sha": "5baedf26d26458e958c0ff78ea2f311745376c45",
+      "sha256": "37d7068eb07dac3042eae3469083f5cb3135bd2dd6b9e3dc6fba8ee1115e1901"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceReviewGate.php",
+      "change": "modified",
+      "bytes": 12600,
+      "baseline_blob_sha": "f701560fe2412d392d01f11fe556afd553c6312b",
+      "blob_sha": "64a1f4b3f2e834dc50c066ef100e9b2532a5fca5",
+      "sha256": "1da79bfe88da478183c123f7179fd364cbf747fcf5a0c3419acd7fed883a0693"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceReviewRecord.php",
+      "change": "added",
+      "bytes": 5820,
+      "baseline_blob_sha": null,
+      "blob_sha": "2bc779f9dc55cb8d8289152d9f9c0243bd1f45cf",
+      "sha256": "9ebd69c8a91183d7417f8c35ed7bff5031a8ee150400b7384ef48b860944e74c"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceServices.php",
+      "change": "modified",
+      "bytes": 2764,
+      "baseline_blob_sha": "35e5a26337619cf44cb73a3aab11137933cfe38e",
+      "blob_sha": "278826fc09a78c3d7a1d8cd225644a632b67586f",
+      "sha256": "dcb9b2ada67ff401cce0447fb46072f4cc51281c0d9b3330c7bc711363dc7ca4"
+    },
+    {
+      "path": "sif/src/Service/DiscountSectionIntranetAcl.php",
+      "change": "modified",
+      "bytes": 9445,
+      "baseline_blob_sha": "1c6b7b23763909527ff6b5937b7bde6a47808aa3",
+      "blob_sha": "8edfcd76623f1bb16c14f89165d51fc15c428aa5",
+      "sha256": "f588da2ca049ebb983bd0128519ad0c8a8343b91d263d1cefc7d167283614a96"
+    },
+    {
+      "path": "sif/src/Service/DiscountValidationEnrollmentMailComposer.php",
+      "change": "added",
+      "bytes": 10138,
+      "baseline_blob_sha": null,
+      "blob_sha": "f8459e0a522f53b46a40591a99ca5b68833b9cd2",
+      "sha256": "9e787063aa0f76b69c508b2691a59c3c19ab8f7d9791196ffe40848b872af09b"
+    },
+    {
+      "path": "sif/src/Service/DiscountValidationEnrollmentMailContext.php",
+      "change": "added",
+      "bytes": 9133,
+      "baseline_blob_sha": null,
+      "blob_sha": "7fcae06691159cf9fcedd52759041282b4c25311",
+      "sha256": "6bdcd46fffc1ac8c06648c9e78c29a275f2aa210336a569149d367c4e47df1c2"
+    },
+    {
+      "path": "sif/src/Service/DiscountValidationOperationCoexistence.php",
+      "change": "added",
+      "bytes": 8526,
+      "baseline_blob_sha": null,
+      "blob_sha": "d532e82fa1a434d70739e3dc89ce8feee4f802f0",
+      "sha256": "072c88b6bdd376eea2025c9735e9d52a0a38f120e505546e4f9bb8728e6b080b"
+    },
+    {
+      "path": "sif/src/Service/DiscountValidationPaymentAccess.php",
+      "change": "added",
+      "bytes": 6490,
+      "baseline_blob_sha": null,
+      "blob_sha": "bff32c68199ba20cd2c7e9e3f5ee8b62169c85f0",
+      "sha256": "9fce31621ae8597b456f10bb559c703399fe502eac0bcf30c7f51f1f3558d81d"
+    },
+    {
+      "path": "sif/src/Service/NotificationPhpMailerTransport.php",
+      "change": "modified",
+      "bytes": 6611,
+      "baseline_blob_sha": "85d7f8b3ae4a8b3bcd82d3f661ca4714958cff10",
+      "blob_sha": "c825c697f04a319201bdfb07a966801874c2d676",
+      "sha256": "b7041cf7534fc4fb4c809cd020b63c37d31363a707308ad35aa67baf91596cb3"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionCodePreparationService.php",
+      "change": "modified",
+      "bytes": 10883,
+      "baseline_blob_sha": "80158d8d6429595f3f055898bf3a388165231bfd",
+      "blob_sha": "6bb9aaf90fb96af0cdeca93d3907d0d7f439e52c",
+      "sha256": "5d1a93dc2412616c782f8d25d88f377aa16bdbe799d1d93fe1ecdc76dbc39589"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionDeliveryAttemptService.php",
+      "change": "modified",
+      "bytes": 14452,
+      "baseline_blob_sha": "1f1e3fb52062c8a1248dfd99b81b32e0e2191824",
+      "blob_sha": "742dea3a3f741cf31f40f2276f7dfa1f45ddf1b4",
+      "sha256": "d5bf0a899a3bce72d88e2032ea9b4ff08db794a578cf613b45b5309da699cc1d"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionEnrollmentStager.php",
+      "change": "modified",
+      "bytes": 13770,
+      "baseline_blob_sha": "6712be7a282c29e6fdbc61945c236891712c6fa5",
+      "blob_sha": "953feb5c114142010256689fef177c5eacb69e14",
+      "sha256": "eab139085bcd5ae5bde51e3636f7a95e0d517ba6e4ddffadeec0abd2b01e8d5a"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionGrantService.php",
+      "change": "modified",
+      "bytes": 20448,
+      "baseline_blob_sha": "98c0eb662a27ae3c64f7774551dd7fa5bc1bf7ee",
+      "blob_sha": "2bae9189d94d911eb6587e67ac91fc24dfc4d038",
+      "sha256": "01a6650310d5538d8db7073e0217055efb42c484e9486bc44f0d90e55ee69f4c"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionInvoiceLinkService.php",
+      "change": "modified",
+      "bytes": 8509,
+      "baseline_blob_sha": "97578f64d99e87893025b3d85160e1913a66ca86",
+      "blob_sha": "e2dcc8d74f27ccaac4c7f26c8c52771ad0d3f048",
+      "sha256": "944b159fe9fe499cb618fd5b121ff13bdc60ba83646571830fc5d6e745c85a36"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionPaidContractGuard.php",
+      "change": "added",
+      "bytes": 5982,
+      "baseline_blob_sha": null,
+      "blob_sha": "598e9ebf61a0321ae4b6aed6bef85f46bbcee910",
+      "sha256": "bdf9c965b500e84fde75b820b24a3261d1b23963dc7d59e373996d7aaa17ebf0"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionRedemptionService.php",
+      "change": "modified",
+      "bytes": 35281,
+      "baseline_blob_sha": "d118244d971b1d033ee68409c78e625de114660e",
+      "blob_sha": "f89aa676fb0c6a176e1ae56e5a1392691e6fc004",
+      "sha256": "b572283ce09732d40983a37d5cd55d1d1cac4f43f0a7cd88ce0596dc6d5f47da"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionResolvedContract.php",
+      "change": "added",
+      "bytes": 18019,
+      "baseline_blob_sha": null,
+      "blob_sha": "352a3f4e3bf761c5229dce6d9902a71171e2372b",
+      "sha256": "81ec00ffb7653750cc4ed619dc8614eeae1418f45f10292e82d668a1c913db92"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionSecretaryDecisionProjector.php",
+      "change": "modified",
+      "bytes": 12679,
+      "baseline_blob_sha": "5130f927d4a4cd2fdbb4dddfb1ec0826851b8e31",
+      "blob_sha": "6ebf1cc7ca0a3c466abed063b5b14f491f4edf57",
+      "sha256": "7b4ea59d4c59ed2c7251bb4124091f5200dc2cdd6e71bfe75b4fcf090b885d7a"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionSecretaryNotificationPlan.php",
+      "change": "modified",
+      "bytes": 2780,
+      "baseline_blob_sha": "325f5f6eb6a24df77375857a3a6e26af12db4584",
+      "blob_sha": "648401afa33de37f3f22faa942e61a980eaf8307",
+      "sha256": "c545a486aafe173b4fd7f8dcbb09ec20f1eeb1e0c6ecce25927fd17f1ca51a7c"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionSecretaryNotificationService.php",
+      "change": "modified",
+      "bytes": 6565,
+      "baseline_blob_sha": "0d3473d848e2fb9090b8f3ea0cb24893429e7263",
+      "blob_sha": "2dafbb606c0af2e05621801c75a2c1a94975505e",
+      "sha256": "569b3bf946988296badb0277c7fd7b95435e6eb0de52850119fc2e66673339ab"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionUsocPostcommit.php",
+      "change": "added",
+      "bytes": 3985,
+      "baseline_blob_sha": null,
+      "blob_sha": "190023284682f64a32fb0227f5d8463c6cf5d84b",
+      "sha256": "1904ffdac08d7930dbe340039ce9b65ce8fcfb6643ac576cecfe1460b621b040"
+    },
+    {
+      "path": "sif/src/Service/NovicePromotionUsocResolvedContract.php",
+      "change": "added",
+      "bytes": 22220,
+      "baseline_blob_sha": null,
+      "blob_sha": "a4529dd9a1b81bee6be249c5f133af449afc3ab3",
+      "sha256": "9f19d07f37f17fbbebe73f3931afbdeb9db5c2650b19f751ea52b1bd2fcd8074"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryJasomPreparation.php",
+      "change": "added",
+      "bytes": 7734,
+      "baseline_blob_sha": null,
+      "blob_sha": "16a108be13b5d2631c60e06295dd177fb38933ae",
+      "sha256": "167ee65e2a1da8e5f8d78c609e3fefac3fe52802af225b81c11d0a1ff4f88244"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryNotificationMessage.php",
+      "change": "added",
+      "bytes": 1693,
+      "baseline_blob_sha": null,
+      "blob_sha": "0ba3523e60889ddf7f81efe00b46a4f4db25341d",
+      "sha256": "0e6fd577738813fdb9d3e511a60564a3e52bc71d34ec7deb404aedccb4e054a5"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryNotificationRecipient.php",
+      "change": "added",
+      "bytes": 661,
+      "baseline_blob_sha": null,
+      "blob_sha": "88e61ad6e6a28b5f40826f733b5dc6c2d34ea342",
+      "sha256": "a2790d81c893c64d4dc8f26721c6633e4e82be87927126328269f26c3861c8f4"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryNotificationTemplate.php",
+      "change": "modified",
+      "bytes": 1024,
+      "baseline_blob_sha": "a73fef16ada37cc8ec7f037e418b0b0740cc2a55",
+      "blob_sha": "1e14055ac3226dddf6ba9fe3ff4bf746782b1e9f",
+      "sha256": "eac4bd750a821893c8b9756c737435828ee51140f1183a233f0ee4d9b17161ef"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryOperationPolicy.php",
+      "change": "added",
+      "bytes": 2934,
+      "baseline_blob_sha": null,
+      "blob_sha": "e21536f0cbb2c0459653fb7907f5f36fdb393e5a",
+      "sha256": "a574947249ece54667d33d48497a902fc817aaf6bcc5a5461256641b69a24360"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryOperationResolver.php",
+      "change": "added",
+      "bytes": 8385,
+      "baseline_blob_sha": null,
+      "blob_sha": "0c71586f12f64112c2775cd51c23811afb3ea47d",
+      "sha256": "97676d0b8b9446fa3148555b1087756c3174cf7569d8cc71c9b9aebff5563a95"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php",
+      "change": "modified",
+      "bytes": 8782,
+      "baseline_blob_sha": "9d3d141f4bdacbeb3cd0c7f0cbfcf02aa6d7e8b1",
+      "blob_sha": "6d110e98e1b0a7ab22d743d65d9c6d7301588b81",
+      "sha256": "f03fa80eb6c808030caaecd51f6f62a747b46e43d3cd40c39f3b217ed0faeb6a"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryPaymentReadiness.php",
+      "change": "added",
+      "bytes": 3022,
+      "baseline_blob_sha": null,
+      "blob_sha": "50e5df8ca8911605d52f5c9afac2b7e46a6bffe5",
+      "sha256": "d8e3c554308f8cffd9c4f9d143966ec3cf72d1fc5f405814ba545a6113be1fec"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretaryReviewEvidence.php",
+      "change": "added",
+      "bytes": 8137,
+      "baseline_blob_sha": null,
+      "blob_sha": "db64a77cdc46cb566a79c2de80260f61eb563c59",
+      "sha256": "9af33d5dbc98f3784613bd61150d7de7070e0843b3730b5069aafbab46c0d10b"
+    },
+    {
+      "path": "sif/src/Service/NoviceSecretarySmtpRecipientGuard.php",
+      "change": "modified",
+      "bytes": 7130,
+      "baseline_blob_sha": "65212926015ce67f5b03f37cabe9fecdde4ce4c3",
+      "blob_sha": "211d90b4c5fe602245d4883bf2d340b895342d3a",
+      "sha256": "05be5e2617d04ce64bc8bc43e77f4036528321d95e055864dd35f552fceb6deb"
+    },
+    {
+      "path": "sif/src/Service/PostPaymentCronResultRecorder.php",
+      "change": "modified",
+      "bytes": 9961,
+      "baseline_blob_sha": "95e6f214fd0204635edf4ece8f3edc3b4718397c",
+      "blob_sha": "5e152865a892ca11a29dbc3967933e23ea61867b",
+      "sha256": "c04b9947f29bfe4989c22db9872b8c0b1ff7509499d1ea7e4ec2e35d841b32de"
+    },
+    {
+      "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "change": "modified",
+      "bytes": 39477,
+      "baseline_blob_sha": "86ad6a4e4c3f628596bcadad7a9da9ee8bf788c6",
+      "blob_sha": "4b2973a4df7fa63dfd1e627580b140ab400b560e",
+      "sha256": "034123784cfe2a0fbc21c35b3c2523dc116dc89483490cf3a001d27e9d5f433d"
+    },
+    {
+      "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+      "change": "modified",
+      "bytes": 11692,
+      "baseline_blob_sha": "e77d1d08562d088d4f3dd1a40d77266234e7f0a0",
+      "blob_sha": "506e279d21dc39ab256f661b87f2e9aa5af4cffa",
+      "sha256": "3de7f0678e155f27da619728c40b2137b5bf36f0609d3659e4984e1bb05f77c3"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCheckoutProvenanceReader.php",
+      "change": "modified",
+      "bytes": 9731,
+      "baseline_blob_sha": "e107a16c3e66424c203262812dcfee54b4c90daf",
+      "blob_sha": "883112800b60fca07927d6480f3f3d3ca42d8c8d",
+      "sha256": "18d0b80be6b55bbcb0676d57231c6ea24973d272f3b7e2de310b6c5843323cf2"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountLegacyPendingOrigin.php",
+      "change": "added",
+      "bytes": 1725,
+      "baseline_blob_sha": null,
+      "blob_sha": "dd53fc3a005ded8aeac6be1053e925edf3978561",
+      "sha256": "0f6c0c953c40a46fd37a685c835b98fac65582e739ce9b9a7ed04220e9f99d7b"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php",
+      "change": "modified",
+      "bytes": 11126,
+      "baseline_blob_sha": "93641f9bbfd7628f1263c070c1b078a0d53bb125",
+      "blob_sha": "077bb58378bab270b674d49302285fb1926b752d",
+      "sha256": "7d49cf7ba5fae51dc9dd1a9bb884adc6b1365a7aa647795b8ea4fb57c21acafb"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationPlan.php",
+      "change": "modified",
+      "bytes": 6713,
+      "baseline_blob_sha": "5b63eba019965421faf9580828eb20d5c9a07c8d",
+      "blob_sha": "b31b8d5d13b11c27f41319c46bf2ca6ba34365b6",
+      "sha256": "445cccbfed4d34e2ce6af29a3c86950b3f8a9e999ddd566fd9f3b3447683d622"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNoticeDeliverySource.php",
+      "change": "modified",
+      "bytes": 5793,
+      "baseline_blob_sha": "2eead7bcd9b0f0fe7a75cedf6c803028d6d15bf9",
+      "blob_sha": "7fda2836330bb625622d3949c412c5b892224b2f",
+      "sha256": "5a42cd6a0d129b6980a0fcab486656f892edfbf04f98202fa29b91ec252ac42e"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "change": "modified",
+      "bytes": 8338,
+      "baseline_blob_sha": "84ecccea1a47642901ee7a0e0e11406483b22c79",
+      "blob_sha": "f6694e4fafd5664c9114659b6a4de88d5a70af9a",
+      "sha256": "6d757e59219d10f7aa15fd40a1c623bae4170b2c61deb9d2392e7109fea44e1b"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingCommercialStager.php",
+      "change": "modified",
+      "bytes": 18198,
+      "baseline_blob_sha": "9677c9ce177e53ab494c353998340623d5bbdb4e",
+      "blob_sha": "b3ba73173ae69257c3fdda5871649f9fa05f695b",
+      "sha256": "fd3edff687c3ce130924df35f4f7808cd0fdc2e79b2869786ebf8d4a88000036"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionBackend.php",
+      "change": "modified",
+      "bytes": 14406,
+      "baseline_blob_sha": "fc6144ae2d8b4151613dc163a1d99cd1a863d4c1",
+      "blob_sha": "2ac1bb04b0502498a71acdcd24d40d2834d10b6c",
+      "sha256": "413aa9032108a26f45db26f0e8d8b90719a5a1f95a502ddce52e8da99fc60776"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionFinalizer.php",
+      "change": "modified",
+      "bytes": 16371,
+      "baseline_blob_sha": "9461522c38fcb837c4202849d273a2cae5f70331",
+      "blob_sha": "18461e5c22f6b027173226dc8d6908ef8d3f0985",
+      "sha256": "912533aac691142b22c64a57c99096e0babc63cf209f52a7662e79cb5c70520f"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionJournal.php",
+      "change": "modified",
+      "bytes": 18222,
+      "baseline_blob_sha": "4decca0ed5170510433dc683dd0d968fe153c2a3",
+      "blob_sha": "3684b200732218cc043329f95adbdbf6c0f3e888",
+      "sha256": "2af75480bd494b9d00e6204a3b7817cbad63acf8b5d45a88bfac002a6a66a399"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPreflight.php",
+      "change": "modified",
+      "bytes": 14648,
+      "baseline_blob_sha": "743164ce4f4754fbe05c1968cfa10e484954ca6c",
+      "blob_sha": "a08d31490c87aa5eb858deb0956def76011c01d7",
+      "sha256": "51bfe753e051ee4c5c03c7c896e54ce66d956bbdf4b24c301ecf9a1ac7129a00"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountSecretaryPreparationService.php",
+      "change": "added",
+      "bytes": 13705,
+      "baseline_blob_sha": null,
+      "blob_sha": "456c825cb953d402fe703e752c065ccb362d1941",
+      "sha256": "03b13f8b3bddcdd149f301808c5647944bab28a65a26bf7dd32db40f7710a6a7"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "change": "modified",
+      "bytes": 23668,
+      "baseline_blob_sha": "579aebb8f669f794f2bfee2fa10684c6a286e50e",
+      "blob_sha": "c1c647ef241cd0b973a4092ef4dbfa3b61fdb066",
+      "sha256": "410be2f4de97839786dfd4e35bdb018f8bb479d3a732492a9fd86ffd03f22086"
+    },
+    {
+      "path": "sif/src/Service/UsocEntityPaymentService.php",
+      "change": "modified",
+      "bytes": 5545,
+      "baseline_blob_sha": "ff6550e12d5550a9e8a8f662ea67cb1a103528ea",
+      "blob_sha": "b3ddb967a20358b0dc223f45cfed1a568469746e",
+      "sha256": "485eeb3e2620301a152c8d21ced53bfb7a8ef446a33baa8cdfff3af38081d4a6"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryDenialOffer.php",
+      "change": "modified",
+      "bytes": 9474,
+      "baseline_blob_sha": "c43f802bcdf531b5dfb4db2966ceff61c3a2d3e4",
+      "blob_sha": "df13d7fb471d4a83ce0c0ff825bd2f320a4e655c",
+      "sha256": "88081fea73404fb84391990b1e3fff0e13b281371b8502cb66c92af1c7cf413e"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryEnrollmentModel.php",
+      "change": "added",
+      "bytes": 1819,
+      "baseline_blob_sha": null,
+      "blob_sha": "72b1af2a0d451b190c08bb08ff948e47df2a8507",
+      "sha256": "a3c4ada490f6f822d50c4582e10a49364cb8ea81efc0c670ef7e054797a07d3a"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryEnrollmentPriceStage.php",
+      "change": "added",
+      "bytes": 10631,
+      "baseline_blob_sha": null,
+      "blob_sha": "1356676aec81217226ab168e6c75941e60102c24",
+      "sha256": "348e637a2a09cdcac22c151f31aa359a0ecb6cefad2f6b9f650948bfe8d1c337"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryLegacyWriter.php",
+      "change": "modified",
+      "bytes": 8982,
+      "baseline_blob_sha": "67194b5ee63187416bc172cad8b4fd7e90a2aa0c",
+      "blob_sha": "fee99f8f2d7638a74d4a2dcc5e5653272bea405c",
+      "sha256": "e9130e4458a05becffec9fe25dc76bfb5ffc6d6f5f2e29270b0de3a86aad541f"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNoticeDeliverySource.php",
+      "change": "modified",
+      "bytes": 6399,
+      "baseline_blob_sha": "118f865ae2273b2ce782284743c0194dfc686f79",
+      "blob_sha": "fba705655ace487502c57b806a3dff25fe0917b1",
+      "sha256": "85535b317c2afbdab900a840eed1188c8ec17c159837f40a589e81d9240e8ec3"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNoticeMail.php",
+      "change": "added",
+      "bytes": 4172,
+      "baseline_blob_sha": null,
+      "blob_sha": "b1327da4ea4390c4663e11a9772fd21e0957b0cb",
+      "sha256": "870761580db0d8105213a569f32b0cd149bf4917d39c9991b12c63b67567f156"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationPlan.php",
+      "change": "modified",
+      "bytes": 4098,
+      "baseline_blob_sha": "b1023a7746e9e00e72ae42f2018832bcedde9231",
+      "blob_sha": "c768c69467e7bf9d9ba58c68c9dbb08bc1bc2c93",
+      "sha256": "358c93a809e2e23bce04b6c51f41a8c354f0dd0e3232567c99e34e9f157d194d"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationService.php",
+      "change": "modified",
+      "bytes": 9290,
+      "baseline_blob_sha": "48b214c4d6fec2e82b795c099d124625a32e3008",
+      "blob_sha": "26d175833f47a9513d89ded865b873ab6a5e1cb6",
+      "sha256": "d0e7b3e8c59e8f0a21a90372308d22013b7ca94b68dcd25d36da322cefdf9e75"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryPaymentAccessService.php",
+      "change": "modified",
+      "bytes": 5749,
+      "baseline_blob_sha": "001335e7ad60f65cc0d47dcd07d4007d7c6704a0",
+      "blob_sha": "7697fcb1597bf474fccfa0e4f8f812d96eec45d0",
+      "sha256": "9b64a3bb61dd1bdf3976454841f801ef15df7450ec6d23a1f7aea2839bf1f03c"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryValidationService.php",
+      "change": "modified",
+      "bytes": 5468,
+      "baseline_blob_sha": "1c7e5ddf840fb32665fc0f2291ed305a92c56f42",
+      "blob_sha": "e5ee1f163ee3ff691305adeabafb8ca5a2e8df9c",
+      "sha256": "34c6b4c4e25a5b3bbd1c5baed6533730c9291d0029f3ae91f72bb9bee3008449"
+    },
+    {
+      "path": "sif/templates/mail/discount-validation/enrollment.php",
+      "change": "added",
+      "bytes": 11981,
+      "baseline_blob_sha": null,
+      "blob_sha": "12d531c5827686088705517d3efd5c9c07dfb67b",
+      "sha256": "dc48977b8f10fcd43faf8960be5a996b4bc6e3d6741083cb79218d4fe1c205f5"
+    },
+    {
+      "path": "sif/templates/mail/discount-validation/payment-instructions.php",
+      "change": "added",
+      "bytes": 1700,
+      "baseline_blob_sha": null,
+      "blob_sha": "34b14be5b11a7ebb4fcd62b61083dbf45b1d23aa",
+      "sha256": "f412b89b2a521dd0dc8afea712c4419f541b17341d010549c5e1dab66dcb16a3"
+    },
+    {
+      "path": "sif/tests/Integration/NovicePromotionInvoiceLinkServiceTest.php",
+      "change": "modified",
+      "bytes": 9910,
+      "baseline_blob_sha": "a5896ea59e044152e7e377a8a727bc60fc71facd",
+      "blob_sha": "adc5573f58bdb9c866bdc950041084b10f4da9fc",
+      "sha256": "925fdd74fa4d9795e2a5930d5c8b1f8372a8f1c035d9e578b8242e5d46180927"
+    },
+    {
+      "path": "sif/tests/Support/NovicePromotionActivationPlan.php",
+      "change": "added",
+      "bytes": 3746,
+      "baseline_blob_sha": null,
+      "blob_sha": "5a7456a947ec2621e272b1a94ecc5bb5bb7af8da",
+      "sha256": "74e1d694cf615f46ddd11e52298f5b40e99a89116f2e2abe0d61a4eba6791ba6"
+    },
+    {
+      "path": "sif/tests/Support/NoviceUsocContractFixture.php",
+      "change": "added",
+      "bytes": 9263,
+      "baseline_blob_sha": null,
+      "blob_sha": "4d58d2243404aac1c3e9bac839c4415d75b9ad90",
+      "sha256": "97f566d0138531888d9fa3d2c8281e838b8489aa98f95bc1eb31199efba0eb67"
+    },
+    {
+      "path": "sif/tests/Support/Uc019DeliveryFixture.php",
+      "change": "modified",
+      "bytes": 6263,
+      "baseline_blob_sha": "c6e560ccd845b7bec8e8192371caba3e465cf7ba",
+      "blob_sha": "9b0cdedef5c3ba630a84912593ac1c153db486ad",
+      "sha256": "70fcea7b2b3ac93ff5974ddf83de6f7564fab095bf2646101fd1a5ff8051b318"
+    },
+    {
+      "path": "sif/tests/Support/Uc019SecretaryWebFixture.php",
+      "change": "added",
+      "bytes": 7496,
+      "baseline_blob_sha": null,
+      "blob_sha": "b3e5180d7dc755a687d9aacb84160a022459811f",
+      "sha256": "c2d01e9950d3e994b67520d297f9e0f571cce7570673181d0da5df0d52d0b48a"
+    },
+    {
+      "path": "sif/tests/Support/Uc020bProjectionFlowPdo.php",
+      "change": "modified",
+      "bytes": 15393,
+      "baseline_blob_sha": "57cd4625aeaea04c92ed7682dd2cabb0be77ac5d",
+      "blob_sha": "8258e898daccc0f13e1d483896e3812eb2845d12",
+      "sha256": "8f62435e868c27e6ab29f13c035c2d43d4bdcf9d7a7835725929d8fed665b765"
+    },
+    {
+      "path": "sif/tests/discount-section-intranet-acl-test.php",
+      "change": "modified",
+      "bytes": 14390,
+      "baseline_blob_sha": "3cde018bfa1a2c7577b8a5dcd16479cd762c99c4",
+      "blob_sha": "955a32a6462580e06a8bd229d52871b4488fcb0f",
+      "sha256": "9a66117f8ff699aef634559e8098f15042511202bcee202477b91c3f43eb0761"
+    },
+    {
+      "path": "sif/tests/run-discount-mail-transport-pure.php",
+      "change": "added",
+      "bytes": 6020,
+      "baseline_blob_sha": null,
+      "blob_sha": "b37eaf80fafde454d3a673292aadf4b2c204968e",
+      "sha256": "9c6399752603b05332a67ef2c1c0406f2842aaa588e70a33962de7d620195c5f"
+    },
+    {
+      "path": "sif/tests/run-discount-notice-cron-offline.php",
+      "change": "modified",
+      "bytes": 17376,
+      "baseline_blob_sha": "a5ab757bf64d37793e477c1a9edffada831023a7",
+      "blob_sha": "cbf95fa9893b80255d87d5045f762fe7ca9fa635",
+      "sha256": "f6d5fff504e6095993362fb5d470de0db0172eb55e461853768bb5cd4a5bfcd5"
+    },
+    {
+      "path": "sif/tests/run-discount-validation-original-mail-pure.php",
+      "change": "added",
+      "bytes": 14931,
+      "baseline_blob_sha": null,
+      "blob_sha": "630a0ab0be00a45152036646d038cb4c822990e4",
+      "sha256": "d32afbe5ffb53e074276a877b0e26551e88c96ad5478f83259c6d9c1e2eefa4a"
+    },
+    {
+      "path": "sif/tests/run-documentary-administrative-denial-pure.php",
+      "change": "added",
+      "bytes": 10383,
+      "baseline_blob_sha": null,
+      "blob_sha": "0f43c626407575f455a423952a272a6f8f870f98",
+      "sha256": "5fd1dd46eb26d0c329b9e01d1045e4c1cd347cee8b693aff36d1a35213c76ea4"
+    },
+    {
+      "path": "sif/tests/run-documentary-completion-fakepdo.php",
+      "change": "added",
+      "bytes": 4192,
+      "baseline_blob_sha": null,
+      "blob_sha": "9b4d4f36248a98dcf2a4707e24fd35e42aa5a7be",
+      "sha256": "cbc8b96e806857746a889c3bd6f47f5b079211ce1117a67abddc055604025ff4"
+    },
+    {
+      "path": "sif/tests/run-documentary-payment-access-fakepdo.php",
+      "change": "added",
+      "bytes": 9433,
+      "baseline_blob_sha": null,
+      "blob_sha": "581610bcae5f5f4d28d366514b9a08500ab63483",
+      "sha256": "150b4bf83e1292f5555b3b9f996c6b265548332b1469ea29cb46b81e24460228"
+    },
+    {
+      "path": "sif/tests/run-documentary-preparation-fakepdo.php",
+      "change": "added",
+      "bytes": 9879,
+      "baseline_blob_sha": null,
+      "blob_sha": "09e148558a6b0706600fb7f53aed1580ed226b73",
+      "sha256": "8771443a366f7e73aa114cd3eb89f4e68bf90f0d40fee732a06689dedc5e531a"
+    },
+    {
+      "path": "sif/tests/run-documentary-v1-compatibility-fakepdo.php",
+      "change": "added",
+      "bytes": 8986,
+      "baseline_blob_sha": null,
+      "blob_sha": "1d7c0253d6428887ceae71cfe66f6bec910bb013",
+      "sha256": "23d76ccb6cb0252e52f54a13fecd9ad2f05a2434a0835ff76d087d4aea1a8845"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-combined-review-no-db.php",
+      "change": "added",
+      "bytes": 5213,
+      "baseline_blob_sha": null,
+      "blob_sha": "9b56d62f9cbf33b28f868c96e5a902c4d1a51b2f",
+      "sha256": "9a8d0fdd98c1c092fb959926e06ea51df66ad894242f0b56aadd33a4e66d7aa0"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-denial-offer-no-db.php",
+      "change": "modified",
+      "bytes": 11610,
+      "baseline_blob_sha": "4a1435586f33cb87befb6632ed2044d2f2feb1e2",
+      "blob_sha": "a92f8cda6bf9710df7939e907df4314ae17e6bcc",
+      "sha256": "f3cebdecfcdd90fb312b2f2af8ba9d0154d5f23453f0186ea8e644f4a4b7510c"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-legacy-preparation-no-db.php",
+      "change": "added",
+      "bytes": 6437,
+      "baseline_blob_sha": null,
+      "blob_sha": "6f742d6beaf5b3e9eba25fc933a5750b0b1ae1b1",
+      "sha256": "73a77b3e9dd3eb4fb1f8c6a0909e76c783d98cefaeb549df30eadb43cd16dc56"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+      "change": "modified",
+      "bytes": 4541,
+      "baseline_blob_sha": "c962e80a8a28efd4fcd680a545c86f627af5063a",
+      "blob_sha": "0c2ab7df279d49dc13b143f8bb252be72351b7f7",
+      "sha256": "8c9462972c61037ae5b5c99f4be1032c1a2ac9dece8888013eee34bfa6b838c8"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-original-mail-no-db.php",
+      "change": "added",
+      "bytes": 6350,
+      "baseline_blob_sha": null,
+      "blob_sha": "af1697e84206874a7d795bb57161a5200abf9f55",
+      "sha256": "a457321f3abf2cdea7653c4d8f4e78b7eb2a469974b5bee81446e873cd44e327"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-outbox-no-db.php",
+      "change": "modified",
+      "bytes": 9592,
+      "baseline_blob_sha": "f8baa57a4ce94d7fa034b03037a9f954ef2bbe95",
+      "blob_sha": "0286554ff10c7005d4880b936768760f7988a7be",
+      "sha256": "f37edee7c1fbb7b4dcc8c7a79abc33d9fa9ce89893c3faee904218e5836a7f65"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-payment-renewal-no-db.php",
+      "change": "added",
+      "bytes": 3747,
+      "baseline_blob_sha": null,
+      "blob_sha": "4524c4fb7f9b16f0138404d876abd26584797242",
+      "sha256": "89a70c8b3bacc468bb10ff492592c33bb10d408e9e9da2929b48f1ce73e1d69b"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+      "change": "modified",
+      "bytes": 4110,
+      "baseline_blob_sha": "113ed8b643e1e8a2143626cef552b47486f85bac",
+      "blob_sha": "de99639d388a77272fc28ddb834413d6bfe534a1",
+      "sha256": "8590b578c7b5bc2c42e63a1940d5b004c66997dbeb9c79dcc79f84f58bdf0161"
+    },
+    {
+      "path": "sif/tests/run-uc111-documentary-contract-offline.php",
+      "change": "added",
+      "bytes": 22120,
+      "baseline_blob_sha": null,
+      "blob_sha": "74186708a867fcd932a4e3cdfc0e9176f5e93727",
+      "sha256": "f3eec2a6a15c5b3287fc7f53562f7a45edbfc5a113a019f8bfc73cc2852d5593"
+    },
+    {
+      "path": "sif/tests/run-uc111-durable-phases-offline.php",
+      "change": "modified",
+      "bytes": 20728,
+      "baseline_blob_sha": "a836829f87b93059446882299485e20cd6a70dd0",
+      "blob_sha": "470fb86a9b392760814cddd6b976b916ece2617e",
+      "sha256": "85763f1ca5333aef75596db925b0b38df6c82e4ab765bc1df2c0eb2aea9596d4"
+    },
+    {
+      "path": "sif/tests/run-uc111-enrollment-stager-offline.php",
+      "change": "modified",
+      "bytes": 6620,
+      "baseline_blob_sha": "b0b51f7efea23567f8014f547944b395a53e6247",
+      "blob_sha": "0f0a8ea0ea27c4dba71961b96f0445f0abee3bc0",
+      "sha256": "8bba4645fe5b53bbd8df35092a441680975c29aafb5c6643b7e6fdaee588909f"
+    },
+    {
+      "path": "sif/tests/run-uc111-jasom-recovery-offline.php",
+      "change": "added",
+      "bytes": 5902,
+      "baseline_blob_sha": null,
+      "blob_sha": "3d85cd9e30f39183dc8c39922f7e35e1075ab4fe",
+      "sha256": "e66cc3d1e9b975444d460377459423e403b9e35f75b95b10fc62ee40721642ab"
+    },
+    {
+      "path": "sif/tests/run-uc111-nonjasom-review-offline.php",
+      "change": "added",
+      "bytes": 9961,
+      "baseline_blob_sha": null,
+      "blob_sha": "f00dcd53a6e17cdf50f315936c9a86c1ab48f473",
+      "sha256": "7f73cab4f88af4e259c3a67bdcf51201e5b8f358ff98411b66e9146414b10bd7"
+    },
+    {
+      "path": "sif/tests/run-uc111-paid-consumers-offline.php",
+      "change": "added",
+      "bytes": 13116,
+      "baseline_blob_sha": null,
+      "blob_sha": "59776a44ed7a7facc380ea73c5df443ffe32cef7",
+      "sha256": "b8fe613f37abc79b2cf346057b4b376ca2095d12712b36382950bc9297c5ae6c"
+    },
+    {
+      "path": "sif/tests/run-uc111-private-qualification-offline.php",
+      "change": "added",
+      "bytes": 5908,
+      "baseline_blob_sha": null,
+      "blob_sha": "d2859b1eda4c5f3d72e0b51c9fd42ef0a910f557",
+      "sha256": "4640714146fe1e48dd0b35b383979fa3d3d771895843942e3ce9526b9b933fe9"
+    },
+    {
+      "path": "sif/tests/run-uc111-secretary-mail-template-pure.php",
+      "change": "modified",
+      "bytes": 4612,
+      "baseline_blob_sha": "805eed07f297aa5bdd54524175ed57f2a189e9ab",
+      "blob_sha": "e9d45968e2e233b8a65d07ce5ae4e85e66d0ffcb",
+      "sha256": "b4f4f0bee3191e6148d8befb62be8b9df974d75c957d1b7ef76fe47c98f09fa2"
+    },
+    {
+      "path": "sif/tests/run-uc111-secretary-mail-worker-disabled.php",
+      "change": "modified",
+      "bytes": 3712,
+      "baseline_blob_sha": "9f55c50bed6bf04b7714d292ff0da9b9c365bd8d",
+      "blob_sha": "7ef4b264e42a369140c550d6dfadb9b263b9c554",
+      "sha256": "b631781d4fadc4882a6443fefd801dd93fe50b691b4500c63c79d69949fc7b70"
+    },
+    {
+      "path": "sif/tests/run-uc111-secretary-message-offline.php",
+      "change": "added",
+      "bytes": 5399,
+      "baseline_blob_sha": null,
+      "blob_sha": "b7f5ac0d7461c08b9f3e42016a921fa4aef8aa95",
+      "sha256": "1cda5d1a25174dcc0cebaef7493aabab708f42ca7793b69d13ad8a96bf59b230"
+    },
+    {
+      "path": "sif/tests/run-uc111-usoc-contract-offline.php",
+      "change": "added",
+      "bytes": 8246,
+      "baseline_blob_sha": null,
+      "blob_sha": "e9286bff48b94678809addf76582f9bf05be0d0a",
+      "sha256": "fdb9c716151b8b5d3a18a9eaf2697007677a2f022d58e1635272c19d8b383771"
+    },
+    {
+      "path": "sif/tests/run-uc111-usoc-postcommit-offline.php",
+      "change": "added",
+      "bytes": 6304,
+      "baseline_blob_sha": null,
+      "blob_sha": "6200e23f36e1a1e83114047addec786352a059db",
+      "sha256": "ccce7635d4ae6b766ddb670fa427f180e1689b9e2edfc2e9d08fe4dbff3568ef"
+    },
+    {
+      "path": "sif/tests/run-uc111-usoc-postpayment-offline.php",
+      "change": "added",
+      "bytes": 15340,
+      "baseline_blob_sha": null,
+      "blob_sha": "7ef316bf549a02af083af35b322a27d991c5edc2",
+      "sha256": "9506661dfce780e7887c6052f294443de103069c9375575127f09a4028d778ac"
+    },
+    {
+      "path": "sif/tests/support/Uc111FaultPdo.php",
+      "change": "modified",
+      "bytes": 3613,
+      "baseline_blob_sha": "a42ce8ff3081aaff33bb5ea7ec6438430eadec7b",
+      "blob_sha": "774a55d4c7e6139252736be769e963c237f734aa",
+      "sha256": "d98b94268ce2a575119eba8fdb803bc13db119fa9a83af600ec64fe3ecdad72b"
+    },
+    {
+      "path": "web/app/PagamentCursAutomatic.php",
+      "change": "modified",
+      "bytes": 32653,
+      "baseline_blob_sha": "05fd2ea07da16e37902cc30377021bc1437ad40c",
+      "blob_sha": "12e1e52d7573b66d5f69d88762bdb0f6966bad48",
+      "sha256": "3fdbb7715478b6ab4eeedbeb4a97c38b3003035f733f4c77818ecfddc0e4891f"
+    },
+    {
+      "path": "web/app/inc/JasomNovicePaymentGate.php",
+      "change": "modified",
+      "bytes": 9733,
+      "baseline_blob_sha": "d591717daba8fa9de7faacc42fba1a27095197b5",
+      "blob_sha": "c4edce680fb8f1b20b7f754188fee7b9d227da24",
+      "sha256": "54a4ed6de6cfd2db62b184a670b56afae5faa5e1b222fe67e8f626d36ddc6181"
+    },
+    {
+      "path": "web/app/inc/Uc020bDeniedWebOfferGuard.php",
+      "change": "added",
+      "bytes": 5333,
+      "baseline_blob_sha": null,
+      "blob_sha": "a2edc2d6d996583e9300e12515260a29785a57d7",
+      "sha256": "f60dfcf81b1f9a31206f1f233a8bb206efe123839aff8e4931daf9de0bcd97ec"
+    },
+    {
+      "path": "web/public/ajax/mostrar_pagina_pagament_automatic.php",
+      "change": "modified",
+      "bytes": 6608,
+      "baseline_blob_sha": "7c5e392f4279289490e5a60290696b5df72ce0d9",
+      "blob_sha": "96fb05c2c83c85259aa06a2cb68d95186402e835",
+      "sha256": "f1e5f62655f63534bb93e61e8d8a777f078b75df6f05e9a12f1bcf7d12f2e7e2"
+    }
+  ],
+  "provenance_note": "Git blob hashes and SHA256 refer to the final local bytes to publish. Source comparison uses2677; registry preserves full d745949 content plus the new decision entry. This report intentionally omits its own hash."
+}
