@@ -128,5 +128,5 @@ $run('production cannot write DEV diagnostic', 'production', 'production', true,
 $run('test mode required for OK', 'development', 'disabled', true, true,
     'AEAT_MODE_NOT_TEST', true, false);
 $run('missing readiness wrapper is identified', 'development', 'test', true, false,
-    'LOG_WRITE_PROBE_OK', true, false);
+    'REQUIRED_AEAT_SCRIPT_MISSING', true, false);
 echo "AEAT readiness log probe: {$passed} PASS / 0 FAIL; NO DATABASE OR NETWORK\n";
