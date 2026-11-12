@@ -56,6 +56,11 @@ $report = [
     ],
 ];
 
+// Configuration and private runtime loader warnings can reveal filesystem
+// paths by default. Convert them into a fixed diagnostic failure instead.
+set_error_handler(static function (int $severity): never {
+    throw new RuntimeException('AEAT_LOG_PROBE_RUNTIME_BOOTSTRAP_FAILED', 0);
+});
 try {
     $config = require $root . '/config/sif.php';
     $report['checks']['runtime_config_loaded'] = is_array($config);
@@ -66,6 +71,8 @@ try {
         && ($config['aeat']['mode'] ?? null) === 'test';
 } catch (Throwable) {
     $report['status'] = 'RUNTIME_CONFIG_UNAVAILABLE';
+} finally {
+    restore_error_handler();
 }
 
 if (!$report['checks']['dev_environment']) {
@@ -91,12 +98,15 @@ if (!$report['checks']['dev_environment']) {
         $report['status'] = 'PROBE_TARGET_UNSAFE';
     } else {
         try {
-            $report['status'] = $report['checks']['aeat_test_mode']
-                ? 'LOG_WRITE_PROBE_OK' : 'AEAT_MODE_NOT_TEST';
-            $report['ok'] = $report['checks']['aeat_test_mode']
-                && $report['checks']['readiness_wrapper_readable']
+            $requiredSourcesPresent = $report['checks']['readiness_wrapper_readable']
                 && $report['checks']['canonical_preflight_readable']
                 && $report['checks']['aeat_operational_inspector_readable'];
+            $report['status'] = !$report['checks']['aeat_test_mode']
+                ? 'AEAT_MODE_NOT_TEST'
+                : ($requiredSourcesPresent
+                    ? 'LOG_WRITE_PROBE_OK' : 'REQUIRED_AEAT_SCRIPT_MISSING');
+            $report['ok'] = $report['checks']['aeat_test_mode']
+                && $requiredSourcesPresent;
             $report['checks']['probe_saved'] = true;
 
             $bytes = json_encode($report, JSON_THROW_ON_ERROR
