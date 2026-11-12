@@ -11,17 +11,22 @@ use Prisma\Sif\Exception\SifException;
  * Never regenerate the QR matrix or alter the immutable AEAT URL.
  *
  * Supports the bundled pure-PHP encoder's 8-bit grayscale/filter-0 PNG.
- * Converts black modules to PrisMa's high-contrast dark blue (#22488C)
- * and retains pure white quiet-zone/background. No GD/Imagick dependency.
+ * Defaults to high-contrast #22488C for other print consumers, with an
+ * explicit #7B8FB6 option for digital invoices. Both use the same encoded
+ * module matrix and pure white quiet zone. No GD/Imagick dependency.
  */
 final class PrismaFiscalBlueQrPng
 {
-    private const BLUE = "\x22\x48\x8C"; // #22488C, ~8.85:1 on white.
+    private const BLUE = "\x22\x48\x8C"; // #22488C.
+    public const DIGITAL_INVOICE_RGB = "\x7B\x8F\xB6"; // #7B8FB6.
     private const WHITE = "\xFF\xFF\xFF";
     private const SIGNATURE = "\x89PNG\r\n\x1a\n";
 
-    public static function fromGrayscale(string $png): string
+    public static function fromGrayscale(string $png, string $moduleRgb = self::BLUE): string
     {
+        if ($moduleRgb !== self::BLUE && $moduleRgb !== self::DIGITAL_INVOICE_RGB) {
+            throw SifException::validation('Unsupported fiscal QR color');
+        }
         if (!str_starts_with($png, self::SIGNATURE) || strlen($png) > 12_000_000) {
             throw SifException::validation('Fiscal QR PNG is invalid or oversized');
         }
@@ -90,7 +95,7 @@ final class PrismaFiscalBlueQrPng
             for ($x = 0; $x < $width; $x++) {
                 $pixel = $raw[$rowOffset + 1 + $x];
                 if ($pixel === "\x00") {
-                    $converted .= self::BLUE;
+                    $converted .= $moduleRgb;
                 } elseif ($pixel === "\xFF") {
                     $converted .= self::WHITE;
                 } else {
