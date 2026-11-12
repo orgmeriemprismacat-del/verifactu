@@ -46,6 +46,7 @@ Comprovacions sense BD:
 
     php sif/tests/run-uc010-null-hash-repair-offline.php
     php sif/tests/run-uc090-action-width-repair-offline.php
+    php sif/tests/run-aeat-migration-v4-probe-offline.php
 
 Test d'integració preparat a sif/tests/run-uc010-null-hash-mysql8.php: s'executa NOMÉS sobre una BD local descartable amb nom sif_test_uc010_* i SIF_ENV=test, amb DSN de loopback, credencial pròpia i schema/triggers ja instal·lats. No crea ni esborra taules, conserva les proves dins d'una transacció i sempre fa ROLLBACK. Rebutja per codi les connexions a sif_dev, PRE i PROD. Exemple (substitueix el nom de fixture i proporciona les credencials fora del repositori):
 
