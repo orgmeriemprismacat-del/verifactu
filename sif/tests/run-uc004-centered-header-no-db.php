@@ -77,7 +77,7 @@ $check('QR has symmetric top, caption and bottom padding',
     && str_contains($layout, '$legendY = $qrY + $size + 0.4;')
     && str_contains($layout, '$frameHeight = $legendY + 4.0 + 1.8 - $frameY;'));
 $check('Logo moves 3mm left with its original width and transparency',
-    str_contains($layout, '$pdf->Image($logoPath, 15.5, $logoY, $width, $height')
+    str_contains($layout, '$pdf->Image($logoPath, 14.0, $logoY, $width, $height')
     && str_contains($layout, '$width = min(52.0, 20.8 * $ratio)'));
 $check('Fiscal VAT caption is IVA while immutable source remains unchanged',
     str_contains($layout, "'IVA (exempt'")

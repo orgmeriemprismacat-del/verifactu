@@ -127,7 +127,7 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $width = min(52.0, 20.8 * $ratio);
         $height = $width / $ratio;
         $logoY = 18.0 + (24.8 - $height) / 2;
-        $pdf->Image($logoPath, 15.5, $logoY, $width, $height, 'PNG');
+        $pdf->Image($logoPath, 14.0, $logoY, $width, $height, 'PNG');
 
         $heading = match ($type) {
             'F2' => 'FACTURA SIMPLIFICADA',

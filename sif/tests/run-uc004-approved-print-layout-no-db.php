@@ -74,7 +74,7 @@ $check('Invoice number and each date center independently and enlarge safely',
 $check('Owner logo stays at 52mm, uncropped and without a separate bar',
     str_contains($layout, '$width = min(52.0, 20.8 * $ratio)')
     && str_contains($layout, '$logoY = 18.0 + (24.8 - $height) / 2;')
-    && str_contains($layout, '$pdf->Image($logoPath, 15.5, $logoY, $width, $height')
+    && str_contains($layout, '$pdf->Image($logoPath, 14.0, $logoY, $width, $height')
     && str_contains($layout, 'logo_prisma_sense_subtitol.png')
     && !str_contains($layout, '$pdf->Rect(14.0, $barY'));
 $check('Uniform pale header shares one palette and a full-bleed divider',
@@ -163,7 +163,7 @@ $check('Frozen ALTA name still owns already-issued fiscal identity',
 $check('Hybrid design never adds an external vertical logo bar',
     !str_contains($layout, '$barHeight')
     && !str_contains($layout, '$pdf->Rect(14.0, $barY')
-    && str_contains($layout, '$pdf->Image($logoPath, 15.5, $logoY'));
+    && str_contains($layout, '$pdf->Image($logoPath, 14.0, $logoY'));
 $check('Type hierarchy is consistent between invoice, sections, totals and legal note',
     str_contains($layout, "SetFont('Roboto', 'B', 11.4)")
     && str_contains($layout, "SetFont('Roboto', 'B', 12.0)")

@@ -130,3 +130,11 @@ No es canvia `PrismaTfpdfCanvas::fillCurvedHeaderAccent()`; simplement
 - El segon tram comença exactament a `x=14 mm + GetStringWidth('Associació PrisMa') + 0,8 mm` sense el padding que afegeixen les cel·les. Hi ha un límit de seguretat a x=131 mm per evitar envair la columna dreta.
 - Cap canvi a l'IVA, les fonts instal·lades, el QR fiscal, el peu dret i la paginació, ni a l'emissió, l'AEAT, Redsys, SMTP, workers o custòdia. Només cal actualitzar per FTP `htdocs/src/Service/PrismaBrandedTfpdfInvoiceLayout.php`, guardant-ne còpia prèvia.
 - Pendent de validar el resultat gràfic del PDF real a PAY-DEV; els tests de codi verifiquen que el posicionament no torna a `Cell()`.
+
+
+## Alineació addicional del logotip (12/11/2026)
+
+- Després de la PR #1716, el logotip original s'alinea a x=14,0 mm (abans 15,5 mm), el mateix marge esquerre que les targetes EMISSOR i DESTINATARI.
+- Es manté intacte el fitxer PNG privat, les proporcions, la mida màxima de 52 mm, la coordenada vertical, la capçalera, el QR, les fonts i les dades fiscals congelades.
+- L'únic canvi de producció és una coordenada a `PrismaBrandedTfpdfInvoiceLayout.php`; cap canvi d'emissió, custòdia, AEAT, treballadors ni emails.
+- Per PAY-DEV, fer una còpia de seguretat i substituir només `htdocs/src/Service/PrismaBrandedTfpdfInvoiceLayout.php` per FTP, i comprovar la nova previsualització real.

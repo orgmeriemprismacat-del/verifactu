@@ -45,7 +45,7 @@ $source = (string) file_get_contents(dirname(__DIR__)
 // approved owner-supplied PNG is the only logo asset. No curved wash is
 // painted behind it; the top background is a single uniform tone.
 $check('Single owner logo without an external vertical bar',
-    str_contains($source, '$pdf->Image($logoPath, 15.5, $logoY, $width, $height')
+    str_contains($source, '$pdf->Image($logoPath, 14.0, $logoY, $width, $height')
     && !str_contains($source, '$barHeight =')
     && !str_contains($source, '$pdf->Rect(14.0, $barY'));
 $check('Full-bleed separator coincides with header fill edge',
