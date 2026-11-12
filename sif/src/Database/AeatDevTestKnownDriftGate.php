@@ -285,7 +285,7 @@ final class AeatDevTestKnownDriftGate
         // the basename. Git blob hashes include the "blob <size>\\0" header.
         // No file is executed; this is a source-content identity check only.
         if (array_keys(self::EXPECTED_PENDING_GIT_BLOBS) !== $knownMissing) {
-            throw new \\RuntimeException('DEV_TEST_SOURCE_IDENTITY_CATALOG_INVALID');
+            throw new \RuntimeException('DEV_TEST_SOURCE_IDENTITY_CATALOG_INVALID');
         }
         $pathByName = [];
         foreach ($files as $file) {
@@ -295,17 +295,17 @@ final class AeatDevTestKnownDriftGate
             $path = $pathByName[$name] ?? null;
             if (!is_string($path) || !is_file($path) || !is_readable($path)
                 || is_link($path)) {
-                throw new \\RuntimeException('DEV_TEST_SOURCE_FILE_UNAVAILABLE');
+                throw new \RuntimeException('DEV_TEST_SOURCE_FILE_UNAVAILABLE');
             }
             $size = filesize($path);
             if (!is_int($size) || $size < 1 || $size > 1048576) {
-                throw new \\RuntimeException('DEV_TEST_SOURCE_SIZE_REVIEW_REQUIRED');
+                throw new \RuntimeException('DEV_TEST_SOURCE_SIZE_REVIEW_REQUIRED');
             }
             $bytes = file_get_contents($path);
             if (!is_string($bytes) || strlen($bytes) !== $size
                 || !hash_equals($expectedBlob,
-                    sha1('blob ' . $size . "\\0" . $bytes))) {
-                throw new \\RuntimeException('DEV_TEST_PENDING_SOURCE_BLOB_CHANGED');
+                    sha1('blob ' . $size . "\0" . $bytes))) {
+                throw new \RuntimeException('DEV_TEST_PENDING_SOURCE_BLOB_CHANGED');
             }
         }
 
