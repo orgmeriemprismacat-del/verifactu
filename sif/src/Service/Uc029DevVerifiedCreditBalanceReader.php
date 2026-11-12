@@ -72,8 +72,8 @@ final class Uc029DevVerifiedCreditBalanceReader
         }
 
         $credits = $findCredits($holder);
-        if (!is_array($credits)) {
-            throw SifException::conflict('Invalid SIF credit result');
+        if (!is_array($credits) || count($credits) > 100) {
+            throw SifException::conflict('Credit scope is incomplete or invalid');
         }
         $total = 0;
         $count = 0;
