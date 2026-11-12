@@ -24,12 +24,7 @@ BEGIN
        OR NEW.CREATED_BY IS NULL OR TRIM(NEW.CREATED_BY) = ''
        OR NEW.IDEMPOTENCY_KEY IS NULL OR TRIM(NEW.IDEMPOTENCY_KEY) = ''
        OR NEW.IDEMPOTENCY_PAYLOAD_HASH IS NULL
-       OR NEW.IDEMPOTENCY_PAYLOAD_HASH NOT REGEXP '^[0-9a-f]{64}
-    THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'invalid sif_version authoritative evidence';
-    END IF;
-END;
+       OR NEW.IDEMPOTENCY_PAYLOAD_HASH NOT REGEXP '^[0-9a-f]{64}$'
     THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'invalid sif_version authoritative evidence';
@@ -70,12 +65,7 @@ BEGIN
        OR NEW.APPROVED_BY IS NULL OR TRIM(NEW.APPROVED_BY) = ''
        OR NEW.IDEMPOTENCY_KEY IS NULL OR TRIM(NEW.IDEMPOTENCY_KEY) = ''
        OR NEW.IDEMPOTENCY_PAYLOAD_HASH IS NULL
-       OR NEW.IDEMPOTENCY_PAYLOAD_HASH NOT REGEXP '^[0-9a-f]{64}
-    THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'invalid sif_declaration authoritative evidence';
-    END IF;
-END;
+       OR NEW.IDEMPOTENCY_PAYLOAD_HASH NOT REGEXP '^[0-9a-f]{64}$'
     THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'invalid sif_declaration authoritative evidence';
