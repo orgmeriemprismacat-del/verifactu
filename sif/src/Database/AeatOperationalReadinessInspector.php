@@ -95,10 +95,6 @@ final class AeatOperationalReadinessInspector
                 'RELEASE_ID', 'REQUEST_HASH', 'EVIDENCE_ID', 'STATUS',
                 'EVIDENCE_RESPONSE_SHA256', 'EVIDENCE_HTTP_STATUS'],
             'aeat_worker_state' => ['ID', 'NEXT_SEND_AT'],
-            'sif_version_state' => ['ID', 'ACTIVE_UUID_VERSION', 'LOCK_VERSION'],
-            'sif_version' => ['UUID_VERSION', 'STATUS'],
-            'sif_declaration' => ['UUID_DECLARATION', 'STATUS'],
-            'sif_version_activation' => ['UUID_VERSION'],
         ];
         $tables = $db->query("SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
             WHERE TABLE_SCHEMA=DATABASE()")->fetchAll(\PDO::FETCH_KEY_PAIR);
@@ -106,7 +102,7 @@ final class AeatOperationalReadinessInspector
             FROM information_schema.COLUMNS
             WHERE TABLE_SCHEMA=DATABASE()")->fetchAll(\PDO::FETCH_ASSOC);
         if (!is_array($tables) || !is_array($columns)) {
-            throw new \RuntimeException('DEV_TEST_RUNTIME_METADATA_UNREADABLE');
+            throw new \RuntimeException('AEAT_RUNTIME_RUNTIME_METADATA_UNREADABLE');
         }
         $byTable = [];
         foreach ($columns as $row) {
@@ -120,11 +116,11 @@ final class AeatOperationalReadinessInspector
         }
         foreach ($required as $table => $names) {
             if (($tables[$table] ?? null) !== 'InnoDB') {
-                throw new \RuntimeException('DEV_TEST_REQUIRED_ENGINE_MISSING');
+                throw new \RuntimeException('AEAT_RUNTIME_REQUIRED_ENGINE_MISSING');
             }
             foreach ($names as $name) {
                 if (!isset($byTable[$table][$name])) {
-                    throw new \RuntimeException('DEV_TEST_REQUIRED_COLUMN_MISSING');
+                    throw new \RuntimeException('AEAT_RUNTIME_REQUIRED_COLUMN_MISSING');
                 }
             }
         }
@@ -151,7 +147,7 @@ final class AeatOperationalReadinessInspector
         ] as $table => $typedFields) {
             foreach ($typedFields as $name => $spec) {
                 if (($byTable[$table][$name] ?? null) !== $spec) {
-                    throw new \RuntimeException('DEV_TEST_FISCAL_COLUMN_TYPE_MISMATCH');
+                    throw new \RuntimeException('AEAT_RUNTIME_FISCAL_COLUMN_TYPE_MISMATCH');
                 }
             }
         }
@@ -164,14 +160,14 @@ final class AeatOperationalReadinessInspector
               AND TABLE_NAME IN ('factura_registres','fiscal_queue','aeat_submission_attempt')
             ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX")->fetchAll(\PDO::FETCH_ASSOC);
         if (!is_array($indexes)) {
-            throw new \RuntimeException('DEV_TEST_INDEX_METADATA_UNREADABLE');
+            throw new \RuntimeException('AEAT_RUNTIME_INDEX_METADATA_UNREADABLE');
         }
         $keys = [];
         foreach ($indexes as $row) {
             if (!is_array($row) || !is_string($row['TABLE_NAME'] ?? null)
                 || !is_string($row['INDEX_NAME'] ?? null)
                 || !is_string($row['COLUMN_NAME'] ?? null)) {
-                throw new \RuntimeException('DEV_TEST_INDEX_METADATA_INVALID');
+                throw new \RuntimeException('AEAT_RUNTIME_INDEX_METADATA_INVALID');
             }
             if ((int) ($row['NON_UNIQUE'] ?? 1) === 0) {
                 $keys[$row['TABLE_NAME']][$row['INDEX_NAME']][] = $row['COLUMN_NAME'];
@@ -186,7 +182,7 @@ final class AeatOperationalReadinessInspector
             $found = array_values($keys[$table] ?? []);
             foreach ($expected as $columnsExpected) {
                 if (!in_array($columnsExpected, $found, true)) {
-                    throw new \RuntimeException('DEV_TEST_REQUIRED_UNIQUE_INDEX_MISSING');
+                    throw new \RuntimeException('AEAT_RUNTIME_REQUIRED_UNIQUE_INDEX_MISSING');
                 }
             }
         }
@@ -202,7 +198,7 @@ final class AeatOperationalReadinessInspector
               AND TABLE_NAME IN ('factura_registres','fiscal_queue','aeat_submission_attempt')")
             ->fetchAll(\PDO::FETCH_ASSOC);
         if (!is_array($observed)) {
-            throw new \RuntimeException('DEV_TEST_FISCAL_FOREIGN_KEYS_UNREADABLE');
+            throw new \RuntimeException('AEAT_RUNTIME_FISCAL_FOREIGN_KEYS_UNREADABLE');
         }
         $keys = [];
         foreach ($observed as $row) {
@@ -211,7 +207,7 @@ final class AeatOperationalReadinessInspector
                 || !is_string($row['COLUMN_NAME'] ?? null)
                 || !is_string($row['REFERENCED_TABLE_NAME'] ?? null)
                 || !is_string($row['REFERENCED_COLUMN_NAME'] ?? null)) {
-                throw new \RuntimeException('DEV_TEST_FISCAL_FOREIGN_KEYS_INVALID');
+                throw new \RuntimeException('AEAT_RUNTIME_FISCAL_FOREIGN_KEYS_INVALID');
             }
             $keys[$row['TABLE_NAME']][$row['COLUMN_NAME']] = [
                 $row['REFERENCED_TABLE_NAME'], $row['REFERENCED_COLUMN_NAME'],
@@ -227,7 +223,7 @@ final class AeatOperationalReadinessInspector
         ] as $table => $expected) {
             foreach ($expected as $column => $target) {
                 if (($keys[$table][$column] ?? null) !== $target) {
-                    throw new \RuntimeException('DEV_TEST_FISCAL_FOREIGN_KEY_MISMATCH');
+                    throw new \RuntimeException('AEAT_RUNTIME_FISCAL_FOREIGN_KEY_MISMATCH');
                 }
             }
         }
