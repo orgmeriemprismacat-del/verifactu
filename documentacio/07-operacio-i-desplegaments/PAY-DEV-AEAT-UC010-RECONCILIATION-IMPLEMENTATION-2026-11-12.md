@@ -63,6 +63,14 @@ El camí acceptat és preparar offline definicions i proves estàtiques, continu
 
 [Manifest de recuperació UC010 actualitzat](PAY-DEV-UC010-TRIGGER-RECOVERY-MANIFEST-2026-11-12.md).
 
+## Mandat posterior: facilitar el worker AEAT TEST sense noves BD (12/11/2026)
+
+El mandat explícit posterior substitueix la restricció preparatòria de **no editar el worker**: la responsable demana que pugui funcionar a DEV sense crear més bases de proves, sempre que no es perdin les comprovacions fiscals.
+
+S'ha creat una via **optativa, estrictament limitada a `sif_dev` + AEAT TEST**, amb `SIF_AEAT_DEV_KNOWN_DRIFT_TEST_ENABLED=1` i un gate operacional nou. No elimina ni modifica `MigrationRunner::inspect()` ni el seu resultat de drift; no autoritza producció, PRE ni enregistrar les 85 migracions o seed sense execució acreditada.
+
+Vegeu el [runbook del worker AEAT TEST amb discrepància coneguda](PAY-DEV-AEAT-WORKER-KNOWN-DRIFT-TEST-2026-11-12.md) i la decisió [EXEC-AEAT-DEV-KNOWN-DRIFT-TEST-2026-11-12-03](../../00-control/01-governanca/EXEC-AEAT-DEV-KNOWN-DRIFT-TEST-2026-11-12-03.md). **El codi encara no està desplegat ni provat contra Comvive i el flag queda OFF.** Les referències històriques d'aquest document a "worker intacte" són vàlides per a la fase inicial, no per al nou abast de la PR.
+
 ## Seqüència tècnica per preparar l'operació
 
 1. Conservar còpia restaurable de sif_dev i evidència V3/consulta de metadades. Mai reconstruir la cadena ni tocar les factures A2026/002925 i A2026/002926.
