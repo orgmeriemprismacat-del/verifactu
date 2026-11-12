@@ -1,5 +1,10 @@
 # INTRA DEV · Validar descomptes amb l’estructura original
 
+> **Correcció posterior de càrrega (12/11/2026):** s’ha reproduït un 503 en
+> combinar el controlador de la cua amb el bootstrap de sessió real. Les
+> proves d’aquest lliurament no exercien aquesta combinació. [Reparació,
+> regressió i aplicació incremental de dos fitxers](INTRA-DEV-DESCOMPTES-CUA-503-2026-11-12.md).
+
 **Data:** 12/11/2026 (Europe/Madrid).
 **Decisió:** [DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02](../../00-control/01-governanca/DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02.md).
 **Base de la correcció:** #1673 ja integrada a `1dd2f8c9773cd227a108371496d49ef1f02b03c3`,

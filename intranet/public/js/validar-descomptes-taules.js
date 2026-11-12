@@ -131,6 +131,30 @@
         }
         return body;
     }
+    async function readQueue(values) {
+        const message = values.action === 'detail'
+            ? 'No s’ha pogut consultar una validació pendent de confirmació. El reintent es conserva. Torna a prémer «Actualitzar pendents».'
+            : 'No s’han pogut carregar les inscripcions pendents. Torna a prémer «Actualitzar pendents».';
+        let response;
+        try { response = await request(queueUrl, values); }
+        catch (_) {
+            const error = new Error(message);
+            error.stopQueueRecovery = true;
+            throw error;
+        }
+        let body;
+        try { body = await response.json(); } catch (_) {}
+        if (!response.ok || body?.ok !== true) {
+            const error = new Error(response.status === 401
+                ? 'La sessió ha caducat. Torna a entrar per consultar les inscripcions; els reintents es conserven.'
+                : response.status === 403
+                    ? 'No tens permís per consultar les inscripcions pendents.'
+                    : message);
+            error.stopQueueRecovery = response.status === 401 || response.status === 403;
+            throw error;
+        }
+        return body;
+    }
     function validEntry(entry) {
         return entry && idValid(entry.id_insc)
             && ['name','surname','dni','email','course','edition','state']
@@ -255,27 +279,40 @@
         return row;
     }
     async function recoverMissing(panel) {
+        let failure = null;
         for (const key of Object.keys(pending)) {
             const [kind, id] = key.split(':');
             if (kind !== panel.kind || panel.rows.has(id)) continue;
-            const body = await post(queueUrl, {action:'detail',kind,idInsc:id,csrfToken:csrf.pending});
-            capabilities(panel, body);
-            if (body.result?.kind !== kind || !validEntry(body.result.entry) || body.result.entry.id_insc !== id) {
-                throw new Error('No s’ha pogut recuperar una validació pendent de confirmació.');
+            try {
+                const body = await readQueue({action:'detail',kind,idInsc:id,csrfToken:csrf.pending});
+                capabilities(panel, body);
+                if (body.result?.kind !== kind || !validEntry(body.result.entry) || body.result.entry.id_insc !== id) {
+                    throw new Error('No s’ha pogut recuperar una validació pendent de confirmació.');
+                }
+                renderRow(panel, body.result.entry);
+            } catch (error) {
+                // One unavailable enrollment must not hide the other saved
+                // requests. Keep every memo unchanged until its write is confirmed.
+                failure ||= error instanceof Error ? error.message : 'No s’ha pogut consultar una validació pendent de confirmació.';
+                // Lost transport or session/READ permission affects the whole
+                // recovery batch; avoid a timeout for each remaining memo.
+                if (error?.stopQueueRecovery === true) break;
             }
-            renderRow(panel, body.result.entry);
         }
+        return failure;
     }
     async function loadQueue(panel, reset) {
         if (panel.busy || [...panel.rows.values()].some(row => row.busy)) return;
         panel.busy = true;
         panel.refresh.disabled = true;
         panel.next.disabled = true;
+        // An earlier empty response is no longer authoritative while refreshing.
+        panel.empty.hidden = true;
         show(panel.status, 'Carregant inscripcions…');
         try {
             const fields = {action:'pending',kind:panel.kind,csrfToken:csrf.pending};
             if (!reset && panel.cursor) fields.cursor = panel.cursor;
-            const body = await post(queueUrl, fields);
+            const body = await readQueue(fields);
             const result = body.result;
             if (result?.kind !== panel.kind || !Array.isArray(result.entries) || result.entries.length > 50
                 || !result.entries.every(validEntry) || typeof result.has_more !== 'boolean'
@@ -287,9 +324,9 @@
             for (const entry of result.entries) renderRow(panel, entry);
             panel.cursor = result.next_cursor || '';
             panel.next.hidden = !result.has_more;
-            await recoverMissing(panel);
-            panel.empty.hidden = panel.rows.size > 0;
-            show(panel.status, panel.rows.size ? panel.rows.size + ' inscripcions carregades.' : '');
+            const recoveryFailure = await recoverMissing(panel);
+            panel.empty.hidden = panel.rows.size > 0 || recoveryFailure !== null;
+            show(panel.status, recoveryFailure || (panel.rows.size ? panel.rows.size + ' inscripcions carregades.' : ''), recoveryFailure !== null);
         } catch (error) {
             show(panel.status, error instanceof Error ? error.message : 'No es poden carregar les inscripcions.', true);
         } finally {

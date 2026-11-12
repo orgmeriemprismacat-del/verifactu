@@ -49,6 +49,8 @@ class Server {
         this.hold = null;
         this.modifyResponse = null;
         this.beforeMutation = null;
+        this.queueFailures = new Map();
+        this.mutationStatus = 200;
     }
     mutations() { return this.calls.filter(call => /sendMsgValidat/.test(call.url)); }
     async fetch(url, options = {}) {
@@ -65,6 +67,12 @@ class Server {
         if (pathname === '/ajax/alumnes/discountValidationQueue.php') {
             assert.equal(options.method, 'POST'); assert.equal(data.csrfToken, tokens.pending);
             assert.ok(['novices', 'discounts'].includes(data.kind));
+            const failure = this.queueFailures.get(data.action + ':' + data.kind + (data.idInsc ? ':' + data.idInsc : ''));
+            if (failure === 'network') throw new TypeError('Synthetic queue connection failed');
+            if (failure === 'timeout') throw Object.assign(new Error('Synthetic queue timeout'), { name: 'AbortError' });
+            if (failure === 'invalid-json') return { ok: true, status: 200,
+                json: async () => { throw new SyntaxError('Synthetic non-JSON reply'); } };
+            if (failure) return response({ ok: false, code: 'DISCOUNT_QUEUE_UNAVAILABLE' }, failure);
             if (data.action === 'detail') {
                 const entry = this.rows[data.kind].find(row => row.id_insc === data.idInsc);
                 if (!entry) return response({ ok: false }, 409);
@@ -103,7 +111,7 @@ class Server {
                 status: previous === 0 ? 'APPLIED' : 'ALREADY_APPLIED', validDesc: entry.legacy_status,
                 notificationStatus: 'PENDING', notificationSent: false, paymentLinkCreated: false,
             };
-            return response(this.modifyResponse ? this.modifyResponse(completed, call) : completed);
+            return response(this.modifyResponse ? this.modifyResponse(completed, call) : completed, this.mutationStatus);
         }
         if (pathname === '/ajax/alumnes/sifUsoc.php' && data.action === 'preview') {
             const row = this.rows.discounts.find(entry => entry.id_insc === data.idInsc);
@@ -269,6 +277,112 @@ function control(row, action) { assert.ok(row, 'expected row exists'); return ro
     page = await app(noStore, { failStorage: true });
     control(page.row('novices', 101), 'send')?.click(); await settle();
     equal(noStore.mutations().length, 0, 'no decision is sent when recovery cannot be saved');
+    page.close();
+
+    // Read failures must never be described as an uncertain mutation.
+    for (const failure of [503, 'network', 'invalid-json']) {
+        const unavailable = new Server();
+        unavailable.queueFailures.set('pending:novices', failure);
+        page = await app(unavailable);
+        const panel = page.document.querySelector('[data-validation-kind="novices"]');
+        const message = panel.querySelector('[data-role="queue-status"]').textContent;
+        check(message.includes('No s’han pogut carregar les inscripcions pendents')
+            && !message.includes('confirmar l’operació'), 'queue ' + failure + ' has a consultation error');
+        check(panel.querySelector('[data-role="empty"]').hidden, 'failed initial query never claims no results: ' + failure);
+        check(page.row('discounts', 201), 'another queue remains available after ' + failure);
+        equal(unavailable.mutations().length, 0, 'queue failure never performs a mutation: ' + failure);
+        page.close();
+    }
+    for (const status of [401, 403]) {
+        const denied = new Server();denied.queueFailures.set('pending:novices', status);
+        page = await app(denied);
+        const message = page.document.querySelector('[data-validation-kind="novices"] [data-role="queue-status"]').textContent;
+        check(message.includes(status === 401 ? 'La sessió ha caducat' : 'No tens permís per consultar'),
+            'queue ' + status + ' identifies the consultation boundary');
+        page.close();
+    }
+
+    const empty = new Server({novices:[],discounts:[]});
+    page = await app(empty);
+    const emptyPanel = page.document.querySelector('[data-validation-kind="novices"]');
+    const emptyMessage = emptyPanel.querySelector('[data-role="empty"]');
+    check(!emptyMessage.hidden, 'confirmed empty response can show no results');
+    empty.queueFailures.set('pending:novices', 503);
+    emptyPanel.querySelector('[data-action="refresh"]').click();
+    check(emptyMessage.hidden, 'refresh immediately hides the earlier empty result');
+    await settle();
+    check(emptyMessage.hidden && emptyPanel.querySelector('[data-role="queue-status"]').classList.contains('validation-error'),
+        'failed refresh cannot retain an earlier no-results claim');
+    empty.queueFailures.clear();empty.rows.novices=[fixtureRow(101,'NOVICE')];
+    emptyPanel.querySelector('[data-action="refresh"]').click();await settle();
+    check(page.row('novices',101)&&emptyMessage.hidden,'refresh after service recovery displays the pending enrollment');
+    empty.queueFailures.set('pending:novices',503);
+    emptyPanel.querySelector('[data-action="refresh"]').click();await settle();
+    check(page.row('novices',101)&&emptyMessage.hidden,'failed refresh preserves previously loaded rows without claiming an empty list');
+    equal(empty.mutations().length,0,'all refresh attempts remain read-only');
+    page.close();
+
+    const recovery = new Server({novices:[fixtureRow(101,'NOVICE',{
+        legacy_status:1,state:'VALIDATED',can_start_decision:false,decision_unavailable_reason:'NOT_PENDING',
+    })]});
+    const recoveryKey='discount-validation-tables:v1:'+actor;
+    const recoveryMemos={
+        'novices:999':{requestId:'11111111-1111-4111-8111-111111111111',decision:'1',channel:'NOVICE',stage:'decide'},
+        'novices:998':{requestId:'22222222-2222-4222-8222-222222222222',decision:'0',channel:'NOVICE',stage:'decide'},
+        'novices:101':{requestId:'33333333-3333-4333-8333-333333333333',decision:'1',channel:'NOVICE',stage:'decide'},
+    };
+    recovery.queueFailures.set('detail:novices:998',503);
+    page=await app(recovery,{saved:{[recoveryKey]:JSON.stringify(recoveryMemos)}});
+    equal(recovery.calls.filter(call=>call.data.action==='detail').map(call=>call.data.idInsc),['999','998','101'],
+        'detail 409 and 503 do not prevent recovery of later saved requests');
+    check(page.row('novices',101),'a later finalized enrollment remains available for its exact retry');
+    equal(JSON.parse(page.saved()[recoveryKey]),recoveryMemos,'failed and successful detail reads preserve all request IDs and decisions');
+    equal(recovery.mutations().length,0,'recovery consultation never automatically repeats a write');
+    const recoveryPanel=page.document.querySelector('[data-validation-kind="novices"]');
+    check(recoveryPanel.querySelector('[data-role="queue-status"]').textContent.includes('No s’ha pogut consultar una validació')
+        &&recoveryPanel.querySelector('[data-role="empty"]').hidden,'partial recovery reports a read problem without an empty claim');
+    control(page.row('novices',101),'send').click();await settle();
+    equal(recovery.mutations()[0].data.requestId,recoveryMemos['novices:101'].requestId,'recovered row uses its original write identity');
+    equal(recovery.mutations()[0].data.verificat,recoveryMemos['novices:101'].decision,'recovered row uses its original decision');
+    const remaining={...recoveryMemos};delete remaining['novices:101'];
+    equal(JSON.parse(page.saved()[recoveryKey]),remaining,'confirming one retry leaves every unavailable memo intact');
+    page.close();
+    const missingRecovery=new Server({novices:[]});
+    missingRecovery.queueFailures.set('detail:novices:998',503);
+    page=await app(missingRecovery,{saved:{[recoveryKey]:JSON.stringify(remaining)}});
+    const missingPanel=page.document.querySelector('[data-validation-kind="novices"]');
+    check(missingPanel.querySelector('[data-role="empty"]').hidden
+        &&missingPanel.querySelector('[data-role="queue-status"]').classList.contains('validation-error'),
+        'no recovered rows plus failed details is unavailable, not a confirmed empty result');
+    equal(JSON.parse(page.saved()[recoveryKey]),remaining,'all failed detail reads retain every saved memo');
+    equal(missingRecovery.mutations().length,0,'all failed detail reads still perform no mutations');
+    page.close();
+    for (const failure of ['network','timeout',401,403]) {
+        const stopped=new Server({novices:[fixtureRow(101,'NOVICE',{
+            legacy_status:1,state:'VALIDATED',can_start_decision:false,decision_unavailable_reason:'NOT_PENDING',
+        })]});
+        stopped.queueFailures.set('detail:novices:999',failure);
+        page=await app(stopped,{saved:{[recoveryKey]:JSON.stringify(recoveryMemos)}});
+        equal(stopped.calls.filter(call=>call.data.action==='detail').map(call=>call.data.idInsc),['999'],
+            'global detail failure stops remaining recovery requests: '+failure);
+        equal(JSON.parse(page.saved()[recoveryKey]),recoveryMemos,
+            'global detail failure retains every memo unchanged: '+failure);
+        check(page.document.querySelector('[data-validation-kind="novices"] [data-role="empty"]').hidden
+            &&!page.row('novices',101),'interrupted recovery does not claim a complete or empty result: '+failure);
+        page.close();
+    }
+
+    const uncertain = new Server();uncertain.mutationStatus=503;
+    page=await app(uncertain);const uncertainRow=page.row('discounts',201);
+    control(uncertainRow,'send').click();await settle();
+    check(uncertainRow.querySelector('.validation-row-status').textContent.includes('No s’ha pogut confirmar l’operació. Torna-ho a provar amb la mateixa validació.'),
+        'actual mutation uncertainty keeps its original message');
+    const uncertainRequest=uncertain.mutations()[0].data;
+    check(Object.values(page.saved()).some(value=>value.includes(uncertainRequest.requestId)),
+        'mutation 503 keeps its saved retry identity');
+    uncertain.mutationStatus=200;control(uncertainRow,'send').click();await settle();
+    equal(uncertain.mutations()[1].data.requestId,uncertainRequest.requestId,'mutation retry after 503 preserves identity');
+    equal(uncertain.mutations()[1].data.verificat,uncertainRequest.verificat,'mutation retry after 503 preserves decision');
     page.close();
     console.log('PASS ' + passed + ' validation table DOM assertions (actual PHP view and JS; jsdom/synthetic API)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

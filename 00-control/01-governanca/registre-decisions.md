@@ -1,3 +1,7 @@
+## 2026-11-12 · Validar descomptes: reparar el 503 de la cua de pendents
+
+Continuació tècnica de `DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02`, arran de la incidència de Meriem: el missatge d’operació no confirmada apareix en carregar la pantalla i no es veu una inscripció pendent. El bootstrap de sessió real sobreescrivia `$root` i el controlador cercava dependències a `app/app`, retornant 503 abans de consultar els pendents. Rutes d’inclusió independents, error de lectura propi i regressió amb el bootstrap real; es conserven consultes originals, `apartats`, CSRF i reintents. [Causa, proves, dos fitxers de runtime i desplegament pendent](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-CUA-503-2026-11-12.md). No canvia cap regla comercial, fiscal ni de permisos.
+
 ## 2026-11-12 · UC020b/UC116: correcció tècnica de l’acció de custòdia
 
 Continuació de `DEC-UC020B-PROVA-DOCUMENTAL-MATRICULA-2026-11-03-01`, sense nova política ni ampliació de permisos. El log aportat per Meriem i la reproducció PHP identifiquen la col·lisió de `$action` en carregar `sif/config/discount-evidence.php`: una pujada `submit` acabava en previsualització i 403. La configuració s’aïlla mantenint l’ACL d’Intranet i el grant WEB exclusiu `SUBMIT_EVIDENCE`. [Causa, procedència, proves i aplicació a PAY-DEV](../../documentacio/04-casos-us/UC-020b/76-custodia-accio-config-scope-2026-11-12.md). Implementat/provat localment; desplegament pendent. Cap canvi de dades, permisos, flags o regles fiscals.
