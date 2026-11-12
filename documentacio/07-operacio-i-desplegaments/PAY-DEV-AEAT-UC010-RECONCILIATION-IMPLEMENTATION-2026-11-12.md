@@ -47,6 +47,14 @@ UC090 `ACTION_CODE VARCHAR(40) NOT NULL` satisfà l'amplada. Ledger encara **60*
 
 **Decisió:** NO-GO migracions massives, DDL, seed, triggers, root i AEAT fins que la prova aïllada i la conciliació estiguin aprovades.
 
+## Grant actual verificat: 16 triggers UC010 absents
+
+Després de la V5, `SHOW GRANTS FOR CURRENT_USER()` amb `sif_env_dev@localhost` confirma `GRANT ALL PRIVILEGES ON sif_dev.*`. Com que això inclou `TRIGGER`, la lectura `information_schema.TRIGGERS=0` **acredita absència física dels 16 triggers UC010 a DEV**, no una falta de visibilitat. No acredita per què no hi són ni qui els va ometre.
+
+L'actor **no** disposa de `SUPER` global a través d'aquest grant; amb `log_bin=1` i `log_bin_trust_function_creators=0` cal provar l'autorització de creació amb administrador i `DEFINER` persistent de mínims permisos. No assignar `root` com a `DEFINER` ni elevar el runtime.
+
+Vegeu el [manifest dels 16 triggers UC010, origen de les definicions i ordre d'instal·lació per provar en fixture](PAY-DEV-UC010-TRIGGER-RECOVERY-MANIFEST-2026-11-12.md). Existeix un parell `BEFORE INSERT` a `sif_version_activation` l'ordre del qual és rellevant: `validate_insert` abans de `validate_chain`. **No executar els 16 directament a DEV ni registrar les migracions històriques per equivalència.** El bloqueig `SCHEMA_AUDIT` es manté independentment d'aquest diagnòstic.
+
 ## Seqüència tècnica per preparar l'operació
 
 1. Conservar còpia restaurable de sif_dev i evidència V3/consulta de metadades. Mai reconstruir la cadena ni tocar les factures A2026/002925 i A2026/002926.
