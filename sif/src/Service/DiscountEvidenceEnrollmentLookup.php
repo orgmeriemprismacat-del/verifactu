@@ -26,7 +26,7 @@ final class DiscountEvidenceEnrollmentLookup
                  WHERE o.SOURCE_CHANNEL='WEB' AND o.SOURCE_TYPE='INSCRIPCIO'
                    AND o.SOURCE_ID=? AND v.DISCOUNT_TYPE IN ('5','6','7','8')
                    AND v.STATUS IN ('PENDING','APPROVED','REJECTED')
-                   AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))='UC020B_WEB_PENDING_V1'
+                   AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')
                    AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING'
                  LIMIT 2"
             );
@@ -46,7 +46,9 @@ final class DiscountEvidenceEnrollmentLookup
                 throw SifException::forbidden('UC116 enrollment evidence unavailable.');
             // Reuse the same actor/action/expiry/revocation and operation/subject
             // binding that preview/download enforce. A role is never a case grant.
-            $this->access->assertAllowed($actor,$validation,$operation,$subject,'READ_EVIDENCE',$roles);
+            if(!$this->access->allowed($actor,$validation,$operation,$subject,'READ_EVIDENCE',$roles)
+                &&!$this->access->allowed($actor,$validation,$operation,$subject,'DECIDE_DISCOUNT',$roles))
+                throw SifException::forbidden('UC116 enrollment case access denied.');
             return ['uuid_validation'=>$validation,'id_insc'=>$id];
         } catch(PDOException $error) {
             throw SifException::unavailable('UC116 enrollment lookup unavailable.');

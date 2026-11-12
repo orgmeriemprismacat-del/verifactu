@@ -39,7 +39,7 @@ final class NovicePromotionDeliveryAttemptService
                 $db,
                 'SELECT e.UUID_ENTITLEMENT, e.STATUS AS RIGHT_STATUS, e.CODE_HASH,
                         e.EXPIRES_AT, e.HOLDER_PARTY_KEY,
-                        g.ORIGIN_UUID_OPERATION, g.AVAILABLE_AMOUNT,
+                        g.ORIGIN_UUID_OPERATION, g.AVAILABLE_AMOUNT, g.ORIGINAL_CASH_AMOUNT,
                         v.STATUS AS VALIDATION_STATUS,
                         op.SOURCE_ID AS ENROLLMENT_ID, op.STATUS AS ORIGIN_STATUS,
                         op.NET_AMOUNT AS ORIGIN_NET_AMOUNT,
@@ -137,7 +137,7 @@ final class NovicePromotionDeliveryAttemptService
             $right = $this->one(
                 $db,
                 'SELECT e.UUID_ENTITLEMENT, e.STATUS AS RIGHT_STATUS, e.CODE_HASH, e.EXPIRES_AT,
-                        e.HOLDER_PARTY_KEY, g.ORIGIN_UUID_OPERATION, g.AVAILABLE_AMOUNT,
+                        e.HOLDER_PARTY_KEY, g.ORIGIN_UUID_OPERATION, g.AVAILABLE_AMOUNT, g.ORIGINAL_CASH_AMOUNT,
                         v.STATUS AS VALIDATION_STATUS, op.SOURCE_ID AS ENROLLMENT_ID,
                         op.STATUS AS ORIGIN_STATUS, op.NET_AMOUNT AS ORIGIN_NET_AMOUNT,
                         p.EMAIL AS VERIFIED_EMAIL, p.VERIFIED_AT,
@@ -296,63 +296,13 @@ final class NovicePromotionDeliveryAttemptService
             throw SifException::conflict('Promotional owner does not match the JASOM participant.');
         }
 
-        $sourceId = trim((string) $right['ENROLLMENT_ID']);
-        if ($sourceId === '' || !ctype_digit($sourceId) || (int) $sourceId < 1) {
-            throw SifException::conflict('Invalid original JASOM enrollment.');
+        $original = $this->cents((string) ($right['ORIGINAL_CASH_AMOUNT'] ?? ''));
+        if ($this->cents((string) $right['AVAILABLE_AMOUNT']) > $original) {
+            throw SifException::conflict('Promotional available value exceeds the original grant.');
         }
-
-        // Re-evaluate all distinct original F1/F2 invoices and confirmed CASH,
-        // not just the initial invoice (which may be a partial installment).
-        $invoices = $this->many(
-            $db,
-            "SELECT f.UUID_FACTURA, f.TOTAL, f.ESTAT_FACTURA, f.ESTAT_COBRAMENT
-             FROM factura f
-             WHERE f.TIPUS_FACTURA IN ('F1', 'F2')
-               AND EXISTS (
-                   SELECT 1 FROM fact_rels r
-                   WHERE r.UUID_FACTURA = f.UUID_FACTURA
-                     AND r.SOURCE_TYPE = 'INSCRIPCIO' AND r.SOURCE_ID = ?
-               )
-             ORDER BY f.DATA_EMISSIO, f.UUID_FACTURA FOR UPDATE",
-            [(int) $sourceId]
+        NovicePromotionPaidContractGuard::assertReconciled(
+            $db, (string) $right['ORIGIN_UUID_OPERATION'], $original
         );
-
-        $netInvoices = 0;
-        $netCash = 0;
-        foreach ($invoices as $invoice) {
-            if ($invoice['ESTAT_FACTURA'] !== 'ISSUED'
-                || $invoice['ESTAT_COBRAMENT'] !== 'PAID'
-            ) {
-                throw SifException::conflict('JASOM original invoice is not fully paid.');
-            }
-            $invoiceTotal = $this->cents((string) $invoice['TOTAL']);
-            if ($invoiceTotal <= 0) {
-                throw SifException::conflict('Invalid original JASOM invoice value.');
-            }
-
-            $payment = $this->one(
-                $db,
-                "SELECT COALESCE(SUM(CASE
-                    WHEN pt.TIPUS_MOVIMENT = 'CHARGE' THEN pa.IMPORT_ASSIGNAT
-                    WHEN pt.TIPUS_MOVIMENT = 'REFUND' THEN -pa.IMPORT_ASSIGNAT
-                    ELSE 0 END), 0) AS NET_CASH
-                 FROM payment_allocation pa
-                 JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-                 WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'",
-                [(string) $invoice['UUID_FACTURA']]
-            );
-            $cash = $this->cents((string) ($payment['NET_CASH'] ?? '0.00'));
-            if ($cash !== $invoiceTotal) {
-                throw SifException::conflict('Refunded or missing JASOM installment prevents delivery.');
-            }
-            $netInvoices += $invoiceTotal;
-            $netCash += $cash;
-        }
-
-        $expected = $this->cents((string) $right['ORIGIN_NET_AMOUNT']);
-        if ($expected <= 0 || $netInvoices !== $expected || $netCash !== $expected) {
-            throw SifException::conflict('Full original JASOM payment is no longer reconciled.');
-        }
     }
 
     private function cents(string $amount): int
@@ -384,3 +334,4 @@ final class NovicePromotionDeliveryAttemptService
         }
     }
 }
+

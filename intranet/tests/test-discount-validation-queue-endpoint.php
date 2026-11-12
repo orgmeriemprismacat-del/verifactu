@@ -163,8 +163,8 @@ PHP);
     $check($run($fixture)['body']['result']['entries'][0]['can_start_decision']===true,'novice JASOM candidate');
     $fixture['rows'][0][8]='OTHER';
     $entry=$run($fixture)['body']['result']['entries'][0];
-    $check(!$entry['can_start_decision'] && $entry['decision_unavailable_reason']==='UNSUPPORTED_NOVICE_COURSE',
-        'non-JASOM course remains readable without advertising unsupported decision');
+    $check($entry['can_start_decision'] && $entry['decision_channel']==='NOVICE' && $entry['decision_unavailable_reason']===null,
+        'non-JASOM course exposes supported administrative validation');
     $fixture=$base; $fixture['env']=['SIF_UC019_SECRETARIA_DEV_ENABLED'=>'0',
         'SIF_UC020B_SECRETARIA_DEV_ENABLED'=>'0','SIF_NOVICE_SECRETARY_DECISION_ENABLED'=>'0'];
     $result=$run($fixture);

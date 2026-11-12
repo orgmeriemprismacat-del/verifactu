@@ -123,25 +123,8 @@ final class SensitiveDiscountProjectionFinalizer
                 || !in_array(($work['STATUS']??null),[SensitiveDiscountProjectionPayload::READY,SensitiveDiscountProjectionPayload::DONE],true)) {
                 throw SifException::conflict('UC020b review/projection work is absent or contradictory.');
             }
-            try { $reviewPayload=json_decode((string)($reviews[0]['PAYLOAD_JSON']??''),true,32,JSON_THROW_ON_ERROR); }
-            catch(\JsonException $error){$reviewPayload=null;}
-            if(!is_array($reviewPayload)
-                || ($reviewPayload['actor']??null)!==(string)$case['VALIDATED_BY']
-                || ($reviewPayload['validation']??null)!==$validation
-                || ($reviewPayload['operation']??null)!==$operationId
-                || ($reviewPayload['subject']??null)!==(string)$case['SUBJECT_PARTY_KEY']
-                || ($reviewPayload['decision']??null)!==(string)$case['STATUS']
-                || !self::sha($reviewPayload['content_hash']??null)) {
-                throw SifException::conflict('UC020b REVIEW and validated case are not bound.');
-            }
-            $reviewCanonical=json_encode([
-                'actor'=>$reviewPayload['actor'],'validation'=>$validation,
-                'operation'=>$operationId,'subject'=>$reviewPayload['subject'],
-                'decision'=>$reviewPayload['decision'],'content_hash'=>$reviewPayload['content_hash']
-            ],JSON_THROW_ON_ERROR);
-            if(!hash_equals((string)$reviews[0]['PAYLOAD_HASH'],hash('sha256',$reviewCanonical))) {
-                throw SifException::conflict('UC020b REVIEW journal digest changed.');
-            }
+            $reviewPayload=DiscountEvidenceReviewRecord::decode($case,$reviews[0]);
+            DiscountEvidenceReviewRecord::assertCustody($sifDb,$case,$reviews[0],$reviewPayload);
             $stage=(string)$work['STATUS'];
             $payload=SensitiveDiscountProjectionPayload::decodeVerified(
                 $work['PAYLOAD_JSON']??null,$work['PAYLOAD_HASH']??null,$stage

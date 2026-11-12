@@ -138,38 +138,8 @@ final class SensitiveDiscountProjectionPreflight
             || ($work[0]['UUID_VALIDATION'] ?? null) !== $uuidValidation) {
             throw SifException::conflict('UC020b requires one pending UC116 projection journal.');
         }
-        try { $payload = json_decode((string) ($work[0]['PAYLOAD_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR); }
-        catch (\JsonException $e) { $payload = null; }
-        if (!is_array($payload)
-            || ($payload['validation'] ?? null) !== $uuidValidation
-            || ($payload['operation'] ?? null) !== $operationId
-            || ($payload['subject'] ?? null) !== (string) ($case['SUBJECT_PARTY_KEY'] ?? '')
-            || ($payload['actor'] ?? null) !== (string) $case['VALIDATED_BY']
-            || ($payload['decision'] ?? null) !== (string) $case['STATUS']
-            || !preg_match('/^[a-f0-9]{64}$/D', (string) ($payload['content_hash'] ?? ''))
-            || !preg_match('/^[a-f0-9]{64}$/D', (string) ($work[0]['PAYLOAD_HASH'] ?? ''))) {
-            throw SifException::conflict('UC020b review journal is inconsistent or altered.');
-        }
-        // JSON columns can normalize key order; reconstruct the exact ordered
-        // UC-116 payload contract before verifying the stored payload hash.
-        $reviewCanonical = json_encode([
-            'actor' => $payload['actor'],
-            'validation' => $uuidValidation,
-            'operation' => $operationId,
-            'subject' => $case['SUBJECT_PARTY_KEY'],
-            'decision' => $case['STATUS'],
-            'content_hash' => $payload['content_hash'],
-        ], JSON_THROW_ON_ERROR);
-        if (!hash_equals((string) $work[0]['PAYLOAD_HASH'], hash('sha256', $reviewCanonical))) {
-            throw SifException::conflict('UC020b UC116 review payload hash does not match.');
-        }
-        $evidence = $this->rows($sifDb,
-            'SELECT * FROM discount_evidence WHERE UUID_VALIDATION=? LIMIT 2', [$uuidValidation]);
-        if (count($evidence) !== 1 || !is_array($evidence[0])
-            || ($evidence[0]['UUID_EVIDENCE'] ?? null) !== (string)$work[0]['UUID_EVIDENCE']) {
-            throw SifException::conflict('UC020b reviewed evidence is missing or ambiguous.');
-        }
-        DiscountEvidenceReviewedCustody::assertReviewed($sifDb, $case, $evidence[0], $payload['content_hash'], false);
+        $payload=DiscountEvidenceReviewRecord::decode($case,$work[0]);
+        DiscountEvidenceReviewRecord::assertCustody($sifDb,$case,$work[0],$payload,false);
 
         $quote = ($this->resolveQuote)($sifDb, $case, $operation, $web);
         if (!is_array($quote)) {

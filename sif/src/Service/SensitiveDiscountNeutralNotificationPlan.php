@@ -15,6 +15,7 @@ use Prisma\Sif\Exception\SifException;
  */
 final class SensitiveDiscountNeutralNotificationPlan
 {
+    public const SECRETARY_EMAIL='resguard.secretaria@formacio.prisma.cat';
     public function __construct(
         private string $templateCode,
         private string $templateVersion
@@ -34,8 +35,10 @@ final class SensitiveDiscountNeutralNotificationPlan
      */
     public function build(
         array $case, array $operation, array $review, array $projection,
-        array $verifiedReceipt, string $trustedStudentEmail
+        array $verifiedReceipt, string $trustedStudentEmail, string $recipientType = 'ALUMNE'
     ): array {
+        if(!in_array($recipientType,['ALUMNE','SECRETARIA'],true))throw SifException::validation('UC020b notice recipient type invalid.');
+        $reviewPayload=DiscountEvidenceReviewRecord::decode($case,$review);
         $validation = $case['UUID_VALIDATION'] ?? null;
         $operationId = $case['UUID_OPERATION'] ?? null;
         $id = $operation['SOURCE_ID'] ?? null;
@@ -54,7 +57,7 @@ final class SensitiveDiscountNeutralNotificationPlan
             || ($review['UUID_VALIDATION'] ?? null) !== $validation
             || ($review['STATUS'] ?? null) !== 'DONE'
             || !self::sha($review['PAYLOAD_HASH'] ?? null)
-            || !self::uuid($evidence)
+            || (!self::uuid($evidence) && !DiscountEvidenceReviewRecord::withoutEvidence($reviewPayload))
             || ($projection['WORK_KIND'] ?? null) !== 'PRICE_PROJECTION'
             || ($projection['UUID_VALIDATION'] ?? null) !== $validation
             || ($projection['UUID_EVIDENCE'] ?? null) !== $evidence
@@ -74,7 +77,7 @@ final class SensitiveDiscountNeutralNotificationPlan
                     || !in_array($verifiedReceipt['discount_type'] ?? null, [0, 1], true)))) {
             throw SifException::conflict('UC020b neutral notice requires a reconciled completed review and price.');
         }
-        $recipient = strtolower(trim($trustedStudentEmail));
+        $recipient = $recipientType==='SECRETARIA' ? self::SECRETARY_EMAIL : strtolower(trim($trustedStudentEmail));
         if ($recipient === '' || filter_var($recipient, FILTER_VALIDATE_EMAIL) === false
             || strpbrk($recipient, "\r\n") !== false) {
             throw SifException::conflict('UC020b notification recipient was not verified from WEB.');
@@ -84,16 +87,16 @@ final class SensitiveDiscountNeutralNotificationPlan
         $administrativeReview=is_array($projectionPayload)
             && ($projectionPayload['schema'] ?? null)===SensitiveDiscountProjectionPayload::REVIEW_SCHEMA;
         $plan = [
-            'idempotency_key' => 'NOTIFY|UC020B|PRICE_CONFIRMED|ID_INSC:' . $id,
-            'template_code' => $this->templateCode,
+            'idempotency_key' => 'NOTIFY|UC020B|PRICE_CONFIRMED|ID_INSC:' . $id . ($recipientType==='SECRETARIA'?'|SECRETARIA':''),
+            'template_code' => $recipientType==='SECRETARIA'?'COURSE_PRICE_UPDATED_SECRETARIA':$this->templateCode,
             'template_version' => $this->templateVersion,
-            'recipient_type' => 'ALUMNE',
+            'recipient_type' => $recipientType,
             'recipient_hash' => hash('sha256', $recipient),
             'correlation_id' => 'UC020B|ID_INSC:' . $id,
             'payload' => [
                 'source_type' => 'COURSE_PRICE_UPDATED',
                 'inscription_id' => $id,
-                'recipient_resolution' => 'WEB_INSCRIPTION_EMAIL_HASH',
+                'recipient_resolution' => $recipientType==='SECRETARIA'?'SECRETARY_RECEIPT_EMAIL_HASH':'WEB_INSCRIPTION_EMAIL_HASH',
                 // Historical V1 notices keep their old meaning. V2 does not
                 // fabricate a student confirmation after the manual review.
                 'price_reconfirmed' => !$administrativeReview,

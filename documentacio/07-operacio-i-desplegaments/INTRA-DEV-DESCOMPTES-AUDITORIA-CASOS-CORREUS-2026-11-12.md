@@ -1,5 +1,7 @@
 # INTRA DEV · Auditoria dels casos de validació i dels correus
 
+**Seguiment:** aquesta auditoria es conserva com a fotografia de #1719/#1720. La instrucció posterior «donc implementa i arregla» es desenvolupa al [lliurament de compleció de casos i correus](INTRA-DEV-DESCOMPTES-COMPLECIO-2026-11-12.md), amb implementació, evidència local i límits de desplegament separats. Les mancances de la matriu següent descriuen el codi auditat, no l’estat resultant de la correcció.
+
 **Data:** 12/11/2026. **Codi auditat:** `main@05f5698ae8f7799cc61aac17b969091a90595240` (#1719).
 **Motiu:** Meriem demana si tots els casos es validen correctament i si s’envien
 els correus que pertoquen. Continuació de

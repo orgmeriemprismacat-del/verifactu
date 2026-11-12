@@ -20,7 +20,7 @@ final class LegacyNoviceDecisionWriter
     public function apply(mysqli $webDb, int $idInsc, int $verificat): array
     {
         if ($idInsc < 1 || !in_array($verificat, [0, 1], true)) {
-            throw new InvalidArgumentException('Invalid JASOM enrollment or secretary decision.');
+            throw new InvalidArgumentException('Invalid enrollment or secretary decision.');
         }
 
         $desired = $verificat === 1 ? 1 : 2;
@@ -34,11 +34,11 @@ final class LegacyNoviceDecisionWriter
                 "SELECT r.VALIDAT
                  FROM recent_titulat r
                  INNER JOIN inscripcions i ON i.ID = r.ID_INSC
-                 WHERE r.ID_INSC = ? AND i.CURS = 'JASOM'
+                 WHERE r.ID_INSC = ?
                  LIMIT 2 FOR UPDATE"
             );
             if ($stmt === false) {
-                throw new RuntimeException('Cannot lock JASOM novice validation record.');
+                throw new RuntimeException('Cannot lock novice validation record.');
             }
 
             try {

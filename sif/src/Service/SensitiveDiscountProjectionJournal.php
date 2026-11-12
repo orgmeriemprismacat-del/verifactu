@@ -110,13 +110,8 @@ final class SensitiveDiscountProjectionJournal
                 throw SifException::conflict('UC020b review was already projected or reclassified.');
             }
             $this->assertReview($case, $review);
-            $evidence = $this->one($db,
-                'SELECT * FROM discount_evidence WHERE UUID_EVIDENCE=? FOR UPDATE', [$review['UUID_EVIDENCE']]);
-            if ($evidence === null || $evidence['UUID_EVIDENCE'] !== $review['UUID_EVIDENCE']) {
-                throw SifException::conflict('UC020b reviewed evidence is missing.');
-            }
-            $reviewPayload = json_decode((string)$review['PAYLOAD_JSON'], true, 32, JSON_THROW_ON_ERROR);
-            DiscountEvidenceReviewedCustody::assertReviewed($db, $case, $evidence, $reviewPayload['content_hash']);
+            $reviewPayload=DiscountEvidenceReviewRecord::decode($case,$review);
+            DiscountEvidenceReviewRecord::assertCustody($db,$case,$review,$reviewPayload);
             $this->assertAmountsAndFingerprint($case, $operation, $review, $proposal);
             if (($this->assertFreshQuote)($db, $case, $operation, $proposal) !== true) {
                 throw SifException::unavailable('UC020b fresh authoritative quote is not verified.');
@@ -171,8 +166,8 @@ final class SensitiveDiscountProjectionJournal
             }
             $duplicate = $this->all($db,
                 "SELECT REQUEST_ID FROM discount_evidence_work
-                 WHERE WORK_KIND='PRICE_PROJECTION' AND UUID_EVIDENCE=? LIMIT 2 FOR UPDATE",
-                [$review['UUID_EVIDENCE']]);
+                 WHERE WORK_KIND='PRICE_PROJECTION' AND UUID_VALIDATION=? LIMIT 2 FOR UPDATE",
+                [$validation]);
             if ($duplicate !== []) {
                 throw SifException::conflict('UC020b projection already exists for this reviewed evidence.');
             }
@@ -280,27 +275,9 @@ final class SensitiveDiscountProjectionJournal
         }
     }
 
-    private function assertReview(array $case, array $review): void
+    private function assertReview(array $case,array $review):void
     {
-        try { $p = json_decode((string)$review['PAYLOAD_JSON'], true, 32, JSON_THROW_ON_ERROR); }
-        catch (\JsonException $e) { $p = null; }
-        if (!is_array($p)
-            || ($p['validation'] ?? null) !== $case['UUID_VALIDATION']
-            || ($p['operation'] ?? null) !== $case['UUID_OPERATION']
-            || ($p['subject'] ?? null) !== $case['SUBJECT_PARTY_KEY']
-            || ($p['decision'] ?? null) !== $case['STATUS']
-            || ($p['actor'] ?? null) !== $case['VALIDATED_BY']
-            || preg_match('/^[a-f0-9]{64}$/D', (string)($p['content_hash'] ?? '')) !== 1) {
-            throw SifException::conflict('UC020b review payload does not match the case.');
-        }
-        $canonical = json_encode([
-            'actor'=>$p['actor'], 'validation'=>$p['validation'],
-            'operation'=>$p['operation'], 'subject'=>$p['subject'],
-            'decision'=>$p['decision'], 'content_hash'=>$p['content_hash'],
-        ], JSON_THROW_ON_ERROR);
-        if (!hash_equals((string)$review['PAYLOAD_HASH'], hash('sha256',$canonical))) {
-            throw SifException::conflict('UC020b persisted review hash changed.');
-        }
+        DiscountEvidenceReviewRecord::decode($case,$review);
     }
 
     private function one(\PDO $db, string $sql, array $params): ?array

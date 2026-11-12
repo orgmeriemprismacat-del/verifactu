@@ -15,6 +15,10 @@ use Prisma\Sif\Service\NovicePromotionSecretaryDecisionProjector;
 use Prisma\Sif\Service\NovicePromotionSecretaryNotificationPlan;
 use Prisma\Sif\Service\NovicePromotionSecretaryNotificationService;
 use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
+use Prisma\Sif\Service\NoviceSecretaryOperationResolver;
+use Prisma\Sif\Service\NoviceSecretaryNotificationRecipient;
+use Prisma\Sif\Service\NoviceSecretaryReviewEvidence;
+use Prisma\Sif\Service\DiscountValidationPaymentAccess;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -60,35 +64,41 @@ try {
     }
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
-    if (!in_array($action, ['begin_decision', 'project_decision'], true)) {
+    if (!in_array($action, ['begin_decision', 'project_decision', 'review_evidence', 'payment_access'], true)) {
         throw SifException::validation('Unknown novice promotion action');
     }
-    DiscountSectionIntranetAcl::authorize($config, $actor, 'uc111', $action);
+    $acl = DiscountSectionIntranetAcl::authorize($config, $actor, 'uc111', $action);
 
-    $requestId = requiredRequestId($payload['request_id'] ?? null);
     $idInsc = positiveInt($payload['id_insc'] ?? null, 'Invalid novice enrollment ID');
+    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $actorId = trim((string) ($actor['actor_id'] ?? ''));
+    if ($action === 'review_evidence') {
+        $evidence = (new NoviceSecretaryReviewEvidence())->read(
+            $db, $legacyDb, $idInsc, $actorId, (array) $actor['roles'], $acl->evidenceRolesByAction(),
+            (string) getenv('SIF_NOVICE_EVIDENCE_PRIVATE_ROOT'),
+            (string) getenv('SIF_NOVICE_EVIDENCE_RETENTION_POLICY_CODE'),
+            isset($_SERVER['DOCUMENT_ROOT']) ? (string) $_SERVER['DOCUMENT_ROOT'] : null
+        );
+        JsonResponse::send(['ok'=>true, 'evidence'=>$evidence]);
+        return;
+    }
+    if ($action === 'payment_access') {
+        \Prisma\Sif\Service\NoviceSecretaryPaymentReadiness::assertReady($db,$legacyDb,$idInsc,true);
+        JsonResponse::send(['ok'=>true,'id_insc'=>$idInsc,
+            'payment_access'=>(new DiscountValidationPaymentAccess())->create($db,$legacyDb,$idInsc)]);
+        return;
+    }
+    $requestId = requiredRequestId($payload['request_id'] ?? null);
     $desiredValidat = $action === 'begin_decision'
         ? requiredNoviceDecision($payload['desired_validat'] ?? null)
         : null;
 
-    $stmt = $db->prepare(
-        "SELECT UUID_OPERATION
-         FROM commercial_operation
-         WHERE SOURCE_TYPE = 'CURS'
-           AND SOURCE_ID = ?
-           AND PRODUCT_TYPE = 'CURS'
-           AND PRODUCT_CODE = 'JASOM'
-         ORDER BY CREATED_AT, UUID_OPERATION"
-    );
-    $stmt->execute([(string) $idInsc]);
-    $operations = $stmt->fetchAll(PDO::FETCH_COLUMN);
-
-    if (count($operations) !== 1) {
-        throw SifException::conflict('A single staged JASOM operation is required for novice decision projection.');
-    }
-
-    $legacyDb = ConnectionFactory::makeLegacy($config);
-    $actorId = trim((string) ($actor['actor_id'] ?? ''));
+    // Resolve only the novice purpose, keeping documentary operations separate.
+    // Outside JASOM the resolver creates an explicitly non-financial review.
+    $secretaryEmail = NoviceSecretaryNotificationRecipient::fromConfig($config);
+    $context = (new NoviceSecretaryOperationResolver(new UuidGenerator()))
+        ->resolve($db, $legacyDb, $idInsc, $actorId);
+    $operations = [$context['uuid_operation']];
     $journal = new NoviceSecretaryDecisionJournalRepository(
         new UuidGenerator(),
         new NoviceSecretaryDecisionJournalPolicy()
@@ -98,9 +108,9 @@ try {
         // Prevent a WEB commit for an unrelated or ambiguously mapped SIF
         // participant. This is a preflight, not a cross-DB atomic transaction.
         $legacyPreflight = $legacyDb->prepare(
-            "SELECT i.DNI, r.VALIDAT
+            "SELECT i.DNI, i.CURS, r.VALIDAT
              FROM inscripcions i JOIN recent_titulat r ON r.ID_INSC = i.ID
-             WHERE i.ID = ? AND i.CURS = 'JASOM' LIMIT 2"
+             WHERE i.ID = ? LIMIT 2"
         );
         $legacyPreflight->execute([$idInsc]);
         $legacyRows = $legacyPreflight->fetchAll(PDO::FETCH_ASSOC);
@@ -117,6 +127,7 @@ try {
             ? strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim((string) $participants[0]['NIF_CIF'])))
             : '';
         if ($legacyId === '' || $sifId === '' || $legacyId !== $sifId
+            || ($legacyRows[0]['CURS'] ?? null) !== $context['course_code']
             || !in_array($legacyRows[0]['VALIDAT'], [0, 1, 2, '0', '1', '2'], true)
             || (int) $legacyRows[0]['VALIDAT'] !== 0
                 && (int) $legacyRows[0]['VALIDAT'] !== $desiredValidat
@@ -138,7 +149,7 @@ try {
     $legacyDecision = $legacyDb->prepare(
         "SELECT r.VALIDAT FROM recent_titulat r
          JOIN inscripcions i ON i.ID = r.ID_INSC
-         WHERE r.ID_INSC = ? AND i.CURS = 'JASOM'"
+         WHERE r.ID_INSC = ?"
     );
     $legacyDecision->execute([$idInsc]);
     $legacyRows = $legacyDecision->fetchAll(PDO::FETCH_COLUMN);
@@ -155,11 +166,6 @@ try {
         );
     $journal->confirmProjection($db, $legacyDb, $requestId, $actorId);
 
-    $secretaryEmail = (string) (($config['novice_promotion'] ?? [])['secretary_notification_email'] ?? '');
-    if (filter_var($secretaryEmail, FILTER_VALIDATE_EMAIL) === false) {
-        throw SifException::conflict('UC111 secretary notification recipient is not configured.');
-    }
-
     (new NovicePromotionSecretaryNotificationService(
         new NotificationOutboxRepository(new UuidGenerator()),
         new NovicePromotionSecretaryNotificationPlan(),
@@ -174,6 +180,8 @@ try {
         'decision' => $decision,
         'journal' => $journalState,
         'notification_outbox_queued' => true,
+        'course_code' => $context['course_code'],
+        'promotion_eligible' => $context['promotion_eligible'],
     ]);
 } catch (Throwable $exception) {
     JsonResponse::fromThrowable($exception);

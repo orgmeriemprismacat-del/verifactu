@@ -22,7 +22,8 @@ final class SifInternalDiscountEvidenceClient
             throw new RuntimeException('Invalid UC116 authenticated actor.',401);
         $roles=array_values(array_unique($roles));
         foreach($roles as $r)if(!is_string($r)||!preg_match('/^[A-Z0-9][A-Z0-9_.:-]{0,63}$/D',$r))throw new RuntimeException('Invalid UC116 actor role.',401);
-        if(!in_array($payload['action']??null,['submit','preview','download','resolve'],true))throw new InvalidArgumentException('Unknown UC116 action.');
+        if(!in_array($payload['action']??null,['submit','preview','download','resolve',
+            'prepare-enrollment','review-state','resolve-without-evidence','payment-access'],true))throw new InvalidArgumentException('Unknown UC116 action.');
         $body=json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
         if(strlen($body)>3000000)throw new InvalidArgumentException('UC116 request is too large.');
         $random=random_bytes(16);$random[6]=chr((ord($random[6])&0x0f)|0x40);$random[8]=chr((ord($random[8])&0x3f)|0x80);

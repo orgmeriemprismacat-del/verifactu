@@ -149,7 +149,7 @@ final class NovicePromotionInvoiceLinkServiceTest
               NET_AMOUNT, PRICE_SNAPSHOT_JSON, TAX_SNAPSHOT_JSON)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
-            $operation, 'NOVICE|LINK|OP|' . $operation, 'ENROLLMENT', 'WEB',
+            $operation, 'NOVICE|JASOM|INSCRIPCIO:10', 'ENROLLMENT', 'WEB',
             'CURS', '10', 'CURS', 'JASOM', 'BILLABLE', 'NOVICE_DECIDED',
             $operationStatus, 'EUR', '120.00', '0.00', '120.00', '{}', '{}',
         ]);
@@ -160,22 +160,23 @@ final class NovicePromotionInvoiceLinkServiceTest
              VALUES (?, ?, ?, ?, ?, ?)'
         )->execute([$operation, 'student:linker:canonical', 'PARTICIPANT', '12345678Z', 'Persona de prova', '{}']);
 
-        if ($validationStatus !== null) {
-            $db->prepare(
-                'INSERT INTO discount_validation
-                 (UUID_VALIDATION, UUID_OPERATION, DISCOUNT_TYPE, SUBJECT_PARTY_KEY,
-                  STATUS, RULE_VERSION, RULE_SNAPSHOT_JSON, REQUESTED_AT,
-                  VALIDATED_AT, VALIDATED_BY, IDEMPOTENCY_KEY)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            )->execute([
-                (new UuidGenerator())->generate(), $operation, NovicePromotionGrantService::VALIDATION_TYPE,
-                'student:linker:canonical', $validationStatus,
-                NovicePromotionGrantService::RULE_VERSION, '{}', '2026-09-01 10:00:00',
-                $validationStatus === 'VALIDATED' ? '2026-09-02 10:00:00' : null,
-                $validationStatus === 'VALIDATED' ? 'secretaria-test' : null,
-                'NOVICE|LINK|VALIDATION|' . $operation,
-            ]);
-        }
+        // A staged novice origin has its explicit pending validation too;
+        // an unrelated CURS/JASOM operation is not a novice staging record.
+        $validationStatus ??= 'PENDING';
+        $db->prepare(
+            'INSERT INTO discount_validation
+             (UUID_VALIDATION, UUID_OPERATION, DISCOUNT_TYPE, SUBJECT_PARTY_KEY,
+              STATUS, RULE_VERSION, RULE_SNAPSHOT_JSON, REQUESTED_AT,
+              VALIDATED_AT, VALIDATED_BY, IDEMPOTENCY_KEY)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            (new UuidGenerator())->generate(), $operation, NovicePromotionGrantService::VALIDATION_TYPE,
+            'student:linker:canonical', $validationStatus,
+            NovicePromotionGrantService::RULE_VERSION, '{}', '2026-09-01 10:00:00',
+            $validationStatus === 'VALIDATED' ? '2026-09-02 10:00:00' : null,
+            $validationStatus === 'VALIDATED' ? 'secretaria-test' : null,
+            'NOVICE|LINK|VALIDATION|' . $operation,
+        ]);
 
         if ($firstPayment > 0) {
             $this->payment($db, $invoice, $firstPayment . '.00', 'FIRST-INSTALLMENT');

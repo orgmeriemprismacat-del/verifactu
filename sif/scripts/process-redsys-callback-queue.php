@@ -214,7 +214,11 @@ try {
                 new NotificationOutboxRepository(new UuidGenerator())
             )
         ),
-        'USOC_ALUMNE' => static fn () => new RedsysUsocInvoiceService($notifications, new LegacyUsocSnapshotRepository(), new LegacyUsocInvoicePayloadBuilder(), $redsysPayloads, $invoiceService),
+        'USOC_ALUMNE' => static fn () => new RedsysUsocInvoiceService(
+            $notifications, new LegacyUsocSnapshotRepository(), new LegacyUsocInvoicePayloadBuilder(),
+            $redsysPayloads, $invoiceService,
+            novicePostcommit: \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
+        ),
     ];
     // An unset opt-in does not register the source at all: no fallback
     // from a withdrawn debt into another fiscal/payment handler.

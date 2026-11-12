@@ -12,6 +12,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\UsocSecretaryNoticeDeliverySource;
+use Prisma\Sif\Service\UsocSecretaryNoticeMail;
 use Prisma\Sif\Service\DiscountSecretaryLegacySmtpProfile;
 use Prisma\Sif\Service\NotificationPhpMailerTransport;
 use Prisma\Sif\Service\CourseLegacyNoticePolicy;
@@ -55,7 +56,8 @@ try {
         $stmt = $sif->query(
             "SELECT UUID_NOTIFICATION FROM notification_outbox "
             . "WHERE STATUS = 'PENDING' AND TEMPLATE_CODE IN "
-            . "('USOC_VALIDATION_APPROVED_ALUMNE', 'USOC_VALIDATION_REJECTED_ALUMNE') "
+            . "('USOC_VALIDATION_APPROVED_ALUMNE', 'USOC_VALIDATION_REJECTED_ALUMNE', "
+            . "'USOC_VALIDATION_APPROVED_SECRETARIA', 'USOC_VALIDATION_REJECTED_SECRETARIA') "
             . "AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6)) "
             . "ORDER BY CREATED_AT, ID LIMIT 1"
         );
@@ -84,18 +86,13 @@ try {
         ], JSON_THROW_ON_ERROR), PHP_EOL;
         exit(0);
     }
-    if ($status !== 'PENDING' || (string) $outbox['RECIPIENT_TYPE'] !== 'ALUMNE'
+    if ($status !== 'PENDING' || !in_array($outbox['RECIPIENT_TYPE'], ['ALUMNE', 'SECRETARIA'], true)
         || (string) $outbox['TEMPLATE_VERSION'] !== 'v1'
         || $outbox['UUID_PAYMENT'] !== null || $outbox['UUID_FACTURA'] !== null) {
         throw SifException::conflict('Invalid USOC decision notice');
     }
     $sourceGuard = new UsocSecretaryNoticeDeliverySource();
     $validated = $sourceGuard->load($sif, $web, $uuid);
-    $payload = $validated['payload'];$row = $validated['row'];
-    $idInsc = $payload['inscription_id'];$idpag = $payload['idpag'];
-    $desired = $payload['desired_valid_desc'];$requestId = $payload['request_id'];
-    $model = $validated['denial_offer'] === null ? $payload['payment_model']
-        : \Prisma\Sif\Service\UsocSecretaryDenialOffer::accessModel($validated['denial_offer']);
     if (!$send) {
         // No student address, token or private details in dry-run output.
         echo json_encode([
@@ -123,39 +120,8 @@ try {
     $smtp['dev_test_recipient'] = $qaEmail;
     $transport = new NotificationPhpMailerTransport($smtp);
 
-    $paymentUrl = null;
-    {
-        $bearer = \Prisma\Sif\Service\UsocSecretaryPaymentAccessService::issueToken(
-            $idInsc, $idpag, $model, (string) $outbox['RECIPIENT_HASH'], $requestId
-        );
-        $paymentUrl = 'https://pay-dev.prisma.cat/pagament/' . $bearer;
-    }
-    $decisionApproved = $desired === 1;
-    $subject = $decisionApproved
-        ? 'Afiliació USOC validada'
-        : 'Afiliació USOC denegada';
-    $description = $decisionApproved
-        ? 'Secretaria ha confirmat l afiliacio USOC. Pots revisar la matricula i les dades de facturacio'
-            . ' a l enllac segur de sota, valid durant 24 hores. El checkout comprovara el preu i el saldo abans de pagar.'
-            . ' Aquest avis no acredita cap pagament. Si caduca, contacta amb secretaria.'
-        : 'Secretaria no ha pogut validar l afiliacio USOC. T oferim la tarifa '
-            . ($validated['denial_offer']['target_type'] === 1 ? 'Alumne PrisMa' : 'ordinaria')
-            . ', amb un import total de ' . $validated['denial_offer']['net_amount']
-            . ' EUR a carrec teu i 0.00 EUR a carrec de USOC. Revisa i confirma l oferta al checkout abans de pagar.'
-            . ' L enllac es valid 24 hores; si caduca, contacta amb secretaria.';
-    $name = htmlspecialchars(trim((string) ($row['NOM'] ?? '') . ' ' . (string) ($row['COGNOMS'] ?? '')), ENT_QUOTES, 'UTF-8');
-    $html = '<p><strong>DEV / simulació de notificació USOC</strong></p>'
-        . '<p>Benvolgut/da ' . $name . ',</p><p>'
-        . htmlspecialchars($description, ENT_QUOTES, 'UTF-8') . '</p>';
-    $text = "DEV / prova de comunicació USOC\n" . $description;
-    if ($paymentUrl !== null) {
-        $html .= '<p><a href="' . htmlspecialchars($paymentUrl, ENT_QUOTES, 'UTF-8')
-            . '">Revisar matricula i pagament</a></p>';
-        $text .= "\n" . $paymentUrl;
-    }
-
-    $message = ['to' => strtolower(trim((string) $row['CORREU'])), 'subject' => $subject,
-        'html' => $html, 'text' => $text, 'attachments' => []];
+    $mail = new UsocSecretaryNoticeMail();
+    $message = $mail->compose($web, $validated, $smtp);
 
     $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
     $claim = $delivery->claim($sif, $uuid, 'SMTP');
@@ -172,6 +138,8 @@ try {
             || !hash_equals((string) $fresh['notice']['RECIPIENT_HASH'], (string) $outbox['RECIPIENT_HASH'])) {
             throw SifException::conflict('USOC delivery source changed after claim');
         }
+        // Re-read the complete WEB registration content immediately before SMTP.
+        $message = $mail->compose($web, $fresh, $smtp);
     } catch (Throwable $sourceChanged) {
         // No SMTP handoff has happened. Mark a known pre-send conflict; do not
         // confuse it with ambiguous acceptance or retry it automatically.

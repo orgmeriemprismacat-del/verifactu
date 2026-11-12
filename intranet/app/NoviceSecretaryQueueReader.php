@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-/** Read-only JASOM queue. No document paths, identity documents or payment rights. */
+/** Read-only novice queue. No document paths, identity documents or payment rights. */
 final class NoviceSecretaryQueueReader
 {
-    private const SELECT = 'SELECT i.ID, i.`ANY`, i.MES, i.NOM, i.COGNOMS, '
+    private const SELECT = 'SELECT i.ID, i.`ANY`, i.MES, i.NOM, i.COGNOMS, i.CURS, '
         . 'MIN(r.VALIDAT), MAX(r.VALIDAT), COUNT(*) '
         . 'FROM recent_titulat r INNER JOIN inscripcions i ON i.ID = r.ID_INSC ';
-    private const GROUP = ' GROUP BY i.ID, i.`ANY`, i.MES, i.NOM, i.COGNOMS ';
+    private const GROUP = ' GROUP BY i.ID, i.`ANY`, i.MES, i.NOM, i.COGNOMS, i.CURS ';
 
     public static function id(mixed $raw, bool $allowZero = false): int
     {
@@ -23,7 +23,7 @@ final class NoviceSecretaryQueueReader
     public function pending(ConnexioWeb $web, int $after = 0): array
     {
         self::id($after, true);
-        $stmt = $web->prepare(self::SELECT . "WHERE i.CURS = 'JASOM' AND i.ID > ?"
+        $stmt = $web->prepare(self::SELECT . 'WHERE i.ID > ?'
             . self::GROUP . 'HAVING SUM(CASE WHEN r.VALIDAT = 0 THEN 1 ELSE 0 END) > 0 '
             . 'ORDER BY i.ID ASC LIMIT 51');
         $rows = $this->execute($stmt, $after, 51);
@@ -37,7 +37,7 @@ final class NoviceSecretaryQueueReader
     public function detail(ConnexioWeb $web, int $id): array
     {
         self::id($id);
-        $stmt = $web->prepare(self::SELECT . "WHERE i.CURS = 'JASOM' AND i.ID = ?"
+        $stmt = $web->prepare(self::SELECT . 'WHERE i.ID = ?'
             . self::GROUP . 'LIMIT 2');
         $rows = $this->execute($stmt, $id, 2);
         if (count($rows) !== 1) {
@@ -55,8 +55,8 @@ final class NoviceSecretaryQueueReader
         if (!is_int($expected) || $expected < 0 || $expected > $maximum) {
             throw new RuntimeException('UC111_QUEUE_RESULT_SIZE_INVALID', 503);
         }
-        $idInsc=$year=$month=$name=$surname=$minimum=$maximumState=$records=null;
-        if (!$stmt->bind_result($idInsc,$year,$month,$name,$surname,$minimum,$maximumState,$records)) {
+        $idInsc=$year=$month=$name=$surname=$course=$minimum=$maximumState=$records=null;
+        if (!$stmt->bind_result($idInsc,$year,$month,$name,$surname,$course,$minimum,$maximumState,$records)) {
             throw new RuntimeException('UC111_QUEUE_BIND_FAILED', 503);
         }
         $rows = [];
@@ -73,7 +73,7 @@ final class NoviceSecretaryQueueReader
             $rows[] = [
                 'id_insc' => (string) $entryId,
                 'name' => trim(self::text($name) . ' ' . self::text($surname)),
-                'course' => 'JASOM',
+                'course' => self::text($course),
                 'edition' => self::text($year) . '-' . self::text($month),
                 'legacy_status' => $status,
                 'state' => match ($status) { 0 => 'PENDING', 1 => 'VALIDATED', 2 => 'REJECTED', default => 'REVIEW_REQUIRED' },

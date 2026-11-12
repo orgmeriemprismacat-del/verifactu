@@ -190,4 +190,11 @@ try {
 } finally {
     foreach ($saved as $key => $value) { $value === false ? putenv($key) : putenv($key . '=' . $value); }
 }
+foreach(['prepare-enrollment','review-state','resolve-without-evidence','payment-access','grant-current-case'] as $action) {
+    $check(Acl::permissionFor('uc116',$action)==='WRITE','New documentary action has explicit WRITE boundary: '.$action);
+    $check(Acl::fromDatabase(new DiscountAclPdo(),$writeActor,'uc116',$action,'development') instanceof Acl,'Current apartats rechecked for '.$action);
+    $deny(fn()=>Acl::fromDatabase(new DiscountAclPdo(),$readActor,'uc116',$action,'development'),403,'READ cannot invoke '.$action);
+}
+$check(Acl::fromDatabase(new DiscountAclPdo(),$readActor,'uc111','review_evidence','development') instanceof Acl,'Qualification reader uses READ without price rights');
+$deny(fn()=>Acl::fromDatabase(new DiscountAclPdo(),$readActor,'uc111','payment_access','development'),403,'Qualification READ cannot renew payment access');
 echo 'Discount section SIF independent ACL: ' . $passed . " PASS / 0 FAIL; synthetic PDO, no network or user data.\n";

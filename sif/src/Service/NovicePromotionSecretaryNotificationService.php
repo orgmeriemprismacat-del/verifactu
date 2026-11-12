@@ -47,7 +47,8 @@ final class NovicePromotionSecretaryNotificationService
             $sifRows = $this->many(
                 $sifDb,
                 "SELECT op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_TYPE, op.PRODUCT_CODE,
-                        op.STATUS AS OPERATION_STATUS,
+                        op.STATUS AS OPERATION_STATUS, op.OPERATION_TYPE, op.CLASSIFICATION,
+                        op.PRICE_SNAPSHOT_JSON, op.UUID_INTENT, op.UUID_PAYMENT, op.UUID_FACTURA,
                         dv.STATUS AS DECISION_STATUS, dv.SUBJECT_PARTY_KEY,
                         cp.PARTY_KEY, cp.NIF_CIF
                  FROM commercial_operation op
@@ -69,19 +70,16 @@ final class NovicePromotionSecretaryNotificationService
             $idRaw = trim((string) $sif['SOURCE_ID']);
             if ((string) $sif['SOURCE_TYPE'] !== 'CURS'
                 || (string) $sif['PRODUCT_TYPE'] !== 'CURS'
-                || (string) $sif['PRODUCT_CODE'] !== 'JASOM'
                 || $idRaw === ''
                 || !ctype_digit($idRaw)
                 || (int) $idRaw < 1
-                || !in_array((string) $sif['OPERATION_STATUS'], [
-                    'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
-                ], true)
                 || !in_array((string) $sif['DECISION_STATUS'], ['VALIDATED', 'REJECTED'], true)
                 || trim((string) $sif['PARTY_KEY']) === ''
                 || (string) $sif['PARTY_KEY'] !== (string) $sif['SUBJECT_PARTY_KEY']
             ) {
                 throw SifException::conflict('JASOM decision has not been consistently projected.');
             }
+            NoviceSecretaryOperationPolicy::assertProjected($sif);
 
             $legacyRows = $this->many(
                 $legacyDb,
@@ -96,7 +94,7 @@ final class NovicePromotionSecretaryNotificationService
                 ? NovicePromotionLegacyStatus::fromDatabase($legacyRows[0]['VALIDAT'] ?? null)
                 : null;
             if (count($legacyRows) !== 1
-                || (string) $legacyRows[0]['CURS'] !== 'JASOM'
+                || (string) $legacyRows[0]['CURS'] !== (string) $sif['PRODUCT_CODE']
                 || !in_array($legacyStatus, [1, 2], true)
                 || $this->identity((string) $legacyRows[0]['DNI']) === ''
                 || $this->identity((string) $legacyRows[0]['DNI'])
@@ -114,7 +112,8 @@ final class NovicePromotionSecretaryNotificationService
                 (int) $idRaw,
                 (string) $sif['DECISION_STATUS'],
                 (string) $legacyRows[0]['CORREU'],
-                $this->secretaryEmail
+                $this->secretaryEmail,
+                (string) $sif['PRODUCT_CODE']
             );
 
             $results = [];

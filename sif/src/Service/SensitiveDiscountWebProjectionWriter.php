@@ -137,12 +137,7 @@ final class SensitiveDiscountWebProjectionWriter
             if ($reviewPayload['actor'] !== (string)$case['VALIDATED_BY']) {
                 throw SifException::conflict('UC020b WEB writer reviewer mismatch.');
             }
-            $proofs = self::rows($sifDb,
-                'SELECT * FROM discount_evidence WHERE UUID_VALIDATION=? LIMIT 2 FOR UPDATE', [$proposal['uuid_validation']]);
-            if (count($proofs) !== 1 || ($proofs[0]['UUID_EVIDENCE'] ?? null) !== $review[0]['UUID_EVIDENCE']) {
-                throw SifException::conflict('UC020b reviewed documentary evidence is missing or ambiguous.');
-            }
-            DiscountEvidenceReviewedCustody::assertReviewed($sifDb, $case, $proofs[0], $reviewPayload['content_hash']);
+            DiscountEvidenceReviewRecord::assertCustody($sifDb,$case,$review[0],$reviewPayload);
             if (($this->verifyFreshQuote)($sifDb,$case,$op,$proposal) !== true) {
                 throw SifException::unavailable('UC020b WEB writer quote is not freshly confirmed.');
             }
@@ -362,31 +357,11 @@ final class SensitiveDiscountWebProjectionWriter
     }
 
     /** @return array<string,mixed> */
-    private static function reviewPayload(array $work, array $case, array $proposal): array
+    private static function reviewPayload(array $work,array $case,array $proposal):array
     {
-        try { $payload = json_decode((string)($work['PAYLOAD_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR); }
-        catch (\JsonException $error) { $payload = null; }
-        if (!is_array($payload)
-            || ($payload['validation'] ?? null) !== $proposal['uuid_validation']
-            || ($payload['operation'] ?? null) !== $proposal['uuid_operation']
-            || ($payload['subject'] ?? null) !== (string)$case['SUBJECT_PARTY_KEY']
-            || ($payload['decision'] ?? null) !== (string)$case['STATUS']
-            || !is_string($payload['content_hash'] ?? null)
-            || !preg_match('/^[a-f0-9]{64}$/D',$payload['content_hash'])) {
-            throw SifException::conflict('UC020b WEB review journal binding malformed.');
-        }
-        $canon = json_encode([
-            'actor'=>$payload['actor'] ?? null,
-            'validation'=>$payload['validation'],
-            'operation'=>$payload['operation'],
-            'subject'=>$payload['subject'],
-            'decision'=>$payload['decision'],
-            'content_hash'=>$payload['content_hash'],
-        ], JSON_THROW_ON_ERROR);
-        if (!is_string($payload['actor'] ?? null)
-            || !hash_equals((string)($work['PAYLOAD_HASH'] ?? ''), hash('sha256',$canon))) {
-            throw SifException::conflict('UC020b WEB review journal checksum mismatch.');
-        }
+        $payload=DiscountEvidenceReviewRecord::decode($case,$work);
+        if($payload['validation']!==$proposal['uuid_validation']||$payload['operation']!==$proposal['uuid_operation'])
+            throw SifException::conflict('UC020b WEB review proposal changed.');
         return $payload;
     }
 
