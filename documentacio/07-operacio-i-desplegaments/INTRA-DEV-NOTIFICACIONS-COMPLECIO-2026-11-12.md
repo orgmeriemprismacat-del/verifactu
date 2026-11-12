@@ -1,6 +1,7 @@
 # INTRA DEV · Notificacions: productors i proves locals — 12/11/2026
 
-**Candidata #1691**, reconciliada amb `main@eacb2202a`. Desenvolupament en branca;
+**Candidata #1691**, reconciliada inicialment amb `main@eacb2202a` i, després de publicar,
+amb `main@05f5698ae` (#1719). Desenvolupament en branca;
 sense fusió, desplegament, DDL live, secret configurat, flags o cron operatius.
 [Encàrrec i límits](../../00-control/01-governanca/EXEC-INTRA-NOTIFICACIONS-CONTINUACIO-2026-11-12-01.md).
 
@@ -148,3 +149,12 @@ credencial sintètica. **No acredita** el TLS, Apache/rewrite, login corporatiu,
 permisos/fitxers del hosting, HMAC real WEB/SIF, entrega SMTP, FTP o desplegament.
 La prova SIF real entre hosts continua pendent; el seu projector s'ha provat
 localment, sense connectar a PAY-DEV.
+
+## Última reconciliació de main
+
+La incorporació de #1719 preserva íntegrament la reparació de la cua de
+descomptes; només el registre de decisions requeria conciliació manual.
+El runtime de notificacions és byte-idèntic al candidat provat. Reexecutats
+els runners offline de notificacions, la nova regressió de bootstrap de la
+cua (51 comprovacions) i les taules DOM de descomptes (93 comprovacions), PASS.
+No s’ha modificat la seva política, dades ni desplegament.

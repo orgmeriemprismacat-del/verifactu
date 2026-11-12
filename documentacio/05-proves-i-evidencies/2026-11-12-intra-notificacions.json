@@ -158,5 +158,13 @@
     "web/app/inc/WebErrorNotificationLogger.php": "5a3779130c1290a7e429b9e289aadf75944948c1",
     "web/config/error-notifications.runtime.example.ini": "1b67b3fc605d879bffb72b75643665dfc0a47f5c",
     "web/public/ajax/errorNotificationsFeed.php": "702eb5df19c837449db5f9f45464aa67a6125ff2"
+  },
+  "last_reconciled_main": "05f5698ae8f7799cc61aac17b969091a90595240",
+  "last_reconciliation_checks": {
+    "notification_runtime_unchanged_since": "00806255483cf133fe030aee0fad39c4373490d5",
+    "offline_notifications": "PASS",
+    "main_discount_queue_real_bootstrap_synthetic": 51,
+    "main_discount_table_dom_synthetic": 93,
+    "hosting_verified": false
   }
 }
