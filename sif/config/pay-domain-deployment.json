@@ -408,6 +408,7 @@
     "src/Contract/StudentProfileAuthorizationPolicyInterface.php",
     "src/Database/ConnectionFactory.php",
     "src/Database/CommercialOperationPartyDocumentCapacityGuard.php",
+    "src/Database/AeatOperationalReadinessInspector.php",
     "src/Database/MigrationRunner.php",
     "src/Database/MigrationReconciliationPlan.php",
     "src/Database/MigrationTriggerInventory.php",
