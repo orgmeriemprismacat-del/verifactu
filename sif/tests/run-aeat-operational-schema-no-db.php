@@ -68,10 +68,6 @@ $required = [
         'ATTEMPT_NO','ENVIRONMENT','ENDPOINT_CODE','RELEASE_ID','REQUEST_HASH',
         'EVIDENCE_ID','STATUS','EVIDENCE_RESPONSE_SHA256','EVIDENCE_HTTP_STATUS'],
     'aeat_worker_state'=>['ID','NEXT_SEND_AT'],
-    'sif_version_state'=>['ID','ACTIVE_UUID_VERSION','LOCK_VERSION'],
-    'sif_version'=>['UUID_VERSION','STATUS'],
-    'sif_declaration'=>['UUID_DECLARATION','STATUS'],
-    'sif_version_activation'=>['UUID_VERSION'],
 ];
 $typed=[
     'factura_registres.HASH_FACT'=>['char(64)','NO'],
