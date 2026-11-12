@@ -1,6 +1,6 @@
 <?php
 
-use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner, AeatDevTestKnownDriftGate};
+use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner, AeatOperationalReadinessInspector};
 use Prisma\Sif\Repository\FiscalQueueMetricsRepository;
 use Prisma\Sif\Service\{AeatPreflight, AeatQueueOperationalAlerts};
 use Prisma\Sif\Service\InvoiceTypeCoverageAuditService;
@@ -56,10 +56,11 @@ $saveDevReport = static function (array $result): bool {
         'ok' => ($result['ok'] ?? false) === true,
         'ready_to_send' => ($result['ready_to_send'] ?? false) === true,
         'status' => ($result['ready_to_send'] ?? false) === true && ($result['ok'] ?? false) === true
-            ? ((($result['dev_test_known_drift_gate'] ?? false) === true)
-                ? 'LIMITED_DEV_TEST_READY_NO_SEND' : 'READY_NO_SEND')
+            ? (($result['migration_audit_checked'] ?? false) === true
+                ? 'READY_NO_SEND' : 'AEAT_OPERATIONAL_READY_NO_SEND')
             : 'REVIEW_REQUIRED',
-        'dev_test_known_drift_gate' => ($result['dev_test_known_drift_gate'] ?? false) === true,
+        'migration_audit_checked' => ($result['migration_audit_checked'] ?? false) === true,
+        'aeat_operational_ready' => ($result['checks']['aeat_operational_ready'] ?? false) === true,
         'checks' => $checks,
         'schema_failed_total' => is_int($result['schema_failed_total'] ?? null)
             ? $result['schema_failed_total'] : null,
@@ -205,10 +206,10 @@ $result = [
             && preg_match('/^[a-z][a-z0-9_]{1,79}$/D', $key) === 1
             && (($preflight['checks'][$key] ?? false) !== true)
     ), 0, 30)),
-    'schema_audit' => ['failed_check_count' => null, 'failed_check_keys' => []],
-    // Keep the original schema_ready=false whenever the full ledger audit
-    // fails. A DEV TEST exception must never be reported as full SIF readiness.
-    'dev_test_known_drift_gate' => false,
+    'schema_audit' => ['status' => 'NOT_RUN', 'failed_check_count' => null, 'failed_check_keys' => []],
+    // Historical migration audit is a separate deployment concern. It remains
+    // required for PRE/PROD; DEV AEAT TEST uses only the operational contract.
+    'migration_audit_checked' => false,
     'error_stage' => null,
     'environment' => $config['env'] ?? 'local',
     'aeat_mode' => $config['aeat']['mode'] ?? 'disabled',
@@ -221,34 +222,43 @@ $result = [
 try {
     $stage = 'SIF_DATABASE';
     $db = ConnectionFactory::make($config);
-    $stage = 'SCHEMA_AUDIT';
-    $migrationRunner = new MigrationRunner(dirname(__DIR__) . '/database');
-    $schemaChecks = $migrationRunner->inspect($db);
-    // Expose only public schema-check identifiers, never SQL or credentials.
-    $failedSchemaChecks = array_keys(array_filter($schemaChecks,
-        static fn ($passed): bool => $passed !== true));
-    $result['schema_failed_total'] = count($failedSchemaChecks);
-    $result['schema_failed_checks'] = array_slice($failedSchemaChecks, 0, 40);
-    $result['schema_audit'] = [
-        'failed_check_count' => count($failedSchemaChecks),
-        'failed_check_keys' => array_slice($failedSchemaChecks, 0, 30),
-        'truncated' => count($failedSchemaChecks) > 30,
-    ];
-    $result['checks']['schema_ready'] = $failedSchemaChecks === [];
-    if (!$result['checks']['schema_ready']) {
-        if (AeatDevTestKnownDriftGate::enabled($config)) {
-            $stage = 'DEV_TEST_KNOWN_DRIFT_GATE';
-            // Distinct from schema_ready: this only allows bounded test-mode
-            // readiness after a full global fiscal chain verification.
-            $bridge = (new AeatDevTestKnownDriftGate())
-                ->assertReady($db, $migrationRunner, $schemaChecks);
-            $result['dev_test_known_drift_gate'] = true;
-            $result['checks']['aeat_dev_test_operational_ready'] =
-                ($bridge['full_chain_verified'] ?? false) === true;
-        } else {
+    // Dedicated AEAT runtime readiness, independent of the global history
+    // ledger: critical schema shape, FKs, unique keys and full fiscal chain.
+    $stage = 'AEAT_OPERATIONAL_AUDIT';
+    $operational = (new AeatOperationalReadinessInspector())
+        ->inspect($db, (string) ($config['env'] ?? ''));
+    $result['checks']['aeat_operational_ready'] = ($operational['ready'] ?? false) === true;
+    $result['full_global_chain_prechecked'] =
+        ($operational['full_chain_verified'] ?? false) === true;
+    if (!$result['checks']['aeat_operational_ready']) {
+        throw new \RuntimeException('AEAT operational readiness is not verified.');
+    }
+
+    // Retain the historical migration audit for PRE and PROD. DEV's AEAT TEST
+    // path does not need the unrelated 85 migration-ledger registrations.
+    if (in_array(($config['env'] ?? null), ['preproduction', 'production'], true)) {
+        $stage = 'SCHEMA_AUDIT';
+        $schemaChecks = (new MigrationRunner(dirname(__DIR__) . '/database'))->inspect($db);
+        $failedSchemaChecks = array_keys(array_filter($schemaChecks,
+            static fn ($passed): bool => $passed !== true));
+        $result['migration_audit_checked'] = true;
+        $result['schema_failed_total'] = count($failedSchemaChecks);
+        $result['schema_failed_checks'] = array_slice($failedSchemaChecks, 0, 40);
+        $result['schema_audit'] = [
+            'status' => $failedSchemaChecks === [] ? 'PASS' : 'FAILED',
+            'failed_check_count' => count($failedSchemaChecks),
+            'failed_check_keys' => array_slice($failedSchemaChecks, 0, 30),
+            'truncated' => count($failedSchemaChecks) > 30,
+        ];
+        $result['checks']['schema_ready'] = $failedSchemaChecks === [];
+        if (!$result['checks']['schema_ready']) {
             $result['alerts'][] = 'SCHEMA_NOT_READY';
-            throw new \RuntimeException('SIF schema is not ready for AEAT preflight.');
+            throw new \RuntimeException('SIF deployment audit is not ready.');
         }
+    } else {
+        $result['schema_audit']['status'] = 'NOT_EVALUATED_FOR_AEAT_TEST';
+        // Historical schema_ready remains FALSE because it was NOT audited.
+        // This is distinct from aeat_operational_ready (verified above).
     }
 
     $stage = 'QUEUE_READ';
@@ -283,12 +293,14 @@ try {
         (new AeatQueueOperationalAlerts())->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)
     );
 
-    $result['ok'] = $preflight['ready'] && $result['alerts'] === [];
+    $result['ok'] = $preflight['ready']
+        && ($result['checks']['aeat_operational_ready'] ?? false) === true
+        && $result['alerts'] === [];
     $result['ready_to_send'] = $result['ok'];
 } catch (\Throwable $exception) {
     // Never return DB/schema/credential details in an exportable diagnostic.
-    if (($stage ?? '') === 'DEV_TEST_KNOWN_DRIFT_GATE') {
-        $result['alerts'][] = 'DEV_TEST_KNOWN_DRIFT_GATE_REJECTED';
+    if (($stage ?? '') === 'AEAT_OPERATIONAL_AUDIT') {
+        $result['alerts'][] = 'AEAT_OPERATIONAL_AUDIT_FAILED';
     }
     $result['database_error'] = 'DATABASE_OR_SCHEMA_CHECK_FAILED';
     $result['error_stage'] = $stage ?? 'UNKNOWN';
