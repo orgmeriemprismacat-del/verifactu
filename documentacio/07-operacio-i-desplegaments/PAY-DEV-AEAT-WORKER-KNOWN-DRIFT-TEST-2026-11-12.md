@@ -18,8 +18,8 @@ La V5 i `SHOW GRANTS` acrediten 0 triggers UC010 a DEV amb visibilitat efectiva.
 
 ### Condicions indispensables de la via especial
 
-1. `SIF_ENV=development`, `aeat.mode=test`, esquema exacte `sif_dev`, compte exacte `sif_env_dev@localhost`, més `SIF_AEAT_DEV_KNOWN_DRIFT_TEST_ENABLED=1` a configuració privada.
-2. Catàleg **exacte** de les 85 SQL V3 encara pendents i les 2 SQL noves de PR #1724; 60 hashes registrats vàlids, 0 seeds registrats, cap SQL nou desconegut ni discrepància de hash, cap error addicional d'esquema.
+1. `SIF_ENV=development`, `aeat.mode=test`, esquema exacte `sif_dev`, compte exacte `sif_env_dev@localhost`, més `SIF_AEAT_DEV_KNOWN_DRIFT_TEST_ENABLED=1` a configuració privada. Les dues banderes d'habilitació són **independents**: el flag de drift no envia res; el flag d'enviament continua desactivat.
+2. Catàleg **exacte** de les 85 SQL V3 encara pendents i les 2 SQL noves de PR #1724, amb els **87 identificadors de contingut Git verificats** (no només els noms). 60 hashes registrats vàlids, 0 seeds registrats, cap SQL nou desconegut ni discrepància de hash, cap error addicional d'esquema. Una modificació del contingut de qualsevol SQL pendent provoca NO-GO; els identificadors no són prova de migració executada.
 3. Les 16 proteccions UC010 encara absents, i cap versió/declaració/activació d'UC010 (singleton ID=1 inicial coherent); qualsevol estat parcial fa NO-GO.
 4. Taules InnoDB, columnes/longituds i tipus fiscals crítics, FKs i claus úniques de registres, cua i intents AEAT correctes. Cap dels errors històrics excusats pot encobrir una fallada física d'aquest contracte.
 5. **Verificació completa de la cadena fiscal** amb `FiscalAuditChainVerifier` en una transacció MySQL8 `REPEATABLE READ, READ ONLY`. Rebutja qualsevol hash/predecessor/ordre incorrecte, escaneig incomplet o estat no PASS. La cua confirma a més el payload congelat i la possessió del claim abans d'HTTP.
@@ -29,7 +29,7 @@ La V5 i `SHOW GRANTS` acrediten 0 triggers UC010 a DEV amb visibilitat efectiva.
 
 ## Seqüència segura de desplegament i verificació (sense BD nova)
 
-**1. Validació de codi, sense Comvive:** executar, quan es disposi de PHP CLI, `php sif/tests/run-aeat-dev-known-drift-gate-no-db.php`, `php sif/tests/run-uc009-release-controls-no-db.php` i els tests de worker UC054. **Aquesta PR encara no acredita que aquests tests PHP s'hagin executat.** La revisió de fonts té 13/13 comprovacions estructurals, no substitueix PHP lint ni MySQL8 funcional.
+**1. Validació de codi, sense Comvive:** executar, quan es disposi de PHP CLI, `php sif/tests/run-aeat-dev-known-drift-gate-no-db.php`, `php sif/tests/run-aeat-dev-test-physical-contract-no-db.php`, `php sif/tests/run-uc009-release-controls-no-db.php` i els tests de worker UC054. El primer test fa servir un directori temporal de **fitxers SQL copiats**, però **no crea cap base de dades**, i comprova que alterar els bytes d'una migració coneguda produeix un NO-GO. El segon prova el contracte físic amb PDO simulat (tipus, FK, índexs i UC010). **Aquesta PR encara no acredita que els tests PHP s'hagin executat.** Les comprovacions estructurals de fonts realitzades no substitueixen PHP lint ni MySQL8 funcional.
 
 **2. Desplegar fonts de la PR #1724** a PAY-DEV de manera coherent amb el manifest i sense executar `run-migrations.php`, seeds o cap SQL de triggers. No barrejar fitxers de versions diferents. Mantenir la PR en Draft fins a completar les comprovacions.
 
@@ -40,6 +40,12 @@ La V5 i `SHOW GRANTS` acrediten 0 triggers UC010 a DEV amb visibilitat efectiva.
 **5. Només amb preflight positiu i autorització d'enviament AEAT TEST:** es pot activar de forma temporal el flag separat `SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED="1"` i executar el wrapper existent `scripts/comvive-postpayment-aeat-test.php`. Processa el cap de cua serialitzadament amb la resta de garanties originals. En cas d'intent incert o `REVIEW`, investigar i conciliar evidències abans de qualsevol repetició; no fer reintents manuals cecs.
 
 **6. Finalitzar la prova:** tornar els dos flags a `0`, inspeccionar de forma privada registres d'intents, evidències mTLS, respostes AEAT TEST i el preflight posterior. No deduir acceptació AEAT d'un `exit=0` de cron sense l'estat de cua i el SOAP.
+
+## Diagnòstic del preflight i descripció dels fitxers privats
+
+El wrapper `comvive-postpayment-aeat-readiness.php` continua sent de només lectura. `PostPaymentCronResultRecorder` conserva `worker_result.dev_test_known_drift_gate=true` i l'estat específic `LIMITED_DEV_TEST_READY_NO_SEND` (mai no publica contrasenyes, NIFs, XML ni hashes de factures). El preflight també conserva `checks.schema_ready=false` per no confondre aquesta via de TEST amb una conciliació completa de les migracions.
+
+El diagnòstic `sif-migration-drift-last.json` i l'última fotografia V5 continuen sent vàlids com a referència, però el nou gate farà comprovacions addicionals en temps real. Un resultat nou `DEV_TEST_KNOWN_DRIFT_GATE_REJECTED` indica que s'ha detectat una discrepància nova; **no** s'ha d'arreglar augmentant una llista blanca sense reauditar-la.
 
 ## Limitacions honestes i NO-GO
 
