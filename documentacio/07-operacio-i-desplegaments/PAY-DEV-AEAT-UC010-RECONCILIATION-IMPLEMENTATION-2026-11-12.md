@@ -21,6 +21,16 @@ El MigrationRunner recorre totes les SQL no registrades abans d'arribar a les no
 
 La matriu de conciliació per cadascuna de les 85 exigeix: fitxer SHA256 desplegat, verificació de DDL/índex/constraints/triggers i dades, prova de backfill si existeix, classificació (absent, parcial, equivalent observat no executat, executat amb prova), acció selectiva additiva i postflight. Una coincidència física no s'inscriu com a execució històrica.
 
+## V4: consulta de metadades de només lectura (complement de V3)
+
+Fitxer: [2026_11_12_aeat_migration_reconciliation_v4_readonly.sql](../../sif/database/diagnostics/2026_11_12_aeat_migration_reconciliation_v4_readonly.sql). **No és una migració** i no pertany a `database/migrations`. L'execució no escriu a BD ni desbloca cap gate; està preparada perquè qui tingui accés a phpMyAdmin pugui seleccionar explícitament `sif_dev` i executar el text com a consulta, no com a importació/restauració.
+
+Consta de quatre `SELECT` superiors separats: (1) identificador de la BD/versió MySQL i comprovació `TARGET_OK`; (2) estat de registre de les **85 fonts pendents V3**, sense omplir ni recalcular el ledger; (3) **129 observacions d'objectes** (82 taules, 26 columnes detectades per V3, 19 índexs/restriccions seleccionats i dues comprovacions d'amplada UC087/UC090); (4) 16 noms de triggers UC010, amb metadades i resum del predicat NULL dels dos `BEFORE INSERT`.
+
+**Límit probatori:** `PRESENT_ONLY`, una amplada adient, un nom de constraint, un digest de trigger o `LEDGER_EXISTS` no demostren equivalència completa, ordre d'execució, backfill, permisos efectius, comportament de mutació ni execució històrica. Les tres migracions V3 amb efectes de dades continuen necessitant comprovació separada. Cal comparar les definicions observades amb les SQL originals i el resultat de l'inspector V3, i registrar data, esquema, actor i discrepàncies sense copiar dades fiscals personals.
+
+**Procediment:** executar a phpMyAdmin les quatre consultes sobre `sif_dev` amb un compte de lectura, conservar/exportar els resultats privadament i tornar-los a conciliar amb el V3 de 14:51 UTC. Si la primera consulta no torna `TARGET_OK`, no usar l'informe. No executar aquesta font com a script de migració, no inserir els 85 SHA i no activar l'AEAT. **Sintaxi SQL no validada encara en MySQL 8 executable**; el diagnòstic és una candidata de lectura.
+
 ## Seqüència tècnica per preparar l'operació
 
 1. Conservar còpia restaurable de sif_dev i evidència V3/consulta de metadades. Mai reconstruir la cadena ni tocar les factures A2026/002925 i A2026/002926.
