@@ -1,3 +1,7 @@
+## 2026-11-12 · DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01 — Confirmació de cobrament clara a PAY
+
+**ACORDADA expressament («fem-ho»):** substituir l’etiqueta tècnica del cobrament `CONFIRMED` per «El pagament s’ha registrat correctament», amb indicador visual, advertiment prudent sobre fraccionament i estat de factura/correu no verificat. Sense canviar el lector signat SIF, la sessió opaca, els altres estats ni els reintents. [Decisió, abast, proves i publicació pendent](DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01.md). Implementació en branca; proves d’entorn i FTP separats.
+
 ## 2026-11-12 · Validar descomptes: auditoria de casos/correus i reintent UC111
 
 Seguiment tècnic de `DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02`, arran de la pregunta expressa de Meriem sobre tots els casos i els correus. La revisió del main #1719 confirma que la paritat funcional continua incompleta: USOC/documental només planifiquen ALUMNE, els tres circuits simplifiquen els correus, hi ha casos bloquejats i no s’ha acreditat SMTP al hosting. Es corregeix el 409 reproduït de reintent UC111 amb mateixa sessió, conservant la resposta anterior només després del checkpoint viu i de l’autorització actual. [Matriu, fonts, proves i pendents](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-AUDITORIA-CASOS-CORREUS-2026-11-12.md). No canvia política comercial, permisos, imports, flags ni enviaments; no és una certificació global de posada en servei.

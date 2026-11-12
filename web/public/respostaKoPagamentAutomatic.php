@@ -61,12 +61,12 @@ header('X-Content-Type-Options: nosniff');
    <script async src="/js1619773569/mostrarRespostaKoPagamentAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js?ver=1.0"></script>
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaKoPagamentAutomatic.min.css?ver=1.0"/>
+   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaKoPagamentAutomatic.min.css?ver=2.0"/>
 
    <?php if (isset($_GET['groupview'])): ?>
    <script defer src="/js1619773569/pay-group-return.js?ver=1"></script>
    <?php else: ?>
-   <script defer src="/js1619773569/pay-course-return.js?ver=1"></script>
+   <script defer src="/js1619773569/pay-course-return.js?ver=2"></script>
    <?php endif; ?>
 </body>
 </html>

@@ -30,3 +30,32 @@ body {
 .page-error-content {
   margin: 5rem;
 }
+
+/* Signed SIF confirmation: a calm success layout, without implying PDF or mail delivery. */
+#pay-course-return-status[data-payment-state="CONFIRMED"] {
+  max-width: 680px;
+  margin: 3.5rem auto;
+}
+#pay-course-return-status[data-payment-state="CONFIRMED"] h1 {
+  margin: 1rem 0 1.5rem;
+}
+#pay-course-return-status .pay-return-success-mark {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 0.5rem;
+  border: 2px solid #2b7b56;
+  border-radius: 50%;
+  background: #edf8f1;
+  color: #216b48;
+  font-size: 2rem;
+  line-height: 1;
+}
+#pay-course-return-status[data-payment-state="CONFIRMED"] .pay-return-document-note {
+  color: #596673;
+  font-size: 0.94rem;
+}
+#pay-course-return-status [hidden] {
+  display: none !important;
+}
