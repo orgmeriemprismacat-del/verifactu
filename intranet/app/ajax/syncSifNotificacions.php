@@ -32,7 +32,12 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
 }
 chdir($root);
 ob_start();
-require_once $root . '/app/inc/comprovarSessio.php';
+// The legacy bootstrap defines $root and other locals: isolate its scope.
+$configOk = (static function (string $bootstrap): bool {
+    $configOk = false;
+    require_once $bootstrap;
+    return $configOk === true;
+})($root . '/app/inc/comprovarSessio.php');
 ob_end_clean();
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     http_response_code(401);
@@ -89,6 +94,7 @@ try {
     if (count($matched) !== 1) {
         throw new RuntimeException('No unambiguous authenticated user', 403);
     }
+    NotificationAudienceResolver::assertCanReadApartat($db, $matched[0]);
     // The same section policy controls viewing and privileged sync actions.
     // No normalized RBAC or extra INTRA_NOTIFICACIONS_SYNC_ROLS gate.
     LegacyInvoiceReadAuthorization::assertCanView($user, '/notificacions/');

@@ -1,3 +1,5 @@
+> **Continuació 12/11:** [hooks, consumidor i proves locals](INTRA-DEV-NOTIFICACIONS-COMPLECIO-2026-11-12.md). SUPERATS PARCIALMENT els pendents de codi i proves locals d’aquesta fotografia; hosting i activació continuen separats.
+
 # INTRA-DEV · Integració de notificacions per rol — 11/11/2026
 
 **Estat:** PR #1691 DRAFT. Codi candidat, sense merge, desplegament, execució SQL, emails ni activació. La intranet original no tenia safata de notificacions; la nova conserva el servei, l'API i el feed SIF ja preparats a main.

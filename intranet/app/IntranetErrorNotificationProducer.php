@@ -30,7 +30,7 @@ final class IntranetErrorNotificationProducer
         if (preg_match('/^[A-Za-z0-9._:-]{1,140}$/D', $eventId) !== 1) {
             throw new DomainException('Invalid application error event key');
         }
-        if (preg_match('/^[A-Z0-9_-]{1,5}$/D', $errorCode) !== 1) {
+        if (preg_match('/^[A-Z0-9_-]{1,80}$/D', $errorCode) !== 1) {
             throw new DomainException('Invalid application error code');
         }
         if (!in_array($severity, ['LOW','MEDIUM','HIGH','CRITICAL'], true)) {
@@ -71,7 +71,7 @@ final class IntranetErrorNotificationProducer
         );
     }
     /**
-     * Future trusted, server-side WEB/INTRANET hooks use the same current
+     * Trusted, server-side WEB/INTRANET journal consumers use the same current
      * apartats role audience as the notifications page. This is not an HTTP
      * ingestion endpoint and does not alter existing error emails.
      */

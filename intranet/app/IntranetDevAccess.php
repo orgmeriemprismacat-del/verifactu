@@ -33,6 +33,14 @@ final class IntranetDevAccess
     }
     private static function fail(string $code, int $status = 503): never
     {
+        if ($status >= 500) {
+            try {
+                require_once __DIR__ . '/IntranetErrorNotificationLogger.php';
+                IntranetErrorNotificationLogger::record($code);
+            } catch (Throwable $ignored) {
+                error_log('INTRA_ERROR_NOTIFICATION_HOOK_UNAVAILABLE');
+            }
+        }
         http_response_code($status);header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['status' => $code], JSON_THROW_ON_ERROR);exit;
     }

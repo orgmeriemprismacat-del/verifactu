@@ -16,6 +16,12 @@ final class LegacyWebErrorLogger
         ?string $fileOverride = null,
         ?callable $fallback = null
     ): void {
+        try {
+            require_once __DIR__ . '/WebErrorNotificationLogger.php';
+            WebErrorNotificationLogger::record($severity, $detail);
+        } catch (Throwable $ignored) {
+            error_log('WEB_ERROR_NOTIFICATION_HOOK_UNAVAILABLE');
+        }
         $clean = static function (string $value): string {
             return substr((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value), 0, 512);
         };

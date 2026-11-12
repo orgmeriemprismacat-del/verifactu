@@ -1,3 +1,7 @@
+## 2026-11-12 · Continuació del sistema nou de notificacions INTRA DEV
+
+**ENCARREGADA expressament per Meriem:** «continua doncs», després de la revisió de main i #1691. Es completen els hooks d’errors WEB/INTRANET, registre privat, feed WEB signat de només lectura i consumidor CLI idempotent; es corregeix el bootstrap de l’AJAX i es proven permisos, concurrència, HTTP i navegador amb dades sintètiques. Rols/ruta d’`apartats` i SMTP actual preservats. [Abast, alternatives i límits](EXEC-INTRA-NOTIFICACIONS-CONTINUACIO-2026-11-12-01.md). **En candidata #1691, sense fusió, DDL live, flags ni desplegament.**
+
 ## 2026-11-11 · DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01 — Notificacions per rols i apartat sense .php
 
 **ACORDADA expressament:** les notificacions es mostren segons els rols vigents de la intranet i els permisos de la fila real d'`apartats`; l'apartat té URL neta `/notificacions/` i es resol pel despatxador existent, no per una URL `.php` desada a BD. Els correus d'errors continuen intactes; campana i safata són complements. **Codi revisat en PR #1691 DRAFT, no fusionat, sense SQL/HTTP/HMAC executat ni desplegament.** [Decisió i riscos](DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01.md).

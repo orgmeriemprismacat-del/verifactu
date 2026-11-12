@@ -9,7 +9,10 @@
   const counter = root?.querySelector("[data-notificacions-count]");
   const message = root?.querySelector("[data-notificacions-message]");
   const refreshButton = root?.querySelector("[data-notificacions-refresh]");
+  const moreButton = root?.querySelector("[data-notificacions-more]");
   let csrf = "";
+  let nextOffset = null;
+  let requestSequence = 0;
 
   function showMessage(value) {
     if (message) message.textContent = value;
@@ -32,12 +35,23 @@
     });
   }
 
-  async function load() {
+  async function load(append = false) {
+    const sequence = ++requestSequence;
+    const offset = append && Number.isInteger(nextOffset) ? nextOffset : 0;
+    if (moreButton) moreButton.disabled = true;
     showMessage("");
-    const response = await fetch("/ajax/notificacions.php?limit=30", {
+    const response = await fetch("/ajax/notificacions.php?limit=30&offset=" + offset, {
       method: "GET", cache: "no-store", credentials: "same-origin",
       headers: { Accept: "application/json" }
     });
+    if (sequence !== requestSequence) return;
+    if (response.status === 401 || response.status === 403) {
+      csrf = "";
+      nextOffset = null;
+      if (moreButton) moreButton.hidden = true;
+      if (list) list.replaceChildren();
+      showUnread(null);
+    }
     if (!response.ok) throw new Error(response.status === 403
       ? "No tens permís per consultar aquesta safata."
       : "El servei de notificacions no està disponible.");
@@ -46,13 +60,20 @@
       || typeof data.csrf_token !== "string") {
       throw new Error("Resposta de notificacions invàlida.");
     }
+    if (sequence !== requestSequence) return; // Older poll responses cannot undo a read/refresh.
     csrf = data.csrf_token;
+    nextOffset = Number.isInteger(data.next_offset) ? data.next_offset : null;
+    if (moreButton) {
+      moreButton.hidden = nextOffset === null;
+      moreButton.disabled = false;
+    }
     showUnread(data.unread_total);
     if (!list) return; // The shared header only needs the unread count.
 
     const fragment = document.createDocumentFragment();
     for (const item of data.notifications) {
       const article = el("article", undefined, "intra-notificacio");
+      article.dataset.notificationId = String(item.id);
       if (!item.read_at) article.classList.add("unread");
       const heading = el("h3", item.title || "Notificació");
       const metadata = el("p", [
@@ -65,8 +86,9 @@
       article.append(heading, metadata, description, actions);
       fragment.append(article);
     }
-    list.replaceChildren(fragment);
-    if (data.notifications.length === 0) showMessage("No tens notificacions per mostrar.");
+    if (append) list.append(fragment);
+    else list.replaceChildren(fragment);
+    if (!append && data.notifications.length === 0) showMessage("No tens notificacions per mostrar.");
   }
 
   function makeAction(label, action, notificationId) {
@@ -96,6 +118,9 @@
     return button;
   }
 
+  if (moreButton) moreButton.addEventListener("click", () => {
+    load(true).catch(error => { moreButton.disabled = false; showMessage(error.message); });
+  });
   if (refreshButton) refreshButton.addEventListener("click", () => {
     load().catch(error => showMessage(error.message));
   });

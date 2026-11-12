@@ -22,6 +22,7 @@ final class IntranetNotificationsView
     </div>
     <p data-notificacions-message role="status" aria-live="polite"></p>
     <section data-notificacions-list aria-label="Avisos assignats al teu usuari"></section>
+    <button type="button" data-notificacions-more hidden>Mostrar més</button>
   </div>
 </section>
 HTML;

@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Resol una audiència administradora estrictament per RBAC normalitzat.
- * NO interpreta els rols serialitzats legacy (usuaris.ROLS) ni permet triar
- * destinataris des de dades d'un esdeveniment SIF o d'un payload del navegador.
+ * Resol l'audiència amb els rols vigents de l'apartat de notificacions.
+ * Els helpers de RBAC normalitzat es conserven per compatibilitat; el DEV
+ * actual fa servir usuaris.ROLS. Cap payload pot escollir destinataris.
  */
 final class NotificationAudienceResolver
 {
@@ -128,6 +128,23 @@ final class NotificationAudienceResolver
             throw new DomainException('Missing or excessive recipients for notifications section');
         }
         return $recipients;
+    }
+
+    /** Recheck current DB roles and historical menu exclusions for direct AJAX too. */
+    public static function assertCanReadApartat(mysqli $db, int $userId): void
+    {
+        if ($userId < 1) throw new RuntimeException('Notification access forbidden', 403);
+        $acl = self::readSectionAcl($db, '/notificacions/', 'ROLS_VISUALITZAR');
+        $stmt = $db->prepare("SELECT 1 FROM usuaris u WHERE u.ID = ? AND EXISTS (
+            SELECT 1 FROM rols r WHERE r.ID > 0 AND r.ID NOT IN (10,11,12,72)
+            AND LOCATE(CONCAT('|', CAST(r.ID AS CHAR), '|'), CONCAT('|', COALESCE(u.ROLS,''), '|')) > 0
+            AND LOCATE(CONCAT('|', CAST(r.ID AS CHAR), '|'), CONCAT('|', ?, '|')) > 0)");
+        $stmt->bind_param('is', $userId, $acl);
+        $stmt->execute();
+        $stmt->bind_result($allowed);
+        $found = $stmt->fetch() === true;
+        $stmt->close();
+        if (!$found) throw new RuntimeException('Notification access forbidden', 403);
     }
 
     /** Manage/synchronize is stricter than reading one's personal inbox. */

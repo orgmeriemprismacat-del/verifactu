@@ -41,6 +41,11 @@ final class IntranetRuntimeEnvironment
         // Notification inbox is staged. This allowlist only permits reading
         // operator-owned private configuration; it does not enable a feature.
         foreach ([
+            'INTRANET_ALLOWED_ORIGINS',
+            'INTRA_ERROR_NOTIFICATIONS_ENABLED',
+            'INTRA_ERROR_NOTIFICATIONS_SYNC_ENABLED',
+            'INTRA_ERROR_NOTIFICATIONS_WEB_SYNC_ENABLED',
+            'WEB_ERROR_NOTIFICATIONS_HMAC_SECRET',
             'INTRA_NOTIFICACIONS_ENABLED',
             'INTRA_NOTIFICACIONS_SIF_ROLS',
             'INTRA_NOTIFICACIONS_WEB_ROLS',

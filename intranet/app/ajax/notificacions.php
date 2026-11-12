@@ -39,7 +39,12 @@ if (!chdir($root)) {
 }
 
 ob_start();
-require_once $root . '/app/inc/comprovarSessio.php';
+// The legacy bootstrap defines $root and other locals: isolate its scope.
+$configOk = (static function (string $bootstrap): bool {
+    $configOk = false;
+    require_once $bootstrap;
+    return $configOk === true;
+})($root . '/app/inc/comprovarSessio.php');
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
@@ -49,6 +54,7 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
 }
 
 require_once $root . '/app/NotificacionsService.php';
+require_once $root . '/app/NotificationAudienceResolver.php';
 require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
 require_once $root . '/app/SifAuthenticatedActor.php';
@@ -95,6 +101,7 @@ try {
         throw new RuntimeException('Ambiguous or missing user identity', 403);
     }
     $userId = $matched[0];
+    NotificationAudienceResolver::assertCanReadApartat($db, $userId);
     // Current numeric roles are reloaded by comprovarSessio. Access comes
     // solely from apartats.ROLS_VISUALITZAR; notifications_usuaris binds
     // each item to the authenticated user. No second origin-role gate.
@@ -106,11 +113,15 @@ try {
             $token = bin2hex(random_bytes(32));
             $_SESSION['intra_notificacions_csrf'] = $token;
         }
-        $limit = (int) ($_GET['limit'] ?? 30);
+        $limit = max(1, min(50, (int) ($_GET['limit'] ?? 30)));
+        $offset = filter_var($_GET['offset'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000]]);
+        if ($offset === false) throw new RuntimeException('Invalid notification offset', 422);
+        $notifications = NotificacionsService::listForUser($db, $userId, $limit, $origins, $offset);
         echo json_encode([
             'ok' => true,
             'csrf_token' => $token,
-            'notifications' => NotificacionsService::listForUser($db, $userId, $limit, $origins),
+            'notifications' => $notifications,
+            'next_offset' => count($notifications) === $limit && $offset + $limit <= 100000 ? $offset + $limit : null,
             'unread_total' => NotificacionsService::unreadCountForUser($db, $userId, $origins),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         exit;
