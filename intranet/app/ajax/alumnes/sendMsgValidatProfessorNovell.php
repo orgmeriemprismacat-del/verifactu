@@ -151,6 +151,10 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
 		$sifResponse, $requestId, $desiredLegacyStatus
 	);
 
+	// Reuse the stable message only after current authority, WEB state and
+	// the live SIF/outbox checkpoint have all been revalidated above.
+	$resultat = $cachedResponse ?? $resultat;
+
 	NoviceValidationRequestMemo::rememberSuccess(
 		$_SESSION['validar_docent_novell_requests'],
 		$requestId, $idInsc, $verificat, $actorId, $resultat
