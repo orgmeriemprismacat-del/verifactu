@@ -27,12 +27,18 @@ final class Uc029DevVerifiedCreditBalanceReader
         string $campusOrigin,
         string $bindingPepper,
         string $physicalSchema,
+        string $expectedCourseCode,
         callable $findBindings,
         callable $findCredits,
         ?string $today = null
     ): array {
         if ($environment !== 'development' || $physicalSchema !== 'sif_dev') {
             throw SifException::forbidden('UC029 balance is restricted to SIF-DEV');
+        }
+        if (!is_string($claim['course_code'] ?? null)
+            || $expectedCourseCode === ''
+            || !hash_equals($expectedCourseCode, $claim['course_code'])) {
+            throw SifException::forbidden('UC029 credit request is outside the approved course');
         }
         $matches = [];
         $verified = VerifiedCreditHolderIdentity::verify(
