@@ -50,6 +50,7 @@ $read = static function (
         $origin,
         $pepper,
         $schema,
+        'IA_DEV',
         static function (string $e, string $o, string $uid, string $mac) use ($bindings, $statement, $origin, $pepper): array {
             if ($e !== 'development' || $o !== $origin || $uid !== $statement['moodle_user_id']
                 || !hash_equals($mac, hash_hmac('sha256', $statement['moodle_username'], $pepper))) {
@@ -102,5 +103,6 @@ $denied(static fn () => $read($claim, [$binding], [array_replace($credit,['HOLDE
 $denied(static fn () => $read($claim, [$binding], [array_replace($credit,['IMPORT_DISPONIBLE'=>'36.00'])]), 'overavailable rejected');
 $denied(static fn () => $read($claim, [$binding], [array_replace($credit,['IMPORT_DISPONIBLE'=>'-0.01'])]), 'negative rejected');
 $denied(static fn () => $read(array_replace($claim,['environment'=>'production']), [$binding], [$credit]), 'wrong assertion environment rejected');
+$denied(static fn () => $read(array_replace($claim,['course_code'=>'OTHER']), [$binding], [$credit]), 'wrong course rejected');
 
 echo "UC029 DEV verified SIF balance: {$ok}/{$ok} PASS\n";
