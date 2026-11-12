@@ -25,6 +25,8 @@ Els camps `CHECK_CLAUSE` i alguns noms de fitxer estan truncats en la còpia de 
 
 La migració UC087 existent és `2026_10_26_000002_uc087_academic_participant_capacity.sql`. Amplia només la columna compartida `commercial_operation_party.NIF_CIF` quan la metadada compleix el contracte; no és un canvi de la dada fiscal a `factura.BILLING_NIF_CIF`. **No s'ha executat.**
 
+**Actualització V5:** la consulta següent s'ha executat a DEV a les 19:11:57 UTC. [Resultats V5 i decisió operativa](PAY-DEV-AEAT-MIGRATION-V5-RESULTS-2026-11-12.md). Aquest informe V4 conserva l'evidència de les 18:48 UTC.
+
 ## Decisions derivades — NO-GO mantingut
 
 1. **No** executar `run-migrations.php`, ni les 85 SQL pendents, ni registrar SHA manualment o per equivalència física.
@@ -43,4 +45,4 @@ Conté quatre `SELECT` de només lectura, per executar a phpMyAdmin amb `sif_dev
 - Recomptes i longitud màxima dels valors UC087 existents, sense retornar cap identificador personal.
 - Recomptes de ledger, seed, versions/declaracions/activacions i precondicions de singleton UC010.
 
-**Pendents abans de qualsevol autorització:** V5 real, CHECK/índex/FK de la resta del catàleg, 3 migracions V3 amb efectes de dades, 2 amb SQL dinàmic, 16 triggers verificats i provats en MySQL8 descartable, execució/registre real del seed i auditoria fiscal de cadena. No hi ha cap prova MySQL8 real ni cap canvi de dades derivat d'aquest document.
+**Pendents abans de qualsevol autorització:** comprovació actual de grants del compte V5, CHECK/índex/FK de la resta del catàleg, 3 migracions V3 amb efectes de dades, 2 amb SQL dinàmic, 16 triggers verificats i provats en MySQL8 descartable, execució/registre real del seed i auditoria fiscal de cadena. No hi ha cap prova MySQL8 real ni cap canvi de dades derivat d'aquest document.
