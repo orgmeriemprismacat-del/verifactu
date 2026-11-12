@@ -15,11 +15,26 @@
 | Triggers visibles a tot l'esquema | `0` |
 | Triggers UC010 visibles | `0/16` |
 
-MySQL condiciona la visibilitat de triggers al privilegi `TRIGGER`. El resultat del compte de runtime no prova per si sol l'absència absoluta dels triggers: obtenir `SHOW GRANTS FOR CURRENT_USER()` i, si cal, contrast amb un compte administratiu mitjançant metadades **sense executar cap CREATE/DROP**. Si es manté l'històric `GRANT ALL PRIVILEGES ON sif_dev.*`, la hipòtesi de triggers absents és especialment forta, però no s'ha d'inferir un grant actual del resultat V5.
+MySQL condiciona la visibilitat de triggers al privilegi `TRIGGER`. El resultat V5, considerat aïlladament, només acreditava zero triggers visibles. La comprovació de grants posterior (a continuació) **confirma que el compte té privilegi TRIGGER** i permet concloure'n l'absència física.
 
 Amb `log_bin=1` i `log_bin_trust_function_creators=0`, una creació de triggers pot requerir privilegis administratius addicionals i un actor autoritzat. Evitar alterar el mode global o assignar `root` com a DEFINER permanent; decidir un compte definer de mínims permisos, provar en MySQL8 aïllat i verificar funcions i excepcions del codi del SIF abans de l'operació.
 
 L'avís `#1287` sobre `log_bin_trust_function_creators` és una advertència de depreciació, no un error de la consulta V5. No canvia les dades ni autoritza a modificar la variable.
+
+## Verificació posterior de permisos: absència UC010 confirmada
+
+Després de la V5, l'operadora ha executat `SHOW GRANTS FOR CURRENT_USER()` com el mateix `sif_env_dev@localhost`:
+
+```sql
+GRANT USAGE ON *.* TO \`sif_env_dev\`@\`localhost\`
+GRANT ALL PRIVILEGES ON \`sif_dev\`.* TO \`sif_env_dev\`@\`localhost\`
+```
+
+`ALL PRIVILEGES` a nivell de BD inclou el privilegi `TRIGGER`. Com que a V5 `information_schema.TRIGGERS` retorna **0 de tot l'esquema**, l'explicació "falten permisos de lectura" queda descartada: **els 16 triggers UC010 no estan instal·lats a `sif_dev`**. No es pot inferir la causa històrica ni atribuir execucions a les migracions originals.
+
+`ALL PRIVILEGES ON sif_dev.*` no dóna `SUPER` global. El servidor continua amb `log_bin=1` i `log_bin_trust_function_creators=0`: crear triggers amb aquest compte pot fallar per les restriccions de binary logging, tot i que pugui consultar-los i tenir `TRIGGER`. L'actor privilegiat, el `DEFINER` permanent i la prova funcional en MySQL8 aïllat queden pendents. **No és permís per executar res a DEV.**
+
+S'ha preparat el [manifest versionat dels 16 triggers i el procediment de recuperació](PAY-DEV-UC010-TRIGGER-RECOVERY-MANIFEST-2026-11-12.md). **Encara no és un script executable ni s'ha instal·lat cap trigger.**
 
 ## UC087 — ampliació de NIF_CIF acadèmic
 
@@ -60,7 +75,7 @@ Aquesta evidència acredita únicament que l'estat de governança UC010 és inic
 
 ## Estat i següent fase (sense bypass)
 
-- `SHOW GRANTS FOR CURRENT_USER();` des del mateix compte `sif_env_dev@localhost`. Copiar la resposta sense credencials. Comprovar privilegi `TRIGGER` actual. En cas de dubte, contrastar els metadades de triggers amb compte autoritzat.
+- Grants del mateix compte **VERIFICATS**: `ALL PRIVILEGES ON sif_dev.*` inclou `TRIGGER`, i V5 retorna 0 triggers. A partir d'aquí, cal verificar la seqüència d'instal·lació i els requisits de `DEFINER`/binlog sense modificar DEV.
 - Preparar en MySQL8 descartable les 16 definicions canòniques UC010 amb l'actor/DEFINER de mínims permisos; provar amb DML reversible i interrompudes de DDL. L'inventari GitHub de triggers no substitueix aquestes proves.
 - Preparar i provar l'ampliació UC087 sobre clon representatiu, amb verificació de definició, possibles índexs/FKs, pre/post recomptes i integritat, i límits de concurrència.
 - Completar conciliació de les 85 SQL i seed amb proves de definicions i efectes, no emplenar artificialment el ledger.
