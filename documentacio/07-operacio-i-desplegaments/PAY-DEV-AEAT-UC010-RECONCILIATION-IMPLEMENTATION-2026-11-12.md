@@ -41,7 +41,7 @@ Els quatre resultats de la consulta V4 executada a `sif_dev` (MySQL 8.0.40, 18:4
 
 [Informe complet V5](PAY-DEV-AEAT-MIGRATION-V5-RESULTS-2026-11-12.md), observació 12/11/2026 19:11:57 UTC. `sif_dev` MySQL 8.0.40: `CURRENT_USER()=sif_env_dev@localhost`, `log_bin=1`, `log_bin_trust_function_creators=0`, 0 triggers visibles a tot l'esquema i 0/16 UC010. V5 no és una prova de privilegis: comprovar `SHOW GRANTS FOR CURRENT_USER()` per establir visibilitat real.
 
-`commercial_operation_party.NIF_CIF` continua `VARCHAR(20)`, però les metadades són compatibles amb la migració UC087. Dades agregades: **118.489** files, **118.435** amb identificador, **54** `NULL`, longitud màxima **10**, **0** valors per sobre de 20. Calen prova amb clon, limitació de locking i còpia restaurable abans de cap DDL. En MySQL8 `VARCHAR(20)` a `VARCHAR(30)` amb `utf8mb4` pot admetre `ALGORITHM=INPLACE, LOCK=NONE`; la candidata UC087 actual no imposa explícitament aquests límits. No canviar el SQL històric ni executar-lo sobre DEV ara.
+`commercial_operation_party.NIF_CIF` continua `VARCHAR(20)`, però les metadades són compatibles amb la migració UC087. Dades agregades: **118.489** files, **118.435** amb identificador, **54** `NULL`, longitud màxima **10**, **0** valors per sobre de 20. No es crearà cap clon; cal revisió de locking, còpia restaurable i acceptació explícita de les limitacions de prova abans de cap DDL. En MySQL8 `VARCHAR(20)` a `VARCHAR(30)` amb `utf8mb4` pot admetre `ALGORITHM=INPLACE, LOCK=NONE`; la candidata UC087 actual no imposa explícitament aquests límits. No canviar el SQL històric ni executar-lo sobre DEV ara.
 
 UC090 `ACTION_CODE VARCHAR(40) NOT NULL` satisfà l'amplada. Ledger encara **60** registres migració i **0** seed; UC010 **0** versions/declaracions/activacions, singleton ID1 inicial i coherent. El fet que hi hagi cadena fiscal preexistent impedeix equiparar estat UC010 buit amb seed fiscal inicial.
 
@@ -54,6 +54,14 @@ Després de la V5, `SHOW GRANTS FOR CURRENT_USER()` amb `sif_env_dev@localhost` 
 L'actor **no** disposa de `SUPER` global a través d'aquest grant; amb `log_bin=1` i `log_bin_trust_function_creators=0` cal provar l'autorització de creació amb administrador i `DEFINER` persistent de mínims permisos. No assignar `root` com a `DEFINER` ni elevar el runtime.
 
 Vegeu el [manifest dels 16 triggers UC010, origen de les definicions i ordre d'instal·lació per provar en fixture](PAY-DEV-UC010-TRIGGER-RECOVERY-MANIFEST-2026-11-12.md). Existeix un parell `BEFORE INSERT` a `sif_version_activation` l'ordre del qual és rellevant: `validate_insert` abans de `validate_chain`. **No executar els 16 directament a DEV ni registrar les migracions històriques per equivalència.** El bloqueig `SCHEMA_AUDIT` es manté independentment d'aquest diagnòstic.
+
+## Restricció vigent: no crear més bases de dades de proves
+
+La responsable ha descartat crear cap base de dades addicional, incloses fixtures `sif_test_uc010_*` i clons de `sif_dev`. Aquesta decisió **substitueix** les propostes anteriors del present document que demanen `MySQL8 aïllat` o `clon`, i no autoritza a utilitzar `sif_pre` com a substitut. No tocar el guard de `run-uc010-null-hash-mysql8.php` ni executar-lo apuntant-lo a `sif_dev`: les proves mutacionals d'aquell script resten pendents.
+
+El camí acceptat és preparar offline definicions i proves estàtiques, continuar la conciliació de lectura a `sif_dev`, i portar a revisió un **paquet d'aplicació controlada** per a DEV amb còpia restaurable, comprovacions de permisos/DEFINER, control d'escriptors, pre/postflight i autorització separada per a cada DDL. La instal·lació de triggers i la migració UC087 són futures decisions de risc i **no s'executen en aquesta PR**. Les proves no realitzades es consignaran com a mancances, sense donar-les per superades.
+
+[Manifest de recuperació UC010 actualitzat](PAY-DEV-UC010-TRIGGER-RECOVERY-MANIFEST-2026-11-12.md).
 
 ## Seqüència tècnica per preparar l'operació
 
