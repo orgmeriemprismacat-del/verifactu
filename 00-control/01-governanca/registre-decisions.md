@@ -1,3 +1,7 @@
+## 2026-11-12 · UC020b/UC116: correcció tècnica de l’acció de custòdia
+
+Continuació de `DEC-UC020B-PROVA-DOCUMENTAL-MATRICULA-2026-11-03-01`, sense nova política ni ampliació de permisos. El log aportat per Meriem i la reproducció PHP identifiquen la col·lisió de `$action` en carregar `sif/config/discount-evidence.php`: una pujada `submit` acabava en previsualització i 403. La configuració s’aïlla mantenint l’ACL d’Intranet i el grant WEB exclusiu `SUBMIT_EVIDENCE`. [Causa, procedència, proves i aplicació a PAY-DEV](../../documentacio/04-casos-us/UC-020b/76-custodia-accio-config-scope-2026-11-12.md). Implementat/provat localment; integració i desplegament pendents. Cap canvi de dades, permisos, flags o regles fiscals.
+
 ## 2026-11-12 · Restaurar Validar descomptes i traslladar l’històric
 
 **ACORDADA expressament per Meriem:** recuperar les dues taules, columnes i accions per alumne del codi original, i situar l’històric a `/dades/historic/validacio-descomptes/`, dins Dades → Històric. **SUPERADA PARCIALMENT PER aquesta correcció** la presentació de #1673; es mantenen apartats, HMAC, concessions documentals i writers. [Decisió, fonts i límits](DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02.md) · [codi, proves i desplegament pendent](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12.md).
