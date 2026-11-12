@@ -22,15 +22,16 @@ function fixture(search='?view='+view, route='/respostaOkPagamentAutomatic.php',
         '.prisma-course-return-contact':contact,'#pay-course-return-retry':retry,
         '.prisma-course-return-document-note':documentNote};
     panel.querySelector=key=>nodes[key]||null;
-    const timers=new Map(),events={},requests=[];let seq=0,now=0;
+    const timers=new Map(),events={},documentEvents={},requests=[];let seq=0,now=0;
     class FakeDate extends Date{static now(){return now;}}
     const window={location:{hostname:host,pathname:route,search,hash:''},
-        document:{getElementById:()=>panel,createElement:tag=>new Element(tag),hidden:false},
+        document:{getElementById:()=>panel,createElement:tag=>new Element(tag),hidden:false,
+            addEventListener:(key,fn)=>{documentEvents[key]=fn;}},
         setTimeout:(fn,ms)=>{timers.set(++seq,{fn,ms});return seq;},clearTimeout:id=>timers.delete(id),
         addEventListener:(key,fn)=>{events[key]=fn;},AbortController,
         fetch:(url,options)=>new Promise((resolve,reject)=>requests.push({url,options,resolve,reject}))};
     vm.runInNewContext(source,{window,URLSearchParams,Date:FakeDate});
-    return {window,title,text,panel,timers,events,requests,
+    return {window,title,text,panel,timers,events,documentEvents,requests,
         retry:()=>retry,advance:ms=>{now+=ms;}};
 }
 function documentNoteOf(f){return f.panel.querySelector('.prisma-course-return-document-note');}
@@ -91,6 +92,21 @@ function poll(f){const entry=[...f.timers.entries()].find(([,t])=>t.ms<10000);as
         f.events.pageshow({persisted:true});assert.equal(f.requests.length,2);
         await answer(f,'CONFIRMED',1);await answer(f,'REJECTED',0);
         assert.match(f.title.textContent,/registrat correctament/);cases++;
+    }
+    {
+        const f=fixture();
+        await answer(f,'PROCESSING');
+        const initial=f.requests.length;
+        f.window.document.hidden=true;
+        f.documentEvents.visibilitychange();
+        assert.equal(f.timers.size,0);
+        f.window.document.hidden=false;
+        f.documentEvents.visibilitychange();
+        assert.equal(f.requests.length,initial+1);
+        await answer(f,'CONFIRMED');
+        assert.match(f.title.textContent,/registrat correctament/);
+        assert.equal(f.timers.size,0);
+        cases++;
     }
     for(const [query,expected] of [['?view='+view,'?view='+view],['?order=BUSINESS&view='+view,'?view='+view],['?view='+view+'&view='+view,''],['?view[]=x','']]) {
         let rewritten;const location={pathname:'/respostaKoPagamentAutomatic.php',search:query,hash:'#ACCESS_TOKEN'};
