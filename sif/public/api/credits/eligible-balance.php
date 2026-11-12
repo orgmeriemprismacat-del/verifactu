@@ -34,12 +34,14 @@ try {
     $secret = getenv('SIF_UC029_BALANCE_HMAC_SECRET');
     $pepper = getenv('SIF_UC029_BINDING_PEPPER');
     $origin = getenv('SIF_UC029_EXPECTED_CAMPUS_ORIGIN');
+    $course = getenv('SIF_UC029_DEV_BALANCE_COURSE_CODE');
     $general = getenv('SIF_INTERNAL_API_SECRET');
     $identitySecret = getenv('SIF_UC029_WEB_HMAC_SECRET');
     if (!is_string($keyId) || trim($keyId) === ''
         || !is_string($secret) || strlen($secret) < 32
         || !is_string($pepper) || strlen($pepper) < 32
         || !is_string($origin) || !str_starts_with($origin, 'https://')
+        || !is_string($course) || preg_match('/^[A-Z0-9_-]{2,32}$/D', $course) !== 1
         || hash_equals($secret, $pepper)
         || (is_string($general) && $general !== '' && hash_equals($secret, $general))
         || (is_string($identitySecret) && $identitySecret !== '' && hash_equals($secret, $identitySecret))) {
@@ -87,7 +89,7 @@ try {
         throw new \RuntimeException('UC029_BALANCE_DENIED', 403);
     }
     $result = \Prisma\Sif\Service\Uc029DevVerifiedCreditBalanceReader::read(
-        $claim, 'development', $origin, $pepper, $schema,
+        $claim, 'development', $origin, $pepper, $schema, $course,
         static function (string $env, string $campus, string $uid, string $mac) use ($db): array {
             $q = $db->prepare(
                 'SELECT STATE, HOLDER_NIF_CIF, VERIFICATION_REF, VERIFIED_AT, REVOKED_AT '
