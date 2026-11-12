@@ -66,13 +66,14 @@ final class PostPaymentCronResultRecorder
             $success = $isAeatReadiness
                 ? (($payload['ready_to_send'] ?? null) === true)
                 : (($payload['ok'] ?? null) === true);
-            $limitedDevTest = $isAeatReadiness
-                && ($payload['dev_test_known_drift_gate'] ?? false) === true;
+            $operationalTestReady = $isAeatReadiness
+                && ($payload['migration_audit_checked'] ?? true) === false
+                && ($payload['checks']['aeat_operational_ready'] ?? false) === true;
             $state = $payload['status'] ?? (
                 $isAeatReadiness
                     ? ($success
-                        ? ($limitedDevTest
-                            ? 'LIMITED_DEV_TEST_READY_NO_SEND' : 'READY_NO_SEND')
+                        ? ($operationalTestReady
+                            ? 'AEAT_OPERATIONAL_READY_NO_SEND' : 'READY_NO_SEND')
                         : 'REVIEW_REQUIRED')
                     : null
             );
@@ -121,7 +122,10 @@ final class PostPaymentCronResultRecorder
                 $summary['worker_result']['ready_to_send'] = $success;
                 // Explicitly label the limited DEV/TEST path without exposing
                 // filenames, data, certificates, private paths or DB values.
-                $summary['worker_result']['dev_test_known_drift_gate'] = $limitedDevTest;
+                $summary['worker_result']['aeat_operational_ready'] =
+                    ($payload['checks']['aeat_operational_ready'] ?? false) === true;
+                $summary['worker_result']['migration_audit_checked'] =
+                    ($payload['migration_audit_checked'] ?? false) === true;
                 $schemaReady = $payload['checks']['schema_ready'] ?? null;
                 if (is_bool($schemaReady)) {
                     $summary['worker_result']['schema_ready'] = $schemaReady;
@@ -179,8 +183,8 @@ final class PostPaymentCronResultRecorder
             if ($role === 'AEAT_TEST') {
                 $policy = $payload['schema_policy'] ?? null;
                 if (is_string($policy) && in_array($policy, [
-                    'LIMITED_DEV_AEAT_TEST_KNOWN_DRIFT',
-                    'STRICT_MIGRATION_AUDIT',
+                    'AEAT_OPERATIONAL_TEST',
+                    'AEAT_OPERATIONAL_AND_DEPLOYMENT_AUDIT',
                 ], true)) {
                     $summary['worker_result']['schema_policy'] = $policy;
                 }
