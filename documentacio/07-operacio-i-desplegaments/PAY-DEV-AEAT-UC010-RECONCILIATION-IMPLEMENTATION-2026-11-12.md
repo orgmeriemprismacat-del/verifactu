@@ -37,6 +37,16 @@ Els quatre resultats de la consulta V4 executada a `sif_dev` (MySQL 8.0.40, 18:4
 
 **Propera lectura acotada:** [V5 UC010/UC087 (4 SELECT, sense escriptures)](../../sif/database/diagnostics/2026_11_12_aeat_uc010_uc087_v5_readonly.sql). Recull `CURRENT_USER()`, recompte de triggers visibles, banderes binlog, metadades de capacitat, agregats sense dades personals i precondicions UC010/seed. No substituirà la comprovació amb actor privilegiat ni les proves en BD aïllada. **No és autorització de DDL ni de fusió.**
 
+## V5 real rebut — evidència favorable per UC087, bloqueig UC010 intacte
+
+[Informe complet V5](PAY-DEV-AEAT-MIGRATION-V5-RESULTS-2026-11-12.md), observació 12/11/2026 19:11:57 UTC. `sif_dev` MySQL 8.0.40: `CURRENT_USER()=sif_env_dev@localhost`, `log_bin=1`, `log_bin_trust_function_creators=0`, 0 triggers visibles a tot l'esquema i 0/16 UC010. V5 no és una prova de privilegis: comprovar `SHOW GRANTS FOR CURRENT_USER()` per establir visibilitat real.
+
+`commercial_operation_party.NIF_CIF` continua `VARCHAR(20)`, però les metadades són compatibles amb la migració UC087. Dades agregades: **118.489** files, **118.435** amb identificador, **54** `NULL`, longitud màxima **10**, **0** valors per sobre de 20. Calen prova amb clon, limitació de locking i còpia restaurable abans de cap DDL. En MySQL8 `VARCHAR(20)` a `VARCHAR(30)` amb `utf8mb4` pot admetre `ALGORITHM=INPLACE, LOCK=NONE`; la candidata UC087 actual no imposa explícitament aquests límits. No canviar el SQL històric ni executar-lo sobre DEV ara.
+
+UC090 `ACTION_CODE VARCHAR(40) NOT NULL` satisfà l'amplada. Ledger encara **60** registres migració i **0** seed; UC010 **0** versions/declaracions/activacions, singleton ID1 inicial i coherent. El fet que hi hagi cadena fiscal preexistent impedeix equiparar estat UC010 buit amb seed fiscal inicial.
+
+**Decisió:** NO-GO migracions massives, DDL, seed, triggers, root i AEAT fins que la prova aïllada i la conciliació estiguin aprovades.
+
 ## Seqüència tècnica per preparar l'operació
 
 1. Conservar còpia restaurable de sif_dev i evidència V3/consulta de metadades. Mai reconstruir la cadena ni tocar les factures A2026/002925 i A2026/002926.
