@@ -218,6 +218,7 @@
     "scripts/comvive-course-legacy-notice-preflight.php",
     "scripts/comvive-course-legacy-notice-plan.php",
     "scripts/comvive-course-legacy-notice-mail.php",
+    "scripts/comvive-aeat-readiness-log-diagnostic.php",
     "scripts/comvive-postpayment-aeat-readiness.php",
     "scripts/comvive-aeat-cron-bootstrap-diagnose.php",
     "scripts/comvive-postpayment-aeat-test.php",
