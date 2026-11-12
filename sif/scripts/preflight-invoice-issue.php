@@ -28,7 +28,7 @@ $environment = strtoupper(trim((string) ($config['env'] ?? 'local')));
 $requireRuntimeIssuer = !in_array($environment, ['LOCAL', 'TEST'], true);
 $qualifiedEnvironment = in_array(
     $environment,
-    ['PROD', 'PRODUCTION', 'PREPROD', 'PREPRODUCTION'],
+    ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
     true
 );
 $aeat = $config['aeat'] ?? [];
