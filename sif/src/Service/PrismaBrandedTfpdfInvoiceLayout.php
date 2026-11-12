@@ -589,17 +589,25 @@ final class PrismaBrandedTfpdfInvoiceLayout
         $pdf->SetLineWidth(0.24);
         $pdf->Line(14, 280, 196, 280);
 
-        $pdf->SetXY(14, 283.2);
+        // Two adjacent text runs, with precise glyph widths and no
+        // tFPDF Cell() cMargin. The 0.8mm gap is between the actual glyphs,
+        // not between invisible boxes. Both runs share one baseline.
+        $brandX = 14.0;
+        $footerBaseline = 286.5;
+        $brandLabel = 'Associació PrisMa';
         $pdf->SetFont('Roboto', 'B', 8.6);
         $pdf->SetTextColor(...self::INK);
-        // Let the subtitle follow the actual label width, not a fixed
-        // 31mm cell which previously created an unnatural blank gap.
-        $footerLabel = 'Associació PrisMa';
-        $labelWidth = $pdf->GetStringWidth($footerLabel);
-        $pdf->Cell($labelWidth + 1.2, 4.8, $footerLabel, 0, 0, 'L');
+        $labelWidth = $pdf->GetStringWidth($brandLabel);
+        $pdf->Text($brandX, $footerBaseline, $brandLabel);
+
+        $subtitleX = $brandX + $labelWidth + 0.8;
+        $subtitle = '— Formació psicopedagògica';
         $pdf->SetFont('Roboto', '', 8.3);
         $pdf->SetTextColor(...self::MUTED);
-        $pdf->Cell(74, 4.8, '— Formació psicopedagògica', 0, 0, 'L');
+        if ($subtitleX + $pdf->GetStringWidth($subtitle) > 131.0) {
+            throw SifException::validation('Invoice footer signature would overlap website');
+        }
+        $pdf->Text($subtitleX, $footerBaseline, $subtitle);
 
         $pdf->SetXY(134, 283.2);
         $pdf->SetFont('Roboto', 'B', 8.3);
