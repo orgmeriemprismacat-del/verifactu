@@ -17,6 +17,8 @@ V3 14:51 UTC: 145 SQL d'origen; 60 al registre amb hash correcte, 85 absents, 1 
 
 El MigrationRunner recorre totes les SQL no registrades abans d'arribar a les noves. L'informe V3 ha trobat 13 reexecutions no segures i altres efectes condicionals/dinàmics; un intent pot fer DDL parcial amb commit implícit. Falten 85 registres del ledger de migracions i 1 seed; mai fer INSERT de SHA com si fossin executats ni obrir SCHEMA_AUDIT sense contracte acreditat.
 
+**Matriu inventariada:** [85 migracions no registrades segons el V3 de 14:51 UTC](PAY-DEV-AEAT-MIGRATION-DRIFT-V3-85-FILES-2026-11-12.csv). Conté nom, operacions detectades, objectes presents, 13 conflictes de replay, 2 SQL dinàmics, pròxima verificació i NO_EVIDENCE per a l'execució completa. És una fotografia de lectura: no s'ha d'emprar com a ordre de migració ni com a consentiment per omplir el ledger. Inclou només les 85 pendents del catàleg anterior de 145, no les dues SQL noves de la candidata.
+
 La matriu de conciliació per cadascuna de les 85 exigeix: fitxer SHA256 desplegat, verificació de DDL/índex/constraints/triggers i dades, prova de backfill si existeix, classificació (absent, parcial, equivalent observat no executat, executat amb prova), acció selectiva additiva i postflight. Una coincidència física no s'inscriu com a execució històrica.
 
 ## Seqüència tècnica per preparar l'operació
