@@ -67,10 +67,12 @@ $check('QR has equal 1.8mm frame top/bottom and caption-to-QR gap',
     && str_contains($source, '$captionY = $frameY + 1.8;')
     && str_contains($source, '$qrY = $captionY + 4.2 + 1.8;')
     && str_contains($source, '$frameHeight = $legendY + 4.0 + 1.8 - $frameY;'));
-$check('Footer signature has measured text width, no wide fixed gap',
-    str_contains($source, '$footerLabel = ')
-    && str_contains($source, '$labelWidth = $pdf->GetStringWidth($footerLabel);')
-    && str_contains($source, '$pdf->Cell($labelWidth + 1.2,'));
+$check('Footer glyphs are adjacent with 0.8mm gap and no Cell margins',
+    str_contains($source, '$labelWidth = $pdf->GetStringWidth($brandLabel);')
+    && str_contains($source, '$subtitleX = $brandX + $labelWidth + 0.8;')
+    && str_contains($source, '$pdf->Text($brandX, $footerBaseline, $brandLabel);')
+    && str_contains($source, '$pdf->Text($subtitleX, $footerBaseline, $subtitle);')
+    && !str_contains($source, '$pdf->Cell($labelWidth + 1.2,'));
 $check('Minimal footer has real total-page alias, no duplicate address',
     str_contains($source, '$pdf->AliasNbPages()')
     && str_contains($source, ' de {nb}')
