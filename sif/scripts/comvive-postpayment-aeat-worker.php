@@ -13,7 +13,14 @@ declare(strict_types=1);
  * An environment mismatch, missing DB scope, unapproved release, incorrect
  * AEAT endpoint or absent private logger NEVER initiates a remote send.
  */
-if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
+// Comvive may run PHP CLI with register_argc_argv disabled. In that case
+// missing $argv/$argc is not an extra argument. Reject observable options,
+// but never require a script-name argv to make a parameterless cron work.
+$cliArgv = $argv ?? ($_SERVER['argv'] ?? null);
+$cliArgc = $argc ?? ($_SERVER['argc'] ?? null);
+if (PHP_SAPI !== 'cli'
+    || ($cliArgv !== null && (!is_array($cliArgv) || count($cliArgv) > 1))
+    || ($cliArgc !== null && (!is_int($cliArgc) || $cliArgc > 1))) {
     if (PHP_SAPI !== 'cli') {
         http_response_code(404);
     } else {
@@ -28,15 +35,17 @@ $mode = '';
 $armed = false;
 $recorder = null;
 try {
-    // Load the exact private environment. No external request/argument can
-    // choose the AEAT target; only server-held SIF_ENV and runtime settings.
-    $config = require $root . '/config/sif.php';
+    // Resolve environment exactly once from private runtime before routing.
+    // The original DEV wrapper loads config/sif.php itself; do NOT pre-load
+    // the entire configuration a second time in the shared Comvive launcher.
+    // This also preserves its ability to report private bootstrap failures.
+    require_once $root . '/config/load-runtime-secrets.php';
+    $bootstrapEnv = getenv('SIF_ENV');
 
-    // DEV is the already validated release path. Do not make an existing
-    // payment cron dependent on new TEST/PRE/PROD classes or readiness gates:
-    // let its original DEV-only wrapper and canonical worker enforce them.
-    if (($config['env'] ?? null) === 'development'
-        && getenv('SIF_ENV') === 'development') {
+    // DEV remains the previously verified path, with no new mode or
+    // database policy involved. The existing wrapper validates the runtime
+    // and selects --send-test internally before touching fiscal state.
+    if ($bootstrapEnv === 'development') {
         $environment = 'development';
         $mode = 'test';
         $worker = $root . '/scripts/comvive-postpayment-aeat-test.php';
@@ -51,6 +60,13 @@ try {
         exit(0);
     }
 
+    if (!in_array($bootstrapEnv, ['test', 'preproduction', 'production'], true)) {
+        throw new \RuntimeException('AEAT_COMVIVE_ENVIRONMENT_UNAVAILABLE');
+    }
+
+    // TEST/PRE/PROD use their strict, independent policy and production gate.
+    // Requiring sif.php here is intentionally after DEV delegation.
+    $config = require $root . '/config/sif.php';
     require_once $root . '/src/autoload.php';
 
     $settings = [];
