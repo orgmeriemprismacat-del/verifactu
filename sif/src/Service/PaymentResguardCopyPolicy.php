@@ -33,6 +33,24 @@ final class PaymentResguardCopyPolicy
     }
 
     /**
+     * Effective BCC of a validated private payment envelope.
+     * DEV sends to one QA inbox, and never contacts real recipients.
+     */
+    public static function bccForEnvironment(string $originalRecipient, string $environment): ?string
+    {
+        if (!filter_var($originalRecipient, FILTER_VALIDATE_EMAIL)
+            || preg_match('/[\x00-\x1F\x7F]/', $originalRecipient) === 1) {
+            throw new \InvalidArgumentException('Invalid payment confirmation recipient');
+        }
+        if ($environment === 'development') {
+            return null;
+        }
+        if (!in_array($environment, ['preproduction', 'production'], true)) {
+            throw new \InvalidArgumentException('Payment archive copy requires a supported SMTP environment');
+        }
+        return strtolower(trim($originalRecipient)) === self::EMAIL ? null : self::EMAIL;
+    }
+    /**
      * Validate any transport copy request so a composer cannot silently
      * redirect BCC to a different address via untrusted outbox payload.
      */
