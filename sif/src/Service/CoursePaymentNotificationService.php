@@ -142,6 +142,13 @@ final class CoursePaymentNotificationService
             ],
         ];
 
+        // Preserve academic dates from the signed checkout snapshot. The
+        // private mailer must not consult mutable WEB course editions.
+        $mailDetails = OriginalPaymentMailSnapshot::course($course);
+        if ($mailDetails !== []) {
+            $message['payload']['mail_details'] = $mailDetails;
+        }
+
         // A Redsys job may replay after another confirmed installment changed
         // the aggregate WEB projection. The original receipt's immutable
         // message must remain frozen: never replace its PAID/remaining snapshot
@@ -158,6 +165,11 @@ final class CoursePaymentNotificationService
             $storedPayload = json_decode((string) ($existing['PAYLOAD_JSON'] ?? ''), true);
             if (!is_array($storedPayload)) {
                 throw SifException::conflict('Stored course notification payload is invalid');
+            }
+            // Historical outboxes are immutable, including those already
+            // SENT. Do not change the payload shape on an old DS_ORDER replay.
+            if (!array_key_exists('mail_details', $storedPayload)) {
+                unset($message['payload']['mail_details']);
             }
             foreach (['confirmed_amount', 'projected_payment',
                       'remaining_after', 'payment_status'] as $aggregateField) {
