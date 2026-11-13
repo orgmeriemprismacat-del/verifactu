@@ -596,6 +596,8 @@
     "src/Service/CourseLegacyNoticePolicy.php",
     "src/Service/CourseLegacyNoticeOutboxPlanner.php",
     "src/Service/CourseLegacyNoticeComposer.php",
+    "src/Service/PaymentResguardCopyPolicy.php",
+    "src/Service/OriginalPaymentMailTemplate.php",
     "src/Service/CoursePaymentLegacySmtpProfile.php",
     "src/Service/CoursePaymentFiscalMailAttachment.php",
     "src/Service/CoursePaymentPostcommitNoticeRecovery.php",

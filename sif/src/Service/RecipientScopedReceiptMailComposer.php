@@ -65,6 +65,7 @@ final class RecipientScopedReceiptMailComposer
         foreach ($lines as $line) $html .= '<p>' . htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
         $html .= '<p>Equip PrisMa</p></body></html>';
         return ['ready' => true, 'to' => $scope['email'], 'subject' => $subject,
-            'html' => $html, 'text' => $text, 'attachments' => $attachments];
+            'html' => $html, 'text' => $text, 'attachments' => $attachments,
+            'archive_payment_copy' => true];
     }
 }

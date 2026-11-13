@@ -267,17 +267,46 @@ final class NotificationMailComposer
             $attachments[] = $attachment;
         }
 
-        $text = implode("\n", $lines) . "\n\nEquip PrisMa";
-        $html = '<!doctype html><html lang="ca"><body><h2>'
-            . $this->escape($kind) . '</h2>';
-        foreach ($lines as $line) {
-            $html .= '<p>' . $this->escape($line) . '</p>';
+        // Restore the original course/pack/group enrollment confirmation
+        // wording and PrisMa signature. Reuse the already authorized frozen
+        // payment identity and PDF scope: no mutable WEB titles are guessed.
+        // The archive copy is sent in the same SMTP message, not by a second
+        // worker. GIFT and other notices retain their separate templates.
+        $archivePayment = false;
+        if (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED'], true)) {
+            $invoiceNumbers = [];
+            if (isset($payload['num_visible']) && is_string($payload['num_visible'])) {
+                $invoiceNumbers[] = $payload['num_visible'];
+            }
+            foreach (($payload['invoice_allocations'] ?? []) as $allocation) {
+                if (is_array($allocation) && is_string($allocation['num_visible'] ?? null)) {
+                    $invoiceNumbers[] = $allocation['num_visible'];
+                }
+            }
+            $rendered = OriginalPaymentMailTemplate::pack(
+                $payload, '', (string) $payment['IMPORT'], $invoiceNumbers
+            );
+            $archivePayment = true;
+        } elseif ($code === 'GROUP_RECEIPT_CONFIRMED') {
+            $rendered = OriginalPaymentMailTemplate::group($payload, '');
+            $archivePayment = true;
+        } else {
+            $text = implode("\n", $lines) . "\n\nEquip PrisMa";
+            $html = '<!doctype html><html lang="ca"><body><h2>'
+                . $this->escape($kind) . '</h2>';
+            foreach ($lines as $line) {
+                $html .= '<p>' . $this->escape($line) . '</p>';
+            }
+            $html .= '<p>Equip PrisMa</p></body></html>';
+            $rendered = ['subject' => $kind, 'html' => $html, 'text' => $text];
         }
-        $html .= '<p>Equip PrisMa</p></body></html>';
 
         return [
-            'ready' => true, 'to' => $recipient, 'subject' => $kind,
-            'html' => $html, 'text' => $text, 'attachments' => $attachments,
+            'ready' => true, 'to' => $recipient,
+            'subject' => $rendered['subject'],
+            'html' => $rendered['html'], 'text' => $rendered['text'],
+            'attachments' => $attachments,
+            'archive_payment_copy' => $archivePayment,
         ];
     }
 

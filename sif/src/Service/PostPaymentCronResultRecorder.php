@@ -101,7 +101,7 @@ final class PostPaymentCronResultRecorder
             // provider/AEAT payload details.
             foreach (['selected', 'processed', 'failed', 'not_sent', 'attempts',
                 'scanned_confirmed', 'scanned_denied', 'eligible_messages',
-                'enqueued', 'reused', 'review'] as $key) {
+                'enqueued', 'reused', 'review', 'archive_copies'] as $key) {
                 if (isset($payload[$key]) && is_int($payload[$key])
                     && $payload[$key] >= 0) {
                     $summary['worker_result'][$key] = $payload[$key];
@@ -189,6 +189,7 @@ final class PostPaymentCronResultRecorder
                 // recipient, invoice, payload, UUID or SMTP provider messages.
                 $mailCounts = [
                     'smtp_sent' => 0,
+                    'archive_copy_with_smtp' => 0,
                     'waiting_aeat' => 0,
                     'waiting_pdf' => 0,
                     'pending_other' => 0,
@@ -200,6 +201,9 @@ final class PostPaymentCronResultRecorder
                     $reason = $item['reason'] ?? null;
                     if ($state === 'SENT' && ($item['ok'] ?? null) === true) {
                         $mailCounts['smtp_sent']++;
+                        if (($item['archive_copy_with_smtp'] ?? null) === true) {
+                            $mailCounts['archive_copy_with_smtp']++;
+                        }
                     } elseif ($state === 'PENDING' && $reason === 'WAIT_AEAT') {
                         $mailCounts['waiting_aeat']++;
                     } elseif ($state === 'PENDING' && $reason === 'WAIT_PDF') {

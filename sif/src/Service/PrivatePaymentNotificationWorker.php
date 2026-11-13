@@ -183,6 +183,19 @@ final class PrivatePaymentNotificationWorker
         if ((string) $row['STATUS'] !== 'PENDING') {
             return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
         }
+        // A historical legacy RESGUARD outbox may predate activation of the
+        // same-message archive BCC. Keep it untouched for manual review, but
+        // never send a second archive copy when the canonical course worker
+        // now owns delivery. Denied-payment RESGUARD remains independent.
+        if ($this->legacyCourseScope
+            && ($row['TEMPLATE_CODE'] ?? null) === 'COURSE_TPV_RESGUARD'
+            && PaymentResguardCopyPolicy::shouldArchive(
+                (string) getenv('SIF_ENV'), true
+            )) {
+            return ['uuid_notification' => $uuid,
+                'status' => 'ARCHIVE_OWNED_BY_COURSE_CONFIRMATION',
+                'sent' => false];
+        }
         if ((string) $row['TEMPLATE_CODE'] === 'UC049_DEV_INVOICE_QA'
             && getenv('SIF_ENV') !== 'development') {
             return ['uuid_notification' => $uuid, 'status' => 'QA_ENV_DENIED', 'sent' => false];
@@ -301,6 +314,8 @@ final class PrivatePaymentNotificationWorker
                 || $latest['subject'] !== $prepared['subject']
                 || $latest['text'] !== $prepared['text']
                 || $latest['html'] !== $prepared['html']
+                || ($latest['archive_payment_copy'] ?? false)
+                    !== ($prepared['archive_payment_copy'] ?? false)
                 || hash('sha256', serialize($latest['attachments']))
                     !== hash('sha256', serialize($prepared['attachments']))
             ) {
@@ -330,6 +345,14 @@ final class PrivatePaymentNotificationWorker
                 'uuid_notification' => $uuid,
                 'status' => (string) $completed['status'],
                 'sent' => true,
+                // Provider acknowledged one SMTP envelope with buyer + BCC,
+                // never a second independent mail. Do not imply inbox delivery.
+                'archive_copy_with_smtp' =>
+                    $this->transport instanceof NotificationPhpMailerTransport
+                    && PaymentResguardCopyPolicy::shouldArchive(
+                        (string) getenv('SIF_ENV'),
+                        ($prepared['archive_payment_copy'] ?? null) === true
+                    ),
             ];
         } catch (\Throwable $error) {
             // SMTP may have accepted and DB acknowledgement failed.

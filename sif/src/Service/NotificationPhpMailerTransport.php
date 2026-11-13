@@ -80,6 +80,23 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             throw new \RuntimeException('Invalid notification recipient name');
         }
         $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
+
+        // The exact same SMTP message (including its PDF attachments) is
+        // archived through BCC for a confirmed PACK/GRUP or recipient-scoped
+        // receipt. No secondary worker, no competing outbox or second SEND.
+        // Do not BCC internal/legacy notices, gifts or free-form messages.
+        $archivePayment = $message['archive_payment_copy'] ?? false;
+        if (!is_bool($archivePayment)) {
+            throw new \RuntimeException('Payment archive copy flag malformed');
+        }
+        $archive = PaymentResguardCopyPolicy::address(
+            (string) ($this->config['env'] ?? ''), $archivePayment
+        );
+        if ($archive !== null
+            && !PaymentResguardCopyPolicy::matchesRecipient($destination)
+            && $mail->addBCC($archive, 'Resguard Gestió PrisMa') !== true) {
+            throw new \RuntimeException('Payment resguard SMTP BCC could not be prepared');
+        }
         if (($this->config['env'] ?? '') === 'development') {
             $message['subject'] = '[DEV] ' . (string) ($message['subject'] ?? '');
             $message['html'] = '<p>Simulació DEV. Destinatari previst: '
