@@ -152,7 +152,7 @@ final class FiscalRecordUc074ApiRequest
                 }
             }
             foreach ($input as $value) {
-                if (preg_match('//u', $value) !== 1 || str_contains($value, "\0")) {
+                if (!is_string($value) || preg_match('//u', $value) !== 1 || str_contains($value, "\0")) {
                     throw SifException::validation('Invalid subsanation business text encoding');
                 }
             }
