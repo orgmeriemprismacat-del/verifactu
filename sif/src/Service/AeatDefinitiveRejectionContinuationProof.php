@@ -64,6 +64,18 @@ final class AeatDefinitiveRejectionContinuationProof
             throw SifException::conflict('AEAT rejection is not a proven definitive result');
         }
 
+        // An earlier UNCERTAIN/STARTED (or an older terminal response) may
+        // mean a different remote state was already received. Only preceding
+        // attempts explicitly certified FAILED/not-sent can coexist with a
+        // definitive latest rejection. Never auto-continue ambiguous history.
+        $earlier = $db->prepare("SELECT ID FROM aeat_submission_attempt
+            WHERE FISCAL_QUEUE_ID = ? AND UUID_ATTEMPT <> ?
+              AND (STATUS IS NULL OR STATUS <> 'FAILED') LIMIT 1");
+        $earlier->execute([$id, $proof['attempt_uuid']]);
+        if ($earlier->fetchColumn() !== false) {
+            throw SifException::conflict('AEAT earlier delivery history is not conclusively not-sent');
+        }
+
         // A definitive AEAT rejection must contain an actionable remote error.
         // Cross-check all independent DB projections without exposing the
         // error text, which may include a student's NIF and legal name.
