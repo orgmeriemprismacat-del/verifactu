@@ -81,17 +81,19 @@ final class CoursePaymentMailEvidence
         if ($title === '' || !hash_equals($title, (string) ($payload['course_title'] ?? ''))) {
             throw SifException::conflict('Course mail title differs from frozen course');
         }
+        // Missing academic dates in an already confirmed bank-frozen intent
+        // must not suppress its paid-invoice confirmation. The renderer already
+        // omits unproven dates and chooses neutral campus wording. Never
+        // reconstruct them from mutable WEB or change the immutable outbox.
+        // A conflicting date in an existing mail snapshot remains a hard hold.
         $dates = OriginalPaymentMailSnapshot::course($snapshot['course']);
-        if (!isset($dates['start_date'], $dates['end_date'])) {
-            throw SifException::conflict('Course mail requires frozen course start and end dates');
-        }
         $existingAcademic = $payload['mail_details'] ?? null;
         if ($existingAcademic !== null
             && (!is_array($existingAcademic)
                 || (isset($existingAcademic['start_date'])
-                    && $existingAcademic['start_date'] !== $dates['start_date'])
+                    && $existingAcademic['start_date'] !== ($dates['start_date'] ?? null))
                 || (isset($existingAcademic['end_date'])
-                    && $existingAcademic['end_date'] !== $dates['end_date']))
+                    && $existingAcademic['end_date'] !== ($dates['end_date'] ?? null)))
         ) {
             throw SifException::conflict('Course mail recorded academic dates differ from original intent');
         }
