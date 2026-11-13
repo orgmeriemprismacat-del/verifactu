@@ -105,6 +105,16 @@ foreach ([
     'incident already dismissed' => static fn (SubsanationDatabase $db) => $db->exec("UPDATE errors_verifactu SET ESTAT='DISMISSED'"),
     'unapproved error code' => static fn (SubsanationDatabase $db) => $db->exec("UPDATE fiscal_queue SET AEAT_ERROR_CODE='1241' WHERE ID=1"),
     'attempt error mismatch' => static fn (SubsanationDatabase $db) => $db->exec("UPDATE aeat_submission_attempt SET ERROR_CODE='1250' WHERE ID=2"),
+    'duplicate response' => static function (SubsanationDatabase $db): void {
+        $raw = $db->query('SELECT RESPONSE_JSON FROM aeat_submission_attempt WHERE ID=2')->fetchColumn();
+        $response = json_decode((string) $raw, true, 64, JSON_THROW_ON_ERROR);
+        $response['duplicate'] = true;
+        $json = json_encode($response, JSON_THROW_ON_ERROR);
+        $db->prepare('UPDATE aeat_submission_attempt SET RESPONSE_JSON=? WHERE ID=2')->execute([$json]);
+        $db->prepare('UPDATE factura_registres SET AEAT_RESPONSE_JSON=? WHERE ID=1')->execute([$json]);
+    },
+    'conflicting immutable record' => static fn (SubsanationDatabase $db) => $db->exec("UPDATE factura_registres SET HASH_FACT='tampered' WHERE ID=1"),
+    'latest attempt uncertain' => static fn (SubsanationDatabase $db) => $db->exec("UPDATE aeat_submission_attempt SET STATUS='UNCERTAIN' WHERE ID=2"),
     'uncertain review' => static fn (SubsanationDatabase $db) => $db->exec("UPDATE fiscal_queue SET STATUS='REVIEW' WHERE ID=1"),
     'missing evidence anchor' => static fn (SubsanationDatabase $db) => $db->exec("UPDATE aeat_submission_attempt SET EVIDENCE_RESPONSE_SHA256=NULL WHERE ID=2"),
     'wrong endpoint environment' => static fn (SubsanationDatabase $db) => $db->exec("UPDATE aeat_submission_attempt SET ENVIRONMENT='production' WHERE ID=2"),
