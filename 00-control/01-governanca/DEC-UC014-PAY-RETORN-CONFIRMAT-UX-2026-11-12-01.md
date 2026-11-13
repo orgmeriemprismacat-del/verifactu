@@ -32,3 +32,11 @@ En `PENDING`, `PROCESSING`, `REJECTED`, `REVIEW`, `CANCELLED` o errors de lectur
 **Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT en branca. Comprovació local 12/11/2026: `node --check` sobre `pay-course-return.js` i **68 comprovacions sintètiques amb Node VM**, totes correctes, sobre una còpia de contingut verificada amb el blob Git SHA `c06a2339c39d3dd4bd4cfa2b1cab816a8b428a4f`; sense xarxa, banc ni SIF real. El petit harness de smoke és local, no equival a executar les suites oficials versionades. Les suites completes Node/Chromium, MySQL, SIF real i HTTP/FTP del hosting tenen estat separat: no es donen per aprovades sense executar-les. `main` no significa desplegament a PAY-DEV. No calen DDL, flags nous, ni cap activació Redsys/AEAT/PDF/SMTP.
 
 **Validació en DEV després de publicar:** descarregar de nou el JS i CSS sense memòria cau, retornar a una referència confirmada de la mateixa sessió i comprovar la pantalla; comprovar amb casos pendents, de revisió i d'error que no apareix la marca d'èxit ni s'intenta un segon cobrament. La pàgina requereix la cookie de sessió original, no es pot verificar completament només copiant el paràmetre `view` en un altre navegador.
+
+## Correcció de la publicació privada (13/11/2026)
+
+El missatge anterior persistia després del merge #1722 perquè els fitxers originals a `web/public` havien canviat, però no les còpies versionades que serveix PAY sota `sif/private/checkout-release`. La responsable identifica aquest destí com a causa i demana la correcció.
+
+**Sense canviar la regla funcional aprovada**, es sincronitzen cinc fitxers PHP/JS/CSS del retorn amb els bytes canònics de `web/public`, i els seus cinc hashes `sha256` a `release-manifest.json`. És un ajust acotat: les altres 942 entrades del manifest històric no es revaliden. La regressió `sif/tests/pay-course-return-private-mirror-no-db.cjs` evita repetir una actualització de la font WEB sense el seu mirall del checkout PAY. [Detall i destinacions FTP](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-RETORN-CURS-COPIA-PRIVADA-2026-11-13.md).
+
+La fusió del codi en el repositori és diferent de la publicació FTP efectiva. No s'ha comprovat l'estat real del hosting ni l'execució funcional de la URL de la usuària; aquests punts continuen pendents d'evidència.
