@@ -96,14 +96,14 @@ if ($index === false) {
 }
 $bindBefore = substr_count(implode(',', array_slice($values, 0, $index)), '?');
 $test('persisted date uses frozen fiscal snapshot, not mutable request', $values[$index] === '?'
-    && ($spy->params[$bindBefore] ?? null) === '2026-11-12');
+    && ($spy->params[$bindBefore] ?? null) === '2026-11-12 00:00:00');
 
 $fiscal = [
     'version' => 1,
     'invoice' => [
         'number' => 'A2026/000123', 'type' => 'F1',
         'issued_at' => '2026-11-13T10:00:00+01:00',
-        'operation_date' => $spy->params[$bindBefore],
+        'operation_date' => substr($spy->params[$bindBefore], 0, 10),
         'description' => 'Bestreta curs',
         'billing' => ['name' => 'Persona de prova', 'nif' => '12345678Z', 'country' => 'ES'],
         'totals' => $payload['totals'],
