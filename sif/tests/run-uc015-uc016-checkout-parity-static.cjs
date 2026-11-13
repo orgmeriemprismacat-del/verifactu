@@ -84,9 +84,15 @@ const groupView = mirrored('PagamentGrupAutomatic.php');
 ok(groupView.includes("El pagament del grup no està disponible temporalment.")
     && groupView.includes("&& !RecipientScopedCheckout::enabled()"),
     'Do not display a GRUP card form when both authorized SIF routes are disabled');
+ok(groupView.includes('Nom i cognoms o raó social del pagador declarat')
+    && !groupView.includes('Nom i cognoms del titular de la targeta'),
+    'GROUP/PACK form may only claim a declared payer, not bank cardholder');
 const packBrowser = mirrored('js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js');
 ok(packBrowser.includes('error: function()') && packBrowser.includes("Si ja has pagat"),
     'PACK AJAX failure must be visible instead of leaving a blank page');
+ok(packBrowser.includes('Nom i cognoms o raó social del pagador declarat')
+    && !packBrowser.includes('Nom i cognoms del titular de la targeta'),
+    'PACK confirmation JS error label must not claim cardholder ownership');
 
 const packFiscal = mirrored('pagina_confirmar_facturacio_pack.php');
 const groupFiscal = mirrored('pagina_confirmar_facturacio_grup.php');
