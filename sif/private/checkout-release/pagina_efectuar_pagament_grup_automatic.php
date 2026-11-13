@@ -65,6 +65,19 @@ $groupReturnView = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
 $packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
+// Validate Redsys HMAC/3DES dependencies before making a new SIF intent.
+try {
+    require_once PrismaWebLayout::path('inc/RecipientScopedGateway.php');
+    RecipientScopedGateway::assertCryptoReady($redsysMerchantKey);
+    if (!preg_match('/^[0-9]{1,12}$/D', $packMerchantCode)
+        || !preg_match('/^[0-9]{1,3}$/D', $packTerminal)) {
+        throw new RuntimeException('REDSYS_PACK_GROUP_MERCHANT_CONFIG_INVALID');
+    }
+} catch (Throwable $error) {
+    error_log('PAY grouped checkout Redsys preflight unavailable: ' . get_class($error));
+    http_response_code(503);
+    exit('El TPV de pagament no està configurat.');
+}
 $groupCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
@@ -354,46 +367,8 @@ if ($hasPackIntent && $packBillingConfirmation !== null) {
         $intent, (int) $validatedPackCheckout['idpag']
     );
 }
-?>
-<!doctype html>
-<html lang="ca">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="referrer" content="no-referrer">
-<title>Pagament segur · PrisMa</title>
-<link rel="stylesheet" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/estructura.min.css?ver=6.3">
-<link rel="stylesheet" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header.min.css?ver=5.2">
-<link rel="stylesheet" media="screen and (min-width:769px)" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header_wind.min.css?ver=5.0">
-<link rel="stylesheet" media="screen and (max-width:768px)" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header_mbl.min.css?ver=5.2">
-<link rel="stylesheet" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/footer.min.css?ver=6.2-uc014-svg">
-<style>
-.billing-fallback-header{background:#496baa;color:#fff;padding:14px 0}
-.billing-fallback-header .container{max-width:1140px;margin:auto;padding:0 16px;display:flex;justify-content:space-between;align-items:center;gap:18px}
-.billing-fallback-header a{color:#fff;text-decoration:none;font-weight:700}
-.billing-fallback-header img{width:139px;max-width:100%;height:auto}
-.billing-fallback-title{font-size:.95rem;font-weight:600}
-.prisma-handoff{max-width:780px;margin:35px auto 55px;padding:24px 18px 52px;text-align:center;color:#444}
-.prisma-handoff h1{font-size:1.6rem;margin:0 0 16px;font-weight:700}
-.prisma-handoff p{max-width:630px;margin:0 auto 24px;line-height:1.65}
-.prisma-handoff .boto-blau{display:inline-block;width:auto;min-height:46px;max-width:100%;padding:12px 22px;border:0;border-radius:2px;background:#496baa;color:#fff;font:inherit;font-weight:600;text-transform:uppercase;cursor:pointer}
-.prisma-handoff .boto-blau:focus-visible{outline:3px solid #234273;outline-offset:3px}
-.billing-fallback-footer{padding:23px 15px;text-align:center;background:#f7f8fa;color:#505c6c;font-size:.89rem}
-.billing-fallback-footer a{color:#496baa;text-decoration:underline}
-@media(max-width:575px){.prisma-handoff{margin:22px auto 35px}.prisma-handoff h1{font-size:1.38rem}.billing-fallback-title{font-size:.83rem}}
-</style>
-<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc015-016-handoff-20261113"></script>
-</head>
-<body class="index billing-checkout" data-prisma-shell="enabled">
-<header id="prisma-checkout-header" aria-label="Capçalera de PrisMa">
-<div class="billing-fallback-header"><div class="container">
-<a href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/" aria-label="Anar al web de PrisMa"><img src="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/img/logo-prisma-light.png" alt="PrisMa"></a>
-<span class="billing-fallback-title">Pagament segur</span>
-</div></div>
-</header>
-      <?php
-      require_once PrismaWebLayout::path('inc/apiRedsys.php');
+// Nothing may be rendered before the confirmed intent, return capability and
+// Redsys form have been completely validated and signed.
       // The authoritative preflight has already classified every participant,
       // and SIF has confirmed the complete intent. A second legacy SQL SELECT
       // here could fail after intent creation or replace a validated group type
@@ -529,12 +504,53 @@ if ($hasPackIntent && $packBillingConfirmation !== null) {
       $version="HMAC_SHA256_V1";
 		$kc = $redsysMerchantKey;
 
-      // Se generan los parámetros de la petición
-      $request = "";
+      // Generate and validate the signed bank form BEFORE emitting HTML.
       $params = $miObj->createMerchantParameters();
       $signature = $miObj->createMerchantSignature($kc);
+      if (!is_string($params) || $params === '' || !is_string($signature)
+          || !is_string(base64_decode($params, true))
+          || strlen((string) base64_decode($signature, true)) !== 32) {
+          throw new RuntimeException('REDSYS_GROUPED_SIGNED_FORM_INVALID');
+      }
 
-      ?>
+?>
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Pagament segur · PrisMa</title>
+<link rel="stylesheet" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/estructura.min.css?ver=6.3">
+<link rel="stylesheet" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header.min.css?ver=5.2">
+<link rel="stylesheet" media="screen and (min-width:769px)" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header_wind.min.css?ver=5.0">
+<link rel="stylesheet" media="screen and (max-width:768px)" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header_mbl.min.css?ver=5.2">
+<link rel="stylesheet" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/footer.min.css?ver=6.2-uc014-svg">
+<style>
+.billing-fallback-header{background:#496baa;color:#fff;padding:14px 0}
+.billing-fallback-header .container{max-width:1140px;margin:auto;padding:0 16px;display:flex;justify-content:space-between;align-items:center;gap:18px}
+.billing-fallback-header a{color:#fff;text-decoration:none;font-weight:700}
+.billing-fallback-header img{width:139px;max-width:100%;height:auto}
+.billing-fallback-title{font-size:.95rem;font-weight:600}
+.prisma-handoff{max-width:780px;margin:35px auto 55px;padding:24px 18px 52px;text-align:center;color:#444}
+.prisma-handoff h1{font-size:1.6rem;margin:0 0 16px;font-weight:700}
+.prisma-handoff p{max-width:630px;margin:0 auto 24px;line-height:1.65}
+.prisma-handoff .boto-blau{display:inline-block;width:auto;min-height:46px;max-width:100%;padding:12px 22px;border:0;border-radius:2px;background:#496baa;color:#fff;font:inherit;font-weight:600;text-transform:uppercase;cursor:pointer}
+.prisma-handoff .boto-blau:focus-visible{outline:3px solid #234273;outline-offset:3px}
+.billing-fallback-footer{padding:23px 15px;text-align:center;background:#f7f8fa;color:#505c6c;font-size:.89rem}
+.billing-fallback-footer a{color:#496baa;text-decoration:underline}
+@media(max-width:575px){.prisma-handoff{margin:22px auto 35px}.prisma-handoff h1{font-size:1.38rem}.billing-fallback-title{font-size:.83rem}}
+</style>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc015-016-handoff-20261113"></script>
+</head>
+<body class="index billing-checkout" data-prisma-shell="enabled">
+<header id="prisma-checkout-header" aria-label="Capçalera de PrisMa">
+<div class="billing-fallback-header"><div class="container">
+<a href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/" aria-label="Anar al web de PrisMa"><img src="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/img/logo-prisma-light.png" alt="PrisMa"></a>
+<span class="billing-fallback-title">Pagament segur</span>
+</div></div>
+</header>
 <main class="prisma-handoff prisma-container container separacio-peu" role="main" aria-live="polite">
 <h1>Connectant amb el TPV segur…</h1>
 <p>Estem obrint Redsys per completar el pagament. Si no s’obre automàticament, utilitza el botó següent.</p>
