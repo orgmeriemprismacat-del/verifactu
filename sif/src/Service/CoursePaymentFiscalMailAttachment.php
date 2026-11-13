@@ -128,10 +128,14 @@ final class CoursePaymentFiscalMailAttachment
 
     public static function aeatHoldReason(string $status): string
     {
-        return match ($status) {
+        // A registered invoice must never be labelled as a blocked mail.
+        if (self::isAeatRegistered($status)) {
+            throw new \LogicException('An AEAT-registered invoice has no mail hold reason');
+        }
+        return match (strtoupper(trim($status))) {
             'PENDING', 'QUEUED', 'RETRY', 'PROCESSING' => 'WAIT_AEAT',
-            'ACCEPTED_WITH_ERRORS', 'REJECTED', 'REVIEW',
-            'DEAD_LETTER', 'ERROR', 'NO_VERIFACTU' => 'REVIEW_AEAT',
+            'REJECTED', 'REVIEW', 'DEAD_LETTER',
+            'ERROR', 'NO_VERIFACTU' => 'REVIEW_AEAT',
             default => 'REVIEW_AEAT',
         };
     }
