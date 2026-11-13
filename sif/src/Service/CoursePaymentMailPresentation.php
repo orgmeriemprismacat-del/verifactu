@@ -45,6 +45,19 @@ final class CoursePaymentMailPresentation
         return $payload;
     }
 
+    /**
+     * Legacy WEB may be temporarily unavailable in PRE/PROD. The bank
+     * receipt/PDF should still be delivered using conservative campus text
+     * and with NO bearer link; a missing optional WEB policy is not an
+     * authorization to invent the course's registration window.
+     */
+    public static function withoutWeb(array $payload): array
+    {
+        $payload['campus_context'] = CourseCampusMailPolicy::classify($payload, null);
+        unset($payload['payment_continue_url']);
+        return $payload;
+    }
+
     /** Null means the original enrollment-open window could not be proved. */
     public static function historicOpenDays(\PDO $web, string $hours, string $paidAt): ?int
     {
