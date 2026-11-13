@@ -223,6 +223,7 @@
     "scripts/comvive-aeat-cron-bootstrap-diagnose.php",
     "scripts/comvive-postpayment-aeat-test.php",
     "scripts/comvive-postpayment-course-mail.php",
+    "scripts/comvive-postpayment-receipt-mail.php",
     "scripts/comvive-postpayment-pdf.php",
     "scripts/comvive-uc004-fiscal-pdf-preview.php",
     "scripts/comvive-uc004-preview-a2026-002922.php",
