@@ -31,6 +31,21 @@
 - `sif/src/Http/PayBrowserPrivacy.php` està declarat al manifest de runtime SIF.
 - **Paritat funcional no idèntica a CURS:** CURS té la revisió fiscal EDIT → REVIEW → CONFIRMED. PACK/GRUP conserven el seu formulari i la confirmació fiscal amb nonce propis, i UC-088 la selecció per receptor. Això és un flux segur diferent, no s'ha transformat silenciosament en el flux de sessió de CURS. Si la paritat exacta d'interacció és exigida, requereix una implementació funcional addicional amb proves específiques.
 
+## Reauditoria addicional (13/11, vespre) — F10 i F11
+
+10. **F-10 · Credencials Redsys del canal equivocat:** els dos transports SIF (`pagina_efectuar_pagament_grup_automatic.php` i `pagina_pagament_receptor.php`) recuperaven `REDSYS_MERCHANT_CODE` i `REDSYS_TERMINAL` antics, amb un terminal implícit `1`. CURS ja llegeix `SIF_REDSYS_MERCHANT_CODE` i `SIF_REDSYS_TERMINAL`. Ara PACK, GRUP i pagament per receptor utilitzen exclusivament les credencials `SIF_REDSYS_*` del PAY, mantenint la clau criptogràfica SIF. Sense configuració vàlida, la resposta és fail-closed abans de crear una intenció; no hi ha fallback de terminal.
+11. **F-11 · Callback massa permissiu per receptor:** el transport UC088 validava només que el callback fos una URL del domini PAY i podia fer servir un valor implícit. Ara exigeix `SIF_REDSYS_CALLBACK_URL` configurat i `PrismaPayUrls::assertSignedRedsysCallbackUrl($callback)`: URL HTTPS del mateix entorn i ruta exacta `/api/redsys/callback.php`. És coherent amb el guard de CURS/PACK/GRUP.
+12. **F-12 · Dependència privada sense obligació explícita:** l'enduriment de preflight de `RecipientScopedGateway` es carregava via require però no apareixia a `pay-web-dependencies.json`. Ara es declara com a dependència obligatòria i es comprova la seva presència a `webRuntimeFiles`. La generació del paquet ha de fallar si aquest PHP és absent.
+13. **F-13 · Main havia avançat amb canvis SMTP de GRUP:** la branca de paritat s'ha conciliat amb el `main` actual, conservant tots els canvis de `web/app/DescompteGrup.php` en el lector SMTP/params i aplicant-hi només la correcció funcional de `/pagaments/HASH`; s'ha sincronitzat el mirall privat PAY per aquest fitxer. El `main` nou també conserva canvis d'AEAT/SMTP/intranet, sense ser substituït per una còpia antiga.
+
+### Evidències concretes de la nova passada
+- 17 miralls WEB/PAY modificats amb exactament els mateixos blobs Git (passada posterior a F10–F13).
+- 35/35 assercions de font fetes contra la branca GitHub ja reconciliada: credencials SIF, absència de fallback legacy, callback exacte, preflight anterior a intenció, signatura anterior a HTML, dependència declarada i paritat WEB/PAY.
+- Test de contracte `sif/tests/run-uc015-uc016-checkout-parity-static.cjs` ampliat amb asserts de configuració Redsys i manifest; gramàtica JS comprovada, però **no executat amb Node natiu des del repositori complet**.
+- Estat de PR després de reconciliar: 0 commits behind de `main`, mergeable, **DRAFT i no fusionada**. No s'ha executat cap job de GitHub Actions per validar aquesta actualització.
+
+**Risc residual conegut:** cap revisió purament estàtica pot descartar errors de sintaxi PHP o fallades de MySQL/SMTP/session/PAY-DEV. Tampoc acredita que els valors reals de `SIF_REDSYS_*`, el certificat/callback, `SIF_PAY_WEB_ROOT` o el release privat a Comvive estiguin correctament configurats. **NO-GO fins al lint PHP, builder estricte i E2E Redsys/SIF en entorn de proves amb evidència.**
+
 ## Pendents abans de desplegar (NO-GO)
 
 | Control pendent | Condició d'acceptació |
