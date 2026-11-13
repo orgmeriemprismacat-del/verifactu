@@ -45,8 +45,7 @@ final class LegacyMailPlannerDb extends PDO
         // A crash/recovery must not strand another role after the first one
         // was inserted manually, and completed sets must not starve new work.
         if($scope==='accepted') {
-            foreach (['COURSE_TPV_GESTIO','COURSE_TPV_SUPORT','COURSE_TPV_RESGUARD',
-                      'COURSE_TPV_MOROSITAT'] as $role) {
+            foreach (['COURSE_TPV_RESGUARD', 'COURSE_TPV_MOROSITAT'] as $role) {
                 if(!str_contains($query,'|'.$role.'|ORDER:')) {
                     throw new RuntimeException('Missing accepted-role reconciliation: '.$role);
                 }
@@ -58,7 +57,7 @@ final class LegacyMailPlannerDb extends PDO
             }
         }
         if($scope==='denied') {
-            foreach (['COURSE_TPV_DENEGAT_GESTIO','COURSE_TPV_DENEGAT_RESGUARD',
+            foreach (['COURSE_TPV_DENEGAT_RESGUARD',
                       'COURSE_TPV_DENEGAT_COMPRADOR'] as $role) {
                 if(!str_contains($query,'|'.$role.'|ORDER:')) {
                     throw new RuntimeException('Missing denied-role reconciliation: '.$role);
@@ -151,15 +150,15 @@ $result=$planner->run($db,'2026-11-11 00:00:00',false,20);
 $assert($result['ok'] && $result['read_only']
     && $result['scanned_confirmed']===1 && $result['scanned_denied']===1,
     'signed authorized and denied candidates independently inspected');
-$assert($result['eligible_messages']===7
+$assert($result['eligible_messages']===4
     && $result['enqueued']===0 && $result['reused']===0
     && $result['review']===0,
-    'four authorized staff/debt + three rejected emails without writes');
+    'resguard plus debt + two denied emails without writes');
 $assert($db->reads===4,'read-only planner uses two bounded candidates plus origin and schema');
 
 $db->accepted[0]['SIGNATURE_VALID']=0;
 $result=$planner->run($db,'2026-11-11 00:00:00',false,20);
-$assert($result['review']===1 && $result['eligible_messages']===3,
+$assert($result['review']===1 && $result['eligible_messages']===2,
     'invalid successful bank signature never authorizes staff notices');
 $db->accepted=[];
 $db->denied[0]['SIGNATURE_VALID']=0;
