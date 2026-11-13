@@ -30,13 +30,12 @@ L'original tenia salutació «Benvolgut/da», confirmació de matrícula, títol
 
 ## FTP PAY-DEV
 
-Copiar els següents fitxers de la carpeta sif/ a htdocs/ (fora de public/):
+Publicar el conjunt de fitxers de la PR segons el manifest complet `sif/config/pay-domain-deployment.json`, amb el codi privat de `sif/` a `htdocs/` (fora de `public/`). **No n'hi ha prou amb els cinc fitxers de la correcció només visual.** Comprovar en particular:
 
-1. src/Service/PrismaPaymentEmailTemplate.php — nou.
-2. src/Service/CoursePaymentNotificationService.php.
-3. src/Service/NotificationMailComposer.php.
-4. src/Service/RecipientScopedReceiptMailComposer.php.
-5. scripts/process-course-notification-outbox.php.
+1. `src/Service/PrismaPaymentEmailTemplate.php`, `src/Service/PaymentResguardReceiptNotice.php` i `src/Service/PaymentResguardReceiptComposer.php` — tres classes noves.
+2. `src/Service/CoursePaymentNotificationService.php`, `src/Service/PackPaymentNotificationService.php`, `src/Service/GroupPaymentNotificationService.php`, `src/Service/NotificationMailComposer.php`, `src/Service/RecipientScopedReceiptMailComposer.php` i `src/Service/PrivatePaymentNotificationWorker.php`.
+3. `src/Service/CourseLegacyNoticePolicy.php` i `src/Service/CourseLegacyNoticeOutboxPlanner.php` — paritat de rols CURS.
+4. `scripts/process-course-notification-outbox.php` — plantilla CURS. Els wrappers existents i els tres scripts de planificació/preflight/SMTP de CURS no han canviat, però els dos darrers requereixen configuració cron específica.
 
 Els wrappers comvive-postpayment-course-mail.php i comvive-postpayment-receipt-mail.php i les tasques de Comvive NO canvien.
 
