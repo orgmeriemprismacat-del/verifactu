@@ -29,6 +29,8 @@ Es descarten substituir l’original, publicar una maqueta amb dades fictícies 
 
 ## Traçabilitat i estat
 
+- Seguiment de la incidència posterior a #1745: [correcció de CSP/lectura del carnet, dos fitxers de runtime i evidència](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-VISOR-CSP-GRANTS-2026-11-13.md). Correcció tècnica de les regles 4 i 5, sense ampliar permisos. Recursos públics de #1745 observats al hosting; sessió autenticada i desplegament de la correcció pendents.
+
 - Base de treball contrastada: `7f9f0a19e104281984bcf72d924ea3ba1ab43f2e`; integració amb el main més recent abans de publicar. Es preserven els desenvolupaments simultanis de notificacions INTRA i PAY/AEAT.
 - Implementació principal: `intranet/app/IntranetDiscountValidationView.php`, `IntranetDiscountValidationAlternativeView.php`, `DiscountValidationAvailability.php`, `DiscountValidationNotificationStatus.php`, pàgina/cua/menú i `public/js/validar-descomptes-taules.js`.
 - Diagnòstic privat: `sif/src/Service/DiscountValidationOperationalPreflight.php` i `sif/scripts/comvive-discount-validation-preflight.php`, registrats al manifest PAY.
