@@ -314,6 +314,12 @@ final class PrivatePaymentNotificationWorker
         }
 
         try {
+            // One SMTP envelope, with its mandatory hidden Resguard copy,
+            // consumes the SAME delivery attempt as the actual recipient.
+            // Never create a second outbox or payment workflow for the copy.
+            if (PaymentResguardCopyPolicy::requiresCopy((string) $row['TEMPLATE_CODE'])) {
+                $prepared['mandatory_internal_bcc'] = PaymentResguardCopyPolicy::EMAIL;
+            }
             $providerRef = $this->transport->send(
                 $prepared,
                 (string) $row['IDEMPOTENCY_KEY']

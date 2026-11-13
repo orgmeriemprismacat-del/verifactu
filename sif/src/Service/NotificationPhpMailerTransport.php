@@ -23,7 +23,8 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         }
         if (($config['env'] ?? '') === 'development') {
             $qa = trim((string) ($config['dev_test_recipient'] ?? ''));
-            if (!filter_var($qa, FILTER_VALIDATE_EMAIL) || strpbrk($qa, "\r\n") !== false) {
+            if (!filter_var($qa, FILTER_VALIDATE_EMAIL) || strpbrk($qa, "\r\n") !== false
+                || strtolower($qa) === PaymentResguardCopyPolicy::EMAIL) {
                 throw new \RuntimeException('SIF DEV SMTP test recipient is required');
             }
         }
@@ -54,6 +55,12 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         if ($messageKey === '' || count($message['attachments'] ?? []) > 10) {
             throw new \RuntimeException('Invalid notification message identity or attachments');
         }
+        $hasMandatoryCopy = array_key_exists('mandatory_internal_bcc', $message);
+        if ($hasMandatoryCopy) {
+            // A composer or browser cannot use this field to redirect an email
+            // to an arbitrary address. This is a fixed internal PrisMa archive.
+            PaymentResguardCopyPolicy::assertMandatoryAddress($message['mandatory_internal_bcc']);
+        }
 
         $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
         $mail->isSMTP();
@@ -80,7 +87,25 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             throw new \RuntimeException('Invalid notification recipient name');
         }
         $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
+        if ($hasMandatoryCopy) {
+            $archiveCopy = PaymentResguardCopyPolicy::bccForEnvironment(
+                $recipient, (string) ($this->config['env'] ?? '')
+            );
+            if ($archiveCopy !== null) {
+                // Same SMTP transaction, not a second mail operation.
+                $mail->addBCC($archiveCopy);
+            }
+        }
         if (($this->config['env'] ?? '') === 'development') {
+            if ($hasMandatoryCopy) {
+                // DEV must not contact Resguard directly; the QA message
+                // documents the BCC that the same envelope will carry in PROD.
+                $message['html'] = '<p>Còpia interna BCC prevista: '
+                    . htmlspecialchars(PaymentResguardCopyPolicy::EMAIL, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                    . '</p>' . (string) ($message['html'] ?? '');
+                $message['text'] = 'Còpia interna BCC prevista: '
+                    . PaymentResguardCopyPolicy::EMAIL . "\n" . (string) ($message['text'] ?? '');
+            }
             $message['subject'] = '[DEV] ' . (string) ($message['subject'] ?? '');
             $message['html'] = '<p>Simulació DEV. Destinatari previst: '
                 . htmlspecialchars($recipient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')

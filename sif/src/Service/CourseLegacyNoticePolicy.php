@@ -13,15 +13,13 @@ use Prisma\Sif\Exception\SifException;
  */
 final class CourseLegacyNoticePolicy
 {
-    private const ACCEPTED = [
-        'COURSE_TPV_GESTIO' => ['GESTIO', 'gestio@prisma.cat'],
-        'COURSE_TPV_SUPORT' => ['SUPORT', 'suport.informatic@prisma.cat'],
-        'COURSE_TPV_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
-    ];
+    // Payment confirmation itself owns the mandatory Resguard BCC in the SAME
+    // SMTP envelope. Never stage a second successful-payment staff notice.
+    private const ACCEPTED = [];
     private const DEBT = ['COURSE_TPV_MOROSITAT' => ['SECRETARIA', 'secretaria@prisma.cat']];
+    // Original WEB denial: resguard + original academic buyer only.
     private const DENIED = [
-        'COURSE_TPV_DENEGAT_GESTIO' => ['GESTIO', 'gestio@prisma.cat'],
-        'COURSE_TPV_DENEGAT_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
+        'COURSE_TPV_DENEGAT_RESGUARD' => ['RESGUARD', PaymentResguardCopyPolicy::EMAIL],
         'COURSE_TPV_DENEGAT_COMPRADOR' => ['COMPRADOR', null],
     ];
 

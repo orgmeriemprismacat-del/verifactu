@@ -77,22 +77,6 @@ final class CourseLegacyNoticeOutboxPlanner
                AND n.STATUS IN ('PENDING','SENDING','SENT','FAILED')
                AND i.SOURCE_TYPE = 'CURS'
                AND (
-                   NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_GESTIO|ORDER:', i.DS_ORDER)
-                   )
-                   OR NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_SUPORT|ORDER:', i.DS_ORDER)
-                   )
-                   OR NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_RESGUARD|ORDER:', i.DS_ORDER)
-                   )
-                   OR (
                        JSON_UNQUOTE(JSON_EXTRACT(i.SNAPSHOT_JSON, '$.inscription."INSC CURS"')) = 'M'
                        AND JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.payment_status')) = 'PAID'
                        AND JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.remaining_after')) = '0.00'
@@ -101,7 +85,6 @@ final class CourseLegacyNoticeOutboxPlanner
                            WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
                                CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_MOROSITAT|ORDER:', i.DS_ORDER)
                        )
-                   )
                )
                AND EXISTS (
                    SELECT 1 FROM payment_allocation pa
@@ -146,11 +129,6 @@ final class CourseLegacyNoticeOutboxPlanner
                AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
                AND (
                    NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_GESTIO|ORDER:', i.DS_ORDER)
-                   )
-                   OR NOT EXISTS (
                        SELECT 1 FROM notification_outbox staged
                        WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
                            CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_RESGUARD|ORDER:', i.DS_ORDER)
@@ -198,7 +176,7 @@ final class CourseLegacyNoticeOutboxPlanner
         $payload=json_decode((string)($row['PAYLOAD_JSON']??''),true);
         $snapshot=json_decode((string)($row['SNAPSHOT_JSON']??''),true);
         if (!is_array($snapshot) || !is_array($payload)
-            || !in_array(($payload['source_type']??null),['CURS'],true)
+            || !in_array(($payload['source_type']??null),['CURS','USOC_ALUMNE'],true)
             || !in_array(($row['BANK_STATUS']??null),['VALIDATED'],true)
             || (int)($row['SIGNATURE_VALID']??0)!==1
             || !ctype_digit((string)($row['RESPONSE_CODE']??''))

@@ -45,14 +45,6 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         $this->assertPaymentMatchesInvoice($payload);
 
         $result = $this->issueAndAttribute($dsOrder, $snapshot, $payload);
-        if ($this->packNotifications !== null) {
-            $result['notification_outbox'] = $this->packNotifications->enqueue(
-                $sifDb,
-                $dsOrder,
-                $snapshot,
-                $result
-            );
-        }
         $result['legacy_sync'] = [
             'mode' => 'PACK_FULL_PAYMENT',
             'relations' => $payload['relations'] ?? [],
@@ -122,9 +114,10 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
     private function issueAndAttribute(string $dsOrder, array $snapshot, array $payload): array
     {
         $fundResult = null;
+        $notificationResult = null;
         $result = $this->invoices->issueInvoice(
             $payload,
-            function (\PDO $db, array $issued) use ($dsOrder, $snapshot, &$fundResult, $payload): void {
+            function (\PDO $db, array $issued) use ($dsOrder, $snapshot, &$fundResult, &$notificationResult, $payload): void {
                 if (!isset($payload['payment'])) {
                     return;
                 }
@@ -147,10 +140,20 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
                     $db,
                     (string) $issued['uuid_payment']
                 );
+                // Queue buyer + mandatory Resguard before the SAME fiscal COMMIT.
+                // An SMTP error later never opens another Redsys charge.
+                if ($this->packNotifications !== null) {
+                    $notificationResult = $this->packNotifications->enqueue(
+                        $db, $dsOrder, $snapshot, $issued
+                    );
+                }
             }
         );
         if ($fundResult !== null) {
             $result['fund_allocations'] = $fundResult;
+        }
+        if ($notificationResult !== null) {
+            $result['notification_outbox'] = $notificationResult;
         }
         return $result;
     }

@@ -9,6 +9,8 @@ use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+use Prisma\Sif\Service\PrismaPaymentEmailTemplate;
+use Prisma\Sif\Service\PaymentResguardCopyPolicy;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -191,8 +193,8 @@ function processCourseNotification(
     // PHPMailer, require SMTP credentials, claim, complete or contact SMTP.
     // This observes one snapshot; it is not a locked delivery authorisation.
     if ($dryRun) {
-        renderCoursePaymentHtml($payload, $recipient['name']);
-        renderCoursePaymentText($payload, $recipient['name']);
+        renderCoursePaymentHtml($payload, $recipient['name'], $recipient['email']);
+        renderCoursePaymentText($payload, $recipient['name'], $recipient['email']);
         return ['exit_code' => 0, 'result' => [
             'ok' => true,
             'status' => 'DRY_RUN_READY',
@@ -238,7 +240,8 @@ function processCourseNotification(
     if ($deliveryEnv === 'development') {
         $devRecipient = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
         if ($devRecipient === '' || filter_var($devRecipient, FILTER_VALIDATE_EMAIL) === false
-            || strpbrk($devRecipient, "\r\n") !== false) {
+            || strpbrk($devRecipient, "\r\n") !== false
+            || strtolower($devRecipient) === PaymentResguardCopyPolicy::EMAIL) {
             throw new RuntimeException('SIF_DEV_SMTP_TEST_RECIPIENT_REQUIRED');
         }
     }
@@ -260,19 +263,34 @@ function processCourseNotification(
         // Never send a course payment notification to the student in DEV;
         // the QA inbox receives the actual rendered template.
         $mail->addAddress($devRecipient, 'Proves PrisMa');
-        $mail->Subject = '[DEV] Pagament confirmat · ' . (string) $payload['course_title'];
+        // DEV only delivers to QA: do not BCC a live mailbox or add the
+        // same QA address twice (PHPMailer deduplicates it). The intended
+        // production BCC is visibly documented in the QA preview below.
+        $mail->Subject = '[DEV] ' . PrismaPaymentEmailTemplate::courseSubject(
+            (string) $payload['course_title'], (string) $payload['ds_order']
+        );
         $original = htmlspecialchars($recipient['email'], ENT_QUOTES, 'UTF-8');
         $mail->isHTML(true);
         $mail->Body = '<p><strong>Simulació DEV · destinatari original previst:</strong> '
-            . $original . '</p>' . renderCoursePaymentHtml($payload, $recipient['name']);
-        $mail->AltBody = 'DEV · destinatari original previst: '
-            . $recipient['email'] . "\n" . renderCoursePaymentText($payload, $recipient['name']);
+            . $original . '</p>' . renderCoursePaymentHtml($payload, $recipient['name'], $recipient['email']);
+        $mail->Body .= '<p><strong>Còpia interna BCC prevista:</strong> ' . htmlspecialchars(PaymentResguardCopyPolicy::EMAIL, ENT_QUOTES, 'UTF-8') . '</p>';
+        $mail->AltBody = 'DEV · còpia interna BCC prevista: '
+            . PaymentResguardCopyPolicy::EMAIL . "\n" . 'DEV · destinatari original previst: '
+            . $recipient['email'] . "\n" . renderCoursePaymentText($payload, $recipient['name'], $recipient['email']);
     } else {
         $mail->addAddress($recipient['email'], $recipient['name']);
-        $mail->Subject = 'Pagament confirmat · ' . (string) $payload['course_title'];
+        $archiveCopy = PaymentResguardCopyPolicy::bccForEnvironment(
+            $recipient['email'], $deliveryEnv
+        );
+        if ($archiveCopy !== null) {
+            $mail->addBCC($archiveCopy);
+        }
+        $mail->Subject = PrismaPaymentEmailTemplate::courseSubject(
+            (string) $payload['course_title'], (string) $payload['ds_order']
+        );
         $mail->isHTML(true);
-        $mail->Body = renderCoursePaymentHtml($payload, $recipient['name']);
-        $mail->AltBody = renderCoursePaymentText($payload, $recipient['name']);
+        $mail->Body = renderCoursePaymentHtml($payload, $recipient['name'], $recipient['email']);
+        $mail->AltBody = renderCoursePaymentText($payload, $recipient['name'], $recipient['email']);
     }
 
 
@@ -620,56 +638,93 @@ function buildMailer(array $config): PHPMailer
     return $mail;
 }
 
-function renderCoursePaymentHtml(array $payload, string $recipientName): string
+function renderCoursePaymentHtml(array $payload, string $recipientName, string $recipientEmail = ''): string
 {
-    $name = e($recipientName);
-    $course = e((string) ($payload['course_title'] ?? ''));
-    $amount = e((string) ($payload['payment_amount'] ?? ''));
-    $visible = e((string) ($payload['num_visible'] ?? ''));
-    $status = strtoupper(trim((string) ($payload['payment_status'] ?? '')));
-    $remaining = e((string) ($payload['remaining_after'] ?? '0.00'));
+    return renderCoursePaymentContent($payload, $recipientName, $recipientEmail)['html'];
+}
 
-    if ($course === '' || $amount === '' || $visible === ''
-        || !in_array($status, ['PAID', 'PARTIALLY_PAID'], true)
-    ) {
+function renderCoursePaymentText(array $payload, string $recipientName, string $recipientEmail = ''): string
+{
+    return renderCoursePaymentContent($payload, $recipientName, $recipientEmail)['text'];
+}
+
+/**
+ * Presentation only. The canonical worker has already resolved the frozen
+ * fiscal recipient, confirmed CHARGE and verified AEAT ACCEPTED + private PDF
+ * before this message may be sent. No academic address is substituted.
+ */
+function renderCoursePaymentContent(
+    array $payload,
+    string $recipientName,
+    string $recipientEmail
+): array {
+    $course = trim((string) ($payload['course_title'] ?? ''));
+    $amount = (string) ($payload['payment_amount'] ?? '');
+    $invoice = trim((string) ($payload['num_visible'] ?? ''));
+    $order = trim((string) ($payload['ds_order'] ?? ''));
+    $status = strtoupper(trim((string) ($payload['payment_status'] ?? '')));
+    if ($course === '' || $invoice === '' || $order === ''
+        || !in_array($status, ['PAID', 'PARTIALLY_PAID'], true)) {
         throw SifException::validation('Course payment notification payload is incomplete');
     }
 
     $usoc = ($payload['source_type'] ?? null) === 'USOC_ALUMNE';
-    if ($usoc) \Prisma\Sif\Service\UsocStudentPaymentNoticeVerifier::assertPayload($payload);
-    $balance = $usoc
-        ? '<p>La teva quota d’alumne de 10,00 € ha quedat pagada. Aquest rebut no acredita el pagament de la quota de l’entitat USOC ni la liquidació total del curs.</p>'
-        : ($status === 'PAID'
-        ? '<p>Just després d’aquest cobrament, el curs constava com a pagat íntegrament.</p>'
-        : '<p>Import pendent just després d’aquest cobrament: <strong>' . $remaining . ' €</strong>.</p>');
+    if ($usoc) {
+        \Prisma\Sif\Service\UsocStudentPaymentNoticeVerifier::assertPayload($payload);
+    }
 
-    return '<p>Hola ' . $name . ',</p>'
-        . '<p>Hem registrat correctament el pagament de <strong>' . $amount
-        . ' €</strong> corresponent al curs <strong>' . $course . '</strong>.</p>'
-        . '<p>Factura associada: <strong>' . $visible . '</strong>.</p>'
-        . $balance
-        . '<p>Aquest rebut descriu la situació després d’aquest cobrament; pot no reflectir el saldo actual.</p>'
-        . '<p>Atentament,<br>Secretaria PrisMa</p>';
-}
+    $suffix = '.';
+    $start = PrismaPaymentEmailTemplate::validDate(
+        (string) ($payload['course_start_date'] ?? '')
+    );
+    $end = PrismaPaymentEmailTemplate::validDate(
+        (string) ($payload['course_end_date'] ?? '')
+    );
+    if ($start !== null && $end !== null) {
+        $suffix = ' que es realitza del dia ' . $start . ' al dia ' . $end . '.';
+    }
 
-function renderCoursePaymentText(array $payload, string $recipientName): string
-{
-    $status = strtoupper(trim((string) ($payload['payment_status'] ?? '')));
-    $usoc = ($payload['source_type'] ?? null) === 'USOC_ALUMNE';
-    if ($usoc) \Prisma\Sif\Service\UsocStudentPaymentNoticeVerifier::assertPayload($payload);
-    $tail = $usoc
-        ? 'La teva quota d’alumne de 10,00 € ha quedat pagada. Aquest rebut no acredita el pagament de la quota de l’entitat USOC ni la liquidació total del curs.'
-        : ($status === 'PAID'
-        ? 'Just després d’aquest cobrament, el curs constava com a pagat íntegrament.'
-        : 'Import pendent just després d’aquest cobrament: ' . (string) ($payload['remaining_after'] ?? '0.00') . ' €.');
+    $details = [
+        'N. de comanda' => $order,
+        'Concepte' => $course,
+        'Correu electrònic' => $recipientEmail,
+        'Import' => PrismaPaymentEmailTemplate::euros($amount),
+        'Resultat' => 'Acceptat',
+        'Factura' => $invoice,
+    ];
+    if ($usoc) {
+        $notes = [
+            'La quota d’alumne de 10,00 € ha quedat pagada. Aquest rebut no acredita '
+                . 'el pagament de la quota de l’entitat USOC ni la liquidació total del curs.',
+        ];
+    } elseif ($status === 'PAID') {
+        $notes = [
+            'Just després d’aquest cobrament, el curs constava com a pagat en la seva totalitat.',
+        ];
+    } else {
+        $notes = [
+            'Just després d’aquest cobrament, constaven pagats '
+                . PrismaPaymentEmailTemplate::euros((string) ($payload['projected_payment'] ?? ''))
+                . ' del total de '
+                . PrismaPaymentEmailTemplate::euros((string) ($payload['contract_total'] ?? ''))
+                . '. Import pendent: '
+                . PrismaPaymentEmailTemplate::euros((string) ($payload['remaining_after'] ?? '')) . '.',
+        ];
+    }
+    $notes[] = 'Adjunt trobaràs la factura ' . $invoice
+        . ' en PDF, amb les dades fiscals confirmades en el pagament.';
+    $notes[] = 'Aquest resum correspon a la situació just després del cobrament '
+        . 'i no necessàriament al saldo actual.';
 
-    return 'Hola ' . $recipientName . ",\n\n"
-        . 'Hem registrat correctament el pagament de '
-        . (string) ($payload['payment_amount'] ?? '') . ' € del curs '
-        . (string) ($payload['course_title'] ?? '') . ".\n"
-        . 'Factura associada: ' . (string) ($payload['num_visible'] ?? '') . ".\n"
-        . $tail . "\nAquest rebut descriu la situació després d’aquest cobrament; pot no reflectir el saldo actual."
-        . "\n\nSecretaria PrisMa";
+    return PrismaPaymentEmailTemplate::compose(
+        $recipientName,
+        'Hem rebut correctament el pagament de la matrícula del curs ',
+        $course,
+        $suffix,
+        $details,
+        $notes,
+        true
+    );
 }
 
 function e(string $value): string

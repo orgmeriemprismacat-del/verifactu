@@ -95,12 +95,12 @@ $db->sources=[
  ]],
 ];
 $base=[
- 'STATUS'=>'PENDING','TEMPLATE_CODE'=>'COURSE_TPV_GESTIO','TEMPLATE_VERSION'=>'v1',
- 'RECIPIENT_TYPE'=>'GESTIO','RECIPIENT_HASH'=>hash('sha256','gestio@prisma.cat'),
+ 'STATUS'=>'PENDING','TEMPLATE_CODE'=>'COURSE_TPV_MOROSITAT','TEMPLATE_VERSION'=>'v1',
+ 'RECIPIENT_TYPE'=>'SECRETARIA','RECIPIENT_HASH'=>hash('sha256','secretaria@prisma.cat'),
  'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,'CORRELATION_ID'=>'REDSYS|'.$order,
- 'IDEMPOTENCY_KEY'=>Policy::key('COURSE_TPV_GESTIO',$order),
+ 'IDEMPOTENCY_KEY'=>Policy::key('COURSE_TPV_MOROSITAT',$order),
  'PAYLOAD_JSON'=>json_encode(['source'=>'SIGNED_REDSYS_SIF','event'=>'ACCEPTED',
-  'ds_order'=>$order,'recipient_role'=>'GESTIO','source_notification_uuid'=>$origin],JSON_THROW_ON_ERROR),
+  'ds_order'=>$order,'recipient_role'=>'SECRETARIA','source_notification_uuid'=>$origin],JSON_THROW_ON_ERROR),
 ];
 $composer=new CourseLegacyNoticeComposer();$checks=0;
 $check=static function(bool $ok,string $name)use(&$checks):void{
@@ -112,9 +112,17 @@ $reject=static function(callable $run,string $name)use($check):void{
  throw new RuntimeException('Expected rejection '.$name);
 };
 $prepared=$composer->prepare($db,$base);
-$check($prepared['ready']===true&&$prepared['to']==='gestio@prisma.cat'
+$check($prepared['ready']===true&&$prepared['to']==='secretaria@prisma.cat'
  &&$prepared['attachments']===[]&&str_contains($prepared['text'],'Factura: A2026/100'),
- 'Staff gets confirmed receipt information without fiscal attachment');
+ 'Legacy debt notice is separate from single SMTP payment+BCC, without PDF');
+$reject(static fn()=>Policy::eventFor('COURSE_TPV_RESGUARD'),
+    'paid Resguard copy is no longer a second legacy notification');
+$usoc = $original;
+$usoc['source_type'] = 'USOC_ALUMNE';
+$db->sources['source'][0]['PAYLOAD_JSON'] = json_encode($usoc, JSON_THROW_ON_ERROR);
+$check($composer->prepare($db,$base)['to']==='secretaria@prisma.cat',
+    'USOC outstanding debt gets the scoped Secretaria notice, not a second payment archive');
+$db->sources['source'][0]['PAYLOAD_JSON'] = json_encode($original, JSON_THROW_ON_ERROR);
 $bad=$base;$bad['RECIPIENT_HASH']=hash('sha256','other@example.test');
 $reject(static fn()=>$composer->prepare($db,$bad),'Staff recipient hash cannot be redirected');
 $db->sources['receipt'][0]['CHARGE_STATUS']='PENDING';
@@ -191,4 +199,4 @@ putenv('SIF_COURSE_LEGACY_NOTICES_START_AT');
 $reject(static fn()=>$composer->prepare($db,$base),
     'Missing cutoff blocks even an otherwise valid mail');
 putenv('SIF_COURSE_LEGACY_NOTICES_START_AT=2026-11-11 00:00:00');
-echo "UC058 scoped mail composer {$checks}/16 checks PASS, synthetic PDO\n";
+echo "UC058 scoped mail composer {$checks} checks PASS, synthetic PDO\n";
