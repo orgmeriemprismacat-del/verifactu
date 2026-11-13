@@ -130,6 +130,12 @@ final class Uc029CourseCreditHandoff
             throw SifException::forbidden('UC029 recovery requires separate DEV connections');
         }
         $row = self::load($sif, $commandId);
+        if (($row['STATUS'] ?? null) === 'REVIEW') {
+            throw SifException::conflict('UC029 handoff requires manual review');
+        }
+        if (!in_array(($row['STATUS'] ?? null), ['PENDING_WEB','SYNCED'], true)) {
+            throw SifException::conflict('UC029 handoff has invalid recovery status');
+        }
         $idInsc = self::positiveId($row['ID_INSC'] ?? null);
         $idpag = self::positiveId($row['IDPAG'] ?? null);
         $invoiceUuid = (string)($row['UUID_FACTURA'] ?? '');
@@ -183,8 +189,10 @@ final class Uc029CourseCreditHandoff
              WHERE UUID_COMMAND=? AND STATUS IN ('PENDING_WEB','SYNCED')"
         );
         $update->execute([$commandId]);
-        if ($update->rowCount() > 1) {
-            throw SifException::conflict('UC029 recovery update was ambiguous');
+        if ($update->rowCount() !== 1) {
+            // Never mark WEB confirmed if the handoff was moved into REVIEW
+            // or changed while the projection was in progress.
+            throw SifException::conflict('UC029 recovery update not confirmed');
         }
         $due = (new \Prisma\Sif\Repository\CreditBalanceRepository(
             new \Prisma\Sif\Domain\UuidGenerator()
