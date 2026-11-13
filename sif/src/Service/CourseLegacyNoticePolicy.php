@@ -17,12 +17,12 @@ final class CourseLegacyNoticePolicy
     // the canonical buyer/fiscal notification, plus debt mail if appropriate.
     // Neither Gestio nor Suport were independent success recipients here.
     private const ACCEPTED = [
-        'COURSE_TPV_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
+        'COURSE_TPV_RESGUARD' => ['RESGUARD', PaymentResguardReceiptNotice::EMAIL],
     ];
     private const DEBT = ['COURSE_TPV_MOROSITAT' => ['SECRETARIA', 'secretaria@prisma.cat']];
     // Original WEB denial: resguard + original academic buyer only.
     private const DENIED = [
-        'COURSE_TPV_DENEGAT_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
+        'COURSE_TPV_DENEGAT_RESGUARD' => ['RESGUARD', PaymentResguardReceiptNotice::EMAIL],
         'COURSE_TPV_DENEGAT_COMPRADOR' => ['COMPRADOR', null],
     ];
 
