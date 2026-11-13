@@ -89,6 +89,9 @@ PDF READY + hash i contacte fiscal autoritzat.
 - El log privat `postpayment-course-mail-last.json` agrega
   `worker_result.mail.archive_copy_with_smtp`, sense cap NIF,
   nom o correu real.
+- Per PACK i GRUP, `postpayment-receipt-mail-last.json` publica
+  `worker_result.archive_copies`: nombre d'emails amb BCC incorporat
+  al mateix enviament SMTP acceptat (no és confirmació de lliurament final).
 - Un intent en estat `SENDING`/SMTP ambigu mai es reintenta
   automàticament. Les notificacions `SENT` no es reenvien.
 - Cap canvi a Redsys, factura, registre AEAT, hash, numeració, PDF
