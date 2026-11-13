@@ -576,7 +576,7 @@ try {
 		if ($packSmtpMode === 'redirect') {
 			$packSmtpTestInbox = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
 			if ($packSmtpTestInbox === '' || filter_var($packSmtpTestInbox, FILTER_VALIDATE_EMAIL) === false
-				|| strpbrk($packSmtpTestInbox, "\\r\\n") !== false) {
+				|| strpbrk($packSmtpTestInbox, "\r\n") !== false) {
 				throw new RuntimeException('PACK_SMTP_DEV_CONFIG_UNAVAILABLE', 503);
 			}
 			unset($packSmtpTestInbox);
