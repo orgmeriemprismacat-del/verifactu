@@ -31,6 +31,26 @@ try {
     // Load the exact private environment. No external request/argument can
     // choose the AEAT target; only server-held SIF_ENV and runtime settings.
     $config = require $root . '/config/sif.php';
+
+    // DEV is the already validated release path. Do not make an existing
+    // payment cron dependent on new TEST/PRE/PROD classes or readiness gates:
+    // let its original DEV-only wrapper and canonical worker enforce them.
+    if (($config['env'] ?? null) === 'development'
+        && getenv('SIF_ENV') === 'development') {
+        $environment = 'development';
+        $mode = 'test';
+        $worker = $root . '/scripts/comvive-postpayment-aeat-test.php';
+        if (!is_file($worker) || is_link($worker) || !is_readable($worker)) {
+            throw new \RuntimeException('AEAT_DEV_TEST_WRAPPER_UNAVAILABLE');
+        }
+        $argv = [$worker];
+        $argc = 1;
+        $_SERVER['argv'] = $argv;
+        $_SERVER['argc'] = 1;
+        require $worker; // Existing wrapper handles disabled/armed + exit().
+        exit(0);
+    }
+
     require_once $root . '/src/autoload.php';
 
     $settings = [];
@@ -50,21 +70,6 @@ try {
     );
     $environment = $selection['environment'];
     $mode = $selection['mode'];
-
-    if ($environment === 'development') {
-        // Preserve the existing tested DEV contract, private diagnostic name
-        // and independent SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED flag.
-        $worker = $root . '/scripts/comvive-postpayment-aeat-test.php';
-        if (!is_file($worker) || is_link($worker) || !is_readable($worker)) {
-            throw new \RuntimeException('AEAT_DEV_TEST_WRAPPER_UNAVAILABLE');
-        }
-        $argv = [$worker];
-        $argc = 1;
-        $_SERVER['argv'] = $argv;
-        $_SERVER['argc'] = 1;
-        require $worker; // Existing wrapper handles disabled/armed + exit().
-        exit(0);
-    }
 
     require_once $root . '/src/Service/AeatComviveWorkerResultRecorder.php';
     $recorder = \Prisma\Sif\Service\AeatComviveWorkerResultRecorder::class;
