@@ -73,3 +73,27 @@ No habilitar les tasques fins a revisar el preflight privat `comvive-course-lega
 **Condició d'acceptació:** una comanda nova CURS/PACK/GRUP en DEV ha de registrar dues notificacions per rols diferents, `SENT` i dues acceptacions independents de SMTP a QA (sense prometre lliurament final); cap tercera còpia ordinària, cap reenviament de `SENT`/`SENDING`, cap PDF de tercers en la còpia interna. Provar especialment fraccionament, PACK multifactura, GRUP multireceptor i fallades parcials de transport. La identificació fiscal de factura pot ser diferent del contacte acadèmic; el PDF només va al destinatari fiscal validat.
 
 **Estat:** implementat en branca; NO desplegat, NO prova SMTP/DB real, NO GO PROD/PRE.
+
+## Verificació per DS_ORDER a phpMyAdmin
+
+El resultat real s'ha de verificar a `sif_dev.notification_outbox`, no pel nombre de correus que sembla mostrar la pàgina web. Per a una comanda nova, substituir només la referència a la consulta **de lectura**:
+
+```sql
+SELECT IDEMPOTENCY_KEY, TEMPLATE_CODE, RECIPIENT_TYPE,
+       STATUS, CREATED_AT, SENT_AT, UUID_PAYMENT
+FROM notification_outbox
+WHERE CORRELATION_ID = 'REDSYS|123456789012'
+ORDER BY ID;
+```
+
+**Esperat per comanda nova:**
+- CURS/USOC: `COURSE_PAYMENT_CONFIRMED` + `COURSE_TPV_RESGUARD`, i només si escau `COURSE_TPV_MOROSITAT`.
+- PACK: `PACK_PAYMENT_CONFIRMED` **o** `PACK_RECEIPT_CONFIRMED` + `PAYMENT_RESGUARD_RECEIPT`.
+- GRUP: `GROUP_RECEIPT_CONFIRMED` + `PAYMENT_RESGUARD_RECEIPT`.
+- Pagament per receptor: `RECIPIENT_SCOPED_RECEIPT_CONFIRMED` + `PAYMENT_RESGUARD_RECEIPT`.
+
+Els `STATUS='PENDING'` indiquen que encara falta el worker, i `SENDING` requereix conciliació manual, no reenviament. `SENT` només significa SMTP acceptat + estat enregistrat; comprovar a més **els dos missatges diferenciats** a QA, i que només el correu fiscal autoritzat porti PDF.
+
+Els treballadors `comvive-postpayment-course-mail.php`, `comvive-postpayment-receipt-mail.php` i `comvive-course-legacy-notice-mail.php` són actualment **DEV-only**. Per tant, aquestes comprovacions preparen una prova DEV, no impliquen pas que la còpia estigui habilitada a PRE/PROD. Fer el desplegament i l'autorització d'aquests entorns per separat després de l'acceptació.
+
+**Criteri de configuració:** no s'introdueix una nova clau `SIF_PAYMENT_RESGUARD_EMAIL`. El correu intern és un destinatari obligatori i únic en codi (`PaymentResguardReceiptNotice::EMAIL`), compartit també pel `CourseLegacyNoticePolicy`. Així no es pot perdre la còpia per una variable absent o mal escrita. En DEV el transport substitueix el destinatari extern per la bústia QA, sense modificar la identitat de l'outbox.
