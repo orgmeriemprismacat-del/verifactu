@@ -21,3 +21,7 @@ GROUP BY TIPUS;
 Exigir exactament una fila de cada clau. Abans de repetir cap acció, conciliar `inscripcions`, `IDPAG`, el `requestId` i rebuts UC107. **No repetir el POST** per forçar correus de la matrícula existent.
 
 Regressions: `node web/tests/uc015_pack_enrollment_writer_contract.cjs`, `node web/tests/uc015_pack_smtp_credentials_diagnostics_no_db.cjs`, `node web/tests/web_enrollment_mail_formacio_no_db.cjs`, `php web/tests/uc015_pack_postcommit_mail_no_db.php` i `php -l web/public/ajax/enviarInscripcioPack.php`. Sense MySQL8/SMTP/FTP/HTTP real no es marca VERIFICAT ni DESPLEGAT.
+
+
+## Estat real de la integració
+**INTEGRACIÓ A MAIN (13/11/2026):** PR [#1748](https://github.com/orgmeriemprismacat-del/verifactu/pull/1748) **MERGED** per commit `595cac7e08c672eaeb54911a3f4a181dc39eacbb`. Implementació de codi a MAIN comprovada rellegint els set escriptors/lectors (clau `autentificacioInscripcioCopiaInscripcionsFormacio`, sense clau anterior com a selector). Proves de contracte 221/221 en V8 sintètic; **NO PROVAT en PHP/Node natius ni en WEB-DEV/MySQL8/SMTP Comvive/FTP**. Els checks GitHub no han executat passos; no es presenten com a tests passats. Enviament real i bústia QA pendents.
