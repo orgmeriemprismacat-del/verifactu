@@ -70,4 +70,24 @@ check(transport.includes("if ($devMode === 'mock')") &&
   transport.includes("if ($devMode === 'redirect')") &&
   transport.includes('$this->mailer->addAddress($devRecipient'),
   'DEV isolation redirects originals to configured QA mailbox');
+const idpag = source.indexOf('$connexio->reserveIdPag()');
+const devGate = source.indexOf("$uc107PackStage = 'SMTP_DEV_PREFLIGHT';");
+check(devGate > 0 && devGate < short && short < idpag && idpag < insert,
+  'DEV mode and both original params are validated before reserving IDPAG');
+check((credentials.match(/\$stmt->num_rows !== 1/g) || []).length === 2,
+  'both SMTP identities require exactly one active DB params row');
+check(source.includes('PACK_SMTP_DEV_CONFIG_UNAVAILABLE') &&
+  source.includes('PACK_SMTP_CREDENTIALS_UNAVAILABLE') &&
+  source.includes('WEB_DEV_SMTP_TEST_RECIPIENT'),
+  'invalid DEV redirection or missing DB params denied without external send');
+check(source.includes('UC015_PACK_SMTP_PREFLIGHT_REFUSED tag=') &&
+  source.includes('http_response_code(503)'),
+  'invalid credentials fail with controlled HTTP 503');
+const aux = source.slice(source.indexOf("if ($mailingBD == '1')", commit),
+  source.indexOf('$connexio->desconectarBD();', commit));
+check(!aux.includes('$stmt->fetch();'),
+  'postcommit mailing and population INSERT never call fetch');
+check(aux.includes('PACK_POSTCOMMIT_MAILING_INSERT_FAILED') &&
+  aux.includes('PACK_POSTCOMMIT_LOCATION_INSERT_FAILED'),
+  'postcommit auxiliary INSERT errors are observable without rolling back enrollment');
 console.log('UC015 PACK SMTP regression: ' + count + ' PASS / 0 FAIL (source-only, no DB/SMTP)');
