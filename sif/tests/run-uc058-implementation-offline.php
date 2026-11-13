@@ -33,6 +33,7 @@ $files = [
     'run-uc058-aeat-mail-clock-diagnostic-contract-no-db.php',
     'run-uc058-aeat-accepted-with-errors-mail-no-db.php',
     'run-uc058-original-payment-resguard-no-db.php',
+    'run-uc058-original-mail-details-no-db.php',
     'run-uc058-outbox-pdo-guards-no-db.php',
     'run-uc058-uc111-journal-membership-no-db.php',
     'run-uc058-outbox-enqueue-idempotency-no-db.php',
