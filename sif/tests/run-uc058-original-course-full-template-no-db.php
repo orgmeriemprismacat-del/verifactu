@@ -222,6 +222,35 @@ $bad = $rows;
 $bad['charge'][0]['ESTAT'] = 'REJECTED';
 $mustReject(static fn () => $resolve($bad));
 
+// A historical PAID/ACCEPTED receipt may have no academic DATAI/DATAF
+// in the original SIF intent. Date absence must not suppress a verified
+// receipt; never fabricate the course period or future campus promises.
+$withoutDates = $intentSnapshot;
+unset($withoutDates['course']['DATAI'], $withoutDates['course']['DATAF']);
+$historic = $rows;
+$historic['intent'][0]['SNAPSHOT_JSON'] = json_encode(
+    $withoutDates, JSON_THROW_ON_ERROR
+);
+$noDatesContext = $resolve($historic);
+$check(($noDatesContext['mail_details'] ?? null) === []
+    && ($noDatesContext['payment_datetime'] ?? null) === '2026-11-13 20:48:00'
+    && ($noDatesContext['mail_contact_email'] ?? null) === $email,
+    'historic paid receipt without edition dates retains verified bank time and payer');
+$noDatesMail = OriginalPaymentMailTemplate::course($noDatesContext, 'Maria');
+$check(str_contains($noDatesMail['html'], 'Hem rebut correctament el pagament')
+    && str_contains($noDatesMail['html'], $title)
+    && str_contains($noDatesMail['html'], 'A2026/002930')
+    && str_contains($noDatesMail['html'], '13/11/2026 20:48:00')
+    && !str_contains($noDatesMail['html'], '1 de desembre del 2026')
+    && !str_contains($noDatesMail['html'], 'Dos dies laborables abans')
+    && str_contains($noDatesMail['html'], 'dubtes sobre l’accés al campus virtual'),
+    'missing edition dates cannot block factual payment mail or invent access dates');
+$staleDates = $payload;
+$staleDates['mail_details'] = [
+    'start_date' => '2026-12-01', 'end_date' => '2026-12-22',
+];
+$mustReject(static fn () => $resolve($historic, $staleDates));
+
 $late = $context;
 $late['payment_datetime'] = '2026-12-10 09:00:00';
 $lateMail = OriginalPaymentMailTemplate::course($late, 'Maria');
