@@ -96,7 +96,12 @@ final class FiscalQueueMetricsRepository
         return [
             'counts' => $counts,
             'resolved_terminal' => $terminal['resolved'],
+            // Historical fiscal obligations remain unresolved until correction.
+            // A verified terminal rejection can be nonblocking for delivery
+            // without being marked RESOLVED or hidden from the intranet.
             'unresolved_dead_letter' => $terminal['unresolved'],
+            'continued_terminal' => $terminal['continued'],
+            'blocked_terminal' => $terminal['blocked'],
             'due' => $due,
             'stale_locks' => $this->nonNegativeInteger($stale->fetchColumn()),
             'oldest_actionable_at' => $this->oldestActionableAt($db),
