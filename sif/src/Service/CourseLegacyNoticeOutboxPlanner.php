@@ -77,12 +77,6 @@ final class CourseLegacyNoticeOutboxPlanner
                AND n.STATUS IN ('PENDING','SENDING','SENT','FAILED')
                AND i.SOURCE_TYPE = 'CURS'
                AND (
-                   NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_RESGUARD|ORDER:', i.DS_ORDER)
-                   )
-                   OR (
                        JSON_UNQUOTE(JSON_EXTRACT(i.SNAPSHOT_JSON, '$.inscription."INSC CURS"')) = 'M'
                        AND JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.payment_status')) = 'PAID'
                        AND JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.remaining_after')) = '0.00'
@@ -91,7 +85,6 @@ final class CourseLegacyNoticeOutboxPlanner
                            WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
                                CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_MOROSITAT|ORDER:', i.DS_ORDER)
                        )
-                   )
                )
                AND EXISTS (
                    SELECT 1 FROM payment_allocation pa
