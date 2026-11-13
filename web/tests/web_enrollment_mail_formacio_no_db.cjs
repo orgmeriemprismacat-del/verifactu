@@ -21,8 +21,8 @@ for (const file of writers) {
   check(!s.includes('resguard.secretaria@prisma.cat'), file + ': no legacy archive destination');
   check(s.includes('inscripcions@formacio.prisma.cat'), file + ': new enrollment identity');
   check(s.includes('resguard.secretaria@formacio.prisma.cat'), file + ': new resguard destination');
-  check(s.includes("'autentificacioInscripcioCopiaInscripcions'"),
-    file + ': preserve original dedicated enrollment credentials');
+  check(s.includes("'autentificacioInscripcioCopiaInscripcionsFormacio'"),
+    file + ': use CURS-aligned SMTP profile from WEB.params');
   check(s.includes('$usernameInsc') && s.includes('$passwordInsc'),
     file + ': preserve original enrollment SMTP variables');
   check(s.includes("'autentificacioInscripcio'"),
@@ -30,6 +30,23 @@ for (const file of writers) {
   check(/new MailSMTPComvive\(\s*\$usernameInsc\s*,\s*\$passwordInsc/.test(s),
     file + ': short mail still uses original enrollment credential');
   check(s.includes('secretaria@prisma.cat'), file + ': existing Secretariat identity retained');
+}
+// GRUP preserves its transaction and separate participant notifications.
+const groupWriter = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'DescompteGrup.php')), 'utf8');
+const groupReader = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'inc', 'Uc118GroupSmtpCredentialsReader.php')), 'utf8');
+check(groupReader.includes("'autentificacioInscripcioCopiaInscripcionsFormacio'") && groupReader.includes("'autentificacioInscripcio'"),
+  'GRUP reads Formacio copy account and the separate Secretaria account from WEB.params');
+check(!groupReader.includes("'autentificacioInscripcioCopiaInscripcions'"), 'GRUP rejects obsolete SMTP copy profile');
+check(groupWriter.includes("['autentificacioInscripcioCopiaInscripcionsFormacio']"), 'GRUP reads the same key as CURS and PACK');
+check(groupWriter.includes('inscripcions@formacio.prisma.cat') &&
+  groupWriter.includes('resguard.secretaria@formacio.prisma.cat'), 'GRUP internal addresses match CURS');
+check(!groupWriter.includes('inscripcions@prisma.cat') &&
+  !groupWriter.includes('resguard.secretaria@prisma.cat'), 'GRUP has no obsolete internal addresses');
+check((groupWriter.match(/new MailSMTPComvive\(/g) || []).length === 10,
+  'GRUP original ten SMTP call sites remain unchanged');
+for (const writer of writers) {
+  const src = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'ajax', writer)), 'utf8');
+  check(!src.includes("'autentificacioInscripcioCopiaInscripcions'"), writer + ': obsolete params key not used');
 }
 // The independent PACK payment invitation must use PrisMa's original
 // bookmarkable path contract, not an in-page URL fragment.

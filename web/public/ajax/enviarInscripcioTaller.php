@@ -387,7 +387,7 @@ try {
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
 	$stmt->execute();
 	$stmt->bind_result($valor);
 	$stmt->fetch();
