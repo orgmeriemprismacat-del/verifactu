@@ -141,6 +141,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($preflightTypes !== ['P']) {
                     throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
                 }
+                // PayPackReturnContext::remember() requires this flag. Checking
+                // it only after SIF has reserved an intent could strand a
+                // PENDING payment without any valid browser return capability.
+                if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') !== '1') {
+                    throw new RuntimeException('PACK_RETURN_NOT_CONFIGURED', 503);
+                }
 
                 // Validate the browser's typed fiscal capability BEFORE the
                 // PACK member SELECT; never turn a forged PHP array into "Array"
