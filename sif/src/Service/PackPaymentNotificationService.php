@@ -22,9 +22,6 @@ final class PackPaymentNotificationService
         array $snapshot,
         array $settled
     ): array {
-        if (!$db->inTransaction()) {
-            throw new \LogicException('PACK notification requires atomic SIF settlement transaction');
-        }
         $pack = $snapshot['pack'] ?? null;
         $items = $snapshot['items'] ?? null;
         $first = is_array($items) ? ($items[0]['inscription'] ?? null) : null;
@@ -101,7 +98,7 @@ final class PackPaymentNotificationService
         usort($invoiceRows, static fn (array $a, array $b): int =>
             strcmp($a['uuid_factura'], $b['uuid_factura']));
 
-        $sourceMessage = [
+        return $this->outbox->enqueue($db, [
             'idempotency_key' => 'NOTIFY|PACK_RECEIPT_CONFIRMED|ORDER:' . $dsOrder,
             'template_code' => 'PACK_RECEIPT_CONFIRMED',
             'template_version' => 'v1',
@@ -125,10 +122,7 @@ final class PackPaymentNotificationService
                 'invoice_allocations' => $invoiceRows,
                 'recipient_resolution' => 'LEGACY_IDPAG_AND_HASH',
             ],
-        ];
-        $primary = $this->outbox->enqueue($db, $sourceMessage);
-        (new PaymentResguardReceiptNotice($this->outbox))->enqueue($db, $sourceMessage, $primary);
-        return $primary;
+        ]);
     }
 
     private function cents(string $amount): int
@@ -145,9 +139,6 @@ final class PackPaymentNotificationService
         array $snapshot,
         array $invoiceResult
     ): array {
-        if (!$db->inTransaction()) {
-            throw new \LogicException('PACK notification requires atomic SIF settlement transaction');
-        }
         $pack = $snapshot['pack'] ?? null;
         $items = $snapshot['items'] ?? null;
         if (!is_array($pack) || !is_array($items) || $items === []) {
@@ -183,7 +174,7 @@ final class PackPaymentNotificationService
             $inscriptionIds[] = (int) $id;
         }
 
-        $sourceMessage = [
+        return $this->outbox->enqueue($db, [
             'idempotency_key' => 'NOTIFY|PACK_PAYMENT_CONFIRMED|ORDER:' . $dsOrder,
             'template_code' => 'PACK_PAYMENT_CONFIRMED',
             'template_version' => 'v1',
@@ -202,9 +193,6 @@ final class PackPaymentNotificationService
                 'num_visible' => (string) ($invoiceResult['num_visible'] ?? ''),
                 'recipient_resolution' => 'LEGACY_IDPAG_AND_HASH',
             ],
-        ];
-        $primary = $this->outbox->enqueue($db, $sourceMessage);
-        (new PaymentResguardReceiptNotice($this->outbox))->enqueue($db, $sourceMessage, $primary);
-        return $primary;
+        ]);
     }
 }
