@@ -45,7 +45,7 @@ final class LegacyMailPlannerDb extends PDO
         // A crash/recovery must not strand another role after the first one
         // was inserted manually, and completed sets must not starve new work.
         if($scope==='accepted') {
-            foreach (['COURSE_TPV_RESGUARD', 'COURSE_TPV_MOROSITAT'] as $role) {
+            foreach (['COURSE_TPV_MOROSITAT'] as $role) {
                 if(!str_contains($query,'|'.$role.'|ORDER:')) {
                     throw new RuntimeException('Missing accepted-role reconciliation: '.$role);
                 }
@@ -150,17 +150,17 @@ $result=$planner->run($db,'2026-11-11 00:00:00',false,20);
 $assert($result['ok'] && $result['read_only']
     && $result['scanned_confirmed']===1 && $result['scanned_denied']===1,
     'signed authorized and denied candidates independently inspected');
-$assert($result['eligible_messages']===4
+$assert($result['eligible_messages']===3
     && $result['enqueued']===0 && $result['reused']===0
     && $result['review']===0,
-    'resguard plus debt + two denied emails without writes');
+    'one debt plus two denied emails; no second paid-Resguard outbox');
 $assert($db->reads===4,'read-only planner uses two bounded candidates plus origin and schema');
 $originalUsoc = json_decode($db->accepted[0]['PAYLOAD_JSON'], true);
 $originalUsoc['source_type'] = 'USOC_ALUMNE';
 $db->accepted[0]['PAYLOAD_JSON'] = json_encode($originalUsoc, JSON_THROW_ON_ERROR);
 $result = $planner->run($db,'2026-11-11 00:00:00',false,20);
-$assert($result['review'] === 0 && $result['eligible_messages'] === 4,
-    'USOC course payment also plans a Resguard copy');
+$assert($result['review'] === 0 && $result['eligible_messages'] === 3,
+    'USOC course payment only plans a debt notice in this legacy worker');
 $originalUsoc['source_type'] = 'CURS';
 $db->accepted[0]['PAYLOAD_JSON'] = json_encode($originalUsoc, JSON_THROW_ON_ERROR);
 
