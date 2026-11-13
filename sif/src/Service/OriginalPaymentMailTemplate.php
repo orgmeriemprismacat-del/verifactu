@@ -36,11 +36,19 @@ final class OriginalPaymentMailTemplate
         }
         $usoc = ($payload['source_type'] ?? '') === 'USOC_ALUMNE';
         if ($usoc) UsocStudentPaymentNoticeVerifier::assertPayload($payload);
+        $academic = self::academic($payload);
+        $dates = self::period($academic);
+        $whenText = $dates === null ? '' :
+            ' que es realitza del dia ' . $dates[0] . ' al dia ' . $dates[1];
+        $whenHtml = $dates === null ? '' :
+            ' que es realitza del dia <strong>' . self::esc($dates[0])
+            . '</strong> al dia <strong>' . self::esc($dates[1]) . '</strong>';
 
         $textIntro = 'Hem rebut correctament el pagament de la matrícula del curs «'
-            . $course . '».';
+            . $course . '»' . $whenText . '.';
         $htmlIntro = 'Hem rebut correctament el pagament de la matrícula del curs '
-            . '<strong style="color:#496baa">' . self::esc($course) . '</strong>.';
+            . '<strong style="color:#496baa">' . self::esc($course)
+            . '</strong>' . $whenHtml . '.';
         $balance = $usoc
             ? 'La teva quota d’alumne de 10,00 € ha quedat pagada. Aquest rebut no acredita el pagament de la quota de l’entitat USOC ni la liquidació total del curs.'
             : ($status === 'PAID'
@@ -75,6 +83,7 @@ final class OriginalPaymentMailTemplate
         );
     }
 
+
     /** @return array{subject:string,html:string,text:string} */
     public static function pack(array $payload, string $recipientName, string $amount, array $visibleInvoices): array
     {
@@ -83,6 +92,37 @@ final class OriginalPaymentMailTemplate
         $amount = self::plain($amount);
         if ($title === '' || $order === '' || $amount === '') {
             throw new \InvalidArgumentException('Original pack mail requires confirmed receipt fields');
+        }
+        $academic = self::academic($payload);
+        $courses = $academic['courses'] ?? [];
+        if (!is_array($courses) || !array_is_list($courses) || count($courses) > 100) {
+            throw new \InvalidArgumentException('Invalid frozen pack course list');
+        }
+        $courseHtml = '';
+        $courseText = '';
+        if ($courses !== []) {
+            $courseHtml = '<ul style="list-style:square;margin:0 0 20px 28px;padding:0;">';
+            $lines = [];
+            foreach ($courses as $item) {
+                if (!is_array($item)) {
+                    throw new \InvalidArgumentException('Invalid frozen pack course');
+                }
+                $name = self::plain($item['title'] ?? null);
+                if ($name === '') {
+                    throw new \InvalidArgumentException('Missing frozen pack course title');
+                }
+                $period = self::period($item);
+                $datesText = $period === null ? '' :
+                    ' — del ' . $period[0] . ' al ' . $period[1];
+                $courseHtml .= '<li style="margin-top:8px;line-height:24px;"><strong>'
+                    . self::esc($name) . '</strong>'
+                    . ($period === null ? '' : ' — del <strong>' . self::esc($period[0])
+                        . '</strong> al <strong>' . self::esc($period[1]) . '</strong>')
+                    . '</li>';
+                $lines[] = '• ' . $name . $datesText;
+            }
+            $courseHtml .= '</ul>';
+            $courseText = implode("\n", $lines);
         }
         $details = [
             'N. de comanda' => $order,
@@ -97,9 +137,11 @@ final class OriginalPaymentMailTemplate
             $recipientName,
             'Hem rebut correctament el pagament de la matrícula del '
                 . '<em>pack</em> <strong style="color:#496baa">'
-                . self::esc($title) . '</strong>.',
+                . self::esc($title) . '</strong>'
+                . ($courses === [] ? '.' : ', que consta dels cursos següents:'),
             'Hem rebut correctament el pagament de la matrícula del pack «'
-                . $title . '».',
+                . $title . '»'
+                . ($courses === [] ? '.' : ', que consta dels cursos següents:'),
             $details,
             'Aquest rebut correspon al cobrament confirmat del pack. '
                 . 'Si has fraccionat el pagament, els imports pendents es gestionaran '
@@ -114,9 +156,11 @@ final class OriginalPaymentMailTemplate
             $numberList === [] ? '' : 'Les factures adjuntes corresponen exclusivament '
                 . 'als documents fiscals autoritzats per a aquest destinatari.',
             $numberList === [] ? '' : 'Les factures adjuntes corresponen exclusivament '
-                . 'als documents fiscals autoritzats per a aquest destinatari.'
+                . 'als documents fiscals autoritzats per a aquest destinatari.',
+            $courseHtml, $courseText
         );
     }
+
 
     /** @return array{subject:string,html:string,text:string} */
     public static function group(array $payload, string $recipientName): array
@@ -126,18 +170,34 @@ final class OriginalPaymentMailTemplate
         if ($order === '' || $amount === '') {
             throw new \InvalidArgumentException('Original group mail requires confirmed receipt fields');
         }
+        $academic = self::academic($payload);
+        $title = self::plain($academic['course_title'] ?? null);
+        $dates = self::period($academic);
+        $whenText = $dates === null ? '' :
+            ' que es realitza del dia ' . $dates[0] . ' al dia ' . $dates[1];
+        $whenHtml = $dates === null ? '' :
+            ' que es realitza del dia <strong>' . self::esc($dates[0])
+            . '</strong> al dia <strong>' . self::esc($dates[1]) . '</strong>';
+        $introHtml = $title === ''
+            ? 'Hem rebut correctament el pagament de la matrícula del '
+                . '<strong style="color:#496baa">grup</strong>.'
+            : 'Hem rebut correctament el pagament de la matrícula del curs '
+                . '<strong style="color:#496baa">' . self::esc($title)
+                . '</strong>' . $whenHtml . '.';
+        $introText = $title === ''
+            ? 'Hem rebut correctament el pagament de la matrícula del grup.'
+            : 'Hem rebut correctament el pagament de la matrícula del curs «'
+                . $title . '»' . $whenText . '.';
         $details = [
             'N. de comanda' => $order,
-            'Concepte' => 'Pagament de matrícula de grup',
+            'Concepte' => $title === '' ? 'Pagament de matrícula de grup'
+                : 'Matrícula del curs ' . $title . ' (grup)',
             'Import' => $amount . ' €',
             'Resultat' => 'Acceptat',
         ];
         return self::build(
-            'Confirmació matrícula grup | ' . $order,
-            $recipientName,
-            'Hem rebut correctament el pagament de la matrícula del '
-                . '<strong style="color:#496baa">grup</strong>.',
-            'Hem rebut correctament el pagament de la matrícula del grup.',
+            'Confirmació matrícula ' . ($title === '' ? 'grup' : $title) . ' | ' . $order,
+            $recipientName, $introHtml, $introText,
             $details,
             'Aquest missatge confirma el cobrament registrat, però no acredita '
                 . 'necessàriament la liquidació de tot el deute del grup.',
@@ -148,6 +208,7 @@ final class OriginalPaymentMailTemplate
             '', ''
         );
     }
+
 
     /**
      * @param array<string,string> $details
@@ -163,7 +224,9 @@ final class OriginalPaymentMailTemplate
         string $extraHtml,
         string $extraText,
         string $invoiceHtml,
-        string $invoiceText
+        string $invoiceText,
+        string $afterIntroHtml = '',
+        string $afterIntroText = ''
     ): array {
         $name = self::plain($recipientName);
         $salutation = $name !== '' ? 'Benvolgut/da ' . $name . ',' : 'Benvolgut/da,';
@@ -175,13 +238,16 @@ final class OriginalPaymentMailTemplate
             if ($value === '') continue;
             $detailsHtml .= '<p><strong>' . self::esc($label) . ':</strong> '
                 . self::esc($value) . '</p>';
-            $detailText[] = $label . ': ' . $value;
+            // Plain text deliberately uses EUR so mail readers without HTML
+            // and existing receipt tests agree on the currency.
+            $detailText[] = $label . ': ' . str_replace(' €', ' EUR', $value);
         }
         $detailsHtml .= '</div>';
         $html = '<!doctype html><html lang="ca"><body>'
             . '<div style="font:15px/1.6 Arial,Helvetica,sans-serif;color:#30343b;">'
             . '<p>' . self::esc($salutation) . '</p>'
             . '<p>' . $introHtml . '</p>'
+            . $afterIntroHtml
             . $detailsHtml
             . '<p>' . self::esc($balance) . '</p>'
             . $extraHtml
@@ -192,6 +258,7 @@ final class OriginalPaymentMailTemplate
             . self::signature()
             . '</div></body></html>';
         $text = $salutation . "\n\n" . $introText
+            . ($afterIntroText === '' ? '' : "\n\n" . $afterIntroText)
             . "\n\n" . implode("\n", $detailText)
             . "\n\n" . $balance . "\n\n" . $extraText
             . ($invoiceText === '' ? '' : "\n\n" . $invoiceText)
@@ -201,6 +268,44 @@ final class OriginalPaymentMailTemplate
             . "Associació per al Desenvolupament Infantil i Familiar PrisMa\n"
             . "972 21 75 65 - 678 12 36 87\nhttps://www.prisma.cat\n";
         return ['subject' => $subject, 'html' => $html, 'text' => $text];
+    }
+
+    /** @return array<string,mixed> */
+    private static function academic(array $payload): array
+    {
+        $raw = $payload['mail_details'] ?? [];
+        if (!is_array($raw)) {
+            throw new \InvalidArgumentException('Frozen payment academic details malformed');
+        }
+        return $raw;
+    }
+
+    /** @return array{string,string}|null */
+    private static function period(array $source): ?array
+    {
+        $start = self::longDate($source['start_date'] ?? null);
+        $end = self::longDate($source['end_date'] ?? null);
+        return $start !== '' && $end !== '' ? [$start, $end] : null;
+    }
+
+    private static function longDate(mixed $value): string
+    {
+        if ($value === null) return '';
+        if (!is_string($value)
+            || preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $value, $match) !== 1
+            || !checkdate((int) $match[2], (int) $match[3], (int) $match[1])) {
+            throw new \InvalidArgumentException('Invalid frozen academic date in payment mail');
+        }
+        $month = (int) $match[2];
+        $months = [
+            1 => 'gener', 2 => 'febrer', 3 => 'març', 4 => 'abril',
+            5 => 'maig', 6 => 'juny', 7 => 'juliol', 8 => 'agost',
+            9 => 'setembre', 10 => 'octubre', 11 => 'novembre', 12 => 'desembre',
+        ];
+        $name = $months[$month];
+        return (int) $match[3] . ' '
+            . (in_array($month, [4, 8, 10], true) ? 'd’' : 'de ')
+            . $name . ' de ' . $match[1];
     }
 
     private static function signature(): string

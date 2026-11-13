@@ -34,6 +34,10 @@ final class NotificationMailComposer
 
         $kind = '';
         $recipient = '';
+        // Names are re-resolved from the very same WEB contact proven by
+        // RECIPIENT_HASH; never copy them from untrusted user HTML or another
+        // group participant's invoice.
+        $recipientName = '';
         $lines = [];
         $invoiceIds = [];
         if (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED'], true)) {
@@ -48,7 +52,7 @@ final class NotificationMailComposer
             }
             foreach ($ids as $idValue) {
                 $record = $this->find(
-                    $legacy, 'SELECT CORREU, IDPAG FROM inscripcions WHERE ID = ?',
+                    $legacy, 'SELECT CORREU, IDPAG, NOM FROM inscripcions WHERE ID = ?',
                     [$this->id($idValue)]
                 );
                 if (!$record || (int) $record['IDPAG'] !== $idpag) {
@@ -60,6 +64,9 @@ final class NotificationMailComposer
                     throw new \RuntimeException('Pack receipt has multiple distinct mail recipients');
                 }
                 $recipient = $email;
+                if ($recipientName === '') {
+                    $recipientName = trim((string) ($record['NOM'] ?? ''));
+                }
             }
             $lines = [
                 'Hem registrat un rebut del pack: ' . (string) ($payload['pack_title'] ?? ''),
@@ -119,7 +126,7 @@ final class NotificationMailComposer
             }
 
             $statement = $legacy->prepare(
-                'SELECT CORREU FROM respGrups WHERE IDPAG = ? LIMIT 2'
+                'SELECT CORREU, NOM FROM respGrups WHERE IDPAG = ? LIMIT 2'
             );
             if (!$statement instanceof \PDOStatement
                 || !$statement->execute([$idpag])) {
@@ -135,6 +142,7 @@ final class NotificationMailComposer
                 throw new \RuntimeException('Group receipt responsible is missing or ambiguous');
             }
             $recipient = (string) ($responsibles[0]['CORREU'] ?? '');
+            $recipientName = trim((string) ($responsibles[0]['NOM'] ?? ''));
 
             $receiptAmount = (string) ($payload['receipt_amount'] ?? '');
             $receiptCents = $this->groupReceiptCents($receiptAmount);
@@ -284,11 +292,11 @@ final class NotificationMailComposer
                 }
             }
             $rendered = OriginalPaymentMailTemplate::pack(
-                $payload, '', (string) $payment['IMPORT'], $invoiceNumbers
+                $payload, $recipientName, (string) $payment['IMPORT'], $invoiceNumbers
             );
             $archivePayment = true;
         } elseif ($code === 'GROUP_RECEIPT_CONFIRMED') {
-            $rendered = OriginalPaymentMailTemplate::group($payload, '');
+            $rendered = OriginalPaymentMailTemplate::group($payload, $recipientName);
             $archivePayment = true;
         } else {
             $text = implode("\n", $lines) . "\n\nEquip PrisMa";

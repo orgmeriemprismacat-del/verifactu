@@ -51,6 +51,42 @@ per a un correu de pagament.
   si el correu fiscal ja porta BCC, per evitar duplicats.
   Les files històriques pendents queden per revisar sense reenviament.
 
+## Ampliació 13/11: dades originals de CURS, PACK i GRUP
+
+La presentació de la PR #1754 es completa ara amb informació acadèmica
+provinent de **l'snapshot signat i immutable** del checkout que va generar
+l'operació fiscal i el cobrament, sense reinterpretar la fitxa mutable de WEB
+durant l'enviament SMTP:
+
+- **CURS**: dates reals `DATAI` i `DATAF` de l'edició al cos de la
+  confirmació, en català; el títol i la comanda continuen congelats.
+- **PACK**: llista completa dels cursos de l'snapshot, amb títol i,
+  quan són vàlides, dates d'inici/fi per a cada curs. No es presenta una
+  llista parcial com si fos el pack complet.
+- **GRUP**: títol i dates només quan coincideixen en tots els
+  participants de l'snapshot confirmat. Mai noms/factures de tercers.
+- **Saludacions**: PACK obté `NOM` de la mateixa inscripció amb email
+  confirmat; GRUP obté `NOM` del responsable de `respGrups`,
+  verificat per `IDPAG` i el hash del correu de l'outbox.
+- **Idempotència**: `mail_details` és un camp addicional dels nous
+  outboxes. En replays d'un registre antic que no el tenia, es manté
+  la forma antiga sense alterar `PAYLOAD_JSON`, `SENT` o l'enviament.
+  Les dates absents d'un registre antic no es poden inventar.
+
+El PHP privat de SIF força la redirecció DEV independentment de
+`WEB_DEV_SMTP_MODE`: el worker CURS fa `addAddress` exclusivament
+a `SIF_DEV_SMTP_TEST_RECIPIENT` quan `SIF_ENV=development`, i
+`NotificationPhpMailerTransport` substitueix el destinatari de PACK/GRUP
+pel mateix destinatari QA. Els valors `mock`, `sink` i `redirect`
+de `WEB_DEV_SMTP_MODE` són del *mailer WEB antic*, no del worker
+postpagament del SIF. No s'afegeix cap mode d'enviament directe al client
+en DEV.
+
+Prova local sense servidor/SMTP:
+`php sif/tests/run-uc058-original-mail-details-no-db.php`.
+Aquest test queda dins `run-uc058-implementation-offline.php`.
+No substitueix una verificació a Comvive de recepció real i BCC.
+
 ## Còpia real en cada entorn
 
 En **producció**, el BCC de pagament confirmat a
