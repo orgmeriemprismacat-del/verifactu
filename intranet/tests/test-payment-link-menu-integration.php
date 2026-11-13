@@ -69,6 +69,32 @@ $assertions = [
     'JS preflight matches both identifiers' => str_contains($js, 'preview_original_course_link')
         && str_contains($js, 'idpag: data.idpag'),
     'CSS scoped' => str_contains($css, '#payment-link-admin'),
+    'PrisMa card headers and bodies' => substr_count($privatePage, 'class="card card-blau mt-5') === 2
+        && substr_count($privatePage, 'class="card-body px-2 px-md-4 py-3 w-100"') === 2
+        && str_contains($privatePage, 'class="titol-apartat'),
+    'PrisMa form controls and buttons' => substr_count($privatePage, 'class="form-control"') === 4
+        && substr_count($privatePage, 'class="boto-blau px-4 py-2"') === 5,
+    'historical forms CSS loaded only for permitted modules' => str_contains($access,
+        "(\$accessManager || \$paymentLinkAdmin) ? '<link rel=\"stylesheet\" href=\"/css/forms.min.css?v='"),
+    'page-scoped brand CSS and responsive layout' => str_contains($css, '#content-page #payment-link-admin')
+        && str_contains($css, 'var(--blauPrisma')
+        && str_contains($css, '@media(max-width:700px)'),
+    'existing ID and workflow contract remains intact' => !array_diff([
+        'payment-link-admin', 'payment-link-admin-form', 'id_insc', 'idpag', 'reason_code',
+        'preview-link', 'preview-result', 'confirm-link', 'block-link', 'block-result',
+        'debt-original-title', 'preview-debt', 'debt-preview-result', 'confirm-debt',
+        'prepare-debt', 'debt-prepare-result', 'withdrawn-link-publish-area',
+        'confirm-publication', 'publish-debt-link', 'published-debt-url',
+        'cancel-new-link-title', 'cancel-new-link-uuid', 'confirm-cancel-new-link',
+        'cancel-new-link', 'cancel-new-link-result',
+    ], (static function (string $html): array {
+        preg_match_all('/\\bid="([^"]+)"/', $html, $matches);
+        return $matches[1] ?? [];
+    })($privatePage)),
+    'unique HTML IDs' => (static function (string $html): bool {
+        preg_match_all('/\\bid="([^"]+)"/', $html, $matches);
+        return count($matches[1] ?? []) === count(array_unique($matches[1] ?? []));
+    })($privatePage),
 ];
 $failed = array_keys(array_filter($assertions, static fn (bool $pass): bool => !$pass));
 echo json_encode([
