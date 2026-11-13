@@ -384,23 +384,39 @@ try {
 	//buscar el username i el password d'autentificació de prisma
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+	// CURS parity: original WEB.params credentials, safely buffered between queries.
 	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-
+	if (!$stmt || !$stmt->bind_param("s", $tipusParam)) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
 	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
+	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
+	$autentificacioInscripcio = explode('|', (string) $valor);
+	if (count($autentificacioInscripcio) < 3
+		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
+		|| trim($autentificacioInscripcio[2]) === '') {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
 	$usernameInsc = $autentificacioInscripcio[0];
 	$passwordInsc = $autentificacioInscripcio[1];
 	$nameUserInsc = $autentificacioInscripcio[2];
 
+	$stmt->free_result();
+	$valor = null;
 	$tipusParam = 'autentificacioInscripcio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
+	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
+	$autentificacioInscripcio = explode('|', (string) $valor);
+	if (count($autentificacioInscripcio) < 3
+		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
+		|| trim($autentificacioInscripcio[2]) === '') {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
 	$username = $autentificacioInscripcio[0];
 	$password = $autentificacioInscripcio[1];
 	$nameUser = $autentificacioInscripcio[2];
@@ -562,7 +578,7 @@ try {
 				$stmt=$connexio->prepare($insertMailing);
 				$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
 				$stmt->execute();
-				$stmt->fetch();
+				
 			}
 			$connexio->closeStmt();
 		}
@@ -583,7 +599,7 @@ try {
 			$stmt=$connexio->prepare($insertMailing);
 			$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
 			$stmt->execute();
-			$stmt->fetch();
+			
 		}
 		$connexio->closeStmt();
 	}
