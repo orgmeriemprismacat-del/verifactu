@@ -1959,6 +1959,22 @@ class DescompteGrup {
 
 		/* ######################################################################### */
 
+		// Match CURS preflight: deny a missing DEV mail test sink before UC107/IDPAG.
+		// SMTP credentials always come from the original WEB.params identities.
+		if (getenv('SIF_ENV') === 'development') {
+			$groupDevSmtpMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+			if (!in_array($groupDevSmtpMode, ['mock', 'sink', 'redirect'], true)) {
+				throw new RuntimeException('UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE', 503);
+			}
+			if ($groupDevSmtpMode === 'redirect') {
+				$groupTestInbox = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+				if ($groupTestInbox === '' || filter_var($groupTestInbox, FILTER_VALIDATE_EMAIL) === false
+					|| strpbrk($groupTestInbox, "\\r\\n") !== false) {
+					throw new RuntimeException('UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE', 503);
+				}
+				unset($groupTestInbox);
+			}
+		}
 		//buscar el username i el password d'autentificació de prisma
 		// Both active SMTP identities must be read once and validated before
 		// any UC107 receipt claim or IDPAG reservation. Keep legacy fields.
@@ -2401,7 +2417,6 @@ class DescompteGrup {
 				throw new RuntimeException('UC091_GROUP_INSERT_ID_MISSING');
 			}
 			$uc091InsertedIds[] = $uc107LastGroupId;
-			$stmt->fetch();
 			$connexio->closeStmt();
 
 			$stmt=$connexio->prepare($cnsPoble);
@@ -2419,7 +2434,6 @@ class DescompteGrup {
 				if (!$stmt->execute()) {
 					throw new RuntimeException('No es pot registrar la poblacio GRUP');
 				}
-				$stmt->fetch();
 			}
 			$connexio->closeStmt();
 		}
@@ -2464,6 +2478,8 @@ class DescompteGrup {
 		}
 
 		// Despres del COMMIT, les notificacions no han de fer repetir la inscripcio.
+		$groupMailStage = 'BEFORE_NOTIFICATION';
+		$groupSmtpFailed = false;
 		try {
 		// SMTP is post-COMMIT only. The journal already contains the
 		// unchanged enrollment, its IDPAG, the UC107 receipts and UC091 quote.
@@ -2478,6 +2494,7 @@ class DescompteGrup {
 		$correuTo = 'inscripcions@prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_SHORT_INTERNAL';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailInscripcions = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -2501,6 +2518,7 @@ class DescompteGrup {
 		$correuTo = "resguard.secretaria@prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_RESERVE';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -2511,6 +2529,7 @@ class DescompteGrup {
 		$correuTo = 'inscripcions@prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_SECRETARIA';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -2557,7 +2576,8 @@ class DescompteGrup {
 
 			$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
 
-			$this->groupAssertCommittedBeforeSmtp();
+			$groupMailStage = 'STUDENT_RESERVE';
+		$this->groupAssertCommittedBeforeSmtp();
 			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectMailAlumne2, $msgAlumneLlarg);
@@ -2568,7 +2588,8 @@ class DescompteGrup {
 			$correuTo = 'inscripcions@prisma.cat';
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
-			$this->groupAssertCommittedBeforeSmtp();
+			$groupMailStage = 'STUDENT_SECRETARIA';
+		$this->groupAssertCommittedBeforeSmtp();
 			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectMailAlumne, $msgAlumneLlarg);
@@ -2586,6 +2607,7 @@ class DescompteGrup {
 		$correuTo = "inscripcions.prisma@gmail.com";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_ARCHIVE';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
@@ -2593,6 +2615,9 @@ class DescompteGrup {
 		$this->groupRequireSmtpAccepted($mailCopia);
 		// echo "envia missatge curt amb les dades de la persona de contacte i les dades de l'alumne a inscripcions.prisma@gmail.com<br />";
 
+		// Postcommit auxiliary writes do not control academic enrollment or SMTP.
+		// An aux failure must not suppress remaining original email notifications.
+		try {
 		if ($mailing=='Registred') $mailingBD = 'X';
 		else if ($mailing=='Yes') $mailingBD = '1';
 		else $mailingBD = '0';
@@ -2609,8 +2634,9 @@ class DescompteGrup {
 				$insertMailing = "INSERT INTO mailing (mail,nom,usuari) VALUES (?,?,?)";
 				$stmt=$connexio->prepare($insertMailing);
 				$stmt->bind_param("sss", $emailPersonaContacte, $nomPersonaContacte, $usuariAlumne);
-				$stmt->execute();
-				$stmt->fetch();
+				if (!$stmt->execute()) {
+					throw new RuntimeException('UC118_GROUP_POSTCOMMIT_MAILING_INSERT_FAILED');
+				}
 			}
 			$connexio->closeStmt();
 		}
@@ -2624,10 +2650,15 @@ class DescompteGrup {
 
 			$stmt=$connexio->prepare($insertPoblacions);
 			$stmt->bind_param("ds", $cpPersonaContacte, $poblacioPersonaContacte);
-			$stmt->execute();
-			$stmt->fetch();
+			if (!$stmt->execute()) {
+				throw new RuntimeException('UC118_GROUP_POSTCOMMIT_LOCATION_INSERT_FAILED');
+			}
 		}
 		$connexio->closeStmt();
+
+		} catch (Throwable $groupAuxError) {
+			error_log('UC118_GROUP_POSTCOMMIT_AUX_REVIEW class=' . get_class($groupAuxError));
+		}
 
 		/* ######################################################################### */
 
@@ -2646,6 +2677,7 @@ class DescompteGrup {
 		$correuTo = "resguard.secretaria@prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$groupMailStage = 'CONTACT_RESERVE_COPY';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
@@ -2655,6 +2687,7 @@ class DescompteGrup {
 		$nomTo = $nomCogPersonaContacte;
 		$correuTo = $emailPersonaContacte;
 
+		$groupMailStage = 'CONTACT_RECEIPT';
 		$this->groupAssertCommittedBeforeSmtp();
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
@@ -2692,7 +2725,8 @@ class DescompteGrup {
 			$correuTo = "resguard.secretaria@prisma.cat";
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
-			$this->groupAssertCommittedBeforeSmtp();
+			$groupMailStage = 'STUDENT_RESERVE_COPY';
+		$this->groupAssertCommittedBeforeSmtp();
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne2, $msgAlumneLlarg);
@@ -2701,7 +2735,8 @@ class DescompteGrup {
 			$nomTo = $nom." ".$cog;
 			$correuTo = $email;
 
-			$this->groupAssertCommittedBeforeSmtp();
+			$groupMailStage = 'STUDENT_RECEIPT';
+		$this->groupAssertCommittedBeforeSmtp();
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne, $msgAlumneLlarg);
@@ -2710,6 +2745,9 @@ class DescompteGrup {
 		}
 				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'SMTP_ACCEPTED');
 		} catch (Throwable $postCommitError) {
+			$groupSmtpFailed = true;
+			error_log('UC118_GROUP_POSTCOMMIT_SMTP_REVIEW stage=' . $groupMailStage
+				. ' class=' . get_class($postCommitError));
 			try {
 				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'REVIEW_REQUIRED');
 			} catch (Throwable $statusError) {
@@ -2719,6 +2757,15 @@ class DescompteGrup {
 			error_log('GRUP postcommit incident; idpag=' . (int) $idPag . '; tipus=' . get_class($postCommitError));
 		} finally {
 			$connexio->desconectarBD();
+		}
+		if (getenv('SIF_ENV') === 'development') {
+			$groupMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+			if (in_array($groupMode, ['mock', 'sink', 'redirect'], true)) {
+				header('X-Prisma-Enrollment-Mail-Mode: ' . strtoupper($groupMode));
+				header('X-Prisma-Enrollment-Mail-Handoff: '
+					. ($groupMode === 'mock' ? 'NOT_SENT'
+						: ($groupSmtpFailed ? 'SMTP_FAILURE_REVIEW' : 'TRANSPORT_ACCEPTED_NOT_DELIVERED')));
+			}
 		}
 		return $hashIdPag;
 		} catch (Throwable $uc107Error) {
