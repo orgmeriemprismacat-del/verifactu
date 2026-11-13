@@ -73,7 +73,7 @@ $assertions = [
         && substr_count($privatePage, 'class="card-body px-2 px-md-4 py-3 w-100"') === 2
         && str_contains($privatePage, 'class="titol-apartat'),
     'PrisMa form controls and buttons' => substr_count($privatePage, 'class="form-control"') === 4
-        && substr_count($privatePage, 'class="boto-blau px-4 py-2"') === 5,
+        && substr_count($privatePage, 'class="boto-blau px-4 py-2"') === 6,
     'historical forms CSS loaded only for permitted modules' => str_contains($access,
         "(\$accessManager || \$paymentLinkAdmin) ? '<link rel=\"stylesheet\" href=\"/css/forms.min.css?v='"),
     'page-scoped brand CSS and responsive layout' => str_contains($css, '#content-page #payment-link-admin')
