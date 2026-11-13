@@ -49,10 +49,7 @@ final class RecipientScopedReceiptNotificationService
         ], $scope['invoice_allocations']);
         usort($candidate, static fn (array $a, array $b): int => strcmp((string) ($a['uuid_factura'] ?? ''), (string) ($b['uuid_factura'] ?? '')));
         if ($candidate !== $actual) throw SifException::conflict('Recipient outbox settlement allocations differ from stored receipt');
-        $sourceMessage = self::message($scope);
-        $primary = $this->outbox->enqueue($db, $sourceMessage);
-        (new PaymentResguardReceiptNotice($this->outbox))->enqueue($db, $sourceMessage, $primary);
-        return $primary;
+        return $this->outbox->enqueue($db, self::message($scope));
     }
 
     public static function message(array $scope): array
