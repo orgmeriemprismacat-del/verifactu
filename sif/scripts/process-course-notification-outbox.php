@@ -240,7 +240,8 @@ function processCourseNotification(
     if ($deliveryEnv === 'development') {
         $devRecipient = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
         if ($devRecipient === '' || filter_var($devRecipient, FILTER_VALIDATE_EMAIL) === false
-            || strpbrk($devRecipient, "\r\n") !== false) {
+            || strpbrk($devRecipient, "\r\n") !== false
+            || strtolower($devRecipient) === PaymentResguardCopyPolicy::EMAIL) {
             throw new RuntimeException('SIF_DEV_SMTP_TEST_RECIPIENT_REQUIRED');
         }
     }
