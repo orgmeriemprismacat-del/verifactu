@@ -940,6 +940,7 @@
     "src/Service/PrismaBrandedTfpdfInvoiceLayout.php",
     "src/Service/PrismaFiscalBlueQrPng.php",
     "src/Service/PrismaTfpdfCanvas.php",
+    "src/Service/PrismaPaymentEmailTemplate.php",
     "src/Service/PrismaInvoiceExemptionLegalNotice.php",
     "src/Service/TfpdfPdfEngine.php",
     "src/Service/TpvReconciliationService.php",
