@@ -174,7 +174,8 @@ final class PostPaymentCronResultRecorder
                         && preg_match('/^[A-Z_]{1,40}$/D', $headStatus) === 1) {
                         $summary['worker_result']['queue_head_status'] = $headStatus;
                     }
-                    foreach (['due', 'unresolved_dead_letter'] as $number) {
+                    foreach (['due', 'unresolved_dead_letter',
+                        'continued_terminal', 'blocked_terminal'] as $number) {
                         if (is_int($queue[$number] ?? null) && $queue[$number] >= 0) {
                             $summary['worker_result']['queue_' . $number] = $queue[$number];
                         }
