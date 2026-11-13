@@ -10,6 +10,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\PrismaPaymentEmailTemplate;
+use Prisma\Sif\Service\PaymentResguardCopyPolicy;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -261,6 +262,9 @@ function processCourseNotification(
         // Never send a course payment notification to the student in DEV;
         // the QA inbox receives the actual rendered template.
         $mail->addAddress($devRecipient, 'Proves PrisMa');
+        // DEV only delivers to QA: do not BCC a live mailbox or add the
+        // same QA address twice (PHPMailer deduplicates it). The intended
+        // production BCC is visibly documented in the QA preview below.
         $mail->Subject = '[DEV] ' . PrismaPaymentEmailTemplate::courseSubject(
             (string) $payload['course_title'], (string) $payload['ds_order']
         );
@@ -268,10 +272,15 @@ function processCourseNotification(
         $mail->isHTML(true);
         $mail->Body = '<p><strong>Simulació DEV · destinatari original previst:</strong> '
             . $original . '</p>' . renderCoursePaymentHtml($payload, $recipient['name'], $recipient['email']);
-        $mail->AltBody = 'DEV · destinatari original previst: '
+        $mail->Body .= '<p><strong>Còpia interna BCC prevista:</strong> ' . htmlspecialchars(PaymentResguardCopyPolicy::EMAIL, ENT_QUOTES, 'UTF-8') . '</p>';
+        $mail->AltBody = 'DEV · còpia interna BCC prevista: '
+            . PaymentResguardCopyPolicy::EMAIL . "\n" . 'DEV · destinatari original previst: '
             . $recipient['email'] . "\n" . renderCoursePaymentText($payload, $recipient['name'], $recipient['email']);
     } else {
         $mail->addAddress($recipient['email'], $recipient['name']);
+        if (!hash_equals(strtolower($recipient['email']), PaymentResguardCopyPolicy::EMAIL)) {
+            $mail->addBCC(PaymentResguardCopyPolicy::EMAIL);
+        }
         $mail->Subject = PrismaPaymentEmailTemplate::courseSubject(
             (string) $payload['course_title'], (string) $payload['ds_order']
         );
