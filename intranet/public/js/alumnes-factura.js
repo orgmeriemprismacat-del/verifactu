@@ -604,6 +604,11 @@ function cercarFacturesLlegat(dni, email, factRel, factNum, generation) {
 	});
 }
 
+function uc007DataOperacio(date) {
+	return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}(?:\s.*)?$/.test(date)
+		? date.slice(0, 10) : 'No consta';
+}
+
 function uc007RenderResultatsSif(resultats, titol, hasMore, generation, sameEnrollment) {
 	if (typeof generation !== 'number')
 		generation = uc007SearchGeneration;
@@ -630,7 +635,7 @@ function uc007RenderResultatsSif(resultats, titol, hasMore, generation, sameEnro
 		html += '<td>' + uc007EscapeHtml(invoice.num_visible || '') + '</td>';
 		html += '<td>' + uc007InvoiceKindHtml(invoice) + '</td>';
 		html += '<td>' + uc007EscapeHtml(invoice.data_emissio || '') + '</td>';
-		html += '<td>' + uc007EscapeHtml(invoice.data_operacio || 'No consta') + '</td>';
+		html += '<td>' + uc007EscapeHtml(uc007DataOperacio(invoice.data_operacio)) + '</td>';
 		html += '<td>' + uc007EscapeHtml(billing.name || '') + '</td>';
 		html += '<td>' + uc007EscapeHtml(totals.total || '') + '</td>';
 		html += '<td>' + uc007EscapeHtml(invoice.estat_factura || '') + '</td>';
@@ -732,7 +737,7 @@ function uc007RenderFacturaSif(res) {
 	html += uc007Dl('UUID', invoice.uuid_factura);
 	html += uc007Dl('Tipus', invoice.tipus_factura);
 	html += uc007Dl('Data emissió', invoice.data_emissio);
-	html += uc007Dl('Data operació', invoice.data_operacio || 'No consta');
+	html += uc007Dl('Data operació', uc007DataOperacio(invoice.data_operacio));
 	var beforePayment = uc007InvoiceKinds(invoice).beforePayment;
 	html += uc007Dl('Emesa abans de cobrament', beforePayment === null ? 'No disponible' : (beforePayment ? 'Sí' : 'No'));
 	html += uc007Dl('Estat factura', invoice.estat_factura);
