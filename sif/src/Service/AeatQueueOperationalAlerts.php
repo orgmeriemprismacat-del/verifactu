@@ -73,9 +73,9 @@ final class AeatQueueOperationalAlerts
             }
         }
 
-        // Historical DEAD_LETTER rows remain visible. Only a verified,
-        // durably approved correction removes their scheduling block. Older
-        // callers without this projection conservatively count all as unresolved.
+        // Historical DEAD_LETTER rows remain visible, and an uncorrected
+        // rejection stays unresolved even when safe for scheduling. Older
+        // callers without new projections conservatively count all as blocking.
         $unresolved = (int) $counts['DEAD_LETTER'];
         if (array_key_exists('resolved_terminal', $metrics)
             || array_key_exists('unresolved_dead_letter', $metrics)) {
@@ -89,6 +89,21 @@ final class AeatQueueOperationalAlerts
                 throw new \InvalidArgumentException('Invalid AEAT terminal resolution counters.');
             }
             $unresolved = (int) $metrics['unresolved_dead_letter'];
+        }
+
+        // Optional scheduling-only counter is NEVER a correction certificate.
+        // A bad aggregate must fail closed, not suppress a queue alert.
+        $blocking = $unresolved;
+        if (array_key_exists('blocking_dead_letter', $metrics)
+            || array_key_exists('continuable_rejections', $metrics)) {
+            if (!array_key_exists('blocking_dead_letter', $metrics)
+                || !array_key_exists('continuable_rejections', $metrics)
+                || !$this->isNonNegativeCounter($metrics['blocking_dead_letter'])
+                || !$this->isNonNegativeCounter($metrics['continuable_rejections'])
+                || (int) $metrics['blocking_dead_letter'] + (int) $metrics['continuable_rejections'] !== $unresolved) {
+                throw new \InvalidArgumentException('Invalid AEAT continuable terminal counters.');
+            }
+            $blocking = (int) $metrics['blocking_dead_letter'];
         }
 
         // Independent SELECTs may straddle a concurrent claim/recovery. Use
@@ -125,7 +140,7 @@ final class AeatQueueOperationalAlerts
         }
 
         $alerts = [];
-        $deadLetterCount = max($unresolved, $headStatus === 'DEAD_LETTER' ? 1 : 0);
+        $deadLetterCount = max($blocking, $headStatus === 'DEAD_LETTER' ? 1 : 0);
         if ($deadLetterCount >= $deadLetterThreshold) {
             $alerts[] = 'DEAD_LETTER_THRESHOLD';
         } elseif ($headStatus === 'DEAD_LETTER') {
