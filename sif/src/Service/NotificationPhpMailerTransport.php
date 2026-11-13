@@ -86,11 +86,14 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             throw new \RuntimeException('Invalid notification recipient name');
         }
         $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
-        if ($hasMandatoryCopy && ($this->config['env'] ?? '') !== 'development'
-            && !hash_equals(strtolower($recipient), PaymentResguardCopyPolicy::EMAIL)) {
-            // Same SMTP transaction: the recipient sees no extra address,
-            // the original fiscal attachment is preserved in the archive copy.
-            $mail->addBCC(PaymentResguardCopyPolicy::EMAIL);
+        if ($hasMandatoryCopy) {
+            $archiveCopy = PaymentResguardCopyPolicy::bccForEnvironment(
+                $recipient, (string) ($this->config['env'] ?? '')
+            );
+            if ($archiveCopy !== null) {
+                // Same SMTP transaction, not a second mail operation.
+                $mail->addBCC($archiveCopy);
+            }
         }
         if (($this->config['env'] ?? '') === 'development') {
             if ($hasMandatoryCopy) {
