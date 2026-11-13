@@ -81,4 +81,12 @@ check(entry.includes('recuperar_confirmada') &&
 check(w.includes('return $hashIdPag;') &&
       w.includes('catch (Throwable $postCommitError)'),
   'postcommit mail errors do not force repeated enrollment');
+for (const sqlStage of ['BEGIN_TRANSACTION','INSERT_GROUP_ATTEMPT','INSERT_RESPONSIBLE',
+  'INSERT_PARTICIPANT','INSERT_PARTICIPANT_LOCATION','UC091_STAGE','BUSINESS_COMMIT']) {
+  check(w.includes("$groupSqlStage = '" + sqlStage + "'"), 'SQL stage ' + sqlStage);
+}
+check(w.includes('UC118_GROUP_SQL_FAILURE stage=') &&
+      w.includes('mysqli_sql_exception') &&
+      w.includes('sqlstate='),
+  'bounded diagnostic logs SQL stage, errno and SQLSTATE, without statement or PII');
 console.log('UC118 GROUP SMTP parity: ' + checks + ' PASS / 0 FAIL (source-only)');
