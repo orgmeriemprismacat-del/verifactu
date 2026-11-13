@@ -4,11 +4,11 @@ declare(strict_types=1);
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Service\{AeatRejectedHeadPolicy, AeatReviewedHeadReceipt};
+use Prisma\Sif\Service\{AeatConfirmedRejectionContinuation, AeatRejectedHeadPolicy, AeatReviewedHeadReceipt};
 
 /**
- * Shared FIFO read model. A known terminal rejection may stop blocking only
- * after its exact approved correction is durably certified. Historical states
+ * Shared FIFO read model. A certified fiscal correction or a separately proved,
+ * narrowly classified terminal rejection may stop blocking. Historical states
  * and incidents are preserved; this helper never claims or modifies a job.
  */
 final class FiscalQueueSchedulingHead
@@ -17,6 +17,7 @@ final class FiscalQueueSchedulingHead
 
     private AeatRejectedHeadPolicy $continuationPolicy;
     private array $continuationContext;
+    private AeatConfirmedRejectionContinuation $confirmedRejection;
 
     public function __construct(?AeatRejectedHeadPolicy $continuationPolicy = null, array $context = [])
     {
@@ -26,6 +27,7 @@ final class FiscalQueueSchedulingHead
         // context validation, including the worker, claim and read models.
         $this->continuationContext = $this->continuationPolicy->enabled()
             ? AeatRejectedHeadPolicy::context($context) : [];
+        $this->confirmedRejection = new AeatConfirmedRejectionContinuation();
     }
 
     public function next(\PDO $db, bool $forUpdate = false): ?array
@@ -52,7 +54,7 @@ final class FiscalQueueSchedulingHead
                 throw new \UnexpectedValueException('Invalid fiscal queue scheduling head');
             }
             if (($row['STATUS'] ?? null) !== 'DEAD_LETTER'
-                || !$this->resolved($db, $row)) {
+                || $this->disposition($db, $row) === 'BLOCKING') {
                 return $row;
             }
             // resolved() has validated a positive, bounded queue ID. Continue
@@ -61,26 +63,32 @@ final class FiscalQueueSchedulingHead
         }
     }
 
-    /** Counts retain historical DEAD_LETTER; only verified links are non-blocking. */
+    /** The rejection may remain unresolved as an incident while not blocking. */
     public function terminalCounts(\PDO $db): array
     {
         $query = $db->query("SELECT * FROM fiscal_queue WHERE STATUS = 'DEAD_LETTER' ORDER BY ID");
         if ($query === false) throw new \RuntimeException('Fiscal queue terminal count query failed');
-        $total = $resolved = 0;
+        $total = $resolved = $continuable = 0;
         while (($row = $query->fetch(\PDO::FETCH_ASSOC)) !== false) {
             if (!is_array($row)) {
                 throw new \UnexpectedValueException('Invalid fiscal queue terminal row');
             }
             $total++;
-            if ($this->resolved($db, $row)) {
-                $resolved++;
-            }
+            $state = $this->disposition($db, $row);
+            if ($state === 'CERTIFIED') $resolved++;
+            if ($state === 'CONTINUABLE') $continuable++;
         }
-        return ['total' => $total, 'resolved' => $resolved, 'unresolved' => $total - $resolved];
+        return [
+            'total' => $total,
+            'resolved' => $resolved,
+            'unresolved' => $total - $resolved, // unresolved incidents are NOT cleared by continuation
+            'continuable' => $continuable,
+            'blocking' => $total - $resolved - $continuable,
+        ];
     }
 
-    /** The two certificate families remain distinct; neither can replace the other. */
-    private function resolved(\PDO $db, array $queue): bool
+    /** Certificate families are exclusive. An invalid certificate can never fall back to automatic skipping. */
+    private function disposition(\PDO $db, array $queue): string
     {
         $id = $queue['ID'] ?? null;
         if ((!is_int($id) && !is_string($id))
@@ -109,15 +117,15 @@ final class FiscalQueueSchedulingHead
         if (isset($present[FiscalQueueTerminalResolutionRepository::ACTION])) {
             try {
                 (new FiscalQueueTerminalResolutionRepository())->assertForQueue($db, $queue);
-                return true;
+                return 'CERTIFIED';
             } catch (SifException $error) {
                 // Preserve UC031's existing blocked-head behavior for invalid
                 // certificate content. Infrastructure failures must escape;
                 // never use verified()'s broad catch as a fallback to UC030.
-                if (in_array($error->getCode(), [409, 422], true)) return false;
+                if (in_array($error->getCode(), [409, 422], true)) return 'BLOCKING';
                 throw $error;
             } catch (\JsonException) {
-                return false; // Malformed stored certificate JSON is not a SQL failure.
+                return 'BLOCKING'; // Malformed stored certificate JSON is not a SQL failure.
             }
         }
         if (isset($present[AeatReviewedHeadReceipt::ACTION])) {
@@ -127,8 +135,10 @@ final class FiscalQueueSchedulingHead
                 throw SifException::conflict('UC030 continuation evidence changed during selection');
             }
             $receipts->verify($db, $queue, $receipt, $this->continuationContext);
-            return true;
+            return 'CERTIFIED';
         }
-        return false;
+        // No UC030/031 certificate exists. This is scheduling-only: the
+        // original DEAD_LETTER, REJECTED and open incident remain unchanged.
+        return $this->confirmedRejection->allows($db, $queue) ? 'CONTINUABLE' : 'BLOCKING';
     }
 }
