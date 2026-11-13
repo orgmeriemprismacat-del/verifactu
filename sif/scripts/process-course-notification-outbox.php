@@ -483,6 +483,9 @@ function processCourseNotification(
         // BCC, when authorized, traveled in the SAME accepted SMTP envelope.
         // This means SMTP acknowledged it, not that a mailbox delivered it.
         'archive_copy_with_smtp' => $archiveAddress !== null,
+        // Diagnostic only: no token, payer email or fiscal identifiers in
+        // the operational summary. False includes paid/revoked/unavailable.
+        'installment_link_included' => $preparedUrl,
     ]];
 }
 
