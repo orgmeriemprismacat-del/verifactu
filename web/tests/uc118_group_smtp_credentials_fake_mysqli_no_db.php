@@ -54,7 +54,7 @@ class mysqli_stmt
 }
 require_once dirname(__DIR__).'/app/inc/Uc118GroupSmtpCredentialsReader.php';
 $pass=0;$fail=[];
-$primary='autentificacioInscripcioCopiaInscripcions';
+$primary='autentificacioInscripcioCopiaInscripcionsFormacio';
 $general='autentificacioInscripcio';
 $valid=[[$primary,'copy@example.test|password-a|Sender A'],[$general,'general@example.test|password-b|Sender B']];
 $check=static function(string $name,array $rows,array $faults,bool $accept)use(&$pass,&$fail,$valid,$primary,$general):void {
@@ -62,7 +62,7 @@ $check=static function(string $name,array $rows,array $faults,bool $accept)use(&
     try {
         $actual=Uc118GroupSmtpCredentialsReader::read($db);
         $accepted=count($actual)===2
-            && ($actual['autentificacioInscripcioCopiaInscripcions']??null)===['copy@example.test','password-a','Sender A']
+            && ($actual['autentificacioInscripcioCopiaInscripcionsFormacio']??null)===['copy@example.test','password-a','Sender A']
             && ($actual['autentificacioInscripcio']??null)===['general@example.test','password-b','Sender B'];
     } catch(RuntimeException $e) {/* fail closed */}
     if ($accepted!==$accept||count($db->queries)!==1
@@ -77,6 +77,7 @@ $check=static function(string $name,array $rows,array $faults,bool $accept)use(&
 };
 $check('two-active-accounts',$valid,[],true);
 $check('reverse-order',array_reverse($valid),[],true);
+$check('legacy-only-not-authorized', [['autentificacioInscripcioCopiaInscripcions','legacy@example.test|old-pass|Legacy'], $valid[1]], [], false);
 $check('missing-all',[],[],false);
 $check('missing-one',[$valid[0]],[],false);
 $check('duplicate-copy',[$valid[0],$valid[0],$valid[1]],[],false);
