@@ -16,6 +16,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\OriginalPaymentMailSnapshot;
 use Prisma\Sif\Service\OriginalPaymentMailTemplate;
+use Prisma\Sif\Service\GroupPaymentNotificationService;
 
 final class MailDetailsFakePdo extends PDO
 {
@@ -113,6 +114,37 @@ $groupDetails = OriginalPaymentMailSnapshot::group($groupItems);
 $check(($groupDetails['course_title'] ?? '') === 'Aprenentatge cooperatiu'
     && $groupDetails['end_date'] === '2027-03-01',
     'GRUP freezes only common course edition across members');
+// Real GROUP producer: the additional academic text must be part of the
+// immutable receipt-only payload without including participant identities.
+$groupSnapshot = [
+    'payment' => ['idpag' => 880],
+    'responsible' => ['CORREU' => 'responsable@example.invalid'],
+    'items' => [
+        ['inscription' => ['ID' => 15], 'course' => $groupItems[0]['course']],
+        ['inscription' => ['ID' => 16], 'course' => $groupItems[1]['course']],
+    ],
+];
+$groupSnapshot['confirmed_group_scope'] = [
+    'idpag' => 880, 'inscription_ids' => [15, 16],
+];
+$paymentId = '11111111-1111-4111-8111-111111111111';
+$invoiceId = '22222222-2222-4222-8222-222222222222';
+$notice = GroupPaymentNotificationService::buildMessage(
+    '202600000007', $groupSnapshot,
+    ['uuid_payment' => $paymentId, 'invoice_allocations' => [
+        ['uuid_factura' => $invoiceId, 'amount' => '75.00'],
+    ]],
+    ['UUID_PAYMENT' => $paymentId, 'DS_ORDER' => '202600000007',
+        'IDPAG' => 880, 'ESTAT' => 'CONFIRMED',
+        'TIPUS_MOVIMENT' => 'CHARGE', 'IMPORT' => '75.00'],
+    [$invoiceId => ['NUM_VISIBLE' => 'A2026/002938', 'ESTAT_FACTURA' => 'ISSUED']]
+);
+$check(($notice['payload']['mail_details'] ?? null) === $groupDetails
+    && $notice['recipient_type'] === 'RESPONSABLE_GRUP'
+    && $notice['uuid_factura'] === null
+    && !isset($notice['payload']['participant_names']),
+    'real GROUP producer freezes course name/dates but retains receipt-only privacy');
+
 $groupMail = OriginalPaymentMailTemplate::group([
     'ds_order' => '202600000003',
     'receipt_amount' => '75.00',
