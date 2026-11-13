@@ -70,7 +70,28 @@ final class CampusMailProbeWeb extends PDO
         throw new RuntimeException('Unexpected historic mail database read');
     }
 }
-final class CampusMailProbeSif extends PDO { public function __construct() {} }
+final class CampusMailProbeSif extends PDO
+{
+    public array $funds;
+    public function __construct(?array $funds = null)
+    {
+        $this->funds = $funds ?? [[
+            'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION',
+            'IMPORT' => '20.00',
+            'TIPUS_MOVIMENT' => 'CHARGE',
+            'ESTAT' => 'CONFIRMED',
+        ]];
+    }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        if (!str_contains($query, 'FROM enrollment_fund_movement')
+            || !str_contains($query, 'LEFT JOIN payment_transaction')
+            || !str_starts_with(trim($query), 'SELECT ')) {
+            throw new RuntimeException('Unexpected or writing SIF mail link query');
+        }
+        return new CampusMailProbeStmt($this->funds, [502, 502]);
+    }
+}
 
 $checks = 0;
 $check = static function (bool $ok, string $name) use (&$checks): void {
@@ -202,6 +223,26 @@ $check(!isset($blocked['payment_continue_url']),
 $ambiguous = new CampusMailProbeWeb([$web->enrollments[0], $web->enrollments[0]]);
 $check($issuer->issue($sif, $ambiguous, $payload, 'development') === null,
     'duplicate or ambiguous enrollment never receives bearer URL');
+
+$alreadySettledSif = new CampusMailProbeSif([[
+    'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION', 'IMPORT' => '100.00',
+    'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
+]]);
+$check($issuer->issue($alreadySettledSif, $web, $payload, 'development') === null,
+    'late SIF fully settled ledger prevents stale WEB underpaid link');
+$progressedSif = new CampusMailProbeSif([[
+    'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION', 'IMPORT' => '40.00',
+    'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
+]]);
+$check($issuer->issue($progressedSif, $web, $payload, 'development') === null,
+    'WEB projection behind later SIF funds never advertises stale pay balance');
+$reversedSif = new CampusMailProbeSif([[
+    'MOVEMENT_TYPE' => 'TRANSFER_OUT', 'IMPORT' => '20.00',
+    'TIPUS_MOVIMENT' => 'CHARGE', 'ESTAT' => 'CONFIRMED',
+]]);
+$check($issuer->issue($reversedSif, $web, $payload, 'development') === null,
+    'transfers and reversals require SIF reconciliation before issuing a mail bearer link');
+
 $invalidState = $web->enrollments;
 $invalidState[0]['INSC CURS'] = 'B';
 $check($issuer->issue($sif, new CampusMailProbeWeb($invalidState), $payload, 'development') === null,
