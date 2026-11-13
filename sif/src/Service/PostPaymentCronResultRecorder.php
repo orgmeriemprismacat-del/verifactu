@@ -183,6 +183,37 @@ final class PostPaymentCronResultRecorder
                     }
                 }
             }
+            if ($role === 'COURSE_SMTP_QA' && is_array($payload['results'] ?? null)) {
+                // The CURS script's "processed" counts inspected notices, not
+                // successful SMTP deliveries. Expose only coarse totals, never
+                // recipient, invoice, payload, UUID or SMTP provider messages.
+                $mailCounts = [
+                    'smtp_sent' => 0,
+                    'waiting_aeat' => 0,
+                    'waiting_pdf' => 0,
+                    'pending_other' => 0,
+                    'review' => 0,
+                ];
+                foreach (array_slice($payload['results'], 0, 20) as $item) {
+                    if (!is_array($item)) continue;
+                    $state = $item['status'] ?? null;
+                    $reason = $item['reason'] ?? null;
+                    if ($state === 'SENT' && ($item['ok'] ?? null) === true) {
+                        $mailCounts['smtp_sent']++;
+                    } elseif ($state === 'PENDING' && $reason === 'WAIT_AEAT') {
+                        $mailCounts['waiting_aeat']++;
+                    } elseif ($state === 'PENDING' && $reason === 'WAIT_PDF') {
+                        $mailCounts['waiting_pdf']++;
+                    } elseif ($state === 'PENDING' && $reason === 'REVIEW_AEAT') {
+                        $mailCounts['review']++;
+                    } elseif ($state === 'PENDING') {
+                        $mailCounts['pending_other']++;
+                    } else {
+                        $mailCounts['review']++;
+                    }
+                }
+                $summary['worker_result']['mail'] = $mailCounts;
+            }
             if ($role === 'AEAT_TEST') {
                 // Distinguish a successful worker invocation from an accepted
                 // AEAT registration. No raw response text or fiscal identities.
