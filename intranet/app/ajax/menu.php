@@ -28,6 +28,8 @@ if (!is_string($action) || !in_array($action, ['shell','user','nav','state','rol
 $discountRoutes = ['/alumnes/validar-descomptes/', '/dades/historic/validacio-descomptes/'];
 
 try {
+    require_once $intranetRoot . '/app/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
     require $intranetRoot . '/app/inc/comprovarSessio.php';
     if (!($configOk ?? false)) $deny(401);
     $raw = $_SESSION['usuari'] ?? null;
@@ -126,6 +128,8 @@ try {
             $catalog[(int) $id] = $entry;
             $visibleRoles = in_array((string) $url, $discountRoutes, true) ? $discountRoles : $roles;
             if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $visibleRoles) === []) continue;
+            if ((string)$url === '/notificacions/'
+                && !filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) continue;
             $items[(int) $id] = $entry;
         }
         $db->closeStmt();
@@ -148,6 +152,7 @@ try {
         $href = static function (string $route) use ($intranetRoot): ?string {
             $known = [
                 '/home/' => '/',
+                '/notificacions/' => '/notificacions/',
                 '/perfil/mostra-perfil/' => '/perfil/mostra-perfil/',
                 '/alumnes/mostrar-alumne/' => '/alumnes/mostrar-alumne/',
                 '/alumnes/factura/' => '/alumnes/factura/',

@@ -1,3 +1,7 @@
+## 2026-11-13 · DEC-INTRA-NOTIFICACIONS-INTEGRACIO-MAIN-2026-11-13-01
+
+**ACORDADA per Meriem:** «si no hi ha problemes integra-la amb el main», després del lliurament de #1691 i les seves proves locals. S'autoritza la fusió d'aquesta candidata a main després de revalidar abast, conflictes i regressions. Runtime byte-idèntic als 44 blobs de les proves MySQL/HTTP/Chromium del 12/11; reconciliació amb `a621bf013` sense conflictes i runners offline/lint correctes. Les fallades de GitHub Actions no executen passos i també es reprodueixen a main; no es presenten com a PASS. [Autorització, estat, proves i límits](DEC-INTRA-NOTIFICACIONS-INTEGRACIO-MAIN-2026-11-13-01.md). **SUPERADA PARCIALMENT** la prohibició de fusionar de les fotografies anteriors, només per aquesta integració autoritzada. SHA i estat efectius a la PR; hosting, DDL, rols, secrets, flags, cron, correus i desplegament continuen separats.
+
 ## 2026-11-12 · DEC-INTRA-DESCOMPTES-CASOS-CORREUS-2026-11-12-03 — Completar validacions i correspondència
 
 **ACORDADA expressament per Meriem:** «donc implementa i arregla», després de l’auditoria #1720. Correus originals complets amb alumne i resguard independents; recuperació USOC/documental amb origen verificable; denegació administrativa expressa sense prova; docent novell de qualsevol curs, sense saldo fora de JASOM; combinacions, contracte final i cobrament conciliat; accés privat a titulació i reintents sense duplicar decisions. Es mantenen `apartats`, grants per cas, propietari explícit, història separada i regles de saldo. [Decisió i límits](DEC-INTRA-DESCOMPTES-CASOS-CORREUS-2026-11-12-03.md) · [Lliurament i proves](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-COMPLECIO-2026-11-12.md). Implementat/provat localment; integració efectiva a la PR. FTP, DDL/DB real, activacions i SMTP no acreditats. JASOM antic sense origen comercial autoritzat continua exigint conciliació de dades.
@@ -17,6 +21,14 @@ Seguiment tècnic de `DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02`, arr
 ## 2026-11-12 · Validar descomptes: reparar el 503 de la cua de pendents
 
 Continuació tècnica de `DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02`, arran de la incidència de Meriem: el missatge d’operació no confirmada apareix en carregar la pantalla i no es veu una inscripció pendent. El bootstrap de sessió real sobreescrivia `$root` i el controlador cercava dependències a `app/app`, retornant 503 abans de consultar els pendents. Rutes d’inclusió independents, error de lectura propi i regressió amb el bootstrap real; es conserven consultes originals, `apartats`, CSRF i reintents. [Causa, proves, dos fitxers de runtime i desplegament pendent](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-CUA-503-2026-11-12.md). No canvia cap regla comercial, fiscal ni de permisos.
+
+## 2026-11-12 · Continuació del sistema nou de notificacions INTRA DEV
+
+**ENCARREGADA expressament per Meriem:** «continua doncs», després de la revisió de main i #1691. Es completen els hooks d’errors WEB/INTRANET, registre privat, feed WEB signat de només lectura i consumidor CLI idempotent; es corregeix el bootstrap de l’AJAX i es proven permisos, concurrència, HTTP i navegador amb dades sintètiques. Rols/ruta d’`apartats` i SMTP actual preservats. [Abast, alternatives i límits](EXEC-INTRA-NOTIFICACIONS-CONTINUACIO-2026-11-12-01.md). **En candidata #1691, sense fusió, DDL live, flags ni desplegament.**
+
+## 2026-11-11 · DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01 — Notificacions per rols i apartat sense .php
+
+**ACORDADA expressament:** les notificacions es mostren segons els rols vigents de la intranet i els permisos de la fila real d'`apartats`; l'apartat té URL neta `/notificacions/` i es resol pel despatxador existent, no per una URL `.php` desada a BD. Els correus d'errors continuen intactes; campana i safata són complements. **Codi revisat en PR #1691 DRAFT, no fusionat, sense SQL/HTTP/HMAC executat ni desplegament.** [Decisió i riscos](DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01.md).
 
 ## 2026-11-12 · UC020b/UC116: correcció tècnica de l’acció de custòdia
 

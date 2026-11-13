@@ -56,6 +56,12 @@ final class IntranetDevHome
             $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
             return is_file($file) && !is_link($file) ? self::PAYMENT_LINK_ADMIN_PATH : null;
         }
+        if ($a['URL'] === '/notificacions/') {
+            // The name and visibility come from apartats; the request is dispatched
+            // by the same index/IntranetDevHome route as the other clean URLs.
+            return filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+                ? '/notificacions/' : null;
+        }
         // Existing apartats.URL; the endpoint still rechecks session and business roles.
         if ($a['URL'] === '/alumnes/validar-descomptes/') return '/alumnes/validar-descomptes/';
         if ($a['URL'] === '/dades/historic/validacio-descomptes/') return '/dades/historic/validacio-descomptes/';
@@ -197,9 +203,13 @@ final class IntranetDevHome
             }
         }
         $sections = self::rows($db, 'SELECT ID,ICONA,NOM,NIVELL,URL,ID_NIVELL_PARE FROM apartats WHERE ' . $where . ' ORDER BY NIVELL,ORDRE,ID', str_repeat('s', count($params)), $params);
+        $notificationsEnabled = filter_var(
+            getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN
+        );
         $sections = array_values(array_filter($sections,
-            static fn(array $section): bool => !IntranetAccessManagerRoute::isProtected((string)$section['URL'])
-                || $showProtectedMenu));
+            static fn(array $section): bool =>
+                (!IntranetAccessManagerRoute::isProtected((string)$section['URL']) || $showProtectedMenu)
+                && ((string)$section['URL'] !== '/notificacions/' || $notificationsEnabled)));
         // The authorized history leaf keeps its exact Dades/Històric location.
         // Ancestors added here are group labels only, never page permissions.
         if (array_filter($sections, static fn(array $s): bool => $s['URL'] === '/dades/historic/validacio-descomptes/')) {
@@ -233,7 +243,7 @@ final class IntranetDevHome
         foreach ($sections as $s) { $byId[(int) $s['ID']] = $s;if ($s['URL'] === '/home/') $home = $s; }
         $name = trim($profile['NOM'] . ' ' . ($profile['COGNOMS'] ?? ''));$title = 'Perfil';
         $body = '';$view = $_GET['vista'] ?? 'home';$selected = $_GET['apartat'] ?? null;
-        if (!is_string($view) || !in_array($view, ['home','perfil'], true)) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
+        if (!is_string($view) || !in_array($view, ['home','perfil','notificacions'], true)) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
         if ($accessManagerContent !== null) {
             // A private, already-authorized page can share the exact sidebar,
             // top bar and profile shortcut. This override must never authorize
@@ -263,6 +273,15 @@ final class IntranetDevHome
             }
             $title = $pageTitles[$route];
             $body = $content;
+        } elseif ($view === 'notificacions') {
+            if (!$notificationsEnabled || count(array_filter($sections,
+                static fn(array $section): bool => (string) $section['URL'] === '/notificacions/')) !== 1) {
+                throw new RuntimeException('INTRA_NOTIFICATIONS_SECTION_FORBIDDEN', 403);
+            }
+            LegacyInvoiceReadAuthorization::assertCanView($user, '/notificacions/');
+            require_once __DIR__ . '/pages/notificacions.php';
+            $title = 'Notificacions';
+            $body = IntranetNotificationsView::render();
         } elseif ($selected !== null) {
             if (!is_string($selected) || preg_match('/^[1-9][0-9]{0,9}$/D', $selected) !== 1) throw new RuntimeException('DEV_ACCESS_HOME_REQUEST_INVALID', 400);
             $s = $byId[(int) $selected] ?? null;
@@ -291,6 +310,14 @@ final class IntranetDevHome
             }
             $body .= $features === [] ? '<p>No disposes de cap funcionalitat.</p></div>' : '</div>';
         } else $body = self::profile($profile, $rolesHtml);
+        // The bell is a shortcut only: it never grants access independently of apartats.
+        $notificationsShortcut = '';
+        if ($notificationsEnabled && count(array_filter($sections,
+            static fn(array $section): bool => (string)$section['URL'] === '/notificacions/')) === 1) {
+            $notificationsShortcut = '<a class="intra-notifications-shortcut" href="/notificacions/"'
+                . ' title="Notificacions" aria-label="Notificacions"><i class="material-icons" aria-hidden="true">notifications</i>'
+                . '<span data-notificacions-badge hidden></span></a>';
+        }
         $open = $user->getMenuExt() ? ' active' : '';
         return '<div class="contingut"><aside class="sidebar' . $open . ' h-100 position-fixed bg-white" aria-label="Menú de la intranet">'
             . '<div class="sidebar-background position-absolute h-100 w-100"></div><div class="sidebar-wrapper position-relative pb-5 ps">'
@@ -299,7 +326,7 @@ final class IntranetDevHome
             . '<ul class="nav">' . self::tree($sections, 0, 0,
                 is_string($authorizedPage['route'] ?? null) ? $authorizedPage['route'] : null) . '</ul></div></aside>'
             . '<main class="mainpanel h-100 position-relative float-end ps"><header class="page-heading"><button id="dev-menu-toggle" class="btn-menu" aria-label="Obre o tanca el menú" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="material-icons" aria-hidden="true">menu</i></button>'
-            . '<h1>' . self::e($title) . '</h1><span class="session-state">Sessió iniciada</span><a href="/perfil/mostra-perfil/" class="account-link">' . self::e($name ?: $username) . '</a>'
+            . '<h1>' . self::e($title) . '</h1>' . $notificationsShortcut . '<span class="session-state">Sessió iniciada</span><a href="/perfil/mostra-perfil/" class="account-link">' . self::e($name ?: $username) . '</a>'
             . '<form method="post" action="/">' . $csrf . '<input type="hidden" name="action" value="logout"><button class="logout-button" aria-label="Tancar sessió"><i class="material-icons" aria-hidden="true">logout</i><span>Tancar sessió</span></button></form></header>'
             . '<div id="content-page" class="px-3 py-2">' . $body . '</div></main></div>';
     }

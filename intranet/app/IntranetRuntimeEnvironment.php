@@ -38,6 +38,31 @@ final class IntranetRuntimeEnvironment
             'SIF_UC020B_GRANT_ADMIN_ROLE', 'SIF_UC020B_GRANT_ADMIN_KEY_ID',
             'SIF_UC020B_GRANT_ADMIN_SECRET',
         ] as $name) $keys[] = $name;
+        // Notification inbox is staged. This allowlist only permits reading
+        // operator-owned private configuration; it does not enable a feature.
+        foreach ([
+            'INTRANET_ALLOWED_ORIGINS',
+            'INTRA_ERROR_NOTIFICATIONS_ENABLED',
+            'INTRA_ERROR_NOTIFICATIONS_SYNC_ENABLED',
+            'INTRA_ERROR_NOTIFICATIONS_WEB_SYNC_ENABLED',
+            'WEB_ERROR_NOTIFICATIONS_HMAC_SECRET',
+            'INTRA_NOTIFICACIONS_ENABLED',
+            'INTRA_NOTIFICACIONS_SIF_ROLS',
+            'INTRA_NOTIFICACIONS_WEB_ROLS',
+            'INTRA_NOTIFICACIONS_INTRANET_ROLS',
+            'INTRA_NOTIFICACIONS_SYNC_ENABLED',
+            'INTRA_NOTIFICACIONS_SYNC_WEB_ENABLED',
+            'INTRA_NOTIFICACIONS_SYNC_ROLS',
+            'INTRA_NOTIFICACIONS_EXPECTED_DB',
+            'INTRA_NOTIFICACIONS_EXPECTED_SIF_ENV',
+            'INTRA_NOTIFICACIONS_ALLOWED_SIF_HOST',
+            'SIF_INTERNAL_INCIDENTS_URL',
+            'SIF_INTERNAL_INCIDENT_SIGNED_PATH',
+            'SIF_INTERNAL_SYNC_ROLES',
+            'SIF_INTERNAL_SYNC_ACTOR',
+            'SIF_INTERNAL_API_URL',
+            'SIF_INTERNAL_API_SIGNED_PATH',
+        ] as $name) $keys[] = $name;
         foreach ([
             'INTRANET_ACCESS_MANAGER_ENABLED',
             'INTRANET_ACCESS_MANAGER_WRITE_ENABLED',

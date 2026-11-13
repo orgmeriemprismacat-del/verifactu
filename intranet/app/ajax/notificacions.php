@@ -7,6 +7,13 @@ declare(strict_types=1);
  * Requereix overlay runtime de la intranet (inc/comprovarSessio.php, ConnexioIntranet.php).
  */
 $root = dirname(__DIR__, 2);
+try {
+    require_once $root . '/app/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
+} catch (Throwable $error) {
+    http_response_code(503);
+    exit('INTRA_NOTIFICATIONS_RUNTIME_UNAVAILABLE');
+}
 if (!filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
     http_response_code(404);
     exit;
@@ -32,7 +39,12 @@ if (!chdir($root)) {
 }
 
 ob_start();
-require_once $root . '/app/inc/comprovarSessio.php';
+// The legacy bootstrap defines $root and other locals: isolate its scope.
+$configOk = (static function (string $bootstrap): bool {
+    $configOk = false;
+    require_once $bootstrap;
+    return $configOk === true;
+})($root . '/app/inc/comprovarSessio.php');
 ob_end_clean();
 
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
@@ -44,11 +56,18 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
 require_once $root . '/app/NotificacionsService.php';
 require_once $root . '/app/NotificationAudienceResolver.php';
 require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
 
 $user = null;
 $connection = null;
 try {
-    $user = unserialize((string) $_SESSION['usuari']);
+    // The AJAX session must expire on the same idle boundary as the INTRA shell.
+    $lastSeen = $_SESSION['dev_seen_at'] ?? null;
+    if (!is_int($lastSeen) || $lastSeen > time() || time() - $lastSeen > 1800) {
+        throw new RuntimeException('DEV session expired', 401);
+    }
+    $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']);
     if (!is_object($user) || !method_exists($user, 'getUsuari') || !method_exists($user, 'getRols')) {
         throw new RuntimeException('Invalid identity', 401);
     }
@@ -59,6 +78,9 @@ try {
     if ($username === '' || !is_array($roles) || $roles === []) {
         throw new RuntimeException('Invalid identity', 401);
     }
+
+    // Apartats remains the source of truth for access to this page.
+    LegacyInvoiceReadAuthorization::assertCanView($user, '/notificacions/');
 
     $connection = new ConnexioIntranet();
     $connection->connectarBD();
@@ -79,26 +101,11 @@ try {
         throw new RuntimeException('Ambiguous or missing user identity', 403);
     }
     $userId = $matched[0];
-    // Recompute permissions from the current normalized RBAC every request.
-    // Empty configuration or revoked grants must never reveal assigned rows.
-    $origins = NotificationAudienceResolver::allowedOriginsForUser(
-        $db,
-        $userId,
-        [
-            'SIF' => NotificationAudienceResolver::parseRoleNames(
-                (string) (getenv('INTRA_NOTIFICACIONS_SIF_ROLS') ?: '')
-            ),
-            'WEB' => NotificationAudienceResolver::parseRoleNames(
-                (string) (getenv('INTRA_NOTIFICACIONS_WEB_ROLS') ?: '')
-            ),
-            'INTRANET' => NotificationAudienceResolver::parseRoleNames(
-                (string) (getenv('INTRA_NOTIFICACIONS_INTRANET_ROLS') ?: '')
-            ),
-        ]
-    );
-    if ($origins === []) {
-        throw new RuntimeException('Notification access forbidden', 403);
-    }
+    NotificationAudienceResolver::assertCanReadApartat($db, $userId);
+    // Current numeric roles are reloaded by comprovarSessio. Access comes
+    // solely from apartats.ROLS_VISUALITZAR; notifications_usuaris binds
+    // each item to the authenticated user. No second origin-role gate.
+    $origins = ['SIF', 'WEB', 'INTRANET'];
 
     if ($method === 'GET') {
         $token = (string) ($_SESSION['intra_notificacions_csrf'] ?? '');
@@ -106,11 +113,15 @@ try {
             $token = bin2hex(random_bytes(32));
             $_SESSION['intra_notificacions_csrf'] = $token;
         }
-        $limit = (int) ($_GET['limit'] ?? 30);
+        $limit = max(1, min(50, (int) ($_GET['limit'] ?? 30)));
+        $offset = filter_var($_GET['offset'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000]]);
+        if ($offset === false) throw new RuntimeException('Invalid notification offset', 422);
+        $notifications = NotificacionsService::listForUser($db, $userId, $limit, $origins, $offset);
         echo json_encode([
             'ok' => true,
             'csrf_token' => $token,
-            'notifications' => NotificacionsService::listForUser($db, $userId, $limit, $origins),
+            'notifications' => $notifications,
+            'next_offset' => count($notifications) === $limit && $offset + $limit <= 100000 ? $offset + $limit : null,
             'unread_total' => NotificacionsService::unreadCountForUser($db, $userId, $origins),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         exit;

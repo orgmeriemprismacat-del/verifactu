@@ -16,6 +16,18 @@ final class LegacyWebErrorLogger
         ?string $fileOverride = null,
         ?callable $fallback = null
     ): void {
+        if (getenv('WEB_ERROR_NOTIFICATIONS_ENABLED') === '1' && getenv('SIF_ENV') === 'development') {
+            try {
+                if (!is_file(__DIR__ . '/WebErrorNotificationLogger.php')
+                    || !is_file(__DIR__ . '/ApplicationErrorNotificationJournal.php')) {
+                    throw new RuntimeException('Notification hook dependency unavailable');
+                }
+                require_once __DIR__ . '/WebErrorNotificationLogger.php';
+                WebErrorNotificationLogger::record($severity, $detail);
+            } catch (Throwable $ignored) {
+                error_log('WEB_ERROR_NOTIFICATION_HOOK_UNAVAILABLE');
+            }
+        }
         $clean = static function (string $value): string {
             return substr((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value), 0, 512);
         };

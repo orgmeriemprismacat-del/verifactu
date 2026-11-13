@@ -313,13 +313,15 @@ final class NotificacionsService
         mysqli $db,
         int $userId,
         int $limit,
-        array $allowedOrigins
+        array $allowedOrigins,
+        int $offset = 0
     ): array {
         if ($userId < 1) {
             throw new DomainException('Invalid user');
         }
         $origins = self::validateAllowedOrigins($allowedOrigins);
         $limit = max(1, min(50, $limit));
+        if ($offset < 0 || $offset > 100000) throw new DomainException('Invalid notification offset');
         $marks = implode(', ', array_fill(0, count($origins), '?'));
         $stmt = $db->prepare(
             'SELECT n.ID, n.ORIGEN_SISTEMA, n.CATEGORIA, n.CODI, n.SEVERITAT,
@@ -330,10 +332,10 @@ final class NotificacionsService
              JOIN notificacions n ON n.ID = nu.NOTIFICACIO_ID
              WHERE nu.USUARI_ID = ? AND nu.DESCARTADA_AT IS NULL
                AND n.ORIGEN_SISTEMA IN (' . $marks . ')
-             ORDER BY n.OCCURRED_AT DESC, n.ID DESC LIMIT ?'
+             ORDER BY n.OCCURRED_AT DESC, n.ID DESC LIMIT ? OFFSET ?'
         );
-        $params = array_merge([$userId], $origins, [$limit]);
-        $stmt->bind_param('i' . str_repeat('s', count($origins)) . 'i', ...$params);
+        $params = array_merge([$userId], $origins, [$limit, $offset]);
+        $stmt->bind_param('i' . str_repeat('s', count($origins)) . 'ii', ...$params);
         $stmt->execute();
         $stmt->bind_result($id, $origin, $category, $code, $severity,
             $status, $title, $message, $incident, $required, $occurred, $readAt);

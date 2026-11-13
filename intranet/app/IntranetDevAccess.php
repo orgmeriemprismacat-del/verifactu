@@ -21,7 +21,8 @@ final class IntranetDevAccess
         $allowed = match ($route) {
             'login' => [self::BASE_PATH, self::BASE_PATH . 'index.php',
                 self::BASE_PATH . 'home', self::BASE_PATH . 'home/',
-                self::BASE_PATH . 'perfil/mostra-perfil', self::BASE_PATH . 'perfil/mostra-perfil/'],
+                self::BASE_PATH . 'perfil/mostra-perfil', self::BASE_PATH . 'perfil/mostra-perfil/',
+                self::BASE_PATH . 'notificacions', self::BASE_PATH . 'notificacions/'],
             'setup' => [self::BASE_PATH . 'preparar-acces-dev.php'],
             'avatar' => [self::BASE_PATH . 'foto-perfil.php'],
             default => [],
@@ -32,6 +33,19 @@ final class IntranetDevAccess
     }
     private static function fail(string $code, int $status = 503): never
     {
+        if ($status >= 500 && getenv('INTRA_ERROR_NOTIFICATIONS_ENABLED') === '1'
+            && getenv('SIF_ENV') === 'development') {
+            try {
+                if (!is_file(__DIR__ . '/IntranetErrorNotificationLogger.php')
+                    || !is_file(__DIR__ . '/ApplicationErrorNotificationJournal.php')) {
+                    throw new RuntimeException('Notification hook dependency unavailable');
+                }
+                require_once __DIR__ . '/IntranetErrorNotificationLogger.php';
+                IntranetErrorNotificationLogger::record($code);
+            } catch (Throwable $ignored) {
+                error_log('INTRA_ERROR_NOTIFICATION_HOOK_UNAVAILABLE');
+            }
+        }
         http_response_code($status);header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['status' => $code], JSON_THROW_ON_ERROR);exit;
     }
@@ -110,13 +124,24 @@ final class IntranetDevAccess
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
         $generalCssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/general.min.css'), 0, 12);
         $homeCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/home-topics.css'), 0, 12) : '';
         $profileCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/perfil-info.css'), 0, 12) : '';
+        $notificationsEnabled = $portal
+            && filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+        // The existing login CSP denies fetch by default. Only authenticated
+        // portal pages with the notification flag may call the same-origin inbox.
+        if ($notificationsEnabled) {
+            header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        }
+        $notificationsCssVersion = $notificationsEnabled
+            ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/notificacions.css'), 0, 12) : '';
+        $notificationsJsVersion = $notificationsEnabled
+            ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/notificacions.js'), 0, 12) : '';
         $managerFormsVersion = $accessManager
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/forms.min.css'), 0, 12) : '';
         $managerCssVersion = $accessManager
@@ -128,7 +153,7 @@ final class IntranetDevAccess
         $paymentJsVersion = $paymentLinkAdmin
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : 'Validar descomptes | Intranet DEV') : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')))) . '</title>'
+            . '<title>' . ($notificationPage ? 'Notificacions | Intranet DEV' : ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : 'Validar descomptes | Intranet DEV') : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')))) ). '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
@@ -139,7 +164,9 @@ final class IntranetDevAccess
             // Load only on this manager page; it must not alter the other screens.
             . ($accessManager ? '<link rel="stylesheet" href="/css/forms.min.css?v=' . $managerFormsVersion . '">' : '')
             . ($accessManager ? '<link rel="stylesheet" href="/css/gestionar-accessos.css?v=' . $managerCssVersion . '">' : '')
+            . ($notificationsEnabled ? '<link rel="stylesheet" href="/css/notificacions.css?v=' . $notificationsCssVersion . '">' : '')
             . '<script defer src="/js/intra-dev-shell.js"></script>'
+            . ($notificationsEnabled ? '<script defer src="/js/notificacions.js?v=' . $notificationsJsVersion . '"></script>' : '')
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
             . ($paymentLinkAdmin ? '<script defer src="/js/sif-payment-link-admin.js?v=' . $paymentJsVersion . '"></script>' : '')
@@ -367,7 +394,7 @@ final class IntranetDevAccess
             require_once __DIR__ . '/IntranetDevHome.php';$reader = self::intra($scope);
             try { $body = IntranetDevHome::render($reader, $user, implode('', $roles), self::csrfField()); }
             finally { $reader->desconectarBD(); }
-            self::page($body, true);
+            self::page($body, true, notificationPage: ($_GET['vista'] ?? '') === 'notificacions');
         }
         unset($_SESSION['usuari']);
         self::page('<h1>INTRA DEV</h1>' . $error . '<form method="post" action="/">' . self::csrfField()

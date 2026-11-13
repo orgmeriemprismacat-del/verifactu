@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Resol una audiència administradora estrictament per RBAC normalitzat.
- * NO interpreta els rols serialitzats legacy (usuaris.ROLS) ni permet triar
- * destinataris des de dades d'un esdeveniment SIF o d'un payload del navegador.
+ * Resol l'audiència amb els rols vigents de l'apartat de notificacions.
+ * Els helpers de RBAC normalitzat es conserven per compatibilitat; el DEV
+ * actual fa servir usuaris.ROLS. Cap payload pot escollir destinataris.
  */
 final class NotificationAudienceResolver
 {
@@ -81,6 +81,107 @@ final class NotificationAudienceResolver
             }
         }
         return $allowed;
+    }
+
+
+    /**
+     * Canonical DEV notification audience: the same numeric legacy roles used
+     * by usuaris.ROLS, apartats.ROLS_VISUALITZAR and the INTRA menu.
+     * No additional per-origin environment role grants and no normalized-RBAC
+     * cutover on the live DEV host. The caller must check the exact route.
+     *
+     * @return list<int>
+     */
+    public static function usersAllowedByApartat(mysqli $db, string $route = '/notificacions/'): array
+    {
+        $acl = self::readSectionAcl($db, $route, 'ROLS_VISUALITZAR');
+        if ($acl === '') {
+            throw new DomainException('Notifications section has no configured reader roles');
+        }
+        if (!$db->set_charset('utf8mb4')) {
+            throw new RuntimeException('Cannot configure notification audience charset');
+        }
+        // An exact numeric role intersection, not LIKE or substring matching.
+        // These excluded historical IDs match the DEV sidebar visibility rule.
+        $stmt = $db->prepare(
+            "SELECT u.ID
+             FROM usuaris u
+             WHERE EXISTS (
+               SELECT 1 FROM rols r
+               WHERE r.ID > 0 AND r.ID NOT IN (10,11,12,72)
+                 AND LOCATE(CONCAT('|', CAST(r.ID AS CHAR), '|'),
+                            CONCAT('|', COALESCE(u.ROLS,''), '|')) > 0
+                 AND LOCATE(CONCAT('|', CAST(r.ID AS CHAR), '|'),
+                            CONCAT('|', ?, '|')) > 0
+             )
+             ORDER BY u.ID LIMIT 101"
+        );
+        $stmt->bind_param('s', $acl);
+        $stmt->execute();
+        $stmt->bind_result($recipientId);
+        $recipients = [];
+        while ($stmt->fetch()) {
+            $recipients[] = (int) $recipientId;
+        }
+        $stmt->close();
+        if ($recipients === [] || count($recipients) > 100) {
+            throw new DomainException('Missing or excessive recipients for notifications section');
+        }
+        return $recipients;
+    }
+
+    /** Recheck current DB roles and historical menu exclusions for direct AJAX too. */
+    public static function assertCanReadApartat(mysqli $db, int $userId): void
+    {
+        if ($userId < 1) throw new RuntimeException('Notification access forbidden', 403);
+        $acl = self::readSectionAcl($db, '/notificacions/', 'ROLS_VISUALITZAR');
+        $stmt = $db->prepare("SELECT 1 FROM usuaris u WHERE u.ID = ? AND EXISTS (
+            SELECT 1 FROM rols r WHERE r.ID > 0 AND r.ID NOT IN (10,11,12,72)
+            AND LOCATE(CONCAT('|', CAST(r.ID AS CHAR), '|'), CONCAT('|', COALESCE(u.ROLS,''), '|')) > 0
+            AND LOCATE(CONCAT('|', CAST(r.ID AS CHAR), '|'), CONCAT('|', ?, '|')) > 0)");
+        $stmt->bind_param('is', $userId, $acl);
+        $stmt->execute();
+        $stmt->bind_result($allowed);
+        $found = $stmt->fetch() === true;
+        $stmt->close();
+        if (!$found) throw new RuntimeException('Notification access forbidden', 403);
+    }
+
+    /** Manage/synchronize is stricter than reading one's personal inbox. */
+    public static function assertCanManageApartat(
+        mysqli $db, object $user, string $route = '/notificacions/'
+    ): void {
+        if (!method_exists($user, 'tePermisVisualitzacio')) {
+            throw new RuntimeException('Invalid notifications actor', 401);
+        }
+        $acl = self::readSectionAcl($db, $route, 'ROLS_EDITAR');
+        if ($acl === '' || !$user->tePermisVisualitzacio($acl)) {
+            throw new RuntimeException('Notifications synchronization access forbidden', 403);
+        }
+    }
+
+    /** Exact catalog row; never infer privileges from a URL, env or caller role. */
+    private static function readSectionAcl(mysqli $db, string $route, string $column): string
+    {
+        if ($route !== '/notificacions/' || !in_array($column, ['ROLS_VISUALITZAR','ROLS_EDITAR'], true)) {
+            throw new DomainException('Unknown notification section policy');
+        }
+        $stmt = $db->prepare('SELECT ' . $column . ' FROM apartats WHERE URL = ? LIMIT 2');
+        $stmt->bind_param('s', $route);
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows !== 1) {
+            $stmt->close();
+            throw new DomainException('Missing or ambiguous notifications section');
+        }
+        $stmt->bind_result($rawAcl);
+        $stmt->fetch();
+        $stmt->close();
+        $acl = trim((string)$rawAcl);
+        if ($acl !== '' && preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\|(?:0|[1-9][0-9]{0,9}))*$/D', $acl) !== 1) {
+            throw new DomainException('Invalid notifications section roles');
+        }
+        return $acl;
     }
 
     /**

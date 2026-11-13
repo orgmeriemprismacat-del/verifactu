@@ -6,6 +6,14 @@ declare(strict_types=1);
  * No utilitzar-lo com a cron ni habilitar a producció.
  * OFF per defecte fins que E2E PHP/MySQL/CSRF/rols estigui verificat.
  */
+$root = dirname(__DIR__, 2);
+try {
+    require_once $root . '/app/IntranetRuntimeEnvironment.php';
+    IntranetRuntimeEnvironment::load();
+} catch (Throwable $error) {
+    http_response_code(503);
+    exit('SIF notification synchronization unavailable');
+}
 if (!filter_var(getenv('INTRA_NOTIFICACIONS_SYNC_WEB_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
     http_response_code(404);
     exit;
@@ -22,10 +30,14 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     echo json_encode(['ok' => false, 'error' => 'Method not allowed']);
     exit;
 }
-$root = dirname(__DIR__, 2);
 chdir($root);
 ob_start();
-require_once $root . '/app/inc/comprovarSessio.php';
+// The legacy bootstrap defines $root and other locals: isolate its scope.
+$configOk = (static function (string $bootstrap): bool {
+    $configOk = false;
+    require_once $bootstrap;
+    return $configOk === true;
+})($root . '/app/inc/comprovarSessio.php');
 ob_end_clean();
 if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
     http_response_code(401);
@@ -35,6 +47,8 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'])) {
 require_once $root . '/app/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/app/NotificationAudienceResolver.php';
 require_once $root . '/app/SifIncidentSyncApplication.php';
+require_once $root . '/app/SifAuthenticatedActor.php';
+require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
 
 $user = null;
 $connection = null;
@@ -46,7 +60,12 @@ try {
         || !hash_equals($expectedCsrf, $receivedCsrf)) {
         throw new RuntimeException('Invalid CSRF', 403);
     }
-    $user = unserialize((string) $_SESSION['usuari']);
+    // The AJAX session must expire on the same idle boundary as the INTRA shell.
+    $lastSeen = $_SESSION['dev_seen_at'] ?? null;
+    if (!is_int($lastSeen) || $lastSeen > time() || time() - $lastSeen > 1800) {
+        throw new RuntimeException('DEV session expired', 401);
+    }
+    $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari']);
     if (!is_object($user) || !method_exists($user, 'getUsuari') || !method_exists($user, 'getRols')) {
         throw new RuntimeException('Invalid session user', 401);
     }
@@ -75,15 +94,11 @@ try {
     if (count($matched) !== 1) {
         throw new RuntimeException('No unambiguous authenticated user', 403);
     }
-    $syncRoles = NotificationAudienceResolver::parseRoleNames(
-        (string) (getenv('INTRA_NOTIFICACIONS_SYNC_ROLS') ?: '')
-    );
-    $origins = NotificationAudienceResolver::allowedOriginsForUser(
-        $db, $matched[0], ['SIF' => $syncRoles]
-    );
-    if (!in_array('SIF', $origins, true)) {
-        throw new RuntimeException('SIF notification sync permission denied', 403);
-    }
+    NotificationAudienceResolver::assertCanReadApartat($db, $matched[0]);
+    // The same section policy controls viewing and privileged sync actions.
+    // No normalized RBAC or extra INTRA_NOTIFICACIONS_SYNC_ROLS gate.
+    LegacyInvoiceReadAuthorization::assertCanView($user, '/notificacions/');
+    NotificationAudienceResolver::assertCanManageApartat($db, $user);
 
     // No input payload accepted: prevents caller-controlled target, cursor, recipients.
     $summary = SifIncidentSyncApplication::run($db);

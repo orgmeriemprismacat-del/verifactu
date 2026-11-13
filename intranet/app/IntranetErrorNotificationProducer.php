@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/NotificacionsService.php';
+require_once __DIR__ . '/NotificationAudienceResolver.php';
 
 /**
  * Contracte de publicacio d'errors per web/intranet.
@@ -29,7 +30,7 @@ final class IntranetErrorNotificationProducer
         if (preg_match('/^[A-Za-z0-9._:-]{1,140}$/D', $eventId) !== 1) {
             throw new DomainException('Invalid application error event key');
         }
-        if (preg_match('/^[A-Z0-9_-]{1,5}$/D', $errorCode) !== 1) {
+        if (preg_match('/^[A-Z0-9_-]{1,80}$/D', $errorCode) !== 1) {
             throw new DomainException('Invalid application error code');
         }
         if (!in_array($severity, ['LOW','MEDIUM','HIGH','CRITICAL'], true)) {
@@ -69,4 +70,23 @@ final class IntranetErrorNotificationProducer
             $authorizedUserIds
         );
     }
+    /**
+     * Trusted, server-side WEB/INTRANET journal consumers use the same current
+     * apartats role audience as the notifications page. This is not an HTTP
+     * ingestion endpoint and does not alter existing error emails.
+     */
+    public static function publishForNotificationSection(
+        mysqli $db,
+        string $origin,
+        string $eventId,
+        string $errorCode,
+        string $severity,
+        string $occurredAt
+    ): int {
+        $recipients = NotificationAudienceResolver::usersAllowedByApartat($db);
+        return self::publishKnownError(
+            $db, $origin, $eventId, $errorCode, $severity, $occurredAt, $recipients
+        );
+    }
+
 }

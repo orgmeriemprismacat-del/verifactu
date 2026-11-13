@@ -16,6 +16,8 @@ RewriteRule ^(?:Intranet|Connexio|InvoiceRead|Legacy|Text|Usuari|Date)[^/]*\.php
 # Do not expose catch-all legacy routes or private PHP directories.
 RewriteRule ^home/?$ index.php [END,QSA]
 RewriteRule ^perfil/mostra-perfil/?$ index.php?vista=perfil [END,QSA]
+# Notificacions: URL de l'apartat sense .php, resolta pel dispatcher autenticat.
+RewriteRule ^notificacions/?$ index.php?vista=notificacions [END,QSA]
 # SUPERADMIN té URL neta, però manté un controlador PHP fix i privat.
 # Subapartat dins de Developer; la ruta anterior continua com a àlies temporal.
 RewriteRule ^developer/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
