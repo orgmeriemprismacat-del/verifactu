@@ -29,6 +29,16 @@ namespace {
             $this->params = $params ?? [];
             return true;
         }
+        public function fetchColumn(int $column = 0): mixed {
+            if (!str_contains($this->query, 'UUID_ATTEMPT <> ?')) {
+                throw new \LogicException('Unexpected scalar query in proof fixture');
+            }
+            $v = $this->db->values;
+            if ($this->params !== [4, $v['attempt_uuid']]) {
+                throw new \LogicException('Prior-attempt binding incorrect');
+            }
+            return $v['ambiguous_previous'] ? '9' : false;
+        }
         public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array {
             $q = $this->query;
             $v = $this->db->values;
@@ -86,7 +96,7 @@ namespace {
         'attempt_error_code' => '1239', 'duplicate' => false,
         'attempt_uuid' => '00000000-0000-4000-8000-00000000000a',
         'incident_exists' => true, 'journal_exists' => true, 'alert_exists' => true,
-        'alert_incident_id' => 42,
+        'alert_incident_id' => 42, 'ambiguous_previous' => false,
     ];
     $queue = [
         'ID' => '4', 'UUID_FACTURA' => $uuid, 'STATUS' => 'DEAD_LETTER',
@@ -111,6 +121,7 @@ namespace {
         'wrong submission environment' => [[], [], ['environment' => 'production'], false],
         'different queue ID proof' => [[], [], ['queue_id' => 11], false],
         'mismatched attempt error' => [['attempt_error_code' => '9999'], [], [], false],
+        'previous uncertain delivery cannot be skipped' => [['ambiguous_previous' => true], [], [], false],
         'missing fiscal incident' => [['incident_exists' => false], [], [], false],
         'missing incident opening journal' => [['journal_exists' => false], [], [], false],
         'missing operational alert' => [['alert_exists' => false], [], [], false],
