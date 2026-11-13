@@ -31,6 +31,12 @@ final class ManualCourseInvoicePayloadBuilder
         $payload['created_by'] = $this->optionalString($input, ['created_by', 'user', 'usuari'], 'passar-pagaments');
         $payload['relations'] = $this->withManualRelation($payload['relations'] ?? [], $idpag);
         $payload['payment'] = $this->paymentBlock($invoiceKey, $idpag, $amount, $movementDate, $method, $reference, $bank, $input);
+        // Intranet may supply an expressly verified date of service or advance.
+        // The payment timestamp alone does not establish a service operation date.
+        // Central fiscal freeze validates the calendar day and issuance order.
+        if (array_key_exists('operation_date', $input)) {
+            $payload['operation_date'] = $input['operation_date'];
+        }
 
         return $payload;
     }
