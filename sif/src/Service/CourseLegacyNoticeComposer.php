@@ -80,6 +80,35 @@ final class CourseLegacyNoticeComposer
                 ."al circuit únic del destinatari de facturació. No repetir cobraments.\n\nPrisMa";
         }
         $html='<p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false).'</p>';
+        if ($event === 'ACCEPTED' && $code === 'COURSE_TPV_RESGUARD') {
+            // The original sent the same payment confirmation to Resguard.
+            // Match the corporate format without sharing the fiscal PDF.
+            $notes = [
+                'Còpia interna per al Departament de Gestió de PrisMa.',
+                $info['payment_status'] === 'PAID'
+                    ? 'Després d’aquest cobrament, el curs constava pagat en la seva totalitat.'
+                    : 'Aquest pagament és parcial; pot quedar una quantitat pendent.',
+                'La factura fiscal en PDF es comunica únicament al destinatari fiscal autoritzat.',
+            ];
+            $rendered = PrismaPaymentEmailTemplate::compose(
+                '',
+                'Hem rebut correctament el pagament de la matrícula del curs ',
+                $title,
+                '.',
+                [
+                    'N. de comanda' => $order,
+                    'Concepte' => $title,
+                    'Import' => PrismaPaymentEmailTemplate::euros($amount),
+                    'Resultat' => 'Acceptat',
+                    'Factura' => $number,
+                ],
+                $notes,
+                false
+            );
+            $text = $rendered['text'];
+            $html = $rendered['html'];
+            $subject = PrismaPaymentEmailTemplate::courseSubject($title, $order) . ' | Resguard';
+        }
         return [
             'ready'=>true, 'to'=>$recipient['email'],'subject'=>$subject,
             'text'=>$text,'html'=>$html,'attachments'=>[],
