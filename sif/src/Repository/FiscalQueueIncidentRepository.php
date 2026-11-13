@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Aeat\AeatError2004Policy;
 use Prisma\Sif\Domain\UuidGenerator;
 
 /** UC-077: the queue transition, incident journal and alert event share a commit. */
@@ -67,9 +68,7 @@ final class FiscalQueueIncidentRepository
 
     public function terminalResponse(\PDO $db, array $item, string $status, array $response = []): ?array
     {
-        $requiresReview = ($response['requires_review'] ?? false) === true
-            || ($response['duplicate'] ?? false) === true;
-        if (!in_array($status, ['REJECTED', 'ACCEPTED_WITH_ERRORS'], true) && !$requiresReview) {
+        if (!AeatError2004Policy::requiresReview($status, $response)) {
             return null;
         }
         $type = match ($status) {
