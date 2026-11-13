@@ -251,6 +251,30 @@ $staleDates['mail_details'] = [
 ];
 $mustReject(static fn () => $resolve($historic, $staleDates));
 
+// Real PAY-DEV A2026/002932–33 shape: DATAI exists, DATAF is ABSENT.
+// Having a start date alone is insufficient to assert a course period or
+// the two-working-days campus activation promise. Fiscal mail still works.
+$startOnly = $intentSnapshot;
+unset($startOnly['course']['DATAF']);
+$startOnlySources = $rows;
+$startOnlySources['intent'][0]['SNAPSHOT_JSON'] = json_encode(
+    $startOnly, JSON_THROW_ON_ERROR
+);
+$startOnlyContext = $resolve($startOnlySources);
+$check(($startOnlyContext['mail_details'] ?? null) === []
+    && ($startOnlyContext['payment_datetime'] ?? null) === '2026-11-13 20:48:00'
+    && ($startOnlyContext['mail_contact_email'] ?? null) === $email,
+    'DATAI without DATAF retains verifiable payment details but not a complete course period');
+$startOnlyMail = OriginalPaymentMailTemplate::course($startOnlyContext, 'Maria');
+$check(str_contains($startOnlyMail['html'], 'Hem rebut correctament el pagament')
+    && str_contains($startOnlyMail['html'], 'A2026/002930')
+    && str_contains($startOnlyMail['html'], '13/11/2026 20:48:00')
+    && !str_contains($startOnlyMail['html'], 'que es realitza del dia')
+    && !str_contains($startOnlyMail['html'], 'Dos dies laborables abans')
+    && str_contains($startOnlyMail['html'], 'dubtes sobre l’accés al campus virtual'),
+    'DATAI-only historic snapshot cannot invent an end date or future campus instructions');
+$mustReject(static fn () => $resolve($startOnlySources, $staleDates));
+
 $late = $context;
 $late['payment_datetime'] = '2026-12-10 09:00:00';
 $lateMail = OriginalPaymentMailTemplate::course($late, 'Maria');
