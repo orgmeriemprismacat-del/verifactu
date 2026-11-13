@@ -301,6 +301,8 @@ final class PrivatePaymentNotificationWorker
                 || $latest['subject'] !== $prepared['subject']
                 || $latest['text'] !== $prepared['text']
                 || $latest['html'] !== $prepared['html']
+                || ($latest['archive_payment_copy'] ?? false)
+                    !== ($prepared['archive_payment_copy'] ?? false)
                 || hash('sha256', serialize($latest['attachments']))
                     !== hash('sha256', serialize($prepared['attachments']))
             ) {
