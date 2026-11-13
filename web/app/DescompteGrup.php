@@ -2247,6 +2247,7 @@ class DescompteGrup {
 		// UC118: no SMTP before a committed WEB enrollment. Any email failure
 		// belongs to the post-COMMIT notification journal, never the transaction
 		// which seals the exact UC091 quote and the group members.
+		$groupSqlStage = 'BEGIN_TRANSACTION';
 		$connexio->beginTransaction();
 		try {
 			// UC118: locking recheck BEFORE any SMTP and before commercial INSERT. Course/price/tier row locks
@@ -2285,6 +2286,7 @@ class DescompteGrup {
 				);
 			}
 			// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.
+			$groupSqlStage = 'INSERT_GROUP_ATTEMPT';
 			$requestStmt = $connexio->prepare(
 				"INSERT INTO group_enrollment_attempts (REQUEST_KEY, PAYLOAD_SHA256, IDPAG, RETURN_TOKEN) VALUES (?, ?, ?, ?)"
 			);
@@ -2299,6 +2301,7 @@ class DescompteGrup {
 			} finally {
 				$requestStmt->close();
 			}
+			$groupSqlStage = 'INSERT_RESPONSIBLE';
 			$insertRespGrup = "INSERT INTO respGrups (NOM, COGNOMS, DNI,
                          TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT,
                          TELEFON, CORREU, ADRECA, CODI_POSTAL, POBLACIO, IDPAG)
@@ -2337,6 +2340,7 @@ class DescompteGrup {
 
 		$uc091InsertedIds = [];
 		for ($i = 0; $i < $numAlumnes; $i++) {
+			$groupSqlStage = 'INSERT_PARTICIPANT';
 			// UC087 academic document was validated and frozen before any SMTP.
 			$uc087GroupStudent = Uc087GroupStudentDocument::fromParticipant($this->dadesGrup[$i]);
 			$uc087StudentType = $uc087GroupStudent['type'];
@@ -2419,6 +2423,7 @@ class DescompteGrup {
 			$uc091InsertedIds[] = $uc107LastGroupId;
 			$connexio->closeStmt();
 
+			$groupSqlStage = 'INSERT_PARTICIPANT_LOCATION';
 			$stmt=$connexio->prepare($cnsPoble);
 			$stmt->bind_param("ds", $cpAlumne, $poblacioAlumne);
 			$stmt->execute();
@@ -2439,6 +2444,7 @@ class DescompteGrup {
 		}
 
 			$uc107GroupBatch->assertOwned();
+			$groupSqlStage = 'UC091_STAGE';
 			// Stage quote and exact newly inserted IDs within the existing
 			// commercial COMMIT, before any bank intent or post-COMMIT SMTP.
 			try {
@@ -2454,10 +2460,27 @@ class DescompteGrup {
 			}
 			// The UC107 group lease must still be held after all UC091 SQL reads.
 			$uc107GroupBatch->assertOwned();
+			$groupSqlStage = 'BUSINESS_COMMIT';
 			$connexio->commitTransaction();
 			$this->groupEnrollmentCommitted = true;
 			$uc107GroupBatch->confirmPersisted($uc107LastGroupId);
 		} catch (Throwable $enrollmentError) {
+			// Preserve the original mysqli cause before rollback/replay cleanup.
+			// Only a fixed phase, integer errno and 5-char SQLSTATE are logged.
+			$groupSqlError = $enrollmentError;
+			for ($groupDepth = 0; $groupDepth < 4 && $groupSqlError instanceof Throwable; ++$groupDepth) {
+				if ($groupSqlError instanceof mysqli_sql_exception) {
+					$groupSqlState = method_exists($groupSqlError, 'getSqlState')
+						? (string) $groupSqlError->getSqlState() : '';
+					if (preg_match('/^[A-Z0-9]{5}$/D', $groupSqlState) !== 1) {
+						$groupSqlState = 'UNKNOWN';
+					}
+					error_log('UC118_GROUP_SQL_FAILURE stage=' . $groupSqlStage
+						. ' errno=' . (int) $groupSqlError->getCode() . ' sqlstate=' . $groupSqlState);
+					break;
+				}
+				$groupSqlError = $groupSqlError->getPrevious();
+			}
 			try {
 				$connexio->rollbackTransaction();
 			} catch (Throwable $rollbackError) {
