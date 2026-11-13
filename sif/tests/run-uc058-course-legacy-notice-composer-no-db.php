@@ -115,6 +115,12 @@ $prepared=$composer->prepare($db,$base);
 $check($prepared['ready']===true&&$prepared['to']==='resguard.gestio@formacio.prisma.cat'
  &&$prepared['attachments']===[]&&str_contains($prepared['text'],'Factura: A2026/100'),
  'Staff gets confirmed receipt information without fiscal attachment');
+$usoc = $original;
+$usoc['source_type'] = 'USOC_ALUMNE';
+$db->sources['source'][0]['PAYLOAD_JSON'] = json_encode($usoc, JSON_THROW_ON_ERROR);
+$check($composer->prepare($db,$base)['to']==='resguard.gestio@formacio.prisma.cat',
+    'USOC course payer also has internal Resguard receipt');
+$db->sources['source'][0]['PAYLOAD_JSON'] = json_encode($original, JSON_THROW_ON_ERROR);
 $bad=$base;$bad['RECIPIENT_HASH']=hash('sha256','other@example.test');
 $reject(static fn()=>$composer->prepare($db,$bad),'Staff recipient hash cannot be redirected');
 $db->sources['receipt'][0]['CHARGE_STATUS']='PENDING';
