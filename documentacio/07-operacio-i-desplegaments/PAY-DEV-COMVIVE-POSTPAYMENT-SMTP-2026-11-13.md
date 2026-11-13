@@ -1,5 +1,7 @@
 # PAY-DEV — crons de correus de pagament
 
+> Actualització AEAT multi-entorn: `comvive-postpayment-aeat-worker.php` és ara el mateix llançador sense arguments a DEV, TEST, PRE i PROD. A DEV manté el wrapper existent de proves; a la resta utilitza autoritzacions i logs privats independents. Vegeu `AEAT-COMVIVE-WORKER-MULTIENTORN-2026-11-13.md` abans d'activar cap altre entorn.
+
 13/11/2026 · CURS i PACK/GRUP amb SMTP original de WEB_DEV.params.
 
 ## Comandes correctes a Comvive
