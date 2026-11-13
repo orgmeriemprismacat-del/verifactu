@@ -80,7 +80,7 @@ foreach ([
         if ($value === null) unset($candidate[$key]);
         else $candidate[$key] = $value;
     }
-    nc07Reject($label, static fn () => $api->parse($request + ['input' => $candidate]));
+    nc07Reject($label, static fn () => $api->parse(array_replace($request, ['input' => $candidate])));
 }
 $badMode = $business;
 $badMode['subsanation_kind'] = 'SUBSANACION';
