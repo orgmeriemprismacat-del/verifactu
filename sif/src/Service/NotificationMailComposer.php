@@ -267,6 +267,77 @@ final class NotificationMailComposer
             $attachments[] = $attachment;
         }
 
+        // Present PACK and GRUP receipts in the original PrisMa confirmation
+        // style, after the existing economic and fiscal attachment guards.
+        // Never expose a participant invoice to a GROUP responsible.
+        if (in_array($code, [
+            'PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED',
+            'GROUP_RECEIPT_CONFIRMED',
+        ], true)) {
+            $isGroup = $code === 'GROUP_RECEIPT_CONFIRMED';
+            $dsOrder = (string) ($payload['ds_order'] ?? '');
+            $title = $isGroup
+                ? 'grup'
+                : trim((string) ($payload['pack_title'] ?? ''));
+            if ($title === '' || $dsOrder === '') {
+                throw new \RuntimeException('Receipt mail lacks a confirmed subject');
+            }
+            $details = [
+                'N. de comanda' => $dsOrder,
+                'Concepte' => $isGroup ? 'Pagament d’inscripció de grup' : $title,
+                'Correu electrònic' => $recipient,
+                'Import' => PrismaPaymentEmailTemplate::euros((string) $payment['IMPORT']),
+                'Resultat' => 'Acceptat',
+            ];
+            if (!$isGroup && $code === 'PACK_PAYMENT_CONFIRMED'
+                && $invoiceIds !== [] && !empty($payload['num_visible'])) {
+                $details['Factura'] = (string) $payload['num_visible'];
+            }
+            $notes = [];
+            if ($isGroup) {
+                $notes[] = 'Aquest rebut acredita el cobrament confirmat de la comanda '
+                    . 'però no necessàriament la liquidació total de la inscripció.';
+                $notes[] = 'Les factures individuals dels participants només es '
+                    . 'faciliten als destinataris fiscals corresponents pels canals autoritzats.';
+            } else {
+                $notes[] = 'Aquesta confirmació acredita el pagament rebut, '
+                    . 'però no necessàriament la liquidació de tot el pack.';
+                if ($code === 'PACK_RECEIPT_CONFIRMED') {
+                    foreach ($payload['invoice_allocations'] as $allocation) {
+                        $notes[] = 'Factura ' . (string) $allocation['num_visible']
+                            . ': ' . PrismaPaymentEmailTemplate::euros((string) $allocation['amount']) . '.';
+                    }
+                }
+                if ($attachments !== []) {
+                    $notes[] = 'Adjunt trobaràs la factura o les factures corresponents '
+                        . 'a aquest pagament en PDF.';
+                } else {
+                    $notes[] = 'Les factures es poden consultar pels canals fiscals autoritzats.';
+                }
+            }
+            $rendered = PrismaPaymentEmailTemplate::compose(
+                '',
+                $isGroup
+                    ? 'Hem rebut correctament el pagament de la inscripció de '
+                    : 'Hem rebut correctament el pagament de la matrícula del pack ',
+                $title,
+                '.',
+                $details,
+                $notes,
+                !$isGroup
+            );
+            return [
+                'ready' => true,
+                'to' => $recipient,
+                'subject' => $isGroup
+                    ? 'Confirmació pagament grup | ' . $dsOrder
+                    : PrismaPaymentEmailTemplate::courseSubject($title, $dsOrder),
+                'html' => $rendered['html'],
+                'text' => $rendered['text'],
+                'attachments' => $attachments,
+            ];
+        }
+
         $text = implode("\n", $lines) . "\n\nEquip PrisMa";
         $html = '<!doctype html><html lang="ca"><body><h2>'
             . $this->escape($kind) . '</h2>';
