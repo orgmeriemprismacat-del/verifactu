@@ -90,6 +90,17 @@ final class CoursePaymentContinuationLink
                 return null;
             }
 
+            // WEB.PAGAMENT is a projection and may lag a later confirmed
+            // SIF receipt. Refuse to advertise a new payment URL when SIF
+            // already proves the enrollment fully paid or a reversal/transfer
+            // makes its balance ambiguous. The checkout will revalidate
+            // this again under its own transaction lock.
+            $confirmed = $this->confirmedSifFunds($sif, $id);
+            if ($confirmed === null || $confirmed < 1
+                || $confirmed >= $total || $confirmed > $paid) {
+                return null;
+            }
+
             // Reuse the exact SIF course source-block/school takeover gate.
             // No independent mail flag can authorize revoked enrollment access.
             if ($this->gate !== null) {
@@ -108,6 +119,43 @@ final class CoursePaymentContinuationLink
             // pending balance. Never leak a token if link checks are unproven.
             return null;
         }
+    }
+
+    private function confirmedSifFunds(\PDO $sif, int $inscriptionId): ?int
+    {
+        $stmt = $sif->prepare(
+            "SELECT m.MOVEMENT_TYPE, m.IMPORT,
+                    p.TIPUS_MOVIMENT, p.ESTAT
+             FROM enrollment_fund_movement m
+             LEFT JOIN payment_transaction p ON p.UUID_PAYMENT = m.UUID_PAYMENT
+             WHERE m.ID_INSC_DESTI = ? OR m.ID_INSC_ORIGEN = ?
+             LIMIT 501"
+        );
+        if (!$stmt instanceof \PDOStatement
+            || $stmt->execute([$inscriptionId, $inscriptionId]) !== true) {
+            return null;
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows) > 500
+            || !in_array($stmt->errorCode(), [null, '00000', '02000'], true)) {
+            return null;
+        }
+        $paid = 0;
+        foreach ($rows as $row) {
+            if (!in_array((string) ($row['MOVEMENT_TYPE'] ?? ''),
+                    ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'], true)
+                || (string) ($row['ESTAT'] ?? '') !== 'CONFIRMED'
+                || !in_array((string) ($row['TIPUS_MOVIMENT'] ?? ''),
+                    ['CHARGE', 'COMPENSATION'], true)) {
+                return null;
+            }
+            $part = self::cents($row['IMPORT'] ?? null);
+            if ($part === null || $part <= 0 || $paid > PHP_INT_MAX - $part) {
+                return null;
+            }
+            $paid += $part;
+        }
+        return $paid;
     }
 
     private function currentKey(\PDO $web): ?string
