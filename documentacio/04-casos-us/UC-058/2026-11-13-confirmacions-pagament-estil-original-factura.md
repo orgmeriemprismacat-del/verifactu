@@ -97,3 +97,14 @@ Els `STATUS='PENDING'` indiquen que encara falta el worker, i `SENDING` requerei
 Els treballadors `comvive-postpayment-course-mail.php`, `comvive-postpayment-receipt-mail.php` i `comvive-course-legacy-notice-mail.php` són actualment **DEV-only**. Per tant, aquestes comprovacions preparen una prova DEV, no impliquen pas que la còpia estigui habilitada a PRE/PROD. Fer el desplegament i l'autorització d'aquests entorns per separat després de l'acceptació.
 
 **Criteri de configuració:** no s'introdueix una nova clau `SIF_PAYMENT_RESGUARD_EMAIL`. El correu intern és un destinatari obligatori i únic en codi (`PaymentResguardReceiptNotice::EMAIL`), compartit també pel `CourseLegacyNoticePolicy`. Així no es pot perdre la còpia per una variable absent o mal escrita. En DEV el transport substitueix el destinatari extern per la bústia QA, sense modificar la identitat de l'outbox.
+
+## Bloqueig específic GRUP legacy — NO-GO abans de fusionar
+
+La revisió de `RedsysGroupInvoiceService::issueOrRegisterPayment()` ha detectat una diferència de rutes:
+- Si `SharedReceiptRuntimePolicy::enabled()` és cert, el worker nou crida `atomicGroupNotification()` dins la transacció i es creen les dues notificacions de GRUP.
+- Si la política està desactivada, els camins `issueInvoice()` i `registerFollowUpPayment()` **no creen** la notificació de comprador/responsable ni la còpia de Resguard. No s'ha de declarar paritat global ni activar nous pagaments GRUP per aquest camí sense una implementació aprovada i validada.
+- La política `SIF_SHARED_RECEIPT_ATOMIC_ENABLED=1` és explícita i només DEV/TEST; no habilita automàticament PRE/PROD.
+
+Un segon punt detectat s'ha corregit en aquesta PR: `RedsysPackInvoiceService` feia `PackPaymentNotificationService::enqueue()` després del commit en el camí clàssic. Ara comprador + Resguard s'encolen dins `InvoiceService::issueInvoice(..., $beforeCommit)` juntament amb la traçabilitat econòmica. El camí PACK compartit ja tenia callback transaccional.
+
+**Fins a completar els punts anteriors i executar les proves en servidor**, el codi està preparat com a candidata de QA per CURS i PACK i per al GRUP compartit/recepció per receptor; no és una autorització per activar tots els escenaris GRUP ni enviar en PRE/PROD.
