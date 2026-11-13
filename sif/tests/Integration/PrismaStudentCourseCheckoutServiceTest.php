@@ -41,6 +41,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 'course_end_date' => '2026-10-31',
                 'course_hours' => 30,
                 'course_price_id' => 5,
+                'enrollment_state' => '1',
             ]
         );
 
@@ -85,6 +86,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same('2026-10-31', $snapshot['course']['DATAF']);
         Assert::same('30', (string) $snapshot['course']['HORES']);
         Assert::same('5', (string) $snapshot['course']['ID_PREU']);
+        Assert::same('1', $snapshot['inscription']['INSC CURS']);
         Assert::same(false, trim((string) $snapshot['discount']['validation_uuid']) === '');
         Assert::same(200, (int) $snapshot['inscription']['ID']);
         Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
@@ -109,6 +111,7 @@ final class PrismaStudentCourseCheckoutServiceTest
             'course_end_date' => '2026-10-31',
             'course_hours' => 30,
             'course_price_id' => 5,
+            'enrollment_state' => '1',
         ];
         $second = $service->stageAndCreateIntent(
             $db, $db, 200, 'student:canonical:12345678Z', $this->price(), $extended
@@ -129,6 +132,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same(false, array_key_exists('DATAF', $priorSnapshot['course']));
         Assert::same(false, array_key_exists('HORES', $priorSnapshot['course']));
         Assert::same(false, array_key_exists('ID_PREU', $priorSnapshot['course']));
+        Assert::same(false, array_key_exists('INSC CURS', $priorSnapshot['inscription']));
     }
 
     public function testRetryWithAnotherDsOrderCannotReplaceLinkedIntent(): void
