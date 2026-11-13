@@ -96,4 +96,7 @@ check(w.includes('inscripcions@formacio.prisma.cat') &&
   'GRUP uses Formacio internally, with separate Secretaria sender');
 check(!credentials.includes("'autentificacioInscripcioCopiaInscripcions'") && credentials.includes("'autentificacioInscripcioCopiaInscripcionsFormacio'"),
   'GRUP reader never falls back to the old SMTP profile key');
+check(w.includes("try { $connexio->closeStmt(); }") &&
+  w.includes('UC118_GROUP_POSTCOMMIT_AUX_STMT_CLOSE_REVIEW'),
+  'auxiliary mysqli failure drains pending result before notification journal');
 console.log('UC118 GROUP SMTP parity: ' + checks + ' PASS / 0 FAIL (source-only)');
