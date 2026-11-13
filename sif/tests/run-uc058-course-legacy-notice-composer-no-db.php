@@ -197,4 +197,4 @@ putenv('SIF_COURSE_LEGACY_NOTICES_START_AT');
 $reject(static fn()=>$composer->prepare($db,$base),
     'Missing cutoff blocks even an otherwise valid mail');
 putenv('SIF_COURSE_LEGACY_NOTICES_START_AT=2026-11-11 00:00:00');
-echo "UC058 scoped mail composer {$checks}/16 checks PASS, synthetic PDO\n";
+echo "UC058 scoped mail composer {$checks} checks PASS, synthetic PDO\n";
