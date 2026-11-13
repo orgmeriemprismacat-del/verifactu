@@ -173,6 +173,71 @@ integrades al runner general \`run-uc058-implementation-offline.php\`.
 Revisar també una recepció real a la bústia QA i, quan correspongui,
 la còpia BCC a resguard. \`SENT\` no es reenvia automàticament.
 
+## CURS: casuística completa de campus i recordatori de fraccionament
+
+La confirmació de CURS respecta les condicions del codi original
+\`original/web/realitzaPagamentAutomatic.php\`, amb les adaptacions
+imprescindibles per a un enviament **asíncron** (mai usar l'hora del cron
+per reconstruir la situació de la matrícula en el moment del cobrament):
+
+| Moment del cobrament (Redsys signat) | Text del campus |
+| --- | --- |
+| Abans de l'inici | Llistat original alumnes nous/repetidors; enviament de credencials; avís dels dos dies laborables, «Els meus cursos» i data exacta d'activació |
+| Des de l'inici i inscripció encara oberta | Llistat original amb «heu rebut»; accés a «Els meus cursos», sense promeses ja passades de dos dies *abans* |
+| Des de l'inici, inscripció tancada, inscripció «0» | Avís original d'accés en menys de 24 hores laborables |
+| Des de l'inici, inscripció tancada, matrícula ja activa | Indicacions d'ús de credencials i «Els meus cursos» |
+| Finalitzat | Missatge neutre de contacte sense prometre activació futura |
+| Paràmetre d'obertura històric absent/ambigu | No afirmar falsament que la matrícula encara era oberta |
+
+L'obertura es decideix amb \`curs.DATAI\`, \`curs.DATAF\`,
+\`curs.HORES\`, \`inscripcions.INSC CURS\` guardats a
+\`redsys_payment_intent.SNAPSHOT_JSON\`, juntament amb la data
+signada de pagament. El paràmetre original
+\`WEB.params TIPUS=dies-inscriu-cursos\` es recupera amb una consulta
+**read-only del rang temporal vigent el dia/hora del pagament**,
+comprovant el valor \`HORES|dies\`, una sola fila i màxim 365 dies.
+L'absència o ambigüitat no autoritza una afirmació positiva.
+
+Quan hi ha pagament parcial, l'import pendent és el saldo
+**congelat just després de l'operació** \`remaining_after\` i el
+\`contract_total\` confirmats; apareix al requadre original. La
+continuació només s'inclou si en el moment de preparar el correu
+el WEB té **aquella matrícula única**, no està cancel·lada ni liquidada,
+l'import pendent és coherent amb la projecció SIF i
+\`PaymentLinkSourceBlockGuard\` no detecta anul·lació ni presa de
+pagador escolar. Sense prova no s'afegeix URL; el correu de confirmació
+sí que es manté.
+
+La URL es crea de nou amb la **clau original activa de
+\`WEB.params:keyEncriptar\`**, el mateix format AES-128-CBC+HMAC del
+decoder \`LegacyPaymentToken\`, amb IV aleatori, i
+una origin de PAY seleccionada per entorn:
+\`https://pay-dev.prisma.cat/pagament/#<token-opac>\` (DEV),
+\`pay-test\`, \`pay-pre\`, \`pay\`. El \`#\` és essencial: el JS
+\`pay-browser-privacy.js\` transforma el fragment en la cookie
+HttpOnly específica, i l'URL **no** revela el token al servidor
+ni als logs del GET. **El token dóna accés a la pàgina de pagament;
+no autoritza cobraments**, que han de passar pels controls reals de
+WEB/PAY/SIF i Redsys. Les claus no es guarden a l'outbox ni es
+registren en logs.
+
+Abans del \`SENDING\`, el worker ha comprovat que PDF+AEAT estan
+\`READY\`; només aleshores obre el WEB read-only per preparar aquesta
+presentació. Després de \`claim\`, torna a comprovar fonts i
+elegibilitat. Com que el token nou porta un IV aleatori, compara
+el **context i la presència autoritzada** de l'enllaç, no les dues
+URLs literals; envia només el primer token. No toca \`SENT\`,
+cap factura, cap cobrament ni cap cua fiscal.
+
+Prova offline nova:
+\`php sif/tests/run-uc058-campus-fractions-original-no-db.php\`
+(inclosa a \`run-uc058-implementation-offline.php\`).
+Inclou before/start/open/closed/end, contingut original HTML i text,
+fraccions amb import pendent, prova del format de token contra
+AES/HMAC i negacions (liquidada, revocada, duplicada o invalidada).
+Manca encara validació real de PHP CLI, MySQL i recepció SMTP a
+Comvive; no donar per desplegat ni en producció.
+
 ## Còpia real en cada entorn
 
 En **producció**, el BCC de pagament confirmat a
