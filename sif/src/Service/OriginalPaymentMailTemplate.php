@@ -32,52 +32,121 @@ final class OriginalPaymentMailTemplate
         $status = $payload['payment_status'] ?? null;
         if ($course === '' || $order === '' || $amount === '' || $number === ''
             || !in_array($status, ['PAID', 'PARTIALLY_PAID'], true)) {
-            throw new \InvalidArgumentException('Original course mail requires frozen confirmed payment fields');
+            throw new \InvalidArgumentException(
+                'Original course mail requires frozen confirmed payment fields'
+            );
         }
         $usoc = ($payload['source_type'] ?? '') === 'USOC_ALUMNE';
         if ($usoc) UsocStudentPaymentNoticeVerifier::assertPayload($payload);
+
         $academic = self::academic($payload);
         $dates = self::period($academic);
+        $startDate = $academic['start_date'] ?? null;
+        $paidAt = self::paymentTimestamp($payload['payment_datetime'] ?? null);
+        $beforeStart = $dates !== null && $paidAt !== null
+            && is_string($startDate) && substr($paidAt, 0, 10) < $startDate;
         $whenText = $dates === null ? '' :
             ' que es realitza del dia ' . $dates[0] . ' al dia ' . $dates[1];
         $whenHtml = $dates === null ? '' :
             ' que es realitza del dia <strong>' . self::esc($dates[0])
             . '</strong> al dia <strong>' . self::esc($dates[1]) . '</strong>';
-
-        $textIntro = 'Hem rebut correctament el pagament de la matrícula del curs «'
-            . $course . '»' . $whenText . '.';
-        $htmlIntro = 'Hem rebut correctament el pagament de la matrícula del curs '
-            . '<strong style="color:#496baa">' . self::esc($course)
-            . '</strong>' . $whenHtml . '.';
+        $paidCumulative = self::plain($payload['projected_payment'] ?? null);
+        $contractTotal = self::plain($payload['contract_total'] ?? null);
+        $remaining = self::plain($payload['remaining_after'] ?? null);
         $balance = $usoc
             ? 'La teva quota d’alumne de 10,00 € ha quedat pagada. Aquest rebut no acredita el pagament de la quota de l’entitat USOC ni la liquidació total del curs.'
             : ($status === 'PAID'
-                ? 'Després d’aquest cobrament, la matrícula del curs ha quedat pagada en la seva totalitat.'
-                : 'Després d’aquest cobrament, queda pendent de pagar '
-                    . self::plain($payload['remaining_after'] ?? null) . ' €'
-                    . (self::plain($payload['contract_total'] ?? null) !== ''
-                        ? ' dels ' . self::plain($payload['contract_total']) . ' € de matrícula.'
-                        : ' de matrícula.'));
+                ? 'A data d’aquest cobrament el curs està pagat en la seva totalitat.'
+                : 'A data d’aquest cobrament estan pagats '
+                    . ($paidCumulative === '' ? $amount : $paidCumulative) . ' €'
+                    . ($contractTotal === '' ? ' de matrícula.'
+                        : ' del total del curs que són ' . $contractTotal . ' €.'));
+
+        // Keep the literal original introductory wording, not a generic
+        // replacement about receiving a receipt. Academic dates are hydrated
+        // from the signed, immutable intent by CoursePaymentMailEvidence.
+        $htmlIntro = 'Hem rebut correctament el pagament de la matrícula del curs '
+            . '<strong style="color:#496baa">' . self::esc($course)
+            . '</strong>' . $whenHtml . '. ' . self::esc($balance);
+        $textIntro = 'Hem rebut correctament el pagament de la matrícula del curs '
+            . $course . $whenText . '. ' . $balance;
+
+        // Same fields and sequence as the original
+        // original/web/templates/dades/pagaments/dadesComanda.php; only the
+        // fiscal invoice number is added, never substituted for payment time.
         $details = [
             'N. de comanda' => $order,
             'Concepte' => 'Matrícula del curs ' . $course,
+            'Correu electrònic' => self::plain($payload['mail_contact_email'] ?? null),
             'Import' => $amount . ' €',
             'Resultat' => 'Acceptat',
+            'Data i hora' => $paidAt === null ? '' : self::paymentTimeForReader($paidAt),
             'Factura' => $number,
         ];
-        return self::build(
-            'Confirmació matrícula ' . $course . ' | ' . $order,
-            $recipientName, $htmlIntro, $textIntro,
-            $details, $balance,
-            '<p>Si és el teu primer curs amb nosaltres, rebràs les indicacions '
-                . 'd’accés al campus virtual pels canals habituals. '
-                . 'Si ja tens usuari, continua utilitzant les teves credencials. '
+        if (!$usoc && $status === 'PARTIALLY_PAID' && $remaining !== '') {
+            $details['Pendent de pagar'] = $remaining . ' €'
+                . ($contractTotal === '' ? '' : ' de ' . $contractTotal . ' €');
+        }
+
+        // The old WEB callback made these paragraphs conditional on the
+        // course not having started. Use the VERIFIED payment date, not
+        // today's date or a mutable WEB enrollment, to preserve that choice.
+        $campusHtml = '';
+        $campusText = '';
+        if ($beforeStart) {
+            $campusHtml = '<p>Els alumnes que:</p>'
+                . '<ul style="list-style:square;margin-bottom:20px;'
+                . 'margin-left:30px;padding:0;">'
+                . '<li style="margin-top:8px;line-height:24px;">'
+                . '<strong>Feu per primera vegada un curs amb nosaltres</strong>, '
+                . 'rebreu un correu electrònic amb el vostre nom d’usuari i '
+                . 'contrasenya per accedir al campus virtual.</li>'
+                . '<li style="margin-top:8px;line-height:24px;">'
+                . '<strong>Ja havíeu fet algun curs amb nosaltres</strong>, '
+                . 'heu d’utilitzar el nom i la contrasenya que ja teniu. '
+                . 'En cas que no els recordeu, podeu clicar '
+                . '<a href="https://campus.prisma.cat/login/forgot_password.php">'
+                . 'aquí</a> per demanar-nos-els.</li></ul>'
+                . '<p>Dos dies laborables abans de la data d’inici del curs '
+                . 'podràs entrar a l’aula per visualitzar el material de lectura.</p>'
+                . '<p>Per accedir-hi, hauràs d’entrar amb el teu '
+                . '<strong>usuari</strong> i <strong>contrasenya</strong> '
+                . 'i anar al bloc «Els meus cursos».</p>'
+                . '<p>Et recordem que aquest espai no estarà plenament actiu '
+                . 'fins a la data d’inici marcada en el calendari del primer '
+                . 'curs, que serà el dia <strong>' . self::esc($dates[0])
+                . '</strong>.</p>';
+            $campusText = "Els alumnes que:\n"
+                . "- Feu per primera vegada un curs amb nosaltres, rebreu un correu electrònic amb el vostre nom d’usuari i contrasenya per accedir al campus virtual.\n"
+                . "- Ja havíeu fet algun curs amb nosaltres, heu d’utilitzar el nom i la contrasenya que ja teniu. Si no els recordeu: https://campus.prisma.cat/login/forgot_password.php\n\n"
+                . "Dos dies laborables abans de la data d’inici del curs podràs entrar a l’aula per visualitzar el material de lectura.\n"
+                . "Per accedir-hi, hauràs d’entrar amb el teu usuari i contrasenya i anar al bloc «Els meus cursos».\n"
+                . "Et recordem que aquest espai no estarà plenament actiu fins a la data d’inici marcada en el calendari del primer curs, que serà el dia "
+                . $dates[0] . '.';
+        } else {
+            // A course already started at the original confirmed payment
+            // must not receive false future-tense campus-activation dates.
+            $campusHtml = '<p>Si ja tens usuari, accedeix al campus virtual '
+                . 'amb les teves credencials i consulta «Els meus cursos». '
                 . 'Si no les recordes, pots '
                 . '<a href="https://campus.prisma.cat/login/forgot_password.php">'
-                . 'recuperar la contrasenya</a>.</p>',
-            "Si és el teu primer curs amb nosaltres, rebràs les indicacions d’accés al campus virtual."
-                . "\nSi ja tens usuari, pots recuperar la contrasenya a "
-                . "https://campus.prisma.cat/login/forgot_password.php.",
+                . 'recuperar la contrasenya</a>.</p>';
+            $campusText = 'Si ja tens usuari, accedeix al campus virtual '
+                . 'amb les teves credencials i consulta «Els meus cursos». '
+                . 'Pots recuperar la contrasenya a '
+                . 'https://campus.prisma.cat/login/forgot_password.php.';
+        }
+
+        $subject = 'Confirmació matrícula ' . $course . ' | ' . $order;
+        if ($paidAt !== null) {
+            $subject .= ' | ' . self::paymentDateForReader($paidAt);
+        }
+
+        return self::build(
+            $subject,
+            $recipientName, $htmlIntro, $textIntro,
+            $details, '',
+            $campusHtml, $campusText,
             'T’adjuntem la factura corresponent a aquest cobrament.',
             'T’adjuntem la factura corresponent a aquest cobrament.'
         );
@@ -249,7 +318,7 @@ final class OriginalPaymentMailTemplate
             . '<p>' . $introHtml . '</p>'
             . $afterIntroHtml
             . $detailsHtml
-            . '<p>' . self::esc($balance) . '</p>'
+            . ($balance === '' ? '' : '<p>' . self::esc($balance) . '</p>')
             . $extraHtml
             . ($invoiceHtml === '' ? '' : '<p>' . self::esc($invoiceHtml) . '</p>')
             . '<p>Per a qualsevol consulta, no dubtis a posar-te en contacte '
@@ -260,7 +329,7 @@ final class OriginalPaymentMailTemplate
         $text = $salutation . "\n\n" . $introText
             . ($afterIntroText === '' ? '' : "\n\n" . $afterIntroText)
             . "\n\n" . implode("\n", $detailText)
-            . "\n\n" . $balance . "\n\n" . $extraText
+            . ($balance === '' ? '' : "\n\n" . $balance) . "\n\n" . $extraText
             . ($invoiceText === '' ? '' : "\n\n" . $invoiceText)
             . "\n\nPer a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres."
             . "\n\nSalutacions ben cordials,\n"
@@ -268,6 +337,39 @@ final class OriginalPaymentMailTemplate
             . "Associació per al Desenvolupament Infantil i Familiar PrisMa\n"
             . "972 21 75 65 - 678 12 36 87\nhttps://www.prisma.cat\n";
         return ['subject' => $subject, 'html' => $html, 'text' => $text];
+    }
+
+    /**
+     * Original Redsys time stored in Europe/Madrid, not the cron send time.
+     * Missing historic values render without guessing a date.
+     */
+    private static function paymentTimestamp(mixed $raw): ?string
+    {
+        if ($raw === null || $raw === '') return null;
+        if (!is_string($raw)
+            || preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$/D', $raw) !== 1) {
+            throw new \InvalidArgumentException('Unverified course payment timestamp');
+        }
+        $date = \DateTimeImmutable::createFromFormat(
+            '!Y-m-d H:i:s', $raw, new \DateTimeZone('Europe/Madrid')
+        );
+        if (!$date instanceof \DateTimeImmutable
+            || $date->format('Y-m-d H:i:s') !== $raw) {
+            throw new \InvalidArgumentException('Invalid confirmed course payment timestamp');
+        }
+        return $raw;
+    }
+
+    private static function paymentTimeForReader(string $timestamp): string
+    {
+        [$date, $time] = explode(' ', $timestamp, 2);
+        [$year, $month, $day] = explode('-', $date);
+        return $day . '/' . $month . '/' . $year . ' ' . $time;
+    }
+
+    private static function paymentDateForReader(string $timestamp): string
+    {
+        return substr(self::paymentTimeForReader($timestamp), 0, 10);
     }
 
     /** @return array<string,mixed> */
@@ -305,7 +407,7 @@ final class OriginalPaymentMailTemplate
         $name = $months[$month];
         return (int) $match[3] . ' '
             . (in_array($month, [4, 8, 10], true) ? 'd’' : 'de ')
-            . $name . ' de ' . $match[1];
+            . $name . ' del ' . $match[1];
     }
 
     /**
