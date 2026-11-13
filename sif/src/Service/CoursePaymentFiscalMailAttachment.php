@@ -49,7 +49,17 @@ final class CoursePaymentFiscalMailAttachment
         }
         $aeat = strtoupper(trim((string) ($invoice['ESTAT_AEAT'] ?? '')));
         if ($aeat !== 'ACCEPTED') {
-            return ['ready' => false, 'reason' => self::aeatHoldReason($aeat)];
+            // AEAT's official v1.2.2 validation document exempts code 2004
+            // (generation timestamp margin) from fiscal subsanation. A paid
+            // course email must not wait forever for an impossible correction.
+            // Strict opt-in: only one anchored ACCEPTED_WITH_ERRORS + 2004
+            // terminal ALTA, with proven CSV and original PDF, is eligible.
+            $timeWarningAllowed = $aeat === 'ACCEPTED_WITH_ERRORS'
+                && getenv('SIF_UC058_AEAT_2004_COURSE_MAIL_ENABLED') === '1'
+                && (new AeatTimeWarningMailEligibility())->allows($sif, $uuid);
+            if (!$timeWarningAllowed) {
+                return ['ready' => false, 'reason' => self::aeatHoldReason($aeat)];
+            }
         }
 
         $stmt = $sif->prepare(
