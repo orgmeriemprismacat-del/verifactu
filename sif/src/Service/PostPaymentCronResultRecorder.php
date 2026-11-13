@@ -15,6 +15,7 @@ final class PostPaymentCronResultRecorder
         'AEAT_READINESS' => 'postpayment-aeat-readiness-last.json',
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
+        'RECEIPT_SMTP_QA' => 'postpayment-receipt-mail-last.json',
         'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
         'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
         'USOC_SECRETARY_SMTP_QA' => 'usoc-secretary-mail-last.json',
@@ -174,7 +175,8 @@ final class PostPaymentCronResultRecorder
                         && preg_match('/^[A-Z_]{1,40}$/D', $headStatus) === 1) {
                         $summary['worker_result']['queue_head_status'] = $headStatus;
                     }
-                    foreach (['due', 'unresolved_dead_letter'] as $number) {
+                    foreach (['due', 'unresolved_dead_letter',
+                        'continued_terminal', 'blocked_terminal'] as $number) {
                         if (is_int($queue[$number] ?? null) && $queue[$number] >= 0) {
                             $summary['worker_result']['queue_' . $number] = $queue[$number];
                         }

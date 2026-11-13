@@ -70,7 +70,10 @@ class Server {
             assert.equal(options.cache, 'no-store');
             if (url === '/ajax/alumnes/discountValidationQueue.php') {
                 assert.equal(data.csrfToken, tokens.pending);
-                const capabilities = {can_decide_novice:true,can_decide_usoc:true,can_decide_documentary:this.canDecide};
+                const capabilities = {can_write:true,documentary_read:true,documentary_write:this.canDecide,novice_read:true,
+                    can_decide_novice:true,can_decide_usoc:true,can_decide_documentary:this.canDecide,
+                    decision_unavailable_reasons:{NOVICE:null,USOC:null,DOCUMENTARY:this.canDecide?null:'DOCUMENTARY_PROJECTION_DISABLED'},
+                    documentary_read_unavailable_reason:null,novice_read_unavailable_reason:null};
                 if (data.action === 'detail') {
                     assert.equal(data.kind, 'discounts'); assert.equal(data.idInsc, '77');
                     return jsonReply({ok:true,...capabilities,result:{kind:data.kind,entry:{...this.row}}});

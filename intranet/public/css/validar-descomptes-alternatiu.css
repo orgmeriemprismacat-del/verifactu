@@ -1,0 +1,93 @@
+/* Alternative presentation only; original table styles and shared behavior stay intact. */
+#validar-descomptes.discount-validation-alternative {
+    --validation-blue:#246597;
+    --validation-text:#253746;
+    --validation-muted:#607384;
+    --validation-border:#dfe7ee;
+    --validation-surface:#f7f9fc;
+    color:var(--validation-text);
+    font-size:.9rem;
+    line-height:1.5;
+    text-align:left;
+    container-type:inline-size;
+}
+#validar-descomptes.discount-validation-alternative * { box-sizing:border-box; }
+#validar-descomptes.discount-validation-alternative .validation-intro { margin:1.1rem 0; }
+#validar-descomptes.discount-validation-alternative .validation-intro h1 {
+    color:var(--validation-text); font-size:1.5rem; font-weight:500; line-height:1.25; margin:0 0 .35rem;
+}
+#validar-descomptes.discount-validation-alternative .validation-intro p { margin:0; color:var(--validation-muted); }
+#validar-descomptes.discount-validation-alternative .validation-legend { margin-bottom:1.4rem; font-size:.8rem; }
+#validar-descomptes.discount-validation-alternative .validation-legend summary { width:fit-content; color:var(--validation-blue); cursor:pointer; padding:.3rem 0; }
+#validar-descomptes.discount-validation-alternative .validation-legend summary:focus-visible { outline:3px solid #458bd4; outline-offset:3px; }
+#validar-descomptes.discount-validation-alternative .validation-legend-items { display:flex; flex-wrap:wrap; gap:.65rem 1.2rem; padding:.8rem 0; margin-top:.5rem; border-top:1px solid var(--validation-border); }
+#validar-descomptes.discount-validation-alternative .validation-legend-item { display:inline-flex; align-items:center; gap:.45rem; max-width:100%; }
+#validar-descomptes.discount-validation-alternative .validation-legend-item .label { padding:.25rem; }
+#validar-descomptes.discount-validation-alternative .validation-legend-item i { font-size:1rem; }
+#validar-descomptes.discount-validation-alternative .validation-section { margin:0 0 1.8rem; }
+#validar-descomptes.discount-validation-alternative .validation-section-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:.65rem 1rem; flex-wrap:wrap; margin-bottom:.6rem; }
+#validar-descomptes.discount-validation-alternative .validation-section-heading h2 { font-size:1.08rem; font-weight:600; line-height:1.4; margin:0 0 .2rem; color:var(--validation-text); }
+#validar-descomptes.discount-validation-alternative .validation-section-heading p { font-size:.8rem; margin:0; color:var(--validation-muted); }
+#validar-descomptes.discount-validation-alternative .validation-refresh { display:inline-flex; align-items:center; gap:.3rem; font-size:.8rem; padding:.4rem .6rem; background:#fff; white-space:nowrap; }
+#validar-descomptes.discount-validation-alternative .validation-refresh i { font-size:1rem; }
+#validar-descomptes.discount-validation-alternative .validation-queue-tools { padding:0 0 .6rem; font-size:.8rem; color:var(--validation-muted); }
+#validar-descomptes.discount-validation-alternative .validation-table-wrap { width:100%; border:1px solid var(--validation-border); border-radius:7px; background:#fff; overflow:hidden; }
+#validar-descomptes.discount-validation-alternative .validation-alternative-table { border-collapse:collapse; table-layout:fixed; width:100%; margin:0; }
+#validar-descomptes.discount-validation-alternative th { background:var(--validation-surface); color:var(--validation-muted); font-size:.75rem; font-weight:600; text-align:left; padding:.7rem .55rem; border-bottom:1px solid var(--validation-border); }
+#validar-descomptes.discount-validation-alternative th:nth-child(1) { width:6%; }
+#validar-descomptes.discount-validation-alternative th:nth-child(2) { width:22%; }
+#validar-descomptes.discount-validation-alternative th:nth-child(3) { width:18%; }
+#validar-descomptes.discount-validation-alternative th:nth-child(4) { width:14%; }
+#validar-descomptes.discount-validation-alternative th:nth-child(5) { width:13%; }
+#validar-descomptes.discount-validation-alternative th:nth-child(6) { width:10%; }
+#validar-descomptes.discount-validation-alternative th:nth-child(7) { width:17%; }
+#validar-descomptes.discount-validation-alternative td { padding:1rem .55rem; vertical-align:top; overflow-wrap:anywhere; font-size:.8rem; }
+#validar-descomptes.discount-validation-alternative tbody tr + tr td { border-top:1px solid var(--validation-border); }
+#validar-descomptes.discount-validation-alternative tbody tr:hover { background:#fbfcfe; }
+#validar-descomptes.discount-validation-alternative .titol-fila { display:none!important; }
+#validar-descomptes.discount-validation-alternative .desc-fila { display:block!important; text-align:left!important; padding:0!important; }
+#validar-descomptes.discount-validation-alternative td:first-child { color:var(--validation-muted); font-variant-numeric:tabular-nums; }
+#validar-descomptes.discount-validation-alternative .validation-student-name { display:block; font-size:.88rem; font-weight:600; margin-bottom:.25rem; }
+#validar-descomptes.discount-validation-alternative .validation-student-meta,
+#validar-descomptes.discount-validation-alternative .validation-course-meta { display:block; color:var(--validation-muted); font-size:.75rem; margin-top:.2rem; overflow-wrap:anywhere; }
+#validar-descomptes.discount-validation-alternative .validation-course-name { display:block; font-weight:500; margin-bottom:.25rem; }
+#validar-descomptes.discount-validation-alternative .validation-discount-tag { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.3rem; font-size:.74rem; padding:.3rem .45rem; }
+#validar-descomptes.discount-validation-alternative .validation-discount-tag i { font-size:1rem; }
+#validar-descomptes.discount-validation-alternative .validation-document-action { display:inline-flex; align-items:center; gap:.3rem; min-height:2.1rem; border:1px solid #bed0e0; border-radius:4px; background:#fff; padding:.35rem .6rem; color:var(--validation-blue); font:inherit; }
+#validar-descomptes.discount-validation-alternative .validation-document-action i { font-size:1.05rem; }
+#validar-descomptes.discount-validation-alternative .validation-document-status { display:block; margin-top:.35rem; font-size:.74rem; color:var(--validation-muted); }
+#validar-descomptes.discount-validation-alternative select[data-action="verify"] { width:100%; max-width:7rem; min-height:2.1rem; border:1px solid #c7d4df; border-radius:4px; background:#fff; padding:.35rem .4rem; font:inherit; color:var(--validation-text); }
+#validar-descomptes.discount-validation-alternative select[data-action="verify"]:focus-visible { outline:3px solid #458bd4; outline-offset:3px; }
+#validar-descomptes.discount-validation-alternative select[data-action="verify"]:disabled { background:var(--validation-surface); color:var(--validation-muted); }
+#validar-descomptes.discount-validation-alternative button[data-action="send"] { display:inline-flex; justify-content:center; align-items:center; gap:.3rem; width:100%; min-height:2.1rem; border:1px solid var(--validation-blue); border-radius:4px; padding:.35rem .55rem; background:var(--validation-blue); color:#fff; font:inherit; font-size:.76rem; }
+#validar-descomptes.discount-validation-alternative button[data-action="send"] i { font-size:1rem; }
+#validar-descomptes.discount-validation-alternative button[data-action="send"]:disabled { background:var(--validation-surface); color:var(--validation-muted); border-color:var(--validation-border); opacity:1; }
+#validar-descomptes.discount-validation-alternative button[data-action="send"]:disabled i { color:var(--validation-muted); }
+#validar-descomptes.discount-validation-alternative button[data-action="send"]:not(:disabled):hover { background:#1b507b; }
+#validar-descomptes.discount-validation-alternative .validation-row-status { font-size:.74rem; line-height:1.45; max-width:none; margin-top:.45rem; }
+#validar-descomptes.discount-validation-alternative .validation-mail-status { display:block; margin-top:.4rem; border-top:1px solid var(--validation-border); padding-top:.4rem; font-size:.73rem; color:var(--validation-muted); }
+#validar-descomptes.discount-validation-alternative .validation-secondary-action { font-size:.74rem; background:#fff; }
+#validar-descomptes.discount-validation-alternative .validation-empty { padding:1.2rem; margin:0; text-align:center; color:var(--validation-muted); }
+#validar-descomptes.discount-validation-alternative .validation-section-footer { display:flex; justify-content:center; padding-top:.6rem; }
+@container (max-width:820px) {
+    #validar-descomptes.discount-validation-alternative .validation-table-wrap { border:0; border-radius:0; background:transparent; overflow:visible; }
+    #validar-descomptes.discount-validation-alternative .validation-alternative-table,
+    #validar-descomptes.discount-validation-alternative tbody { display:block; width:100%; }
+    #validar-descomptes.discount-validation-alternative thead { display:none; }
+    #validar-descomptes.discount-validation-alternative tbody tr { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); margin-bottom:.85rem; padding:.4rem; border:1px solid var(--validation-border); border-radius:6px; background:#fff; }
+    #validar-descomptes.discount-validation-alternative td { display:block; padding:.5rem; width:auto!important; border:0!important; }
+    #validar-descomptes.discount-validation-alternative td:nth-child(2),
+    #validar-descomptes.discount-validation-alternative td:nth-child(3),
+    #validar-descomptes.discount-validation-alternative td:nth-child(7) { grid-column:1 / -1; }
+    #validar-descomptes.discount-validation-alternative td:nth-child(2) { grid-row:1; }
+    #validar-descomptes.discount-validation-alternative td::before { content:attr(data-label); display:block; color:var(--validation-muted); font-size:.7rem; margin-bottom:.25rem; }
+    #validar-descomptes.discount-validation-alternative td > div { display:block!important; }
+    #validar-descomptes.discount-validation-alternative .desc-fila { width:100%!important; }
+    #validar-descomptes.discount-validation-alternative button[data-action="send"] { width:auto; min-width:7rem; }
+    #validar-descomptes.discount-validation-alternative .validation-student-name { font-size:.95rem; }
+}
+@media (max-width:480px) {
+    #validar-descomptes.discount-validation-alternative .validation-intro h1 { font-size:1.3rem; }
+    #validar-descomptes.discount-validation-alternative .validation-section-heading { gap:.6rem; }
+    #validar-descomptes.discount-validation-alternative .validation-legend-item { align-items:flex-start; }
+}

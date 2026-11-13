@@ -54,6 +54,7 @@ require_once $root . '/app/LegacyNoviceValidationLookup.php';
 require_once $root . '/app/SifAuthenticatedActor.php';
 require_once $root . '/app/SifInternalNovicePromotionClient.php';
 require_once $root . '/app/NoviceValidationRequestMemo.php';
+require_once $root . '/app/DiscountValidationNotificationStatus.php';
 
 	require $root . '/app/inc/comprovarSessio.php';
 	[$actorId, $actorRoles] = IntranetDiscountSectionAccess::actor(
@@ -168,6 +169,9 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
             'ok'=>true, 'idInsc'=>$idInsc, 'requestId'=>$requestId,
             'status'=>$currentLegacyStatus === $desiredLegacyStatus ? 'ALREADY_APPLIED' : 'APPLIED',
             'notification_queued'=>true, 'message'=>$resultat,
+            // requireCompleted proves both notices exist; it does not read
+            // their current worker states, including on an idempotent replay.
+            'notification_deliveries'=>DiscountValidationNotificationStatus::recorded(),
         ], JSON_THROW_ON_ERROR);
         return;
     }

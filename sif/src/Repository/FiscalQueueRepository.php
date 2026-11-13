@@ -38,9 +38,10 @@ final class FiscalQueueRepository
 
     public function claimNext(\PDO $db, int $maxAttempts): ?array
     {
-        // Re-evaluate under queue locks. Only a fully verified, approved
-        // correction certificate can resolve a known rejected terminal.
-        // All remaining obligations retain their original FIFO order.
+        // Re-evaluate under queue locks. An approved correction or a separately
+        // proven, definitive AEAT rejection can unblock DELIVERY scheduling.
+        // Neither path rewrites the original DEAD_LETTER or closes its incident.
+        // All actionable obligations retain their fiscal generation order.
         $row = $this->schedulingHead->next($db, true);
         if ($row === null
             || !in_array((string) $row['STATUS'], ['PENDING', 'RETRY'], true)

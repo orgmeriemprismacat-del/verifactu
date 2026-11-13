@@ -29,19 +29,36 @@ final class PrivatePaymentNotificationWorker
         'UC049_FISCAL_INVOICE',
     ];
 
+    /**
+     * Dedicated Comvive payment RECEIPTS only. The generic CLI still handles
+     * its own approved roles; this scope cannot claim course, gift, UC049 or
+     * staff notices. Preserve the existing CURS-legacy scope separately.
+     */
+    public const PAYMENT_RECEIPT_CODES = [
+        'PACK_PAYMENT_CONFIRMED',
+        'PACK_RECEIPT_CONFIRMED',
+        'GROUP_RECEIPT_CONFIRMED',
+        'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
+    ];
+
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
         private NotificationMailComposer $composer,
         private ?NotificationMailTransportInterface $transport = null,
         ?array $scopedCodes = null
     ) {
-        // Only the explicit CURS-legacy worker may select the new roles. The
-        // generic PACK/GIFT worker remains unable to claim their messages.
-        if ($scopedCodes !== null && $scopedCodes !== CourseLegacyNoticePolicy::codes()) {
-            throw new \InvalidArgumentException('Unapproved legacy notice worker scope');
+        // Only two exact, code-owned scopes may be supplied. In particular,
+        // the payment receipts cron must NOT claim gifts, invoices, course
+        // academic/staff notices or any future generic template by accident.
+        $isLegacy = $scopedCodes !== null
+            && $scopedCodes === CourseLegacyNoticePolicy::codes();
+        $isPaymentReceipts = $scopedCodes !== null
+            && $scopedCodes === self::PAYMENT_RECEIPT_CODES;
+        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts) {
+            throw new \InvalidArgumentException('Unapproved notification worker scope');
         }
         $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
-        $this->legacyCourseScope = $scopedCodes !== null;
+        $this->legacyCourseScope = $isLegacy;
     }
 
     /** @var list<string> */

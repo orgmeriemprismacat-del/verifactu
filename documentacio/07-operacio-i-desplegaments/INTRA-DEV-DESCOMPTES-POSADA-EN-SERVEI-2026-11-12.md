@@ -1,4 +1,6 @@
-> **SUPERAT PARCIALMENT PER [la correcció de pantalla original](INTRA-DEV-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12.md):** Validar recupera les dues taules i l’històric es trasllada a Dades/Històric amb una migració de menú pròpia. Les noves cues retornen també cognoms, DNI i correu per reproduir les columnes originals; la descripció inferior de la cua UC111 anterior és històrica. Configuració privada, workers i límits no resolts es mantenen. #1673 ja està fusionada; aquesta nota no acredita desplegament.
+> **Fotografia històrica de #1673. SUPERADA PARCIALMENT PER [la compleció de #1726](INTRA-DEV-DESCOMPTES-COMPLECIO-2026-11-12.md) i [el procediment operatiu de 13/11](INTRA-DEV-DESCOMPTES-PREFLIGHT-2026-11-13.md):** ja estan implementats el visor privat novell, els correus originals complets i les dues entregues independents. UC111 ja carrega el runtime abans dels flags, utilitza el perfil `WEB.params.autentificacioSecretaria` i té wrapper Comvive propi. Els pendents de codi descrits al final són de la fotografia inicial; la verificació del hosting continua separada.
+
+> **SUPERAT PARCIALMENT PER [la correcció de pantalla original](INTRA-DEV-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12.md):** Validar recupera les dues taules i l’històric es trasllada a Dades/Històric amb una migració de menú pròpia. Les noves cues retornen també cognoms, DNI i correu per reproduir les columnes originals; la descripció inferior de la cua UC111 anterior és històrica. #1673 ja està fusionada; aquesta nota no acredita desplegament.
 
 # Validar descomptes · preparació de la posada en servei DEV
 
@@ -166,10 +168,14 @@ Cada execució tracta com a màxim un avís pendent. `IDLE` no vol dir correu
 enviat; `PENDING` confirma cua, i `SENDING` incert requereix conciliació.
 La prova local no ha executat cap cron a Comvive ni cap SMTP real.
 
-**UC111 no forma part d’aquests dos adaptadors.** El seu consumidor
-`process-uc111-secretary-outbox.php` exigeix el flag abans de carregar la
-configuració i llegeix SMTP d’entorn directament. Vegeu l’auditoria posterior
-abans d’atribuir-li la mateixa preparació de runtime/perfil de Secretaria.
+**Correcció de vigència (13/11):** la descripció anterior d’UC111 com a consumidor
+que llegia el flag abans del runtime i usava SMTP d’entorn ha quedat **SUPERADA
+PER #1726**. `process-uc111-secretary-outbox.php` carrega primer el runtime,
+utilitza `DiscountSecretaryLegacySmtpProfile` i disposa de
+`comvive-novice-secretary-notifications.php`, amb
+`SIF_NOVICE_SECRETARY_DECISION_ENABLED=1` i `SIF_UC111_SECRETARY_SMTP_ENABLED=1`.
+El resultat és `private/logs/novice-secretary-mail-last.json`. Consultar el
+[procediment vigent](INTRA-DEV-DESCOMPTES-PREFLIGHT-2026-11-13.md) abans de configurar els tres crons.
 
 ## Comprovació després de pujar el paquet
 
@@ -216,7 +222,11 @@ amb Playwright, però **no ha passat ni s'ha pogut executar**: Chromium falla
 abans de començar perquè l'entorn rebutja el socket amb `EPERM`.
 No hi ha afirmació de validació visual, MySQL real o E2E de hosting.
 
-## Pendents funcionals que aquest lliurament no amaga
+## Pendents de la fotografia inicial de #1673 (històric)
+
+Els punts 1–3 següents **no descriuen el codi actual**: han estat superats per
+la compleció de #1726 enllaçada a la capçalera. Es conserven per traçabilitat
+de la revisió. El punt 4 continua exigint evidència operativa del hosting.
 
 1. **Visor privat de titulacions novelles:** la cua i la resolució estan
    preparades, però no s'ha implementat una descàrrega UC111 per Secretaria

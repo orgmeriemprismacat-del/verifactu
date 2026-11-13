@@ -24,9 +24,7 @@ try {
     require dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
     require_once dirname(__DIR__, 2) . '/IntranetDiscountSectionAccess.php';
     require_once dirname(__DIR__, 2) . '/DiscountValidationQueueReader.php';
-    require_once dirname(__DIR__, 2) . '/NoviceSecretaryRuntimeGate.php';
-    require_once dirname(__DIR__, 2) . '/UC019SecretaryAccess.php';
-    require_once dirname(__DIR__, 2) . '/UC020bSecretaryEvidenceGate.php';
+    require_once dirname(__DIR__, 2) . '/DiscountValidationAvailability.php';
     require_once dirname(__DIR__, 2) . '/ConnexioWeb.php';
 
     IntranetDiscountSectionAccess::actor((bool) ($configOk ?? false), 'READ');
@@ -53,22 +51,8 @@ try {
     } catch (RuntimeException $denied) {
         if ((int) $denied->getCode() !== 403) throw $denied;
     }
-    $capabilities = ['NOVICE' => $canWrite && NoviceSecretaryRuntimeGate::fromEnvironment(),
-        'USOC' => false, 'DOCUMENTARY' => false];
-    if ($canWrite) {
-        try {
-            UC019SecretaryAccess::assertEnabled();
-            $capabilities['USOC'] = true;
-        } catch (RuntimeException $disabled) {
-            if ((int) $disabled->getCode() !== 503) throw $disabled;
-        }
-        try {
-            UC020bSecretaryEvidenceGate::assertEnabled();
-            $capabilities['DOCUMENTARY'] = true;
-        } catch (RuntimeException $disabled) {
-            if ((int) $disabled->getCode() !== 503) throw $disabled;
-        }
-    }
+    $availability = DiscountValidationAvailability::fromEnvironment($canWrite);
+    $capabilities = DiscountValidationAvailability::queueCapabilities($availability);
 
     $reader = new DiscountValidationQueueReader();
     $web = new ConnexioWeb();
@@ -76,12 +60,10 @@ try {
     $result = $action === 'detail'
         ? ['kind' => $kind, 'entry' => $reader->detail($web, $kind, $id, $capabilities)]
         : $reader->pending($web, $kind, $cursor, $capabilities);
-    echo json_encode([
-        'ok' => true, 'result' => $result,
-        'can_decide_novice' => $capabilities['NOVICE'],
-        'can_decide_usoc' => $capabilities['USOC'],
-        'can_decide_documentary' => $capabilities['DOCUMENTARY'],
-    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    // Refresh every local capability with the data, including live WRITE
+    // revocation and documentary lookup/projection. HTML is not authoritative.
+    echo json_encode(['ok' => true, 'result' => $result] + $availability,
+        JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 } catch (Throwable $error) {
     $status = (int) $error->getCode();
     http_response_code(in_array($status, [401,403,409,422,503], true) ? $status : 503);

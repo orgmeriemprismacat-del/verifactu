@@ -222,7 +222,9 @@
     "scripts/comvive-postpayment-aeat-readiness.php",
     "scripts/comvive-aeat-cron-bootstrap-diagnose.php",
     "scripts/comvive-postpayment-aeat-test.php",
+    "scripts/comvive-postpayment-aeat-worker.php",
     "scripts/comvive-postpayment-course-mail.php",
+    "scripts/comvive-postpayment-receipt-mail.php",
     "scripts/comvive-postpayment-pdf.php",
     "scripts/comvive-uc004-fiscal-pdf-preview.php",
     "scripts/comvive-uc004-preview-a2026-002922.php",
@@ -1358,6 +1360,9 @@
     "public/api/fiscal-audit-grants/command.php",
     "database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql",
     "public/api/aeat/rejected-head-review.php",
+    "src/Service/AeatComviveEnvironmentPolicy.php",
+    "src/Service/AeatComviveWorkerResultRecorder.php",
+    "src/Service/AeatDefinitiveRejectionContinuationProof.php",
     "src/Service/AeatEffectiveQueueHead.php",
     "src/Service/AeatRejectedHeadPolicy.php",
     "src/Service/AeatRejectedHeadProof.php",
@@ -1582,7 +1587,9 @@
     "src/Service/NovicePromotionUsocPostcommit.php",
     "src/Service/NovicePromotionUsocResolvedContract.php",
     "src/Service/NoviceSecretaryJasomPreparation.php",
-    "src/Service/NovicePromotionPaidContractGuard.php"
+    "src/Service/NovicePromotionPaidContractGuard.php",
+    "scripts/comvive-discount-validation-preflight.php",
+    "src/Service/DiscountValidationOperationalPreflight.php"
   ],
   "webFiles": [
     ".htaccess",

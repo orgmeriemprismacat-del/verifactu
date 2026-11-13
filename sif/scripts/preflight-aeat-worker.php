@@ -84,7 +84,8 @@ $saveDevReport = static function (array $result): bool {
                 $safe['counts'][$state] = $count;
             }
         }
-        foreach (['due', 'stale_locks', 'unresolved_dead_letter', 'resolved_terminal'] as $key) {
+        foreach (['due', 'stale_locks', 'unresolved_dead_letter', 'resolved_terminal',
+            'continued_terminal', 'blocked_terminal'] as $key) {
             $count = $queue[$key] ?? null;
             if (is_int($count) && $count >= 0) {
                 $safe[$key] = $count;

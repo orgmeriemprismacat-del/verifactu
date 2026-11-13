@@ -10,18 +10,20 @@ $temp = sys_get_temp_dir() . '/validation-page-' . bin2hex(random_bytes(8));
 foreach (['app/pages','app/inc','public/css','public/js','public/assets/css','sessions'] as $directory) {
     mkdir($temp . '/' . $directory,0700,true);
 }
-$files = ['app/pages/alumnes-validar-descomptes.php','app/Text.php','app/Usuari.php',
+$files = ['app/pages/alumnes-validar-descomptes.php','app/pages/alumnes-validar-descomptes-alternatiu.php','app/Text.php','app/Usuari.php',
     'app/SifAuthenticatedActor.php','app/IntranetDiscountSectionAccess.php',
     'app/DiscountValidationQueueReader.php','app/UC116SecretaryAccess.php',
     'app/UC020bSecretaryEvidenceGate.php','app/IntranetRuntimeEnvironment.php',
+    'app/DiscountValidationAvailability.php','app/NoviceSecretaryRuntimeGate.php','app/UC019SecretaryAccess.php',
     'app/IntranetDevAllowedAccount.php','app/IntranetDevAccess.php',
-    'app/IntranetDiscountValidationView.php','public/js/validar-descomptes-taules.js'];
+    'app/IntranetDiscountValidationView.php','app/IntranetDiscountValidationAlternativeView.php',
+    'public/js/validar-descomptes-taules.js'];
 foreach ($files as $file) {
     if (!copy($root . '/' . $file,$temp . '/' . $file)) throw new RuntimeException('Missing source '.$file);
 }
 foreach (['css/intra-dev-access.css','assets/css/general.min.css','assets/css/home-topics.css',
     'css/perfil-info.css','css/table.css','css/table-responsive.css',
-    'css/alumnes-validar-descomptes.css','css/validar-descomptes-taules.css'] as $file) {
+    'css/alumnes-validar-descomptes.css','css/validar-descomptes-taules.css','css/validar-descomptes-alternatiu.css'] as $file) {
     file_put_contents($temp.'/public/'.$file,'/* Fixture bytes used only for the real asset hash operation. */');
 }
 file_put_contents($temp.'/app/ConnexioIntranet.php', <<<'STUB'
@@ -117,7 +119,8 @@ register_shutdown_function(static function(): void {
         'tokens'=>$tokens,'session_actor'=>$_SESSION['usuari']??null],JSON_THROW_ON_ERROR);
     if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
 });
-require __DIR__.'/app/pages/alumnes-validar-descomptes.php';
+require __DIR__.'/app/pages/'.(!empty($fixture['alternative'])
+    ? 'alumnes-validar-descomptes-alternatiu.php' : 'alumnes-validar-descomptes.php');
 RUNNER);
 
 $passed=0;
@@ -136,12 +139,12 @@ $run=static function(array $overrides=[]) use($temp): array {
     if ($status!==0 || $errors!=='') throw new RuntimeException('PHP bootstrap fixture failed: '.$errors);
     return json_decode($output,true,32,JSON_THROW_ON_ERROR);
 };
-$assertPage=static function(array $result,bool $write,bool $documentRead,bool $documentWrite,string $label) use($check): void {
+$assertPage=static function(array $result,bool $write,bool $documentRead,bool $documentWrite,string $label,bool $alternative=false) use($check): void {
     $html=$result['html'];
     $check($result['status']===200,$label.': authorized page renders');
     $check(substr_count($html,'data-validation-kind=')===2
         &&str_contains($html,'id="inscripcions_recent_titulat"')&&str_contains($html,'id="inscripcions"'),
-        $label.': two original pending tables');
+        $label.': both pending tables');
     $check(str_contains($html,'data-can-write="'.($write?'1':'0').'"')
         &&str_contains($html,'data-documentary-read="'.($documentRead?'1':'0').'"')
         &&str_contains($html,'data-documentary-write="'.($documentWrite?'1':'0').'"'),$label.': exact READ/WRITE/runtime attributes');
@@ -155,8 +158,9 @@ $assertPage=static function(array $result,bool $write,bool $documentRead,bool $d
         $check(str_contains($html,'content="'.$token.'"'),$label.': token reaches real portal HTML');
     }
     $trace=$result['trace'];
+    $route=$alternative ? '/alumnes/validar-descomptes-alternatiu/' : '/alumnes/validar-descomptes/';
     $check($trace['bootstraps']===1&&$trace['shell_calls']===1
-        &&$trace['shell_route']==='/alumnes/validar-descomptes/'&&$trace['unexpected_data_reads']===0,
+        &&$trace['shell_route']===$route&&$trace['unexpected_data_reads']===0,
         $label.': canonical bootstrap/shell without WEB/SIF data access');
     $check($trace['acl_routes']===['/alumnes/validar-descomptes/','/alumnes/validar-descomptes/']
         &&$trace['connections']===$trace['closed'],$label.': only current apartats READ/WRITE and closed connections');
@@ -169,6 +173,10 @@ try {
         'SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED'=>'1'];
     $assertPage($run(['flags'=>$enabled]),false,true,false,'READ with documentary services ON');
     $assertPage($run(['write_acl'=>'2','flags'=>$enabled]),true,true,true,'WRITE with documentary services ON');
+    $assertPage($run(['alternative'=>true,'flags'=>$enabled]),false,true,false,
+        'alternative READ reuses documentary availability',true);
+    $assertPage($run(['alternative'=>true,'write_acl'=>'2','flags'=>$enabled]),true,true,true,
+        'alternative WRITE reuses documentary availability',true);
     $enabled['SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED']='0';
     $assertPage($run(['write_acl'=>'2','flags'=>$enabled]),true,true,false,'projection OFF does not remove document READ');
     $assertPage($run(['write_acl'=>'2','environment'=>'production','flags'=>$enabled]),true,false,false,'documentary gates remain DEV only');

@@ -1,3 +1,5 @@
+> **Ampliació 13/11/2026 — COMPLETADA PER** [DEC-INTRA-DESCOMPTES-DUES-VISTES-2026-11-13-01](DEC-INTRA-DESCOMPTES-DUES-VISTES-2026-11-13-01.md) aquesta presentació: s’afegeix una alternativa funcional per comparar, mantenint intactes la ruta/disposició original i l’històric separat. No s’ha escollit definitivament cap disseny nou.
+
 # DEC-INTRA-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12-02
 
 **Data:** 12/11/2026 (Europe/Madrid). **Decisió funcional:** ACORDADA expressament per Meriem.

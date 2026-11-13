@@ -153,7 +153,7 @@ final class IntranetDevAccess
         $paymentJsVersion = $paymentLinkAdmin
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/sif-payment-link-admin.js'), 0, 12) : '';
         echo '<!doctype html><html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            . '<title>' . ($notificationPage ? 'Notificacions | Intranet DEV' : ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : 'Validar descomptes | Intranet DEV') : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')))) ). '</title>'
+            . '<title>' . ($notificationPage ? 'Notificacions | Intranet DEV' : ($paymentLinkAdmin ? 'Anul·lar enllaç de pagament | Intranet DEV' : ($discountPage !== null ? (!empty($discountPage['history']) ? 'Històric de validació de descomptes | Intranet DEV' : (($discountPage['layout'] ?? '') === 'alternative' ? 'Validar descomptes · alternativa | Intranet DEV' : 'Validar descomptes | Intranet DEV')) : ($accessManager ? 'Gestionar accessos | Intranet DEV' : ($portal ? 'Inici | Intranet DEV' : 'Accés | Intranet DEV')))) ). '</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css"><link rel="stylesheet" href="/assets/css/general.min.css?v=' . $generalCssVersion . '">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
@@ -213,7 +213,7 @@ final class IntranetDevAccess
     {
         header('Cache-Control: no-store, private, max-age=0');
         header('Referrer-Policy: no-referrer');
-        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; script-src 'self'; connect-src 'self'; frame-src blob:; object-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         self::page($body, true, false, false, $page);
     }
 
@@ -223,6 +223,9 @@ final class IntranetDevAccess
         $styles = !empty($page['validation_tables'])
             ? ['table.css','table-responsive.css','alumnes-validar-descomptes.css','validar-descomptes-taules.css']
             : ['validar-descomptes.css'];
+        if (!empty($page['validation_tables']) && ($page['layout'] ?? '') === 'alternative') {
+            $styles[] = 'validar-descomptes-alternatiu.css';
+        }
         foreach ($styles as $file) {
             $version = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/' . $file), 0, 12);
             $html .= '<link rel="stylesheet" href="/css/' . $file . '?v=' . $version . '">';

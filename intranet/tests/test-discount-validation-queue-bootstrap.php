@@ -26,9 +26,10 @@ try {
         mkdir($fixtureRoot . '/' . $directory, 0700, true);
     }
     foreach (['app/ajax/alumnes/discountValidationQueue.php','app/inc/comprovarSessio.php',
-        'app/DiscountValidationQueueReader.php','app/IntranetDiscountSectionAccess.php',
+        'app/DiscountValidationQueueReader.php','app/DiscountValidationAvailability.php','app/IntranetDiscountSectionAccess.php',
         'app/SifAuthenticatedActor.php','app/NoviceSecretaryRuntimeGate.php','app/UC019SecretaryAccess.php',
-        'app/UC020bSecretaryEvidenceGate.php','app/IntranetRuntimeEnvironment.php','app/Text.php','app/Usuari.php'] as $file) {
+        'app/UC020bSecretaryEvidenceGate.php','app/UC116SecretaryAccess.php',
+        'app/IntranetRuntimeEnvironment.php','app/Text.php','app/Usuari.php'] as $file) {
         if (!copy($fixtureSource . '/' . $file, $fixtureRoot . '/' . $file)) {
             throw new RuntimeException('Missing production source: ' . $file);
         }
@@ -115,11 +116,13 @@ $fixtureSessionCredential = $encode('synthetic-password');
 $fixtureStoredCredential = $encode($fixture['credential_revoked'] ? 'rotated-password' : 'synthetic-password');
 foreach (['INTRA_RUNTIME_SECRETS_FILE','INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED','SIF_ENV',
     'SIF_UC019_SECRETARIA_DEV_ENABLED','SIF_UC020B_SECRETARIA_DEV_ENABLED',
+    'SIF_UC116_SECRETARY_DEV_ENABLED','SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED',
     'SIF_NOVICE_SECRETARY_DECISION_ENABLED','SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED',
     'SIF_NOVICE_SECRETARY_PRODUCTION_ENABLED'] as $key) putenv($key);
 // The REAL loader imports gates from a private file during credential DB IO.
 $runtime = "SIF_ENV=development\n";
 foreach (['SIF_UC019_SECRETARIA_DEV_ENABLED','SIF_UC020B_SECRETARIA_DEV_ENABLED',
+    'SIF_UC116_SECRETARY_DEV_ENABLED','SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED',
     'SIF_NOVICE_SECRETARY_DECISION_ENABLED','SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED'] as $key) {
     $runtime .= $key . '=' . ($fixture['gates_on'] ? '1' : '0') . "\n";
 }
@@ -183,6 +186,11 @@ PHP);
                 && $result['body']['can_decide_usoc']===$expected
                 && $result['body']['can_decide_documentary']===$expected,
                 $label . ': READ and runtime gate independently control decisions');
+            $check($result['body']['can_write']===$write
+                && $result['body']['novice_read']===$gates
+                && $result['body']['documentary_read']===$gates
+                && $result['body']['documentary_write']===$expected,
+                $label . ': HTML-independent READ/WRITE capabilities reflect actual private-file loading');
             $check($result['warnings']==='' && $result['connections']===$result['closed'],
                 $label . ': no include warnings and all connections close');
         }
