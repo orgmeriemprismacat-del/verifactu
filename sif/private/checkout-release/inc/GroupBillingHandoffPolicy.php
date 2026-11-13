@@ -31,10 +31,10 @@ final class GroupBillingHandoffPolicy
         }
 
         // Stage 2 is a PAY page posting back to itself after a CSRF challenge.
-        // A missing Origin is tolerated only when the browser explicitly
-        // identifies its request as same-origin (no credential-less fallback).
+        // Missing/opaque Origin is tolerated ONLY when browser Fetch Metadata
+        // explicitly identifies same-origin navigation (no cross-site fallback).
         if (($origin === $payOrigin && in_array($site, ['', 'same-origin'], true))
-            || ($origin === '' && $site === 'same-origin')) {
+            || (($origin === '' || $origin === 'null') && $site === 'same-origin')) {
             return $confirmed;
         }
         if (!$confirmed) {

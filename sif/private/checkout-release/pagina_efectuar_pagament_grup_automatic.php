@@ -13,6 +13,9 @@ require_once PrismaWebLayout::path('inc/CourseRedsysGatewayGuard.php');
 require_once PrismaWebLayout::path('inc/RedsysExactMoney.php');
 require_once PrismaWebLayout::path('inc/RedsysGroupIntentSourceIdGuard.php');
 require_once PrismaWebLayout::path('inc/GroupBillingScopeReader.php');
+header('Cache-Control: private, no-store, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
 // The PAY route receives a POST handoff, never a browser GET payment request.
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
@@ -60,8 +63,21 @@ $packCallbackUrl = null;
 $groupCallbackUrl = null;
 $groupReturnView = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
-$packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
-$packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
+$packMerchantCode = trim((string) getenv('SIF_REDSYS_MERCHANT_CODE'));
+$packTerminal = trim((string) getenv('SIF_REDSYS_TERMINAL'));
+// Validate Redsys HMAC/3DES dependencies before making a new SIF intent.
+try {
+    require_once PrismaWebLayout::path('inc/RecipientScopedGateway.php');
+    RecipientScopedGateway::assertCryptoReady($redsysMerchantKey);
+    if (!preg_match('/^[0-9]{1,12}$/D', $packMerchantCode)
+        || !preg_match('/^[0-9]{1,3}$/D', $packTerminal)) {
+        throw new RuntimeException('REDSYS_PACK_GROUP_MERCHANT_CONFIG_INVALID');
+    }
+} catch (Throwable $error) {
+    error_log('PAY grouped checkout Redsys preflight unavailable: ' . get_class($error));
+    http_response_code(503);
+    exit('El TPV de pagament no està configurat.');
+}
 $groupCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
@@ -124,6 +140,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 }
                 if ($preflightTypes !== ['P']) {
                     throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+                }
+                // PayPackReturnContext::remember() requires this flag. Checking
+                // it only after SIF has reserved an intent could strand a
+                // PENDING payment without any valid browser return capability.
+                if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') !== '1') {
+                    throw new RuntimeException('PACK_RETURN_NOT_CONFIGURED', 503);
                 }
 
                 // Validate the browser's typed fiscal capability BEFORE the
@@ -351,59 +373,8 @@ if ($hasPackIntent && $packBillingConfirmation !== null) {
         $intent, (int) $validatedPackCheckout['idpag']
     );
 }
-$checkoutDisplayDni = '';
-$checkoutDisplayName = '';
-$checkoutDisplayImport = '';
-$checkoutDisplayPaid = '';
-$checkoutDisplayEmail = '';
-
-if ($validatedPackCheckout !== null) {
-    $checkoutDisplayDni = (string) ($packBillingConfirmation['payer']['document']
-        ?? $validatedPackCheckout['snapshot']['billing']['nif'] ?? '');
-    $checkoutDisplayName = (string) ($packBillingConfirmation['payer']['name']
-        ?? $validatedPackCheckout['snapshot']['billing']['name'] ?? '');
-    $checkoutDisplayImport = (string) $validatedPackCheckout['total_amount'];
-    $checkoutDisplayPaid = (string) $validatedPackCheckout['already_paid_amount'];
-    $checkoutDisplayEmail = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
-}
-if ($validatedGroupIntent !== null) {
-    $checkoutDisplayDni = (string) ($validatedGroupBilling['payer']['document'] ?? '');
-    $checkoutDisplayName = (string) ($validatedGroupBilling['payer']['name'] ?? '');
-    $checkoutDisplayEmail = (string) ($validatedGroupIntent['billing']['email'] ?? '');
-    $checkoutDisplayImport = (string) $validatedGroupIntent['total_amount'];
-    $checkoutDisplayPaid = (string) $validatedGroupIntent['paid_before'];
-}
-?>
-<!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
-<html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
-<head>
-<script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
-<script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
-<script src="/js1619773569/prisma-pay.js?ver=2"></script>
-
-
-   <meta charset="utf-8">
-   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-   <meta name="viewport" content="width=device-width, initial-scale=1">
-   <?php include PrismaWebLayout::path('inc/buscarMetaTags.php');flush();?>
-   <style>.url-no-mostrar{display:none}</style>
-   <link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/estructura.min.css?ver=5.0' />
-   <script src="/js1619773569/jquery-3.5.1.min.js"></script>
-   <link rel='shortcut icon' type='image/x-icon' href='<?= $webAssetBase ?>/favicon.ico'/>
-
-</head>
-<body class="index">
-   <header></header>
-
-   <div id='cnt-pagament' class="prisma-container container separacio-peu" role="main">
-      <div id='dni' style='display:none'><?php echo htmlspecialchars($checkoutDisplayDni, ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='nom-titular' style='display:none'><?php echo htmlspecialchars($checkoutDisplayName, ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='import' style='display:none'><?php echo htmlspecialchars($checkoutDisplayImport, ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='importPagat' style='display:none'><?php echo htmlspecialchars($checkoutDisplayPaid, ENT_QUOTES, 'UTF-8'); ?></div>
-      <div id='email' style='display:none'><?php echo htmlspecialchars($checkoutDisplayEmail, ENT_QUOTES, 'UTF-8'); ?></div>
-
-      <?php
-      require_once PrismaWebLayout::path('inc/apiRedsys.php');
+// Nothing may be rendered before the confirmed intent, return capability and
+// Redsys form have been completely validated and signed.
       // The authoritative preflight has already classified every participant,
       // and SIF has confirmed the complete intent. A second legacy SQL SELECT
       // here could fail after intent creation or replace a validated group type
@@ -539,60 +510,80 @@ if ($validatedGroupIntent !== null) {
       $version="HMAC_SHA256_V1";
 		$kc = $redsysMerchantKey;
 
-      // Se generan los parámetros de la petición
-      $request = "";
+      // Generate and validate the signed bank form BEFORE emitting HTML.
       $params = $miObj->createMerchantParameters();
       $signature = $miObj->createMerchantSignature($kc);
-
-      ?>
-      <h1>Pagament amb targeta</h1>
-      <div class='d-flex flex-column tota-pagina'><div class='container'><div class='row'>
-         <div class='d-flex flex-column cnt_enviar_dades border-0 align-items-center w-100 mb-4'>
-            <p><span class='font-weight-bold'>Titular de la targeta: </span><?php echo htmlspecialchars((string) $nomTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
-            <p><span class='font-weight-bold'>DNI: </span><?php echo htmlspecialchars((string) $dniTitularPag, ENT_QUOTES, 'UTF-8'); ?></p>
-            <?php if ($validatedPackCheckout !== null || $validatedGroupIntent !== null): ?>
-               <p><span class='font-weight-bold'>Import d'aquest rebut: </span><?php
-                  echo htmlspecialchars((string) $importPagare, ENT_QUOTES, 'UTF-8'); ?> euros</p>
-            <?php elseif ($frac == '0'): ?>
-               <p><span class='font-weight-bold'>Import a pagar: </span><?php
-                  echo htmlspecialchars((string) $importAPagar, ENT_QUOTES, 'UTF-8'); ?> euros</p>
-            <?php endif; ?>
-         </div>
-         <form id='frm' name='frm' action='<?php echo htmlspecialchars($redsysPaymentUrl, ENT_QUOTES, 'UTF-8'); ?>' method='post'>
-   		   <input type="hidden" name="producto" value="<?php echo htmlspecialchars((string) $producto, ENT_QUOTES, 'UTF-8'); ?>"/>
-            <input type="hidden" name="rebut" value="<?php echo htmlspecialchars((string) $order, ENT_QUOTES, 'UTF-8'); ?>"/>
-            <input type="hidden" name="Ds_SignatureVersion" value="<?php echo $version; ?>"/>
-            <input type="hidden" name="Ds_MerchantParameters" value="<?php echo $params; ?>"/>
-            <input type="hidden" name="Ds_Signature" value="<?php echo $signature; ?>"/>
-         </form>
-         <div class='d-flex cnt_enviar_dades border-0 justify-content-center w-100'>
-            <a id='form_cancelar_dades' role='button' class='boto-blau-disable
-               position-relative border-0 border-radius-2 text-center
-               w-100 mr-0 mr-md-2 px-4 py-2 my-2'>En un altre moment</a>
-            <a id='form_enviar_dades' role='button' class='boto-blau
-               position-relative border-0 border-radius-2 text-white text-center
-               w-100 mr-0 mr-md-2 px-4 py-2 my-2'>Confirmo el pagament</a>
-         </div>
-      </div></div></div>
-
-   </div>
-   <footer class="prisma-footer"></footer>
-   <script async>
-      var headerCSS = "<link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/header.min.css?ver=5.2' />";
-      if(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-         headerCSS += "<link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
+      if (!is_string($params) || $params === '' || !is_string($signature)
+          || !is_string(base64_decode($params, true))
+          || strlen((string) base64_decode($signature, true)) !== 32) {
+          throw new RuntimeException('REDSYS_GROUPED_SIGNED_FORM_INVALID');
       }
-      else {
-         headerCSS += "<link rel='stylesheet' media='screen and (min-width: 769px)' href='<?= $webAssetBase ?>/css1619773569/header_wind.min.css?ver=5.0' />";
-         headerCSS += "<link rel='stylesheet' media='screen and (max-width: 768px)' href='<?= $webAssetBase ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
-      }
-      var footerCSS = "<link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/footer.min.css?ver=6.0' />";
-      $('head').append(headerCSS);
-      $('head').append(footerCSS);
-   </script>
-   <link rel="stylesheet" href="<?= $webAssetBase ?>/css1619773569/efectuarPagamentGrup.min.css?ver=5.0"/>
-   <script async src="/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
-   <link rel="stylesheet" href="<?= $webAssetBase ?>/css1619773569/404.min.css?ver=1.0"/>
-   <script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
+
+?>
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Pagament segur · PrisMa</title>
+<link rel="stylesheet" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/estructura.min.css?ver=6.3">
+<link rel="stylesheet" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header.min.css?ver=5.2">
+<link rel="stylesheet" media="screen and (min-width:769px)" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header_wind.min.css?ver=5.0">
+<link rel="stylesheet" media="screen and (max-width:768px)" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/header_mbl.min.css?ver=5.2">
+<link rel="stylesheet" href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/css1619773569/footer.min.css?ver=6.2-uc014-svg">
+<style>
+.billing-fallback-header{background:#496baa;color:#fff;padding:14px 0}
+.billing-fallback-header .container{max-width:1140px;margin:auto;padding:0 16px;display:flex;justify-content:space-between;align-items:center;gap:18px}
+.billing-fallback-header a{color:#fff;text-decoration:none;font-weight:700}
+.billing-fallback-header img{width:139px;max-width:100%;height:auto}
+.billing-fallback-title{font-size:.95rem;font-weight:600}
+.prisma-handoff{max-width:780px;margin:35px auto 55px;padding:24px 18px 52px;text-align:center;color:#444}
+.prisma-handoff h1{font-size:1.6rem;margin:0 0 16px;font-weight:700}
+.prisma-handoff p{max-width:630px;margin:0 auto 24px;line-height:1.65}
+.prisma-handoff .boto-blau{display:inline-block;width:auto;min-height:46px;max-width:100%;padding:12px 22px;border:0;border-radius:2px;background:#496baa;color:#fff;font:inherit;font-weight:600;text-transform:uppercase;cursor:pointer}
+.prisma-handoff .boto-blau:focus-visible{outline:3px solid #234273;outline-offset:3px}
+.billing-fallback-footer{padding:23px 15px;text-align:center;background:#f7f8fa;color:#505c6c;font-size:.89rem}
+.billing-fallback-footer a{color:#496baa;text-decoration:underline}
+@media(max-width:575px){.prisma-handoff{margin:22px auto 35px}.prisma-handoff h1{font-size:1.38rem}.billing-fallback-title{font-size:.83rem}}
+</style>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc015-016-handoff-20261113"></script>
+</head>
+<body class="index billing-checkout" data-prisma-shell="enabled">
+<header id="prisma-checkout-header" aria-label="Capçalera de PrisMa">
+<div class="billing-fallback-header"><div class="container">
+<a href="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/" aria-label="Anar al web de PrisMa"><img src="<?= htmlspecialchars($webAssetBase, ENT_QUOTES, 'UTF-8') ?>/img/logo-prisma-light.png" alt="PrisMa"></a>
+<span class="billing-fallback-title">Pagament segur</span>
+</div></div>
+</header>
+<main class="prisma-handoff prisma-container container separacio-peu" role="main" aria-live="polite">
+<h1>Connectant amb el TPV segur…</h1>
+<p>Estem obrint Redsys per completar el pagament. Si no s’obre automàticament, utilitza el botó següent.</p>
+<form id="frm" name="frm" action="<?= htmlspecialchars($redsysPaymentUrl, ENT_QUOTES, 'UTF-8') ?>" method="post" accept-charset="UTF-8">
+<input type="hidden" name="producto" value="<?= htmlspecialchars((string) $producto, ENT_QUOTES, 'UTF-8') ?>">
+<input type="hidden" name="rebut" value="<?= htmlspecialchars((string) $order, ENT_QUOTES, 'UTF-8') ?>">
+<input type="hidden" name="Ds_SignatureVersion" value="<?= htmlspecialchars($version, ENT_QUOTES, 'UTF-8') ?>">
+<input type="hidden" name="Ds_MerchantParameters" value="<?= htmlspecialchars($params, ENT_QUOTES, 'UTF-8') ?>">
+<input type="hidden" name="Ds_Signature" value="<?= htmlspecialchars($signature, ENT_QUOTES, 'UTF-8') ?>">
+<button type="submit" class="boto-blau">Continuar al pagament segur</button>
+</form>
+</main>
+<footer id="prisma-checkout-footer" class="prisma-footer" aria-label="Peu de pàgina de PrisMa">
+<div class="billing-fallback-footer">PrisMa ·
+<a href="<?= htmlspecialchars(PrismaPayUrls::webUrl('/avis-legal'), ENT_QUOTES, 'UTF-8') ?>">Avís legal</a> ·
+<a href="<?= htmlspecialchars(PrismaPayUrls::webUrl('/politica-privacitat'), ENT_QUOTES, 'UTF-8') ?>">Privacitat</a> ·
+<a href="<?= htmlspecialchars(PrismaPayUrls::webUrl('/contacte'), ENT_QUOTES, 'UTF-8') ?>">Contacte</a>
+</div>
+</footer>
+<script>
+// The server-side PACK/GRUP confirmation already authenticated the fiscal
+// consent and signed this specific SIF intent. This navigates to Redsys,
+// never creates a second consent step or asserts that payment succeeded.
+(function () {
+    var form = document.getElementById('frm');
+    if (form) form.submit();
+})();
+</script>
 </body>
 </html>

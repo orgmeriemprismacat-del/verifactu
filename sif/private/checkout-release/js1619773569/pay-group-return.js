@@ -1,48 +1,84 @@
-// Read-only GRUP return. The browser only knows an opaque PAY-session selector.
+// Read-only GRUP return: poll only the canonical signed PAY/SIF status reader.
+// Never infer payment success from Redsys URLOK/URLKO or start another charge.
 (function (root) {
     'use strict';
-    if (!root.document || !/^pay(?:-dev|-test|-pre)?\.prisma\.cat$/.test(root.location.hostname)) return;
     var panel = root.document.getElementById('pay-course-return-status');
-    if (!panel) return;
-    var query = new URLSearchParams(root.location.search);
-    var selectors = query.getAll('groupview');
-    if (selectors.length !== 1 || query.has('view') || !/^[a-f0-9]{32}$/.test(selectors[0])) return;
-    var title = panel.querySelector('h1'), message = panel.querySelector('p');
-    if (!title || !message || !root.fetch || !root.AbortController) return;
+    if (!panel || !/^pay(?:-dev|-test|-pre)?\.prisma\.cat$/.test(root.location.hostname)) return;
 
-    var note = root.document.createElement('p');
-    note.textContent = 'Aquesta pantalla només consulta el cobrament actual del grup. No iniciïs un altre pagament des d’aquí.';
-    panel.appendChild(note);
-    var retry = root.document.createElement('button');
-    retry.type = 'button';
-    retry.textContent = 'Torna a consultar l’estat';
-    retry.hidden = true;
-    panel.appendChild(retry);
+    var groupQuery = new URLSearchParams(root.location.search);
+    if (!groupQuery.has('groupview') || groupQuery.has('view')) return;
+    var values = groupQuery.getAll('groupview');
+    var title = panel.querySelector('h1');
+    var message = panel.querySelector('.prisma-course-return-message');
+    var advice = panel.querySelector('.prisma-course-return-advice');
+    var progress = panel.querySelector('.prisma-course-return-progress');
+    var contact = panel.querySelector('.prisma-course-return-contact');
+    var documentNote = panel.querySelector('.prisma-course-return-document-note');
+    var retry = panel.querySelector('#pay-course-return-retry');
+    if (!title || !message || !advice || !progress || !contact || !retry || !documentNote) return;
 
-    var states = {
-        PENDING: ['Pagament pendent de confirmació', 'El SIF encara no ha confirmat aquest rebut. No tornis a pagar.'],
-        PROCESSING: ['Pagament en processament', 'La notificació i les assignacions del rebut encara s’estan comprovant.'],
-        CONFIRMED: ['Cobrament del grup confirmat', 'Aquest rebut té un cobrament confirmat i assignat al SIF. No vol dir que tot el grup estigui pagat ni que el document PDF estigui disponible.'],
-        REJECTED: ['Intent de pagament rebutjat', 'El rebut no consta com a confirmat. Contacta amb secretaria abans d’iniciar un altre intent.'],
-        REVIEW: ['Cobrament del grup en revisió', 'Cal comprovar aquest rebut amb secretaria. No iniciïs un segon cobrament.'],
-        CANCELLED: ['Intent cancel·lat', 'Aquest intent no està disponible; contacta amb secretaria abans d’un altre pagament.']
-    };
-    var active = null, timeout = null, serial = 0, stopped = false, attempts = 0;
-    var endpoint = '/ajax/consultar_estat_pagament_grup.php?groupview=' + selectors[0];
+    var WAITING = 'Estem comprovant que el pagament s’hagi registrat correctament. Aquest procés pot trigar uns instants.';
+    var AGAIN = 'No cal que facis res ni que tornis a pagar.';
+    var DELAY_MS = 30000;
+    var STOP_MS = 120000;
+    var MAX_READS = 24; // Bound load even if the browser clock is unreliable.
+    var active = null, timer = null, serial = 0, stopped = false;
+    var reads = 0, startedAt = Date.now(), terminal = false;
+    var endpoint = values.length === 1 && /^[a-f0-9]{32}$/.test(values[0])
+        ? '/ajax/consultar_estat_pagament_grup.php?groupview=' + values[0] : null;
 
-    function unavailable(expired) {
-        title.textContent = 'Estat del rebut de grup no disponible';
-        message.textContent = expired
-            ? 'La referència o sessió és invàlida o ha caducat. Contacta amb secretaria; no repeteixis el pagament.'
-            : 'No hem pogut recuperar el resultat. Pots reconsultar l’estat sense repetir el cobrament.';
-        retry.hidden = expired;
+    function write(node, value) {
+        if (node.textContent !== value) node.textContent = value;
     }
-
+    function render(status, heading, description, extra, contactVisible, retryVisible) {
+        panel.setAttribute('data-state', status);
+        write(title, heading);
+        write(message, description);
+        write(advice, extra);
+        advice.hidden = extra === '';
+        contact.hidden = !contactVisible;
+        retry.hidden = !retryVisible;
+        var isConfirmed = status === 'CONFIRMED';
+        write(documentNote, isConfirmed
+            ? 'La factura i el correu de confirmació es gestionen per separat. Aquesta pantalla no acredita que el PDF estigui disponible ni que el correu s’hagi enviat.'
+            : '');
+        documentNote.hidden = !isConfirmed;
+        progress.hidden = status !== 'PENDING' && status !== 'PROCESSING';
+    }
+    function waiting() {
+        var elapsed = Date.now() - startedAt;
+        var late = elapsed >= DELAY_MS;
+        var exhausted = elapsed >= STOP_MS || reads >= MAX_READS;
+        render('PROCESSING', late ? 'Encara estem comprovant el pagament'
+                : 'Estem confirmant el teu pagament',
+            exhausted ? 'Encara no tenim una confirmació definitiva. Pots consultar-ne l’estat de nou sense repetir el pagament.'
+                : WAITING, AGAIN, exhausted, exhausted);
+        write(progress, exhausted ? '' : 'Actualitzant l’estat automàticament…');
+        progress.hidden = exhausted;
+        if (exhausted) terminal = true; // Stop polling, not the payment or worker.
+        return !exhausted;
+    }
+    function unavailable(expired) {
+        terminal = expired;
+        render('UNAVAILABLE', 'No podem consultar l’estat del pagament',
+            expired ? 'L’enllaç de consulta no és vàlid o ha caducat. Secretaria pot comprovar l’operació.'
+                : 'Ara mateix no hem pogut consultar el resultat. Pots tornar-ho a provar sense repetir el pagament.',
+            AGAIN, expired, !expired);
+    }
+    function schedule() {
+        if (stopped || terminal || root.document.hidden) return;
+        var delay = reads < 3 ? 3000 : reads < 7 ? 5000 : 8000;
+        timer = root.setTimeout(function () { timer = null; read(); }, delay);
+    }
     async function read() {
-        if (active || stopped) return;
-        var generation = ++serial, controller = new root.AbortController();
-        active = controller; attempts++; retry.disabled = true; retry.hidden = true;
-        var deadline = root.setTimeout(function () { controller.abort(); }, 10000);
+        if (active || stopped || root.document.hidden || !endpoint) return;
+        var generation = ++serial;
+        var controller = new root.AbortController();
+        active = controller;
+        retry.disabled = true;
+        retry.hidden = true;
+        reads++;
+        var timeout = root.setTimeout(function () { controller.abort(); }, 10000);
         try {
             var response = await root.fetch(endpoint, {
                 method: 'GET', credentials: 'same-origin', cache: 'no-store',
@@ -56,47 +92,75 @@
             }
             var result = await response.json();
             if (generation !== serial || stopped) return;
-            var payment = result && result.payment;
-            if (result.ok !== true || !payment || typeof payment.status !== 'string'
-                || !Object.prototype.hasOwnProperty.call(states, payment.status)
+            var payment = result && result.ok === true ? result.payment : null;
+            var statuses = ['PENDING', 'PROCESSING', 'CONFIRMED', 'REJECTED', 'REVIEW', 'CANCELLED'];
+            if (!payment || statuses.indexOf(payment.status) === -1
                 || payment.document_status !== 'NOT_CHECKED') {
                 unavailable(false);
                 return;
             }
-            title.textContent = states[payment.status][0];
-            message.textContent = states[payment.status][1];
+            panel.setAttribute('data-payment-status', payment.status);
+            panel.setAttribute('data-payment-state', payment.status);
             if (payment.status === 'PENDING' || payment.status === 'PROCESSING') {
-                if (attempts < 6) {
-                    timeout = root.setTimeout(function () {
-                        timeout = null; read();
-                    }, Math.min(1000 * Math.pow(2, attempts - 1), 8000));
-                } else retry.hidden = false;
+                if (waiting()) schedule();
+                return;
+            }
+            terminal = true;
+            if (payment.status === 'CONFIRMED') {
+                render('CONFIRMED', 'El pagament s’ha registrat correctament',
+                    'Hem confirmat el cobrament d’aquest rebut de grup.',
+                    'El cobrament d’aquest rebut no significa que tot el grup estigui pagat.', false, false);
+            } else if (payment.status === 'REJECTED') {
+                render('REJECTED', 'No s’ha pogut completar aquest pagament',
+                    'Aquest intent consta rebutjat. Consulta amb secretaria abans de tornar a pagar.',
+                    '', true, false);
             } else if (payment.status === 'REVIEW') {
-                retry.hidden = false; // Manual re-read after reconciliation; no charge.
+                render('REVIEW', 'Hem de revisar el resultat del pagament',
+                    'No podem confirmar automàticament aquest cobrament. Secretaria el pot comprovar.',
+                    'No tornis a pagar fins que s’hagi revisat.', true, true);
+            } else {
+                render('CANCELLED', 'Aquest intent de pagament no està disponible',
+                    'Consulta amb secretaria abans d’iniciar un altre intent.', '', true, false);
             }
         } catch (_) {
             if (generation === serial && !stopped) unavailable(false);
         } finally {
-            root.clearTimeout(deadline);
+            root.clearTimeout(timeout);
             if (generation === serial) { active = null; retry.disabled = false; }
         }
     }
-
     retry.addEventListener('click', function () {
         if (active || stopped || retry.disabled) return;
-        if (timeout !== null) root.clearTimeout(timeout);
-        timeout = null; attempts = 0; read();
+        if (timer !== null) root.clearTimeout(timer);
+        timer = null;
+        terminal = false;
+        reads = 0;
+        startedAt = Date.now();
+        read();
+    });
+    root.document.addEventListener('visibilitychange', function () {
+        if (stopped || terminal) return;
+        if (root.document.hidden) {
+            if (timer !== null) root.clearTimeout(timer);
+            timer = null;
+        } else if (!active && timer === null) read();
     });
     root.addEventListener('pagehide', function () {
-        stopped = true; ++serial;
-        if (timeout !== null) root.clearTimeout(timeout);
-        timeout = null;
+        stopped = true;
+        ++serial;
+        if (timer !== null) root.clearTimeout(timer);
+        timer = null;
         if (active) active.abort();
         active = null;
     });
     root.addEventListener('pageshow', function (event) {
         if (!event.persisted) return;
-        stopped = false; attempts = 0; read();
+        stopped = false;
+        terminal = false;
+        reads = 0;
+        startedAt = Date.now();
+        read(); // Recheck after back/forward cache, never repost checkout.
     });
-    read();
+    if (!endpoint) unavailable(true);
+    else read();
 }(window));
