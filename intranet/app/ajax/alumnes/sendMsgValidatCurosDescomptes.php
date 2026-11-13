@@ -11,6 +11,7 @@ header('X-Content-Type-Options: nosniff');
 header('Content-Type: application/json; charset=utf-8');
 
 require_once dirname(__DIR__, 3) . '/app/UC019SecretaryAccess.php';
+require_once dirname(__DIR__, 3) . '/app/DiscountValidationNotificationStatus.php';
 
 try {
     UC019SecretaryAccess::assertEnabled();
@@ -89,6 +90,9 @@ try {
             throw new RuntimeException('USOC requereix reconciliacio de la decisio', 409);
         }
         $replay = ($entry['idempotency_reused'] ?? false) === true;
+        // Optional presentation data must never invalidate COMMITTED or cause
+        // a new decision when an older SIF omits a delivery state.
+        $deliveries = DiscountValidationNotificationStatus::fromReported($entry['notification_deliveries'] ?? null);
         $data = [
             'ok' => true,
             'status' => $replay ? 'ALREADY_APPLIED' : 'APPLIED',
@@ -100,7 +104,8 @@ try {
             'validDesc' => $requested,
             'denialOffer' => $entry['denial_offer'] ?? null,
             'notificationSent' => false,
-            'notificationStatus' => (string) ($entry['notification_status'] ?? 'UNKNOWN'),
+            'notificationStatus' => DiscountValidationNotificationStatus::aggregate($deliveries),
+            'notification_deliveries' => $deliveries,
             'paymentLinkCreated' => false,
         ];
     } else {

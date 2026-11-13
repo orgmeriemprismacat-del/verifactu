@@ -108,6 +108,29 @@ $readonly = $reader->pending($db, 'discounts')['entries'];
 $check(count(array_filter($readonly, static fn(array $x): bool => $x['can_start_decision'])) === 0,
     'READ rows cannot advertise a decision');
 
+$db = new ConnexioWeb();$db->rows = [$row(1)];
+foreach (['READ_ONLY','DOCUMENTARY_LOOKUP_DISABLED','DOCUMENTARY_REVIEW_DISABLED',
+    'DOCUMENTARY_PROJECTION_DISABLED','ENVIRONMENT_UNAVAILABLE','RUNTIME_UNAVAILABLE'] as $reason) {
+    $entry=$reader->pending($db,'discounts','',[
+        'CAN_WRITE'=>$reason!=='READ_ONLY','DOCUMENTARY'=>false,'REASONS'=>['DOCUMENTARY'=>$reason],
+    ])['entries'][0];
+    $check(!$entry['can_start_decision'] && $entry['decision_unavailable_reason']===$reason,
+        'public current availability reason preserved: '.$reason);
+}
+$entry=$reader->pending($db,'discounts','',[
+    'CAN_WRITE'=>true,'DOCUMENTARY'=>false,'REASONS'=>['DOCUMENTARY'=>'private exception or secret'],
+])['entries'][0];
+$check($entry['decision_unavailable_reason']==='DECISION_UNAVAILABLE',
+    'arbitrary runtime error text cannot escape in public readiness reason');
+$db->rows[0][9]='BAIXA';
+$entry=$reader->detail($db,'discounts',1,['CAN_WRITE'=>false,'DOCUMENTARY'=>false]);
+$check($entry['decision_unavailable_reason']==='ENROLLMENT_NOT_ACTIVE',
+    'inactive enrollment is actionable data diagnosis ahead of general WRITE availability');
+$db->rows[0][9]='1';$db->rows[0][10]=1;$db->rows[0][11]=1;$db->rows[0][13]=0;
+$entry=$reader->detail($db,'discounts',1,['CAN_WRITE'=>false,'DOCUMENTARY'=>false]);
+$check($entry['decision_unavailable_reason']==='NOT_PENDING' && $entry['state']==='VALIDATED',
+    'a finalized retry detail stays distinguishable from configuration disabled');
+
 $db = new ConnexioWeb();
 $db->rows = [$row(1, 0, 'JASOM'), $row(2, 4, 'OTHER'), $row(3, 5, 'JASOM')];
 $db->rows[2][10] = 0; $db->rows[2][11] = 1; $db->rows[2][12] = 2;

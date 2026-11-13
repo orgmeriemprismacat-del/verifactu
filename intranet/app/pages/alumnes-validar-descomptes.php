@@ -29,6 +29,7 @@ try {
     $page = [
         'actor_scope'=>hash('sha256', $actor), 'can_write'=>$canWrite,
         'validation_tables'=>true,
+        'layout'=>($discountValidationLayout ?? 'original') === 'alternative' ? 'alternative' : 'original',
         'csrf_pending'=>DiscountValidationQueueReader::csrfToken(),
         'documentary_read'=>false, 'documentary_write'=>false,
     ];
@@ -47,17 +48,8 @@ try {
     }
     require_once dirname(__DIR__) . '/UC116SecretaryAccess.php';
     $page['csrf_lookup'] = UC116SecretaryAccess::csrf();
-    try {
-        UC116SecretaryAccess::assertEnabled();
-        require_once dirname(__DIR__) . '/UC020bSecretaryEvidenceGate.php';
-        UC020bSecretaryEvidenceGate::assertEnabled();
-        $page['documentary_read'] = true;
-        $page['documentary_write'] = $canWrite
-            && getenv('SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED') === '1';
-    } catch (RuntimeException $error) {
-        if ($error->getCode() !== 503) throw $error;
-        // Pending rows remain visible when the document service is unavailable.
-    }
+    require_once dirname(__DIR__) . '/DiscountValidationAvailability.php';
+    $page = array_replace($page, DiscountValidationAvailability::fromEnvironment($canWrite));
 } catch (Throwable $error) {
     $code = (int) $error->getCode();
     http_response_code(in_array($code, [401,403,405,503], true) ? $code : 503);
@@ -86,7 +78,9 @@ try {
         $reader->connectarBD();
         $shell = IntranetDevHome::render($reader, $user, '',
             '<input type="hidden" name="csrf" value="' . htmlspecialchars($logoutCsrf, ENT_QUOTES, 'UTF-8') . '">',
-            null, ['route'=>IntranetDiscountSectionAccess::ROUTE, 'content'=>$content]);
+            null, ['route'=>$page['layout'] === 'alternative'
+                ? '/alumnes/validar-descomptes-alternatiu/' : IntranetDiscountSectionAccess::ROUTE,
+                'content'=>$content]);
     } finally {
         try { $reader->desconectarBD(); } catch (Throwable $ignored) {}
     }

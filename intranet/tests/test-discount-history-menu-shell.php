@@ -30,15 +30,18 @@ try {
         'IntranetDevAccess','IntranetDevAllowedAccount','IntranetRuntimeEnvironment',
         'IntranetDiscountSectionAccess','IntranetDiscountHistoryAccess','UC116DiscountSummaryAccess',
         'DiscountValidationQueueReader','UC116SecretaryAccess','UC020bSecretaryEvidenceGate',
-        'IntranetDiscountValidationView'] as $class) {
+        'DiscountValidationAvailability','NoviceSecretaryRuntimeGate','UC019SecretaryAccess',
+        'IntranetDiscountValidationView','IntranetDiscountValidationAlternativeView'] as $class) {
         if (!copy($source . '/app/' . $class . '.php', $temp . '/app/' . $class . '.php')) {
             throw new RuntimeException('Missing production dependency ' . $class);
         }
     }
     foreach (['app/ajax/menu.php','app/pages/alumnes-validar-descomptes.php',
+        'app/pages/alumnes-validar-descomptes-alternatiu.php',
         'app/pages/dades-historic-validacio-descomptes.php',
         'public/css/table.css','public/css/table-responsive.css','public/css/alumnes-validar-descomptes.css',
         'public/css/validar-descomptes-taules.css','public/css/validar-descomptes.css',
+        'public/css/validar-descomptes-alternatiu.css',
         'public/js/validar-descomptes-taules.js','public/js/uc116-descompte-consulta.js'] as $file) {
         if (!copy($source . '/' . $file, $temp . '/' . $file)) throw new RuntimeException('Missing source ' . $file);
     }
@@ -133,7 +136,8 @@ $_SERVER=array_replace(['REQUEST_METHOD'=>'GET','HTTP_HOST'=>'intranet-dev.prism
 try {
     if($fixture['mode']==='menu') require __DIR__.'/app/ajax/menu.php';
     elseif($fixture['mode']==='page') {
-        require __DIR__.'/app/pages/'.($fixture['history']?'dades-historic-validacio-descomptes.php':'alumnes-validar-descomptes.php');
+        require __DIR__.'/app/pages/'.($fixture['history']?'dades-historic-validacio-descomptes.php':
+            (!empty($fixture['alternative'])?'alumnes-validar-descomptes-alternatiu.php':'alumnes-validar-descomptes.php'));
     } elseif($fixture['mode']==='acl') {
         require __DIR__.'/app/LegacyInvoiceReadAuthorization.php';
         LegacyInvoiceReadAuthorization::assertCanView($user,$fixture['route']);echo 'GRANTED';
@@ -147,6 +151,7 @@ try {
 }
 PHP);
     $history='/dades/historic/validacio-descomptes/';$validation='/alumnes/validar-descomptes/';
+    $alternative='/alumnes/validar-descomptes-alternatiu/';
     $sections=[
         [10,'<i class="material-icons">folder</i>','Dades',1,'/dades/',0,'4','4',1],
         [11,'<i class="material-icons">history</i>','Històric',2,'/dades/historic/',10,'4','4',1],
@@ -180,7 +185,8 @@ PHP);
         'shared shell keeps history leaf under Dades then Històric');
     $check($xpath->query('//a[@href="/dades/" or @href="/dades/historic/" or @href="/?apartat=10" or @href="/?apartat=11"]')->length===0,
         'structural ancestor labels do not expose parent navigation');
-    $check(!str_contains($result['body'],'Secció aliena')&&!str_contains($result['body'],'href="'.$validation.'"'),
+    $check(!str_contains($result['body'],'Secció aliena')&&!str_contains($result['body'],'href="'.$validation.'"')
+        &&!str_contains($result['body'],'href="'.$alternative.'"'),
         'role 72 exception stays scoped to explicitly allowed history and validation leaves');
     $check($xpath->query('//header/h1[text()="Històric de validació de descomptes"]')->length===1,
         'history shell has its separate page title');
@@ -223,15 +229,24 @@ PHP);
     $result=$run($fixture);$xpath=$document($result['body']);
     $check($result['status']===200&&$xpath->query('//a[@href="'.$validation.'"]')->length===1,
         'role 72 can reach validation when its own READ is assigned and Alumnes lacks READ');
+    $check($xpath->query('//a[@href="'.$alternative.'"]')->length===1,
+        'alternative shell navigation derives from the same canonical visible validation apartat');
     $check($xpath->query('//a[@href="'.$validation.'"]/i[text()="fact_check"]')->length===1
         &&$xpath->query('//a[@href="'.$history.'"]/i[text()="history"]')->length===1,'validation and history keep distinct navigation icons');
     $fixture['mode']='menu';$fixture['get']=['action'=>'nav','url'=>$validation];
     $result=$run($fixture);$xpath=$document($result['body']);
     $check($result['status']===200&&$xpath->query('//a[@href="'.$validation.'"]/i[text()="fact_check"]')->length===1,
         'AJAX menu also retains explicitly assigned validation role 72 without parent READ');
+    $check($xpath->query('//a[@href="'.$alternative.'"]')->length===1,
+        'AJAX menu adds one functional alternative beside the canonical validation entry');
     $fixture['get']=['action'=>'roles_edit','url'=>$validation];
     $result=$run($fixture);
     $check($result['status']===200&&$result['body']==='72','validation WRITE role 72 hint follows its exact current ACL');
+    $fixture['get']=['action'=>'roles_edit','url'=>$alternative];$result=$run($fixture);
+    $check($result['status']===200&&$result['body']==='72',
+        'alternative WRITE hint reuses canonical READ and WRITE permission');
+    $check(count(array_filter($result['queries'], static fn(array $q):bool=>in_array($alternative,$q['params'],true)))===0,
+        'alternative hint never queries an independent alternate ACL');
 
     $fixture=$base;$fixture['mode']='page';$fixture['history']=true;
     $result=$run($fixture);$xpath=$document($result['body']);
@@ -276,6 +291,56 @@ PHP);
     $check($result['status']===200&&$xpath->query('//body[@data-uc019-can-write="0"]')->length===1
         &&$xpath->query('//*[@id="validar-descomptes" and @data-can-write="0"]')->length===1,
         'validation READ-only still renders original tables without advertising WRITE');
+    $check($xpath->query('//link[contains(@href,"validar-descomptes-alternatiu.css")]')->length===0,
+        'original presentation does not load alternative CSS');
+    $queryLayout=$fixture;$queryLayout['get']=['layout'=>'alternative'];
+    $result=$run($queryLayout);$xpath=$document($result['body']);
+    $check($result['status']===200&&$xpath->query('//*[@id="validar-descomptes" and @data-layout="original"]')->length===1,
+        'URL parameters cannot turn original controller into a different presentation');
+
+    $alt=$fixture;$alt['alternative']=true;
+    $result=$run($alt);$xpath=$document($result['body']);
+    $check($result['status']===200&&$xpath->query('//*[@id="validar-descomptes" and @data-layout="alternative"]')->length===1,
+        'actual alternative controller shares canonical auth and renders alternative markup');
+    $check($xpath->query('//title[text()="Validar descomptes · alternativa | Intranet DEV"]')->length===1
+        &&$xpath->query('//header/h1[text()="Validar descomptes · alternativa"]')->length===1,
+        'alternative title is consistent in browser and shared shell');
+    $check($xpath->query('//aside//a[@href="'.$alternative.'" and @aria-current="page"]')->length===1
+        &&$xpath->query('//aside//a[@href="'.$validation.'" and @aria-current="page"]')->length===0,
+        'alternative is independently selected in shared navigation');
+    $check($xpath->query('//*[@data-validation-kind="novices"]')->length===1
+        &&$xpath->query('//*[@data-validation-kind="discounts"]')->length===1
+        &&$xpath->query('//*[@id="uc116-historic-list"]')->length===0,
+        'alternative contains the same two live queues and keeps history separate');
+    $headers=array_map(static fn(DOMNode $node):string=>$node->textContent,
+        iterator_to_array($xpath->query('//*[@data-validation-kind="novices"]//th')));
+    $check($headers===['ID','Alumne/a','Curs','Descompte','Justificant','Validar','Acció'],
+        'alternative exposes the agreed seven columns without changing original columns');
+    $check($xpath->query('//script[starts-with(@src,"/js/validar-descomptes-taules.js?")]')->length===1
+        &&$xpath->query('//script[contains(@src,"alternatiu")]')->length===0,
+        'both presentations share exactly one operational controller');
+    $check($xpath->query('//link[starts-with(@href,"/css/validar-descomptes-alternatiu.css?")]')->length===1,
+        'alternative styles are selected and cache-versioned only in alternative');
+    foreach(['pending','lookup','evidence'] as $purpose) {
+        $check($xpath->query('//meta[@name="csrf-token-validation-'.$purpose.'" and string-length(@content)=64]')->length===1,
+            'alternative has shared session CSRF for '.$purpose);
+    }
+    $readonly['alternative']=true;$result=$run($readonly);$xpath=$document($result['body']);
+    $check($result['status']===200&&$xpath->query('//*[@id="validar-descomptes" and @data-layout="alternative" and @data-can-write="0"]')->length===1,
+        'alternative respects canonical READ-only mode');
+    $alt['roles']=['72'];
+    $check($run($alt)['status']===403,'alternative denies history-only roles');
+    $alt['roles']=['2'];$alt['sections'][4][6]='3';
+    $check($run($alt)['status']===403,'revoking canonical READ immediately denies alternative page');
+    $alt['sections'][]=[31,'<i class="material-icons">view_agenda</i>','Forged alternate ACL',1,$alternative,0,'2','2',4];
+    $check($run($alt)['status']===403,'independent alternate ACL cannot bypass canonical READ revocation');
+    $alt['mode']='menu';$alt['get']=['action'=>'nav','url'=>$alternative];$result=$run($alt);
+    $check(!str_contains($result['body'],'href="'.$alternative.'"'),
+        'menu also refuses alternate navigation from an independent alternate ACL');
+    $alt=$fixture;$alt['alternative']=true;$alt['authenticated']=false;
+    $check($run($alt)['status']===401,'alternative controller rejects an unverified session');
+    $alt['authenticated']=true;$alt['server']=['REQUEST_METHOD'=>'POST'];
+    $check($run($alt)['status']===405,'alternative remains GET-only and never becomes a mutation endpoint');
     $fixture['roles']=['72'];
     $check($run($fixture)['status']===403,'history-only role cannot render actual validation page');
     $fixture['history']=true;$fixture['roles']=['2'];

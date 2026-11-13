@@ -1,5 +1,7 @@
 # Validar descomptes: compleció de casos i correus
 
+> **Actualització operativa 13/11/2026:** el [procediment vigent de configuració, visor i preflight](INTRA-DEV-DESCOMPTES-PREFLIGHT-2026-11-13.md) completa aquesta fotografia amb les claus exactes d’INTRA/PAY, precedència d’entorn, propietari de grants, custòdia novella i els tres crons. Es conserva aquest document com a traça de #1726. Cap prova local acredita SMTP o desplegament al hosting.
+
 Decisió: [DEC-INTRA-DESCOMPTES-CASOS-CORREUS-2026-11-12-03](../../00-control/01-governanca/DEC-INTRA-DESCOMPTES-CASOS-CORREUS-2026-11-12-03.md).
 
 Aquest lliurament implementa els defectes identificats a l’[auditoria anterior](INTRA-DEV-DESCOMPTES-AUDITORIA-CASOS-CORREUS-2026-11-12.md). Les proves executen codi real amb PDO/transport sintètics, PHP nadiu i el controlador JS amb la vista PHP real. No acrediten el desplegament ni una connexió MySQL o SMTP al hosting.
@@ -88,7 +90,15 @@ Workers canònics:
 - `sif/scripts/process-discount-evidence-notices.php` i wrapper `comvive-discount-evidence-notices.php`.
 - `sif/scripts/process-uc111-secretary-outbox.php` i nou wrapper `comvive-novice-secretary-notifications.php`.
 
-S’utilitza el perfil de Secretaria del runtime/`params` existent. En DEV cal una bústia QA configurada: To i Reply-To es redirigeixen a aquesta bústia, amb marcador DEV i destinatari previst. No s’ha enviat cap correu de prova real durant aquesta implementació.
+Els tres workers utilitzen **exclusivament** el perfil original de Secretaria de `web_dev.params`, `TIPUS='autentificacioSecretaria'`, una fila vigent amb format `email|password|display-name`, mitjançant `DiscountSecretaryLegacySmtpProfile`. No substituir aquesta autenticació per `SIF_SMTP_USERNAME/PASSWORD`. En DEV cal una bústia QA configurada: To i Reply-To es redirigeixen a aquesta bústia, amb marcador DEV i destinatari previst. No s’ha enviat cap correu de prova real durant aquesta implementació.
+
+| Wrapper privat sense arguments | Flags de PAY-DEV | Resultat privat |
+|---|---|---|
+| `comvive-usoc-secretary-notifications.php` | `SIF_UC019_SECRETARIA_DEV_ENABLED=1` + `SIF_UC019_NOTIFICATION_SMTP_DEV_ENABLED=1` | `private/logs/usoc-secretary-mail-last.json` |
+| `comvive-discount-evidence-notices.php` | `SIF_UC116_SMTP_DEV_ENABLED=1` | `private/logs/discount-evidence-mail-last.json` |
+| `comvive-novice-secretary-notifications.php` | `SIF_NOVICE_SECRETARY_DECISION_ENABLED=1` + `SIF_UC111_SECRETARY_SMTP_ENABLED=1` | `private/logs/novice-secretary-mail-last.json` |
+
+Tots tres carreguen el runtime privat abans dels flags, exigeixen PHPMailer i `SIF_NOTIFICATION_SMTP_ENABLED=1` derivat pel loader PAY d’un `SIF_DEV_SMTP_TEST_RECIPIENT` vàlid. Si hi ha política WEB carregada, `WEB_DEV_SMTP_MODE=redirect` i la mateixa bústia QA són obligatoris. Han de poder escriure el registre privat abans de reclamar una entrega. El nou `comvive-discount-validation-preflight.php` només inspecciona prerequisits; no substitueix una execució del worker ni transmet missatges.
 
 Comprovar per separat les dues entregues i la seva acceptació SMTP. Un estat de cua PENDING o el resultat d’una validació no prova que s’hagi lliurat el correu. SENT agregat exigeix les dues entregues confirmades. Si una entrega ja és SENT, el reintent conserva aquella fila i prepara/repara només la que falta.
 

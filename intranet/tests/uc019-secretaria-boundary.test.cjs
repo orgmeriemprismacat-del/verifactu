@@ -13,14 +13,16 @@ function check(name, test) {
 }
 const endpoint = read('intranet/app/ajax/alumnes/sendMsgValidatCurosDescomptes.php');
 const page = read('intranet/app/pages/alumnes-validar-descomptes.php');
+const availability = read('intranet/app/DiscountValidationAvailability.php');
 const access = read('intranet/app/UC019SecretaryAccess.php');
 const client = read('intranet/app/SifInternalUsocClient.php');
 const api = read('sif/public/api/usoc/manage.php');
 const writer = read('sif/src/Service/UsocSecretaryLegacyWriter.php');
 const service = read('sif/src/Service/UsocSecretaryValidationService.php');
 const js = read('intranet/public/js/uc019-secretaria.js');
-check('Default DEV gate on page and endpoint',
-    page.includes('UC019SecretaryAccess::assertEnabled()') &&
+check('Shared availability respects the same DEV gate as the decision endpoint',
+    page.includes('DiscountValidationAvailability::fromEnvironment($canWrite)') &&
+    availability.includes("[UC019SecretaryAccess::class, 'assertEnabled']") &&
     endpoint.includes('UC019SecretaryAccess::assertEnabled()'));
 check('Business role from apartats and DB-backed session recheck',
     access.includes('IntranetDiscountSectionAccess::actor(') &&

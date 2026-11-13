@@ -19,7 +19,8 @@ try {
     mkdir($sandbox . '/app/ajax/alumnes', 0700, true);
     mkdir($sandbox . '/app/inc', 0700, true);
     mkdir($sandbox . '/sessions', 0700, true);
-    foreach (['DiscountValidationQueueReader.php','NoviceSecretaryRuntimeGate.php',
+    foreach (['DiscountValidationQueueReader.php','DiscountValidationAvailability.php',
+        'NoviceSecretaryRuntimeGate.php','UC116SecretaryAccess.php',
         'UC019SecretaryAccess.php','UC020bSecretaryEvidenceGate.php'] as $name) {
         if (!copy($source . '/app/' . $name, $sandbox . '/app/' . $name)) {
             throw new RuntimeException('Cannot stage production reader/gate');
@@ -87,6 +88,7 @@ declare(strict_types=1);
 $GLOBALS['fixture'] = json_decode(file_get_contents('php://stdin'), true, 16, JSON_THROW_ON_ERROR);
 $GLOBALS['trace'] = [];
 foreach (['SIF_ENV'=>'development','SIF_UC019_SECRETARIA_DEV_ENABLED'=>'1',
+    'SIF_UC116_SECRETARY_DEV_ENABLED'=>'1','SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED'=>'1',
     'SIF_UC020B_SECRETARIA_DEV_ENABLED'=>'1','SIF_NOVICE_SECRETARY_DECISION_ENABLED'=>'1',
     'SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED'=>'1'] as $key=>$default) {
     putenv($key . '=' . ($GLOBALS['fixture']['env'][$key] ?? $default));
@@ -151,6 +153,10 @@ PHP);
     $check(!$entry['can_start_decision'] && !$result['body']['can_decide_usoc']
         && !$result['body']['can_decide_novice'] && !$result['body']['can_decide_documentary'],
         'READ-only has no decision capabilities');
+    $check($result['body']['can_write']===false && $result['body']['documentary_read']===true
+        && $result['body']['novice_read']===true && $result['body']['documentary_write']===false
+        && $entry['decision_unavailable_reason']==='READ_ONLY',
+        'READ-only keeps permitted proof lookup and reports the current WRITE denial');
     $check($result['trace']===['session','READ','WRITE','connect','query','disconnect'],
         'session, READ, CSRF and capability checks precede queue data; connection closes');
 
@@ -171,6 +177,49 @@ PHP);
     $check($result['status']===200 && count($result['body']['result']['entries'])===1
         && !$result['body']['can_decide_novice'] && !$result['body']['can_decide_usoc']
         && !$result['body']['can_decide_documentary'], 'disabled write circuits never hide original pending queue');
+
+    // These mixed configurations reproduce the stale-page contradiction:
+    // UC020b alone must not advertise a decision, and projection OFF must not
+    // prevent an authorized READ from opening an already granted document.
+    foreach (['pending','detail'] as $action) {
+        foreach ([false,true] as $write) {
+            foreach ([false,true] as $lookup) {
+                foreach ([false,true] as $review) {
+                    foreach ([false,true] as $projection) {
+                        $fixture=$base;$fixture['write']=$write;
+                        $fixture['post']['action']=$action;
+                        if ($action==='detail') $fixture['post']['idInsc']='17';
+                        $fixture['env']=[
+                            'SIF_UC116_SECRETARY_DEV_ENABLED'=>$lookup?'1':'0',
+                            'SIF_UC020B_SECRETARIA_DEV_ENABLED'=>$review?'1':'0',
+                            'SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED'=>$projection?'1':'0',
+                        ];
+                        $result=$run($fixture);$body=$result['body'];
+                        $entry=$action==='detail'?$body['result']['entry']:$body['result']['entries'][0];
+                        $expected=$write&&$lookup&&$review&&$projection;
+                        $reason=!$write?'READ_ONLY':(!$lookup?'DOCUMENTARY_LOOKUP_DISABLED'
+                            :(!$review?'DOCUMENTARY_REVIEW_DISABLED':(!$projection?'DOCUMENTARY_PROJECTION_DISABLED':null)));
+                        $label=$action.' WRITE/lookup/review/projection '.implode('/',array_map('intval',[$write,$lookup,$review,$projection]));
+                        $check($result['status']===200 && $entry['id_insc']==='17'
+                            && $body['can_write']===$write && $body['documentary_read']===($lookup&&$review)
+                            && $body['documentary_write']===$expected && $body['can_decide_documentary']===$expected
+                            && $entry['can_start_decision']===$expected,$label.' has one coherent availability snapshot');
+                        $check($body['decision_unavailable_reasons']['DOCUMENTARY']===$reason
+                            && $entry['decision_unavailable_reason']===$reason,
+                            $label.' tells why the action is unavailable');
+                    }
+                }
+            }
+        }
+    }
+
+    $fixture=$base;$fixture['write']=false;
+    $revoked=$run($fixture)['body'];
+    $restored=$run($base)['body'];
+    $check($revoked['can_write']===false && $restored['can_write']===true
+        && $restored['documentary_read']===true && $restored['documentary_write']===true
+        && $restored['result']['entries'][0]['decision_unavailable_reason']===null,
+        'next authorized queue request recovers fresh capabilities without reloading HTML');
 
     $fixture=$base; $fixture['post']['action']='detail';$fixture['post']['idInsc']='17';
     $fixture['rows'][0][10]=1;$fixture['rows'][0][11]=1;$fixture['rows'][0][13]=0;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/** The original two validation tables, without historical or administrative panels. */
+/** Two presentations of the same validation queues, without history or business writers. */
 final class IntranetDiscountValidationView
 {
     private const TYPES = [
@@ -22,17 +22,30 @@ final class IntranetDiscountValidationView
         if (preg_match('/^[a-f0-9]{64}$/D', $actor) !== 1) {
             throw new RuntimeException('INTRA_DISCOUNTS_VIEW_ACTOR_REQUIRED', 401);
         }
-        $html = '<div id="validar-descomptes" class="discount-validation-tables"'
+        $alternative = ($options['layout'] ?? 'original') === 'alternative';
+        $html = '<div id="validar-descomptes" class="discount-validation-tables'
+            . ($alternative ? ' discount-validation-alternative' : '') . '"'
+            . ' data-layout="' . ($alternative ? 'alternative' : 'original') . '"'
             . ' data-actor-scope="' . $actor . '"'
             . ' data-can-write="' . (!empty($options['can_write']) ? '1' : '0') . '"'
             . ' data-documentary-read="' . (!empty($options['documentary_read']) ? '1' : '0') . '"'
-            . ' data-documentary-write="' . (!empty($options['documentary_write']) ? '1' : '0') . '">';
+            . ' data-documentary-write="' . (!empty($options['documentary_write']) ? '1' : '0') . '"'
+            . ' data-novice-read="' . (!empty($options['novice_read']) ? '1' : '0') . '">';
+        $html .= '<nav class="validation-layout-switch" aria-label="Presentació de Validar descomptes">'
+            . '<a href="/alumnes/validar-descomptes/"' . (!$alternative ? ' aria-current="page"' : '') . '>Vista original</a>'
+            . '<a href="/alumnes/validar-descomptes-alternatiu/"' . ($alternative ? ' aria-current="page"' : '') . '>Vista alternativa</a>'
+            . '</nav>';
         if (empty($options['can_write'])) {
             $html .= '<p class="validation-readonly" role="status">Mode consulta. Cal permís d’edició per aplicar i enviar una validació.</p>';
         }
-        // Same order, card IDs, headings, legends and seven columns as Intranet.php.
-        $html .= self::card('novices', 'inscripcions_recent_titulat', 'Validar recent titulat!', [0,1,2,4,5,7,6,8]);
-        $html .= self::card('discounts', 'inscripcions', 'Validar descomptes!', [4,5,7,6,8]);
+        if ($alternative) {
+            require_once __DIR__ . '/IntranetDiscountValidationAlternativeView.php';
+            $html .= IntranetDiscountValidationAlternativeView::content(self::TYPES);
+        } else {
+            // Same order, card IDs, headings, legends and seven columns as Intranet.php.
+            $html .= self::card('novices', 'inscripcions_recent_titulat', 'Validar recent titulat!', [0,1,2,4,5,7,6,8]);
+            $html .= self::card('discounts', 'inscripcions', 'Validar descomptes!', [4,5,7,6,8]);
+        }
         return $html . '<noscript><p>Activa JavaScript per carregar les inscripcions pendents de validar.</p></noscript></div>';
     }
 

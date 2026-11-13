@@ -25,7 +25,7 @@ if (($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat')
     || ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat/[^#]*$~D', $referer) !== 1)) $deny(403);
 $action = $_GET['action'] ?? null;
 if (!is_string($action) || !in_array($action, ['shell','user','nav','state','roles_edit','roles_user'], true)) $deny(404);
-$discountRoutes = ['/alumnes/validar-descomptes/', '/dades/historic/validacio-descomptes/'];
+$discountRoutes = ['/alumnes/validar-descomptes/', '/alumnes/validar-descomptes-alternatiu/', '/dades/historic/validacio-descomptes/'];
 
 try {
     require_once $intranetRoot . '/app/IntranetRuntimeEnvironment.php';
@@ -95,7 +95,9 @@ try {
             $path = $_GET['url'] ?? null;
             if (!is_string($path) || strlen($path) > 200 || !str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '..'))
                 throw new RuntimeException('INVALID_ROUTE', 422);
-            $route = $path;
+            // Both presentations share the one existing apartats permission record.
+            $route = $path === '/alumnes/validar-descomptes-alternatiu/'
+                ? '/alumnes/validar-descomptes/' : $path;
             if (in_array($route, $discountRoutes, true)) {
                 require_once $intranetRoot . '/app/IntranetDiscountSectionAccess.php';
                 IntranetDiscountSectionAccess::authorizeRoute($user, 'READ', $route);
@@ -125,6 +127,9 @@ try {
             if (count($catalog) >= 500) throw new RuntimeException('MENU_TOO_LARGE', 503);
             $entry = ['id'=>(int) $id,'parent'=>(int) $parent,'icon'=>(string) $icon,
                 'name'=>(string) $name,'url'=>(string) $url];
+            // The alternative is derived below from the canonical visible leaf.
+            // A separate database row must never become an alternate permission source.
+            if ((string)$url === '/alumnes/validar-descomptes-alternatiu/') continue;
             $catalog[(int) $id] = $entry;
             $visibleRoles = in_array((string) $url, $discountRoutes, true) ? $discountRoles : $roles;
             if (array_intersect(array_map('trim', explode('|', (string) $visibility)), $visibleRoles) === []) continue;
@@ -199,6 +204,14 @@ try {
                         . $glyph . '<span class="sidebar-normal">' . $esc($entry['name']) . '</span></span>';
                 }
                 $out .= '</li>';
+                if ($entry['url'] === '/alumnes/validar-descomptes/' && $children === '') {
+                    $alternative = '/alumnes/validar-descomptes-alternatiu/';
+                    $out .= '<li class="nav-item' . ($selected === $alternative ? ' active' : '')
+                        . '" data-nitem="' . $count++ . '"><a class="nav-link" href="' . $alternative . '"'
+                        . ($selected === $alternative ? ' aria-current="page"' : '')
+                        . '><i class="material-icons" aria-hidden="true">view_agenda</i>'
+                        . '<span class="sidebar-normal">Validar descomptes · alternativa</span></a></li>';
+                }
             }
             return $out;
         };

@@ -82,7 +82,7 @@ final class DiscountValidationQueueReader
     /**
      * Capabilities are current endpoint WRITE checks and existing runtime
      * gates. DOCUMENTARY remains a candidate pending verified case/document.
-     * @param array{NOVICE?:bool,USOC?:bool,DOCUMENTARY?:bool} $capabilities
+     * @param array{NOVICE?:bool,USOC?:bool,DOCUMENTARY?:bool,CAN_WRITE?:bool,REASONS?:array} $capabilities
      */
     public function pending(
         ConnexioWeb $web, string $kind, mixed $cursor = '', array $capabilities = []
@@ -207,7 +207,8 @@ final class DiscountValidationQueueReader
             $kind === 'discounts' && !in_array(strtoupper(self::text($active)), ['0','1'], true)
                 => 'ENROLLMENT_NOT_ACTIVE',
             $channel === null => 'UNSUPPORTED_DISCOUNT',
-            ($capabilities[$channel] ?? false) !== true => 'DECISION_UNAVAILABLE',
+            ($capabilities['CAN_WRITE'] ?? null) === false => 'READ_ONLY',
+            ($capabilities[$channel] ?? false) !== true => self::unavailableReason($channel, $capabilities),
             default => null,
         };
         return [
@@ -222,6 +223,19 @@ final class DiscountValidationQueueReader
             'can_start_decision' => $reason === null,
             'decision_channel' => $channel, 'decision_unavailable_reason' => $reason,
         ];
+    }
+
+    private static function unavailableReason(string $channel, array $capabilities): string
+    {
+        $reason = $capabilities['REASONS'][$channel] ?? null;
+        // Only bounded public reason codes belong in a pending row. Never
+        // publish a gate's exception message or private configuration value.
+        return is_string($reason) && in_array($reason, [
+            'READ_ONLY', 'ENVIRONMENT_UNAVAILABLE', 'NOVICE_DECISION_DISABLED',
+            'NOVICE_CUTOVER_PENDING', 'NOVICE_PRODUCTION_DISABLED', 'USOC_DISABLED',
+            'DOCUMENTARY_LOOKUP_DISABLED', 'DOCUMENTARY_REVIEW_DISABLED',
+            'DOCUMENTARY_PROJECTION_DISABLED', 'RUNTIME_UNAVAILABLE',
+        ], true) ? $reason : 'DECISION_UNAVAILABLE';
     }
 
     private function encodeCursor(string $kind, array $row): string

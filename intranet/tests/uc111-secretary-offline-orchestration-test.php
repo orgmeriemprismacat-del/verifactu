@@ -101,7 +101,8 @@ try {
         throw new RuntimeException('Missing real secretary handler');
     }
     foreach (['NoviceSecretaryRuntimeGate.php', 'NoviceSecretaryCutoverGuard.php',
-        'NoviceValidationRequestMemo.php', 'SifAuthenticatedActor.php', 'IntranetRuntimeEnvironment.php'] as $file) {
+        'NoviceValidationRequestMemo.php', 'DiscountValidationNotificationStatus.php',
+        'SifAuthenticatedActor.php', 'IntranetRuntimeEnvironment.php'] as $file) {
         if (!copy($root.'/app/'.$file, $app.'/'.$file)) throw new RuntimeException('Missing real '.$file);
     }
     foreach ($stubs as $name => $code) file_put_contents($app.'/'.$name, $code);
@@ -195,6 +196,8 @@ try {
         && ($reply['requestId']??null)==='req-json-ok'
         && ($reply['status']??null)==='APPLIED'
         && ($reply['notification_queued']??null)===true, 'JSON acknowledgment binds exact durable request and enrollment');
+    $check(($reply['notification_deliveries']??null)===['ALUMNE'=>'RECORDED','SECRETARIA'=>'RECORDED'],
+        'JSON reports both durable notices without inventing current PENDING or SENT states');
     $writesBeforeReplay=$GLOBALS['uc111_writes'];
     $preclaimsBeforeReplay=$GLOBALS['uc111_preclaims'];
     $projectionsBeforeReplay=$GLOBALS['uc111_projections'];
@@ -205,6 +208,8 @@ try {
         && ($reply['requestId']??null)==='req-json-ok'
         && ($reply['notification_queued']??null)===true,
         'JSON replay in the same session preserves business identity');
+    $check(($reply['notification_deliveries']??null)===['ALUMNE'=>'RECORDED','SECRETARIA'=>'RECORDED'],
+        'replay confirms outbox existence without pretending its delivery state was read');
     $check($GLOBALS['uc111_writes']===$writesBeforeReplay
         && $GLOBALS['uc111_preclaims']===$preclaimsBeforeReplay+1
         && $GLOBALS['uc111_projections']===$projectionsBeforeReplay+1,
@@ -267,7 +272,8 @@ try {
     }
     foreach (array_keys($stubs) as $name) @unlink($app.'/'.$name);
     foreach (['NoviceSecretaryRuntimeGate.php','NoviceSecretaryCutoverGuard.php',
-        'NoviceValidationRequestMemo.php','SifAuthenticatedActor.php','IntranetRuntimeEnvironment.php'] as $name) @unlink($app.'/'.$name);
+        'NoviceValidationRequestMemo.php','DiscountValidationNotificationStatus.php',
+        'SifAuthenticatedActor.php','IntranetRuntimeEnvironment.php'] as $name) @unlink($app.'/'.$name);
     @unlink($fixture.'/private/config/runtime-secrets.ini');
     @rmdir($fixture.'/private/config');@rmdir($fixture.'/private');
     @unlink($inc.'/comprovarSessio.php');
