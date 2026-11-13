@@ -21,6 +21,13 @@ function mirrored(file) {
 }
 // Core browser pages: preserve PACK token, GRUP opaque view; never query CMS
 // metadata for routes that contain per-user dynamic HASH or after SIF intent.
+const deployment = JSON.parse(source('sif/config/pay-domain-deployment.json'));
+const dependencies = JSON.parse(source('sif/config/pay-web-dependencies.json'));
+ok(dependencies.includes('inc/RecipientScopedGateway.php'),
+    'New SIF-only crypto preflight must be an explicit private PAY dependency');
+ok((deployment.webRuntimeFiles || []).includes('inc/RecipientScopedGateway.php'),
+    'Crypto preflight source must be included in the PAY checkout build');
+
 const pack = mirrored('pagina_confirmacio_grup_automatic.php');
 ok(!pack.includes('buscarMetaTags.php'), 'PACK confirmation still queries CMS metadata');
 ok(pack.includes('uc015_pack_confirmation'), 'PACK cookie was lost');
