@@ -63,7 +63,7 @@ $original07Copy = $original07;
 $corrected07Fields = $standard['aeat_fields'];
 $corrected07Fields['Destinatarios']['IDDestinatario'][0] = [
     'NombreRazon' => 'Client Exemple',
-    ...\\Prisma\\Sif\\Service\\FiscalRecipientIdentificationBoundary::toAeatNonCensado07Identifier('12345678Z'),
+    ...\Prisma\Sif\Service\FiscalRecipientIdentificationBoundary::toAeatNonCensado07Identifier('12345678Z'),
 ];
 $corrected07Record = (new RecordFactory())->correct($original07, $corrected07Fields, $original07,
     'SIN_REGISTRO_PREVIO', new DateTimeImmutable('2026-10-05T10:00:00+02:00'));
