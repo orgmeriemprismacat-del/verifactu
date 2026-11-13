@@ -941,6 +941,8 @@
     "src/Service/PrismaFiscalBlueQrPng.php",
     "src/Service/PrismaTfpdfCanvas.php",
     "src/Service/PrismaPaymentEmailTemplate.php",
+    "src/Service/PaymentResguardReceiptComposer.php",
+    "src/Service/PaymentResguardReceiptNotice.php",
     "src/Service/PrismaInvoiceExemptionLegalNotice.php",
     "src/Service/TfpdfPdfEngine.php",
     "src/Service/TpvReconciliationService.php",
