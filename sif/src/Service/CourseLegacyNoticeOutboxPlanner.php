@@ -183,7 +183,7 @@ final class CourseLegacyNoticeOutboxPlanner
         $payload=json_decode((string)($row['PAYLOAD_JSON']??''),true);
         $snapshot=json_decode((string)($row['SNAPSHOT_JSON']??''),true);
         if (!is_array($snapshot) || !is_array($payload)
-            || !in_array(($payload['source_type']??null),['CURS'],true)
+            || !in_array(($payload['source_type']??null),['CURS','USOC_ALUMNE'],true)
             || !in_array(($row['BANK_STATUS']??null),['VALIDATED'],true)
             || (int)($row['SIGNATURE_VALID']??0)!==1
             || !ctype_digit((string)($row['RESPONSE_CODE']??''))
