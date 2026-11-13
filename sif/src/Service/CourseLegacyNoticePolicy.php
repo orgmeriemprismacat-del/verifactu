@@ -13,14 +13,15 @@ use Prisma\Sif\Exception\SifException;
  */
 final class CourseLegacyNoticePolicy
 {
+    // Original WEB success: precisely one internal resguard copy alongside
+    // the canonical buyer/fiscal notification, plus debt mail if appropriate.
+    // Neither Gestio nor Suport were independent success recipients here.
     private const ACCEPTED = [
-        'COURSE_TPV_GESTIO' => ['GESTIO', 'gestio@prisma.cat'],
-        'COURSE_TPV_SUPORT' => ['SUPORT', 'suport.informatic@prisma.cat'],
         'COURSE_TPV_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
     ];
     private const DEBT = ['COURSE_TPV_MOROSITAT' => ['SECRETARIA', 'secretaria@prisma.cat']];
+    // Original WEB denial: resguard + original academic buyer only.
     private const DENIED = [
-        'COURSE_TPV_DENEGAT_GESTIO' => ['GESTIO', 'gestio@prisma.cat'],
         'COURSE_TPV_DENEGAT_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
         'COURSE_TPV_DENEGAT_COMPRADOR' => ['COMPRADOR', null],
     ];
