@@ -119,6 +119,60 @@ Inclosa també a \`run-uc058-implementation-offline.php\`.
 La verificació final exigeix un correu nou rebut a QA i, quan estigui
 autoritzat, la còpia del mateix missatge a resguard.
 
+## CURS: còpia original íntegra del 2026 amb dades fiscals (correcció)
+
+La redacció reconstruïda inicialment per la PR #1754 **no reproduïa la
+confirmació de matrícula del codi original**. La referència correcta és
+\`original/web/realitzaPagamentAutomatic.php\`, especialment el bloc de
+\`textDadesAccesCampus\` i la plantilla
+\`original/web/templates/dades/pagaments/dadesComanda.php\`.
+
+La confirmació nova de CURS recupera ara:
+
+1. El paràgraf inicial, amb títol i dates de l'edició en català
+   (\`1 de desembre del 2026\` al \`22 de desembre del 2026\`).
+2. Requadre de l'original, en el mateix ordre: N. de comanda, concepte,
+   correu electrònic autoritzat, import, resultat, **data i hora**.
+   S'afegeix la referència de **factura** sense retirar cap camp anterior.
+3. El llistat d'accés al campus dels alumnes que cursen per primera
+   vegada i dels que ja tenen usuari. Quan l'operació signada és
+   anterior a l'inici del curs, es restauren literalment les instruccions
+   de **dos dies laborables abans**, la ruta **«Els meus cursos»** i
+   l'avís de quan quedarà plenament activa l'aula.
+4. L'assumpte recupera \`Confirmació matrícula | DS_ORDER | data\`,
+   amb data obtinguda del banc (no del cron). El PDF fiscal verificat
+   continua adjunt al mateix SMTP amb BCC a resguard segons política.
+5. Fraccionament: les quantitats indicades són les del cobrament
+   confirmat i la projecció congelada, mai el saldo mutable posterior.
+
+**Font de veritat temporal:** \`CoursePaymentMailEvidence\` consulta
+\`redsys_payment_intent.SNAPSHOT_JSON\` (signat/validat en el procés
+de compra), \`payment_transaction\` amb \`CHARGE CONFIRMED\` i
+\`redsys_notifications\` validada; utilitza
+\`ConfirmedRedsysReceiptDate\` per comprovar la data/hora real signada
+(\`Ds_Date\`, \`Ds_Hour\`) contra \`DATA_MOVIMENT\`. Cap dada es
+construeix amb \`now()\` ni rellegint \`WEB.curs\`.
+
+Això també corregeix els **PENDING antics** que no tenien
+\`mail_details\`: s'enriqueix una còpia en memòria amb la mateixa
+informació immutable del primer intent. No es modifica la fila original.
+El worker torna a validar aquesta evidència després de \`claim\`, abans
+d'obrir el transport SMTP. Si el banc o les dates de l'intent no es
+poden demostrar, el correu es reté amb un error preenviament; no
+s'enviarà una confirmació incompleta ni s'inventarà la data.
+
+Les condicions de campus es determinen **a la data del pagament**,
+no a la data del cron. Si el cobrament és posterior a l'inici, no
+s'envia cap promesa obsoleta d'obertura futura. No es reprodueixen
+promocions novell ni enllaços de pagament fraccionat que requereixin
+secrets, concessions o tokens no presents a l'outbox confirmat.
+
+Proves preparades (només offline, cap SMTP):
+\`php sif/tests/run-uc058-original-course-full-template-no-db.php\`,
+integrades al runner general \`run-uc058-implementation-offline.php\`.
+Revisar també una recepció real a la bústia QA i, quan correspongui,
+la còpia BCC a resguard. \`SENT\` no es reenvia automàticament.
+
 ## Còpia real en cada entorn
 
 En **producció**, el BCC de pagament confirmat a
