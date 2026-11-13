@@ -155,6 +155,14 @@ $assert($result['eligible_messages']===4
     && $result['review']===0,
     'resguard plus debt + two denied emails without writes');
 $assert($db->reads===4,'read-only planner uses two bounded candidates plus origin and schema');
+$originalUsoc = json_decode($db->accepted[0]['PAYLOAD_JSON'], true);
+$originalUsoc['source_type'] = 'USOC_ALUMNE';
+$db->accepted[0]['PAYLOAD_JSON'] = json_encode($originalUsoc, JSON_THROW_ON_ERROR);
+$result = $planner->run($db,'2026-11-11 00:00:00',false,20);
+$assert($result['review'] === 0 && $result['eligible_messages'] === 4,
+    'USOC course payment also plans a Resguard copy');
+$originalUsoc['source_type'] = 'CURS';
+$db->accepted[0]['PAYLOAD_JSON'] = json_encode($originalUsoc, JSON_THROW_ON_ERROR);
 
 $db->accepted[0]['SIGNATURE_VALID']=0;
 $result=$planner->run($db,'2026-11-11 00:00:00',false,20);
