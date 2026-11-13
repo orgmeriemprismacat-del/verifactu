@@ -73,8 +73,8 @@ $courseMail = OriginalPaymentMailTemplate::course([
     'payment_status' => 'PAID',
     'mail_details' => $courseDetails,
 ], 'Marta');
-$check(str_contains($courseMail['html'], '2 de novembre de 2026')
-    && str_contains($courseMail['html'], '14 de febrer de 2027')
+$check(str_contains($courseMail['html'], '2 de novembre del 2026')
+    && str_contains($courseMail['html'], '14 de febrer del 2027')
     && str_contains($courseMail['html'], 'Benvolgut/da Marta')
     && str_contains($courseMail['text'], 'A2026/002930'),
     'CURS title, exact start/end dates, buyer name and fiscal reference');
@@ -94,8 +94,8 @@ $packMail = OriginalPaymentMailTemplate::pack([
 ], 'Júlia', '125.00', ['A2026/10']);
 $check(str_contains($packMail['html'], 'Neuroeducació')
     && str_contains($packMail['html'], 'Altes capacitats')
-    && str_contains($packMail['html'], '20 de desembre de 2026')
-    && str_contains($packMail['html'], '10 de gener de 2027')
+    && str_contains($packMail['html'], '20 de desembre del 2026')
+    && str_contains($packMail['html'], '10 de gener del 2027')
     && str_contains($packMail['html'], 'Benvolgut/da Júlia')
     && str_contains($packMail['text'], '202600000002'),
     'PACK reproduces course list, start/end, buyer name and order');
@@ -155,7 +155,7 @@ $groupMail = OriginalPaymentMailTemplate::group([
 ], 'Núria');
 $check(str_contains($groupMail['subject'], 'Aprenentatge cooperatiu')
     && str_contains($groupMail['html'], 'Benvolgut/da Núria')
-    && str_contains($groupMail['html'], '1 de febrer de 2027')
+    && str_contains($groupMail['html'], '1 de febrer del 2027')
     && str_contains($groupMail['text'], '75.00 EUR')
     && !str_contains($groupMail['html'], 'NEVER-LEAK-PARTICIPANT-INVOICE')
     && !str_contains($groupMail['text'], 'NEVER-LEAK-PARTICIPANT-INVOICE'),

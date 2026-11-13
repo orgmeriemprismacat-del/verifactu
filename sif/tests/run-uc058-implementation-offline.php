@@ -35,6 +35,7 @@ $files = [
     'run-uc058-original-payment-resguard-no-db.php',
     'run-uc058-original-corporate-signature-no-db.php',
     'run-uc058-original-mail-details-no-db.php',
+    'run-uc058-original-course-full-template-no-db.php',
     'run-uc058-outbox-pdo-guards-no-db.php',
     'run-uc058-uc111-journal-membership-no-db.php',
     'run-uc058-outbox-enqueue-idempotency-no-db.php',

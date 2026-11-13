@@ -184,6 +184,17 @@ namespace Prisma\Sif\Database {
     }
 }
 namespace Prisma\Sif\Service {
+    // This isolated worker probe intentionally tests SMTP/claim fences, not
+    // the real signed bank source. The real evidence service is exercised
+    // by run-uc058-original-course-full-template-no-db.php with fake PDO.
+    final class CoursePaymentMailEvidence {
+        public function forConfirmed(
+            \PDO $db, array $row, array $payload, string $email
+        ): array {
+            \Prisma\Sif\Tests\Uc058\event('MAIL_EVIDENCE_READ');
+            return $payload;
+        }
+    }
     final class NotificationOutboxDeliveryService {
         public function __construct(mixed $uuids) {}
         public function claim(mixed ...$arguments): array {
