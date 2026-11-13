@@ -71,6 +71,15 @@ final class CourseLegacyNoticePolicy
     public static function forAccepted(array $signedSnapshot, array $payload): array
     {
         $codes = array_keys(self::ACCEPTED);
+        // The canonical payment mail now sends its mandatory archive copy
+        // in the SAME SMTP transaction. Do not also enqueue a separate
+        // accepted RESGUARD message through the legacy staff-notice planner.
+        // Denied payments keep their own independent recipient policy.
+        if (PaymentResguardCopyPolicy::shouldArchive(
+            (string) getenv('SIF_ENV'), true
+        )) {
+            $codes = array_values(array_diff($codes, ['COURSE_TPV_RESGUARD']));
+        }
         if (self::debtPaid($signedSnapshot, $payload)) {
             $codes[] = 'COURSE_TPV_MOROSITAT';
         }
