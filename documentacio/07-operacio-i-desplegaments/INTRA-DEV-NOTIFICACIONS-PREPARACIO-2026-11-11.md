@@ -37,5 +37,5 @@ La campana i la safata únicament es mostren als usuaris amb permís real a `apa
 - Lectura/descart no equival a resolució. No s'exposen NIF, XML, claus, credencials, cossos dels correus ni detalls fiscals a les notificacions.
 - Si es volen audiències diferents per error de facturació, acadèmic, tècnic o seguretat, decidir-ne permisos per categoria abans d'augmentar rols públics.
 
-**Decisió canònica:** `00-control/01-governanca/DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01.md`.  
+**Decisió canònica:** `00-control/01-governanca/DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01.md`.
 **Estats:** documentat i implementat en branca; proves al servidor pendents; no desplegat.

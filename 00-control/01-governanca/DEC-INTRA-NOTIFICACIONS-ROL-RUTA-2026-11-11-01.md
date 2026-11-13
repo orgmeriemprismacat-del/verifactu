@@ -1,8 +1,8 @@
 # DEC-INTRA-NOTIFICACIONS-ROL-RUTA-2026-11-11-01
 
-**Data:** 2026-11-11  
-**Estat:** ACORDADA en els requisits de rols i ruta neta.  
-**Origen:** «les notificacions haurien de dependre d'un rol» i «els apartats no tenen .php. Son apartats amb noms que després des de Intranet.php es recondueix a la programacio».  
+**Data:** 2026-11-11
+**Estat:** ACORDADA en els requisits de rols i ruta neta.
+**Origen:** «les notificacions haurien de dependre d'un rol» i «els apartats no tenen .php. Son apartats amb noms que després des de Intranet.php es recondueix a la programacio».
 **Lliurament:** PR #1691 DRAFT, sense merge, desplegament, SQL o flags.
 
 ## Regla aprovada
