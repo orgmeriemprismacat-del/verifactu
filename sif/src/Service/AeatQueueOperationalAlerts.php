@@ -91,6 +91,25 @@ final class AeatQueueOperationalAlerts
             $unresolved = (int) $metrics['unresolved_dead_letter'];
         }
 
+        // Only PROVEN terminal rejections may be continued for delivery.
+        // They remain unresolved fiscal incidents, so "unresolved_dead_letter"
+        // deliberately does not fall to zero. New metrics expose the separate
+        // blocking count. Legacy callers without both fields fail closed.
+        $blocking = $unresolved;
+        if (array_key_exists('continued_terminal', $metrics)
+            || array_key_exists('blocked_terminal', $metrics)) {
+            if (!array_key_exists('continued_terminal', $metrics)
+                || !array_key_exists('blocked_terminal', $metrics)
+                || !$this->isNonNegativeCounter($metrics['continued_terminal'])
+                || !$this->isNonNegativeCounter($metrics['blocked_terminal'])
+                || (int) $metrics['continued_terminal'] > $unresolved
+                || (int) $metrics['blocked_terminal'] !==
+                    $unresolved - (int) $metrics['continued_terminal']) {
+                throw new \InvalidArgumentException('Invalid AEAT terminal continuation counters.');
+            }
+            $blocking = (int) $metrics['blocked_terminal'];
+        }
+
         // Independent SELECTs may straddle a concurrent claim/recovery. Use
         // the ordered head conservatively as well as the aggregate counters.
         if (!array_key_exists('head', $metrics) || (!is_array($metrics['head']) && $metrics['head'] !== null)) {
@@ -125,7 +144,7 @@ final class AeatQueueOperationalAlerts
         }
 
         $alerts = [];
-        $deadLetterCount = max($unresolved, $headStatus === 'DEAD_LETTER' ? 1 : 0);
+        $deadLetterCount = max($blocking, $headStatus === 'DEAD_LETTER' ? 1 : 0);
         if ($deadLetterCount >= $deadLetterThreshold) {
             $alerts[] = 'DEAD_LETTER_THRESHOLD';
         } elseif ($headStatus === 'DEAD_LETTER') {
