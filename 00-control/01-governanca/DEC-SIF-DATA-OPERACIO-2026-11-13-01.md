@@ -11,7 +11,7 @@ La base `factura` ja tenia `DATA_OPERACIO DATETIME NULL`; `InvoiceRepository::in
 
 ## Contracte tècnic aprovat
 
-1. La data d'operació forma part del **snapshot fiscal immutable** i de la mateixa transacció d'emissió `factura` + registre fiscal + `fiscal_queue` + relacions. `factura.DATA_OPERACIO` copia exactament `invoice.operation_date` del snapshot congelat, mai un input mutable separat ni la data del worker.
+1. La data d'operació forma part del **snapshot fiscal immutable** i de la mateixa transacció d'emissió `factura` + registre fiscal + `fiscal_queue` + relacions. `factura.DATA_OPERACIO` desa el mateix dia de `invoice.operation_date` del snapshot congelat, a les 00:00:00 per compatibilitat amb la columna `DATETIME`, mai un input mutable separat ni la data del worker.
 2. Quan el **planificador canònic del cobrament CURS** ha qualificat un cobrament validat com a `ADVANCE`, l'emissor pren el dia de `DS_DATE/DS_HOUR` de l'envolupant Redsys comprovada per signatura i vinculada al `DS_ORDER`; no utilitza `CREATED_AT` del callback com a prova substitutiva.
 3. Per a `INSTALLMENT_INVOICE`, `FULL_PAYMENT_INVOICE` i altres prestacions no qualificades com a bestreta, el cobrament **no s'equipara automàticament** a la data del servei. La data d'inici del curs tampoc no acredita la data efectiva de prestació. Una data expressa de l'operació en un flux manual requereix validació i font justificable.
 4. Es permet `null` quan no s'ha acreditat una data diferenciada, sense inventar-ne cap. Una data aportada ha de ser `YYYY-MM-DD`, calendàriament possible i no posterior a la data real d'emissió `Europe/Madrid`; dades invàlides impedeixen el segellat. La data de cobrament independent continua a `payment_transaction.DATA_MOVIMENT`.
@@ -26,7 +26,7 @@ La base `factura` ja tenia `DATA_OPERACIO DATETIME NULL`; `InvoiceRepository::in
 
 ## Evidència, comprovacions i publicació
 
-**Àmbit tècnic:** `sif/src/Service/InvoiceOperationDate.php`, `sif/src/Aeat/FiscalSnapshotFactory.php`, `sif/src/Repository/InvoiceRepository.php`, `sif/src/Service/RedsysCourseInvoiceService.php`, `sif/src/Service/ManualCourseInvoicePayloadBuilder.php`; script de regressió `sif/tests/run-uc023-operation-date-and-family-no-db.php`.
+**Àmbit tècnic:** `sif/src/Service/InvoiceOperationDate.php`, `sif/src/Aeat/FiscalSnapshotFactory.php`, `sif/src/Repository/InvoiceRepository.php`, `sif/src/Service/RedsysCourseInvoiceService.php`, `sif/src/Service/ManualCourseInvoicePayloadBuilder.php`, `intranet/public/js/alumnes-factura.js`; scripts de regressió `sif/tests/run-uc023-operation-date-and-family-no-db.php` i `intranet/tests/uc023-invoice-family-operation-date.test.cjs`.
 
 **Font normativa:** art. 6.1.i del RD 1619/2012 (factura completa), que exigeix indicar la data de l'operació o del cobrament anticipat quan sigui diferent de l'expedició, i documentació AEAT de contingut de registre VERI*FACTU.  
 - https://www.boe.es/eli/es/rd/2012/11/30/1619  
