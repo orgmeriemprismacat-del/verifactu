@@ -10,17 +10,17 @@ Totes les tasques utilitzen PHP CLI, sense arguments, periodicitat d'un minut: *
 | --- | --- |
 | Redsys | scripts/comvive-redsys-queue-cron.php |
 | PDF fiscal | scripts/comvive-postpayment-pdf.php |
-| AEAT TEST | scripts/comvive-postpayment-aeat-test.php |
+| AEAT TEST | scripts/comvive-postpayment-aeat-worker.php |
 | Correu de pagament CURS | scripts/comvive-postpayment-course-mail.php |
 | Rebut de pagament PACK/GRUP | scripts/comvive-postpayment-receipt-mail.php |
 
-IMPORTANT: run-aeat-worker.php sense --send-test no envia res, perquè el worker canònic exigeix el mode. La tasca de PAY-DEV ha de fer servir comvive-postpayment-aeat-test.php (wrapper que passa --send-test).
+IMPORTANT: run-aeat-worker.php sense --send-test no envia res. Comvive PAY-DEV fa servir el nom estable comvive-postpayment-aeat-worker.php, sense arguments. Delega a comvive-postpayment-aeat-test.php, que passa --send-test internament i manté els flags i el log de DEV. No és un llançador de producció. No canviar manualment noms ni eliminar l'original.
 
 Comandes exactes:
 
     php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-redsys-queue-cron.php > /dev/null
     php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-postpayment-pdf.php > /dev/null
-    php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-postpayment-aeat-test.php > /dev/null
+    php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-postpayment-aeat-worker.php > /dev/null
     php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-postpayment-course-mail.php > /dev/null
     php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-postpayment-receipt-mail.php > /dev/null
 
