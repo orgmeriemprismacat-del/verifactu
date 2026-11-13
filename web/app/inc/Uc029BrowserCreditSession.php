@@ -60,6 +60,20 @@ final class Uc029BrowserCreditSession
         return $state;
     }
 
+    /** The opaque code must not be consumed without the original browser. */
+    public static function assertPendingState(string $state): void
+    {
+        self::open();
+        $pending=$_SESSION['UC029_LOGIN']??null;
+        if (!is_array($pending) || !is_int($pending['expires_at']??null)
+            || time()>=$pending['expires_at']
+            || !is_string($pending['state_hash']??null)
+            || !hash_equals($pending['state_hash'],Uc029BrowserCreditProtocol::state($state))) {
+            throw new RuntimeException('UC029_BROWSER_DENIED',403);
+        }
+        session_write_close();
+    }
+
     public static function complete(string $state, array $claim): string
     {
         self::open();
