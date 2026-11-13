@@ -565,6 +565,74 @@ try {
 	}
 
 	/* ######################################################################### */
+	// Same DEV SMTP isolation as CURS, but validate *before* reserving IDPAG.
+	// No SMTP identity is ever loaded from env: authentication stays in WEB.params.
+	$uc107PackStage = 'SMTP_DEV_PREFLIGHT';
+	if (getenv('SIF_ENV') === 'development') {
+		$packSmtpMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+		if (!in_array($packSmtpMode, ['mock', 'sink', 'redirect'], true)) {
+			throw new RuntimeException('PACK_SMTP_DEV_CONFIG_UNAVAILABLE', 503);
+		}
+		if ($packSmtpMode === 'redirect') {
+			$packSmtpTestInbox = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
+			if ($packSmtpTestInbox === '' || filter_var($packSmtpTestInbox, FILTER_VALIDATE_EMAIL) === false
+				|| strpbrk($packSmtpTestInbox, "\\r\\n") !== false) {
+				throw new RuntimeException('PACK_SMTP_DEV_CONFIG_UNAVAILABLE', 503);
+			}
+			unset($packSmtpTestInbox);
+		}
+	}
+	// Original SMTP profiles are validated before IDPAG and UC107 receipts;
+	// failed/missing params must not reserve another commercial identifier.
+	//buscar el username i el password d'autentificació de prisma
+	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+	$stmt=$connexio->prepare($cnsParam);
+	if (!$stmt || !$stmt->bind_param("s", $tipusParam)) {
+		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+	}
+
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
+	$uc107PackStage = 'SMTP_CREDENTIALS_COPY';
+	// A second execute() requires a buffered/drained previous SELECT (mysqli errno 2014).
+	// Retain the two originally approved params identities, without SMTP fallbacks.
+	if (!$stmt->execute() || !$stmt->store_result()
+		|| $stmt->num_rows !== 1
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+	}
+	$autentificacioInscripcio = explode('|', (string) $valor);
+	if (count($autentificacioInscripcio) < 3
+		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
+		|| trim($autentificacioInscripcio[2]) === '') {
+		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+	}
+	$usernameInsc = $autentificacioInscripcio[0];
+	$passwordInsc = $autentificacioInscripcio[1];
+	$nameUserInsc = $autentificacioInscripcio[2];
+
+	$stmt->free_result();
+	$valor = null;
+	$tipusParam = 'autentificacioInscripcio';
+	$uc107PackStage = 'SMTP_CREDENTIALS_PRIMARY';
+	if (!$stmt->execute() || !$stmt->store_result()
+		|| $stmt->num_rows !== 1
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+	}
+	$autentificacioInscripcio = explode('|', (string) $valor);
+	if (count($autentificacioInscripcio) < 3
+		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
+		|| trim($autentificacioInscripcio[2]) === '') {
+		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+	}
+	$username = $autentificacioInscripcio[0];
+	$password = $autentificacioInscripcio[1];
+	$nameUser = $autentificacioInscripcio[2];
+
+	$connexio->closeStmt();
+
+	/* ######################################################################### */
 	// Preserve REQUEST_ID replay above; new requests share every component lock
 	// with ordinary/USOC enrollment writers, in deterministic order.
 	$uc107Attempted = true;
@@ -705,47 +773,6 @@ try {
 
 	/* ######################################################################### */
 
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-	$uc107PackStage = 'SMTP_CREDENTIALS_COPY';
-	// A second execute() requires a buffered/drained previous SELECT (mysqli errno 2014).
-	// Retain the two originally approved params identities, without SMTP fallbacks.
-	if (!$stmt->execute() || !$stmt->store_result()
-		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
-		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
-	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === '') {
-		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
-	}
-	$usernameInsc = $autentificacioInscripcio[0];
-	$passwordInsc = $autentificacioInscripcio[1];
-	$nameUserInsc = $autentificacioInscripcio[2];
-
-	$stmt->free_result();
-	$valor = null;
-	$tipusParam = 'autentificacioInscripcio';
-	$uc107PackStage = 'SMTP_CREDENTIALS_PRIMARY';
-	if (!$stmt->execute() || !$stmt->store_result()
-		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
-		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
-	}
-	$autentificacioInscripcio = explode('|', (string) $valor);
-	if (count($autentificacioInscripcio) < 3
-		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === '') {
-		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
-	}
-	$username = $autentificacioInscripcio[0];
-	$password = $autentificacioInscripcio[1];
-	$nameUser = $autentificacioInscripcio[2];
-
-	$connexio->closeStmt();
 
 	/* ######################################################################### */
 
@@ -1012,8 +1039,9 @@ try {
 				$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 				$stmt=$connexio->prepare($insertMailing);
 				$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
-				$stmt->execute();
-				$stmt->fetch();
+				if (!$stmt->execute()) {
+					throw new RuntimeException('PACK_POSTCOMMIT_MAILING_INSERT_FAILED');
+				}
 			}
 			$connexio->closeStmt();
 		}
@@ -1033,8 +1061,9 @@ try {
 			$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 			$stmt=$connexio->prepare($insertMailing);
 			$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
-			$stmt->execute();
-			$stmt->fetch();
+			if (!$stmt->execute()) {
+				throw new RuntimeException('PACK_POSTCOMMIT_LOCATION_INSERT_FAILED');
+			}
 		}
 		$connexio->closeStmt();
 	}
@@ -1098,6 +1127,18 @@ catch(Throwable $e) {
 		error_log('UC015_PACK_COMMIT_OUTCOME_UNKNOWN ' . get_class($e));
 		http_response_code(409);
 		echo 'No es pot determinar encara l’estat de la inscripció. Contacta amb secretaria abans de tornar a provar-la.';
+	}
+	else if ($uc107FailureTag === 'PACK_SMTP_DEV_CONFIG_UNAVAILABLE'
+		|| $uc107FailureTag === 'PACK_SMTP_CREDENTIALS_UNAVAILABLE') {
+		// Fail before IDPAG/UC107 SMTP. No legacy renderer or real-recipient fallback.
+		error_log('UC015_PACK_SMTP_PREFLIGHT_REFUSED tag=' . $uc107FailureTag);
+		if (isset($connexio)) {
+			try { $connexio->desconectarBD(); } catch (Throwable $closeError) {
+				error_log('UC015_PACK_SMTP_PREFLIGHT_CLOSE_FAILED');
+			}
+		}
+		http_response_code(503);
+		echo 'Error: el correu d’inscripció no està configurat correctament a proves. Contacta amb Secretaria.';
 	}
 	else if ($uc087SchemaPreflightPending) {
 		// The legacy error renderer sends support mail. Schema unavailability
