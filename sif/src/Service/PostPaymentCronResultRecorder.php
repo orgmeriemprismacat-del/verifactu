@@ -182,6 +182,34 @@ final class PostPaymentCronResultRecorder
                 }
             }
             if ($role === 'AEAT_TEST') {
+                // The worker returning ok=true means its queue item was
+                // processed, NOT that the AEAT accepted the fiscal record.
+                // Keep the historical outer cron status for compatibility,
+                // but expose a strict, redacted terminal result. The AEAT
+                // error description may include the recipient's NIF/name:
+                // NEVER copy response bodies, error messages or raw XML here.
+                $aeatStatus = $payload['aeat_status'] ?? null;
+                if (is_string($aeatStatus) && in_array($aeatStatus, [
+                    'ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED',
+                ], true)) {
+                    $summary['worker_result']['status'] = 'AEAT_' . $aeatStatus;
+                    $summary['worker_result']['aeat_status'] = $aeatStatus;
+                    $summary['worker_result']['aeat_accepted'] =
+                        $aeatStatus !== 'REJECTED';
+                    $summary['worker_result']['requires_review'] =
+                        ($payload['requires_review'] ?? false) === true
+                        || $aeatStatus !== 'ACCEPTED';
+                }
+                $queueStatus = $payload['queue_status'] ?? null;
+                if (is_string($queueStatus) && in_array($queueStatus, [
+                    'PENDING', 'PROCESSING', 'RETRY', 'REVIEW', 'SENT', 'DEAD_LETTER',
+                ], true)) {
+                    $summary['worker_result']['queue_status'] = $queueStatus;
+                }
+                if (is_int($payload['queue_id'] ?? null)
+                    && $payload['queue_id'] > 0) {
+                    $summary['worker_result']['queue_id'] = $payload['queue_id'];
+                }
                 $policy = $payload['schema_policy'] ?? null;
                 if (is_string($policy) && in_array($policy, [
                     'AEAT_OPERATIONAL_TEST',
