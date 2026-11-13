@@ -52,7 +52,9 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
      */
     public static function withDevBanner(string $html, string $recipient): string
     {
-        $banner = '<p style="margin:0 0 12px 0;">Simulació DEV. Destinatari previst: '
+        $banner = '<p style="font:15px/1.6 Arial,Helvetica,sans-serif;'
+            . 'color:#30343b;margin:0 0 12px 0;">'
+            . 'Simulació DEV. Destinatari previst: '
             . htmlspecialchars($recipient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             . '</p>';
         $body = [];
