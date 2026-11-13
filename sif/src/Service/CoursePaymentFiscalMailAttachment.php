@@ -48,7 +48,11 @@ final class CoursePaymentFiscalMailAttachment
             throw SifException::conflict('Course mail invoice is not fiscally issued');
         }
         $aeat = strtoupper(trim((string) ($invoice['ESTAT_AEAT'] ?? '')));
-        if ($aeat !== 'ACCEPTED') {
+        // AEAT has registered both statuses. ACCEPTED_WITH_ERRORS still
+        // requires fiscal subsanation, but must not withhold the already
+        // confirmed payment receipt and verified, immutable invoice PDF.
+        // REJECTED / REVIEW / PENDING remain blocked from fiscal PDF mail.
+        if (!self::isAeatRegistered($aeat)) {
             return ['ready' => false, 'reason' => self::aeatHoldReason($aeat)];
         }
 
@@ -108,12 +112,30 @@ final class CoursePaymentFiscalMailAttachment
         ];
     }
 
+    /**
+     * Successful AEAT registration status, distinct from clean fiscal data.
+     * An accepted-with-errors record is still a registered record; its
+     * incident/subsanation workflow continues independently of SMTP.
+     */
+    public static function isAeatRegistered(string $status): bool
+    {
+        return in_array(
+            strtoupper(trim($status)),
+            ['ACCEPTED', 'ACCEPTED_WITH_ERRORS'],
+            true
+        );
+    }
+
     public static function aeatHoldReason(string $status): string
     {
-        return match ($status) {
+        // A registered invoice must never be labelled as a blocked mail.
+        if (self::isAeatRegistered($status)) {
+            throw new \LogicException('An AEAT-registered invoice has no mail hold reason');
+        }
+        return match (strtoupper(trim($status))) {
             'PENDING', 'QUEUED', 'RETRY', 'PROCESSING' => 'WAIT_AEAT',
-            'ACCEPTED_WITH_ERRORS', 'REJECTED', 'REVIEW',
-            'DEAD_LETTER', 'ERROR', 'NO_VERIFACTU' => 'REVIEW_AEAT',
+            'REJECTED', 'REVIEW', 'DEAD_LETTER',
+            'ERROR', 'NO_VERIFACTU' => 'REVIEW_AEAT',
             default => 'REVIEW_AEAT',
         };
     }

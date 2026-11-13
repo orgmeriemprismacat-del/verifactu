@@ -1,4 +1,6 @@
 <?php
+// Match CURS/PACK: keep headers mutable despite legacy includes/output.
+ob_start(static function (string $body): string { return trim($body); });
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
 /**
@@ -172,6 +174,12 @@ try {
         // student identity locks, never after the commercial commit.
         http_response_code(409);
         echo 'Error: les dades documentals d un participant entren en conflicte amb una matricula existent.';
+    } elseif ($error instanceof RuntimeException
+        && $error->getMessage() === 'UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE') {
+        // Mode or test inbox invalid; no IDPAG, academic INSERT or SMTP was attempted.
+        error_log('UC118_GROUP_SMTP_DEV_PREFLIGHT_REFUSED');
+        http_response_code(503);
+        echo 'Error: el correu de proves no esta configurat correctament. Contacta amb Secretaria.';
     } elseif ($error instanceof DomainException
         && in_array($error->getMessage(), array(
             'UC118_GROUP_OFFER_STALE',

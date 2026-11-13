@@ -183,7 +183,60 @@ final class PostPaymentCronResultRecorder
                     }
                 }
             }
+            if ($role === 'COURSE_SMTP_QA' && is_array($payload['results'] ?? null)) {
+                // The CURS script's "processed" counts inspected notices, not
+                // successful SMTP deliveries. Expose only coarse totals, never
+                // recipient, invoice, payload, UUID or SMTP provider messages.
+                $mailCounts = [
+                    'smtp_sent' => 0,
+                    'waiting_aeat' => 0,
+                    'waiting_pdf' => 0,
+                    'pending_other' => 0,
+                    'review' => 0,
+                ];
+                foreach (array_slice($payload['results'], 0, 20) as $item) {
+                    if (!is_array($item)) continue;
+                    $state = $item['status'] ?? null;
+                    $reason = $item['reason'] ?? null;
+                    if ($state === 'SENT' && ($item['ok'] ?? null) === true) {
+                        $mailCounts['smtp_sent']++;
+                    } elseif ($state === 'PENDING' && $reason === 'WAIT_AEAT') {
+                        $mailCounts['waiting_aeat']++;
+                    } elseif ($state === 'PENDING' && $reason === 'WAIT_PDF') {
+                        $mailCounts['waiting_pdf']++;
+                    } elseif ($state === 'PENDING' && $reason === 'REVIEW_AEAT') {
+                        $mailCounts['review']++;
+                    } elseif ($state === 'PENDING') {
+                        $mailCounts['pending_other']++;
+                    } else {
+                        $mailCounts['review']++;
+                    }
+                }
+                $summary['worker_result']['mail'] = $mailCounts;
+            }
             if ($role === 'AEAT_TEST') {
+                // Distinguish a successful worker invocation from an accepted
+                // AEAT registration. No raw response text or fiscal identities.
+                $aeatStatus = $payload['aeat_status'] ?? null;
+                if (is_string($aeatStatus) && in_array($aeatStatus, [
+                    'ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED',
+                ], true)) {
+                    $summary['worker_result']['status'] = 'AEAT_' . $aeatStatus;
+                    $summary['worker_result']['aeat_status'] = $aeatStatus;
+                    $summary['worker_result']['aeat_accepted'] = $aeatStatus !== 'REJECTED';
+                    $summary['worker_result']['requires_review'] =
+                        ($payload['requires_review'] ?? null) === true
+                        || $aeatStatus !== 'ACCEPTED';
+                }
+                if (is_int($payload['queue_id'] ?? null) && $payload['queue_id'] > 0) {
+                    $summary['worker_result']['queue_id'] = $payload['queue_id'];
+                }
+                $queueStatus = $payload['queue_status'] ?? null;
+                if (is_string($queueStatus) && in_array($queueStatus, [
+                    'PENDING', 'PROCESSING', 'RETRY', 'REVIEW', 'SENT', 'DEAD_LETTER',
+                ], true)) {
+                    $summary['worker_result']['queue_status'] = $queueStatus;
+                }
                 $policy = $payload['schema_policy'] ?? null;
                 if (is_string($policy) && in_array($policy, [
                     'AEAT_OPERATIONAL_TEST',
