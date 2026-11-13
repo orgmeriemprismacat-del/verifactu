@@ -80,16 +80,6 @@ final class CourseLegacyNoticeOutboxPlanner
                    NOT EXISTS (
                        SELECT 1 FROM notification_outbox staged
                        WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_GESTIO|ORDER:', i.DS_ORDER)
-                   )
-                   OR NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_SUPORT|ORDER:', i.DS_ORDER)
-                   )
-                   OR NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
                            CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_RESGUARD|ORDER:', i.DS_ORDER)
                    )
                    OR (
@@ -146,11 +136,6 @@ final class CourseLegacyNoticeOutboxPlanner
                AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
                AND (
                    NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_GESTIO|ORDER:', i.DS_ORDER)
-                   )
-                   OR NOT EXISTS (
                        SELECT 1 FROM notification_outbox staged
                        WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
                            CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_RESGUARD|ORDER:', i.DS_ORDER)
