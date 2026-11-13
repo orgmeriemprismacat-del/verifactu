@@ -26,14 +26,14 @@ try {
     $request = RecipientScopedBillingConfirmation::requireConfirmed($sourceType, (int) $rawIdpag, $token, $nonce);
     // Preflight all gateway settings before the SIF can reserve a bank order.
     $gateway = CourseRedsysGatewayGuard::fromEnvironment();
-    $merchant = trim((string) getenv('REDSYS_MERCHANT_CODE'));
-    $terminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
+    $merchant = trim((string) getenv('SIF_REDSYS_MERCHANT_CODE'));
+    $terminal = trim((string) getenv('SIF_REDSYS_TERMINAL'));
     $key = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
-    $callback = trim((string) (getenv('SIF_REDSYS_CALLBACK_URL') ?: PrismaPayUrls::url('/api/redsys/callback.php')));
+    $callback = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
     if (!preg_match('/^[0-9]{1,12}$/D', $merchant) || !preg_match('/^[0-9]{1,3}$/D', $terminal) || $key === '') {
         throw new RuntimeException('RECIPIENT_GATEWAY_UNAVAILABLE', 503);
     }
-    PrismaPayUrls::assertPayUrl($callback);
+    PrismaPayUrls::assertSignedRedsysCallbackUrl($callback);
     RecipientScopedGateway::assertCryptoReady($key);
     $request = RecipientScopedBillingConfirmation::forLaunch($sourceType, (int) $rawIdpag, $token, $nonce);
     $request['terminal'] = $terminal;
