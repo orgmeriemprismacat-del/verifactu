@@ -86,16 +86,20 @@ final class PaymentResguardReceiptComposer
         }
         $amount = PrismaPaymentEmailTemplate::euros((string) $payment['IMPORT']);
         $sourceCode = (string) $source['TEMPLATE_CODE'];
-        $isGroup = $sourceCode === 'GROUP_RECEIPT_CONFIRMED';
-        if (($original['source_type'] ?? null) !== ($isGroup ? 'GRUP' : 'PACK')) {
+        $isScoped = $sourceCode === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED';
+        $sourceType = (string) ($original['source_type'] ?? '');
+        $isGroup = $sourceType === 'GRUP';
+        if (!in_array($sourceType, ['PACK', 'GRUP'], true)
+            || (!$isScoped && $isGroup !== ($sourceCode === 'GROUP_RECEIPT_CONFIRMED'))) {
             throw new \RuntimeException('Resguard original receipt source type invalid');
         }
-        if ($isGroup || $sourceCode === 'PACK_RECEIPT_CONFIRMED') {
+        if ($isGroup || $sourceCode === 'PACK_RECEIPT_CONFIRMED' || $isScoped) {
             $frozenAmount = (string) ($original['receipt_amount'] ?? '');
             $allocations = $original['invoice_allocations'] ?? null;
             if ($frozenAmount !== (string) $payment['IMPORT']
                 || !is_array($allocations) || $allocations === []
-                || ($original['confirmation_scope'] ?? null) !== 'RECEIPT_ONLY') {
+                || ($original['confirmation_scope'] ?? null) !==
+                    ($isScoped ? 'RECIPIENT_RECEIPT_ONLY' : 'RECEIPT_ONLY')) {
                 throw new \RuntimeException('Resguard original receipt allocation scope invalid');
             }
             // The frozen allocations must STILL be exactly those of the
@@ -111,7 +115,7 @@ final class PaymentResguardReceiptComposer
 
         $title = $isGroup
             ? 'inscripció de grup'
-            : trim((string) ($original['pack_title'] ?? ''));
+            : ($isScoped ? 'pack' : trim((string) ($original['pack_title'] ?? '')));
         if ($title === '') {
             throw new \RuntimeException('Resguard lacks original title');
         }
@@ -120,7 +124,7 @@ final class PaymentResguardReceiptComposer
             'Aquesta confirmació acredita aquest cobrament, no necessàriament el pagament total de la inscripció.',
         ];
         if (!$isGroup) {
-            if ($sourceCode === 'PACK_RECEIPT_CONFIRMED') {
+            if ($sourceCode === 'PACK_RECEIPT_CONFIRMED' || $isScoped) {
                 foreach ($original['invoice_allocations'] as $invoice) {
                     $notes[] = 'Factura ' . (string) $invoice['num_visible'] . ': '
                         . PrismaPaymentEmailTemplate::euros((string) $invoice['amount']) . '.';
