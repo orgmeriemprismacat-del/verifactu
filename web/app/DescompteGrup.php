@@ -2680,6 +2680,12 @@ class DescompteGrup {
 		$connexio->closeStmt();
 
 		} catch (Throwable $groupAuxError) {
+			// Close a possibly pending mysqli result before updating the durable
+			// notification journal; otherwise errno 2014 can mask SMTP outcomes.
+			try { $connexio->closeStmt(); }
+			catch (Throwable $closeAuxError) {
+				error_log('UC118_GROUP_POSTCOMMIT_AUX_STMT_CLOSE_REVIEW');
+			}
 			error_log('UC118_GROUP_POSTCOMMIT_AUX_REVIEW class=' . get_class($groupAuxError));
 		}
 
