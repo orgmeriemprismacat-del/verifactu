@@ -2743,10 +2743,11 @@ class DescompteGrup {
 		$this->groupRequireSmtpAccepted($mailPersCont);
 			// echo "envia missatge dades de cada alumne a la cada alumnes<br />";
 		}
+				$groupMailStage = 'NOTIFICATION_JOURNAL';
 				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'SMTP_ACCEPTED');
 		} catch (Throwable $postCommitError) {
 			$groupSmtpFailed = true;
-			error_log('UC118_GROUP_POSTCOMMIT_SMTP_REVIEW stage=' . $groupMailStage
+			error_log('UC118_GROUP_POSTCOMMIT_REVIEW stage=' . $groupMailStage
 				. ' class=' . get_class($postCommitError));
 			try {
 				$this->groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'REVIEW_REQUIRED');
@@ -2764,7 +2765,8 @@ class DescompteGrup {
 				header('X-Prisma-Enrollment-Mail-Mode: ' . strtoupper($groupMode));
 				header('X-Prisma-Enrollment-Mail-Handoff: '
 					. ($groupMode === 'mock' ? 'NOT_SENT'
-						: ($groupSmtpFailed ? 'SMTP_FAILURE_REVIEW' : 'TRANSPORT_ACCEPTED_NOT_DELIVERED')));
+						: (($groupSmtpFailed && $groupMailStage === 'NOTIFICATION_JOURNAL' ? 'NOTIFICATION_REVIEW'
+							: ($groupSmtpFailed ? 'SMTP_FAILURE_REVIEW' : 'TRANSPORT_ACCEPTED_NOT_DELIVERED')))));
 			}
 		}
 		return $hashIdPag;
