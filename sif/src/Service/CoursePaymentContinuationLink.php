@@ -33,6 +33,10 @@ final class CoursePaymentContinuationLink
         if (($payload['source_type'] ?? null) !== 'CURS'
             || ($payload['payment_status'] ?? null) !== 'PARTIALLY_PAID'
             || !isset(self::HOSTS[$environment])
+            // PRE/PROD must not advertise a legacy bearer route before its
+            // canonical SIF source-revocation check is explicitly active.
+            || (in_array($environment, ['preproduction', 'production'], true)
+                && getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1')
         ) {
             return null;
         }
