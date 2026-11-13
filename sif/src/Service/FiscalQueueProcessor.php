@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Aeat\AeatError2004Policy;
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\AeatDeliveryUncertainException;
@@ -323,8 +324,7 @@ final class FiscalQueueProcessor
             'attempt_uuid' => $attemptUuid,
             'aeat_status' => $status,
             'queue_status' => $status === 'REJECTED' ? 'DEAD_LETTER' : 'SENT',
-            'requires_review' => ($response['requires_review'] ?? false) === true
-                || ($response['duplicate'] ?? false) === true || $status !== 'ACCEPTED',
+            'requires_review' => AeatError2004Policy::requiresReview($status, $response),
         ];
     }
 

@@ -57,19 +57,17 @@ final class ResponseParser
             default => throw new \RuntimeException('Unknown AEAT line state.'),
         };
         $duplicate = $xp->query('r:RegistroDuplicado', $line)->length !== 0;
-        return [
-            'status' => $status,
-            'response' => [
-                'estado_envio' => $xp->evaluate('string(r:EstadoEnvio)', $root),
-                'estado_registro' => $state,
-                'csv' => $xp->evaluate('string(r:CSV)', $root),
-                'flow_wait_seconds' => (int) $xp->evaluate('string(r:TiempoEsperaEnvio)', $root),
-                'error_code' => $xp->evaluate('string(r:CodigoErrorRegistro)', $line),
-                'error_message' => $xp->evaluate('string(r:DescripcionErrorRegistro)', $line),
-                'duplicate' => $duplicate,
-                'requires_review' => $duplicate || $status !== 'ACCEPTED',
-                'response_sha256' => hash('sha256', $xml),
-            ],
+        $response = [
+            'estado_envio' => $xp->evaluate('string(r:EstadoEnvio)', $root),
+            'estado_registro' => $state,
+            'csv' => $xp->evaluate('string(r:CSV)', $root),
+            'flow_wait_seconds' => (int) $xp->evaluate('string(r:TiempoEsperaEnvio)', $root),
+            'error_code' => $xp->evaluate('string(r:CodigoErrorRegistro)', $line),
+            'error_message' => $xp->evaluate('string(r:DescripcionErrorRegistro)', $line),
+            'duplicate' => $duplicate,
+            'response_sha256' => hash('sha256', $xml),
         ];
+        $response['requires_review'] = AeatError2004Policy::requiresReview($status, $response);
+        return ['status' => $status, 'response' => $response];
     }
 }

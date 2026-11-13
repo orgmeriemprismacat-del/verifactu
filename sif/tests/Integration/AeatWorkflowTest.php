@@ -885,4 +885,112 @@ final class AeatWorkflowTest
         Assert::same(1, $transport->calls);
     }
 
+    public function testAcceptedTimestamp2004PreservesAeatEvidenceAndAdvancesQueue(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload('AEAT-2004-ISOLATED-1'));
+        IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload('AEAT-2004-ISOLATED-2'));
+
+        $transport = new class implements AeatTransport {
+            public int $calls = 0;
+
+            public function send(array $payload): array
+            {
+                ++$this->calls;
+                $warning = $this->calls === 1;
+                $response = [
+                    'estado_envio' => $warning ? 'ParcialmenteCorrecto' : 'Correcto',
+                    'estado_registro' => $warning ? 'AceptadoConErrores' : 'Correcto',
+                    'csv' => 'SYNTHETIC-CSV-' . $this->calls,
+                    'error_code' => $warning ? '2004' : '',
+                    'duplicate' => false,
+                    'requires_review' => false,
+                    'flow_wait_seconds' => 60,
+                    'evidence_id' => (string) ($payload['_sif_submission_attempt']['evidence_id'] ?? ''),
+                    'response_sha256' => hash('sha256', 'synthetic-aeat-2004-' . $this->calls),
+                    'evidence_http_status' => 200,
+                ];
+                return [
+                    'status' => $warning ? 'ACCEPTED_WITH_ERRORS' : 'ACCEPTED',
+                    'response' => $response,
+                    'request_xml' => (new XmlCodec())->request($payload['aeat']),
+                ];
+            }
+        };
+
+        $worker = new SerialWorker($db, $transport);
+        $first = $worker->runOnce();
+        Assert::same('ACCEPTED_WITH_ERRORS', $first['aeat_status']);
+        Assert::same('SENT', $first['queue_status']);
+        Assert::same(false, $first['requires_review']);
+        $queue = $db->query('SELECT * FROM fiscal_queue ORDER BY ID LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('2004', $queue['AEAT_ERROR_CODE']);
+        Assert::same('SYNTHETIC-CSV-1', $queue['AEAT_CSV']);
+        Assert::same(
+            'ACCEPTED_WITH_ERRORS',
+            $db->query('SELECT ESTAT_AEAT FROM factura_registres ORDER BY FISCAL_ORDER LIMIT 1')->fetchColumn()
+        );
+        $remoteEvidence = json_decode(
+            $db->query('SELECT AEAT_RESPONSE_JSON FROM factura_registres ORDER BY FISCAL_ORDER LIMIT 1')->fetchColumn(),
+            true
+        );
+        Assert::same('2004', $remoteEvidence['error_code']);
+        Assert::same('AceptadoConErrores', $remoteEvidence['estado_registro']);
+        Assert::same(
+            0,
+            (int) $db->query(
+                "SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_ACCEPTED_WITH_ERRORS'"
+            )->fetchColumn()
+        );
+
+        // Only the synthetic test clock advances; production flow control is untouched.
+        $db->exec('UPDATE aeat_worker_state SET NEXT_SEND_AT = DATE_SUB(NOW(), INTERVAL 1 SECOND)');
+        $second = $worker->runOnce();
+        Assert::same('ACCEPTED', $second['aeat_status']);
+        Assert::same('SENT', $second['queue_status']);
+        Assert::same(2, $transport->calls);
+        Assert::same(2, (int) $db->query("SELECT COUNT(*) FROM fiscal_queue WHERE STATUS = 'SENT'")->fetchColumn());
+    }
+
+    public function testOtherAcceptedErrorAndDuplicate2004StillCreateIncidents(): void
+    {
+        foreach ([['2003', false], ['2004', true]] as [$errorCode, $duplicate]) {
+            $db = TestDatabase::fresh();
+            IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload('AEAT-2004-NEG-' . $errorCode . '-' . (int) $duplicate));
+            $transport = new class($errorCode, $duplicate) implements AeatTransport {
+                public function __construct(private string $code, private bool $duplicate) {}
+
+                public function send(array $payload): array
+                {
+                    return [
+                        'status' => 'ACCEPTED_WITH_ERRORS',
+                        'response' => [
+                            'estado_envio' => 'ParcialmenteCorrecto',
+                            'estado_registro' => 'AceptadoConErrores',
+                            'csv' => 'SYNTHETIC-CSV',
+                            'error_code' => $this->code,
+                            'duplicate' => $this->duplicate,
+                            'requires_review' => true,
+                            'flow_wait_seconds' => 60,
+                            'evidence_id' => (string) ($payload['_sif_submission_attempt']['evidence_id'] ?? ''),
+                            'response_sha256' => hash('sha256', 'synthetic-aeat-other-' . $this->code),
+                            'evidence_http_status' => 200,
+                        ],
+                        'request_xml' => (new XmlCodec())->request($payload['aeat']),
+                    ];
+                }
+            };
+
+            $result = (new SerialWorker($db, $transport))->runOnce();
+            Assert::same(true, $result['requires_review']);
+            Assert::same('SENT', $result['queue_status']);
+            Assert::same(
+                1,
+                (int) $db->query(
+                    "SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_ACCEPTED_WITH_ERRORS'"
+                )->fetchColumn()
+            );
+        }
+    }
+
 }
