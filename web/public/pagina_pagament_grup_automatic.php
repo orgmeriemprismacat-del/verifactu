@@ -17,7 +17,8 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		<meta charset="utf-8">
 		<meta http-equiv="X-UA-Compatible" content="IE=edge">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<?php include PrismaWebLayout::path('inc/buscarMetaTags.php');flush();?>
+		<title>Pagament segur | PrisMa</title>
+		<meta name="robots" content="noindex,nofollow,noarchive">
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
 		<script src="/js1619773569/jquery-3.5.1.min.js"></script>
 	</head>
