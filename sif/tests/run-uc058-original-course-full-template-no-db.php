@@ -136,9 +136,10 @@ $payload = [
     'num_visible' => 'A2026/002930',
     // Historical PENDING outbox: the earlier renderer omitted mail_details.
 ];
-$resolve = static function (array $sources, array $frozen = $payload) use (
-    $dsOrder, $uuid, $outbox, $email
+$resolve = static function (array $sources, ?array $frozen = null) use (
+    $dsOrder, $uuid, $outbox, $email, $payload
 ): array {
+    $frozen ??= $payload;
     $db = new OriginalCourseMailProbePdo($sources, $dsOrder, $uuid);
     return (new CoursePaymentMailEvidence())->forConfirmed(
         $db, $outbox, $frozen, $email
@@ -163,8 +164,7 @@ $check(str_contains($html, '<strong>1 de desembre del 2026</strong>')
     && str_contains($html, 'Hem rebut correctament el pagament de la matrícula del curs')
     && str_contains($html, $title),
     'intro matches original wording with frozen edition start and end dates');
-$check(str_contains($html, 'Data i hora</strong>') === false
-    || str_contains($html, 'Data i hora'),
+$check(str_contains($html, '<strong>Data i hora:</strong>'),
     'payment timestamp label is present');
 $check(str_contains($html, '13/11/2026 20:48:00')
     && str_contains($html, 'Factura')
