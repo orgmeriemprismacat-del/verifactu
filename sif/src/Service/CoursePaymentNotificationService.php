@@ -142,6 +142,16 @@ final class CoursePaymentNotificationService
             ],
         ];
 
+        // New receipts carry the course dates already frozen by the original
+        // Redsys intent. Old outbox messages remain unchanged on replay.
+        $startDate = trim((string) ($course['DATAI'] ?? ''));
+        $endDate = trim((string) ($course['DATAF'] ?? ''));
+        if (PrismaPaymentEmailTemplate::validDate($startDate) !== null
+            && PrismaPaymentEmailTemplate::validDate($endDate) !== null) {
+            $message['payload']['course_start_date'] = $startDate;
+            $message['payload']['course_end_date'] = $endDate;
+        }
+
         // A Redsys job may replay after another confirmed installment changed
         // the aggregate WEB projection. The original receipt's immutable
         // message must remain frozen: never replace its PAID/remaining snapshot
@@ -166,6 +176,15 @@ final class CoursePaymentNotificationService
                     throw SifException::conflict('Stored course notification snapshot is incomplete');
                 }
                 $message['payload'][$aggregateField] = $storedPayload[$aggregateField];
+            }
+            // Do not retroactively change a frozen notification just because
+            // an old outbox entry predates the optional email-date fields.
+            foreach (['course_start_date', 'course_end_date'] as $dateKey) {
+                if (array_key_exists($dateKey, $storedPayload)) {
+                    $message['payload'][$dateKey] = $storedPayload[$dateKey];
+                } else {
+                    unset($message['payload'][$dateKey]);
+                }
             }
             if (($message['payload']['source_type'] ?? null) === 'USOC_ALUMNE') {
                 UsocStudentPaymentNoticeVerifier::assertPayload($message['payload']);
