@@ -345,6 +345,14 @@ final class PrivatePaymentNotificationWorker
                 'uuid_notification' => $uuid,
                 'status' => (string) $completed['status'],
                 'sent' => true,
+                // Provider acknowledged one SMTP envelope with buyer + BCC,
+                // never a second independent mail. Do not imply inbox delivery.
+                'archive_copy_with_smtp' =>
+                    $this->transport instanceof NotificationPhpMailerTransport
+                    && PaymentResguardCopyPolicy::shouldArchive(
+                        (string) getenv('SIF_ENV'),
+                        ($prepared['archive_payment_copy'] ?? null) === true
+                    ),
             ];
         } catch (\Throwable $error) {
             // SMTP may have accepted and DB acknowledgement failed.
