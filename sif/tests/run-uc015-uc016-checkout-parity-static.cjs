@@ -48,6 +48,45 @@ for (const required of ['PayGroupReturnContext::assertSameOriginPost',
     ok(handoff.includes(required), 'PAY SIF/Redsys handoff guard missing: ' + required);
 }
 
+// Fail before intent when crypto or browser return cannot be prepared. The
+// actual Redsys signature must also be complete before emitting the first byte.
+const firstHtml = handoff.indexOf('<!doctype html>');
+const packIntent = handoff.indexOf('(new SifPaymentIntentClient())->create(');
+const groupIntent = handoff.indexOf('(new SifRedsysGroupIntentClient())->create(');
+const signatureIndex = handoff.indexOf('createMerchantSignature($kc)');
+ok(firstHtml > 0 && signatureIndex > 0 && signatureIndex < firstHtml,
+    'Bank HMAC signature must be prepared before rendering any HTML');
+ok(handoff.indexOf('RecipientScopedGateway::assertCryptoReady(') < packIntent
+    && handoff.indexOf('RecipientScopedGateway::assertCryptoReady(') < groupIntent,
+    'Redsys crypto preflight must be before either SIF intent');
+ok(handoff.indexOf("SIF_REDSYS_PACK_RETURN_READ_ENABLED") < packIntent,
+    'Disabled PACK return must not strand a fresh SIF intent');
+ok(handoff.indexOf('REDSYS_GROUPED_SIGNED_FORM_INVALID') < firstHtml,
+    'Bank parameters/signature must be validated before emitting HTML');
+ok(handoff.indexOf('PayPackReturnContext::remember(') < firstHtml
+    && handoff.indexOf('PayGroupReturnContext::remember(') < firstHtml,
+    'Read-only return session must be stored before HTML response');
+
+const packAjax = mirrored('ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php');
+ok(packAjax.includes('$idInsc = PackConfirmationToken::decode($token, $keyEncr)')
+    && packAjax.includes('SELECT IDPAG FROM inscripcions')
+    && packAjax.includes('new PagamentGrupAutomatic($idPag)'),
+    'PACK v2 enrollment token must resolve to persisted IDPAG before displaying');
+ok(!packAjax.includes('new PagamentGrupAutomatic($original_idInsc)')
+    && !packAjax.includes('else if ($e->getCode() == 2409)'),
+    'No old token-as-IDPAG/exception fallback');
+const groupWriter = mirrored('DescompteGrup.php');
+ok(groupWriter.includes("PrismaPayUrls::url('/pagaments/') . $paymentToken;")
+    && !groupWriter.includes("PrismaPayUrls::url('/pagaments/') . '#' . $paymentToken"),
+    'GROUP payment email must put the bearer HASH in the HTTP path');
+const groupView = mirrored('PagamentGrupAutomatic.php');
+ok(groupView.includes("El pagament del grup no està disponible temporalment.")
+    && groupView.includes("&& !RecipientScopedCheckout::enabled()"),
+    'Do not display a GRUP card form when both authorized SIF routes are disabled');
+const packBrowser = mirrored('js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js');
+ok(packBrowser.includes('error: function()') && packBrowser.includes("Si ja has pagat"),
+    'PACK AJAX failure must be visible instead of leaving a blank page');
+
 const packFiscal = mirrored('pagina_confirmar_facturacio_pack.php');
 const groupFiscal = mirrored('pagina_confirmar_facturacio_grup.php');
 const recipientFiscal = mirrored('pagina_confirmar_facturacio_receptor.php');
