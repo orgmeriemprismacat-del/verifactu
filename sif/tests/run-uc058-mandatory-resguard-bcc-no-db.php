@@ -87,6 +87,9 @@ $ok(str_contains($transport, 'PaymentResguardCopyPolicy::assertMandatoryAddress(
     && str_contains($transport, '$mail->addBCC($archiveCopy);')
     && substr_count($transport, '$mail->send()') === 1,
     'receipt transport uses one SMTP envelope and no arbitrary BCC');
+$ok(str_contains($course, 'strtolower($devRecipient) === PaymentResguardCopyPolicy::EMAIL')
+    && str_contains($transport, 'strtolower($qa) === PaymentResguardCopyPolicy::EMAIL'),
+    'DEV QA mailbox cannot accidentally equal the live Resguard mailbox');
 $ok(!str_contains($pack, 'new PaymentResguardReceiptNotice')
     && !str_contains($group, 'new PaymentResguardReceiptNotice')
     && !str_contains($scoped, 'new PaymentResguardReceiptNotice')
