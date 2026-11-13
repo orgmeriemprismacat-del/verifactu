@@ -38,6 +38,9 @@ $ok($resguard['template_code'] === Resguard::CODE
     && $resguard['recipient_type'] === 'RESGUARD'
     && $resguard['recipient_hash'] === hash('sha256', Resguard::EMAIL),
     'independent immutable internal address and role');
+$ok(Resguard::EMAIL === 'resguard.gestio@formacio.prisma.cat'
+    && \Prisma\Sif\Service\CourseLegacyNoticePolicy::recipient('COURSE_TPV_RESGUARD', [])['email'] === Resguard::EMAIL,
+    'same mandatory fixed Resguard address for CURS, PACK and GRUP');
 $ok($resguard['uuid_factura'] === null
     && $resguard['uuid_payment'] === $payment
     && $resguard['correlation_id'] === 'REDSYS|' . $order,
