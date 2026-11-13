@@ -22,6 +22,7 @@ final class PaymentResguardReceiptNotice
         'PACK_PAYMENT_CONFIRMED' => 'ALUMNE',
         'PACK_RECEIPT_CONFIRMED' => 'ALUMNE',
         'GROUP_RECEIPT_CONFIRMED' => 'RESPONSABLE_GRUP',
+        'RECIPIENT_SCOPED_RECEIPT_CONFIRMED' => 'FISCAL_RECIPIENT',
     ];
 
     public function __construct(private NotificationOutboxRepository $outbox)
