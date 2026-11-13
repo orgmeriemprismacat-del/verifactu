@@ -278,8 +278,11 @@ function processCourseNotification(
             . $recipient['email'] . "\n" . renderCoursePaymentText($payload, $recipient['name'], $recipient['email']);
     } else {
         $mail->addAddress($recipient['email'], $recipient['name']);
-        if (!hash_equals(strtolower($recipient['email']), PaymentResguardCopyPolicy::EMAIL)) {
-            $mail->addBCC(PaymentResguardCopyPolicy::EMAIL);
+        $archiveCopy = PaymentResguardCopyPolicy::bccForEnvironment(
+            $recipient['email'], $deliveryEnv
+        );
+        if ($archiveCopy !== null) {
+            $mail->addBCC($archiveCopy);
         }
         $mail->Subject = PrismaPaymentEmailTemplate::courseSubject(
             (string) $payload['course_title'], (string) $payload['ds_order']
