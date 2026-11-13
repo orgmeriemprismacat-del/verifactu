@@ -162,7 +162,10 @@ final class PostPaymentPipelineInspector
         // Preserve the distinct original recipients as separate durable
         // notification rows. Never infer a Sent status from the fiscal mail.
         $legacyStatus = $this->legacyMailStatuses($db,$order);
-        $firstBlocker = ($intent['ESTAT_AEAT'] ?? null) !== 'ACCEPTED'
+        $aeatRegistered = CoursePaymentFiscalMailAttachment::isAeatRegistered(
+            (string) ($intent['ESTAT_AEAT'] ?? '')
+        );
+        $firstBlocker = !$aeatRegistered
             ? 'AEAT'
             : ($readyPdfCount === 0 ? 'PDF' : (
                 $mailStatus === 'MISSING_MAIL_OUTBOX' ? 'MAIL_OUTBOX' : (
@@ -183,6 +186,8 @@ final class PostPaymentPipelineInspector
             'fiscal_record_alta_count' => (int) ($record['TOTAL'] ?? 0),
             'aeat' => [
                 'invoice_state' => (string) ($intent['ESTAT_AEAT'] ?? 'UNKNOWN'),
+                'registered' => $aeatRegistered,
+                'requires_subsanation' => ($intent['ESTAT_AEAT'] ?? null) === 'ACCEPTED_WITH_ERRORS',
                 'queue_state' => $aeatStatus,
                 'jobs' => array_map(static fn(array $v): array => [
                     'status' => (string) $v['STATUS'],
@@ -209,8 +214,10 @@ final class PostPaymentPipelineInspector
             'next_steps' => [
                 'aeat' => $aeatStatus === 'MISSING_AEAT_JOB'
                     ? 'RECONCILE_FISCAL_QUEUE' : (
-                    ($intent['ESTAT_AEAT'] ?? null) === 'ACCEPTED'
-                    ? 'AEAT_ACCEPTED' : (
+                    $aeatRegistered
+                    ? (($intent['ESTAT_AEAT'] ?? null) === 'ACCEPTED_WITH_ERRORS'
+                        ? 'AEAT_ACCEPTED_WITH_ERRORS_REVIEW_SUBSANATION'
+                        : 'AEAT_ACCEPTED') : (
                         getenv('SIF_POSTPAYMENT_AEAT_TEST_DEV_ENABLED') !== '1'
                         ? 'AEAT_TEST_WORKER_DISABLED'
                         : 'CHECK_AEAT_READINESS_AND_QUEUE'
@@ -227,7 +234,7 @@ final class PostPaymentPipelineInspector
                     $mailStatus === 'SENT' ? 'ALREADY_SENT' : (
                     in_array($mailStatus, ['SENDING','FAILED'], true)
                         ? 'MAIL_DELIVERY_REQUIRES_REVIEW' : (
-                    ($intent['ESTAT_AEAT'] ?? null) !== 'ACCEPTED'
+                    !$aeatRegistered
                         ? 'WAIT_AEAT_ACCEPTANCE' : (
                     $readyPdfCount === 0 ? 'WAIT_PRIVATE_PDF' : (
                     getenv('SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED') !== '1'
