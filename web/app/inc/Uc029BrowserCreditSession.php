@@ -125,7 +125,7 @@ final class Uc029BrowserCreditSession
         $parts=parse_url($referrer);
         if (!is_array($parts)||($parts['scheme']??null)!=='https'
             || ($parts['host']??null)!=='web-dev.prisma.cat'
-            || isset($parts['user'],$parts['pass'],$parts['port'])
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])
             || !is_string($parts['path']??null)) {
             throw new RuntimeException('UC029_BROWSER_DENIED',403);
         }
