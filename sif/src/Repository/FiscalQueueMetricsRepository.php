@@ -96,7 +96,9 @@ final class FiscalQueueMetricsRepository
         return [
             'counts' => $counts,
             'resolved_terminal' => $terminal['resolved'],
-            'unresolved_dead_letter' => $terminal['unresolved'],
+            'unresolved_dead_letter' => $terminal['unresolved'], // correction still pending
+            'continuable_rejections' => $terminal['continuable'], // incident remains open
+            'blocking_dead_letter' => $terminal['blocking'],
             'due' => $due,
             'stale_locks' => $this->nonNegativeInteger($stale->fetchColumn()),
             'oldest_actionable_at' => $this->oldestActionableAt($db),
