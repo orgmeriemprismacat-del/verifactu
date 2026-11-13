@@ -74,12 +74,16 @@ try {
     );
 
     $sent = 0;
+    $archiveCopies = 0;
     $waiting = 0;
     $review = 0;
     foreach ($results as $result) {
         $status = is_array($result) ? ($result['status'] ?? null) : null;
         if ($status === 'SENT' && ($result['sent'] ?? null) === true) {
             $sent++;
+            if (($result['archive_copy_with_smtp'] ?? null) === true) {
+                $archiveCopies++;
+            }
         } elseif (in_array($status, ['WAIT_DOCUMENT', 'NOT_DUE', 'WAIT_AEAT'], true)
             && ($result['sent'] ?? null) === false) {
             $waiting++;
@@ -94,6 +98,7 @@ try {
         'status' => $review === 0 ? 'BATCH_COMPLETED' : 'BATCH_REVIEW',
         'selected' => count($results),
         'processed' => $sent,
+        'archive_copies' => $archiveCopies,
         'failed' => $review,
         'not_sent' => $waiting,
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
