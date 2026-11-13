@@ -58,7 +58,7 @@ Si SMTP és ambigu després de contactar el servidor, mantenir SENDING i resoldr
 - private/logs/postpayment-aeat-test-last.json
 - private/logs/postpayment-pdf-last.json
 
-La tasca pot finalitzar correctament sense correus nous. Consultar worker_result.processed, que compta els enviaments confirmats, i notification_outbox.STATUS=SENT.
+La tasca pot finalitzar correctament sense correus nous. Al cron PACK/GRUP, worker_result.processed compta els correus SMTP amb ACK i SENT; al cron de CURS, el camp processed de l'script existent compta registres examinats (no necessàriament correus enviats). Per confirmar lliurament acceptat per SMTP, consultar notification_outbox.STATUS=SENT i el journal d'intents; no equiparar-ho a lliurament final a la bústia.
 
 Consulta de només lectura:
 
