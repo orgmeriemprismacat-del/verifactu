@@ -32,16 +32,22 @@ header('X-Content-Type-Options: nosniff');
    <?php
 
    $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
-      <div class='container' id='notfound'>
-         <div class='col-md-12'>
-            <div id='pay-course-return-status' class='page-error-content text-center' aria-live='polite'>
-               <h1>Pagament pendent de confirmació</h1>
-               <p class='mb-4'>El retorn del TPV no confirma per si sol que el cobrament s'hagi registrat. No repeteixis el pagament mentre no tinguis la confirmació del sistema o de secretaria.</p>
-               <p><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
-            </div>
-         </div>
-      </div>
-	</div>";
+       <div class='container'>
+          <div class='col-md-12'>
+             <div id='pay-course-return-status' class='page-error-content prisma-course-return text-center' role='status' aria-live='polite' aria-atomic='false' data-state='PROCESSING'>
+                <span class='prisma-course-return-spinner' aria-hidden='true'></span>
+                <h1>Estem confirmant el pagament del grup</h1>
+                <p class='prisma-course-return-message'>Estem comprovant el registre d'aquest rebut. Aquest procés pot trigar uns instants.</p>
+                <p class='prisma-course-return-advice'>No cal que facis res ni que tornis a pagar.</p>
+                <p class='prisma-course-return-document-note' hidden></p>
+                <p class='prisma-course-return-progress'>Actualitzant l'estat automàticament…</p>
+                <button id='pay-course-return-retry' class='prisma-course-return-retry' type='button' hidden>Torna a consultar l'estat</button>
+                <p class='prisma-course-return-contact' hidden><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
+                <noscript><p>La consulta automàtica requereix JavaScript. Contacta amb secretaria si necessites comprovar el rebut; no tornis a pagar.</p></noscript>
+             </div>
+          </div>
+       </div>
+    </div>";
 
    if (!isset($_GET['groupview'])) {
       $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
@@ -83,7 +89,7 @@ header('X-Content-Type-Options: nosniff');
    <script async src="/js1619773569/bootstrap-4.5.0.min.js?ver=1.0"></script>
    <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.0"/>
    <?php if (isset($_GET['groupview'])): ?>
-   <script defer src="/js1619773569/pay-group-return.js?ver=1"></script>
+   <script defer src="/js1619773569/pay-group-return.js?ver=2-uc016-autoestado-20261113"></script>
    <?php else: ?>
    <script defer src="/js1619773569/pay-course-return.js?ver=2"></script>
    <?php endif; ?>
