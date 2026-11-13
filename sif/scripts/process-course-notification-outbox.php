@@ -246,11 +246,20 @@ function processCourseNotification(
     // An installment link is minted only after proving current payable
     // enrollment ownership and the SIF payment-source revocation gate.
     // Neither WEB nor notification_outbox is mutated by these reads.
-    $mailWeb = ConnectionFactory::makeLegacy($config);
+    $mailWeb = null;
+    try {
+        $mailWeb = ConnectionFactory::makeLegacy($config);
+    } catch (\Throwable $webAccessError) {
+        // A missing optional historic registration policy must never delay
+        // a legally required paid-invoice confirmation in PRE/PROD. In DEV
+        // buildMailer() still requires WEB's original SMTP profile.
+        error_log('COURSE_MAIL_OPTIONAL_WEB_READ_UNAVAILABLE '
+            . get_class($webAccessError));
+    }
     $mailPresenter = new \Prisma\Sif\Service\CoursePaymentMailPresentation();
-    $mailPayload = $mailPresenter->enrich(
-        $sifDb, $mailWeb, $mailPayload, $deliveryEnv
-    );
+    $mailPayload = $mailWeb instanceof \PDO
+        ? $mailPresenter->enrich($sifDb, $mailWeb, $mailPayload, $deliveryEnv)
+        : \Prisma\Sif\Service\CoursePaymentMailPresentation::withoutWeb($mailPayload);
 
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
     // a bad test address can leave an item stuck in ambiguous SENDING state.
@@ -388,9 +397,11 @@ function processCourseNotification(
         $latestMailPayload = $mailEvidence->forConfirmed(
             $sifDb, $afterClaim, $latestPayload, $latestRecipient['email']
         );
-        $latestMailPayload = $mailPresenter->enrich(
-            $sifDb, $mailWeb, $latestMailPayload, $deliveryEnv
-        );
+        $latestMailPayload = $mailWeb instanceof \PDO
+            ? $mailPresenter->enrich(
+                $sifDb, $mailWeb, $latestMailPayload, $deliveryEnv
+            )
+            : \Prisma\Sif\Service\CoursePaymentMailPresentation::withoutWeb($latestMailPayload);
         // Each valid AES link has a fresh random IV: verify the *scope*,
         // current eligibility and campus decision, not byte-identical URLs.
         // A newly paid/revoked source cannot receive a stale checkout link.
