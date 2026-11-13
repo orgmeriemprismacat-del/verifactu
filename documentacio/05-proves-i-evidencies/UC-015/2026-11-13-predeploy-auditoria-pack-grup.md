@@ -25,6 +25,12 @@
 
 **Advertiment sobre abast:** les assercions de fonts i els mocks JS no executen PHP/SQL ni garanteixen que els fitxers al hosting coincideixin. Les 53 assercions anteriors també eren estàtiques, no un E2E. La revisió HTTP de `https://pay-dev.prisma.cat/packs/confirmacio/` sense token no ha estat accessible amb l'eina de consulta externa.
 
+## Comprovació del manifest i matís de paritat
+
+- **17/17** fitxers WEB modificats presents al paquet PAY: 16 a les llistes `webFiles`/`webRuntimeFiles` i `pay-group-return.js` incorporat **expressament i només al checkout privat PAY** per `groupReturnFiles` al builder. No afegir aquest script al desplegament públic WEB: l'absència a la llista general és una barrera de privadesa intencionada.
+- `sif/src/Http/PayBrowserPrivacy.php` està declarat al manifest de runtime SIF.
+- **Paritat funcional no idèntica a CURS:** CURS té la revisió fiscal EDIT → REVIEW → CONFIRMED. PACK/GRUP conserven el seu formulari i la confirmació fiscal amb nonce propis, i UC-088 la selecció per receptor. Això és un flux segur diferent, no s'ha transformat silenciosament en el flux de sessió de CURS. Si la paritat exacta d'interacció és exigida, requereix una implementació funcional addicional amb proves específiques.
+
 ## Pendents abans de desplegar (NO-GO)
 
 | Control pendent | Condició d'acceptació |
