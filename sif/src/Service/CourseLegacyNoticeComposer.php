@@ -119,7 +119,7 @@ final class CourseLegacyNoticeComposer
             || ($src['TEMPLATE_CODE']??null)!=='COURSE_PAYMENT_CONFIRMED'
             || !in_array(($src['STATUS']??null),['PENDING','SENDING','SENT','FAILED'],true)
             || ($src['IDEMPOTENCY_KEY']??null)!=='NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:'.$order
-            || ($original['source_type']??null)!=='CURS'
+            || !in_array(($original['source_type']??null),['CURS','USOC_ALUMNE'],true)
             || ($original['ds_order']??null)!==$order
             || ($bank['SOURCE_TYPE']??null)!=='CURS'
             || ($bank['BANK_STATUS']??null)!=='VALIDATED'
