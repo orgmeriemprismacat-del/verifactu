@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Aeat\AeatError2004Policy;
 use Prisma\Sif\Exception\SifException;
 
 /**
@@ -46,12 +47,10 @@ final class AeatTerminalResponseConsistency
             throw SifException::conflict('AEAT terminal response code conflicts with the terminal status');
         }
 
-        // The parser records these two independent review projections.
-        // A terminal REJECTED / ACCEPTED_WITH_ERRORS result or AEAT duplicate
-        // cannot simultaneously claim that no review is required. However a
-        // Correcto response may still require review for a local transport
-        // warning such as FLOW_WAIT_PERSIST_FAILED; do not reject that case.
-        // Historic attempts without these optional fields remain readable.
+        // The parser records two independent review projections. Accepted
+        // timestamp warning 2004 is the sole documented no-subsanation
+        // exception; a duplicate, other AEAT error or flow-control anomaly
+        // still requires review. Historic optional fields are not fabricated.
         $duplicatePresent = array_key_exists('duplicate', $response);
         $reviewPresent = array_key_exists('requires_review', $response);
         if (($duplicatePresent && !is_bool($response['duplicate']))
@@ -59,7 +58,8 @@ final class AeatTerminalResponseConsistency
         ) {
             throw SifException::conflict('AEAT terminal review flags are malformed');
         }
-        $mustReview = $terminalStatus !== 'ACCEPTED'
+        $mustReview = ($terminalStatus !== 'ACCEPTED'
+                && !AeatError2004Policy::isNonSubsanable($terminalStatus, $response))
             || ($duplicatePresent && $response['duplicate'] === true);
         if ($mustReview && $reviewPresent && $response['requires_review'] !== true) {
             throw SifException::conflict('AEAT terminal review flag contradicts persisted remote outcome');
