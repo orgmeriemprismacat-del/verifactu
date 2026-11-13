@@ -254,7 +254,7 @@ final class OriginalPaymentMailTemplate
             . ($invoiceHtml === '' ? '' : '<p>' . self::esc($invoiceHtml) . '</p>')
             . '<p>Per a qualsevol consulta, no dubtis a posar-te en contacte '
                 . 'amb nosaltres.</p>'
-            . '<p>Salutacions ben cordials,</p>'
+            . '<p style="margin:0 0 4px 0;">Salutacions ben cordials,</p>'
             . self::signature()
             . '</div></body></html>';
         $text = $salutation . "\n\n" . $introText
@@ -308,29 +308,79 @@ final class OriginalPaymentMailTemplate
             . $name . ' de ' . $match[1];
     }
 
+    /**
+     * Same corporate signature as the WEB/checkout MailSMTPComvive original.
+     * The full body and this contact block inherit one font and line-height;
+     * only the legal paragraph deliberately uses the original small print.
+     * The five icons are the real Prisma PNG assets, not word-only links.
+     */
     private static function signature(): string
     {
-        // Original MailSMTPComvive signature, retained with HTTPS social links.
-        return '<div style="font:13px/1.5 Arial,Helvetica,sans-serif;">'
+        return '<div style="margin:0;padding:0;text-align:left;">'
             . 'Departament de Formació<br>'
             . 'Associació per al Desenvolupament Infantil i Familiar PrisMa<br>'
             . '972 21 75 65 - 678 12 36 87<br>'
-            . '<a style="color:#496baa;text-decoration:none;" '
-            . 'href="https://www.prisma.cat">www.prisma.cat</a><br>'
-            . '<div style="padding-top:6px;border-bottom:1px solid #7a7a7b;'
-            . 'padding-bottom:6px;max-width:352px;">'
-            . '<a href="https://www.instagram.com/prisma.educacio/">Instagram</a> · '
-            . '<a href="https://www.youtube.com/channel/UCy5M8DYXgHm5IjI4MIUCXqg">YouTube</a> · '
-            . '<a href="https://www.facebook.com/PrisMaFormacio">Facebook</a> · '
-            . '<a href="https://x.com/PrisMaFormacio">X</a> · '
-            . '<a href="https://www.tiktok.com/@prisma.educacio">TikTok</a>'
+            . '<a href="https://www.prisma.cat" '
+            . 'style="color:#496baa;text-decoration:none;font-size:16px;">'
+            . 'www.prisma.cat</a>'
+            . '<div style="padding-top:6px;padding-bottom:6px;'
+            . 'border-bottom:1px solid #7a7a7b;max-width:352px;'
+            . 'text-align:left;">'
+            . self::socialIcon(
+                'Instagram', 'instagram',
+                'https://www.instagram.com/prisma.educacio/'
+            )
+            . self::socialIcon(
+                'YouTube', 'youtube',
+                'https://www.youtube.com/channel/UCy5M8DYXgHm5IjI4MIUCXqg'
+            )
+            . self::socialIcon(
+                'Facebook', 'facebook',
+                'https://www.facebook.com/PrisMaFormacio'
+            )
+            . self::socialIcon(
+                'X', 'x', 'https://x.com/PrisMaFormacio'
+            )
+            . self::socialIcon(
+                'TikTok', 'tiktok',
+                'https://www.tiktok.com/@prisma.educacio'
+            )
             . '</div>'
-            . '<p style="font-size:10px;text-align:justify;">Aquest missatge '
-            . 'es dirigeix exclusivament al seu destinatari. Si no és així, '
-            . 'comunica’ns-ho i esborra’l. Pots consultar l’'
-            . '<a href="https://www.prisma.cat/avis-legal">avís legal</a> '
-            . 'i exercir els teus drets de protecció de dades a '
-            . 'atencio.usuari@formacio.prisma.cat.</p></div>';
+            . '<p style="font-size:10px;line-height:1.5;'
+            . 'text-align:justify;margin:8px 0 0 0;">'
+            . 'Aquest missatge es dirigeix exclusivament al seu destinatari; '
+            . 'si no és així, et preguem que ens ho comuniquis i l’esborris. '
+            . 'La informació tractada pot ser confidencial i no està permesa '
+            . 'la seva comunicació, reproducció o distribució. '
+            . 'De conformitat amb el que disposa la normativa vigent en '
+            . 'protecció de dades (<em>RGPD</em> i <em>LOPD</em>), '
+            . 'les teves dades personals estan incorporades als nostres fitxers '
+            . 'amb la finalitat de dur a terme correctament les gestions '
+            . 'acadèmiques i administratives i mantenir el contacte amb tu '
+            . 'per via correu electrònic. '
+            . 'En qualsevol moment pots exercir els teus drets d’accés, '
+            . 'rectificació, cancel·lació i oposició escrivint a '
+            . 'l’Associació per al Desenvolupament Infantil i Familiar PrisMa '
+            . 'a atencio.usuari@prisma.cat. '
+            . 'Consulta l’<a href="https://www.prisma.cat/avis-legal" '
+            . 'style="color:#496baa;">Avís legal</a> '
+            . 'per a més informació.</p></div>';
+    }
+
+    /** Only code-owned, literal icons and destinations may reach this helper. */
+    private static function socialIcon(
+        string $label, string $imageName, string $link
+    ): string {
+        return '<a href="' . self::esc($link) . '" title="'
+            . self::esc($label) . '" target="_blank" '
+            . 'style="display:inline-block;vertical-align:middle;'
+            . 'text-decoration:none;margin-right:6px;">'
+            . '<img src="https://www.prisma.cat/img/social/firma/'
+            . self::esc($imageName) . '.png" alt="' . self::esc($label)
+            . '" border="0" height="28" '
+            . 'style="height:28px;max-height:28px;border:0;'
+            . 'display:inline-block;vertical-align:middle;">'
+            . '</a>';
     }
 
     private static function plain(mixed $value): string
