@@ -46,8 +46,10 @@ final class OriginalPaymentMailTemplate
             : ($status === 'PAID'
                 ? 'Després d’aquest cobrament, la matrícula del curs ha quedat pagada en la seva totalitat.'
                 : 'Després d’aquest cobrament, queda pendent de pagar '
-                    . self::plain($payload['remaining_after'] ?? null) . ' € dels '
-                    . self::plain($payload['contract_total'] ?? null) . ' € de matrícula.');
+                    . self::plain($payload['remaining_after'] ?? null) . ' €'
+                    . (self::plain($payload['contract_total'] ?? null) !== ''
+                        ? ' dels ' . self::plain($payload['contract_total']) . ' € de matrícula.'
+                        : ' de matrícula.'));
         $details = [
             'N. de comanda' => $order,
             'Concepte' => 'Matrícula del curs ' . $course,
