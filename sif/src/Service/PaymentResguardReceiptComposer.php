@@ -107,10 +107,26 @@ final class PaymentResguardReceiptComposer
             (new GroupReceiptMailPolicy())->assertCommittedAllocations(
                 $sif, (string) $source['UUID_PAYMENT'], $frozenAmount, $allocations
             );
-        } elseif (!is_string($original['num_visible'] ?? null)
-            || trim($original['num_visible']) === ''
-            || !is_string($source['UUID_FACTURA'] ?? null)) {
-            throw new \RuntimeException('Resguard original PACK invoice is missing');
+        } else {
+            $invoiceUuid = $source['UUID_FACTURA'] ?? null;
+            $visible = $original['num_visible'] ?? null;
+            if (!is_string($invoiceUuid)
+                || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $invoiceUuid) !== 1
+                || !is_string($visible) || trim($visible) === '') {
+                throw new \RuntimeException('Resguard original PACK invoice is missing');
+            }
+            // Verify the legacy PACK invoice belongs to this exact CHARGE.
+            $invoice = $this->one(
+                $sif,
+                'SELECT f.NUM_VISIBLE, f.ESTAT_FACTURA
+                 FROM payment_allocation a JOIN factura f ON f.UUID_FACTURA = a.UUID_FACTURA
+                 WHERE a.UUID_PAYMENT = ? AND a.UUID_FACTURA = ? LIMIT 2',
+                [(string) $source['UUID_PAYMENT'], $invoiceUuid]
+            );
+            if ($invoice === null || ($invoice['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
+                || (string) ($invoice['NUM_VISIBLE'] ?? '') !== $visible) {
+                throw new \RuntimeException('Resguard legacy PACK invoice not linked to its CHARGE');
+            }
         }
 
         $title = $isGroup
