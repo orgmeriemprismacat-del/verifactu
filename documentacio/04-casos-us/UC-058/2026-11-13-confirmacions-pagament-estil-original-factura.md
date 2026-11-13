@@ -38,7 +38,9 @@ Copiar els següents fitxers de la carpeta sif/ a htdocs/ (fora de public/):
 4. src/Service/RecipientScopedReceiptMailComposer.php.
 5. scripts/process-course-notification-outbox.php.
 
-Els wrappers comvive-postpayment-course-mail.php i comvive-postpayment-receipt-mail.php i les tasques de Comvive NO canvien. La carpeta sif/private/checkout-release és la còpia de WEB checkout; no conté aquests workers privats.
+Els wrappers comvive-postpayment-course-mail.php i comvive-postpayment-receipt-mail.php i les tasques de Comvive NO canvien.
+
+El manifest canònic `sif/config/pay-domain-deployment.json` inclou ara explícitament `src/Service/PrismaPaymentEmailTemplate.php`: comprovar que el paquet FTP generat contingui aquest fitxer nou, no només els treballadors existents. El test offline ho valida. La publicació al servidor segueix pendent de QA. La carpeta sif/private/checkout-release és la còpia de WEB checkout; no conté aquests workers privats.
 
 ## Proves i acceptació pendent
 
