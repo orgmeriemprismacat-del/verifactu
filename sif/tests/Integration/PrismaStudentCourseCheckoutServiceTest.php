@@ -37,6 +37,10 @@ final class PrismaStudentCourseCheckoutServiceTest
                 'idpag' => 999,
                 'expected_amount' => '1.00',
                 'snapshot' => ['tampered' => true],
+                'course_start_date' => '2026-10-01',
+                'course_end_date' => '2026-10-31',
+                'course_hours' => 30,
+                'course_price_id' => 5,
             ]
         );
 
@@ -77,6 +81,10 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same(900, (int) $intent['IDPAG']);
         Assert::same('90.00', number_format((float) $intent['EXPECTED_AMOUNT'], 2, '.', ''));
         Assert::same('ALUMNE_PRISMA', $snapshot['discount']['origin']);
+        Assert::same('2026-10-01', $snapshot['course']['DATAI']);
+        Assert::same('2026-10-31', $snapshot['course']['DATAF']);
+        Assert::same('30', (string) $snapshot['course']['HORES']);
+        Assert::same('5', (string) $snapshot['course']['ID_PREU']);
         Assert::same(false, trim((string) $snapshot['discount']['validation_uuid']) === '');
         Assert::same(200, (int) $snapshot['inscription']['ID']);
         Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
@@ -91,13 +99,19 @@ final class PrismaStudentCourseCheckoutServiceTest
             'ds_order' => 'UC020ORDER2',
             'terminal' => '1',
             'created_by' => 'web-checkout',
+            'course_start_date' => '2026-10-01',
         ];
 
         $first = $service->stageAndCreateIntent(
             $db, $db, 200, 'student:canonical:12345678Z', $this->price(), $request
         );
+        $extended = $request + [
+            'course_end_date' => '2026-10-31',
+            'course_hours' => 30,
+            'course_price_id' => 5,
+        ];
         $second = $service->stageAndCreateIntent(
-            $db, $db, 200, 'student:canonical:12345678Z', $this->price(), $request
+            $db, $db, 200, 'student:canonical:12345678Z', $this->price(), $extended
         );
 
         Assert::same($first['uuid_operation'], $second['uuid_operation']);
@@ -109,6 +123,12 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM discount_validation')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
+        $priorSnapshot = json_decode((string) $db->query(
+            "SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER = 'UC020ORDER2'"
+        )->fetchColumn(), true);
+        Assert::same(false, array_key_exists('DATAF', $priorSnapshot['course']));
+        Assert::same(false, array_key_exists('HORES', $priorSnapshot['course']));
+        Assert::same(false, array_key_exists('ID_PREU', $priorSnapshot['course']));
     }
 
     public function testRetryWithAnotherDsOrderCannotReplaceLinkedIntent(): void
