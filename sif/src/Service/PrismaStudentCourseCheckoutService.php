@@ -397,6 +397,17 @@ final class PrismaStudentCourseCheckoutService
                 $snapshot['course'][$frozenField] = (string) $value;
             }
 
+            // Enrollment state is part of the original campus wording. It
+            // comes from trusted WEB inscription context, not browser data.
+            $enrollmentState = $intentRequest['enrollment_state'] ?? null;
+            if ($enrollmentState !== null) {
+                if (!is_string($enrollmentState)
+                    || !in_array($enrollmentState, ['0', '1', 'M'], true)) {
+                    throw SifException::validation('Invalid frozen course enrollment state');
+                }
+                $snapshot['inscription']['INSC CURS'] = $enrollmentState;
+            }
+
             // On a replay, the *existing* bank intent is immutable. Keep its
             // historical key shape, without adding data to a signed record.
             // Redesigned fields are frozen only on fresh DS_ORDER intents.
@@ -408,6 +419,10 @@ final class PrismaStudentCourseCheckoutService
                             unset($snapshot['course'][$field]);
                         }
                     }
+                }
+                if (is_array($prior) && is_array($prior['inscription'] ?? null)
+                    && !array_key_exists('INSC CURS', $prior['inscription'])) {
+                    unset($snapshot['inscription']['INSC CURS']);
                 }
             }
 
