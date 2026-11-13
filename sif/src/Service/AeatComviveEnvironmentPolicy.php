@@ -95,6 +95,8 @@ final class AeatComviveEnvironmentPolicy
                 || $dsn === '' || !hash_equals($dsn, $explicitDsn)
                 || !is_string($dbUser) || trim($dbUser) === ''
                 || !is_string($dbPassword) || $dbPassword === ''
+                || ($dbConfig['user'] ?? null) !== $dbUser
+                || ($dbConfig['password'] ?? null) !== $dbPassword
                 || !self::isExpectedMySqlSchema($dsn, $policy['database'])
             ) {
                 throw new \UnexpectedValueException('AEAT_COMVIVE_DATABASE_SCOPE_NOT_AUTHORIZED');
