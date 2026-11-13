@@ -211,7 +211,9 @@ final class InvoiceRepository
             $numVisible,
             $payload['type'],
             $issuedAt->format('Y-m-d H:i:s'),
-            $fiscalSnapshot['invoice']['operation_date'] ?? null,
+            ($fiscalSnapshot['invoice']['operation_date'] ?? null) === null
+                ? null
+                : $fiscalSnapshot['invoice']['operation_date'] . ' 00:00:00',
             !empty($payload['emesa_abans_cobrament']) ? 1 : 0,
             isset($payload['payment']) ? 'PAID' : 'PENDING',
             $payload['billing']['name'],
