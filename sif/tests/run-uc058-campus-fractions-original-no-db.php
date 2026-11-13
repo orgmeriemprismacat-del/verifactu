@@ -108,10 +108,6 @@ $withDate = static function (string $date, string $state = '0') use ($payload): 
     $value['mail_enrollment_state'] = $state;
     return $value;
 };
-$case = static function (string $date, ?int $days): string use ($withDate) {
-    return CourseCampusMailPolicy::classify($withDate($date), $days)['state'];
-};
-// Correct PHP closure syntax kept outside the shorthand helper.
 $check(CourseCampusMailPolicy::classify($withDate('2026-11-13 20:48:00'), 7)['state'] === 'BEFORE_START',
     'payment before course starts: original welcome and activation');
 $check(CourseCampusMailPolicy::classify($withDate('2026-12-01 00:00:00'), 7)['state'] === 'STARTED_OPEN',
