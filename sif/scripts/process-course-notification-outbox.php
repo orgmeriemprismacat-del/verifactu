@@ -220,18 +220,6 @@ function processCourseNotification(
     $mailPayload = $mailEvidence->forConfirmed(
         $sifDb, $row, $payload, $recipient['email']
     );
-    // WEB.params is read using the configured readonly legacy connection.
-    // Its historical enrollment-window policy determines which original
-    // campus paragraphs are applicable at the confirmed payment date.
-    // An installment link is minted only after proving current payable
-    // enrollment ownership and the SIF payment-source revocation gate.
-    // Neither WEB nor notification_outbox is mutated by these reads.
-    $mailWeb = ConnectionFactory::makeLegacy($config);
-    $mailPresenter = new \Prisma\Sif\Service\CoursePaymentMailPresentation();
-    $mailPayload = $mailPresenter->enrich(
-        $sifDb, $mailWeb, $mailPayload, $deliveryEnv
-    );
-
     // A payment confirmation email must carry its actual fiscal PDF, with
     // an acknowledged AEAT registration. WAIT states preserve PENDING and
     // never claim an SMTP delivery attempt. This is a distinct workflow
@@ -251,6 +239,18 @@ function processCourseNotification(
             'uuid_notification' => $uuid,
         ]];
     }
+
+    // WEB.params is read using the configured readonly legacy connection.
+    // Its historical enrollment-window policy determines which original
+    // campus paragraphs are applicable at the confirmed payment date.
+    // An installment link is minted only after proving current payable
+    // enrollment ownership and the SIF payment-source revocation gate.
+    // Neither WEB nor notification_outbox is mutated by these reads.
+    $mailWeb = ConnectionFactory::makeLegacy($config);
+    $mailPresenter = new \Prisma\Sif\Service\CoursePaymentMailPresentation();
+    $mailPayload = $mailPresenter->enrich(
+        $sifDb, $mailWeb, $mailPayload, $deliveryEnv
+    );
 
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
     // a bad test address can leave an item stuck in ambiguous SENDING state.
