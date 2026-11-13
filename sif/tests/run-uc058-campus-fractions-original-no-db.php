@@ -218,6 +218,24 @@ $check($issuer->issue($sif, $web, $full, 'development') === null,
 $check($issuer->issue($sif, $web, $payload, 'unknown') === null,
     'unrecognized environment cannot create cross-host payment link');
 
+$preprodFlag = getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED');
+try {
+    putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=0');
+    $check($issuer->issue($sif, $web, $payload, 'preproduction') === null
+        && $issuer->issue($sif, $web, $payload, 'production') === null,
+        'PRE/PROD legacy payment URLs unavailable before the official source-revocation cutover');
+} finally {
+    $preprodFlag === false
+        ? putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')
+        : putenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED=' . $preprodFlag);
+}
+
+$fallback = CoursePaymentMailPresentation::withoutWeb($payload);
+$check(($fallback['campus_context']['state'] ?? null) === 'BEFORE_START'
+    && !array_key_exists('payment_continue_url', $fallback),
+    'missing optional WEB policy does not suppress a real receipt or invent a bearer URL');
+
+
 $startedOpen = $withDate('2026-12-05 10:15:00', '1');
 $startedOpen['campus_context'] = CourseCampusMailPolicy::classify($startedOpen, 7);
 $openMail = OriginalPaymentMailTemplate::course($startedOpen, 'Pere');
