@@ -15,6 +15,7 @@ final class PostPaymentCronResultRecorder
         'AEAT_READINESS' => 'postpayment-aeat-readiness-last.json',
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
+        'RECEIPT_SMTP_QA' => 'postpayment-receipt-mail-last.json',
         'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
         'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
         'USOC_SECRETARY_SMTP_QA' => 'usoc-secretary-mail-last.json',
