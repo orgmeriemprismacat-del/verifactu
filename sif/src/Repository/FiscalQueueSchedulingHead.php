@@ -95,11 +95,16 @@ final class FiscalQueueSchedulingHead
         // "unresolved" retains its historical meaning: a continued rejection
         // still needs fiscal correction in the intranet. Only "blocked" is
         // relevant to AEAT delivery availability.
-        return [
+        $result = [
             'total' => $total, 'resolved' => $resolved,
             'unresolved' => $total - $resolved,
-            'continued' => $continued, 'blocked' => $blocked,
         ];
+        // Preserve the exact historic contract with this feature OFF.
+        if ($this->continueVerifiedRejections) {
+            $result['continued'] = $continued;
+            $result['blocked'] = $blocked;
+        }
+        return $result;
     }
 
     /**
