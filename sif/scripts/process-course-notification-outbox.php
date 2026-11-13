@@ -220,6 +220,17 @@ function processCourseNotification(
     $mailPayload = $mailEvidence->forConfirmed(
         $sifDb, $row, $payload, $recipient['email']
     );
+    // WEB.params is read using the configured readonly legacy connection.
+    // Its historical enrollment-window policy determines which original
+    // campus paragraphs are applicable at the confirmed payment date.
+    // An installment link is minted only after proving current payable
+    // enrollment ownership and the SIF payment-source revocation gate.
+    // Neither WEB nor notification_outbox is mutated by these reads.
+    $mailWeb = ConnectionFactory::makeLegacy($config);
+    $mailPresenter = new \Prisma\Sif\Service\CoursePaymentMailPresentation();
+    $mailPayload = $mailPresenter->enrich(
+        $sifDb, $mailWeb, $mailPayload, $deliveryEnv
+    );
 
     // A payment confirmation email must carry its actual fiscal PDF, with
     // an acknowledged AEAT registration. WAIT states preserve PENDING and
@@ -377,8 +388,17 @@ function processCourseNotification(
         $latestMailPayload = $mailEvidence->forConfirmed(
             $sifDb, $afterClaim, $latestPayload, $latestRecipient['email']
         );
-        if ($latestMailPayload !== $mailPayload) {
-            throw SifException::conflict('Course payment email evidence changed before SMTP');
+        $latestMailPayload = $mailPresenter->enrich(
+            $sifDb, $mailWeb, $latestMailPayload, $deliveryEnv
+        );
+        // Each valid AES link has a fresh random IV: verify the *scope*,
+        // current eligibility and campus decision, not byte-identical URLs.
+        // A newly paid/revoked source cannot receive a stale checkout link.
+        $preparedUrl = isset($mailPayload['payment_continue_url']);
+        $recheckedUrl = isset($latestMailPayload['payment_continue_url']);
+        unset($latestMailPayload['payment_continue_url'], $mailPayload['payment_continue_url']);
+        if ($latestMailPayload !== $mailPayload || $preparedUrl !== $recheckedUrl) {
+            throw SifException::conflict('Course payment email evidence or continuation eligibility changed before SMTP');
         }
         // After the durable SENDING claim, repeat the AEAT/fiscal recipient
         // and immutable PDF custody checks. A changed or missing PDF must
