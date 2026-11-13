@@ -135,7 +135,9 @@ final class IntranetDevAccess
             && filter_var(getenv('INTRA_NOTIFICACIONS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
         // The existing login CSP denies fetch by default. Only authenticated
         // portal pages with the notification flag may call the same-origin inbox.
-        if ($notificationsEnabled) {
+        // Discount pages already declare their same-origin API and private blob
+        // viewer policy. Keep it when adding the notification assets below.
+        if ($notificationsEnabled && $discountPage === null) {
             header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         }
         $notificationsCssVersion = $notificationsEnabled

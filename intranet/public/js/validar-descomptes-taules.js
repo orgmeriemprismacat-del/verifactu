@@ -464,7 +464,7 @@
         if (row.documentStatus) {
             const readable = row.panel.kind === 'novices' ? noviceRead : documentaryRead;
             row.documentStatus.textContent = row.entry.decision_channel === 'USOC' ? 'Confirmació d’afiliació'
-                : row.needsCaseAccess ? 'Cal habilitar l’accés a l’expedient'
+                : row.needsCaseAccess ? (row.reviewed ? 'Document obert; falta accés per validar' : 'Cal habilitar l’accés a l’expedient')
                 : row.noEvidence ? 'Sense justificant disponible'
                 : !readable ? reasonMessage(row.panel.kind === 'novices' ? noviceReadReason : documentaryReadReason)
                 : row.reviewed || row.qualificationReviewed ? 'Document obert per revisar' : 'Pendent de revisió';
@@ -712,7 +712,11 @@
                 throw new Error('El justificant no correspon a aquesta inscripció.');
             }
             row.validation = validation;
-            if (row.needsCaseAccess) {
+            // Missing decision/projection grants do not revoke an existing
+            // READ_EVIDENCE grant. Keep that mutation block while allowing the
+            // independently authorized preview and download to check it again.
+            if (row.needsCaseAccess
+                && !(binding.allowed_actions.includes('preview') && binding.allowed_actions.includes('download'))) {
                 show(row.status, row.canManageCaseAccess
                     ? 'L’expedient està preparat. Habilita’n l’accés per poder revisar i validar.'
                     : 'L’expedient està preparat. La responsable ha d’habilitar l’accés a aquest cas.');
@@ -722,7 +726,7 @@
                 show(row.status, 'Hi ha una denegació pendent de confirmar. Prem REPRÈN per continuar amb la mateixa validació.');
                 return;
             }
-            if (canWrite && documentaryWrite && !pending[row.key]) {
+            if (canWrite && documentaryWrite && !row.needsCaseAccess && !pending[row.key]) {
                 const state = await documentPost(evidenceUrl, {action:'review-state',uuid_validation:validation,csrfToken:csrf.evidence});
                 assertCurrentDocumentAccess(row, readEpoch);
                 if (state.uuid_validation !== validation || !hashPattern.test(state.evidence_state_hash)
@@ -776,7 +780,9 @@
             if (computed !== hash) throw new Error('El justificant rebut no coincideix amb el document verificat.');
             viewDocument(row, bytes, mime);
             row.reviewed = {validation, hash};
-            show(row.status, 'Justificant obert al visor. Revisa’l abans de prémer ENVIA.');
+            show(row.status, row.needsCaseAccess
+                ? 'Justificant obert al visor. L’accés per aplicar la validació continua pendent.'
+                : 'Justificant obert al visor. Revisa’l abans de prémer ENVIA.');
         } catch (error) {
             row.reviewed = null;
             show(row.status, error instanceof Error ? error.message : 'No es pot obrir el justificant.', true);

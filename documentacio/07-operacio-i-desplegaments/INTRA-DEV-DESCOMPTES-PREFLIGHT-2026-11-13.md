@@ -1,5 +1,7 @@
 # Validar descomptes: visor, disponibilitat i preparació de DEV
 
+> **Correcció posterior a #1745:** [CSP amb notificacions i lectura amb grants parcials](INTRA-DEV-DESCOMPTES-VISOR-CSP-GRANTS-2026-11-13.md). Dos fitxers de runtime; 8 suites / 1.207 comprovacions locals PASS. El JS i els CSS de #1745 s’han observat al hosting; el PHP autenticat i el desplegament de la correcció continuen pendents.
+
 **Abast:** instrucció expressa de Meriem del 13/11/2026: arreglar l’obertura del carnet, implementar les correccions de disponibilitat i conservar dos apartats funcionals per comparar el disseny. La lògica de validació, les concessions per expedient i els avisos continuen compartits. Les proves i el commit efectiu consten al lliurament de la PR; aquest procediment no acredita FTP, DDL o SMTP executats al hosting.
 
 Aquest document completa [la compleció funcional de #1726](INTRA-DEV-DESCOMPTES-COMPLECIO-2026-11-12.md) i **supera les instruccions operatives desfasades** de [posada en servei inicial](INTRA-DEV-DESCOMPTES-POSADA-EN-SERVEI-2026-11-12.md). La paritat de contingut dels correus, la còpia independent de Secretaria, el visor privat novell i el wrapper UC111 ja tenen implementació; no s’han de tractar com a desenvolupament pendent d’aquella primera fotografia.
