@@ -383,6 +383,7 @@ final class RedsysCoursePaymentIntentService
                     'course_end_date' => $context['course']['DATAF'] ?? null,
                     'course_hours' => $context['course']['HORES'] ?? null,
                     'course_price_id' => $context['course']['ID_PREU'] ?? null,
+                    'enrollment_state' => $inscription['INSC CURS'] ?? null,
                     'fractional' => $fractional,
                     'confirmed_billing' => $context['confirmed_billing'] ?? null,
                     'declared_payer' => $context['declared_payer'] ?? null,
