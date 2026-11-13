@@ -23,7 +23,8 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         }
         if (($config['env'] ?? '') === 'development') {
             $qa = trim((string) ($config['dev_test_recipient'] ?? ''));
-            if (!filter_var($qa, FILTER_VALIDATE_EMAIL) || strpbrk($qa, "\r\n") !== false) {
+            if (!filter_var($qa, FILTER_VALIDATE_EMAIL) || strpbrk($qa, "\r\n") !== false
+                || strtolower($qa) === PaymentResguardCopyPolicy::EMAIL) {
                 throw new \RuntimeException('SIF DEV SMTP test recipient is required');
             }
         }
