@@ -377,7 +377,12 @@ final class RedsysCoursePaymentIntentService
                     'expected_amount' => $requested,
                     'contract_total' => $total,
                     'paid_before' => $paid,
+                    // All academic fields come from the same trusted WEB
+                    // course edition read for this bank intent.
                     'course_start_date' => $context['course']['DATAI'] ?? null,
+                    'course_end_date' => $context['course']['DATAF'] ?? null,
+                    'course_hours' => $context['course']['HORES'] ?? null,
+                    'course_price_id' => $context['course']['ID_PREU'] ?? null,
                     'fractional' => $fractional,
                     'confirmed_billing' => $context['confirmed_billing'] ?? null,
                     'declared_payer' => $context['declared_payer'] ?? null,
