@@ -57,6 +57,7 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
         Assert::same('2026-10-31', $snapshot['course']['DATAF']);
         Assert::same('30', (string) $snapshot['course']['HORES']);
         Assert::same('5', (string) $snapshot['course']['ID_PREU']);
+        Assert::same('1', $snapshot['inscription']['INSC CURS']);
         Assert::same('FIXED_PRICE', $snapshot['discount']['mode']);
         Assert::same('120.00', $snapshot['discount']['base']);
         Assert::same('30.00', $snapshot['discount']['amount']);
@@ -139,6 +140,7 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
         Assert::same('2026-10-01',$snapshot['course']['DATAI']);
         Assert::same('2026-10-31',$snapshot['course']['DATAF']);
         Assert::same('30',(string)$snapshot['course']['HORES']);
+        Assert::same('1',$snapshot['inscription']['INSC CURS']);
     }
 
     public function testPrismaStudentCheckoutRejectsMissingHistoricalDiscountPrice(): void
