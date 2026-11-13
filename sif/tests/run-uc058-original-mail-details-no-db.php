@@ -195,7 +195,7 @@ $check(str_contains($composer, 'SELECT CORREU, IDPAG, NOM FROM inscripcions')
     && str_contains($composer, 'OriginalPaymentMailTemplate::group($payload, $recipientName)')
     && str_contains($composer, '$payload, $recipientName, (string) $payment'),
     'PACK and GRUP get personalized name only from verified WEB contact');
-$check(str_contains($courseWorker, "if ($deliveryEnv === 'development')")
+$check(str_contains($courseWorker, "if (\$deliveryEnv === 'development')")
     && str_contains($courseWorker, '$mail->addAddress($devRecipient')
     && str_contains($transport, "=== 'development'")
     && str_contains($transport, "['dev_test_recipient']"),
