@@ -220,7 +220,6 @@ function processCourseNotification(
     $mailPayload = $mailEvidence->forConfirmed(
         $sifDb, $row, $payload, $recipient['email']
     );
-
     // A payment confirmation email must carry its actual fiscal PDF, with
     // an acknowledged AEAT registration. WAIT states preserve PENDING and
     // never claim an SMTP delivery attempt. This is a distinct workflow
@@ -240,6 +239,27 @@ function processCourseNotification(
             'uuid_notification' => $uuid,
         ]];
     }
+
+    // WEB.params is read using the configured readonly legacy connection.
+    // Its historical enrollment-window policy determines which original
+    // campus paragraphs are applicable at the confirmed payment date.
+    // An installment link is minted only after proving current payable
+    // enrollment ownership and the SIF payment-source revocation gate.
+    // Neither WEB nor notification_outbox is mutated by these reads.
+    $mailWeb = null;
+    try {
+        $mailWeb = ConnectionFactory::makeLegacy($config);
+    } catch (\Throwable $webAccessError) {
+        // A missing optional historic registration policy must never delay
+        // a legally required paid-invoice confirmation in PRE/PROD. In DEV
+        // buildMailer() still requires WEB's original SMTP profile.
+        error_log('COURSE_MAIL_OPTIONAL_WEB_READ_UNAVAILABLE '
+            . get_class($webAccessError));
+    }
+    $mailPresenter = new \Prisma\Sif\Service\CoursePaymentMailPresentation();
+    $mailPayload = $mailWeb instanceof \PDO
+        ? $mailPresenter->enrich($sifDb, $mailWeb, $mailPayload, $deliveryEnv)
+        : \Prisma\Sif\Service\CoursePaymentMailPresentation::withoutWeb($mailPayload);
 
     // Prevalidate DEV delivery BEFORE claiming the outbox row; otherwise
     // a bad test address can leave an item stuck in ambiguous SENDING state.
@@ -377,8 +397,19 @@ function processCourseNotification(
         $latestMailPayload = $mailEvidence->forConfirmed(
             $sifDb, $afterClaim, $latestPayload, $latestRecipient['email']
         );
-        if ($latestMailPayload !== $mailPayload) {
-            throw SifException::conflict('Course payment email evidence changed before SMTP');
+        $latestMailPayload = $mailWeb instanceof \PDO
+            ? $mailPresenter->enrich(
+                $sifDb, $mailWeb, $latestMailPayload, $deliveryEnv
+            )
+            : \Prisma\Sif\Service\CoursePaymentMailPresentation::withoutWeb($latestMailPayload);
+        // Each valid AES link has a fresh random IV: verify the *scope*,
+        // current eligibility and campus decision, not byte-identical URLs.
+        // A newly paid/revoked source cannot receive a stale checkout link.
+        $preparedUrl = isset($mailPayload['payment_continue_url']);
+        $recheckedUrl = isset($latestMailPayload['payment_continue_url']);
+        unset($latestMailPayload['payment_continue_url'], $mailPayload['payment_continue_url']);
+        if ($latestMailPayload !== $mailPayload || $preparedUrl !== $recheckedUrl) {
+            throw SifException::conflict('Course payment email evidence or continuation eligibility changed before SMTP');
         }
         // After the durable SENDING claim, repeat the AEAT/fiscal recipient
         // and immutable PDF custody checks. A changed or missing PDF must
@@ -463,6 +494,9 @@ function processCourseNotification(
         // BCC, when authorized, traveled in the SAME accepted SMTP envelope.
         // This means SMTP acknowledged it, not that a mailbox delivered it.
         'archive_copy_with_smtp' => $archiveAddress !== null,
+        // Diagnostic only: no token, payer email or fiscal identifiers in
+        // the operational summary. False includes paid/revoked/unavailable.
+        'installment_link_included' => $preparedUrl,
     ]];
 }
 

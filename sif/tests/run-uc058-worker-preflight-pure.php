@@ -28,6 +28,8 @@ file_put_contents($fixtureRoot . '/scripts/worker.php', $source);
 mkdir($fixtureRoot . '/src/Service', 0700, true);
 copy(__DIR__ . '/../src/Service/OriginalPaymentMailTemplate.php',
     $fixtureRoot . '/src/Service/OriginalPaymentMailTemplate.php');
+copy(__DIR__ . '/../src/Service/CourseCampusMailPolicy.php',
+    $fixtureRoot . '/src/Service/CourseCampusMailPolicy.php');
 file_put_contents($fixtureRoot . '/config/sif.php', <<<'CONFIG'
 <?php
 return ['env' => getenv('UC058_FIXTURE_ENV') ?: 'test'];
@@ -187,6 +189,14 @@ namespace Prisma\Sif\Service {
     // This isolated worker probe intentionally tests SMTP/claim fences, not
     // the real signed bank source. The real evidence service is exercised
     // by run-uc058-original-course-full-template-no-db.php with fake PDO.
+    final class CoursePaymentMailPresentation {
+        public function enrich(
+            \PDO $sif, \PDO $web, array $payload, string $env
+        ): array {
+            \Prisma\Sif\Tests\Uc058\event('MAIL_PRESENTATION_READ');
+            return $payload; // Actual rules have independent synthetic PDO tests.
+        }
+    }
     final class CoursePaymentMailEvidence {
         public function forConfirmed(
             \PDO $db, array $row, array $payload, string $email
@@ -222,6 +232,7 @@ namespace Prisma\Sif\Service {
     }
 }
 namespace {
+    require_once __DIR__ . '/Service/CourseCampusMailPolicy.php';
     require_once __DIR__ . '/Service/OriginalPaymentMailTemplate.php';
 }
 STUBS
@@ -691,6 +702,7 @@ try {
 } finally {
     foreach (['scripts/worker.php', 'src/autoload.php',
         'src/Service/OriginalPaymentMailTemplate.php',
+        'src/Service/CourseCampusMailPolicy.php',
         'config/sif.php', 'row.json', 'events.txt',
         'vendor/phpmailer/src/Exception.php', 'vendor/phpmailer/src/SMTP.php',
         'vendor/phpmailer/src/PHPMailer.php'] as $file) {
