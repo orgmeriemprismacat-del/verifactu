@@ -1969,7 +1969,7 @@ class DescompteGrup {
 			if ($groupDevSmtpMode === 'redirect') {
 				$groupTestInbox = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
 				if ($groupTestInbox === '' || filter_var($groupTestInbox, FILTER_VALIDATE_EMAIL) === false
-					|| strpbrk($groupTestInbox, "\\r\\n") !== false) {
+					|| strpbrk($groupTestInbox, "\r\n") !== false) {
 					throw new RuntimeException('UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE', 503);
 				}
 				unset($groupTestInbox);
