@@ -115,6 +115,10 @@ $prepared=$composer->prepare($db,$base);
 $check($prepared['ready']===true&&$prepared['to']==='resguard.gestio@formacio.prisma.cat'
  &&$prepared['attachments']===[]&&str_contains($prepared['text'],'Factura: A2026/100'),
  'Staff gets confirmed receipt information without fiscal attachment');
+$check(str_contains($prepared['html'], 'background-color:#e8ecf5')
+    && str_contains($prepared['html'], 'Departament de Formació')
+    && $prepared['attachments'] === [],
+    'Resguard uses the original branded payment template without a fiscal PDF');
 $usoc = $original;
 $usoc['source_type'] = 'USOC_ALUMNE';
 $db->sources['source'][0]['PAYLOAD_JSON'] = json_encode($usoc, JSON_THROW_ON_ERROR);
