@@ -34,10 +34,13 @@ $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
 $fetchSite = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
 $allowedOrigins = [PrismaPayUrls::base()];
 try { $allowedOrigins[] = PrismaPayUrls::webBase(); } catch (Throwable) {}
+// Same-origin browser POST with Referrer-Policy: no-referrer may send Origin: null.
+// Permit ONLY when Fetch Metadata independently proves same-origin.
+$sameOriginOpaque = $origin === 'null' && $fetchSite === 'same-origin';
 if (!filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
     || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
     || !hash_equals($expectedHost, $host)
-    || ($origin !== '' && !in_array($origin, $allowedOrigins, true))
+    || ($origin !== '' && !in_array($origin, $allowedOrigins, true) && !$sameOriginOpaque)
     || ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site'], true))) {
     http_response_code(403);
     exit('Confirmació de facturació de pack no disponible.');
