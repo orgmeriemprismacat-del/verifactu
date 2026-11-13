@@ -2,7 +2,8 @@
 declare(strict_types=1);
 
 // Authorized operator-only pilot: REAL invoice + COMPENSATION in ONE SIF tx.
-// No browser authentication, wallet discovery, WEB projection or Redsys here.
+// Reconciliation to WEB is a separate postcommit, recoverable step.
+// No browser authentication, wallet discovery or Redsys issuance here.
 // OFF by default; never an alternative to the WEB verified-holder checkout.
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
@@ -145,7 +146,40 @@ try {
         (string) $actor['actor_id'], $invoice['expected_fingerprint'],
         $context, $json['credit']
     );
-    \Prisma\Sif\Http\JsonResponse::send($result);
+    // The SIF invoice, COMPENSATION and outbox are already COMMITTED here.
+    // A broken WEB connection cannot justify a second invoice or another
+    // balance debit. The dedicated recovery endpoint accepts only the
+    // ORIGINAL command UUID and reruns this same idempotent projection.
+    $commandId = (string)($result['credit_command_id'] ?? '');
+    if ($commandId === '') {
+        throw new RuntimeException('UC029_COMMITTED_COMMAND_ID_MISSING', 503);
+    }
+    try {
+        $projection = \Prisma\Sif\Service\Uc029CourseCreditHandoff::project(
+            \Prisma\Sif\Database\ConnectionFactory::make($config),
+            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),
+            $commandId
+        );
+        $result['web_projection_status'] = $projection['web_projection_status'];
+        $result['pending_after_compensation'] = $projection['pending_after_compensation'];
+        $result['checkout_blocked'] = false;
+        \Prisma\Sif\Http\JsonResponse::send($result);
+    } catch (\Throwable $postcommitError) {
+        // Do not report the committed fiscal operation as a rejected invoice.
+        // Only the postcommit WEB projection is still pending.
+        try {
+            \Prisma\Sif\Service\Uc029CourseCreditHandoff::markRetryableFailure(
+                \Prisma\Sif\Database\ConnectionFactory::make($config),
+                $commandId
+            );
+        } catch (\Throwable $ignored) {
+            // Operator recovery must consult the durable SIF command journal.
+        }
+        $result['web_projection_status'] = 'PENDING_WEB';
+        $result['checkout_blocked'] = true;
+        $result['recovery_required'] = true;
+        \Prisma\Sif\Http\JsonResponse::send($result, 202);
+    }
 } catch (\Throwable $error) {
     // A failed or uncertain SIF transaction must never turn into a second
     // invoice or compensation via automatic fallback. The original
