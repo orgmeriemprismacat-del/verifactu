@@ -28,7 +28,7 @@ final class PrismaStudentCourseCheckoutServiceTest
             'student:canonical:12345678Z',
             $this->price(),
             [
-                'ds_order' => 'UC020ORDER1',
+                'ds_order' => '202600000001',
                 'terminal' => '1',
                 'created_by' => 'web-checkout',
                 // Deliberately untrusted/conflicting fields: service must overwrite them.
@@ -75,7 +75,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same(PrismaStudentDiscountPolicy::RULE_VERSION, $validation['RULE_VERSION']);
         Assert::same('30.00', (string) $validation['RESULT_DISCOUNT_AMOUNT']);
 
-        $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, 'UC020ORDER1');
+        $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, '202600000001');
         $snapshot = json_decode((string) $intent['SNAPSHOT_JSON'], true);
         Assert::same('CURS', $intent['SOURCE_TYPE']);
         Assert::same('200', (string) $intent['SOURCE_ID']);
@@ -98,7 +98,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         $db = $this->fixture(true);
         $service = $this->service();
         $request = [
-            'ds_order' => 'UC020ORDER2',
+            'ds_order' => '202600000002',
             'terminal' => '1',
             'created_by' => 'web-checkout',
             'course_start_date' => '2026-10-01',
@@ -127,12 +127,58 @@ final class PrismaStudentCourseCheckoutServiceTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
         $priorSnapshot = json_decode((string) $db->query(
-            "SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER = 'UC020ORDER2'"
+            "SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER = '202600000002'"
         )->fetchColumn(), true);
         Assert::same(false, array_key_exists('DATAF', $priorSnapshot['course']));
         Assert::same(false, array_key_exists('HORES', $priorSnapshot['course']));
         Assert::same(false, array_key_exists('ID_PREU', $priorSnapshot['course']));
         Assert::same(false, array_key_exists('INSC CURS', $priorSnapshot['inscription']));
+    }
+
+    public function testEquivalentReplayRetainsNewFrozenAcademicEdition(): void
+    {
+        $db = $this->fixture(true);
+        $service = $this->service();
+        $request = [
+            'ds_order' => '202600000011',
+            'terminal' => '1',
+            'created_by' => 'web-checkout',
+            'course_start_date' => '2026-10-01',
+            'course_end_date' => '2026-10-31',
+            'course_hours' => '30',
+            'course_price_id' => '5',
+            'enrollment_state' => '1',
+        ];
+
+        $first = $service->stageAndCreateIntent(
+            $db, $db, 200, 'student:canonical:12345678Z', $this->price(), $request
+        );
+        $same = $service->stageAndCreateIntent(
+            $db, $db, 200, 'student:canonical:12345678Z', $this->price(), $request
+        );
+        Assert::same($first['uuid_intent'], $same['uuid_intent']);
+        Assert::same($first['uuid_operation'], $same['uuid_operation']);
+        Assert::same(true, $same['idempotency_reused']);
+
+        // A changed date is NOT permission to rewrite a signed bank intent.
+        // The existing snapshot must remain exactly as originally staged.
+        $conflicting = $request;
+        $conflicting['course_end_date'] = '2026-11-01';
+        Assert::throws(SifException::class, function () use ($db, $service, $conflicting): void {
+            $service->stageAndCreateIntent(
+                $db, $db, 200, 'student:canonical:12345678Z',
+                $this->price(), $conflicting
+            );
+        }, 409);
+        $stored = json_decode((string) $db->query(
+            "SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER = '202600000011'"
+        )->fetchColumn(), true);
+        Assert::same('2026-10-01', $stored['course']['DATAI']);
+        Assert::same('2026-10-31', $stored['course']['DATAF']);
+        Assert::same('30', $stored['course']['HORES']);
+        Assert::same('5', $stored['course']['ID_PREU']);
+        Assert::same('1', $stored['inscription']['INSC CURS']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
     }
 
     public function testRetryWithAnotherDsOrderCannotReplaceLinkedIntent(): void
@@ -146,7 +192,7 @@ final class PrismaStudentCourseCheckoutServiceTest
             200,
             'student:canonical:12345678Z',
             $this->price(),
-            ['ds_order' => 'UC020ORDER2A', 'terminal' => '1', 'created_by' => 'web-checkout']
+            ['ds_order' => '202600000003', 'terminal' => '1', 'created_by' => 'web-checkout']
         );
 
         $price = $this->price();
@@ -157,12 +203,12 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020ORDER2B', 'terminal' => '1', 'created_by' => 'web-checkout']
+                ['ds_order' => '202600000004', 'terminal' => '1', 'created_by' => 'web-checkout']
             );
         }, 409);
 
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
-        Assert::same('UC020ORDER2A', (string) $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchColumn());
+        Assert::same('202600000003', (string) $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchColumn());
     }
 
     public function testRetryRejectsChangedParticipantSnapshot(): void
@@ -170,7 +216,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         $db = $this->fixture(true);
         $service = $this->service();
         $request = [
-            'ds_order' => 'UC020ORDERPARTY1',
+            'ds_order' => '202600000005',
             'terminal' => '1',
             'created_by' => 'web-checkout',
         ];
@@ -209,7 +255,7 @@ final class PrismaStudentCourseCheckoutServiceTest
         $db = $this->fixture(true);
         $service = $this->service();
         $request = [
-            'ds_order' => 'UC020ORDERPARTY2',
+            'ds_order' => '202600000006',
             'terminal' => '1',
             'created_by' => 'web-checkout',
         ];
@@ -250,7 +296,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020ORDER3', 'terminal' => '1']
+                ['ds_order' => '202600000007', 'terminal' => '1']
             );
         }, 409);
 
@@ -275,7 +321,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020SELF01', 'terminal' => '1']
+                ['ds_order' => '202600000008', 'terminal' => '1']
             );
         }, 409);
 
@@ -302,7 +348,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020FUTURE1', 'terminal' => '1']
+                ['ds_order' => '202600000009', 'terminal' => '1']
             );
         }, 409);
 
@@ -324,7 +370,7 @@ final class PrismaStudentCourseCheckoutServiceTest
                 200,
                 'student:canonical:12345678Z',
                 $price,
-                ['ds_order' => 'UC020ORDER4', 'terminal' => '1']
+                ['ds_order' => '202600000010', 'terminal' => '1']
             );
         }, 409);
 
