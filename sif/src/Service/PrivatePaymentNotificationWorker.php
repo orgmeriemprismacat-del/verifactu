@@ -183,6 +183,19 @@ final class PrivatePaymentNotificationWorker
         if ((string) $row['STATUS'] !== 'PENDING') {
             return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
         }
+        // A historical legacy RESGUARD outbox may predate activation of the
+        // same-message archive BCC. Keep it untouched for manual review, but
+        // never send a second archive copy when the canonical course worker
+        // now owns delivery. Denied-payment RESGUARD remains independent.
+        if ($this->legacyCourseScope
+            && ($row['TEMPLATE_CODE'] ?? null) === 'COURSE_TPV_RESGUARD'
+            && PaymentResguardCopyPolicy::shouldArchive(
+                (string) getenv('SIF_ENV'), true
+            )) {
+            return ['uuid_notification' => $uuid,
+                'status' => 'ARCHIVE_OWNED_BY_COURSE_CONFIRMATION',
+                'sent' => false];
+        }
         if ((string) $row['TEMPLATE_CODE'] === 'UC049_DEV_INVOICE_QA'
             && getenv('SIF_ENV') !== 'development') {
             return ['uuid_notification' => $uuid, 'status' => 'QA_ENV_DENIED', 'sent' => false];
