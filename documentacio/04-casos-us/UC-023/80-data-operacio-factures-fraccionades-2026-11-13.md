@@ -1,13 +1,13 @@
 # UC-023 / UC-014 — Data d'operació i consulta de factures fraccionades (13/11/2026)
 
-Decisió aprovada i abast: [DEC-SIF-DATA-OPERACIO-2026-11-13-01](../../../../00-control/01-governanca/DEC-SIF-DATA-OPERACIO-2026-11-13-01.md).
+Decisió aprovada i abast: [DEC-SIF-DATA-OPERACIO-2026-11-13-01](../../../00-control/01-governanca/DEC-SIF-DATA-OPERACIO-2026-11-13-01.md).
 
 ## Contracte de dades
 
 - `factura.UUID_FACTURA`: factura emesa una sola vegada amb número, línies, hash, `DATA_EMISSIO` i `DATA_OPERACIO` congelades.
 - `fact_rels (UUID_FACTURA, SOURCE_TYPE='INSCRIPCIO', SOURCE_ID, IDPAG, DS_ORDER)`: participació en la matrícula; no equival a rectificació.
 - `commercial_course_invoice_coverage (UUID_FACTURA, UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, COVERED_AMOUNT, ISSUANCE_KEY)`: import parcial emès sota el contracte comercial.
-- `payment_transaction (UUID_PAYMENT, DATA_MOVIMENT, DS_ORDER, IDPAG)` i `payment_allocation (UUID_PAYMENT, UUID_FACTURA, IMPORT)`: cobrament real i assignació de fons. Per a rebuts mixtos, una assignació pot liquidar imports de factures prèvies i una factura nova.
+- `payment_transaction (UUID_PAYMENT, DATA_MOVIMENT, DS_ORDER, IDPAG)` i `payment_allocation (UUID_PAYMENT, UUID_FACTURA, IMPORT_ASSIGNAT)`: cobrament real i assignació de fons. Per a rebuts mixtos, una assignació pot liquidar imports de factures prèvies i una factura nova.
 - El model de factura PDF llegeix `factura.DATA_OPERACIO`. El `FiscalMapper` pren `invoice.operation_date` del snapshot immutable.
 
 Una factura fraccionada no referencia les anteriors com a `FacturasRectificadas`. La consulta de família ha de recuperar la matrícula/operació i les cobertures, incloent rectificacions reals per separat si n'hi ha. La projecció familiar `CourseInstallmentFamilyProjectionPlan` ja contempla diversos UUID; no es canvia el seu contracte en aquesta intervenció.
