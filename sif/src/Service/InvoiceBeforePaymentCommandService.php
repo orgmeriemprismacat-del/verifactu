@@ -87,7 +87,8 @@ final class InvoiceBeforePaymentCommandService
         int $entityId,
         string $actorId,
         string $expectedFingerprint,
-        array $context = []
+        array $context = [],
+        ?callable $afterFiscalAccepted = null
     ): array {
         $actorId = trim($actorId);
         if ($actorId === '') {
@@ -145,8 +146,15 @@ final class InvoiceBeforePaymentCommandService
         $recorder = new InvoiceBeforePaymentFiscalConfirmationRepository();
         $result = $this->issuer->issueBeforePayment(
             $prepared['input'],
-            static function (\PDO $db, array $invoice) use ($recorder, $confirmation): void {
+            static function (\PDO $db, array $invoice) use ($recorder, $confirmation, $afterFiscalAccepted): void {
+                // First persist the UC-069 acceptance. The nested credit
+                // settlement, when supplied by a trusted INTERNAL caller,
+                // runs in the SAME InvoiceService transaction. Any error rolls
+                // back both invoice and economic compensation.
                 $recorder->record($db, $confirmation, $invoice);
+                if ($afterFiscalAccepted !== null) {
+                    $afterFiscalAccepted($db, $invoice);
+                }
             }
         );
 
