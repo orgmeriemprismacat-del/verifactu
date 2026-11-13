@@ -67,8 +67,16 @@ final class AeatReleaseGate {
 }
 PHP
     );
+    file_put_contents($fixture . '/config/load-runtime-secrets.php', <<<'PHP'
+<?php
+// Simulates Comvive's private INI loader in an isolated fake environment.
+$GLOBALS['SIF_RUNTIME_LOADER_COUNT'] =
+    ($GLOBALS['SIF_RUNTIME_LOADER_COUNT'] ?? 0) + 1;
+PHP
+    );
     file_put_contents($fixture . '/config/sif.php', <<<'PHP'
 <?php
+$GLOBALS['SIF_CONFIG_LOAD_COUNT'] = ($GLOBALS['SIF_CONFIG_LOAD_COUNT'] ?? 0) + 1;
 $env = getenv('SIF_ENV');
 return [
     'env' => $env,
@@ -102,8 +110,14 @@ PHP
     );
     file_put_contents($fixture . '/scripts/comvive-postpayment-aeat-test.php', <<<'PHP'
 <?php
-if (($argv ?? []) !== [__FILE__] || getenv('SIF_ENV') !== 'development') {
-    fwrite(STDERR, 'BAD_DEV_WRAPPER_ARGS');
+// DEV wrapper, just like the real one, owns its only config bootstrap.
+$config = require dirname(__DIR__) . '/config/sif.php';
+if (($argv ?? []) !== [__FILE__] || getenv('SIF_ENV') !== 'development'
+    || ($GLOBALS['SIF_CONFIG_LOAD_COUNT'] ?? 0) !== 1
+    || ($GLOBALS['SIF_RUNTIME_LOADER_COUNT'] ?? 0) !== 1
+    || ($config['env'] ?? '') !== 'development'
+) {
+    fwrite(STDERR, 'BAD_DEV_WRAPPER_ARGS_OR_DUPLICATE_BOOTSTRAP');
     exit(12);
 }
 echo "DEV_TEST_WRAPPER_CALLED\n";
@@ -113,6 +127,7 @@ PHP
 
     $cases = [
         ['DEV existing wrapper', 'development', true, true, 0, 'DEV_TEST_WRAPPER_CALLED'],
+        ['DEV ignores missing registered argv', 'development', true, true, 0, 'DEV_TEST_WRAPPER_CALLED'],
         ['TEST disabled', 'test', false, true, 0, 'AEAT_CRON_DISABLED'],
         ['TEST armed', 'test', true, true, 0, 'SUCCEEDED'],
         ['PRE armed', 'preproduction', true, true, 0, 'SUCCEEDED'],
@@ -147,7 +162,11 @@ PHP
         $settings['SIF_DB_USER'] = 'fake';
         $settings['SIF_DB_PASSWORD'] = 'do-not-log';
         $settings['FAKE_RELEASE_ALLOWED'] = $release ? '1' : '0';
-        $cmd = [PHP_BINARY, $fixture . '/scripts/comvive-postpayment-aeat-worker.php'];
+        // Simulate Comvive PHP CLI when register_argc_argv is disabled.
+        $cmd = $name === 'DEV ignores missing registered argv'
+            ? [PHP_BINARY, '-d', 'register_argc_argv=0',
+                $fixture . '/scripts/comvive-postpayment-aeat-worker.php']
+            : [PHP_BINARY, $fixture . '/scripts/comvive-postpayment-aeat-worker.php'];
         $process = proc_open($cmd, [
             0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w'],
         ], $pipes, $fixture, $settings);
