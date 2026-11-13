@@ -938,7 +938,7 @@ try {
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
 	$uc107SqlStage = 'SMTP_CREDENTIALS_COPY';
 	$stmt->execute();
 	// mysqli prepared SELECTs are unbuffered by default. Drain the result
