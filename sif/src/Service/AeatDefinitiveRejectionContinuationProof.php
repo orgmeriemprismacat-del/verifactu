@@ -21,7 +21,7 @@ final class AeatDefinitiveRejectionContinuationProof
             ['options' => ['min_range' => 1]]);
         $uuid = $queue['UUID_FACTURA'] ?? null;
         if ($id === false || !is_int($id)
-            || !is_string($uuid) || preg_match('/^[a-f0-9-]{36}$/DiD', $uuid) !== 1
+            || !is_string($uuid) || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuid) !== 1
             || ($queue['STATUS'] ?? null) !== 'DEAD_LETTER'
             || $queue['LOCKED_AT'] !== null
             || $queue['CLAIM_TOKEN'] !== null
@@ -144,6 +144,13 @@ final class AeatDefinitiveRejectionContinuationProof
 
     private function expectedEnvironment(): string
     {
-        return getenv('SIF_AEAT_MODE') === 'production' ? 'production' : 'preproduction';
+        $mode = getenv('SIF_AEAT_MODE') ?: getenv('SIF_AEAT_TRANSPORT_MODE');
+        return match ($mode) {
+            'test' => 'preproduction',
+            'production' => 'production',
+            default => throw SifException::unavailable(
+                'AEAT transport environment is not configured for terminal proof'
+            ),
+        };
     }
 }
