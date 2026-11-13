@@ -1,5 +1,7 @@
 # DEC-WEB-INSCRIPCIONS-SMTP-FORMACIO-2026-11-04-01
 
+> **ACTUALITZACIÓ 13/11/2026 — SUPERADA PARCIALMENT per [DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01](DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md).** La clau del correu curt de matriculació passa expressament a `autentificacioInscripcioCopiaInscripcionsFormacio` (igual que el CURS normal) en CURS/PACK/GRUP/USOC/TALLER/BESCANVIA. **No** es canvia l'origen de credencials: `WEB.params` continua sent obligatori, ni el compte `autentificacioInscripcio` de Secretaria. Les altres regles d'aquesta decisió romanen vigents. El detall original es conserva com a antecedent per traçabilitat.
+
 **Data:** 2026-11-04
 **Origen:** instrucció expressa de la responsable a la conversa sobre el PACK DEV, després d'una inscripció de prova.
 **Estat de decisió:** ACORDADA, **rectificada explícitament** respecte a l'autenticació del correu curt (04/11/2026).

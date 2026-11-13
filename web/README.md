@@ -1,3 +1,9 @@
+## Inscripcions · SMTP de WEB.params unificat amb CURS (13/11/2026)
+
+**CURS, PACK, GRUP, afiliats USOC, TALLER i BESCANVIA** consulten `WEB.params` amb `TIPUS='autentificacioInscripcioCopiaInscripcionsFormacio'` per autenticar el correu curt i `TIPUS='autentificacioInscripcio'` per als altres avisos. Transport original `MailSMTPComvive`, sense credencials `WEB_SMTP_*` ni `SIF_SMTP_*`. Els avisos interns d'inscripció i de resguard són `@formacio.prisma.cat`, també en GRUP; la persona responsable i cada alumne conserven les seves notificacions. A DEV, `WEB_DEV_SMTP_MODE=redirect` només redirigeix **destinataris** a QA, no altera la credencial ni el From. **No repetir una inscripció per provar el correu.** [Decisió canònica](../00-control/01-governanca/DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md). Proves de servidor i desplegament encara pendents.
+
+---
+
 ## Contacte · Mail.php natiu per als dos tiquets (03/11/2026)
 
 **Canvi aprovat 04/11/2026:** l'emissor actual de confirmació és `no-reply@formacio.prisma.cat`, no el de l'arxiu original `no-reply@prisma.cat`. [Decisió](../00-control/01-governanca/DEC-WEB-CONTACTE-FROM-FORMACIO-2026-11-04-01.md).
