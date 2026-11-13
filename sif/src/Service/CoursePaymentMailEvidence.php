@@ -137,6 +137,15 @@ final class CoursePaymentMailEvidence
         $enriched['mail_details'] = $dates;
         $enriched['payment_datetime'] = $signedAt;
         $enriched['mail_contact_email'] = $email;
+        // Immutable checkout attributes from the original intent are used
+        // ONLY for the mail's campus-policy decision. They do not become
+        // editable fiscal/outbox fields or trigger changes to WEB.
+        $enriched['mail_enrollment_state'] = trim(
+            (string) ($snapshot['inscription']['INSC CURS'] ?? '')
+        );
+        $enriched['mail_course_hours'] = trim(
+            (string) ($snapshot['course']['HORES'] ?? '')
+        );
         return $enriched;
     }
 
