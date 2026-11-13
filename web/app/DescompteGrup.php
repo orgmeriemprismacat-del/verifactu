@@ -2067,9 +2067,10 @@ class DescompteGrup {
 				$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
 			);
 		}
-		// Only new payment invitations move to a fragment, including V1.
-		// The separate V1 enrollment-confirmation token/journal is unchanged.
-		$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $paymentToken;
+		// The original /pagaments/HASH link must carry the signed IDPAG in
+		// the URL path. A fragment (#HASH) never reaches the PAY HTTP router.
+		// Keep the separate academic-confirmation V1 token/journal unchanged.
+		$urlIdPag = PrismaPayUrls::url('/pagaments/') . $paymentToken;
 
 		// El responsable es guarda atomicament amb els alumnes ABANS de qualsevol correu.
 
