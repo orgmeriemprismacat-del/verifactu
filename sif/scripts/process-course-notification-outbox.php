@@ -269,7 +269,9 @@ function processCourseNotification(
         $original = htmlspecialchars($recipient['email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $mail->isHTML(true);
         $mail->Body = str_replace('<body>',
-            '<body><p><strong>Simulació DEV · destinatari original previst:</strong> '
+            '<body><p style="font:15px/1.6 Arial,Helvetica,sans-serif;'
+                . 'color:#30343b;margin:0 0 12px 0;">'
+                . '<strong>Simulació DEV · destinatari original previst:</strong> '
                 . $original . '</p>', $rendered['html']);
         $mail->AltBody = 'DEV · destinatari original previst: '
             . $recipient['email'] . "\n" . $rendered['text'];

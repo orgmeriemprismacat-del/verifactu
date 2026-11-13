@@ -87,6 +87,38 @@ Prova local sense servidor/SMTP:
 Aquest test queda dins `run-uc058-implementation-offline.php`.
 No substitueix una verificació a Comvive de recepció real i BCC.
 
+## Reproducció de la signatura corporativa i coherència HTML
+
+La signatura SIF de \`OriginalPaymentMailTemplate\` s'ha restaurat segons
+la implementació original de \`sif/private/checkout-release/MailSMTPComvive.php\`:
+
+- Els cinc enllaços socials tornen a utilitzar les imatges PNG
+  \`https://www.prisma.cat/img/social/firma/{instagram,youtube,facebook,x,tiktok}.png\`,
+  amb \`alt\` descriptiu i altura de 28 px, en comptes de la llista de
+  paraules «Instagram · YouTube · ...».
+- Nom de departament, raó social, telèfons, web i l'avís corporatiu
+  llarg recuperen l'estructura habitual. Els enllaços i els assets
+  parteixen de rutes de codi fixes; no s'introdueixen URLs de l'outbox.
+- La signatura continua dins del **mateix HTML i del mateix contenidor**
+  tipogràfic que el cos del missatge; desapareix la redefinició
+  separada de font a 13 px. Només la lletra legal es manté petita.
+- El worker de CURS conserva el seu banner DEV dins de \`<body>\`.
+  Per a PACK/GRUP, \`NotificationPhpMailerTransport::withDevBanner()\`
+  també hi insereix el banner **després de l'obertura de \`<body>\`**,
+  no abans del DOCTYPE. No es trenquen així la capçalera HTML ni
+  les estètiques del client de correu.
+- La mida/visibilitat de les icones remotes pot dependre de la política
+  del lector de correu de carregar imatges externes; si no les carrega,
+  queda disponible l'atribut \`alt\`.
+- No s'ha modificat la política de QA, l'adreça BCC,
+  la custòdia dels PDF, els hash, ni l'estat de \`notification_outbox\`.
+
+Comprovació pura (sense SMTP):
+\`php sif/tests/run-uc058-original-corporate-signature-no-db.php\`.
+Inclosa també a \`run-uc058-implementation-offline.php\`.
+La verificació final exigeix un correu nou rebut a QA i, quan estigui
+autoritzat, la còpia del mateix missatge a resguard.
+
 ## Còpia real en cada entorn
 
 En **producció**, el BCC de pagament confirmat a

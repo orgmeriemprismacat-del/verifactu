@@ -45,6 +45,26 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         }
     }
 
+    /**
+     * Dev QA banner belongs inside the original document, not before DOCTYPE.
+     * For legacy HTML fragments without a <body> element, prefix the fragment.
+     * The receiver is validated by send() before reaching this helper.
+     */
+    public static function withDevBanner(string $html, string $recipient): string
+    {
+        $banner = '<p style="font:15px/1.6 Arial,Helvetica,sans-serif;'
+            . 'color:#30343b;margin:0 0 12px 0;">'
+            . 'Simulació DEV. Destinatari previst: '
+            . htmlspecialchars($recipient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '</p>';
+        $body = [];
+        if (preg_match('/<body\b[^>]*>/i', $html, $body, PREG_OFFSET_CAPTURE) === 1) {
+            $at = $body[0][1] + strlen($body[0][0]);
+            return substr($html, 0, $at) . $banner . substr($html, $at);
+        }
+        return $banner . $html;
+    }
+
     public function send(array $message, string $messageKey): string
     {
         $recipient = (string) ($message['to'] ?? '');
@@ -99,9 +119,12 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         }
         if (($this->config['env'] ?? '') === 'development') {
             $message['subject'] = '[DEV] ' . (string) ($message['subject'] ?? '');
-            $message['html'] = '<p>Simulació DEV. Destinatari previst: '
-                . htmlspecialchars($recipient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                . '</p>' . (string) ($message['html'] ?? '');
+            // A banner before <!doctype html> is invalid HTML and mail
+            // clients may split the message and its corporate signature.
+            // Place it INSIDE <body>, preserving a single document.
+            $message['html'] = self::withDevBanner(
+                (string) ($message['html'] ?? ''), $recipient
+            );
             $message['text'] = 'Simulació DEV. Destinatari previst: '
                 . $recipient . "\n" . (string) ($message['text'] ?? '');
         }
