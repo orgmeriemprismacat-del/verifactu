@@ -12,8 +12,9 @@ function ok(condition, message) {
     checks++;
 }
 function mirrored(file) {
-    const web = source('web/' + (file.startsWith('js1619773569/')
-        ? 'public/' : file.startsWith('inc/') ? 'app/' : 'public/') + file);
+    const appRoot = file.startsWith('inc/') || ['DescompteGrup.php',
+        'PagamentGrupAutomatic.php'].includes(file);
+    const web = source('web/' + (appRoot ? 'app/' : 'public/') + file);
     const pay = source('sif/private/checkout-release/' + file);
     ok(web === pay, file + ' canonical WEB/PAY private source diverged');
     return web;
