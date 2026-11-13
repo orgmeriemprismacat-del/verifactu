@@ -53,3 +53,24 @@ El manifest canònic `sif/config/pay-domain-deployment.json` inclou ara explíci
 - Repetir cron: cap duplicació de SENT, cap replay automàtic de SENDING.
 
 **Estat:** codi preparat en una branca, no executat contra PHP/MySQL real del hosting, SMTP ni FTP; pendent d'acceptació DEV.
+
+
+## Paritat de destinataris originals: 13/11/2026
+
+El TPV antic enviava per cada pagament acceptat **dos missatges SMTP independents**:
+1. Comprador/alumne en CURS i PACK, o responsable en GRUP.
+2. Còpia de Gestió a `resguard.gestio@formacio.prisma.cat`.
+
+La liquidació d'una matrícula morosa també podia generar un **tercer avís** a Secretaria. Els cobraments denegats són un circuit diferent: comprador i Resguard, mai factura fiscal d'un cobrament inexistent.
+
+**Canvi de codi nou, només en branca:** PACK `enqueue()` i `enqueueSharedReceipt()`, i GRUP `enqueueSharedReceipt()`, creen una segona `notification_outbox` durant la transacció fiscal. Té clau idempotent separada i `recipient_hash` fix per a Resguard; el mateix worker sense paràmetres `comvive-postpayment-receipt-mail.php` tramita ambdues notificacions i a DEV les redirigeix totes a QA. La còpia de Resguard no conté cap PDF fiscal ni noms de participants; comprova el CHARGE confirmat i el rebut d'origen abans del SMTP. Els rebuts històrics ja emesos no es reenvien ni es generen automàticament des d'un replay.
+
+**CURS:** la còpia de Resguard es tramita mitjançant el circuit existent `COURSE_TPV_RESGUARD`. S'ha limitat la selecció de rols nous als destinataris realment documentats a `original/web/realitzaPagamentAutomatic.php` (no als extras Gestió/Suport que l'original no enviava). Aquest circuit **NO** és part del worker fiscal de curs, i necessita dues tasques Comvive independents sense paràmetres:
+- `php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-course-legacy-notice-plan.php > /dev/null`
+- `php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-course-legacy-notice-mail.php > /dev/null`
+
+No habilitar les tasques fins a revisar el preflight privat `comvive-course-legacy-notice-preflight.php`, el tall temporal `SIF_COURSE_LEGACY_NOTICES_START_AT`, els opt-ins DEV `SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED` i `SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED`, la compatibilitat `WEB_DEV_SMTP_MODE=redirect` i el correu QA únic. Les credencials continuen sent les de `WEB_DEV.params / autentificacioPagament`. No s'han afegit paràmetres als crons ni s'han enviat correus.
+
+**Condició d'acceptació:** una comanda nova CURS/PACK/GRUP en DEV ha de registrar dues notificacions per rols diferents, `SENT` i dues acceptacions independents de SMTP a QA (sense prometre lliurament final); cap tercera còpia ordinària, cap reenviament de `SENT`/`SENDING`, cap PDF de tercers en la còpia interna. Provar especialment fraccionament, PACK multifactura, GRUP multireceptor i fallades parcials de transport. La identificació fiscal de factura pot ser diferent del contacte acadèmic; el PDF només va al destinatari fiscal validat.
+
+**Estat:** implementat en branca; NO desplegat, NO prova SMTP/DB real, NO GO PROD/PRE.
