@@ -159,7 +159,7 @@ try {
             static fn($p) => $p === 'src/Service/PaymentResguardCopyPolicy.php')) === 1,
         'release manifest includes the original templates and archive policy'
     );
-    echo "Original payment and mandatory resguard: 16 PASS / 0 FAIL (NO DB/SMTP)\n";
+    echo "Original payment and mandatory resguard: 12 PASS / 0 FAIL (NO DB/SMTP)\n";
 } finally {
     foreach ($previous as $name => $value) {
         $value === false ? putenv($name) : putenv($name . '=' . $value);
