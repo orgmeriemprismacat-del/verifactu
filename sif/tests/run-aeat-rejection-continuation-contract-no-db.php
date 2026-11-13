@@ -60,7 +60,7 @@ $checks = [
         && strpos($scheduler, 'AeatReviewedHeadReceipt::ACTION')
             < strpos($scheduler, 'new AeatDefinitiveRejectionContinuationProof()'),
     'fiscal unresolved remains separate from deliverability' =>
-        str_contains($scheduler, "'continued' =>")
+        str_contains($scheduler, "$result['continued']")
         && str_contains($scheduler, "'unresolved' =>")
         && str_contains($metrics, "'continued_terminal'")
         && str_contains($metrics, "'blocked_terminal'"),
