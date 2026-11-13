@@ -587,12 +587,12 @@ try {
 	//buscar el username i el password d'autentificació de prisma
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
 	$stmt=$connexio->prepare($cnsParam);
 	if (!$stmt || !$stmt->bind_param("s", $tipusParam)) {
 		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
 	}
 
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
 	$uc107PackStage = 'SMTP_CREDENTIALS_COPY';
 	// A second execute() requires a buffered/drained previous SELECT (mysqli errno 2014).
 	// Retain the two originally approved params identities, without SMTP fallbacks.
