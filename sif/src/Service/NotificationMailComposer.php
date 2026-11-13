@@ -16,6 +16,9 @@ final class NotificationMailComposer
     public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
+        if ($code === PaymentResguardReceiptNotice::CODE) {
+            return (new PaymentResguardReceiptComposer())->prepare($sif, $row);
+        }
         if (in_array($code, CourseLegacyNoticePolicy::codes(), true)) {
             return (new CourseLegacyNoticeComposer())->prepare($sif, $row);
         }
