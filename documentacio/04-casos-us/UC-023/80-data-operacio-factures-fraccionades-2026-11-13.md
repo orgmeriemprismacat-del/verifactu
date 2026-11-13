@@ -8,9 +8,9 @@ Decisió aprovada i abast: [DEC-SIF-DATA-OPERACIO-2026-11-13-01](../../../00-con
 - `fact_rels (UUID_FACTURA, SOURCE_TYPE='INSCRIPCIO', SOURCE_ID, IDPAG, DS_ORDER)`: participació en la matrícula; no equival a rectificació.
 - `commercial_course_invoice_coverage (UUID_FACTURA, UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, COVERED_AMOUNT, ISSUANCE_KEY)`: import parcial emès sota el contracte comercial.
 - `payment_transaction (UUID_PAYMENT, DATA_MOVIMENT, DS_ORDER, IDPAG)` i `payment_allocation (UUID_PAYMENT, UUID_FACTURA, IMPORT_ASSIGNAT)`: cobrament real i assignació de fons. Per a rebuts mixtos, una assignació pot liquidar imports de factures prèvies i una factura nova.
-- El model de factura PDF llegeix `factura.DATA_OPERACIO`. El `FiscalMapper` pren `invoice.operation_date` del snapshot immutable.
+- El model de factura PDF llegeix `factura.DATA_OPERACIO` (dia fiscal desat en `DATETIME` amb hora `00:00:00`). El `FiscalMapper` pren `invoice.operation_date` en format `YYYY-MM-DD` del snapshot immutable.
 
-Una factura fraccionada no referencia les anteriors com a `FacturasRectificadas`. La consulta de família ha de recuperar la matrícula/operació i les cobertures, incloent rectificacions reals per separat si n'hi ha. La projecció familiar `CourseInstallmentFamilyProjectionPlan` ja contempla diversos UUID; no es canvia el seu contracte en aquesta intervenció.
+Una factura fraccionada no referencia les anteriors com a `FacturasRectificadas`. La consulta de família ha de recuperar la matrícula/operació i les cobertures, incloent rectificacions reals per separat si n'hi ha. La projecció familiar `CourseInstallmentFamilyProjectionPlan` ja contempla diversos UUID. La consulta SIF de la Intranet ja retorna `MULTIPLE` per una mateixa inscripció; la vista de només lectura mostra ara els dos camps de data i el context compartit. El càlcul agregat de saldo continua exigint conciliació econòmica per separat.
 
 ## Matriu mínima de proves abans de desplegar
 
