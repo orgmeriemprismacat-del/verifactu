@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { createHash, webcrypto } = require('node:crypto');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
 const appRoot = process.env.INTRA_TABLES_SOURCE_ROOT || path.resolve(__dirname, '..');
@@ -20,7 +21,7 @@ const tokens = {
 let passed = 0;
 function check(condition, message) { assert.ok(condition, message); passed++; }
 function equal(actual, expected, message) { assert.deepEqual(actual, expected, message); passed++; }
-const tick = () => new Promise(resolve => setImmediate(resolve));
+const tick = () => new Promise(resolve => setTimeout(resolve, 2));
 async function settle() { for (let index = 0; index < 8; index++) await tick(); }
 function rendered(options = {}) {
     return execFileSync(php, ['-r',
@@ -51,8 +52,10 @@ class Server {
         this.beforeMutation = null;
         this.queueFailures = new Map();
         this.mutationStatus = 200;
+        this.proofBytes=Buffer.from('%PDF-1.4\nSYNTHETIC QUALIFICATION\n%%EOF');
+        this.proofHash=createHash('sha256').update(this.proofBytes).digest('hex');
     }
-    mutations() { return this.calls.filter(call => /sendMsgValidat/.test(call.url)); }
+    mutations() { return this.calls.filter(call => /sendMsgValidat/.test(call.url)&&call.data.action!=='payment-access'); }
     async fetch(url, options = {}) {
         const pathname = new URL(url, 'https://intranet-dev.prisma.cat').pathname;
         const data = Object.fromEntries(new URLSearchParams(String(options.body || '')));
@@ -84,6 +87,23 @@ class Server {
                 entries: this.rows[data.kind].filter(row => row.legacy_status === 0).map(row => ({ ...row })),
                 has_more: false, next_cursor: null },
                 can_decide_novice: true, can_decide_usoc: true, can_decide_documentary: true });
+        }
+        if(pathname==='/ajax/alumnes/reviewNoviceQualification.php') {
+            assert.equal(data.csrfToken,tokens.novice);assert.equal(options.method,'POST');
+            assert.ok(this.rows.novices.some(row=>row.id_insc===data.idInsc));
+            return {ok:true,status:200,headers:{get:key=>({'content-type':'application/pdf',
+                'x-uc111-content-sha256':this.proofHash})[key.toLowerCase()]||null},
+                arrayBuffer:async()=>this.proofBytes.buffer.slice(this.proofBytes.byteOffset,this.proofBytes.byteOffset+this.proofBytes.byteLength)};
+        }
+        if(pathname==='/ajax/alumnes/novicePaymentAccess.php'){
+            assert.equal(data.csrfToken,tokens.novice);
+            return response({ok:true,id_insc:Number(data.idInsc),available:true,payment_created:false,notification_sent:false,
+                url:'https://pay-dev.prisma.cat/pagament/#v2.novice-token-for-test-only',expires_in_seconds:1800});
+        }
+        if(pathname==='/ajax/alumnes/sendMsgValidatCurosDescomptes.php'&&data.action==='payment-access'){
+            assert.equal(data.csrfToken,tokens.usoc);
+            return response({ok:true,status:'ACCESS_CREATED',access:{id_insc:Number(data.idInsc),purpose:'ENROLLMENT_ACCESS_ONLY',
+                payment_created:false,notification_sent:false,url:'https://pay-dev.prisma.cat/pagament/usoc2.synthetic-test-token',expires_in_seconds:86400}});
         }
         if (/sendMsgValidatProfessorNovell\.php$/.test(pathname)
             || /sendMsgValidatCurosDescomptes\.php$/.test(pathname)) {
@@ -139,6 +159,11 @@ async function app(server, { options = {}, saved = {}, failStorage = false } = {
     const { window } = dom;
     window.fetch = (...args) => server.fetch(...args);
     window.confirm = () => true;
+    const downloads=[];
+    Object.defineProperty(window.crypto,'subtle',{value:webcrypto.subtle});
+    window.URL.createObjectURL=blob=>{downloads.push(blob);return 'blob:synthetic-private-qualification';};
+    window.URL.revokeObjectURL=()=>{};
+    window.HTMLAnchorElement.prototype.click=function(){};
     for (const [key, value] of Object.entries(saved)) window.sessionStorage.setItem(key, value);
     if (failStorage) {
         window.Storage.prototype.setItem = () => { throw new Error('Synthetic storage unavailable'); };
@@ -153,7 +178,7 @@ async function app(server, { options = {}, saved = {}, failStorage = false } = {
     await settle();
     assert.deepEqual(errors, [], 'controller must execute without DOM exceptions');
     return {
-        dom, window, document: window.document,
+        dom, window, document: window.document, downloads,
         row: (kind, id) => window.document.querySelector('[data-validation-kind="' + kind
             + '"] [data-enrollment-id="' + id + '"]'),
         saved: () => Object.fromEntries(Array.from({ length: window.sessionStorage.length }, (_, i) => {
@@ -384,5 +409,44 @@ function control(row, action) { assert.ok(row, 'expected row exists'); return ro
     equal(uncertain.mutations()[1].data.requestId,uncertainRequest.requestId,'mutation retry after 503 preserves identity');
     equal(uncertain.mutations()[1].data.verificat,uncertainRequest.verificat,'mutation retry after 503 preserves decision');
     page.close();
+    for(const decision of ['1','0']) {
+        const otherCourse=new Server({novices:[fixtureRow(401,'NOVICE',{course:'ALTRE',discount_type:6})]});
+        page=await app(otherCourse);const row=page.row('novices',401);
+        check(!control(row,'send').disabled,'Administrative novice validation works for non-JASOM course');
+        if(decision==='0')control(row,'verify').click();
+        control(row,'send').click();await settle();
+        check(otherCourse.mutations().length===1&&otherCourse.mutations()[0].data.verificat===decision,
+            'Non-JASOM retains explicit novice decision '+decision);
+        check(row.textContent.includes('APLICAT'),'Non-JASOM response is durably confirmed');page.close();
+    }
+    const qualification=new Server();page=await app(qualification);
+    control(page.row('novices',101),'document').click();await settle();
+    check(qualification.calls.some(call=>call.url.endsWith('reviewNoviceQualification.php')&&call.data.idInsc==='101'),
+        'Qualification viewer requests the exact enrollment through private endpoint');
+    check(page.downloads.length===1,'Matching qualification MIME, header digest and bytes permit private download');
+    equal(qualification.mutations().length,0,'Viewing qualification never decides, grants or sends');page.close();
+    const changedQualification=new Server();changedQualification.proofHash='f'.repeat(64);page=await app(changedQualification);
+    control(page.row('novices',101),'document').click();await settle();
+    check(page.downloads.length===0&&page.row('novices',101).textContent.includes('no coincideix'),
+        'Altered qualification cannot be downloaded as verified');page.close();
+    const accessServer=new Server();page=await app(accessServer);
+    for(const [kind,id,url] of [['novices',101,'novicePaymentAccess.php'],['discounts',201,'sendMsgValidatCurosDescomptes.php']]){
+        const row=page.row(kind,id);control(row,'send').click();await settle();
+        const count=accessServer.mutations().length;control(row,'payment').click();await settle();
+        check(accessServer.calls.some(call=>call.url.endsWith(url)&&call.data.idInsc===String(id)
+            &&(kind==='novices'||call.data.action==='payment-access')),'Payment access uses its authorized channel: '+kind);
+        check([...row.querySelectorAll('a')].some(link=>!link.hidden&&link.href.startsWith('https://pay-dev.prisma.cat/pagament/')),
+            'Verified payment access displayed for '+kind);
+        equal(accessServer.mutations().length,count,'Payment access does not replay '+kind+' decision');
+    }
+    page.close();
+    for(const status of ['FAILED','CANCELLED','NOT_QUEUED']){
+        const mailFailure=new Server();mailFailure.modifyResponse=body=>({...body,notificationStatus:status});page=await app(mailFailure);
+        const row=page.row('discounts',201);control(row,'send').click();await settle();
+        check(row.textContent.includes('APLICAT')&&row.textContent.includes('requereix revisió'),
+            'Mail '+status+' is distinguished from an unconfirmed validation');
+        check(!Object.values(page.saved()).some(value=>value.includes('USOC')),'Confirmed validation does not invite duplicate decision after mail '+status);
+        page.close();
+    }
     console.log('PASS ' + passed + ' validation table DOM assertions (actual PHP view and JS; jsdom/synthetic API)');
 })().catch(error => { console.error(error); process.exitCode = 1; });

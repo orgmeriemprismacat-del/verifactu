@@ -38,6 +38,25 @@ try {
             throw new RuntimeException('UC020b owner lookup invalid.',422);
         }
         $payload=['action'=>'lookup','id_insc'=>(int)$_POST['id_insc']];
+    }elseif($action==='grant-current-case') {
+        if($keys!==['action','csrfToken','id_insc','uuid_validation']
+            || !is_string($_POST['id_insc'])
+            || preg_match('/^[1-9][0-9]{0,9}$/D',$_POST['id_insc'])!==1
+            || (int)$_POST['id_insc']>2147483647
+            || !is_string($_POST['uuid_validation'])
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$_POST['uuid_validation'])!==1) {
+            throw new RuntimeException('UC020b owner current case invalid.',422);
+        }
+        // The SIF owner endpoint chooses the current actor, approved roles and
+        // 24-hour duration. None of those permissions come from the browser.
+        require_once dirname(__DIR__, 3).'/app/IntranetDiscountSectionAccess.php';
+        [$sectionActor,$sectionRoles]=IntranetDiscountSectionAccess::actor((bool)($configOk??false),'WRITE');
+        if(!hash_equals($actor,$sectionActor)) {
+            throw new RuntimeException('UC020b owner section identity differs.',403);
+        }
+        $roles=array_values(array_unique(array_merge($roles,$sectionRoles)));
+        $payload=['action'=>'grant-current-case','id_insc'=>(int)$_POST['id_insc'],
+            'uuid_validation'=>$_POST['uuid_validation']];
     }elseif(in_array($action,['grant','revoke'],true)) {
         if($keys!==['access_action','action','actor_target','csrfToken','hours','role_target','uuid_validation']
             || !is_string($_POST['hours'])
@@ -100,6 +119,15 @@ try {
             'uuid_operation'=>$result['uuid_operation'],
             'status'=>$result['status'],'evidence_ready'=>$result['evidence_ready'],
         ];
+    }elseif($action==='grant-current-case') {
+        if(($result['id_insc']??null)!==$payload['id_insc']
+            || !is_string($result['uuid_validation']??null)
+            || !hash_equals($payload['uuid_validation'],$result['uuid_validation'])
+            || ($result['access_prepared']??null)!==true) {
+            throw new RuntimeException('UC020b owner current case result unverified.',409);
+        }
+        $reply=['id_insc'=>$payload['id_insc'],'uuid_validation'=>$payload['uuid_validation'],
+            'access_prepared'=>true];
     }else{
         foreach(['allowed','already_granted','applied','revoked'] as $field) {
             if(!is_bool($result[$field]??null)) {

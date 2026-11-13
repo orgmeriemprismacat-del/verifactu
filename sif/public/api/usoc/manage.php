@@ -186,6 +186,10 @@ try {
                 }
                 return $result;
             });
+            if ($action === 'reconcile') {
+                $result += \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
+                    ->afterCommit($db, $result['case']);
+            }
         } else {
             // Begin before authorization/input validation, then consume this
             // exact attempt inside the payment transaction. No nested gateway.
@@ -208,7 +212,8 @@ try {
                             new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
                         )
                     ),
-                    new UsocCaseReconciler($cases)
+                    new UsocCaseReconciler($cases),
+                    novicePostcommit: \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
                 );
                 $result = ['ok' => true, 'payment' => $service->registerByEntityInvoiceUuid(
                     $db, $uuidFactura, $paymentInput, $auditContext, $attempt

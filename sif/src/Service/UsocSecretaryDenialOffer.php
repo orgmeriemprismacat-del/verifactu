@@ -8,20 +8,38 @@ use Prisma\Sif\Domain\DecimalAmount;
 /** WEB-owned immutable replacement offer. No SIF fiscal/payment mutation. */
 final class UsocSecretaryDenialOffer
 {
-    public function assertNoSifEffects(\PDO $sif, int $idInsc, int $idpag): void
+    public function assertNoSifEffects(\PDO $sif, int $idInsc, int $idpag, ?\PDO $web = null): void
     {
         // These are conservative read-only checks, not reconciliation or deletion.
         // Pending validation must remain unpayable in all checkout producers.
         foreach ([
             ["SELECT UUID_INTENT FROM redsys_payment_intent WHERE IDPAG = ? LIMIT 1", [$idpag]],
             ["SELECT UUID_CASE FROM usoc_financing_case WHERE ID_INSC = ? LIMIT 1", [$idInsc]],
-            ["SELECT UUID_OPERATION FROM commercial_operation WHERE SOURCE_ID = ? AND SOURCE_TYPE IN ('CURS', 'INSCRIPCIO', 'USOC_ALUMNE', 'USOC_ENTITAT') LIMIT 1", [(string) $idInsc]],
             ["SELECT UUID_FACTURA FROM factura_linia WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ? LIMIT 1", [(string) $idInsc]],
         ] as [$sql, $params]) {
             $stmt = $sif->prepare($sql);$stmt->execute($params);
             if ($stmt->fetch(\PDO::FETCH_ASSOC) !== false) {
-                throw SifException::conflict('USOC denial with SIF financial effects requires reconciliation');
+                throw SifException::conflict('USOC validation with SIF financial effects requires reconciliation');
             }
+        }
+        $operations = $sif->prepare("SELECT * FROM commercial_operation WHERE SOURCE_TYPE IN ('CURS', 'INSCRIPCIO', 'USOC_ALUMNE', 'USOC_ENTITAT') "
+            . "AND (SOURCE_ID = ? OR SOURCE_ID LIKE ? ESCAPE '=') LIMIT 3");
+        // Match every financing operation for this enrollment, including an
+        // old/different IDPAG. Reassigning IDPAG never erases an economic effect.
+        $operations->execute([(string) $idInsc, 'ID=_INSC:' . $idInsc . '|IDPAG:%']);
+        $rows = $operations->fetchAll(\PDO::FETCH_ASSOC);
+        if ($rows !== []) {
+            if ($web === null || count($rows) !== 1) {
+                throw SifException::conflict('USOC validation has incompatible prior commercial operations');
+            }
+            $source = $web->prepare('SELECT ID, IDPAG, CURS, DNI FROM inscripcions WHERE ID = ? LIMIT 2');
+            $source->execute([$idInsc]);
+            $enrollments = $source->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($enrollments) !== 1 || (int) ($enrollments[0]['IDPAG'] ?? 0) !== $idpag) {
+                throw SifException::conflict('USOC validation cannot verify the existing review identity');
+            }
+            DiscountValidationOperationCoexistence::assertNoviceReviewOnly($sif, $rows[0],
+                $idInsc, $idpag, (string) ($enrollments[0]['CURS'] ?? ''), (string) ($enrollments[0]['DNI'] ?? ''));
         }
     }
 

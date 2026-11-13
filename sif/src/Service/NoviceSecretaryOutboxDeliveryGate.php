@@ -115,14 +115,13 @@ final class NoviceSecretaryOutboxDeliveryGate
         $hashField = $recipient === 'ALUMNE' ? 'STUDENT_RECIPIENT_HASH' : 'SECRETARY_RECIPIENT_HASH';
         $expectedHash = strtolower((string) ($journal[$hashField] ?? ''));
         $payload = json_decode((string) ($candidate['PAYLOAD_JSON'] ?? ''), true);
+        $course = NoviceSecretaryOperationPolicy::course(is_array($payload) ? ($payload['course_code'] ?? null) : null);
         $expectedPayload = [
             'source_type' => 'CURS',
-            'course_code' => 'JASOM',
+            'course_code' => $course,
             'inscription_id' => (int) ($journal['ID_INSC'] ?? 0),
             'decision' => $decision,
-            'recipient_resolution' => $recipient === 'ALUMNE'
-                ? 'LEGACY_JASOM_EMAIL_HASH'
-                : 'CONFIGURED_SECRETARY_EMAIL_HASH',
+            'recipient_resolution' => NoviceSecretaryOperationPolicy::recipientResolution($course, $recipient),
             'contains_secret_or_code' => false,
         ];
 
@@ -156,7 +155,9 @@ final class NoviceSecretaryOutboxDeliveryGate
         // SIF rows after the journal but before the outbox claim.
         $projected = $db->prepare(
             "SELECT op.SOURCE_TYPE, op.SOURCE_ID, op.PRODUCT_TYPE, op.PRODUCT_CODE,
-                    op.STATUS AS OPERATION_STATUS, dv.STATUS AS DECISION_STATUS,
+                    op.STATUS AS OPERATION_STATUS, op.OPERATION_TYPE, op.CLASSIFICATION,
+                    op.PRICE_SNAPSHOT_JSON, op.UUID_INTENT, op.UUID_PAYMENT, op.UUID_FACTURA,
+                    dv.STATUS AS DECISION_STATUS,
                     dv.SUBJECT_PARTY_KEY, cp.PARTY_KEY, cp.NIF_CIF
              FROM commercial_operation op
              JOIN discount_validation dv ON dv.UUID_OPERATION = op.UUID_OPERATION
@@ -171,10 +172,7 @@ final class NoviceSecretaryOutboxDeliveryGate
             || (string) $rows[0]['SOURCE_TYPE'] !== 'CURS'
             || (string) $rows[0]['SOURCE_ID'] !== (string) $journal['ID_INSC']
             || (string) $rows[0]['PRODUCT_TYPE'] !== 'CURS'
-            || (string) $rows[0]['PRODUCT_CODE'] !== 'JASOM'
-            || !in_array((string) $rows[0]['OPERATION_STATUS'], [
-                'READY_FOR_PAYMENT', 'INVOICED', 'PAID', 'COMPLETED',
-            ], true)
+            || (string) $rows[0]['PRODUCT_CODE'] !== $course
             || (string) $rows[0]['DECISION_STATUS'] !== $decision
             || trim((string) $rows[0]['PARTY_KEY']) === ''
             || trim((string) $rows[0]['NIF_CIF']) === ''
@@ -182,5 +180,6 @@ final class NoviceSecretaryOutboxDeliveryGate
         ) {
             throw SifException::conflict('UC-111 SIF decision or participant drifted after journal checkpoint.');
         }
+        NoviceSecretaryOperationPolicy::assertProjected($rows[0]);
     }
 }

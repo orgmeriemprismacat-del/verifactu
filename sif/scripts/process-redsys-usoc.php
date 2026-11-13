@@ -54,7 +54,8 @@ try {
         new LegacyUsocSnapshotRepository(),
         new LegacyUsocInvoicePayloadBuilder(),
         new RedsysInvoicePayloadBuilder($notifications),
-        $invoiceService
+        $invoiceService,
+        novicePostcommit: \Prisma\Sif\Service\NovicePromotionUsocPostcommit::fromConfig($config)
     );
 
     $result = (new \Prisma\Sif\Service\PaymentProcessPhaseAudit())->run(

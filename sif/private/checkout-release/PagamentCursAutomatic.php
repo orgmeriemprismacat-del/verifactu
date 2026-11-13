@@ -22,6 +22,7 @@ class PagamentCursAutomatic {
    private $dni; /** Text El dni de la Inscripcio ex: 77922662L */
    private $tipusDesc; /** Text El dni de la Inscripcio ex: 77922662L */
    private $validDesc; /** Text El dni de la Inscripcio ex: 77922662L */
+   private bool $documentaryDenied = false;
    private $idpag; /** Text El dni de la Inscripcio ex: 77922662L */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -104,6 +105,10 @@ class PagamentCursAutomatic {
          try { $stmt->close(); }
          catch (Throwable $closeFailure) { error_log('UC107_COURSE_CONFIRMATION_STATEMENT_CLOSE_FAILED'); }
          $stmt = null;
+         if(in_array((int)$tipusDesc,[0,1],true)&&(int)$validDesc===2){
+            require_once PrismaWebLayout::path('inc/Uc020bDeniedWebOfferGuard.php');
+            $this->documentaryDenied=Uc020bDeniedWebOfferGuard::find($connexio->connexio,(int)$idInsc,(int)$idpag,(int)$tipusDesc,$aPagarInsc)!==null;
+         }
          if ($this->anyInsc!=null and $this->mesInsc!=null and $this->cursInsc!=null) {
             $cnsEd = "SELECT NOM_CURS, HORES, DATAI, DATAF FROM curs WHERE ANY=? AND MES=? AND CURS=?";
       		$stmt=$connexio->prepare($cnsEd);
@@ -536,11 +541,11 @@ class PagamentCursAutomatic {
          // enrollment. An usoc2 handoff was checked by the AJAX selector;
          // the WEB POST and SIF independently reread the immutable offer.
          require_once PrismaWebLayout::path('inc/Uc019DeniedWebOfferGuard.php');
-         $uc019DeniedView = Uc019DeniedWebOfferGuard::mayDisplay(
+         $uc019DeniedView = !$this->documentaryDenied && Uc019DeniedWebOfferGuard::mayDisplay(
             (int) $this->tipusDesc, (int) $this->validDesc
          );
       }
-      if ($this->validDesc == 1 || $uc019DeniedView) {
+      if ($this->validDesc == 1 || $uc019DeniedView || $this->documentaryDenied) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms de l'alumne inscrit", 'nom-titular', 'nom_cognom_titular_erroni');
@@ -613,13 +618,13 @@ class PagamentCursAutomatic {
          $identityNotice = "<p class='prisma-checkout-student-note'>Introdueix les dades de l'alumne inscrit per comprovar les dades de la matrícula. No cal que l'alumne sigui el titular de la targeta. Les dades de facturació es revisaran al pas següent.</p>";
          $formNomWithNotice = $identityNotice . $formNom;
          $mostrar = str_replace($formNom, $formNomWithNotice, $mostrar);
-         if ($uc019DeniedView) {
+         if ($uc019DeniedView || $this->documentaryDenied) {
             // The user sees the complete WEB price and must actively
             // reconfirm the offer during the separate billing step.
             // The browser has no authority to change the frozen price.
             $kind = (int) $this->tipusDesc === 1
                ? 'tarifa Alumne PrisMa' : 'tarifa ordinària';
-            $mostrar = '<p>La sol·licitud de descompte USOC ha estat denegada. '
+            $mostrar = ($this->documentaryDenied ? '<p>La documentació no ha permès validar el descompte. ' : '<p>La sol·licitud de descompte USOC ha estat denegada. ')
                . 'Se t\'ofereix la ' . $kind
                . ' i l\'import complet és a càrrec teu. '
                . 'Revisa les dades i l\'import abans de confirmar.</p>'

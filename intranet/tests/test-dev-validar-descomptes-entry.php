@@ -47,6 +47,10 @@ try {
     $grantPage = $read('app/pages/administrar-descomptes-sensibles.php');
     $evidencePost = $read('app/ajax/alumnes/manageSensitiveDiscountEvidence.php');
     $grantPost = $read('app/ajax/alumnes/manageSensitiveDiscountGrants.php');
+    $queuePost = $read('app/ajax/alumnes/discountValidationQueue.php');
+    $historyPage = $read('app/pages/dades-historic-validacio-descomptes.php');
+    $tableView = $read('app/IntranetDiscountValidationView.php');
+    $tableScript = $read('public/js/validar-descomptes-taules.js');
 
     $url = '/alumnes/validar-descomptes/';
     $check(str_contains($rewrite, 'RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]'), 'REWRITE_MISSING');
@@ -65,13 +69,13 @@ try {
     $check(str_contains($sectionAccess, "!\$allowed(\$readAcl)"), 'APARTATS_READ_PERMISSION_MISSING');
     $check(!str_contains($sectionAccess, 'IntranetRbacAuthorization')
         && !str_contains($sectionAccess, 'LegacyInvoiceReadAuthorization'), 'EXTRA_RBAC_SOURCE_PRESENT');
-    $check(str_contains($uc116Metadata, 'IntranetDiscountSectionAccess::actor($sessionRechecked, \'READ\')'), 'UC116_READ_NO_APARTATS');
+    $check(str_contains($uc116Metadata, 'IntranetDiscountHistoryAccess::actor($sessionRechecked)'), 'UC116_HISTORY_READ_NO_APARTATS');
     $check(!str_contains($uc116Metadata, 'SECRETARIA\', \'GESTIO\', \'FACTURACIO'), 'UC116_HARDCODED_ROLE_REMAINS');
     $check(str_contains($uc019, "IntranetDiscountSectionAccess::actor(\$configOk, \$permission)"), 'UC019_ROLE_REQUIRES_APARTATS');
     $check(str_contains($uc116Gate, "IntranetDiscountSectionAccess::actor(\$sessionVerified,\$permission)"), 'UC116_ROLE_REQUIRES_APARTATS');
     $check(str_contains($uc020bGate, "IntranetDiscountSectionAccess::actor(\$configOk,\$permission)"), 'UC020B_ROLE_REQUIRES_APARTATS');
-    $check(str_contains($uc116History, "'/alumnes/validar-descomptes/'"), 'UC116_HISTORIC_PERMISSION_ROUTE_MISSING');
-    $check(str_contains($uc116Post, "'/alumnes/validar-descomptes/'")
+    $check(str_contains($uc116History, 'Location: /dades/historic/validacio-descomptes/'), 'UC116_HISTORIC_COMPATIBILITY_ROUTE_MISSING');
+    $check(str_contains($uc116Post, "'/dades/historic/validacio-descomptes/'")
         && str_contains($uc116Post, "'/alumnes/mostrar-alumne/'"), 'UC116_POST_PERMISSION_ROUTES_MISSING');
     $check(str_contains($novicePost, "IntranetDiscountSectionAccess::actor(")
         && !str_contains($novicePost, "LegacyInvoiceReadContext::open("), 'UC111_STILL_USES_LEGACY_SESSION_ROLES');
@@ -80,17 +84,18 @@ try {
     $check(str_contains($uc019Js, "const canWrite = document.body.getAttribute('data-uc019-can-write') === '1'"), 'UC019_UI_PERMISSION_HINT_MISSING');
     $check(str_contains($portal, 'data-uc019-can-write=')
         && str_contains($page, 'renderDiscountPortal($shell'), 'UC019_UI_PERMISSION_MARKER_MISSING');
-    $check(str_contains($page, 'if ($noBusinessViews):')
-        && str_contains($page, 'Funcionalitats no disponibles'), 'SAFE_EMPTY_STATE_MISSING');
+    $check(str_contains($page, 'IntranetDiscountValidationView::render($page)')
+        && str_contains($tableView, 'data-role="empty"') && str_contains($tableScript, 'readQueue('), 'PENDING_TABLE_READ_STATE_MISSING');
     $check(!str_contains($page, 'No authorized discount view is available.'), 'OLD_GENERIC_403_REMAINS');
-    $check(str_contains($page, 'UC019SecretaryAccess::assertEnabled()'), 'USOC_GUARD_MISSING');
-    $check(str_contains($page, 'UC116DiscountSummaryAccess::actor('), 'HISTORIC_READ_GUARD_MISSING');
+    $check(str_contains($queuePost, 'UC019SecretaryAccess::assertEnabled()'), 'USOC_QUEUE_GUARD_MISSING');
+    $check(str_contains($historyPage, 'IntranetDiscountHistoryAccess::actor(')
+        && !str_contains($page, 'uc116-historic-list'), 'RELOCATED_HISTORIC_READ_GUARD_MISSING');
     $check(str_contains($page, 'UC116SecretaryAccess::assertEnabled()'), 'UC116_REVIEW_GUARD_MISSING');
-    $check(str_contains($page, 'UC020bSecretaryEvidenceGate::pageActor('), 'UC020B_REVIEW_GUARD_MISSING');
-    $check(str_contains($page, 'href="/validar-descomptes-sensibles.php"'), 'UC020B_LINK_MISSING');
-    $check(str_contains($page, 'href="/uc116-justificants.php"'), 'UC116_LINK_MISSING');
-    $check(str_contains($page, 'UC020bGrantOwnerAccess::actor('), 'OWNER_LINK_AUTH_MISSING');
-    $check(str_contains($page, 'href="/administrar-descomptes-sensibles.php"'), 'OWNER_LINK_MISSING');
+    $check(str_contains($page, 'UC020bSecretaryEvidenceGate::assertEnabled()'), 'UC020B_REVIEW_GUARD_MISSING');
+    $check(str_contains($tableScript, '/ajax/alumnes/manageSensitiveDiscountEvidence.php'), 'UC020B_ROW_ACTION_MISSING');
+    $check(str_contains($tableScript, '/ajax/uc116-justificants.php'), 'UC116_ROW_BINDING_MISSING');
+    $check(str_contains($evidencePost, 'UC020bGrantOwnerAccess::actor('), 'OWNER_CAPABILITY_AUTH_MISSING');
+    $check(str_contains($tableScript, 'grant-current-case') && str_contains($grantPost, 'IntranetDiscountSectionAccess::actor('), 'EXPLICIT_OWNER_CASE_ACTION_MISSING');
     $check(str_contains($grantPage, 'UC020bGrantOwnerAccess::actor('), 'GRANT_PAGE_OWNER_GUARD_MISSING');
     $check(str_contains($grantPost, 'UC020bGrantOwnerAccess::actor('), 'GRANT_POST_OWNER_GUARD_MISSING');
     $check(str_contains($evidencePost, "'/app/SifInternalDiscountEvidenceClient.php'"), 'EVIDENCE_CLIENT_NOT_CANONICAL');

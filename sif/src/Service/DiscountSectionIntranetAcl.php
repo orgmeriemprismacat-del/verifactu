@@ -26,14 +26,22 @@ final class DiscountSectionIntranetAcl
             'secretary_validation_apply' => 'WRITE',
             'secretary_payment_access' => 'WRITE',
         ],
-        'uc116' => ['preview' => 'READ', 'download' => 'READ', 'submit' => 'WRITE', 'resolve' => 'WRITE'],
+        'uc116' => [
+            'preview' => 'READ', 'download' => 'READ', 'submit' => 'WRITE', 'resolve' => 'WRITE',
+            'prepare-enrollment' => 'WRITE', 'review-state' => 'WRITE',
+            'resolve-without-evidence' => 'WRITE', 'payment-access' => 'WRITE',
+            'grant-current-case' => 'WRITE',
+        ],
         'uc116-queue' => ['list' => 'READ', 'lookup' => 'READ'],
         'uc020b-intake' => ['request' => 'WRITE'],
         'uc020b-projection' => [
             'inspect' => 'READ', 'bind-approved-amount' => 'WRITE', 'prepare' => 'WRITE',
             'complete' => 'WRITE', 'reconcile' => 'WRITE', 'reconcile-notification' => 'WRITE',
         ],
-        'uc111' => ['begin_decision' => 'WRITE', 'project_decision' => 'WRITE'],
+        'uc111' => [
+            'begin_decision' => 'WRITE', 'project_decision' => 'WRITE',
+            'review_evidence' => 'READ', 'payment_access' => 'WRITE',
+        ],
     ];
 
     private function __construct(private string $permission, private array $currentRoles) {}

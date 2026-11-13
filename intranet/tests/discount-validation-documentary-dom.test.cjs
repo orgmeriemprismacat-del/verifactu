@@ -36,8 +36,8 @@ function gate(mode, action, raw, extra = '') {
     return JSON.parse(execFileSync(php, ['-r',
         'require $argv[1]."/app/UC020bSecretaryEvidenceGate.php"; require $argv[1]."/app/UC020bSecretaryProjectionGate.php";'
         + '$raw=json_decode($argv[4],true,16,JSON_THROW_ON_ERROR); $extra=$argv[6]===""?null:$argv[6];'
-        + 'echo json_encode($argv[2]==="evidence"?UC020bSecretaryEvidenceGate::publicResult($argv[3],$raw,$argv[5],$extra)'
-        + ':UC020bSecretaryProjectionGate::publicResult($argv[3],$raw,$argv[5],$extra),JSON_THROW_ON_ERROR);',
+        + 'echo json_encode($argv[2]==="enrollment"?UC020bSecretaryEvidenceGate::enrollmentResult($argv[3],$raw,77):($argv[2]==="evidence"?UC020bSecretaryEvidenceGate::publicResult($argv[3],$raw,$argv[5],$extra)'
+        + ':UC020bSecretaryProjectionGate::publicResult($argv[3],$raw,$argv[5],$extra)),JSON_THROW_ON_ERROR);',
         sourceRoot, mode, action, JSON.stringify(raw), uuid, extra], {encoding:'utf8'}));
 }
 function entry(extra = {}) {
@@ -54,8 +54,12 @@ class Server {
         this.row = entry(); this.calls = []; this.canDecide = true;
         this.alterLookup = null; this.alterPreview = null; this.alterDownload = null;
         this.alterReply = null; this.lose = new Set(); this.failed = [];
+        this.needsCaseAccess=false; this.owner=false; this.evidenceState='REVIEWABLE';
+        this.canRead=true;
+        this.payment={id_insc:77,available:true,payment_created:false,notification_sent:false,
+            url:'https://pay-dev.prisma.cat/pagament/#v2.synthetic-renewed-token',expires_in_seconds:1800};
     }
-    mutations() { return this.calls.filter(call => ['resolve','bind-approved-amount','prepare','complete','reconcile','reconcile-notification'].includes(call.data.action)); }
+    mutations() { return this.calls.filter(call => ['resolve','resolve-without-evidence','bind-approved-amount','prepare','complete','reconcile','reconcile-notification'].includes(call.data.action)); }
     async fetch(url, options) {
         const data = Object.fromEntries(new URLSearchParams(String(options.body)));
         const call = {url, data, options}; this.calls.push(call);
@@ -82,6 +86,22 @@ class Server {
             }
             if (url === '/ajax/alumnes/manageSensitiveDiscountEvidence.php') {
                 assert.equal(data.csrfToken,tokens.evidence);
+                if(data.action==='prepare-enrollment'){
+                    assert.equal(data.id_insc,'77');
+                    const result=gate('enrollment',data.action,{id_insc:77,uuid_validation:uuid,status:'PENDING',
+                        needs_case_access:this.needsCaseAccess,allowed_actions:this.needsCaseAccess?[]:
+                            ['review-state','resolve','resolve-without-evidence',...(this.canRead?['preview','download']:[])]});
+                    const binding=this.alterLookup?this.alterLookup({lookup:{id_insc:77,uuid_validation:uuid}}).lookup:{};
+                    return jsonReply({...result,...binding,can_manage_case_access:this.owner});
+                }
+                if(data.action==='review-state'){
+                    return jsonReply(gate('evidence',data.action,{uuid_validation:uuid,evidence_state:this.evidenceState,
+                        evidence_state_hash:hash,allowed_decisions:this.evidenceState==='REVIEWABLE'?['APPROVED','REJECTED']:
+                            this.evidenceState==='IN_PROGRESS'?[]:['REJECTED']}));
+                }
+                if(data.action==='payment-access'){
+                    assert.equal(data.id_insc,'77');return jsonReply(gate('enrollment',data.action,this.payment));
+                }
                 if (data.action === 'preview') {
                     const result = gate('evidence','preview',{uuid_validation:uuid,content_hash:hash,mime_type:'application/pdf',size_bytes:evidence.length});
                     return jsonReply(this.alterPreview?this.alterPreview(result):result);
@@ -93,12 +113,22 @@ class Server {
                         headers:{get:name=>({'content-type':download.mime,'x-uc020b-content-sha256':download.hash})[name.toLowerCase()]||null},
                         arrayBuffer:async()=>download.bytes.buffer.slice(download.bytes.byteOffset,download.bytes.byteOffset+download.bytes.byteLength)};
                 }
-                assert.equal(data.action,'resolve');
-                let result = gate('evidence','resolve',{uuid_validation:uuid,status:data.decision,
+                assert.ok(['resolve','resolve-without-evidence'].includes(data.action));
+                if(data.action==='resolve-without-evidence'){
+                    assert.equal(data.decision,'REJECTED');assert.equal(data.reason,this.evidenceState);
+                    assert.equal(data.evidence_state_hash,hash);assert.equal(data.content_hash,undefined);
+                }
+                let result = gate('evidence',data.action,{uuid_validation:uuid,status:data.decision,
                     projection_status:'PENDING_PROJECTION',idempotency_reused:false},data.decision);
-                if (this.lose.delete('resolve')) throw new TypeError('Synthetic lost resolution acknowledgment');
+                if (this.lose.delete(data.action)) throw new TypeError('Synthetic lost resolution acknowledgment');
                 if (this.alterReply) result = this.alterReply(data.action,result);
                 return jsonReply(result);
+            }
+            if(url==='/ajax/alumnes/manageSensitiveDiscountGrants.php'){
+                equal(data,{action:'grant-current-case',id_insc:'77',uuid_validation:uuid,csrfToken:tokens.evidence},
+                    'Owner request cannot choose another actor, role or permission duration');
+                assert.ok(this.owner&&(this.needsCaseAccess||!this.canRead));this.needsCaseAccess=false;this.canRead=true;
+                return jsonReply({ok:true,result:{id_insc:77,uuid_validation:uuid,access_prepared:true}});
             }
             assert.equal(url,'/ajax/alumnes/projectSensitiveDiscountPrice.php');
             equal(Object.keys(data).sort(),['action','csrfToken','request_id','uuid_validation'],
@@ -112,7 +142,7 @@ class Server {
                 case 'complete':
                 case 'reconcile':
                     Object.assign(raw,{status:'DONE',web_applied:true});
-                    this.row.legacy_status = this.calls.find(call=>call.data.action==='resolve')?.data.decision==='REJECTED'?2:1;
+                    this.row.legacy_status = this.calls.find(call=>['resolve','resolve-without-evidence'].includes(call.data.action))?.data.decision==='REJECTED'?2:1;
                     this.row.state = this.row.legacy_status===1?'VALIDATED':'REJECTED';
                     this.row.can_start_decision = false; this.row.decision_unavailable_reason='NOT_PENDING'; break;
                 case 'reconcile-notification': Object.assign(raw,{status:'NOTIFICATION_RECORDED',notification_recorded:true,notification_delivery_performed:false}); break;
@@ -156,8 +186,8 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     await page.open();
     check(!page.control('send').disabled&&page.downloads.length===1,'Matching preview, headers, bytes and SHA256 enable reviewed decision');
     equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).map(call=>call.data.action),
-        ['lookup','preview','download'],'Document opens by enrollment binding before accessing private bytes');
-    equal(server.mutations().length,0,'Opening a document never changes its case');
+        ['prepare-enrollment','review-state','preview','download'],'Document opens after case preparation, current permissions and exact evidence state');
+    equal(server.mutations().length,0,'Reviewing a document never decides, applies a price or sends a message');
     await page.send();
     equal(server.mutations().map(call=>call.data.action),['resolve','bind-approved-amount','prepare','complete','reconcile-notification'],
         'Approval resolves, binds server amount, prepares, applies and records notification once');
@@ -232,7 +262,7 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     server=new Server(); page=await app(server,{saved:{[storageKey]:JSON.stringify({'discounts:77':memo})}});
     await page.send();
     equal(server.mutations().length,0,'Recovery rebinds the saved case to its row before any mutation');
-    check(server.calls.some(call=>call.data.action==='lookup'),'Recovery independently verifies current enrollment binding'); page.close();
+    check(server.calls.some(call=>call.data.action==='prepare-enrollment'),'Recovery independently verifies current enrollment binding under WRITE'); page.close();
 
     server=new Server(); server.canDecide=false;
     page=await app(server,{saved:{[storageKey]:JSON.stringify({'discounts:77':{...memo,validation:uuid}})}});
@@ -242,5 +272,70 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
 
     server=new Server(); page=await app(server,{failStorage:true}); await page.open(); await page.send();
     equal(server.mutations().length,0,'Unpersistable recovery identity prevents the first documentary mutation'); page.close();
+    for(const state of ['NOT_PROVIDED','UNAVAILABLE','LEGACY_UNVERIFIED']) {
+        server=new Server();server.evidenceState=state;page=await app(server);await page.open();
+        check(page.downloads.length===0&&!page.control('send').disabled,'Explicit administrative denial available for '+state);
+        check(page.control('verify').disabled&&page.control('verify').textContent.includes('NO'),'Missing proof cannot be approved for '+state);
+        equal(server.mutations().length,0,'Opening missing-proof state never decides for '+state);
+        await page.send();
+        const call=server.calls.find(call=>call.data.action==='resolve-without-evidence');
+        check(call?.data.decision==='REJECTED'&&call.data.evidence_state_hash===hash&&call.data.reason===state,
+            'Administrative denial binds current missing-proof reason and digest: '+state);
+        check(!server.calls.some(call=>['download','resolve','bind-approved-amount'].includes(call.data.action)),
+            'No fabricated evidence or approval path for '+state);
+        check(!server.calls.some(call=>call.data.action==='lookup'),'Missing-proof denial does not require private READ permission for '+state);
+        check(page.row().textContent.includes('APLICAT')&&!page.memo(),'Administrative denial completes same price/notification pipeline for '+state);
+        page.close();
+    }
+    server=new Server();server.evidenceState='IN_PROGRESS';page=await app(server);await page.open();
+    check(page.control('send').disabled&&page.downloads.length===0,'In-flight upload cannot be denied as missing or approved');
+    equal(server.mutations().length,0,'In-flight proof remains pending');page.close();
+
+    server=new Server();server.evidenceState='NOT_PROVIDED';server.lose.add('resolve-without-evidence');
+    page=await app(server);await page.open();await page.send();
+    const adminCall=server.calls.find(call=>call.data.action==='resolve-without-evidence');const adminSaved=page.saved();
+    check(page.memo()?.mode==='WITHOUT_EVIDENCE'&&page.memo()?.reason==='NOT_PROVIDED','Lost administrative reply preserves exact mode and reason');
+    page.close();page=await app(server,{saved:adminSaved});await page.send();
+    const adminRetries=server.calls.filter(call=>call.data.action==='resolve-without-evidence');
+    check(adminRetries.length===2&&adminRetries.every(call=>call.data.request_id===adminCall.data.request_id
+        &&call.data.evidence_state_hash===hash),'Administrative retry reuses exact case digest and request identity');
+    check(!server.calls.some(call=>call.data.action==='lookup'),'Administrative retry does not require a READ grant for nonexistent evidence');
+    check(!page.memo()&&page.row().textContent.includes('APLICAT'),'Recovered administrative denial finishes');page.close();
+
+    server=new Server();server.needsCaseAccess=true;server.owner=true;page=await app(server);await page.open();
+    check(!page.control('grant').hidden&&page.control('send').disabled,'Only configured owner is offered explicit case access');
+    check(!server.calls.some(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')),'Preparing a case never silently grants access');
+    page.window.confirm=()=>false;page.control('grant').click();await settle();
+    check(!server.calls.some(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')),'Cancelled owner action grants nothing');
+    page.window.confirm=()=>true;page.control('grant').click();await settle();
+    check(server.calls.filter(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')).length===1,'Explicit owner action grants exactly the current case');
+    check(page.downloads.length===1&&!page.control('send').disabled&&page.control('grant').hidden,'Granted case is rechecked and privately reviewed');page.close();
+    server=new Server();server.needsCaseAccess=true;page=await app(server);await page.open();
+    check(page.control('grant').hidden&&page.control('send').disabled,'Ordinary editor cannot become case grant owner');
+    page.control('grant').dispatchEvent(new page.window.Event('click',{bubbles:true}));await settle();
+    check(!server.calls.some(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')),'Programmatic click cannot invoke owner grant');page.close();
+
+    server=new Server();server.canRead=false;server.owner=true;page=await app(server);await page.open();
+    check(!page.control('grant').hidden&&page.downloads.length===0&&page.control('send').disabled,
+        'Ready evidence lacking READ offers owner action before a failed private download');
+    check(!server.calls.some(call=>call.data.action==='preview'),'Metadata access is not treated as permission to read evidence');
+    page.control('grant').click();await settle();
+    check(page.downloads.length===1&&!page.control('send').disabled,'Explicit owner grant can add READY proof reading without changing decision');page.close();
+
+    server=new Server();page=await app(server);
+    check(page.control('payment').hidden,'Payment access is not offered for an unresolved row');
+    await page.open();await page.send();page.control('payment').click();await settle();
+    check([...page.row().querySelectorAll('a')].some(a=>a.href===server.payment.url&&!a.hidden),'Completed case can retrieve current token without charging');
+    equal(server.calls.filter(call=>call.data.action==='payment-access').length,1,'Payment access is an explicit separate request');
+    const decisionsBefore=server.mutations().length;page.control('payment').click();await settle();
+    equal(server.mutations().length,decisionsBefore,'Renewing access never repeats the validation or correspondence');
+    for(const reason of ['VALIDATION_PENDING','NO_PENDING_AMOUNT']){
+        server.payment={id_insc:77,available:false,url:null,payment_created:false,notification_sent:false,reason};
+        page.control('payment').click();await settle();
+        check([...page.row().querySelectorAll('a')].every(a=>a.hidden),'Unavailable payment access leaves no usable stale link: '+reason);
+        check(page.row().textContent.includes(reason==='VALIDATION_PENDING'?'Falta resoldre':'no té cap import pendent'),
+            'Payment unavailability is explained: '+reason);
+    }
+    page.close();
     console.log('discount-validation-documentary-dom: '+checks+' checks OK');
 })().catch(error=>{console.error(error.stack||error);process.exitCode=1;});

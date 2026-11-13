@@ -203,7 +203,6 @@ final class DiscountValidationQueueReader
                 : (in_array($discountType, [5,6,7,8], true) ? 'DOCUMENTARY' : null));
         $reason = match (true) {
             !$unambiguous => 'AMBIGUOUS_RECORD',
-            $kind === 'novices' && $courseText !== 'JASOM' => 'UNSUPPORTED_NOVICE_COURSE',
             $status !== 0 => 'NOT_PENDING',
             $kind === 'discounts' && !in_array(strtoupper(self::text($active)), ['0','1'], true)
                 => 'ENROLLMENT_NOT_ACTIVE',

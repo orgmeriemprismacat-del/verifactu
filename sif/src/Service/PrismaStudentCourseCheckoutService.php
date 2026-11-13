@@ -378,6 +378,15 @@ final class PrismaStudentCourseCheckoutService
                 ],
             ];
 
+            if ($documentaryRule) {
+                // Keep the already revalidated price lineage in the immutable
+                // CURS intent. Post-payment novice reconciliation must not
+                // recover this contract from a later mutable WEB amount.
+                $snapshot['documentary_price_projection'] = $lockedDocumentary;
+                $snapshot['inscription']['TIPUS_DESC'] = (int)$enrollment['TIPUS_DESC'];
+                $snapshot['inscription']['VALID_DESC'] = (int)$enrollment['VALID_DESC'];
+            }
+
             if (isset($intentRequest['confirmed_billing'])) {
                 if (!is_array($intentRequest['confirmed_billing'])
                     || !is_array($intentRequest['declared_payer'] ?? null)

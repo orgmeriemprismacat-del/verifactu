@@ -69,6 +69,11 @@
             if (!uuidPattern.test(item.validation) || !uuidPattern.test(item.projectionId)
                 || !hashPattern.test(item.hash)
                 || !['resolve','bind','inspect','prepare','complete','reconcile','notify'].includes(item.stage)) return false;
+            if (item.mode !== undefined) {
+                expected.push('mode','reason');
+                if (item.mode !== 'WITHOUT_EVIDENCE' || item.decision !== '0'
+                    || !['NOT_PROVIDED','UNAVAILABLE','LEGACY_UNVERIFIED'].includes(item.reason)) return false;
+            }
         } else if (item.stage !== 'decide') return false;
         return Object.keys(item).sort().join(',') === expected.sort().join(',');
     }
@@ -118,8 +123,10 @@
             });
         } finally { window.clearTimeout(timeout); }
     }
-    async function post(url, values) {
-        const response = await request(url, values);
+    async function post(url, values, failureMessage = 'No s’ha pogut confirmar l’operació. Torna-ho a provar amb la mateixa validació.') {
+        let response;
+        try { response = await request(url, values); }
+        catch (_) { throw new Error(failureMessage); }
         let body;
         try { body = await response.json(); } catch (_) {}
         if (!response.ok || body?.ok !== true) {
@@ -127,7 +134,7 @@
                 ? 'La sessió ha caducat. Torna a entrar; la validació pendent es conserva.'
                 : response.status === 403
                     ? 'No tens permís per completar aquesta acció.'
-                    : 'No s’ha pogut confirmar l’operació. Torna-ho a provar amb la mateixa validació.');
+                    : failureMessage);
         }
         return body;
     }
@@ -181,9 +188,10 @@
         const recoverable = memo && row.entry.record_unambiguous && [0, expected].includes(row.entry.legacy_status);
         const eligible = memo ? recoverable : row.entry.can_start_decision;
         if (!canWrite || storageProblem || row.busy || row.done || !eligible || !row.entry.record_unambiguous) return false;
-        if (channel === 'NOVICE') return row.entry.course === 'JASOM' && row.panel.canNovice;
+        if (channel === 'NOVICE') return row.panel.canNovice;
         if (channel === 'USOC') return row.panel.canUsoc;
-        if (channel === 'DOCUMENTARY') return documentaryWrite && row.panel.canDocumentary && !!(memo || row.reviewed);
+        if (channel === 'DOCUMENTARY') return documentaryWrite && row.panel.canDocumentary
+            && !!(memo || (!row.needsCaseAccess && (row.reviewed || (row.decision === '0' && row.noEvidence))));
         return false;
     }
     function refreshRow(row) {
@@ -194,10 +202,14 @@
         row.toggle.classList.toggle('lightGreen', row.decision === '1');
         row.toggle.classList.toggle('lightRed', row.decision === '0');
         row.toggle.setAttribute('aria-pressed', row.decision === '1' ? 'true' : 'false');
-        row.toggle.disabled = !!memo || !canWrite || row.busy || row.done || !row.entry.can_start_decision;
+        row.toggle.disabled = !!memo || !canWrite || row.busy || row.done || !row.entry.can_start_decision || !!row.noEvidence;
         row.send.disabled = !canAct(row);
         row.send.replaceChildren(document.createTextNode(row.done ? 'APLICAT ' : memo ? 'REPRÈN ' : 'ENVIA '), icon('verified'));
-        if (row.documentButton) row.documentButton.disabled = row.busy || !documentaryRead;
+        if (row.documentButton) row.documentButton.disabled = row.busy || (row.panel.kind === 'discounts' && !documentaryRead);
+        row.paymentButton.hidden = !row.done;
+        row.paymentButton.disabled = row.busy || !canWrite;
+        row.grantButton.hidden = !(row.needsCaseAccess && row.canManageCaseAccess);
+        row.grantButton.disabled = row.busy || !canWrite;
         row.panel.refresh.disabled = row.panel.busy || [...row.panel.rows.values()].some(item => item.busy);
         row.panel.next.disabled = row.panel.refresh.disabled;
     }
@@ -230,19 +242,22 @@
         const tr = document.createElement('tr');
         tr.dataset.enrollmentId = entry.id_insc;
         const key = panel.kind + ':' + entry.id_insc;
-        const row = {key, panel, entry, tr, decision: pending[key]?.decision || '1', busy:false, done:false, reviewed:null};
+        const row = {key, panel, entry, tr, decision: pending[key]?.decision || '1', busy:false, done:false,
+            reviewed:null, noEvidence:null, needsCaseAccess:false, canManageCaseAccess:false, validation:null};
         const [colour, symbol, label] = types[entry.discount_type] || ['lightGray','help_outline','Tipus pendent de revisar'];
         const isDocument = panel.kind === 'discounts' && (entry.decision_channel === 'DOCUMENTARY' || pending[key]?.channel === 'DOCUMENTARY');
-        const badge = document.createElement(isDocument ? 'button' : 'span');
+        const isNovice = panel.kind === 'novices';
+        const badge = document.createElement(isDocument || isNovice ? 'button' : 'span');
         badge.className = 'label tipus-desc ' + colour;
-        badge.title = label;
-        badge.setAttribute('aria-label', isDocument ? 'Obrir justificant: ' + label : label);
+        badge.title = isNovice ? 'Obrir resguard de titulació: ' + label
+            : isDocument ? 'Obrir justificant: ' + label : label;
+        badge.setAttribute('aria-label', isDocument ? 'Obrir justificant: ' + label : isNovice ? 'Obrir resguard de titulació' : label);
         badge.append(icon(symbol));
-        if (isDocument) {
+        if (isDocument || isNovice) {
             badge.type = 'button';
             badge.dataset.action = 'document';
             row.documentButton = badge;
-            badge.addEventListener('click', () => void openDocument(row));
+            badge.addEventListener('click', () => void (isNovice ? openNoviceDocument(row) : openDocument(row)));
         }
         row.toggle = document.createElement('button');
         row.toggle.type = 'button';
@@ -263,8 +278,25 @@
         row.status.className = 'validation-row-status';
         row.status.setAttribute('role', 'status');
         row.status.setAttribute('aria-live', 'polite');
+        row.paymentButton = document.createElement('button');
+        row.paymentButton.type = 'button';
+        row.paymentButton.className = 'validation-secondary-action';
+        row.paymentButton.dataset.action = 'payment';
+        row.paymentButton.textContent = 'Obtenir enllaç de pagament';
+        row.paymentButton.addEventListener('click', () => void paymentAccess(row));
+        row.paymentLink = document.createElement('a');
+        row.paymentLink.hidden = true;
+        row.paymentLink.target = '_blank';
+        row.paymentLink.rel = 'noopener noreferrer';
+        row.paymentLink.textContent = 'Obrir pagament';
+        row.grantButton = document.createElement('button');
+        row.grantButton.type = 'button';
+        row.grantButton.className = 'validation-secondary-action';
+        row.grantButton.dataset.action = 'grant';
+        row.grantButton.textContent = 'Habilita l’accés a aquest expedient';
+        row.grantButton.addEventListener('click', () => void grantCaseAccess(row));
         const action = document.createElement('div');
-        action.append(row.send, row.status);
+        action.append(row.send, row.status, row.grantButton, row.paymentButton, row.paymentLink);
         for (const [heading, content] of [['Tipus descompte',badge],['Nom',entry.name],['Cognoms',entry.surname],
             ['DNI',entry.dni],['E-mail',entry.email],['Verificat',row.toggle],['Aplicar i enviar',action]]) {
             tr.append(cell(heading, content));
@@ -339,14 +371,63 @@
     async function openDocument(row) {
         if (row.busy || !documentaryRead) return;
         row.busy = true;
+        row.reviewed = null;
+        row.noEvidence = null;
         refreshRow(row);
         show(row.status, 'Obrint el justificant…');
         try {
-            const lookup = await post('/ajax/uc116-justificants.php', {action:'lookup',idInsc:row.entry.id_insc,csrf:csrf.lookup});
-            const validation = lookup.lookup?.uuid_validation;
-            if (String(lookup.lookup?.id_insc) !== row.entry.id_insc || !uuidPattern.test(validation)) {
+            let binding;
+            if (canWrite && documentaryWrite) {
+                binding = await post(evidenceUrl, {action:'prepare-enrollment',id_insc:row.entry.id_insc,csrfToken:csrf.evidence});
+                if (typeof binding.needs_case_access !== 'boolean' || typeof binding.can_manage_case_access !== 'boolean'
+                    || !Array.isArray(binding.allowed_actions)) throw new Error('No s’ha pogut comprovar l’accés a l’expedient.');
+                row.needsCaseAccess = binding.needs_case_access;
+                row.canManageCaseAccess = binding.can_manage_case_access;
+            } else {
+                const lookup = await post('/ajax/uc116-justificants.php', {action:'lookup',idInsc:row.entry.id_insc,csrf:csrf.lookup});
+                binding = lookup.lookup;
+            }
+            const validation = binding?.uuid_validation;
+            if (String(binding?.id_insc) !== row.entry.id_insc || !uuidPattern.test(validation)) {
                 throw new Error('El justificant no correspon a aquesta inscripció.');
             }
+            row.validation = validation;
+            if (row.needsCaseAccess) {
+                show(row.status, row.canManageCaseAccess
+                    ? 'L’expedient està preparat. Habilita’n l’accés per poder revisar i validar.'
+                    : 'L’expedient està preparat. La responsable ha d’habilitar l’accés a aquest cas.');
+                return;
+            }
+            if (pending[row.key]?.mode === 'WITHOUT_EVIDENCE') {
+                show(row.status, 'Hi ha una denegació pendent de confirmar. Prem REPRÈN per continuar amb la mateixa validació.');
+                return;
+            }
+            if (canWrite && documentaryWrite && !pending[row.key]) {
+                const state = await post(evidenceUrl, {action:'review-state',uuid_validation:validation,csrfToken:csrf.evidence});
+                if (state.uuid_validation !== validation || !hashPattern.test(state.evidence_state_hash)
+                    || !Array.isArray(state.allowed_decisions)) throw new Error('No s’ha pogut comprovar l’estat del justificant.');
+                if (state.evidence_state !== 'REVIEWABLE') {
+                    row.reviewed = null;
+                    if (['NOT_PROVIDED','UNAVAILABLE','LEGACY_UNVERIFIED'].includes(state.evidence_state)
+                        && state.allowed_decisions.length === 1 && state.allowed_decisions[0] === 'REJECTED') {
+                        row.noEvidence = {validation,hash:state.evidence_state_hash,reason:state.evidence_state};
+                        row.decision = '0';
+                        show(row.status, 'No hi ha un justificant disponible per revisar. Pots denegar el descompte o tornar a comprovar el document.');
+                    } else {
+                        row.noEvidence = null;
+                        show(row.status, 'El justificant encara s’està preparant. Torna a comprovar-lo abans de validar.');
+                    }
+                    return;
+                }
+                if (!binding.allowed_actions.includes('preview') || !binding.allowed_actions.includes('download')) {
+                    row.needsCaseAccess = true;
+                    show(row.status, row.canManageCaseAccess
+                        ? 'El justificant està disponible. Habilita l’accés a aquest expedient per revisar-lo.'
+                        : 'El justificant està disponible. La responsable ha d’habilitar-ne l’accés de lectura.');
+                    return;
+                }
+            }
+            row.noEvidence = null;
             const preview = await post(evidenceUrl, {action:'preview',uuid_validation:validation,csrfToken:csrf.evidence});
             if (preview.uuid_validation !== validation || !hashPattern.test(preview.content_hash)
                 || !['application/pdf','image/jpeg','image/png'].includes(preview.mime_type)
@@ -385,6 +466,90 @@
             show(row.status, error instanceof Error ? error.message : 'No es pot obrir el justificant.', true);
         } finally { row.busy = false; refreshRow(row); }
     }
+
+    async function openNoviceDocument(row) {
+        if (row.busy) return;
+        row.busy = true; refreshRow(row);
+        show(row.status, 'Obrint el resguard de titulació…');
+        try {
+            const response = await request('/ajax/alumnes/reviewNoviceQualification.php', {
+                idInsc:row.entry.id_insc,csrfToken:csrf.novice
+            });
+            const mime = (response.headers.get('Content-Type') || '').split(';')[0].trim();
+            const hash = response.headers.get('X-UC111-Content-SHA256');
+            if (!response.ok || !hashPattern.test(hash || '') || !['application/pdf','image/jpeg','image/png'].includes(mime)) {
+                throw new Error('El resguard de titulació no està disponible o no tens accés a aquest expedient.');
+            }
+            const bytes = await response.arrayBuffer();
+            if (!bytes.byteLength || bytes.byteLength > 5242880 || !window.crypto?.subtle) {
+                throw new Error('No es pot comprovar el resguard de titulació.');
+            }
+            const actual = Array.from(new Uint8Array(await window.crypto.subtle.digest('SHA-256',bytes)), n=>n.toString(16).padStart(2,'0')).join('');
+            if (actual !== hash) throw new Error('El resguard de titulació no coincideix amb el document verificat.');
+            const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+            const link=document.createElement('a');
+            link.href=url; link.download='titulacio.'+({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'})[mime];
+            link.rel='noreferrer noopener'; document.body.append(link); link.click(); link.remove();
+            window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+            show(row.status,'Resguard descarregat. Revisa’l abans de prémer ENVIA.');
+        } catch(error) {
+            show(row.status,error instanceof Error?error.message:'No es pot obrir el resguard de titulació.',true);
+        } finally { row.busy=false; refreshRow(row); }
+    }
+
+    async function grantCaseAccess(row) {
+        if (row.busy || !row.canManageCaseAccess || !row.needsCaseAccess || !uuidPattern.test(row.validation)) return;
+        if (!window.confirm('Habilitar el teu accés a aquest expedient durant 24 hores per revisar-lo i completar-ne la validació?')) return;
+        row.busy=true;refreshRow(row);
+        try {
+            const result=await post('/ajax/alumnes/manageSensitiveDiscountGrants.php',{
+                action:'grant-current-case',id_insc:row.entry.id_insc,uuid_validation:row.validation,csrfToken:csrf.evidence
+            });
+            if (String(result.result?.id_insc)!==row.entry.id_insc || result.result?.uuid_validation!==row.validation
+                || result.result?.access_prepared!==true) throw new Error('No s’ha confirmat l’accés a aquest expedient.');
+            row.needsCaseAccess=false;
+        }catch(error){
+            show(row.status,error instanceof Error?error.message:'No s’ha pogut habilitar l’accés.',true);
+        }finally{row.busy=false;refreshRow(row);}
+        if (!row.needsCaseAccess) await openDocument(row);
+    }
+
+    async function paymentAccess(row) {
+        if (row.busy || !canWrite || !row.done) return;
+        row.busy=true;row.paymentLink.hidden=true;refreshRow(row);
+        try {
+            let result;
+            const unavailable='No s’ha pogut obtenir l’enllaç. Comprova que totes les validacions estiguin resoltes i torna-ho a provar.';
+            if(row.entry.decision_channel==='NOVICE'){
+                result=await post('/ajax/alumnes/novicePaymentAccess.php',{idInsc:row.entry.id_insc,csrfToken:csrf.novice},unavailable);
+            }else if(row.entry.decision_channel==='USOC'){
+                const body=await post('/ajax/alumnes/sendMsgValidatCurosDescomptes.php',{
+                    action:'payment-access',idInsc:row.entry.id_insc,csrfToken:csrf.usoc
+                },unavailable);
+                const access=body.access;
+                if(body.status!=='ACCESS_CREATED'||access?.purpose!=='ENROLLMENT_ACCESS_ONLY')throw new Error('No s’ha pogut verificar l’enllaç USOC.');
+                result={...access,available:true};
+            }else{
+                result=await post(evidenceUrl,{action:'payment-access',id_insc:row.entry.id_insc,csrfToken:csrf.evidence},unavailable);
+            }
+            if (String(result.id_insc)!==row.entry.id_insc || typeof result.available!=='boolean'
+                || result.payment_created!==false || result.notification_sent!==false) throw new Error('No s’ha pogut verificar l’enllaç de pagament.');
+            if (!result.available) {
+                if (!['VALIDATION_PENDING','NO_PENDING_AMOUNT'].includes(result.reason)) throw new Error('No s’ha pogut verificar la disponibilitat del pagament.');
+                show(row.status,result.reason==='VALIDATION_PENDING'
+                    ? 'Validació aplicada. Falta resoldre l’altra validació abans de poder pagar.'
+                    : 'Validació aplicada. Aquesta matrícula no té cap import pendent.');
+                return;
+            }
+            const url=new URL(result.url);
+            if (url.origin!=='https://pay-dev.prisma.cat' || url.username || url.password) throw new Error('L’enllaç de pagament no correspon a aquest entorn.');
+            row.paymentLink.href=url.href;row.paymentLink.hidden=false;
+            show(row.status,'Enllaç de pagament disponible. Obtenir-lo no inicia cap cobrament.');
+        }catch(error){
+            row.paymentLink.removeAttribute('href');
+            show(row.status,error instanceof Error?error.message:'No s’ha pogut obtenir l’enllaç.',true);
+        }finally{row.busy=false;refreshRow(row);}
+    }
     async function project(action, memo) {
         const body = await post(projectionUrl, {action,uuid_validation:memo.validation,request_id:memo.projectionId,csrfToken:csrf.evidence});
         const statuses = {'bind-approved-amount':'APPROVED_AMOUNT_BOUND',inspect:'QUOTE_PREVIEW',prepare:'READY_FOR_WEB',complete:'DONE',reconcile:'DONE','reconcile-notification':'NOTIFICATION_RECORDED'};
@@ -407,21 +572,32 @@
         return body;
     }
     async function documentary(row, memo) {
-        // Recovery data never establishes the enrollment/case relationship.
-        // Rebind it through the current READ-authorized lookup on every attempt.
-        const lookup = await post('/ajax/uc116-justificants.php', {
-            action:'lookup',idInsc:row.entry.id_insc,csrf:csrf.lookup
+        // Rebind every attempt through the current WRITE-authorized case
+        // preparation. An explicit no-proof denial has DECIDE permission,
+        // never a fabricated READ_EVIDENCE grant merely to look up metadata.
+        const binding = await post(evidenceUrl, {
+            action:'prepare-enrollment',id_insc:row.entry.id_insc,csrfToken:csrf.evidence
         });
-        if (String(lookup.lookup?.id_insc) !== row.entry.id_insc || lookup.lookup?.uuid_validation !== memo.validation) {
+        if (String(binding.id_insc) !== row.entry.id_insc || binding.uuid_validation !== memo.validation) {
             throw new Error('La validació pendent no correspon a aquesta inscripció. Cal revisar-la abans de continuar.');
+        }
+        if (binding.needs_case_access !== false) {
+            row.validation=memo.validation;row.needsCaseAccess=true;
+            row.canManageCaseAccess=binding.can_manage_case_access===true;
+            throw new Error('Cal habilitar l’accés a aquest expedient abans de reprendre la validació.');
         }
         // Persist each next phase before starting it. A possibly committed WEB
         // write can only be reconciled with its original request, never repeated.
         while (true) {
             if (memo.stage === 'resolve') {
                 show(row.status, 'Registrant la validació…');
-                const result = await post(evidenceUrl, {action:'resolve',uuid_validation:memo.validation,
-                    request_id:memo.requestId,content_hash:memo.hash,decision:memo.decision === '1' ? 'APPROVED':'REJECTED',csrfToken:csrf.evidence});
+                const fields={action:memo.mode==='WITHOUT_EVIDENCE'?'resolve-without-evidence':'resolve',
+                    uuid_validation:memo.validation,request_id:memo.requestId,
+                    decision:memo.decision==='1'?'APPROVED':'REJECTED',csrfToken:csrf.evidence};
+                if (memo.mode==='WITHOUT_EVIDENCE') {
+                    fields.reason=memo.reason;fields.evidence_state_hash=memo.hash;
+                } else fields.content_hash=memo.hash;
+                const result = await post(evidenceUrl,fields);
                 if (result.uuid_validation !== memo.validation || result.status !== (memo.decision === '1' ? 'APPROVED':'REJECTED')
                     || !['PENDING_PROJECTION','DONE'].includes(result.projection_status)
                     || typeof result.idempotency_reused !== 'boolean' || result.payment_enabled !== false || result.notification_sent !== false) {
@@ -449,7 +625,7 @@
             } else if (memo.stage === 'notify') {
                 show(row.status, 'Validació aplicada. Registrant l’avís…');
                 await project('reconcile-notification', memo);
-                return 'Validació aplicada. Avís pendent d’enviament.';
+                return 'Validació aplicada. Avisos a l’alumne i a Secretaria pendents d’enviament.';
             }
         }
     }
@@ -459,12 +635,17 @@
         if (!memo) {
             const review = row.entry.decision_channel === 'USOC' ? 'la confirmació d’afiliació USOC'
                 : row.entry.decision_channel === 'NOVICE' ? 'el resguard de titulació' : 'el justificant';
-            if (!window.confirm('Has revisat ' + review + ' de ' + row.entry.name + ' ' + row.entry.surname
-                + '?\n\n' + (row.decision === '1' ? 'Aprovar' : 'Denegar') + ' la validació, aplicar-la i preparar l’avís a l’alumne?')) return;
+            const question = row.noEvidence
+                ? 'No hi ha un justificant disponible per revisar de ' + row.entry.name + ' ' + row.entry.surname + '.\n\nDenegar el descompte i preparar els avisos a l’alumne i a Secretaria?'
+                : 'Has revisat ' + review + ' de ' + row.entry.name + ' ' + row.entry.surname
+                    + '?\n\n' + (row.decision === '1' ? 'Aprovar' : 'Denegar') + ' la validació, aplicar-la i preparar els avisos a l’alumne i a Secretaria?';
+            if (!window.confirm(question)) return;
             memo = {requestId:uuid(),decision:row.decision,channel:row.entry.decision_channel,stage:'decide'};
             if (memo.channel === 'DOCUMENTARY') {
-                if (!row.reviewed) return;
-                memo = {...memo,stage:'resolve',validation:row.reviewed.validation,hash:row.reviewed.hash,projectionId:uuid()};
+                const source=row.noEvidence || row.reviewed;
+                if (!source) return;
+                memo = {...memo,stage:'resolve',validation:source.validation,hash:source.hash,projectionId:uuid()};
+                if (row.noEvidence) memo={...memo,mode:'WITHOUT_EVIDENCE',reason:source.reason};
             }
         }
         try { memo = persist(row.key, memo); }
@@ -486,13 +667,14 @@
                 if (String(body.idInsc) !== row.entry.id_insc || body.requestId !== memo.requestId || !['APPLIED','ALREADY_APPLIED'].includes(body.status)
                     || (isNovice && body.notification_queued !== true)
                     || (!isNovice && (body.validDesc !== (memo.decision === '1' ? 1:2) || body.notificationSent !== false
-                        || !['PENDING','SENDING','SENT'].includes(body.notificationStatus)))) {
+                        || !['PENDING','SENDING','SENT','FAILED','CANCELLED','NOT_QUEUED'].includes(body.notificationStatus)))) {
                     throw new Error('La resposta no confirma aquesta validació.');
                 }
-                message = isNovice || body.notificationStatus === 'PENDING'
-                    ? 'Validació aplicada. Avís pendent d’enviament.'
-                    : body.notificationStatus === 'SENT' ? 'Validació aplicada. Avís enviat.'
-                        : 'Validació aplicada. Avís en procés; enviament pendent de confirmar.';
+                message = isNovice ? 'Validació aplicada. Avisos a l’alumne i a Secretaria registrats per enviar.'
+                    : body.notificationStatus === 'PENDING' ? 'Validació aplicada. Avisos a l’alumne i a Secretaria pendents d’enviament.'
+                    : body.notificationStatus === 'SENT' ? 'Validació aplicada. Avisos a l’alumne i a Secretaria enviats.'
+                    : body.notificationStatus === 'SENDING' ? 'Validació aplicada. Avisos en procés; enviament pendent de confirmar.'
+                        : 'Validació aplicada. L’enviament dels avisos requereix revisió.';
             }
             clearPending(row.key);
             row.done = true;

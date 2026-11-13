@@ -2,6 +2,10 @@
 
 # Validar descomptes · preparació de la posada en servei DEV
 
+> **Auditoria posterior:** [casos i correus revisats contra main i l’original](INTRA-DEV-DESCOMPTES-AUDITORIA-CASOS-CORREUS-2026-11-12.md).
+> La càrrega i els permisos corregits no certifiquen el procés complet.
+> Es documenten mancances de correus, casos bloquejats i el consumidor UC111 separat.
+
 **Data:** 12/11/2026 (Europe/Madrid). **PR:** [#1673](https://github.com/orgmeriemprismacat-del/verifactu/pull/1673).
 **Decisió:** [DEC-INTRA-DESCOMPTES-OPERATIU-DEV-2026-11-12-01](../../00-control/01-governanca/DEC-INTRA-DESCOMPTES-OPERATIU-DEV-2026-11-12-01.md).
 
@@ -142,7 +146,7 @@ oposada ni esborrar el reintent per forçar una resposta.
 
 ## Avisos i cron de DEV
 
-Els workers carreguen ara el runtime privat abans de comprovar els flags i
+Els dos workers USOC/documental de la taula següent carreguen el runtime privat abans de comprovar els flags i
 recuperen l'SMTP de la mateixa font que l'original de Secretaria:
 `web_dev.params`, `TIPUS='autentificacioSecretaria'`, una única fila vigent
 amb format `email|password|display-name`. Aquest perfil és independent del
@@ -161,6 +165,11 @@ Tots els enviaments d'aquests workers en DEV es redirigeixen a la bústia QA.
 Cada execució tracta com a màxim un avís pendent. `IDLE` no vol dir correu
 enviat; `PENDING` confirma cua, i `SENDING` incert requereix conciliació.
 La prova local no ha executat cap cron a Comvive ni cap SMTP real.
+
+**UC111 no forma part d’aquests dos adaptadors.** El seu consumidor
+`process-uc111-secretary-outbox.php` exigeix el flag abans de carregar la
+configuració i llegeix SMTP d’entorn directament. Vegeu l’auditoria posterior
+abans d’atribuir-li la mateixa preparació de runtime/perfil de Secretaria.
 
 ## Comprovació després de pujar el paquet
 

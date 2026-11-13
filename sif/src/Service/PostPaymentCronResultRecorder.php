@@ -19,6 +19,7 @@ final class PostPaymentCronResultRecorder
         'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
         'USOC_SECRETARY_SMTP_QA' => 'usoc-secretary-mail-last.json',
         'DISCOUNT_EVIDENCE_SMTP_QA' => 'discount-evidence-mail-last.json',
+        'NOVICE_SECRETARY_SMTP_QA' => 'novice-secretary-mail-last.json',
     ];
 
     public static function blocked(string $root, string $role, string $code): void
@@ -66,8 +67,16 @@ final class PostPaymentCronResultRecorder
             $success = $isAeatReadiness
                 ? (($payload['ready_to_send'] ?? null) === true)
                 : (($payload['ok'] ?? null) === true);
+            $operationalTestReady = $isAeatReadiness
+                && ($payload['migration_audit_checked'] ?? true) === false
+                && ($payload['checks']['aeat_operational_ready'] ?? false) === true;
             $state = $payload['status'] ?? (
-                $isAeatReadiness ? ($success ? 'READY_NO_SEND' : 'REVIEW_REQUIRED') : null
+                $isAeatReadiness
+                    ? ($success
+                        ? ($operationalTestReady
+                            ? 'AEAT_OPERATIONAL_READY_NO_SEND' : 'READY_NO_SEND')
+                        : 'REVIEW_REQUIRED')
+                    : null
             );
             $summary = [
                 'started_at_utc' => $started,
@@ -112,6 +121,12 @@ final class PostPaymentCronResultRecorder
             }
             if ($isAeatReadiness) {
                 $summary['worker_result']['ready_to_send'] = $success;
+                // Explicitly label the limited DEV/TEST path without exposing
+                // filenames, data, certificates, private paths or DB values.
+                $summary['worker_result']['aeat_operational_ready'] =
+                    ($payload['checks']['aeat_operational_ready'] ?? false) === true;
+                $summary['worker_result']['migration_audit_checked'] =
+                    ($payload['migration_audit_checked'] ?? false) === true;
                 $schemaReady = $payload['checks']['schema_ready'] ?? null;
                 if (is_bool($schemaReady)) {
                     $summary['worker_result']['schema_ready'] = $schemaReady;
@@ -164,6 +179,15 @@ final class PostPaymentCronResultRecorder
                             $summary['worker_result']['queue_' . $number] = $queue[$number];
                         }
                     }
+                }
+            }
+            if ($role === 'AEAT_TEST') {
+                $policy = $payload['schema_policy'] ?? null;
+                if (is_string($policy) && in_array($policy, [
+                    'AEAT_OPERATIONAL_TEST',
+                    'AEAT_OPERATIONAL_AND_DEPLOYMENT_AUDIT',
+                ], true)) {
+                    $summary['worker_result']['schema_policy'] = $policy;
                 }
             }
             if (!self::store($root, $role, $summary)) {

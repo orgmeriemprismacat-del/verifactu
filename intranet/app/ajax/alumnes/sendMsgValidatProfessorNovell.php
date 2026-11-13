@@ -106,7 +106,7 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
 	$currentLegacyStatus = (new LegacyNoviceValidationLookup())->status($idInsc);
 	if ($currentLegacyStatus !== 0 && $currentLegacyStatus !== $desiredLegacyStatus) {
 		http_response_code(409);
-		throw new DomainException('JASOM decision already finalized differently.', 409);
+		throw new DomainException('Novice decision already finalized differently.', 409);
 	}
 
 	// Two-phase cutover: commit the durable SIF REQUESTED entry before
@@ -151,6 +151,10 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
 		$sifResponse, $requestId, $desiredLegacyStatus
 	);
 
+	// Reuse the stable message only after current authority, WEB state and
+	// the live SIF/outbox checkpoint have all been revalidated above.
+	$resultat = $cachedResponse ?? $resultat;
+
 	NoviceValidationRequestMemo::rememberSuccess(
 		$_SESSION['validar_docent_novell_requests'],
 		$requestId, $idInsc, $verificat, $actorId, $resultat
@@ -184,7 +188,7 @@ require_once $root . '/app/NoviceValidationRequestMemo.php';
     }
     header('Content-Type: text/plain; charset=utf-8');
     // Never echo SQL, actor credentials, signed requests or transport errors.
-    echo 'Error: la decisió JASOM no s’ha completat; conserva el mateix identificador de petició per recuperar-la.';
+    echo 'Error: la decisió de docent novell no s’ha completat; conserva el mateix identificador de petició per recuperar-la.';
 }
 
 ?>

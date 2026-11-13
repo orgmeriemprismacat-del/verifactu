@@ -209,17 +209,22 @@ final class FiscalSnapshotFactory
 
     private function runtimeIdentity(): array
     {
+        $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: 'LOCAL')));
         $qualified = in_array(
-            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            $environment,
             ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'],
             true
         );
+        // A fiscal ALTA must NEVER freeze a guessed issuer in DEV, PRE or
+        // PROD. Only explicit LOCAL/TEST fixtures may use the legal-name
+        // fallback; their records are not a deployment configuration.
+        $issuerNameRequired = !in_array($environment, ['LOCAL', 'TEST'], true);
 
         $issuerNif = self::runtimeIssuerNif();
         $issuerName = $this->runtimeValue(
             'SIF_ISSUER_NAME',
-            'Associacio PrisMa',
-            $qualified
+            'Associació per al Desenvolupament Infantil i Familiar PrisMa',
+            $issuerNameRequired
         );
         // Freeze the fiscal postal address at issuance, never at PDF output.
         $issuerPostal = [

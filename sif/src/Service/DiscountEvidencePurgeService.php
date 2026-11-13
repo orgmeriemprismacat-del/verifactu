@@ -31,16 +31,21 @@ final class DiscountEvidencePurgeService
                 // projection is recovered from the review and erasure journals;
                 // it cannot prolong storage of the document.
                 $reviewQuery=$db->prepare(
-                    "SELECT UUID_EVIDENCE,STATUS FROM discount_evidence_work "
+                    "SELECT * FROM discount_evidence_work "
                     . "WHERE WORK_KIND='REVIEW' AND UUID_VALIDATION=? LIMIT 2 FOR UPDATE"
                 );
                 $reviewQuery->execute([$validation]);
                 $reviews=$reviewQuery->fetchAll(\PDO::FETCH_ASSOC);
                 $resolved=in_array((string)$v['STATUS'],['APPROVED','REJECTED'],true);
                 if(!$resolved || count($reviews)!==1
-                    ||(string)$reviews[0]['UUID_EVIDENCE']!==$evidence
                     ||!in_array((string)$reviews[0]['STATUS'],['PENDING_PROJECTION','PROJECTED','DONE','AWAITING_RECONFIRMATION'],true)) {
                     throw SifException::conflict('UC116 erasure requires a durable manual review.');
+                }
+                if(($reviews[0]['UUID_EVIDENCE']??null)!==$evidence){
+                    $administrative=DiscountEvidenceReviewRecord::decode($v,$reviews[0]);
+                    if(!DiscountEvidenceReviewRecord::withoutEvidence($administrative))
+                        throw SifException::conflict('UC116 erasure review is bound to another document.');
+                    DiscountEvidenceReviewRecord::assertCustody($db,$v,$reviews[0],$administrative);
                 }
                 $work=$this->one($db,'SELECT * FROM discount_evidence_work WHERE REQUEST_ID=? FOR UPDATE',[$request]);
                 $payload=json_encode(['validation'=>$validation,'evidence'=>$evidence,'ref'=>$e['STORAGE_REF'],'hash'=>$e['CONTENT_HASH'],'size'=>(int)$e['SIZE_BYTES'],'actor'=>$actor],JSON_THROW_ON_ERROR);

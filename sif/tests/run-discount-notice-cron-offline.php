@@ -11,6 +11,10 @@ $files = [
     'src/autoload.php',
     'src/Exception/SifException.php', 'src/Service/CourseLegacyNoticePolicy.php',
     'src/Service/PostPaymentCronResultRecorder.php',
+    'src/Service/DiscountEvidenceNoticeQueue.php',
+    'src/Service/NotificationOutboxDeliveryService.php',
+    'src/Service/NoviceSecretaryOutboxDeliveryGate.php',
+    'src/Domain/UuidGenerator.php',
     'scripts/process-usoc-secretary-notifications.php',
     'scripts/process-discount-evidence-notices.php',
     'scripts/comvive-usoc-secretary-notifications.php',
@@ -47,9 +51,16 @@ final class ConnectionFactory {
     public static function makeLegacy(array $config): \PDO { return new OfflineDatabase('web_dev'); }
 }
 final class OfflineDatabase extends \PDO {
+    private bool $tx=false;private array $backup=[];public array $state=[];
     public function __construct(private string $name) {
         file_put_contents(dirname(__DIR__, 2) . '/db-accessed.txt', 'synthetic only');
+        $this->state=json_decode((string)@file_get_contents(dirname(__DIR__,2).'/queue-state.json'),true)??['outbox'=>[],'attempts'=>[]];
     }
+    public function inTransaction():bool{return $this->tx;}
+    public function beginTransaction():bool{$this->backup=$this->state;$this->tx=true;return true;}
+    public function rollBack():bool{$this->state=$this->backup;$this->tx=false;return true;}
+    public function commit():bool{file_put_contents(dirname(__DIR__,2).'/queue-state.json',json_encode($this->state));$this->tx=false;return true;}
+    public function prepare(string $sql,array $options=[]):\PDOStatement|false{return new QueueStatement($this,preg_replace('/\s+/',' ',trim($sql)));}
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): \PDOStatement|false {
         if ($query === 'SELECT DATABASE()') return new OfflineStatement($this->name);
         if ((str_starts_with($query, 'SELECT UUID_NOTIFICATION FROM notification_outbox ')
@@ -60,11 +71,74 @@ final class OfflineDatabase extends \PDO {
         throw new \RuntimeException('Fixture rejects every nonqueue query and write');
     }
 }
+final class QueueStatement extends \PDOStatement {
+    private array $rows=[];private int $affected=0;
+    public function __construct(private OfflineDatabase $db,private string $sql){}
+    public function execute(?array $parameters=null):bool{
+        $p=$parameters??[];$s=$this->sql;$d=&$this->db->state;$this->rows=[];$this->affected=0;
+        if(str_starts_with($s,'SELECT UUID_NOTIFICATION FROM notification_outbox WHERE STATUS=')){
+            foreach($d['outbox'] as $r)if($r['STATUS']==='PENDING')$this->rows[]=['UUID_NOTIFICATION'=>$r['UUID_NOTIFICATION']];
+        }elseif(str_contains($s,'FROM novice_secretary_decision_journal'))return true;
+        elseif(str_contains($s,'FROM notification_outbox')){$r=$d['outbox'][$p[0]]??null;if($r!==null)$this->rows=[$r];}
+        elseif(str_contains($s,'SELECT COALESCE(MAX(ATTEMPT_NO)')){$this->rows=[['next'=>1+count(array_filter($d['attempts'],fn($a)=>$a['UUID_NOTIFICATION']===$p[0]))]];}
+        elseif(str_contains($s,'FROM notification_delivery_attempt')){
+            $a=$d['attempts'][$p[0]]??null;if($a!==null&&$a['UUID_NOTIFICATION']===$p[1])$this->rows=[$a];
+        }elseif(str_starts_with($s,'INSERT INTO notification_delivery_attempt')){
+            $d['attempts'][$p[0]]=['UUID_DELIVERY_ATTEMPT'=>$p[0],'UUID_NOTIFICATION'=>$p[1],'ATTEMPT_NO'=>$p[2],'CHANNEL'=>$p[3],'STATUS'=>$p[4]];$this->affected=1;
+        }elseif(str_starts_with($s,'UPDATE notification_delivery_attempt')){
+            $d['attempts'][$p[3]]+=['PROVIDER_REF'=>$p[1],'ERROR_CODE'=>$p[2]];$d['attempts'][$p[3]]['STATUS']=$p[0];$this->affected=1;
+        }elseif(str_starts_with($s,'UPDATE notification_outbox')){
+            foreach(['SENDING','FAILED','SENT'] as $status)if(str_contains($s,"SET STATUS = '$status'"))$d['outbox'][$p[0]]['STATUS']=$status;
+            $this->affected=1;
+        }else throw new \RuntimeException('Unsupported worker SQL: '.$s);
+        if($this->affected&&!$this->db->inTransaction())throw new \RuntimeException('Worker mutation without transaction');
+        return true;
+    }
+    public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
+    public function fetch(int $mode=\PDO::FETCH_DEFAULT,int $orientation=\PDO::FETCH_ORI_NEXT,int $offset=0):mixed{return $this->rows[0]??false;}
+    public function fetchColumn(int $column=0):mixed{return isset($this->rows[0])?array_values($this->rows[0])[$column]:false;}
+    public function rowCount():int{return $this->affected;}
+    public function errorCode():?string{return '00000';}
+}
 final class OfflineStatement extends \PDOStatement {
     public function __construct(private string|false $result) {}
     public function fetchColumn(int $column = 0): mixed { return $this->result; }
 }
 PHP);
+    // These boundaries are already tested independently with real source,
+    // composer and transport classes. Here only their deterministic outcomes
+    // are injected; worker, queue and claim/complete service stay real.
+    foreach([
+        'DiscountSecretaryLegacySmtpProfile'=><<<'PHP'
+final class DiscountSecretaryLegacySmtpProfile { public function resolve(\PDO $web,string $env):array{return ['from_email'=>'secretary@example.test'];} }
+PHP,
+        'DiscountEvidenceNoticeDeliverySource'=><<<'PHP'
+final class DiscountEvidenceNoticeDeliverySource {
+ public function load(\PDO $sif,\PDO $web,string $uuid):array{
+  $r=$sif->state['outbox'][$uuid];$fault=$r['fixture_fault']??'';
+  if($fault==='stale')throw \Prisma\Sif\Exception\SifException::conflict('Synthetic stale source');
+  if($fault==='unavailable')throw \Prisma\Sif\Exception\SifException::unavailable('Synthetic technical failure');
+  if($fault==='changed-after-claim'&&$r['STATUS']==='SENDING')throw \Prisma\Sif\Exception\SifException::conflict('Synthetic source changed');
+  return ['email'=>'qa@example.test','notification'=>$r,'plan'=>['id'=>$uuid],'review_result'=>['decision'=>'APPROVED']];
+ }
+}
+PHP,
+        'DiscountEvidenceNoticeMessageFactory'=><<<'PHP'
+final class DiscountEvidenceNoticeMessageFactory {
+ public function build(\PDO $sif,\PDO $web,array $verified,array $smtp):array{return ['message'=>['to'=>$verified['email'],'subject'=>'synthetic','html'=>'synthetic','text'=>'synthetic','attachments'=>[]],'fingerprint'=>hash('sha256',$verified['plan']['id'])];}
+}
+PHP,
+        'NotificationPhpMailerTransport'=><<<'PHP'
+final class NotificationPhpMailerTransport {
+ public function __construct(array $smtp){}
+ public function send(array $message,string $key):string{
+  file_put_contents(dirname(__DIR__,2).'/virtual-smtp.jsonl',json_encode(['key'=>$key,'to'=>$message['to']])."\n",FILE_APPEND);
+  if(getenv('SIF_FIXTURE_SMTP_AMBIGUOUS')==='1')throw new \RuntimeException('Synthetic accepted but response lost');
+  return 'synthetic-provider-id';
+ }
+}
+PHP,
+    ] as $class=>$code)file_put_contents($sandbox.'/src/Service/'.$class.'.php',"<?php\nnamespace Prisma\\Sif\\Service;\n".$code);
     $runtime = $sandbox . '/private/config/runtime-secrets.ini';
     $defaults = [
         'SIF_ENV' => 'development',
@@ -151,6 +225,45 @@ PHP);
         $assert($result['exit'] === 64 && $result['db'] === false && $result['reports'] === [],
             'hosting entrypoint rejects extra arguments');
     }
+    $first='11111111-1111-4111-8111-111111111111';$second='22222222-2222-4222-8222-222222222222';
+    $queue=static function(array $specs)use($sandbox):void{
+        $state=['outbox'=>[],'attempts'=>[]];
+        foreach($specs as [$uuid,$fault,$status])$state['outbox'][$uuid]=[
+            'UUID_NOTIFICATION'=>$uuid,'IDEMPOTENCY_KEY'=>'NOTIFY|UC020B|'.$uuid,'RECIPIENT_TYPE'=>'ALUMNE',
+            'RECIPIENT_HASH'=>hash('sha256','qa@example.test'),'TEMPLATE_CODE'=>'COURSE_PRICE_UPDATED_ALUMNE',
+            'TEMPLATE_VERSION'=>'v2','CORRELATION_ID'=>'UC020B|ID_INSC:712','PAYLOAD_JSON'=>'{}',
+            'STATUS'=>$status,'NEXT_ATTEMPT_AT'=>null,'fixture_fault'=>$fault];
+        file_put_contents($sandbox.'/queue-state.json',json_encode($state));@unlink($sandbox.'/virtual-smtp.jsonl');
+    };
+    $state=static fn()=>json_decode(file_get_contents($sandbox.'/queue-state.json'),true);
+    $smtpCalls=static fn()=>is_file($sandbox.'/virtual-smtp.jsonl')?count(file($sandbox.'/virtual-smtp.jsonl')):0;
+    $deliveryFlags=['SIF_NOTIFICATION_SMTP_ENABLED'=>'1','WEB_DEV_SMTP_MODE'=>'redirect','WEB_DEV_SMTP_TEST_RECIPIENT'=>'qa@example.test'];
+    $queue([[$first,'stale','PENDING'],[$second,'','PENDING']]);
+    $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--dry-run']);
+    $assert($result['exit']===0&&$result['out']['status']==='READY'&&$smtpCalls()===0&&$state()['attempts']===[],
+        'dry-run scans past stale source with no claims, metadata writes or SMTP');
+    $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--send']);$current=$state();
+    $assert($result['exit']===0&&$result['out']['status']==='SENT'&&$current['outbox'][$first]['STATUS']==='FAILED'
+        &&$current['outbox'][$second]['STATUS']==='SENT'&&$smtpCalls()===1&&count($current['attempts'])===2,
+        'real worker quarantines stale first source and sends only valid later source');
+    $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--send']);
+    $assert($result['exit']===0&&$result['out']['status']==='IDLE'&&$smtpCalls()===1,
+        'real worker never retries SENT or quarantined source');
+    $queue([[$first,'','PENDING']]);
+    $result=$run('process-discount-evidence-notices.php',$deliveryFlags+['SIF_FIXTURE_SMTP_AMBIGUOUS'=>'1'],['--send']);
+    $assert($result['exit']!==0&&$result['out']['status']==='SENDING'&&$state()['outbox'][$first]['STATUS']==='SENDING'&&$smtpCalls()===1,
+        'ambiguous SMTP leaves the durable claim SENDING');
+    $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--send']);
+    $assert($result['exit']===0&&$result['out']['status']==='IDLE'&&$smtpCalls()===1&&count($state()['attempts'])===1,
+        'ambiguous SENDING never triggers automatic second SMTP');
+    $queue([[$first,'unavailable','PENDING'],[$second,'','PENDING']]);
+    $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--send']);
+    $assert($result['exit']!==0&&$state()['attempts']===[]&&$smtpCalls()===0,
+        'transient source outage is not quarantined as an obsolete decision');
+    $queue([[$first,'changed-after-claim','PENDING']]);
+    $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--send']);
+    $assert($result['exit']!==0&&$result['out']['reason']==='PRE_SEND_CONFLICT'&&$state()['outbox'][$first]['STATUS']==='FAILED'&&$smtpCalls()===0,
+        'source recheck after claim prevents SMTP with changed context');
     echo "Discount cron: {$pass} checks PASS, no real DB or SMTP\n";
 } finally {
     $remove($sandbox);

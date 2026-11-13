@@ -75,7 +75,11 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         $destination = ($this->config['env'] ?? '') === 'development'
             ? (string) $this->config['dev_test_recipient']
             : $recipient;
-        $mail->addAddress($destination);
+        $toName = (string)($message['to_name'] ?? '');
+        if (strpbrk($toName, "\r\n\0") !== false) {
+            throw new \RuntimeException('Invalid notification recipient name');
+        }
+        $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
         if (($this->config['env'] ?? '') === 'development') {
             $message['subject'] = '[DEV] ' . (string) ($message['subject'] ?? '');
             $message['html'] = '<p>Simulació DEV. Destinatari previst: '
@@ -84,13 +88,21 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             $message['text'] = 'Simulació DEV. Destinatari previst: '
                 . $recipient . "\n" . (string) ($message['text'] ?? '');
         }
-        $replyTo = trim((string) ($this->config['reply_to'] ?? ''));
+        // Composers may select the original per-recipient Reply-To. A staff
+        // copy replies to the student; the student's notice to Secretariat.
+        // DEV still redirects both headers to the same explicit QA mailbox.
+        $replyTo = trim((string) ($message['reply_to'] ?? $this->config['reply_to'] ?? ''));
+        $replyName = (string)($message['reply_to_name'] ?? '');
+        if (strpbrk($replyName, "\r\n\0") !== false || strpbrk($replyTo, "\r\n\0") !== false) {
+            throw new \RuntimeException('Invalid notification reply-to');
+        }
         if ($replyTo !== '') {
             if (!filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
                 throw new \RuntimeException('Invalid SIF SMTP reply-to');
             }
             $mail->addReplyTo(($this->config['env'] ?? '') === 'development'
-                ? $destination : $replyTo);
+                ? $destination : $replyTo,
+                ($this->config['env'] ?? '') === 'development' ? '' : $replyName);
         }
         $mail->Subject = (string) ($message['subject'] ?? '');
         $mail->Body = (string) ($message['html'] ?? '');
