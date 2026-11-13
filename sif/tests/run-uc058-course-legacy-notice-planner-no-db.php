@@ -178,4 +178,4 @@ catch(SifException) {$assert(true,'DB enqueue requires independent enabled flag'
 putenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED=0');
 try{$planner->run($db,'2026-02-30 00:00:00',false,20);throw new RuntimeException('bad calendar day');}
 catch(SifException) {$assert(true,'nonexistent calendar cutoff is rejected before any SQL');}
-echo "UC058 legacy notice planner: {$passed}/6 assertions PASS, synthetic PDO\n";
+echo "UC058 legacy notice planner: {$passed} assertions PASS, synthetic PDO\n";
