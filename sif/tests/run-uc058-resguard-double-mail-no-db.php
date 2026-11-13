@@ -70,6 +70,23 @@ $groupStaff = Resguard::message($group, $sourceResult);
 $ok($groupStaff['idempotency_key'] !== $resguard['idempotency_key'],
     'group and pack payment notices remain isolated');
 
+$scoped = $pack;
+$scoped['template_code'] = 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED';
+$scoped['idempotency_key'] = 'NOTIFY|RECIPIENT_SCOPED_RECEIPT_CONFIRMED|ORDER:' . $order;
+$scoped['recipient_type'] = 'FISCAL_RECIPIENT';
+$scoped['payload']['confirmation_scope'] = 'RECIPIENT_RECEIPT_ONLY';
+$scopedStaff = Resguard::message($scoped, $sourceResult);
+$ok($scopedStaff['recipient_type'] === 'RESGUARD'
+    && $scopedStaff['idempotency_key'] !== $resguard['idempotency_key'],
+    'recipient-scoped fiscal receipt also receives one independent management copy');
+$scopedSource = (string) file_get_contents(dirname(__DIR__) . '/src/Service/RecipientScopedReceiptNotificationService.php');
+$ok(str_contains($scopedSource, 'new PaymentResguardReceiptNotice'),
+    'recipient-scoped settlement producer also enqueues the resguard receipt');
+$scopedComposer = (string) file_get_contents(dirname(__DIR__) . '/src/Service/PaymentResguardReceiptComposer.php');
+$ok(str_contains($scopedComposer, 'RECIPIENT_RECEIPT_ONLY')
+    && str_contains($scopedComposer, 'Resguard legacy PACK invoice not linked to its CHARGE'),
+    'resguard composer recognizes scoped receipt and verifies legacy invoice ownership');
+
 $singlePack = $pack;
 $singlePack['template_code'] = 'PACK_PAYMENT_CONFIRMED';
 $singlePack['idempotency_key'] = 'NOTIFY|PACK_PAYMENT_CONFIRMED|ORDER:' . $order;
