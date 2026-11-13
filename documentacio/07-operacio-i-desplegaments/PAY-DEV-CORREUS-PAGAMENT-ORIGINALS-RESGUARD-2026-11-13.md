@@ -203,7 +203,10 @@ Quan hi ha pagament parcial, l'import pendent és el saldo
 \`contract_total\` confirmats; apareix al requadre original. La
 continuació només s'inclou si en el moment de preparar el correu
 el WEB té **aquella matrícula única**, no està cancel·lada ni liquidada,
-l'import pendent és coherent amb la projecció SIF i
+l'import pendent és coherent amb la projecció SIF i els
+`enrollment_fund_movement` confirmats i atribuïts a la matrícula
+encara acrediten saldo (si el SIF acredita ja un pagament complet,
+una projecció WEB endarrerida no pot fer aparèixer un nou enllaç), i
 \`PaymentLinkSourceBlockGuard\` no detecta anul·lació ni presa de
 pagador escolar. Sense prova no s'afegeix URL; el correu de confirmació
 sí que es manté.
