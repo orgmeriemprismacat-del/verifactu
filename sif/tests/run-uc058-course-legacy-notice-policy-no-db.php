@@ -20,10 +20,9 @@ $approved=Policy::forAccepted(
     ['inscription'=>['INSC CURS'=>'1','CORREU'=>'alumne@example.test']],
     ['payment_status'=>'PAID','remaining_after'=>'0.00']
 );
-$assert(count(Policy::codes())===4,'exact old-system recipient roles for course accepted and denied');
-$assert(count($approved)===1
-    && $approved===['COURSE_TPV_RESGUARD'],
-    'one original internal Resguard copy, separate from buyer fiscal mail');
+$assert(count(Policy::codes())===3,'legacy worker owns only debt/denial, never the successful-payment BCC');
+$assert(count($approved)===0 && $approved===[],
+    'successful-payment Resguard copy belongs to the same SMTP envelope');
 $assert(count($denied)===2
     && $denied===['COURSE_TPV_DENEGAT_RESGUARD',
         'COURSE_TPV_DENEGAT_COMPRADOR'],
@@ -32,13 +31,13 @@ $morosity=Policy::forAccepted(
     ['inscription'=>['INSC CURS'=>'M']],
     ['payment_status'=>'PAID','remaining_after'=>'0.00']
 );
-$assert(in_array('COURSE_TPV_MOROSITAT',$morosity,true) && count($morosity)===2,
+$assert(in_array('COURSE_TPV_MOROSITAT',$morosity,true) && count($morosity)===1,
     'morosity mail only on frozen fully cleared debt');
 $assert(count(Policy::forAccepted(
     ['inscription'=>['INSC CURS'=>'M']],
     ['payment_status'=>'PARTIALLY_PAID','remaining_after'=>'10.00']
-))===1,'partly unpaid morosity does not notify Secretaria');
-$assert(Policy::recipient('COURSE_TPV_RESGUARD',[])===
+))===0,'partly unpaid morosity does not notify Secretaria');
+$assert(Policy::recipient('COURSE_TPV_DENEGAT_RESGUARD',[])===
     ['type'=>'RESGUARD','email'=>'resguard.gestio@formacio.prisma.cat'],
     'internal resguard address matches original');
 $assert(!in_array('COURSE_TPV_SUPORT', Policy::codes(), true)
@@ -52,7 +51,7 @@ $assert(Policy::eventFor('COURSE_TPV_MOROSITAT')==='ACCEPTED'
     && Policy::eventFor('COURSE_TPV_DENEGAT_RESGUARD')==='DENIED',
     'decline never becomes a confirmed payment');
 $assert(Policy::key('COURSE_TPV_MOROSITAT','123456789012')
-    !== Policy::key('COURSE_TPV_RESGUARD','123456789012'),
+    !== Policy::key('COURSE_TPV_DENEGAT_RESGUARD','123456789012'),
     'idempotency keys differ by role, not only order');
 $assert(Policy::webRuntimeQaCompatible(false,false,'qa@example.test'),
     'PAY without WEB mail settings still uses existing SIF QA policy');
@@ -84,7 +83,7 @@ $blocked(static fn()=>Policy::recipient('COURSE_TPV_DENEGAT_COMPRADOR',
 
 $blocked(static fn()=>Policy::recipient('UNKNOWN_CODE',[]),
     'unknown role denied');
-$blocked(static fn()=>Policy::key('COURSE_TPV_RESGUARD','not an order'),
+$blocked(static fn()=>Policy::key('COURSE_TPV_MOROSITAT','not an order'),
     'invalid payment order denied');
 $blocked(static fn()=>Policy::cents(3.10),
     'floating-point amount denied');
