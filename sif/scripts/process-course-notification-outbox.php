@@ -440,6 +440,9 @@ function processCourseNotification(
         'uuid_notification' => $uuid,
         'status' => (string) $completed['status'],
         'template_code' => 'COURSE_PAYMENT_CONFIRMED',
+        // BCC, when authorized, traveled in the SAME accepted SMTP envelope.
+        // This means SMTP acknowledged it, not that a mailbox delivered it.
+        'archive_copy_with_smtp' => $archiveAddress !== null,
     ]];
 }
 
