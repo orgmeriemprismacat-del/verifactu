@@ -95,12 +95,12 @@ $db->sources=[
  ]],
 ];
 $base=[
- 'STATUS'=>'PENDING','TEMPLATE_CODE'=>'COURSE_TPV_GESTIO','TEMPLATE_VERSION'=>'v1',
- 'RECIPIENT_TYPE'=>'GESTIO','RECIPIENT_HASH'=>hash('sha256','gestio@prisma.cat'),
+ 'STATUS'=>'PENDING','TEMPLATE_CODE'=>'COURSE_TPV_RESGUARD','TEMPLATE_VERSION'=>'v1',
+ 'RECIPIENT_TYPE'=>'RESGUARD','RECIPIENT_HASH'=>hash('sha256','resguard.gestio@formacio.prisma.cat'),
  'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,'CORRELATION_ID'=>'REDSYS|'.$order,
- 'IDEMPOTENCY_KEY'=>Policy::key('COURSE_TPV_GESTIO',$order),
+ 'IDEMPOTENCY_KEY'=>Policy::key('COURSE_TPV_RESGUARD',$order),
  'PAYLOAD_JSON'=>json_encode(['source'=>'SIGNED_REDSYS_SIF','event'=>'ACCEPTED',
-  'ds_order'=>$order,'recipient_role'=>'GESTIO','source_notification_uuid'=>$origin],JSON_THROW_ON_ERROR),
+  'ds_order'=>$order,'recipient_role'=>'RESGUARD','source_notification_uuid'=>$origin],JSON_THROW_ON_ERROR),
 ];
 $composer=new CourseLegacyNoticeComposer();$checks=0;
 $check=static function(bool $ok,string $name)use(&$checks):void{
@@ -112,7 +112,7 @@ $reject=static function(callable $run,string $name)use($check):void{
  throw new RuntimeException('Expected rejection '.$name);
 };
 $prepared=$composer->prepare($db,$base);
-$check($prepared['ready']===true&&$prepared['to']==='gestio@prisma.cat'
+$check($prepared['ready']===true&&$prepared['to']==='resguard.gestio@formacio.prisma.cat'
  &&$prepared['attachments']===[]&&str_contains($prepared['text'],'Factura: A2026/100'),
  'Staff gets confirmed receipt information without fiscal attachment');
 $bad=$base;$bad['RECIPIENT_HASH']=hash('sha256','other@example.test');
