@@ -48,7 +48,7 @@ final class CoursePaymentContinuationLink
         try {
             $enrollment = $this->sole(
                 $web,
-                "SELECT ID, IDPAG, A_PAGAR, PAGAMENT, \`INSC CURS\`,
+                "SELECT ID, IDPAG, A_PAGAR, PAGAMENT, `INSC CURS`,
                         TIPUS_INSC, TIPUS_DESC, VALID_DESC
                  FROM inscripcions
                  WHERE ID = ? AND IDPAG = ?
