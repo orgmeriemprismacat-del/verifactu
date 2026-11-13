@@ -122,7 +122,7 @@ $manifest = json_decode(
 $packCheckout = (string) file_get_contents($root . '/src/Service/RedsysPackInvoiceService.php');
 $ok(str_contains($packCheckout, '&$notificationResult')
     && str_contains($packCheckout, '$notificationResult = $this->packNotifications->enqueue(')
-    && !str_contains($packCheckout, '$this->packNotifications->enqueue(\n                $sifDb'),
+    && !str_contains($packCheckout, '$this->packNotifications->enqueue(' . PHP_EOL . '                $sifDb'),
     'legacy PACK buyer and Resguard outbox are enqueued inside invoice beforeCommit');
 $groupCheckout = (string) file_get_contents($root . '/src/Service/RedsysGroupInvoiceService.php');
 $ok(str_contains($groupCheckout, 'atomicGroupNotification(')
