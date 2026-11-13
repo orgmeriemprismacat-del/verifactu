@@ -119,6 +119,15 @@ $manifest = json_decode(
     (string) file_get_contents($root . '/config/pay-domain-deployment.json'),
     true, 512, JSON_THROW_ON_ERROR
 );
+$packCheckout = (string) file_get_contents($root . '/src/Service/RedsysPackInvoiceService.php');
+$ok(str_contains($packCheckout, '&$notificationResult')
+    && str_contains($packCheckout, '$notificationResult = $this->packNotifications->enqueue(')
+    && !str_contains($packCheckout, '$this->packNotifications->enqueue(\n                $sifDb'),
+    'legacy PACK buyer and Resguard outbox are enqueued inside invoice beforeCommit');
+$groupCheckout = (string) file_get_contents($root . '/src/Service/RedsysGroupInvoiceService.php');
+$ok(str_contains($groupCheckout, 'atomicGroupNotification(')
+    && str_contains($groupCheckout, 'registerFollowUpPayment('),
+    'shared GRUP has transactional outbox; legacy group branches require separate operational QA');
 $ok(substr_count($source, 'new PaymentResguardReceiptNotice') === 2
     && substr_count($groupSource, 'new PaymentResguardReceiptNotice') === 1,
     'all three PACK/GRUP producer paths stage the second recipient');
