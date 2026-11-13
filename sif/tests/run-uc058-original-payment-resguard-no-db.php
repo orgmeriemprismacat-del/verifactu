@@ -64,7 +64,7 @@ try {
         && str_contains($course['subject'], '123456789')
         && str_contains($course['html'], 'Benvolgut/da Marta')
         && str_contains($course['html'], 'N. de comanda')
-        && str_contains($course['html'], 'Després d’aquest cobrament')
+        && str_contains($course['html'], 'A data d’aquest cobrament')
         && str_contains($course['html'], 'campus')
         && str_contains($course['html'], 'factura')
         && str_contains($course['html'], 'Departament de Formació')
