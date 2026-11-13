@@ -63,8 +63,8 @@ $packCallbackUrl = null;
 $groupCallbackUrl = null;
 $groupReturnView = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
-$packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
-$packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
+$packMerchantCode = trim((string) getenv('SIF_REDSYS_MERCHANT_CODE'));
+$packTerminal = trim((string) getenv('SIF_REDSYS_TERMINAL'));
 // Validate Redsys HMAC/3DES dependencies before making a new SIF intent.
 try {
     require_once PrismaWebLayout::path('inc/RecipientScopedGateway.php');
