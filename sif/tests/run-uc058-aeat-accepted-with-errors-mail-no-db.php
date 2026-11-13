@@ -98,6 +98,12 @@ foreach (['ACCEPTED', 'ACCEPTED_WITH_ERRORS'] as $state) {
         $state . ' performs only two read-only queries; no SMTP nor PDF access');
     $check(CoursePaymentFiscalMailAttachment::isAeatRegistered($state),
         $state . ' is registered with AEAT');
+    try {
+        CoursePaymentFiscalMailAttachment::aeatHoldReason($state);
+        throw new RuntimeException('Registered AEAT status was marked as mail hold');
+    } catch (LogicException) {
+        $check(true, $state . ' can never be misclassified as a mail hold');
+    }
 }
 foreach ([
     'PENDING' => 'WAIT_AEAT',
