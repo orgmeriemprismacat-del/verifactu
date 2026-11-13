@@ -50,6 +50,7 @@ final class Uc029AtomicCourseCreditInvoiceCommand
         $amount = $input['amount'] ?? null;
         $date = $input['movement_date'] ?? null;
         $target = $input['target_enrollment_id'] ?? null;
+        $idpag = $input['idpag'] ?? null;
         $reviewConfirmed = $input['review_confirmed'] ?? false;
         if (!is_string($uuid)
             || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $uuid) !== 1
@@ -60,6 +61,8 @@ final class Uc029AtomicCourseCreditInvoiceCommand
             || preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) !== 1
             || (!is_int($target) && !is_string($target))
             || (string) $target !== (string) $idInsc
+            || !(is_int($idpag) || (is_string($idpag) && preg_match('/^[1-9][0-9]*$/D', $idpag) === 1))
+            || filter_var($idpag, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) === false
             || !is_bool($reviewConfirmed)
         ) {
             throw SifException::validation('Invalid trusted course credit settlement request');
@@ -84,6 +87,7 @@ final class Uc029AtomicCourseCreditInvoiceCommand
             'command_id' => strtolower($command),
             'idempotency_key' => $key,
             'target_enrollment_id' => $idInsc,
+            'idpag' => (int)$idpag,
             'review_confirmed' => $reviewConfirmed,
         ];
     }
@@ -138,7 +142,7 @@ final class Uc029AtomicCourseCreditInvoiceCommand
                     throw SifException::conflict('No committed invoice identity for credit settlement');
                 }
                 $this->assertSingleCourseCoverage(
-                    $db, $uuidFactura, $request['target_enrollment_id']
+                    $db, $uuidFactura, $request['target_enrollment_id'], $request['idpag']
                 );
                 $this->assertExplicitFiscalHolderMatch(
                     $db, $request['credit_uuid'], $uuidFactura
@@ -177,6 +181,18 @@ final class Uc029AtomicCourseCreditInvoiceCommand
                     throw SifException::conflict('Course credit did not settle onto the issued invoice');
                 }
                 $pending = $this->balances->invoiceOutstandingAmount($db, $uuidFactura);
+                // Persist recovery identity BEFORE the same SIF fiscal commit.
+                // No WEB update happens until this invoice+compensation commits.
+                Uc029CourseCreditHandoff::record($db, [
+                    'command_id' => $request['command_id'],
+                    'id_insc' => $request['target_enrollment_id'],
+                    'idpag' => $request['idpag'],
+                    'uuid_factura' => $uuidFactura,
+                    'uuid_credit' => $request['credit_uuid'],
+                    'uuid_payment' => $applied['uuid_payment'],
+                    'amount' => $request['amount'],
+                    'pending' => $pending,
+                ]);
             }
         );
         if (!is_array($applied) || !is_string($pending)) {
@@ -193,6 +209,7 @@ final class Uc029AtomicCourseCreditInvoiceCommand
                 'idempotency_reused' => $applied['idempotency_reused'],
             ],
             'pending_after_compensation' => $pending,
+            'credit_command_id' => $request['command_id'],
             'web_projection_status' => 'PENDING_POSTCOMMIT',
             'redsys_intent_created' => false,
         ];
@@ -226,10 +243,10 @@ final class Uc029AtomicCourseCreditInvoiceCommand
         }
     }
 
-    private function assertSingleCourseCoverage(\PDO $db, string $uuidFactura, int $idInsc): void
+    private function assertSingleCourseCoverage(\PDO $db, string $uuidFactura, int $idInsc, int $idpag): void
     {
         $stmt = $db->prepare(
-            "SELECT SOURCE_TYPE, SOURCE_ID, RELATION_TYPE FROM fact_rels "
+            "SELECT SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, IDPAG FROM fact_rels "
             . "WHERE UUID_FACTURA = ? FOR UPDATE"
         );
         $stmt->execute([$uuidFactura]);
@@ -237,9 +254,10 @@ final class Uc029AtomicCourseCreditInvoiceCommand
         $origins = array_values(array_filter($relations,
             static fn (array $row): bool => ($row['RELATION_TYPE'] ?? null) === 'ORIGIN'
         ));
-        if (count($origins) !== 1
+        if (count($relations) !== 1 || count($origins) !== 1
             || ($origins[0]['SOURCE_TYPE'] ?? null) !== 'INSCRIPCIO'
-            || (string) ($origins[0]['SOURCE_ID'] ?? '') !== (string) $idInsc) {
+            || (string) ($origins[0]['SOURCE_ID'] ?? '') !== (string) $idInsc
+            || (string) ($origins[0]['IDPAG'] ?? '') !== (string) $idpag) {
             throw SifException::conflict('Invoice is not exclusive to the intended course enrollment');
         }
         $stmt = $db->prepare(
