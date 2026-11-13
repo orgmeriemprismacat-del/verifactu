@@ -14,8 +14,8 @@ assert.match(view, /res\.resolution === 'MULTIPLE'[\s\S]*?uc007RenderResultatsSi
 assert.match(view, /sameEnrollment === true && resultats\.length > 1/);
 assert.match(view, /Cada fracció facturada té un número propi/);
 assert.match(view, /<th>Data emissió<\/th><th>Data operació<\/th>/);
-assert.equal(count(view, "uc007EscapeHtml(invoice.data_operacio || 'No consta')"), 1);
-assert.equal(count(view, "uc007Dl('Data operació', invoice.data_operacio || 'No consta')"), 1);
-assert.match(view, /uc007EscapeHtml\(invoice\.data_operacio \|\| 'No consta'\)/);
+assert.equal(count(view, 'uc007EscapeHtml(uc007DataOperacio(invoice.data_operacio))'), 1);
+assert.equal(count(view, "uc007Dl('Data operació', uc007DataOperacio(invoice.data_operacio))"), 1);
+assert.match(view, /function uc007DataOperacio\(date\)/);
 new Function(view);
 console.log('PASS UC023 intranet family/date rendering static contract (no HTTP/DB)');
