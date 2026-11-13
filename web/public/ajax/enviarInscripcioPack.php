@@ -1,4 +1,7 @@
 <?php
+// Keep headers mutable until the post-commit SMTP outcome is known.
+// Legacy includes may emit incidental whitespace before the AJAX token.
+ob_start(static function (string $body): string { return trim($body); });
 require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
 
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
@@ -709,19 +712,35 @@ try {
 	$stmt->bind_param("s", $tipusParam);
 
 	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
+	$uc107PackStage = 'SMTP_CREDENTIALS_COPY';
+	// A second execute() requires a buffered/drained previous SELECT (mysqli errno 2014).
+	// Retain the two originally approved params identities, without SMTP fallbacks.
+	if (!$stmt->execute() || !$stmt->store_result()
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+	}
+	$autentificacioInscripcio = explode('|', (string) $valor);
+	if (count($autentificacioInscripcio) < 3
+		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === '') {
+		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+	}
 	$usernameInsc = $autentificacioInscripcio[0];
 	$passwordInsc = $autentificacioInscripcio[1];
 	$nameUserInsc = $autentificacioInscripcio[2];
 
+	$stmt->free_result();
+	$valor = null;
 	$tipusParam = 'autentificacioInscripcio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
+	$uc107PackStage = 'SMTP_CREDENTIALS_PRIMARY';
+	if (!$stmt->execute() || !$stmt->store_result()
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+	}
+	$autentificacioInscripcio = explode('|', (string) $valor);
+	if (count($autentificacioInscripcio) < 3
+		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === '') {
+		throw new RuntimeException('PACK_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+	}
 	$username = $autentificacioInscripcio[0];
 	$password = $autentificacioInscripcio[1];
 	$nameUser = $autentificacioInscripcio[2];
@@ -745,9 +764,16 @@ try {
 	// $correuTo = 'meriem.prisma.cat@gmail.com';
 
 	$uc107PackStage = 'PRE_INSERT_SMTP';
+	$packDevMock = getenv('SIF_ENV') === 'development'
+		&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'mock';
+	$packPrecommitMailFailed = 0;
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
+	if (!$packDevMock && !$mailCopiaInsc->enviat()) {
+		++$packPrecommitMailFailed;
+		error_log('UC015_PACK_PREINSERT_MAIL_REVIEW slot=SHORT');
+	}
 
 	$nomFromHead = 'Secretaria PrisMa';
 	$correuFromHead = 'secretaria@prisma.cat';
@@ -763,6 +789,10 @@ try {
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject2, $missatge);
+	if (!$packDevMock && !$mailCopiaSecre->enviat()) {
+		++$packPrecommitMailFailed;
+		error_log('UC015_PACK_PREINSERT_MAIL_REVIEW slot=RESGUARD');
+	}
 
 	$nomTo = 'Secretaria PrisMa';
 	$correuTo = 'inscripcions@formacio.prisma.cat';
@@ -771,6 +801,10 @@ try {
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge);
+	if (!$packDevMock && !$mailCopiaSecre->enviat()) {
+		++$packPrecommitMailFailed;
+		error_log('UC015_PACK_PREINSERT_MAIL_REVIEW slot=SECRETARIA');
+	}
 
 	/* ######################################################################### */
 	$nomBD = $textNom->obtenirText();
@@ -935,8 +969,6 @@ try {
 		[$username, $password, $nameUser, $username, $nomCognoms, $email,
 			$nomCognoms, $email, $subject, $missatge],
 	];
-	$packDevMock = getenv('SIF_ENV') === 'development'
-		&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'mock';
 	$packMailResult = PackEnrollmentPostCommitMailer::deliver(
 		$packEnrollmentCommitted,
 		$packPostCommitMails,
@@ -944,8 +976,28 @@ try {
 		$packDevMock
 	);
 	if ($packMailResult['failed'] > 0) {
-		// Preserve the committed enrollment; notify operations without PII.
+		// Legacy operations tag: a committed enrollment must not be rolled back.
 		error_log('UC015_PACK_POSTCOMMIT_MAIL_REVIEW failed=' . $packMailResult['failed']);
+	}
+	if ($packMailResult['failed'] > 0 || $packPrecommitMailFailed > 0
+		|| getenv('SIF_ENV') === 'development') {
+		// SMTP accepted is never proof of mailbox delivery. No credentials,
+		// destinations, document IDs or bearer tokens enter the diagnostics.
+		error_log('UC015_PACK_MAIL_STATUS pre_failed=' . $packPrecommitMailFailed
+			. ' post_attempted=' . $packMailResult['attempted']
+			. ' post_accepted=' . $packMailResult['accepted']
+			. ' post_mocked=' . $packMailResult['mocked']
+			. ' post_failed=' . $packMailResult['failed']);
+	}
+	if (getenv('SIF_ENV') === 'development') {
+		$packDevMailMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+		if (in_array($packDevMailMode, ['mock', 'sink', 'redirect'], true)) {
+			header('X-Prisma-Enrollment-Mail-Mode: ' . strtoupper($packDevMailMode));
+			$packMailHandoff = $packDevMock ? 'NOT_SENT'
+				: (($packPrecommitMailFailed > 0 || $packMailResult['failed'] > 0)
+					? 'SMTP_FAILURE_REVIEW' : 'TRANSPORT_ACCEPTED_NOT_DELIVERED');
+			header('X-Prisma-Enrollment-Mail-Handoff: ' . $packMailHandoff);
+		}
 	}
 
 	if ($mailingBD == '1') {
@@ -996,6 +1048,15 @@ try {
 catch(Throwable $e) {
 	// Classify the ORIGINAL failure before lock/journal cleanup may wrap it.
 	// Do not log raw Throwable messages (mysqli may include SQL/PII).
+	if ($e instanceof mysqli_sql_exception) {
+		$packSqlState = method_exists($e, 'getSqlState') ? (string) $e->getSqlState() : '';
+		if (preg_match('/^[A-Z0-9]{5}$/D', $packSqlState) !== 1) $packSqlState = 'UNKNOWN';
+		error_log('UC015_PACK_SQL_FAILURE stage=' . $uc107PackStage
+			. ' errno=' . (int) $e->getCode() . ' sqlstate=' . $packSqlState);
+	}
+	if ($uc107PackStage === 'PRE_INSERT_SMTP') {
+		error_log('UC015_PACK_PREINSERT_SMTP_EXCEPTION class=' . get_class($e));
+	}
 	$uc107FailureClass = get_class($e);
 	$uc107FailureCode = (int) $e->getCode();
 	$uc107FailureTag = $e->getMessage();
