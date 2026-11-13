@@ -10,10 +10,11 @@ També s'ha detectat observabilitat insuficient: els 3 enviaments interns **ante
 
 ## Canvi preparat en PR (sense desplegament)
 
-- `web/public/ajax/enviarInscripcioPack.php`: drenar la primera SELECT de credencials abans de la segona; rebutjar files absents/malformades sense exposar secrets; conservar exactament les claus de `params` acordades i l'ordre de correus. El send-as de `inscripcions@formacio.prisma.cat` s'ha de validar al servei de correu, no substituir-lo sense aprovació.
+- `web/public/ajax/enviarInscripcioPack.php`: executar el preflight `WEB_DEV_SMTP_MODE`/bústia QA i llegir les dues credencials **només de WEB.params** abans de reservar IDPAG o obrir UC107; exigir una única fila vigent per compte, drenar la primera SELECT abans de la segona i rebutjar files absents/malformades sense exposar secrets; conservar exactament les claus de `params` acordades i l'ordre de correus. El send-as de `inscripcions@formacio.prisma.cat` s'ha de validar al servei de correu, no substituir-lo sense aprovació.
 - Anotar `UC015_PACK_PREINSERT_MAIL_REVIEW slot={SHORT|RESGUARD|SECRETARIA}` si `enviat()` retorna fals fora del mode mock; en una excepció de transport anterior a INSERT, anotar `UC015_PACK_PREINSERT_SMTP_EXCEPTION class=...`. No registrar `obtenirError()`, dades de matrícula, correus, contrasenyes, SQL ni hashes.
 - Després de COMMIT, conservar `UC015_PACK_POSTCOMMIT_MAIL_REVIEW failed=N` i afegir `UC015_PACK_MAIL_STATUS pre_failed=N post_attempted=N post_accepted=N post_mocked=N post_failed=N`. No hi ha reintents automàtics ni un outbox nou; un error no desfà la matrícula confirmada.
 - Només a `SIF_ENV=development`, retornar a la resposta AJAX sense dades personals: `X-Prisma-Enrollment-Mail-Mode` (`MOCK`, `SINK`, `REDIRECT`) i `X-Prisma-Enrollment-Mail-Handoff` (`NOT_SENT`, `SMTP_FAILURE_REVIEW`, `TRANSPORT_ACCEPTED_NOT_DELIVERED`). Aquest darrer estat acredita, com a màxim, l'acceptació per l'SMTP, **mai el lliurament a una bústia**.
+- Es retiren dos `mysqli_stmt->fetch()` després d'INSERT a `mailing` i `poblacions_validar`, igual que a la candidata CURS #1596. Es comprova el resultat d'`execute()`; una fallada d'aquestes taules després del COMMIT **no** es converteix en un fals error de matrícula ni impedeix els correus (que ja s'han intentat abans dels auxiliars).
 - El HASH de confirmació de matrícula, `IDPAG`, l'enllaç de pagament, les plantilles `enviamentPack*.php`, les destinacions acordades, l'estratègia de recuperació pre-INSERT, i la separació WEB/PAY/SIF no canvien. No s'envia cap correu real amb aquesta PR.
 
 ## Comprovació segura al hosting
@@ -40,7 +41,7 @@ GROUP BY TIPUS;
 
 ## Proves i límits
 
-- Test nou `node web/tests/uc015_pack_smtp_credentials_diagnostics_no_db.cjs` (contracte de font, sense DB/SMTP).
+- Test nou `node web/tests/uc015_pack_smtp_credentials_diagnostics_no_db.cjs` (contracte de font, sense DB/SMTP; 26 assertions comprovades amb V8 i un `fs` sintètic). El contracte anterior del writer (`uc015_pack_enrollment_writer_contract.cjs`) manté 40 assertions correctes en el mateix entorn sintètic. **No** són execucions natives de Node/PHP.
 - Regressions existents: `node web/tests/uc015_pack_enrollment_writer_contract.cjs`, `node web/tests/web_enrollment_mail_formacio_no_db.cjs`, `php web/tests/uc015_pack_postcommit_mail_no_db.php`; lint `php -l web/public/ajax/enviarInscripcioPack.php`.
 - **Verificació HTTP, PHP real sobre hosting, MySQL8, credencials, SMTP real, bústia i FTP no executades** per aquesta preparació. No confondre codi en branca amb incidència resolta al servei.
 
