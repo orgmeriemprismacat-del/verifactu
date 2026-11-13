@@ -156,6 +156,14 @@ final class OriginalPaymentMailTemplate
                     . 'i ves al bloc «Els meus cursos».</p>';
                 $campusText .= "\n\nPer accedir al curs, entra amb el teu "
                     . 'usuari i contrasenya i ves al bloc «Els meus cursos».';
+                if ($enrollmentState === '0') {
+                    // The original worker adds this independent notice for
+                    // started courses even when registration is still open.
+                    $campusHtml = '<p>En menys de 24 hores laborables '
+                        . 'podreu accedir al curs.</p>' . $campusHtml;
+                    $campusText = "En menys de 24 hores laborables podreu "
+                        . "accedir al curs.\n\n" . $campusText;
+                }
             }
         } elseif ($state === 'STARTED_CLOSED' || $state === 'STARTED_WINDOW_UNKNOWN') {
             if ($enrollmentState === '0') {
