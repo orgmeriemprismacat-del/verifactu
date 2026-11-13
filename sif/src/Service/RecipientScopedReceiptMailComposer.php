@@ -59,11 +59,35 @@ final class RecipientScopedReceiptMailComposer
             $attachments[] = ['name' => 'factura-' . $invoice['uuid_factura'] . '.pdf', 'bytes' => $bytes];
         }
         if (!$attach) $lines[] = 'Les factures es consulten als canals autoritzats.';
-        $subject = 'Confirmació del rebut';
-        $text = implode("\n", $lines) . "\n\nEquip PrisMa";
-        $html = '<!doctype html><html lang="ca"><body><h2>' . $subject . '</h2>';
-        foreach ($lines as $line) $html .= '<p>' . htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>';
-        $html .= '<p>Equip PrisMa</p></body></html>';
+        $notes = [
+            'Aquest rebut acredita el pagament rebut per aquest destinatari fiscal. '
+                . 'Pot quedar pendent una part de la compra.',
+        ];
+        foreach ($invoices as $invoice) {
+            $notes[] = 'Factura ' . (string) $invoice['num_visible'] . ': '
+                . PrismaPaymentEmailTemplate::euros((string) $invoice['amount']) . '.';
+        }
+        $notes[] = $attach
+            ? 'Adjunt trobaràs les factures corresponents a aquest rebut en PDF.'
+            : 'Les factures es consulten pels canals fiscals autoritzats.';
+        $rendered = PrismaPaymentEmailTemplate::compose(
+            '',
+            'Hem rebut correctament el pagament de ',
+            'la teva compra',
+            '.',
+            [
+                'N. de comanda' => (string) $scope['ds_order'],
+                'Concepte' => 'Rebut del destinatari fiscal',
+                'Correu electrònic' => (string) $scope['email'],
+                'Import' => PrismaPaymentEmailTemplate::euros((string) $scope['receipt_amount']),
+                'Resultat' => 'Acceptat',
+            ],
+            $notes,
+            false
+        );
+        $subject = 'Confirmació pagament | ' . $scope['ds_order'];
+        $html = $rendered['html'];
+        $text = $rendered['text'];
         return ['ready' => true, 'to' => $scope['email'], 'subject' => $subject,
             'html' => $html, 'text' => $text, 'attachments' => $attachments];
     }
