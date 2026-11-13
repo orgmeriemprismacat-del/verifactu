@@ -212,6 +212,15 @@ function processCourseNotification(
     // Dry-run deliberately stops above: it is recipient/template-only.
     assertConfirmedCourseReceipt($sifDb, $row, $payload);
 
+    // Older PENDING notices also regain the original course dates. Resolve
+    // from the ORIGINAL signed SIF intent, not from current mutable WEB.
+    // The payment time is the verified Redsys date/hour matching DATA_MOVIMENT.
+    // This is a read-only render context; the outbox is never changed.
+    $mailEvidence = new \Prisma\Sif\Service\CoursePaymentMailEvidence();
+    $mailPayload = $mailEvidence->forConfirmed(
+        $sifDb, $row, $payload, $recipient['email']
+    );
+
     // A payment confirmation email must carry its actual fiscal PDF, with
     // an acknowledged AEAT registration. WAIT states preserve PENDING and
     // never claim an SMTP delivery attempt. This is a distinct workflow
@@ -260,7 +269,7 @@ function processCourseNotification(
     // subject to the student and the archive. Render ONCE from the confirmed,
     // frozen SIF receipt; keep the unchanged fiscal-PDF attachment guard.
     $rendered = \Prisma\Sif\Service\OriginalPaymentMailTemplate::course(
-        $payload, $recipient['name']
+        $mailPayload, $recipient['name']
     );
     if ($devRecipient !== null) {
         // DEV always redirects the buyer to the configured QA mailbox.
@@ -362,6 +371,15 @@ function processCourseNotification(
         // The original CHARGE may change independently of the outbox row.
         // This second SIF read narrows the race before an SMTP handoff.
         assertConfirmedCourseReceipt($sifDb, $afterClaim, $latestPayload);
+        // The same exact original snapshot, bank timestamp and contact must
+        // still be true after the exclusive SMTP claim. Never send HTML
+        // prepared from a different payment/callback than the claimed row.
+        $latestMailPayload = $mailEvidence->forConfirmed(
+            $sifDb, $afterClaim, $latestPayload, $latestRecipient['email']
+        );
+        if ($latestMailPayload !== $mailPayload) {
+            throw SifException::conflict('Course payment email evidence changed before SMTP');
+        }
         // After the durable SENDING claim, repeat the AEAT/fiscal recipient
         // and immutable PDF custody checks. A changed or missing PDF must
         // fail before SMTP and be reconciled, not silently resent.
