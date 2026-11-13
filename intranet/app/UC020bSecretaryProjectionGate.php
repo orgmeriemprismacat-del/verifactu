@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/DiscountValidationNotificationStatus.php';
+
 /**
  * UC-020b Intranet POST/response boundary. Authentication, fresh roles and
  * CSRF belong to UC020bSecretaryEvidenceGate; this class only permits a
@@ -117,6 +119,9 @@ final class UC020bSecretaryProjectionGate
                 'status'=>'DONE','web_applied'=>true,
                 'idempotency_reused'=>$reply['idempotency_reused'],
                 'notification_sent'=>false,
+                'notification_deliveries'=>($reply['notification_recorded']??null)===true
+                    ? DiscountValidationNotificationStatus::recorded()
+                    : DiscountValidationNotificationStatus::unknown(),
             ];
         }
         if(($reply['status']??null)!=='NOTIFICATION_RECORDED'
@@ -128,6 +133,7 @@ final class UC020bSecretaryProjectionGate
         return $base+[
             'status'=>'NOTIFICATION_RECORDED',
             'notification_recorded'=>true,'notification_sent'=>false,
+            'notification_deliveries'=>DiscountValidationNotificationStatus::recorded(),
         ];
     }
 }

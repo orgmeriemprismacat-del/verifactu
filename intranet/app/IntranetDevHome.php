@@ -111,6 +111,13 @@ final class IntranetDevHome
                 $current = $activeRoute !== null && (string) $a['URL'] === $activeRoute;
                 $html .= '<li class="nav-item">' . ($href !== null ? '<a class="nav-link" href="' . self::e($href) . '"' . ($current ? ' aria-current="page"' : '') . '>' . $label . '</a>'
                     : '<span class="nav-link pending-route" aria-disabled="true" title="Pantalla pendent de desplegar a DEV">' . $label . '</span>') . '</li>';
+                if ($a['URL'] === '/alumnes/validar-descomptes/') {
+                    // A second presentation of this authorized apartat, never a new ACL.
+                    $html .= '<li class="nav-item"><a class="nav-link" href="/alumnes/validar-descomptes-alternatiu/"'
+                        . ($activeRoute === '/alumnes/validar-descomptes-alternatiu/' ? ' aria-current="page"' : '')
+                        . '><i class="material-icons" aria-hidden="true">view_agenda</i>'
+                        . '<span class="sidebar-normal">Validar descomptes · alternativa</span></a></li>';
+                }
             }
         }
         return $html;
@@ -209,6 +216,7 @@ final class IntranetDevHome
         $sections = array_values(array_filter($sections,
             static fn(array $section): bool =>
                 (!IntranetAccessManagerRoute::isProtected((string)$section['URL']) || $showProtectedMenu)
+                && (string)$section['URL'] !== '/alumnes/validar-descomptes-alternatiu/'
                 && ((string)$section['URL'] !== '/notificacions/' || $notificationsEnabled)));
         // The authorized history leaf keeps its exact Dades/Històric location.
         // Ancestors added here are group labels only, never page permissions.
@@ -264,11 +272,14 @@ final class IntranetDevHome
             $pageTitles = [
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
+                '/alumnes/validar-descomptes-alternatiu/' => 'Validar descomptes · alternativa',
                 '/dades/historic/validacio-descomptes/' => 'Històric de validació de descomptes',
             ];
+            $permissionRoute = $route === '/alumnes/validar-descomptes-alternatiu/'
+                ? '/alumnes/validar-descomptes/' : $route;
             if (!is_string($route) || !isset($pageTitles[$route])
                 || !is_string($content)
-                || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $route && empty($s['structural_only']))) {
+                || !array_filter($sections, static fn(array $s): bool => $s['URL'] === $permissionRoute && empty($s['structural_only']))) {
                 throw new RuntimeException('INTRA_DEV_AUTHORIZED_PAGE_NOT_VISIBLE', 403);
             }
             $title = $pageTitles[$route];

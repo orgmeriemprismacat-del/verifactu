@@ -41,6 +41,18 @@ function fixtureRow(id, channel, extra = {}) {
         ...extra,
     };
 }
+function available(options = {}) {
+    const canWrite = options.can_write !== false;
+    const documentRead = options.documentary_read !== false;
+    const documentWrite = canWrite && documentRead && options.documentary_write !== false;
+    const noviceRead = options.novice_read !== false;
+    return {can_write:canWrite,documentary_read:documentRead,documentary_write:documentWrite,novice_read:noviceRead,
+        can_decide_novice:canWrite&&noviceRead,can_decide_usoc:canWrite,can_decide_documentary:documentWrite,
+        decision_unavailable_reasons:{NOVICE:!canWrite?'READ_ONLY':noviceRead?null:'NOVICE_DECISION_DISABLED',
+            USOC:canWrite?null:'READ_ONLY',DOCUMENTARY:!canWrite?'READ_ONLY':!documentRead?'DOCUMENTARY_LOOKUP_DISABLED':documentWrite?null:'DOCUMENTARY_PROJECTION_DISABLED'},
+        documentary_read_unavailable_reason:documentRead?null:'DOCUMENTARY_LOOKUP_DISABLED',
+        novice_read_unavailable_reason:noviceRead?null:'NOVICE_DECISION_DISABLED'};
+}
 class Server {
     constructor(rows = {}) {
         this.rows = { novices: [fixtureRow(101, 'NOVICE')],
@@ -52,6 +64,7 @@ class Server {
         this.beforeMutation = null;
         this.queueFailures = new Map();
         this.mutationStatus = 200;
+        this.availability = available();
         this.proofBytes=Buffer.from('%PDF-1.4\nSYNTHETIC QUALIFICATION\n%%EOF');
         this.proofHash=createHash('sha256').update(this.proofBytes).digest('hex');
     }
@@ -80,13 +93,13 @@ class Server {
                 const entry = this.rows[data.kind].find(row => row.id_insc === data.idInsc);
                 if (!entry) return response({ ok: false }, 409);
                 return response({ ok: true, result: { kind: data.kind, entry: { ...entry } },
-                    can_decide_novice: true, can_decide_usoc: true, can_decide_documentary: true });
+                    ...this.availability });
             }
             assert.equal(data.action, 'pending');
             return response({ ok: true, result: { kind: data.kind,
                 entries: this.rows[data.kind].filter(row => row.legacy_status === 0).map(row => ({ ...row })),
                 has_more: false, next_cursor: null },
-                can_decide_novice: true, can_decide_usoc: true, can_decide_documentary: true });
+                ...this.availability });
         }
         if(pathname==='/ajax/alumnes/reviewNoviceQualification.php') {
             assert.equal(data.csrfToken,tokens.novice);assert.equal(options.method,'POST');
@@ -125,11 +138,13 @@ class Server {
             const completed = novice ? {
                 ok: true, idInsc: Number(data.idInsc), requestId: data.requestId,
                 status: previous === 0 ? 'APPLIED' : 'ALREADY_APPLIED', notification_queued: true,
+                notification_deliveries:{ALUMNE:'RECORDED',SECRETARIA:'RECORDED'},
                 message: 'Synthetic novice checkpoint completed',
             } : {
                 ok: true, idInsc: Number(data.idInsc), requestId: data.requestId,
                 status: previous === 0 ? 'APPLIED' : 'ALREADY_APPLIED', validDesc: entry.legacy_status,
                 notificationStatus: 'PENDING', notificationSent: false, paymentLinkCreated: false,
+                notification_deliveries:{ALUMNE:'PENDING',SECRETARIA:'PENDING'},
             };
             return response(this.modifyResponse ? this.modifyResponse(completed, call) : completed, this.mutationStatus);
         }
@@ -144,6 +159,7 @@ class Server {
     }
 }
 async function app(server, { options = {}, saved = {}, failStorage = false } = {}) {
+    server.availability = available(options);
     const html = '<!doctype html><html lang="ca"><head>'
         + '<meta name="csrf-token-validation-pending" content="' + tokens.pending + '">'
         + '<meta name="csrf-token-validar-descomptes" content="' + tokens.usoc + '">'

@@ -1585,7 +1585,9 @@
     "src/Service/NovicePromotionUsocPostcommit.php",
     "src/Service/NovicePromotionUsocResolvedContract.php",
     "src/Service/NoviceSecretaryJasomPreparation.php",
-    "src/Service/NovicePromotionPaidContractGuard.php"
+    "src/Service/NovicePromotionPaidContractGuard.php",
+    "scripts/comvive-discount-validation-preflight.php",
+    "src/Service/DiscountValidationOperationalPreflight.php"
   ],
   "webFiles": [
     ".htaccess",

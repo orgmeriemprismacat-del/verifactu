@@ -51,6 +51,7 @@ try {
     $historyPage = $read('app/pages/dades-historic-validacio-descomptes.php');
     $tableView = $read('app/IntranetDiscountValidationView.php');
     $tableScript = $read('public/js/validar-descomptes-taules.js');
+    $availability = $read('app/DiscountValidationAvailability.php');
 
     $url = '/alumnes/validar-descomptes/';
     $check(str_contains($rewrite, 'RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]'), 'REWRITE_MISSING');
@@ -87,11 +88,13 @@ try {
     $check(str_contains($page, 'IntranetDiscountValidationView::render($page)')
         && str_contains($tableView, 'data-role="empty"') && str_contains($tableScript, 'readQueue('), 'PENDING_TABLE_READ_STATE_MISSING');
     $check(!str_contains($page, 'No authorized discount view is available.'), 'OLD_GENERIC_403_REMAINS');
-    $check(str_contains($queuePost, 'UC019SecretaryAccess::assertEnabled()'), 'USOC_QUEUE_GUARD_MISSING');
+    $check(str_contains($queuePost, 'DiscountValidationAvailability::fromEnvironment($canWrite)')
+        && str_contains($availability, "[UC019SecretaryAccess::class, 'assertEnabled']"), 'USOC_QUEUE_GUARD_MISSING');
     $check(str_contains($historyPage, 'IntranetDiscountHistoryAccess::actor(')
         && !str_contains($page, 'uc116-historic-list'), 'RELOCATED_HISTORIC_READ_GUARD_MISSING');
-    $check(str_contains($page, 'UC116SecretaryAccess::assertEnabled()'), 'UC116_REVIEW_GUARD_MISSING');
-    $check(str_contains($page, 'UC020bSecretaryEvidenceGate::assertEnabled()'), 'UC020B_REVIEW_GUARD_MISSING');
+    $check(str_contains($page, 'DiscountValidationAvailability::fromEnvironment($canWrite)')
+        && str_contains($availability, "[UC116SecretaryAccess::class, 'assertEnabled']"), 'UC116_REVIEW_GUARD_MISSING');
+    $check(str_contains($availability, "[UC020bSecretaryEvidenceGate::class, 'assertEnabled']"), 'UC020B_REVIEW_GUARD_MISSING');
     $check(str_contains($tableScript, '/ajax/alumnes/manageSensitiveDiscountEvidence.php'), 'UC020B_ROW_ACTION_MISSING');
     $check(str_contains($tableScript, '/ajax/uc116-justificants.php'), 'UC116_ROW_BINDING_MISSING');
     $check(str_contains($evidencePost, 'UC020bGrantOwnerAccess::actor('), 'OWNER_CAPABILITY_AUTH_MISSING');
@@ -149,6 +152,42 @@ try {
     $check(IntranetPublicBoundary::inspect(array_replace($base, [
         'HTTPS' => 'off', 'SERVER_PORT' => '80'
     ]), $file) === 'HTTPS_REQUIRED', 'INSECURE_REQUEST_ALLOWED');
+    $alternateGateway = $read('public/alumnes-validar-descomptes-alternatiu.php');
+    $alternatePage = $read('app/pages/alumnes-validar-descomptes-alternatiu.php');
+    $check(str_contains($rewrite,
+        'RewriteRule ^alumnes/validar-descomptes-alternatiu/?$ alumnes-validar-descomptes-alternatiu.php [END,QSA]'),
+        'ALTERNATE_REWRITE_MISSING');
+    $check(str_contains($alternateGateway, 'IntranetPublicBoundary::enforce(__FILE__)')
+        && str_contains($alternateGateway, '/app/pages/alumnes-validar-descomptes-alternatiu.php'),
+        'ALTERNATE_BOUNDARY_OR_PRIVATE_TARGET_MISSING');
+    $check(str_contains($alternatePage, "$" . "discountValidationLayout = 'alternative'")
+        && str_contains($alternatePage, "require __DIR__ . '/alumnes-validar-descomptes.php'"),
+        'ALTERNATE_MUST_REUSE_CANONICAL_AUTHORIZED_PAGE');
+    $alternateFile = $root . '/public/alumnes-validar-descomptes-alternatiu.php';
+    $alternateBase = array_replace($base, ['SCRIPT_FILENAME'=>$alternateFile,
+        'REQUEST_URI'=>'/alumnes/validar-descomptes-alternatiu/']);
+    $check(IntranetPublicBoundary::inspect($alternateBase, $alternateFile) === null,
+        'ALTERNATE_ALIAS_BOUNDARY_DENIED');
+    $check(IntranetPublicBoundary::inspect(array_replace($alternateBase,
+        ['REQUEST_URI'=>'/alumnes/validar-descomptes-alternatiu']), $alternateFile) === null,
+        'ALTERNATE_ALIAS_WITHOUT_TRAILING_SLASH_DENIED');
+    $check(IntranetPublicBoundary::inspect(array_replace($alternateBase,
+        ['REQUEST_URI'=>'/alumnes-validar-descomptes-alternatiu.php']), $alternateFile) === null,
+        'ALTERNATE_FIXED_GATEWAY_DENIED');
+    $check(IntranetPublicBoundary::inspect(array_replace($alternateBase,
+        ['REQUEST_URI'=>'/alumnes/validar-descomptes-alternatiu/other']), $alternateFile) === 'PATH_ONLY',
+        'ALTERNATE_UNKNOWN_SUBROUTE_ALLOWED');
+    $check(IntranetPublicBoundary::inspect(array_replace($alternateBase,
+        ['HTTP_HOST'=>'intranet-pre.prisma.cat']), $alternateFile) === 'HOST_ONLY',
+        'ALTERNATE_OTHER_HOST_ALLOWED');
+    $check(IntranetPublicBoundary::inspect(array_replace($alternateBase,
+        ['DOCUMENT_ROOT'=>$root]), $alternateFile) === 'PRIVATE_DOCUMENT_ROOT',
+        'ALTERNATE_PRIVATE_ROOT_ALLOWED');
+    $check(IntranetPublicBoundary::inspect(array_replace($alternateBase,
+        ['HTTPS'=>'off','SERVER_PORT'=>'80']), $alternateFile) === 'HTTPS_REQUIRED',
+        'ALTERNATE_INSECURE_REQUEST_ALLOWED');
+    $check(IntranetPublicBoundary::inspect($alternateBase, $file) === 'SCRIPT_MISMATCH',
+        'ALTERNATE_ALIAS_DOES_NOT_BYPASS_SCRIPT_IDENTITY');
 } catch (Throwable $error) {
     $problems[] = 'EXCEPTION: ' . $error->getMessage();
 }

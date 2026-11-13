@@ -1,0 +1,666 @@
+{
+  "decision": "DEC-INTRA-DESCOMPTES-DUES-VISTES-2026-11-13-01",
+  "recorded_at_utc": "2026-11-13T11:50:11.366006+00:00",
+  "source_base": "98d5fa129faf14a9c90de114428f85a91b43cc4e",
+  "scope": "Original and alternative PHP validation views, shared live availability, verified private viewer, preserved retries and operational prerequisite inspection",
+  "status": "LOCAL_VERIFIED_HOSTING_PENDING",
+  "suite_count": 28,
+  "assertions_total": 2566,
+  "runtimes": {
+    "php": "PHP 8.4.27 (cli) (built: Oct 21 2026 07:53:46) (NTS)",
+    "node": "v24.22.1",
+    "dom": "jsdom; actual PHP markup and production JS; synthetic APIs/documents only"
+  },
+  "tests": [
+    {
+      "path": "intranet/tests/test-discount-validation-availability.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-discount-validation-availability.php"
+      ],
+      "exit_code": 0,
+      "assertions": 95,
+      "sha256": "4057550b5af68a1f442dd6e06b2796f737c4bd3440dfa4c40acf42eeac63941d",
+      "summary": "Discount validation availability: 95 checks PASS; no DB or remote health assertion"
+    },
+    {
+      "path": "intranet/tests/test-discount-validation-queue-reader.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-discount-validation-queue-reader.php"
+      ],
+      "exit_code": 0,
+      "assertions": 62,
+      "sha256": "cdc8a9710965bccd615dfcd3e4217ff46745901fda294e3e323db84763d7ca84",
+      "summary": "Discount validation queue reader: 62 checks PASS; synthetic statements only"
+    },
+    {
+      "path": "intranet/tests/test-discount-validation-queue-endpoint.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-discount-validation-queue-endpoint.php"
+      ],
+      "exit_code": 0,
+      "assertions": 89,
+      "sha256": "572c7069cac4e56a482b69bd476c56a8c28766d7bc156430a475c7f5a0602147",
+      "summary": "Discount validation queue endpoint: 89 checks PASS; isolated synthetic requests only"
+    },
+    {
+      "path": "intranet/tests/test-discount-validation-queue-bootstrap.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-discount-validation-queue-bootstrap.php"
+      ],
+      "exit_code": 0,
+      "assertions": 59,
+      "sha256": "a5126fd91441e58daf9ed83af2eb369f05ed4796f6f89ad3371deb37662ba9fe",
+      "summary": "Discount queue real-bootstrap regression: 59 checks PASS; synthetic DB IO only"
+    },
+    {
+      "path": "intranet/tests/test-validation-page-bootstrap.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-validation-page-bootstrap.php"
+      ],
+      "exit_code": 0,
+      "assertions": 125,
+      "sha256": "4818e59c2662e100c08f2e3953f592f5ed44840df5c3996c7f9953724eafe9bb",
+      "summary": "PASS 125 real validation page bootstrap assertions (synthetic session/DB/shell IO; no live services)"
+    },
+    {
+      "path": "intranet/tests/test-dev-validar-descomptes-entry.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-dev-validar-descomptes-entry.php"
+      ],
+      "exit_code": 0,
+      "assertions": 76,
+      "sha256": "67f8ad1a55ee71ee610fdc999232412e73bb8641c46b23ceef9d6d11cc005e28",
+      "summary": "}"
+    },
+    {
+      "path": "intranet/tests/test-discount-history-menu-shell.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-discount-history-menu-shell.php"
+      ],
+      "exit_code": 0,
+      "assertions": 64,
+      "sha256": "ca56a613c1a031c5b24d5d2aa33e24b1aef7e983eeb9ccf50adb9c9162cbd514",
+      "summary": "PASS 64 history/menu/shell/page assertions (synthetic SQLite and bootstrap; no live services)"
+    },
+    {
+      "path": "intranet/tests/test-discount-history-route.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-discount-history-route.php"
+      ],
+      "exit_code": 0,
+      "assertions": 41,
+      "sha256": "ea692153a2ad2f670962ae458ad534fb56c63e08a6b93a800427b4286f7338ab",
+      "summary": "PASS 41 history route/ACL/CSRF/page assertions (synthetic SQLite and IO; no MySQL or live services)"
+    },
+    {
+      "path": "intranet/tests/test-discounts-apartats-runtime.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-discounts-apartats-runtime.php"
+      ],
+      "exit_code": 0,
+      "assertions": 86,
+      "sha256": "9b4c183892a22c24a33028ac5b779c68c36d07a106ffcb6438b9587705d0479a",
+      "summary": "Discount apartats actor/ACL and explicit writer settings: 86 PASS / 0 FAIL; no DB/network."
+    },
+    {
+      "path": "intranet/tests/test-discount-validation-notification-status.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/test-discount-validation-notification-status.php"
+      ],
+      "exit_code": 0,
+      "assertions": 42,
+      "sha256": "f7bcc1685851b0f2454aa2f7fbd1686385d5ca3a93cbe7ae11bcb5956dcd7408",
+      "summary": "Discount validation notification status: 42 checks PASS; synthetic replies only"
+    },
+    {
+      "path": "intranet/tests/uc111-secretary-offline-orchestration-test.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/uc111-secretary-offline-orchestration-test.php"
+      ],
+      "exit_code": 0,
+      "assertions": 33,
+      "sha256": "5399c6da2ce050729d8734bbbe60cb012fa03b72381d1e45e7781af92823ac59",
+      "summary": "UC111 secretary HTTP two-phase fake integrations: 33 PASS / 0 FAIL; no DB/SMTP."
+    },
+    {
+      "path": "intranet/tests/uc111-secretary-cutover-gated-http-test.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/uc111-secretary-cutover-gated-http-test.php"
+      ],
+      "exit_code": 0,
+      "assertions": 17,
+      "sha256": "77aa7ea633d00db2e0dce2ccc8b5d03fa34470006cd5bcbe67bbbb48ba28fdef",
+      "summary": "UC111 secretary gated HTTP preflight: 17 PASS / 0 FAIL; no DB/HMAC/SMTP."
+    },
+    {
+      "path": "intranet/tests/uc111-secretary-runtime-gate-pure.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/uc111-secretary-runtime-gate-pure.php"
+      ],
+      "exit_code": 0,
+      "assertions": 69,
+      "sha256": "badaa9745d9b66f03189b106b256de580efa8e88349c6d36ffcc3c7a2c100e0b",
+      "summary": "UC111 Secretaria runtime gate: 69 PASS / 0 FAIL; no DB, HTTP or SMTP."
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-evidence-gate-pure.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "intranet/tests/uc020b-secretaria-evidence-gate-pure.php"
+      ],
+      "exit_code": 0,
+      "assertions": 98,
+      "sha256": "24ac3e9d0c8792751ec13cffdfd9dcdacc44c10dce718199af7e2fc56e2b3606",
+      "summary": "UC020b secretary evidence gate: 98 PASS / 0 FAIL"
+    },
+    {
+      "path": "intranet/tests/discount-validation-tables-dom.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/discount-validation-tables-dom.test.cjs"
+      ],
+      "exit_code": 0,
+      "assertions": 115,
+      "sha256": "299c8a85ee5c2bd39d8a67c96dd7719169a20580ac54dac193fef681b5dd68ea",
+      "summary": "PASS 115 validation table DOM assertions (actual PHP view and JS; jsdom/synthetic API)"
+    },
+    {
+      "path": "intranet/tests/discount-validation-documentary-dom.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/discount-validation-documentary-dom.test.cjs"
+      ],
+      "exit_code": 0,
+      "assertions": 136,
+      "sha256": "466399a138e9fd1fe0113e27dfff9a3435e17aeba4c82d0fc82709ac03edb3e3",
+      "summary": "discount-validation-documentary-dom: 136 checks OK"
+    },
+    {
+      "path": "intranet/tests/discount-validation-dual-view-dom.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/discount-validation-dual-view-dom.test.cjs"
+      ],
+      "exit_code": 0,
+      "assertions": 461,
+      "sha256": "26ad273b2ff4149a76b821dbb4048ffb9fbe30cc0b1ca080b53c554b8f9e3b45",
+      "summary": "PASS 461 dual-view/readiness/recovery/private-viewer assertions (real PHP views + shared JS; synthetic APIs and documents, no live services)"
+    },
+    {
+      "path": "intranet/tests/discount-validation-refresh-recovery-dom.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/discount-validation-refresh-recovery-dom.test.cjs"
+      ],
+      "exit_code": 0,
+      "assertions": 156,
+      "sha256": "c3a1e2c516eba28970c1b6b85835e94d3df3b4c1aa597f7a2c1cad5b932b5f41",
+      "summary": "discount-validation-refresh-recovery-dom: 156 checks PASS; synthetic IO only"
+    },
+    {
+      "path": "intranet/tests/discounts-ui-permissions.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/discounts-ui-permissions.test.cjs"
+      ],
+      "exit_code": 0,
+      "assertions": 42,
+      "sha256": "6280846a6a247d81d3bfbf956e4474f0883b655b716a4bdde550217b3c8f927f",
+      "summary": "Discount PHP renderer and JS permission controls: 42 PASS / 0 FAIL (HTML/DOM/fetch fixtures; browser/host unverified)."
+    },
+    {
+      "path": "intranet/tests/uc019-secretaria-boundary.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/uc019-secretaria-boundary.test.cjs"
+      ],
+      "exit_code": 0,
+      "assertions": 19,
+      "sha256": "e9fcca0be8adeee9d50475954b3d1e38fa359868faacf5b9c960c5e112811b4e",
+      "summary": "UC019 secretary boundary: 19 PASS / 0 FAIL"
+    },
+    {
+      "path": "intranet/tests/uc019-secretaria-runtime.test.cjs",
+      "command": [
+        "node",
+        "intranet/tests/uc019-secretaria-runtime.test.cjs"
+      ],
+      "exit_code": 0,
+      "assertions": 21,
+      "sha256": "9f7a6a22d70749502ca43bb8f49a45e957fb307f0f0ee9b361d4da8258b714d0",
+      "summary": "UC019 browser controller: 21 PASS / 0 FAIL (DOM/fetch fixtures)"
+    },
+    {
+      "path": "sif/tests/run-discount-operational-preflight-no-db.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "sif/tests/run-discount-operational-preflight-no-db.php"
+      ],
+      "exit_code": 0,
+      "assertions": 29,
+      "sha256": "b4ff3354bb7dfb1ab6394d2e03af31ee8a1d8fcd11be226961ca09ad62b3fa71",
+      "summary": "Discount operational preflight: 29 checks PASS, synthetic PDO/files only"
+    },
+    {
+      "path": "sif/tests/run-discount-secretaria-smtp-profile-no-db.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "sif/tests/run-discount-secretaria-smtp-profile-no-db.php"
+      ],
+      "exit_code": 0,
+      "assertions": 18,
+      "sha256": "e56ee74fdad3fe81a7a5e52f46a292e11031ab5e53249647a182568365a950b4",
+      "summary": "Discount Secretaria SMTP: 18 tests PASS, synthetic PDO only"
+    },
+    {
+      "path": "sif/tests/run-discount-notice-cron-offline.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "sif/tests/run-discount-notice-cron-offline.php"
+      ],
+      "exit_code": 0,
+      "assertions": 27,
+      "sha256": "f6d5fff504e6095993362fb5d470de0db0172eb55e461853768bb5cd4a5bfcd5",
+      "summary": "Discount cron: 27 checks PASS, no real DB or SMTP"
+    },
+    {
+      "path": "sif/tests/run-discount-validation-original-mail-pure.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "sif/tests/run-discount-validation-original-mail-pure.php"
+      ],
+      "exit_code": 0,
+      "assertions": 445,
+      "sha256": "d32afbe5ffb53e074276a877b0e26551e88c96ad5478f83259c6d9c1e2eefa4a",
+      "summary": "Original discount/novice enrollment mail: 445 PASS / 0 FAIL; synthetic PDO, no SMTP."
+    },
+    {
+      "path": "sif/tests/run-discount-mail-transport-pure.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "sif/tests/run-discount-mail-transport-pure.php"
+      ],
+      "exit_code": 0,
+      "assertions": 18,
+      "sha256": "9c6399752603b05332a67ef2c1c0406f2842aaa588e70a33962de7d620195c5f",
+      "summary": "discount-mail-transport-pure: 18 PASS / 0 FAIL"
+    },
+    {
+      "path": "sif/tests/discount-section-intranet-acl-test.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "sif/tests/discount-section-intranet-acl-test.php"
+      ],
+      "exit_code": 0,
+      "assertions": 64,
+      "sha256": "9a66117f8ff699aef634559e8098f15042511202bcee202477b91c3f43eb0761",
+      "summary": "Discount section SIF independent ACL: 64 PASS / 0 FAIL; synthetic PDO, no network or user data."
+    },
+    {
+      "path": "sif/tests/discount-evidence-enrollment-lookup-test.php",
+      "command": [
+        "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php",
+        "sif/tests/discount-evidence-enrollment-lookup-test.php"
+      ],
+      "exit_code": 0,
+      "assertions": 59,
+      "sha256": "7e745ab879e09ad03c312cebd70286a87b13316fb5d09230bc3d093632d3149a",
+      "summary": "discount-evidence-enrollment-lookup: 59 checks OK"
+    }
+  ],
+  "lint": {
+    "php_files": 28,
+    "javascript_files": 6,
+    "all_pass": true,
+    "files": [
+      {
+        "path": "sif/tests/run-discount-operational-preflight-no-db.php",
+        "sha256": "b4ff3354bb7dfb1ab6394d2e03af31ee8a1d8fcd11be226961ca09ad62b3fa71",
+        "exit_code": 0
+      },
+      {
+        "path": "sif/scripts/comvive-discount-validation-preflight.php",
+        "sha256": "f63747ee3f6f8c3ea2bbf5ff816c76fd54fabc2aa90b40ad45bc062078a8a069",
+        "exit_code": 0
+      },
+      {
+        "path": "sif/src/Service/DiscountValidationOperationalPreflight.php",
+        "sha256": "f91bbaf623fcc844bd30165495638aab343fd74641f9f71440c414f0b0c3627d",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/public/alumnes-validar-descomptes-alternatiu.php",
+        "sha256": "03e64f54247698714fd843daea293362d789e3fadc818146003df9fb70cce67e",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/test-discount-validation-queue-bootstrap.php",
+        "sha256": "a5126fd91441e58daf9ed83af2eb369f05ed4796f6f89ad3371deb37662ba9fe",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/test-validation-page-bootstrap.php",
+        "sha256": "4818e59c2662e100c08f2e3953f592f5ed44840df5c3996c7f9953724eafe9bb",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/discount-validation-documentary-dom.test.cjs",
+        "sha256": "466399a138e9fd1fe0113e27dfff9a3435e17aeba4c82d0fc82709ac03edb3e3",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/test-dev-validar-descomptes-entry.php",
+        "sha256": "67f8ad1a55ee71ee610fdc999232412e73bb8641c46b23ceef9d6d11cc005e28",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/discount-validation-tables-dom.test.cjs",
+        "sha256": "299c8a85ee5c2bd39d8a67c96dd7719169a20580ac54dac193fef681b5dd68ea",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/test-discount-validation-queue-endpoint.php",
+        "sha256": "572c7069cac4e56a482b69bd476c56a8c28766d7bc156430a475c7f5a0602147",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/uc111-secretary-offline-orchestration-test.php",
+        "sha256": "5399c6da2ce050729d8734bbbe60cb012fa03b72381d1e45e7781af92823ac59",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/uc019-secretaria-boundary.test.cjs",
+        "sha256": "e9fcca0be8adeee9d50475954b3d1e38fa359868faacf5b9c960c5e112811b4e",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/test-discount-validation-availability.php",
+        "sha256": "4057550b5af68a1f442dd6e06b2796f737c4bd3440dfa4c40acf42eeac63941d",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/discount-validation-refresh-recovery-dom.test.cjs",
+        "sha256": "c3a1e2c516eba28970c1b6b85835e94d3df3b4c1aa597f7a2c1cad5b932b5f41",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/discount-validation-dual-view-dom.test.cjs",
+        "sha256": "26ad273b2ff4149a76b821dbb4048ffb9fbe30cc0b1ca080b53c554b8f9e3b45",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/test-discount-validation-notification-status.php",
+        "sha256": "f7bcc1685851b0f2454aa2f7fbd1686385d5ca3a93cbe7ae11bcb5956dcd7408",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/test-discount-history-menu-shell.php",
+        "sha256": "ca56a613c1a031c5b24d5d2aa33e24b1aef7e983eeb9ccf50adb9c9162cbd514",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/tests/test-discount-validation-queue-reader.php",
+        "sha256": "cdc8a9710965bccd615dfcd3e4217ff46745901fda294e3e323db84763d7ca84",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/IntranetDiscountValidationView.php",
+        "sha256": "4c0d76d33eae41e603ba9304050e72fc8a3a32c350dcc0fe310838409c4a29eb",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/DiscountValidationAvailability.php",
+        "sha256": "423c38e897ae5c8c3a77af74e85c4e2a12554ea6ba6d8086830ebd17275a83df",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/IntranetPublicBoundary.php",
+        "sha256": "1a9fd007f07d785417c6411deef29c08604fc6059929ac895bd9884dca06d80f",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/UC020bSecretaryProjectionGate.php",
+        "sha256": "37b55f66a3348d105dbe4d27df75e9396a74642a804eb5a8561c0d1eba872e3a",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/IntranetDevAccess.php",
+        "sha256": "79185c93fa256fbaf1559971a33894308c3a143f908c6e4ccef36b40fcf409de",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/IntranetDiscountValidationAlternativeView.php",
+        "sha256": "dce680ab1e24108348c131ab8a104e3d427a8b21e17a45e10fe265bd96748ce0",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/IntranetDevHome.php",
+        "sha256": "2c76fd1a0ab661fc1dc175041e92550b2c1273a85f43532fcc9dfcf4b4dd4c25",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/DiscountValidationNotificationStatus.php",
+        "sha256": "74e2997284a936bd8344d5f98ca14ef3844133ada5b71fbc310b5bd22bd7cd0d",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/DiscountValidationQueueReader.php",
+        "sha256": "e2497f9d8d6a73536e8150d75b7f889896fa2d45829bc7b4b2aa777aa4490bad",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/public/js/validar-descomptes-taules.js",
+        "sha256": "ac7b37a0d98cdcdc837663e9f5c2c391248b0368d59a4f95c91376419c3a8ec4",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/pages/alumnes-validar-descomptes-alternatiu.php",
+        "sha256": "7f61dd726ad44c1ffd9a3a9d7d3efda5d173fbf8a444d3baed43d7cacc34a8f9",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/pages/alumnes-validar-descomptes.php",
+        "sha256": "36fbc9f00acb759e7f320c6382d825f054e71549353da8efb56fc5f6de508917",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/ajax/menu.php",
+        "sha256": "940533fdb9bfda098ee50ceab259eb648ac03e987975a9e9481d481fb664d374",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+        "sha256": "51a157f7496f9c478109d850baacad57abe2101c758072462d9d5e6c1dc6390d",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/ajax/alumnes/discountValidationQueue.php",
+        "sha256": "b38e65d766769a53cf4b3b26634fea8639b9ac3c8fd208ef1ac7f6c12cb6c93f",
+        "exit_code": 0
+      },
+      {
+        "path": "intranet/app/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+        "sha256": "65b7a6792f73d376c13d672391278ed6c737c79f4492389a51b98813e53ed315",
+        "exit_code": 0
+      }
+    ]
+  },
+  "runtime_inputs": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "sha256": "2afd908a3da4f8885a8b8a1d2d8b3b809a79e6ce8039d798f34b96452eafc55e",
+      "git_blob": "8e23eef43526d584e64e1b5aac2c78fb97618a58"
+    },
+    {
+      "path": "sif/scripts/comvive-discount-validation-preflight.php",
+      "sha256": "f63747ee3f6f8c3ea2bbf5ff816c76fd54fabc2aa90b40ad45bc062078a8a069",
+      "git_blob": "97307b314d8102e24fc18a285ddb316001b232a6"
+    },
+    {
+      "path": "sif/src/Service/DiscountValidationOperationalPreflight.php",
+      "sha256": "f91bbaf623fcc844bd30165495638aab343fd74641f9f71440c414f0b0c3627d",
+      "git_blob": "8acf625ff646c79160a9813a95f3291c5bf393a9"
+    },
+    {
+      "path": "intranet/public/alumnes-validar-descomptes-alternatiu.php",
+      "sha256": "03e64f54247698714fd843daea293362d789e3fadc818146003df9fb70cce67e",
+      "git_blob": "40cf8f4f697c5453b01f409f3b2b39cd676feb34"
+    },
+    {
+      "path": "intranet/public/.htaccess",
+      "sha256": "f703af500f625948bf8b448588e0f8b2ec5d6af092cfe84b72361d330d0c76ee",
+      "git_blob": "bf84c3e794fcc399e966bce8d6cc06d13f4733e2"
+    },
+    {
+      "path": "intranet/config/discounts.runtime.example.ini",
+      "sha256": "93b1c5f01b1b397de7802e04001aa21ed7e00b3643bbd6029621f193be528900",
+      "git_blob": "eb83e0087b1640d907b951a4bbde67488f2870e0"
+    },
+    {
+      "path": "intranet/app/IntranetDiscountValidationView.php",
+      "sha256": "4c0d76d33eae41e603ba9304050e72fc8a3a32c350dcc0fe310838409c4a29eb",
+      "git_blob": "306ecee2eeb2291307585c5ceab6890c873ff5da"
+    },
+    {
+      "path": "intranet/app/DiscountValidationAvailability.php",
+      "sha256": "423c38e897ae5c8c3a77af74e85c4e2a12554ea6ba6d8086830ebd17275a83df",
+      "git_blob": "14ae600355d3063f75668cb45eb8a4fe707626b3"
+    },
+    {
+      "path": "intranet/app/IntranetPublicBoundary.php",
+      "sha256": "1a9fd007f07d785417c6411deef29c08604fc6059929ac895bd9884dca06d80f",
+      "git_blob": "99171eae64e4aebf89ffa4914ec4b3b9b1541dcf"
+    },
+    {
+      "path": "intranet/app/UC020bSecretaryProjectionGate.php",
+      "sha256": "37b55f66a3348d105dbe4d27df75e9396a74642a804eb5a8561c0d1eba872e3a",
+      "git_blob": "5b1facef72c302ec1c0b33e555a880329a552556"
+    },
+    {
+      "path": "intranet/app/IntranetDevAccess.php",
+      "sha256": "79185c93fa256fbaf1559971a33894308c3a143f908c6e4ccef36b40fcf409de",
+      "git_blob": "59b04430a114a48920f0782b3cca36f64914dc91"
+    },
+    {
+      "path": "intranet/app/IntranetDiscountValidationAlternativeView.php",
+      "sha256": "dce680ab1e24108348c131ab8a104e3d427a8b21e17a45e10fe265bd96748ce0",
+      "git_blob": "5df8ab4b049a148231fd7bfd67858368916c8fdb"
+    },
+    {
+      "path": "intranet/app/IntranetDevHome.php",
+      "sha256": "2c76fd1a0ab661fc1dc175041e92550b2c1273a85f43532fcc9dfcf4b4dd4c25",
+      "git_blob": "429e649856b2c255d9e48a44db6d9adc8516be89"
+    },
+    {
+      "path": "intranet/app/DiscountValidationNotificationStatus.php",
+      "sha256": "74e2997284a936bd8344d5f98ca14ef3844133ada5b71fbc310b5bd22bd7cd0d",
+      "git_blob": "635b42e8428f2bab4bb08e6a962a7ae1ab056474"
+    },
+    {
+      "path": "intranet/app/DiscountValidationQueueReader.php",
+      "sha256": "e2497f9d8d6a73536e8150d75b7f889896fa2d45829bc7b4b2aa777aa4490bad",
+      "git_blob": "0999b66f4fa3a6dac6fbfcd47ff0cfd694334ab9"
+    },
+    {
+      "path": "intranet/public/js/validar-descomptes-taules.js",
+      "sha256": "ac7b37a0d98cdcdc837663e9f5c2c391248b0368d59a4f95c91376419c3a8ec4",
+      "git_blob": "edd282d45b869f365589a0631e5b663475186cb9"
+    },
+    {
+      "path": "intranet/public/css/validar-descomptes-taules.css",
+      "sha256": "34eac62b44eb2623ee59417cb3a4ff3591cbca88f6893781f1d661748ca5d762",
+      "git_blob": "d560d14fb041e1bd933f53ba09706c925c6ed724"
+    },
+    {
+      "path": "intranet/public/css/validar-descomptes-alternatiu.css",
+      "sha256": "ff37ccea27cf1143a565da526808b7fa66fcd6195f77727e69e1a71b12f4e470",
+      "git_blob": "9f26f530f025845177c886f148aafd0d4b8c9428"
+    },
+    {
+      "path": "intranet/app/pages/alumnes-validar-descomptes-alternatiu.php",
+      "sha256": "7f61dd726ad44c1ffd9a3a9d7d3efda5d173fbf8a444d3baed43d7cacc34a8f9",
+      "git_blob": "7c71e65fc3fbfea501ff897f8557ea913a507a35"
+    },
+    {
+      "path": "intranet/app/pages/alumnes-validar-descomptes.php",
+      "sha256": "36fbc9f00acb759e7f320c6382d825f054e71549353da8efb56fc5f6de508917",
+      "git_blob": "537c714e02efb0cc47b882f74713fc44e2e6eb6f"
+    },
+    {
+      "path": "intranet/app/ajax/menu.php",
+      "sha256": "940533fdb9bfda098ee50ceab259eb648ac03e987975a9e9481d481fb664d374",
+      "git_blob": "56184faab83c5e8a428fc334eab7404f11b94576"
+    },
+    {
+      "path": "intranet/app/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+      "sha256": "51a157f7496f9c478109d850baacad57abe2101c758072462d9d5e6c1dc6390d",
+      "git_blob": "779b72513f6ab2d73fef0d6100c3787f001ca92d"
+    },
+    {
+      "path": "intranet/app/ajax/alumnes/discountValidationQueue.php",
+      "sha256": "b38e65d766769a53cf4b3b26634fea8639b9ac3c8fd208ef1ac7f6c12cb6c93f",
+      "git_blob": "81153f10c3b747b9afaeb7ea492fbcbaffeaa9f1"
+    },
+    {
+      "path": "intranet/app/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "sha256": "65b7a6792f73d376c13d672391278ed6c737c79f4492389a51b98813e53ed315",
+      "git_blob": "d7cfe20e60426159adce83cb94c35d9d70f155d2"
+    }
+  ],
+  "browser": {
+    "status": "BROWSER_LAUNCH_BLOCKED",
+    "browser": "/usr/bin/chromium",
+    "driver": "playwright",
+    "reason": "chrome/browser/process_singleton_posix.cc:297 socket() failed: Operation not permitted (1)",
+    "process_exit": "SIGABRT",
+    "crashpad_reason": "ptrace: Operation not permitted (1)",
+    "escalation_requested": false,
+    "production_pages_rendered": false,
+    "cloud_browser": {
+      "status": "URL_PROTOCOL_BLOCKED",
+      "attempted_source": "file:///workspace/shared/discount-dual-visual-check.html",
+      "allowed_protocols": [
+        "http:",
+        "https:"
+      ],
+      "reason": "The browser URL policy gate did not grant access: requested URL protocol is not allowed",
+      "workarounds_attempted": false,
+      "screenshots_obtained": false
+    }
+  },
+  "setup_recovery": {
+    "test": "intranet/tests/uc111-secretary-runtime-gate-pure.php",
+    "initial_exit_code": 255,
+    "reason": "Unchanged private compatibility bridge absent from partial local source cache",
+    "resolution": "Fetched intranet/NoviceSecretaryRuntimeGate.php blob af473fd008442fd3e520bd0f4f1b270ac8f56a7a from pinned main; no repository code change"
+  },
+  "not_verified": [
+    "Actual logged-in INTRA-DEV enrollment and document",
+    "Browser-enforced PDF CSP and graphical layout",
+    "Hosting configuration, grants and physical DB/schema",
+    "FTP deployment",
+    "Cron execution and real SMTP/QA inbox receipt"
+  ],
+  "mutations_performed": {
+    "live_enrollments": false,
+    "case_grants": false,
+    "database_ddl": false,
+    "hosting_flags": false,
+    "real_mail": false,
+    "payments": false,
+    "ftp": false
+  }
+}
