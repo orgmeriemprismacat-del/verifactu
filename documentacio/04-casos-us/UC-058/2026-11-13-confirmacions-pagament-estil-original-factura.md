@@ -34,7 +34,7 @@ Publicar el conjunt de fitxers de la PR segons el manifest complet `sif/config/p
 
 1. `src/Service/PrismaPaymentEmailTemplate.php`, `src/Service/PaymentResguardReceiptNotice.php` i `src/Service/PaymentResguardReceiptComposer.php` — tres classes noves.
 2. `src/Service/CoursePaymentNotificationService.php`, `src/Service/PackPaymentNotificationService.php`, `src/Service/GroupPaymentNotificationService.php`, `src/Service/NotificationMailComposer.php`, `src/Service/RecipientScopedReceiptMailComposer.php` i `src/Service/PrivatePaymentNotificationWorker.php`.
-3. `src/Service/CourseLegacyNoticePolicy.php` i `src/Service/CourseLegacyNoticeOutboxPlanner.php` — paritat de rols CURS.
+3. `src/Service/CourseLegacyNoticePolicy.php`, `src/Service/CourseLegacyNoticeOutboxPlanner.php` i `src/Service/CourseLegacyNoticeComposer.php` — paritat de rols CURS i mateixa plantilla corporativa per a Resguard, sense PDF fiscal.
 4. `scripts/process-course-notification-outbox.php` — plantilla CURS. Els wrappers existents i els tres scripts de planificació/preflight/SMTP de CURS no han canviat, però els dos darrers requereixen configuració cron específica.
 
 Els wrappers comvive-postpayment-course-mail.php i comvive-postpayment-receipt-mail.php i les tasques de Comvive NO canvien.
