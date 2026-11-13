@@ -62,6 +62,10 @@ Per cada UC cal distingir:
 | Evidenciat | resultat associat al commit/CI/entorn |
 | Desplegat | aplicat a l'entorn objectiu |
 
+## Referències AEAT per al worker
+
+- [Avís 2004 per hora de generació: excepció de subsanació i evidències](../documentacio/07-operacio-i-desplegaments/PAY-SIF-AEAT-ERROR-2004-2026-11-13.md) · [decisió canònica](../00-control/01-governanca/DEC-AEAT-2004-NO-SUBSANACIO-2026-11-13-01.md). No converteix `ACCEPTED_WITH_ERRORS` en `ACCEPTED` ni modifica els registres immutables.
+
 ## Execució
 
 - Proves i entorn local: [`tests/README.md`](tests/README.md)
