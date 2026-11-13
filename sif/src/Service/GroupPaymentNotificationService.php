@@ -61,9 +61,7 @@ final class GroupPaymentNotificationService
         }
 
         $message = self::buildMessage($dsOrder, $snapshot, $settled, $payment, $invoices);
-        $primary = $this->outbox->enqueue($db, $message);
-        (new PaymentResguardReceiptNotice($this->outbox))->enqueue($db, $message, $primary);
-        return $primary;
+        return $this->outbox->enqueue($db, $message);
     }
 
     /**
