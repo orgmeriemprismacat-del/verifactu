@@ -156,7 +156,7 @@ final class InvoiceRepository
         $hash = $this->hashCalculator->calculate($recordPayload, $previousHash);
         $jsonPayload = $this->encodePayload($recordPayload);
 
-        $this->insertInvoice($db, $payload, $uuid, $year, $seq, $numVisible, $issuedAt);
+        $this->insertInvoice($db, $payload, $uuid, $year, $seq, $numVisible, $issuedAt, $fiscalSnapshot);
         $lineIdsBySource = $this->insertLines($db, $payload, $uuid, $courseInstallment);
         $fiscalRecordId = $this->insertFiscalRecord(
             $db,
@@ -188,17 +188,17 @@ final class InvoiceRepository
     }
 
     private function insertInvoice(\PDO $db, array $payload, string $uuid, int $year, int $seq, string $numVisible,
-        \DateTimeImmutable $issuedAt): void
+        \DateTimeImmutable $issuedAt, array $fiscalSnapshot): void
     {
         $stmt = $db->prepare(
             'INSERT INTO factura (
                 UUID_FACTURA, IDEMPOTENCY_KEY, IDEMPOTENCY_PAYLOAD_HASH, TIPUS_SERIE, ANY_FACT, NUM_SEQ, NUM_VISIBLE,
-                TIPUS_FACTURA, DATA_EMISSIO, EMESA_ABANS_COBRAMENT, E_FACT, ESTAT_COBRAMENT,
+                TIPUS_FACTURA, DATA_EMISSIO, DATA_OPERACIO, EMESA_ABANS_COBRAMENT, E_FACT, ESTAT_COBRAMENT,
                 ESTAT_FACTURA, ESTAT_AEAT, BILLING_NOM_RAO, BILLING_NIF_CIF, BILLING_ADRECA,
                 BILLING_CP, BILLING_POBLACIO, BILLING_PROVINCIA, BILLING_PAIS, BILLING_EMAIL,
                 IMPORT_BASE, DESC_IMPORT, BASE_IMPOSABLE, IVA_REGIM, IVA_PCT, IVA_IMPORT,
                 CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL, SOURCE_CHANNEL, CREATED_BY
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
         $stmt->execute([
@@ -211,6 +211,7 @@ final class InvoiceRepository
             $numVisible,
             $payload['type'],
             $issuedAt->format('Y-m-d H:i:s'),
+            $fiscalSnapshot['invoice']['operation_date'] ?? null,
             !empty($payload['emesa_abans_cobrament']) ? 1 : 0,
             isset($payload['payment']) ? 'PAID' : 'PENDING',
             $payload['billing']['name'],
