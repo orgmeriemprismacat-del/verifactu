@@ -22,6 +22,7 @@ $files = [
     'run-uc058-private-read-silent-pdo-no-db.php',
     // CURS original TPV: signed outcome, seven distinct notices, WEB params
     // SMTP, isolated scoped worker and synthetic no-write PDO contracts.
+    'run-uc058-original-payment-mail-template-no-db.php',
     'run-uc058-legacy-web-params-smtp-no-db.php',
     'run-uc058-course-legacy-notice-policy-no-db.php',
     'run-uc058-course-legacy-notice-planner-no-db.php',
