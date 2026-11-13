@@ -378,6 +378,39 @@ final class PrismaStudentCourseCheckoutService
                 ],
             ];
 
+            // UC-020 used to freeze only DATAI and NOM_CURS even though
+            // LegacyCourseSnapshotRepository read DATAF, HORES and ID_PREU.
+            // New PAY intents now freeze the complete edition. Legacy direct
+            // callers without these optional fields keep their old contract.
+            foreach ([
+                'course_end_date' => 'DATAF',
+                'course_hours' => 'HORES',
+                'course_price_id' => 'ID_PREU',
+            ] as $inputField => $frozenField) {
+                $value = $intentRequest[$inputField] ?? null;
+                if ($value === null) {
+                    continue;
+                }
+                if (!is_string($value) && !is_int($value)) {
+                    throw SifException::validation('Invalid trusted academic course field');
+                }
+                $snapshot['course'][$frozenField] = (string) $value;
+            }
+
+            // On a replay, the *existing* bank intent is immutable. Keep its
+            // historical key shape, without adding data to a signed record.
+            // Redesigned fields are frozen only on fresh DS_ORDER intents.
+            if (is_array($sameBankOrder)) {
+                $prior = json_decode((string) ($sameBankOrder['SNAPSHOT_JSON'] ?? ''), true);
+                if (is_array($prior) && is_array($prior['course'] ?? null)) {
+                    foreach (['DATAF', 'HORES', 'ID_PREU'] as $field) {
+                        if (!array_key_exists($field, $prior['course'])) {
+                            unset($snapshot['course'][$field]);
+                        }
+                    }
+                }
+            }
+
             if ($documentaryRule) {
                 // Keep the already revalidated price lineage in the immutable
                 // CURS intent. Post-payment novice reconciliation must not
