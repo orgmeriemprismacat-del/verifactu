@@ -97,12 +97,23 @@ final class PayBrowserPrivacy
             $clean = '/' . $route['file'];
             $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
             $selectors = [];
+            $groupSelectors = [];
             foreach (explode('&', $query) as $part) {
                 if (str_starts_with($part, 'view=')) $selectors[] = substr($part, 5);
+                if (str_starts_with($part, 'groupview=')) $groupSelectors[] = substr($part, 10);
             }
-            $allowed = count($selectors) === 1 && preg_match('/^[a-f0-9]{32}$/D', $selectors[0]) === 1
-                ? 'view=' . $selectors[0] : '';
-            if (($method === 'POST' && $allowed !== '') || $query !== $allowed) {
+            // CURS and GRUP have distinct opaque return capabilities.
+            // Never mix selectors or forward bank parameters to either page.
+            $allowed = '';
+            if (count($selectors) === 1 && count($groupSelectors) === 0
+                && preg_match('/^[a-f0-9]{32}$/D', $selectors[0]) === 1) {
+                $allowed = 'view=' . $selectors[0];
+            } elseif (count($groupSelectors) === 1 && count($selectors) === 0
+                && preg_match('/^[a-f0-9]{32}$/D', $groupSelectors[0]) === 1) {
+                $allowed = 'groupview=' . $groupSelectors[0];
+            }
+            // All bank POSTs are converted to a clean GET, even without a selector.
+            if ($method === 'POST' || $query !== $allowed) {
                 header('Location: ' . $clean . ($allowed === '' ? '' : '?' . $allowed), true, 303);
                 return true; // Ignore all bank POST fields; refresh becomes a GET.
             }
