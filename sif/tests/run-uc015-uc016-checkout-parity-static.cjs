@@ -94,6 +94,17 @@ ok(packBrowser.includes('Nom i cognoms o raó social del pagador declarat')
     && !packBrowser.includes('Nom i cognoms del titular de la targeta'),
     'PACK confirmation JS error label must not claim cardholder ownership');
 
+// SIF-owned Redsys merchant/terminal/callback must match the CURS cutover,
+// not legacy WEB REDSYS_* credentials or a default terminal.
+for (const required of ["getenv('SIF_REDSYS_MERCHANT_CODE')",
+    "getenv('SIF_REDSYS_TERMINAL')", "getenv('SIF_REDSYS_MERCHANT_KEY')",
+    'PrismaPayUrls::assertSignedRedsysCallbackUrl($configuredCallback)']) {
+    ok(handoff.includes(required), 'Grouped SIF-only Redsys configuration missing: ' + required);
+}
+ok(!handoff.includes("getenv('REDSYS_MERCHANT_CODE')")
+    && !handoff.includes("getenv('REDSYS_TERMINAL')"),
+    'Grouped payment must not use legacy merchant/terminal or default terminal');
+
 const packFiscal = mirrored('pagina_confirmar_facturacio_pack.php');
 const groupFiscal = mirrored('pagina_confirmar_facturacio_grup.php');
 const recipientFiscal = mirrored('pagina_confirmar_facturacio_receptor.php');
@@ -123,6 +134,17 @@ for (const required of ['RecipientScopedBillingConfirmation::requireConfirmed',
     ok(recipientHandoff.includes(required), 'Recipient-specific handoff lost: ' + required);
 }
 ok(!recipientHandoff.includes('Confirmo el pagament amb targeta'), 'Recipient double consent persists');
+for (const required of ["getenv('SIF_REDSYS_MERCHANT_CODE')",
+    "getenv('SIF_REDSYS_TERMINAL')", "getenv('SIF_REDSYS_MERCHANT_KEY')",
+    'PrismaPayUrls::assertSignedRedsysCallbackUrl($callback)']) {
+    ok(recipientHandoff.includes(required), 'Receiver Redsys configuration missing: ' + required);
+}
+ok(!recipientHandoff.includes("getenv('REDSYS_MERCHANT_CODE')")
+    && !recipientHandoff.includes("getenv('REDSYS_TERMINAL')")
+    && !recipientHandoff.includes("?: PrismaPayUrls::url('/api/redsys/callback.php')"),
+    'Receiver checkout must not silently fall back to legacy runtime or callback');
+
+
 
 const privacy = source('sif/src/Http/PayBrowserPrivacy.php');
 ok(privacy.includes("groupview=") && privacy.includes('count($groupSelectors) === 1'),
