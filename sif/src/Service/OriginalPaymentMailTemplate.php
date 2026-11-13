@@ -88,53 +88,126 @@ final class OriginalPaymentMailTemplate
                 . ($contractTotal === '' ? '' : ' de ' . $contractTotal . ' €');
         }
 
-        // The old WEB callback made these paragraphs conditional on the
-        // course not having started. Use the VERIFIED payment date, not
-        // today's date or a mutable WEB enrollment, to preserve that choice.
+        // Match the original conditional text to the payment's signed day:
+        // - BEFORE_START: future course, original new/returning student list,
+        //   two-working-days reading access and activation date.
+        // - STARTED_OPEN: enrollment remains open per the historic WEB policy;
+        //   recipients already received credentials, no false prestart notice.
+        // - STARTED_CLOSED: original "24 hores laborables" for a not-yet-active
+        //   inscription; established students use existing campus credentials.
+        // - FINISHED: no misleading future access or activation promises.
+        // The optional campus_context is derived transiently by the private
+        // mail presenter, not from untrusted browser fields.
+        $campus = $payload['campus_context'] ?? null;
+        if (!is_array($campus)) {
+            $campus = CourseCampusMailPolicy::classify($payload, null);
+        }
+        $state = $campus['state'] ?? 'UNKNOWN';
+        $enrollmentState = $campus['enrollment_state'] ?? '';
+        $resetUrl = 'https://campus.prisma.cat/login/forgot_password.php';
+        $resetHtml = '<a href="' . self::esc($resetUrl) . '">aquí</a>';
+
         $campusHtml = '';
         $campusText = '';
-        if ($beforeStart) {
+        if ($state === 'BEFORE_START' || $state === 'STARTED_OPEN') {
+            $firstTimerVerb = $state === 'BEFORE_START' ? 'rebreu' : 'heu rebut';
             $campusHtml = '<p>Els alumnes que:</p>'
                 . '<ul style="list-style:square;margin-bottom:20px;'
                 . 'margin-left:30px;padding:0;">'
                 . '<li style="margin-top:8px;line-height:24px;">'
                 . '<strong>Feu per primera vegada un curs amb nosaltres</strong>, '
-                . 'rebreu un correu electrònic amb el vostre nom d’usuari i '
-                . 'contrasenya per accedir al campus virtual.</li>'
+                . $firstTimerVerb . ' un correu electrònic amb el vostre nom '
+                . 'd’usuari i contrasenya per accedir al campus virtual.</li>'
                 . '<li style="margin-top:8px;line-height:24px;">'
                 . '<strong>Ja havíeu fet algun curs amb nosaltres</strong>, '
                 . 'heu d’utilitzar el nom i la contrasenya que ja teniu. '
                 . 'En cas que no els recordeu, podeu clicar '
-                . '<a href="https://campus.prisma.cat/login/forgot_password.php">'
-                . 'aquí</a> per demanar-nos-els.</li></ul>'
-                . '<p>Dos dies laborables abans de la data d’inici del curs '
-                . 'podràs entrar a l’aula per visualitzar el material de lectura.</p>'
-                . '<p>Per accedir-hi, hauràs d’entrar amb el teu '
-                . '<strong>usuari</strong> i <strong>contrasenya</strong> '
-                . 'i anar al bloc «Els meus cursos».</p>'
-                . '<p>Et recordem que aquest espai no estarà plenament actiu '
-                . 'fins a la data d’inici marcada en el calendari del primer '
-                . 'curs, que serà el dia <strong>' . self::esc($dates[0])
-                . '</strong>.</p>';
+                . $resetHtml . ' per demanar-nos-els.</li></ul>';
             $campusText = "Els alumnes que:\n"
-                . "- Feu per primera vegada un curs amb nosaltres, rebreu un correu electrònic amb el vostre nom d’usuari i contrasenya per accedir al campus virtual.\n"
-                . "- Ja havíeu fet algun curs amb nosaltres, heu d’utilitzar el nom i la contrasenya que ja teniu. Si no els recordeu: https://campus.prisma.cat/login/forgot_password.php\n\n"
-                . "Dos dies laborables abans de la data d’inici del curs podràs entrar a l’aula per visualitzar el material de lectura.\n"
-                . "Per accedir-hi, hauràs d’entrar amb el teu usuari i contrasenya i anar al bloc «Els meus cursos».\n"
-                . "Et recordem que aquest espai no estarà plenament actiu fins a la data d’inici marcada en el calendari del primer curs, que serà el dia "
-                . $dates[0] . '.';
+                . "- Feu per primera vegada un curs amb nosaltres, "
+                . $firstTimerVerb . " un correu electrònic amb el vostre nom d’usuari i contrasenya per accedir al campus virtual.\n"
+                . "- Ja havíeu fet algun curs amb nosaltres, heu d’utilitzar el nom i la contrasenya que ja teniu. "
+                . "Per recuperar la contrasenya: " . $resetUrl . '.';
+
+            if ($state === 'BEFORE_START') {
+                $campusHtml .= '<p>Dos dies laborables abans de la data d’inici '
+                    . 'del curs podràs entrar a l’aula per visualitzar el '
+                    . 'material de lectura.</p>'
+                    . '<p>Per accedir-hi, hauràs d’entrar amb el teu '
+                    . '<strong>usuari</strong> i <strong>contrasenya</strong> '
+                    . 'i anar al bloc «Els meus cursos».</p>'
+                    . '<p>Et recordem que aquest espai no estarà plenament actiu '
+                    . 'fins a la data d’inici marcada en el calendari del '
+                    . 'primer curs, que serà el dia <strong>'
+                    . self::esc($dates[0]) . '</strong>.</p>';
+                $campusText .= "\n\nDos dies laborables abans de la data d’inici "
+                    . "del curs podràs entrar a l’aula per visualitzar el material de lectura.\n"
+                    . "Per accedir-hi, hauràs d’entrar amb el teu usuari i contrasenya "
+                    . "i anar al bloc «Els meus cursos».\n"
+                    . "Et recordem que aquest espai no estarà plenament actiu fins "
+                    . "a la data d’inici marcada en el calendari del primer curs, "
+                    . "que serà el dia " . $dates[0] . '.';
+            } else {
+                // The historic registration window is open *after* course
+                // start: don't say reading will open two days BEFORE a day
+                // that has already passed.
+                $campusHtml .= '<p>Per accedir al curs, entra amb el teu '
+                    . '<strong>usuari</strong> i <strong>contrasenya</strong> '
+                    . 'i ves al bloc «Els meus cursos».</p>';
+                $campusText .= "\n\nPer accedir al curs, entra amb el teu "
+                    . 'usuari i contrasenya i ves al bloc «Els meus cursos».';
+            }
+        } elseif ($state === 'STARTED_CLOSED' || $state === 'STARTED_WINDOW_UNKNOWN') {
+            if ($enrollmentState === '0') {
+                $campusHtml = '<p>En menys de 24 hores laborables '
+                    . 'podreu accedir al curs.</p>';
+                $campusText = 'En menys de 24 hores laborables podreu '
+                    . 'accedir al curs.';
+            } else {
+                $campusHtml = '<p>Si ja tens usuari, accedeix al campus virtual '
+                    . 'amb les teves credencials i consulta «Els meus cursos». '
+                    . 'Si no les recordes, pots ' . $resetHtml
+                    . ' per recuperar-les.</p>';
+                $campusText = 'Si ja tens usuari, accedeix al campus virtual '
+                    . 'amb les teves credencials i consulta «Els meus cursos». '
+                    . 'Pots recuperar-les a ' . $resetUrl . '.';
+            }
+        } elseif ($state === 'FINISHED') {
+            $campusHtml = '<p>Si necessites consultar informació sobre '
+                . 'l’accés al material d’aquest curs, posa’t en contacte '
+                . 'amb nosaltres.</p>';
+            $campusText = 'Si necessites consultar informació sobre '
+                . 'l’accés al material d’aquest curs, posa’t en contacte '
+                . 'amb nosaltres.';
         } else {
-            // A course already started at the original confirmed payment
-            // must not receive false future-tense campus-activation dates.
-            $campusHtml = '<p>Si ja tens usuari, accedeix al campus virtual '
-                . 'amb les teves credencials i consulta «Els meus cursos». '
-                . 'Si no les recordes, pots '
-                . '<a href="https://campus.prisma.cat/login/forgot_password.php">'
-                . 'recuperar la contrasenya</a>.</p>';
-            $campusText = 'Si ja tens usuari, accedeix al campus virtual '
-                . 'amb les teves credencials i consulta «Els meus cursos». '
-                . 'Pots recuperar la contrasenya a '
-                . 'https://campus.prisma.cat/login/forgot_password.php.';
+            // No original academic status/window can be proved: do not
+            // promise credential delivery or a date of campus activation.
+            $campusHtml = '<p>Per a dubtes sobre l’accés al campus virtual, '
+                . 'posa’t en contacte amb nosaltres.</p>';
+            $campusText = 'Per a dubtes sobre l’accés al campus virtual, '
+                . 'posa’t en contacte amb nosaltres.';
+        }
+
+        // The original installment box always showed pending/contract sums;
+        // now also include the correct PAY continuation link when a current
+        // enrollment + revocation check proved it remains payable. This URL
+        // is generated transiently, never written to the immutable outbox.
+        if (!$usoc && $status === 'PARTIALLY_PAID') {
+            $continueUrl = $payload['payment_continue_url'] ?? null;
+            if ($continueUrl !== null) {
+                if (!is_string($continueUrl)
+                    || preg_match('~^https://pay(?:-(?:dev|test|pre))?\.prisma\.cat/pagament/\#[A-Za-z0-9%_-]{60,256}$~D', $continueUrl) !== 1) {
+                    throw new \InvalidArgumentException('Untrusted continuation payment URL');
+                }
+                $campusHtml = '<p>Et recordem l’enllaç per fer els '
+                    . 'pagaments posteriors: '
+                    . '<a href="' . self::esc($continueUrl)
+                    . '" title="Pagament del curs ' . self::esc($course) . '">'
+                    . self::esc($continueUrl) . '</a></p>' . $campusHtml;
+                $campusText = 'Et recordem l’enllaç per fer els '
+                    . 'pagaments posteriors: ' . $continueUrl
+                    . "\n\n" . $campusText;
+            }
         }
 
         $subject = 'Confirmació matrícula ' . $course . ' | ' . $order;
