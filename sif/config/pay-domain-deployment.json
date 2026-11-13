@@ -222,6 +222,7 @@
     "scripts/comvive-postpayment-aeat-readiness.php",
     "scripts/comvive-aeat-cron-bootstrap-diagnose.php",
     "scripts/comvive-postpayment-aeat-test.php",
+    "scripts/comvive-postpayment-aeat-worker.php",
     "scripts/comvive-postpayment-course-mail.php",
     "scripts/comvive-postpayment-receipt-mail.php",
     "scripts/comvive-postpayment-pdf.php",
