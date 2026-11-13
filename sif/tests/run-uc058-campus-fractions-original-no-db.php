@@ -280,6 +280,9 @@ $check(($fallback['campus_context']['state'] ?? null) === 'BEFORE_START'
 $startedOpen = $withDate('2026-12-05 10:15:00', '1');
 $startedOpen['campus_context'] = CourseCampusMailPolicy::classify($startedOpen, 7);
 $openMail = OriginalPaymentMailTemplate::course($startedOpen, 'Pere');
+$check(str_contains($openMail['html'], 'En menys de 24 hores laborables'),
+    'started-open registration and enrollment 0 must include the independent original 24h notice');
+
 $check(str_contains($openMail['html'], 'heu rebut un correu electrònic')
     && str_contains($openMail['html'], '«Els meus cursos»')
     && !str_contains($openMail['html'], 'Dos dies laborables abans'),
