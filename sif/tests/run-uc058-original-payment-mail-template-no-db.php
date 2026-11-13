@@ -111,4 +111,14 @@ $ok(str_contains($producer, "['course_start_date']")
     && str_contains($producer, 'array_key_exists($dateKey, $storedPayload)'),
     'new frozen dates are optional and existing outbox replays remain unchanged');
 
+$manifest = json_decode(
+    (string) file_get_contents(dirname(__DIR__) . '/config/pay-domain-deployment.json'),
+    true,
+    512,
+    JSON_THROW_ON_ERROR
+);
+$ok(is_array($manifest)
+    && in_array('src/Service/PrismaPaymentEmailTemplate.php', $manifest['sifFiles'] ?? [], true),
+    'new mail template included in PAY release manifest');
+
 echo "UC058 original payment confirmation presentation: {$checks} PASS; no DB/SMTP\n";
