@@ -3,11 +3,36 @@ const {sourcePath} = require('./support/source-tree.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const vm = require('node:vm');
 const source = fs.readFileSync(sourcePath(path.join(__dirname,'../js1619773569/pay-course-return.js')),'utf8');
 const privacy = fs.readFileSync(sourcePath(path.join(__dirname,'../js1619773569/pay-browser-privacy.js')),'utf8');
 const view = '0123456789abcdef0123456789abcdef';
 let cases=0;
+
+// The checked-in PAY private runtime is a deployable copy, not a second
+// implementation. An updated WEB source alone must never pass this test.
+const mirrorRoot = path.resolve(__dirname, '../../sif/private/checkout-release');
+const mirrorManifest = JSON.parse(fs.readFileSync(path.join(mirrorRoot, 'release-manifest.json'), 'utf8'));
+assert.equal(mirrorManifest.environment, 'development');
+const returnMirrorFiles = [
+    'respostaOkPagamentAutomatic.php',
+    'respostaKoPagamentAutomatic.php',
+    'js1619773569/pay-course-return.js',
+    'css1619773569/mostrarRespostaOkPagamentAutomatic.min.css',
+    'css1619773569/mostrarRespostaKoPagamentAutomatic.min.css',
+];
+for (const relative of returnMirrorFiles) {
+    const sourceBytes = fs.readFileSync(path.join(__dirname, '../public', relative));
+    const privateBytes = fs.readFileSync(path.join(mirrorRoot, relative));
+    assert.ok(sourceBytes.equals(privateBytes), 'PAY private checkout is stale: ' + relative);
+    const entries = mirrorManifest.files.filter(item => item.path === relative);
+    assert.equal(entries.length, 1, 'Expected one private release hash: ' + relative);
+    assert.equal(entries[0].sha256, crypto.createHash('sha256').update(privateBytes).digest('hex'),
+        'Stale private release hash: ' + relative);
+    cases++;
+}
+
 class Element {
     constructor(tag){this.tag=tag;this.children=[];this.textContent='';this.events={};this.hidden=false;this.disabled=false;this.attrs={};}
     setAttribute(k,v){this.attrs[k]=v;}

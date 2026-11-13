@@ -25,3 +25,11 @@ El retorn existent mostrava «Pagament en processament» i «La notificació s'e
 - Cobertura adaptada: web/tests/pay_course_return_frontend_test.cjs i web/tests/pay_course_return_browser_test.py.
 - Prova local de l'algoritme amb Node/VM: estats, polling, límit, canvi automàtic, errors, sense segon POST. No és prova E2E de PAY-DEV.
 - **Lliurament:** DOCUMENTAT i IMPLEMENTAT EN BRANCA. Proves del repositori completes, navegador real, hosting FTP, MySQL, Redsys i desplegament **pendents**. No es declara integrat a main ni operatiu a DEV.
+
+## Sincronització de la còpia privada PAY (13/11/2026)
+
+La confirmació d'UX integrada amb #1723 s'havia actualitzat només als fitxers canònics de `web/public/`; els corresponents `sif/private/checkout-release/` seguien amb el codi antic, que és el que executa `sif/public/pay-web.php` al `SIF_PAY_WEB_ROOT`. Per indicació expressa de la responsable, es copien els mateixos bytes dels dos PHP, el JS i els dos CSS a la còpia privada i s'actualitzen només els cinc hashes afectats al manifest. S'afegeix un test de paritat binària/hashes a la suite del retorn CURS.
+
+**Evidència, fitxers exactes, advertiment de manifest global desfasat i procediment de publicació:** [PAY-DEV-UC014-CHECKOUT-PRIVAT-RETORN-2026-11-13](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-UC014-CHECKOUT-PRIVAT-RETORN-2026-11-13.md).
+
+Aquesta correcció no canvia el comportament econòmic ni la política acordada, no s'ha desplegat a Comvive i no certifica la integritat de tots els fitxers històrics del checkout privat.
