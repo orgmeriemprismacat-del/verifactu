@@ -11,7 +11,7 @@ use Prisma\Sif\Repository\FiscalSubsanationSourceRepository;
 /** Rebuild the registration of the SAME issued invoice; never correct the invoice. */
 final class FiscalSubsanationFrozenInvoiceSource implements FiscalRecordUc074SubsanationSourceVerifier
 {
-    public function resolve(\PDO $db, array $invoice, array $previous): array
+    public function resolve(\PDO $db, array $invoice, array $previous, array $businessInput = []): array
     {
         $aeatState = (new FiscalSubsanationAeatState())->resolve($db, $invoice, $previous);
         $origin = (new FiscalSubsanationSourceRepository())->original($db, $invoice['UUID_FACTURA']);
@@ -61,8 +61,14 @@ final class FiscalSubsanationFrozenInvoiceSource implements FiscalRecordUc074Sub
         ) {
             throw SifException::conflict('Subsanation source cannot replace issuer, invoice identity or header');
         }
+        $correctedFields = $mapped['aeat_fields'];
+        if (($businessInput['reason'] ?? null) === FiscalRecipientNonCensado07Correction::REASON) {
+            $correctedFields = FiscalRecipientNonCensado07Correction::apply(
+                $correctedFields, (array) ($frozen['billing'] ?? []), $previous, $aeatState, $businessInput
+            );
+        }
         return [
-            'corrected_fields' => $mapped['aeat_fields'],
+            'corrected_fields' => $correctedFields,
             'subsanation_source' => [
                 'contract' => 'FROZEN_INVOICE_V1',
                 'record_id' => (int) $origin['ID'],
@@ -80,7 +86,7 @@ final class FiscalSubsanationFrozenInvoiceSource implements FiscalRecordUc074Sub
 
     public function assertAuthoritative(\PDO $db, array $invoice, array $previousFiscalRecord, array $input): void
     {
-        $expected = $this->resolve($db, $invoice, $previousFiscalRecord);
+        $expected = $this->resolve($db, $invoice, $previousFiscalRecord, $input);
         $hashes = new PayloadIdempotencyValidator();
         foreach ($expected as $key => $value) {
             if (!is_array($input[$key] ?? null)
