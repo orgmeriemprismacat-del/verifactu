@@ -48,13 +48,9 @@ $redsysTerminal = trim((string) getenv(
 // TEST and PRE; production is bound to the canonical live endpoint.
 require_once PrismaWebLayout::path('inc/CourseRedsysGatewayGuard.php');
 try {
-    $gatewayUrl = CourseRedsysGatewayGuard::fromEnvironment();
-    $expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
-    CourseRedsysGatewayGuard::assertTrusted(
-        $gatewayUrl,
-        strtolower(trim((string) getenv('SIF_ENV'))),
-        $expectedGatewayHost
-    );
+    // Standard sandbox policy unless DEV explicitly opts into LIVE
+    // diagnostics and confirms its expected host/merchant gateway.
+    $gatewayUrl = CourseRedsysGatewayGuard::forCourseCheckout();
 } catch (RuntimeException $gatewayException) {
     error_log('UC014 REDSYS_GATEWAY_REJECTED ' . $gatewayException->getMessage());
     http_response_code(503);
