@@ -53,7 +53,7 @@ try {
     $stmt->execute([$id]);
     $enrollments = $stmt->fetchAll(PDO::FETCH_ASSOC);
     if (count($enrollments) !== 1
-        || !in_array($enrollments[0]['TIPUS_INSC'], [null, '', 'I', 'R'], true)
+        || (($enrollments[0]['TIPUS_INSC'] ?? null) === 'T')
         || !in_array((string) $enrollments[0]['INSC CURS'], ['0','1','M'], true)
         || (int) $enrollments[0]['IDPAG'] <= 0) {
         throw SifException::conflict('Not a unique payable course enrollment');
