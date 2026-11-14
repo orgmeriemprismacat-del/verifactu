@@ -138,6 +138,10 @@ $esc = static fn (mixed $s): string => htmlspecialchars((string) $s, ENT_QUOTES 
   <p id="uc1764-status" role="status" aria-live="polite"></p>
   <h2>Historial de contactes</h2>
   <div id="uc1764-result" aria-live="polite"></div>
+  <h2>Historial de codis i destinataris</h2>
+  <p>«SENT» indica acceptació del servidor SMTP; no garanteix que el missatge
+     hagi arribat a la bústia. «VERIFIED» acredita que s'ha introduït el codi.</p>
+  <div id="uc1764-deliveries" aria-live="polite"></div>
   <p><a href="/alumnes/mostrar-alumne/">Tornar a la fitxa de l'alumne</a></p>
 </main>
 </body>
