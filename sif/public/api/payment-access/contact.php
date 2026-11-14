@@ -47,14 +47,23 @@ try {
     $id = $command['id_insc'];
     $legacy = ConnectionFactory::makeLegacy($config);
     $stmt = $legacy->prepare(
-        'SELECT IDPAG FROM inscripcions WHERE ID = ? LIMIT 2'
+        "SELECT IDPAG, TIPUS_INSC, `INSC CURS`
+         FROM inscripcions WHERE ID = ? LIMIT 2"
     );
     $stmt->execute([$id]);
-    $idpags = $stmt->fetchAll(PDO::FETCH_COLUMN);
-    if (count($idpags) !== 1 || (int) $idpags[0] <= 0) {
-        throw SifException::conflict('Enrollment has no unique payer scope');
+    $enrollments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (count($enrollments) !== 1
+        || !in_array($enrollments[0]['TIPUS_INSC'], [null, '', 'I', 'R'], true)
+        || !in_array((string) $enrollments[0]['INSC CURS'], ['0','1','M'], true)
+        || (int) $enrollments[0]['IDPAG'] <= 0) {
+        throw SifException::conflict('Not a unique payable course enrollment');
     }
-    $idpag = (int) $idpags[0];
+    $idpag = (int) $enrollments[0]['IDPAG'];
+    $siblings = $legacy->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG = ?');
+    $siblings->execute([$idpag]);
+    if ((int) $siblings->fetchColumn() !== 1) {
+        throw SifException::conflict('Payment order is shared by more than one enrollment');
+    }
     $statement = $db->prepare(
         "SELECT UUID_AUTHORIZATION, PAYER_NAME, PAYER_EMAIL, STATUS, AUTHORIZED_BY,
                 CHANGE_REASON, CREATED_AT, REVOKED_AT, REVOKED_BY
