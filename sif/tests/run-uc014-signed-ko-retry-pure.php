@@ -73,11 +73,23 @@ check(RedsysCourseSignedDenialEvidence::verifyRows($intent, $notification, $jour
 check(RedsysCourseSignedDenialEvidence::reference($intent['DS_ORDER']) ===
     'REDSYS_SIGNED_KO:123456789012', 'Proof reference must remain stable');
 
+$authorized = static function (string $response, string $status) use ($intent, $notification, $journal, $signed): array {
+    return [
+        $intent,
+        array_replace($notification, ['STATUS' => $status, 'RESPONSE_CODE' => $response]),
+        array_replace($journal, [
+            'RESPONSE_CODE' => $response,
+            'SIGNED_PAYLOAD_JSON' => json_encode(
+                array_replace($signed, ['response_code' => $response]), JSON_THROW_ON_ERROR
+            ),
+        ]),
+    ];
+};
 $cases = [
     'unauthenticated notification' => [$intent, array_replace($notification, ['SIGNATURE_VALID' => '0']), $journal],
-    'approved payment' => [$intent, array_replace($notification, ['STATUS'=>'VALIDATED','RESPONSE_CODE'=>'0000']), $journal],
-    'approved annulment' => [$intent, array_replace($notification, ['RESPONSE_CODE'=>'0400']), $journal],
-    'approved refund' => [$intent, array_replace($notification, ['RESPONSE_CODE'=>'0900']), $journal],
+    'authorized payment (coherent)' => $authorized('0000', 'VALIDATED'),
+    'authorized annulment (coherent)' => $authorized('0400', 'ERROR'),
+    'authorized refund (coherent)' => $authorized('0900', 'ERROR'),
     'mismatched amount' => [$intent, array_replace($notification, ['IMPORT'=>'91.00']), $journal],
     'mismatched IDPAG' => [$intent, array_replace($notification, ['IDPAG'=>'35']), $journal],
     'mismatched terminal' => [$intent, array_replace($notification, ['TERMINAL'=>'2']), $journal],
