@@ -180,9 +180,18 @@ final class CourseBillingConfirmation
         // The review is single-use. A second submit cannot create a new nonce.
         unset($_SESSION[self::SESSION_KEY]['review'], $_SESSION[self::SESSION_KEY]['confirmed']);
         $nonce = bin2hex(random_bytes(32));
+        // The email code establishes access, not a declared fiscal NIF.
+        // The actual NIF is supplied and reviewed in this fiscal form.
+        $confirmedPayer = self::payer($entry['payer']);
+        if ($confirmedPayer['source'] === 'PAY_ACCESS_EMAIL_VERIFIED') {
+            $confirmedPayer = self::payer([
+                'name' => $canonical['name'], 'document' => $canonical['nif'],
+                'source' => 'PAY_CHECKOUT_DECLARED',
+            ]);
+        }
         $_SESSION[self::SESSION_KEY]['confirmed'] = [
             'billing' => $canonical,
-            'payer' => $entry['payer'],
+            'payer' => $confirmedPayer,
             'nonce_hash' => hash('sha256', $nonce),
             'confirmed_at' => gmdate('Y-m-d\TH:i:s\Z'),
         ];
@@ -364,6 +373,14 @@ final class CourseBillingConfirmation
         }
         $name = trim($data['name']);
         $document = strtoupper(trim($data['document']));
+        $source = (string) ($data['source'] ?? 'PAY_CHECKOUT_DECLARED');
+        $verifiedEmailDraft = $source === 'PAY_ACCESS_EMAIL_VERIFIED';
+        if (!$verifiedEmailDraft && $source !== 'PAY_CHECKOUT_DECLARED') {
+            throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
+        }
+        $documentPattern = $verifiedEmailDraft
+            ? '/^[A-Z0-9.\\/\\- ]{0,30}$/D'
+            : '/^[A-Z0-9.\\/\\- ]{3,30}$/D';
         $payerCharacters = preg_match_all('/./us', $name);
         if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
             || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
@@ -375,10 +392,10 @@ final class CourseBillingConfirmation
             // A declared payer can use the same short/slash-containing
             // document accepted at academic enrollment. Preserve legacy
             // punctuation; this is not an AEAT recipient classification.
-            || !preg_match('/^[A-Z0-9.\/\- ]{3,30}$/D', $document)) {
+            || !preg_match($documentPattern, $document)) {
             throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
         }
-        return ['name' => $name, 'document' => $document, 'source' => 'PAY_CHECKOUT_DECLARED'];
+        return ['name' => $name, 'document' => $document, 'source' => $source];
     }
 
     private static function key(array $approved, string $token): string
