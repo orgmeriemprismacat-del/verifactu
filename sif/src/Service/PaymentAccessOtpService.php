@@ -18,6 +18,14 @@ final class PaymentAccessOtpService
     private const OTP_TTL = 600;
     private const GRANT_TTL = 1800;
 
+    // Fixed, non-personal diagnostic stages. No OTP, email, token or SQL in logs.
+    private string $diagnosticStage = 'INIT';
+
+    public function diagnosticStage(): string
+    {
+        return $this->diagnosticStage;
+    }
+
     public function __construct(
         private PDO $sif,
         private PDO $legacy,
@@ -180,8 +188,28 @@ final class PaymentAccessOtpService
 
     public function request(string $token): array
     {
+        $this->diagnosticStage = 'TOKEN';
         $claims = self::claims($token);
+        $this->diagnosticStage = 'CONTACT';
         $contact = $this->contact($claims);
+        // Validate prerequisites BEFORE persisting a challenge. Missing
+        // SMTP credentials, PHPMailer, QA inbox or a recently added column
+        // must not consume the user's hourly OTP allowance.
+        $this->diagnosticStage = 'SCHEMA';
+        $this->sif->query('SELECT SMTP_DESTINATION_EMAIL FROM payment_access_challenge LIMIT 0');
+        $this->diagnosticStage = 'SMTP_PROFILE';
+        $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, 'development');
+        $smtp['env'] = 'development';
+        $smtp['dev_test_recipient'] =
+            strtolower(trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
+        $actualDestination = $smtp['dev_test_recipient'];
+        $this->diagnosticStage = 'QA_RECIPIENT';
+        if (filter_var($actualDestination, FILTER_VALIDATE_EMAIL) === false) {
+            throw new \RuntimeException('PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE', 503);
+        }
+        $this->diagnosticStage = 'SMTP_TRANSPORT';
+        $transport = new NotificationPhpMailerTransport($smtp);
+        $this->diagnosticStage = 'SESSION';
         self::openSession();
         $current = $_SESSION[self::SESSION_KEY] ?? [];
         if (!is_array($current) || !isset($current['binding'])
@@ -204,6 +232,7 @@ final class PaymentAccessOtpService
             'idpag' => $claims['idpag'], 'id_insc' => $claims['id_insc'],
         ];
         session_write_close();
+        $this->diagnosticStage = 'RATE_AND_CHALLENGE';
         // Serialize one request per enrollment, including retries from multiple browsers.
         $lockName = 'prisma:payment-otp:' . $claims['id_insc'];
         $lockStmt = $this->sif->prepare('SELECT GET_LOCK(?, 3)');
@@ -253,6 +282,7 @@ final class PaymentAccessOtpService
         }
         // A contact can be revoked between queueing and SMTP. A revoked or
         // superseded challenge must not be sent even when PHP still holds its code.
+        $this->diagnosticStage = 'CHALLENGE_CLAIM';
         $sending = $this->sif->prepare(
             "UPDATE payment_access_challenge SET STATUS='SENDING', SMTP_ATTEMPTED_AT=?
              WHERE UUID_CHALLENGE=? AND STATUS='PREPARING'
@@ -265,14 +295,8 @@ final class PaymentAccessOtpService
         // Cross-database authorization might change after the last SELECT:
         // verification always rechecks the current contact and fails closed.
         try {
-            // Preserve WEB.params/autentificacioPagament in DEV and QA redirection.
-            $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, 'development');
-            $smtp['env'] = 'development';
-            $smtp['dev_test_recipient'] = strtolower(trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
-            $actualDestination = (string) $smtp['dev_test_recipient'];
-            if (filter_var($actualDestination, FILTER_VALIDATE_EMAIL) === false) {
-                throw new \RuntimeException('PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE');
-            }
+            // SMTP prerequisites were resolved before writing the challenge.
+            $this->diagnosticStage = 'SMTP_SNAPSHOT';
             // Store the real SMTP destination separately from the intended
             // authorized contact. DEV must never silently appear delivered to
             // the real student's/centre's mailbox.
@@ -280,7 +304,7 @@ final class PaymentAccessOtpService
                 "UPDATE payment_access_challenge SET SMTP_DESTINATION_EMAIL=?
                  WHERE UUID_CHALLENGE=? AND STATUS='SENDING'"
             )->execute([$actualDestination, $uuid]);
-            $transport = new NotificationPhpMailerTransport($smtp);
+            $this->diagnosticStage = 'SMTP_SEND';
             $ref = $transport->send([
                 'to' => $contact['email'], 'to_name' => $contact['name'],
                 'subject' => 'Codi temporal d\'accés al pagament · PrisMa',
@@ -291,6 +315,7 @@ final class PaymentAccessOtpService
                     . '</strong></p><p>Caduca en 10 minuts. Si no l\'has sol·licitat, ignora aquest missatge.</p>',
                 'attachments' => [], 'archive_payment_copy' => false,
             ], 'PAYMENT-OTP|' . $uuid);
+            $this->diagnosticStage = 'SMTP_EVIDENCE';
             $this->sif->prepare(
                 "UPDATE payment_access_challenge
                  SET STATUS='SENT', SMTP_ACCEPTED_AT=?, PROVIDER_REF=?
@@ -306,6 +331,7 @@ final class PaymentAccessOtpService
             )->execute([$uuid]);
             throw new \RuntimeException('PAYMENT_OTP_DELIVERY_UNAVAILABLE', 503);
         }
+        $this->diagnosticStage = 'DONE';
         return ['ok' => true, 'already_verified' => false];
     }
 

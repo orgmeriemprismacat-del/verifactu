@@ -114,6 +114,32 @@ Comprovar de manera ordenada, **sense reenviar cap pagament**:
 
 **Diagnòstic:** si continuen sortint nom i DNI, sospitar primer de `SIF_PAYMENT_ACCESS_OTP_ENABLED` OFF / PHP checkout privat antic. Si el botó apareix però no envia, revisar secret, SMTP, esquema i endpoint; si no avança després de validar, revisar sessió i controls de servidor. **No desactivar els controls fiscals ni Redsys per corregir la UI.**
 
+## 5 ter. Error HTTP 503 `ACCESS_UNAVAILABLE` en demanar el codi
+
+La resposta `{ok:false,error:"ACCESS_UNAVAILABLE"}` de `POST /sollicitarCodiPagament/` arriba al servidor PAY i ha superat el control inicial d'origen i host. **No demostra** que l'error sigui del SMTP: la mateixa resposta pot procedir del secret del codi, connexió SIF/WEB, perfil `WEB.params`, columna absent, PHPMailer o transport.
+
+A partir del canvi de diagnòstic, PAY retorna una referència **aleatòria** `reference` de 16 caràcters hexadecimals (també a la capçalera `X-Prisma-Payment-Access-Trace`), visible al navegador. Només el registre privat de PHP inclou un missatge com:
+
+```text
+UC1764_OTP_FAILED trace=<referència> action=request stage=<etapa> reason=<motiu-segur>
+```
+
+El log **mai** inclou codi OTP, correu del destinatari, matrícula, token signat, credencials SMTP, text d'excepció PDO o SQL. El nom d'etapa és de la llista fixa del servei: `INPUT`, `CONFIG`, `SIF_CONNECTION`, `WEB_CONNECTION`, `TOKEN`, `CONTACT`, `SCHEMA`, `SMTP_PROFILE`, `QA_RECIPIENT`, `SMTP_TRANSPORT`, `SESSION`, `RATE_AND_CHALLENGE`, `CHALLENGE_CLAIM`, `SMTP_SNAPSHOT`, `SMTP_SEND`, `SMTP_EVIDENCE`. El motiu és un codi controlat, no el text cru de l'error.
+
+**Ordre per solucionar un 503 real:**
+1. Comprovar amb la referència del navegador el registre PHP corresponent en l'error log privat de PAY-DEV. No compartir secrets, tokens, dades fiscals ni adreces completes.
+2. `CONFIG`/`TOKEN` amb `OTP_SECRET_MISSING` → revisar `SIF_PAYMENT_ACCESS_OTP_SECRET` i la clau HMAC existent. No canviar la clau HMAC per crear codis de prova.
+3. `WEB_CONNECTION` o `SMTP_PROFILE` → confirmar que `SIF_LEGACY_DB_DSN` és `web_dev` en el servei i que hi ha exactament un perfil actiu `params.TIPUS='autentificacioPagament'` compatible amb el transport existent. No mostrar `VALOR`.
+4. `SCHEMA` → comprovar només amb una consulta READ-ONLY que existeix `sif_dev.payment_access_challenge.SMTP_DESTINATION_EMAIL`; **no executar DDL a cegues**.
+5. `QA_RECIPIENT` / `SMTP_TRANSPORT` / `SMTP_SEND` → verificar la bústia QA privada, el PHPMailer instal·lat i l'acceptació SMTP. A DEV el correu va sempre a QA; `SMTP_ACCEPTED` no és prova de recepció.
+6. `RATE_AND_CHALLENGE`, `SMTP_SNAPSHOT`, `SMTP_EVIDENCE` → consultar les tres taules SIF, índexs i permisos SQL; no crear factures ni pagaments per diagnosticar OTP.
+
+Ara el servei comprova la columna `SMTP_DESTINATION_EMAIL` i prepara el perfil/transport SMTP **abans** de crear la petició de codi i consumir el límit per hora. Això evita challenges artificials en errors evidents de configuració.
+
+**Canvi UX:** el formulari continua mostrant curs i imports, el botó de codi és blanc, secundari i centrat; l'enllaç «EFECTUA EL PAGAMENT» (HTML `<a>`) és bloquejat amb `aria-disabled`, `tabindex`, `data-otp-locked` i CSS fins que el servidor verifica el codi. El control server-side de `/confirmarFacturacioAuto/` i `/efectPagAuto/` es conserva i és l'autoritat, no les classes CSS.
+
+En publicar per FTP, **no oblidar** els dos CSS de `web/public/css1619773569/`, els JS/HTML de `web/public/` i els seus miralls de `sif/private/checkout-release/`, `sif/src/Service/PaymentAccessOtpService.php` i `sif/public/pay-web.php`. Els CSS són servits per WEB-DEV i no per la còpia privada PAY. No cal alterar ni reiniciar els workers postpagament ni les bases de dades per aquest canvi.
+
 ## 6. Diagnòstics i recuperació segura
 
 | Incidència | Com diagnosticar | Acció segura |
