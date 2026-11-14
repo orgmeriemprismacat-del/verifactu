@@ -144,7 +144,7 @@ final class IntranetDevAccess
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/notificacions.css'), 0, 12) : '';
         $notificationsJsVersion = $notificationsEnabled
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/js/notificacions.js'), 0, 12) : '';
-        $managerFormsVersion = $accessManager
+        $managerFormsVersion = ($accessManager || $paymentLinkAdmin)
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/forms.min.css'), 0, 12) : '';
         $managerCssVersion = $accessManager
             ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/gestionar-accessos.css'), 0, 12) : '';
@@ -163,8 +163,8 @@ final class IntranetDevAccess
             . ($portal ? '<link rel="stylesheet" href="/assets/css/home-topics.css?v=' . $homeCssVersion . '">' : '')
             . ($portal ? '<link rel="stylesheet" href="/css/perfil-info.css?v=' . $profileCssVersion . '">' : '')
             // forms.min.css is the historical __mostrarInput()/mostrarSelect() styling.
-            // Load only on this manager page; it must not alter the other screens.
-            . ($accessManager ? '<link rel="stylesheet" href="/css/forms.min.css?v=' . $managerFormsVersion . '">' : '')
+            // Load only for access management or payment-link administration; leave other screens unchanged.
+            . (($accessManager || $paymentLinkAdmin) ? '<link rel="stylesheet" href="/css/forms.min.css?v=' . $managerFormsVersion . '">' : '')
             . ($accessManager ? '<link rel="stylesheet" href="/css/gestionar-accessos.css?v=' . $managerCssVersion . '">' : '')
             . ($notificationsEnabled ? '<link rel="stylesheet" href="/css/notificacions.css?v=' . $notificationsCssVersion . '">' : '')
             . '<script defer src="/js/intra-dev-shell.js"></script>'
