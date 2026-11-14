@@ -122,7 +122,8 @@ if ($checks['environment_is_dev'] && $checks['web_database_is_web_dev']
               ('inscripcions', 'curs', 'preu', 'descomptes', 'respGrups',
                'promocions', 'trobades', 'idpag_sequence',
                'course_enrollment_pricing_snapshot', 'params',
-               'group_enrollment_attempts', 'info_pack', 'packs')"
+               'group_enrollment_attempts', 'info_pack', 'packs',
+                'poblacions_validar', 'descomptes_grup', 'uc091_group_quote_snapshot')"
         );
         while ($row = $query->fetch_assoc()) {
             $tables[(string) $row['TABLE_NAME']] = strtoupper((string) $row['ENGINE']);
@@ -198,8 +199,27 @@ $checks['group_post_endpoint_exists'] = is_file(PrismaWebLayout::path('ajax/envi
 $checks['group_smtp_reader_exists'] = is_file(PrismaWebLayout::path('inc/Uc118GroupSmtpCredentialsReader.php'));
 $checks['pack_group_mail_transport_exists'] = is_file(PrismaWebLayout::path('MailSMTPComvive.php'));
 $checks['pack_catalog_tables_present'] = isset($tables['packs'], $tables['info_pack']);
+$checks['group_attempt_journal_present'] = isset($tables['group_enrollment_attempts']);
 $checks['group_attempt_journal_innodb'] =
     ($tables['group_enrollment_attempts'] ?? '') === 'INNODB';
+
+// The actual UC118GroupStorageEngineGuard checks EIGHT transactional tables,
+// not just the three initially surfaced by this preflight. Show each result
+// as a boolean so an operator can distinguish missing tables and bad engines
+// before allocating any IDPAG or attempting an enrollment.
+$groupRequiredTables = [
+    'respGrups', 'inscripcions', 'poblacions_validar',
+    'group_enrollment_attempts', 'curs', 'preu',
+    'descomptes_grup', 'uc091_group_quote_snapshot',
+];
+$checks['group_all_required_tables_innodb'] = true;
+foreach ($groupRequiredTables as $groupTable) {
+    $ready = ($tables[$groupTable] ?? '') === 'INNODB';
+    $checks['group_required_' . $groupTable . '_innodb'] = $ready;
+    if (!$ready) {
+        $checks['group_all_required_tables_innodb'] = false;
+    }
+}
 $checks['group_responsible_innodb'] = ($tables['respGrups'] ?? '') === 'INNODB';
 $checks['pack_group_enrollments_innodb'] = ($tables['inscripcions'] ?? '') === 'INNODB';
 $checks['pack_group_smtp_profile_formacio_unique'] = false;
@@ -250,7 +270,7 @@ $packGroupReadiness = [
     'group_post_endpoint_exists', 'group_smtp_reader_exists',
     'pack_group_mail_transport_exists', 'pack_catalog_tables_present',
     'group_attempt_journal_innodb', 'group_responsible_innodb',
-    'pack_group_enrollments_innodb',
+    'pack_group_enrollments_innodb', 'group_all_required_tables_innodb',
     'pack_group_smtp_profiles_readonly_checked',
     'pack_group_smtp_profile_formacio_unique',
     'pack_group_smtp_profile_secretaria_unique',
@@ -317,6 +337,7 @@ $answer = [
         'Upload gate checks code and safe environment only; PHP lint and browser smoke still required.',
         'Normal-enrollment gate does not authorize real Redsys, SMTP to users, AEAT or fiscal issuance.',
         'PACK/GRUP gates check only read-only prerequisites; they never confirm E2E enrollment or mailbox delivery.',
+        'The UC118 group readiness includes all 8 required InnoDB tables; missing and wrong-engine entries remain NO-GO.',
         'Promo gate only permits a controlled test after verifying the WEB/SIF fiscal snapshot reader.',
         'Flags do not activate automatically. Never set the fiscal bridge flag without SIF evidence.',
         'Carnet Jove checks only report presence of configuration; no DNS, WSDL, SOAP, DNI or provider call occurs.',
