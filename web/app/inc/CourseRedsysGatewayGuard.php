@@ -19,7 +19,19 @@ final class CourseRedsysGatewayGuard
 
     public static function expected(string $environment): string
     {
-        return match (strtolower(trim($environment))) {
+        $environment = strtolower(trim($environment));
+        // Temporary break-glass only on PAY-DEV. The flag alone cannot send
+        // a live charge: host and explicit destination must also match.
+        if ($environment === 'development' && getenv('SIF_REDSYS_DIAGNOSTIC_LIVE') === '1') {
+            $host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
+            if ($host !== 'pay-dev.prisma.cat'
+                || trim((string) getenv('REDSYS_GATEWAY_URL')) !== self::LIVE_URL
+                || strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) !== 'sis.redsys.es') {
+                throw new RuntimeException('REDSYS_DIAGNOSTIC_LIVE_DEV_CONFIG_INVALID');
+            }
+            return self::LIVE_URL;
+        }
+        return match ($environment) {
             'development', 'test', 'preproduction' => self::TEST_URL,
             'production' => self::LIVE_URL,
             default => throw new RuntimeException('REDSYS_ENVIRONMENT_NOT_CONFIGURED'),
