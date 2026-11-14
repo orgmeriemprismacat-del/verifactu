@@ -1,0 +1,120 @@
+# PAY-DEV · Runbook d'activació i recuperació de l'accés OTP (UC-1764)
+
+**Data:** 14/11/2026. **NO-GO operatiu actual:** documentació preparada, codi OTP candidat en branca; creació manual de tres taules comunicada per la responsable; no tenim evidència del `SHOW CREATE TABLE` real, permisos, SMTP i Redsys E2E. **Aquesta guia no autoritza encendre el flag ni fer FTP sense completar la matriu de QA.**
+
+## 1. Resum executiu de superfícies
+
+- **WEB-DEV:** `web/app/PagamentCursAutomatic.php`, JS `web/public/js1619773569/mostrarPagamentAutomatic.min.js`, `web/public/pagina_confirmar_facturacio_automatic.php`, `web/app/inc/CourseBillingConfirmation.php`. S'han de veure curs/import sense nom i DNI abans de validar OTP.
+- **PAY/SIF-DEV:** `sif/public/pay-web.php`, `sif/src/Service/PaymentAccessOtpService.php`, `sif/public/api/payment-access/contact.php`, dependències de perfil SMTP, SIF API i accés SQL.
+- **PAY checkout privat:** còpies sota `sif/private/checkout-release/` i `release-manifest.json` han de coincidir exactament amb els fitxers font que es promouen, no amb una versió històrica.
+- **Intranet-DEV:** formulari `alumnes-autoritzar-pagador.php`, JS `uc1764-payer-contact.js`, `SifInternalApiClient.php` i entrada a la fitxa de l'alumne.
+- **BD SIF:** només tres taules `payment_access_contact`, `payment_access_challenge`, `payment_access_audit`, amb columna de destinació SMTP QA.
+- **SMTP:** perfil **existent** de `WEB.params/autentificacioPagament`. Cap nou cron ni worker. No alterar el worker de resguard de pagament.
+- **Redsys/AEAT/PDF:** mateixa ruta i treballadors de cobrament actuals; el control OTP únicament autoritza l'accés al checkout CURS.
+
+## 2. Control físic previ de la BD (phpMyAdmin sobre `sif_dev`)
+
+La responsable indica que les taules ja s'han creat. Abans d'aplicar una migració o d'activar, confirmar amb consultes **només de lectura**:
+
+~~~sql
+SELECT DATABASE() AS schema_actual;
+SELECT TABLE_NAME, ENGINE
+FROM information_schema.TABLES
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('payment_access_contact',
+                     'payment_access_challenge',
+                     'payment_access_audit')
+ORDER BY TABLE_NAME;
+
+SHOW CREATE TABLE payment_access_contact;
+SHOW CREATE TABLE payment_access_challenge;
+SHOW CREATE TABLE payment_access_audit;
+
+SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE,
+       COLUMN_DEFAULT, EXTRA
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('payment_access_contact',
+                     'payment_access_challenge',
+                     'payment_access_audit')
+ORDER BY TABLE_NAME, ORDINAL_POSITION;
+
+SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE, COLUMN_NAME, SEQ_IN_INDEX
+FROM information_schema.STATISTICS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('payment_access_contact',
+                     'payment_access_challenge',
+                     'payment_access_audit')
+ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX;
+
+SELECT TABLE_NAME, COLUMN_NAME, CONSTRAINT_NAME,
+       REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME IN ('payment_access_contact',
+                     'payment_access_challenge',
+                     'payment_access_audit')
+ORDER BY TABLE_NAME, CONSTRAINT_NAME;
+~~~
+
+**Atenció a la deriva identificada:** el DDL de la candidata posterior inclou `payment_access_challenge.SMTP_DESTINATION_EMAIL VARCHAR(254) NULL`. Aquest camp **no apareixia** a la primera lectura de la migració en la revisió documental inicial. No pressuposar que existeix a les taules creades a mà. Si manca, cal una **migració additiva revisada** en el procés de migracions (i reconciliació de `sif_schema_migration`), sense recrear la taula ni perdre dades. **No** executar el bootstrap del SIF sobre una BD no buida.
+
+L'índex únic `uq_payment_access_active_source` protegeix la unicitat d'ACTIVE amb una columna generada. La FK `fk_payment_challenge_contact` només va de challenge cap a contacte; `audit` **no té FK física**. Revisar claus i `CHECK` en MySQL 8 real abans de confiar en aquesta integritat.
+
+## 3. Variables d'entorn (fora del repositori)
+
+| Variable | Regla |
+| --- | --- |
+| `SIF_ENV` | `development` per a la candidata; bloqueig funcional en altres entorns |
+| `SIF_PAYMENT_ACCESS_OTP_ENABLED` | Deixar `0` fins a GO explícit de DEV; no elevar a PRE/PROD |
+| `SIF_PAYMENT_ACCESS_OTP_SECRET` | Secret aleatori independent d'almenys 32 caràcters; no registrar en Git ni logs |
+| `UC014_COURSE_CHECKOUT_HMAC_SECRET` | Secret de token original, mantenir-lo; mínim 32 caràcters |
+| `SIF_DEV_SMTP_TEST_RECIPIENT` | Destinació de proves QA DEV obligatòria per evitar enviar codis a persones reals |
+| `SIF_NOTIFICATION_SMTP_ENABLED` | Verificar el perfil de transport existent abans del primer enviament |
+| `SIF_DB_DSN` / `SIF_LEGACY_DB_DSN` | Respectivament SIF-DEV i WEB-DEV de consulta amb privilegis mínims |
+| `SIF_REDSYS_COURSE_CUTOVER_ENABLED` i `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED` | Valors coherents amb checkout canònic, exigits per la pantalla candidata |
+| `SIF_PAYMENT_LINK_REVOCATION_ENABLED` | Si `1`, el servei OTP consulta bloqueig d'enllaç; el flux no ha d'ometre aquesta protecció |
+| `SIF_PAY_WEB_ROOT` | Ruta privada correcta del mirror PAY; cap PHP privat sota `public/` |
+| Credencials existents `SIF_INTERNAL_API_*` | Server-to-server d'Intranet i permís intern per a contacte; no al navegador |
+
+No copiar secrets a `web/public` ni reutilitzar la clau OTP com a HMAC del checkout. A Intranet DEV cal el flag de la pantalla i les credencials internes ja establertes, amb `SIF_ENV=development`. Si algun valor falten, deixar l'endpoint desactivat i comunicar un error genèric.
+
+## 4. Revisió de codi i paquet FTP
+
+1. Reconciliar la branca OTP amb `main` actual. La branca funcional observada tenia una diferència gran respecte de `main`; no sobreescriure millores de retorn, correus, factures, cookies ni altres canals.
+2. Comparar amb la PR separada [#1765](https://github.com/orgmeriemprismacat-del/verifactu/pull/1765) (solució HTTP 431) perquè utilitza cookie `PRISMA_PAY_BROWSER_ACCESS`, distinta de `PRISMA_PAY_ACCESS` d'OTP. No afirmar compatibilitat només perquè les cookies tenen noms diferents.
+3. Confirmar que el manifest `sif/config/pay-domain-deployment.json`, el builder selectiu `sif/scripts/build-web-pay-ftp.cjs` i el mirror privat de checkout inclouen els mateixos fitxers revisats i tots els hashes correctes.
+4. Revisar `php -l` dels PHP modificats, `node --check` dels JS i la suite `sif/tests/payment_access_otp_policy_no_db.php` **després** de reconciliar. A Comvive sense SSH, no dependre de suposats comandaments CLI disponibles; preparar validació per FTP/navegador o evidència de l'entorn permès.
+5. Validar que els fitxers de privacitat, CSP, `.htaccess` i rutes amb `Origin`/host esperats continuen donant 403 en bypass; confirmar els permisos d'Intranet en l'API signada.
+6. Publicar **només després del GO** el conjunt coherent WEB/PAY/Intranet/secret de runtime, en ordre controlat. La fusió a GitHub no equival a FTP ni a activar el flag.
+
+## 5. Primer circuit real DEV de prova (sense dades personals reals)
+
+1. Crear o recuperar una matrícula CURS fictícia amb `IDPAG` únic i fraccionament, amb saldo pendent; garantir que no està revocada.
+2. Obrir la URL original i observar dades del curs i import editable, **sense nom, DNI ni correu acadèmic**, ni a l'HTML ocult.
+3. Prémer «Sol·licita codi d'accés». Comprovar que en DEV el SMTP efectiu és el correu QA, no la persona real; distingir `RECIPIENT_EMAIL_SNAPSHOT` de `SMTP_DESTINATION_EMAIL`.
+4. Introduir un codi incorrecte, després el correcte. Comprovar intents, caducitat i grant, i que dos POST directes fiscals sense verificació eren 403.
+5. Revisar les dades fiscals completes, introduir l'import exacte, continuar Redsys sandbox i comprovar un sol charge/assignació/factura per cobrament legítim.
+6. Des de Secretaria, autoritzar contacte alternatiu, consultar historial, revocar-lo i comprovar que codi i sessió antics no tornen a obrir fiscalitat.
+7. Repetir amb dues pestanyes, molts enllaços antics i cookies d'assaig; comprovar absència d'error 431 i que l'OTP no interfereix amb la confirmació de pagament.
+8. Confirmar que el correu d'OTP **no** arriba al resguard, però el correu de pagament confirmat **sí** manté la còpia obligatòria i el text original revisat.
+
+## 6. Diagnòstics i recuperació segura
+
+| Incidència | Com diagnosticar | Acció segura |
+| --- | --- | --- |
+| Tres taules creades, però error SQL en desafiaments | `SHOW CREATE` i `information_schema.COLUMNS`; buscar `SMTP_DESTINATION_EMAIL` | No fer CREATE a cegues; preparar ALTER additiu i validar migracions |
+| OTP no apareix al navegador | Flag i `SIF_ENV`, paritat WEB/PAY i cache JS | No obrir endpoint de dades fiscals com a workaround |
+| Resposta 403 a fiscalitat | Cookie de sessió, token, origin, contacte vigent, exp i revocació | Tornar a verificar per circuit normal; no desactivar guard |
+| No arriba codi a QA | Perfil `WEB.params/autentificacioPagament`, SMTP efectiu i `SIF_DEV_SMTP_TEST_RECIPIENT` | Diferenciar resultat incert de reintent; no enviar a persones reals |
+| Error 431 / cookies grans | PR #1765, rutes `/checkout-data/`, cookies antigues i vistes en pestanyes | Provar neteja/transport sense perdre control de pagaments ni fer doble càrrec |
+| Contacte alternatiu canviat, sessió antiga | Historial ACTIVE/REVOKED i challenge/verified_until | Fail-closed, nova verificació; conservar auditoria |
+| Cobrament incert en retorn | Consultar estat canònic del SIF i `DS_ORDER` abans de reiniciar el checkout | **No pagar de nou** fins a confirmar l'estat; no tocar fiscalització |
+
+## 7. Rollback i criteri GO
+
+Rollback preferent del nou mòdul: **desactivar només el flag OTP**, conservar totes les taules i l'històric de challenges/contactes per auditoria, i tornar al conjunt coherent de fitxers revisat anteriorment només amb procediment de release. La desactivació reobre el flux antic de checkout: cal valorar el **risc de privacitat** i no presentar-lo com a retorn segur a producció. **Mai** esborrar factures, registres fiscals o cobraments per revertir l'OTP.
+
+Criteri GO DEV: DDL/columnes/grants concordants + secret i SMTP QA + 403 sense grant + dades fiscals només amb grant + flux centre i revocació + fraccions i Redsys sense duplicats + cookies 431 + fitxers reals FTP i proves de la [matriu UC-1764](../04-casos-us/UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md). Un **GO PRE/PROD** requereix un projecte posterior; el codi actual conté explícitament la restricció `SIF_ENV=development`.
+
+**Referències:** [Contracte API](../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [Diccionari](../05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [Decisió](../../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md).
