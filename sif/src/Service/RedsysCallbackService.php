@@ -163,17 +163,36 @@ final class RedsysCallbackService
 
     private function assertMatchesIntent(array $intent, array $payload): void
     {
-        // DS_ORDER is an exact signed identifier. A case-insensitive DB
-        // lookup is not proof that the callback belongs to the stored order.
+        // DS_ORDER and fiscal identity remain byte-exact. Redsys reports a
+        // numeric terminal with leading zeroes (e.g. 024), while the checkout
+        // may have frozen its equivalent 24 in the intent. Do not modify either
+        // signed bank evidence or the immutable intent to compare them.
+        $intentTerminal = $this->canonicalTerminal((string) ($intent['TERMINAL'] ?? ''));
+        $signedTerminal = $this->canonicalTerminal((string) ($payload['terminal'] ?? ''));
         $matches = (string) ($intent['DS_ORDER'] ?? '') === $payload['ds_order']
             && $this->decimalCents($intent['EXPECTED_AMOUNT'], 'Invalid Redsys intent amount')
                 === $this->decimalCents($payload['amount'], 'Invalid Redsys callback amount')
             && (string) $intent['CURRENCY'] === $payload['currency']
-            && (string) $intent['TERMINAL'] === $payload['terminal'];
+            && $intentTerminal !== null
+            && $intentTerminal === $signedTerminal;
 
         if (!$matches) {
             throw SifException::validation('Redsys callback does not match payment intent');
         }
+    }
+
+    /**
+     * Redsys TPV identity is a positive 1–3 digit decimal number. Only its
+     * leading zeroes are presentation; malformed, zero or overlong values
+     * must never be coerced into a matching terminal.
+     */
+    private function canonicalTerminal(string $terminal): ?string
+    {
+        if (preg_match('/^[0-9]{1,3}$/D', $terminal) !== 1) {
+            return null;
+        }
+        $withoutPadding = ltrim($terminal, '0');
+        return $withoutPadding === '' ? null : $withoutPadding;
     }
 
     private function intentExpired(array $intent): bool
