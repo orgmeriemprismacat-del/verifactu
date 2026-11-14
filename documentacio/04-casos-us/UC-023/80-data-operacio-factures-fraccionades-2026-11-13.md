@@ -29,6 +29,29 @@ Una factura fraccionada no referencia les anteriors com a `FacturasRectificadas`
 | Reintents de Redsys | Idempotència; no canviar hash ni cap camp del document anterior |
 | Factura històrica amb `DATA_OPERACIO NULL` | Diagnosi de només lectura, sense backfill ni modificació silenciosa |
 
+
+## Diagnòstic de DEV sense alterar factures
+
+S'afegeixen `FiscalOperationDateReadinessInspector` i `comvive-uc023-operation-date-inspect.php`. El segon és un **CLI de Comvive sense arguments**, exclusiu de `SIF_ENV=development` i base real `sif_dev`; només executa consultes `SELECT`. No introdueix registre AEAT ni PDF, no registra pagaments i no toca `DATA_OPERACIO` històrica.
+
+Després de revisar i publicar selectivament els fitxers de la candidata a PAY-DEV, es pot programar **una sola execució** (desactivar la tasca després de la prova), amb la forma habitual de Comvive:
+
+```sh
+php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-uc023-operation-date-inspect.php > /dev/null
+```
+
+El resultat privat es desa a `htdocs/private/logs/uc023-operation-date-last.json`, fora del DocumentRoot. Retorna exclusivament recomptes i codis de discrepància, **sense noms, NIF, imports individuals, UUID, DS_ORDER, XML ni secrets**.
+
+Criteri de lectura:
+- `consistent_dated`: dates realment congelades que concorden al camp `factura.DATA_OPERACIO` i a l'alta AEAT immutable.
+- `undated_unclassified`: no hi consta data; no es pot dir que sigui un error fiscal sense revisar la font.
+- `FROZEN_DB_MISMATCH` i `FROZEN_AEAT_MISMATCH`: evidència de divergència a investigar, **no** autorització de backfill.
+- `course_coverage_amount_mismatches`: import de cobertura positiva diferent de l'import de la factura de la fracció.
+- `has_dated_sample=false`: encara no hi ha una factura datada que permeti contrastar el canvi.
+- `e2e_verified=false` i `safe_to_merge_from_this_report_alone=false` són permanents: aquest informe no certifica Redsys, PDF, SMTP, AEAT ni l'experiència de compra.
+
+Regressions purament locals de la inspecció: `php sif/tests/run-uc023-operation-date-readiness-no-db.php`. Els casos de factura completa, fraccions consecutives, devolucions, reintents i cobrament real s'han de contrastar **en DEV** abans d'habilitar el flux i fusionar.
+
 ## Consulta de diagnòstic SQL (només lectura)
 
 ```sql
