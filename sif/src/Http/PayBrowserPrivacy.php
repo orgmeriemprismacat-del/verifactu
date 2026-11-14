@@ -27,12 +27,14 @@ final class PayBrowserPrivacy
             throw new \RuntimeException('PAY_PRIVACY_ENVIRONMENT_NOT_CONFIGURED');
         }
         $assets = "'self'" . ($web[$environment] === '' ? '' : ' ' . $web[$environment]);
-        // $bank = $environment === 'production'
-        //     ? 'https://sis.redsys.es/sis/realizarPago'
-        //     : 'https://sis-t.redsys.es:25443/sis/realizarPago';
-        $bank = $environment === 'production'
+        // Match the CURS gateway contract: TEST/PRE remain sandbox. Only an
+        // explicit DEV-only diagnostic flag permits the live payment form.
+        // This does not authorize any financial or fiscal operation by itself.
+        $diagnosticLive = $environment === 'development'
+            && getenv('SIF_REDSYS_DIAGNOSTIC_LIVE') === '1';
+        $bank = ($environment === 'production' || $diagnosticLive)
             ? 'https://sis.redsys.es/sis/realizarPago'
-            : 'https://sis.redsys.es/sis/realizarPago';
+            : 'https://sis-t.redsys.es:25443/sis/realizarPago';
         // Inline legacy code still requires unsafe-inline; do not claim XSS isolation.
         return "default-src 'none'; script-src $assets 'unsafe-inline'; "
             . "connect-src $assets; style-src $assets 'unsafe-inline'; "
