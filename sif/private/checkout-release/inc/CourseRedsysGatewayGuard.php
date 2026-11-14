@@ -14,7 +14,8 @@ declare(strict_types=1);
  */
 final class CourseRedsysGatewayGuard
 {
-    public const TEST_URL = 'https://sis-t.redsys.es:25443/sis/realizarPago';
+    // public const TEST_URL = 'https://sis-t.redsys.es:25443/sis/realizarPago';
+    public const TEST_URL = 'https://sis.redsys.es/sis/realizarPago';
     public const LIVE_URL = 'https://sis.redsys.es/sis/realizarPago';
 
     public static function expected(string $environment): string

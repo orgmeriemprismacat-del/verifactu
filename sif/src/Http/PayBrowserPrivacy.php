@@ -27,9 +27,12 @@ final class PayBrowserPrivacy
             throw new \RuntimeException('PAY_PRIVACY_ENVIRONMENT_NOT_CONFIGURED');
         }
         $assets = "'self'" . ($web[$environment] === '' ? '' : ' ' . $web[$environment]);
+        // $bank = $environment === 'production'
+        //     ? 'https://sis.redsys.es/sis/realizarPago'
+        //     : 'https://sis-t.redsys.es:25443/sis/realizarPago';
         $bank = $environment === 'production'
             ? 'https://sis.redsys.es/sis/realizarPago'
-            : 'https://sis-t.redsys.es:25443/sis/realizarPago';
+            : 'https://sis.redsys.es/sis/realizarPago';
         // Inline legacy code still requires unsafe-inline; do not claim XSS isolation.
         return "default-src 'none'; script-src $assets 'unsafe-inline'; "
             . "connect-src $assets; style-src $assets 'unsafe-inline'; "

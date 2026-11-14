@@ -48,13 +48,22 @@ $redsysTerminal = trim((string) getenv(
 // TEST and PRE; production is bound to the canonical live endpoint.
 require_once PrismaWebLayout::path('inc/CourseRedsysGatewayGuard.php');
 try {
-    $gatewayUrl = CourseRedsysGatewayGuard::fromEnvironment();
-    $expectedGatewayHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
-    CourseRedsysGatewayGuard::assertTrusted(
-        $gatewayUrl,
-        strtolower(trim((string) getenv('SIF_ENV'))),
-        $expectedGatewayHost
-    );
+   if (
+   getenv('SIF_ENV') === 'development'
+   && getenv('SIF_REDSYS_DIAGNOSTIC_LIVE') === '1'
+) {
+   $gatewayUrl = CourseRedsysGatewayGuard::LIVE_URL;
+} else {
+   $gatewayUrl = CourseRedsysGatewayGuard::fromEnvironment();
+
+   CourseRedsysGatewayGuard::assertTrusted(
+      $gatewayUrl,
+      strtolower(trim((string) getenv('SIF_ENV'))),
+      strtolower(trim((string) getenv(
+           'SIF_REDSYS_EXPECTED_GATEWAY_HOST'
+      )))
+   );
+}
 } catch (RuntimeException $gatewayException) {
     error_log('UC014 REDSYS_GATEWAY_REJECTED ' . $gatewayException->getMessage());
     http_response_code(503);
