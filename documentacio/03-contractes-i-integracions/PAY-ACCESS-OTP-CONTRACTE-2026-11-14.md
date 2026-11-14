@@ -69,7 +69,7 @@ A diferència del correu postpagament, **el codi no va a `resguard.gestio@formac
 - DDL de les tres taules **només** a SIF; `SOURCE_TYPE='CURS'`, `IDPAG` únic. PACK/GRUP amb `IDPAG` compartit es bloquegen, no són extensió automàtica.
 - El codi no fa validació censal AEAT ni consulta Moodle. La confirmació fiscal continua sent el pas que el comprador ha de revisar.
 - El backend consulta `payment_link_source_block` **quan** `SIF_PAYMENT_LINK_REVOCATION_ENABLED=1`. No declarar revocació total si el flag està inactiu.
-- La cookie OTP `PRISMA_PAY_ACCESS` i la cookie de transport de vistes `PRISMA_PAY_BROWSER_ACCESS` (solució 431 en una PR independent) requereixen prova conjunta per persistència de sessió i compatibilitat multi-pestanya.
+- La cookie OTP `PRISMA_PAY_ACCESS` i la cookie de transport de vistes `PRISMA_PAY_BROWSER_ACCESS` (solució 431 de la PR #1765 ja fusionada a `main`) requereixen prova conjunta per persistència de sessió i compatibilitat multi-pestanya.
 - `payment_access_audit` **no** registra encara tots els codis incorrectes, rate limits i errors d'enviament en el codi inspeccionat. S'ha de completar abans de presentar-la com a auditoria exhaustiva.
 - No hi ha acreditació de desplegament, de MySQL 8 real, SMTP, browser ni E2E Redsys per a la branca funcional.
 
