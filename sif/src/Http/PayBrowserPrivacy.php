@@ -118,11 +118,7 @@ final class PayBrowserPrivacy
         foreach (self::TOKEN_ROUTES as $prefix => $endpoint) {
             $clean = '/' . $prefix . '/';
             if ($path !== '/' . $prefix && !str_starts_with($path, $clean)) continue;
-            // A public selector binds each tab to its own HttpOnly cookie. It grants no access alone.
-            $view = bin2hex(random_bytes(8));
-            $cookie = self::cookieName($endpoint, $view);
-            $options = ['path' => '/ajax/' . $endpoint, 'secure' => true,
-                'httponly' => true, 'samesite' => 'Strict'];
+            // A single host-only session stores independent bounded views.
             $token = (string) ($route['key'] ?? '');
             if ($method === 'POST') {
                 $hosts = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
@@ -161,7 +157,10 @@ final class PayBrowserPrivacy
                     http_response_code(400);
                     return true;
                 }
-                if (!setcookie($cookie, $token, $options)) {
+                try {
+                    $view = PayBrowserAccessSession::remember($endpoint, $token);
+                } catch (\Throwable) {
+                    error_log('PAY_BROWSER_ACCESS_SESSION_UNAVAILABLE');
                     http_response_code(503);
                     return true;
                 }
@@ -188,11 +187,16 @@ final class PayBrowserPrivacy
                 return false;
             }
             if (strlen($token) > 2048 || preg_match('#^[A-Za-z0-9._~+/=-]+$#D', $token) !== 1) {
-                setcookie($cookie, '', $options + ['expires' => time() - 3600]);
                 http_response_code(400);
                 return true;
             }
-            setcookie($cookie, $token, $options); // session lifetime, no new business TTL
+            try {
+                $view = PayBrowserAccessSession::remember($endpoint, $token);
+            } catch (\Throwable) {
+                error_log('PAY_BROWSER_ACCESS_SESSION_UNAVAILABLE');
+                http_response_code(503);
+                return true;
+            }
             header('Location: ' . $clean . '?view=' . $view, true, 303);
             return true;
         }
