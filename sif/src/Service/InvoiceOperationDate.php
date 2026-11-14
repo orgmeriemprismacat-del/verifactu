@@ -44,7 +44,7 @@ final class InvoiceOperationDate
     public static function fromVerifiedManualAdvance(mixed $movementDate): string
     {
         if (!is_string($movementDate)
-            || preg_match('/^\\d{4}-\\d{2}-\\d{2}(?: \\d{2}:\\d{2}:\\d{2})?$/D', $movementDate) !== 1) {
+            || preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/D', $movementDate) !== 1) {
             throw SifException::validation('Manual advance requires an attested receipt date');
         }
         $format = strlen($movementDate) === 10 ? 'Y-m-d' : 'Y-m-d H:i:s';
