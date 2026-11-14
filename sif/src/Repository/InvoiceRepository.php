@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Aeat\FiscalSnapshotFactory;
+use Prisma\Sif\Aeat\FiscalInvoiceMetadata;
 use Prisma\Sif\Aeat\RegistrationSnapshot;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
@@ -155,8 +156,9 @@ final class InvoiceRepository
         );
         $hash = $this->hashCalculator->calculate($recordPayload, $previousHash);
         $jsonPayload = $this->encodePayload($recordPayload);
+        $metadata = FiscalInvoiceMetadata::fromFrozenRecord($recordPayload);
 
-        $this->insertInvoice($db, $payload, $uuid, $year, $seq, $numVisible, $issuedAt, $fiscalSnapshot);
+        $this->insertInvoice($db, $payload, $uuid, $year, $seq, $numVisible, $issuedAt, $fiscalSnapshot, $metadata);
         $lineIdsBySource = $this->insertLines($db, $payload, $uuid, $courseInstallment);
         $fiscalRecordId = $this->insertFiscalRecord(
             $db,
@@ -164,7 +166,8 @@ final class InvoiceRepository
             $fiscalOrder,
             $hash,
             $previousHash,
-            $jsonPayload
+            $jsonPayload,
+            $metadata
         );
         $this->insertFiscalRecordControl($db, $fiscalRecordId, $chainState, $payload);
         $this->updateChainState($db, $fiscalOrder, $hash);
@@ -188,7 +191,7 @@ final class InvoiceRepository
     }
 
     private function insertInvoice(\PDO $db, array $payload, string $uuid, int $year, int $seq, string $numVisible,
-        \DateTimeImmutable $issuedAt, array $fiscalSnapshot): void
+        \DateTimeImmutable $issuedAt, array $fiscalSnapshot, array $metadata): void
     {
         $stmt = $db->prepare(
             'INSERT INTO factura (
@@ -197,8 +200,10 @@ final class InvoiceRepository
                 ESTAT_FACTURA, ESTAT_AEAT, BILLING_NOM_RAO, BILLING_NIF_CIF, BILLING_ADRECA,
                 BILLING_CP, BILLING_POBLACIO, BILLING_PROVINCIA, BILLING_PAIS, BILLING_EMAIL,
                 IMPORT_BASE, DESC_IMPORT, BASE_IMPOSABLE, IVA_REGIM, IVA_PCT, IVA_IMPORT,
-                CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL, SOURCE_CHANNEL, CREATED_BY
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                CAUSA_EXEMPCIO_NO_SUBJECTA, TOTAL, SOURCE_CHANNEL, CREATED_BY,
+                EMISSOR_NIF, EMISSOR_NOM, DESCRIPCIO_OPERACIO, SIF_CODE, SIF_VERSION,
+                PRODUCTOR_NIF, GENERATED_TIMEZONE
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, \'ISSUED\', \'PENDING\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
         $stmt->execute([
@@ -234,6 +239,13 @@ final class InvoiceRepository
             $payload['totals']['total'],
             $payload['source_channel'],
             $payload['created_by'] ?? null,
+            $metadata['issuer_nif'],
+            $metadata['issuer_name'],
+            $metadata['description'],
+            $metadata['sif_code'],
+            $metadata['sif_version'],
+            $metadata['producer_nif'],
+            $metadata['generated_timezone'],
         ]);
     }
 
@@ -459,13 +471,19 @@ final class InvoiceRepository
         int $fiscalOrder,
         string $hash,
         ?string $previousHash,
-        string $jsonPayload
+        string $jsonPayload,
+        array $metadata
     ): int {
         $db->prepare(
             'INSERT INTO factura_registres (
-                UUID_FACTURA, FISCAL_ORDER, TIPUS_REGISTRE, HASH_FACT, HASH_FACT_ANT, PAYLOAD_JSON
-            ) VALUES (?, ?, ?, ?, ?, ?)'
-        )->execute([$uuid, $fiscalOrder, 'ALTA', $hash, $previousHash, $jsonPayload]);
+                UUID_FACTURA, FISCAL_ORDER, TIPUS_REGISTRE, HASH_FACT, HASH_FACT_ANT, PAYLOAD_JSON,
+                GENERATED_TIMEZONE, SIF_CODE, SIF_VERSION, PRODUCTOR_NIF
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([
+            $uuid, $fiscalOrder, 'ALTA', $hash, $previousHash, $jsonPayload,
+            $metadata['generated_timezone'], $metadata['sif_code'],
+            $metadata['sif_version'], $metadata['producer_nif'],
+        ]);
 
         return (int) $db->lastInsertId();
     }
