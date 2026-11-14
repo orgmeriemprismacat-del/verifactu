@@ -18,6 +18,9 @@ Una factura fraccionada no referencia les anteriors com a `FacturasRectificadas`
 | --- | --- |
 | Redsys CURS bestreta anterior a emissió | Dia signat en factura, snapshot, AEAT i PDF; hora de pagament intacta |
 | Redsys CURS bestreta emesa el mateix dia | Data interna guardada; cap substitució per l'hora del worker |
+| UC023 MANUAL primera fracció ADVANCE | Dia de `MOVEMENT_DATE` del rebut bancari independent confirmat; mateix dia al registre fiscal i `factura.DATA_OPERACIO` |
+| UC023 MANUAL POST_SERVICE | No derivar data del servei del pagament; conservar classificació del contracte comercial immutable |
+| UC023 MANUAL amb data de formulari no acreditada | No assumir-la com a data fiscal; emisió subjecta a l'evidència i al preflight bloquejat |
 | Cobrament quan el curs ja ha començat | No forçar `FechaOperacion = DATA_MOVIMENT` si no és una bestreta acreditada |
 | Fraccions 60 + 60 + 60 sobre 180 | Tres UUID, mateix origen, cobertures disjuntes i deute zero |
 | Factura íntegra de 180 emesa prèviament | Tres pagaments assignats a un sol UUID, sense reemissió |
