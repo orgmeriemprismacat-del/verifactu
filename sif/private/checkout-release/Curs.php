@@ -123,6 +123,10 @@ class Curs {
          }
          $connexio->closeStmt();
          if ( $dates != '' ) $dates = "(".$dates.")";
+         // No active days-inscriu-cursos rule must NOT produce SQL "AND ()".
+         // An always-false predicate uses the pre-existing fallback for the
+         // next eligible academic edition, without bypassing payment checks.
+         else $dates = '0=1';
 
          /* Es busca les hores i el id_preu de la pròxima edició oberta del curs */
          $consultaHoresPreu = "SELECT HORES, CURS_ESCOLAR, GTAF, ID_PREU, CDD FROM curs

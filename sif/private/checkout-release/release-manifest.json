@@ -99,7 +99,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
-      "sha256": "8621d62dd859846e0f156471a3e4e28f1dc6c67a78fead1b60fbedf2c20695b7"
+      "sha256": "5d649e7cdc773397333d7c0bb9131e130b7507e7676a713de005f1f101cc4643"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
@@ -639,7 +639,7 @@
     },
     {
       "path": "Curs.php",
-      "sha256": "001dc4b40feeec968803556dbc7660d5fa2fc3a79eadd118ce21d3937c40e71d"
+      "sha256": "8a5b88de89a04481b255466b3f6dbbec4de8b26e3ecd0d5e93acbbdc25ccb0d7"
     },
     {
       "path": "Date.php",

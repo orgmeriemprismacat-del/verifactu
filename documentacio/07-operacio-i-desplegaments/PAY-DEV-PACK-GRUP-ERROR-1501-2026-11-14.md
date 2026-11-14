@@ -44,3 +44,41 @@ El resultat correcte és **1**. Això no verifica que el token s'hagi xifrat amb
 - Regressió nova de fonts i miralls `sif/tests/run-pay-group-1501-diagnostics-no-db.cjs`: **22/22 comprovacions PASS** en un executor V8 amb `fs/crypto` simulats, comparant els SHA-256 exactes; no Node/PHP natius ni hosting.
 - `php -l`, test Node natiu, integració MySQL/PAY-DEV, token real i cobrament **PENDENTS** fins a verificació d'entorn.
 - Error original reportat sense `X-Prisma-Pay-Group-Trace`: no es pot reconstruir de forma fiable una causa concreta a partir del simple codi 1501.
+
+
+## Actualització: traça real i revisió d'un error SQL heretat (14/11/2026 23:37:39 Europe/Madrid)
+
+L'error reproduït a PAY-DEV té l'única línia privada:
+
+```text
+PAY_GROUP_VIEW_1501 trace=20a376c029c30cd1 stage=ENROLLMENT_SCOPE reason=UNCLASSIFIED class=Error
+```
+
+**Observat:** el token ha superat `TOKEN_DECODE`, el lector ha iniciat el constructor de `PagamentGrupAutomatic` i s'ha produït un `Error` PHP (no un `mysqli_sql_exception` ni una denegació explícita 400 del token). No hi ha evidència que Redsys hagi rebut un POST.
+
+**Defecte verificable independentment de la traça:** `PagamentGrupAutomatic` crea `Edicio`, el qual instància `Curs` per generar la fitxa del curs. A `Curs.php`, quan `params.TIPUS='dies-inscriu-cursos'` no retorna cap regla útil, la variable `$dates` és buida i la consulta posterior genera `AND ()` (SQL sintàcticament invàlid). El camí preexistent ja té un `else` per consultar edicions futures si el primer SELECT no té resultats. S'evita exclusivament el SQL malformat fixant `$dates = '0=1'` si no hi ha regles; el SELECT no pot retornar fila, de manera que continua pel **mateix camí alternatiu existent**. No substitueix la validació comercial/IDPAG de SIF, no obre el pagament ni manipula factures. No s'ha pogut provar que el problema de dades del 1501 concret sigui aquest cas.
+
+Per localitzar qualsevol altra causa en lloc de tornar a registrar `UNCLASSIFIED`, la traça privada afegeix només `site=<basename permès|OTHER> line=<número>` i classifica `Error` amb codis fixos (`LEGACY_PREPARE_FALSE`, `UNDEFINED_FUNCTION`, `MISSING_CLASS`, `MISSING_DEPENDENCY`, `UNDEFINED_METHOD`). **Mai** registrar `getMessage()`, `getFile()` complet, arguments, URL, token, IDPAG ni dades d'alumnes.
+
+La còpia canònica `web/app/Curs.php` i la còpia executada `sif/private/checkout-release/Curs.php` són idèntiques, com també les dues còpies del lector AJAX. Els seus SHA-256 s'han actualitzat al `release-manifest.json` privat, sense tocar cap altra entrada.
+
+### Comprovació del paràmetre d'obertura sense dades personals
+
+Des de phpMyAdmin, en `web_dev`, comprovar únicament els recomptes, sense consultar `VALOR`:
+
+```sql
+SELECT
+    COUNT(*) AS total_dies_inscripcio,
+    SUM(CASE WHEN DATAI <= CURRENT_TIME
+        AND (DATAF IS NULL OR DATAF >= CURRENT_TIME)
+        THEN 1 ELSE 0 END) AS segons_filtre_legacy,
+    SUM(CASE WHEN DATAI <= CURRENT_TIMESTAMP
+        AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+        THEN 1 ELSE 0 END) AS segons_filtre_datetime
+FROM params
+WHERE TIPUS = 'dies-inscriu-cursos';
+```
+
+Si `segons_filtre_legacy=0`, el codi antic podia arribar a `AND ()`; això no exclou altres causes perquè la construcció de `$dates` també filtra el format dels valors. Cal interpretar els recomptes sense assumir que són una prova E2E.
+
+**Desplegament selectiu PAY-DEV (FTP):** `SIF_PAY_WEB_ROOT/ajax/mostrar_pagina_pagament_grup_automatic.php` i `SIF_PAY_WEB_ROOT/Curs.php` des dels miralls de `sif/private/checkout-release/`. Actualitzar també WEB només segons el procés habitual del canal. No copiar el manifest a un DocumentRoot públic. `php -l` i `node sif/tests/run-pay-group-1501-diagnostics-no-db.cjs` al checkout; **32/32 comprovacions de contracte PASS en V8 sintètic**, sense lints natius ni proves HTTP. En tornar a fer un GET del mateix enllaç sense pagar, recuperar `X-Prisma-Pay-Group-Trace` i el `PAY_GROUP_VIEW_1501` privat si continua el 503. No fer cap nova alta, intent Redsys o reenviament automàtic.
