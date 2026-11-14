@@ -43,6 +43,24 @@ final class PayBrowserPrivacy
         return 'pay_access_' . substr(hash('sha256', $endpoint), 0, 16) . '_' . $view;
     }
 
+    /**
+     * Same cookie scope for issue and expiry: HTTP-only, host-only and exact
+     * AJAX path. The 15-minute expiry is a transport TTL, not a payment TTL.
+     */
+    public static function cookieOptions(string $endpoint, bool $expired = false): array
+    {
+        if (!in_array($endpoint, array_values(self::TOKEN_ROUTES), true)) {
+            throw new \InvalidArgumentException('PAY_COOKIE_ENDPOINT_NOT_ALLOWED');
+        }
+        return [
+            'expires' => time() + ($expired ? -3600 : 900),
+            'path' => '/ajax/' . $endpoint,
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Strict',
+        ];
+    }
+
     /** Returns true only after emitting a terminal response/redirect. */
     public static function exchange(array $route, string $uri, string $method): bool
     {
@@ -113,12 +131,35 @@ final class PayBrowserPrivacy
             header('Location: ' . explode('?', $uri, 2)[0], true, 303);
             return true;
         }
+        // The bearer cookie is needed only for this first AJAX render.
+        // Expire the exact per-view cookie at the gateway, before private PHP
+        // includes can output HTML. The current request still has $_COOKIE,
+        // so the consumer can authenticate normally. Reloading the original
+        // bookmarkable link issues a new view if the customer retries.
+        $routeFile = $route['file'] ?? null;
+        if ($method === 'GET' && is_string($routeFile) && str_starts_with($routeFile, 'ajax/')) {
+            $endpoint = substr($routeFile, 5);
+            $view = $_GET['view'] ?? null;
+            if (in_array($endpoint, array_values(self::TOKEN_ROUTES), true)
+                && is_string($view) && preg_match('/^[a-f0-9]{16}$/D', $view) === 1
+                && array_key_exists(self::cookieName($endpoint, $view), $_COOKIE)) {
+                // Never clear unrelated tabs, sessions or other PrisMa cookies.
+                if (!setcookie(self::cookieName($endpoint, $view), '',
+                        self::cookieOptions($endpoint, true))) {
+                    error_log('PAY_ACCESS_COOKIE_EXPIRE_FAILED');
+                }
+            }
+            return false;
+        }
         if (!isset($route['file']) || !str_starts_with($route['file'], 'pagina_')) return false;
         $path = explode('?', $uri, 2)[0];
         foreach (self::TOKEN_ROUTES as $prefix => $endpoint) {
             $clean = '/' . $prefix . '/';
             if ($path !== '/' . $prefix && !str_starts_with($path, $clean)) continue;
-            // A single host-only session stores independent bounded views.
+            // A public selector binds each tab to its own HttpOnly cookie. It grants no access alone.
+            $view = bin2hex(random_bytes(8));
+            $cookie = self::cookieName($endpoint, $view);
+            $options = self::cookieOptions($endpoint);
             $token = (string) ($route['key'] ?? '');
             if ($method === 'POST') {
                 $hosts = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
@@ -157,10 +198,7 @@ final class PayBrowserPrivacy
                     http_response_code(400);
                     return true;
                 }
-                try {
-                    $view = PayBrowserAccessSession::remember($endpoint, $token);
-                } catch (\Throwable) {
-                    error_log('PAY_BROWSER_ACCESS_SESSION_UNAVAILABLE');
+                if (!setcookie($cookie, $token, $options)) {
                     http_response_code(503);
                     return true;
                 }
@@ -187,16 +225,11 @@ final class PayBrowserPrivacy
                 return false;
             }
             if (strlen($token) > 2048 || preg_match('#^[A-Za-z0-9._~+/=-]+$#D', $token) !== 1) {
+                setcookie($cookie, '', self::cookieOptions($endpoint, true));
                 http_response_code(400);
                 return true;
             }
-            try {
-                $view = PayBrowserAccessSession::remember($endpoint, $token);
-            } catch (\Throwable) {
-                error_log('PAY_BROWSER_ACCESS_SESSION_UNAVAILABLE');
-                http_response_code(503);
-                return true;
-            }
+            setcookie($cookie, $token, $options); // session lifetime, no new business TTL
             header('Location: ' . $clean . '?view=' . $view, true, 303);
             return true;
         }

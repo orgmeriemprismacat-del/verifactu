@@ -1,5 +1,8 @@
 # SIF PrisMa · Nucli executable
 
+> **UC-1764 · accés al pagament CURS amb codi temporal (14/11/2026):** [decisió acordada](../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md) · [diccionari de les tres taules `payment_access_*`](../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [UML complet](../documentacio/04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md). Migració i runtime encara en branca candidata; la responsable informa d'aplicació manual del DDL a DEV, pendent de contrast amb la BD. Només `CURS`, flag només DEV, sense alterar Redsys, notificacions postpagament ni fiscalitat.
+
+
 > **UC-088 · circuit local complet (27/10/2026):** [checkout per receptor, intent independent, callback i liquidació atòmica](../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Migració additiva i acceptació local amb dades sintètiques; flag DEV/TEST OFF a les plantilles. Sense activació o desplegament.
 
 > **UC130 · checkout selectiu sobre main (26/10/2026):** [consumidor CURS, consentiment, fraccions/replay i launch PAY dins el mateix arbre de fonts](../documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md). Preparat/provat localment, desactivat i pendent de validació DEV; no requereix importar tot #1099/#1319.

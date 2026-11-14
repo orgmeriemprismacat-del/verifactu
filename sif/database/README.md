@@ -1,5 +1,8 @@
 # Persistència del SIF
 
+> **UC-1764 (14/11/2026):** [contracte i diccionari físic/lògic de `payment_access_contact`, `payment_access_challenge` i `payment_access_audit`](../../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md). DDL d'origen a la branca funcional `feat/payment-access-otp-uc1764-20261114`, **no integrat a main**; la responsable comunica creació de les taules a la seva BD, no verificada per SQL. Inclou índex únic de contacte actiu, FK opcional cap al challenge i auditoria sense FK. [UML](../../documentacio/04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md).
+
+
 **UC-088 (27/10/2026):** migració additiva `2026_10_27_000001_add_recipient_scoped_checkout.sql`, provada només sobre MySQL sintètic local. Separa el binding fiscal per línia (`commercial_operation_line_recipient`) dels participants i persisteix cada intent independent/resultat atòmic (`shared_recipient_payment_request`). [Contracte i evidència](../../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Cap migració aplicada al hosting.
 
 **Auditoria física i lògica amb quatre exports DEV:** [mapa transversal incloses `gestio_dev`, `notificacions` i la deriva UC-010](../../documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md). `sif_dev` exportada registra 58/60 migracions del tall; NO fer bootstrap en aquest esquema no buit.

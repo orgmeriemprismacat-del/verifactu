@@ -1,6 +1,10 @@
-## 2026-11-14 · DEC-PAY-COOKIE-431-2026-11-14-01 — Cookies de pagament saturades
+## 2026-11-14 · DEC-PAY-COOKIE-431-2026-11-14-01 — Neteja de cookies PAY, sense canviar URL
 
-**PROPOSTA — PENDENT D'APROVACIÓ:** substituir les cookies individuals `pay_access_*` per una sessió host-only i vistes limitades; exposar els 7 lectors read-only a `/checkout-data/` perquè les cookies velles de `/ajax/` no provoquin l'error 431. Compatibilitat de pestanyes antigues i verificació SIF/Redsys preservades. [Document de decisió](DEC-PAY-COOKIE-431-2026-11-14-01.md), [runbook PAY-DEV](../../documentacio/07-operacio-i-desplegaments/PAY-COOKIE-431-2026-11-14.md). Sense merge, prova HTTP ni desplegament.
+**ACORD FUNCIONAL:** conservar les URL originals i eliminar cookies quan es deixen d'utilitzar. **IMPLEMENTACIÓ EN BRANCA:** expiració de la cookie individual en la primera lectura AJAX i TTL de 15 minuts si no es consumeix. [Decisió](DEC-PAY-COOKIE-431-2026-11-14-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-COOKIE-431-2026-11-14.md). Proves HTTP i desplegament pendents.
+
+## 2026-11-14 · DEC-PAY-ACCESS-OTP-2026-11-14-01 — Protegir el pagament amb codi per correu
+
+**ACORDADA (criteri funcional):** la responsable ha aprovat el codi temporal abans de consultar dades fiscals o pagar, en lloc d'emmascarar amb asteriscs, mantenint els imports, fraccions i el circuit habitual Redsys/SIF, sense verificar per Moodle. **Disseny tècnic candidat** amb tres taules `payment_access_*` a SIF, contacte acadèmic per defecte/alternatiu autoritzat per Secretaria i limitació inicial a CURS. [Decisió, alternatives i estats](DEC-PAY-ACCESS-OTP-2026-11-14-01.md) · [diccionari DDL](../../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [UML](../../documentacio/04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md). La responsable comunica que les taules ja s'han creat a la seva BD; **no** s'ha fet validació física, integració de la branca funcional a main, E2E SMTP/Redsys ni desplegament del nou flux.
 
 ## 2026-11-14 · DEC-UC023-INTEGRACIO-MAIN-PROVES-2026-11-14-01 — Fusió a main per validar PAY-DEV
 
