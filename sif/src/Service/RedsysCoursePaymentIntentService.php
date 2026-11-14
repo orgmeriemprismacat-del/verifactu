@@ -119,10 +119,20 @@ final class RedsysCoursePaymentIntentService
             throw SifException::conflict('Course checkout is already being prepared');
         }
 
+        $signedKoOrderLock = null;
         try {
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $sourceId, $idpag
             );
+            // A definitive signed Redsys denial is a completed non-payment,
+            // not a reusable PENDING authorization. Retire its pointer only
+            // under the existing source lock + DS_ORDER lock + enrollment
+            // transaction; keep that transaction open through the new intent.
+            // Specialized Alumne PrisMa/USOC owners need separate recovery.
+            if (!in_array((int) ($context['inscription']['TIPUS_DESC'] ?? 0), [1, 4], true)) {
+                $signedKoOrderLock = (new RedsysCourseSignedDenialRetryService())
+                    ->prepare($sifDb, $idpag, (int) $sourceId);
+            }
             $unnotified = array_merge(
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true),
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId, true)
@@ -185,13 +195,33 @@ final class RedsysCoursePaymentIntentService
             }
 
             // The existing business/fiscal gates still run and compare the
-            // complete frozen snapshot on a duplicate DS_ORDER.
-            return $this->createUsingTrustedContext($sifDb, $legacyDb, $input, $context);
+            // complete frozen snapshot on a duplicate DS_ORDER. When
+            // replacing a signed KO, both the cancellation and new checkout
+            // must commit (or roll back) as ONE atomic SIF transaction.
+            $result = $this->createUsingTrustedContext($sifDb, $legacyDb, $input, $context);
+            if ($signedKoOrderLock !== null) {
+                if (!$sifDb->inTransaction() || $sifDb->commit() !== true) {
+                    throw SifException::unavailable('Course signed KO replacement commit unavailable');
+                }
+            }
+            return $result;
         } finally {
-            $release = $sifDb->prepare('SELECT RELEASE_LOCK(?)');
-            $release->execute([$lockName]);
-            if ((int) $release->fetchColumn() !== 1) {
-                throw new \RuntimeException('Course checkout source lock was not released');
+            try {
+                if ($signedKoOrderLock !== null) {
+                    try {
+                        if ($sifDb->inTransaction()) {
+                            $sifDb->rollBack();
+                        }
+                    } finally {
+                        RedsysOrderCriticalSection::release($sifDb, $signedKoOrderLock);
+                    }
+                }
+            } finally {
+                $release = $sifDb->prepare('SELECT RELEASE_LOCK(?)');
+                $release->execute([$lockName]);
+                if ((int) $release->fetchColumn() !== 1) {
+                    throw new \RuntimeException('Course checkout source lock was not released');
+                }
             }
         }
     }
