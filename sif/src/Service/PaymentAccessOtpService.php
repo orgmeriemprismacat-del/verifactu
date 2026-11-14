@@ -70,6 +70,16 @@ final class PaymentAccessOtpService
     /** @return array{uuid:string,kind:string,name:string,email:string,email_hash:string,document:string} */
     private function contact(array $claims): array
     {
+        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
+            $blocked = $this->sif->prepare(
+                "SELECT ID FROM payment_link_source_block
+                 WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=? AND IDPAG=? LIMIT 1"
+            );
+            $blocked->execute([(string) $claims['id_insc'], $claims['idpag']]);
+            if ($blocked->fetchColumn() !== false) {
+                throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED', 403);
+            }
+        }
         $read = $this->legacy->prepare(
             "SELECT ID, IDPAG, NOM, COGNOMS, DNI, CORREU, `INSC CURS`, TIPUS_INSC, A_PAGAR, PAGAMENT
              FROM inscripcions WHERE ID = ? AND IDPAG = ? LIMIT 2"
