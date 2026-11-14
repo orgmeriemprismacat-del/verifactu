@@ -74,3 +74,22 @@ La validació del writer `Uc118GroupStorageEngineGuard` exigeix **vuit** taules 
 **Migració canònica:** `web/database/migrations/2026_10_14_group_enrollment_idempotency.sql`. **No executar encara**: si falta la taula, fer primer backup/revisió de l'entorn i després migració autoritzada; si existeix amb motor no-InnoDB, `CREATE TABLE IF NOT EXISTS` no soluciona res i cal analitzar la conversió. Ni tornar a POST de matrícula ni crear IDPAG per provar el cas.
 
 **Nova verificació estàtica:** `web/tests/uc015_uc118_dev_readiness_contract_no_db.cjs` **54/54 PASS** en V8 sintètic. El preflight ampliat encara necessita desplegament selectiu i nova resposta autenticada per conèixer l'estat físic de les vuit taules. No hi ha E2E d'inscripció, correus, Redsys ni AEAT.
+
+## Validació directa a phpMyAdmin: 8/8 taules InnoDB (14/11/2026)
+
+S'ha rebut el resultat de la consulta de diagnòstic amb les vuit taules de `Uc118GroupStorageEngineGuard`. La comprovació s'havia sol·licitat amb la base `web_dev` seleccionada (el resultat retornat només conté taula, motor i estat; no inclou una columna `DATABASE()`).
+
+| Taula | Motor | Estat |
+| --- | --- | --- |
+| `respGrups` | InnoDB | OK |
+| `inscripcions` | InnoDB | OK |
+| `poblacions_validar` | InnoDB | OK |
+| `group_enrollment_attempts` | InnoDB | OK |
+| `curs` | InnoDB | OK |
+| `preu` | InnoDB | OK |
+| `descomptes_grup` | InnoDB | OK |
+| `uc091_group_quote_snapshot` | InnoDB | OK |
+
+**EVIDÈNCIA 8/8 PASS del motor, sense error detectat ni ALTER/CREATE.** Amb el preflight autèntic del 14/11/2026 a les 21:21:39 UTC, `GO_PACK_GROUP_READONLY_PREREQUISITES_DEV=true`, `GO_PACK_GROUP_SMTP_QA_CONFIGURATION_ONLY=true`, dues files SMTP actives úniques, IDPAG persistent i configuració de redirecció QA, el bloqueig anterior de motors queda resolt.
+
+**Límit d'aquesta evidència:** no acredita per si sola les columnes, les PK/UNIQUE, ni l'estat del pagament, SMTP real o HTML/HTTP de confirmació. El SQL de diagnòstic que es manté a `web/database/diagnostics/2026_11_14_group_enrollment_engine_readonly.sql` afegeix comprovació només lectura d'estructura i índexs dels journals `group_enrollment_attempts` i `uc091_group_quote_snapshot`. Següent comprovació després d'aquesta: 4 índexs `OK` i els camps previstos per migracions canòniques; no repetir inscripcions ni executar migracions sense necessitat. El gate Redsys sandbox continua `false`, independent.
