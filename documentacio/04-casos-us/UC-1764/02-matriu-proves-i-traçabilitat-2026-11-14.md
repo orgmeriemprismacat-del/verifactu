@@ -51,7 +51,7 @@ Per cada cas registrar **entorn**, data/hora, SHA de runtime i de DDL, `ID_INSC`
 | Dependència | Motiu | Criteri |
 | --- | --- | --- |
 | PR funcional/branch `feat/payment-access-otp-uc1764-20261114` | Runtime i DDL han de coincidir amb aquests documents | Reconciliar amb `main`, no sobreescriure rutes/codi posteriors |
-| PR #1765, correcció cookies 431 | Nova sessió de transport `PRISMA_PAY_BROWSER_ACCESS` independent de `PRISMA_PAY_ACCESS` | Proves multi-pestanya i checkout privat conjuntes |
+| PR #1765, correcció cookies 431 **fusionada a main** | Sessió de transport `PRISMA_PAY_BROWSER_ACCESS` independent de `PRISMA_PAY_ACCESS` | Proves multi-pestanya i checkout privat **conjuntes pendents**; fusió no acredita FTP |
 | Mirall `sif/private/checkout-release/` i manifest | Les pàgines PAY privades són còpies desplegades | Validar paritat, SHA i files reals FTP |
 | `SIF_REDSYS_COURSE_CUTOVER_ENABLED` + `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED` | OTP exigeix el camí canònic; no s'ha de poder saltar pel legacy | Tall compatible i prova de denegació |
 | `SIF_PAYMENT_LINK_REVOCATION_ENABLED` | El control de bloqueig de link és condicional | No declarar revocació funcional si no s'executa aquest guard |
