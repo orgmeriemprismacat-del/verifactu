@@ -5,43 +5,80 @@ require_once dirname(__DIR__) . '/src/Http/PayBrowserPrivacy.php';
 
 use Prisma\Sif\Http\PayBrowserPrivacy;
 
-$originalFlag = getenv('SIF_REDSYS_DIAGNOSTIC_LIVE');
+$keys = [
+    'SIF_REDSYS_DIAGNOSTIC_LIVE',
+    'REDSYS_GATEWAY_URL',
+    'SIF_REDSYS_EXPECTED_GATEWAY_HOST',
+];
+$originals = [];
+foreach ($keys as $key) $originals[$key] = getenv($key);
+$originalHost = $_SERVER['HTTP_HOST'] ?? null;
 $testUrl = 'https://sis-t.redsys.es:25443/sis/realizarPago';
 $liveUrl = 'https://sis.redsys.es/sis/realizarPago';
 
-$assert = static function (bool $condition, string $message): void {
-    if (!$condition) {
-        throw new RuntimeException($message);
+$check = static function (bool $condition, string $reason): void {
+    if (!$condition) throw new RuntimeException($reason);
+};
+$mustReject = static function (callable $action, string $reason): void {
+    try {
+        $action();
+    } catch (RuntimeException) {
+        return;
     }
+    throw new LogicException('Expected fail closed: ' . $reason);
 };
 
 try {
     putenv('SIF_REDSYS_DIAGNOSTIC_LIVE');
-    $developmentDefault = PayBrowserPrivacy::policy('development');
-    $assert(str_contains($developmentDefault, $testUrl), 'DEV must permit TEST by default');
-    $assert(!str_contains($developmentDefault, $liveUrl), 'DEV must deny LIVE by default');
+    putenv('REDSYS_GATEWAY_URL');
+    putenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST');
+    $_SERVER['HTTP_HOST'] = 'pay-dev.prisma.cat';
+    $default = PayBrowserPrivacy::policy('development');
+    $check(str_contains($default, "form-action 'self' " . $testUrl . ';'),
+        'DEV default must allow only TEST');
+    $check(!str_contains($default, $liveUrl), 'DEV default must deny LIVE');
 
     putenv('SIF_REDSYS_DIAGNOSTIC_LIVE=1');
-    $developmentDiagnostic = PayBrowserPrivacy::policy('development');
-    $assert(str_contains($developmentDiagnostic, $testUrl), 'DEV diagnosis must retain TEST');
-    $assert(str_contains($developmentDiagnostic, $liveUrl), 'DEV diagnosis must permit LIVE');
+    $mustReject(static fn() => PayBrowserPrivacy::policy('development'),
+        'flag without the exact gateway and host');
+
+    putenv('REDSYS_GATEWAY_URL=' . $liveUrl);
+    putenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST=sis.redsys.es');
+    $live = PayBrowserPrivacy::policy('development');
+    $check(str_contains($live, "form-action 'self' " . $liveUrl . ';'),
+        'explicit DEV break-glass must permit LIVE');
+    $check(!str_contains($live, $testUrl), 'LIVE DEV must not also permit TEST');
 
     foreach (['test', 'preproduction'] as $environment) {
         $policy = PayBrowserPrivacy::policy($environment);
-        $assert(str_contains($policy, $testUrl), "$environment must permit TEST");
-        $assert(!str_contains($policy, $liveUrl), "$environment must deny LIVE even with diagnostic flag");
+        $check(str_contains($policy, $testUrl), $environment . ' must retain TEST');
+        $check(!str_contains($policy, $liveUrl), $environment . ' must deny LIVE');
     }
-
     $production = PayBrowserPrivacy::policy('production');
-    $assert(str_contains($production, $liveUrl), 'PROD must permit LIVE');
-    $assert(!str_contains($production, $testUrl), 'PROD must deny TEST');
+    $check(str_contains($production, $liveUrl), 'PROD must retain LIVE');
+    $check(!str_contains($production, $testUrl), 'PROD must deny TEST');
+
+    $_SERVER['HTTP_HOST'] = 'pay-pre.prisma.cat';
+    $mustReject(static fn() => PayBrowserPrivacy::policy('development'), 'wrong host');
+    $_SERVER['HTTP_HOST'] = 'pay-dev.prisma.cat';
+
+    putenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST=sis-t.redsys.es');
+    $mustReject(static fn() => PayBrowserPrivacy::policy('development'), 'wrong expected host');
+    putenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST=sis.redsys.es');
+
+    putenv('REDSYS_GATEWAY_URL=' . $testUrl);
+    $mustReject(static fn() => PayBrowserPrivacy::policy('development'), 'wrong gateway URL');
 
     putenv('SIF_REDSYS_DIAGNOSTIC_LIVE=0');
-    $assert(!str_contains(PayBrowserPrivacy::policy('development'), $liveUrl), 'DEV flag off must deny LIVE');
+    $off = PayBrowserPrivacy::policy('development');
+    $check(str_contains($off, $testUrl) && !str_contains($off, $liveUrl),
+        'disabling the flag must restore TEST-only');
 
-    echo "OK: isolated DEV CSP diagnostic toggle\n";
+    echo "PASS: PAY-DEV temporary live CSP is opt-in and fail-closed\n";
 } finally {
-    putenv($originalFlag === false
-        ? 'SIF_REDSYS_DIAGNOSTIC_LIVE'
-        : 'SIF_REDSYS_DIAGNOSTIC_LIVE=' . $originalFlag);
+    foreach ($originals as $key => $value) {
+        putenv($value === false ? $key : $key . '=' . $value);
+    }
+    if ($originalHost === null) unset($_SERVER['HTTP_HOST']);
+    else $_SERVER['HTTP_HOST'] = $originalHost;
 }
