@@ -39,17 +39,24 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         echo '{"ok":false,"error":"ACCESS_DENIED"}';
         exit;
     }
+    $otpStage = 'INPUT';
+    $service = null;
+    $action = $paymentAccessActions[$paymentAccessPath];
     try {
         $token = $_POST['checkout_token'] ?? null;
         if (!is_string($token) || strlen($token) > 256) {
             throw new RuntimeException('PAYMENT_OTP_TOKEN_REQUIRED', 403);
         }
+        $otpStage = 'CONFIG';
         $config = require dirname(__DIR__) . '/config/sif.php';
+        $otpStage = 'SIF_CONNECTION';
+        $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        $otpStage = 'WEB_CONNECTION';
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        $otpStage = 'OTP_SERVICE';
         $service = new \Prisma\Sif\Service\PaymentAccessOtpService(
-            \Prisma\Sif\Database\ConnectionFactory::make($config),
-            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config), $config
+            $sifDb, $webDb, $config
         );
-        $action = $paymentAccessActions[$paymentAccessPath];
         if ($action === 'request') {
             $result = $service->request($token);
         } elseif ($action === 'verify') {
@@ -63,8 +70,32 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         $status = $error instanceof RuntimeException ? (int) $error->getCode() : 503;
         if (!in_array($status, [403, 409, 422, 429, 503], true)) $status = 503;
         http_response_code($status);
-        // No email, OTP, token, account-existence indication or exception text.
-        echo '{"ok":false,"error":"ACCESS_UNAVAILABLE"}';
+        // The reference is random and has no connection to any personal data.
+        // Detailed cause is logged privately, never returned over HTTP.
+        $trace = bin2hex(random_bytes(8));
+        header('X-Prisma-Payment-Access-Trace: ' . $trace);
+        if ($status === 503) {
+            $stage = $service instanceof \Prisma\Sif\Service\PaymentAccessOtpService
+                ? $service->diagnosticStage() : $otpStage;
+            $known = [
+                'PAYMENT_OTP_SECRET_MISSING' => 'OTP_SECRET_MISSING',
+                'PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE' => 'QA_RECIPIENT_MISSING',
+                'Legacy course SMTP source requires independent DEV read' => 'SMTP_SOURCE_INVALID',
+                'Legacy course SMTP WEB database target invalid' => 'SMTP_WEB_DB_MISMATCH',
+                'Legacy course SMTP profile cannot be read' => 'SMTP_PROFILE_QUERY',
+                'Legacy course SMTP profile missing or overlapping' => 'SMTP_PROFILE_NOT_UNIQUE',
+                'Legacy course SMTP profile malformed' => 'SMTP_PROFILE_FORMAT',
+                'Legacy course SMTP profile credentials invalid' => 'SMTP_PROFILE_INVALID',
+                'PAYMENT_OTP_DELIVERY_UNAVAILABLE' => 'SMTP_OR_EVIDENCE',
+            ];
+            $reason = $error instanceof \PDOException ? 'DATABASE_FAILURE'
+                : ($known[$error->getMessage()] ?? 'UNCLASSIFIED');
+            error_log('UC1764_OTP_FAILED trace=' . $trace
+                . ' action=' . $action . ' stage=' . $stage
+                . ' reason=' . $reason);
+        }
+        echo json_encode(['ok' => false, 'error' => 'ACCESS_UNAVAILABLE',
+            'reference' => $trace], JSON_THROW_ON_ERROR);
     }
     exit;
 }
