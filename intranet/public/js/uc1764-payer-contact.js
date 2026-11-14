@@ -87,7 +87,7 @@
       mailTable.className = 'table';
       const mailHead = document.createElement('thead');
       const header = document.createElement('tr');
-      ['Sol·licitud', 'Correu destinatari', 'Estat', 'SMTP acceptat', 'Codi verificat'].forEach((name) => {
+      ['Sol·licitud', 'Correu previst', 'Destinació SMTP real', 'Estat', 'SMTP acceptat', 'Codi verificat'].forEach((name) => {
         const th = document.createElement('th');
         th.textContent = name;
         header.append(th);
@@ -97,7 +97,7 @@
       const mailBody = document.createElement('tbody');
       (result.data.deliveries || []).forEach((item) => {
         const tr = document.createElement('tr');
-        ['CREATED_AT','RECIPIENT_EMAIL_SNAPSHOT','STATUS','SMTP_ACCEPTED_AT','VERIFIED_AT'].forEach((key) => {
+        ['CREATED_AT','RECIPIENT_EMAIL_SNAPSHOT','SMTP_DESTINATION_EMAIL','STATUS','SMTP_ACCEPTED_AT','VERIFIED_AT'].forEach((key) => {
           const td = document.createElement('td');
           td.textContent = String(item[key] || '');
           tr.append(td);
