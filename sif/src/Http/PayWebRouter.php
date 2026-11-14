@@ -34,6 +34,12 @@ final class PayWebRouter
                 return $this->result('ajax/' . $file, $method, ['GET', 'HEAD', 'POST']);
             }
         }
+        // Old per-view cookies are scoped to /ajax/<file> and cannot reach this path.
+        foreach ($this->routes['browser_access_ajax'] ?? [] as $file) {
+            if ($path === '/checkout-data/' . $file) {
+                return $this->result('ajax/' . $file, $method, ['GET', 'HEAD']);
+            }
+        }
         foreach ($this->routes['scripts'] as $file) {
             if ($path === '/js1619773569/' . $file) {
                 $result = $this->result('js1619773569/' . $file, $method, ['GET', 'HEAD']);
