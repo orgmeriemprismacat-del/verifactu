@@ -40,3 +40,25 @@ Les fonts homòlogues `web/public/` són per al paquet WEB-DEV. El manifest priv
 - **PROVES:** regressió offline afegida; no es declara executada cap suite completa en aquesta feina.
 - **VERIFICAT EN HOSTING / DESPLEGAT:** pendent d'FTP, comprovació d'errors i prova HTTP real.
 - **Aprovacions fiscals:** cap canvi fiscal.
+
+## Auditoria ampliada PACK/GRUP (revisió posterior del 14/11/2026)
+
+Després de revisar la ruta privada i l'AJAX s'han detectat errors **addicionals de codi**, independents de la consulta SEO:
+
+1. **Identificador equivocat a la confirmació PACK:** el productor `web/public/ajax/enviarInscripcioPack.php` fa `PackConfirmationToken::encode($idInserit, $keyEncr)`, on `$idInserit` és l'ID d'inscripció. El consumidor `ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php` passava directament el valor descodificat al constructor `PagamentGrupAutomatic($idPag)`. Això podia fallar o seleccionar l'`IDPAG` d'una altra inscripció si coincidien números independents. **Canvi candidat:** validar el token V2 i consultar **una única** inscripció activa de tipus `P` per la seva `ID`, recuperant `IDPAG` abans d'instanciar el lector. Si no hi ha fila, no es mostra contingut econòmic.
+2. **Error PHP a la via de recuperació:** `$stmt->num_rows()` era una crida invàlida, ja que MySQLi exposa `num_rows` com a propietat. S'elimina el camí de recuperació ambigu substituint-lo per la resolució directa i estricta `ID → IDPAG`.
+3. **Clau històrica ambigua a PACK:** a diferència del lector GRUP, la confirmació PACK acceptava el primer `params.keyEncriptar` disponible i amagava l'absència/ambigüitat com a token incorrecte. Ara exigeix exactament una fila activa (`LIMIT 2` per detectar solapaments) i classifica la incidència de configuració com a HTTP 503 sense mostrar dades privades.
+4. **Errors silenciats i emissió de correus en denegacions:** la resposta del lector PACK podia ser HTTP 200 buit o invocar `missatgeError` (que crea un correu de suport). El nou consumidor retorna 400/404/503 i un missatge neutre; registra només un marcador tècnic sense token. El JavaScript de confirmació té `error:` i mostra un avís en lloc de deixar l'HTML buit.
+5. **JavaScript legacy residual:** el pagament GRUP copiava inútilment el HASH complet de la ruta a una variable global i netejava el missatge d'error del DNI en validar l'import. S'elimina la còpia redundant i es neteja només l'error de l'import. La confirmació PACK deixa d'escriure el DNI al `console`. No es modifiquen les comprovacions de cobrament del servidor.
+
+### Fitxers extra de la correcció
+
+- `web/public/ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php` i la mateixa ruta sota `sif/private/checkout-release/`.
+- `web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js` i `web/public/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js`, més els dos miralls privats PAY.
+- Les dues pàgines PHP ja modificades ara tenen un **paràmetre `ver` nou** al fitxer JS corresponent, per invalidar la memòria cau antiga sense crear cap URL de pagament nova.
+- El manifest privat ha de mantenir els hashes **actualitzats només de les cinc entrades afectades**: 2 PHP de pàgina, 1 AJAX, 2 JS (cinc entrades) i qualsevol altre recurs explícitament canviat. La resta del manifest no queda revalidada.
+- Prova addicional: `php sif/tests/run-pay-grup-pack-audit-no-db.php`, junt amb `php sif/tests/run-pay-original-hash-routes-no-db.php` i `node --check` dels dos JS.
+
+**FTP PAY-DEV addicional (sota l'actual directori privat `htdocs/private/checkout-release/`):** publicar `ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php`, `js1619773569/mostrarPagamentGrupAutomatic.min.js` i `js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js` amb els seus paths relatius. No copiar tot el repositori ni actualitzar dependències de pagament no revisades.
+
+**Controls previs a l'acceptació:** provar amb token PACK vàlid (ID diferent de l'IDPAG), token alterat, inscripció anul·lada, `params.keyEncriptar` inexistent/duplicat, SQL indisponible i recàrrega de la pàgina. El cas d'identificadors coincidents s'ha de provar també amb dos registres sintètics independents: cap ID de PACK no pot obrir l'IDPAG aliè. Aquestes proves amb MySQL8 i HTTP al hosting segueixen **pendents**; les verificacions estàtiques no equivalen a un servei operatiu.
