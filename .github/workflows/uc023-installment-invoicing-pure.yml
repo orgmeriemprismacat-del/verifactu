@@ -16,6 +16,11 @@ on:
       - 'sif/tests/run-uc023-invoice-coverage-pure.php'
       - 'sif/tests/run-uc023-discount-installments-pure.php'
       - 'sif/tests/run-uc023-discount-usoc-model-pure.php'
+      - 'sif/src/Aeat/FiscalInvoiceMetadata.php'
+      - 'sif/src/Repository/InvoiceRepository.php'
+      - 'sif/src/Repository/PaymentRepository.php'
+      - 'sif/tests/run-invoice-fiscal-metadata-projection-no-db.php'
+      - 'sif/scripts/reconcile-invoice-projections.php'
       - '.github/workflows/uc023-installment-invoicing-pure.yml'
   push:
     branches:
@@ -35,6 +40,11 @@ on:
       - 'sif/tests/run-uc023-invoice-coverage-pure.php'
       - 'sif/tests/run-uc023-discount-installments-pure.php'
       - 'sif/tests/run-uc023-discount-usoc-model-pure.php'
+      - 'sif/src/Aeat/FiscalInvoiceMetadata.php'
+      - 'sif/src/Repository/InvoiceRepository.php'
+      - 'sif/src/Repository/PaymentRepository.php'
+      - 'sif/tests/run-invoice-fiscal-metadata-projection-no-db.php'
+      - 'sif/scripts/reconcile-invoice-projections.php'
       - '.github/workflows/uc023-installment-invoicing-pure.yml'
   workflow_dispatch:
 
@@ -68,6 +78,15 @@ jobs:
           php -l sif/tests/run-uc023-invoice-per-installment-pure.php
           php -l sif/tests/run-uc023-discount-installments-pure.php
           php -l sif/tests/run-uc023-discount-usoc-model-pure.php
+      - name: SIF fiscal projection PHP syntax
+        run: |
+          php -l sif/src/Aeat/FiscalInvoiceMetadata.php
+          php -l sif/src/Repository/InvoiceRepository.php
+          php -l sif/src/Repository/PaymentRepository.php
+          php -l sif/scripts/reconcile-invoice-projections.php
+          php -l sif/tests/run-invoice-fiscal-metadata-projection-no-db.php
+      - name: Immutable fiscal metadata and payment date contract
+        run: php sif/tests/run-invoice-fiscal-metadata-projection-no-db.php
       - name: Receipt and fiscal installment policy
         run: php sif/tests/run-uc023-invoice-per-installment-pure.php
       - name: Discount proration and invoice payload

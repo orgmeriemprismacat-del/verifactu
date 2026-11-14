@@ -269,6 +269,35 @@ final class PaymentRepository
 
         $db->prepare('UPDATE factura SET ESTAT_COBRAMENT = ? WHERE UUID_FACTURA = ?')
             ->execute([$status, $uuidFactura]);
+
+        // DATA_PAGAMENT is the first full cash settlement timestamp, NOT the
+        // date of a partial installment, refund, accounting compensation, or
+        // worker execution. Each movement keeps its own DATA_MOVIMENT.
+        // Preserve an already established payment date on later refunds/replays.
+        if (in_array($status, ['PAID', 'OVERPAID'], true)) {
+            $db->prepare(
+                "UPDATE factura AS f
+                 INNER JOIN (
+                     SELECT pa.UUID_FACTURA,
+                            COALESCE(SUM(CASE
+                                WHEN pt.TIPUS_MOVIMENT = 'CHARGE' THEN pa.IMPORT_ASSIGNAT
+                                WHEN pt.TIPUS_MOVIMENT = 'REFUND' THEN -pa.IMPORT_ASSIGNAT
+                                ELSE 0
+                            END), 0) AS NET_CASH,
+                            MAX(CASE WHEN pt.TIPUS_MOVIMENT = 'CHARGE'
+                                THEN pt.DATA_MOVIMENT END) AS LAST_CHARGE_AT
+                     FROM payment_allocation AS pa
+                     INNER JOIN payment_transaction AS pt
+                         ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
+                     WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED'
+                     GROUP BY pa.UUID_FACTURA
+                 ) AS cash ON cash.UUID_FACTURA = f.UUID_FACTURA
+                 SET f.DATA_PAGAMENT = cash.LAST_CHARGE_AT
+                 WHERE f.UUID_FACTURA = ? AND f.DATA_PAGAMENT IS NULL
+                   AND f.TOTAL > 0 AND cash.LAST_CHARGE_AT IS NOT NULL
+                   AND cash.NET_CASH >= f.TOTAL"
+            )->execute([$uuidFactura, $uuidFactura]);
+        }
     }
 
     private function sumAllocationsByMovementTypes(\PDO $db, string $uuidFactura, array $movementTypes): string

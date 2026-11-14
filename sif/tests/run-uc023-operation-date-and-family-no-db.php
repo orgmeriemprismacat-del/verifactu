@@ -83,7 +83,16 @@ $spy = new OperationDateSpyPDO();
 $uuid = '11111111-1111-4111-8111-111111111111';
 $writer->invoke(
     $invoice, $spy, $payload, $uuid, 2026, 123, 'A2026/000123', $issue,
-    ['invoice' => ['operation_date' => '2026-11-12']]
+    ['invoice' => ['operation_date' => '2026-11-12']],
+    [
+        'issuer_nif' => 'G00000000',
+        'issuer_name' => 'Associacio Exemple',
+        'description' => 'Bestreta curs',
+        'sif_code' => 'PM',
+        'sif_version' => 'test',
+        'producer_nif' => 'G00000000',
+        'generated_timezone' => 'Europe/Madrid (+01:00)',
+    ]
 );
 
 if (preg_match('/INSERT INTO factura\s*\((.*?)\)\s*VALUES\s*\((.*?)\)/s', $spy->sql, $parts) !== 1) {
