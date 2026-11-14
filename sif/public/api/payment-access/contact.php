@@ -1,0 +1,168 @@
+<?php
+declare(strict_types=1);
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\PaymentAccessOtpService;
+
+require dirname(__DIR__, 3) . '/src/autoload.php';
+header('Cache-Control: private, no-store, max-age=0');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    JsonResponse::send(['ok'=>false, 'error'=>'Method not allowed'], 405);
+    return;
+}
+try {
+    PaymentAccessOtpService::assertEnabled();
+    $raw = file_get_contents('php://input');
+    if (!is_string($raw) || strlen($raw) < 2 || strlen($raw) > 4096) {
+        throw SifException::validation('Invalid contact command');
+    }
+    $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    $db = ConnectionFactory::make($config);
+    $internal = (array) ($config['internal_api'] ?? []);
+    $actor = (new InternalApiAuthenticator(
+        $db, new InternalApiRequestRepository(),
+        (string) ($internal['key_id'] ?? ''), (string) ($internal['secret'] ?? ''),
+        (int) ($internal['max_clock_skew_seconds'] ?? 300)
+    ))->authenticate($_SERVER, $raw, 'POST', '/api/payment-access/contact.php');
+    $roles = array_map('strtoupper', (array) ($actor['roles'] ?? []));
+    if (!in_array('INTRANET_PAYMENT_LINK_REVOCATION_GRANTED', $roles, true)
+        || in_array('PAYMENT_CHANNEL', $roles, true)) {
+        throw SifException::forbidden('Secretary finance write permission required');
+    }
+
+    $command = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+    if (!is_array($command)
+        || !in_array($command['action'] ?? null, ['READ', 'SET', 'REVOKE'], true)
+        || !is_int($command['id_insc'] ?? null) || $command['id_insc'] <= 0) {
+        throw SifException::validation('Invalid payer contact scope');
+    }
+    $id = $command['id_insc'];
+    $legacy = ConnectionFactory::makeLegacy($config);
+    $stmt = $legacy->prepare(
+        "SELECT IDPAG, TIPUS_INSC, `INSC CURS`
+         FROM inscripcions WHERE ID = ? LIMIT 2"
+    );
+    $stmt->execute([$id]);
+    $enrollments = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (count($enrollments) !== 1
+        || (($enrollments[0]['TIPUS_INSC'] ?? null) === 'T')
+        || !in_array((string) $enrollments[0]['INSC CURS'], ['0','1','M'], true)
+        || (int) $enrollments[0]['IDPAG'] <= 0) {
+        throw SifException::conflict('Not a unique payable course enrollment');
+    }
+    $idpag = (int) $enrollments[0]['IDPAG'];
+    $siblings = $legacy->prepare('SELECT COUNT(*) FROM inscripcions WHERE IDPAG = ?');
+    $siblings->execute([$idpag]);
+    if ((int) $siblings->fetchColumn() !== 1) {
+        throw SifException::conflict('Payment order is shared by more than one enrollment');
+    }
+    $statement = $db->prepare(
+        "SELECT UUID_AUTHORIZATION, PAYER_NAME, PAYER_EMAIL, STATUS, AUTHORIZED_BY,
+                CHANGE_REASON, CREATED_AT, REVOKED_AT, REVOKED_BY
+         FROM payment_access_contact WHERE SOURCE_TYPE='CURS' AND ID_INSC=?
+         ORDER BY CREATED_AT DESC, UUID_AUTHORIZATION DESC LIMIT 30"
+    );
+
+    $action = $command['action'];
+    if ($action !== 'READ') {
+        $reason = trim((string) ($command['reason'] ?? ''));
+        if ($reason === '' || strlen($reason) > 255) {
+            throw SifException::validation('Reason for contact change is required');
+        }
+        $payerName = null;
+        $email = null;
+        if ($action === 'SET') {
+            if (!is_string($command['payer_name'] ?? null)
+                || !is_string($command['payer_email'] ?? null)) {
+                throw SifException::validation('Name and email are required');
+            }
+            $payerName = trim($command['payer_name']);
+            $email = strtolower(trim($command['payer_email']));
+            if (preg_match_all('/./us', $payerName) < 2 || strlen($payerName) > 150
+                || preg_match('/[\x00-\x1F\x7F<>]/', $payerName)
+                || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+                || strlen($email) > 254) {
+                throw SifException::validation('Invalid payer name or address');
+            }
+        }
+        // Serialize all contact changes within one enrollment, not the fiscal ledger.
+        $lockName = 'prisma:payment-otp:' . $id;
+        $lock = $db->prepare('SELECT GET_LOCK(?, 3)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            throw SifException::conflict('Contact update is busy');
+        }
+        try {
+            $db->beginTransaction();
+            $db->prepare(
+                "UPDATE payment_access_contact SET STATUS='REVOKED',
+                   REVOKED_AT=UTC_TIMESTAMP(6), REVOKED_BY=?
+                 WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS='ACTIVE'"
+            )->execute([(string) $actor['actor_id'], $id]);
+            $db->prepare(
+                "UPDATE payment_access_challenge
+                 SET STATUS='INVALIDATED', INVALIDATED_AT=UTC_TIMESTAMP(6)
+                 WHERE SOURCE_TYPE='CURS' AND ID_INSC=?
+                   AND STATUS IN ('PREPARING','SENDING','SENT')"
+            )->execute([$id]);
+            $uuid = null;
+            if ($action === 'SET') {
+                $uuid = (new UuidGenerator())->generate();
+                $db->prepare(
+                    "INSERT INTO payment_access_contact
+                     (UUID_AUTHORIZATION,SOURCE_TYPE,ID_INSC,IDPAG,PAYER_NAME,PAYER_EMAIL,
+                      EMAIL_SHA256,AUTHORIZED_BY,CHANGE_REASON,STATUS)
+                     VALUES (?, 'CURS', ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')"
+                )->execute([$uuid, $id, $idpag, $payerName, $email,
+                    hash('sha256', $email), (string) $actor['actor_id'], $reason]);
+            }
+            $db->prepare(
+                'INSERT INTO payment_access_audit
+                 (EVENT_CODE,SOURCE_TYPE,ID_INSC,IDPAG,UUID_AUTHORIZATION,ACTOR_TYPE,ACTOR_ID,RECIPIENT_SHA256)
+                 VALUES (?, \'CURS\', ?, ?, ?, \'SECRETARIA\', ?, ?)'
+            )->execute([$action === 'SET' ? 'CONTACT_CHANGED' : 'CONTACT_REVOKED',
+                $id, $idpag, $uuid, (string) $actor['actor_id'],
+                $email === null ? null : hash('sha256', $email)]);
+            $db->commit();
+        } catch (Throwable $error) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $error;
+        } finally {
+            $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+        }
+    }
+    $statement->execute([$id]);
+    $contactHistory = $statement->fetchAll(PDO::FETCH_ASSOC);
+    // Each code request freezes the *actual planned recipient*; later contact
+    // changes never rewrite old snapshots. SMTP_ACCEPTED is not inbox delivery.
+    $deliveries = $db->prepare(
+        "SELECT UUID_CHALLENGE, RECIPIENT_EMAIL_SNAPSHOT, STATUS,
+                CREATED_AT, SMTP_ATTEMPTED_AT, SMTP_DESTINATION_EMAIL,
+                SMTP_ACCEPTED_AT, VERIFIED_AT
+         FROM payment_access_challenge
+         WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND IDPAG=?
+         ORDER BY CREATED_AT DESC, UUID_CHALLENGE DESC LIMIT 50"
+    );
+    $deliveries->execute([$id, $idpag]);
+    JsonResponse::send(['ok'=>true,'result'=>[
+        'id_insc'=>$id,'idpag'=>$idpag,
+        'history'=>$contactHistory, 'deliveries'=>$deliveries->fetchAll(PDO::FETCH_ASSOC),
+        'changed'=>$action !== 'READ'
+    ]]);
+} catch (Throwable $error) {
+    if ($error instanceof JsonException) {
+        JsonResponse::send(['ok'=>false, 'error'=>'Invalid JSON'], 422);
+    } elseif ($error instanceof SifException) {
+        JsonResponse::fromThrowable($error);
+    } else {
+        JsonResponse::send(['ok'=>false, 'error'=>'Contact administration unavailable'], 503);
+    }
+}

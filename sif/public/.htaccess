@@ -36,6 +36,11 @@ RewriteRule ^maintenance/ - [R=404,END]
 RewriteRule ^(?:api|sif|maintenance)/ - [L]
 RewriteRule ^robots\.txt$ - [END]
 
+# UC-1764: DEV signed backoffice API must reach its physical PHP gateway.
+# All authorization, environment and role checks remain inside that endpoint.
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^api/payment-access/contact\.php$ - [END]
+
 # Native UC130 read-only launch adapter keeps its own DEV/TEST feature gate.
 RewriteRule ^uc130-checkout\.php$ - [END]
 

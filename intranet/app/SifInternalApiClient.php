@@ -163,6 +163,18 @@ class SifInternalApiClient
         $this->assertSecureUrl($this->invoiceIssueUrl);
     }
 
+    /**
+     * UC-1764: secretary-only payer contact CRUD with HMAC actor/ACL binding.
+     * Only this signed backend route may update SIF payer contacts.
+     */
+    public function managePaymentAccessContact(string $actorId, array $roles, array $request): array
+    {
+        $path = '/api/payment-access/contact.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $request);
+    }
+
     public function manageGroupSchoolPayer(string $actorId, array $roles, array $request): array
     {
         $path = trim((string) (getenv('SIF_INTERNAL_GROUP_SCHOOL_ADMIN_SIGNED_PATH')
