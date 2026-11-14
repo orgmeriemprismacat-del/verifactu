@@ -1,3 +1,8 @@
+## 2026-11-14 · DEC-PAY-COOKIE-431-2026-11-14-01 — Neteja de cookies PAY, sense canviar URL
+
+**ACORD FUNCIONAL:** conservar les URL originals i eliminar cookies quan es deixen d'utilitzar. **REAPLICACIÓ ACORDADA 14/11/2026:** expiració de la cookie individual en la primera lectura AJAX i TTL de 15 minuts si no es consumeix. [Decisió](DEC-PAY-COOKIE-431-2026-11-14-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-COOKIE-431-2026-11-14.md). La PR #1765 es va revertir temporalment i s'ha autoritzat a recuperar-ne el codi; proves HTTP, desplegament i validació del resultat al TPV pendents.
+
+
 ## 2026-11-14 · DEC-SIF-FACTURA-PROJECCIONS-2026-11-14-01 — Metadades fiscals i DATA_PAGAMENT
 
 **ACORDADA per la responsable («aplica»):** completar les columnes de projecció `factura` i `factura_registres` amb els valors exactes de l'ALTA immutable, i `DATA_PAGAMENT` en liquidacions íntegres confirmades per moviments de cobrament, preservant pagaments parcials, compensacions, devolucions i reintents al ledger. El desfasament Madrid d'hivern/estiu es guarda sense recalcular el snapshot. Reconciliació de les nou factures de PAY-DEV només amb comprovació de hash, dry-run, control de conflictes i aprovació explícita abans de qualsevol UPDATE. **No es toca DATA_OPERACIO de #1761, ni HASH_FACT, ni XML/JSON AEAT, ni PDFs.** No es declara fusió ni desplegament fins a proves MySQL8 i acceptació DEV. [Decisió completa](DEC-SIF-FACTURA-PROJECCIONS-2026-11-14-01.md).
