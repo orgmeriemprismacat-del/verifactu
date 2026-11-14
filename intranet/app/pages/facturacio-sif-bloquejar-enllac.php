@@ -43,78 +43,127 @@ try {
 
     ob_start();
     ?>
-<section class="payment-link-card" id="payment-link-admin"
+<section id="payment-link-admin" class="prisma-payment-link-admin w-100"
   data-api="/ajax/facturacio/sifBloquejarEnllacPagament.php"
   data-csrf="<?= $csrf ?>"
   data-link-enabled="<?= getenv('SIF_WITHDRAWAL_DEBT_LINK_ISSUANCE_ENABLED') === '1' ? '1' : '0' ?>">
-<h2>Anul·lar un enllaç de pagament</h2>
-<p class="payment-link-intro">Només anul·la l'autorització de pagament de la inscripció original. No elimina deutes, factures ni cobraments confirmats.</p>
-<form id="payment-link-admin-form" autocomplete="off">
-<label>ID de la inscripció del curs original
-<input name="id_insc" id="id_insc" type="number" min="1" step="1" required value="<?= $id ?: '' ?>">
-</label>
-<label>IDPAG de l'enllaç antic
-<input name="idpag" id="idpag" type="number" min="1" step="1" required value="<?= $idpag ?: '' ?>">
-</label>
-<label>Motiu
-<select name="reason_code" id="reason_code" required>
-<option value="">Selecciona un motiu</option>
-<option value="WITHDRAWAL">Baixa del curs original (requereix DATA_BAIXA registrada)</option>
-<option value="COURSE_CHANGE">Canvi de curs</option>
-<option value="ADMIN_INVALIDATION">Anul·lació administrativa</option>
-</select>
-</label>
-<button id="preview-link" type="button">Verificar inscripció i IDPAG</button>
-<p id="preview-result" role="status" aria-live="polite"></p>
-<label class="confirm">
-<input id="confirm-link" type="checkbox" required disabled>
-Confirmo que vull invalidar aquest enllaç antic. Sé que no s’anul·la el deute ni una factura ja emesa.
-</label>
-<button id="block-link" type="submit" disabled>Confirmar l'anul·lació de l'enllaç</button>
-<p id="block-result" role="status" aria-live="polite"></p>
-</form>
 
-<section aria-labelledby="debt-original-title">
-<h2 id="debt-original-title">Deute del curs original després d'una baixa</h2>
-<p>Aquesta consulta revisa una única factura original vigent i els seus cobraments.
-Si hi ha rectificacions, devolucions, crèdits, cobraments compartits o dades
-incompletes, es bloqueja i requereix conciliació. No es pot cobrar des d'aquesta pantalla.</p>
-<button id="preview-debt" type="button">Previsualitzar el deute del curs original</button>
-<p id="debt-preview-result" role="status" aria-live="polite"></p>
-<label class="confirm">
-<input id="confirm-debt" type="checkbox" disabled>
-Entenc que només es prepara un expedient intern: encara no genera cap enllaç cobrable,
-ordre Redsys, factura o càrrec.
-</label>
-<button id="prepare-debt" type="button" disabled>Preparar expedient (no cobrable)</button>
-<p id="debt-prepare-result" role="status" aria-live="polite"></p>
-<div id="withdrawn-link-publish-area" hidden>
-<label class="confirm">
-<input id="confirm-publication" type="checkbox">
-Confirmo que aquest pendent correspon a la factura original indicada,
-que la secretaria ha autoritzat enviar un nou enllaç al pagador
-i que l'enllaç caducarà sense reactivar-ne l'antic.
-</label>
-<button id="publish-debt-link" type="button" disabled>Publicar nou enllaç de pagament</button>
-<p id="published-debt-url" role="status" aria-live="polite"></p>
-</div>
-<section aria-labelledby="cancel-new-link-title">
-<h3 id="cancel-new-link-title">Anul·lar un enllaç nou de baixa</h3>
-<p>Indica l'identificador de l'expedient original. No s'anul·la cap deute,
-factura o cobrament bancari existent.</p>
-<label>UUID de l'expedient de deute
-<input type="text" id="cancel-new-link-uuid" maxlength="36" autocomplete="off">
-</label>
-<label class="confirm">
-<input type="checkbox" id="confirm-cancel-new-link">
-Confirmo l'anul·lació d'aquesta autorització de cobrament.
-</label>
-<button type="button" id="cancel-new-link" disabled>Anul·lar nou enllaç</button>
-<p id="cancel-new-link-result" role="status" aria-live="polite"></p>
+  <div class="card card-blau mt-5 w-100 payment-link-section">
+    <div class="d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header">
+      <h2 id="payment-link-title" class="title font-weight-bold text-center py-3 mb-0 d-flex justify-content-center align-items-center">
+        ANUL·LAR ENLLAÇ DE PAGAMENT
+        <i class="material-icons ms-2" aria-hidden="true">link_off</i>
+      </h2>
+    </div>
+    <div class="card-body px-2 px-md-4 py-3 w-100">
+      <p class="payment-link-intro text-center mx-auto mb-3">
+        Aquesta operació anul·la l'autorització de pagament de la inscripció original.
+        No elimina deutes, factures ni cobraments confirmats.
+      </p>
+
+      <form id="payment-link-admin-form" autocomplete="off" class="w-100">
+        <div class="apartat payment-link-fields d-flex flex-column justify-content-center align-items-center w-100 my-2">
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="id_insc">ID DE LA INSCRIPCIÓ DEL CURS ORIGINAL</label>
+            <input id="id_insc" name="id_insc" class="form-control" type="number" min="1" step="1" required value="<?= $id ?: '' ?>">
+          </div>
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="idpag">IDPAG DE L'ENLLAÇ ANTIC</label>
+            <input id="idpag" name="idpag" class="form-control" type="number" min="1" step="1" required value="<?= $idpag ?: '' ?>">
+          </div>
+          <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+            <label for="reason_code">MOTIU</label>
+            <select id="reason_code" name="reason_code" class="form-control" required>
+              <option value="">Selecciona un motiu</option>
+              <option value="WITHDRAWAL">Baixa del curs original (requereix DATA_BAIXA registrada)</option>
+              <option value="COURSE_CHANGE">Canvi de curs</option>
+              <option value="ADMIN_INVALIDATION">Anul·lació administrativa</option>
+            </select>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 payment-link-actions">
+          <button id="preview-link" class="boto-blau px-4 py-2" type="button">Verificar inscripció i IDPAG</button>
+        </div>
+        <p id="preview-result" class="payment-link-status" role="status" aria-live="polite"></p>
+        <label class="label lightBlue confirm payment-link-confirm mx-auto">
+          <input id="confirm-link" type="checkbox" required disabled>
+          <span>Confirmo que vull invalidar aquest enllaç antic. Sé que no s'anul·la el deute ni una factura ja emesa.</span>
+        </label>
+        <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 payment-link-actions">
+          <button id="block-link" class="boto-blau px-4 py-2" type="submit" disabled>Confirmar l'anul·lació de l'enllaç</button>
+        </div>
+        <p id="block-result" class="payment-link-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <section class="card card-blau mt-5 w-100 payment-link-section" aria-labelledby="debt-original-title">
+    <div class="d-flex flex-column justify-content-center align-items-center w-100 text-center border-bottom card-header">
+      <h2 id="debt-original-title" class="title font-weight-bold text-center py-3 mb-0">
+        DEUTE DEL CURS ORIGINAL DESPRÉS D'UNA BAIXA
+      </h2>
+    </div>
+    <div class="card-body px-2 px-md-4 py-3 w-100">
+      <p class="payment-link-description">
+        Aquesta consulta revisa una única factura original vigent i els seus cobraments.
+        Si hi ha rectificacions, devolucions, crèdits, cobraments compartits o dades incompletes,
+        es bloqueja i requereix conciliació. No es pot cobrar des d'aquesta pantalla.
+      </p>
+      <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 payment-link-actions">
+        <button id="preview-debt" class="boto-blau px-4 py-2" type="button">Previsualitzar el deute del curs original</button>
+      </div>
+      <p id="debt-preview-result" class="payment-link-status" role="status" aria-live="polite"></p>
+      <label class="label lightBlue confirm payment-link-confirm mx-auto">
+        <input id="confirm-debt" type="checkbox" disabled>
+        <span>Entenc que només es prepara un expedient intern: encara no genera cap enllaç cobrable, ordre Redsys, factura o càrrec.</span>
+      </label>
+      <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 payment-link-actions">
+        <button id="prepare-debt" class="boto-blau px-4 py-2" type="button" disabled>Preparar expedient (no cobrable)</button>
+      </div>
+      <p id="debt-prepare-result" class="payment-link-status" role="status" aria-live="polite"></p>
+
+      <div id="withdrawn-link-publish-area" class="payment-link-publish" hidden>
+        <label class="label lightBlue confirm payment-link-confirm mx-auto">
+          <input id="confirm-publication" type="checkbox">
+          <span>Confirmo que aquest pendent correspon a la factura original indicada,
+            que la secretaria ha autoritzat enviar un nou enllaç al pagador
+            i que l'enllaç caducarà sense reactivar-ne l'antic.</span>
+        </label>
+        <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 payment-link-actions">
+          <button id="publish-debt-link" class="boto-blau px-4 py-2" type="button" disabled>Publicar nou enllaç de pagament</button>
+        </div>
+        <p id="published-debt-url" class="payment-link-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <hr class="payment-link-divider" aria-hidden="true">
+      <section class="apartat d-flex flex-column justify-content-center align-items-center w-100 payment-link-subsection" aria-labelledby="cancel-new-link-title">
+        <h3 id="cancel-new-link-title" class="titol-apartat d-flex font-weight-bold justify-content-center mt-3 mb-3">
+          ANUL·LAR UN ENLLAÇ NOU DE BAIXA
+        </h3>
+        <p class="payment-link-description">
+          Indica l'identificador de l'expedient original. No s'anul·la cap deute, factura o cobrament bancari existent.
+        </p>
+        <div class="form-group field-wrap position-relative mb-0 p-1 w-100">
+          <label for="cancel-new-link-uuid">UUID DE L'EXPEDIENT DE DEUTE</label>
+          <input id="cancel-new-link-uuid" class="form-control" type="text" maxlength="36" autocomplete="off">
+        </div>
+        <label class="label lightBlue confirm payment-link-confirm mx-auto">
+          <input id="confirm-cancel-new-link" type="checkbox">
+          <span>Confirmo l'anul·lació d'aquesta autorització de cobrament.</span>
+        </label>
+        <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 my-3 payment-link-actions">
+          <button id="cancel-new-link" class="boto-blau px-4 py-2" type="button" disabled>Anul·lar nou enllaç</button>
+        </div>
+        <p id="cancel-new-link-result" class="payment-link-status" role="status" aria-live="polite"></p>
+      </section>
+      <p class="payment-link-footnote text-center mx-auto mb-0">
+        No utilitzis aquesta pantalla per traspassar un grup a una escola:
+        aquesta operació ha de ser atòmica i està pendent.
+      </p>
+    </div>
+  </section>
 </section>
-</section>
-<p>No utilitzis aquesta pantalla per traspassar un grup a una escola: aquesta operació ha de ser atòmica i està pendent.</p>
-</section>
+
     <?php
     $content = (string) ob_get_clean();
     $reader = new ConnexioIntranet();

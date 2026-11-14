@@ -1,17 +1,175 @@
-/* Page-local styles: never override the authenticated PrisMa intranet shell. */
-#payment-link-admin{max-width:960px;margin:0 auto;padding:0;background:transparent}
-#payment-link-admin .payment-link-intro{margin:.25rem 0 1.25rem;line-height:1.6}
-#payment-link-admin.payment-link-card{border:1px solid #e7ecf2;border-radius:12px;background:#fff;padding:clamp(1rem,2.5vw,2rem);margin-bottom:1.25rem}
-#payment-link-admin .payment-link-card h2{font-size:1.3rem;color:#204b8d;font-weight:700;margin:0 0 .65rem}
-#payment-link-admin .payment-link-card h3{font-size:1.12rem;color:#204b8d;margin:1.35rem 0 .55rem}
-#payment-link-admin p{line-height:1.6}
-#payment-link-admin form{display:grid;gap:1.1rem;margin:1.2rem 0}
-#payment-link-admin label{display:grid;gap:.4rem;font-weight:600}
-#payment-link-admin input[type=number],#payment-link-admin input[type=text],#payment-link-admin select{font:inherit;border:1px solid #bac8d8;border-radius:8px;padding:.68rem .8rem;width:100%;max-width:100%;background:#fff}
-#payment-link-admin button{font:inherit;font-weight:600;background:#204b8d;color:#fff;border:0;border-radius:8px;padding:.7rem 1rem;cursor:pointer;justify-self:start}
-#payment-link-admin button:disabled{opacity:.55;cursor:not-allowed}
-#payment-link-admin .confirm{display:flex;align-items:flex-start;font-weight:400;gap:.65rem}
-#payment-link-admin input[type=checkbox]{width:19px;height:19px;flex:none}
-#payment-link-admin [role=status]{min-height:1.5em;overflow-wrap:anywhere}
-#payment-link-admin button:focus-visible,#payment-link-admin input:focus-visible,#payment-link-admin select:focus-visible{outline:3px solid #c68a22;outline-offset:3px}
-@media(max-width:600px){#payment-link-admin button{width:100%;justify-self:stretch}}
+/*
+ * UC-006/021: the standard PrisMa "card-blau + apartat + form-control +
+ * boto-blau" components are supplied by general.min.css and forms.min.css.
+ * Everything below is deliberately scoped to this page, never the shell.
+ */
+#content-page #payment-link-admin{
+  max-width:1100px;
+  margin:3.2rem auto 2.5rem;
+  color:var(--darkGray1,#445366);
+}
+#content-page #payment-link-admin>.card,
+#content-page #payment-link-admin>.payment-link-section{
+  overflow:visible;
+  min-height:0;
+}
+#content-page #payment-link-admin .card-header h2{
+  margin:0;
+  line-height:1.3;
+}
+#content-page #payment-link-admin .card-body{
+  text-align:left;
+}
+#content-page #payment-link-admin .card-body p{
+  text-align:left;
+}
+#content-page #payment-link-admin .payment-link-intro{
+  max-width:850px;
+  font-size:.94rem;
+  line-height:1.65;
+  text-align:center;
+}
+#content-page #payment-link-admin .payment-link-description{
+  max-width:930px;
+  margin:.45rem auto 1rem;
+  font-size:.91rem;
+  line-height:1.6;
+}
+#content-page #payment-link-admin .payment-link-fields,
+#content-page #payment-link-admin .payment-link-subsection{
+  max-width:900px;
+  margin-inline:auto;
+}
+#content-page #payment-link-admin .apartat .form-group{
+  margin-bottom:.55rem!important;
+}
+#content-page #payment-link-admin .apartat .form-group label{
+  font-size:.88rem;
+  color:var(--darkGray1,#445366);
+}
+#content-page #payment-link-admin .apartat .form-group .form-control{
+  min-height:38px;
+  border:0;
+  border-bottom:1px solid var(--lightGray2,#cbd2dc);
+  border-radius:0;
+  box-shadow:none;
+  background:var(--white,#fff);
+  padding:.4rem .55rem;
+  font:inherit;
+  font-size:.94rem;
+}
+#content-page #payment-link-admin .apartat .form-group select.form-control{
+  display:block;
+  height:auto;
+  padding-right:1.5rem;
+}
+#content-page #payment-link-admin .apartat .form-group .form-control:focus{
+  border-bottom:2px solid var(--blauPrisma,#496baa);
+  outline:2px solid transparent;
+  box-shadow:none;
+}
+#content-page #payment-link-admin .payment-link-actions{
+  gap:.7rem;
+  margin:1rem auto;
+}
+#content-page #payment-link-admin .payment-link-actions .boto-blau{
+  min-height:38px;
+  font-weight:600;
+  white-space:normal;
+  line-height:1.35;
+  text-align:center;
+}
+#content-page #payment-link-admin .payment-link-actions .boto-blau:disabled{
+  cursor:not-allowed;
+  color:var(--gray1,#65758a);
+  background:var(--lightGray2,#dce3ed);
+  box-shadow:none;
+}
+#content-page #payment-link-admin .payment-link-actions .boto-blau:disabled:before{
+  display:none;
+}
+#content-page #payment-link-admin .payment-link-confirm{
+  display:flex;
+  position:static;
+  transform:none;
+  align-items:flex-start;
+  justify-content:flex-start;
+  gap:.7rem;
+  max-width:850px;
+  width:100%;
+  margin:1.15rem auto .5rem;
+  padding:.7rem .9rem;
+  font-size:.86rem;
+  font-weight:400;
+  line-height:1.55;
+  text-align:left;
+  text-transform:none;
+  border-radius:4px;
+  cursor:pointer;
+}
+#content-page #payment-link-admin .payment-link-confirm input[type="checkbox"]{
+  position:static;
+  flex:none;
+  width:17px;
+  height:17px;
+  margin:.15rem 0 0;
+  accent-color:var(--blauPrisma,#496baa);
+}
+#content-page #payment-link-admin .payment-link-status{
+  max-width:850px;
+  margin:.35rem auto .8rem;
+  padding:.65rem .85rem;
+  overflow-wrap:anywhere;
+  border-left:3px solid var(--blauPrisma,#496baa);
+  border-radius:3px;
+  background:var(--lightBlue1,#eef4fa);
+  color:var(--blauFosc2,#22488c);
+  font-size:.86rem;
+  line-height:1.5;
+}
+#content-page #payment-link-admin .payment-link-status:empty{
+  display:none;
+}
+#content-page #payment-link-admin .payment-link-divider{
+  max-width:95%;
+  margin:1.6rem auto 1.2rem;
+  border:0;
+  border-top:1px solid var(--lightGray2,#d6dce5);
+  opacity:1;
+}
+#content-page #payment-link-admin .payment-link-subsection h3.titol-apartat{
+  color:var(--blauPrisma,#496baa);
+  font-size:1rem;
+  text-transform:uppercase;
+}
+#content-page #payment-link-admin .payment-link-footnote{
+  max-width:880px;
+  padding:1rem .8rem .1rem;
+  color:var(--gray2,#65758a);
+  font-size:.78rem;
+  line-height:1.5;
+  text-align:center;
+}
+#content-page #payment-link-admin .payment-link-publish[hidden]{
+  display:none!important;
+}
+@media(max-width:700px){
+  #content-page #payment-link-admin{margin:3.4rem auto 1.5rem}
+  #content-page #payment-link-admin .apartat .form-group{
+    flex-direction:column;
+    align-items:stretch;
+  }
+  #content-page #payment-link-admin .apartat .form-group label,
+  #content-page #payment-link-admin .apartat .form-group .form-control{
+    width:100%;
+    text-align:left;
+    padding-right:0;
+    margin-bottom:.4rem;
+  }
+  #content-page #payment-link-admin .payment-link-actions{
+    flex-direction:column;
+  }
+  #content-page #payment-link-admin .payment-link-actions .boto-blau{
+    max-width:100%;
+  }
+}

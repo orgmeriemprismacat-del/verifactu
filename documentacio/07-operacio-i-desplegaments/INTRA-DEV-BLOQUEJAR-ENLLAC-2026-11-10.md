@@ -45,6 +45,14 @@ Comprovació:
 
 El preflight SIF d'abans retornava tres taules PRESENT/InnoDB però zero files per a COLUMNS i STATISTICS. No concloure que les taules són buides o incorrectes: executar la versió actual de `sif/database/diagnostics/2026_11_10_payment_link_revocation_preflight_readonly.sql`, ara amb `TABLE_SCHEMA='sif_dev'` i `SHOW FULL COLUMNS / SHOW INDEX` directes. Si les consultes directes també són buides, revisar el compte i els privilegis de MySQL.
 
+## Paritat visual amb la intranet PrisMa (13/11/2026)
+
+- La integració de navegació de #1712 no completava la paritat visual: `#payment-link-admin` feia servir una targeta i controls CSS propis amb colors fixos, i el selector `.payment-link-card h2` no coincidia amb el mateix element arrel. Els formularis tampoc carregaven el CSS històric `forms.min.css`.
+- Sense alterar cap operació, la vista s'adapta a `card card-blau`, `card-header`, `card-body`, `apartat`, `form-group`, `form-control`, `titol-apartat`, `label lightBlue` i `boto-blau`, com l'apartat `Developer → Gestionar accessos`. La pàgina reutilitza la mateixa barra lateral i capçalera de `IntranetDevHome`.
+- El CSS nou és **exclusiu de** `#payment-link-admin`; `forms.min.css` es carrega només per la pantalla de pagaments i el gestor d'accessos. Manté els IDs i contractes de JS, selectors, tokens CSRF, estats `disabled`, `hidden` i controls de confirmació.
+- Desplegament DEV de la paritat visual: `intranet/app/pages/facturacio-sif-bloquejar-enllac.php`, `intranet/public/css/sif-payment-link-admin.css`, `intranet/app/IntranetDevAccess.php` i les dependències preexistents de #1674/#1712. Cap SQL nou i cap canvi a SIF.
+- Fer prova visual real en ordinador i mòbil, i comparar amb `Developer/gestionar-accessos` (capçalera blava, formularis i botons); comprovar les previsualitzacions, controls desactivats i els resultats AJAX sense executar bloquejos sobre enllaços reals. La revisió estàtica no acredita la vista al hosting.
+
 ## Proves HTTP i MySQL que faltaran
 
 - Com a usuari amb permís: la pàgina s'obre amb el mateix menú lateral, header i CSS de la intranet; el preflight per un ID_INSC + IDPAG de prova retorna identitat coincident i no modifica res.
