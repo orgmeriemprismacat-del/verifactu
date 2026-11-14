@@ -48,6 +48,39 @@ check(!/error_log\([^;]*\$_GET|error_log\([^;]*\$_POST|error_log\([^;]*\$encr/.t
   'no URL bearer, POST body or token is logged');
 check(!/error_log\([^;]*\$e->getMessage\(\)/.test(canonical),
   'untrusted exception message and SQL text are never logged');
+check(canonical.includes("' site=' . $origin . ' line=' . $originLine"),
+  'private failure log includes allowlisted source basename and line');
+check(canonical.includes("basename((string) $e->getFile())") &&
+      canonical.includes("in_array($originName, $safeFiles, true)"),
+  'private source location is basename-only and allowlisted');
+check(canonical.includes("if ($e instanceof Error)") &&
+      canonical.includes("'LEGACY_PREPARE_FALSE'"),
+  'a legacy false mysqli prepare is diagnosed without raw SQL');
+check(canonical.includes("'UNDEFINED_FUNCTION'") &&
+      canonical.includes("'MISSING_CLASS'") &&
+      canonical.includes("'UNDEFINED_METHOD'"),
+  'PHP Error classification uses only fixed reason codes');
+check(!canonical.includes("error_log($e->getFile()") &&
+      !canonical.includes("error_log($e->getMessage()"),
+  'private absolute source paths and untrusted messages remain unlogged');
+
+const courseSource = fs.readFileSync(path.join(root, 'web/app/Curs.php'), 'utf8');
+const coursePrivate = fs.readFileSync(
+  path.join(root, 'sif/private/checkout-release/Curs.php'), 'utf8');
+check(courseSource === coursePrivate,
+  'Curs PAY private and WEB canonical copies are byte-for-byte identical');
+const courseFallback = courseSource.indexOf("else $dates = '0=1';");
+const initialQuery = courseSource.indexOf('$consultaHoresPreu = "SELECT HORES, CURS_ESCOLAR');
+check(courseFallback > 0 && initialQuery > courseFallback,
+  'empty enrollment-days config becomes a false SQL predicate before original query');
+check(courseSource.includes("if ( $stmtHoresPreu->num_rows > 0 )") &&
+      courseSource.includes('else {\n            $cnsHoresLastEd'),
+  'original next-edition fallback still handles the no-open-offer path');
+check(release.files.filter(x=>x.path==='Curs.php').length===1,
+  'one Curs entry in private PAY manifest');
+check(release.files.find(x=>x.path==='Curs.php').sha256 ===
+      createHash('sha256').update(coursePrivate, 'utf8').digest('hex'),
+  'Curs private source matches SHA256 in release manifest');
 check(canonical.includes("if (!$stmt)") &&
   canonical.includes("'GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE'"),
   'failed key mysqli prepare is safely classified');
