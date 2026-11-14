@@ -19,13 +19,9 @@ $liveUrl = 'https://sis.redsys.es/sis/realizarPago';
 $check = static function (bool $condition, string $reason): void {
     if (!$condition) throw new RuntimeException($reason);
 };
-$mustReject = static function (callable $action, string $reason): void {
-    try {
-        $action();
-    } catch (RuntimeException) {
-        return;
-    }
-    throw new LogicException('Expected fail closed: ' . $reason);
+$checkTestOnly = static function (string $policy, string $reason) use ($testUrl, $liveUrl, $check): void {
+    $check(str_contains($policy, "form-action 'self' " . $testUrl . ';')
+        && !str_contains($policy, $liveUrl), $reason);
 };
 
 try {
@@ -39,8 +35,8 @@ try {
     $check(!str_contains($default, $liveUrl), 'DEV default must deny LIVE');
 
     putenv('SIF_REDSYS_DIAGNOSTIC_LIVE=1');
-    $mustReject(static fn() => PayBrowserPrivacy::policy('development'),
-        'flag without the exact gateway and host');
+    $checkTestOnly(PayBrowserPrivacy::policy('development'),
+        'incomplete flag keeps TEST-only CSP; guard must reject checkout');
 
     putenv('REDSYS_GATEWAY_URL=' . $liveUrl);
     putenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST=sis.redsys.es');
@@ -59,15 +55,15 @@ try {
     $check(!str_contains($production, $testUrl), 'PROD must deny TEST');
 
     $_SERVER['HTTP_HOST'] = 'pay-pre.prisma.cat';
-    $mustReject(static fn() => PayBrowserPrivacy::policy('development'), 'wrong host');
+    $checkTestOnly(PayBrowserPrivacy::policy('development'), 'wrong host keeps TEST-only CSP');
     $_SERVER['HTTP_HOST'] = 'pay-dev.prisma.cat';
 
     putenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST=sis-t.redsys.es');
-    $mustReject(static fn() => PayBrowserPrivacy::policy('development'), 'wrong expected host');
+    $checkTestOnly(PayBrowserPrivacy::policy('development'), 'wrong expected host keeps TEST-only CSP');
     putenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST=sis.redsys.es');
 
     putenv('REDSYS_GATEWAY_URL=' . $testUrl);
-    $mustReject(static fn() => PayBrowserPrivacy::policy('development'), 'wrong gateway URL');
+    $checkTestOnly(PayBrowserPrivacy::policy('development'), 'wrong gateway URL keeps TEST-only CSP');
 
     putenv('SIF_REDSYS_DIAGNOSTIC_LIVE=0');
     $off = PayBrowserPrivacy::policy('development');
