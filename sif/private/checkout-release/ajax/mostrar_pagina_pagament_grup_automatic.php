@@ -18,22 +18,32 @@ include PrismaWebLayout::path('Numero.php');
 include PrismaWebLayout::path('Edicio.php');
 include PrismaWebLayout::path('PagamentGrupAutomatic.php');
 
+// Only stable phase names may reach the private log. Never record a bearer,
+ // IDPAG, customer identity, credentials, request path, query or SQL text.
+$groupPaymentStage = 'ACCESS_TOKEN';
 try {
 	$encr = PayBrowserAccess::token('mostrar_pagina_pagament_grup_automatic.php');
+	$groupPaymentStage = 'WEB_DB_CONNECT';
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	$groupPaymentStage = 'ENCRYPTION_KEY_READ';
 
 	// Two simultaneous active key rows are a server-side ambiguity, not a
 	// customer token error. Read at most two and fail closed unless unique.
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2";
 	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
+	if (!$stmt) {
+		throw new RuntimeException('GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE', 503);
+	}
 	$tipusParam = 'keyEncriptar';
-	$stmt->execute();
 	$keyEncr = null;
-	$stmt->bind_result($keyEncr);
+	if (!$stmt->bind_param("s", $tipusParam) || !$stmt->execute()
+		|| !$stmt->bind_result($keyEncr)) {
+		$connexio->closeStmt();
+		throw new RuntimeException('GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE', 503);
+	}
 	$keyFound = $stmt->fetch();
 	$secondKeyRow = $keyFound === true ? $stmt->fetch() : null;
 	$connexio->closeStmt();
@@ -46,6 +56,7 @@ try {
 	}
 
 	$mostrar = '';
+	$groupPaymentStage = 'TOKEN_DECODE';
 	// Token failures MUST be HTTP denials, not HTTP 200 error pages.
 	// This wrapper contains only crypto/allowlist verification, never SQL effects.
 	try {
@@ -66,7 +77,9 @@ try {
 		throw $tokenError;
 	}
 if ($original_idInsc > 0) {
+		$groupPaymentStage = 'ENROLLMENT_SCOPE';
 		$pagament = new PagamentGrupAutomatic($original_idInsc);
+		$groupPaymentStage = 'VIEW_RENDER';
 		$mostrar = $pagament->mostrar();
    }
 	else {
@@ -74,10 +87,40 @@ if ($original_idInsc > 0) {
 	}
 
 	$connexio->desconectarBD();
+	$groupPaymentStage = 'COMPLETE';
 
 	echo $mostrar;
 }
 catch(Throwable $e) {
+    // An Error 1501 is a presentation fallback, not a diagnosis. Correlate
+    // only fixed phase/cause tags in the PRIVATE PHP log with this opaque ID.
+    $groupPaymentTrace = bin2hex(random_bytes(8));
+    header('X-Prisma-Pay-Group-Trace: ' . $groupPaymentTrace);
+    $known = [
+        'GROUPED_PAYMENT_KEY_UNAVAILABLE' => 'KEY_NOT_UNIQUE_OR_MISSING',
+        'GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE' => 'KEY_QUERY_FAILED',
+        'GROUPED_PAYMENT_LEGACY_LINK_REVIEW_REQUIRED' => 'LEGACY_LINK_DISABLED',
+        'Token de pagament no vàlid.' => 'TOKEN_INVALID',
+        'GROUP_VIEW_QUERY_UNAVAILABLE' => 'GROUP_QUERY_FAILED',
+        'GROUP_VIEW_SCOPE_AMBIGUOUS' => 'GROUP_SCOPE_AMBIGUOUS',
+        'GROUP_VIEW_SCOPE_NOT_FOUND' => 'GROUP_SCOPE_NOT_FOUND',
+        'PACK_VIEW_SCOPE_QUERY_UNAVAILABLE' => 'PACK_SCOPE_QUERY_FAILED',
+        'PACK_VIEW_SCOPE_NOT_FOUND' => 'PACK_SCOPE_NOT_FOUND',
+        'PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE' => 'PACK_MEMBERS_QUERY_FAILED',
+        'GROUPED_VIEW_BALANCE_UNAVAILABLE' => 'GROUP_BALANCE_INVALID',
+    ];
+    $reason = $known[$e->getMessage()] ?? 'UNCLASSIFIED';
+    $sqlState = '';
+    if ($e instanceof mysqli_sql_exception) {
+        $reason = 'MYSQL_ERRNO_' . max(0, (int) $e->getCode());
+        $rawState = method_exists($e, 'getSqlState') ? (string) $e->getSqlState() : '';
+        if (preg_match('/^[A-Z0-9]{5}$/D', $rawState) === 1) {
+            $sqlState = ' sqlstate=' . $rawState;
+        }
+    }
+    error_log('PAY_GROUP_VIEW_1501 trace=' . $groupPaymentTrace
+        . ' stage=' . $groupPaymentStage . ' reason=' . $reason
+        . $sqlState . ' class=' . get_class($e));
     if (isset($connexio) && is_object($connexio)) {
         try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
     }
