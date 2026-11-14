@@ -1,5 +1,8 @@
 # Persistència del SIF
 
+> **Ampliació de persistència UC-1764 (14/11/2026):** el DDL de la candidata incorpora posteriorment `payment_access_challenge.SMTP_DESTINATION_EMAIL` per registrar l'adreça de QA efectiva, distinta del destinatari previst. La responsable comunica haver creat les tres taules; cal **comparar definicions físiques** de `payment_access_*` i `sif_schema_migration` abans de qualsevol migració additiva/flag ON. Una ordre `CREATE TABLE IF NOT EXISTS` no afegeix una columna absent. [Diccionari](../../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [runbook de diagnòstic SQL](../../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md).
+
+
 > **UC-1764 (14/11/2026):** [contracte i diccionari físic/lògic de `payment_access_contact`, `payment_access_challenge` i `payment_access_audit`](../../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md). DDL d'origen a la branca funcional `feat/payment-access-otp-uc1764-20261114`, **no integrat a main**; la responsable comunica creació de les taules a la seva BD, no verificada per SQL. Inclou índex únic de contacte actiu, FK opcional cap al challenge i auditoria sense FK. [UML](../../documentacio/04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md).
 
 
