@@ -258,7 +258,18 @@ final class PaymentAccessOtpService
             // Preserve WEB.params/autentificacioPagament in DEV and QA redirection.
             $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, 'development');
             $smtp['env'] = 'development';
-            $smtp['dev_test_recipient'] = (string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT');
+            $smtp['dev_test_recipient'] = strtolower(trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
+            $actualDestination = (string) $smtp['dev_test_recipient'];
+            if (filter_var($actualDestination, FILTER_VALIDATE_EMAIL) === false) {
+                throw new \RuntimeException('PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE');
+            }
+            // Store the real SMTP destination separately from the intended
+            // authorized contact. DEV must never silently appear delivered to
+            // the real student's/centre's mailbox.
+            $this->sif->prepare(
+                "UPDATE payment_access_challenge SET SMTP_DESTINATION_EMAIL=?
+                 WHERE UUID_CHALLENGE=? AND STATUS='SENDING'"
+            )->execute([$actualDestination, $uuid]);
             $transport = new NotificationPhpMailerTransport($smtp);
             $ref = $transport->send([
                 'to' => $contact['email'], 'to_name' => $contact['name'],
