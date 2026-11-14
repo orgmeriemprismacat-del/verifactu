@@ -57,6 +57,10 @@ $test('null remains null; never invent operation date', InvoiceOperationDate::no
 $test('date of same-day advance is preserved internally', InvoiceOperationDate::normalize('2026-11-13', $issue) === '2026-11-13');
 $test('verified payment date before invoice is preserved', InvoiceOperationDate::normalize('2026-11-12', $issue) === '2026-11-12');
 $test('signed advance movement preserves provider day', InvoiceOperationDate::fromConfirmedAdvance('2026-11-12 23:59:00') === '2026-11-12');
+$test('verified manual advance keeps bank calendar day', InvoiceOperationDate::fromVerifiedManualAdvance('2026-11-12') === '2026-11-12');
+$test('verified manual advance accepts attested timestamp', InvoiceOperationDate::fromVerifiedManualAdvance('2026-11-12 23:59:00') === '2026-11-12');
+$reject('impossible attested bank calendar day is rejected', static fn () => InvoiceOperationDate::fromVerifiedManualAdvance('2026-02-30'));
+$reject('invalid attested bank timestamp is rejected', static fn () => InvoiceOperationDate::fromVerifiedManualAdvance('2026-11-12 29:00:00'));
 $reject('future operation date is rejected', static fn () => InvoiceOperationDate::normalize('2026-11-14', $issue));
 $reject('impossible calendar day is rejected', static fn () => InvoiceOperationDate::normalize('2026-02-30', $issue));
 $reject('timestamp is not silently used instead of date', static fn () => InvoiceOperationDate::normalize('2026-11-12 15:00:00', $issue));
