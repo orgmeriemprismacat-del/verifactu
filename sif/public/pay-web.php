@@ -75,6 +75,20 @@ if ($route['status'] !== 200) {
     if (isset($route['allow'])) header('Allow: ' . $route['allow']);
     exit;
 }
+// If a release accidentally enables the OTP flag outside DEV, stop the
+// affected CURS path instead of silently falling back to name/DNI identity.
+if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+    && !\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+    && in_array($route['file'] ?? '', [
+        'pagina_pagament_automatic.php',
+        'ajax/mostrar_pagina_pagament_automatic.php',
+        'pagina_confirmar_facturacio_automatic.php',
+        'pagina_efectuar_pagament_automatic.php',
+    ], true)) {
+    http_response_code(503);
+    exit('Aquest accés al pagament no està disponible en aquest entorn.');
+}
+
 
 // Authenticate BEFORE any fiscal page reads personal information or creates
 // a Redsys intent. A verified email proves access only to this one enrollment.
