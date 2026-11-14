@@ -11,12 +11,91 @@ header('X-Frame-Options: DENY');
 require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
 header('Content-Security-Policy: ' . \Prisma\Sif\Http\PayBrowserPrivacy::policy(trim((string) getenv('SIF_ENV'))));
 
+// UC-1764: on-demand code endpoints live on PAY, never on the public WEB host.
+// They use the already configured SIF + read-only WEB DB connectors, no new WEB
+// database credentials or post-payment SMTP jobs.
+$paymentAccessPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+$paymentAccessActions = [
+    '/sollicitarCodiPagament/' => 'request',
+    '/verificarCodiPagament/' => 'verify',
+    '/estatCodiPagament/' => 'status',
+];
+if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessPath])) {
+    header('Content-Type: application/json; charset=utf-8');
+    if (!\Prisma\Sif\Service\PaymentAccessOtpService::enabled()) {
+        http_response_code(404);
+        echo '{"ok":false,"error":"UNAVAILABLE"}';
+        exit;
+    }
+    $hosts = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
+        'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'];
+    $host = $hosts[(string) getenv('SIF_ENV')] ?? '';
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+        || ($_SERVER['HTTP_HOST'] ?? '') !== $host
+        || ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://' . $host
+        || strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) !== 'xmlhttprequest') {
+        http_response_code(403);
+        echo '{"ok":false,"error":"ACCESS_DENIED"}';
+        exit;
+    }
+    try {
+        $token = $_POST['checkout_token'] ?? null;
+        if (!is_string($token) || strlen($token) > 256) {
+            throw new RuntimeException('PAYMENT_OTP_TOKEN_REQUIRED', 403);
+        }
+        $config = require dirname(__DIR__) . '/config/sif.php';
+        $service = new \Prisma\Sif\Service\PaymentAccessOtpService(
+            \Prisma\Sif\Database\ConnectionFactory::make($config),
+            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config), $config
+        );
+        $action = $paymentAccessActions[$paymentAccessPath];
+        if ($action === 'request') {
+            $result = $service->request($token);
+        } elseif ($action === 'verify') {
+            $code = $_POST['code'] ?? null;
+            $result = $service->verify($token, is_string($code) ? $code : '');
+        } else {
+            $result = $service->status($token);
+        }
+        echo json_encode($result, JSON_THROW_ON_ERROR);
+    } catch (Throwable $error) {
+        $status = $error instanceof RuntimeException ? (int) $error->getCode() : 503;
+        if (!in_array($status, [403, 409, 422, 429, 503], true)) $status = 503;
+        http_response_code($status);
+        // No email, OTP, token, account-existence indication or exception text.
+        echo '{"ok":false,"error":"ACCESS_UNAVAILABLE"}';
+    }
+    exit;
+}
+
 $router = new \Prisma\Sif\Http\PayWebRouter(require dirname(__DIR__) . '/config/pay-web-routes.php');
 $route = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
 if ($route['status'] !== 200) {
     http_response_code($route['status']);
     if (isset($route['allow'])) header('Allow: ' . $route['allow']);
     exit;
+}
+
+// Authenticate BEFORE any fiscal page reads personal information or creates
+// a Redsys intent. A verified email proves access only to this one enrollment.
+if (\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+    && in_array($route['file'] ?? '', [
+        'pagina_confirmar_facturacio_automatic.php',
+        'pagina_efectuar_pagament_automatic.php',
+    ], true)) {
+    try {
+        $token = $_POST['checkout_token'] ?? null;
+        if (!is_string($token)) throw new RuntimeException('PAYMENT_OTP_TOKEN_REQUIRED', 403);
+        $config = require dirname(__DIR__) . '/config/sif.php';
+        $service = new \Prisma\Sif\Service\PaymentAccessOtpService(
+            \Prisma\Sif\Database\ConnectionFactory::make($config),
+            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config), $config
+        );
+        $GLOBALS['prisma_payment_verified_payer'] = $service->verifiedPayer($token);
+    } catch (Throwable $error) {
+        http_response_code(403);
+        exit('Cal verificar el codi temporal abans de consultar les dades fiscals o pagar.');
+    }
 }
 
 if (\Prisma\Sif\Http\PayBrowserPrivacy::exchange($route, $_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET')) exit;
