@@ -500,6 +500,10 @@ class PagamentCursAutomatic {
       $urlEfectPagament = PrismaPayUrls::url('/efectPagAuto/');
       $cutover = filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
       $drain = filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+      $otpEnabled = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
+      if ($otpEnabled && !$cutover) {
+         throw new RuntimeException('PAYMENT_OTP_REQUIRES_CANONICAL_SIF_CHECKOUT');
+      }
       if ($cutover !== $drain) {
          throw new RuntimeException('COURSE_CHECKOUT_CUTOVER_PHASE_INVALID');
       }
@@ -585,8 +589,11 @@ class PagamentCursAutomatic {
          }
          $textInputs .= "<input type='hidden' id='codiCurs' name='codiCurs' value='".$this->obtenirCodi()->obtenirText()."'>";
          $textInputs .= "<input type='hidden' id='titol' name='titol' value=\"".$this->obtenirTitol()->obtenirText()."\">";
-         $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
-         $textInputs .= "<input type='hidden' id='email' name='email' value='".$this->obtenirCorreu()->obtenirText()."'>";
+         // Academic identifiers never reach an unverified browser.
+         if (!$otpEnabled) {
+            $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"" . htmlspecialchars($this->obtenirDni()->obtenirText(), ENT_QUOTES, 'UTF-8') . "\">";
+            $textInputs .= "<input type='hidden' id='email' name='email' value='" . htmlspecialchars($this->obtenirCorreu()->obtenirText(), ENT_QUOTES, 'UTF-8') . "'>";
+         }
 
          /* #################################################################### */
 
@@ -607,17 +614,34 @@ class PagamentCursAutomatic {
          $names_function   = array("DNI/NIE de l'alumne inscrit", 'nif', 'dni_erroni');
          $formDni = str_replace($names_template, $names_function, $inputDni);
 
+         if ($otpEnabled) {
+            // Keep course/price/installment UI unchanged and replace only the
+            // pre-fiscal student identity fields with the email challenge.
+            $formNom = '<section class="prisma-pay-otp" aria-labelledby="prisma-pay-access-heading">'
+               . '<h3 id="prisma-pay-access-heading">Verificació de l\'accés al pagament</h3>'
+               . '<p>Sol·licita un codi temporal al correu autoritzat per a aquesta matrícula. '
+               . 'No cal introduir el nom ni el DNI de l\'alumne.</p>'
+               . '<button type="button" id="prisma-pay-request-code" class="boto-blau">Sol·licita codi d\'accés</button>'
+               . '<div id="prisma-pay-code-step" hidden>'
+               . '<label for="prisma-pay-code">Codi temporal (6 xifres)</label>'
+               . '<input type="text" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
+               . '<button type="button" id="prisma-pay-verify-code" class="boto-blau">Verifica el codi</button>'
+               . '</div>'
+               . '<p id="prisma-pay-code-status" role="status" aria-live="polite"></p>'
+               . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>';
+            $formDni = '';
+         }
+
          $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "N", 1, $this->obtenirFraccionat() );
       	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
             "[URL_PAY]", "[FORM_NOM]", "[FORM_DNI]", "[INPUT_FRACC]", "[INPUTS_HIDDEN]");
       	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
             $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
       	$mostrar = str_replace($names_template, $names_function, $msg);
-         // This CURS form identifies the enrolled student. The bank card's
-         // real holder and the invoice recipient may be different parties.
-         $identityNotice = "<p class='prisma-checkout-student-note'>Introdueix les dades de l'alumne inscrit per comprovar les dades de la matrícula. No cal que l'alumne sigui el titular de la targeta. Les dades de facturació es revisaran al pas següent.</p>";
-         $formNomWithNotice = $identityNotice . $formNom;
-         $mostrar = str_replace($formNom, $formNomWithNotice, $mostrar);
+         if (!$otpEnabled) {
+            $identityNotice = "<p class='prisma-checkout-student-note'>Introdueix les dades de l'alumne inscrit per comprovar les dades de la matrícula. No cal que l'alumne sigui el titular de la targeta. Les dades de facturació es revisaran al pas següent.</p>";
+            $mostrar = str_replace($formNom, $identityNotice . $formNom, $mostrar);
+         }
          if ($uc019DeniedView || $this->documentaryDenied) {
             // The user sees the complete WEB price and must actively
             // reconfirm the offer during the separate billing step.
