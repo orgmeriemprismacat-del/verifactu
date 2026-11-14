@@ -60,6 +60,16 @@ return [
         'mostrar_confirmacio_inscripcio_tastet_automatic.php',
         'mostrarErrorEfectuarPagamentAutomatic.php',
     ],
+    // These read-only aliases avoid legacy per-view cookies under /ajax/.
+    'browser_access_ajax' => [
+        'mostrar_confirmacio_inscripcio_automatic.php',
+        'mostrar_pagina_pagament_automatic.php',
+        'mostrar_pagina_pagament_grup_automatic.php',
+        'mostrar_confirmacio_regal_pagament_automatic.php',
+        'mostrar_confirmacio_taller_automatic.php',
+        'mostrar_pagina_pagament_regal_automatic.php',
+        'mostrar_confirmacio_bescanvia.php',
+    ],
     'scripts' => [
         'pay-billing-confirmation-shell.js',
         'pay-course-return.js',
