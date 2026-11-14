@@ -91,7 +91,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
-      "sha256": "9ce3eb5222e89ac0edc208b7992ea542dfcf51e09360475493f82a444dfd0802"
+      "sha256": "83abb6210323582ff84cc3f093cca32be08b83478bef453effd0dbc7e776bffd"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
@@ -179,7 +179,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
-      "sha256": "008e645eac92ba8fdc4d7756d54d398c57b85b9824242410e8e69e1b0cc61c14"
+      "sha256": "1c303085f5e75a42727c324233fe68b64939675a835244bc5b86bc761e7e7a3b"
     },
     {
       "path": "js1619773569/mostrarConfirmacioRegal.min.js",
@@ -231,7 +231,7 @@
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
-      "sha256": "bc5100bcd84c2f02037d624c3552dc5e284392db7ba7ace1ea8ea6d7bc43a2a4"
+      "sha256": "83b3894fed2fb270b707e3724da7eb12017653048c25ce66b730da7d7273acca"
     },
     {
       "path": "js1619773569/mostrarPagamentRegal.min.js",
@@ -295,11 +295,11 @@
     },
     {
       "path": "pagina_confirmacio_grup_automatic.php",
-      "sha256": "c7b56c1a11448e13f4bbbff55c053f5b17d2a01f93dbc045e92caab6807d6558"
+      "sha256": "86fb5ec8a386e31a6b694fc632842d20f6c5ef14ddddd1c0cacfd1181c066283"
     },
     {
       "path": "pagina_confirmacio_inscripcio_automatic.php",
-      "sha256": "6b90ba0bbc2f75e1d010e4d81d856f3082d0d578cc8438342061129103f91456"
+      "sha256": "f85da322292979dcd7ab8a6ed06328b5c2109744a70db2dcf6254be59e4da323"
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
@@ -427,11 +427,11 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "62b2c224fb4383618eda9b6a597b75480f18a289835922cf97e67e6f56710c15"
+      "sha256": "42d28c11daca5c765e73340f860fa0f7f78e0188d6500b1ebbb7c927d4ca7566"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "faf433d09fdc605eb9b4fd94a93aba05860675ca91892666a68c2abfd86ee77c"
+      "sha256": "619a867f2023c7b580f4eec55399ff8c4de0a8a2aaf9681cb723fdd53e54cdb4"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",
