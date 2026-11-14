@@ -22,7 +22,8 @@ $paymentAccessActions = [
 ];
 if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessPath])) {
     header('Content-Type: application/json; charset=utf-8');
-    if (!\Prisma\Sif\Service\PaymentAccessOtpService::enabled()) {
+    if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
+        || !\Prisma\Sif\Service\PaymentAccessOtpService::enabled()) {
         http_response_code(404);
         echo '{"ok":false,"error":"UNAVAILABLE"}';
         exit;
@@ -92,7 +93,8 @@ if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
 
 // Authenticate BEFORE any fiscal page reads personal information or creates
 // a Redsys intent. A verified email proves access only to this one enrollment.
-if (\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+    && \Prisma\Sif\Service\PaymentAccessOtpService::enabled()
     && in_array($route['file'] ?? '', [
         'pagina_confirmar_facturacio_automatic.php',
         'pagina_efectuar_pagament_automatic.php',
