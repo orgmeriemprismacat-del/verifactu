@@ -299,7 +299,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_automatic.php",
-      "sha256": "6b90ba0bbc2f75e1d010e4d81d856f3082d0d578cc8438342061129103f91456"
+      "sha256": "f85da322292979dcd7ab8a6ed06328b5c2109744a70db2dcf6254be59e4da323"
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
@@ -427,7 +427,7 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "62b2c224fb4383618eda9b6a597b75480f18a289835922cf97e67e6f56710c15"
+      "sha256": "42d28c11daca5c765e73340f860fa0f7f78e0188d6500b1ebbb7c927d4ca7566"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
