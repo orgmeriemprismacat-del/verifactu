@@ -184,8 +184,12 @@ final class CourseBillingConfirmation
         // The actual NIF is supplied and reviewed in this fiscal form.
         $confirmedPayer = self::payer($entry['payer']);
         if ($confirmedPayer['source'] === 'PAY_ACCESS_EMAIL_VERIFIED') {
+            $document = $confirmedPayer['document'] !== ''
+                ? $confirmedPayer['document'] // Student: verified academic payer.
+                : $canonical['nif']; // Centre: declared after fiscal review.
             $confirmedPayer = self::payer([
-                'name' => $canonical['name'], 'document' => $canonical['nif'],
+                'name' => $confirmedPayer['name'],
+                'document' => $document,
                 'source' => 'PAY_CHECKOUT_DECLARED',
             ]);
         }
