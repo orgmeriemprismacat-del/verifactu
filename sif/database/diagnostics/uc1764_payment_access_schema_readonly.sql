@@ -1,7 +1,10 @@
 -- UC-1764 · Diagnostic READ-ONLY for the three tables already created in sif_dev.
--- Run in phpMyAdmin with sif_dev explicitly selected. Returns NO schema changes.
--- Expected: first query returns zero rows, second 3 rows with expected counts.
-SELECT DATABASE() AS database_selected;
+-- Safe to run from ANY database in phpMyAdmin, including information_schema.
+-- Queries explicitly inspect 'sif_dev'; they do not rely on DATABASE().
+-- First result shows current phpMyAdmin context versus the target checked.
+-- Expected: missing-column query returns 0 rows, table summary 3 rows.
+-- If the MySQL account cannot inspect sif_dev, use an authorized account.
+SELECT DATABASE() AS phpmyadmin_current_context, 'sif_dev' AS schema_checked;
 
 WITH expected AS (
   SELECT 'payment_access_contact' AS table_name, 'UUID_AUTHORIZATION' AS column_name UNION ALL
@@ -53,7 +56,7 @@ WITH expected AS (
 )
 SELECT expected.table_name, expected.column_name AS missing_column
 FROM expected LEFT JOIN information_schema.COLUMNS c
-ON c.TABLE_SCHEMA = DATABASE()
+ON c.TABLE_SCHEMA = 'sif_dev'
 AND c.TABLE_NAME = expected.table_name AND c.COLUMN_NAME = expected.column_name
 WHERE c.COLUMN_NAME IS NULL
 ORDER BY expected.table_name, expected.column_name;
@@ -63,7 +66,7 @@ SELECT t.TABLE_NAME, COUNT(c.COLUMN_NAME) AS columns_present,
 FROM information_schema.TABLES t
 JOIN information_schema.COLUMNS c
   ON c.TABLE_SCHEMA = t.TABLE_SCHEMA AND c.TABLE_NAME = t.TABLE_NAME
-WHERE t.TABLE_SCHEMA = DATABASE()
+WHERE t.TABLE_SCHEMA = 'sif_dev'
   AND t.TABLE_NAME IN ('payment_access_contact','payment_access_challenge','payment_access_audit')
 GROUP BY t.TABLE_NAME, t.ENGINE, t.TABLE_COLLATION;
 
@@ -71,7 +74,7 @@ GROUP BY t.TABLE_NAME, t.ENGINE, t.TABLE_COLLATION;
 SELECT TABLE_NAME, INDEX_NAME, NON_UNIQUE,
        GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS columns
 FROM information_schema.STATISTICS
-WHERE TABLE_SCHEMA = DATABASE()
+WHERE TABLE_SCHEMA = 'sif_dev'
   AND TABLE_NAME IN ('payment_access_contact','payment_access_challenge','payment_access_audit')
 GROUP BY TABLE_NAME, INDEX_NAME, NON_UNIQUE
 ORDER BY TABLE_NAME, INDEX_NAME;
