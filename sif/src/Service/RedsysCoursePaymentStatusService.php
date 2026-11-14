@@ -289,9 +289,7 @@ final class RedsysCoursePaymentStatusService
         }
         if (array_key_exists('TERMINAL', $notification)
             && $notification['TERMINAL'] !== null
-            && (!is_string($notification['TERMINAL'])
-                || !is_string($intent['TERMINAL'] ?? null)
-                || !hash_equals($intent['TERMINAL'], $notification['TERMINAL']))
+            && !RedsysTerminalNumber::same($intent['TERMINAL'] ?? null, $notification['TERMINAL'])
         ) {
             return false;
         }
