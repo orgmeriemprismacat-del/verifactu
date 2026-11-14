@@ -382,9 +382,11 @@ final class CourseBillingConfirmation
         if (!$verifiedEmailDraft && $source !== 'PAY_CHECKOUT_DECLARED') {
             throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
         }
+        // Use a non-slash PCRE delimiter; the previous escaped slash could
+        // be interpreted as a premature delimiter (PREG_INTERNAL_ERROR).
         $documentPattern = $verifiedEmailDraft
-            ? '/^[A-Z0-9.\\/\\- ]{0,30}$/D'
-            : '/^[A-Z0-9.\\/\\- ]{3,30}$/D';
+            ? '~^[A-Z0-9./ -]{0,30}$~D'
+            : '~^[A-Z0-9./ -]{3,30}$~D';
         $payerCharacters = preg_match_all('/./us', $name);
         if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
             || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
