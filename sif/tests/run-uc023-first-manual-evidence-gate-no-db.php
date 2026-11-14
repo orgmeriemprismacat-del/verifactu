@@ -213,7 +213,8 @@ uc023Case('trusted evidence prepares but does not issue F1 or CHARGE', static fu
         && $plan['has_issued_invoice']===false
         && $plan['has_registered_charge']===false
         && $plan['has_written_funds']===false
-        && $plan['new_invoice_amount']==='40.00';
+        && $plan['new_invoice_amount']==='40.00'
+        && $plan['fiscal_classification']==='ADVANCE';
 });
 uc023Case('transaction is mandatory', static fn(): bool =>
     uc023Reject(static fn() => uc023EvidenceRun(uc023FirstFixture(), false)));
