@@ -1,3 +1,7 @@
+## 2026-11-14 · DEC-PAY-COOKIE-431-2026-11-14-01 — Cookies de pagament saturades
+
+**PROPOSTA — PENDENT D'APROVACIÓ:** substituir les cookies individuals `pay_access_*` per una sessió host-only i vistes limitades; exposar els 7 lectors read-only a `/checkout-data/` perquè les cookies velles de `/ajax/` no provoquin l'error 431. Compatibilitat de pestanyes antigues i verificació SIF/Redsys preservades. [Document de decisió](DEC-PAY-COOKIE-431-2026-11-14-01.md), [runbook PAY-DEV](../../documentacio/07-operacio-i-desplegaments/PAY-COOKIE-431-2026-11-14.md). Sense merge, prova HTTP ni desplegament.
+
 ## 2026-11-13 · Validar descomptes: CSP i lectura del carnet després de #1745
 
 Continuació tècnica de `DEC-INTRA-DESCOMPTES-DUES-VISTES-2026-11-13-01` després de «segueix sense funcionar i els canvis no estan aplicats». El JS i els dos CSS públics s’han contrastat per hash amb #1745; la pantalla autenticada queda pendent. Es reprodueixen i corregeixen la CSP del visor sobreescrita per notificacions i la lectura READ_EVIDENCE bloquejada per falta de permisos de validació. Es preserven les dues vistes, els grants i ENVIA bloquejat quan correspon. [Causa, dos fitxers de runtime, proves i límits](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-VISOR-CSP-GRANTS-2026-11-13.md). 8 suites / 1.207 comprovacions locals PASS; cap validació, concessió, SMTP ni desplegament real executats.
