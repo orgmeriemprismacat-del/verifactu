@@ -58,3 +58,19 @@ Un GET mostra únicament el formulari. El POST exigeix el secret `WEB_DEV_PREFLI
 4. Solament quan la prova controlada sigui segura: confirmar un PACK i un GRUP nous autoritzats amb dades sintètiques, verificar HTTP, persistència, un únic IDPAG, els correus a la bústia QA, recuperació d'un error/duplicat i estat PAY-DEV. Sense accés al hosting ni Redsys TEST operatiu no es pot declarar la part de pagament E2E superada.
 
 **Conclusió:** s'han validat nativament els components monetaris/SMTP de prova indicats, amb 255 contractes de codi PASS; l'acceptació integral de PACK/GRUP continua bloquejada per desplegament i evidència real del servidor, no per un error reproduït en aquestes proves.
+
+## Actualització: preflight real 20:55 UTC (14/11/2026)
+
+La responsable ha facilitat el JSON autenticat de `web-dev` amb connexió correcta a `web_dev`. La versió del preflight de PR #1780 es troba desplegada: els dos gates `GO_PACK_GROUP_...` hi apareixen.
+
+**PASS:** `pack_writer_exists`, `group_writer_exists`, `group_post_endpoint_exists`, `group_smtp_reader_exists`, `pack_group_mail_transport_exists`, `pack_catalog_tables_present`, `group_responsible_innodb`, `pack_group_enrollments_innodb`, els dos perfils SMTP `autentificacioInscripcioCopiaInscripcionsFormacio` i `autentificacioInscripcio` amb exactament una fila activa, i mode DEV `redirect` a QA. `idpag_sequence` existeix i no queda darrere l'històric.
+
+**NO-GO confirmat:** `group_attempt_journal_innodb=false` i, per dependència, `GO_PACK_GROUP_READONLY_PREREQUISITES_DEV=false` i `GO_PACK_GROUP_SMTP_QA_CONFIGURATION_ONLY=false`. La causa exacta és **taula absent o motor incorrecte**; l'únic boolean de la versió anterior no els distingia. No afirmar que les migracions siguin absents o aplicades sense consultar `information_schema`.
+
+**Independents:** `redsys_sandbox_host_configured=false` (test TPV bloquejat per configuració distinta del sandbox; no activar ni canviar endpoint unilateralment); `price_snapshot_migration_source_exists=false` indica absència d'arxiu de font al desplegament, no prova absència de taula (`promo_web_tables_innodb=true`).
+
+La validació del writer `Uc118GroupStorageEngineGuard` exigeix **vuit** taules InnoDB: `respGrups`, `inscripcions`, `poblacions_validar`, `group_enrollment_attempts`, `curs`, `preu`, `descomptes_grup`, `uc091_group_quote_snapshot`. S'amplia el preflight per comprovar-les totes i emetre `group_attempt_journal_present` (booleà nou), `group_all_required_tables_innodb` i un booleà per taula. SQL auxiliar només lectura, sense dades d'alumnes ni `params.VALOR`: [`web/database/diagnostics/2026_11_14_group_enrollment_engine_readonly.sql`](../../../../web/database/diagnostics/2026_11_14_group_enrollment_engine_readonly.sql). Contrasta també l'estructura i els índexs del journal.
+
+**Migració canònica:** `web/database/migrations/2026_10_14_group_enrollment_idempotency.sql`. **No executar encara**: si falta la taula, fer primer backup/revisió de l'entorn i després migració autoritzada; si existeix amb motor no-InnoDB, `CREATE TABLE IF NOT EXISTS` no soluciona res i cal analitzar la conversió. Ni tornar a POST de matrícula ni crear IDPAG per provar el cas.
+
+**Nova verificació estàtica:** `web/tests/uc015_uc118_dev_readiness_contract_no_db.cjs` **54/54 PASS** en V8 sintètic. El preflight ampliat encara necessita desplegament selectiu i nova resposta autenticada per conèixer l'estat físic de les vuit taules. No hi ha E2E d'inscripció, correus, Redsys ni AEAT.
