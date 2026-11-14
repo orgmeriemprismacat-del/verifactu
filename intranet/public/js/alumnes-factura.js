@@ -512,7 +512,7 @@ function uc007ResolveEnrollment(id, generation) {
 			return;
 		}
 		if (res.resolution === 'MULTIPLE' && uc007SearchResponseValid(res, true) && res.results.length > 1) {
-			uc007RenderResultatsSif(res.results, uc007SearchTitle, false, generation);
+			uc007RenderResultatsSif(res.results, 'Factures de la inscripció ' + id, false, generation, true);
 			return;
 		}
 		if (res.resolution === 'NO_SIF' && Array.isArray(res.results) && res.results.length === 0 &&
@@ -604,7 +604,12 @@ function cercarFacturesLlegat(dni, email, factRel, factNum, generation) {
 	});
 }
 
-function uc007RenderResultatsSif(resultats, titol, hasMore, generation) {
+function uc007DataOperacio(date) {
+	return typeof date === 'string' && /^\d{4}-\d{2}-\d{2}(?:\s.*)?$/.test(date)
+		? date.slice(0, 10) : 'No consta';
+}
+
+function uc007RenderResultatsSif(resultats, titol, hasMore, generation, sameEnrollment) {
 	if (typeof generation !== 'number')
 		generation = uc007SearchGeneration;
 	if (generation !== uc007SearchGeneration)
@@ -612,13 +617,16 @@ function uc007RenderResultatsSif(resultats, titol, hasMore, generation) {
 	var html = '<div class="apartat uc007-sif-results">';
 	html += '<div class="apartat-header"><strong>' + uc007EscapeHtml(titol) + '</strong>';
 	html += ' <span class="label label-info">SIF · només lectura</span></div>';
+	if (sameEnrollment === true && resultats.length > 1) {
+		html += '<p class="mt-2 mb-2">Factures vinculades a la mateixa matrícula. Cada fracció facturada té un número propi; això no significa que sigui una factura rectificativa.</p>';
+	}
 	if (hasMore === true) {
 		html += '<div class="alert alert-warning mt-2" role="alert">';
 		html += 'La cerca té més resultats dels que es poden mostrar. Afegeix algun filtre per veure un conjunt complet.';
 		html += '</div>';
 	}
 	html += '<div class="table-responsive"><table class="table table-hover">';
-	html += '<thead><tr><th>Factura</th><th>Tipus</th><th>Data</th><th>Receptor</th><th>Total</th><th>Factura</th><th>Cobrament</th><th>AEAT</th><th></th></tr></thead><tbody>';
+	html += '<thead><tr><th>Factura</th><th>Tipus</th><th>Data emissió</th><th>Data operació</th><th>Receptor</th><th>Total</th><th>Factura</th><th>Cobrament</th><th>AEAT</th><th></th></tr></thead><tbody>';
 
 	resultats.forEach(function(invoice) {
 		var billing = invoice.billing || {};
@@ -627,6 +635,7 @@ function uc007RenderResultatsSif(resultats, titol, hasMore, generation) {
 		html += '<td>' + uc007EscapeHtml(invoice.num_visible || '') + '</td>';
 		html += '<td>' + uc007InvoiceKindHtml(invoice) + '</td>';
 		html += '<td>' + uc007EscapeHtml(invoice.data_emissio || '') + '</td>';
+		html += '<td>' + uc007EscapeHtml(uc007DataOperacio(invoice.data_operacio)) + '</td>';
 		html += '<td>' + uc007EscapeHtml(billing.name || '') + '</td>';
 		html += '<td>' + uc007EscapeHtml(totals.total || '') + '</td>';
 		html += '<td>' + uc007EscapeHtml(invoice.estat_factura || '') + '</td>';
@@ -728,6 +737,7 @@ function uc007RenderFacturaSif(res) {
 	html += uc007Dl('UUID', invoice.uuid_factura);
 	html += uc007Dl('Tipus', invoice.tipus_factura);
 	html += uc007Dl('Data emissió', invoice.data_emissio);
+	html += uc007Dl('Data operació', uc007DataOperacio(invoice.data_operacio));
 	var beforePayment = uc007InvoiceKinds(invoice).beforePayment;
 	html += uc007Dl('Emesa abans de cobrament', beforePayment === null ? 'No disponible' : (beforePayment ? 'Sí' : 'No'));
 	html += uc007Dl('Estat factura', invoice.estat_factura);

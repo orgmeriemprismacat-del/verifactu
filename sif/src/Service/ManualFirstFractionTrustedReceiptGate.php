@@ -248,6 +248,7 @@ final class ManualFirstFractionTrustedReceiptGate
             'has_written_funds' => false,
             'invoice_idempotency_key' => $plan['invoice_idempotency_key'],
             'new_invoice_amount' => $plan['new_invoice_amount'],
+            'fiscal_classification' => $plan['fiscal_classification'],
             'evidence_id' => strtolower($evidence['evidence_id']),
             'evidence_sha256' => $evidence['evidence_sha256'],
             'evidence_provenance' => $evidence['provenance'],
