@@ -145,7 +145,8 @@ try {
     // changes never rewrite old snapshots. SMTP_ACCEPTED is not inbox delivery.
     $deliveries = $db->prepare(
         "SELECT UUID_CHALLENGE, RECIPIENT_EMAIL_SNAPSHOT, STATUS,
-                CREATED_AT, SMTP_ATTEMPTED_AT, SMTP_ACCEPTED_AT, VERIFIED_AT
+                CREATED_AT, SMTP_ATTEMPTED_AT, SMTP_DESTINATION_EMAIL,
+                SMTP_ACCEPTED_AT, VERIFIED_AT
          FROM payment_access_challenge
          WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND IDPAG=?
          ORDER BY CREATED_AT DESC, UUID_CHALLENGE DESC LIMIT 50"
