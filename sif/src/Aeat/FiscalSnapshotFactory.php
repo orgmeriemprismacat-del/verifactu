@@ -6,6 +6,7 @@ namespace Prisma\Sif\Aeat;
 
 use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
 use Prisma\Sif\Service\FiscalTextXmlGuard;
+use Prisma\Sif\Service\InvoiceOperationDate;
 use Prisma\Sif\Service\MultiConceptInvoiceDecisionService;
 use Prisma\Sif\Exception\SifException;
 
@@ -42,7 +43,7 @@ final class FiscalSnapshotFactory
                 'number' => $invoiceNumber,
                 'type' => (string) $payload['type'],
                 'issued_at' => $issuedAt->format(\DateTimeInterface::ATOM),
-                'operation_date' => $payload['operation_date'] ?? null,
+                'operation_date' => InvoiceOperationDate::normalize($payload['operation_date'] ?? null, $issuedAt),
                 'description' => $payload['operation_description']
                     ?? $payload['description']
                     ?? null,
