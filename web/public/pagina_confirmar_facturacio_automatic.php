@@ -210,7 +210,11 @@ try {
                 throw new RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED');
             }
             $payer = [
-                'name' => $verified['name'], 'document' => '',
+                'name' => $verified['name'],
+                // Student's existing academic document remains server-only.
+                // An authorized centre has no declared NIF until fiscal review.
+                'document' => $verified['kind'] === 'ALUMNE'
+                    ? (string) $verified['document'] : '',
                 'source' => 'PAY_ACCESS_EMAIL_VERIFIED',
             ];
             $student = $verified['kind'] === 'ALUMNE'
