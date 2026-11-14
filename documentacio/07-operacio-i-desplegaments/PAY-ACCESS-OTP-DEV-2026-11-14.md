@@ -99,6 +99,21 @@ No copiar secrets a `web/public` ni reutilitzar la clau OTP com a HMAC del check
 7. Repetir amb dues pestanyes, molts enllaços antics i cookies d'assaig; comprovar absència d'error 431 i que l'OTP no interfereix amb la confirmació de pagament.
 8. Confirmar que el correu d'OTP **no** arriba al resguard, però el correu de pagament confirmat **sí** manté la còpia obligatòria i el text original revisat.
 
+## 5 bis. La pantalla continua mostrant nom/DNI en lloc del codi temporal
+
+**La fusió a main no publica el PHP ni activa el flag del servidor.** La funció `PagamentCursAutomatic::__mostrarPagamentTargeta()` només genera el botó si `getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'`. A PAY-DEV, quan el flag manca o està a `0`, es manté el formulari antic. Això no prova cap error en les taules.
+
+Comprovar de manera ordenada, **sense reenviar cap pagament**:
+
+1. Que els PHP/JS de WEB i **els miralls `sif/private/checkout-release/`** del darrer `main` són els que té físicament `SIF_PAY_WEB_ROOT` a PAY-DEV; no n'hi ha prou amb fusionar GitHub. El router públic `sif/public/pay-web.php` i `sif/src/Service/PaymentAccessOtpService.php` també s'han de desplegar.
+2. Que el procés **PAY-DEV**, no només WEB-DEV, té `SIF_ENV=development`, `SIF_PAYMENT_ACCESS_OTP_ENABLED=1` i `SIF_PAYMENT_ACCESS_OTP_SECRET` de mínim 32 caràcters dins la configuració privada carregada per `sif/config/load-runtime-secrets.php`. No exposar el secret a HTTP/HTML/logs/Git.
+3. Que el checkout CURS canònic ja opera amb `SIF_REDSYS_COURSE_CUTOVER_ENABLED=1` i `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1`, a més de conservar `UC014_COURSE_CHECKOUT_HMAC_SECRET` i la ruta de PAY privada. No canviar aquests flags només per forçar una captura de pantalla.
+4. Que la taula `payment_access_challenge` té `SMTP_DESTINATION_EMAIL` i que el correu `SIF_DEV_SMTP_TEST_RECIPIENT` de QA està configurat. Si falten, **no activar el nou flux** fins completar la configuració de forma segura.
+5. Tornar a obrir l'enllaç original de CURS i revisar el HTML de la primera càrrega: amb el flag actiu apareix `id="prisma-pay-request-code"` i desapareixen els inputs acadèmics `dniInscrit`/`email`. Si el HTML ja conté el botó però no funciona, comprovar que el JS s'ha actualitzat amb la versió `uc1764-otp-20261114`, la ruta `/sollicitarCodiPagament/`, el header `Origin` i la resposta AJAX.
+6. Aquest lot és **només per a CURS individual**. Els formularis PACK/GRUP (`/pagaments/` i `/packs/confirmacio/`) no incorporen aquest botó i no se'ls ha d'activar el gate de CURS.
+
+**Diagnòstic:** si continuen sortint nom i DNI, sospitar primer de `SIF_PAYMENT_ACCESS_OTP_ENABLED` OFF / PHP checkout privat antic. Si el botó apareix però no envia, revisar secret, SMTP, esquema i endpoint; si no avança després de validar, revisar sessió i controls de servidor. **No desactivar els controls fiscals ni Redsys per corregir la UI.**
+
 ## 6. Diagnòstics i recuperació segura
 
 | Incidència | Com diagnosticar | Acció segura |
