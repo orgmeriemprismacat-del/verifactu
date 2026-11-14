@@ -7,7 +7,13 @@ declare(strict_types=1);
  * Result: private/logs/uc023-operation-date-last.json (no PII, no secrets).
  * No web route, DDL/DML, fiscal issuance, Redsys capture, email or AEAT call.
  */
-if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
+// Comvive can disable register_argc_argv for parameterless PHP CLI tasks.
+// Only reject observable extra arguments; absent argv/argc is not an option.
+$cliArgv = $argv ?? ($_SERVER['argv'] ?? null);
+$cliArgc = $argc ?? ($_SERVER['argc'] ?? null);
+if (PHP_SAPI !== 'cli'
+    || ($cliArgv !== null && (!is_array($cliArgv) || count($cliArgv) > 1))
+    || ($cliArgc !== null && (!is_int($cliArgc) || $cliArgc > 1))) {
     exit(2);
 }
 
@@ -25,12 +31,14 @@ $report = [
 ];
 
 try {
-    if (getenv('SIF_ENV') !== 'development') {
-        throw new RuntimeException('ENVIRONMENT_NOT_DEV');
-    }
+    // This include loads private/config/runtime-secrets.ini before SIF_ENV
+    // can be trusted. The Comvive task has no CLI parameters and may start
+    // with an empty process environment; other PAY workers follow this order.
     $config = require $root . '/config/sif.php';
-    if (($config['env'] ?? null) !== 'development') {
-        throw new RuntimeException('CONFIG_NOT_DEV');
+    $report['stage'] = 'ENVIRONMENT';
+    if (($config['env'] ?? null) !== 'development'
+        || getenv('SIF_ENV') !== 'development') {
+        throw new RuntimeException('UC023_DEV_ONLY');
     }
     require_once $root . '/src/autoload.php';
     $report['stage'] = 'DATABASE';
@@ -50,7 +58,8 @@ try {
 } catch (\Throwable $error) {
     // Never write exception text, SQL, credentials or affected invoice IDs.
     $report['error_code'] = match ($report['stage']) {
-        'CONFIG' => 'DEV_CONFIGURATION_UNAVAILABLE',
+        'CONFIG' => 'DEV_CONFIG_BOOTSTRAP_UNAVAILABLE',
+        'ENVIRONMENT' => 'DEV_ENVIRONMENT_NOT_DEVELOPMENT',
         'DATABASE' => 'DEV_DATABASE_UNAVAILABLE',
         default => 'READ_ONLY_RECONCILIATION_UNAVAILABLE',
     };
