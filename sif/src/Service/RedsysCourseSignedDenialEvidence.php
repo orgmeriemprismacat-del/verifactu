@@ -91,9 +91,11 @@ final class RedsysCourseSignedDenialEvidence
             || $amount === '0.00'
             || !is_string($response)
             || preg_match('/^[0-9]{1,4}$/D', $response) !== 1
-            // Authorized payment, authorized annulment and authorized refund
-            // must NEVER qualify as a non-collection.
-            || (int) $response <= 99 || in_array((int) $response, [400, 900], true)
+            // Not every nonzero bank response is terminal. 300, 400,
+            // 481 and 900 are completed non-payment operations; 8210/8220,
+            // 9997/9998/9999 can be in flight. Restrict automatic renewal
+            // to explicitly identified final payment refusals only.
+            || !self::isFinalPaymentRefusal((int) $response)
             || ($notification['STATUS'] ?? null) !== 'ERROR'
             || !in_array($notification['SIGNATURE_VALID'] ?? null, [1, '1', true], true)
             || (string) ($notification['IDPAG'] ?? '') !== (string) $intent['IDPAG']
@@ -126,6 +128,16 @@ final class RedsysCourseSignedDenialEvidence
             throw SifException::conflict('Redsys signed course denial is not a coherent final non-payment');
         }
         return $digest;
+    }
+
+    private static function isFinalPaymentRefusal(int $code): bool
+    {
+        // Redsys's published Ds_Response table explicitly describes
+        // 0101–0290 as card/issuer declines. 9754 is the V2 authentication
+        // refusal in this checkout, 9915 a holder-cancelled payment.
+        // Unlisted technical and intermediate 3DS results remain blocked.
+        return ($code >= 101 && $code <= 299)
+            || in_array($code, [9754, 9915], true);
     }
 
     /** @return array<int, array<string, mixed>> */
