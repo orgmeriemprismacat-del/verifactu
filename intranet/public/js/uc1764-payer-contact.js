@@ -81,6 +81,31 @@
         return;
       }
       render(result.data.history);
+      const deliveriesContainer = document.getElementById('uc1764-deliveries');
+      deliveriesContainer.replaceChildren();
+      const mailTable = document.createElement('table');
+      mailTable.className = 'table';
+      const mailHead = document.createElement('thead');
+      const header = document.createElement('tr');
+      ['Sol·licitud', 'Correu destinatari', 'Estat', 'SMTP acceptat', 'Codi verificat'].forEach((name) => {
+        const th = document.createElement('th');
+        th.textContent = name;
+        header.append(th);
+      });
+      mailHead.append(header);
+      mailTable.append(mailHead);
+      const mailBody = document.createElement('tbody');
+      (result.data.deliveries || []).forEach((item) => {
+        const tr = document.createElement('tr');
+        ['CREATED_AT','RECIPIENT_EMAIL_SNAPSHOT','STATUS','SMTP_ACCEPTED_AT','VERIFIED_AT'].forEach((key) => {
+          const td = document.createElement('td');
+          td.textContent = String(item[key] || '');
+          tr.append(td);
+        });
+        mailBody.append(tr);
+      });
+      mailTable.append(mailBody);
+      deliveriesContainer.append(mailTable);
       if (action !== 'READ') status.textContent = 'Canvi registrat al SIF. Consulta l’historial.';
     } catch (_) {
       status.textContent = 'No es pot consultar el SIF. No repeteixis el canvi sense revisar l’estat.';
