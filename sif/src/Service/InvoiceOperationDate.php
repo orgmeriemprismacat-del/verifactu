@@ -36,6 +36,28 @@ final class InvoiceOperationDate
     }
 
     /**
+     * UC-023 first MANUAL F1 only: the receipt day is independently checked
+     * against the locked SIF bank/accounting attestation before this is called.
+     * Unlike Redsys, attested bank movements can contain a calendar day
+     * without a time; do not invent a zero-hour bank transaction.
+     */
+    public static function fromVerifiedManualAdvance(mixed $movementDate): string
+    {
+        if (!is_string($movementDate)
+            || preg_match('/^\\d{4}-\\d{2}-\\d{2}(?: \\d{2}:\\d{2}:\\d{2})?$/D', $movementDate) !== 1) {
+            throw SifException::validation('Manual advance requires an attested receipt date');
+        }
+        $format = strlen($movementDate) === 10 ? 'Y-m-d' : 'Y-m-d H:i:s';
+        $date = DateTimeImmutable::createFromFormat(
+            '!' . $format, $movementDate, new DateTimeZone('Europe/Madrid')
+        );
+        if ($date === false || $date->format($format) !== $movementDate) {
+            throw SifException::validation('Invalid attested manual advance receipt date');
+        }
+        return substr($movementDate, 0, 10);
+    }
+
+    /**
      * Only call for a confirmed ADVANCE, using payment.movement_date derived
      * from the signature-validated Redsys DS_DATE/DS_HOUR envelope.
      */
