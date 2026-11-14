@@ -241,10 +241,19 @@ final class PaymentAccessOtpService
         } finally {
             $this->sif->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
         }
-        $this->sif->prepare(
+        // A contact can be revoked between queueing and SMTP. A revoked or
+        // superseded challenge must not be sent even when PHP still holds its code.
+        $sending = $this->sif->prepare(
             "UPDATE payment_access_challenge SET STATUS='SENDING', SMTP_ATTEMPTED_AT=?
-             WHERE UUID_CHALLENGE=? AND STATUS='PREPARING'"
-        )->execute([self::timestamp(time()), $uuid]);
+             WHERE UUID_CHALLENGE=? AND STATUS='PREPARING'
+               AND RECIPIENT_SHA256 = ?"
+        );
+        $sending->execute([self::timestamp(time()), $uuid, $contact['email_hash']]);
+        if ($sending->rowCount() !== 1) {
+            throw new \RuntimeException('PAYMENT_OTP_CHALLENGE_REVOKED', 409);
+        }
+        // Cross-database authorization might change after the last SELECT:
+        // verification always rechecks the current contact and fails closed.
         try {
             // Preserve WEB.params/autentificacioPagament in DEV and QA redirection.
             $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, 'development');
