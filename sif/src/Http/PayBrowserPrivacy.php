@@ -30,15 +30,13 @@ final class PayBrowserPrivacy
         // Keep this aligned with CourseRedsysGatewayGuard: a temporary
         // live redirect requires an explicit opt-in, the exact PAY-DEV host,
         // and an explicit live destination. Never permit both gateways at once.
+        // Invalid opt-in keeps the *site* readable with TEST-only CSP.
+        // The gateway guard rejects the misconfigured checkout before intent creation.
         $devLive = $environment === 'development'
-            && getenv('SIF_REDSYS_DIAGNOSTIC_LIVE') === '1';
-        if ($devLive && (
-            strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? ''))) !== 'pay-dev.prisma.cat'
-            || trim((string) getenv('REDSYS_GATEWAY_URL')) !== 'https://sis.redsys.es/sis/realizarPago'
-            || strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) !== 'sis.redsys.es'
-        )) {
-            throw new \RuntimeException('PAY_REDSYS_DIAGNOSTIC_LIVE_DEV_CONFIG_INVALID');
-        }
+            && getenv('SIF_REDSYS_DIAGNOSTIC_LIVE') === '1'
+            && strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? ''))) === 'pay-dev.prisma.cat'
+            && trim((string) getenv('REDSYS_GATEWAY_URL')) === 'https://sis.redsys.es/sis/realizarPago'
+            && strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) === 'sis.redsys.es';
         $bank = $environment === 'production' || $devLive
             ? 'https://sis.redsys.es/sis/realizarPago'
             : 'https://sis-t.redsys.es:25443/sis/realizarPago';
