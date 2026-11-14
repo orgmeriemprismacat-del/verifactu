@@ -63,7 +63,46 @@ final class RedsysCallbackIntentIdentityUnitTest
         $this->assertRejectedBeforeNotification($intent);
     }
 
-    private function assertRejectedBeforeNotification(array $intent): void
+    public function testRedsys024MatchesFrozenTerminal24(): void
+    {
+        foreach ([['24', '024'], ['024', '24'], ['001', '1'], ['1', '001'], ['24', '24']] as [$stored, $signed]) {
+            $intent = $this->intent();
+            $intent['TERMINAL'] = $stored;
+            $payload = $this->payload();
+            $payload['terminal'] = $signed;
+            $this->compare($intent, $payload);
+        }
+    }
+
+    public function testDifferentOrMalformedTerminalsStillRejectBeforeNotification(): void
+    {
+        foreach ([
+            ['24', '025'],
+            ['024', '25'],
+            ['001', '002'],
+            ['24', '0024'],
+            ['24', '024 '],
+            ['24', '24x'],
+            ['24', '000'],
+            ['000', '0'],
+        ] as [$stored, $signed]) {
+            $intent = $this->intent();
+            $intent['TERMINAL'] = $stored;
+            $payload = $this->payload();
+            $payload['terminal'] = $signed;
+            $this->assertRejectedBeforeNotification($intent, $payload);
+        }
+    }
+
+    public function testRedsys9754RemainsErrorAndNeverAuthorizesByResponseCode(): void
+    {
+        $reflection = new \ReflectionClass(RedsysCallbackService::class);
+        $service = $reflection->newInstanceWithoutConstructor();
+        Assert::same('ERROR', $reflection->getMethod('statusForResponseCode')->invoke($service, '9754'));
+        Assert::same('VALIDATED', $reflection->getMethod('statusForResponseCode')->invoke($service, '0000'));
+    }
+
+    private function assertRejectedBeforeNotification(array $intent, ?array $payload = null): void
     {
         $db = new Uc063CallbackIdentityPdo($intent);
         $reflection = new \ReflectionClass(RedsysCallbackService::class);
@@ -71,8 +110,9 @@ final class RedsysCallbackIntentIdentityUnitTest
         $reflection->getProperty('intents')->setValue($service, new RedsysPaymentIntentRepository());
         // All downstream typed repositories deliberately remain uninitialized.
         // Reaching one produces Error, never the required SifException 422.
-        $error = Assert::throws(SifException::class, function () use ($service, $db): void {
-            $service->receiveAuthorizedCallback($db, $this->payload());
+        $signed = $payload ?? $this->payload();
+        $error = Assert::throws(SifException::class, function () use ($service, $db, $signed): void {
+            $service->receiveAuthorizedCallback($db, $signed);
         }, 422);
         Assert::same('Redsys callback does not match payment intent', $error->getMessage());
         Assert::same(1, $db->reads);
