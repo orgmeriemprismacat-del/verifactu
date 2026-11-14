@@ -125,8 +125,7 @@ $esc = static fn (mixed $s): string => htmlspecialchars((string) $s, ENT_QUOTES 
       <input class="form-control" id="uc1764-name" maxlength="150" required></p>
     <p><label for="uc1764-email">Correu electrònic del pagador</label>
       <input class="form-control" id="uc1764-email" type="email" maxlength="254" required></p>
-    <p><label for="uc1764-reason">Motiu o referència d'autorització de Secretaria</label>
-      <input class="form-control" id="uc1764-reason" maxlength="255" required></p>
+
     <p>El contacte anterior es conservarà a l'historial, però deixarà de poder
       verificar un nou pagament amb l'autorització antiga.</p>
     <div style="display:flex;flex-wrap:wrap;gap:.7rem">
