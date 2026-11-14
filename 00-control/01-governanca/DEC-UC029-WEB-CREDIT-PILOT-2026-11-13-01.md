@@ -1,3 +1,5 @@
+> **ACTUALITZACIÓ DE CRITERI 14/11/2026:** La responsable descarta expressament Moodle com a mètode per verificar o autenticar el saldo de les inscripcions. **SUPERADA PARCIALMENT PER** [DEC-UC029-SENSE-MOODLE-EMAIL-OTP-2026-11-14-01](DEC-UC029-SENSE-MOODLE-EMAIL-OTP-2026-11-14-01.md). El punt 1 següent és històric i no es pot desplegar. La candidata de la PR #1741 retira físicament aquestes dependències. Es conserva la compensació SIF i la recuperació econòmica, sense habilitar el consum públic fins a autoritzar el pagador i provar el codi temporal.
+
 # DEC-UC029-WEB-CREDIT-PILOT-2026-11-13-01 — Prova de saldo monetari SIF i checkout WEB
 
 **Data:** 13/11/2026

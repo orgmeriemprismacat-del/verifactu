@@ -1,36 +1,31 @@
-# UC029 / UC014 — Acceptació de saldo monetari WEB-DEV
+# UC029 — Acceptació del saldo WEB sense Moodle
 
-**Data:** 13/11/2026. **Estat:** candidata DRAFT, sense desplegament ni proves MySQL8/HTTP a DEV.
-**Decisió proposada:** DEC-UC029-WEB-CREDIT-PILOT-2026-11-13-01.
-**Seguiment:** issues #1494 i #1619, PRs #1598, #1650, #1725.
+**Actualització:** 14/11/2026 · segons DEC-UC029-SENSE-MOODLE-EMAIL-OTP-2026-11-14-01.
+**Estat:** candidat DRAFT / NO-GO. No hi ha encara una via de codi temporal connectada a aquest checkout; no es pot afirmar compra pública amb saldo.
 
-## Migracions noves (no aplicades)
+## Circuit acordat
 
-WEB: 2026_11_06_uc029_credit_identity_nonce.sql i 2026_11_13_uc029_browser_credit_ticket.sql.
-SIF: 2026_11_06_000001_uc029_verified_credit_holder_binding.sql i 2026_11_13_000118_uc029_course_credit_handoff.sql.
+1. La inscripció WEB identifica el context de curs i matrícula sense requerir cap compte Moodle.
+2. PAY/SIF resol **al servidor** qui està autoritzat a gestionar els pagaments i el dret a l'import disponible; no es pot exposar saldo basat en DNI o correu lliure del formulari.
+3. Una persona que vol consultar saldo sol·licita codi temporal, enviat al contacte del pagador ja autoritzat; la petició queda lligada a l'autorització i a la inscripció/IDPAG, amb revocació, caducitat, usos i límits.
+4. En cas de centre pagador, el contacte del centre rep l'accés i confirma les seves dades fiscals. No es requereix OTP de l'alumne per fer pagar el centre.
+5. Validat el repte, SIF torna a comprovar titularitat, permisos, venciment, origen i import del saldo. L'OTP no és permís de gastar un crèdit aliè.
+6. UC004/069 i UC029 generen F1 fiscal pel preu contractual, COMPENSATION real al ledger i handoff postcommit recuperable; Redsys TEST cobra només el pendent després de conciliació. Amb pendent 0 no genera una ordre de pagament.
 
-Cap fila de titular VERIFIED es pot generar automàticament per DNI declarat. Cal un compte Moodle DEV real amb prova privada d'identitat i un crèdit monetari elegible, amb procedència econòmica acreditada. La fixture DEV_FIXTURE de 35 € és persistent però no acredita fons bancaris.
+## Canvis preparats en PR #1741
 
-## Circuit preparat
+- SIF intern: Uc029AtomicCourseCreditInvoiceCommand, InvoiceBeforePaymentCommandService, api/credits/settle-new-course-invoice.php.
+- Handoff/recovery: uc029_course_credit_handoff, Uc029CourseCreditHandoff, api/credits/reconcile-course-credit.php, script de recuperació.
+- **Retirats** els prototips d'identitat i saldo Moodle i les dues migracions WEB corresponents, i restaurada la UI d'inscripció de main.
+- Les barreres COURSE_CREDIT_CHECKOUT_NOT_AVAILABLE de WEB continuen vigents.
 
-- Moodle DEV autentica l'alumne, confirma sessió i emet una afirmació HMAC.
-- WEB-DEV usa un estat anti-login-CSRF de la mateixa cookie Secure/HttpOnly i un ticket únic xifrat; el SIF valida la vinculació amb titular real.
-- El lector privat retorna import monetari i promocional separats i no retorna DNI ni UUID al navegador.
-- El **pilot intern d'operador** UC004-V2/UC069 emet F1 i COMPENSATION en una transacció SIF; el mateix COMMIT escriu el journal.
-- Després del COMMIT, OrdinaryEnrollmentPaymentProjection actualitza WEB. Si falla, queda PENDING_WEB. L'endpoint HMAC i el worker reprenen la mateixa operació, sense nova F1, compensació o DS_ORDER.
-- Redsys existent cobreix una factura original prèvia i només pot cobrar el pendent SIF/WEB conciliat, sempre després dels guards ordinaris.
+## Pendent d'implementació real
 
-## Verificació que cal fer al hosting
+- Dret d'accés i contacte pagador SIF (vegeu #1764), repte de correu temporal, cua notification_outbox i prova de recepció; aquests detalls no s'han d'inventar ni activar abans de qualificació.
+- Autorització de disposició del crèdit i consentiment fiscal del comprador. La verificació per correu només acredita el canal.
+- Proves MySQL8/HTTP/SMTP simulat, replays, duplicitats, renovació/revocació, pagador tercer, canvi de curs i E2E Redsys TEST.
+- Cap PRE/PROD, SMTP real, AEAT o dades bancàries reals en una fixture DEV.
 
-1. Preflight de les tres bases, taules InnoDB, migracions i permisos, secrets separats, host Moodle DEV verificat i connexions WEB→PAY.
-2. Entrada Moodle→WEB correcta; caducitat de 90 s, segon navegador, replay ticket, sessió absent, vinculació revocada, dues sessions simultànies, altre curs i altre titular.
-3. Curs amb import real congelat i crèdit monetari acreditat. Confirmació fiscal autoritzada per operador i compensació amb mateix ID_INSC/IDPAG. Consultar factura, credit_balance, payment_transaction, payment_allocation, enrollment_fund_movement i uc029_course_credit_handoff.
-4. Provar que 35 € inicials, 20 € aplicats, 15 € disponibles i 70 € pendents d'un curs de 90 €. Provar 0 %, 100 %, saldo insuficient i reintents incerts.
-5. Verificar la projecció WEB, Redsys TEST pel pendent, callback duplicat, PDF/QR i AEAT exclusivament de prova, sense SMTP real.
-6. Acreditar SHA, tests PHP/Node, MySQL8 amb dues connexions, HTTP signat, navegador, logs privats i rollback abans de qualsevol GO.
+## Escenari de prova esperat
 
-## NO-GO explícit
-
-El formulari públic actual **no pot consumir saldo**: CourseRegistrationPriceGuard i enviarInscripcio.php segueixen rebutjant aquest import. És necessari un contracte fiscal de consentiment del comprador i font de destinatari independent de l'operador d'Intranet. No reutilitzar mai un rol fiscal HMAC d'operador en el navegador. Un saldo visualitzat no és una autorització de pagament.
-
-**Ruta FTP PAY-DEV plana:** sif/src a htdocs/src, sif/public a htdocs/public, sif/scripts a htdocs/scripts i secrets només a htdocs/private/config. No publicar ni activar fins a qualificar l'entorn.
+Curs 90,00 EUR, saldo reconegut 35,00 EUR, aplicació legítima 20,00 EUR: factura original 90,00 EUR, COMPENSATION 20,00 EUR, saldo restant 15,00 EUR, WEB PAGAMENT 20,00 EUR i Redsys TEST pendent 70,00 EUR. És **un criteri d'acceptació, no una prova executada**.

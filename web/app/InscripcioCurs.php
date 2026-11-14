@@ -637,29 +637,6 @@ class InscripcioCurs {
         // lookup or atomic SIF credit settlement yet. No real credit amount,
         // holder identifier or UUID is ever rendered into public HTML.
         require_once PrismaWebLayout::path('inc/CourseRegistrationDevActivation.php');
-        // Real balance is a private SIF read by a verified Moodle holder.
-        // It NEVER makes the form amount an authorization to spend credit.
-        if (CourseRegistrationDevActivation::creditBalanceModeFromEnvironment() === 'real'
-            && getenv('WEB_UC029_BROWSER_LOGIN_ENABLED') === '1'
-            && getenv('WEB_UC029_DEV_BALANCE_READ_ENABLED') === '1'
-            && getenv('SIF_ENV') === 'development'
-            && getenv('WEB_DB_NAME') === 'web_dev'
-            && ($_SERVER['HTTP_HOST'] ?? '') === 'web-dev.prisma.cat'
-            && $this->obtenirCodiCurs()->obtenirText() === getenv('WEB_UC029_DEV_BALANCE_COURSE_CODE')) {
-          $uc029Course = htmlspecialchars($this->obtenirCodiCurs()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-          $mostrar .= "<section class='credit-saldo-card mt-3' id='uc029_real_balance'
-              data-course-code='{$uc029Course}'>
-             <div class='credit-saldo-header'>
-               <h4 class='credit-saldo-title'>El meu saldo a PrisMa</h4>
-             </div>
-             <p>Connecta amb el teu compte del Campus per consultar el saldo monetari disponible.</p>
-             <button type='button' id='uc029_balance_connect'>Connectar amb el Campus</button>
-             <p id='uc029_balance_result' role='status' aria-live='polite'></p>
-             <p class='credit-saldo-notice'>La consulta és real al SIF-DEV.
-               L'aplicació del saldo al pagament requereix una confirmació econòmica
-               independent: aquest formulari encara no pot consumir-lo.</p>
-           </section>";
-        }
         if (CourseRegistrationDevActivation::previewFromEnvironment()) {
           $mostrar .= "<section class='credit-saldo-card mt-3'
                      id='credit_saldo_bloc' data-credit-preview-cents='3500'
