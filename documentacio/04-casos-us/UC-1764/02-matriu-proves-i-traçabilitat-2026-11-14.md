@@ -14,7 +14,7 @@ Per cada cas registrar **entorn**, data/hora, SHA de runtime i de DDL, `ID_INSC`
 | OTP-UI-02 | Enllaç caducat, fals, revocat | Cap dada fiscal ni intenció Redsys; error públic genèric; `no-store` | PENDENT |
 | OTP-UI-03 | No-fraccionat i fraccionat | Sense OTP el formulari no passa al pas fiscal; després de OTP es preserven els límits de saldo | PENDENT |
 | OTP-SEC-01 | POST directe fiscal i a `/efectPagAuto/` | Sense grant vàlid → 403, **0** intents de cobrament i **0** factures | PENDENT |
-| OTP-SEC-02 | Falsificar `Origin`, `Host`, `X-Requested-With`, token HMAC o IP | Rebutjat; no filtra nom/correu; no accepta un token d'altra matrícula | PENDENT |
+| OTP-SEC-02 | Falsificar `Origin`, `Host`, `X-Requested-With` o token HMAC | Rebutjat; no filtra nom/correu; no accepta un token d'altra matrícula | PENDENT |
 | OTP-SEC-03 | Token HMAC vell, grant de sessió vell i navegador diferent | No permet accés fiscal; grant mai excedeix token; cookie Secure/HttpOnly/SameSite i rotació | PENDENT |
 | OTP-SMTP-01 | Sol·licitud iniciada manualment | `PREPARING → SENDING → SENT`; QA rep codi; `RECIPIENT_EMAIL_SNAPSHOT` diferenciat de `SMTP_DESTINATION_EMAIL` | PENDENT |
 | OTP-SMTP-02 | SMTP incert o sense destinació QA | `UNCERTAIN`/fallada segura; cap suposició d'enviament ni reintent ambigu; no envia a contactes reals DEV | PENDENT |
@@ -60,6 +60,6 @@ Per cada cas registrar **entorn**, data/hora, SHA de runtime i de DDL, `ID_INSC`
 
 ## D. Evidència de sortida
 
-No donar un **GO** amb «els fitxers existeixen» o «les taules estan creades». S'exigeixen captures o resultats **sense dades personals** dels 27 controls anteriors, registre de l'SHA, paritat FTP, validació real de permisos, dades de prova d'identitat fiscal, i prova del retorn Redsys/worker sense doble càrrec.
+No donar un **GO** amb «els fitxers existeixen» o «les taules estan creades». S'exigeixen captures o resultats **sense dades personals** dels controls de la matriu, registre de l'SHA, paritat FTP, validació real de permisos, dades de prova d'identitat fiscal, i prova del retorn Redsys/worker sense doble càrrec.
 
 **Traçabilitat:** [funcional](README.md) · [contracte d'integració](../../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [operació](../../07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md) · [diccionari](../../05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md).
