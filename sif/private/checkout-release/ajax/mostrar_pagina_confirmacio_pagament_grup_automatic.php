@@ -59,7 +59,7 @@ try {
     // another payer's data when unrelated numeric identifiers coincide.
     $stmt = $connexio->prepare("SELECT IDPAG FROM inscripcions
         WHERE ID=? AND TIPUS_INSC='P'
-          AND \`INSC CURS\` IN ('0','1','M') LIMIT 2");
+          AND `INSC CURS` IN ('0','1','M') LIMIT 2");
     if (!$stmt || !$stmt->bind_param('i', $idInscripcio)
         || !$stmt->execute() || !$stmt->store_result()) {
         throw new RuntimeException('PACK_CONFIRMATION_SCOPE_UNAVAILABLE', 503);
