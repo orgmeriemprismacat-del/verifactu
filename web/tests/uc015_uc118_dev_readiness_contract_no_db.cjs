@@ -73,4 +73,23 @@ check(reader.includes("SELECT TIPUS, VALOR FROM params WHERE TIPUS IN (?, ?)"),
   'actual group sender continues reading WEB.params credentials');
 check(script.includes("'GO_PRODUCTION' => false"),
   'no preflight can authorize production');
+// Mirror all eight tables that the GRUP writer actually checks before IDPAG.
+for(const table of [
+  'respGrups', 'inscripcions', 'poblacions_validar',
+  'group_enrollment_attempts', 'curs', 'preu',
+  'descomptes_grup', 'uc091_group_quote_snapshot'
+]){
+  check(script.includes("'"+table+"'"), 'preflight metadata query includes '+table);
+  check(script.includes("'group_required_' . $groupTable . '_innodb'"),
+    'each GRUP dependency has an explicit boolean engine verdict');
+}
+check(script.includes("'group_attempt_journal_present'"),
+  'distinguishes an absent journal from a non-InnoDB one');
+check(script.includes("'group_all_required_tables_innodb'"),
+  'reports one combined engine gate for the complete writer dependency set');
+check(script.includes("'pack_group_enrollments_innodb', 'group_all_required_tables_innodb'"),
+  'PACK/GRUP readiness cannot pass when a required GRUP dependency is not InnoDB');
+check(script.includes("if (!$ready) {") &&
+      script.includes("$checks['group_all_required_tables_innodb'] = false;"),
+  'all-eight engine gate fails closed on any missing or wrong-engine table');
 console.log('UC015 UC118 authenticated read-only DEV preflight: '+pass+' PASS / 0 FAIL (source-only)');
