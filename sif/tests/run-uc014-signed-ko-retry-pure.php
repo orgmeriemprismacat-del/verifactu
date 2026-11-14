@@ -26,7 +26,7 @@ $parameters = 'opaque-base64-of-verified-signed-bank-parameters';
 $digest = hash('sha256', $parameters);
 $intent = [
     'UUID_INTENT' => '11111111-1111-4111-8111-111111111111',
-    'DS_ORDER' => '889991173651',
+    'DS_ORDER' => '123456789012',
     'IDPAG' => 34,
     'SOURCE_TYPE' => 'CURS',
     'SOURCE_ID' => '16',
@@ -54,7 +54,7 @@ $signed = [
     'response_code' => '9754',
     'currency' => 'EUR',
     'terminal' => '1',
-    'merchant_code' => '999008881',
+    'merchant_code' => '999000001',
     'signature_version' => 'HMAC_SHA512_V2',
     'merchant_parameters' => $parameters,
     'received_signature' => 'opaque-previously-verified-by-ingress',
@@ -71,7 +71,7 @@ $journal = [
 check(RedsysCourseSignedDenialEvidence::verifyRows($intent, $notification, $journal) === $digest,
     'Verified signed 9754 must qualify as final non-payment');
 check(RedsysCourseSignedDenialEvidence::reference($intent['DS_ORDER']) ===
-    'REDSYS_SIGNED_KO:889991173651', 'Proof reference must remain stable');
+    'REDSYS_SIGNED_KO:123456789012', 'Proof reference must remain stable');
 
 $cases = [
     'unauthenticated notification' => [$intent, array_replace($notification, ['SIGNATURE_VALID' => '0']), $journal],
@@ -81,7 +81,7 @@ $cases = [
     'mismatched amount' => [$intent, array_replace($notification, ['IMPORT'=>'91.00']), $journal],
     'mismatched IDPAG' => [$intent, array_replace($notification, ['IDPAG'=>'35']), $journal],
     'mismatched terminal' => [$intent, array_replace($notification, ['TERMINAL'=>'2']), $journal],
-    'foreign bank order' => [$intent, array_replace($notification, ['DS_ORDER'=>'889991173652']), $journal],
+    'foreign bank order' => [$intent, array_replace($notification, ['DS_ORDER'=>'123456789013']), $journal],
     'signed hash differs' => [$intent, array_replace($notification, ['PAYLOAD_HASH'=>str_repeat('f',64)]), $journal],
     'signed journal quarantined' => [$intent, $notification, array_replace($journal, ['STATUS'=>'REVIEW_REQUIRED'])],
     'signed json altered' => [$intent, $notification, array_replace($journal, ['SIGNED_PAYLOAD_JSON'=>'{}'])],
