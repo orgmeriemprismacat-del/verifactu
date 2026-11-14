@@ -67,7 +67,7 @@ final class SharedRecipientPaymentStatusService
             || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
             || (int) ($notification['IDPAG'] ?? 0) !== $idpag
             || ($notification['CURRENCY_CODE'] ?? null) !== '978'
-            || trim((string) ($notification['TERMINAL'] ?? '')) !== trim((string) ($intent['TERMINAL'] ?? ''))
+            || !RedsysTerminalNumber::same($intent['TERMINAL'] ?? null, $notification['TERMINAL'] ?? null)
             || ($notification['IMPORT'] ?? null) !== $base['receipt_amount']) return $out('REVIEW');
         if ((int) $response >= 100) {
             return $out(($notification['STATUS'] ?? null) === 'ERROR' && $charges === [] && $job === null
