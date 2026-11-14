@@ -143,6 +143,11 @@ else {
 <?php if (getenv('SIF_NOVICE_PROMOTION_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-uc111.js?ver=1.1"></script>
 <?php } ?>
+<?php if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'): ?>
+        <nav aria-label="Pagador autoritzat de la inscripció" style="margin:1rem 2rem">
+            <a href="/alumnes-autoritzar-pagador.php" rel="nofollow">Canviar la persona que paga · Nom i correu autoritzats</a>
+        </nav>
+<?php endif; ?>
 		<script defer src="/js/uc106-course-payment-navigation.js?ver=uc106-1"></script>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <script defer src="/js/uc116-descompte-consulta.js?ver=uc116-4-uc087"></script>
