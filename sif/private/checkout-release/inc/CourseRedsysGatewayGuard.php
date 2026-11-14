@@ -14,8 +14,7 @@ declare(strict_types=1);
  */
 final class CourseRedsysGatewayGuard
 {
-    // public const TEST_URL = 'https://sis-t.redsys.es:25443/sis/realizarPago';
-    public const TEST_URL = 'https://sis.redsys.es/sis/realizarPago';
+    public const TEST_URL = 'https://sis-t.redsys.es:25443/sis/realizarPago';
     public const LIVE_URL = 'https://sis.redsys.es/sis/realizarPago';
 
     public static function expected(string $environment): string
@@ -39,6 +38,34 @@ final class CourseRedsysGatewayGuard
             throw new RuntimeException('REDSYS_EXPECTED_HOST_MISMATCH');
         }
         return $allowed;
+    }
+
+    /**
+     * CURS-only diagnostic: explicitly allow the LIVE gateway from PAY-DEV
+     * while Redsys sandbox is unavailable. This can charge REAL money.
+     * TEST/PRE never inherit this exception, and the ordinary policy stays
+     * sandbox by default. It does not override fiscal/payment safeguards.
+     */
+    public static function forCourseCheckout(): string
+    {
+        $environment = strtolower(trim((string) getenv('SIF_ENV')));
+        if ($environment !== 'development'
+            || getenv('SIF_REDSYS_DIAGNOSTIC_LIVE') !== '1') {
+            return self::fromEnvironment();
+        }
+        // Both the host and every explicitly configured gateway URL must agree.
+        // A stale sandbox host or a different payment URL blocks the checkout.
+        $expectedHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
+        if (!hash_equals('sis.redsys.es', $expectedHost)) {
+            throw new RuntimeException('REDSYS_DIAGNOSTIC_LIVE_HOST_NOT_CONFIRMED');
+        }
+        foreach (['REDSYS_GATEWAY_URL', 'SIF_REDSYS_PAYMENT_URL'] as $name) {
+            $configured = trim((string) getenv($name));
+            if ($configured !== '' && !hash_equals(self::LIVE_URL, $configured)) {
+                throw new RuntimeException('REDSYS_DIAGNOSTIC_LIVE_URL_MISMATCH');
+            }
+        }
+        return self::LIVE_URL;
     }
 
     /**
