@@ -72,6 +72,38 @@ LEFT JOIN web_dev.params AS p ON p.TIPUS = requerides.TIPUS
 GROUP BY requerides.TIPUS
 ORDER BY requerides.TIPUS;
 
+-- Comprovacio exclusiva del FORMAT intern de credencials (no es mostren
+-- mai usuari, contrasenya, nom de remitent ni text de les claus).
+-- Uc118GroupSmtpCredentialsReader exigeix >= 2 separadors | i els
+-- tres primers segments no buits. keyEncriptar es valida per mida, no valor.
+SELECT TIPUS,
+       COUNT(*) AS files_vigents,
+       SUM(
+           CASE
+             WHEN TIPUS = 'keyEncriptar'
+                  AND VALOR IS NOT NULL AND CHAR_LENGTH(VALOR) BETWEEN 1 AND 4096
+             THEN 1
+             WHEN TIPUS <> 'keyEncriptar'
+                  AND VALOR IS NOT NULL
+                  AND CHAR_LENGTH(VALOR) - CHAR_LENGTH(REPLACE(VALOR,'|','')) >= 2
+                  AND SUBSTRING_INDEX(VALOR,'|',1) <> ''
+                  AND SUBSTRING_INDEX(SUBSTRING_INDEX(VALOR,'|',2),'|',-1) <> ''
+                  AND SUBSTRING_INDEX(SUBSTRING_INDEX(VALOR,'|',3),'|',-1) <> ''
+             THEN 1
+             ELSE 0
+           END
+       ) AS files_amb_format_valid
+FROM web_dev.params
+WHERE TIPUS IN (
+    'autentificacioInscripcioCopiaInscripcionsFormacio',
+    'autentificacioInscripcio',
+    'keyEncriptar'
+)
+  AND DATAI <= CURRENT_TIMESTAMP()
+  AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP())
+GROUP BY TIPUS
+ORDER BY TIPUS;
+
 -- Si group_enrollment_attempts existeix, executar aquesta consulta APART
 -- per veure si la prova ja va fer COMMIT. No prova la recepcio dels correus.
 -- SELECT IDPAG, COMMITTED_AT, NOTIFICATION_STATUS, NOTIFICATION_CHECKED_AT
