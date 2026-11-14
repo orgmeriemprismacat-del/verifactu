@@ -1,5 +1,8 @@
 # Esquema relacional físic i lògic de les 4 BDs DEV · 11/10/2026
 
+> **Annex de model posterior · 14/11/2026:** aquest inventari de **90 taules SIF i 187 totals** descriu exclusivament els exports de l'**11/10/2026** i no s'ha de modificar retrospectivament. La candidata UC-1764 incorpora tres taules de propietat **SIF**: `payment_access_contact` (contacte alternatiu), `payment_access_challenge` (codi + destinació SMTP prevista/efectiva) i `payment_access_audit` (esdeveniments). Es relacionen **lògicament** amb `WEB.inscripcions.ID/IDPAG`, sense FKs inter-BD; `challenge.UUID_AUTHORIZATION` és l'única FK del mòdul. La responsable afirma haver-les creat a la seva BD, però el recompte físic actual i `SMTP_DESTINATION_EMAIL` són **pendents de contrast SQL**, sense recalcular xifres del dump antic. [Diccionari additiu](PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [ER UML](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md) · [runbook](../07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md).
+
+
 > **Base empírica:** quatre exports phpMyAdmin adjuntats al xat el 11/10/2026 (MySQL 8.0.40): `sif_dev.sql`, `web_dev.sql`, `intra_dev (1).sql`, `gestio_dev.sql`. Aquest document **corregeix el mapa anterior de només 3 BDs**. És una auditoria de DDL exportat, no un accés directe a MySQL ni una prova E2E.
 
 ## 1. Dominis i volum REAL del DDL exportat
