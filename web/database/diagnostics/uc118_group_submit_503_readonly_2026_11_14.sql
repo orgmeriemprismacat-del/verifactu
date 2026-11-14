@@ -2,9 +2,13 @@
 -- Executar a phpMyAdmin amb WEB web_dev SELECCIONADA.
 -- NO executar al SIF (sif_dev), ni a produccio sense validar l'entorn.
 -- No consulta VALOR, contrasenyes, DNI, correus, tokens ni dades personals.
+-- phpMyAdmin pot canviar la BD seleccionada quan obre information_schema.
+-- Tots els SELECT de dades i metadades fixen WEB-DEV: web_dev.
 -- No altera cap esquema, estat, alta o cobrament.
 
-SELECT DATABASE() AS base_dades_seleccionada, CURRENT_TIMESTAMP AS data_servidor;
+SELECT DATABASE() AS base_dades_seleccionada,
+       'web_dev' AS base_dades_diagnosticada,
+       CURRENT_TIMESTAMP AS data_servidor;
 
 -- Les 8 taules han d'existir i ser InnoDB abans d'IDPAG.
 SELECT requerides.TABLE_NAME AS taula,
@@ -20,7 +24,7 @@ FROM (
     SELECT 'uc091_group_quote_snapshot'
 ) AS requerides
 LEFT JOIN information_schema.TABLES AS actual
-  ON actual.TABLE_SCHEMA = DATABASE()
+  ON actual.TABLE_SCHEMA = 'web_dev'
  AND actual.TABLE_NAME = requerides.TABLE_NAME
 ORDER BY requerides.TABLE_NAME;
 
@@ -28,7 +32,7 @@ ORDER BY requerides.TABLE_NAME;
 SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, COLUMN_TYPE,
        CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA
 FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = DATABASE()
+WHERE TABLE_SCHEMA = 'web_dev'
   AND (
     (TABLE_NAME = 'respGrups'
       AND COLUMN_NAME IN ('DNI','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'))
@@ -50,12 +54,12 @@ FROM (
     SELECT 'autentificacioInscripcio' UNION ALL
     SELECT 'keyEncriptar'
 ) AS requerides
-LEFT JOIN params AS p ON p.TIPUS = requerides.TIPUS
+LEFT JOIN web_dev.params AS p ON p.TIPUS = requerides.TIPUS
 GROUP BY requerides.TIPUS
 ORDER BY requerides.TIPUS;
 
 -- Si group_enrollment_attempts existeix, executar aquesta consulta APART
 -- per veure si la prova ja va fer COMMIT. No prova la recepcio dels correus.
 -- SELECT IDPAG, COMMITTED_AT, NOTIFICATION_STATUS, NOTIFICATION_CHECKED_AT
--- FROM group_enrollment_attempts
+-- FROM web_dev.group_enrollment_attempts
 -- ORDER BY COMMITTED_AT DESC LIMIT 10;
