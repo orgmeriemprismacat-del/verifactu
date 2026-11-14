@@ -1,3 +1,5 @@
+> **UC-1764 · nou accés per codi temporal (14/11/2026):** [decisió](../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md), [diccionari de les tres taules SIF](05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) i [UML CURS/PAY/Intranet](04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md). La funcionalitat és candidata en branca, amb DDL declarat creat a la BD per la responsable però no contrastat; no existeix GO de DEV/PRE/PROD.
+
 > **Validar descomptes · 13/11/2026:** original conservat i [segona vista funcional, visor privat i disponibilitat actualitzable](07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-PREFLIGHT-2026-11-13.md). Mateix circuit, permisos i reintents; avisos per destinatari i diagnòstic privat sense enviaments. Proves locals; hosting, FTP i SMTP real no acreditats.
 
 > **INTRA DEV · Validar descomptes (12/11/2026):** [correcció segons el codi original i històric separat a Dades/Històric](07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-PANTALLA-ORIGINAL-2026-11-12.md). Dues taules, accions per alumne i READ propi d’Històric. Proves locals amb dades sintètiques; migració i desplegament pendents.
