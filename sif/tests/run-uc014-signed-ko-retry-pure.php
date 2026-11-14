@@ -90,6 +90,14 @@ $cases = [
     'authorized payment (coherent)' => $authorized('0000', 'VALIDATED'),
     'authorized annulment (coherent)' => $authorized('0400', 'ERROR'),
     'authorized refund (coherent)' => $authorized('0900', 'ERROR'),
+    'completed information operation' => $authorized('0300', 'ERROR'),
+    'delayed annulment 0481' => $authorized('0481', 'ERROR'),
+    '3DS V2.1 still authenticating' => $authorized('8210', 'ERROR'),
+    '3DS V2.2 still authenticating' => $authorized('8220', 'ERROR'),
+    'bank processing another card operation' => $authorized('9997', 'ERROR'),
+    'bank requesting card data' => $authorized('9998', 'ERROR'),
+    'bank redirecting to issuer authentication' => $authorized('9999', 'ERROR'),
+    'unspecified bank technical result' => $authorized('0909', 'ERROR'),
     'mismatched amount' => [$intent, array_replace($notification, ['IMPORT'=>'91.00']), $journal],
     'mismatched IDPAG' => [$intent, array_replace($notification, ['IDPAG'=>'35']), $journal],
     'mismatched terminal' => [$intent, array_replace($notification, ['TERMINAL'=>'2']), $journal],
@@ -114,5 +122,9 @@ foreach ($cases as $name => [$candidate, $receipt, $evidence]) {
 check(RedsysCourseSignedDenialEvidence::verifyRows(
     array_replace($intent, ['STATUS'=>'CANCELLED']), $notification, $journal
 ) === $digest, 'Previously retired signed KO must remain independently verifiable');
+[$declinedIntent, $declinedNotification, $declinedJournal] = $authorized('0190', 'ERROR');
+check(RedsysCourseSignedDenialEvidence::verifyRows(
+    $declinedIntent, $declinedNotification, $declinedJournal
+) === $digest, 'A signed, definitive issuer denial 0190 is also eligible');
 
-echo 'UC-014 signed KO proof: 2 valid + ' . count($cases) . ' negative pure fixtures OK' . PHP_EOL;
+echo 'UC-014 signed KO proof: 3 valid + ' . count($cases) . ' negative pure fixtures OK' . PHP_EOL;
