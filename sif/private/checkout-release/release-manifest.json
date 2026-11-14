@@ -375,7 +375,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_automatic.php",
-      "sha256": "2538fc7166b3afac02e6f450c5b0b923d1d2aa6144d32bc991ac9c6e33b90a29"
+      "sha256": "7c7cb37e7e8a1ff95f00c0f4509793ea31ffcc780ae4106d4e41d30169441f4e"
     },
     {
       "path": "pagina_efectuar_pagament_grup_automatic.php",
@@ -3759,7 +3759,7 @@
     },
     {
       "path": "inc/PayCourseReturnContext.php",
-      "sha256": "366dd3781fc79135af100d4e86eda78033411dfae57d455f51105a3ea97779bd"
+      "sha256": "cabde71b5d7ddcb3c121a184a20e553be67585aaaa94dd99b56a55c1ad573353"
     },
     {
       "path": "inc/PayCourseStatusClient.php",

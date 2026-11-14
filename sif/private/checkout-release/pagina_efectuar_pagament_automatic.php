@@ -268,7 +268,12 @@ if ($useSifCourseCheckout) {
             . ' reason=' . $safeReason . ' class=' . get_class($exception));
         http_response_code(503);
         header('Content-Type: text/plain; charset=utf-8');
-        exit('No podem preparar aquest pagament ara mateix. Contacta amb secretaria.');
+        // The trace matches UC014_SIF_COURSE_CHECKOUT_FAILED in the private
+        // PAY log. Never expose the upstream SIF error, payer or bank order.
+        // A browser KO/timeout is not proof of a rejected bank charge.
+        exit('No s\'ha pogut obrir el TPV. Si ja has intentat pagar, comprova '
+            . 'primer l\'estat del pagament abans de tornar-ho a provar. '
+            . 'Contacta amb secretaria i indica la referència ' . $traceId . '.');
     }
 }
 ?>
