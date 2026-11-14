@@ -99,6 +99,47 @@ No copiar secrets a `web/public` ni reutilitzar la clau OTP com a HMAC del check
 7. Repetir amb dues pestanyes, molts enllaços antics i cookies d'assaig; comprovar absència d'error 431 i que l'OTP no interfereix amb la confirmació de pagament.
 8. Confirmar que el correu d'OTP **no** arriba al resguard, però el correu de pagament confirmat **sí** manté la còpia obligatòria i el text original revisat.
 
+## 5 bis. La pantalla continua mostrant nom/DNI en lloc del codi temporal
+
+**La fusió a main no publica el PHP ni activa el flag del servidor.** La funció `PagamentCursAutomatic::__mostrarPagamentTargeta()` només genera el botó si `getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'`. A PAY-DEV, quan el flag manca o està a `0`, es manté el formulari antic. Això no prova cap error en les taules.
+
+Comprovar de manera ordenada, **sense reenviar cap pagament**:
+
+1. Que els PHP/JS de WEB i **els miralls `sif/private/checkout-release/`** del darrer `main` són els que té físicament `SIF_PAY_WEB_ROOT` a PAY-DEV; no n'hi ha prou amb fusionar GitHub. El router públic `sif/public/pay-web.php` i `sif/src/Service/PaymentAccessOtpService.php` també s'han de desplegar.
+2. Que el procés **PAY-DEV**, no només WEB-DEV, té `SIF_ENV=development`, `SIF_PAYMENT_ACCESS_OTP_ENABLED=1` i `SIF_PAYMENT_ACCESS_OTP_SECRET` de mínim 32 caràcters dins la configuració privada carregada per `sif/config/load-runtime-secrets.php`. No exposar el secret a HTTP/HTML/logs/Git.
+3. Que el checkout CURS canònic ja opera amb `SIF_REDSYS_COURSE_CUTOVER_ENABLED=1` i `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED=1`, a més de conservar `UC014_COURSE_CHECKOUT_HMAC_SECRET` i la ruta de PAY privada. No canviar aquests flags només per forçar una captura de pantalla.
+4. Que la taula `payment_access_challenge` té `SMTP_DESTINATION_EMAIL` i que el correu `SIF_DEV_SMTP_TEST_RECIPIENT` de QA està configurat. Si falten, **no activar el nou flux** fins completar la configuració de forma segura.
+5. Tornar a obrir l'enllaç original de CURS i revisar el HTML de la primera càrrega: amb el flag actiu apareix `id="prisma-pay-request-code"` i desapareixen els inputs acadèmics `dniInscrit`/`email`. Si el HTML ja conté el botó però no funciona, comprovar que el JS s'ha actualitzat amb la versió `uc1764-otp-20261114`, la ruta `/sollicitarCodiPagament/`, el header `Origin` i la resposta AJAX.
+6. Aquest lot és **només per a CURS individual**. Els formularis PACK/GRUP (`/pagaments/` i `/packs/confirmacio/`) no incorporen aquest botó i no se'ls ha d'activar el gate de CURS.
+
+**Diagnòstic:** si continuen sortint nom i DNI, sospitar primer de `SIF_PAYMENT_ACCESS_OTP_ENABLED` OFF / PHP checkout privat antic. Si el botó apareix però no envia, revisar secret, SMTP, esquema i endpoint; si no avança després de validar, revisar sessió i controls de servidor. **No desactivar els controls fiscals ni Redsys per corregir la UI.**
+
+## 5 ter. Error HTTP 503 `ACCESS_UNAVAILABLE` en demanar el codi
+
+La resposta `{ok:false,error:"ACCESS_UNAVAILABLE"}` de `POST /sollicitarCodiPagament/` arriba al servidor PAY i ha superat el control inicial d'origen i host. **No demostra** que l'error sigui del SMTP: la mateixa resposta pot procedir del secret del codi, connexió SIF/WEB, perfil `WEB.params`, columna absent, PHPMailer o transport.
+
+A partir del canvi de diagnòstic, PAY retorna una referència **aleatòria** `reference` de 16 caràcters hexadecimals (també a la capçalera `X-Prisma-Payment-Access-Trace`), visible al navegador. Només el registre privat de PHP inclou un missatge com:
+
+```text
+UC1764_OTP_FAILED trace=<referència> action=request stage=<etapa> reason=<motiu-segur>
+```
+
+El log **mai** inclou codi OTP, correu del destinatari, matrícula, token signat, credencials SMTP, text d'excepció PDO o SQL. El nom d'etapa és de la llista fixa del servei: `INPUT`, `CONFIG`, `SIF_CONNECTION`, `WEB_CONNECTION`, `TOKEN`, `CONTACT`, `SCHEMA`, `SMTP_PROFILE`, `QA_RECIPIENT`, `SMTP_TRANSPORT`, `SESSION`, `RATE_AND_CHALLENGE`, `CHALLENGE_CLAIM`, `SMTP_SNAPSHOT`, `SMTP_SEND`, `SMTP_EVIDENCE`. El motiu és un codi controlat, no el text cru de l'error.
+
+**Ordre per solucionar un 503 real:**
+1. Comprovar amb la referència del navegador el registre PHP corresponent en l'error log privat de PAY-DEV. No compartir secrets, tokens, dades fiscals ni adreces completes.
+2. `CONFIG`/`TOKEN` amb `OTP_SECRET_MISSING` → revisar `SIF_PAYMENT_ACCESS_OTP_SECRET` i la clau HMAC existent. No canviar la clau HMAC per crear codis de prova.
+3. `WEB_CONNECTION` o `SMTP_PROFILE` → confirmar que `SIF_LEGACY_DB_DSN` és `web_dev` en el servei i que hi ha exactament un perfil actiu `params.TIPUS='autentificacioPagament'` compatible amb el transport existent. No mostrar `VALOR`.
+4. `SCHEMA` → comprovar només amb una consulta READ-ONLY que existeix `sif_dev.payment_access_challenge.SMTP_DESTINATION_EMAIL`; **no executar DDL a cegues**.
+5. `QA_RECIPIENT` / `SMTP_TRANSPORT` / `SMTP_SEND` → verificar la bústia QA privada, el PHPMailer instal·lat i l'acceptació SMTP. A DEV el correu va sempre a QA; `SMTP_ACCEPTED` no és prova de recepció.
+6. `RATE_AND_CHALLENGE`, `SMTP_SNAPSHOT`, `SMTP_EVIDENCE` → consultar les tres taules SIF, índexs i permisos SQL; no crear factures ni pagaments per diagnosticar OTP.
+
+Ara el servei comprova la columna `SMTP_DESTINATION_EMAIL` i prepara el perfil/transport SMTP **abans** de crear la petició de codi i consumir el límit per hora. Això evita challenges artificials en errors evidents de configuració.
+
+**Canvi UX:** el formulari continua mostrant curs i imports, el botó de codi és blanc, secundari i centrat; l'enllaç «EFECTUA EL PAGAMENT» (HTML `<a>`) és bloquejat amb `aria-disabled`, `tabindex`, `data-otp-locked` i CSS fins que el servidor verifica el codi. El control server-side de `/confirmarFacturacioAuto/` i `/efectPagAuto/` es conserva i és l'autoritat, no les classes CSS.
+
+En publicar per FTP, **no oblidar** els dos CSS de `web/public/css1619773569/`, els JS/HTML de `web/public/` i els seus miralls de `sif/private/checkout-release/`, `sif/src/Service/PaymentAccessOtpService.php` i `sif/public/pay-web.php`. Els CSS són servits per WEB-DEV i no per la còpia privada PAY. No cal alterar ni reiniciar els workers postpagament ni les bases de dades per aquest canvi.
+
 ## 6. Diagnòstics i recuperació segura
 
 | Incidència | Com diagnosticar | Acció segura |

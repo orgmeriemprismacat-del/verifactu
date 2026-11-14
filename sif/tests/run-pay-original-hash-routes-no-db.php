@@ -84,4 +84,23 @@ $check(is_string($paymentJs)
     && str_contains($paymentJs, 'window.prismaPayBrowserView'),
     'payment JS uses the new opaque view, never the original HASH as query');
 
+
+ // A token-bearing checkout URL is not a CMS friendly URL. Rendering its
+ // <head> must never query amigable/head with the bearer token from REQUEST_URI.
+ // Check BOTH the canonical WEB source and PAY's private runtime copy.
+foreach ([
+    'pagina_pagament_grup_automatic.php' => 'group payment',
+    'pagina_confirmacio_grup_automatic.php' => 'pack confirmation',
+] as $name => $context) {
+    $web = file_get_contents(dirname(__DIR__, 2) . '/web/public/' . $name);
+    $private = file_get_contents(dirname(__DIR__) . '/private/checkout-release/' . $name);
+    $check(is_string($web) && $web === $private,
+        $context . ' WEB source and private PAY mirror remain identical');
+    $check(!str_contains($web, "PrismaWebLayout::path('inc/buscarMetaTags.php')"),
+        $context . ' does not query SEO metadata with a bearer URL');
+    $check(str_contains($web, '<title>')
+        && str_contains($web, 'noindex,nofollow,noarchive'),
+        $context . ' has safe static private-page metadata');
+}
+
 echo 'PAY original direct HASH links: ' . $assertions . " PASS / 0 FAIL (no DB/HTTP)\n";

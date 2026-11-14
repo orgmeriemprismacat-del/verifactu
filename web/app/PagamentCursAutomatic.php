@@ -618,16 +618,21 @@ class PagamentCursAutomatic {
             // Keep course/price/installment UI unchanged and replace only the
             // pre-fiscal student identity fields with the email challenge.
             $otpPanel = '<section class="prisma-pay-otp" aria-labelledby="prisma-pay-access-heading">'
-               . '<h3 id="prisma-pay-access-heading">Verificació de l\'accés al pagament</h3>'
-               . '<p>Sol·licita un codi temporal al correu autoritzat per a aquesta matrícula. '
-               . 'No cal introduir el nom ni el DNI de l\'alumne.</p>'
-               . '<button type="button" id="prisma-pay-request-code" class="boto-blau">Sol·licita codi d\'accés</button>'
-               . '<div id="prisma-pay-code-step" hidden>'
-               . '<label for="prisma-pay-code">Codi temporal (6 xifres)</label>'
-               . '<input type="text" id="prisma-pay-code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
-               . '<button type="button" id="prisma-pay-verify-code" class="boto-blau">Verifica el codi</button>'
-               . '</div>'
-               . '<p id="prisma-pay-code-status" role="status" aria-live="polite"></p>'
+               . '<h3 id="prisma-pay-access-heading">Verificació de l\'accés</h3>'
+               . '<p class="prisma-pay-otp-description">Per continuar amb el pagament, sol·licita un codi temporal '
+               . 'al correu autoritzat per a aquesta matrícula. No cal indicar el nom ni el DNI de l\'alumne.</p>'
+               . '<div class="prisma-pay-otp-actions">'
+               . '<button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">'
+               . 'Sol·licita codi d\'accés</button></div>'
+               . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden>'
+               . '<label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
+               . '<div class="prisma-pay-otp-code-fields">'
+               . '<input type="text" class="form-control" id="prisma-pay-code" maxlength="6"'
+               . ' inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
+               . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">'
+               . 'Verifica el codi</button></div></div>'
+               . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status"'
+               . ' role="status" aria-live="polite"></p>'
                . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>';
             // Hidden input slot is placed AFTER the amount selection, so the
             // payment sum is visible/editable before requesting the OTP.
@@ -642,6 +647,15 @@ class PagamentCursAutomatic {
       	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
             $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
       	$mostrar = str_replace($names_template, $names_function, $msg);
+         if ($otpEnabled) {
+            // The original CTA is an anchor. Render disabled semantics even
+            // before JavaScript loads; server-side OTP remains authoritative.
+            $mostrar = str_replace(
+               "id='form_enviar_dades' role='button'",
+               "id='form_enviar_dades' role='button' aria-disabled='true' tabindex='-1' data-otp-locked='1'",
+               $mostrar
+            );
+         }
          if (!$otpEnabled) {
             $identityNotice = "<p class='prisma-checkout-student-note'>Introdueix les dades de l'alumne inscrit per comprovar les dades de la matrícula. No cal que l'alumne sigui el titular de la targeta. Les dades de facturació es revisaran al pas següent.</p>";
             $mostrar = str_replace($formNom, $identityNotice . $formNom, $mostrar);

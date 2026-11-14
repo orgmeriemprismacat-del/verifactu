@@ -148,7 +148,8 @@ else {
    <meta charset="utf-8">
    <meta http-equiv="X-UA-Compatible" content="IE=edge">
    <meta name="viewport" content="width=device-width, initial-scale=1">
-   <?php include PrismaWebLayout::path('inc/buscarMetaTags.php');flush();?>
+   <title>Confirmació de la inscripció · PrisMa</title>
+   <meta name="referrer" content="no-referrer">
    <style>.url-no-mostrar{display:none}</style>
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
    <script src="/js1619773569/jquery-3.5.1.min.js"></script>
@@ -172,7 +173,7 @@ else {
       $('head').append(footerCSS);
    </script>
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.0' />
-   <script async src="/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
+   <script async src="/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js?ver=pay-pack-audit-20261114"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js"></script>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>

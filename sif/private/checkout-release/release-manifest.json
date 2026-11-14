@@ -11,7 +11,7 @@
     },
     {
       "path": "PagamentCursAutomatic.php",
-      "sha256": "eb3b95c1c05db90d1702aee5ec1807357466f6eebd380a33ffe09ea694a571d8"
+      "sha256": "9c346a605b1fa1e61a45bae97cba8deb571d8330762e42fe3d0cc4a313b02966"
     },
     {
       "path": "PagamentGrupAutomatic.php",
@@ -91,7 +91,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
-      "sha256": "9ce3eb5222e89ac0edc208b7992ea542dfcf51e09360475493f82a444dfd0802"
+      "sha256": "83abb6210323582ff84cc3f093cca32be08b83478bef453effd0dbc7e776bffd"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
@@ -99,7 +99,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
-      "sha256": "8a901435a66f48a66e9b641e13f9c46224a0866236952de66cff67abbc6a77bd"
+      "sha256": "8621d62dd859846e0f156471a3e4e28f1dc6c67a78fead1b60fbedf2c20695b7"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
@@ -167,7 +167,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
-      "sha256": "1ed6839fdc3e324ab86b24da316ace1ae2ae20c3ba7fa7f88f8854617d419aa5"
+      "sha256": "df5adebe481a2901fefcfb3b0de8c7116a46fb101557e0ef4e2a051c527cebb4"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
@@ -179,7 +179,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
-      "sha256": "008e645eac92ba8fdc4d7756d54d398c57b85b9824242410e8e69e1b0cc61c14"
+      "sha256": "1c303085f5e75a42727c324233fe68b64939675a835244bc5b86bc761e7e7a3b"
     },
     {
       "path": "js1619773569/mostrarConfirmacioRegal.min.js",
@@ -227,11 +227,11 @@
     },
     {
       "path": "js1619773569/mostrarPagamentAutomatic.min.js",
-      "sha256": "4ddd517cbcc46b76c2b8667a9437f4af6d42708a744f7ad7556d09bf9eb12f18"
+      "sha256": "b9b19cc23706286c025b3df12b4719b3a52e497c63a2bbea3524dcceb2ba0991"
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
-      "sha256": "bc5100bcd84c2f02037d624c3552dc5e284392db7ba7ace1ea8ea6d7bc43a2a4"
+      "sha256": "83b3894fed2fb270b707e3724da7eb12017653048c25ce66b730da7d7273acca"
     },
     {
       "path": "js1619773569/mostrarPagamentRegal.min.js",
@@ -295,11 +295,11 @@
     },
     {
       "path": "pagina_confirmacio_grup_automatic.php",
-      "sha256": "c2b6a89402decba3d4f1ec6b4946ec6e90530c7d583677c6be112ae57ab4f7d6"
+      "sha256": "86fb5ec8a386e31a6b694fc632842d20f6c5ef14ddddd1c0cacfd1181c066283"
     },
     {
       "path": "pagina_confirmacio_inscripcio_automatic.php",
-      "sha256": "6b90ba0bbc2f75e1d010e4d81d856f3082d0d578cc8438342061129103f91456"
+      "sha256": "5c2b67459540bc8f1fa9e66363ca9308e3beaa189f31e1da119370a58eaf8141"
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
@@ -427,11 +427,11 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "62b2c224fb4383618eda9b6a597b75480f18a289835922cf97e67e6f56710c15"
+      "sha256": "88e73fb30e54e0787cf46aacc7ab7c956b9eaf541cdafd366964c53d71950d25"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "47a59e6c0d77a08eaa7d85f9cb63a8e92d2f61f8b160fd524469a1ecd2b1db89"
+      "sha256": "619a867f2023c7b580f4eec55399ff8c4de0a8a2aaf9681cb723fdd53e54cdb4"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",
