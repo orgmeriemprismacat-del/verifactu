@@ -56,5 +56,9 @@ RewriteRule ^tools/sif_historic_pdf_missing_generate_dev\.php$ - [END]
 RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
 RewriteRule ^tools/sif_historic_pdf_custody_dev\.php$ - [END]
 
+# Prova independent de Redsys - exclusivament PAY-DEV
+RewriteCond %{HTTP_HOST} ^pay-dev\.prisma\.cat$ [NC]
+RewriteRule ^redsys_sandbox_prova_independent\.html$ - [END]
+
 # Front controller PAY
 RewriteRule ^ pay-web.php [END]
