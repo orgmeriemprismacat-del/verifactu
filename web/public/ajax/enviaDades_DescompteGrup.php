@@ -53,6 +53,7 @@ require_once PrismaWebLayout::path('DescompteGrup.php');
 require_once PrismaWebLayout::path('inc/buscarPaginaStmt.php');
 require_once PrismaWebLayout::path('inc/missatgesError.php');
 
+$groupSubmitStage = 'POST_PARAMETERS';
 try {
     $comentaris = $_POST['comentaris'] ?? '';
     $mailing = $_POST['mailing'] ?? '';
@@ -64,6 +65,7 @@ try {
         echo 'Error: dades de la inscripcio no valides';
         exit;
     }
+    $groupSubmitStage = 'GROUP_SESSION';
     $descompteGrup = unserialize($_SESSION['descompteGrup'], array(
         'allowed_classes' => true
     ));
@@ -78,6 +80,7 @@ try {
     // expired; no new IDPAG, email, enrollment or acceptance is allowed here.
     // CSRF and the server-owned serialized group were validated above.
     if (($_POST['recuperar_confirmada'] ?? null) === '1') {
+        $groupSubmitStage = 'READ_ONLY_RECOVERY';
         $completedToken = $descompteGrup->consultarInscripcioConfirmada(
             $comentaris, $mailing, $tipusInsc
         );
@@ -99,7 +102,9 @@ try {
     // PREVIOUS GET. This is pre-IDPAG / pre-SMTP; any changed quote is a 409.
     require_once PrismaWebLayout::path('inc/Uc118Uc091GroupHandoff.php');
     try {
+        $groupSubmitStage = 'COMMERCIAL_CONTEXT';
         $commercialContext = $descompteGrup->obtenirContextComercialUc091();
+        $groupSubmitStage = 'QUOTE_PREFLIGHT';
         $quoteDb = new ConnexioBBDDSTMT();
         $quoteDb->connectarBD();
         try {
@@ -108,12 +113,14 @@ try {
             );
             require_once PrismaWebLayout::path('inc/Uc118GroupEditionDetailsReader.php');
             require_once PrismaWebLayout::path('inc/Uc118GroupPresentedQuoteGate.php');
+            $groupSubmitStage = 'ACADEMIC_EDITION';
             $uc118Academic = Uc118GroupEditionDetailsReader::read(
                 $quoteDb->connexio, $commercialContext['course'], $commercialContext['year'],
                 $commercialContext['month'], $commercialContext['price_id']
             );
             // Any change to actual DATAI/DATAF/HORES/DATA_RESOL since the
             // previous GET requires a new summary, even with identical euros.
+            $groupSubmitStage = 'QUOTE_ACCEPTANCE';
             Uc118GroupPresentedQuoteGate::verify(
                 $_SESSION, $_POST['quote_token'] ?? null,
                 $_POST['confirmacio_oferta'] ?? null,
@@ -125,6 +132,7 @@ try {
         } finally {
             $quoteDb->desconectarBD();
         }
+        $groupSubmitStage = 'QUOTE_HANDOFF';
         $uc091Handoff = Uc118Uc091GroupHandoff::verifyPost(
             $_SESSION, $commercialContext, $currentUc091Quote,
             $_POST['uc091_quote_token'] ?? null, session_id(), time()
@@ -132,6 +140,7 @@ try {
         // Freeze the accepted proof before legacy Text normalization. Its
         // digest and accepted_at are server-owned; the final RR stage checks
         // the actual academic row against this same GET, not a later read.
+        $groupSubmitStage = 'ACCEPTED_CONSENT';
         $uc091Handoff['uc118_consent'] = Uc118GroupPresentedQuoteGate::captureAccepted(
             $_SESSION, $commercialContext, $uc118Academic, $tipusInsc,
             $_POST['quote_token'] ?? null, $_POST['confirmacio_oferta'] ?? null,
@@ -144,15 +153,114 @@ try {
 
     // The existing enrollment transaction stages UC091 atomically, not here.
     // A COMMITTED replay continues returning the original enrollment token.
+    $groupSubmitStage = 'ENROLLMENT_WRITER';
     $token = $descompteGrup->enviarDades(
         $comentaris, $mailing, $tipusInsc, true, $uc091Handoff
     );
     if (!is_string($token) || $token === '') {
         throw new RuntimeException('Token del grup no valid');
     }
+    $groupSubmitStage = 'SESSION_SAVE';
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
     echo $token;
 } catch (Throwable $error) {
+    // Diagnostic only: the response remains fail-closed and the HTTP status
+    // remains as before. Trace is random and never contains request/PII data.
+    $groupTrace = bin2hex(random_bytes(6));
+    $groupKnownReasons = array_fill_keys(array(
+        'UC118_GROUP_SMTP_CONFIG_UNAVAILABLE',
+        'UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE',
+        'UC118_GROUP_TABLE_ENGINE_INVALID',
+        'UC118_GROUP_ENGINE_PREFLIGHT_UNAVAILABLE',
+        'UC118_CONTACT_SCHEMA_MIGRATION_REQUIRED',
+        'UC118_CONTACT_SCHEMA_PREFLIGHT_UNAVAILABLE',
+        'UC087_WEB_SCHEMA_MIGRATION_REQUIRED',
+        'UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE',
+        'UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_INCOMPATIBLE',
+        'UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_UNAVAILABLE',
+        'UC118_GROUP_CONFIRMATION_KEY_UNAVAILABLE',
+        'UC091_GROUP_HMAC_CONFIG_UNAVAILABLE',
+        'UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE',
+        'UC-091 transaction preflight unavailable',
+        'UC-091 transaction preflight failed',
+        'UC-091 transaction preflight binding failed',
+        'UC-091 transaction preflight incomplete',
+        'UC-091 requires an active REPEATABLE READ WEB enrollment transaction',
+        'UC-091 locking preflight unavailable',
+        'UC-091 locking preflight failed',
+        'UC-091 locking preflight binding failed',
+        'UC-091 locking preflight incomplete',
+        'UC-091 requires an active REPEATABLE READ enrollment transaction',
+        'UC091_GROUP_STAGE_REVIEW_REQUIRED',
+        'UC118_GROUP_LOCKED_RECHECK_REVIEW_REQUIRED',
+        'UC118_UC091_OFFER_STALE',
+        'UC118_UC091_HANDOFF_INVALID',
+        'UC118_GROUP_ACADEMIC_CONSENT_INVALID',
+        'UC118_GROUP_EDITION_DETAILS_UNAVAILABLE',
+        'UC118_GROUP_EDITION_DETAILS_INVALID',
+        'UC118_GROUP_RECOVERY_CONTEXT_INVALID',
+        'UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE',
+        'UC107_BATCH_REVIEW_REQUIRED',
+        'UC107_WRITE_CONNECTION_PROOF_REQUIRED',
+        'UC107_LOCK_UNAVAILABLE',
+        'UC107_DUPLICATE_BATCH_COMPONENT',
+        'UC107_EXISTING_ACTIVE_ENROLLMENT',
+        'UC107_LOCK_OWNER_PREPARE_FAILED',
+        'UC107_LOCK_OWNER_QUERY_FAILED',
+        'UC107_LOCK_OWNER_UNCERTAIN',
+        'UC107_LOCK_PREPARE_FAILED',
+        'UC107_LOCK_EXECUTION_FAILED',
+        'UC107_LOCK_RESULT_FAILED',
+        'UC107_LOCK_DB_ERROR',
+        'UC107_JOURNAL_SCHEMA_REQUIRED',
+        'UC107_IDPAG_SEQUENCE_NOT_INITIALIZED',
+        'UC107_JOURNAL_REQUIRES_AUTOCOMMIT',
+        'UC107_JOURNAL_QUERY_FAILED',
+        'UC107_JOURNAL_PREPARE_FAILED',
+        'UC107_JOURNAL_WRITE_FAILED',
+        'UC107_ATTEMPT_REVIEW_REQUIRED',
+        'UC107_BATCH_REVIEW_REQUIRED',
+        'UC107_INVALID_BATCH_RECEIPT',
+        'UC107_DATABASE_SCOPE_CHANGED',
+        'UC107_DB_SCOPE_QUERY_FAILED',
+        'UC087_COLLISION_LOOKUP_PREPARE_FAILED',
+        'UC087_COLLISION_LOOKUP_FAILED',
+        'UC087_COLLISION_LOOKUP_RESULT_FAILED',
+        'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION',
+    ), true);
+    $groupRootError = $error;
+    $groupReason = 'UNCLASSIFIED';
+    for ($groupDepth = 0, $groupCause = $error;
+         $groupDepth < 6 && $groupCause instanceof Throwable;
+         ++$groupDepth, $groupCause = $groupCause->getPrevious()) {
+        $groupRootError = $groupCause;
+        if (isset($groupKnownReasons[$groupCause->getMessage()])) {
+            $groupReason = $groupCause->getMessage();
+        }
+    }
+    $groupSqlState = 'NONE';
+    if ($groupRootError instanceof mysqli_sql_exception
+        && method_exists($groupRootError, 'getSqlState')) {
+        $groupSqlStateCandidate = (string) $groupRootError->getSqlState();
+        if (preg_match('/^[A-Z0-9]{5}$/D', $groupSqlStateCandidate) === 1) {
+            $groupSqlState = $groupSqlStateCandidate;
+        }
+    }
+    error_log('UC118_GROUP_SUBMIT_REJECTED trace=' . $groupTrace
+        . ' stage=' . $groupSubmitStage
+        . ' reason=' . $groupReason
+        . ' class=' . get_class($error)
+        . ' root_class=' . get_class($groupRootError)
+        . ' root_code=' . (int) $groupRootError->getCode()
+        . ' source=' . basename(str_replace('\\', '/', $groupRootError->getFile()))
+        . ':' . (int) $groupRootError->getLine()
+        . ' sqlstate=' . $groupSqlState);
+    header('X-Prisma-Group-Trace: ' . $groupTrace);
+    if (getenv('SIF_ENV') === 'development') {
+        // Bounded server-authored checkpoint and allowlisted reason only.
+        header('X-Prisma-Group-Stage: ' . $groupSubmitStage);
+        header('X-Prisma-Group-Reason: ' . $groupReason);
+    }
     // Nomes el llindar verificat ABANS d'obrir BD pot retornar 422 amb seguretat.
     // Altres excepcions poden ocorrer post-SMTP/post-COMMIT: no assumir rollback.
     if ($error instanceof InvalidArgumentException
