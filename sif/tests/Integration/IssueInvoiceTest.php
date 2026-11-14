@@ -290,7 +290,7 @@ final class IssueInvoiceTest
 
         Assert::same(true, $result['ok']);
         Assert::same(false, $result['idempotency_reused']);
-        Assert::same('A2026/000001', $result['num_visible']);
+        Assert::same('A2026/1', $result['num_visible']);
         Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $result['uuid_factura']);
         Assert::same('ISSUED', $result['status']['invoice']);
         Assert::same('PENDING', $result['status']['payment']);
@@ -329,6 +329,37 @@ final class IssueInvoiceTest
         Assert::same($recordPayload, (string) $queue['PAYLOAD_JSON']);
         Assert::same('AEAT|REDSYS|CURS|IDPAG:123|ORDER:999999', (string) $queue['IDEMPOTENCY_KEY']);
         Assert::same('PENDING', (string) $queue['STATUS']);
+    }
+
+    /**
+     * A pre-existing fiscal sequence must not be reset or padded. Both the
+     * stored invoice and immutable AEAT ALTA retain the exact same identifier.
+     */
+    public function testVisibleNumberUsesUnpaddedPreexistingFiscalSequence(): void
+    {
+        $db = TestDatabase::fresh();
+        $db->exec("INSERT INTO fiscal_sequence (TIPUS_SERIE, ANY_FACT, LAST_NUM) VALUES ('A', 2026, 2933)");
+
+        $result = $this->makeService($db)->issueInvoice(Fixtures::invoicePayload());
+
+        Assert::same('A2026/2934', $result['num_visible']);
+        $stored = $db->query('SELECT NUM_SEQ, NUM_VISIBLE FROM factura LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same(2934, (int) $stored['NUM_SEQ']);
+        Assert::same('A2026/2934', $stored['NUM_VISIBLE']);
+        Assert::same(
+            2934,
+            (int) $db->query('SELECT LAST_NUM FROM fiscal_sequence WHERE TIPUS_SERIE = "A" AND ANY_FACT = 2026')->fetchColumn()
+        );
+
+        $record = json_decode(
+            (string) $db->query("SELECT PAYLOAD_JSON FROM factura_registres WHERE TIPUS_REGISTRE = 'ALTA' LIMIT 1")->fetchColumn(),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+        Assert::same('A2026/2934', $record['num_visible']);
+        Assert::same('A2026/2934', $record['fiscal_snapshot']['invoice']['number']);
+        Assert::same('A2026/2934', $record['aeat']['record']['IDFactura']['NumSerieFactura']);
     }
 
     public function testIssueInvoiceReusesExistingInvoiceForSameIdempotencyKey(): void

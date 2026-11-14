@@ -5,6 +5,7 @@ namespace Prisma\Sif\Repository;
 use Prisma\Sif\Aeat\FiscalSnapshotFactory;
 use Prisma\Sif\Aeat\FiscalInvoiceMetadata;
 use Prisma\Sif\Aeat\RegistrationSnapshot;
+use Prisma\Sif\Domain\FiscalInvoiceNumber;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -127,7 +128,7 @@ final class InvoiceRepository
         if($enrollmentOrigins!==[])\Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$enrollmentOrigins);
         $uuid = $this->uuidGenerator->generate();
         $year = (int) ($payload['year'] ?? date('Y'));
-        $numVisible = sprintf('%s%d/%06d', $payload['series'], $year, $seq);
+        $numVisible = FiscalInvoiceNumber::format((string) $payload['series'], $year, $seq);
         $fiscalOrder = (int) $chainState['LAST_FISCAL_ORDER'] + 1;
         $previousHash = $chainState['LAST_HASH'] ?? null;
 

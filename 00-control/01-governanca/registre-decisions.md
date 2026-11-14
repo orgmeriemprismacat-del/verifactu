@@ -1,3 +1,7 @@
+## 2026-11-14 · DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01 — Format sense zeros en noves factures
+
+**ACORDADA expressament per la responsable:** recuperar el número `A2026/2934` en lloc de `A2026/002934`. La seqüència `NUM_SEQ` i l'ordre/hash fiscal no es modifiquen; el número visible es construeix sense padding **abans** de l'ALTA immutable, que continua sent la font d'AEAT i PDF. Factures ja emeses, reintents i documents antics no es renumeren: qualsevol actuació retrospectiva és **PENDENT VALIDACIÓ FISCAL**. SQL de diagnòstic de només lectura; implementació i proves candidates en branca, sense MySQL real ni desplegament. [Decisió i garanties](DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01.md).
+
 ## 2026-11-14 · DEC-PAY-COOKIE-431-2026-11-14-01 — Neteja de cookies PAY, sense canviar URL
 
 **ACORD FUNCIONAL:** conservar les URL originals i eliminar cookies quan es deixen d'utilitzar. **REAPLICACIÓ ACORDADA 14/11/2026:** expiració de la cookie individual en la primera lectura AJAX i TTL de 15 minuts si no es consumeix. [Decisió](DEC-PAY-COOKIE-431-2026-11-14-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-COOKIE-431-2026-11-14.md). La PR #1765 es va revertir temporalment i s'ha autoritzat a recuperar-ne el codi; proves HTTP, desplegament i validació del resultat al TPV pendents.
