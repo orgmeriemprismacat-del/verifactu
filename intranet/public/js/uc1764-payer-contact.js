@@ -47,11 +47,11 @@
     }
     const payload = {action, id_insc: id};
     if (action !== 'READ') {
-      payload.reason = field('reason').value.trim();
-      if (!payload.reason) {
-        status.textContent = 'Cal indicar el motiu o referència d’autorització.';
-        return;
-      }
+      // A fixed audited reason is sufficient; the secretary only enters
+      // the requested payer name and email, not a third mandatory field.
+      payload.reason = action === 'SET'
+        ? 'SECRETARIA_PAYER_CONTACT_CHANGE'
+        : 'SECRETARIA_RESTORE_STUDENT_CONTACT';
       if (action === 'SET') {
         payload.payer_name = field('name').value.trim();
         payload.payer_email = field('email').value.trim();
