@@ -46,6 +46,8 @@ jobs:
         run: php sif/tests/run-uc023-first-manual-fiscal-payload-no-db.php
       - name: UC023 operation date persistence and family (no DB)
         run: php sif/tests/run-uc023-operation-date-and-family-no-db.php
+      - name: UC023 snapshot/AEAT stored-date consistency (no DB)
+        run: php sif/tests/run-uc023-operation-date-readiness-no-db.php
 
   mysql-receipts:
     runs-on: ubuntu-latest
