@@ -311,3 +311,11 @@ pendents de prova; els missatges `SENT` previs no es reenvien.
    per al mateix cobrament amb el BCC habilitat.
 6. No donar per validat el circuit de producció fins al test SMTP
    real i la revisió dels destinataris originals.
+
+## Incidència DEV 13/11: dates del curs absents en factures acceptades
+
+- Evidència SQL reportada: `A2026/002932` i `A2026/002933` consten `ISSUED`, `ACCEPTED`, `CHARGE CONFIRMED`, PDF `READY`, Redsys `VALIDATED`, destinataris i títols reconciliats; el snapshot SIF del curs conserva `course.DATAI=2026-12-01` però **omet `course.DATAF`**. Sense la data de fi no es pot demostrar el període complet. El servidor pot tenir una versió anterior; cal verificar la publicació real.
+- Causa de codi identificada a `main`: `CoursePaymentMailEvidence::forConfirmed()` rebutjava **abans del claim SMTP** qualsevol snapshot sense dates, tot i que `OriginalPaymentMailTemplate::course()` ja admet dates opcionals amb text de campus conservador.
+- Correcció candidata: no rebutjar dates acadèmiques simplement absents; conservar comprovacions obligatòries d'ID, destinatari, CHARGE, Redsys signat, data/hora bancària, factura, AEAT i PDF privat. Si `mail_details` de l'outbox contradiu el snapshot, es reté com a incidència, mai s'inventa un període ni es rellegeix un WEB mutable.
+- La confirmació sense dates manté títol, import, comanda, data/hora comprovada, factura i BCC del mateix SMTP si està autoritzat; no promet accés futur al campus. Les dades acadèmiques absents s'han de revisar per separat a la font WEB, sense modificar la factura ni el `SNAPSHOT_JSON` signat.
+- Prova offline ampliada: `sif/tests/run-uc058-original-course-full-template-no-db.php`. No s'han executat SMTP, MySQL ni els crons del hosting. Per validar: publicar una versió coherent de la branca, observar `postpayment-course-mail-last.json` amb `mail.smtp_sent`, i verificar el rebut a QA i el BCC real només si autoritzat. No reintentar `SENT`/`SENDING` a cegues.
