@@ -28,6 +28,20 @@ LEFT JOIN information_schema.TABLES AS actual
  AND actual.TABLE_NAME = requerides.TABLE_NAME
 ORDER BY requerides.TABLE_NAME;
 
+-- Dependències següents del mateix writer, després del guard de 8 taules.
+-- No formen part de les 8 taules del guard, però no cal repetir el POST
+-- fins a verificar que existeixen (i que idpag_sequence té fila ID=1).
+SELECT required.TABLE_NAME AS taula_dependencia,
+       COALESCE(actual.ENGINE, 'ABSENT') AS motor
+FROM (
+    SELECT 'idpag_sequence' AS TABLE_NAME
+    UNION ALL SELECT 'uc107_enrollment_receipt'
+) AS required
+LEFT JOIN information_schema.TABLES AS actual
+  ON actual.TABLE_SCHEMA = 'web_dev'
+ AND actual.TABLE_NAME = required.TABLE_NAME
+ORDER BY required.TABLE_NAME;
+
 -- UC118 i UC087 requereixen DNI >= 30 i document tipat; USUARI ha de ser INT signat.
 SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, COLUMN_TYPE,
        CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA
