@@ -27,15 +27,21 @@ final class PayBrowserPrivacy
             throw new \RuntimeException('PAY_PRIVACY_ENVIRONMENT_NOT_CONFIGURED');
         }
         $assets = "'self'" . ($web[$environment] === '' ? '' : ' ' . $web[$environment]);
-        $bank = $environment === 'production'
+        // Keep this aligned with CourseRedsysGatewayGuard: a temporary
+        // live redirect requires an explicit opt-in, the exact PAY-DEV host,
+        // and an explicit live destination. Never permit both gateways at once.
+        $devLive = $environment === 'development'
+            && getenv('SIF_REDSYS_DIAGNOSTIC_LIVE') === '1';
+        if ($devLive && (
+            strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? ''))) !== 'pay-dev.prisma.cat'
+            || trim((string) getenv('REDSYS_GATEWAY_URL')) !== 'https://sis.redsys.es/sis/realizarPago'
+            || strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) !== 'sis.redsys.es'
+        )) {
+            throw new \RuntimeException('PAY_REDSYS_DIAGNOSTIC_LIVE_DEV_CONFIG_INVALID');
+        }
+        $bank = $environment === 'production' || $devLive
             ? 'https://sis.redsys.es/sis/realizarPago'
             : 'https://sis-t.redsys.es:25443/sis/realizarPago';
-        // UC-014 diagnosis: permit the live form endpoint in DEV only while
-        // explicitly enabled. This changes CSP alone; it does not select a
-        // gateway, change merchant credentials, or authorize any payment.
-        if ($environment === 'development' && getenv('SIF_REDSYS_DIAGNOSTIC_LIVE') === '1') {
-            $bank .= ' https://sis.redsys.es/sis/realizarPago';
-        }
         // Inline legacy code still requires unsafe-inline; do not claim XSS isolation.
         return "default-src 'none'; script-src $assets 'unsafe-inline'; "
             . "connect-src $assets; style-src $assets 'unsafe-inline'; "
