@@ -617,7 +617,7 @@ class PagamentCursAutomatic {
          if ($otpEnabled) {
             // Keep course/price/installment UI unchanged and replace only the
             // pre-fiscal student identity fields with the email challenge.
-            $formNom = '<section class="prisma-pay-otp" aria-labelledby="prisma-pay-access-heading">'
+            $otpPanel = '<section class="prisma-pay-otp" aria-labelledby="prisma-pay-access-heading">'
                . '<h3 id="prisma-pay-access-heading">Verificació de l\'accés al pagament</h3>'
                . '<p>Sol·licita un codi temporal al correu autoritzat per a aquesta matrícula. '
                . 'No cal introduir el nom ni el DNI de l\'alumne.</p>'
@@ -629,6 +629,10 @@ class PagamentCursAutomatic {
                . '</div>'
                . '<p id="prisma-pay-code-status" role="status" aria-live="polite"></p>'
                . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>';
+            // Hidden input slot is placed AFTER the amount selection, so the
+            // payment sum is visible/editable before requesting the OTP.
+            $textInputs .= $otpPanel;
+            $formNom = '';
             $formDni = '';
          }
 
