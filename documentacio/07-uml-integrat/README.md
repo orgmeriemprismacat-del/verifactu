@@ -1,5 +1,8 @@
 # SIF PrisMa · Fitxes de casos d'ús i UML integrats
 
+> **Ampliació integral UC-1764 · 14/11/2026:** [dossier funcional](../04-casos-us/UC-1764/README.md) · [contracte WEB/PAY/Intranet](../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [sis diagrames UML](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md) · [QA](../04-casos-us/UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md). **Distingir 17/10 MAIN ordinari i 14/11 OTP en branca**; el model UC-021 d'empresa pagadora no equival a l'accés OTP a un CURS únic.
+
+
 > **UC-014 / UC-1764 · 14/11/2026:** [UML transversal de codi temporal per accedir a pagaments CURS](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md): casos d'ús, components, ER, seqüència, activitat i estats. [Diccionari de les tres taules SIF](../05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md). **Candidat de branca, no funcionalitat certificada a `main` ni PRE/PROD.**
 
 
