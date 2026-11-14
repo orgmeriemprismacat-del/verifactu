@@ -11,7 +11,7 @@
     },
     {
       "path": "PagamentCursAutomatic.php",
-      "sha256": "d12b61484f7d4b8a056cf1d72e5be34024db9eb0efcc7ec894321b3ea52ffb29"
+      "sha256": "eb3b95c1c05db90d1702aee5ec1807357466f6eebd380a33ffe09ea694a571d8"
     },
     {
       "path": "PagamentGrupAutomatic.php",
@@ -227,7 +227,7 @@
     },
     {
       "path": "js1619773569/mostrarPagamentAutomatic.min.js",
-      "sha256": "c7e6ac398dfbb6cb0bf5c0ac5f0f6da7a2b76c055b8b5c934ddeebbcdaff9520"
+      "sha256": "4ddd517cbcc46b76c2b8667a9437f4af6d42708a744f7ad7556d09bf9eb12f18"
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
@@ -319,7 +319,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "aa46adf9ea393c24c9f694f5fbc3cf28880ab1b4c51d1d4ccc94d28d9da78b8a"
+      "sha256": "94ba0c73589ced9f855e71febdb3f964c94442a02b9d1e0be2060fc27d216a8d"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
@@ -1359,7 +1359,7 @@
     },
     {
       "path": "inc/CourseBillingConfirmation.php",
-      "sha256": "fb73a45299ec3e1a04f684d9b436f59207560eb100bc48518360beb8a32182e9"
+      "sha256": "863bad5e6a005b2fc2a61d88e40bcdae76ec43222eb8cc2f4f219f01495f957d"
     },
     {
       "path": "inc/CoursePromotionClaimFingerprint.php",
