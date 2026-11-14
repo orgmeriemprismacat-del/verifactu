@@ -42,6 +42,8 @@ check(php.includes('http_response_code(403);') &&
       php.includes('http_response_code(503);'),
       'estatus HTTP fail-closed sense canvis');
 check(sql.includes('SELECT DATABASE()') &&
+      sql.includes("TABLE_SCHEMA = 'web_dev'") &&
+      sql.includes('FROM web_dev.params AS p') &&
       sql.includes('uc091_group_quote_snapshot') &&
       sql.includes('autentificacioInscripcioCopiaInscripcionsFormacio') &&
       !/^\s*(?:ALTER|UPDATE|DELETE|INSERT|DROP|CREATE|TRUNCATE|REPLACE)\s/mi.test(sql.replace(/^\s*--.*$/gm,'')),
