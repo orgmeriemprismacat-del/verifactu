@@ -1,0 +1,61 @@
+-- UC-118 WEB-DEV · Diagnosi NOMES LECTURA del POST 503 de GRUP.
+-- Executar a phpMyAdmin amb WEB web_dev SELECCIONADA.
+-- NO executar al SIF (sif_dev), ni a produccio sense validar l'entorn.
+-- No consulta VALOR, contrasenyes, DNI, correus, tokens ni dades personals.
+-- No altera cap esquema, estat, alta o cobrament.
+
+SELECT DATABASE() AS base_dades_seleccionada, CURRENT_TIMESTAMP AS data_servidor;
+
+-- Les 8 taules han d'existir i ser InnoDB abans d'IDPAG.
+SELECT requerides.TABLE_NAME AS taula,
+       COALESCE(actual.ENGINE, 'ABSENT') AS motor
+FROM (
+    SELECT 'respGrups' AS TABLE_NAME UNION ALL
+    SELECT 'inscripcions' UNION ALL
+    SELECT 'poblacions_validar' UNION ALL
+    SELECT 'group_enrollment_attempts' UNION ALL
+    SELECT 'curs' UNION ALL
+    SELECT 'preu' UNION ALL
+    SELECT 'descomptes_grup' UNION ALL
+    SELECT 'uc091_group_quote_snapshot'
+) AS requerides
+LEFT JOIN information_schema.TABLES AS actual
+  ON actual.TABLE_SCHEMA = DATABASE()
+ AND actual.TABLE_NAME = requerides.TABLE_NAME
+ORDER BY requerides.TABLE_NAME;
+
+-- UC118 i UC087 requereixen DNI >= 30 i document tipat; USUARI ha de ser INT signat.
+SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, COLUMN_TYPE,
+       CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND (
+    (TABLE_NAME = 'respGrups'
+      AND COLUMN_NAME IN ('DNI','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'))
+    OR
+    (TABLE_NAME = 'inscripcions'
+      AND COLUMN_NAME IN ('DNI','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','USUARI'))
+  )
+ORDER BY TABLE_NAME, ORDINAL_POSITION;
+
+-- Exactament una fila VIGENT per tipus; nomes comptadors, cap credencial ni secret.
+SELECT requerides.TIPUS,
+       COUNT(p.TIPUS) AS files_totals,
+       COALESCE(SUM(CASE
+         WHEN p.DATAI <= CURRENT_TIMESTAMP
+          AND (p.DATAF IS NULL OR p.DATAF >= CURRENT_TIMESTAMP)
+         THEN 1 ELSE 0 END), 0) AS files_vigents
+FROM (
+    SELECT 'autentificacioInscripcioCopiaInscripcionsFormacio' AS TIPUS UNION ALL
+    SELECT 'autentificacioInscripcio' UNION ALL
+    SELECT 'keyEncriptar'
+) AS requerides
+LEFT JOIN params AS p ON p.TIPUS = requerides.TIPUS
+GROUP BY requerides.TIPUS
+ORDER BY requerides.TIPUS;
+
+-- Si group_enrollment_attempts existeix, executar aquesta consulta APART
+-- per veure si la prova ja va fer COMMIT. No prova la recepcio dels correus.
+-- SELECT IDPAG, COMMITTED_AT, NOTIFICATION_STATUS, NOTIFICATION_CHECKED_AT
+-- FROM group_enrollment_attempts
+-- ORDER BY COMMITTED_AT DESC LIMIT 10;
