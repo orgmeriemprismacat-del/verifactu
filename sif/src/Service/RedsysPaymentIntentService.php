@@ -279,16 +279,34 @@ final class RedsysPaymentIntentService
                 || !is_string($verifiedBy) || trim($verifiedBy) === ''
                 || !$verifiedAt || $verifiedAt->format('Y-m-d H:i:s') !== $verifiedRaw
                 || !$expiresAt || $expiresAt->format('Y-m-d H:i:s') !== $expiryRaw
-                || $verifiedAt < $expiresAt
                 || $verifiedAt > new \DateTimeImmutable('now', $utc)) {
                 throw SifException::conflict(
                     'Individual bank retirement lacks valid immutable verification evidence'
                 );
             }
 
-            // One late signed callback, payment, claim or queue on ANY retired
-            // attempt requires reconciliation, not another payable order.
-            $this->assertNoBankEvidenceForRetiredCourseOrder($db, $oldIntent);
+            if ($verifiedBy === RedsysCourseSignedDenialEvidence::RETIRED_BY) {
+                // A signed bank non-authorisation can close BEFORE the
+                // checkout TTL. Its immutable proof is the exact Redsys
+                // callback digest, never a timeout or browser KO. Every
+                // revisit rereads all five custody sources; a later
+                // contradictory signed result or charge stops renewal.
+                if ($sourceType !== 'CURS'
+                    || $bankReference !== RedsysCourseSignedDenialEvidence::reference($oldOrder)) {
+                    throw SifException::conflict('Signed course denial retirement identity mismatch');
+                }
+                (new RedsysCourseSignedDenialEvidence())->verify($db, $oldIntent, $bankDigest);
+            } else {
+                // Manual/administrative retirement of an expired unpaid
+                // order retains its old stronger requirement: all five
+                // bank sources EMPTY and bank check AFTER expiry.
+                if ($verifiedAt < $expiresAt) {
+                    throw SifException::conflict(
+                        'Individual manual bank retirement predates the order expiry'
+                    );
+                }
+                $this->assertNoBankEvidenceForRetiredCourseOrder($db, $oldIntent);
+            }
         }
     }
 

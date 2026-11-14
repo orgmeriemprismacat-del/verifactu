@@ -1,3 +1,8 @@
+## 2026-11-14 · DEC-UC014-KO-SIGNAT-REINTENT-2026-11-14-01 — Reintent després d'un KO Redsys signat
+
+**Sol·licitat per la responsable:** resoldre el bloqueig de `/efectPagAuto/` en tornar a pagar després d'un KO. **Política tècnica PROPOSADA:** reobrir exclusivament una operació CURS ordinària amb ERROR bancari signat, evidència immutable congruent i cap cobrament, claim ni queue; conservar l'intent anterior CANCELLED i vincular un DS_ORDER nou en una única transacció amb locks. Sense prova signada, només error de navegador o expiració, NO-GO i conciliació. **IMPLEMENTAT EN BRANCA, NO PROVAT en MySQL/HTTP, NO FUSIONAT NI DESPLEGAT**; AP/USOC/PACK/GRUP no inclosos. [Decisió, controls i validació](DEC-UC014-KO-SIGNAT-REINTENT-2026-11-14-01.md) · incidència #1771; el problema diferent dels 20 selectors pertany a PR #1772.
+
+
 ## 2026-11-14 · DEC-SIF-FACTURA-PROJECCIONS-2026-11-14-01 — Metadades fiscals i DATA_PAGAMENT
 
 **ACORDADA per la responsable («aplica»):** completar les columnes de projecció `factura` i `factura_registres` amb els valors exactes de l'ALTA immutable, i `DATA_PAGAMENT` en liquidacions íntegres confirmades per moviments de cobrament, preservant pagaments parcials, compensacions, devolucions i reintents al ledger. El desfasament Madrid d'hivern/estiu es guarda sense recalcular el snapshot. Reconciliació de les nou factures de PAY-DEV només amb comprovació de hash, dry-run, control de conflictes i aprovació explícita abans de qualsevol UPDATE. **No es toca DATA_OPERACIO de #1761, ni HASH_FACT, ni XML/JSON AEAT, ni PDFs.** No es declara fusió ni desplegament fins a proves MySQL8 i acceptació DEV. [Decisió completa](DEC-SIF-FACTURA-PROJECCIONS-2026-11-14-01.md).
