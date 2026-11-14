@@ -48,6 +48,9 @@ Un GET mostra únicament el formulari. El POST exigeix el secret `WEB_DEV_PREFLI
 - Nous booleans `gates.GO_PACK_GROUP_READONLY_PREREQUISITES_DEV` i `gates.GO_PACK_GROUP_SMTP_QA_CONFIGURATION_ONLY`. El segon requereix `WEB_DEV_SMTP_MODE=redirect` a una bústia QA privada, però **no demostra** credencials vàlides de SMTP ni recepció del missatge.
 - Conserva `GO_PRODUCTION=false`. No executa `issueInvoice`, cap operació de Redsys ni SMTP.
 
+## Límit confirmat del mode MOCK al GRUP
+`groupRequireSmtpAccepted()` exigeix `MailSMTPComvive::enviat() === true`; en `WEB_DEV_SMTP_MODE=mock`, el transport retorna `false` per disseny, de manera que el GRUP talla l'enviament de notificacions al primer punt i acaba en `REVIEW_REQUIRED`, amb capçalera DEV `NOT_SENT`. Aquesta és la semàntica del codi a `main`, no una fallada real de SMTP. Per comprovar **tots** els correus sense enviar als alumnes cal `redirect` a la bústia QA privada; `mock` és vàlid únicament per provar l'alta acadèmica. No es canvia aquesta política ni es fa passar un missatge simulat per `SMTP_ACCEPTED`.
+
 ## Pendent per declarar E2E VERIFICAT
 1. Executar en un checkout complet `bash web/tests/run-uc015-uc118-offline.sh`; això prova els lints PHP dels writers reals i la resta de contractes PHP/Node. Les suites del runner no s'han executat nativament en conjunt per falta de checkout complet al contenidor actual.
 2. Desplegar selectivament el fitxer de preflight i, només després de revisió, obrir el formulari autenticat existent en WEB-DEV i inspeccionar resultats **no sensibles**. Faltarà verificar les dues files de `params` amb estructura `username|password|nameUser` i el permís SMTP *send-as*, sense publicar secrets.
