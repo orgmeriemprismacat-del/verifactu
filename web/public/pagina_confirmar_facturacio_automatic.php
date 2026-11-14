@@ -78,6 +78,7 @@ function billingEscape(mixed $value): string
 
 $billingError = null;
 $posted = $_POST;
+$otpEnabled = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
 $db = null;
 $billingStage = 'AUTHORIZE_CHECKOUT';
 try {
@@ -198,19 +199,39 @@ try {
         }
         $db->desconectarBD();
         $db = null;
-        if (!is_string($posted['nom-titular'] ?? null)
-            || !is_string($posted['dni'] ?? null)) {
-            throw new RuntimeException('BILLING_PAYER_POST_MALFORMED');
+        if ($otpEnabled) {
+            // PAY's native router has already validated the email-granted
+            // server-side session for this exact CURS checkout token.
+            $verified = $GLOBALS['prisma_payment_verified_payer'] ?? null;
+            if (!is_array($verified)
+                || ($verified['source'] ?? null) !== 'PAY_ACCESS_EMAIL_VERIFIED'
+                || !is_string($verified['name'] ?? null)
+                || !in_array($verified['kind'] ?? '', ['ALUMNE', 'PAGADOR_AUTORITZAT'], true)) {
+                throw new RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED');
+            }
+            $payer = [
+                'name' => $verified['name'], 'document' => '',
+                'source' => 'PAY_ACCESS_EMAIL_VERIFIED',
+            ];
+            $student = $verified['kind'] === 'ALUMNE'
+                ? ['name' => trim((string) $name . ' ' . (string) $surname),
+                   'document' => (string) $nif, 'email' => (string) $email]
+                : ['name' => '', 'document' => '', 'email' => ''];
+        } else {
+            if (!is_string($posted['nom-titular'] ?? null)
+                || !is_string($posted['dni'] ?? null)) {
+                throw new RuntimeException('BILLING_PAYER_POST_MALFORMED');
+            }
+            $payer = [
+                'name' => $posted['nom-titular'],
+                'document' => $posted['dni'],
+            ];
+            $student = [
+                'name' => trim((string) $name . ' ' . (string) $surname),
+                'document' => (string) $nif,
+                'email' => (string) $email,
+            ];
         }
-        $payer = [
-            'name' => $posted['nom-titular'],
-            'document' => $posted['dni'],
-        ];
-        $student = [
-            'name' => trim((string) $name . ' ' . (string) $surname),
-            'document' => (string) $nif,
-            'email' => (string) $email,
-        ];
         $billingStage = 'BEGIN_BILLING_SESSION';
         $csrf = CourseBillingConfirmation::begin(
             $approved, $checkoutToken, $payer, $student
@@ -225,12 +246,23 @@ try {
             'country' => 'ES',
             'email' => (string) $email,
         ];
+        if ($otpEnabled && ($verified['kind'] ?? '') === 'PAGADOR_AUTORITZAT') {
+            // The centre may review its OWN fiscal data. An email grant is not
+            // permission to expose the student's NIF, email or address.
+            $billing = [
+                'name' => (string) $verified['name'], 'nif' => '',
+                'address' => '', 'cp' => '', 'city' => '',
+                'province' => '', 'country' => 'ES',
+                'email' => (string) $verified['email'],
+            ];
+        }
         // UC-087: the academic student document is only an EDITABLE
         // suggestion if the fiscal recipient is the student. Do not silently
         // represent a declared passport as AEAT NIF merely because the
         // default domicile is ES. An expressly different fiscal recipient
         // is still entered and confirmed independently by the buyer.
-        if (is_array($studentDocument)) {
+        if (is_array($studentDocument)
+            && !($otpEnabled && ($verified['kind'] ?? '') === 'PAGADOR_AUTORITZAT')) {
             $academicType = $studentDocument['type'];
             $billing['id_type'] = match ($academicType) {
                 'DNI', 'NIE' => 'NIF',
@@ -490,7 +522,7 @@ if (!$reviewScreen && $billingError === null) {
 </header>
 <main id="contingut-principal" class="prisma-container container billing-page">
   <ol class="billing-progress" aria-label="Etapes del pagament; no són enllaços de navegació">
-    <li class="is-complete" aria-label="Dades de l'alumne completades">Dades de l'alumne</li>
+    <li class="is-complete" aria-label="Accés al pagament verificat"><?= $otpEnabled ? 'Accés verificat' : "Dades de l'alumne" ?></li>
     <li class="is-current" aria-current="step">Dades fiscals</li>
     <li>Pagament</li>
   </ol>
@@ -517,6 +549,7 @@ if (!$reviewScreen && $billingError === null) {
       <section class="billing-review" aria-labelledby="billing-review-title">
         <h2 id="billing-review-title">Revisió final de les dades</h2>
         <p class="billing-help">Comprova el destinatari fiscal, les dades de la matrícula i l'import. Si cal corregir alguna dada fiscal, selecciona «Modificar dades fiscals».</p>
+<?php if (trim((string) ($student['name'] ?? '')) !== ''): ?>
         <section class="billing-review-section" aria-labelledby="billing-student-heading">
           <h3 id="billing-student-heading">Dades de la matrícula</h3>
           <dl class="billing-review-grid">
@@ -526,6 +559,7 @@ if (!$reviewScreen && $billingError === null) {
             <div><dt>Curs</dt><dd><?= billingEscape($approved['course_title']) ?></dd></div>
           </dl>
         </section>
+<?php endif; ?>
         <section class="billing-review-section" aria-labelledby="billing-fiscal-heading">
           <h3 id="billing-fiscal-heading">Destinatari de la factura</h3>
           <dl class="billing-review-grid">
@@ -549,7 +583,9 @@ if (!$reviewScreen && $billingError === null) {
             <div><dt>Import abonat anteriorment</dt><dd><?= billingEscape($approved['already_paid_amount']) ?> €</dd></div>
             <div><dt>Import a pagar ara</dt><dd><strong><?= billingEscape($amount) ?> €</strong></dd></div>
             <div><dt>Pendent després d'aquest pagament, si es confirma</dt><dd><?= billingEscape($pendingAfter) ?> €</dd></div>
+<?php if (!$otpEnabled): ?>
             <div><dt>Dades de l'alumne introduïdes en accedir al pagament</dt><dd><?= billingEscape($payer['name'] ?? '') ?> · <?= billingEscape($payer['document'] ?? '') ?></dd></div>
+<?php endif; ?>
           </dl>
         </section>
       </section>
