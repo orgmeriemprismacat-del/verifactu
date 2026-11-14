@@ -118,8 +118,38 @@ catch(Throwable $e) {
             $sqlState = ' sqlstate=' . $rawState;
         }
     }
+    // getFile()/getLine() describe the site of the PHP failure without
+    // recording the exception text, private absolute paths or stack arguments.
+    // Only allowlisted source basenames appear in the private log.
+    $safeFiles = [
+        'PagamentGrupAutomatic.php', 'Edicio.php', 'EdicioPack.php',
+        'Curs.php', 'Perfil.php', 'ConnexioBBDD_PreparedStatment.php',
+        'Text.php', 'Numero.php', 'Url.php', 'Video.php', 'Imatge.php',
+        'RecipientScopedCheckout.php', 'WebDatabaseConfig.php',
+    ];
+    $originName = basename((string) $e->getFile());
+    $origin = in_array($originName, $safeFiles, true) ? $originName : 'OTHER';
+    $originLine = max(0, (int) $e->getLine());
+    if ($e instanceof Error) {
+        $errorText = $e->getMessage();
+        if (str_contains($errorText, 'Call to a member function')
+            && str_contains($errorText, ' on bool')) {
+            $reason = 'LEGACY_PREPARE_FALSE';
+        } elseif (str_starts_with($errorText, 'Call to undefined function')) {
+            $reason = 'UNDEFINED_FUNCTION';
+        } elseif (str_contains($errorText, 'Class ')
+            && str_contains($errorText, ' not found')) {
+            $reason = 'MISSING_CLASS';
+        } elseif (str_contains($errorText, 'Failed opening required')) {
+            $reason = 'MISSING_DEPENDENCY';
+        } elseif (str_starts_with($errorText, 'Call to undefined method')) {
+            $reason = 'UNDEFINED_METHOD';
+        }
+        unset($errorText);
+    }
     error_log('PAY_GROUP_VIEW_1501 trace=' . $groupPaymentTrace
         . ' stage=' . $groupPaymentStage . ' reason=' . $reason
+        . ' site=' . $origin . ' line=' . $originLine
         . $sqlState . ' class=' . get_class($e));
     if (isset($connexio) && is_object($connexio)) {
         try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
