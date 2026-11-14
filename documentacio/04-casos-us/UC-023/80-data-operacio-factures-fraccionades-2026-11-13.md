@@ -52,6 +52,26 @@ Criteri de lectura:
 
 Regressions purament locals de la inspecció: `php sif/tests/run-uc023-operation-date-readiness-no-db.php`. Els casos de factura completa, fraccions consecutives, devolucions, reintents i cobrament real s'han de contrastar **en DEV** abans d'habilitar el flux i fusionar.
 
+### Incidència de configuració Comvive del 14/11/2026
+
+L'informe privat `uc023-operation-date-last.json` de les **12:04:01 UTC** va retornar `stage=CONFIG`, `error_code=DEV_CONFIGURATION_UNAVAILABLE`, `ok=false`, sense cap inspecció SQL. La causa de codi identificada és que la primera versió del CLI llegia `getenv('SIF_ENV')` **abans** d'incloure `config/sif.php`, que és qui executa `load-runtime-secrets.php` i importa `private/config/runtime-secrets.ini`. A Comvive, les tasques programades sense paràmetres no tenen obligació d'exportar aquestes variables abans del bootstrap.
+
+La correcció manté els mateixos controls de **DEV només / `sif_dev` / SELECT únicament**, però carrega primer el runtime privat i després valida que tant `getenv('SIF_ENV')` com `config['env']` siguin `development`. També accepta l'absència de `argv/argc` quan el PHP CLI de Comvive inhabilita `register_argc_argv`, però rebutja qualsevol argument addicional.
+
+Els errors privats es diferencien sense revelar valors de configuració, paths, credencials ni identificadors de facturació:
+
+| `stage` | `error_code` | Significat |
+| --- | --- | --- |
+| `CONFIG` | `DEV_CONFIG_BOOTSTRAP_UNAVAILABLE` | El fitxer de configuració o els secrets privats no s'han pogut carregar |
+| `ENVIRONMENT` | `DEV_ENVIRONMENT_NOT_DEVELOPMENT` | El runtime carregat no és DEV |
+| `DATABASE` | `DEV_DATABASE_UNAVAILABLE` | La connexió SIF no funciona o no correspon a `sif_dev` |
+| `SNAPSHOT` | `READ_ONLY_RECONCILIATION_UNAVAILABLE` | L'inspector o les consultes del SIF no s'han pogut completar |
+| `DONE` | sense error | Lectura completada; cal interpretar comptadors i evidència real |
+
+**Prova exacta offline:** `php sif/tests/run-uc023-comvive-config-bootstrap-no-db.php`. PHP 8.4.24: **5/5 PASS**, utilitzant el mateix fitxer PHP que es promou des de GitHub i el carregador real `load-runtime-secrets.php`, amb PDO i configuració fiscal simulats. Addicionalment, una prova aïllada de sis variants del wrapper ha estat satisfactòria. No s'ha executat contra dades reals, ni habilitat Redsys/SMTP/AEAT.
+
+**Publicació selectiva posterior a `main`:** només cal actualitzar `sif/scripts/comvive-uc023-operation-date-inspect.php` a `htdocs/scripts/comvive-uc023-operation-date-inspect.php` a PAY-DEV si la resta de dependències de la PR #1761 ja són al servidor. Mantenir `runtime-secrets.ini` privat; no copiar-lo, no incloure `SIF_ENV=...` en els paràmetres de la tasca programada. Després d'una única execució sense paràmetres, recuperar `htdocs/private/logs/uc023-operation-date-last.json` i verificar si ha arribat a `stage=DONE`. Ni el `status` ni l'`ok` per si sols acrediten l'E2E.
+
 ## Consulta de diagnòstic SQL (només lectura)
 
 ```sql
