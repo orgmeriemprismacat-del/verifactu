@@ -1,5 +1,8 @@
 # Entorns SIF · DEV / TEST / PRE / PROD
 
+> **UC-1764 · política d'entorns (14/11/2026):** mòdul de codi temporal de pagament **només CURS/DEV** a la candidata. Requereix `SIF_PAYMENT_ACCESS_OTP_ENABLED=1` **i** `SIF_ENV=development` més secrets, SMTP a bústia QA, taules SIF i checkout canònic amb mirrors alineats. **No habilitar en TEST, PRE ni PROD** sense canvis aprovats de disseny, proves i release; la branca actual els bloqueja. **No hi ha taules noves WEB ni INTRANET.** [Runbook](../../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md) · [config completa](README.md) · [API](../../documentacio/03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md).
+
+
 **Precisió WEB PROD futura:** la promoció serà `web_pre` → `web`, **DDL-only**, després de validar físicament PRE; no és una còpia de registres de prova, ni un clon `web` → `web_pre`. El traspàs de registres productius de `gestio` és un pas posterior independent. Fins al cutover, l'aplicació WEB PROD continua connectada a `gestio`, i PAY/SIF PROD a `factures`. [Runbook](../../documentacio/05-bases-de-dades/TRANSICIO-WEB-PRODUCCIO-web-2026-10-10.md).
 
 

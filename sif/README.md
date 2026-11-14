@@ -1,5 +1,8 @@
 # SIF PrisMa · Nucli executable
 
+> **UC-1764 · dossier complet i límit d'activació (14/11/2026):** [funcional i pantalles](../documentacio/04-casos-us/UC-1764/README.md) · [API i integracions](../documentacio/03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [separació de correus/worker](../documentacio/04-casos-us/UC-058/README.md) · [matriu QA](../documentacio/04-casos-us/UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md) · [runbook DEV](../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md). La base física i el nou camp `SMTP_DESTINATION_EMAIL` resten pendents de contrast; OTP no modifica cap cobrament, factura ni worker.
+
+
 > **UC-1764 · accés al pagament CURS amb codi temporal (14/11/2026):** [decisió acordada](../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md) · [diccionari de les tres taules `payment_access_*`](../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [UML complet](../documentacio/04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md). Migració i runtime encara en branca candidata; la responsable informa d'aplicació manual del DDL a DEV, pendent de contrast amb la BD. Només `CURS`, flag només DEV, sense alterar Redsys, notificacions postpagament ni fiscalitat.
 
 

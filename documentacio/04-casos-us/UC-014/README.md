@@ -1,5 +1,8 @@
 # UC-014 — compra i cobrament de CURS: estat revalidat
 
+> **Revisió UC-1764 · 14/11/2026:** la fitxa històrica CURS de main s'amplia amb [model funcional del codi temporal](../UC-1764/README.md), [contracte HTTP](../../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md), [QA](../UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md) i [runbook DEV](../../07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md). El nou control previ a fiscalitat no altera les decisions de fraccionament, DS_ORDER ni els workers; candidat de CURS/DEV en branca, no runtime integrat.
+
+
 > **Ampliació CURS/PAY · 14/11/2026 (UC-1764):** [UML actualitzat d'accés amb codi temporal, autorització Secretaria, dades i estats](21-uml-acces-codi-temporal-2026-11-14.md) i [diccionari `payment_access_*`](../../05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md). Nova capa d'accés **en branca**, no en `main`; no anul·la el recorregut existent de pagament. DDL declarat instal·lat a la BD per la responsable, sense contrast SQL ni E2E.
 
 

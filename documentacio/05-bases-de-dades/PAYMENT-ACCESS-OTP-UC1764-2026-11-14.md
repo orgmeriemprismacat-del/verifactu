@@ -56,16 +56,19 @@ Una fila per petició de codi, amb **destinatari congelat**, sessió associada, 
 | `FAILED_ATTEMPTS` | `TINYINT UNSIGNED` | Intents incorrectes (màxim 5) |
 | `CREATED_AT`, `EXPIRES_AT` | `DATETIME(6)` | Creació i caducitat |
 | `SMTP_ATTEMPTED_AT`, `SMTP_ACCEPTED_AT` | `DATETIME(6) NULL` | Evidència de l'intent SMTP i acceptació pel servidor |
+| `SMTP_DESTINATION_EMAIL` | `VARCHAR(254) NULL` | Destinació SMTP efectiva (en DEV, correu QA), **diferent de `RECIPIENT_EMAIL_SNAPSHOT`**, que és el contacte previst |
 | `PROVIDER_REF`, `ERROR_CODE` | `VARCHAR(120) NULL`, `VARCHAR(60) NULL` | Referència de transport / codi d'incidència |
 | `VERIFIED_AT`, `INVALIDATED_AT` | `DATETIME(6) NULL` | Moment de verificació o invalidació |
 
 **Restriccions:** PK `UUID_CHALLENGE`; **única FK física d'aquest mòdul:** `UUID_AUTHORIZATION → payment_access_contact.UUID_AUTHORIZATION`, opcional. Índexs per `(SOURCE_TYPE, ID_INSC, CREATED_AT)`, `(SESSION_BINDING_HASH, CREATED_AT)` i `(STATUS, EXPIRES_AT)`. `FAILED_ATTEMPTS <= 5` i `EXPIRES_AT > CREATED_AT`.
 
+**Deriva del DDL:** la branca funcional ha incorporat `SMTP_DESTINATION_EMAIL` després de la primera documentació. Comprovar si la taula creada manualment a `sif_dev` té aquest camp; si no, no activar la funcionalitat sense una alteració additiva/versionada i contrast amb `sif_schema_migration`. Vegeu el [runbook DEV](../07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md).
+
 **Estats admesos al DDL:** `PREPARING`, `SENDING`, `SENT`, `FAILED`, `UNCERTAIN`, `VERIFIED`, `INVALIDATED`. El codi candidat observat passa habitualment `PREPARING → SENDING → SENT → VERIFIED`; una petició que substitueix l'anterior, una revocació o el cinquè error la deixa `INVALIDATED`. Un resultat SMTP indeterminat es registra com `UNCERTAIN`; **`SMTP_ACCEPTED_AT` no prova lliurament a la bústia**. `FAILED` està previst per l'esquema, però no es pot donar per acreditat com a transició executable en el codi inspeccionat.
 
 **Controls implementats en candidata:** OTP numèric de **6 xifres**, durada **10 minuts**; límit de **5 verificacions fallides**; **1 sol·licitud cada 60 s i fins a 4/h per matrícula**; substitució del challenge anterior; serialització amb `GET_LOCK`; coincidència de la sessió amb challenge, token HMAC signat, matrícula, `IDPAG`, contacte vigent i hash del destinatari; concessió de sessió fins a **30 minuts com a màxim** i mai més enllà de la caducitat del token d'accés. Canviar o revocar un contacte invalida la concessió anterior en el següent control.
 
-**Enviament actual candidat:** directe mitjançant `CoursePaymentLegacySmtpProfile` + `NotificationPhpMailerTransport`, reutilitzant `WEB.params/autentificacioPagament` i redirecció de proves DEV; **no** usa un worker ni `notification_outbox`. En cas d'acceptació incerta, no donar per enviat ni fer un reintent cec.
+**Enviament actual candidat:** en DEV la configuració redirigeix l'enviament a `SIF_DEV_SMTP_TEST_RECIPIENT` i registra la destinació efectiva a `SMTP_DESTINATION_EMAIL`; el correu original previst es preserva en el snapshot.  directe mitjançant `CoursePaymentLegacySmtpProfile` + `NotificationPhpMailerTransport`, reutilitzant `WEB.params/autentificacioPagament` i redirecció de proves DEV; **no** usa un worker ni `notification_outbox`. En cas d'acceptació incerta, no donar per enviat ni fer un reintent cec.
 
 ## 3. `payment_access_audit` — registre d'esdeveniments d'accés
 
@@ -132,5 +135,7 @@ ORDER BY TABLE_NAME, ORDINAL_POSITION;
 ~~~
 
 Les consultes **no** creen ni alteren registres. Comparar els resultats amb la migració de procedència abans d'activar el flag. El DDL ja aplicat manualment a DEV no s'ha de tornar a executar sense revisar la taula de migracions i la seva idempotència.
+
+**Contracte actualitzat per al circuit complet:** [UC-1764 funcional](../04-casos-us/UC-1764/README.md) · [HTTP WEB/PAY/Intranet](../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [matriu de proves](../04-casos-us/UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md).
 
 **Documents relacionats:** [decisió](../../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md) · [UML integrat UC-014 / UC-1764](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md) · [repositori de migracions](../../sif/database/README.md).

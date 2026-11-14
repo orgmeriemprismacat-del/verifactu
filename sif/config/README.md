@@ -1,5 +1,27 @@
 # Configuració SIF
 
+## UC-1764 · Accés al pagament CURS amb codi temporal (DEV candidat 14/11/2026)
+
+**Configuració proposada, no activada a `main`:** [fitxa funcional](../../documentacio/04-casos-us/UC-1764/README.md), [contracte API](../../documentacio/03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md), [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md). La branca `feat/payment-access-otp-uc1764-20261114` fa `assertEnabled()` només amb **`SIF_ENV=development`** i **`SIF_PAYMENT_ACCESS_OTP_ENABLED=1`**; tots els altres entorns estan restringits pel mateix codi. Inicialment deixar flag **0** fins a comprovar físicament DDL, secrets, SMTP QA, mirrored checkout i E2E.
+
+| Variable | Contracte de la branca candidata |
+| --- | --- |
+| `SIF_PAYMENT_ACCESS_OTP_ENABLED` | 0 per defecte; 1 només amb GO DEV i circuit CURS canònic |
+| `SIF_PAYMENT_ACCESS_OTP_SECRET` | Secret independent de mínim 32 caràcters, privat, per HMAC del codi; mai al repositori |
+| `UC014_COURSE_CHECKOUT_HMAC_SECRET` | HMAC existent que firma el token CURS `v1.*`; preservar i no confondre amb secret OTP |
+| `SIF_DEV_SMTP_TEST_RECIPIENT` | Bústia QA efectiva per **tots** els codis DEV; cap destinatari real |
+| `SIF_ENV` | Només `development` admet l'opció candidata |
+| `SIF_DB_DSN`, `SIF_LEGACY_DB_DSN` | SIF amb les 3 taules; WEB llegida amb permisos mínims |
+| `SIF_REDSYS_COURSE_CUTOVER_ENABLED`, `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED` | Checkout CURS SIF canònic necessari per no fer bypass OTP |
+| `SIF_PAYMENT_LINK_REVOCATION_ENABLED` | Quan 1, control de bloqueig `payment_link_source_block` també s'aplica a l'accés |
+| `SIF_PAY_WEB_ROOT` | Ruta privada del checkout desplegat, amb manifest sincronitzat |
+| `SIF_INTERNAL_API_*` | Credencials servidor-servidor existents per a `READ/SET/REVOKE` de contactes, amb rol específic |
+ 
+**Correu:** perfil existent `WEB.params/autentificacioPagament` i `NotificationPhpMailerTransport`, enviament sota demanda, **sense** nou cron/worker ni `notification_outbox`. `RECIPIENT_EMAIL_SNAPSHOT` és la destinació prevista; `SMTP_DESTINATION_EMAIL` la destinació efectiva QA de DEV. El perfil de resguard de pagament existent **no** es duplica per OTP. **No es comprova Moodle ni NIF censal** per enviar un codi.
+
+**Drift conegut:** revisar si la BD creada manualment conté `payment_access_challenge.SMTP_DESTINATION_EMAIL`. La migració candidata ha evolucionat; no reexecutar un SQL `CREATE TABLE IF NOT EXISTS` com si actualitzés columnes. Veure [diccionari](../../documentacio/05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md).
+
+
 
 ## Rebut manual ordinari UC-002 → UC-047 → UC-058 (candidata #1331, OFF)
 

@@ -138,6 +138,7 @@ entity "payment_access_challenge" as CH {
   * IDPAG : bigint
   UUID_AUTHORIZATION : char(36)? <<FK>>
   * RECIPIENT_EMAIL_SNAPSHOT : varchar(254)
+  SMTP_DESTINATION_EMAIL : varchar(254)?
   * RECIPIENT_SHA256 : char(64)
   * SESSION_BINDING_HASH : char(64)
   * OTP_HASH : char(64)
@@ -168,6 +169,8 @@ CH .. A : UUID_CHALLENGE (sense FK)
 C .. A : UUID_AUTHORIZATION (sense FK)
 @enduml
 ~~~
+
+**Revisió incremental 14/11:** `SMTP_DESTINATION_EMAIL` ha estat incorporat posteriorment al DDL candidat: és la bústia **real** de SMTP, mentre que `RECIPIENT_EMAIL_SNAPSHOT` és l'adreça prevista. Cal comprovar la columna real de la BD creada manualment abans d'activar el flux.
 
 **Precisió:** en el diagrama ER `C ||--o{ CH` representa els challenges que **sí** fan referència a un contacte. També són legals challenges amb `UUID_AUTHORIZATION=NULL` (contacte acadèmic); per això no s'ha de deduir que tot challenge exigeixi autorització. `audit` **no té claus foranes**. Les propietats omeses per llegibilitat (`RECIPIENT_NAME`, marques SMTP, error, etc.) són al diccionari complet.
 
@@ -202,10 +205,10 @@ end
 O -> H : Invalidar challenges antics; inserir PREPARING
 O -> A : OTP_REQUESTED
 O -> H : SENDING
-O -> M : Enviar codi 6 dígits per SMTP
+O -> M : Enviar codi 6 dígits per SMTP\n(a la bústia QA en DEV)
 alt SMTP accepta
   M --> O : referència d'acceptació
-  O -> H : SENT, SMTP_ACCEPTED_AT
+  O -> H : SENT, SMTP_DESTINATION_EMAIL, SMTP_ACCEPTED_AT
   O -> A : OTP_SMTP_ACCEPTED
 else Acceptació desconeguda
   O -> H : UNCERTAIN, ERROR_CODE
@@ -304,3 +307,11 @@ stop
 **Revalidació imprescindible abans de publicar:** revisió de DDL físic, índex únic de contacte actiu, grants SQL, permisos Secretaria, SMTP real DEV, caducitat/revocació, 5 intents, peticions repetides, cookies i diverses pestanyes, dades fiscals després del grant, fraccions de pagament i continuïtat de Redsys. No pressuposa suport de PACK, GRUP ni activació a PRE/PROD.
 
 **Traçabilitat:** [contracte SIF i taules](../../05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [decisió](../../../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md) · [UML UC-014 històric vigent](18-uml-vigent-2026-10-17.md).
+
+## U7 · Recorregut per pantalles i dependències que també s'han de documentar
+
+El primer pas manté **títol, dates, hores, preu, pagat, pendent i quantitat fraccionada editable**; no pot incloure nom, DNI o correu de l'alumne ni tan sols en inputs ocults. El codi **es demana amb el botó**, no en carregar l'enllaç. La validació obre exclusivament el permís temporal de la matrícula; `/confirmarFacturacioAuto/` i `/efectPagAuto/` continuen protegits al router servidor. El pagador alternatiu introdueix fiscalitat pròpia, sense reutilitzar la de l'alumne.
+
+La pantalla Intranet de canvi de pagador manté **historial de contactes** i **historial de codis amb destinatari previst i efectiu**, que només l'operador autoritzat pot veure. El correu OTP es tramita inline sota demanda amb el perfil SMTP existent; **no** per `notification_outbox`, que continua reservada al seu circuit. El model OTP CURS no representa PACK/GRUP ni anul·la el circuit bancari/fiscal anterior.
+
+**Referències transversals:** [fitxa funcional UC-1764](../UC-1764/README.md) · [contracte API](../../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [matriu QA](../UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md) · [runbook](../../07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md).

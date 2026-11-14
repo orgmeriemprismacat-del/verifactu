@@ -1,5 +1,8 @@
 # Compliment AEAT — índex del dossier vigent
 
+> **Frontera d'accés i fiscalitat · UC-1764 (14/11/2026):** el codi temporal per correu a PAY no és una comprovació censal ni verifica la identitat fiscal per a l'AEAT; només protegeix l'accés al checkout d'una matrícula CURS. Un pagador/centre autoritzat a rebre el codi **no** passa a ser automàticament el destinatari fiscal. Les dades fiscals completes es revisen **després** del codi, i les factures, subsanacions, registres, hash i remissions AEAT continuen regits per aquest dossier fiscal i el SIF. [Fitxa de límit funcional](../04-casos-us/UC-1764/README.md).
+
+
 **Origen i tall auditat:** PR #496, `main@236a44d7db2b09bd5f3e3ec05086a2fcee4fcf44` (2026-10-10). Aquesta integració incorpora **només documentació**. El tall original és històric; no és una revalidació de tot el codi de `main` posterior.
 
 ## Variants reals de negoci
