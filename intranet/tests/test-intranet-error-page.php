@@ -85,6 +85,12 @@ $check(http_response_code() === 503, 'RENDER_HTTP_STATUS_503');
 
 $css = file_get_contents($root . '/public/css/intra-error.css');
 $check(is_string($css) && str_contains($css, '--blauPrisma'), 'INTRANET_THEME_VARIABLE');
+$themeCss = file_get_contents($root . '/public/css/intra-environments.css');
+$check(is_string($themeCss) && str_contains($themeCss, 'body.auth-page.intra-theme--dev'),
+    'DEV_LOGIN_THEME_IS_PRESENT');
+$check(is_string($themeCss) && str_contains($themeCss, '/assets/img/bg-login-dev.svg'),
+    'DEV_LOGIN_BACKGROUND_IS_LOCAL');
+
 $check(is_string($css) && str_contains($css, '.intra-error-page .intra-error-card')
     && !str_contains($css, 'background-image:')
     && !str_contains($css, '.intra-error-brand'),
