@@ -1,3 +1,7 @@
+## 2026-11-15 · DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01 — Restaurar l'avís de matrícula duplicada
+
+**ACORDADA expressament per la responsable:** quan el POST de matrícula CURS (inclòs UC020b) trobi una inscripció existent per DNI, CURS, ANY i MES, amb `INSC CURS` 0 o 1, recuperar l'alerta original de PrisMa («Ja t'has inscrit...»), sense modificar el predicat, duplicar IDPAG ni reobrir el precheck anònim GET. Distingir el duplicat exacte de qualsevol altre 409, preservar el replay de la petició original i escapar nom/dates del curs. **Implementat en branca, proves de navegador/BD i desplegament pendents; privacitat del marcador POST pendent de revisió abans de PRE/PROD.** [Decisió i contracte](DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01.md).
+
 ## 2026-11-15 · DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d’error PrisMa a INTRA DEV
 
 **ACORDADA expressament per la responsable:** substituir la pàgina negra i el missatge de text pla quan caduca la sessió per una resposta HTML accessible amb **els components exactes d'accés de la Intranet DEV** (`auth-card`, fons i CSS locals), mai amb estètica WEB o PAY. Primera aplicació a Validar descomptes (original/alternativa) i Històric; conservar codis HTTP, sessió/ACL, registres d'error i endpoints AJAX. Component reutilitzable, sense canvis fiscals ni de BD. **IMPLEMENTAT I PROVAT LOCALMENT / HTTP real, FTP i DESPLEGAMENT PENDENTS.** [Decisió i criteris](DEC-INTRA-ERROR-PAGE-2026-11-15-01.md).
