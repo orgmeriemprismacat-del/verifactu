@@ -52,14 +52,10 @@ try {
     $page = array_replace($page, DiscountValidationAvailability::fromEnvironment($canWrite));
 } catch (Throwable $error) {
     $code = (int) $error->getCode();
-    http_response_code(in_array($code, [401,403,405,503], true) ? $code : 503);
-    header('Content-Type: text/plain; charset=utf-8');
+    $status = in_array($code, [401,403,405,503], true) ? $code : 503;
     error_log('INTRA_DISCOUNTS_ENTRY_FAILED code=' . $code . ' class=' . get_class($error));
-    echo match ($code) {
-        401 => 'La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.',
-        403 => 'No tens permís de consulta a l’apartat Validar descomptes. Revisa els rols de visualització a Gestionar accessos.',
-        default => 'No es pot carregar la validació de descomptes. Revisa el registre INTRA_DISCOUNTS_ENTRY_FAILED del servidor.',
-    };
+    require_once dirname(__DIR__) . '/IntranetErrorPage.php';
+    IntranetErrorPage::render($status, 'validation');
     return;
 }
 
@@ -88,7 +84,7 @@ try {
 } catch (Throwable $error) {
     while (ob_get_level() > $renderBufferLevel) ob_end_clean();
     error_log('INTRA_DISCOUNTS_SHELL_FAILED: ' . get_class($error));
-    http_response_code(in_array((int)$error->getCode(), [401,403], true) ? (int)$error->getCode() : 503);
-    header('Content-Type: text/plain; charset=utf-8');
-    echo 'No es pot carregar l’apartat de descomptes. Revisa el registre INTRA_DISCOUNTS_SHELL_FAILED del servidor.';
+    $status = in_array((int)$error->getCode(), [401,403], true) ? (int)$error->getCode() : 503;
+    require_once dirname(__DIR__) . '/IntranetErrorPage.php';
+    IntranetErrorPage::render($status, 'validation');
 }
