@@ -34,3 +34,22 @@ Proves indicades: `php -l web/app/Curs.php`, `php -l sif/private/checkout-releas
 Defecte reproductible per inspecció del flux; causalitat exacta amb la petició del hosting i HTTP encara **PENDENTS**. Aquesta candidata no modifica `params`, inscripcions, saldos, tokens, TLS, Redsys, facturació, AEAT, SMTP ni workers. No comporta autorizació de deploy a producció ni prova de pagament. S'ha de distingir codi preparat, verificació de font i acceptació real en hosting.
 
 No altera cap decisió fiscal o funcional aprovada; respecta les regles de `AGENTS.md` i `00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md`. La reparació PACK de `Info` és separada i ja es tracta a PR #1810.
+
+## Seguiment real 16/11/2026 — integració i bloqueig del desplegament
+
+- **A `main`:** PR #1813 fusionada en el commit `3a6790d01d197d792b93e9537013f5323c260f7a`. Decisió aprovada `DEC-PAY-GRUP-CURS-DOUBLE-CLOSE-MAIN-2026-11-16-01` versionada i indexada.
+- **Verificació 16/11/2026 amb el connector GitHub:** 24/24 comprovacions estàtiques PASS sobre les fonts actuals de `main` (miralls idèntics, estat d'edició, tancament únic, fases i seguretat del diagnòstic, hashes reals SHA-256 de dos PHP i unicitat de les seves entrades al manifest); no són proves PHP/Node natives ni HTTP.
+- **`Curs.php` de WEB i checkout privat PAY:** mateix blob GitHub `2f98a65808f44af726f6f60f5500ce69a7308cb6` i SHA-256 `40f8efcc169e613379155d0c5ac22ef01d339bfd3d3f7e672aecccbdeeedfa45`.
+- **Lector AJAX de GRUP:** miralls idèntics i SHA-256 `5d649e7cdc773397333d7c0bb9131e130b7507e7676a713de005f1f101cc4643`.
+- **Actions:** es veuen execucions amb estat `failure`; la descàrrega de logs ha fallat (404 BlobNotFound). No comptar-les com a execució de proves ni atribuir la causa concreta del `failure` sense registre.
+- **Accés operatiu:** en la sessió d'integració no hi ha cap connector FTP/SFTP ni sessió autoritzada a Comvive; el terminal de proves no resol `github.com` i no té còpia local del repositori privat. Per tant, `php -l` natiu sobre el fitxer complet, les suites Node natives, la pujada FTP, la validació del fitxer real de PAY i el GET autenticat d'acceptació **NO s'han executat**.
+
+### Promoció pendent, només DEV i només fitxers revisats
+
+1. Fer còpia de seguretat i confirmar el path privat de WEB-DEV on es desplega `web/app/Curs.php`; copiar-hi la font canònica exacta de `main`, mantenint l'estructura privada WEB.
+2. Confirmar el valor **efectiu** de `SIF_PAY_WEB_ROOT` a PAY-DEV. Copiar `sif/private/checkout-release/Curs.php` a `SIF_PAY_WEB_ROOT/Curs.php` i `sif/private/checkout-release/release-manifest.json` a `SIF_PAY_WEB_ROOT/release-manifest.json` si l'host disposa de manifest de release. **No** pujar `Curs.php` ni el manifest a `htdocs/public/`.
+3. Abans de la publicació i des d'un entorn que tingui una còpia real del repositori i PHP/Node: `php -l web/app/Curs.php`, `php -l sif/private/checkout-release/Curs.php`, `node sif/tests/run-pay-curs-double-close-no-db.cjs`, `node sif/tests/run-pay-group-1501-diagnostics-no-db.cjs`. Registrar resultats reals, no inferits.
+4. Un cop publicat, confirmar byte/hashes del `Curs.php` privat, tornar a obrir **l'enllaç ORIGINAL** del pagament de prova per generar `view` nou i inspeccionar **només GET** del formulari. HTTP 200 i imports/participants coherents = vista reparada; si persisteix 503, correlacionar només el `X-Prisma-Pay-Group-Trace` amb el log `PAY_GROUP_VIEW_1501`, sense enganxar cookies ni tokens.
+5. Si no hi ha evidència de la publicació FTP, d'aquesta prova GET i de l'estat previ del pagament a SIF, mantenir **NO VERIFICAT / NO DESPLEGAT**. No provar Redsys o fer POST de cobrament per resoldre un error de renderitzat.
+
+**Pendent a hores d'ara:** accés FTP/SFTP al hosting per part de l'operador, verificació HTTP amb navegador i token de prova, i proves natives amb checkout disponible; cap d'aquests passos queda substituït pel merge a `main`.
