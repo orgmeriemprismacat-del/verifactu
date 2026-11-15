@@ -71,7 +71,7 @@ foreach ([
 echo "[PASS] only committed PACK/GRUP receipt types can be claimed\n";
 $passed++;
 
-$worker(CourseLegacyNoticePolicy::codes()); // Compatibility with existing worker.
+$worker(CourseLegacyNoticePolicy::acceptedCodes()); // Compatibility with existing worker.
 echo "[PASS] existing CURS-legacy scope remains allowed\n";
 $passed++;
 
