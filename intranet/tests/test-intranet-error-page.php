@@ -22,6 +22,26 @@ $check(str_contains($markup, 'Tornar a iniciar sessió'), 'SESSION_ACTION');
 $check(str_contains($markup, 'href="/"'), 'SAME_ORIGIN_FIXED_LOGIN_URL');
 $check(str_contains($markup, 'Validar descomptes'), 'VALIDATION_CONTEXT');
 $check(str_contains($markup, '/css/intra-error.css'), 'STYLESHEET_LINK');
+$check(str_contains($markup, '<body class="auth-page intra-error-page">'), 'USE_INTRA_AUTH_BODY');
+$check(str_contains($markup, '<div class="contingut auth-frame">')
+    && str_contains($markup, '<main class="card auth-card intra-error-card"'), 'USE_INTRA_AUTH_CARD');
+$check(str_contains($markup, 'ACCÉS A LA INTRANET')
+    && str_contains($markup, 'material-icons'), 'USE_INTRA_LOGIN_HEADER');
+foreach ([
+    '/assets/vendor/bootstrap.min.css', '/assets/css/general.min.css',
+    '/assets/css/general_v5.min.css', '/assets/css/inici.min.css',
+    '/assets/css/access.css', '/css/intra-dev-access.css',
+] as $intraStylesheet) {
+    $check(str_contains($markup, 'href="' . $intraStylesheet . '"'),
+        'USE_EXISTING_INTRA_ASSET:' . $intraStylesheet);
+}
+$check(!str_contains($markup, 'intra-error-brand')
+    && !str_contains($markup, 'intra-error-shell')
+    && !str_contains($markup, 'card-blau intra-error-card'),
+    'NO_PARALLEL_PUBLIC_BRANDING');
+$check(!str_contains($markup, 'pay-dev.prisma.cat')
+    && !str_contains($markup, 'web-dev.prisma.cat')
+    && !str_contains($markup, 'www.prisma.cat'), 'INTRA_ISOLATED_FROM_WEB_PAY');
 $check(!str_contains($markup, '<script') && !str_contains($markup, '<style'), 'NO_INLINE_EXECUTABLE_ASSETS');
 
 foreach ([403 => 'No tens permís', 404 => 'No hem trobat', 405 => 'Acció no permesa',
@@ -53,7 +73,11 @@ ob_end_clean();
 $check(http_response_code() === 503, 'RENDER_HTTP_STATUS_503');
 
 $css = file_get_contents($root . '/public/css/intra-error.css');
-$check(is_string($css) && str_contains($css, '--blauPrisma'), 'PRISMA_STYLES');
+$check(is_string($css) && str_contains($css, '--blauPrisma'), 'INTRANET_THEME_VARIABLE');
+$check(is_string($css) && str_contains($css, '.intra-error-page .intra-error-card')
+    && !str_contains($css, 'background-image:')
+    && !str_contains($css, '.intra-error-brand'),
+    'ONLY_ERROR_CONTENT_TWEAKS');
 $component = file_get_contents($root . '/app/IntranetErrorPage.php');
 $check(is_string($component) && str_contains($component, "default-src 'none'")
     && str_contains($component, "form-action 'none'"), 'SECURE_CSP');
