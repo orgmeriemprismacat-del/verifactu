@@ -1,3 +1,7 @@
+## 2026-11-15 · DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d’error PrisMa a INTRA DEV
+
+**ACORDADA expressament per la responsable:** substituir la pàgina negra i el missatge de text pla quan caduca la sessió per una resposta HTML accessible amb estètica PrisMa. Primera aplicació a Validar descomptes (original/alternativa) i Històric; conservar codis HTTP, sessió/ACL, registres d'error i endpoints AJAX. Component reutilitzable, sense canvis fiscals ni de BD. **IMPLEMENTAT EN BRANCA / HTTP, FTP i DESPLEGAMENT PENDENTS.** [Decisió i criteris](DEC-INTRA-ERROR-PAGE-2026-11-15-01.md).
+
 ## 2026-11-14 · DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01 — Format sense zeros en noves factures
 
 **ACORDADA expressament per la responsable:** recuperar el número `A2026/2934` en lloc de `A2026/002934`. La seqüència `NUM_SEQ` i l'ordre/hash fiscal no es modifiquen; el número visible es construeix sense padding **abans** de l'ALTA immutable, que continua sent la font d'AEAT i PDF. Factures ja emeses, reintents i documents antics no es renumeren: qualsevol actuació retrospectiva és **PENDENT VALIDACIÓ FISCAL**. SQL de diagnòstic de només lectura; implementació i proves candidates en branca, sense MySQL real ni desplegament. [Decisió i garanties](DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01.md).
