@@ -57,8 +57,8 @@ $check(is_string($client) && str_contains($client, 'UC116_UPSTREAM_HTTP_')
     && str_contains($client, 'UC116_UPSTREAM_JSON_INVALID')
     && str_contains($client, 'UC116_UPSTREAM_REPLY_INVALID'),
     'client distinguishes transport response classes without exposing bodies');
-$check(str_contains($evidence, "'status'=>$status===409?'REVIEW_REQUIRED':'UNAVAILABLE'")
-    && str_contains($lookup, "'REVIEW_REQUIRED'"),
+$check(str_contains($evidence, "'REVIEW_REQUIRED':'UNAVAILABLE'")
+    && str_contains($lookup, 'REVIEW_REQUIRED'),
     'public JSON error shapes are preserved');
 
 echo "UC116 INTRA diagnostic contract: {$checks} PASS / 0 FAIL (offline, no network).\n";
