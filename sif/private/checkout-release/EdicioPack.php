@@ -470,7 +470,7 @@ class EdicioPack {
       else $dataFPref = " al ".$dataFL;
 
       $linkCurs="" . PrismaPayUrls::webBase() . "".$this->obtenirCurs()->obtenirUrl()->obtenirLink();
-      $nomCurs=$this->obtenirTitol()->obtenirText();
+      $nomCurs=$this->obtenirCurs()->obtenirTitol()->obtenirText();
       $hores=$this->obtenirHores()->obtenirNumero();
 
       $mostrar = "<a class='font-weight-bold' href='".$linkCurs."' target='_blank'>
