@@ -62,7 +62,7 @@ $check(str_contains($packReader, 'http_response_code($code)')
     'errors return HTTP denial with fixed non-secret diagnostics');
 
 $packJs = $read($root . '/web/public/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js');
-$check(str_contains($packJs, 'error: function()')
+$check(str_contains($packJs, 'error: function(xhr)')
     && str_contains($packJs, 'No podem carregar la confirmació del pack.'),
     'PACK AJAX has safe visible error handling');
 $check(!str_contains($packJs, 'console.log("comprovar nif "')
@@ -82,11 +82,12 @@ $check(str_contains($packReader, "'VIEW_CONSTRUCT'")
     && str_contains($packReader, "'VIEW_RENDER'")
     && str_contains($packReader, "'ENROLLMENT_SCOPE'"),
     'PACK diagnostics distinguish authenticated enrollment and view construction/rendering');
-$check(str_contains($packReader, "' site=' . $site . ' line=' . $line")
-    && str_contains($packReader, "in_array($sourceName, $safeFiles, true)"),
+$check(str_contains($packReader, "' site=' . ")
+    && str_contains($packReader, "' line=' . ")
+    && str_contains($packReader, 'in_array($sourceName, $safeFiles, true)'),
     'PACK exceptions disclose only allowlisted source names and integer line');
-$check(!str_contains($packReader, "error_log($error->getMessage()")
-    && !str_contains($packReader, "error_log($token"),
+$check(!str_contains($packReader, 'error_log($error->getMessage()')
+    && !str_contains($packReader, 'error_log($token'),
     'PACK diagnostics do not record token or exception text');
 $check(str_contains($packReader, 'suport.informatic@prisma.cat')
     && str_contains($packJs, 'suport.informatic@prisma.cat')
