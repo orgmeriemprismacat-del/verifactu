@@ -201,6 +201,7 @@ final class CourseLegacyNoticeComposer
             || (int)($bank['ID']??0)!==$payload['source_bank_id']
             || ($bank['STATUS']??null)!=='ERROR'
             || (int)($bank['SIGNATURE_VALID']??0)!==1
+            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
             || !ctype_digit($response) || (int)$response<100 || (int)$response>9999
             || (int)($bank['PAYMENTS']??-1)!==0
             || (int)($bank['LINKS']??-1)!==0
