@@ -26,6 +26,8 @@ No es crea una taula fiscal nova: s'utilitza l'outbox existent, amb tramesa sepa
 
 **Cos:** tipus de l'incident, número visible de factura, UUID de la incidència, ID de cua, codi intern, data de registre, estat actual de la incidència i instrucció de no reenviar sense comprovar abans si l'AEAT l'ha rebut. No s'hi incorporen NIF, adreces de l'alumnat, imports, XML, credencials, dades bancàries ni càrregues SOAP.
 
+**Signatura corporativa:** els avisos inicials i de resolució reutilitzen exactament la signatura HTML original de `OriginalPaymentMailTemplate` (Departament de Formació, contacte, cinc icones socials i text legal), així com el bloc de contacte en text pla. La signatura no es copia ni es manté separadament per a l'AEAT.
+
 El correu és un **avís operatiu**, no una prova de validació ni un justificant de l'AEAT. El tancament administratiu de la incidència **no garanteix l'acceptació de l'AEAT**. El correu de resolució es genera únicament quan existeix una acció `RESOLVE` validada; no es genera per un simple canvi d'estat no documentat. La resolució administrativa/fiscal s'ha de documentar en el circuit d'incidències existent.
 
 ## Execució Comvive
