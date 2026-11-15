@@ -2,13 +2,15 @@
 
 **Data:** 15/11/2026 (Europe/Madrid). **Estat:** ACORDADA. **Aprovació:** petició expressa de la responsable en aquest xat: quan una pàgina de la intranet DEV retorni un error, no ha de quedar una pantalla negra amb una línia de text, sinó una pantalla d'error coherent amb PrisMa.
 
+> **Aclariment explícit de la responsable (15/11/2026):** la pàgina d'error és de la **Intranet de gestió**, no del WEB públic ni de PAY. La primera proposta de targeta amb marca «PrisMa · INTRANET» i una maquetació independent queda substituïda per la **mateixa pantalla d'accés real d'INTRA DEV**: `auth-page`, `contingut auth-frame`, `card auth-card`, capçalera «ACCÉS A LA INTRANET», fons `/assets/img/bg-login.jpg` via `/assets/css/access.css`, `/css/intra-dev-access.css` i els CSS locals del shell. El CSS d'error únicament ajusta el contingut del missatge; no redefineix colors de marca, fons, tipografia ni botons, ni importa recursos de WEB/PAY. Aquesta pàgina no incorpora el menú intern quan no hi ha sessió vàlida. L'enllaç `/` és el login d'INTRA DEV, no el d'una altra aplicació.
+
 ## Problema i evidència
 
 A `/alumnes/validar-descomptes/` i `/dades/historic/validacio-descomptes/`, els `catch` responen amb `Content-Type: text/plain`. Una denegació 401 mostra literalment «La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.» sobre el fons que decideix el navegador, sense estructura HTML. La ruta alternativa de descomptes reutilitza la pàgina canònica.
 
 ## Decisió i abast del primer lliurament
 
-- Crear un únic component de presentació `app/IntranetErrorPage.php` i full d'estils públic `public/css/intra-error.css`, basats en la paleta existent (`--blauPrisma`), sense JS ni recursos externs.
+- Crear un únic component de presentació `app/IntranetErrorPage.php` i full d'estils públic `public/css/intra-error.css`, reutilitzant expressament el layout i els estils d'accés de la Intranet DEV, amb només ajustos tipogràfics locals de l'avís, sense JS ni recursos externs.
 - Substituir els errors text/plain **d'aquestes tres vistes** (validació original, alternativa i històric) per un HTML complet i accessible, amb informació pública, codi HTTP, missatge i enllaç fix a `/`.
 - 401: «La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.» i «Tornar a iniciar sessió». 403: accés no autoritzat, sense exposar rols o rutes internes. 404, 405, 429, 503: missatges neutres. Cap excepció, identificador de sessió ni secret a HTML.
 - Preservar **l'estat HTTP real** 401/403/405/503 i no convertir-lo en 200; conservar `Cache-Control: no-store`, política CSP restrictiva i el log tècnic servidor existent.
@@ -27,6 +29,6 @@ Codi: `intranet/app/IntranetErrorPage.php`, `intranet/public/css/intra-error.css
 
 Proves: `intranet/tests/test-intranet-error-page.php`, `test-dev-validar-descomptes-entry.php`, `test-discount-history-route.php`, `test-discount-history-menu-shell.php`, `test-discount-portal-csp-http.php`.
 
-Criteris d'acceptació: 401/403/405/503 mantenen status i HTML complet; l'enllaç torna a `/`; cap error intern exposat; CSS coherent amb PrisMa, llegible en mòbil; sessió i ACL continuen denegant; AJAX sense canvis; els fitxers CSS estan realment accessibles al DocumentRoot DEV.
+Criteris d'acceptació: 401/403/405/503 mantenen status i HTML complet; l'enllaç torna a `/`; cap error intern exposat; paritat amb la pantalla d'accés d'INTRA DEV i estil exclusivament intern, llegible en mòbil; sessió i ACL continuen denegant; AJAX sense canvis; els fitxers CSS estan realment accessibles al DocumentRoot DEV.
 
 **Estat de lliurament:** DOCUMENTAT / IMPLEMENTAT EN BRANCA. Proves i revisió pendents de resultat registrat. **NO VERIFICAT** en PHP 8.4/HTTP real de Comvive, cookie/caducitat, CSS carregat en navegador ni FTP. **NO DESPLEGAT**; no hi ha GO de PRE/PROD. Després de fusió i desplegament selectiu, comprovar en DEV 401 sense sessió, 403 amb rol sense READ, 405 POST, 503 controlat, la vista alternativa, i el comportament de l'API AJAX existent. Rollback: revertir els fitxers de la PR, sense canviar dades.
