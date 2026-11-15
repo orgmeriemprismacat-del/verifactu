@@ -13,9 +13,11 @@ require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
 require_once dirname(__DIR__) . '/IntranetRuntimeEnvironment.php';
 
 function accessManagerError(int $status): never {
-    http_response_code($status);
-    header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
-    exit('Accés no autoritzat o funcionalitat no disponible.');
+    // Reuse the safe INTRA DEV login error view; never disclose private
+    // authorization details or alter the session/ACL outcome.
+    require_once dirname(__DIR__) . '/IntranetErrorPage.php';
+    IntranetErrorPage::render($status, 'access-manager');
+    exit;
 }
 function accessManagerEsc(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
