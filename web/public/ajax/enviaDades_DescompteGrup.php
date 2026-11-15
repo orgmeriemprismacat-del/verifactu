@@ -67,6 +67,7 @@ try {
         echo 'Error: dades de la inscripcio no valides';
         exit;
     }
+    $groupSubmitStage = 'GROUP_SESSION';
     $descompteGrup = unserialize($_SESSION['descompteGrup'], array(
         'allowed_classes' => true
     ));
@@ -81,6 +82,7 @@ try {
     // expired; no new IDPAG, email, enrollment or acceptance is allowed here.
     // CSRF and the server-owned serialized group were validated above.
     if (($_POST['recuperar_confirmada'] ?? null) === '1') {
+        $groupSubmitStage = 'READ_ONLY_RECOVERY';
         $completedToken = $descompteGrup->consultarInscripcioConfirmada(
             $comentaris, $mailing, $tipusInsc
         );
@@ -160,6 +162,7 @@ try {
     if (!is_string($token) || $token === '') {
         throw new RuntimeException('Token del grup no valid');
     }
+    $groupSubmitStage = 'SESSION_SAVE';
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
     echo $token;
 } catch (Throwable $error) {
@@ -241,6 +244,103 @@ try {
         echo 'Error: cal tornar a revisar el resum i confirmar expressament els imports del grup';
     } else {
         // No exposar detalls SMTP, dades personals ni SQL al navegador.
+        // Diagnostic only: the response remains fail-closed and the HTTP status
+        // remains as before. Trace is random and never contains request/PII data.
+        $groupTrace = bin2hex(random_bytes(6));
+        $groupKnownReasons = array_fill_keys(array(
+            'UC118_GROUP_SMTP_CONFIG_UNAVAILABLE',
+            'UC118_GROUP_SMTP_DEV_CONFIG_UNAVAILABLE',
+            'UC118_GROUP_TABLE_ENGINE_INVALID',
+            'UC118_GROUP_ENGINE_PREFLIGHT_UNAVAILABLE',
+            'UC118_CONTACT_SCHEMA_MIGRATION_REQUIRED',
+            'UC118_CONTACT_SCHEMA_PREFLIGHT_UNAVAILABLE',
+            'UC087_WEB_SCHEMA_MIGRATION_REQUIRED',
+            'UC087_WEB_SCHEMA_PREFLIGHT_UNAVAILABLE',
+            'UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_INCOMPATIBLE',
+            'UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_UNAVAILABLE',
+            'UC118_GROUP_CONFIRMATION_KEY_UNAVAILABLE',
+            'UC091_GROUP_HMAC_CONFIG_UNAVAILABLE',
+            'UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE',
+            'UC-091 transaction preflight unavailable',
+            'UC-091 transaction preflight failed',
+            'UC-091 transaction preflight binding failed',
+            'UC-091 transaction preflight incomplete',
+            'UC-091 requires an active REPEATABLE READ WEB enrollment transaction',
+            'UC-091 locking preflight unavailable',
+            'UC-091 locking preflight failed',
+            'UC-091 locking preflight binding failed',
+            'UC-091 locking preflight incomplete',
+            'UC-091 requires an active REPEATABLE READ enrollment transaction',
+            'UC091_GROUP_STAGE_REVIEW_REQUIRED',
+            'UC118_GROUP_LOCKED_RECHECK_REVIEW_REQUIRED',
+            'UC118_UC091_OFFER_STALE',
+            'UC118_UC091_HANDOFF_INVALID',
+            'UC118_GROUP_ACADEMIC_CONSENT_INVALID',
+            'UC118_GROUP_EDITION_DETAILS_UNAVAILABLE',
+            'UC118_GROUP_EDITION_DETAILS_INVALID',
+            'UC118_GROUP_RECOVERY_CONTEXT_INVALID',
+            'UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE',
+            'UC107_BATCH_REVIEW_REQUIRED',
+            'UC107_WRITE_CONNECTION_PROOF_REQUIRED',
+            'UC107_LOCK_UNAVAILABLE',
+            'UC107_DUPLICATE_BATCH_COMPONENT',
+            'UC107_EXISTING_ACTIVE_ENROLLMENT',
+            'UC107_LOCK_OWNER_PREPARE_FAILED',
+            'UC107_LOCK_OWNER_QUERY_FAILED',
+            'UC107_LOCK_OWNER_UNCERTAIN',
+            'UC107_LOCK_PREPARE_FAILED',
+            'UC107_LOCK_EXECUTION_FAILED',
+            'UC107_LOCK_RESULT_FAILED',
+            'UC107_LOCK_DB_ERROR',
+            'UC107_JOURNAL_SCHEMA_REQUIRED',
+            'UC107_IDPAG_SEQUENCE_NOT_INITIALIZED',
+            'UC107_JOURNAL_REQUIRES_AUTOCOMMIT',
+            'UC107_JOURNAL_QUERY_FAILED',
+            'UC107_JOURNAL_PREPARE_FAILED',
+            'UC107_JOURNAL_WRITE_FAILED',
+            'UC107_ATTEMPT_REVIEW_REQUIRED',
+            'UC107_BATCH_REVIEW_REQUIRED',
+            'UC107_INVALID_BATCH_RECEIPT',
+            'UC107_DATABASE_SCOPE_CHANGED',
+            'UC107_DB_SCOPE_QUERY_FAILED',
+            'UC087_COLLISION_LOOKUP_PREPARE_FAILED',
+            'UC087_COLLISION_LOOKUP_FAILED',
+            'UC087_COLLISION_LOOKUP_RESULT_FAILED',
+            'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION',
+        ), true);
+        $groupRootError = $error;
+        $groupReason = 'UNCLASSIFIED';
+        for ($groupDepth = 0, $groupCause = $error;
+             $groupDepth < 6 && $groupCause instanceof Throwable;
+             ++$groupDepth, $groupCause = $groupCause->getPrevious()) {
+            $groupRootError = $groupCause;
+            if (isset($groupKnownReasons[$groupCause->getMessage()])) {
+                $groupReason = $groupCause->getMessage();
+            }
+        }
+        $groupSqlState = 'NONE';
+        if ($groupRootError instanceof mysqli_sql_exception
+            && method_exists($groupRootError, 'getSqlState')) {
+            $groupSqlStateCandidate = (string) $groupRootError->getSqlState();
+            if (preg_match('/^[A-Z0-9]{5}$/D', $groupSqlStateCandidate) === 1) {
+                $groupSqlState = $groupSqlStateCandidate;
+            }
+        }
+        error_log('UC118_GROUP_SUBMIT_REJECTED trace=' . $groupTrace
+            . ' stage=' . $groupSubmitStage
+            . ' reason=' . $groupReason
+            . ' class=' . get_class($error)
+            . ' root_class=' . get_class($groupRootError)
+            . ' root_code=' . (int) $groupRootError->getCode()
+            . ' source=' . basename(str_replace('\\', '/', $groupRootError->getFile()))
+            . ':' . (int) $groupRootError->getLine()
+            . ' sqlstate=' . $groupSqlState);
+        header('X-Prisma-Group-Trace: ' . $groupTrace);
+        if (getenv('SIF_ENV') === 'development') {
+            // Bounded server-authored checkpoint and allowlisted reason only.
+            header('X-Prisma-Group-Stage: ' . $groupSubmitStage);
+            header('X-Prisma-Group-Reason: ' . $groupReason);
+        }
         error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
         http_response_code(503);
         echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
