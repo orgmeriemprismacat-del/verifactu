@@ -87,6 +87,15 @@ try {
     $rejected = true;
 }
 $ok($rejected, 'untrusted payer document cannot reach HTML');
+$legacyPartial = $payload;
+unset($legacyPartial['projected_payment']);
+$legacyPartialMail = OriginalPaymentMailTemplate::course(
+    $legacyPartial, 'Persona de proves'
+);
+$ok(str_contains($legacyPartialMail['html'],
+        '<strong>Pendent de pagar:</strong> 44,00 €')
+    && !str_contains($legacyPartialMail['html'], '45 % del curs pagat'),
+    'historic partial without cumulative remains informative without invented progress');
 $paid = $payload;
 $paid['payment_status'] = 'PAID';
 $paid['payment_amount'] = '44.00';
