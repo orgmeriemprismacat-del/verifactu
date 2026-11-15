@@ -111,13 +111,6 @@ final class IntranetDevHome
                 $current = $activeRoute !== null && (string) $a['URL'] === $activeRoute;
                 $html .= '<li class="nav-item">' . ($href !== null ? '<a class="nav-link" href="' . self::e($href) . '"' . ($current ? ' aria-current="page"' : '') . '>' . $label . '</a>'
                     : '<span class="nav-link pending-route" aria-disabled="true" title="Pantalla pendent de desplegar a DEV">' . $label . '</span>') . '</li>';
-                if ($a['URL'] === '/alumnes/validar-descomptes/') {
-                    // A second presentation of this authorized apartat, never a new ACL.
-                    $html .= '<li class="nav-item"><a class="nav-link" href="/alumnes/validar-descomptes-alternatiu/"'
-                        . ($activeRoute === '/alumnes/validar-descomptes-alternatiu/' ? ' aria-current="page"' : '')
-                        . '><i class="material-icons" aria-hidden="true">view_agenda</i>'
-                        . '<span class="sidebar-normal">Validar descomptes · alternativa</span></a></li>';
-                }
             }
         }
         return $html;
