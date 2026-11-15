@@ -141,8 +141,10 @@ final class DiscountEvidenceEnrollmentStager
                 $grants = $q->fetchAll(\PDO::FETCH_ASSOC);
                 if (count($grants) > 1) throw SifException::conflict('UC116 duplicate submission grants.');
                 if ($grants === []) {
+                    // Always store both dates in UTC, independent of the MySQL session timezone.
                     $q = $sif->prepare('INSERT INTO discount_evidence_access_grant '
-                        . '(UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT) VALUES (?,?,?,?,?)');
+                        . '(UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT,CREATED_AT) '
+                        . 'VALUES (?,?,?,?,?,UTC_TIMESTAMP())');
                     $q->execute([$validation, $trustedActor, 'SUBMIT_EVIDENCE',
                         'UC116_ENROLLMENT_BRIDGE', gmdate('Y-m-d H:i:s', time() + $grantTtlSeconds)]);
                 } elseif (($grants[0]['REVOKED_AT'] ?? null) !== null
