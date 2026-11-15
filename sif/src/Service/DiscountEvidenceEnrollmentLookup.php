@@ -23,11 +23,21 @@ final class DiscountEvidenceEnrollmentLookup
                 "SELECT o.SOURCE_ID,v.UUID_VALIDATION,v.UUID_OPERATION,v.SUBJECT_PARTY_KEY
                  FROM commercial_operation o
                  JOIN discount_validation v ON v.UUID_OPERATION=o.UUID_OPERATION
-                 WHERE o.SOURCE_CHANNEL='WEB' AND o.SOURCE_TYPE='INSCRIPCIO'
-                   AND o.SOURCE_ID=? AND v.DISCOUNT_TYPE IN ('5','6','7','8')
+                 WHERE o.SOURCE_CHANNEL='WEB' AND o.SOURCE_ID=?
+                   AND v.DISCOUNT_TYPE IN ('5','6','7','8')
                    AND v.STATUS IN ('PENDING','APPROVED','REJECTED')
-                   AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')
-                   AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING'
+                   AND ((
+                        o.SOURCE_TYPE='INSCRIPCIO'
+                        AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))
+                            IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')
+                        AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING'
+                   ) OR (
+                        o.SOURCE_TYPE='UC116_DOC'
+                        AND o.OPERATION_TYPE='DOCUMENTARY_VALIDATION'
+                        AND o.CLASSIFICATION='NON_BILLABLE'
+                        AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.document_only'))='true'
+                        AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.document_only'))='true'
+                   ))
                  LIMIT 2"
             );
             if($query===false||!$query->execute([(string)$id]))
@@ -44,8 +54,8 @@ final class DiscountEvidenceEnrollmentLookup
                 ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$validation)!==1
                 ||!is_string($operation)||$operation===''||!is_string($subject)||$subject==='')
                 throw SifException::forbidden('UC116 enrollment evidence unavailable.');
-            // Reuse the same actor/action/expiry/revocation and operation/subject
-            // binding that preview/download enforce. A role is never a case grant.
+            // Reuse the same live staff ACL and operation/subject binding that
+            // preview/download enforce. Nonstaff callers retain explicit grants.
             if(!$this->access->allowed($actor,$validation,$operation,$subject,'READ_EVIDENCE',$roles)
                 &&!$this->access->allowed($actor,$validation,$operation,$subject,'DECIDE_DISCOUNT',$roles))
                 throw SifException::forbidden('UC116 enrollment case access denied.');
