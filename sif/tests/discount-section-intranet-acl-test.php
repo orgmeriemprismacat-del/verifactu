@@ -148,6 +148,17 @@ $check((new DiscountEvidenceCaseAccess($caseDb,$queueAcl->evidenceRolesByAction(
     ->allowed('operator-test','case','operation','subject','READ_EVIDENCE',$readActor['roles']), 'queue lookup follows live READ without grant');
 $check(!$write->permitsEvidenceAction('operator-test','READ_EVIDENCE'), 'other-scope ACL does not become evidence authority');
 $check(!$staffRead->permitsProjectionAction('operator-test','complete'), 'READ cannot project commercial price');
+$projectionRead = Acl::fromDatabase(new DiscountAclPdo(), $readActor, 'uc020b-projection', 'inspect', 'development');
+$projectionWrite = Acl::fromDatabase(new DiscountAclPdo(), $writeActor, 'uc020b-projection', 'complete', 'development');
+$check($projectionRead->permitsProjectionAction('operator-test','inspect'), 'projection inspect uses current apartats READ');
+$check(!$projectionRead->permitsProjectionAction('operator-test','complete'), 'projection READ cannot complete');
+$check($projectionWrite->permitsProjectionAction('operator-test','complete'), 'projection WRITE does not require a grant');
+$check(!$projectionWrite->permitsProjectionAction('other-user','complete'), 'projection capability bound to actor');
+$paymentAcl = Acl::fromDatabase(new DiscountAclPdo(), $writeActor, 'uc116', 'payment-access', 'development');
+$check($paymentAcl->permitsProjectionAction('operator-test','reconcile-notification'), 'UC116 payment access can check notice journal under WRITE');
+$check(!$paymentAcl->permitsProjectionAction('operator-test','complete'), 'UC116 payment access cannot act as a price writer');
+$check($paymentAcl->permitsPreparedProjection('operator-test','complete'), 'verified secretary preparation can report available price actions');
+$check(!$staffRead->permitsPreparedProjection('operator-test','complete'), 'READ-only staff cannot prepare price');
 $check(!isset($staffWrite->evidenceRolesByAction()['PURGE_EVIDENCE']), 'no purge role inherited');
 $check($staffRead->evidenceRolesByAction()['DECIDE_DISCOUNT'] === [], 'READ object cannot map documentary decision');
 $deny(fn() => $staffRead->intakeRoles(), 403, 'READ object cannot authorize intake');
