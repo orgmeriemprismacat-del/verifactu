@@ -385,10 +385,15 @@ class PagamentCursAutomatic {
       $names_function   = array($titolPage, $titol, $dates, $durada,
          $preuAPagar, $preuPagat, $faltaPagar, $vistaPag);
       $mostrar = str_replace($names_template, $names_function, $msg);
-      if ($this->obtenirFraccionat() && $preuAPagarCents > 0) {
-         $pct = (int) round(100 * min($preuAPagarCents, max(0, $preuPagatCents)) / $preuAPagarCents);
-         $mostrar = str_replace(['[PERCENT_PAID]', '[PERCENT_PENDING]'], [(string)$pct, (string)(100-$pct)], $mostrar);
-      }
+      // El resum econòmic apareix tant en pagament complet com fraccionat.
+      $pct = $preuAPagarCents > 0
+         ? (int) round(100 * min($preuAPagarCents, max(0, $preuPagatCents)) / $preuAPagarCents)
+         : 100;
+      $mostrar = str_replace(
+         ['[PERCENT_PAID]', '[PERCENT_PENDING]'],
+         [(string) $pct, (string) (100 - $pct)],
+         $mostrar
+      );
 
       return $mostrar;
    }
