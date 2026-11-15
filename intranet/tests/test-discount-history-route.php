@@ -12,6 +12,7 @@ foreach (['app/inc','app/ajax/alumnes','app/pages','public','sessions'] as $dire
 $files = [
     'app/Text.php','app/Usuari.php','app/SifAuthenticatedActor.php',
     'app/IntranetDiscountSectionAccess.php','app/IntranetDiscountHistoryAccess.php',
+    'app/IntranetErrorPage.php',
     'app/UC116DiscountSummaryAccess.php','app/UC116DiscountSummary.php',
     'app/LegacyInvoiceReadAuthorization.php','app/IntranetPublicBoundary.php',
     'app/ajax/alumnes/uc116ResumDescompte.php',
