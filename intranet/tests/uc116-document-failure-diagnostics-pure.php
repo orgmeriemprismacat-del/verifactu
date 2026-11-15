@@ -61,4 +61,29 @@ $check(str_contains($evidence, "'REVIEW_REQUIRED':'UNAVAILABLE'")
     && str_contains($lookup, 'REVIEW_REQUIRED'),
     'public JSON error shapes are preserved');
 
+
+// Exercise only synthetic bodies. The classifier must never return raw bytes.
+require_once $root.'/app/SifInternalDiscountEvidenceClient.php';
+foreach ([
+    ['', 'application/json', 'EMPTY_JSON'],
+    ['  ', null, 'EMPTY_UNKNOWN'],
+    ['<!doctype html><html><body>private</body></html>', 'text/html; charset=utf-8', 'HTML_PAGE_HTML'],
+    ['<br /><b>Warning</b> private-path', 'text/html', 'MARKUP_PREFIX_HTML'],
+    ['{"ok":true} unwanted trailing output', 'application/json', 'JSON_PREFIX_JSON'],
+    ["\xEF\xBB\xBF".'{"ok":true}', 'application/json', 'UTF8_BOM_JSON'],
+    ['untrusted diagnostic contains SECRET', 'text/plain', 'OTHER_TEXT_TEXT'],
+] as [$body, $type, $expected]) {
+    $shape = SifInternalDiscountEvidenceClient::invalidJsonShape($body, $type);
+    $check($shape === $expected, 'synthetic upstream shape ' . $expected);
+    $classification = $reason(new RuntimeException('UC116_UPSTREAM_JSON_INVALID_' . $shape, 503));
+    $check($classification === 'UPSTREAM_JSON_INVALID_' . $expected
+        && !str_contains($classification, 'private')
+        && !str_contains($classification, 'SECRET'),
+        'private body is never included in reason ' . $expected);
+}
+$check($reason(new RuntimeException('UC116_UPSTREAM_JSON_INVALID_ATTACK')) === 'UNAVAILABLE_UNCLASSIFIED',
+    'malformed category is rejected instead of logged');
+$check(str_contains($client, 'invalidJsonShape($response, curl_getinfo($curl,CURLINFO_CONTENT_TYPE))'),
+    'malformed JSON captures content type as a fixed class only');
+
 echo "UC116 INTRA diagnostic contract: {$checks} PASS / 0 FAIL (offline, no network).\n";

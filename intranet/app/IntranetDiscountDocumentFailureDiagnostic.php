@@ -34,6 +34,10 @@ final class IntranetDiscountDocumentFailureDiagnostic
         if (preg_match('/^UC116_UPSTREAM_HTTP_([1-5][0-9]{2})$/D', $message, $parts) === 1) {
             return 'UPSTREAM_HTTP_' . $parts[1];
         }
+        if (preg_match('/^UC116_UPSTREAM_JSON_INVALID_(EMPTY|UTF8_BOM|HTML_PAGE|MARKUP_PREFIX|JSON_PREFIX|OTHER_TEXT)_(JSON|HTML|TEXT|UNKNOWN|OTHER)$/D', $message, $parts) === 1) {
+            // A fixed shape/media category only; no bytes of the upstream body.
+            return 'UPSTREAM_JSON_INVALID_' . $parts[1] . '_' . $parts[2];
+        }
         return match (true) {
             $error instanceof \PDOException => 'DATABASE_FAILURE',
             $error instanceof \JsonException => 'JSON_FAILURE',
