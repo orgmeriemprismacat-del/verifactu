@@ -1,0 +1,81 @@
+/*
+ * Identitat visual de la INTRANET per entorn (sense cap etiqueta/badge).
+ *
+ * PROD conserva íntegrament els estils i les imatges originals; no s'aplica
+ * cap classe d'entorn per defecte. El shell privat de DEV afegeix exclusivament
+ * "intra-theme--dev". PRE pot reutilitzar "intra-theme--pre" quan el seu
+ * propi shell sigui validat i desplegat independentment.
+ *
+ * No tocar --blauPrisma ni els components de les pantalles de gestió:
+ * el canvi deliberat és login + imatge i tonalitat del menú lateral.
+ */
+
+body.auth-page.intra-theme--dev {
+    background-color: #76649c;
+    background-image: url("/assets/img/bg-login-dev.svg");
+    background-position: center center;
+    background-size: cover;
+}
+
+body.auth-page.intra-theme--dev::before {
+    background: rgba(30, 20, 56, .39);
+}
+
+body.auth-page.intra-theme--dev .auth-card .card-header {
+    background: linear-gradient(60deg, #7965ad, #493675);
+}
+
+body.auth-page.intra-theme--dev .auth-card button,
+body.auth-page.intra-theme--dev .auth-card .button {
+    background: #65529a;
+}
+
+body.auth-page.intra-theme--dev .auth-card button:is(:hover, :focus-visible),
+body.auth-page.intra-theme--dev .auth-card .button:is(:hover, :focus-visible) {
+    background: #4c397a;
+}
+
+body.portal-page.intra-theme--dev .sidebar-background {
+    background-color: #58457f;
+    background-image: url("/img/sidebar-dev.svg");
+}
+
+body.portal-page.intra-theme--dev .sidebar-background::after {
+    background: rgba(82, 58, 127, .73);
+    opacity: 1;
+}
+
+body.auth-page.intra-theme--pre {
+    background-color: #c18b6e;
+    background-image: url("/assets/img/bg-login-pre.svg");
+    background-position: center center;
+    background-size: cover;
+}
+
+body.auth-page.intra-theme--pre::before {
+    background: rgba(69, 35, 25, .40);
+}
+
+body.auth-page.intra-theme--pre .auth-card .card-header {
+    background: linear-gradient(60deg, #bd8054, #874d31);
+}
+
+body.auth-page.intra-theme--pre .auth-card button,
+body.auth-page.intra-theme--pre .auth-card .button {
+    background: #a56738;
+}
+
+body.auth-page.intra-theme--pre .auth-card button:is(:hover, :focus-visible),
+body.auth-page.intra-theme--pre .auth-card .button:is(:hover, :focus-visible) {
+    background: #864b29;
+}
+
+body.portal-page.intra-theme--pre .sidebar-background {
+    background-color: #a36c50;
+    background-image: url("/img/sidebar-pre.svg");
+}
+
+body.portal-page.intra-theme--pre .sidebar-background::after {
+    background: rgba(113, 60, 39, .77);
+    opacity: 1;
+}

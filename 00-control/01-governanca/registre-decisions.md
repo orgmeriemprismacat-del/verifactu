@@ -1,3 +1,7 @@
+## 2026-11-15 · DEC-INTRA-IDENTITAT-VISUAL-ENTORNS-2026-11-15-01 — Fons i barra lateral diferenciats sense etiqueta
+
+**ACORDADA funcionalment:** conservar PROD blau i amb les imatges originals; diferenciar DEV amb violeta i imatges noves, i preparar PRE amb terracota i recursos propis, sense crear cap etiqueta d'entorn. En aquesta branca s'ha preparat el CSS i els recursos locals, activant el tema només al shell DEV; PRE/PROD no s'han desplegat ni modificat. Les il·lustracions i el contrast resten pendents de revisió visual. [Decisió i garanties](DEC-INTRA-IDENTITAT-VISUAL-ENTORNS-2026-11-15-01.md).
+
 ## 2026-11-15 · DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01 — Continuïtat de fraccions i suport informàtic
 
 **ACORDADA expressament:** després d'un cobrament confirmat i conciliat amb saldo pendent, la matrícula ha de poder efectuar una altra fracció sense neteja de registres. Els errors tècnics de pagament de CURS/PACK/GRUP adreçaran a suport.informatic@prisma.cat en lloc de Secretaria, i els errors amb traça mostraran una referència no sensible. S'elimina el bloqueig per 20 selectors antics de retorn (són de només lectura). La continuïtat no autoritza repetir un càrrec amb resultat bancari incert: preservem locks, notificacions, ledger i conciliació. **Implementació parcial a PR #1789, pending E2E/hosting; recuperació de KO signat de PR #1774 encara NO-GO.** [Decisió completa](DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01.md).
