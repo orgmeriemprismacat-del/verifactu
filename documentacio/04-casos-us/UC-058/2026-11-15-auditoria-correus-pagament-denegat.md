@@ -68,11 +68,11 @@ JOIN redsys_notifications AS n
 LEFT JOIN notification_outbox AS o
   ON o.CORRELATION_ID = CONCAT('REDSYS|', i.DS_ORDER)
  AND o.TEMPLATE_CODE IN (
-   'COURSE_TPV_DENEGAT_COMPRADOR',
-   'COURSE_TPV_DENEGAT_GESTIO',
-   'COURSE_TPV_DENEGAT_RESGUARD'
+   'COURSE_TPV_DENEGAT_COMPRADOR','COURSE_TPV_DENEGAT_GESTIO','COURSE_TPV_DENEGAT_RESGUARD',
+   'PACK_TPV_DENEGAT_COMPRADOR','PACK_TPV_DENEGAT_GESTIO','PACK_TPV_DENEGAT_RESGUARD',
+   'GROUP_TPV_DENEGAT_RESPONSABLE','GROUP_TPV_DENEGAT_GESTIO','GROUP_TPV_DENEGAT_RESGUARD'
  )
-WHERE i.SOURCE_TYPE = 'CURS'
+WHERE i.SOURCE_TYPE IN ('CURS','PACK','GRUP')
   AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
 ORDER BY n.ID DESC, o.ID DESC LIMIT 30;
 ```
@@ -81,14 +81,7 @@ Interpretació: absència d'outbox → no preparat; `PENDING` → no enviat; `SE
 
 ## Activació de prova a Comvive (NO executada)
 
-1. Comprovar en PAY-DEV la versió de codi, la BD correcta i l'origen SMTP `web_dev.params.autentificacioPagament` en lectura; no mostrar `VALOR`. Comprovar igualment que no es manté actiu un emissor legacy que enviï el mateix avís.
-2. Fixar `SIF_COURSE_LEGACY_NOTICES_START_AT` **després** de l'última notificació potencialment enviada per l'original, conforme al rellotge `DATETIME` de MySQL SIF. No inventar una data de tall ni permetre una recuperació indiscriminada de correus antics.
-3. Executar només el preflight read-only `htdocs/scripts/comvive-course-legacy-notice-preflight.php`, revisar `htdocs/private/logs/course-legacy-notice-preflight-last.json`, sense posar cap flag ON fins que sigui `ready=true`.
-4. Planificador privat `htdocs/scripts/comvive-course-legacy-notice-plan.php`: sense flag fa inspecció; amb `SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED=1` encola idempotentment fins a 20 denegacions per lot. Verificar `course-legacy-notice-plan-last.json` i les tres files `PENDING` de cada DS_ORDER.
-5. Worker privat `htdocs/scripts/comvive-course-legacy-notice-mail.php`: autoritzar `SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED=1`, `SIF_NOTIFICATION_SMTP_ENABLED=1` i la mateixa bústia QA de WEB-DEV quan `WEB_DEV_SMTP_MODE=redirect`. Verificar `course-legacy-notice-mail-last.json`, `notification_delivery_attempt`, `notification_outbox.STATUS='SENT'` i la recepció en QA.
-6. Configurar les dues tasques CLI a Comvive amb un ritme operatiu adequat; **la presència de scripts al GitHub no és prova que el cron existeixi**. Fer una denegació bancària de prova signada (sense realitzar cap cobrament), i conservar-ne la traça i el correu a QA.
-
-**No habilitar SMTP real als alumnes a DEV**: la política `DEC-DEV-MAIL-REDIRECT-2026-10-26-01` obliga a redireccionar els correus de proves. PRE/PROD requereixen una activació específica validada, no simplement copiar aquestes flags.
+**Procediment vigent:** la secció «Configuració del nou worker a Comvive» d'aquest mateix dossier substitueix les instruccions antigues de dos crons CURS positius/negatius barrejats. No executar el planificador legacy com a emissor de denegacions: el worker `comvive-postpayment-denied-mail.php` n'és l'únic propietari. Abans d'activar l'SMTP QA, registrar el cutoff original, fer preflight del perfil i verificar la segregació de codis entre els workers.
 
 ## Criteri de tancament
 
