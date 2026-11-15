@@ -41,7 +41,7 @@ final class IntranetPaymentLinkFailure
             'SIF_TRANSPORT' => 'No s’ha pogut establir la comunicació amb el SIF.',
             'SIF_RESPONSE_INVALID' => 'La resposta del SIF no s’ha pogut interpretar.',
             'FEATURE_DISABLED' => 'Aquesta operació encara no està habilitada.',
-            'SIF_ACTION_UNAVAILABLE' => 'No s’ha pogut completar la consulta al SIF.',
+            'SIF_ACTION_UNAVAILABLE' => 'El SIF no ha pogut confirmar el resultat. Comprova’n l’estat abans de repetir l’operació.',
             default => 'La gestió d’enllaços de la intranet no està disponible.',
         };
         // The 16-hex reference is generated server side and contains no user data.
