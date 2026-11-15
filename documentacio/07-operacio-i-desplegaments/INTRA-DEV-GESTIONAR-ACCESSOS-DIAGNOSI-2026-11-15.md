@@ -1,0 +1,48 @@
+# INTRA DEV · Diagnosi de «Gestionar accessos» (15/11/2026)
+
+**Àmbit:** exclusivament `https://intranet-dev.prisma.cat/developer/gestionar-accessos/`, no INTRA PRE/PROD.  
+**Incidència comunicada:** «Accés no autoritzat o funcionalitat no disponible.» i impossibilitat de generar contrasenyes per a usuaris de DEV.  
+**Decisions vigents:** `DEC-INTRA-ACCESS-MANAGER-2026-11-04-01` (rol SUPERADMIN restringit) i `DEC-INTRA-ERROR-PAGE-2026-11-15-01` (errors visualitzats al mateix login INTRA DEV).  
+**Estat:** correcció de diagnosi en branca; ni SQL real, ni HTTP autenticat, ni FTP, ni escriptures verificades. **NO-GO per activar reset de contrasenyes o publicar PRE/PROD.**
+
+## Diagnòstic diferencial (no confondre el missatge genèric)
+
+El controlador `app/pages/gestionar-accessos.php` agrupa actualment els errors 401/403/503 amb un mateix text. La correcció conserva els codis i totes les ACL, però dibuixa el component `IntranetErrorPage` de la intranet: «Error 401» (sessió), «Error 403» (permís), «Error 503» (configuració o BD). No mostra als navegadors claus privades, noms SQL, classe d'error o compte consultat.
+
+- **401:** no hi ha sessió `PRISMA_INTRA_DEV_SESSION` revalidada, o `dev_seen_at` supera 30 minuts. Sortir i entrar per `/` com a `meriem_developer` (usuari i contrasenya només al formulari HTTPS, mai en URLs o captures).
+- **403:** no és un dels dos titulars previstos o no consta el rol numèric `SUPERADMIN` a `usuaris.ROLS` i a la fila d'`apartats`; també és possible que el menú no reconegui una fila protegida única.
+- **503:** `SIF_ENV` no és `development`, no carrega el runtime privat, no es pot connectar a `intra_dev`, el seu `server_uuid` no coincideix amb `private/config/intra-dev-access.json`, l'apartat està duplicat/absent, falta el rol, o una altra dependència falla.
+
+Els logs existents diferencien `INTRA_ACCESS_MANAGER_RUNTIME_FAILED`, `INTRA_ACCESS_MANAGER_ENV_NOT_DEV`, `INTRA_ACCESS_MANAGER_SESSION_NOT_VALID`, `INTRA_ACCESS_MANAGER_OWNER_DENIED` i `Intranet access manager authorization/role lookup failed`. Consultar el HTTP status de la pestanya Xarxa del navegador i el registre PHP del mateix minut, sense copiar dades sensibles.
+
+## Preflight amb phpMyAdmin (només lectura)
+
+1. Seleccionar **intra_dev**. Executar `intranet/database/diagnostics/2026_11_15_access_manager_readonly_dev.sql`. No executar cap migració d'alta, `UPDATE`, ni canviar contrasenyes per diagnosticar-ho.
+2. L'històric de la instància espera un sol rol `SUPERADMIN` (ID 78 documentat) i comptes `meriem_developer` (ID 17) i `77922662` (ID 1), cadascun amb **exactament una** pertinença a aquest rol, sense canviar altres rols.
+3. Ha d'existir **exactament una** fila d'`apartats` entre les tres URL compatibles; l'estat final esperat és `ID=125`, `URL=/developer/gestionar-accessos/`, `NOM=Gestionar accessos`, fill de l'únic apartat Developer existent, amb les tres ACL reservades a `78`. Si falta la migració `2026_11_07_000006_access_manager_under_developer_dev.sql`, revisar el seu preflight abans de considerar-la; no executar-la a cegues.
+4. La taula `access_manager_audit` ha d'existir per a POST i contenir `before_value` i `after_value` (comprovar esquema abans d'activar la mutació). El script SQL de diagnosi només comprova l'existència de la taula.
+5. Comprovar que s'han publicat `public/.htaccess`, `public/gestionar-accessos.php`, `app/pages/gestionar-accessos.php`, `app/IntranetAccessManagerRoute.php`, `app/IntranetErrorPage.php`, el CSS d'errors, i el shell. Un merge de GitHub no implica un desplegament FTP.
+
+## Desbloquejar l'escriptura és un pas separat
+
+Per **consultar** el panell, el codi actual no exigeix `INTRANET_ACCESS_MANAGER_ENABLED=1`, tot i que algunes guies antigues indicaven el contrari. Les operacions POST exigeixen simultàniament:
+
+```ini
+INTRANET_ACCESS_MANAGER_ENABLED=1
+INTRANET_ACCESS_MANAGER_WRITE_ENABLED=1
+INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED=1
+```
+
+Per a les escriptures també cal un **writer SQL amb privilegis mínims**, amb les variables privades `INTRANET_ACCESS_MANAGER_DB_DSN` (dbname=intra_dev), `INTRANET_ACCESS_MANAGER_DB_USER`, `INTRANET_ACCESS_MANAGER_DB_PASSWORD`, i la identitat de servidor verificada en manifest. No habilitar els tres flags a cegues: abans validar POST, CSRF, auditoria, rollback, codificació de credencial compatible amb el login i cap accés a PROD. No copiar secrets, contingut de PASSWORD ni claus al xat ni a Git.
+
+**Límit funcional important:** el login de DEV només accepta `meriem_developer` (ID 17) i, si s'autoritza al manifest privat, `77922662` (ID 1), segons `IntranetDevAllowedAccount::expectedId()`. Restablir la contrasenya d'un altre compte no l'autoritza a iniciar sessió! Per permetre a nous usuaris entrar-hi, cal un mecanisme DEV d'alta/autorització explícit, amb rol i revocació, independent del restabliment de la credencial. **PENDENT DE DECISIÓ i d'implementació.** No eliminar la allowlist ni donar `SUPERADMIN` a altres comptes per resoldre aquesta incidència.
+
+## Criteris de validació
+
+- Usuari tècnic autoritzat: GET 200 i mateix shell quan la BD/ACL és correcta; 401 per sessió caducada, 403 sense propietari/rol/ACL, 503 amb dependències absents, sense revelar informació interna.
+- Usuaris sense `SUPERADMIN`: sempre denegats encara que coneguin l'enllaç.
+- Consulta: els tres formularis visibles, però els botons de mutació deshabilitats fins a autorització i preflight complet.
+- Reset: només després de validar un canvi d'una persona de prova no protegida, un únic audit `PASSWORD_RESET`, no es registra cap secret i el login real accepta la contrasenya generada **quan el compte estigui autoritzat per al login DEV**.
+- Proves locals estàtiques **no substitueixen** MySQL8/HTTP, revisió de permisos ni desplegament.
+
+Enllaços: [decisió SUPERADMIN](../../00-control/01-governanca/DEC-INTRA-ACCESS-MANAGER-2026-11-04-01.md), [shell compartit](INTRA-DEV-GESTIONAR-ACCESSOS-SHELL-2026-11-07.md), [migració de menú](../../intranet/database/migrations/2026_11_07_000006_access_manager_under_developer_dev.sql).
