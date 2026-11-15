@@ -26,6 +26,8 @@ $files = [
     'run-uc058-course-legacy-notice-policy-no-db.php',
     'run-uc058-course-legacy-notice-planner-no-db.php',
     'run-uc058-course-legacy-notice-composer-no-db.php',
+    'run-uc058-denied-payment-policy-no-db.php',
+    'run-uc058-denied-worker-contract-no-db.php',
     'run-uc058-course-legacy-inspector-signed-denial-no-db.php',
     'run-uc058-course-legacy-smtp-gate-no-db.php',
     'run-uc058-course-legacy-preflight-static-no-db.php',

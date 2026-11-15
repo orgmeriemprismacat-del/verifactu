@@ -149,23 +149,23 @@ $assert=static function(bool $c,string $label) use (&$passed): void {
 $planner=new CourseLegacyNoticeOutboxPlanner();
 $result=$planner->run($db,'2026-11-11 00:00:00',false,20);
 $assert($result['ok'] && $result['read_only']
-    && $result['scanned_confirmed']===1 && $result['scanned_denied']===1,
-    'signed authorized and denied candidates independently inspected');
-$assert($result['eligible_messages']===7
+    && $result['scanned_confirmed']===1 && $result['scanned_denied']===0,
+    'legacy planner inspects only accepted payment candidates');
+$assert($result['eligible_messages']===4
     && $result['enqueued']===0 && $result['reused']===0
     && $result['review']===0,
-    'four authorized staff/debt + three rejected emails without writes');
-$assert($db->reads===4,'read-only planner uses two bounded candidates plus origin and schema');
+    'four authorized staff/debt roles only, without denied emails');
+$assert($db->reads===2,'read-only positive planner uses one bounded candidate plus schema');
 
 $db->accepted[0]['SIGNATURE_VALID']=0;
 $result=$planner->run($db,'2026-11-11 00:00:00',false,20);
-$assert($result['review']===1 && $result['eligible_messages']===3,
-    'invalid successful bank signature never authorizes staff notices');
+$assert($result['review']===1 && $result['eligible_messages']===0,
+    'invalid positive bank signature blocks staff notices');
 $db->accepted=[];
 $db->denied[0]['SIGNATURE_VALID']=0;
 $result=$planner->run($db,'2026-11-11 00:00:00',false,20);
-$assert($result['review']===1 && $result['eligible_messages']===0,
-    'denied attempt without valid bank signature blocked');
+$assert($result['review']===0 && $result['eligible_messages']===0,
+    'negative bank receipts do not belong to positive course planner');
 try{$planner->run($db,'2026-11-11 00:00:00',true,20);throw new RuntimeException('unsafe apply');}
 catch(SifException) {$assert(true,'DB enqueue requires independent enabled flag');}
 putenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED=0');
