@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * AEAT incident mail policy smoke tests without MySQL, SMTP or AEAT.
+ * Run: php sif/tests/run-aeat-incident-email-no-db.php
+ * The transactional lifecycle still needs a MySQL 8 + QA SMTP integration run.
+ */
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Service\AeatIncidentMailNotifier;
+use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+
+final class AeatMailNoDbPdo extends PDO
+{
+    public function __construct()
+    {
+        // No PDO network connection for pure policy tests.
+    }
+}
+
+$passed = 0;
+$failed = 0;
+$check = static function (bool $ok, string $label) use (&$passed, &$failed): void {
+    echo ($ok ? '[PASS] ' : '[FAIL] ') . $label . PHP_EOL;
+    $ok ? ++$passed : ++$failed;
+};
+$throws = static function (callable $call): bool {
+    try {
+        $call();
+        return false;
+    } catch (InvalidArgumentException | LogicException) {
+        return true;
+    }
+};
+
+$pdo = new AeatMailNoDbPdo();
+$repo = new NotificationOutboxRepository(new UuidGenerator());
+$delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
+$worker = new AeatIncidentMailNotifier($pdo, $repo, $delivery, null, 'development');
+
+$check($throws(static fn() => new AeatIncidentMailNotifier(
+    $pdo, $repo, $delivery, null, 'local'
+)), 'fail closed for non-deployment environment');
+$check($throws(static fn() => $worker->planBatch(0)), 'reject zero planning batch before DB');
+$check($throws(static fn() => $worker->planBatch(101)), 'reject oversized planning batch before DB');
+$check($throws(static fn() => $worker->deliverBatch(0)), 'reject zero sending batch before DB');
+$check($throws(static fn() => $worker->deliverBatch(1, true)),
+    'real SMTP requires an explicit transport before DB');
+
+$event = [
+    'UUID_OPERATIONAL_EVENT' => '9a01e276-8aae-4504-b348-3250e39dd0f9',
+    'UUID_INCIDENT' => '08a28338-0a7f-4b6d-9bba-0e713e3207ab',
+    'QUEUE_ID' => 31,
+    'NUM_VISIBLE' => 'A2026/002933',
+    'TIPUS_INCIDENCIA' => 'AEAT_REJECTED',
+    'REASON_CODE' => 'AEAT_REJECTED',
+    'RECORDED_AT' => '2026-11-15 19:00:00.000000',
+    'UUID_FACTURA' => '546fd60d-1758-4399-96b8-b2241eb288fb',
+    'CORRELATION_ID' => 'FISCAL_QUEUE:31',
+];
+$method = (new ReflectionClass(AeatIncidentMailNotifier::class))
+    ->getMethod('messageForOutbox');
+$support = $method->invoke($worker, $event, 'SUPORT', 'suport.informatic@prisma.cat');
+$secretary = $method->invoke($worker, $event, 'SECRETARIA', 'secretaria@prisma.cat');
+$check($support['idempotency_key'] !== $secretary['idempotency_key']
+    && str_starts_with($support['idempotency_key'], 'AEAT_MAIL:')
+    && $support['idempotency_key'] ===
+        'AEAT_MAIL:9a01e276-8aae-4504-b348-3250e39dd0f9:SUPORT',
+    'stable and per-recipient idempotency identity');
+$check($support['recipient_hash'] === hash('sha256', 'suport.informatic@prisma.cat')
+    && $secretary['recipient_hash'] === hash('sha256', 'secretaria@prisma.cat'),
+    'recipient email stored only as SHA-256 identity');
+$check($support['payload']['incident_uuid'] === $event['UUID_INCIDENT']
+    && $support['payload']['invoice_number'] === $event['NUM_VISIBLE']
+    && $support['payload']['environment'] === 'development',
+    'payload correlated with incident and invoice');
+$check(!str_contains(json_encode($support['payload'], JSON_THROW_ON_ERROR), '@')
+    && !str_contains(json_encode($secretary['payload'], JSON_THROW_ON_ERROR), '@'),
+    'outbox payload excludes email addresses');
+
+$runner = file_get_contents(dirname(__DIR__) . '/scripts/comvive-aeat-incident-mail.php');
+$source = file_get_contents(dirname(__DIR__) . '/src/Service/AeatIncidentMailNotifier.php');
+$check(is_string($runner) && str_contains($runner, "getenv('SIF_AEAT_INCIDENT_MAIL_ENABLED') !== '1'")
+    && str_contains($runner, "getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'")
+    && str_contains($runner, "getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1'"),
+    'sender requires explicit environment and SMTP gates');
+$check(is_string($source)
+    && str_contains($source, "->claim(\$this->db, \$uuid)")
+    && str_contains($source, "'AMBIGUOUS_REVIEW'")
+    && !str_contains($source, 'mail('),
+    'claimed delivery preserves uncertain SMTP without PHP mail fallback');
+$check(is_string($source)
+    && str_contains($source, 'AEAT_OPERATIONAL_ALERT')
+    && str_contains($source, 'AFTER_HASH')
+    && str_contains($source, "'FISCAL_QUEUE'"),
+    'committed AEAT event and hash are the projection source');
+
+echo "$passed passed, $failed failed" . PHP_EOL;
+exit($failed === 0 ? 0 : 1);
