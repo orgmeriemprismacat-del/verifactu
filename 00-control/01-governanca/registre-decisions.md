@@ -1,3 +1,9 @@
+## 2026-11-15 · DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01 — Resum visual Preu / Pagat / Pendent al checkout CURS
+
+**ACORDADA expressament per la responsable:** aplicar el disseny de tres columnes (preu del curs, pagat i pendent) i percentatge/barra de progrés tant al pagament complet com al fraccionat, seguint l'estètica PrisMa ja valorada als correus de pagament. Només les fraccions ofereixen camp editable i imports ràpids. Es preserven OTP, validació de preus server-side, Redsys, SIF, AEAT, correus i rutes. WEB i mirall privat PAY amb manifest de hashes coherent; **no equival a publicació FTP**. [Decisió i estats](DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01.md). Candidata original PR #1791 desfasada, reconciliada selectivament amb el main actual. Proves natives i verificació a PAY-DEV pendents.
+
+----
+
 ## 2026-11-15 · DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01 — Integració autoritzada del transport CSRF
 
 **ACORDADA per integrar codi a `main`** el 15/11/2026, per instrucció explícita de la responsable. Tots els tokens que arriben han de coincidir amb la mateixa sessió i es mantenen l'origen i els permisos `apartats` VIEW+EDIT. PR #1800 fusionada (`b541bc2912d192e8b87930e6f22ca282aeec6da9`); NO s'acredita ni autoritza FTP, prova real d'anul·lació o desplegament PRE/PROD. [Decisió](DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md).
