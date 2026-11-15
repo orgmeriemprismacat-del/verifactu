@@ -385,6 +385,10 @@ class PagamentCursAutomatic {
       $names_function   = array($titolPage, $titol, $dates, $durada,
          $preuAPagar, $preuPagat, $faltaPagar, $vistaPag);
       $mostrar = str_replace($names_template, $names_function, $msg);
+      if ($this->obtenirFraccionat() && $preuAPagarCents > 0) {
+         $pct = (int) round(100 * min($preuAPagarCents, max(0, $preuPagatCents)) / $preuAPagarCents);
+         $mostrar = str_replace(['[PERCENT_PAID]', '[PERCENT_PENDING]'], [(string)$pct, (string)(100-$pct)], $mostrar);
+      }
 
       return $mostrar;
    }
@@ -569,6 +573,13 @@ class PagamentCursAutomatic {
          $names_function   = array("Quantitat que vull pagar ara",
          'importPagare', 'import_erroni', 'import', 'importPagat');
          $formFracc = str_replace($names_template, $names_function, $input);
+         if ($this->obtenirFraccionat()) {
+            $formFracc = "<section class='prisma-installment-amount'>"
+               . "<h4>Quantitat que vull pagar ara</h4>"
+               . $formFracc
+               . "<p>Pots escriure una quantitat o seleccionar un import ràpid.</p>"
+               . "<div class='prisma-installment-shortcuts' aria-label='Imports ràpids'></div></section>";
+         }
 
          // Client-side installment entry must be bounded by the remaining
          // course balance, never by the historical full contract amount.
