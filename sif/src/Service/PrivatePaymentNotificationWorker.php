@@ -104,7 +104,7 @@ final class PrivatePaymentNotificationWorker
                     getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
                     getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
                 ))) {
-            throw new \\LogicException('Denied-payment SMTP requires explicitly approved DEV QA');
+            throw new \LogicException('Denied-payment SMTP requires explicitly approved DEV QA');
         }
     }
 
