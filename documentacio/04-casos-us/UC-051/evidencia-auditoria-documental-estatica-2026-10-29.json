@@ -1,0 +1,116 @@
+{
+  "date": "2026-10-29",
+  "uc": "UC-051",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "branch": "docs/uc051-auditoria-20261029-post-uc086",
+  "kind": "DOC_STATIC_ANALYSIS_ONLY",
+  "file_count": 7,
+  "files": [
+    {
+      "path": "documentacio/04-casos-us/UC-051/00-index-documental-candidat-2026-10-29.md",
+      "blob_sha": "ab9250400550c964caf23790b7b21e4c3237c5ff",
+      "markdown_line_count": 54,
+      "local_link_occurrences": 14,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-auditoria-documental-traçabilitat-post-uc086.md",
+      "blob_sha": "8943db6b5b288c97c06a29e8ec0effdf5e53b5c9",
+      "markdown_line_count": 176,
+      "local_link_occurrences": 37,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-criteris-acceptacio-matriu-proves.md",
+      "blob_sha": "8a77604936fe5b25c472a276b7dba69d8418bec7",
+      "markdown_line_count": 95,
+      "local_link_occurrences": 4,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-encaix-verifactu-sif-i-control-documental.md",
+      "blob_sha": "761a68ce6221511ab382104ee634337fe2b5ce14",
+      "markdown_line_count": 54,
+      "local_link_occurrences": 5,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-especificacio-funcional-i-contracte-http.md",
+      "blob_sha": "d073e800a9e09dd256698572b90c6b55be43dde5",
+      "markdown_line_count": 154,
+      "local_link_occurrences": 8,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-runbook-observabilitat-i-recuperacio.md",
+      "blob_sha": "2587a98ed6b90fee43746ee6f3b351cad7b57770",
+      "markdown_line_count": 132,
+      "local_link_occurrences": 6,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-uml-contrastat-post-uc086.md",
+      "blob_sha": "8868ab7e18b568834e1dbaf96f5f99940058f2b6",
+      "markdown_line_count": 272,
+      "local_link_occurrences": 10,
+      "mermaid_diagrams": 5
+    }
+  ],
+  "local_link_occurrences_total": 84,
+  "unique_local_destinations": 40,
+  "link_target_existence_check": "40 distinct internal document targets; each resolved in this turn or earlier verified GitHub fetch_file reads, including shared UC-003/052/063 UML paths",
+  "mermaid_blocks": 5,
+  "mermaid_code_fences_balanced": true,
+  "mermaid_declarations_checked": true,
+  "mermaid_render_engine_executed": false,
+  "php_sql_mysql_redsys_executed": false,
+  "pr_1158_merged": false,
+  "main_merged": false,
+  "scope": "Sources read from candidate branch and verified structurally; no application/runtime or diagram rendering asserted",
+  "findings": [
+    "Corrected REDSYS_CALLBACK_QUEUE initial status to QUEUED (VALIDATED is notification).",
+    "Corrected payment_action_event RESULT/IS_TERMINAL in ER per migration (not STATUS).",
+    "Made optional identity links and independent failure exits explicit in diagrams.",
+    "README remains owned by concurrent draft PR #1158."
+  ],
+  "uml_sql_source_crosschecks": {
+    "status": "PASS_STATIC_ONLY",
+    "checked": 12,
+    "passed": 12,
+    "failed": 0,
+    "scope": "source-text and schema assertions, NOT a Mermaid parser/render nor MySQL execution",
+    "git_blobs": {
+      "documentacio/04-casos-us/UC-051/2026-10-29-uml-contrastat-post-uc086.md": "8868ab7e18b568834e1dbaf96f5f99940058f2b6",
+      "sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql": "3f8dafc33169ead2bc64bb09292e93f2f4465f60",
+      "sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql": "b59279a6fcbd1b6864ec89a0ba721a6e0b3ba3cd",
+      "sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql": "354a08d9fba851483d2ec576871b4a2492514b4f",
+      "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "sif/src/Service/RedsysCallbackService.php": "49fa0c87b45ec30e387896a8bd90d35fc7fe364b",
+      "sif/src/Repository/RedsysCallbackQueueRepository.php": "2d46056012135c5a491ce6d4b0ce82dbe69f9042"
+    },
+    "assertions": [
+      "five_mermaid_blocks",
+      "balanced_mermaid_fences",
+      "receipt_status_validated",
+      "queue_initial_status_queued",
+      "queue_unique_notification",
+      "journal_unique_order_hash",
+      "intent_unique_order",
+      "audit_result_field",
+      "audit_is_terminal_field",
+      "event_diagram_no_status_column",
+      "explicit_no_go_notice",
+      "shared_uml_links"
+    ],
+    "not_executed": [
+      "Mermaid rendering/parser",
+      "MySQL DDL/migrations on live DB",
+      "PHP tests",
+      "HTTP Redsys sandbox",
+      "worker/fiscal E2E",
+      "deployment"
+    ]
+  },
+  "qualification_clarification": "Documentation completeness is evaluated independently from functional QA, E2E, and deployment. Unexecuted tests are recorded as gaps in validation, not automatic documentary failure when transparently documented."
+}
