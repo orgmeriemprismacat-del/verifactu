@@ -1,3 +1,9 @@
+## 2026-11-15 · DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01 — Resum visual Preu / Pagat / Pendent al checkout CURS
+
+**ACORDADA expressament per la responsable:** aplicar el disseny de tres columnes (preu del curs, pagat i pendent) i percentatge/barra de progrés tant al pagament complet com al fraccionat, seguint l'estètica PrisMa ja valorada als correus de pagament. Només les fraccions ofereixen camp editable i imports ràpids. Es preserven OTP, validació de preus server-side, Redsys, SIF, AEAT, correus i rutes. WEB i mirall privat PAY amb manifest de hashes coherent; **no equival a publicació FTP**. [Decisió i estats](DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01.md). Candidata original PR #1791 desfasada, reconciliada selectivament amb el main actual. Proves natives i verificació a PAY-DEV pendents.
+
+----
+
 ## 2026-11-15 · DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01 — Correus originals amb descompte i referència interna
 
 **ACORDADA expressament per la responsable:** restaurar totes les dades originals als tres correus d'inscripció pendent de descompte, mantenint la referència interna. Es corregiran el SELECT que ometia document/població, la persistència dels camps WEB, les dates llargues originals i el camp Novell del correu intern JASOM. Pendent documental sense URL ni IDPAG de pagament; privadesa pendent abans de SMTP real. **IMPLEMENTAT a `main` via PR #1805 (`cbe9e97ac24a701966b277302874d83d4465c784`); PR #1670 desfasada i no fusionada. Proves nadiues, hosting i SMTP real pendents.** [Decisió](DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01.md).
