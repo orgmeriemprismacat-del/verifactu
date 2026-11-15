@@ -11,7 +11,8 @@ use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 /** Explicit staff preparation: append provenance/case, never prices, fiscal effects or grants. */
 final class SensitiveDiscountSecretaryPreparationService
 {
-    public function __construct(private array $intakePolicy,private \Closure $authorizePreparation){}
+    public function __construct(private array $intakePolicy,private \Closure $authorizePreparation,
+        private ?DiscountSectionIntranetAcl $verifiedStaff=null){}
 
     public function prepare(\PDO $sif,\PDO $web,array $actor,int $id,array $rolesByAction,array $projectionPolicy):array
     {
@@ -26,7 +27,7 @@ final class SensitiveDiscountSecretaryPreparationService
             throw SifException::unavailable('Documentary preparation requires the DEV pair.');
         $cases=self::cases($sif,$id);
         if(count($cases)>1)throw SifException::conflict('Documentary preparation has ambiguous cases.');
-        if($cases!==[])return self::result($sif,$actor,$id,$cases[0],$rolesByAction,$projectionPolicy);
+        if($cases!==[])return self::result($sif,$actor,$id,$cases[0],$rolesByAction,$projectionPolicy,$this->verifiedStaff);
         if(!in_array('PENDING_VALIDATION',(array)($this->intakePolicy['pending_states']??[]),true))
             throw SifException::unavailable('Documentary preparation pending state is not configured.');
         foreach([[$sif,['commercial_operation','commercial_operation_party','discount_validation','enrollment_payment_flow_lock']],[$web,['inscripcions']]] as [$db,$tables]){
@@ -118,7 +119,7 @@ final class SensitiveDiscountSecretaryPreparationService
         }
         $cases=self::cases($sif,$id);
         if(count($cases)!==1)throw SifException::conflict('Documentary prepared case unavailable.');
-        return self::result($sif,$actor,$id,$cases[0],$rolesByAction,$projectionPolicy);
+        return self::result($sif,$actor,$id,$cases[0],$rolesByAction,$projectionPolicy,$this->verifiedStaff);
     }
 
     private static function cases(\PDO $sif,int $id):array
@@ -129,16 +130,19 @@ final class SensitiveDiscountSecretaryPreparationService
             AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')
             AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING' LIMIT 2",[(string)$id]);
     }
-    private static function result(\PDO $sif,array $actor,int $id,array $case,array $roles,array $projection):array
+    private static function result(\PDO $sif,array $actor,int $id,array $case,array $roles,array $projection,
+        ?DiscountSectionIntranetAcl $staffAcl):array
     {
-        $access=new DiscountEvidenceCaseAccess($sif,$roles);$allowed=[];
+        $access=new DiscountEvidenceCaseAccess($sif,$roles,$staffAcl);$allowed=[];
         $can=static fn($code)=>$access->allowed($actor['actor_id'],$case['UUID_VALIDATION'],$case['UUID_OPERATION'],$case['SUBJECT_PARTY_KEY'],$code,$actor['roles']);
         if($can('READ_EVIDENCE'))$allowed=['preview','download'];
         if($can('DECIDE_DISCOUNT'))$allowed=array_merge($allowed,['review-state','resolve','resolve-without-evidence']);
         $priceRoles=[];foreach($projection['grant_codes_by_action'] as $action=>$code)$priceRoles[$code]=$projection['roles_by_action'][$action]??[];
         $priceAccess=new DiscountEvidenceCaseAccess($sif,$priceRoles);
         foreach($projection['grant_codes_by_action'] as $action=>$code){
-            if($priceAccess->allowed($actor['actor_id'],$case['UUID_VALIDATION'],$case['UUID_OPERATION'],$case['SUBJECT_PARTY_KEY'],$code,$actor['roles']))$allowed[]=$action;
+            if(($staffAcl!==null && $staffAcl->permitsPreparedProjection($actor['actor_id'],(string)$action))
+                || ($staffAcl===null && $priceAccess->allowed($actor['actor_id'],$case['UUID_VALIDATION'],$case['UUID_OPERATION'],$case['SUBJECT_PARTY_KEY'],$code,$actor['roles'])))
+                $allowed[]=$action;
         }
         if(in_array('reconcile-notification',$allowed,true))$allowed[]='payment-access';
         $required=array_merge($case['STATUS']==='PENDING'?['review-state']:[],['inspect','prepare','complete','reconcile','reconcile-notification']);
