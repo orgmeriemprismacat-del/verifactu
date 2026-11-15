@@ -86,8 +86,25 @@ $check(str_contains($sources['policy'], "'COURSE_TPV_DENEGAT_GESTIO'")
     && str_contains($sources['policy'], "'GROUP_TPV_DENEGAT_RESPONSABLE'")
     && str_contains($sources['policy'], 'resguard.gestio@formacio.prisma.cat'),
     'original buyer/responsible, management and archive recipients are covered');
+$original = (string) file_get_contents(
+    $root . '/src/Service/OriginalPaymentMailTemplate.php'
+);
+$transport = (string) file_get_contents(
+    $root . '/src/Service/NotificationPhpMailerTransport.php'
+);
+$check(
+    str_contains($sources['composer'], 'OriginalPaymentMailTemplate::denied(')
+    && str_contains($sources['course_composer'], 'OriginalPaymentMailTemplate::denied(')
+    && str_contains($original, "self::signature()")
+    && str_contains($original, "'Pagament denegat - '")
+    && str_contains($transport, 'Prova DEV · destinatari original previst: ')
+    && str_contains($transport, "'ORIGINAL_PAYMENT'")
+    && str_contains($sources['private_worker'], "['dev_qa_banner']")
+    && !str_contains($sources['composer'], "'Pagament denegat - ' . $type"),
+    'all denied templates use original signature, subject and redirect banner'
+);
 $check(!str_contains($sources['composer'], 'addStringAttachment')
     && !str_contains($sources['composer'], 'InvoiceService')
     && !str_contains($sources['planner'], 'registerPayment('),
     'negative mail has no fiscal PDFs, invoicing or payment creation');
-echo "UC058 one denied-mail worker: {$checks}/12 structural checks PASS (no DB/SMTP)\n";
+echo "UC058 one denied-mail worker: {$checks}/13 structural checks PASS (no DB/SMTP)\n";
