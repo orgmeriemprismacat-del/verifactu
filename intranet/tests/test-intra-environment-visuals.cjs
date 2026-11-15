@@ -32,6 +32,19 @@ for (const env of ['dev', 'pre']) {
     check(css.includes('/' + name), file + ' stylesheet reference');
   }
 }
+for (const [env, accent, hover] of [
+  ['dev', '#65529a', '#4c397a'],
+  ['pre', '#a56738', '#864b29']
+]) {
+  const headerMenu = 'body.portal-page.intra-theme--' + env + ' .page-heading #dev-menu-toggle';
+  const headerLogout = 'body.portal-page.intra-theme--' + env + ' .page-heading .logout-button';
+  check(css.includes(headerMenu + ' {'), env + ' header menu themed');
+  check(css.includes(headerLogout + ','), env + ' header logout icon themed');
+  check(css.includes('background: ' + accent + ';'), env + ' navigation accent set');
+  check(css.includes('color: ' + accent + ';'), env + ' navigation icon accent set');
+  check(css.includes('color: ' + hover + ';'), env + ' hover/focus navigation accent set');
+  check(css.includes(headerMenu + ':focus-visible'), env + ' visible keyboard focus');
+}
 check(!css.includes('var(--blauPrisma)'), 'Global PrisMa color tokens are not overridden');
 check(!css.includes('.badge') && !css.includes('::before { content:'), 'No environment labels');
 console.log('PASS ' + checks + ' visual theme/asset static checks');
