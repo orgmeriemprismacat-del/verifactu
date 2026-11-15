@@ -111,19 +111,22 @@ $worker=(string)file_get_contents($root.'/src/Service/PrivatePaymentNotification
 $general=(string)file_get_contents($root.'/src/Service/NotificationMailComposer.php');
 $cmd=(string)file_get_contents($root.'/scripts/comvive-course-legacy-notice-plan.php');
 $send=(string)file_get_contents($root.'/scripts/comvive-course-legacy-notice-mail.php');
+$deniedEvidence=(string)file_get_contents($root.'/src/Service/RedsysDeniedPaymentNoticeEvidence.php');
 $assert(str_contains($planner,"bank.STATUS AS BANK_STATUS")
-    && str_contains($planner,"n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1")
+    && !str_contains($planner,"n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1")
     && str_contains($planner,'course_payment_fiscal_link')
     && str_contains($planner,'payment_allocation')
-    && str_contains($planner,'NOT EXISTS'),
-    'planner demands signed decline or settled bank plus invoice/CHARGE');
+    && str_contains($deniedEvidence, "n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1")
+    && str_contains($deniedEvidence,'redsys_signed_callback_evidence')
+    && str_contains($deniedEvidence,'payment_transaction'),
+    'positive course planner and dedicated signed-denial scanner are disjoint');
 $assert(str_contains($composer,'CoursePaymentBillingRecipient::resolveFromSif')
-    && str_contains($composer, "'PAYMENTS'")
+    && str_contains($composer, 'RedsysDeniedPaymentNoticeEvidence')
     && str_contains($composer, "'attachments'=>[]"),
     'composer rechecks frozen owners and never attaches a fiscal PDF to staff');
 $assert(str_contains($worker,'?array $scopedCodes = null')
     && str_contains($general,'CourseLegacyNoticeComposer')
-    && str_contains($send,'CourseLegacyNoticePolicy::codes()'),
+    && str_contains($send,'CourseLegacyNoticePolicy::acceptedCodes()'),
     'generic mail worker is preserved; separate scope owns legacy notices');
 $assert(str_contains($cmd,'SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED')
     && str_contains($send,'SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED')
