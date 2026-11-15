@@ -22,7 +22,10 @@ $check(str_contains($markup, 'Tornar a iniciar sessió'), 'SESSION_ACTION');
 $check(str_contains($markup, 'href="/"'), 'SAME_ORIGIN_FIXED_LOGIN_URL');
 $check(str_contains($markup, 'Validar descomptes'), 'VALIDATION_CONTEXT');
 $check(str_contains($markup, '/css/intra-error.css'), 'STYLESHEET_LINK');
-$check(str_contains($markup, '<body class="auth-page intra-error-page">'), 'USE_INTRA_AUTH_BODY');
+$check(str_contains($markup, '<body class="auth-page intra-theme--dev intra-error-page">'), 'USE_INTRA_AUTH_BODY');
+$check(str_contains($markup, 'href="/css/intra-environments.css"'), 'DEV_VISUAL_THEME_STYLESHEET');
+$check(!str_contains($markup, 'intra-theme--pre') && !str_contains($markup, 'intra-theme--prod'),
+    'NEVER_USE_PRE_PROD_THEME');
 $check(str_contains($markup, '<div class="contingut auth-frame">')
     && str_contains($markup, '<main class="card auth-card intra-error-card"'), 'USE_INTRA_AUTH_CARD');
 $check(str_contains($markup, '<title>Error 401 | Intranet DEV</title>'), 'BROWSER_TITLE_CODE');
