@@ -173,7 +173,11 @@ $declined=[
 ];
 $out=$composer->prepare($db,$declined);
 $check($out['ready']===true&&$out['to']==='alumne@example.test'
- &&$out['attachments']===[],'Signed denial to frozen academic buyer, never fiscal PDF');
+ &&$out['attachments']===[]
+ &&str_contains($out['text'],'Denegat (0190)')
+ &&str_contains($out['text'],'suport.informatic@prisma.cat')
+ &&!str_contains($out['text'],'Secretaria'),
+ 'Signed denial to frozen buyer with original bank code and technical support, no PDF');
 $db->sources['denied'][0]['RESPONSE_CODE']='9998';
 $db->sources['denied'][0]['EVIDENCE_RESPONSE']='9998';
 $reject(static fn()=>$composer->prepare($db,$declined),
