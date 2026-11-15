@@ -1,3 +1,7 @@
+## 2026-11-15 · DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01 — Avís de denegació al comprador i Resguard després del callback Redsys
+
+**ACORDADA expressament:** quan un pagament CURS té un resultat bancari **definitiu, signat i sense CHARGE**, avisar immediatament el comprador i `resguard.gestio@formacio.prisma.cat` sense esperar al cron ordinari. L'ACK de Redsys es completa abans de fer cap outbox/SMTP; no s'envia dins la transacció bancària. La via curta només és PAY-DEV/QA (FastCGI, cutoff i flags explícites), amb els crons idempotents existents com a recuperació i sense correus per estats intermedis/REVIEW. **Implementat en candidata PR #1801; PHP natiu/MySQL/SMTP/hosting/FTP, enviament real i PRE/PROD PENDENTS**. [Decisió i controls](DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01.md).
+
 ## 2026-11-15 · DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d’error PrisMa a INTRA DEV
 
 **ACORDADA expressament per la responsable:** substituir la pàgina negra i el missatge de text pla quan caduca la sessió per una resposta HTML accessible amb **els components exactes d'accés de la Intranet DEV** (`auth-card`, fons i CSS locals), mai amb estètica WEB o PAY. Primera aplicació a Validar descomptes (original/alternativa) i Històric; conservar codis HTTP, sessió/ACL, registres d'error i endpoints AJAX. Component reutilitzable, sense canvis fiscals ni de BD. **IMPLEMENTAT I PROVAT LOCALMENT / HTTP real, FTP i DESPLEGAMENT PENDENTS.** [Decisió i criteris](DEC-INTRA-ERROR-PAGE-2026-11-15-01.md).
