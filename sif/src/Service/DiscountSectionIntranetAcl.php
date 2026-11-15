@@ -11,7 +11,8 @@ use Prisma\Sif\Exception\SifException;
  * Independent SIF verification of the current Validar descomptes apartats ACL.
  * An HMAC assertion identifies the INTRA flow; it is never sufficient on its own.
  * This object can only exist after the actor and the isolated INTRA DB agree.
- * It replaces staff role allowlists, never case grants, custody or fiscal rights.
+ * For verified staff documentary review, this is the live access authority;
+ * case binding, custody, review provenance and fiscal gates remain independent.
  */
 final class DiscountSectionIntranetAcl
 {
@@ -44,7 +45,8 @@ final class DiscountSectionIntranetAcl
         ],
     ];
 
-    private function __construct(private string $permission, private array $currentRoles) {}
+    private function __construct(private string $permission, private array $currentRoles,
+        private string $scope, private string $actorId) {}
 
     public static function supports(string $scope, string $action): bool
     {
@@ -117,7 +119,7 @@ final class DiscountSectionIntranetAcl
                     self::parseRoles($routes[0]['ROLS_EDITAR'] ?? null)) === [])) {
                 throw SifException::forbidden('Current Intranet discount section permission denied.');
             }
-            return new self($permission, $roles);
+            return new self($permission, $roles, $scope, (string) $actor['actor_id']);
         } catch (\PDOException $error) {
             throw SifException::unavailable('Intranet discount authorization lookup failed.');
         }
@@ -125,6 +127,43 @@ final class DiscountSectionIntranetAcl
 
     /** True current DB roles, without transport assertions, for business journals. */
     public function currentRoles(): array { return $this->currentRoles; }
+
+    /**
+     * Staff rights come from a live, independently verified intra_dev ACL, not
+     * a second per-expedient grant. The verified assertion is bound to its actor
+     * and exact endpoint scope; WEB/CLI cannot construct this authority.
+     */
+    public function permitsEvidenceAction(string $actor, string $action): bool
+    {
+        if (!hash_equals($this->actorId, $actor)) return false;
+        return match ($action) {
+            'READ_EVIDENCE' => in_array($this->scope, ['uc116', 'uc116-queue'], true),
+            'DECIDE_DISCOUNT' => $this->scope === 'uc116' && $this->permission === 'WRITE',
+            default => false,
+        };
+    }
+
+    /** Projection endpoints independently authenticate and re-read apartats. */
+    public function permitsProjectionAction(string $actor, string $action): bool
+    {
+        if (!hash_equals($this->actorId, $actor)) return false;
+        if ($this->scope === 'uc116') {
+            // Payment-access is a UC116 WRITE operation, not a wildcard for price.
+            return $this->permission === 'WRITE' && $action === 'reconcile-notification';
+        }
+        return $this->scope === 'uc020b-projection'
+            && self::supports('uc020b-projection', $action)
+            && (self::permissionFor('uc020b-projection', $action) === 'READ'
+                || $this->permission === 'WRITE');
+    }
+
+    /** Read-only availability projection; the actual operation rechecks its ACL. */
+    public function permitsPreparedProjection(string $actor, string $action): bool
+    {
+        return hash_equals($this->actorId, $actor)
+            && $this->scope === 'uc116' && $this->permission === 'WRITE'
+            && self::supports('uc020b-projection', $action);
+    }
 
     /** No purge or grant-administration authority is inherited from this section. */
     public function evidenceRolesByAction(): array
