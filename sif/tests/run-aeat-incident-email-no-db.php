@@ -47,6 +47,8 @@ $check($throws(static fn() => new AeatIncidentMailNotifier(
 )), 'fail closed for non-deployment environment');
 $check($throws(static fn() => $worker->planBatch(0)), 'reject zero planning batch before DB');
 $check($throws(static fn() => $worker->planBatch(101)), 'reject oversized planning batch before DB');
+$check($throws(static fn() => $worker->planResolvedBatch(0)),
+    'reject zero resolution planning batch before DB');
 $check($throws(static fn() => $worker->deliverBatch(0)), 'reject zero sending batch before DB');
 $check($throws(static fn() => $worker->deliverBatch(1, true)),
     'real SMTP requires an explicit transport before DB');
@@ -78,6 +80,22 @@ $check($support['payload']['incident_uuid'] === $event['UUID_INCIDENT']
     && $support['payload']['invoice_number'] === $event['NUM_VISIBLE']
     && $support['payload']['environment'] === 'development',
     'payload correlated with incident and invoice');
+$resolutionMethod = (new ReflectionClass(AeatIncidentMailNotifier::class))
+    ->getMethod('resolutionOutbox');
+$closure = [
+    'action_uuid' => '102b9ac4-f79e-4f82-8268-44f81ad37c35',
+    'incident_uuid' => $event['UUID_INCIDENT'],
+    'invoice_number' => $event['NUM_VISIBLE'],
+    'uuid_factura' => $event['UUID_FACTURA'],
+    'resolved_at' => '2026-11-15 20:00:00.000000',
+    'correlation_id' => 'FISCAL_QUEUE:31',
+];
+$resolved = $resolutionMethod->invoke($worker, $closure, 'SECRETARIA', 'secretaria@prisma.cat');
+$check($resolved['idempotency_key'] ===
+    'AEAT_MAIL_RESOLVED:102b9ac4-f79e-4f82-8268-44f81ad37c35:SECRETARIA'
+    && $resolved['template_code'] === 'AEAT_INCIDENT_RESOLVED'
+    && $resolved['payload']['incident_uuid'] === $event['UUID_INCIDENT'],
+    'resolution notice binds the original incident and unique closure action');
 $check(!str_contains(json_encode($support['payload'], JSON_THROW_ON_ERROR), '@')
     && !str_contains(json_encode($secretary['payload'], JSON_THROW_ON_ERROR), '@'),
     'outbox payload excludes email addresses');
@@ -98,6 +116,11 @@ $check(is_string($source)
     && str_contains($source, 'AFTER_HASH')
     && str_contains($source, "'FISCAL_QUEUE'"),
     'committed AEAT event and hash are the projection source');
+$check(is_string($source)
+    && str_contains($source, "IncidentActionRepository::hasIntactPayload")
+    && str_contains($source, "AND i.ESTAT = 'RESOLVED'")
+    && str_contains($source, "AEAT_INCIDENT_RESOLVED"),
+    'resolution projection requires journal integrity and current closed state');
 
 echo "$passed passed, $failed failed" . PHP_EOL;
 exit($failed === 0 ? 0 : 1);
