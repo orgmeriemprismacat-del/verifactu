@@ -5,7 +5,7 @@
 - **Estat de decisió:** ACORDADA per la responsable del projecte, petició expressa «arregla ... la configuració horària ... i dona un termini de 4 dies per si de cas».
 - **Àmbit:** UC-020b / UC-116, SIF-DEV i accés de Secretaria des d'INTRA-DEV.
 - **Traçabilitat:** PR #1804, ampliada des de la proposta anterior de 72 h; circuits i scripts `discount-evidence`.
-- **Estat de lliurament:** documentat i implementat en branca; proves de MySQL8/HTTP autenticat i desplegament FTP no acreditats. No implica GO operatiu.
+- **Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT a `main` per la PR #1804 (merge `d97ce4004a86cbe7df35a8ac3cd4c072b8ca48bb`). Comprovació estàtica i prova sintètica de zones horàries amb PHP CLI: PASS; proves dels fitxers complets, MySQL8/HTTP autenticat i desplegament FTP no acreditats. No implica GO operatiu.
 
 ## Problema comprovat
 
