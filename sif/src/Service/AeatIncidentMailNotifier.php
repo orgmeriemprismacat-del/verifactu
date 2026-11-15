@@ -220,6 +220,11 @@ final class AeatIncidentMailNotifier
              WHERE a.ACTION_TYPE = 'RESOLVE' AND a.NEW_STATUS = 'RESOLVED'
                AND i.ESTAT = 'RESOLVED'
                AND i.RESOURCE_TYPE = 'FISCAL_QUEUE'
+               AND a.ID = (
+                 SELECT MAX(last_action.ID) FROM sif_incident_action last_action
+                 WHERE last_action.INCIDENT_ID = a.INCIDENT_ID
+                   AND last_action.ACTION_TYPE IN ('RESOLVE', 'DISMISS', 'REOPEN')
+               )
                AND EXISTS (
                  SELECT 1 FROM operational_event e
                  WHERE e.OPERATION_TYPE = 'AEAT_OPERATIONAL_ALERT'
@@ -294,7 +299,12 @@ final class AeatIncidentMailNotifier
              FROM sif_incident_action a
              JOIN errors_verifactu i ON i.ID = a.INCIDENT_ID
              WHERE a.UUID_ACTION = ? AND a.ACTION_TYPE = 'RESOLVE'
-               AND a.NEW_STATUS = 'RESOLVED'"
+               AND a.NEW_STATUS = 'RESOLVED'
+               AND a.ID = (
+                 SELECT MAX(last_action.ID) FROM sif_incident_action last_action
+                 WHERE last_action.INCIDENT_ID = a.INCIDENT_ID
+                   AND last_action.ACTION_TYPE IN ('RESOLVE', 'DISMISS', 'REOPEN')
+               )
         );
         if (!$stmt instanceof \PDOStatement || !$stmt->execute([$uuid])) {
             throw new \RuntimeException('AEAT resolution lookup failed');
