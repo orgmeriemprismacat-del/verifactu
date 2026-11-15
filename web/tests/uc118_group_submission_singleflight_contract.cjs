@@ -11,8 +11,12 @@ const begin = source.indexOf('function enviarDades() {');
 const end = source.indexOf('//Mostra el modal d\'afegir alumne', begin);
 assert.ok(begin >= 0 && end > begin, 'real POST handler is present');
 const handler = source.slice(begin, end);
+const blockBegin = source.indexOf('function mostrarBloqueigAltaGrup() {');
+const blockEnd = source.indexOf('// The only post-timeout action', blockBegin);
+assert.ok(blockBegin >= 0 && blockEnd > blockBegin, 'real blocked-click messaging is present');
+const blocking = source.slice(blockBegin, blockEnd);
 assert.match(source, /let grupAltaEstat = 'IDLE'/);
-assert.match(source, /else if \(grupAltaEstat === 'RECONFIRM_REQUIRED'\) \{[\s\S]*?grupAltaEstat = 'IDLE';/);
+assert.match(source, /if \(grupAltaEstat === 'RECONFIRM_REQUIRED'\) \{[\s\S]*?grupAltaEstat = 'IDLE';/);
 assert.match(source, /validFreshSummary/);
 assert.match(source, /function mostrarBloqueigAltaGrup\(\)/);
 assert.match(source, /if \(grupAltaEstat !== 'IDLE'\) \{[\s\S]*?mostrarBloqueigAltaGrup\(\);/);
@@ -62,14 +66,25 @@ function runHarness(options = {}) {
   vm.runInContext(`
 let grupAltaEstat = 'IDLE';
 let grupAltaRecuperacio = null;
+let grupResumVigent = ${options.summaryReady !== false};
+let grupResumEnCurs = ${options.loading === true};
+let grupResumPendent = ${options.pending === true};
 let grupParticipantEnviant = false;
 let grupParticipantsPerRevisar = false;
 let grupConsultaEnCurs = false;
+${blocking}
 ${handler}
 globalThis.submitGroupForTest = enviarDades;`, ctx, {timeout: 1000});
   const state = () => vm.runInContext('grupAltaEstat', ctx);
   return {ctx,requests,errors,recovery,modals,state,submit:()=>sandbox.submitGroupForTest()};
 }
+const staleSummary = runHarness({summaryReady:false});
+staleSummary.submit();
+assert.equal(staleSummary.requests.length, 0, 'stale summary never issues POST'); ++pass;
+assert.ok(staleSummary.errors.some(x=>String(x).includes('encara no està confirmat'))); ++pass;
+const refreshing = runHarness({loading:true});
+refreshing.submit();
+assert.equal(refreshing.requests.length, 0, 'in-flight preview blocks POST'); ++pass;
 const unknown = runHarness();
 unknown.submit();
 unknown.submit();
