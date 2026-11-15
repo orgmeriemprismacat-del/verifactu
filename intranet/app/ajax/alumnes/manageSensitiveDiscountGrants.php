@@ -48,7 +48,8 @@ try {
             throw new RuntimeException('UC020b owner current case invalid.',422);
         }
         // The SIF owner endpoint chooses the current actor, approved roles and
-        // 24-hour duration. None of those permissions come from the browser.
+        // 96-hour (four-day) review/projection access. None of those permissions come from the browser;
+        // this does not extend the short-lived WEB SUBMIT_EVIDENCE upload grant.
         require_once dirname(__DIR__, 3).'/app/IntranetDiscountSectionAccess.php';
         [$sectionActor,$sectionRoles]=IntranetDiscountSectionAccess::actor((bool)($configOk??false),'WRITE');
         if(!hash_equals($actor,$sectionActor)) {

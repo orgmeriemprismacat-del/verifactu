@@ -157,9 +157,11 @@ final class Uc020bEnrollmentEvidenceBridge
             $grants = $q->fetchAll(\PDO::FETCH_ASSOC);
             if (count($grants) > 1) throw SifException::conflict('UC020b duplicate upload grant.');
             if (!$grants) {
+                // Both DATETIME columns use UTC. Do not inherit the MySQL session
+                // timezone for CREATED_AT while EXPIRES_AT is built with gmdate().
                 $q = $sif->prepare('INSERT INTO discount_evidence_access_grant
-                    (UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT)
-                    VALUES (?,?,?,?,?)');
+                    (UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT,CREATED_AT)
+                    VALUES (?,?,?,?,?,UTC_TIMESTAMP())');
                 $q->execute([
                     $case['uuid_validation'], $actor, 'SUBMIT_EVIDENCE',
                     'UC020B_ENROLLMENT_BRIDGE', gmdate('Y-m-d H:i:s', time() + $ttl),
