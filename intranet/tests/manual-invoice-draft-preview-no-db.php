@@ -72,4 +72,4 @@ $p=ManualInvoiceDraftPreview::build($transfer);
 check($p['receipt']['verified_by_sif']===false
     && $p['money_registered']===false,'bank declaration not charge');
 
-echo "manual invoice preview: 13 policy checks PASS\n";
+echo "manual invoice preview: policy checks PASS\n";

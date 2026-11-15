@@ -93,7 +93,7 @@
   }
   function setForm(name, supplied) {
     const el = field(name);
-    if (el && supplied !== null && supplied !== undefined) el.value = String(supplied);
+    if (el) el.value = supplied === null || supplied === undefined ? '' : String(supplied);
   }
   function newEntity() {
     selectedEntity = null;
