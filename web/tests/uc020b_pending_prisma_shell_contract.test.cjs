@@ -12,6 +12,8 @@ let checks = 0;
 const test = (condition, message) => { assert.ok(condition, message); checks++; };
 
 const page = read('web/public/pagina_confirmacio_descompte_pendent.php');
+const pageTemplate = read('web/app/templates/vistes/paginaConfirmacioDescomptePendent.php');
+const templateClass = read('web/app/Template.php');
 const css = read('web/public/css1619773569/uc020b-pending-confirmation.css');
 const js = read('web/public/js1619773569/uc020b-pending-confirmation.js');
 const notifier = read('web/app/inc/Uc020bDocumentReadyNotifier.php');
@@ -58,9 +60,12 @@ test(page.includes("script-src 'self'") && page.includes("connect-src 'self'"),
   'scripts and browser requests only same origin');
 test(page.includes("noindex, nofollow, noarchive") && page.includes("no-referrer")
   && page.includes('private, no-store'), 'privacy and no-cache');
-test(page.includes('De moment no has de fer cap pagament.')
-  && !page.includes('No hi ha plaça reservada ni factura.')
+test(pageTemplate.includes('De moment no has de fer cap pagament.')
+  && !pageTemplate.includes('No hi ha plaça reservada ni factura.')
   && !page.includes('efectPagAuto') && !page.includes('<form'), 'no checkout or payment forms');
+test(page.includes('getTemplate_Web_ConfirmacioDescomptePendent')
+  && templateClass.includes('templates/vistes/paginaConfirmacioDescomptePendent.php'),
+  'pending page reads copy from the existing WEB Template.php mechanism');
 test(!js.includes('pay-dev.prisma.cat') && !js.includes('/confirmacio/')
   && !js.includes('DS_ORDER') && !js.includes('request_token'),
   'branding script cannot navigate PAY or expose capabilities');
@@ -68,7 +73,7 @@ test(!page.includes('Entorn de proves:') && !page.includes('servidor SMTP')
   && !page.includes('prisma-uc020b-dev-note'),
   'transport and DEV mail diagnostics never reach the public confirmation');
 test(page.includes('getTemplate_Pagament_VistaPagFooter()')
-  && page.includes('Confirmació de la inscripció')
+  && pageTemplate.includes('Confirmació de la inscripció')
   && !page.includes('prisma-uc020b-card')
   && !css.includes('.prisma-uc020b-card'),
   'original confirmation content and shared footer without custom card');

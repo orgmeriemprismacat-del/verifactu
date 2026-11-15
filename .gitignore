@@ -52,3 +52,6 @@ playwright/.cache/
 **/service-account*.json
 **/service_account*.json
 **/oauth*secret*.json
+
+# Fotografies personals d'INTRANET: només emmagatzematge privat FTP.
+intranet/private/assets/img/profiles/

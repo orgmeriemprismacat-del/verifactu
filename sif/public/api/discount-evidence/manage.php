@@ -45,14 +45,19 @@ try {
     if(in_array($action,['prepare-enrollment','payment-access'],true)){
         if(!$intranetDiscountAuthorization instanceof DiscountSectionIntranetAcl||!is_int($p['id_insc']??null)||$p['id_insc']<1)
             throw SifException::forbidden('UC116 staff enrollment action is not authorized.');
+        $uc116ManagePhase='UC020B_WEB_CONNECTION';
         $web=ConnectionFactory::makeLegacy($config);
+        $uc116ManagePhase='UC020B_PROJECTION_POLICY';
         $projectionPolicy=require dirname(__DIR__,3).'/config/uc020b-projection.php';
         if($action==='prepare-enrollment'){
+            $uc116ManagePhase='UC020B_INTAKE_POLICY';
             $intakePolicy=require dirname(__DIR__,3).'/config/uc020b-intake.php';
+            $uc116ManagePhase='UC020B_CASE_PREPARATION';
             $preparer=new \Prisma\Sif\Service\SensitiveDiscountSecretaryPreparationService($intakePolicy,
                 static fn(array $signed,int $id):bool=>$intranetDiscountAuthorization instanceof DiscountSectionIntranetAcl);
             $result=$preparer->prepare($db,$web,$actor,$p['id_insc'],$policy['roles_by_action'],$projectionPolicy);
         }else{
+            $uc116ManagePhase='UC020B_PAYMENT_ACCESS';
             $s=$db->prepare("SELECT v.UUID_VALIDATION,w.REQUEST_ID FROM commercial_operation o JOIN discount_validation v ON v.UUID_OPERATION=o.UUID_OPERATION JOIN discount_evidence_work w ON w.UUID_VALIDATION=v.UUID_VALIDATION AND w.WORK_KIND='PRICE_PROJECTION' WHERE o.SOURCE_TYPE='INSCRIPCIO' AND o.SOURCE_ID=? AND v.DISCOUNT_TYPE IN ('5','6','7','8') AND w.STATUS='DONE' LIMIT 2");
             if($s===false||$s->execute([(string)$p['id_insc']])!==true)throw SifException::unavailable('UC116 payment access source unavailable.');
             $rows=$s->fetchAll(PDO::FETCH_ASSOC);

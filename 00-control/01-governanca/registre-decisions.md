@@ -1,3 +1,47 @@
+## 2026-11-15 · DEC-PAY-PACK-INFO-MAIN-2026-11-15-01 — Integrar la reparació de confirmació i pagament PACK a main
+
+**ACORDADA expressament («integra»):** autoritzar la fusió de la PR #1810, limitada a la presentació del PACK en WEB i PAY privat, amb miralls i hashes de manifest reconciliats amb els canvis recents de CURS a `main`. Sense FTP, flags, cobrament, SIF, Redsys, SMTP, AEAT ni PRE/PROD; verificació PHP/MySQL/HTTP/TPV i desplegament DEV pendents. [Decisió i garanties](DEC-PAY-PACK-INFO-MAIN-2026-11-15-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-PACK-INFO-RENDER-2026-11-15.md).
+
+---
+
+## 2026-11-15 · DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01 — Restaurar l'avís de matrícula duplicada
+
+**ACORDADA expressament per la responsable:** quan el POST de matrícula CURS (inclòs UC020b) trobi una inscripció existent per DNI, CURS, ANY i MES, amb `INSC CURS` 0 o 1, recuperar l'alerta original de PrisMa («Ja t'has inscrit...»), sense modificar el predicat, duplicar IDPAG ni reobrir el precheck anònim GET. Distingir el duplicat exacte de qualsevol altre 409, preservar el replay de la petició original i escapar nom/dates del curs. **Implementat en branca, proves de navegador/BD i desplegament pendents; privacitat del marcador POST pendent de revisió abans de PRE/PROD.** [Decisió i contracte](DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01 — Resum visual Preu / Pagat / Pendent al checkout CURS
+
+**ACORDADA expressament per la responsable:** aplicar el disseny de tres columnes (preu del curs, pagat i pendent) i percentatge/barra de progrés tant al pagament complet com al fraccionat, seguint l'estètica PrisMa ja valorada als correus de pagament. Només les fraccions ofereixen camp editable i imports ràpids. Es preserven OTP, validació de preus server-side, Redsys, SIF, AEAT, correus i rutes. WEB i mirall privat PAY amb manifest de hashes coherent; **no equival a publicació FTP**. [Decisió i estats](DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01.md). Integrat a `main` via PR #1809 (fusió `5a8c8747e1ae2646166c69e24112b9b6422b006a`), reconciliant selectivament la candidata original #1791. Comprovacions estàtiques i sintaxi JS amb V8; proves natives i verificació a PAY-DEV pendents.
+
+----
+
+## 2026-11-15 · DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01 — Integració autoritzada del transport CSRF
+
+**ACORDADA per integrar codi a `main`** el 15/11/2026, per instrucció explícita de la responsable. Tots els tokens que arriben han de coincidir amb la mateixa sessió i es mantenen l'origen i els permisos `apartats` VIEW+EDIT. PR #1800 fusionada (`b541bc2912d192e8b87930e6f22ca282aeec6da9`); NO s'acredita ni autoritza FTP, prova real d'anul·lació o desplegament PRE/PROD. [Decisió](DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-UC006-ALERTES-ERRORS-2026-11-15-01 — Errors vermells i referències de la intranet
+
+**ACORDADA la part visual per la responsable:** les alertes d'error d'«Anul·lar enllaç de pagament» han de seguir el patró vermell de la intranet; confirmacions correctes verdes i informacions blaves. El missatge genèric 503 s'ha de diagnosticar amb etapa/referència sense presumir que el SIF ha caigut, sense exposar dades ni reintentar operacions amb resultat incert. Integrat a `main` mitjançant la PR #1800 per autorització expressa posterior de la responsable, conservant les validacions de sessió, origen i ACL. Proves HTTP, comprovació real del SIF i FTP pendents. [Decisió](DEC-UC006-ALERTES-ERRORS-2026-11-15-01.md).
+
+
+
+## 2026-11-15 · DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01 — Correus originals amb descompte i referència interna
+
+**ACORDADA expressament per la responsable:** restaurar totes les dades originals als tres correus d'inscripció pendent de descompte, mantenint la referència interna. Es corregiran el SELECT que ometia document/població, la persistència dels camps WEB, les dates llargues originals i el camp Novell del correu intern JASOM. Pendent documental sense URL ni IDPAG de pagament; privadesa pendent abans de SMTP real. **IMPLEMENTAT a `main` via PR #1805 (`cbe9e97ac24a701966b277302874d83d4465c784`); PR #1670 desfasada i no fusionada. Proves nadiues, hosting i SMTP real pendents.** [Decisió](DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01.md).
+
+----
+
+## 2026-11-15 · DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01 — Revisió documental quatre dies i dates UTC coherents
+
+**ACORDADA expressament per la responsable:** ampliar a **96 h (4 dies)** les concessions de revisió/projecció per expedient de Secretaria (substitueix la proposta de 72 h d'aquesta PR abans de la fusió), mantenint el TTL curt i separat de `SUBMIT_EVIDENCE` de WEB. Als tres emissors de concessions SIF, escriure `CREATED_AT` en UTC per evitar desfasament amb `EXPIRES_AT` (també UTC) i substituir la comparació `strtotime()` dependent de zona PHP en l'stager UC116. Sense alterar la zona global de MySQL, les dades existents ni les concessions caducades. Les cinc validacions del 15/11 notificades tenen document `READY`; el 503 de gestió segueix com a incidència separada. [Contracte i garanties](DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01.md). **DOCUMENTAT i IMPLEMENTAT a main per la PR #1804, fusió `d97ce4004a86cbe7df35a8ac3cd4c072b8ca48bb`; comprovació estàtica i prova horària sintètica PHP PASS; PHP/Node de checkout complet, MySQL/HTTP, FTP i desplegament pendents.**
+
+## 2026-11-15 · DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d’error PrisMa a INTRA DEV
+
+**ACORDADA expressament per la responsable:** substituir la pàgina negra i el missatge de text pla quan caduca la sessió per una resposta HTML accessible amb **els components exactes d'accés de la Intranet DEV** (`auth-card`, fons i CSS locals), mai amb estètica WEB o PAY. Primera aplicació a Validar descomptes (original/alternativa) i Històric; conservar codis HTTP, sessió/ACL, registres d'error i endpoints AJAX. Component reutilitzable, sense canvis fiscals ni de BD. **IMPLEMENTAT I PROVAT LOCALMENT / HTTP real, FTP i DESPLEGAMENT PENDENTS.** [Decisió i criteris](DEC-INTRA-ERROR-PAGE-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-INTRA-IDENTITAT-VISUAL-ENTORNS-2026-11-15-01 — Fons i barra lateral diferenciats sense etiqueta
+
+**ACORDADA funcionalment:** conservar PROD blau i amb les imatges originals; diferenciar DEV amb violeta i imatges noves, i preparar PRE amb terracota i recursos propis, sense crear cap etiqueta d'entorn. En aquesta branca s'ha preparat el CSS i els recursos locals, activant el tema només al shell DEV; PRE/PROD no s'han desplegat ni modificat. Les il·lustracions i el contrast resten pendents de revisió visual. [Decisió i garanties](DEC-INTRA-IDENTITAT-VISUAL-ENTORNS-2026-11-15-01.md).
+
 ## 2026-11-15 · DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01 — Continuïtat de fraccions i suport informàtic
 
 **ACORDADA expressament:** després d'un cobrament confirmat i conciliat amb saldo pendent, la matrícula ha de poder efectuar una altra fracció sense neteja de registres. Els errors tècnics de pagament de CURS/PACK/GRUP adreçaran a suport.informatic@prisma.cat en lloc de Secretaria, i els errors amb traça mostraran una referència no sensible. S'elimina el bloqueig per 20 selectors antics de retorn (són de només lectura). La continuïtat no autoritza repetir un càrrec amb resultat bancari incert: preservem locks, notificacions, ledger i conciliació. **Implementació parcial a PR #1789, pending E2E/hosting; recuperació de KO signat de PR #1774 encara NO-GO.** [Decisió completa](DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01.md).

@@ -28,6 +28,7 @@ try {
         'LegacyInvoiceReadAuthorization','IntranetHomeTopic','IntranetProfileImages',
         'IntranetAccessManagerPolicy','IntranetAccessManagerRoute','IntranetDevHome',
         'IntranetDevAccess','IntranetDevAllowedAccount','IntranetRuntimeEnvironment',
+        'IntranetErrorPage',
         'IntranetDiscountSectionAccess','IntranetDiscountHistoryAccess','UC116DiscountSummaryAccess',
         'DiscountValidationQueueReader','UC116SecretaryAccess','UC020bSecretaryEvidenceGate',
         'DiscountValidationAvailability','NoviceSecretaryRuntimeGate','UC019SecretaryAccess',

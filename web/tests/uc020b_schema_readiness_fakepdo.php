@@ -19,7 +19,9 @@ final class Uc020bSchemaFakeDb extends PDO
             $this->tables[]=['TABLE_NAME'=>$table,'ENGINE'=>'InnoDB'];
         }
         $columns=[
-            'inscripcions'=>['ID','DNI','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','CURS','ANY','MES','NOM','COGNOMS','CORREU','POBLACIO','TELEFON','A_PAGAR','PAGAMENT','IDPAG','TIPUS_DESC','VALID_DESC','USUARI','INSC CURS'],
+            'inscripcions'=>['ID','DNI','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','CURS','ANY','MES','NOM','COGNOMS','CORREU','POBLACIO','TELEFON','A_PAGAR','PAGAMENT','IDPAG','TIPUS_DESC','VALID_DESC','USUARI','INSC CURS',
+                'DATA_INSC','ADRECA','Codi_Postal','PERFIL','TITULACIO','OBSERVACIONS',
+                'COMENTARIS','FRACCIONAT','INSC_MAILING','PERENNE','CONEGUT'],
             'uc020b_pending_enrollment_request'=>['REQUEST_HASH','ACADEMIC_KEY','ID_INSC','QUOTE_FINGERPRINT','DISCOUNT_TYPE','GROSS_AMOUNT','NET_AMOUNT'],
             'uc020b_web_projection_receipt'=>['ID_INSC','UUID_VALIDATION','UUID_OPERATION','REQUEST_ID','DECISION_CODE','PROPOSAL_SHA256','CONFIRMATION_SHA256','QUOTE_REVISION','OLD_NET','NEW_NET','VALID_DESC','TIPUS_DESC','RECORDED_AT_UTC','RECEIPT_SHA256'],
         ];
@@ -107,6 +109,13 @@ checkWith(static fn($d)=>array_pop($d->tables),'uc020b_web_projection_receipt_in
 checkWith(static fn($d)=>array_pop($d->columns),'uc020b_web_projection_receipt_columns',false,'missing receipt sha column detected');
 checkWith(static function($d){$d->columns=array_values(array_filter($d->columns,fn($r)=>$r['COLUMN_NAME']!=='ACADEMIC_KEY'));},'uc020b_pending_enrollment_request_columns',false,'missing pending academic key detected');
 checkWith(static function($d){$d->columns=array_values(array_filter($d->columns,fn($r)=>$r['COLUMN_NAME']!=='DNI'));},'inscripcions_columns',false,'missing legacy enrollment column detected');
+$db=new Uc020bSchemaFakeDb();
+$db->columns=array_values(array_filter($db->columns,static fn($r)=>!($r['TABLE_NAME']==='inscripcions' && $r['COLUMN_NAME']==='ADRECA')));
+$state=(new UC020bPendingSchemaReadiness($db))->inspect();
+ok($state['checks']['inscripcions_original_form_columns']===false
+    && $state['gates']['pending_schema_ready_for_deferred_tests']===false
+    && $state['gates']['legacy_pending_schema_ready_for_deferred_tests']===true,
+    'missing original address blocks new admissions but not historical recovery');
 checkWith(static fn($d)=>array_pop($d->indexes),'uc020b_web_projection_receipt_single_column_unique_keys',false,'receipt replay hash unique required');
 checkWith(static function($d){$d->indexes[2]['NON_UNIQUE']=1;},'uc020b_pending_enrollment_request_single_column_unique_keys',false,'academic key must have unique index');
 checkWith(static function($d){$d->indexes[0]['NON_UNIQUE']=1;},'inscripcions_single_column_unique_keys',false,'legacy enrollment ID unique required');

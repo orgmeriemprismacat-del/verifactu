@@ -50,7 +50,7 @@ for (const [name, handler] of [['step3', step3], ['step4', step4]]) {
 assert.match(js, /function recuperarSessioGrupPerduda\(jqXHR\)/);
 assert.match(js, /requestPagina3\.fail\([\s\S]*?recuperarSessioGrupPerduda\(jqXHR\)/);
 assert.match(js, /requestPagina4\.fail\([\s\S]*?recuperarSessioGrupPerduda\(jqXHR\)/);
-assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-passport-summary-20261104/);
+assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-post-409-diagnostics-20261115/);
 
 // Simulate only the session-loss UI function, not the payment/enrollment logic.
 const begin = js.indexOf('function recuperarSessioGrupPerduda(jqXHR) {');
