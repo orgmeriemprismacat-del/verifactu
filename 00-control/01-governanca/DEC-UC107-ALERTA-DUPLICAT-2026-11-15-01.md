@@ -28,7 +28,7 @@ Quan el servidor identifica **aquest conflicte exacte**, el navegador presenta e
 - `web/public/ajax/requestSensitiveDiscountPendingEnrollment.php`: nou marcador fix per al conflicte exacte sense alterar el writer o les respostes de 503.
 - `web/public/js1619773569/mostrarInscripcions.min.js`: restitució del modal original per CURS i UC020b, amb escaping HTML i sense reactivar el GET.
 - `web/tests/uc107_duplicate_enrollment_alert_contract.test.cjs`: contracte sintètic d'estats, normal/provisional, seguretat HTML i absència de falsos duplicats.
-- **Dependència a reconciliar:** [PR #1602](https://github.com/orgmeriemprismacat-del/verifactu/pull/1602), diagnòstic UC020b del mateix endpoint que està disponible en branca però no a `main`. En integrar-ne els canvis, conservar tant el diagnòstic privat com el marcador de duplicat.
+- **Diagnòstic #1602 conciliat a la candidata #1803:** el mateix endpoint conserva `UC020B_PENDING_FAILURE`, les etapes de diagnòstic i `X-Prisma-UC020B-Reference` a més del marcador de duplicat exacte. La PR #1602 continua oberta; no fusionar-la posteriorment aïlladament sobre #1803 perquè podria eliminar aquesta classificació. La resposta d'altres errors mostra la referència opaca segura.
 
 ## Estats independents
 
