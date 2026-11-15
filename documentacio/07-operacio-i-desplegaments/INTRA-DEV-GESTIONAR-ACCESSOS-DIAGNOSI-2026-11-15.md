@@ -15,7 +15,12 @@ El controlador `app/pages/gestionar-accessos.php` agrupa actualment els errors 4
 
 Els logs existents diferencien `INTRA_ACCESS_MANAGER_RUNTIME_FAILED`, `INTRA_ACCESS_MANAGER_ENV_NOT_DEV`, `INTRA_ACCESS_MANAGER_SESSION_NOT_VALID`, `INTRA_ACCESS_MANAGER_OWNER_DENIED` i `Intranet access manager authorization/role lookup failed`. Consultar el HTTP status de la pestanya Xarxa del navegador i el registre PHP del mateix minut, sense copiar dades sensibles.
 
+Amb aquesta candidata desplegada, les noves traces `INTRA_ACCESS_MANAGER_DB_FAILED stage=...` i `INTRA_ACCESS_MANAGER_AUTH_FAILED stage=...` identifiquen la fase de fallada (connexió, scope privat, identitat de BD, ruta protegida, ACL, rol). Només s'hi registra la classe PHP, mai l'excepció completa ni les variables d'entorn.
+
 ## Preflight amb phpMyAdmin (només lectura)
+
+**Antecedent verificat 07/11/2026:** phpMyAdmin ja mostrava `SUPERADMIN` ID 78, `meriem_developer` i `77922662` amb rol 78, 110/110 apartats amb visualització per 78, i `access_manager_audit` creada. Per tant, **no repetir les migracions del rol ni recrear la taula d'auditoria**; les consultes següents només permeten comprovar si el servidor actual ha canviat de dades o de ruta després del desplegament. La migració de reubicació sota Developer queda per verificar contra la BD actual.
+
 
 1. Seleccionar **intra_dev**. Executar `intranet/database/diagnostics/2026_11_15_access_manager_readonly_dev.sql`. No executar cap migració d'alta, `UPDATE`, ni canviar contrasenyes per diagnosticar-ho.
 2. L'històric de la instància espera un sol rol `SUPERADMIN` (ID 78 documentat) i comptes `meriem_developer` (ID 17) i `77922662` (ID 1), cadascun amb **exactament una** pertinença a aquest rol, sense canviar altres rols.
