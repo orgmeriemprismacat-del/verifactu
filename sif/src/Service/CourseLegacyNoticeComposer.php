@@ -173,52 +173,30 @@ final class CourseLegacyNoticeComposer
     }
 
     /** @return array<string,mixed> */
-    private function denied(\PDO $sif,array $row,array $payload,string $order,string $cutoff): array
+    private function denied(\PDO $sif, array $row, array $payload, string $order, string $cutoff): array
     {
-        if (($row['UUID_FACTURA']??null)!==null
-            || ($row['UUID_PAYMENT']??null)!==null
-            || !is_int($payload['source_bank_id']??null)) {
-            throw SifException::conflict('Denied attempt must not own fiscal invoice/payment');
+        if (($row['UUID_FACTURA'] ?? null) !== null
+            || ($row['UUID_PAYMENT'] ?? null) !== null
+            || !is_int($payload['source_bank_id'] ?? null)) {
+            throw SifException::conflict('Denied course notice must not own payment or invoice');
         }
-        $bank=$this->one($sif,
-            "SELECT n.ID, n.STATUS, n.SIGNATURE_VALID, n.RESPONSE_CODE,
-                    n.IMPORT, i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID,
-                    i.EXPECTED_AMOUNT, i.SNAPSHOT_JSON,
-                    i.CREATED_AT AS INTENT_CREATED_AT,
-                    (SELECT COUNT(*) FROM payment_transaction p
-                     WHERE p.DS_ORDER = n.DS_ORDER) AS PAYMENTS,
-                    (SELECT COUNT(*) FROM course_payment_fiscal_link l
-                     WHERE l.DS_ORDER = n.DS_ORDER) AS LINKS
-             FROM redsys_notifications n
-             JOIN redsys_payment_intent i ON i.DS_ORDER = n.DS_ORDER
-                 AND BINARY i.DS_ORDER = BINARY n.DS_ORDER
-             WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?",
-            [$order,$order]);
-        $snapshot=is_array($bank)?json_decode((string)($bank['SNAPSHOT_JSON']??''),true):null;
-        $response=(string)($bank['RESPONSE_CODE']??'');
-        if (!is_array($snapshot)
-            || !CourseLegacyNoticePolicy::createdAfterCutoff($bank['INTENT_CREATED_AT']??null,$cutoff)
-            || (int)($bank['ID']??0)!==$payload['source_bank_id']
-            || ($bank['STATUS']??null)!=='ERROR'
-            || (int)($bank['SIGNATURE_VALID']??0)!==1
-            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
-            || !ctype_digit($response) || (int)$response<100 || (int)$response>9999
-            || (int)($bank['PAYMENTS']??-1)!==0
-            || (int)($bank['LINKS']??-1)!==0
-            || ($bank['SOURCE_TYPE']??null)!=='CURS'
-            || (string)($bank['SOURCE_ID']??'')!==(string)($snapshot['inscription']['ID']??'')
-            || (string)($bank['IDPAG']??'')!==(string)($snapshot['payment']['idpag']??'')
-            || CourseLegacyNoticePolicy::cents($bank['EXPECTED_AMOUNT']??null) <= 0
-            || CourseLegacyNoticePolicy::cents($bank['EXPECTED_AMOUNT']??null)
-                !==CourseLegacyNoticePolicy::cents($bank['IMPORT']??null)
-            || CourseLegacyNoticePolicy::cents($bank['EXPECTED_AMOUNT']??null)
-                !==CourseLegacyNoticePolicy::cents($snapshot['payment']['amount']??null)) {
-            throw SifException::conflict('Signed declined course attempt changed before SMTP');
+        $bank = (new RedsysDeniedPaymentNoticeEvidence())->one($sif, $order, $cutoff);
+        if (!is_array($bank)
+            || ($bank['SOURCE_TYPE'] ?? null) !== 'CURS'
+            || (int) ($bank['BANK_ID'] ?? 0) !== $payload['source_bank_id']
+            || !CourseLegacyNoticePolicy::createdAfterCutoff(
+                $bank['INTENT_CREATED_AT'] ?? null, $cutoff
+            )) {
+            throw SifException::conflict('Original signed course refusal has changed');
         }
+        // Do not allow a late REVIEW, contradictory signed receipt, an
+        // intermediate 3DS response, or a newly settled CHARGE to mail a
+        // false denial after the outbox claim.
+        $snapshot = RedsysDeniedPaymentNoticePolicy::verifyBankRow($bank);
         return [
-            'snapshot'=>$snapshot,
-            'course_title'=>$snapshot['course']['NOM_CURS']??null,
-            'amount'=>$snapshot['payment']['amount']??null,
+            'snapshot' => $snapshot,
+            'course_title' => $snapshot['course']['NOM_CURS'] ?? null,
+            'amount' => $snapshot['payment']['amount'] ?? null,
         ];
     }
 
