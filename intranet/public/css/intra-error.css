@@ -1,0 +1,17 @@
+/* Standalone browser errors: PrisMa palette, no private shell or JS needed. */
+.intra-error-body{margin:0;min-height:100vh;background:#eef1f7;color:#3c4858;font-family:Roboto,Arial,sans-serif}
+.intra-error-shell{box-sizing:border-box;min-height:100vh;padding:36px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.intra-error-brand{display:flex;align-items:baseline;gap:12px;margin:0 0 24px;color:var(--blauPrisma,#496baa)}
+.intra-error-brand strong{font-size:2rem;letter-spacing:-.035em}
+.intra-error-brand span{font-size:.75rem;letter-spacing:.18em;font-weight:600}
+.intra-error-card.card{box-sizing:border-box;width:min(100%,620px);margin:26px 0 0!important;padding:24px 30px 30px;border-radius:7px;box-shadow:0 8px 35px rgba(37,62,103,.12)}
+.intra-error-card.card-blau .card-header{margin-top:-48px;margin-bottom:0;padding:15px 18px;background:linear-gradient(60deg,var(--blauPrisma,#496baa),var(--blauFosc2,#22488c))}
+.intra-error-card .card-header h1{margin:0;padding:0;text-align:center;color:#fff;font-size:1.2rem;font-weight:600;line-height:1.45;text-transform:none}
+.intra-error-card .card-body{padding:25px 0 0;max-height:none!important;text-align:center}
+.intra-error-section{font-size:.8rem;letter-spacing:.04em;color:#647189;margin:0 0 18px}
+.intra-error-message{max-width:490px;margin:0 auto 26px;font-size:1.05rem;line-height:1.7}
+.intra-error-action{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border-radius:4px;padding:10px 22px;background:var(--blauPrisma,#496baa);color:#fff!important;text-decoration:none;font-weight:600}
+.intra-error-action:hover,.intra-error-action:focus-visible{background:var(--blauFosc1,#3d5a92);color:#fff!important;text-decoration:none}
+.intra-error-action:focus-visible{outline:3px solid #fbba78;outline-offset:3px}
+.intra-error-help{margin:22px 0 0;font-size:.83rem;color:#697688}
+@media(max-width:560px){.intra-error-shell{padding:24px 14px}.intra-error-brand{margin-bottom:20px}.intra-error-card.card{padding:22px 18px 26px}.intra-error-card .card-header h1{font-size:1.1rem}.intra-error-message{font-size:1rem}}
