@@ -179,7 +179,14 @@ final class SifPaymentLinkAdminService
             || (int) ($result['idpag'] ?? 0) !== $idpag
             || (int) ($result['_http_status'] ?? 0) !== 200
         ) {
-            throw new RuntimeException('El SIF no ha verificat la identitat del pagament original', 409);
+            $http = (int) ($result['_http_status'] ?? 0);
+            // The SIF response can be 401/403/503; never log its body or payment IDs.
+            error_log('INTRA_PAYMENT_LINK_SIF_PREVIEW_REJECTED http=' . $http
+                . ' ok=' . (($result['ok'] ?? false) === true ? '1' : '0'));
+            throw new RuntimeException(
+                'El SIF no ha verificat la identitat del pagament original',
+                $http >= 500 ? 503 : 409
+            );
         }
         return $result;
     }
@@ -213,7 +220,13 @@ final class SifPaymentLinkAdminService
             || ($result['blocked'] ?? false) !== true
             || (int) ($result['_http_status'] ?? 0) !== 200
         ) {
-            throw new RuntimeException('El SIF no ha confirmat l’anul·lació del vincle', 409);
+            $http = (int) ($result['_http_status'] ?? 0);
+            error_log('INTRA_PAYMENT_LINK_SIF_BLOCK_REJECTED http=' . $http
+                . ' ok=' . (($result['ok'] ?? false) === true ? '1' : '0'));
+            throw new RuntimeException(
+                'El SIF no ha confirmat l’anul·lació del vincle',
+                $http >= 500 ? 503 : 409
+            );
         }
         return $result;
     }
