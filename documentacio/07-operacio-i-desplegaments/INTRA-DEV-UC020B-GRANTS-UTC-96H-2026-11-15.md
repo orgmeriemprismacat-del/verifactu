@@ -1,12 +1,12 @@
 # INTRA/PAY DEV · Concessions documentals UTC i revisió durant 96 hores
 
 **Decisió aprovada:** [DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01](../../00-control/01-governanca/DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01.md)  
-**Canvi candidat:** PR #1804 ampliada sobre main, sense desplegament automàtic.  
+**Integrat a codi `main`:** PR #1804, merge `d97ce4004a86cbe7df35a8ac3cd4c072b8ca48bb`; **no desplegat** per FTP.  
 **Abast:** SIF-DEV i Intranet DEV. No modificar ni la vista original ni les seves icones, columnes o permisos de secció.
 
 ## Què canvia
 
-- El POST propietari `grant-current-case` concedeix permisos de revisió i projecció de **96 h** a l'actor i cas actual, en lloc de 24 h de main (i 72 h de la proposta anterior). El diàleg diu «96 hores (4 dies)».
+- El POST propietari `grant-current-case` concedeix permisos de revisió i projecció de **96 h** a l'actor i cas actual, en lloc de 24 h del codi anterior (i 72 h de la proposta inicial). El diàleg diu «96 hores (4 dies)».
 - Els tres emissors de `discount_evidence_access_grant` escriuen explícitament **`CREATED_AT=UTC_TIMESTAMP()`**. `EXPIRES_AT` ja es construeix en UTC mitjançant `gmdate()`; els predicats d'autorització usen `UTC_TIMESTAMP()`.
 - L'stager legacy de custòdia compara `EXPIRES_AT` amb `DateTimeImmutable` en UTC; no interpreta una cadena DATETIME UTC com si fos la zona local de PHP.
 - `SUBMIT_EVIDENCE` és un permís **només per a la pujada**, amb TTL curt independent; no s'amplia a 96 hores. Un document `READY` és custòdia registrada i no depèn de la vigència posterior del grant de pujada.
