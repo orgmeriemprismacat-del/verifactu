@@ -36,7 +36,7 @@ $tests = [
         && str_contains($manager,
         "getenv('INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED') === '1'"),
     'GET always uses read-only database' => str_contains($manager,
-        "if ((" . '\$_SERVER' . "['REQUEST_METHOD'] ?? 'GET') === 'POST' && accessManagerWriteEnabled())")
+        "if ((" . '$_SERVER' . "['REQUEST_METHOD'] ?? 'GET') === 'POST' && accessManagerWriteEnabled())")
         && str_contains($manager, 'SET SESSION TRANSACTION READ ONLY'),
     'audits retained' => str_contains($manager, 'INSERT INTO access_manager_audit')
         && str_contains($manager, '$db->begin_transaction();')
