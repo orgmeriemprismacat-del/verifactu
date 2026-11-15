@@ -17,6 +17,15 @@ Els logs existents diferencien `INTRA_ACCESS_MANAGER_RUNTIME_FAILED`, `INTRA_ACC
 
 Amb aquesta candidata desplegada, les noves traces `INTRA_ACCESS_MANAGER_DB_FAILED stage=...` i `INTRA_ACCESS_MANAGER_AUTH_FAILED stage=...` identifiquen la fase de fallada (connexió, scope privat, identitat de BD, ruta protegida, ACL, rol). Només s'hi registra la classe PHP, mai l'excepció completa ni les variables d'entorn.
 
+## Evidència HTTP real aportada el 15/11
+
+- `21:11:54–21:12:00` hora local: peticions GET a `/developer/gestionar-accessos/` responen `503`.
+- `error_log` del PHP desplegat: `Intranet access manager authorization/role lookup failed: RuntimeException`.
+- Això acredita que el controlador arriba al bloc `try` d'autorització després de superar el control inicial de sessió/titular. **No** acredita que les ACL siguin vàlides, que la fila de ruta sigui única ni que la connexió del writer funcioni.
+- La resposta manté la capçalera CSP i el cos d'error de la versió antiga; el diagnòstic de la PR no està desplegat al moment del log.
+- Un `RuntimeException` amb HTTP 503 pot correspondre a `PROTECTED_ROUTE_NOT_UNIQUE`, `DATABASE_IDENTITY_NOT_VERIFIED`, `WRITER_NOT_CONFIGURED`, `SUPERADMIN_MAPPING_NOT_UNIQUE` o `ROLE_CATALOG_EMPTY`, entre d'altres. La causa exacta **no es pot inferir només del nom de la classe**.
+- Aquesta branca afegeix codis `reason` fixos als logs privats i un resum SQL inicial de només lectura per comparar aquests estats sense revelar secrets.
+
 ## Preflight amb phpMyAdmin (només lectura)
 
 **Antecedent verificat 07/11/2026:** phpMyAdmin ja mostrava `SUPERADMIN` ID 78, `meriem_developer` i `77922662` amb rol 78, 110/110 apartats amb visualització per 78, i `access_manager_audit` creada. Per tant, **no repetir les migracions del rol ni recrear la taula d'auditoria**; les consultes següents només permeten comprovar si el servidor actual ha canviat de dades o de ruta després del desplegament. La migració de reubicació sota Developer queda per verificar contra la BD actual.
