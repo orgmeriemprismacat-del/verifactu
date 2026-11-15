@@ -1,3 +1,9 @@
+## 2026-11-15 · DEC-PAY-PACK-INFO-MAIN-2026-11-15-01 — Integrar la reparació de confirmació i pagament PACK a main
+
+**ACORDADA expressament («integra»):** autoritzar la fusió de la PR #1810, limitada a la presentació del PACK en WEB i PAY privat, amb miralls i hashes de manifest reconciliats amb els canvis recents de CURS a `main`. Sense FTP, flags, cobrament, SIF, Redsys, SMTP, AEAT ni PRE/PROD; verificació PHP/MySQL/HTTP/TPV i desplegament DEV pendents. [Decisió i garanties](DEC-PAY-PACK-INFO-MAIN-2026-11-15-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-PACK-INFO-RENDER-2026-11-15.md).
+
+---
+
 ## 2026-11-15 · DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01 — Restaurar l'avís de matrícula duplicada
 
 **ACORDADA expressament per la responsable:** quan el POST de matrícula CURS (inclòs UC020b) trobi una inscripció existent per DNI, CURS, ANY i MES, amb `INSC CURS` 0 o 1, recuperar l'alerta original de PrisMa («Ja t'has inscrit...»), sense modificar el predicat, duplicar IDPAG ni reobrir el precheck anònim GET. Distingir el duplicat exacte de qualsevol altre 409, preservar el replay de la petició original i escapar nom/dates del curs. **Implementat en branca, proves de navegador/BD i desplegament pendents; privacitat del marcador POST pendent de revisió abans de PRE/PROD.** [Decisió i contracte](DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01.md).
