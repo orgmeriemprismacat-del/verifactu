@@ -75,7 +75,7 @@ try {
     // verified before a quote is read or a transactional CAS is considered.
     $web = SensitiveDiscountProjectionWebConnection::open($policy['web_writer']);
     $application = SensitiveDiscountProjectionServiceFactory::make(
-        $sif, $web, $identity, $body, $policy
+        $sif, $web, $identity, $body, $policy, $intranetDiscountAuthorization
     );
     $result = $application->handle($sif, $web, $identity, $body);
     if (($result['payment_enabled'] ?? null) !== false) {

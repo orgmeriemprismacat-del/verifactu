@@ -189,7 +189,7 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     await page.open();
     check(!page.control('send').disabled&&page.downloads.length===1,'Matching preview, headers, bytes and SHA256 enable reviewed decision');
     equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).map(call=>call.data.action),
-        ['prepare-enrollment','review-state','preview','download'],'Document opens after case preparation, current permissions and exact evidence state');
+        ['lookup','review-state','preview','download'],'Document opens with read-only case binding, current permissions and exact evidence state');
     equal(server.mutations().length,0,'Reviewing a document never decides, applies a price or sends a message');
     await page.send();
     equal(server.mutations().map(call=>call.data.action),['resolve','bind-approved-amount','prepare','complete','reconcile-notification'],
@@ -265,7 +265,7 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     server=new Server(); page=await app(server,{saved:{[storageKey]:JSON.stringify({'discounts:77':memo})}});
     await page.send();
     equal(server.mutations().length,0,'Recovery rebinds the saved case to its row before any mutation');
-    check(server.calls.some(call=>call.data.action==='prepare-enrollment'),'Recovery independently verifies current enrollment binding under WRITE'); page.close();
+    check(server.calls.some(call=>call.data.action==='lookup'),'Recovery independently verifies current enrollment binding without an extra grant'); page.close();
 
     server=new Server(); server.canDecide=false;
     page=await app(server,{saved:{[storageKey]:JSON.stringify({'discounts:77':{...memo,validation:uuid}})}});
@@ -286,7 +286,7 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
             'Administrative denial binds current missing-proof reason and digest: '+state);
         check(!server.calls.some(call=>['download','resolve','bind-approved-amount'].includes(call.data.action)),
             'No fabricated evidence or approval path for '+state);
-        check(!server.calls.some(call=>call.data.action==='lookup'),'Missing-proof denial does not require private READ permission for '+state);
+        check(server.calls.some(call=>call.data.action==='lookup'),'Missing-proof denial uses read-only enrollment binding for '+state);
         check(page.row().textContent.includes('APLICAT')&&!page.memo(),'Administrative denial completes same price/notification pipeline for '+state);
         page.close();
     }
@@ -302,31 +302,23 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     const adminRetries=server.calls.filter(call=>call.data.action==='resolve-without-evidence');
     check(adminRetries.length===2&&adminRetries.every(call=>call.data.request_id===adminCall.data.request_id
         &&call.data.evidence_state_hash===hash),'Administrative retry reuses exact case digest and request identity');
-    check(!server.calls.some(call=>call.data.action==='lookup'),'Administrative retry does not require a READ grant for nonexistent evidence');
+    check(server.calls.some(call=>call.data.action==='lookup'),'Administrative retry rechecks enrollment without a per-case grant');
     check(!page.memo()&&page.row().textContent.includes('APLICAT'),'Recovered administrative denial finishes');page.close();
 
-    server=new Server();server.needsCaseAccess=true;server.owner=true;page=await app(server);await page.open();
-    check(!page.control('grant').hidden&&page.control('send').disabled,'Only configured owner is offered explicit case access');
-    check(!server.calls.some(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')),'Preparing a case never silently grants access');
-    page.window.confirm=()=>false;page.control('grant').click();await settle();
-    check(!server.calls.some(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')),'Cancelled owner action grants nothing');
-    let grantConfirmation = '';
-    page.window.confirm=message=>{grantConfirmation=message;return true;};page.control('grant').click();await settle();
-    check(grantConfirmation.includes('96 hores (4 dies)')&&!grantConfirmation.includes('72 hores'),
-        'Explicit owner case access offers 96 hours for review and projection');
-    check(server.calls.filter(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')).length===1,'Explicit owner action grants exactly the current case');
-    check(page.downloads.length===1&&!page.control('send').disabled&&page.control('grant').hidden,'Granted case is rechecked and privately reviewed');page.close();
-    server=new Server();server.needsCaseAccess=true;page=await app(server);await page.open();
-    check(page.control('grant').hidden&&page.control('send').disabled,'Ordinary editor cannot become case grant owner');
-    page.control('grant').dispatchEvent(new page.window.Event('click',{bubbles:true}));await settle();
-    check(!server.calls.some(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')),'Programmatic click cannot invoke owner grant');page.close();
-
-    server=new Server();server.canRead=false;server.owner=true;page=await app(server);await page.open();
-    check(!page.control('grant').hidden&&page.downloads.length===0&&page.control('send').disabled,
-        'Ready evidence lacking READ offers owner action before a failed private download');
-    check(!server.calls.some(call=>call.data.action==='preview'),'Metadata access is not treated as permission to read evidence');
-    page.control('grant').click();await settle();
-    check(page.downloads.length===1&&!page.control('send').disabled,'Explicit owner grant can add READY proof reading without changing decision');page.close();
+    // Even stale per-case grant flags cannot override a verified current
+    // section READ/WRITE. No administrative grant is presented or requested.
+    server=new Server();server.needsCaseAccess=true;server.owner=false;
+    page=await app(server);await page.open();
+    check(page.downloads.length===1&&!page.control('send').disabled,
+        'Authorized editor reviews the matching document without a per-case grant');
+    check(page.control('grant').hidden,
+        'No owner-only grant action is visible in the validation table');
+    check(!server.calls.some(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')),
+        'Documentary review never requests an administrative case grant');
+    equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).slice(0,4).map(call=>call.data.action),
+        ['lookup','review-state','preview','download'],
+        'Review is independent of commercial preparation and grant administration');
+    page.close();
 
     server=new Server();page=await app(server);
     check(page.control('payment').hidden,'Payment access is not offered for an unresolved row');
