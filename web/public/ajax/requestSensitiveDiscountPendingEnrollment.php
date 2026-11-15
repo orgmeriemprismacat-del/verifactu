@@ -82,7 +82,10 @@ try {
     $code=(int)$error->getCode();
     $status=in_array($code,[403,405,409,422,503],true)?$code:503;
     http_response_code($status);
-    echo json_encode(['ok'=>false,'status'=>$status===409?'REVIEW_REQUIRED':'UNAVAILABLE',
+    // Return the original duplicate alert only for the exact academic match.
+    // Other 409 states (locks, recovery, price drift) remain neutral.
+    $alreadyEnrolled = $status === 409 && $error->getMessage() === 'UC020B_ENROLLMENT_ALREADY_EXISTS';
+    echo json_encode(['ok'=>false,'status'=>$alreadyEnrolled?'ALREADY_ENROLLED':($status===409?'REVIEW_REQUIRED':'UNAVAILABLE'),
         'message'=>'No s’ha pogut confirmar una matrícula pendent. Revisa les dades o contacta amb secretaria.'],
         JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
 }
