@@ -35,7 +35,7 @@ function lookupFixture(array $operation=[],array $validation=[],?array $grant=[]
     $db->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
     $db->sqliteCreateFunction('UTC_TIMESTAMP',static fn():string=>LOOKUP_NOW,0);
     $db->sqliteCreateFunction('JSON_UNQUOTE',static fn(mixed $value):mixed=>$value,1);
-    $db->exec('CREATE TABLE commercial_operation (UUID_OPERATION TEXT, SOURCE_CHANNEL TEXT, SOURCE_TYPE TEXT, SOURCE_ID TEXT, PRICE_SNAPSHOT_JSON TEXT, OPERATION_TYPE TEXT DEFAULT "ENROLLMENT", CLASSIFICATION TEXT DEFAULT "PENDING_VALIDATION")');
+    $db->exec('CREATE TABLE commercial_operation (UUID_OPERATION TEXT, SOURCE_CHANNEL TEXT, SOURCE_TYPE TEXT, SOURCE_ID TEXT, PRICE_SNAPSHOT_JSON TEXT, OPERATION_TYPE TEXT, CLASSIFICATION TEXT)');
     $db->exec('CREATE TABLE discount_validation (UUID_VALIDATION TEXT, UUID_OPERATION TEXT, SUBJECT_PARTY_KEY TEXT, DISCOUNT_TYPE TEXT, STATUS TEXT, RULE_SNAPSHOT_JSON TEXT)');
     $db->exec('CREATE TABLE discount_evidence_access_grant (UUID_VALIDATION TEXT, ACTOR_ID TEXT, ACTION_CODE TEXT, REVOKED_AT TEXT, EXPIRES_AT TEXT)');
     $o=array_replace([
