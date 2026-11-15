@@ -57,13 +57,8 @@ try {
 } catch (Throwable $error) {
     while (ob_get_level() > $renderBufferLevel) ob_end_clean();
     $code = (int) $error->getCode();
-    http_response_code(in_array($code, [401, 403, 405, 503], true) ? $code : 503);
-    header('Content-Type: text/plain; charset=utf-8');
+    $status = in_array($code, [401, 403, 405, 503], true) ? $code : 503;
     error_log('INTRA_DISCOUNT_HISTORY_FAILED code=' . $code . ' reason=' . get_class($error));
-    echo match ($code) {
-        401 => 'La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.',
-        403 => 'No tens permís per consultar l’històric de validació de descomptes. Revisa els rols de visualització d’aquest apartat a Gestionar accessos.',
-        405 => 'Mètode no permès.',
-        default => 'No es pot carregar l’històric de validació de descomptes. Revisa el registre INTRA_DISCOUNT_HISTORY_FAILED del servidor.',
-    };
+    require_once dirname(__DIR__) . '/IntranetErrorPage.php';
+    IntranetErrorPage::render($status, 'history');
 }
