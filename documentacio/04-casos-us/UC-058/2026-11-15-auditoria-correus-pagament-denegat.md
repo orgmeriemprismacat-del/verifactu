@@ -16,6 +16,18 @@ La referència `codi-drive/pay-prisma-cat-canvis-verifactu/doit.php` mostra els 
 
 **Defecte de classificació detectat:** el planificador acceptava genèricament tot `RESPONSE_CODE >= 100`, inclosos resultats transitoris `9997–9999` o 3DS `8210/8220`. La candidata restringeix tant l'encolament com la **revalidació immediata anterior a SMTP** als rebutjos terminals coneguts `0101–0299`, `9754` i `9915`. Aquesta regla prové del contracte de refusos finals ja delimitat a la PR #1774; no incorpora la seva funció de reintents de cobrament.
 
+## Via immediata proposada després de l'ACK Redsys — PR #1801
+
+Arran de la petició posterior de la responsable, es prepara també un **intent d'enviament immediat** de dos avisos CURS: un a l'adreça congelada del comprador i un a `resguard.gestio@formacio.prisma.cat`. Gestió continua sent propietat del cron existent, que també revalida la presència dels dos altres rols.
+
+La ruta canònica `sif/public/api/redsys/callback.php`, després de validar la signatura i confirmar la transacció, primer allibera el lock `DS_ORDER` i envia la resposta JSON a Redsys. **Només després**, si PHP-FPM confirma `fastcgi_finish_request()`, invoca `RedsysDeniedImmediateNotice` sense tornar a tocar el cobrament. El servei reconsulta una denegació definitiva coherent, encola en una transacció independent dues notificacions idempotents i intenta processar els dos UUID amb el worker privat original.
+
+Això no significa fer SMTP dins la transacció ni dins de l'ACK bancari: l'acceptació de Redsys ja ha estat retornada quan comença la preparació de correus. Una caiguda en aquesta continuació pot deixar el lot sense preparar; per això **el cron original del planificador i el del worker segueixen essent necessaris com a recuperació**. `SENT` indica acceptació SMTP, `SENDING` ambigu mai es repeteix automàticament. Els flags, el cutoff, la taula de credencials i la redirecció QA no se salten. La versió DEV no envia al destinatari real.
+
+Cal afegir `src/Service/RedsysDeniedImmediateNotice.php` al desplegament FTP, juntament amb les classes del planificador/compositor/política i `public/api/redsys/callback.php`. L'entrada s'ha afegit a `sif/config/pay-domain-deployment.json`; els tests nous es mantenen fora del runtime de producció.
+
+**Proves pendents abans d'un GO a DEV:** PHP syntax/runner `sif/tests/run-uc058-denied-postack-wiring-no-db.php`, builder/manifest PAY, callback HTTP signat real després de commit i `fastcgi_finish_request`, encolament de dos missatges exactes, duplicat sense reenvio, SMTP QA i cron de recuperació. No hi ha prova de desplegament ni enviament real en aquesta auditoria.
+
 ## Verificació read-only a `sif_dev`
 
 ```sql
