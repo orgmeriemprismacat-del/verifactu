@@ -52,8 +52,11 @@ $check(!str_contains($markup, 'pay-dev.prisma.cat')
     && !str_contains($markup, 'www.prisma.cat'), 'INTRA_ISOLATED_FROM_WEB_PAY');
 $check(!str_contains($markup, '<script') && !str_contains($markup, '<style'), 'NO_INLINE_EXECUTABLE_ASSETS');
 
-foreach ([403 => 'No tens permís', 404 => 'No hem trobat', 405 => 'Acció no permesa',
-          429 => 'Massa intents', 503 => 'No hem pogut carregar'] as $status => $phrase) {
+foreach ([400 => 'La sol·licitud no és vàlida', 403 => 'No tens permís',
+          404 => 'No hem trobat', 405 => 'Acció no permesa',
+          413 => 'supera la mida permesa', 415 => 'format de la sol·licitud',
+          426 => 'connexió segura', 429 => 'Massa intents',
+          503 => 'No hem pogut carregar'] as $status => $phrase) {
     $html = IntranetErrorPage::markup($status, 'history');
     $check(str_contains($html, $phrase), 'CORRECT_CONTENT_' . $status);
     $check(str_contains($html, '<title>Error ' . $status . ' | Intranet DEV</title>'),
@@ -63,6 +66,8 @@ foreach ([403 => 'No tens permís', 404 => 'No hem trobat', 405 => 'Acció no pe
     $check(str_contains($html, 'Històric de validació de descomptes'), 'HISTORY_CONTEXT_' . $status);
 }
 $check(str_contains(IntranetErrorPage::markup(500), 'Error 503'), 'UNKNOWN_STATUS_FAIL_CLOSED');
+$check(str_contains(IntranetErrorPage::markup(503, 'notifications'), 'Apartat: Notificacions'),
+    'NOTIFICATIONS_ERROR_CONTEXT');
 $check(!str_contains(IntranetErrorPage::markup(401, '<script>alert(1)</script>'), '<script>'),
     'UNKNOWN_CONTEXT_NOT_REFLECTED');
 
