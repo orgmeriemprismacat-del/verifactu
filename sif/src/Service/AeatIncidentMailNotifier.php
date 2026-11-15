@@ -116,7 +116,8 @@ final class AeatIncidentMailNotifier
         }
         $stmt = $this->db->query(
             "SELECT * FROM notification_outbox
-             WHERE TEMPLATE_CODE = 'AEAT_INCIDENT_ALERT' AND STATUS = 'PENDING'
+             WHERE TEMPLATE_CODE IN ('AEAT_INCIDENT_ALERT', 'AEAT_INCIDENT_RESOLVED')
+               AND STATUS = 'PENDING'
              ORDER BY ID LIMIT " . $limit
         );
         if (!$stmt instanceof \PDOStatement) {
@@ -200,6 +201,213 @@ final class AeatIncidentMailNotifier
         ), 'results' => $results, 'send_real' => $sendReal];
     }
 
+
+    /**
+     * A real RESOLVE journal action is the source for a second, separately
+     * idempotent notice. Never mistake the administrative closure of an
+     * incident for an AEAT acceptance receipt.
+     */
+    public function planResolvedBatch(int $limit = 25, bool $dryRun = true): array
+    {
+        self::limit($limit);
+        if ($this->db->inTransaction()) {
+            throw new \LogicException('AEAT resolution mail requires committed journal evidence');
+        }
+        $stmt = $this->db->query(
+            "SELECT a.UUID_ACTION
+             FROM sif_incident_action a
+             JOIN errors_verifactu i ON i.ID = a.INCIDENT_ID
+             WHERE a.ACTION_TYPE = 'RESOLVE' AND a.NEW_STATUS = 'RESOLVED'
+               AND i.ESTAT = 'RESOLVED'
+               AND i.RESOURCE_TYPE = 'FISCAL_QUEUE'
+               AND (
+                 NOT EXISTS (
+                   SELECT 1 FROM notification_outbox n
+                   WHERE n.IDEMPOTENCY_KEY =
+                     CONCAT('AEAT_MAIL_RESOLVED:', a.UUID_ACTION, ':SUPORT')
+                 )
+                 OR NOT EXISTS (
+                   SELECT 1 FROM notification_outbox n
+                   WHERE n.IDEMPOTENCY_KEY =
+                     CONCAT('AEAT_MAIL_RESOLVED:', a.UUID_ACTION, ':SECRETARIA')
+                 )
+               )
+             ORDER BY a.ID LIMIT " . $limit
+        );
+        if (!$stmt instanceof \PDOStatement) {
+            throw new \RuntimeException('AEAT resolution selection unavailable');
+        }
+        $actionUuids = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertFetch($stmt, $actionUuids);
+        $results = [];
+        foreach ($actionUuids as $uuid) {
+            try {
+                $closure = $this->verifiedResolution((string) $uuid);
+                if (!$dryRun && !$this->db->beginTransaction()) {
+                    throw new \RuntimeException('AEAT resolution mail transaction could not begin');
+                }
+                try {
+                    foreach (self::RECIPIENTS as $role => $email) {
+                        if (!$dryRun) {
+                            $this->outbox->enqueue(
+                                $this->db, $this->resolutionOutbox($closure, $role, $email)
+                            );
+                        }
+                    }
+                    if (!$dryRun && !$this->db->commit()) {
+                        throw new \RuntimeException('AEAT resolution mail commit not acknowledged');
+                    }
+                    $results[] = ['action_uuid' => (string) $uuid,
+                        'status' => $dryRun ? 'READY' : 'QUEUED'];
+                } catch (\Throwable $exception) {
+                    if ($this->db->inTransaction()) {
+                        $this->db->rollBack();
+                    }
+                    throw $exception;
+                }
+            } catch (\Throwable) {
+                $results[] = ['action_uuid' => (string) $uuid, 'status' => 'REVIEW_REQUIRED'];
+                break;
+            }
+        }
+        return ['ok' => !in_array('REVIEW_REQUIRED', array_column($results, 'status'), true),
+            'dry_run' => $dryRun, 'results' => $results];
+    }
+
+    private function verifiedResolution(string $uuid): array
+    {
+        if (preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iD', $uuid) !== 1) {
+            throw new \RuntimeException('Invalid AEAT resolution identity');
+        }
+        $stmt = $this->db->prepare(
+            "SELECT a.*, i.UUID_INCIDENT AS INCIDENT_UUID, i.UUID_FACTURA AS INCIDENT_INVOICE,
+                    i.RESOURCE_TYPE, i.RESOURCE_ID, i.REASON_CODE AS INCIDENT_REASON,
+                    i.ESTAT AS INCIDENT_STATUS, i.TIPUS_INCIDENCIA
+             FROM sif_incident_action a
+             JOIN errors_verifactu i ON i.ID = a.INCIDENT_ID
+             WHERE a.UUID_ACTION = ? AND a.ACTION_TYPE = 'RESOLVE'
+               AND a.NEW_STATUS = 'RESOLVED'"
+        );
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute([$uuid])) {
+            throw new \RuntimeException('AEAT resolution lookup failed');
+        }
+        $action = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($action) || $action['INCIDENT_STATUS'] !== 'RESOLVED'
+            || $action['RESOURCE_TYPE'] !== 'FISCAL_QUEUE'
+            || !\Prisma\Sif\Repository\IncidentActionRepository::hasIntactPayload($action)
+            || preg_match('/^[1-9][0-9]*$/D', (string) $action['RESOURCE_ID']) !== 1) {
+            throw new \RuntimeException('AEAT resolution journal is not intact or current');
+        }
+        $events = $this->db->prepare(
+            "SELECT UUID_OPERATIONAL_EVENT FROM operational_event
+             WHERE OPERATION_TYPE = 'AEAT_OPERATIONAL_ALERT'
+               AND SOURCE_TYPE = 'FISCAL_QUEUE' AND STATUS = 'PENDING'
+               AND SOURCE_ID = ? AND UUID_FACTURA = ? AND REASON_CODE = ?
+             ORDER BY ID LIMIT 3"
+        );
+        if (!$events instanceof \PDOStatement
+            || !$events->execute([
+                (string) $action['RESOURCE_ID'],
+                (string) $action['INCIDENT_INVOICE'],
+                (string) $action['INCIDENT_REASON'],
+            ])) {
+            throw new \RuntimeException('AEAT resolution source event lookup failed');
+        }
+        $uuids = $events->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertFetch($events, $uuids);
+        $match = null;
+        foreach ($uuids as $eventUuid) {
+            $event = $this->verifiedEvent((string) $eventUuid);
+            if ($event['UUID_INCIDENT'] === $action['INCIDENT_UUID']) {
+                if ($match !== null) {
+                    throw new \RuntimeException('Multiple original AEAT incident events');
+                }
+                $match = $event;
+            }
+        }
+        if ($match === null) {
+            throw new \RuntimeException('Resolution is not tied to an original AEAT alert');
+        }
+        return ['action_uuid' => (string) $action['UUID_ACTION'],
+            'incident_uuid' => (string) $action['INCIDENT_UUID'],
+            'invoice_number' => (string) $match['NUM_VISIBLE'],
+            'uuid_factura' => (string) $action['INCIDENT_INVOICE'],
+            'resolved_at' => (string) $action['CREATED_AT'],
+            'correlation_id' => (string) $action['CORRELATION_ID']];
+    }
+
+    private function resolutionOutbox(array $closure, string $role, string $email): array
+    {
+        return [
+            'idempotency_key' => 'AEAT_MAIL_RESOLVED:' . $closure['action_uuid'] . ':' . $role,
+            'template_code' => 'AEAT_INCIDENT_RESOLVED',
+            'template_version' => '1',
+            'recipient_type' => 'INTERNAL_STAFF',
+            'recipient_hash' => hash('sha256', $email),
+            'payload' => [
+                'action_uuid' => $closure['action_uuid'],
+                'incident_uuid' => $closure['incident_uuid'],
+                'invoice_number' => $closure['invoice_number'],
+                'resolved_at' => $closure['resolved_at'],
+                'role' => $role,
+                'environment' => $this->environment,
+            ],
+            'uuid_factura' => $closure['uuid_factura'],
+            'correlation_id' => $closure['correlation_id'],
+        ];
+    }
+
+    private function renderResolutionVerified(array $row): array
+    {
+        if (($row['TEMPLATE_VERSION'] ?? null) !== '1'
+            || ($row['RECIPIENT_TYPE'] ?? null) !== 'INTERNAL_STAFF') {
+            throw new \RuntimeException('AEAT resolution mail template mismatch');
+        }
+        $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true);
+        if (!is_array($payload)
+            || !is_string($payload['action_uuid'] ?? null)
+            || !is_string($payload['role'] ?? null)
+            || !isset(self::RECIPIENTS[$payload['role']])) {
+            throw new \RuntimeException('Invalid AEAT resolution payload');
+        }
+        $closure = $this->verifiedResolution($payload['action_uuid']);
+        $email = self::RECIPIENTS[$payload['role']];
+        $expected = $this->resolutionOutbox($closure, $payload['role'], $email);
+        if ($payload != $expected['payload']
+            || (string) ($row['IDEMPOTENCY_KEY'] ?? '') !== $expected['idempotency_key']
+            || (string) ($row['RECIPIENT_HASH'] ?? '') !== $expected['recipient_hash']
+            || (string) ($row['UUID_FACTURA'] ?? '') !== $expected['uuid_factura']
+            || (string) ($row['CORRELATION_ID'] ?? '') !== $expected['correlation_id']) {
+            throw new \RuntimeException('AEAT resolution mail does not match journal');
+        }
+        $environment = strtoupper($this->environment === 'development' ? 'DEV'
+            : ($this->environment === 'preproduction' ? 'PRE'
+            : ($this->environment === 'production' ? 'PROD' : 'TEST')));
+        $body = implode("\n", [
+            "La incidència AEAT consta RESOLTA al SIF.",
+            '',
+            'Entorn: ' . $environment,
+            'Factura: ' . $closure['invoice_number'],
+            'Incidència: ' . $closure['incident_uuid'],
+            'Acció de resolució: ' . $closure['action_uuid'],
+            'Data del tancament: ' . $closure['resolved_at'],
+            '',
+            "El tancament administratiu de la incidència no acredita per si sol",
+            "l'acceptació del registre per l'AEAT; cal consultar-ne l'estat fiscal.",
+        ]);
+        return [
+            'to' => $email,
+            'subject' => '[SIF][' . $environment . '] Incidència AEAT resolta — Factura '
+                . $closure['invoice_number'],
+            'text' => $body,
+            'html' => '<!doctype html><html lang="ca"><body style="font:15px/1.6 Arial,Helvetica,sans-serif;">'
+                . nl2br(htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
+                . '</body></html>',
+            'attachments' => [],
+            'reply_to' => self::RECIPIENTS['SUPORT'],
+        ];
+    }
+
     private function messageForOutbox(array $event, string $role, string $email): array
     {
         return [
@@ -231,6 +439,9 @@ final class AeatIncidentMailNotifier
 
     private function renderVerified(array $row): array
     {
+        if (($row['TEMPLATE_CODE'] ?? null) === 'AEAT_INCIDENT_RESOLVED') {
+            return $this->renderResolutionVerified($row);
+        }
         if (($row['TEMPLATE_CODE'] ?? null) !== self::TEMPLATE
             || ($row['TEMPLATE_VERSION'] ?? null) !== '1'
             || ($row['RECIPIENT_TYPE'] ?? null) !== 'INTERNAL_STAFF') {
@@ -333,7 +544,8 @@ final class AeatIncidentMailNotifier
             throw new \RuntimeException('AEAT alert hash mismatch');
         }
         $related = $this->db->prepare(
-            'SELECT i.ID AS INCIDENT_ID, i.UUID_INCIDENT, i.TIPUS_INCIDENCIA, i.REASON_CODE
+            'SELECT i.ID AS INCIDENT_ID, i.UUID_INCIDENT, i.UUID_FACTURA AS INCIDENT_INVOICE,
+                    i.TIPUS_INCIDENCIA, i.REASON_CODE
                     AS INCIDENT_REASON, i.ESTAT AS INCIDENT_STATUS,
                     q.ID AS QUEUE_ID, q.UUID_FACTURA AS QUEUE_UUID,
                     f.NUM_VISIBLE
@@ -353,6 +565,7 @@ final class AeatIncidentMailNotifier
             || (string) $relation['TIPUS_INCIDENCIA'] !== $snapshot['type']
             || (string) $relation['INCIDENT_REASON'] !== (string) $event['REASON_CODE']
             || (string) $relation['QUEUE_UUID'] !== (string) $event['UUID_FACTURA']
+            || (string) $relation['INCIDENT_INVOICE'] !== (string) $event['UUID_FACTURA']
             || (string) $event['UUID_FACTURA'] === ''
             || (string) $relation['NUM_VISIBLE'] === '') {
             throw new \RuntimeException('AEAT alert does not match its fiscal incident');
