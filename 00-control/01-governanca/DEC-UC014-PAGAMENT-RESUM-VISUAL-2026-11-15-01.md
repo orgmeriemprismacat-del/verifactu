@@ -29,7 +29,7 @@ La presentació ha de seguir colors, tipografia i composició de PrisMa, amb dis
 - **Implementació candidata original:** [PR #1791](https://github.com/orgmeriemprismacat-del/verifactu/pull/1791), desfasada respecte de `main`; la integració revisada es basa en `main` i copia només els fitxers afectats, sense portar-hi altres commits antics.
 - **Codi:** `web/app/PagamentCursAutomatic.php`, `web/app/templates/vistes/paginaPagaments/curs.php`, `web/public/css1619773569/pagamentInscripcio.min.css`, `web/public/js1619773569/mostrarPagamentAutomatic.min.js`, `web/public/pagina_pagament_automatic.php` i miralls equivalents `sif/private/checkout-release/`; hashes de `release-manifest.json`.
 - **DOCUMENTAT:** aquest acord i l'índex canònic.
-- **IMPLEMENTAT:** codi versionat a la branca de reconciliació; la integració efectiva a `main` només quan la PR es fusioni.
+- **IMPLEMENTAT:** integrat a `main` mitjançant la [PR #1809](https://github.com/orgmeriemprismacat-del/verifactu/pull/1809), merge `5a8c8747e1ae2646166c69e24112b9b6422b006a`. PR #1791 ha quedat superada.
 - **PROVAT:** comprovacions estàtiques de paritat, placeholders i manifest; la sintaxi PHP/JS amb eines natives només es pot acreditar quan s'executi.
 - **VERIFICAT:** pendent d'inspecció real mòbil/escriptori, càrrega de recursos, curs complet/fraccionat, imports, OTP i regressions.
 - **DESPLEGAT:** pendent de publicació FTP de WEB/PAY-DEV; el merge a `main` no equival a desplegament al hosting.
