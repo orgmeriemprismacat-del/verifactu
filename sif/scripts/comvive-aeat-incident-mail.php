@@ -70,20 +70,25 @@ try {
         $environment
     );
     $plan = $worker->planBatch(25, $dryRun);
-    $send = $plan['ok'] ? $worker->deliverBatch(50, !$dryRun)
+    $closures = $plan['ok'] ? $worker->planResolvedBatch(25, $dryRun)
+        : ['ok' => false, 'results' => []];
+    $send = $plan['ok'] && $closures['ok']
+        ? $worker->deliverBatch(100, !$dryRun)
         : ['ok' => false, 'results' => []];
 
     // Operational machine output only. Never echo SMTP errors, recipient
     // addresses, certificates, XML, invoice payloads or credentials.
     echo json_encode([
-        'ok' => ($plan['ok'] && $send['ok']),
+        'ok' => ($plan['ok'] && $closures['ok'] && $send['ok']),
         'mode' => $dryRun ? 'DRY_RUN' : 'SMTP',
         'planned' => count($plan['results']),
+        'resolved_planned' => count($closures['results']),
         'delivery_checked' => count($send['results']),
         'plan' => $plan['results'],
+        'resolutions' => $closures['results'],
         'delivery' => $send['results'],
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
-    exit($plan['ok'] && $send['ok'] ? 0 : 1);
+    exit($plan['ok'] && $closures['ok'] && $send['ok'] ? 0 : 1);
 } catch (\Throwable) {
     fwrite(STDERR, "AEAT_INCIDENT_MAIL_WORKER_BLOCKED_CHECK_PRIVATE_EVIDENCE\n");
     exit(1);
