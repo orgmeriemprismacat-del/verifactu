@@ -130,6 +130,22 @@
 #content-page #payment-link-admin .payment-link-status:empty{
   display:none;
 }
+/* Match the red error and green success alerts used in the authenticated Intranet. */
+#content-page #payment-link-admin .payment-link-status[data-state="error"]{
+  border-left-color:var(--red1,#b94040);
+  background:#fff0ee;
+  color:#942f27;
+}
+#content-page #payment-link-admin .payment-link-status[data-state="success"]{
+  border-left-color:#32845b;
+  background:#e9f8ef;
+  color:#185c3a;
+}
+#content-page #payment-link-admin .payment-link-status[data-state="info"]{
+  border-left-color:var(--blauPrisma,#496baa);
+  background:var(--lightBlue1,#eef4fa);
+  color:var(--blauFosc2,#22488c);
+}
 #content-page #payment-link-admin .payment-link-divider{
   max-width:95%;
   margin:1.6rem auto 1.2rem;
