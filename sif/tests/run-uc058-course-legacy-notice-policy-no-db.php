@@ -75,6 +75,22 @@ $assert(Policy::createdAfterCutoff('2026-11-11 00:00:01.000000','2026-11-11 00:0
     && !Policy::createdAfterCutoff('2026-11-10 23:59:59','2026-11-11 00:00:00')
     && !Policy::createdAfterCutoff('not-a-timestamp','2026-11-11 00:00:00'),
     'frozen event timestamps cannot predate the migration cutoff');
+// Only a final signed bank denial is eligible for the denied-email path.
+$assert(Policy::isFinalPaymentDenialCode('0190')
+    && Policy::isFinalPaymentDenialCode('0101')
+    && Policy::isFinalPaymentDenialCode('9754')
+    && Policy::isFinalPaymentDenialCode('9915'),
+    'Final card/issuer refusal, authentication refusal or holder cancellation qualifies');
+$assert(!Policy::isFinalPaymentDenialCode('0000')
+    && !Policy::isFinalPaymentDenialCode('9997')
+    && !Policy::isFinalPaymentDenialCode('9998')
+    && !Policy::isFinalPaymentDenialCode('9999')
+    && !Policy::isFinalPaymentDenialCode('8210')
+    && !Policy::isFinalPaymentDenialCode('8220')
+    && !Policy::isFinalPaymentDenialCode('0904')
+    && !Policy::isFinalPaymentDenialCode('0400')
+    && !Policy::isFinalPaymentDenialCode('abcd'),
+    'No denied mail for accepted, intermediate, technical or non-payment responses');
 $blocked=static function (callable $fn,string $label) use ($assert): void {
     try {$fn();} catch(SifException) {$assert(true,$label);return;}
     throw new RuntimeException('Expected refusal: '.$label);
