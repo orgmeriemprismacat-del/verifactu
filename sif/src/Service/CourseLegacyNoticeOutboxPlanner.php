@@ -193,6 +193,80 @@ final class CourseLegacyNoticeOutboxPlanner
         return $counts;
     }
 
+    /**
+     * Fast path for one already-committed, signed CURS bank refusal.
+     * Does no SMTP and touches no Redsys/CHARGE/fiscal state. The ordinary
+     * Comvive planner remains the durable recovery path if the HTTP worker
+     * terminates after acknowledging Redsys.
+     *
+     * @return list<string> UUID_NOTIFICATION for the buyer and archive only.
+     */
+    public function enqueueDeniedAfterCommit(\PDO $sif, string $order, string $startAt): array
+    {
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') !== '1'
+            || $sif->inTransaction()
+            || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || !CourseLegacyNoticePolicy::validCutoff($startAt)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1) {
+            throw SifException::forbidden('Immediate course denial notice requires an approved DEV cutoff');
+        }
+        $schema = $sif->query('SELECT DATABASE()');
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== 'sif_dev') {
+            throw SifException::forbidden('Immediate denial notice requires sif_dev');
+        }
+        $found = $this->rows($sif,
+            "SELECT n.ID AS BANK_ID, n.DS_ORDER, n.STATUS AS BANK_STATUS,
+                    n.RESPONSE_CODE, n.SIGNATURE_VALID, n.IMPORT AS BANK_AMOUNT,
+                    i.SOURCE_ID, i.IDPAG, i.SNAPSHOT_JSON, i.EXPECTED_AMOUNT
+             FROM redsys_notifications n
+             JOIN redsys_payment_intent i ON i.DS_ORDER = n.DS_ORDER
+                 AND BINARY i.DS_ORDER = BINARY n.DS_ORDER
+             WHERE n.DS_ORDER = ? AND BINARY n.DS_ORDER = BINARY ?
+               AND i.SOURCE_TYPE = 'CURS' AND i.CREATED_AT >= ?
+               AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
+               AND (CAST(n.RESPONSE_CODE AS UNSIGNED) BETWEEN 101 AND 299
+                    OR n.RESPONSE_CODE IN ('9754', '9915'))
+               AND NOT EXISTS (
+                   SELECT 1 FROM payment_transaction p WHERE p.DS_ORDER = n.DS_ORDER
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM course_payment_fiscal_link l WHERE l.DS_ORDER = n.DS_ORDER
+               )
+             LIMIT 2", [$order, $order, $startAt]);
+        if ($found === []) {
+            return [];
+        }
+        if (count($found) !== 1) {
+            throw SifException::conflict('Immediate denied bank receipt is ambiguous');
+        }
+        $snapshot = $this->assertDenied($found[0]);
+        // Only the two explicitly requested notifications are dispatched
+        // immediately. Gestio is still covered by the normal legacy planner.
+        $messages = $this->messages($order, 'DENIED', [
+            'COURSE_TPV_DENEGAT_COMPRADOR',
+            'COURSE_TPV_DENEGAT_RESGUARD',
+        ], $snapshot, ['source_bank_id' => (int) $found[0]['BANK_ID']]);
+        $counts = ['eligible_messages' => 0, 'enqueued' => 0, 'reused' => 0];
+        $this->stage($sif, $messages, true, $counts);
+        $uuids = [];
+        foreach ($messages as $message) {
+            $saved = $this->outbox->findByIdempotencyKey(
+                $sif, (string) $message['idempotency_key']
+            );
+            if (!is_array($saved)
+                || ($saved['TEMPLATE_CODE'] ?? null) !== $message['template_code']
+                || !is_string($saved['UUID_NOTIFICATION'] ?? null)
+                || !\Prisma\Sif\Service\PrivatePaymentNotificationWorker::validNotificationUuid(
+                    $saved['UUID_NOTIFICATION']
+                )) {
+                throw SifException::unavailable('Immediate denied notice outbox identity unavailable');
+            }
+            $uuids[] = $saved['UUID_NOTIFICATION'];
+        }
+        return $uuids;
+    }
+
     /** @return array{0:array,1:array} */
     private function assertAccepted(\PDO $sif, array $row): array
     {
