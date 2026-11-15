@@ -32,6 +32,9 @@ $httpRequest = [
     'REQUEST_URI' => '/facturacio/gestio-pagaments/anullar-enllac-pagament/',
 ];
 $ajax = $read('app/ajax/facturacio/sifBloquejarEnllacPagament.php');
+$csrfPolicy = $read('app/IntranetPaymentLinkCsrf.php');
+$failurePolicy = $read('app/IntranetPaymentLinkFailure.php');
+$service = $read('app/SifPaymentLinkAdminService.php');
 $js = $read('public/js/sif-payment-link-admin.js');
 $css = $read('public/css/sif-payment-link-admin.css');
 
@@ -65,9 +68,48 @@ $assertions = [
     'legacy payment link feature flag absent on main page' => !str_contains($privatePage, "getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')"),
     'exact route ACL read' => str_contains($auth, 'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats'),
     'AJAX rechecks ACL' => str_contains($ajax, 'IntranetPaymentLinkAuthorization::open()'),
-    'AJAX rechecks CSRF' => str_contains($ajax, 'hash_equals($csrfSession, $csrfHeader)'),
+    'AJAX rechecks CSRF after session and origin' => str_contains($ajax, 'IntranetPaymentLinkCsrf::rejectionReason(')
+        && strpos($ajax, 'IntranetPaymentLinkAuthorization::assertSameOrigin()')
+            < strpos($ajax, 'IntranetPaymentLinkCsrf::rejectionReason(')
+        && strpos($ajax, 'IntranetPaymentLinkCsrf::rejectionReason(')
+            < strpos($ajax, 'new SifPaymentLinkAdminService()'),
+    'CSRF is issued from same session policy' => str_contains($privatePage, 'IntranetPaymentLinkCsrf::issue()')
+        && str_contains($csrfPolicy, "public const SESSION_KEY = 'csrf_sif_link_admin'"),
+    'dual transport with strict matching' => str_contains($js, 'csrf_token: csrf')
+        && str_contains($js, "'X-CSRF-Token': csrf")
+        && str_contains($ajax, 'IntranetPaymentLinkCsrf::BODY_KEY')
+        && str_contains($csrfPolicy, 'hash_equals($expected, $header)')
+        && str_contains($csrfPolicy, 'hash_equals($expected, $body)'),
+    'CSRF errors are distinguishable with no automatic mutation retry' =>
+        str_contains($ajax, "INTRA_PAYMENT_LINK_CSRF_DENIED reason=")
+        && str_contains($js, "INTRA_PAYMENT_LINK_CSRF_INVALID")
+        && str_contains($js, 'Never silently retry a fiscal action.'),
     'JS preflight matches both identifiers' => str_contains($js, 'preview_original_course_link')
         && str_contains($js, 'idpag: data.idpag'),
+    'red errors match the Intranet look' => str_contains($css, '.payment-link-status[data-state="error"]')
+        && str_contains($css, 'background:#fff0ee')
+        && str_contains($css, 'color:#942f27'),
+    'success alerts stay green and information blue' =>
+        str_contains($css, '.payment-link-status[data-state="success"]')
+        && str_contains($css, '.payment-link-status[data-state="info"]'),
+    'all status messages use safe text and explicit status' =>
+        str_contains($js, "node.textContent = message;")
+        && str_contains($js, "node.dataset.state = state;")
+        && str_contains($js, "state === 'error' ? 'alert' : 'status'")
+        && !str_contains($js, 'previewText.textContent =')
+        && !str_contains($js, 'resultText.textContent ='),
+    '503 is not always a SIF outage' =>
+        str_contains($ajax, 'INTRA_PAYMENT_LINK_ACTION_FAILURE ref=')
+        && str_contains($ajax, 'IntranetPaymentLinkFailure::publicMessage(')
+        && str_contains($failurePolicy, "'INTRANET_RUNTIME_UNAVAILABLE'")
+        && !str_contains($js, "'El servei SIF no està disponible.'"),
+    'upstream SIF status trace and 503 propagation' =>
+        str_contains($service, 'INTRA_PAYMENT_LINK_SIF_PREVIEW_REJECTED http=')
+        && str_contains($service, 'INTRA_PAYMENT_LINK_SIF_BLOCK_REJECTED http=')
+        && str_contains($service, '$http >= 500 ? 503 : 409'),
+    'unsafe 503 diagnostics never shown by browser' =>
+        str_contains($js, 'const safeReference =')
+        && str_contains($js, 'Comprova l’estat abans de repetir l’operació.'),
     'CSS scoped' => str_contains($css, '#payment-link-admin'),
     'PrisMa card headers and bodies' => substr_count($privatePage, 'class="card card-blau mt-5') === 2
         && substr_count($privatePage, 'class="card-body px-2 px-md-4 py-3 w-100"') === 2

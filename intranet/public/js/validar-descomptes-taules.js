@@ -821,7 +821,7 @@
 
     async function grantCaseAccess(row) {
         if (row.busy || !row.canManageCaseAccess || !row.needsCaseAccess || !uuidPattern.test(row.validation)) return;
-        if (!window.confirm('Habilitar el teu accés a aquest expedient durant 24 hores per revisar-lo i completar-ne la validació?')) return;
+        if (!window.confirm('Habilitar el teu accés a aquest expedient durant 96 hores (4 dies) per revisar-lo i completar-ne la validació?')) return;
         row.busy=true;refreshRow(row);
         try {
             const result=await post('/ajax/alumnes/manageSensitiveDiscountGrants.php',{

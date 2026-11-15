@@ -9,7 +9,7 @@ $textSubv = '';
 $textPagament = '';
 if ( $tipusCurs == 'S' )
    $textSubv = "<p><strong>Preu:</strong> Subvencionat</p>";
-else {
+else if (!isset($mostrarEnllacPagament) || $mostrarEnllacPagament) {
    $textPagament = "
       <p><strong>IDPAG:</strong> [IDPAG_PAY]</p>
       <p><strong>URL pagament:</strong> [URL_PAGAMENT]</p>

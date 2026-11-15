@@ -25,7 +25,7 @@ $inscripcions = Uc020bDocumentReadyNotifier::message($row, 'INSCRIPCIONS');
 
 $check(str_contains($student, 'Benvolgut/da Fictici,'), 'original personalized greeting');
 $check(str_contains($student, 'Neuroeducació i aprenentatge'), 'canonical course title');
-$check(str_contains($student, '11/11/2026 – 17/12/2026'), 'correct edition dates');
+$check(str_contains($student, 'de l\'11 de novembre al 17 de desembre del 2026'), 'correct edition dates');
 $check(str_contains($student, 'background-color:#e8ecf5'), 'original details box');
 $check(str_contains($student, 'Un cop confirmat, acabarem el procés de reserva'), 'original pending-discount template');
 $check(str_contains($student, 'Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres'), 'original mail closing');
@@ -92,4 +92,61 @@ try {
 } catch (InvalidArgumentException) {
     ++$checks;
 }
+// Full original WEB registration data is available only on new receipts.
+// Verify both legacy placeholders and the strict no-early-payment constraint.
+$complete=$row+[
+    'DNI'=>'12345678Z','ADRECA'=>'Carrer Major 3','Codi_Postal'=>'08001',
+    'TELEFON'=>'600000000','PERFIL'=>'Docent',
+    'TITULACIO'=>'Magisteri','CONEGUT'=>'Cercador',
+    'INSC_MAILING'=>'X','GROSS_AMOUNT'=>'100.00','NET_AMOUNT'=>'80.00',
+    'COMENTARIS'=>'Pregunta d’inscripció','POBLACIO'=>'Barcelona','DATA_INSC'=>'2026-11-11 09:10:11',
+];
+$originalStudent=Uc020bDocumentReadyNotifier::message($complete,'STUDENT');
+$originalSecretaria=Uc020bDocumentReadyNotifier::message($complete,'SECRETARIA');
+$originalAdmin=Uc020bDocumentReadyNotifier::message($complete,'INSCRIPCIONS');
+$jasomPending=$complete;
+$jasomPending['CURS']='JASOM';
+$jasomAdmin=Uc020bDocumentReadyNotifier::message($jasomPending,'INSCRIPCIONS');
+$check(str_contains($jasomAdmin,'Novell:</strong> no'),
+    'original JASOM internal mail records the explicit no-novice selection');
+
+$check(str_contains($originalStudent,'de l\'11 de novembre al 17 de desembre del 2026'),
+    'original Catalan long date as in legacy WEB mail');
+$check(str_contains($originalStudent,'NIF/NIE/passaport:')
+    && str_contains($originalStudent,'12345678Z')
+    && str_contains($originalStudent,'100.00 euros')
+    && str_contains($originalStudent,'80.00 euros'), 'original student details and authoritative provisional quote');
+$check(str_contains($originalSecretaria,'Referència interna:')
+    && str_contains($originalSecretaria,'12345678Z'), 'secretaria receives original detailed template');
+$check(str_contains($originalAdmin,'Comentaris:')
+    && str_contains($originalAdmin,'Pregunta d’inscripció')
+    && str_contains($originalAdmin,'Codi postal')===false, 'Inscripcions uses original summary');
+foreach ([$originalStudent,$originalSecretaria,$originalAdmin] as $body) {
+    $check(!str_contains($body,'[NOM_ALUMNE]')
+        && !str_contains($body,'[TEXT_DADES_ALUMNECURS]')
+        && !str_contains($body,'[URL_PAGAMENT]'), 'all original placeholders rendered');
+    $check(!str_contains($body,'IDPAG:')
+        && !str_contains($body,'URL pagament:')
+        && !str_contains($body,'https://pay-dev.prisma.cat/'), 'no early payment link');
+}
+require_once dirname(__DIR__).'/app/Template.php';
+$tpl=new Template();
+$originalAdminTemplate=$tpl->getTemplate_Inscripcions_EnviamentInscripcioShort(
+    'C','COURSE','','','Yes',5,'No'
+);
+$pendingAdminTemplate=$tpl->getTemplate_Inscripcions_EnviamentInscripcioShort(
+    'C','COURSE','','','Yes',5,'No',false
+);
+$check(str_contains($originalAdminTemplate,'IDPAG:') && str_contains($originalAdminTemplate,'URL pagament:'),
+    'existing ordinary enrollment template retains links');
+$check(!str_contains($pendingAdminTemplate,'IDPAG:')
+    && !str_contains($pendingAdminTemplate,'URL pagament:'),
+    'pending mode omits URL and IDPAG');
+$maliciousComplete=$complete;
+$maliciousComplete['COMENTARIS']='<img src=x onerror=alert(1)>';
+$maliciousComplete['ADRECA']='<script>alert(1)</script>';
+$escapedAdmin=Uc020bDocumentReadyNotifier::message($maliciousComplete,'INSCRIPCIONS');
+$check(!str_contains($escapedAdmin,'<img')
+    && !str_contains($escapedAdmin,'<script>'), 'internal template escapes persisted HTML');
+
 echo 'UC020b original mail privacy and template: '.$checks.' PASS / 0 FAIL (pure, no SMTP/DB)'.PHP_EOL;
