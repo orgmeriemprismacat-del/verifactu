@@ -75,4 +75,22 @@ $check(!str_contains($groupJs, 'var keyEncr')
 $check(str_contains($groupJs, 'eliminarError("import_erroni")'),
     'GRUP valid amount clears the amount error rather than the DNI error');
 
+$check(str_contains($packReader, "header('X-Prisma-Pay-Pack-Trace: '")
+    && str_contains($packReader, "PAY_PACK_CONFIRMATION_FAILURE trace="),
+    'PACK failures emit opaque HTTP and private correlation IDs');
+$check(str_contains($packReader, "'VIEW_CONSTRUCT'")
+    && str_contains($packReader, "'VIEW_RENDER'")
+    && str_contains($packReader, "'ENROLLMENT_SCOPE'"),
+    'PACK diagnostics distinguish authenticated enrollment and view construction/rendering');
+$check(str_contains($packReader, "' site=' . $site . ' line=' . $line")
+    && str_contains($packReader, "in_array($sourceName, $safeFiles, true)"),
+    'PACK exceptions disclose only allowlisted source names and integer line');
+$check(!str_contains($packReader, "error_log($error->getMessage()")
+    && !str_contains($packReader, "error_log($token"),
+    'PACK diagnostics do not record token or exception text');
+$check(str_contains($packReader, 'suport.informatic@prisma.cat')
+    && str_contains($packJs, 'suport.informatic@prisma.cat')
+    && str_contains($packJs, 'X-Prisma-Pay-Pack-Trace'),
+    'PACK browser error directs support to informatics with an opaque reference');
+
 echo 'PAY GRUP/PACK audit: ' . $checkCount . ' PASS / 0 FAIL (source only, no DB/HTTP)' . PHP_EOL;
