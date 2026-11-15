@@ -1,5 +1,7 @@
 # DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01 — Avís immediat de pagament bancari denegat
 
+> **SUPERADA PER [DEC-UC058-WORKER-DENEGATS-2026-11-15-02](DEC-UC058-WORKER-DENEGATS-2026-11-15-02.md).** La responsable ha aprovat expressament separar els avisos negatius en un worker únic CURS/PACK/GRUP. La implementació post-ACK descrita a continuació és **històrica**, s'ha retirat de la PR #1801, no és el comportament acordat ni s'ha desplegat. Es conserva només per traçabilitat.
+
 **Data:** 15/11/2026
 **Estat:** ACORDADA funcionalment per la responsable («quan el pagament registra un error ... enviar un correu directament a l'alumne i a resguard.gestio@formacio.prisma.cat»).
 **Relació:** complementa `DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01` i manté la prohibició de fer SMTP dins la transacció bancària o abans de respondre Redsys. La petició de missatge immediat preval, dins el perímetre acotat, sobre la periodicitat de correu per cron.
