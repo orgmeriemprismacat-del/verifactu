@@ -115,7 +115,7 @@
       result = await response.json();
     } catch (_) {
       throw new Error('La intranet ha retornat una resposta inesperada (HTTP ' + response.status
-        + '). No s’ha executat cap anul·lació confirmada. Revisa el registre del servidor.');
+        + '). No es pot confirmar el resultat. Comprova l’estat abans de repetir l’operació.');
     }
     if (response.status === 403 && result.error_code === 'INTRA_PAYMENT_LINK_CSRF_INVALID') {
       // The rejected POST had no effect. Never silently retry a fiscal action.
