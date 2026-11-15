@@ -75,7 +75,7 @@ foreach ($mails as $type => $mail) {
         && str_contains($html, '972 21 75 65 - 678 12 36 87')
         && str_contains($html, 'www.prisma.cat')
         && str_contains($html, 'comunicació, reproducció o distribució')
-        && str_contains($html, 'atencio.usuari@prisma.cat')
+        && str_contains($html, 'atencio.usuari@formacio.prisma.cat')
         && str_contains($html, 'Avís legal'),
         "$type restores the habitual full Prisma signature and legal footer");
     $marker = '<div style="margin:0;padding:0;text-align:left;">';

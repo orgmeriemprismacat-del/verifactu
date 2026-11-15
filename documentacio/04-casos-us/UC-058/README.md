@@ -1,5 +1,7 @@
 # UC-058 — Gestionar l'outbox de notificacions
 
+> **15/11/2026 — Presentació de confirmació CURS:** el concepte recupera el document del pagador des de la intenció Redsys immutable, el resum econòmic s'inclou dins del requadre blau, i la signatura compartida restaura `atencio.usuari@formacio.prisma.cat`. Vegeu [contracte de continguts i proves](2026-11-15-confirmacio-curs-concepte-saldo-signatura.md). El canvi és només de presentació, sense mutacions fiscals ni reemissió.
+
 > **Frontera UC-1764 (14/11/2026):** el **codi temporal de preaccés a CURS** s'envia sota demanda a PAY amb `CoursePaymentLegacySmtpProfile` i `NotificationPhpMailerTransport`, però **no** crea `notification_outbox` ni fa servir els workers postpagament d'UC-058. Tampoc envia còpia OTP al correu de resguard. Les **notificacions de cobrament confirmat** i la seva còpia obligatòria continuen pel mateix circuit UC-058, sense canvis. [Contracte OTP](../../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [proves de regressió](../UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md). Funcionalitat OTP només en branca, no activada.
 
 

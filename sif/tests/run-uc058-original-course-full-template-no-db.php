@@ -90,7 +90,11 @@ $intentSnapshot = [
         'DATAI' => '2026-12-01',
         'DATAF' => '2026-12-22',
     ],
-    'confirmed_billing' => ['name' => 'Maria', 'email' => $email],
+    'confirmed_billing' => ['name' => 'Maria', 'email' => $email, 'nif' => 'B12345678'],
+    'declared_payer' => [
+        'name' => 'Maria', 'document' => '00000000T',
+        'source' => 'PAY_CHECKOUT_DECLARED',
+    ],
 ];
 $bankFields = [
     'Ds_Order' => $dsOrder,
@@ -152,6 +156,7 @@ $check(($context['mail_details']['start_date'] ?? null) === '2026-12-01'
     'historic pending notice recovers original academic dates without outbox mutation');
 $check(($context['payment_datetime'] ?? null) === '2026-11-13 20:48:00'
     && ($context['mail_contact_email'] ?? null) === $email
+    && ($context['mail_payer_document'] ?? null) === '00000000T'
     && !isset($payload['payment_datetime'])
     && !isset($payload['mail_details']),
     'real signed Redsys time and contact only in transient render context');
@@ -173,10 +178,20 @@ $check(str_contains($html, '13/11/2026 20:48:00')
     && str_contains($text, 'A2026/002930'),
     'original order box has payment date/hour AND added fiscal invoice');
 $check(str_contains($html, 'Correu electrònic')
+    && str_contains($html, '<strong>Concepte:</strong> 00000000T | ' . $title)
+    && !str_contains($html, '<strong>Concepte:</strong> B12345678')
     && str_contains($html, $email)
     && str_contains($html, 'N. de comanda')
     && str_contains($html, 'Resultat'),
-    'original order fields and verified payer address');
+    'original order fields, frozen payer document and verified billing address');
+$check(str_contains($html, 'Estat del pagament de la matrícula')
+    && str_contains($html, 'Preu total')
+    && str_contains($html, 'Ja pagat')
+    && str_contains($html, 'Pendent de pagar')
+    && str_contains($html, '100 % del curs pagat')
+    && !str_contains(substr($html, 0, strpos($html, 'background:#e8ecf5')), 'A data d’aquest cobrament')
+    && str_contains($text, 'Import d’aquest cobrament:'),
+    'full course payment and balance only inside the original blue box');
 $check(str_contains($mail['subject'], 'Confirmació matrícula ')
     && str_contains($mail['subject'], $title)
     && str_contains($mail['subject'], $dsOrder)
@@ -221,6 +236,34 @@ $mustReject(static fn () => $resolve($bad));
 $bad = $rows;
 $bad['charge'][0]['ESTAT'] = 'REJECTED';
 $mustReject(static fn () => $resolve($bad));
+
+// A historic signed checkout without declared_payer cannot authorize a
+// guessed academic or fiscal DNI in the payment concept.
+$withoutPayer = $intentSnapshot;
+unset($withoutPayer['declared_payer']);
+$historicPayer = $rows;
+$historicPayer['intent'][0]['SNAPSHOT_JSON'] = json_encode(
+    $withoutPayer, JSON_THROW_ON_ERROR
+);
+$generic = $resolve($historicPayer);
+$genericMail = OriginalPaymentMailTemplate::course($generic, 'Maria');
+$check(!isset($generic['mail_payer_document'])
+    && str_contains($genericMail['html'], '<strong>Concepte:</strong> Matrícula del curs ')
+    && !str_contains($genericMail['html'], 'B12345678 | '),
+    'historical intent without payer does not invent the fiscal/academic DNI');
+$invalidPayer = $rows;
+$badSnapshot = $intentSnapshot;
+$badSnapshot['declared_payer']['document'] = '<script>';
+$invalidPayer['intent'][0]['SNAPSHOT_JSON'] = json_encode(
+    $badSnapshot, JSON_THROW_ON_ERROR
+);
+$mustReject(static fn () => $resolve($invalidPayer));
+$badSnapshot['declared_payer']['document'] = '00000000T';
+$badSnapshot['declared_payer']['source'] = 'WEB_EDITABLE';
+$invalidPayer['intent'][0]['SNAPSHOT_JSON'] = json_encode(
+    $badSnapshot, JSON_THROW_ON_ERROR
+);
+$mustReject(static fn () => $resolve($invalidPayer));
 
 // A historical PAID/ACCEPTED receipt may have no academic DATAI/DATAF
 // in the original SIF intent. Date absence must not suppress a verified

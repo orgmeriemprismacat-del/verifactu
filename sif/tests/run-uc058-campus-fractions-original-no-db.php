@@ -188,7 +188,9 @@ $check(is_string($decoded) && strlen($decoded) > 48
 
 $mail = OriginalPaymentMailTemplate::course($prepared, 'Pere');
 $check(str_contains($mail['html'], 'Pendent de pagar')
-    && str_contains($mail['html'], '80.00 € de 100.00 €')
+    && str_contains($mail['html'], '80,00 €')
+    && str_contains($mail['html'], '100,00 €')
+    && str_contains($mail['html'], '20 % del curs pagat')
     && str_contains($mail['html'], 'Et recordem l’enllaç per fer els')
     && str_contains($mail['html'], 'https://pay-dev.prisma.cat/pagament/#')
     && str_contains($mail['text'], $url),
