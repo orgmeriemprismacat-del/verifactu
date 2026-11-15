@@ -58,35 +58,109 @@ final class OriginalPaymentMailTemplate
             : ($status === 'PAID'
                 ? 'A data d’aquest cobrament el curs està pagat en la seva totalitat.'
                 : 'A data d’aquest cobrament estan pagats '
-                    . ($paidCumulative === '' ? $amount : $paidCumulative) . ' €'
+                    . self::displayMoney($paidCumulative === '' ? $amount : $paidCumulative) . ' €'
                     . ($contractTotal === '' ? ' de matrícula.'
-                        : ' del total del curs que són ' . $contractTotal . ' €.'));
+                        : ' del total del curs que són ' . self::displayMoney($contractTotal) . ' €.'));
 
         // Keep the literal original introductory wording, not a generic
         // replacement about receiving a receipt. Academic dates are hydrated
         // from the signed, immutable intent by CoursePaymentMailEvidence.
         $htmlIntro = 'Hem rebut correctament el pagament de la matrícula del curs '
             . '<strong style="color:#496baa">' . self::esc($course)
-            . '</strong>' . $whenHtml . '. ' . self::esc($balance);
+            . '</strong>' . $whenHtml . '.';
         $textIntro = 'Hem rebut correctament el pagament de la matrícula del curs '
-            . $course . $whenText . '. ' . $balance;
+            . $course . $whenText . '.';
 
         // Same fields and sequence as the original
         // original/web/templates/dades/pagaments/dadesComanda.php; only the
         // fiscal invoice number is added, never substituted for payment time.
+        // The original WEB concept was payer-document | course title, not
+        // invoice-recipient NIF. The document arrives transiently from the
+        // verified, frozen Redsys checkout intent (never mutable WEB).
+        $payerDocument = self::plain($payload['mail_payer_document'] ?? null);
+        if ($payerDocument !== ''
+            && preg_match('/^[A-Z0-9.\\/\\- ]{3,30}$/D', $payerDocument) !== 1) {
+            throw new \InvalidArgumentException('Unverified course mail payer document');
+        }
+        $concept = $payerDocument === ''
+            ? 'Matrícula del curs ' . $course
+            : $payerDocument . ' | ' . $course;
+
         $details = [
             'N. de comanda' => $order,
-            'Concepte' => 'Matrícula del curs ' . $course,
+            'Concepte' => $concept,
             'Correu electrònic' => self::plain($payload['mail_contact_email'] ?? null),
-            'Import' => $amount . ' €',
+            'Import d’aquest cobrament' => self::displayMoney($amount) . ' €',
             'Resultat' => 'Acceptat',
             'Data i hora' => $paidAt === null ? '' : self::paymentTimeForReader($paidAt),
             'Factura' => $number,
         ];
-        if (!$usoc && $status === 'PARTIALLY_PAID' && $remaining !== '') {
-            $details['Pendent de pagar'] = $remaining . ' €'
-                . ($contractTotal === '' ? '' : ' de ' . $contractTotal . ' €');
+
+        // A single payment and each installment share the same trustworthy
+        // balance snapshot. Present its narrative and amounts IN the original
+        // PrisMa blue box, not in the introductory paragraph.
+        $summaryHtml = '<div style="border-top:1px solid #D7DEEE;'
+            . 'padding-top:12px;margin-top:12px;">'
+            . '<p style="margin:5px 0 8px;"><strong>'
+            . 'Estat del pagament de la matrícula</strong></p>'
+            . '<p style="margin:4px 0 10px;">' . self::esc($balance) . '</p>';
+        $summaryText = "Estat del pagament de la matrícula\n" . $balance;
+        if (!$usoc) {
+            $totalCents = self::summaryCents($contractTotal);
+            $paidCents = self::summaryCents($paidCumulative);
+            $pendingCents = self::summaryCents($remaining);
+            if ($totalCents !== null && $totalCents > 0
+                && $paidCents !== null && $pendingCents !== null
+                && $paidCents <= $totalCents
+                && $pendingCents === $totalCents - $paidCents) {
+                $amounts = [
+                    'Preu total' => self::displayMoney($contractTotal),
+                    'Ja pagat' => self::displayMoney($paidCumulative),
+                    'Pendent de pagar' => self::displayMoney($remaining),
+                ];
+                $summaryHtml .= '<table role="presentation" width="100%"'
+                    . ' cellpadding="0" cellspacing="0"'
+                    . ' style="border-collapse:collapse;table-layout:fixed;'
+                    . 'margin-top:10px;"><tr>';
+                foreach ($amounts as $label => $value) {
+                    $summaryHtml .= '<td width="33%"'
+                        . ' style="vertical-align:top;padding:5px 8px 5px 0;">'
+                        . '<span style="font-size:12px;color:#555b68;">'
+                        . self::esc($label) . '</span><br>'
+                        . '<strong style="white-space:nowrap;">'
+                        . self::esc($value) . ' €</strong></td>';
+                    $summaryText .= "\n" . $label . ': ' . $value . ' EUR';
+                }
+                $summaryHtml .= '</tr></table>';
+                $percent = min(100, intdiv($paidCents * 100, $totalCents));
+                $summaryHtml .= '<table role="presentation" width="100%"'
+                    . ' cellpadding="0" cellspacing="0"'
+                    . ' style="border-collapse:collapse;margin-top:10px;">'
+                    . '<tr>';
+                if ($percent > 0) {
+                    $summaryHtml .= '<td width="' . $percent . '%"'
+                        . ' bgcolor="#496baa" style="background:#496baa;'
+                        . 'height:7px;font-size:1px;line-height:7px;">&nbsp;</td>';
+                }
+                if ($percent < 100) {
+                    $summaryHtml .= '<td width="' . (100 - $percent) . '%"'
+                        . ' bgcolor="#cbd5e6" style="background:#cbd5e6;'
+                        . 'height:7px;font-size:1px;line-height:7px;">&nbsp;</td>';
+                }
+                $summaryHtml .= '</tr></table><p'
+                    . ' style="font-size:12px;margin:5px 0 0;">'
+                    . $percent . ' % del curs pagat</p>';
+                $summaryText .= "\n" . $percent . ' % del curs pagat';
+            } elseif ($status === 'PARTIALLY_PAID' && $remaining !== '') {
+                // In old immutable notices a cumulative amount may be absent;
+                // retain the signed pending sum without inventing progress.
+                $pendingText = self::displayMoney($remaining) . ' €';
+                $summaryHtml .= '<p><strong>Pendent de pagar:</strong> '
+                    . self::esc($pendingText) . '</p>';
+                $summaryText .= "\nPendent de pagar: " . $pendingText;
+            }
         }
+        $summaryHtml .= '</div>';
 
         // Match the original conditional text to the payment's signed day:
         // - BEFORE_START: future course, original new/returning student list,
@@ -229,7 +303,8 @@ final class OriginalPaymentMailTemplate
             $details, '',
             $campusHtml, $campusText,
             'T’adjuntem la factura corresponent a aquest cobrament.',
-            'T’adjuntem la factura corresponent a aquest cobrament.'
+            'T’adjuntem la factura corresponent a aquest cobrament.',
+            '', '', $summaryHtml, $summaryText
         );
     }
 
@@ -376,7 +451,9 @@ final class OriginalPaymentMailTemplate
         string $invoiceHtml,
         string $invoiceText,
         string $afterIntroHtml = '',
-        string $afterIntroText = ''
+        string $afterIntroText = '',
+        string $detailsExtraHtml = '',
+        string $detailsExtraText = ''
     ): array {
         $name = self::plain($recipientName);
         $salutation = $name !== '' ? 'Benvolgut/da ' . $name . ',' : 'Benvolgut/da,';
@@ -392,7 +469,7 @@ final class OriginalPaymentMailTemplate
             // and existing receipt tests agree on the currency.
             $detailText[] = $label . ': ' . str_replace(' €', ' EUR', $value);
         }
-        $detailsHtml .= '</div>';
+        $detailsHtml .= $detailsExtraHtml . '</div>';
         $html = '<!doctype html><html lang="ca"><body>'
             . '<div style="font:15px/1.6 Arial,Helvetica,sans-serif;color:#30343b;">'
             . '<p>' . self::esc($salutation) . '</p>'
@@ -410,6 +487,7 @@ final class OriginalPaymentMailTemplate
         $text = $salutation . "\n\n" . $introText
             . ($afterIntroText === '' ? '' : "\n\n" . $afterIntroText)
             . "\n\n" . implode("\n", $detailText)
+            . ($detailsExtraText === '' ? '' : "\n\n" . $detailsExtraText)
             . ($balance === '' ? '' : "\n\n" . $balance) . "\n\n" . $extraText
             . ($invoiceText === '' ? '' : "\n\n" . $invoiceText)
             . "\n\nPer a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres."
@@ -544,7 +622,7 @@ final class OriginalPaymentMailTemplate
             . 'En qualsevol moment pots exercir els teus drets d’accés, '
             . 'rectificació, cancel·lació i oposició escrivint a '
             . 'l’Associació per al Desenvolupament Infantil i Familiar PrisMa '
-            . 'a atencio.usuari@prisma.cat. '
+            . 'a atencio.usuari@formacio.prisma.cat. '
             . 'Consulta l’<a href="https://www.prisma.cat/avis-legal" '
             . 'style="color:#496baa;">Avís legal</a> '
             . 'per a més informació.</p></div>';
@@ -564,6 +642,24 @@ final class OriginalPaymentMailTemplate
             . 'style="height:28px;max-height:28px;border:0;'
             . 'display:inline-block;vertical-align:middle;">'
             . '</a>';
+    }
+
+    /**
+     * Localized display only. Frozen ledger money remains canonical in SIF.
+     */
+    private static function displayMoney(string $amount): string
+    {
+        return preg_match('/^[0-9]{1,10}\\.[0-9]{2}$/D', $amount) === 1
+            ? str_replace('.', ',', $amount) : $amount;
+    }
+
+    /** Exact cents, never floating point, and null for unverified legacy data. */
+    private static function summaryCents(string $amount): ?int
+    {
+        if (preg_match('/^([0-9]{1,10})\\.([0-9]{2})$/D', $amount, $match) !== 1) {
+            return null;
+        }
+        return (int) $match[1] * 100 + (int) $match[2];
     }
 
     private static function plain(mixed $value): string
