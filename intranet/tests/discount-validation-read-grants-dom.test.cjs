@@ -1,7 +1,7 @@
 'use strict';
 
 // Real PHP views and shared controller, with a synthetic case whose staff actor
-// can READ_EVIDENCE but lacks decision/projection grants. No DB, network or mail.
+// has apartats READ but no WRITE. No case grants, DB, network or mail.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,7 +25,7 @@ function json(body, status=200) {
 }
 class Server {
     constructor() {
-        this.actions=['preview','download']; this.read=true; this.owner=false;
+        this.read=true; this.lookupStatus=200;
         this.previewStatus=200; this.downloadStatus=200; this.calls=[]; this.errors=[];
     }
     async fetch(url, options) {
@@ -36,9 +36,9 @@ class Server {
             if (url==='/ajax/alumnes/discountValidationQueue.php') {
                 assert.equal(fields.csrfToken,tokens.pending);
                 const reason=this.read?null:'DOCUMENTARY_LOOKUP_DISABLED';
-                return json({ok:true,can_write:true,documentary_read:this.read,documentary_write:this.read,
-                    novice_read:true,can_decide_novice:true,can_decide_usoc:true,can_decide_documentary:this.read,
-                    decision_unavailable_reasons:{NOVICE:null,USOC:null,DOCUMENTARY:reason},
+                return json({ok:true,can_write:false,documentary_read:this.read,documentary_write:false,
+                    novice_read:true,can_decide_novice:true,can_decide_usoc:true,can_decide_documentary:false,
+                    decision_unavailable_reasons:{NOVICE:null,USOC:null,DOCUMENTARY:'READ_ONLY'},
                     documentary_read_unavailable_reason:reason,novice_read_unavailable_reason:null,
                     result:{kind:fields.kind,has_more:false,next_cursor:null,entries:fields.kind==='novices'?[]:[{
                         id_insc:'77',name:'Persona',surname:'Sintètica',dni:'TEST',email:'test@example.test',
@@ -47,13 +47,14 @@ class Server {
                         decision_channel:'DOCUMENTARY',decision_unavailable_reason:reason
                     }]}});
             }
-            assert.equal(url,'/ajax/alumnes/manageSensitiveDiscountEvidence.php','no grant, price, decision or notification endpoint');
-            assert.equal(fields.csrfToken,tokens.evidence);
-            if (fields.action==='prepare-enrollment') {
-                assert.equal(fields.id_insc,'77');
-                return json({ok:true,id_insc:77,uuid_validation:validation,status:'PENDING',
-                    needs_case_access:true,can_manage_case_access:this.owner,allowed_actions:this.actions});
+            if (url==='/ajax/uc116-justificants.php') {
+                equal(fields,{action:'lookup',idInsc:'77',csrf:tokens.lookup},
+                    'Staff READ uses exact enrollment binding with independent CSRF');
+                return json({ok:this.lookupStatus===200,lookup:{id_insc:77,uuid_validation:validation}},this.lookupStatus);
             }
+            assert.equal(url,'/ajax/alumnes/manageSensitiveDiscountEvidence.php',
+                'no grant, price, decision or notification endpoint');
+            assert.equal(fields.csrfToken,tokens.evidence);
             assert.equal(fields.uuid_validation,validation);
             if (fields.action==='preview') return json({ok:true,uuid_validation:validation,
                 content_hash:hash,mime_type:'application/pdf',size_bytes:proof.length},this.previewStatus);
@@ -92,43 +93,35 @@ async function app(server, layout) {
     for (const layout of ['original','alternative']) {
         let server=new Server(); let page=await app(server,layout);
         await page.open();
-        check(page.viewer()&&page.blobs.length===1,layout+' opens a granted document when only case mutation grants are missing');
+        check(page.viewer()&&page.blobs.length===1,layout+' apartats READ opens its documentary case without any grant');
         equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).map(call=>call.action),
-            ['prepare-enrollment','preview','download'],layout+' reads without asking for decision/projection permissions');
-        check(page.control('send').disabled,layout+' READ_EVIDENCE never enables ENVIA');
-        check(page.control('grant').hidden,layout+' ordinary staff cannot grant access');
-        check(page.row().textContent.includes('accés per aplicar la validació continua pendent'),layout+' explains read access and remaining validation block separately');
-        equal(page.window.sessionStorage.getItem('discount-validation-tables:v1:'+actor),null,layout+' reading creates no business request');
+            ['lookup','preview','download'],layout+' never performs commercial preparation or a grant');
+        check(page.control('send').disabled,layout+' READ-only staff cannot validate');
+        check(page.control('grant').hidden,layout+' no secondary grant is visible');
+        equal(page.window.sessionStorage.getItem('discount-validation-tables:v1:'+actor),null,
+            layout+' reading creates no business request');
         page.control('send').click(); await settle();
-        equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).length,3,layout+' disabled decision cannot call a mutation');
-        equal(server.errors,[],layout+' reads only the allowed synthetic endpoints');
-        equal(page.errors,[],layout+' has no DOM error');
+        equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).length,3,
+            layout+' disabled decision cannot make a mutation');
+        equal(server.errors,[],layout+' READ invokes only safe signed endpoints');
+        equal(page.errors,[],layout+' no browser exceptions');
         server.read=false;
         page.window.document.querySelector('[data-validation-kind="novices"] [data-action="refresh"]').click(); await settle();
-        check(!page.viewer()&&page.revoked.length===1,layout+' live read revocation closes and revokes the document');
-        check(page.control('document').disabled&&page.control('send').disabled,layout+' refresh keeps revoked document and decision inaccessible');
+        check(!page.viewer()&&page.revoked.length===1,layout+' live READ revocation closes and revokes document');
+        check(page.control('document').disabled&&page.control('send').disabled,
+            layout+' access revocation disables future reads and decisions');
         page.close();
 
-        server=new Server(); server.owner=true; page=await app(server,layout); await page.open();
-        check(page.viewer()&&!page.control('grant').hidden,layout+' configured owner may read and sees an explicit grant action');
-        check(page.control('send').disabled,layout+' owner identity alone does not grant case mutation');
-        equal(server.calls.filter(call=>call.url.includes('Grants')).length,0,layout+' opening never automatically grants access');
-        equal(server.errors,[],layout+' owner read has no hidden mutation'); page.close();
+        server=new Server(); server.lookupStatus=403;page=await app(server,layout);await page.open();
+        check(!page.viewer()&&page.blobs.length===0,layout+' denied case binding never reaches private evidence');
+        equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).map(call=>call.action),
+            ['lookup'],layout+' no evidence bytes after lookup denial');page.close();
 
-        for (const actions of [[],['preview'],['download']]) {
-            server=new Server(); server.actions=actions; page=await app(server,layout); await page.open();
-            check(!page.viewer()&&page.blobs.length===0,layout+' missing preview/download pair keeps document closed: '+actions.join(','));
-            equal(server.calls.filter(call=>!call.url.includes('discountValidationQueue')).map(call=>call.action),
-                ['prepare-enrollment'],layout+' unavailable read grant stops before private bytes');
-            check(page.control('send').disabled,layout+' missing grants keep validation disabled');
-            equal(server.errors,[],layout+' absent grant fails closed without extra calls'); page.close();
-        }
         for (const phase of ['preview','download']) {
-            server=new Server(); server[phase+'Status']=403; page=await app(server,layout); await page.open();
-            check(!page.viewer()&&page.blobs.length===0,layout+' revoked '+phase+' access cannot open document');
-            check(page.control('send').disabled,layout+' revoked '+phase+' access cannot enable validation');
-            check(page.row().textContent.includes('No tens accés a aquest expedient'),layout+' reports actual per-case read denial');
-            equal(server.errors,[],layout+' revoked '+phase+' remains a read-only attempt'); page.close();
+            server=new Server();server[phase+'Status']=403;page=await app(server,layout);await page.open();
+            check(!page.viewer()&&page.blobs.length===0,layout+' revoked '+phase+' authority cannot open the document');
+            check(page.control('send').disabled,layout+' revoked '+phase+' authority cannot enable validation');
+            equal(server.errors,[],layout+' '+phase+' rejection stays fail-closed');page.close();
         }
     }
     console.log(JSON.stringify({suite:'discount-validation-read-grants-dom',checks,status:'PASS'}));
