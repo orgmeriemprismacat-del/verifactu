@@ -34,7 +34,10 @@ function accessManagerDb(): mysqli {
     $db = null;
     $stage = 'START';
     try {
-        if (accessManagerWriteEnabled()) {
+        // A GET remains a read-only view even when mutations are configured.
+        // Never require writer credentials just to open an authorized screen.
+        // A POST cannot touch the writer unless both independent switches are on.
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && accessManagerWriteEnabled()) {
             $stage = 'WRITER_CONFIGURATION';
             // A dedicated writer with a verified target is required for mutations.
             $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
