@@ -144,6 +144,8 @@ final class CourseLegacyNoticeOutboxPlanner
                  AND BINARY i.DS_ORDER = BINARY n.DS_ORDER
              WHERE i.SOURCE_TYPE = 'CURS' AND i.CREATED_AT >= ?
                AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
+               AND (CAST(n.RESPONSE_CODE AS UNSIGNED) BETWEEN 101 AND 299
+                    OR n.RESPONSE_CODE IN ('9754', '9915'))
                AND (
                    NOT EXISTS (
                        SELECT 1 FROM notification_outbox staged
@@ -242,6 +244,7 @@ final class CourseLegacyNoticeOutboxPlanner
         if (!is_array($snapshot)
             || ($row['BANK_STATUS']??null)!=='ERROR'
             || (int)($row['SIGNATURE_VALID']??0)!==1
+            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
             || !ctype_digit($response) || (int)$response<100
             || (int)$response>9999
             || (int)($row['BANK_ID']??0)<1
