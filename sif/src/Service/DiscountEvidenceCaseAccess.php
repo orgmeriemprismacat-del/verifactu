@@ -20,9 +20,10 @@ final class DiscountEvidenceCaseAccess
     {
         if ($actor === '') return false;
         if ($this->verifiedStaff !== null && in_array($action,['READ_EVIDENCE','DECIDE_DISCOUNT'],true)) {
-            if (!$this->verifiedStaff->permitsEvidenceAction($actor,$action)) return false;
-            if ($this->verifiedDocumentaryCase($validation,$operation,$subject)) return true;
-            // Other sources retain their pre-existing explicit grants.
+            // No fallback to an old grant if the verified documentary binding
+            // fails: a grant must never repair a wrong case or stale staff ACL.
+            return $this->verifiedStaff->permitsEvidenceAction($actor,$action)
+                && $this->verifiedDocumentaryCase($validation,$operation,$subject);
         }
         $allowed=$this->rolesByAction[$action]??[];
         if(!is_array($allowed)||array_intersect($roles,$allowed)===[])return false;
