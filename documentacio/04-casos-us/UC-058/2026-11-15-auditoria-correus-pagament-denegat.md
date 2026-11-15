@@ -83,6 +83,18 @@ Interpretació: absència d'outbox → no preparat; `PENDING` → no enviat; `SE
 
 **Procediment vigent:** la secció «Configuració del nou worker a Comvive» d'aquest mateix dossier substitueix les instruccions antigues de dos crons CURS positius/negatius barrejats. No executar el planificador legacy com a emissor de denegacions: el worker `comvive-postpayment-denied-mail.php` n'és l'únic propietari. Abans d'activar l'SMTP QA, registrar el cutoff original, fer preflight del perfil i verificar la segregació de codis entre els workers.
 
+## 16/11/2026 — Reparació de la plantilla original i redirecció QA
+
+Després de provar el worker negatiu, la responsable ha detectat una regressió de presentació: els correus CURS i PACK/GRUP no tenien el disseny de l'original, s'ometia la **firma corporativa completa** i el correu CURS mostrava el rol «· COMPRADOR» a l'assumpte. La capçalera DEV de l'SMTP tampoc coincidia amb el format aprovat.
+
+En la branca de correcció, `CourseLegacyNoticeComposer` i `RedsysDeniedPaymentNoticeComposer` utilitzen `OriginalPaymentMailTemplate::denied()`, que reaprofita la mateixa composició HTML i la mateixa firma que els correus positius de PrisMa: Departament de Formació, entitat, telèfons, web, cinc icones socials i nota RGPD/LOPD. Recupera la salutació, l'avís original de targeta denegada, el requadre amb l'operació, les alternatives de pagament, la indicació de pagament segur, la conservació del justificant i el comiat.
+
+**Assumpte del comprador o responsable i Resguard:** `Pagament denegat - <codi> - <ordre>`, sense etiquetes tècniques de destinatari. **Gestió:** `Pagament TPV Denegat: <codi> | <ordre>`. En DEV, amb `SIF_DEV_SMTP_TEST_RECIPIENT` autoritzat, el correu comença dins del body per `Prova DEV · destinatari original previst: <email>`; el transport conserva `[DEV]` a l'assumpte, no envia a l'alumne real i no canvia la capçalera dels altres tipus de correu.
+
+La data/hora de la prova només surt si procedeix dels paràmetres de notificació Redsys verificats per hash i comanda. No copiar els URL AES antics, IBAN històrics ni compromisos de temps de comprovació de transferències sense autoritat actual; s'ofereix instrucció per obtenir un enllaç de pagament vigent i dades de transferència a Secretaria. **Aquesta és una equivalència visual i funcional en els camps verificables, no una còpia literal dels tokens o números de compte obsolets.**
+
+Regressions incorporades: `run-uc058-denied-original-mail-no-db.php`, `run-uc058-course-legacy-notice-composer-no-db.php` i `run-uc058-denied-worker-contract-no-db.php`, incloses al gate `run-uc058-implementation-offline.php`. Proves al servidor, entrega SMTP, desplegament FTP i acceptació visual a un client de correu **PENDENTS**. [Decisió](../../../00-control/01-governanca/DEC-UC058-CORREU-DENEGAT-PARITAT-ORIGINAL-2026-11-16-01.md).
+
 ## Criteri de tancament
 
 - Un refús bancari final i signat de CURS, PACK o GRUP, sense CHARGE/factura: tres avisos únics per DS_ORDER (comprador o responsable, Gestió i Resguard), QA `SENT` i prova de recepció.
