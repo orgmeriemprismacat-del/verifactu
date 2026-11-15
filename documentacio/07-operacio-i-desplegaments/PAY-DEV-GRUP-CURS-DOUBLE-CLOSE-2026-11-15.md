@@ -53,3 +53,14 @@ No altera cap decisió fiscal o funcional aprovada; respecta les regles de `AGEN
 5. Si no hi ha evidència de la publicació FTP, d'aquesta prova GET i de l'estat previ del pagament a SIF, mantenir **NO VERIFICAT / NO DESPLEGAT**. No provar Redsys o fer POST de cobrament per resoldre un error de renderitzat.
 
 **Pendent a hores d'ara:** accés FTP/SFTP al hosting per part de l'operador, verificació HTTP amb navegador i token de prova, i proves natives amb checkout disponible; cap d'aquests passos queda substituït pel merge a `main`.
+
+### Porta automàtica de sintaxi i miralls al repositori
+
+El script `node sif/tests/run-pay-group-1501-native-gate.cjs` ara executa conjuntament:
+- `php -l` sobre els quatre lectors reals WEB i PAY (dos `Curs.php` i dos `mostrar_pagina_pagament_grup_automatic.php`);
+- `run-pay-curs-double-close-no-db.cjs`: doble tancament, edició no elegible, mirall i SHA-256;
+- `run-pay-group-1501-diagnostics-no-db.cjs`: traça 1501, status HTTP esperat, mirall del lector AJAX i hashes de la release.
+
+El workflow `.github/workflows/pay-group-1501-no-db.yml` s'activa quan una PR o `main` modifica les fonts, el manifest o les proves afectades (també admite `workflow_dispatch`). Sense xarxa d'aplicació, secrets, base de dades ni càrrecs. **El resultat d'un workflow només pot marcar-se PASS després d'una execució real**; si GitHub Actions està bloquejat per facturació/quota, els controls queden disponibles per executar-se amb PHP 8.4 + Node 22 fora d'Actions, però no s'han d'inferir com executats.
+
+Aquesta porta no substitueix la publicació selectiva de `SIF_PAY_WEB_ROOT` a PAY-DEV ni la prova GET amb l'enllaç original. La traça 503 i l'estat de conciliació del pagament requereixen verificació de servidor independent.
