@@ -53,13 +53,13 @@ El preflight SIF d'abans retornava tres taules PRESENT/InnoDB però zero files p
 - Desplegament DEV de la paritat visual: `intranet/app/pages/facturacio-sif-bloquejar-enllac.php`, `intranet/public/css/sif-payment-link-admin.css`, `intranet/app/IntranetDevAccess.php` i les dependències preexistents de #1674/#1712. Cap SQL nou i cap canvi a SIF.
 - Fer prova visual real en ordinador i mòbil, i comparar amb `Developer/gestionar-accessos` (capçalera blava, formularis i botons); comprovar les previsualitzacions, controls desactivats i els resultats AJAX sense executar bloquejos sobre enllaços reals. La revisió estàtica no acredita la vista al hosting.
 
-## Diagnòstic del CSRF (15/11/2026 — proposta NO desplegada)
+## Diagnòstic del CSRF (15/11/2026 — codi integrat, NO desplegat)
 
 - L'error exacte «CSRF de la intranet no vàlid» surt del POST `/ajax/facturacio/sifBloquejarEnllacPagament.php`, **abans** de `SifPaymentLinkAdminService`. La vista GET genera el token a la sessió; el JS original només l'enviava per `X-CSRF-Token`. No és prova que SIF, Redsys o el registre d'IDPAG hagin fallat.
-- El candidat afegeix `csrf_token` al JSON del mateix POST i una comprovació dual sobre `IntranetPaymentLinkCsrf`: tots els tokens presents han de coincidir exactament amb el de sessió, i l'absència dels dos falla. Només després de la sessió autenticada, l'ACL d'apartats i l'origen es desxifra/valida aquest contracte. Cap secret a URL/logs.
+- El codi integrat afegeix `csrf_token` al JSON del mateix POST i una comprovació dual sobre `IntranetPaymentLinkCsrf`: tots els tokens presents han de coincidir exactament amb el de sessió, i l'absència dels dos falla. Només després de la sessió autenticada, l'ACL d'apartats i l'origen es desxifra/valida aquest contracte. Cap secret a URL/logs.
 - Si torna a fallar, consultar `INTRA_PAYMENT_LINK_CSRF_DENIED reason=...` al log de l'Apache/PHP de INTRA DEV: `TOKEN_NOT_DELIVERED`, `HEADER_MISMATCH`, `BODY_MISMATCH`, `SESSION_TOKEN_MISSING`, etc. `INTRA_PAYMENT_LINK_CSRF_BODY_ONLY` indica acceptació per JSON amb la capçalera absent. No registrar/capturar el token, la cookie, el DNI ni el contingut del POST.
 - Proves no destructives: GET autenticat i POST de previsualització amb header+body, només header, només body; POST sense token, token alterat, token antic, dos tokens diferents i request sense sessió han de fallar sense efectes fiscals. Verificar amb pestanyes antigues i un login recent. Després d'un 403, el navegador exigeix recarregar i **no reintenta automàticament cap mutació**.
-- Desplegar **conjuntament** a DEV la pàgina privada, `IntranetPaymentLinkCsrf.php`, el controlador AJAX privat i `public/js/sif-payment-link-admin.js` (amb cache bust del shell existent). Sense DDL, SIF o modificacions de permisos; PRE/PROD fora d'abast. [Proposta de decisió](../../00-control/01-governanca/DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md).
+- Desplegar **conjuntament** a DEV la pàgina privada, `IntranetPaymentLinkCsrf.php`, el controlador AJAX privat i `public/js/sif-payment-link-admin.js` (amb cache bust del shell existent). Sense DDL, SIF o modificacions de permisos; PRE/PROD fora d'abast. [Decisió d'integració](../../00-control/01-governanca/DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md).
 
 ## Error 503 i alertes vermelles — diagnòstic 15/11/2026
 

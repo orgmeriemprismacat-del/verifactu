@@ -13,6 +13,6 @@ A la pantalla Facturació → Gestió de pagaments → Anul·lar enllaç de paga
 - No s'ha de reintentar automàticament cap anul·lació quan el resultat és incert.
 
 ## Separació de decisions i comprovacions
-La proposta de transport dual del CSRF continua **PENDENT DE DECISIÓ**: [DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01](DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md). L'estètica vermella acordada no n'implica aprovació.
+El transport dual del CSRF ha estat **aprovat posteriorment només per a integració de codi a `main`** el 15/11/2026: [DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01](DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md). El desplegament i la prova HTTP no s'autoritzen automàticament.
 
 **DOCUMENTAT:** sí. **IMPLEMENTAT:** candidat a la PR de CSRF/fallback de gestió d'enllaços. **PROVAT:** simulació JavaScript de verificació correcta, error 503 amb referència, error 503 sense referència i JSON inesperat; proves PHP pures i HTTP/FTP no executades al hosting. **VERIFICAT EN SERVIDOR:** no. **DESPLEGAT:** no acreditat. **GO PRE/PROD:** no.
