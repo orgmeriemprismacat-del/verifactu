@@ -22,7 +22,7 @@ $check(IntranetProfileImages::privatePath('40526355.png') !== null, 'canonical P
 foreach (['https://example.org/img/perfils/77922662.jpg', 'javascript:alert(1)', '/img/perfils/../secret.jpg',
     'https://intranet.prisma.cat.evil.test/img/perfils/77922662.jpg', 'admin.jpg?raw=1', '../admin.jpg', 'some/subdir/admin.jpg',
     '/private/media/assets/img/profiles/admin.jpg', 'https://example.com/img/perfils/admin.jpg', 'Admin.JPG'] as $invalid) {
-    $check(IntranetProfileImages::approvedFilename($invalid) === null, 'photo allowlist: ' . $invalid);
+    $check(IntranetProfileImages::approvedFilename($invalid) === null, 'unsafe photo reference: ' . $invalid);
 }
 $check(IntranetProfileImages::approvedFilename('new-employee_2026.png') === 'new-employee_2026.png',
     'dynamic file names allowed without code changes');
