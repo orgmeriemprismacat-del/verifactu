@@ -15,6 +15,7 @@ $root = dirname(__DIR__, 2);
 $renderBufferLevel = ob_get_level();
 try {
     require_once $root . '/app/IntranetPaymentLinkAuthorization.php';
+    require_once $root . '/app/IntranetPaymentLinkCsrf.php';
     require_once $root . '/app/IntranetDevHome.php';
     require_once $root . '/app/IntranetDevAccess.php';
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
@@ -28,12 +29,7 @@ try {
     }
     $user = IntranetPaymentLinkAuthorization::open();
     $_SESSION['dev_seen_at'] = time();
-    if (!isset($_SESSION['csrf_sif_link_admin'])
-        || !is_string($_SESSION['csrf_sif_link_admin'])
-        || preg_match('/^[a-f0-9]{64}$/D', $_SESSION['csrf_sif_link_admin']) !== 1) {
-        $_SESSION['csrf_sif_link_admin'] = bin2hex(random_bytes(32));
-    }
-    $csrf = htmlspecialchars($_SESSION['csrf_sif_link_admin'], ENT_QUOTES, 'UTF-8');
+    $csrf = htmlspecialchars(IntranetPaymentLinkCsrf::issue(), ENT_QUOTES, 'UTF-8');
     $id = filter_input(INPUT_GET, 'id_insc', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $idpag = filter_input(INPUT_GET, 'idpag', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $logoutCsrf = htmlspecialchars((string) ($_SESSION['dev_csrf'] ?? ''), ENT_QUOTES, 'UTF-8');

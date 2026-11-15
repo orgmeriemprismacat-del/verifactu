@@ -32,6 +32,7 @@ $httpRequest = [
     'REQUEST_URI' => '/facturacio/gestio-pagaments/anullar-enllac-pagament/',
 ];
 $ajax = $read('app/ajax/facturacio/sifBloquejarEnllacPagament.php');
+$csrfPolicy = $read('app/IntranetPaymentLinkCsrf.php');
 $js = $read('public/js/sif-payment-link-admin.js');
 $css = $read('public/css/sif-payment-link-admin.css');
 
@@ -65,7 +66,22 @@ $assertions = [
     'legacy payment link feature flag absent on main page' => !str_contains($privatePage, "getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED')"),
     'exact route ACL read' => str_contains($auth, 'SELECT ROLS_VISUALITZAR, ROLS_EDITAR FROM apartats'),
     'AJAX rechecks ACL' => str_contains($ajax, 'IntranetPaymentLinkAuthorization::open()'),
-    'AJAX rechecks CSRF' => str_contains($ajax, 'hash_equals($csrfSession, $csrfHeader)'),
+    'AJAX rechecks CSRF after session and origin' => str_contains($ajax, 'IntranetPaymentLinkCsrf::rejectionReason(')
+        && strpos($ajax, 'IntranetPaymentLinkAuthorization::assertSameOrigin()')
+            < strpos($ajax, 'IntranetPaymentLinkCsrf::rejectionReason(')
+        && strpos($ajax, 'IntranetPaymentLinkCsrf::rejectionReason(')
+            < strpos($ajax, 'new SifPaymentLinkAdminService()'),
+    'CSRF is issued from same session policy' => str_contains($privatePage, 'IntranetPaymentLinkCsrf::issue()')
+        && str_contains($csrfPolicy, "public const SESSION_KEY = 'csrf_sif_link_admin'"),
+    'dual transport with strict matching' => str_contains($js, 'csrf_token: csrf')
+        && str_contains($js, "'X-CSRF-Token': csrf")
+        && str_contains($ajax, 'IntranetPaymentLinkCsrf::BODY_KEY')
+        && str_contains($csrfPolicy, 'hash_equals($expected, $header)')
+        && str_contains($csrfPolicy, 'hash_equals($expected, $body)'),
+    'CSRF errors are distinguishable with no automatic mutation retry' =>
+        str_contains($ajax, "INTRA_PAYMENT_LINK_CSRF_DENIED reason=")
+        && str_contains($js, "INTRA_PAYMENT_LINK_CSRF_INVALID")
+        && str_contains($js, 'Never silently retry a fiscal action.'),
     'JS preflight matches both identifiers' => str_contains($js, 'preview_original_course_link')
         && str_contains($js, 'idpag: data.idpag'),
     'CSS scoped' => str_contains($css, '#payment-link-admin'),
