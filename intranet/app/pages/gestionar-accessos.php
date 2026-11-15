@@ -201,7 +201,23 @@ try {
     }
     $allowed = array_map('strval', array_keys($allowedLabels));
 } catch (Throwable $exception) {
-    error_log('INTRA_ACCESS_MANAGER_AUTH_FAILED stage=' . $authStage . ' class=' . get_class($exception));
+    // Translate only known static exception messages. Never log raw SQL,
+    // credentials, database UUIDs or arbitrary third-party exception messages.
+    $knownCauses = [
+        'Apartat SUPERADMIN absent o duplicat' => 'PROTECTED_ROUTE_NOT_UNIQUE',
+        'Ruta SUPERADMIN no vàlida' => 'PROTECTED_ROUTE_INVALID',
+        'Role mapping unavailable' => 'SUPERADMIN_MAPPING_NOT_UNIQUE',
+        'No assignable roles found' => 'ROLE_CATALOG_EMPTY',
+        'Destinació BD no verificada' => 'DATABASE_IDENTITY_NOT_VERIFIED',
+        'Configuració privada no disponible' => 'PRIVATE_SCOPE_UNAVAILABLE',
+        'Connexió d’escriptura no configurada' => 'WRITER_NOT_CONFIGURED',
+        'Connexió de consulta no disponible' => 'READER_UNAVAILABLE',
+        'Política de visualització absent o ambigua' => 'VIEW_ACL_NOT_UNIQUE',
+        'No tens permisos per consultar factures' => 'VIEW_ACL_DENIED',
+    ];
+    $reason = $knownCauses[$exception->getMessage()] ?? 'UNCLASSIFIED';
+    error_log('INTRA_ACCESS_MANAGER_AUTH_FAILED stage=' . $authStage
+        . ' reason=' . $reason . ' class=' . get_class($exception));
     $status = (int)$exception->getCode();
     accessManagerError(in_array($status, [401, 403], true) ? $status : 503);
 }
