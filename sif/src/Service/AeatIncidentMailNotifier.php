@@ -1,0 +1,378 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
+
+/**
+ * AEAT incident email projection. Reads ONLY committed fiscal alert events.
+ * Does not issue invoices, mutate the fiscal queue, call AEAT, or resend records.
+ *
+ * SMTP is deliberately a separate, post-commit effect. Its uncertain outcome
+ * remains SENDING for operator reconciliation, never an automatic second send.
+ */
+final class AeatIncidentMailNotifier
+{
+    private const TEMPLATE = 'AEAT_INCIDENT_ALERT';
+    private const RECIPIENTS = [
+        'SUPORT' => 'suport.informatic@prisma.cat',
+        'SECRETARIA' => 'secretaria@prisma.cat',
+    ];
+
+    public function __construct(
+        private \PDO $db,
+        private NotificationOutboxRepository $outbox,
+        private NotificationOutboxDeliveryService $delivery,
+        private ?NotificationMailTransportInterface $transport,
+        private string $environment
+    ) {
+        if (!in_array($environment, ['development', 'test', 'preproduction', 'production'], true)) {
+            throw new \InvalidArgumentException('Unsupported AEAT incident mail environment');
+        }
+    }
+
+    /** Persist one immutable, idempotent SMTP outbox item per event and recipient. */
+    public function planBatch(int $limit = 25, bool $dryRun = true): array
+    {
+        self::limit($limit);
+        if ($this->db->inTransaction()) {
+            throw new \LogicException('AEAT mail planning requires committed event evidence');
+        }
+        $stmt = $this->db->query(
+            "SELECT e.UUID_OPERATIONAL_EVENT
+             FROM operational_event e
+             WHERE e.OPERATION_TYPE = 'AEAT_OPERATIONAL_ALERT'
+               AND e.SOURCE_TYPE = 'FISCAL_QUEUE'
+               AND e.STATUS = 'PENDING'
+               AND (
+                 NOT EXISTS (
+                   SELECT 1 FROM notification_outbox n
+                   WHERE n.IDEMPOTENCY_KEY =
+                     CONCAT('AEAT_MAIL:', e.UUID_OPERATIONAL_EVENT, ':SUPORT')
+                 )
+                 OR NOT EXISTS (
+                   SELECT 1 FROM notification_outbox n
+                   WHERE n.IDEMPOTENCY_KEY =
+                     CONCAT('AEAT_MAIL:', e.UUID_OPERATIONAL_EVENT, ':SECRETARIA')
+                 )
+               )
+             ORDER BY e.ID LIMIT " . $limit
+        );
+        if (!$stmt instanceof \PDOStatement) {
+            throw new \RuntimeException('AEAT mail event selection unavailable');
+        }
+        $eventUuids = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertFetch($stmt, $eventUuids);
+
+        $results = [];
+        foreach ($eventUuids as $uuid) {
+            try {
+                $event = $this->verifiedEvent((string) $uuid);
+                if (!$dryRun && !$this->db->beginTransaction()) {
+                    throw new \RuntimeException('AEAT mail transaction could not begin');
+                }
+                try {
+                    $notifications = [];
+                    foreach (self::RECIPIENTS as $role => $email) {
+                        $message = $this->messageForOutbox($event, $role, $email);
+                        $notifications[$role] = $dryRun
+                            ? ['status' => 'READY']
+                            : $this->outbox->enqueue($this->db, $message);
+                    }
+                    if (!$dryRun && !$this->db->commit()) {
+                        throw new \RuntimeException('AEAT mail planning commit not acknowledged');
+                    }
+                    $results[] = [
+                        'event_id' => (int) $event['ID'],
+                        'status' => $dryRun ? 'READY' : 'QUEUED',
+                        'recipients' => array_keys($notifications),
+                    ];
+                } catch (\Throwable $exception) {
+                    if ($this->db->inTransaction()) {
+                        $this->db->rollBack();
+                    }
+                    throw $exception;
+                }
+            } catch (\Throwable) {
+                // A bad event must never be silently skipped; the operator
+                // needs to reconcile its immutable incident/event evidence.
+                $results[] = ['status' => 'REVIEW_REQUIRED', 'event_uuid' => (string) $uuid];
+                break;
+            }
+        }
+        return ['ok' => !in_array('REVIEW_REQUIRED', array_column($results, 'status'), true),
+            'dry_run' => $dryRun, 'results' => $results];
+    }
+
+    /** Send ONLY notifications owned by this template; no payment mail or fiscal I/O. */
+    public function deliverBatch(int $limit = 25, bool $sendReal = false): array
+    {
+        self::limit($limit);
+        if ($sendReal && $this->transport === null) {
+            throw new \LogicException('AEAT incident SMTP transport is not configured');
+        }
+        $stmt = $this->db->query(
+            "SELECT * FROM notification_outbox
+             WHERE TEMPLATE_CODE = 'AEAT_INCIDENT_ALERT' AND STATUS = 'PENDING'
+             ORDER BY ID LIMIT " . $limit
+        );
+        if (!$stmt instanceof \PDOStatement) {
+            throw new \RuntimeException('AEAT mail delivery selection unavailable');
+        }
+        $items = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        self::assertFetch($stmt, $items);
+
+        $results = [];
+        foreach ($items as $row) {
+            $uuid = (string) ($row['UUID_NOTIFICATION'] ?? '');
+            try {
+                $message = $this->renderVerified($row);
+                if (!$sendReal) {
+                    $results[] = ['uuid_notification' => $uuid, 'status' => 'SIMULATED_READY'];
+                    continue;
+                }
+                $claim = $this->delivery->claim($this->db, $uuid);
+                if (($claim['should_send'] ?? false) !== true) {
+                    $results[] = ['uuid_notification' => $uuid,
+                        'status' => (string) ($claim['reason'] ?? 'REVIEW_REQUIRED')];
+                    continue;
+                }
+                $attempt = (string) $claim['uuid_delivery_attempt'];
+                try {
+                    $fresh = $this->db->prepare(
+                        'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION = ?'
+                    );
+                    if (!$fresh instanceof \PDOStatement || !$fresh->execute([$uuid])) {
+                        throw new \RuntimeException('AEAT claimed mail lookup failed');
+                    }
+                    $current = $fresh->fetch(\PDO::FETCH_ASSOC);
+                    if (!is_array($current) || ($current['STATUS'] ?? null) !== 'SENDING') {
+                        throw new \RuntimeException('AEAT claimed mail state changed');
+                    }
+                    // A different immutable source, recipient or content after
+                    // claim is a PRE-SMTP conflict; no sending is authorized.
+                    foreach (['IDEMPOTENCY_KEY', 'TEMPLATE_CODE', 'TEMPLATE_VERSION',
+                        'RECIPIENT_TYPE', 'RECIPIENT_HASH', 'PAYLOAD_JSON',
+                        'UUID_FACTURA', 'CORRELATION_ID'] as $field) {
+                        if ((string) ($row[$field] ?? '') !== (string) ($current[$field] ?? '')) {
+                            throw new \RuntimeException('AEAT mail mutated after claim');
+                        }
+                    }
+                    if ($this->renderVerified($current) !== $message) {
+                        throw new \RuntimeException('AEAT mail rendered content changed');
+                    }
+                } catch (\Throwable) {
+                    try {
+                        $this->delivery->complete($this->db, $uuid, $attempt, false, null,
+                            'AEAT_PRE_SEND_CONFLICT');
+                    } catch (\Throwable) {
+                        // Ownership is uncertain: never attempt SMTP after this.
+                    }
+                    $results[] = ['uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND'];
+                    continue;
+                }
+                try {
+                    $providerRef = $this->transport->send($message, (string) $row['IDEMPOTENCY_KEY']);
+                } catch (\Throwable) {
+                    // SMTP might have accepted the envelope before a timeout.
+                    // Preserve SENDING: only manual evidence can reconcile it.
+                    $results[] = ['uuid_notification' => $uuid, 'status' => 'AMBIGUOUS_REVIEW'];
+                    continue;
+                }
+                try {
+                    $this->delivery->complete($this->db, $uuid, $attempt, true, $providerRef);
+                    $results[] = ['uuid_notification' => $uuid, 'status' => 'SENT'];
+                } catch (\Throwable) {
+                    $results[] = ['uuid_notification' => $uuid,
+                        'status' => 'ACCEPTED_UNRECORDED_REVIEW'];
+                }
+            } catch (\Throwable) {
+                $results[] = ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED'];
+                break;
+            }
+        }
+        return ['ok' => !array_intersect(
+            array_column($results, 'status'),
+            ['REVIEW_REQUIRED', 'FAILED_PRE_SEND', 'AMBIGUOUS_REVIEW', 'ACCEPTED_UNRECORDED_REVIEW']
+        ), 'results' => $results, 'send_real' => $sendReal];
+    }
+
+    private function messageForOutbox(array $event, string $role, string $email): array
+    {
+        return [
+            'idempotency_key' => 'AEAT_MAIL:' . $event['UUID_OPERATIONAL_EVENT'] . ':' . $role,
+            'template_code' => self::TEMPLATE,
+            'template_version' => '1',
+            'recipient_type' => 'INTERNAL_STAFF',
+            'recipient_hash' => hash('sha256', $email),
+            'payload' => $this->payload($event, $role),
+            'uuid_factura' => (string) $event['UUID_FACTURA'],
+            'correlation_id' => (string) $event['CORRELATION_ID'],
+        ];
+    }
+
+    private function payload(array $event, string $role): array
+    {
+        return [
+            'event_uuid' => (string) $event['UUID_OPERATIONAL_EVENT'],
+            'incident_uuid' => (string) $event['UUID_INCIDENT'],
+            'queue_id' => (int) $event['QUEUE_ID'],
+            'invoice_number' => (string) $event['NUM_VISIBLE'],
+            'type' => (string) $event['TIPUS_INCIDENCIA'],
+            'reason_code' => (string) $event['REASON_CODE'],
+            'recorded_at' => (string) $event['RECORDED_AT'],
+            'role' => $role,
+            'environment' => $this->environment,
+        ];
+    }
+
+    private function renderVerified(array $row): array
+    {
+        if (($row['TEMPLATE_CODE'] ?? null) !== self::TEMPLATE
+            || ($row['TEMPLATE_VERSION'] ?? null) !== '1'
+            || ($row['RECIPIENT_TYPE'] ?? null) !== 'INTERNAL_STAFF') {
+            throw new \RuntimeException('AEAT mail template scope mismatch');
+        }
+        $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true);
+        if (!is_array($payload)
+            || !is_string($payload['event_uuid'] ?? null)
+            || !is_string($payload['role'] ?? null)
+            || !isset(self::RECIPIENTS[$payload['role']])) {
+            throw new \RuntimeException('Invalid AEAT mail payload');
+        }
+        $event = $this->verifiedEvent($payload['event_uuid']);
+        $email = self::RECIPIENTS[$payload['role']];
+        $expected = $this->messageForOutbox($event, $payload['role'], $email);
+        if ($payload != $expected['payload']
+            || (string) ($row['IDEMPOTENCY_KEY'] ?? '') !== $expected['idempotency_key']
+            || (string) ($row['RECIPIENT_HASH'] ?? '') !== $expected['recipient_hash']
+            || (string) ($row['UUID_FACTURA'] ?? '') !== $expected['uuid_factura']
+            || (string) ($row['CORRELATION_ID'] ?? '') !== $expected['correlation_id']) {
+            throw new \RuntimeException('AEAT mail does not match committed incident');
+        }
+
+        $type = (string) $event['TIPUS_INCIDENCIA'];
+        $state = match ($type) {
+            'AEAT_REJECTED' => "L'AEAT ha rebutjat el registre.",
+            'AEAT_ACCEPTED_WITH_ERRORS' => "L'AEAT ha acceptat el registre amb errors.",
+            default => "S'ha registrat una incidència en la preparació, transmissió o validació AEAT."
+        };
+        $environment = strtoupper($this->environment === 'development' ? 'DEV'
+            : ($this->environment === 'preproduction' ? 'PRE'
+            : ($this->environment === 'production' ? 'PROD' : 'TEST')));
+        $status = (string) $event['INCIDENT_STATUS'];
+        $details = [
+            $state,
+            '',
+            'Entorn: ' . $environment,
+            'Factura: ' . $event['NUM_VISIBLE'],
+            'Incidència: ' . $event['UUID_INCIDENT'],
+            'Tipus: ' . $type,
+            'Codi intern: ' . $event['REASON_CODE'],
+            'Cua fiscal: #' . $event['QUEUE_ID'],
+            'Estat actual de la incidència: ' . $status,
+            'Data de registre al SIF: ' . $event['RECORDED_AT'],
+            '',
+            "Cal consultar el SIF i comprovar l'estat actual de la comunicació.",
+            "No reenvieu manualment el registre sense comprovar abans si l'AEAT l'ha rebut.",
+            'Aquest avís és operatiu i no constitueix justificant de recepció AEAT.',
+        ];
+        $body = implode("\n", $details);
+        return [
+            'to' => $email,
+            'subject' => '[SIF][' . $environment . '] Incidència AEAT — Factura ' . $event['NUM_VISIBLE'],
+            'text' => $body,
+            'html' => '<!doctype html><html lang="ca"><body style="font:15px/1.6 Arial,Helvetica,sans-serif;">'
+                . nl2br(htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
+                . '</body></html>',
+            'attachments' => [],
+            'reply_to' => self::RECIPIENTS['SUPORT'],
+        ];
+    }
+
+    /** Verify both the event hash and its relational incident/queue/invoice identity. */
+    private function verifiedEvent(string $uuid): array
+    {
+        if (preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iD', $uuid) !== 1) {
+            throw new \RuntimeException('Invalid AEAT event identity');
+        }
+        $stmt = $this->db->prepare(
+            "SELECT * FROM operational_event
+             WHERE UUID_OPERATIONAL_EVENT = ? AND OPERATION_TYPE = 'AEAT_OPERATIONAL_ALERT'
+               AND SOURCE_TYPE = 'FISCAL_QUEUE' AND STATUS = 'PENDING'"
+        );
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute([$uuid])) {
+            throw new \RuntimeException('AEAT event lookup failed');
+        }
+        $event = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($event)) {
+            throw new \RuntimeException('AEAT alert event missing');
+        }
+        $snapshot = json_decode((string) $event['AFTER_SNAPSHOT_JSON'], true);
+        if (!is_array($snapshot) || count($snapshot) !== 4
+            || ($snapshot['delivery_status'] ?? null) !== 'PENDING'
+            || !is_int($snapshot['incident_id'] ?? null)
+            || $snapshot['incident_id'] < 1
+            || !is_string($snapshot['uuid_incident'] ?? null)
+            || !is_string($snapshot['type'] ?? null)
+            || preg_match('/^(?:AEAT_[A-Z0-9_]+|FISCAL_PAYLOAD_CONFLICT|UC005_[A-Z0-9_]+)$/D',
+                $snapshot['type']) !== 1
+            || preg_match('/^[1-9][0-9]*$/D', (string) $event['SOURCE_ID']) !== 1) {
+            throw new \RuntimeException('AEAT alert snapshot invalid');
+        }
+        $original = json_encode([
+            'incident_id' => $snapshot['incident_id'],
+            'uuid_incident' => $snapshot['uuid_incident'],
+            'type' => $snapshot['type'],
+            'delivery_status' => 'PENDING',
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        if (!hash_equals((string) $event['AFTER_HASH'], hash('sha256', $original))) {
+            throw new \RuntimeException('AEAT alert hash mismatch');
+        }
+        $related = $this->db->prepare(
+            'SELECT i.ID AS INCIDENT_ID, i.UUID_INCIDENT, i.TIPUS_INCIDENCIA, i.REASON_CODE
+                    AS INCIDENT_REASON, i.ESTAT AS INCIDENT_STATUS,
+                    q.ID AS QUEUE_ID, q.UUID_FACTURA AS QUEUE_UUID,
+                    f.NUM_VISIBLE
+             FROM errors_verifactu i
+             JOIN fiscal_queue q ON q.ID = i.RESOURCE_ID
+             JOIN factura f ON f.UUID_FACTURA = q.UUID_FACTURA
+             WHERE i.ID = ? AND i.RESOURCE_TYPE = ? AND i.RESOURCE_ID = ?'
+        );
+        if (!$related instanceof \PDOStatement || !$related->execute([
+            $snapshot['incident_id'], 'FISCAL_QUEUE', (string) $event['SOURCE_ID'],
+        ])) {
+            throw new \RuntimeException('AEAT incident relation lookup failed');
+        }
+        $relation = $related->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($relation)
+            || (string) $relation['UUID_INCIDENT'] !== $snapshot['uuid_incident']
+            || (string) $relation['TIPUS_INCIDENCIA'] !== $snapshot['type']
+            || (string) $relation['INCIDENT_REASON'] !== (string) $event['REASON_CODE']
+            || (string) $relation['QUEUE_UUID'] !== (string) $event['UUID_FACTURA']
+            || (string) $event['UUID_FACTURA'] === ''
+            || (string) $relation['NUM_VISIBLE'] === '') {
+            throw new \RuntimeException('AEAT alert does not match its fiscal incident');
+        }
+        return array_merge($event, $relation);
+    }
+
+    private static function assertFetch(\PDOStatement $stmt, mixed $result): void
+    {
+        if (!is_array($result)
+            || ($stmt->errorCode() !== null
+                && !in_array($stmt->errorCode(), ['', '00000', '02000'], true))) {
+            throw new \RuntimeException('AEAT notification query results unavailable');
+        }
+    }
+
+    private static function limit(int $limit): void
+    {
+        if ($limit < 1 || $limit > 100) {
+            throw new \InvalidArgumentException('AEAT incident email batch limit must be 1..100');
+        }
+    }
+}
