@@ -100,7 +100,7 @@ final class PostPaymentCronResultRecorder
             }
             // Retain only aggregate integers, not invoices, addresses or
             // provider/AEAT payload details.
-            foreach (['selected', 'processed', 'failed', 'not_sent', 'attempts',
+            foreach (['selected', 'scanned', 'processed', 'failed', 'not_sent', 'attempts',
                 'scanned_confirmed', 'scanned_denied', 'eligible_messages',
                 'enqueued', 'reused', 'review', 'archive_copies'] as $key) {
                 if (isset($payload[$key]) && is_int($payload[$key])
