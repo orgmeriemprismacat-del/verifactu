@@ -134,7 +134,9 @@ try {
         // Exact-code allowlist only. Unknown messages, SQL and identities
         // never enter logs; no business gate or response contract is relaxed.
         $reason = $exception instanceof SifException
-            ? \Prisma\Sif\Service\CourseIntentDiagnosticReason::fromMessage($exception->getMessage())
+            ? (class_exists(\Prisma\Sif\Service\CourseIntentDiagnosticReason::class)
+                ? \Prisma\Sif\Service\CourseIntentDiagnosticReason::fromMessage($exception->getMessage())
+                : 'SIF_BUSINESS_REJECTION')
             : ($exception instanceof \PDOException ? 'DATABASE_FAILURE' : 'INTERNAL_FAILURE');
         $requestId = (string) ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '');
         $safeRequestId = preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $requestId) === 1
