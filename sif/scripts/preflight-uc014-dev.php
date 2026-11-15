@@ -98,6 +98,52 @@ $checks['sif_dev_mail_transport_configured'] =
 $checks['browser_preflight_token_configured'] =
     strlen((string) getenv('SIF_DEV_PREFLIGHT_TOKEN')) >= 32;
 
+// UC020b PAY receiving-side readiness. Read-only, no internal HTTP call.
+// Keep key values and policy contents private: publish only booleans.
+$uc020bRoles = json_decode((string) getenv('SIF_UC020B_WEB_STAGE_ROLES_JSON'), true);
+$uc020bKeyId = (string) getenv('SIF_INTERNAL_API_KEY_ID');
+$uc020bSecret = getenv('SIF_INTERNAL_API_SECRET');
+$checks['uc020b_sif_stage_enabled'] =
+    getenv('SIF_UC020B_WEB_STAGE_DEV_ENABLED') === '1';
+$checks['uc020b_sif_stage_endpoint_present'] =
+    is_file($root . '/public/api/discount-sensitive/stage-pending.php');
+$checks['uc020b_sif_stage_policy_file_present'] =
+    is_file($root . '/config/uc020b-stage.php');
+$checks['uc020b_sif_stage_role_allowed'] =
+    is_array($uc020bRoles) && array_is_list($uc020bRoles)
+    && in_array('WEB_PENDING_OPERATOR', $uc020bRoles, true);
+$checks['uc020b_sif_stage_pending_status_canonical'] =
+    getenv('SIF_UC020B_WEB_STAGE_PENDING_STATUS') === 'PENDING_VALIDATION';
+$uc020bClassificationReady = true;
+foreach ([
+    'SIF_UC020B_WEB_STAGE_OPERATION_TYPE',
+    'SIF_UC020B_WEB_STAGE_CLASSIFICATION',
+    'SIF_UC020B_WEB_STAGE_CLASSIFICATION_REASON',
+    'SIF_UC020B_WEB_STAGE_BENEFICIARY_ROLE',
+] as $uc020bField) {
+    if (preg_match('/^[A-Z][A-Z0-9_]{1,39}$/D',
+        (string) getenv($uc020bField)) !== 1) {
+        $uc020bClassificationReady = false;
+    }
+}
+$checks['uc020b_sif_stage_classification_fields_present'] =
+    $uc020bClassificationReady;
+$checks['uc020b_sif_stage_hmac_key_id_format'] =
+    preg_match('/^[A-Za-z0-9._-]{1,64}$/D', $uc020bKeyId) === 1;
+$checks['uc020b_sif_stage_hmac_secret_length'] =
+    is_string($uc020bSecret) && strlen($uc020bSecret) >= 32;
+$checks['uc020b_sif_stage_local_config_ready_not_authenticated'] =
+    $checks['environment_is_dev'] && $checks['database_config_loadable']
+    && $checks['uc020b_sif_stage_enabled']
+    && $checks['uc020b_sif_stage_endpoint_present']
+    && $checks['uc020b_sif_stage_policy_file_present']
+    && $checks['uc020b_sif_stage_role_allowed']
+    && $checks['uc020b_sif_stage_pending_status_canonical']
+    && $checks['uc020b_sif_stage_classification_fields_present']
+    && $checks['uc020b_sif_stage_hmac_key_id_format']
+    && $checks['uc020b_sif_stage_hmac_secret_length'];
+unset($uc020bRoles, $uc020bKeyId, $uc020bSecret, $uc020bClassificationReady, $uc020bField);
+
 // The WEB/PAY checkout guard accepts both legacy process-level
 // REDSYS_GATEWAY_URL and private SIF_REDSYS_PAYMENT_URL. Require at least one
 // explicit value and reject ANY conflicting gateway (including LIVE in DEV).
