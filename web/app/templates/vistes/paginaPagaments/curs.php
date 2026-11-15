@@ -5,11 +5,16 @@
       <p>Pots triar les quantitats i el termini del pagament sempre que facis un
       primer pagament abans de  l’inici del curs i que hagis abonat l’import complet
       com a màxim una setmana després de la finalització del curs.</p>
-      <p class='dades'>Preu: <span class='dada'>[PAY] euros</span></p></div>
-      <ul>
-         <li class='dades'>Pagat: <span class='dada'>[PRICE_PAY] euros</span></li>
-         <li class='dades'>Pendent: <span class='dada'>[FALTA_PAY] euros</span></li>
-      </ul>";
+      <section class='prisma-installment-summary' aria-label='Estat del pagament'>
+      <h3>Estat del pagament</h3>
+      <div class='prisma-installment-figures'>
+       <div><span>Preu del curs</span><strong>[PAY] €</strong></div>
+       <div><span>Pagat</span><strong>[PRICE_PAY] €</strong></div>
+       <div><span>Pendent</span><strong>[FALTA_PAY] €</strong></div>
+      </div>
+      <div class='prisma-installment-track' role='progressbar' aria-label='Percentatge abonat' aria-valuemin='0' aria-valuemax='100' aria-valuenow='[PERCENT_PAID]'><span style='width:[PERCENT_PAID]%'></span></div>
+      <div class='prisma-installment-caption'><span>[PERCENT_PAID]% abonat</span><span>[PERCENT_PENDING]% pendent</span></div>
+      </section>";
    }
    else {
       $textPreu .= "<p class='dades'>Preu: <span class='dada'>[PAY] euros</span></p>";
