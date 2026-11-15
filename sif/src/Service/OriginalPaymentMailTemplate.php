@@ -80,7 +80,7 @@ final class OriginalPaymentMailTemplate
         $payerDocument = self::plain($payload['mail_payer_document'] ?? null);
         if ($payerDocument !== ''
             && preg_match('/^[A-Z0-9.\\/\\- ]{3,30}$/D', $payerDocument) !== 1) {
-            throw new \\InvalidArgumentException('Unverified course mail payer document');
+            throw new \InvalidArgumentException('Unverified course mail payer document');
         }
         $concept = $payerDocument === ''
             ? 'Matrícula del curs ' . $course
@@ -104,7 +104,7 @@ final class OriginalPaymentMailTemplate
             . '<p style="margin:5px 0 8px;"><strong>'
             . 'Estat del pagament de la matrícula</strong></p>'
             . '<p style="margin:4px 0 10px;">' . self::esc($balance) . '</p>';
-        $summaryText = "Estat del pagament de la matrícula\\n" . $balance;
+        $summaryText = "Estat del pagament de la matrícula\n" . $balance;
         if (!$usoc) {
             $totalCents = self::summaryCents($contractTotal);
             $paidCents = self::summaryCents($paidCumulative);
@@ -129,7 +129,7 @@ final class OriginalPaymentMailTemplate
                         . self::esc($label) . '</span><br>'
                         . '<strong style="white-space:nowrap;">'
                         . self::esc($value) . ' €</strong></td>';
-                    $summaryText .= "\\n" . $label . ': ' . $value . ' EUR';
+                    $summaryText .= "\n" . $label . ': ' . $value . ' EUR';
                 }
                 $summaryHtml .= '</tr></table>';
                 $percent = min(100, intdiv($paidCents * 100, $totalCents));
@@ -150,7 +150,7 @@ final class OriginalPaymentMailTemplate
                 $summaryHtml .= '</tr></table><p'
                     . ' style="font-size:12px;margin:5px 0 0;">'
                     . $percent . ' % del curs pagat</p>';
-                $summaryText .= "\\n" . $percent . ' % del curs pagat';
+                $summaryText .= "\n" . $percent . ' % del curs pagat';
             }
         }
         $summaryHtml .= '</div>';
