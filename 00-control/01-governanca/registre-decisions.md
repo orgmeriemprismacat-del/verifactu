@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-PAY-GRUP-CURS-DOUBLE-CLOSE-MAIN-2026-11-16-01 — Integrar a main el fix 1501 del pagament GRUP
+
+**ACORDADA expressament («integra amb el main»):** fusionar la PR #1813 per evitar el segon `closeStmt()` a `Curs::__construct()` quan no hi ha edició elegible, preservant `estat=0`, el codi del checkout, el mirall privat PAY i el manifest SHA-256 coherent. El log de PAY-DEV apunta a `ConnexioBBDD_PreparedStatment.php:274`, però la causalitat exacta del nou 503 encara requereix comprovació. Només integració a `main`; **no** FTP, reintents de cobrament, MySQL/HTTP real, Redsys, AEAT ni PRE/PROD. [Decisió i límits](DEC-PAY-GRUP-CURS-DOUBLE-CLOSE-MAIN-2026-11-16-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-GRUP-CURS-DOUBLE-CLOSE-2026-11-15.md). Proves natives i desplegament DEV pendents.
+
+---
+
 ## 2026-11-15 · DEC-PAY-PACK-INFO-MAIN-2026-11-15-01 — Integrar la reparació de confirmació i pagament PACK a main
 
 **ACORDADA expressament («integra»):** autoritzar la fusió de la PR #1810, limitada a la presentació del PACK en WEB i PAY privat, amb miralls i hashes de manifest reconciliats amb els canvis recents de CURS a `main`. Sense FTP, flags, cobrament, SIF, Redsys, SMTP, AEAT ni PRE/PROD; verificació PHP/MySQL/HTTP/TPV i desplegament DEV pendents. [Decisió i garanties](DEC-PAY-PACK-INFO-MAIN-2026-11-15-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-PACK-INFO-RENDER-2026-11-15.md).
