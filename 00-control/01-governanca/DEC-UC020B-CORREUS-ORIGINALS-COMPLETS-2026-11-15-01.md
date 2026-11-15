@@ -2,7 +2,7 @@
 
 **Data:** 15/11/2026. **Estat funcional:** ACORDADA expressament per la responsable: «sobre els correus que s'envieen d'inscripcions amb descompte s'han modificat respecte els que teniem orginalment. està bé afegir la referència interna perquè la necessitem però tot lo altre s'hauria de recuperar».
 
-**Lliurament:** correccions de codi i proves preparades a la PR #1805 (en revisió abans de fusionar); verificacions natives PHP/Node, MySQL8 i SMTP a WEB-DEV pendents. No integrat a main, no desplegat ni autoritzat a PRE/PROD.
+**Lliurament (15/11/2026):** DOCUMENTAT i IMPLEMENTAT a `main` mitjançant la PR #1805, fusionada en el commit `cbe9e97ac24a701966b277302874d83d4465c784`. Revisió estructural de 22 placeholders i 29 comprovacions estàtiques conformes. **NO VERIFICAT** amb proves PHP/Node natives, MySQL8, HTTP ni SMTP a WEB-DEV; **NO DESPLEGAT** ni autoritzat a PRE/PROD o SMTP real.
 
 ## Abast i regla aprovada
 
