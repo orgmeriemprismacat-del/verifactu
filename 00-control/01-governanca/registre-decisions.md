@@ -4,6 +4,10 @@
 
 ----
 
+## 2026-11-15 · DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01 — Revisió documental quatre dies i dates UTC coherents
+
+**ACORDADA expressament per la responsable:** ampliar a **96 h (4 dies)** les concessions de revisió/projecció per expedient de Secretaria (substitueix la proposta de 72 h d'aquesta PR abans de la fusió), mantenint el TTL curt i separat de `SUBMIT_EVIDENCE` de WEB. Als tres emissors de concessions SIF, escriure `CREATED_AT` en UTC per evitar desfasament amb `EXPIRES_AT` (també UTC) i substituir la comparació `strtotime()` dependent de zona PHP en l'stager UC116. Sense alterar la zona global de MySQL, les dades existents ni les concessions caducades. Les cinc validacions del 15/11 notificades tenen document `READY`; el 503 de gestió segueix com a incidència separada. [Contracte i garanties](DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01.md). **DOCUMENTAT i IMPLEMENTAT a main per la PR #1804, fusió `d97ce4004a86cbe7df35a8ac3cd4c072b8ca48bb`; comprovació estàtica i prova horària sintètica PHP PASS; PHP/Node de checkout complet, MySQL/HTTP, FTP i desplegament pendents.**
+
 ## 2026-11-15 · DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d’error PrisMa a INTRA DEV
 
 **ACORDADA expressament per la responsable:** substituir la pàgina negra i el missatge de text pla quan caduca la sessió per una resposta HTML accessible amb **els components exactes d'accés de la Intranet DEV** (`auth-card`, fons i CSS locals), mai amb estètica WEB o PAY. Primera aplicació a Validar descomptes (original/alternativa) i Històric; conservar codis HTTP, sessió/ACL, registres d'error i endpoints AJAX. Component reutilitzable, sense canvis fiscals ni de BD. **IMPLEMENTAT I PROVAT LOCALMENT / HTTP real, FTP i DESPLEGAMENT PENDENTS.** [Decisió i criteris](DEC-INTRA-ERROR-PAGE-2026-11-15-01.md).

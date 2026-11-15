@@ -84,8 +84,11 @@ final class DiscountEvidenceGrantAdminService
             }
             if($apply){
                 $expires=gmdate('Y-m-d H:i:s',time()+$hours*3600);
+                // CREATED_AT must match the UTC time basis of EXPIRES_AT and the
+                // UTC_TIMESTAMP() used to authorize every per-case action.
                 $s=$db->prepare('INSERT INTO discount_evidence_access_grant '
-                    .'(UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT) VALUES (?,?,?,?,?)');
+                    .'(UUID_VALIDATION,ACTOR_ID,ACTION_CODE,GRANTED_BY,EXPIRES_AT,CREATED_AT) '
+                    .'VALUES (?,?,?,?,?,UTC_TIMESTAMP())');
                 $s->execute([$validation,$actor,$action,$admin,$expires]);
             }
             $db->commit();return ['allowed'=>true,'already_granted'=>false,'applied'=>$apply,'revoked'=>false];
