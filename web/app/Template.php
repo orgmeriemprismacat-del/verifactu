@@ -233,7 +233,8 @@ class Template
 	* @return string del text curt d'enviament d'inscripció
 	*/
 	public function getTemplate_Inscripcions_EnviamentInscripcioShort($tipusCurs,
-	$codiCurs, $promocioATrobadaplicada, $promocioAplicada, $mailing, $tipusDescompte, $pagFrac) {
+	$codiCurs, $promocioATrobadaplicada, $promocioAplicada, $mailing, $tipusDescompte, $pagFrac,
+    bool $mostrarEnllacPagament=true) {
 		include PrismaWebLayout::path('templates/inscripcions/enviamentInscripcioCurt.php');
 		return $missatge;
 	}
@@ -405,6 +406,12 @@ class Template
 	*/
 	public function getTemplate_Pagament_VistaPagHeader( $mostrarImport = 1 ) {
 		include PrismaWebLayout::path('templates/vistes/paginaPagamentVistaHeader.php');
+		return $missatge;
+	}
+
+	/** Textos de la confirmació UC020b; el footer continua compartit. */
+	public function getTemplate_Web_ConfirmacioDescomptePendent(bool $confirmed, string $reference): string {
+		include PrismaWebLayout::path('templates/vistes/paginaConfirmacioDescomptePendent.php');
 		return $missatge;
 	}
 

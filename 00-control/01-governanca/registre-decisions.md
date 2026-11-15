@@ -1,3 +1,9 @@
+## 2026-11-15 · DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01 — Correus originals amb descompte i referència interna
+
+**ACORDADA expressament per la responsable:** restaurar totes les dades originals als tres correus d'inscripció pendent de descompte, mantenint la referència interna. Es corregiran el SELECT que ometia document/població, la persistència dels camps WEB, les dates llargues originals i el camp Novell del correu intern JASOM. Pendent documental sense URL ni IDPAG de pagament; privadesa pendent abans de SMTP real. **Implementació a PR #1805 basada en main actual; PR #1670 desfasada i no fusionada.** [Decisió](DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01.md).
+
+----
+
 ## 2026-11-15 · DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01 — Revisió documental quatre dies i dates UTC coherents
 
 **ACORDADA expressament per la responsable:** ampliar a **96 h (4 dies)** les concessions de revisió/projecció per expedient de Secretaria (substitueix la proposta de 72 h d'aquesta PR abans de la fusió), mantenint el TTL curt i separat de `SUBMIT_EVIDENCE` de WEB. Als tres emissors de concessions SIF, escriure `CREATED_AT` en UTC per evitar desfasament amb `EXPIRES_AT` (també UTC) i substituir la comparació `strtotime()` dependent de zona PHP en l'stager UC116. Sense alterar la zona global de MySQL, les dades existents ni les concessions caducades. Les cinc validacions del 15/11 notificades tenen document `READY`; el 503 de gestió segueix com a incidència separada. [Contracte i garanties](DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01.md). **DOCUMENTAT i IMPLEMENTAT a main per la PR #1804, fusió `d97ce4004a86cbe7df35a8ac3cd4c072b8ca48bb`; comprovació estàtica i prova horària sintètica PHP PASS; PHP/Node de checkout complet, MySQL/HTTP, FTP i desplegament pendents.**
