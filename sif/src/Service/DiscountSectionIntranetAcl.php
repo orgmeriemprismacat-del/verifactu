@@ -46,7 +46,7 @@ final class DiscountSectionIntranetAcl
     ];
 
     private function __construct(private string $permission, private array $currentRoles,
-        private string $scope, private string $actorId) {}
+        private string $scope, private string $actorId, private string $verifiedAction) {}
 
     public static function supports(string $scope, string $action): bool
     {
@@ -119,7 +119,7 @@ final class DiscountSectionIntranetAcl
                     self::parseRoles($routes[0]['ROLS_EDITAR'] ?? null)) === [])) {
                 throw SifException::forbidden('Current Intranet discount section permission denied.');
             }
-            return new self($permission, $roles, $scope, (string) $actor['actor_id']);
+            return new self($permission, $roles, $scope, (string) $actor['actor_id'], $action);
         } catch (\PDOException $error) {
             throw SifException::unavailable('Intranet discount authorization lookup failed.');
         }
@@ -149,9 +149,11 @@ final class DiscountSectionIntranetAcl
         if (!hash_equals($this->actorId, $actor)) return false;
         if ($this->scope === 'uc116') {
             // Payment-access is a UC116 WRITE operation, not a wildcard for price.
-            return $this->permission === 'WRITE' && $action === 'reconcile-notification';
+            return $this->permission === 'WRITE' && $this->verifiedAction === 'payment-access'
+                && $action === 'reconcile-notification';
         }
         return $this->scope === 'uc020b-projection'
+            && $this->verifiedAction === $action
             && self::supports('uc020b-projection', $action)
             && (self::permissionFor('uc020b-projection', $action) === 'READ'
                 || $this->permission === 'WRITE');
@@ -161,7 +163,8 @@ final class DiscountSectionIntranetAcl
     public function permitsPreparedProjection(string $actor, string $action): bool
     {
         return hash_equals($this->actorId, $actor)
-            && $this->scope === 'uc116' && $this->permission === 'WRITE'
+            && $this->scope === 'uc116' && $this->verifiedAction === 'prepare-enrollment'
+            && $this->permission === 'WRITE'
             && self::supports('uc020b-projection', $action);
     }
 
