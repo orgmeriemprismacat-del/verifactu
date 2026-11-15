@@ -117,7 +117,7 @@
       throw new Error('La intranet ha retornat una resposta inesperada (HTTP ' + response.status
         + '). No es pot confirmar el resultat. Comprova l’estat abans de repetir l’operació.');
     }
-    if (response.status === 403 && result.error_code === 'INTRA_PAYMENT_LINK_CSRF_INVALID') {
+    if (response.status === 403 && result && result.error_code === 'INTRA_PAYMENT_LINK_CSRF_INVALID') {
       // The rejected POST had no effect. Never silently retry a fiscal action.
       reset();
       resetDebt();
