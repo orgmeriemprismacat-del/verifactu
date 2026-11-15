@@ -37,6 +37,33 @@ final class SifInternalDiscountEvidenceClient
             'X-SIF-Signature: '.hash_hmac('sha256',$canonical,$this->secret),
         ]];
     }
+    /**
+     * Bounded, privacy-safe description of a malformed upstream reply.
+     * This must not return any response bytes, headers or document metadata.
+     */
+    public static function invalidJsonShape(string $body, mixed $contentType): string
+    {
+        $media = is_string($contentType)
+            ? strtolower(trim(explode(';', $contentType, 2)[0])) : '';
+        $mime = match (true) {
+            $media === 'application/json' || str_ends_with($media, '+json') => 'JSON',
+            $media === 'text/html' || $media === 'application/xhtml+xml' => 'HTML',
+            $media === 'text/plain' => 'TEXT',
+            $media === '' => 'UNKNOWN',
+            default => 'OTHER',
+        };
+        $prefix = ltrim(substr($body, 0, 256));
+        $shape = match (true) {
+            $body === '' || trim($body) === '' => 'EMPTY',
+            str_starts_with($body, "\xEF\xBB\xBF") => 'UTF8_BOM',
+            preg_match('/^<!doctype\\s+html|^<html\\b/i', $prefix) === 1 => 'HTML_PAGE',
+            str_starts_with($prefix, '<') => 'MARKUP_PREFIX',
+            str_starts_with($prefix, '{') || str_starts_with($prefix, '[') => 'JSON_PREFIX',
+            default => 'OTHER_TEXT',
+        };
+        return $shape . '_' . $mime;
+    }
+
     public function call(string $actor,array $roles,array $payload): array
     {
         $request=$this->prepare($actor,$roles,$payload);
@@ -59,7 +86,10 @@ final class SifInternalDiscountEvidenceClient
                 throw new RuntimeException('UC116_UPSTREAM_HTTP_'.$status,
                     in_array($status,[401,403,409,422,503],true)?$status:503);
             try {$decoded=json_decode($response,true,16,JSON_THROW_ON_ERROR);}
-            catch(JsonException) {throw new RuntimeException('UC116_UPSTREAM_JSON_INVALID',503);}
+            catch(JsonException) {
+                $shape=self::invalidJsonShape($response, curl_getinfo($curl,CURLINFO_CONTENT_TYPE));
+                throw new RuntimeException('UC116_UPSTREAM_JSON_INVALID_'.$shape,503);
+            }
             if(!is_array($decoded)||($decoded['ok']??null)!==true||!is_array($decoded['result']??null))
                 throw new RuntimeException('UC116_UPSTREAM_REPLY_INVALID',503);
             return $decoded['result'];
