@@ -5,7 +5,7 @@ use Prisma\Sif\Exception\SifException;
 
 /**
  * WEB/CLI grants stay explicit. A live, independently verified INTRA apartats
- * ACL authorizes staff review of WEB UC020b enrollment evidence only. Neither
+ * ACL authorizes staff review of matching WEB documentary cases only. Neither
  * a role header nor a stored case grant can substitute for a verified session.
  */
 final class DiscountEvidenceCaseAccess
@@ -21,8 +21,8 @@ final class DiscountEvidenceCaseAccess
         if ($actor === '') return false;
         if ($this->verifiedStaff !== null && in_array($action,['READ_EVIDENCE','DECIDE_DISCOUNT'],true)) {
             if (!$this->verifiedStaff->permitsEvidenceAction($actor,$action)) return false;
-            if ($this->verifiedEnrollmentCase($validation,$operation,$subject)) return true;
-            // Legacy UC116_DOC cases keep their pre-existing explicit grants.
+            if ($this->verifiedDocumentaryCase($validation,$operation,$subject)) return true;
+            // Other sources retain their pre-existing explicit grants.
         }
         $allowed=$this->rolesByAction[$action]??[];
         if(!is_array($allowed)||array_intersect($roles,$allowed)===[])return false;
@@ -36,7 +36,7 @@ final class DiscountEvidenceCaseAccess
         return $s->fetchColumn()===$validation;
     }
 
-    private function verifiedEnrollmentCase(string $validation,string $operation,string $subject): bool
+    private function verifiedDocumentaryCase(string $validation,string $operation,string $subject): bool
     {
         $s=$this->db->prepare("SELECT v.UUID_VALIDATION
             FROM discount_validation v
@@ -44,10 +44,18 @@ final class DiscountEvidenceCaseAccess
             WHERE v.UUID_VALIDATION=? AND v.UUID_OPERATION=? AND v.SUBJECT_PARTY_KEY=?
               AND v.DISCOUNT_TYPE IN ('5','6','7','8')
               AND v.STATUS IN ('PENDING','APPROVED','REJECTED')
-              AND o.SOURCE_CHANNEL='WEB' AND o.SOURCE_TYPE='INSCRIPCIO'
-              AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING'
-              AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))
-                  IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')
+              AND o.SOURCE_CHANNEL='WEB'
+              AND ((
+                  o.SOURCE_TYPE='INSCRIPCIO'
+                  AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING'
+                  AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))
+                      IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')
+              ) OR (
+                  o.SOURCE_TYPE='UC116_DOC' AND o.OPERATION_TYPE='DOCUMENTARY_VALIDATION'
+                  AND o.CLASSIFICATION='NON_BILLABLE'
+                  AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.document_only'))='true'
+                  AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.document_only'))='true'
+              ))
             LIMIT 2");
         if($s===false || $s->execute([$validation,$operation,$subject])!==true)
             throw SifException::unavailable('UC116 staff case binding lookup unavailable.');
