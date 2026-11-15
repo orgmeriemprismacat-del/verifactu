@@ -43,6 +43,8 @@ final class ScopedComposerFakeStmt extends PDOStatement {
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$rest):array {
         if($mode!==PDO::FETCH_ASSOC)throw new RuntimeException('Wrong fetch mode');
+        if($this->scope==='denied' && (($this->db->sources['denied'][0]['PAYMENTS']??0)>0
+            || ($this->db->sources['denied'][0]['LINKS']??0)>0))return [];
         return $this->db->sources[$this->scope]??[];
     }
     public function errorCode():?string{return '00000';}
@@ -87,10 +89,16 @@ $db->sources=[
  ]],
  'allocation'=>[['UUID_FACTURA'=>$invoice]],
  'denied'=>[[
-  'ID'=>44,'STATUS'=>'ERROR','SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0190',
-  'IMPORT'=>'100.00','IDPAG'=>123,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>456,
+  'BANK_ID'=>44,'DS_ORDER'=>'123456789012',
+  'BANK_STATUS'=>'ERROR','SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0190',
+  'BANK_AMOUNT'=>'100.00','IDPAG'=>123,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>456,
   'EXPECTED_AMOUNT'=>'100.00','SNAPSHOT_JSON'=>json_encode($snapshot,JSON_THROW_ON_ERROR),
   'INTENT_CREATED_AT'=>'2026-11-11 00:00:02',
+  'INTENT_CURRENCY'=>'EUR','CURRENCY_CODE'=>'978',
+  'TERMINAL'=>'1','INTENT_TERMINAL'=>'1',
+  'PAYLOAD_HASH'=>str_repeat('a',64),
+  'EVIDENCE_HASH'=>str_repeat('a',64),
+  'EVIDENCE_STATUS'=>'CAPTURED','EVIDENCE_RESPONSE'=>'0190','EVIDENCE_AMOUNT'=>'100.00',
   'PAYMENTS'=>0,'LINKS'=>0,
  ]],
 ];
@@ -167,9 +175,11 @@ $out=$composer->prepare($db,$declined);
 $check($out['ready']===true&&$out['to']==='alumne@example.test'
  &&$out['attachments']===[],'Signed denial to frozen academic buyer, never fiscal PDF');
 $db->sources['denied'][0]['RESPONSE_CODE']='9998';
+$db->sources['denied'][0]['EVIDENCE_RESPONSE']='9998';
 $reject(static fn()=>$composer->prepare($db,$declined),
     'Intermediate 3DS status never sends payment-denied email');
 $db->sources['denied'][0]['RESPONSE_CODE']='0190';
+$db->sources['denied'][0]['EVIDENCE_RESPONSE']='0190';
 $db->sources['denied'][0]['PAYMENTS']=1;
 $reject(static fn()=>$composer->prepare($db,$declined),
  'No rejection mail if actual CHARGE exists');
