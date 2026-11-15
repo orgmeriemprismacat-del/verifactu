@@ -102,7 +102,7 @@ final class Uc020bDocumentReadyNotifier
     {
         $stmt = $db->prepare(
             'SELECT i.ID,i.NOM,i.COGNOMS,i.CORREU,i.CURS,i.ANY,i.MES,
-                    i.TIPUS_DESC,i.VALID_DESC,i.PAGAMENT,i.GENERAT,
+                    i.DNI,i.POBLACIO,i.TIPUS_DESC,i.VALID_DESC,i.PAGAMENT,i.GENERAT,
                     i.FACTURA_RELACIONADA,r.REQUEST_HASH,
                     i.ADRECA,i.Codi_Postal,i.PERFIL,i.TITULACIO,
                     i.TELEFON,i.COMENTARIS,i.INSC_MAILING,i.CONEGUT,i.DATA_INSC,
@@ -267,9 +267,11 @@ final class Uc020bDocumentReadyNotifier
      * Restore the original PrisMa documentary-discount email template and
      * its category-specific explanation for the intended learner and the
      * authorized Secretaria copy (owner's explicit instruction 11/11/2026).
-     * The administrative INSCRIPCIONS copy stays generic. None of the three
-     * emails includes document bytes, identification numbers, an unapproved
-     * price or a payment URL; category 5–8 never appears in the subject.
+     * Complete WEB enrollments reuse the original long and short templates,
+     * including identity and the server-verified provisional tariff. Historical
+     * incomplete receipts keep a truthful minimal copy. Never include proof
+     * bytes, payment tokens or links before approval; internal reference is
+     * added only to Secretaria and Inscripcions.
      *
      * @param array<string,mixed> $enrollment
      */
@@ -362,7 +364,7 @@ final class Uc020bDocumentReadyNotifier
     /** @param array<string,mixed> $enrollment */
     private static function hasOriginalFields(array $enrollment): bool
     {
-        foreach (['DNI','CORREU','TELEFON','ADRECA','Codi_Postal','PERFIL',
+        foreach (['DNI','CORREU','TELEFON','POBLACIO','ADRECA','Codi_Postal','PERFIL',
             'TITULACIO','CONEGUT','INSC_MAILING','GROSS_AMOUNT','NET_AMOUNT'] as $field) {
             if (!isset($enrollment[$field]) || trim((string)$enrollment[$field])==='') {
                 return false;
@@ -479,18 +481,36 @@ final class Uc020bDocumentReadyNotifier
     /** @param array<string,mixed> $enrollment */
     private static function courseDates(array $enrollment): string
     {
-        $format = static function(mixed $input): string {
-            if (!is_string($input) || preg_match('/^\\d{4}-\\d{2}-\\d{2}/D', $input) !== 1) {
+        // Keep the long Catalan date wording from original/web/ajax/enviarInscripcio.php.
+        $valid = static function(mixed $value): string {
+            if (!is_string($value) ||
+                preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/D', $value) !== 1) {
                 return '';
             }
-            $day = substr($input, 0, 10);
+            $day = substr($value, 0, 10);
             $date = DateTimeImmutable::createFromFormat('!Y-m-d', $day);
             return $date instanceof DateTimeImmutable && $date->format('Y-m-d') === $day
-                ? $date->format('d/m/Y') : '';
+                ? $day : '';
         };
-        $start = $format($enrollment['DATAI'] ?? null);
-        $end = $format($enrollment['DATAF'] ?? null);
-        return $start !== '' && $end !== '' ? $start . ' – ' . $end : '';
+        $start = $valid($enrollment['DATAI'] ?? null);
+        $end = $valid($enrollment['DATAF'] ?? null);
+        if ($start === '' || $end === '') return '';
+
+        require_once dirname(__DIR__) . '/PrismaWebLayout.php';
+        require_once PrismaWebLayout::path('Date.php');
+        $from = new Date($start);
+        $to = new Date($end);
+        if ($from->getAny() !== $to->getAny()) {
+            return $from->getPronomDel() . $from->getDataLlarga() . ' '
+                . $to->getPronomAl() . $to->getDataLlarga();
+        }
+        if ($from->getMes() !== $to->getMes()) {
+            return $from->getPronomDel() . (int)$from->getDia() . ' '
+                . $from->getNomMesArticle() . ' '
+                . $to->getPronomAl() . $to->getDataLlarga();
+        }
+        return $from->getPronomDel() . (int)$from->getDia() . ' '
+            . $to->getPronomAl() . $to->getDataLlarga();
     }
 
     private static function validEmail(string $email): bool
