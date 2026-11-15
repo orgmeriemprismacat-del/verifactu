@@ -19,26 +19,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 $root = dirname(__DIR__, 3);
 $sessionUser = null;
+$csrfFailure = false;
 
 try {
     if (!@chdir($root)) {
         throw new RuntimeException('Intranet runtime unavailable', 503);
     }
     require_once $root . '/app/IntranetPaymentLinkAuthorization.php';
+    require_once $root . '/app/IntranetPaymentLinkCsrf.php';
     require_once $root . '/app/SifPaymentLinkAdminService.php';
 
     // The bootstrap revalidates current roles/credential against intra_dev.
     $sessionUser = IntranetPaymentLinkAuthorization::open();
     IntranetPaymentLinkAuthorization::assertSameOrigin();
 
-    $csrfSession = $_SESSION['csrf_sif_link_admin'] ?? null;
-    $csrfHeader = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
-    if (!is_string($csrfSession) || !is_string($csrfHeader)
-        || strlen($csrfSession) !== 64 || strlen($csrfHeader) !== 64
-        || !hash_equals($csrfSession, $csrfHeader)) {
-        throw new RuntimeException('CSRF de la intranet no vàlid', 403);
-    }
-    $_SESSION['dev_seen_at'] = time();
+    // Decode a bounded JSON body BEFORE comparing CSRF transports; never
+    // execute business logic until session, origin and every supplied token pass.
     $raw = file_get_contents('php://input');
     if (!is_string($raw) || $raw === '' || strlen($raw) > 4096) {
         throw new RuntimeException('JSON d’entrada no vàlid', 422);
@@ -47,6 +43,22 @@ try {
     if (!is_array($data)) {
         throw new RuntimeException('JSON d’entrada no vàlid', 422);
     }
+    $reason = IntranetPaymentLinkCsrf::rejectionReason(
+        $_SESSION[IntranetPaymentLinkCsrf::SESSION_KEY] ?? null,
+        $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null,
+        $data[IntranetPaymentLinkCsrf::BODY_KEY] ?? null
+    );
+    if ($reason !== null) {
+        $csrfFailure = true;
+        // Do not log any session ID, token, user identity or payment data.
+        error_log('INTRA_PAYMENT_LINK_CSRF_DENIED reason=' . $reason
+            . ' cookie_present=' . (isset($_COOKIE[session_name()]) ? '1' : '0'));
+        throw new RuntimeException('CSRF de la intranet no vàlid', 403);
+    }
+    if (!isset($_SERVER['HTTP_X_CSRF_TOKEN'])) {
+        error_log('INTRA_PAYMENT_LINK_CSRF_BODY_ONLY');
+    }
+    $_SESSION['dev_seen_at'] = time();
     $idInsc = $data['id_insc'] ?? null;
     $idpag = $data['idpag'] ?? null;
     $action = $data['action'] ?? null;
@@ -187,11 +199,15 @@ try {
     $code = (int) $error->getCode();
     $status = in_array($code, [401,403,405,409,422], true) ? $code : 503;
     http_response_code($status);
-    echo json_encode([
+    $response = [
         'ok' => false,
         'error' => $status === 503 ? 'El servei SIF no està disponible.'
             : $error->getMessage(),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    ];
+    if ($csrfFailure) {
+        $response['error_code'] = IntranetPaymentLinkCsrf::ERROR_CODE;
+    }
+    echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } finally {
     if (is_object($sessionUser) && session_status() === PHP_SESSION_ACTIVE) {
         $_SESSION['usuari'] = serialize($sessionUser);
