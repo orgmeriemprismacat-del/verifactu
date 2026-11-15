@@ -30,7 +30,7 @@ Amb aquesta candidata desplegada, les noves traces `INTRA_ACCESS_MANAGER_DB_FAIL
 
 ## Desbloquejar l'escriptura és un pas separat
 
-Per **consultar** el panell, el codi actual no exigeix `INTRANET_ACCESS_MANAGER_ENABLED=1`, tot i que algunes guies antigues indicaven el contrari. Les operacions POST exigeixen simultàniament:
+Per **consultar** el panell, el codi actual no exigeix `INTRANET_ACCESS_MANAGER_ENABLED=1`, tot i que algunes guies antigues indicaven el contrari. **Correcció de robustesa en aquesta PR:** un `GET` autoritzat sempre es connecta amb el lector configurat i posa la sessió SQL en mode només lectura, encara que els flags d'escriptura estiguin a `1`; només una sol·licitud `POST` autoritzada pot demanar la connexió del writer. Això evita que un writer pendent impedeixi obrir el panell, però no activa ni simula les escriptures. Les operacions POST exigeixen simultàniament:
 
 ```ini
 INTRANET_ACCESS_MANAGER_ENABLED=1
