@@ -131,19 +131,10 @@ try {
     // Diagnostic-only: a strict allowlist prevents confidential SQL, fiscal
     // data or request content from appearing in PHP error logs.
     if ($status >= 500 || ($status === 409 && $courseIntentPhase === 'CREATE_SIF_INTENT')) {
-        $safeReasons = [
-            'Course checkout is already being prepared' => 'SOURCE_LOCK_BUSY',
-            'Course inscription missing, excluded or ambiguous for IDPAG' => 'ENROLLMENT_NOT_UNIQUE',
-            'Legacy course not found for inscription' => 'COURSE_NOT_FOUND',
-            'Multiple unsettled course intents require reconciliation' => 'MULTIPLE_UNSETTLED_INTENTS',
-            'Course retry does not match persisted SIF intent' => 'RETRY_INTENT_MISMATCH',
-            'UC014 Redsys pending intent has a different confirmed fiscal recipient or payer; reconcile first' => 'FROZEN_BILLING_MISMATCH',
-            'Unresolved or expired course intent requires reconciliation' => 'UNRESOLVED_OR_EXPIRED_INTENT',
-            'Documentary discount is not in a payable state.' => 'DOCUMENTARY_DISCOUNT_NOT_PAYABLE',
-            'UC130 legacy source database authority mismatch' => 'UC130_DB_AUTHORITY_MISMATCH',
-        ];
+        // Exact-code allowlist only. Unknown messages, SQL and identities
+        // never enter logs; no business gate or response contract is relaxed.
         $reason = $exception instanceof SifException
-            ? ($safeReasons[$exception->getMessage()] ?? 'SIF_BUSINESS_REJECTION')
+            ? \Prisma\Sif\Service\CourseIntentDiagnosticReason::fromMessage($exception->getMessage())
             : ($exception instanceof \PDOException ? 'DATABASE_FAILURE' : 'INTERNAL_FAILURE');
         $requestId = (string) ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '');
         $safeRequestId = preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $requestId) === 1
