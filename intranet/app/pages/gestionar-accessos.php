@@ -32,8 +32,10 @@ function accessManagerWriteEnabled(): bool {
 }
 function accessManagerDb(): mysqli {
     $db = null;
+    $stage = 'START';
     try {
         if (accessManagerWriteEnabled()) {
+            $stage = 'WRITER_CONFIGURATION';
             // A dedicated writer with a verified target is required for mutations.
             $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
             $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
@@ -42,9 +44,11 @@ function accessManagerDb(): mysqli {
                 || $user === '' || $pass === '' || (int)$matches[2] < 1 || (int)$matches[2] > 65535) {
                 throw new RuntimeException('Connexió d’escriptura no configurada', 503);
             }
+            $stage = 'WRITER_CONNECTION';
             $db = new mysqli($matches[1], $user, $pass, 'intra_dev', (int)$matches[2]);
             $db->set_charset('utf8mb4');
         } else {
+            $stage = 'READER_CONNECTION';
             // Use the already configured intranet read channel while every POST
             // is denied by the separate WRITE_ENABLED flag.
             require_once dirname(__DIR__) . '/ConnexioIntranet.php';
@@ -57,11 +61,13 @@ function accessManagerDb(): mysqli {
             // Server-side defense in depth, not only disabled HTML controls.
             $db->query('SET SESSION TRANSACTION READ ONLY');
         }
+        $stage = 'PRIVATE_SCOPE';
         $scopePath = dirname(__DIR__, 2) . '/private/config/intra-dev-access.json';
         if (is_link($scopePath) || !is_file($scopePath)) {
             throw new RuntimeException('Configuració privada no disponible', 503);
         }
         $scope = json_decode((string) file_get_contents($scopePath), true, 32, JSON_THROW_ON_ERROR);
+        $stage = 'DATABASE_IDENTITY';
         $identity = $db->query('SELECT DATABASE(), @@server_uuid');
         $row = $identity->fetch_row();
         $identity->free();
@@ -72,6 +78,8 @@ function accessManagerDb(): mysqli {
         }
         return $db;
     } catch (Throwable $error) {
+        // Diagnostic code only; no DSN, user, password, UUID or SQL exception text.
+        error_log('INTRA_ACCESS_MANAGER_DB_FAILED stage=' . $stage . ' class=' . get_class($error));
         if ($db instanceof mysqli) {
             $db->close();
         }
@@ -146,13 +154,17 @@ if (!IntranetAccessManagerPolicy::isOwner($actor)) {
 }
 
 // SUPERADMIN is stored as a numeric role ID in usuaris.ROLS.
+$authStage = 'DATABASE';
 try {
     $db = accessManagerDb();
     // Authorize against the single actual ACL row during the route migration.
     // Never grant permission merely because a URL alias matches.
+    $authStage = 'PROTECTED_ROUTE';
     $aclRoute = IntranetAccessManagerRoute::databaseUrl($db);
     require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
+    $authStage = 'ACL_READ';
     LegacyInvoiceReadAuthorization::assertCanView($user, $aclRoute);
+    $authStage = 'SUPERADMIN_ROLE_LOOKUP';
     $stmt = $db->prepare('SELECT ID FROM rols WHERE UPPER(ROL) = ?');
     $requiredName = IntranetAccessManagerPolicy::ROLE;
     $stmt->bind_param('s', $requiredName);
@@ -166,8 +178,10 @@ try {
     $stmt->close();
     $superadminRoleId = (int)$superadminRoleId;
     if (!IntranetAccessManagerPolicy::allowed($actor, $roles, $superadminRoleId)) {
+        error_log('INTRA_ACCESS_MANAGER_SUPERADMIN_ROLE_DENIED');
         accessManagerError(403);
     }
+    $authStage = 'ROLE_CATALOG';
     $allowedLabels = [];
     $roleQuery = $db->query('SELECT ID, ROL FROM rols ORDER BY ID');
     while ($row = $roleQuery->fetch_assoc()) {
@@ -184,7 +198,7 @@ try {
     }
     $allowed = array_map('strval', array_keys($allowedLabels));
 } catch (Throwable $exception) {
-    error_log('Intranet access manager authorization/role lookup failed: ' . get_class($exception));
+    error_log('INTRA_ACCESS_MANAGER_AUTH_FAILED stage=' . $authStage . ' class=' . get_class($exception));
     $status = (int)$exception->getCode();
     accessManagerError(in_array($status, [401, 403], true) ? $status : 503);
 }
