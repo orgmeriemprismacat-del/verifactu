@@ -25,3 +25,10 @@ Integrar selectivament #1813 en `main`: retirar **només** el segon `$connexio->
 - **DESPLEGAT:** NO; FTP a `SIF_PAY_WEB_ROOT` privat i WEB-DEV pendent, independent de `main`.
 - **GO/NO-GO:** GO per a fusió de codi revisat a `main` per autorització expressa; NO-GO per afirmar que el 503 és resolt al hosting, fer reintents de cobrament, modificar tokens/cookies, imports/IDPAG, factures, AEAT o activar PRE/PROD.
 - **Acceptació posterior:** `php -l` sobre els dos `Curs.php`, `node sif/tests/run-pay-curs-double-close-no-db.cjs`, prova del diagnòstic grup sense BD i GET del mateix enllaç original regenerant la vista (sense POST de pagament); comprovar el desplegament del mirall privat real.
+
+## Resultat efectiu de la integració (16/11/2026)
+
+- **PR #1813:** FUSIONADA i tancada a `main`.
+- **Merge SHA:** `3a6790d01d197d792b93e9537013f5323c260f7a`.
+- **Verificació de fonts a `main`:** `web/app/Curs.php` i `sif/private/checkout-release/Curs.php` tenen el mateix blob SHA, `2f98a65808f44af726f6f60f5500ce69a7308cb6`. El manifest conté exactament una entrada `Curs.php` amb SHA-256 `40f8efcc169e613379155d0c5ac22ef01d339bfd3d3f7e672aecccbdeeedfa45`. La prova source-only i el runbook hi són presents.
+- **Estat real:** DOCUMENTAT sí; IMPLEMENTAT a main sí; contrast de fonts sí; proves natives PHP/Node, MySQL8 i HTTP host no executades en aquesta integració; verificació del 503 i FTP pendents. No desplegat ni autoritzat PRE/PROD.
