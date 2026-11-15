@@ -54,7 +54,8 @@ try {
             $intakePolicy=require dirname(__DIR__,3).'/config/uc020b-intake.php';
             $uc116ManagePhase='UC020B_CASE_PREPARATION';
             $preparer=new \Prisma\Sif\Service\SensitiveDiscountSecretaryPreparationService($intakePolicy,
-                static fn(array $signed,int $id):bool=>$intranetDiscountAuthorization instanceof DiscountSectionIntranetAcl);
+                static fn(array $signed,int $id):bool=>$intranetDiscountAuthorization instanceof DiscountSectionIntranetAcl,
+                $intranetDiscountAuthorization);
             $result=$preparer->prepare($db,$web,$actor,$p['id_insc'],$policy['roles_by_action'],$projectionPolicy);
         }else{
             $uc116ManagePhase='UC020B_PAYMENT_ACCESS';
@@ -62,7 +63,7 @@ try {
             if($s===false||$s->execute([(string)$p['id_insc']])!==true)throw SifException::unavailable('UC116 payment access source unavailable.');
             $rows=$s->fetchAll(PDO::FETCH_ASSOC);
             if(count($rows)!==1)throw SifException::conflict('UC116 payment access requires a completed review.');
-            (new \Prisma\Sif\Service\SensitiveDiscountProjectionCaseAuthority($projectionPolicy['roles_by_action'],$projectionPolicy['grant_codes_by_action']))
+            (new \Prisma\Sif\Service\SensitiveDiscountProjectionCaseAuthority($projectionPolicy['roles_by_action'],$projectionPolicy['grant_codes_by_action'],$intranetDiscountAuthorization)
                 ->assertAllowed($db,$actor['actor_id'],$actor['roles'],$rows[0]['UUID_VALIDATION'],$rows[0]['REQUEST_ID'],'reconcile-notification');
             $result=(new \Prisma\Sif\Service\DiscountValidationPaymentAccess())->create($db,$web,$p['id_insc']);
         }
@@ -72,14 +73,14 @@ try {
         throw SifException::validation('Invalid UC116 case identifier.');
     $uc116ManagePhase='PRIVATE_STORAGE_POLICY';
     $administrative=in_array($action,['review-state','resolve-without-evidence'],true);
-    $services=$administrative?null:new DiscountEvidenceServices($db,$policy,$actor['roles']);
+    $services=$administrative?null:new DiscountEvidenceServices($db,$policy,$actor['roles'],$intranetDiscountAuthorization);
     $uc116ManagePhase='CASE_LOOKUP';
     $s=$db->prepare('SELECT UUID_OPERATION,SUBJECT_PARTY_KEY FROM discount_validation WHERE UUID_VALIDATION=?');
     $s->execute([$p['uuid_validation']]);$owner=$s->fetch(PDO::FETCH_ASSOC);
     if(!is_array($owner))throw SifException::forbidden('UC116 case is not authorized.');
     $v=$p['uuid_validation'];$o=$owner['UUID_OPERATION'];$subject=$owner['SUBJECT_PARTY_KEY'];$a=$actor['actor_id'];$roles=$actor['roles'];
     if($administrative){
-        $gate=DiscountEvidenceServices::administrativeGate($db,$policy,$roles);
+        $gate=DiscountEvidenceServices::administrativeGate($db,$policy,$roles,$intranetDiscountAuthorization);
         if($action==='review-state'){
             $result=$gate->administrativeState($db,$a,$roles,$v,$o,$subject);
         }else{
