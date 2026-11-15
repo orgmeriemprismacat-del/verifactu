@@ -95,9 +95,17 @@
         'X-Requested-With': 'XMLHttpRequest',
         'X-CSRF-Token': csrf
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({...payload, csrf_token: csrf})
     });
     const result = await response.json();
+    if (response.status === 403 && result.error_code === 'INTRA_PAYMENT_LINK_CSRF_INVALID') {
+      // The rejected POST had no effect. Never silently retry a fiscal action.
+      reset();
+      resetDebt();
+      cancelNewConfirm.checked = false;
+      cancelNewButton.disabled = true;
+      throw new Error('La sessió de la intranet ha canviat o no s’ha pogut validar. Recarrega la pàgina i torna a verificar la inscripció. No s’ha executat cap anul·lació.');
+    }
     if (!response.ok || result.ok !== true) {
       throw new Error(response.status >= 500
         ? 'El servei SIF no està disponible.'
