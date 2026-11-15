@@ -16,7 +16,7 @@ final class DiscountAclStatement extends PDOStatement
         if ($this->db->executeFails) return false;
         if (str_contains($this->sql, 'BINARY USUARI') && $params !== ['operator-test']) throw new RuntimeException('Unbound actor');
         if (str_contains($this->sql, 'BINARY URL') && $params !== [Acl::ROUTE]) throw new RuntimeException('Unbound section');
-        if (str_contains($this->sql, 'FROM discount_validation v') && $params !== ['case','operation','subject']) throw new RuntimeException('Unbound staff case');
+        if (str_contains($this->sql, 'FROM discount_validation v')) $this->db->staffCaseMatches = ($params === ['case','operation','subject']);
         return true;
     }
     public function fetchColumn(int $column = 0): mixed
@@ -25,7 +25,7 @@ final class DiscountAclStatement extends PDOStatement
     }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
-        if (str_contains($this->sql, 'FROM discount_validation v')) return $this->db->caseMatch ? ['case'] : [];
+        if (str_contains($this->sql, 'FROM discount_validation v')) return ($this->db->caseMatch && $this->db->staffCaseMatches) ? ['case'] : [];
         return str_contains($this->sql, 'FROM usuaris') ? $this->db->users : $this->db->routes;
     }
 }
@@ -40,6 +40,7 @@ final class DiscountAclPdo extends PDO
     public bool $throwPdo = false;
     public string|false $caseGrant = false;
     public bool $caseMatch = true;
+    public bool $staffCaseMatches = true;
     public function __construct() {}
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
     {
