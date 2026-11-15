@@ -1,6 +1,26 @@
+## 2026-11-15 · DEC-PAY-PACK-INFO-MAIN-2026-11-15-01 — Integrar la reparació de confirmació i pagament PACK a main
+
+**ACORDADA expressament («integra»):** autoritzar la fusió de la PR #1810, limitada a la presentació del PACK en WEB i PAY privat, amb miralls i hashes de manifest reconciliats amb els canvis recents de CURS a `main`. Sense FTP, flags, cobrament, SIF, Redsys, SMTP, AEAT ni PRE/PROD; verificació PHP/MySQL/HTTP/TPV i desplegament DEV pendents. [Decisió i garanties](DEC-PAY-PACK-INFO-MAIN-2026-11-15-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-PACK-INFO-RENDER-2026-11-15.md).
+
+---
+
+## 2026-11-15 · DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01 — Restaurar l'avís de matrícula duplicada
+
+**ACORDADA expressament per la responsable:** quan el POST de matrícula CURS (inclòs UC020b) trobi una inscripció existent per DNI, CURS, ANY i MES, amb `INSC CURS` 0 o 1, recuperar l'alerta original de PrisMa («Ja t'has inscrit...»), sense modificar el predicat, duplicar IDPAG ni reobrir el precheck anònim GET. Distingir el duplicat exacte de qualsevol altre 409, preservar el replay de la petició original i escapar nom/dates del curs. **Implementat en branca, proves de navegador/BD i desplegament pendents; privacitat del marcador POST pendent de revisió abans de PRE/PROD.** [Decisió i contracte](DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01 — Resum visual Preu / Pagat / Pendent al checkout CURS
+
+**ACORDADA expressament per la responsable:** aplicar el disseny de tres columnes (preu del curs, pagat i pendent) i percentatge/barra de progrés tant al pagament complet com al fraccionat, seguint l'estètica PrisMa ja valorada als correus de pagament. Només les fraccions ofereixen camp editable i imports ràpids. Es preserven OTP, validació de preus server-side, Redsys, SIF, AEAT, correus i rutes. WEB i mirall privat PAY amb manifest de hashes coherent; **no equival a publicació FTP**. [Decisió i estats](DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01.md). Integrat a `main` via PR #1809 (fusió `5a8c8747e1ae2646166c69e24112b9b6422b006a`), reconciliant selectivament la candidata original #1791. Comprovacions estàtiques i sintaxi JS amb V8; proves natives i verificació a PAY-DEV pendents.
+
+----
+
+## 2026-11-15 · DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01 — Integració autoritzada del transport CSRF
+
+**ACORDADA per integrar codi a `main`** el 15/11/2026, per instrucció explícita de la responsable. Tots els tokens que arriben han de coincidir amb la mateixa sessió i es mantenen l'origen i els permisos `apartats` VIEW+EDIT. PR #1800 fusionada (`b541bc2912d192e8b87930e6f22ca282aeec6da9`); NO s'acredita ni autoritza FTP, prova real d'anul·lació o desplegament PRE/PROD. [Decisió](DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md).
+
 ## 2026-11-15 · DEC-UC006-ALERTES-ERRORS-2026-11-15-01 — Errors vermells i referències de la intranet
 
-**ACORDADA la part visual per la responsable:** les alertes d'error d'«Anul·lar enllaç de pagament» han de seguir el patró vermell de la intranet; confirmacions correctes verdes i informacions blaves. El missatge genèric 503 s'ha de diagnosticar amb etapa/referència sense presumir que el SIF ha caigut, sense exposar dades ni reintentar operacions amb resultat incert. Implementació candidata pendent de proves HTTP i FTP; la proposta de CSRF dual continua pendent d'aprovació separada. [Decisió](DEC-UC006-ALERTES-ERRORS-2026-11-15-01.md).
+**ACORDADA la part visual per la responsable:** les alertes d'error d'«Anul·lar enllaç de pagament» han de seguir el patró vermell de la intranet; confirmacions correctes verdes i informacions blaves. El missatge genèric 503 s'ha de diagnosticar amb etapa/referència sense presumir que el SIF ha caigut, sense exposar dades ni reintentar operacions amb resultat incert. Integrat a `main` mitjançant la PR #1800 per autorització expressa posterior de la responsable, conservant les validacions de sessió, origen i ACL. Proves HTTP, comprovació real del SIF i FTP pendents. [Decisió](DEC-UC006-ALERTES-ERRORS-2026-11-15-01.md).
 
 
 
