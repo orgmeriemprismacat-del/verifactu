@@ -1,3 +1,7 @@
+## 2026-11-15 · DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01 — Continuïtat de fraccions i suport informàtic
+
+**ACORDADA expressament:** després d'un cobrament confirmat i conciliat amb saldo pendent, la matrícula ha de poder efectuar una altra fracció sense neteja de registres. Els errors tècnics de pagament de CURS/PACK/GRUP adreçaran a suport.informatic@prisma.cat en lloc de Secretaria, i els errors amb traça mostraran una referència no sensible. S'elimina el bloqueig per 20 selectors antics de retorn (són de només lectura). La continuïtat no autoritza repetir un càrrec amb resultat bancari incert: preservem locks, notificacions, ledger i conciliació. **Implementació parcial a PR #1789, pending E2E/hosting; recuperació de KO signat de PR #1774 encara NO-GO.** [Decisió completa](DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01.md).
+
 ## 2026-11-14 · DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01 — Format sense zeros en noves factures
 
 **ACORDADA expressament per la responsable:** recuperar el número `A2026/2934` en lloc de `A2026/002934`. La seqüència `NUM_SEQ` i l'ordre/hash fiscal no es modifiquen; el número visible es construeix sense padding **abans** de l'ALTA immutable, que continua sent la font d'AEAT i PDF. Factures ja emeses, reintents i documents antics no es renumeren: qualsevol actuació retrospectiva és **PENDENT VALIDACIÓ FISCAL**. SQL de diagnòstic de només lectura; implementació i proves candidates en branca, sense MySQL real ni desplegament. [Decisió i garanties](DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01.md).
