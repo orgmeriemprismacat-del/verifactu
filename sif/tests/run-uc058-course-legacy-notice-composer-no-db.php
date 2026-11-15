@@ -166,6 +166,10 @@ $declined=[
 $out=$composer->prepare($db,$declined);
 $check($out['ready']===true&&$out['to']==='alumne@example.test'
  &&$out['attachments']===[],'Signed denial to frozen academic buyer, never fiscal PDF');
+$db->sources['denied'][0]['RESPONSE_CODE']='9998';
+$reject(static fn()=>$composer->prepare($db,$declined),
+    'Intermediate 3DS status never sends payment-denied email');
+$db->sources['denied'][0]['RESPONSE_CODE']='0190';
 $db->sources['denied'][0]['PAYMENTS']=1;
 $reject(static fn()=>$composer->prepare($db,$declined),
  'No rejection mail if actual CHARGE exists');
