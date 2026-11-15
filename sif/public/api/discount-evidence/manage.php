@@ -63,7 +63,7 @@ try {
             if($s===false||$s->execute([(string)$p['id_insc']])!==true)throw SifException::unavailable('UC116 payment access source unavailable.');
             $rows=$s->fetchAll(PDO::FETCH_ASSOC);
             if(count($rows)!==1)throw SifException::conflict('UC116 payment access requires a completed review.');
-            (new \Prisma\Sif\Service\SensitiveDiscountProjectionCaseAuthority($projectionPolicy['roles_by_action'],$projectionPolicy['grant_codes_by_action'],$intranetDiscountAuthorization)
+            (new \Prisma\Sif\Service\SensitiveDiscountProjectionCaseAuthority($projectionPolicy['roles_by_action'],$projectionPolicy['grant_codes_by_action'],$intranetDiscountAuthorization))
                 ->assertAllowed($db,$actor['actor_id'],$actor['roles'],$rows[0]['UUID_VALIDATION'],$rows[0]['REQUEST_ID'],'reconcile-notification');
             $result=(new \Prisma\Sif\Service\DiscountValidationPaymentAccess())->create($db,$web,$p['id_insc']);
         }
