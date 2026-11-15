@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__, 2) . '/IntranetPaymentLinkFailure.php';
 
 /**
  * Authorized Intranet DEV endpoint for the original CURS link only.
@@ -19,26 +20,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 $root = dirname(__DIR__, 3);
 $sessionUser = null;
+$csrfFailure = false;
+$stage = 'INTRA_BOOTSTRAP';
 
 try {
     if (!@chdir($root)) {
         throw new RuntimeException('Intranet runtime unavailable', 503);
     }
     require_once $root . '/app/IntranetPaymentLinkAuthorization.php';
+    require_once $root . '/app/IntranetPaymentLinkCsrf.php';
     require_once $root . '/app/SifPaymentLinkAdminService.php';
 
     // The bootstrap revalidates current roles/credential against intra_dev.
+    $stage = 'INTRA_AUTHORIZATION';
     $sessionUser = IntranetPaymentLinkAuthorization::open();
+    $stage = 'INTRA_ORIGIN';
     IntranetPaymentLinkAuthorization::assertSameOrigin();
 
-    $csrfSession = $_SESSION['csrf_sif_link_admin'] ?? null;
-    $csrfHeader = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
-    if (!is_string($csrfSession) || !is_string($csrfHeader)
-        || strlen($csrfSession) !== 64 || strlen($csrfHeader) !== 64
-        || !hash_equals($csrfSession, $csrfHeader)) {
-        throw new RuntimeException('CSRF de la intranet no vàlid', 403);
-    }
-    $_SESSION['dev_seen_at'] = time();
+    // Decode a bounded JSON body BEFORE comparing CSRF transports; never
+    // execute business logic until session, origin and every supplied token pass.
+    $stage = 'INTRA_REQUEST_BODY';
     $raw = file_get_contents('php://input');
     if (!is_string($raw) || $raw === '' || strlen($raw) > 4096) {
         throw new RuntimeException('JSON d’entrada no vàlid', 422);
@@ -47,6 +48,24 @@ try {
     if (!is_array($data)) {
         throw new RuntimeException('JSON d’entrada no vàlid', 422);
     }
+    $stage = 'INTRA_CSRF';
+    $reason = IntranetPaymentLinkCsrf::rejectionReason(
+        $_SESSION[IntranetPaymentLinkCsrf::SESSION_KEY] ?? null,
+        $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null,
+        $data[IntranetPaymentLinkCsrf::BODY_KEY] ?? null
+    );
+    if ($reason !== null) {
+        $csrfFailure = true;
+        // Do not log any session ID, token, user identity or payment data.
+        error_log('INTRA_PAYMENT_LINK_CSRF_DENIED reason=' . $reason
+            . ' cookie_present=' . (isset($_COOKIE[session_name()]) ? '1' : '0'));
+        throw new RuntimeException('CSRF de la intranet no vàlid', 403);
+    }
+    if (!isset($_SERVER['HTTP_X_CSRF_TOKEN'])) {
+        error_log('INTRA_PAYMENT_LINK_CSRF_BODY_ONLY');
+    }
+    $stage = 'INTRA_VALIDATION';
+    $_SESSION['dev_seen_at'] = time();
     $idInsc = $data['id_insc'] ?? null;
     $idpag = $data['idpag'] ?? null;
     $action = $data['action'] ?? null;
@@ -59,6 +78,7 @@ try {
 
     $admin = new SifPaymentLinkAdminService();
     if ($action === 'preview_original_course_link') {
+        $stage = 'SIF_PREVIEW';
         $verified = $admin->previewOriginalCourseLink($sessionUser, $idInsc, $idpag);
         echo json_encode([
             'ok' => true, 'read_only' => true,
@@ -71,6 +91,7 @@ try {
 
     if ($action === 'read_original_economics') {
         // This read does not authorize a new CHARGE or infer a debt from WEB.
+        $stage = 'SIF_ECONOMICS';
         $result = $admin->viewOriginalCourseEconomics($sessionUser, $idInsc);
         $pendingReview = (array) ($result['pending_review'] ?? []);
         $hasReviewItems = false;
@@ -103,6 +124,7 @@ try {
         ) {
             throw new RuntimeException('Empremta fiscal invàlida', 422);
         }
+        $stage = 'SIF_WITHDRAWN_DEBT';
         $result = $admin->manageWithdrawnCourseDebt(
             $sessionUser, $idInsc, $prepare ? 'prepare' : 'preview',
             $prepare ? $fingerprint : null
@@ -136,6 +158,7 @@ try {
         ) {
             throw new RuntimeException('Cal confirmar l’anul·lació del nou enllaç', 422);
         }
+        $stage = 'SIF_CANCEL_WITHDRAWN';
         $cancelled = $admin->cancelWithdrawnCourseDebtLink(
             $sessionUser, $idInsc, $data['uuid_auth']
         );
@@ -154,6 +177,7 @@ try {
         ) {
             throw new RuntimeException('Publicació no autoritzada', 422);
         }
+        $stage = 'SIF_PUBLISH_WITHDRAWN';
         $published = $admin->publishWithdrawnCourseDebtLink(
             $sessionUser, $idInsc, $data['uuid_auth']
         );
@@ -173,6 +197,7 @@ try {
             ['WITHDRAWAL', 'COURSE_CHANGE', 'ADMIN_INVALIDATION'], true)) {
         throw new RuntimeException('Cal confirmar el motiu i l’anul·lació de l’enllaç', 422);
     }
+    $stage = 'SIF_BLOCK';
     $result = $admin->blockOriginalCourseLink(
         $sessionUser, $idInsc, $idpag, $data['reason_code'], 'CURS'
     );
@@ -187,11 +212,27 @@ try {
     $code = (int) $error->getCode();
     $status = in_array($code, [401,403,405,409,422], true) ? $code : 503;
     http_response_code($status);
-    echo json_encode([
+    $reference = bin2hex(random_bytes(8));
+    $failureReason = IntranetPaymentLinkFailure::reason($error, $stage);
+    // Safe, private diagnostics: no actor, IDPAG, raw request, token or exception message.
+    error_log('INTRA_PAYMENT_LINK_ACTION_FAILURE ref=' . $reference
+        . ' stage=' . $stage . ' reason=' . $failureReason
+        . ' http=' . $status . ' class=' . get_class($error)
+        . ' code=' . $code);
+    $response = [
         'ok' => false,
-        'error' => $status === 503 ? 'El servei SIF no està disponible.'
+        'error' => $status === 503
+            ? IntranetPaymentLinkFailure::publicMessage($failureReason, $reference)
             : $error->getMessage(),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        'reference' => $reference,
+    ];
+    if ($status === 503) {
+        $response['error_code'] = $failureReason;
+    }
+    if ($csrfFailure) {
+        $response['error_code'] = IntranetPaymentLinkCsrf::ERROR_CODE;
+    }
+    echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } finally {
     if (is_object($sessionUser) && session_status() === PHP_SESSION_ACTIVE) {
         $_SESSION['usuari'] = serialize($sessionUser);
