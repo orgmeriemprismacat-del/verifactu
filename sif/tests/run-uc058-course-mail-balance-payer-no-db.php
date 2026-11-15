@@ -24,7 +24,7 @@ $ok = static function (bool $condition, string $message) use (&$checks): void {
 $payload = [
     'source_type' => 'CURS',
     'course_title' => 'La Neuroeducació: Aprendre i Ensenyar des del Cervell',
-    'ds_order' => '678472261895',
+    'ds_order' => '202611150001',
     'mail_payer_document' => '00000000T',
     'mail_contact_email' => 'qa@example.test',
     'payment_amount' => '5.00',
@@ -70,7 +70,7 @@ $ok(str_contains($html, 'atencio.usuari@formacio.prisma.cat')
     'corporate legal mailbox corrected');
 $ok(str_contains($html, 'A2026/2935')
     && str_contains($html, '15/11/2026 10:52:00')
-    && str_contains($html, '678472261895'),
+    && str_contains($html, '202611150001'),
     'historical invoice, bank time and order remain immutable');
 $withoutPayer = $payload;
 unset($withoutPayer['mail_payer_document']);
@@ -111,4 +111,4 @@ $ok(str_contains($special['html'], 'Aquest rebut no acredita el pagament')
     && !str_contains($special['html'], '100 % del curs pagat'),
     'USOC student-share message never claims whole course is paid');
 
-echo "UC058_COURSE_MAIL_BALANCE_PAYER_PASS: {$checks} (NO DB/SMTP)\\n";
+echo "UC058_COURSE_MAIL_BALANCE_PAYER_PASS: {$checks} (NO DB/SMTP)\n";
