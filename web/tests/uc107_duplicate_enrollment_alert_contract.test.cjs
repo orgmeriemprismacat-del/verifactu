@@ -12,6 +12,7 @@ const pendingRoute = source('public/ajax/requestSensitiveDiscountPendingEnrollme
 const pendingWriter = source('app/inc/UC020bPendingEnrollmentWriter.php');
 const courseRoute = source('public/ajax/enviarInscripcio.php');
 const courseDiagnostic = source('app/inc/Uc107CourseFailureDiagnostic.php');
+const enrollmentPage = source('public/pagina_inscripcions.php');
 
 // Keep the agreed academic predicate, including both original active states.
 assert.match(pendingWriter, /SELECT ID FROM inscripcions WHERE DNI=\? AND CURS=\? AND ANY=\? AND MES=\?/);
@@ -23,6 +24,10 @@ assert.match(courseDiagnostic, /UC107_EXISTING_ACTIVE_ENROLLMENT'\) return 'CURS
 assert.match(pendingRoute, /\$alreadyEnrolled = \$status === 409 && \$error->getMessage\(\) === 'UC020B_ENROLLMENT_ALREADY_EXISTS'/);
 assert.match(pendingRoute, /\$alreadyEnrolled\?'ALREADY_ENROLLED':\(\$status===409\?'REVIEW_REQUIRED':'UNAVAILABLE'\)/);
 assert.match(js, /mostrarModalError\(uc107CursErrorMessage\(jqXHRMailing, \$\('\.nom-curs'\)\.text\(\)\.trim\(\), dates\)\)/);
+assert.match(pendingRoute, /UC020B_PENDING_FAILURE ref=/, 'Preserve private operational diagnostics');
+assert.match(pendingRoute, /X-Prisma-UC020B-Reference/, 'Preserve error reference header for operators');
+assert.match(js, /X-Prisma-UC020B-Reference/, 'Browser may show bounded diagnostic reference');
+assert.match(enrollmentPage, /mostrarInscripcions\.min\.js\?ver=[^"']*uc107-duplicat-20261115-1/, 'Bust cached enrollment JS');
 assert.doesNotMatch(js, /url:\s*path\s*\+\s*['"]ajax\/inscripcioDuplicada\.php/);
 
 // Execute the *actual* isolated browser formatter (no DB, SMTP, DOM or network).
@@ -33,7 +38,8 @@ const format = new Function(js.slice(start, end) + '\nreturn uc107CursErrorMessa
 function xhr(status, code, responseText) {
     return {
         status, responseText,
-        getResponseHeader: key => key === 'X-Prisma-Enrollment-Error' ? code : ''
+        getResponseHeader: key => key === 'X-Prisma-Enrollment-Error' ? code
+            : key === 'X-Prisma-UC020B-Reference' ? '4ed40d1c5741a9ba' : ''
     };
 }
 const original = "Ja t'has inscrit en el curs";
@@ -44,6 +50,9 @@ assert.ok(ordinary.includes('de l&#39;1 al 15'));
 
 const documentary = format(xhr(409, '', JSON.stringify({status:'ALREADY_ENROLLED'})),
     'Curs amb descompte', '1 de novembre');
+const pendingReview = format(xhr(409, '', JSON.stringify({status:'REVIEW_REQUIRED'})), 'Curs X', 'Dates');
+assert.ok(pendingReview.includes('Referència: 4ed40d1c5741a9ba'),
+    'Other UC020b conflicts include a safe support reference');
 assert.ok(documentary.includes(original));
 assert.ok(documentary.includes('Curs amb descompte'));
 
