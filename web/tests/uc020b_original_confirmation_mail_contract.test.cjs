@@ -61,6 +61,14 @@ test(notifier.includes('getTemplate_Inscripcions_EnviamentInscripcioAmbDescompte
   && notifier.includes('getTemplate_Dades_RequadreDadesPersonalsCurs(1)')
   && notifier.includes('getTemplate_Inscripcions_EnviamentInscripcioShort('),
   'student, Secretaria and Inscripcions messages reuse original WEB templates');
+const sourceQuery=notifier.slice(notifier.indexOf('private static function verifiedEnrollment'),
+  notifier.indexOf('private static function assertOutbox'));
+test(sourceQuery.includes('i.DNI') && sourceQuery.includes('i.POBLACIO')
+  && sourceQuery.includes('r.GROSS_AMOUNT,r.NET_AMOUNT'),
+  'real DB reader supplies original identity, location and authoritative prices to template');
+test(notifier.includes('getPronomDel()') && notifier.includes('getNomMesArticle()')
+  && notifier.includes("PrismaWebLayout::path('Date.php')"),
+  'human-readable Catalan dates recovered from original WEB formatter');
 test(notifier.includes("5 => 'carnet de discapacitat'")
     && notifier.includes("6 => 'carnet de família nombrosa'")
     && notifier.includes("7 => 'carnet de família monoparental'")
