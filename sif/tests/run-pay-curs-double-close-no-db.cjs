@@ -31,7 +31,7 @@ check(constructor.includes('if ( $stmtHoresPreu->num_rows > 0 )'),
   'primary edition lookup is still present');
 const lastFallbackQuery = constructor.indexOf('DATAI+?>CURRENT_DATE');
 const fallbackClosed = constructor.indexOf('$connexio->closeStmt();', lastFallbackQuery);
-const editionDecision = constructor.indexOf('if ($this->estat==1)', fallbackClosed);
+const editionDecision = constructor.indexOf('if ( $this->estat==1)', fallbackClosed);
 check(lastFallbackQuery >= 0 && fallbackClosed > lastFallbackQuery
   && editionDecision > fallbackClosed,
   'fallback mysqli statement is closed once before course status branching');
