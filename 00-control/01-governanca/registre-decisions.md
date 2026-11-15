@@ -1,3 +1,9 @@
+## 2026-11-15 · DEC-INTRA-ACCESS-HTML-ERRORS-2026-11-15-01 — Errors HTML al login i a Notificacions DEV
+
+**ACORDADA expressament per la responsable:** les navegacions d'INTRANET DEV amb un error (inclòs `DEV_ACCESS_CONFIGURATION_OR_CONNECTION_FAILED`) han d'utilitzar el component visual d'error existent, no JSON. Es preserva el codi HTTP, el tema DEV i la sessió/ACL; el navegador mostra «Error 503», l'apartat Notificacions quan correspongui i un retorn a `/`. El log registra només fase, motiu normalitzat, categoria i ubicació de codi sense secrets. Avatar/AJAX no canvien de contracte. **Implementat en branca, no comprovat a Comvive ni desplegat; la causa del 503 original resta pendent del log real.** [Decisió i proves](DEC-INTRA-ACCESS-HTML-ERRORS-2026-11-15-01.md).
+
+---
+
 ## 2026-11-15 · DEC-PAY-PACK-INFO-MAIN-2026-11-15-01 — Integrar la reparació de confirmació i pagament PACK a main
 
 **ACORDADA expressament («integra»):** autoritzar la fusió de la PR #1810, limitada a la presentació del PACK en WEB i PAY privat, amb miralls i hashes de manifest reconciliats amb els canvis recents de CURS a `main`. Sense FTP, flags, cobrament, SIF, Redsys, SMTP, AEAT ni PRE/PROD; verificació PHP/MySQL/HTTP/TPV i desplegament DEV pendents. [Decisió i garanties](DEC-PAY-PACK-INFO-MAIN-2026-11-15-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-PACK-INFO-RENDER-2026-11-15.md).
