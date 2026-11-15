@@ -87,6 +87,25 @@ final class CourseLegacyNoticePolicy
     }
 
     /** @return list<string> */
+    /**
+     * Only an unequivocal signed, final Redsys payment refusal may produce a
+     * "payment denied" mail. Intermediate 3DS (8210/8220/9997-9999),
+     * completed non-payment operations (0300/0400/0481/0900), and merchant
+     * or gateway technical failures do not establish a bank denial.
+     *
+     * This predicate is NOT a signature check: callers must also verify
+     * canonical signed callback custody, amount, identity and no CHARGE.
+     */
+    public static function isFinalPaymentDenialCode(mixed $response): bool
+    {
+        if (!is_string($response) || preg_match('/^[0-9]{1,4}$/D', $response) !== 1) {
+            return false;
+        }
+        $code = (int) $response;
+        return ($code >= 101 && $code <= 299)
+            || in_array($code, [9754, 9915], true);
+    }
+
     public static function forDenied(): array
     {
         return array_keys(self::DENIED);
