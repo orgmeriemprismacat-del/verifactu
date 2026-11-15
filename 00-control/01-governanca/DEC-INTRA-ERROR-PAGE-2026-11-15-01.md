@@ -1,0 +1,32 @@
+# DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d'error de la Intranet DEV
+
+**Data:** 15/11/2026 (Europe/Madrid). **Estat:** ACORDADA. **Aprovació:** petició expressa de la responsable en aquest xat: quan una pàgina de la intranet DEV retorni un error, no ha de quedar una pantalla negra amb una línia de text, sinó una pantalla d'error coherent amb PrisMa.
+
+## Problema i evidència
+
+A \`/alumnes/validar-descomptes/\` i \`/dades/historic/validacio-descomptes/\`, els \`catch\` responen amb \`Content-Type: text/plain\`. Una denegació 401 mostra literalment «La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.» sobre el fons que decideix el navegador, sense estructura HTML. La ruta alternativa de descomptes reutilitza la pàgina canònica.
+
+## Decisió i abast del primer lliurament
+
+- Crear un únic component de presentació \`app/IntranetErrorPage.php\` i full d'estils públic \`public/css/intra-error.css\`, basats en la paleta existent (\`--blauPrisma\`), sense JS ni recursos externs.
+- Substituir els errors text/plain **d'aquestes tres vistes** (validació original, alternativa i històric) per un HTML complet i accessible, amb informació pública, codi HTTP, missatge i enllaç fix a \`/\`.
+- 401: «La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.» i «Tornar a iniciar sessió». 403: accés no autoritzat, sense exposar rols o rutes internes. 404, 405, 429, 503: missatges neutres. Cap excepció, identificador de sessió ni secret a HTML.
+- Preservar **l'estat HTTP real** 401/403/405/503 i no convertir-lo en 200; conservar \`Cache-Control: no-store\`, política CSP restrictiva i el log tècnic servidor existent.
+- Sense tocar \`inc/comprovarSessio.php\`, \`apartats.ROLS_VISUALITZAR/ROLS_EDITAR\`, login, cookie de sessió, credencials, gateways, SIF ni endpoints JSON/AJAX. La pantalla és purament una resposta per a navegadors; **mai** una via alternativa per autenticar o autoritzar.
+- El component és reutilitzable per a altres pantalles, però la substitució massiva de gestors d'errors de la resta d'INTRA queda fora del primer lliurament i requerirà auditoria individual del contracte HTTP (HTML versus API).
+
+## Alternatives
+
+- **Redirigir a \`/\` sempre:** descartat perquè amagaria al navegador el 401/403 i el motiu visible, a més de poder perdre el context.
+- **Conservar text/plain:** descartat per mala experiència visual.
+- **Canviar sistemes de sessió o ACL:** descartat; no són causa de la pantalla negra ni objecte d'aquesta decisió.
+
+## Traçabilitat i acceptació
+
+Codi: \`intranet/app/IntranetErrorPage.php\`, \`intranet/public/css/intra-error.css\`, \`intranet/app/pages/alumnes-validar-descomptes.php\`, \`intranet/app/pages/dades-historic-validacio-descomptes.php\`.
+
+Proves: \`intranet/tests/test-intranet-error-page.php\`, \`test-dev-validar-descomptes-entry.php\`, \`test-discount-history-route.php\`, \`test-discount-history-menu-shell.php\`, \`test-discount-portal-csp-http.php\`.
+
+Criteris d'acceptació: 401/403/405/503 mantenen status i HTML complet; l'enllaç torna a \`/\`; cap error intern exposat; CSS coherent amb PrisMa, llegible en mòbil; sessió i ACL continuen denegant; AJAX sense canvis; els fitxers CSS estan realment accessibles al DocumentRoot DEV.
+
+**Estat de lliurament:** DOCUMENTAT / IMPLEMENTAT EN BRANCA. Proves i revisió pendents de resultat registrat. **NO VERIFICAT** en PHP 8.4/HTTP real de Comvive, cookie/caducitat, CSS carregat en navegador ni FTP. **NO DESPLEGAT**; no hi ha GO de PRE/PROD. Després de fusió i desplegament selectiu, comprovar en DEV 401 sense sessió, 403 amb rol sense READ, 405 POST, 503 controlat, la vista alternativa, i el comportament de l'API AJAX existent. Rollback: revertir els fitxers de la PR, sense canviar dades.
