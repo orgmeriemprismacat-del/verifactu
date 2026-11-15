@@ -9,6 +9,50 @@ require_once __DIR__ . '/IntranetDevAllowedAccount.php';
 final class IntranetDevAccess
 {
     private const BASE_PATH = '/';
+    // Only the navigational login/dispatcher uses HTML errors.
+    // Avatar and other non-page consumers retain their existing JSON contract.
+    private static bool $browserErrors = false;
+    private static string $failureStage = 'BOOT';
+
+    private static function safeFailureReason(Throwable $error): string
+    {
+        $message = $error->getMessage();
+        if (preg_match('/^(?:INTRA_RUNTIME|DEV_ACCESS|DEV_ACCOUNT)_[A-Z0-9_]+$/D', $message) === 1
+            || $message === 'INTRA_NOTIFICATIONS_SECTION_FORBIDDEN') {
+            return $message;
+        }
+        if ($error instanceof mysqli_sql_exception) return 'DATABASE_QUERY_FAILED';
+        if ($error instanceof TypeError) return 'PHP_TYPE_ERROR';
+        if ($error instanceof Error) return 'PHP_RUNTIME_ERROR';
+        if ((int) $error->getCode() === 403) return 'ACCESS_DENIED';
+        return 'UNCLASSIFIED';
+    }
+
+    /** A stable, non-sensitive server trace: never log credentials, SQL, URL or raw messages. */
+    private static function logFailure(Throwable $error): void
+    {
+        try {
+            $source = basename($error->getFile());
+            if (preg_match('/^[A-Za-z0-9_.-]{1,100}$/D', $source) !== 1) {
+                $source = 'unknown';
+            }
+            $class = $error instanceof mysqli_sql_exception ? 'mysqli_sql_exception'
+                : ($error instanceof Error ? 'Error' : 'Throwable');
+            error_log('INTRA_DEV_ACCESS_FAILURE stage=' . self::$failureStage
+                . ' reason=' . self::safeFailureReason($error)
+                . ' class=' . $class . ' source=' . $source
+                . ' line=' . max(0, (int) $error->getLine()));
+        } catch (Throwable) {
+            // Diagnostics must never alter the original HTTP response.
+        }
+    }
+
+    private static function errorSection(): string
+    {
+        $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        return in_array($path, ['/notificacions', '/notificacions/'], true)
+            ? 'notifications' : '';
+    }
 
     /** Exact approved DEV host and path; PRE uses another application prefix. */
     private static function assertDevLocation(string $route): void
@@ -45,6 +89,33 @@ final class IntranetDevAccess
             } catch (Throwable $ignored) {
                 error_log('INTRA_ERROR_NOTIFICATION_HOOK_UNAVAILABLE');
             }
+        }
+        if (self::$browserErrors) {
+            // Reuse the agreed INTRA DEV error/login view, not PAY/WEB branding.
+            $errorPage = __DIR__ . '/IntranetErrorPage.php';
+            if (is_file($errorPage) && !is_link($errorPage)) {
+                try {
+                    require_once $errorPage;
+                    IntranetErrorPage::render($status, self::errorSection());
+                    exit;
+                } catch (Throwable) {
+                    error_log('INTRA_DEV_ACCESS_ERROR_TEMPLATE_UNAVAILABLE');
+                }
+            }
+            // A partially deployed error component must not expose raw JSON or a stack trace.
+            http_response_code($status);
+            header('Content-Type: text/html; charset=utf-8');
+            header('Cache-Control: private, no-store, max-age=0');
+            header("Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; script-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+            echo '<!doctype html><html lang="ca"><head><meta charset="utf-8">'
+                . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                . '<title>Error ' . $status . ' | Intranet DEV</title>'
+                . '<link rel="stylesheet" href="/css/intra-dev-access.css">'
+                . '<link rel="stylesheet" href="/css/intra-environments.css">'
+                . '</head><body class="auth-page intra-theme--dev"><main class="card auth-card">'
+                . '<h1>Error ' . $status . '</h1><p>No hem pogut carregar la pàgina.</p>'
+                . '<a href="/">Tornar a la intranet</a></main></body></html>';
+            exit;
         }
         http_response_code($status);header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['status' => $code], JSON_THROW_ON_ERROR);exit;
@@ -398,9 +469,11 @@ final class IntranetDevAccess
                     if ($q->num_rows === 1) { $q->bind_result($role);$q->fetch();$roles[] = '<span class="rols rol-' . (int) $id . '">' . self::escape((string) $role) . '</span>'; }
                 }
             } finally { $reader->desconectarBD(); }
+            self::$failureStage = 'HOME_RENDER';
             require_once __DIR__ . '/IntranetDevHome.php';$reader = self::intra($scope);
             try { $body = IntranetDevHome::render($reader, $user, implode('', $roles), self::csrfField()); }
             finally { $reader->desconectarBD(); }
+            self::$failureStage = 'PAGE_RENDER';
             self::page($body, true, notificationPage: ($_GET['vista'] ?? '') === 'notificacions');
         }
         unset($_SESSION['usuari']);
@@ -412,6 +485,8 @@ final class IntranetDevAccess
 
     public static function serve(bool $setup): never
     {
+        self::$browserErrors = true;
+        self::$failureStage = 'BOOT';
         header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: same-origin');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         try {
@@ -425,14 +500,19 @@ final class IntranetDevAccess
                 $origin = $_SERVER['HTTP_ORIGIN'] ?? null;
                 if ($origin !== null && !in_array($origin, ['https://intranet-dev.prisma.cat','https://intranet-dev.prisma.cat:443'], true)) self::fail('DEV_ACCESS_ORIGIN_REJECTED', 403);
             }
-            $scope = self::scope();mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
+            self::$failureStage = 'CONFIGURATION';
+            $scope = self::scope();
+            self::$failureStage = 'SESSION';
+            mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
             if ($method === 'POST') {
                 $csrf = $_POST['csrf'] ?? null;
                 if (!is_string($csrf) || !hash_equals($_SESSION['dev_csrf'], $csrf)) self::fail('DEV_ACCESS_CSRF_REQUIRED', 403);
             }
+            self::$failureStage = 'LOGIN';
             if ($setup) self::setup($scope);
             self::login($scope);
         } catch (Throwable $error) {
+            self::logFailure($error);
             $code = $error->getMessage();
             if (preg_match('/^DEV_(?:ACCESS|ACCOUNT)_[A-Z0-9_]+$/D', $code) !== 1) $code = 'DEV_ACCESS_CONFIGURATION_OR_CONNECTION_FAILED';
             self::fail($code, in_array($error->getCode(), [400,403,404], true) ? $error->getCode() : 503);
@@ -441,6 +521,8 @@ final class IntranetDevAccess
 
     public static function serveAvatar(): never
     {
+        self::$browserErrors = false;
+        self::$failureStage = 'AVATAR';
         header('Cache-Control: private, no-store, max-age=0');
         header('X-Content-Type-Options: nosniff');
         header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
