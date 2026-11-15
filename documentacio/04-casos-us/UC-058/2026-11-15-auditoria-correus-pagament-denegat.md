@@ -85,11 +85,11 @@ Interpretació: absència d'outbox → no preparat; `PENDING` → no enviat; `SE
 
 ## Criteri de tancament
 
-- Un refus bancari final de CURS amb notificació signada, sense CHARGE/factura: tres avisos únics per DS_ORDER, QA `SENT` i prova de recepció.
-- Un callback repetit: cap duplicació.
+- Un refús bancari final i signat de CURS, PACK o GRUP, sense CHARGE/factura: tres avisos únics per DS_ORDER (comprador o responsable, Gestió i Resguard), QA `SENT` i prova de recepció.
+- Un callback repetit o execució repetida del cron: cap duplicació.
 - Resposta intermèdia `9998/9999`, resultat ambigu, signatura invàlida o comanda sense custòdia: cap correu «denegat».
-- PACK/GRUP/REGAL: cobertura de denegació pendent per separat. No declarar paritat fins a les proves.
-- Sense resultat del hosting (flags, cron i SMTP) no es pot afirmar **ENVIAT**; aquesta candidata només tanca la classificació de codi, no l'activació ni l'E2E.
+- CURS/PACK/GRUP: **implementat en candidata, encara no validat amb MySQL8, Redsys i SMTP.** REGAL no forma part de l'abast.
+- Sense resultat del hosting (flags, cron i SMTP) no es pot afirmar **ENVIAT**; la candidata no acredita l'activació ni l'E2E.
 
 ## Proves i estat
 
