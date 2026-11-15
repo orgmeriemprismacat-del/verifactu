@@ -40,6 +40,10 @@ $check(!str_contains($sources['callback'], 'RedsysDeniedImmediateNotice')
     && !str_contains($sources['callback'], 'fastcgi_finish_request')
     && str_contains($sources['callback'], 'JsonResponse::send($response)'),
     'Redsys callback returns a short ACK without SMTP/after-response background work');
+$recorder = file_get_contents($root . '/src/Service/PostPaymentCronResultRecorder.php');
+$check(is_string($recorder)
+    && str_contains($recorder, "'PAYMENT_DENIED_MAIL_QA' => 'postpayment-denied-mail-last.json'"),
+    'Comvive recorder explicitly recognizes new denied-mail heartbeat role');
 $check(str_contains($sources['worker'], "PHP_SAPI !== 'cli'")
     && str_contains($sources['worker'], 'PostPaymentCronResultRecorder')
     && str_contains($sources['worker'], 'PAYMENT_DENIED_MAIL_QA'),
@@ -86,4 +90,4 @@ $check(!str_contains($sources['composer'], 'addStringAttachment')
     && !str_contains($sources['composer'], 'InvoiceService')
     && !str_contains($sources['planner'], 'registerPayment('),
     'negative mail has no fiscal PDFs, invoicing or payment creation');
-echo "UC058 one denied-mail worker: {$checks}/11 structural checks PASS (no DB/SMTP)\n";
+echo "UC058 one denied-mail worker: {$checks}/12 structural checks PASS (no DB/SMTP)\n";
