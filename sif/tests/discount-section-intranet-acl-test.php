@@ -157,7 +157,9 @@ $check(!$projectionWrite->permitsProjectionAction('other-user','complete'), 'pro
 $paymentAcl = Acl::fromDatabase(new DiscountAclPdo(), $writeActor, 'uc116', 'payment-access', 'development');
 $check($paymentAcl->permitsProjectionAction('operator-test','reconcile-notification'), 'UC116 payment access can check notice journal under WRITE');
 $check(!$paymentAcl->permitsProjectionAction('operator-test','complete'), 'UC116 payment access cannot act as a price writer');
-$check($paymentAcl->permitsPreparedProjection('operator-test','complete'), 'verified secretary preparation can report available price actions');
+$preparationAcl = Acl::fromDatabase(new DiscountAclPdo(), $writeActor, 'uc116', 'prepare-enrollment', 'development');
+$check($preparationAcl->permitsPreparedProjection('operator-test','complete'), 'verified secretary preparation can report available price actions');
+$check(!$paymentAcl->permitsPreparedProjection('operator-test','complete'), 'payment-access authority cannot be reused for preparation');
 $check(!$staffRead->permitsPreparedProjection('operator-test','complete'), 'READ-only staff cannot prepare price');
 $check(!isset($staffWrite->evidenceRolesByAction()['PURGE_EVIDENCE']), 'no purge role inherited');
 $check($staffRead->evidenceRolesByAction()['DECIDE_DISCOUNT'] === [], 'READ object cannot map documentary decision');
