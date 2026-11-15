@@ -58,23 +58,32 @@ final class IntranetErrorPage
         };
         $e = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
+        // Match the exact unauthenticated INTRANET DEV login chrome:
+        // IntranetDevAccess::page(false), not the WEB/PAY public checkout.
+        // No private menu/session data is needed when authentication has expired.
         return '<!doctype html><html lang="ca"><head>'
-            . '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="robots" content="noindex,nofollow">'
-            . '<title>' . $e($title) . ' | Intranet PrisMa</title>'
+            . '<title>' . $e($title) . ' | Intranet DEV</title>'
+            . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">'
             . '<link rel="stylesheet" href="/assets/css/general.min.css">'
+            . '<link rel="stylesheet" href="/assets/css/general_v5.min.css">'
+            . '<link rel="stylesheet" href="/assets/css/inici.min.css">'
+            . '<link rel="stylesheet" href="/assets/css/access.css">'
+            . '<link rel="stylesheet" href="/css/intra-dev-access.css">'
             . '<link rel="stylesheet" href="/css/intra-error.css">'
-            . '</head><body class="intra-error-body">'
-            . '<main class="intra-error-shell">'
-            . '<p class="intra-error-brand"><strong>PrisMa</strong><span>INTRANET</span></p>'
-            . '<section class="card card-blau intra-error-card" aria-labelledby="intra-error-title">'
-            . '<header class="card-header"><h1 id="intra-error-title">' . $e($title) . '</h1></header>'
-            . '<div class="card-body">'
+            . '</head><body class="auth-page intra-error-page">'
+            . '<div class="contingut auth-frame">'
+            . '<main class="card auth-card intra-error-card" aria-labelledby="intra-error-title">'
+            . '<header class="card-header"><p class="title fw-bold mb-0">'
+            . 'ACCÉS A LA INTRANET <i class="material-icons" aria-hidden="true">login</i>'
+            . '</p></header><div class="card-body">'
             . '<p class="intra-error-section">' . $e($sectionName) . ' <span aria-hidden="true">·</span> Error ' . $status . '</p>'
+            . '<h1 id="intra-error-title">' . $e($title) . '</h1>'
             . '<p class="intra-error-message" role="alert">' . $e($message) . '</p>'
-            . '<a class="intra-error-action" href="/">' . $e($action) . '</a>'
+            . '<a class="button intra-error-action" href="/">' . $e($action) . '</a>'
             . '<p class="intra-error-help">Si necessites ajuda, contacta amb secretaria.</p>'
-            . '</div></section></main></body></html>';
+            . '</div></main></div></body></html>';
     }
 
     /** Emits one self-contained HTML page without redirecting or changing auth state. */
