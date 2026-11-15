@@ -20,7 +20,7 @@
 ## Contractes i seguretat
 - El shell privat recuperat es basa en l'export parcial `public.zip`, NO en una captura de l'entorn actual.
 - El format `PRISMA_INTRA_DEV_ACCESS_V2` exigeix 48 hash pins de rutes relatives a `htdocs/`; falta **el manifest privat vigent** per validar i emetre el nou manifest. No s'ha eliminat ni relaxat el gate.
-- Fotografies personals: només `private/media/assets/img/profiles/` al servidor, fora de Git i del DocumentRoot; `foto-perfil.php` comprova la sessió, usuari i pins abans de retornar una imatge.
+- Fotografies personals: només `private/assets/img/profiles/` al servidor, fora de Git i del DocumentRoot; `foto-perfil.php` comprova la sessió, usuari i pins abans de retornar una imatge.
 - `htdocs/private/config` ha de romandre fora del repositori. No copiar les propostes de manifest com si fossin configuracions vàlides.
 - Els endpoints antics no s'han reauditat individualment en aquesta PR. Provar autenticació, permisos, mètodes, CSRF i respostes abans d'activar el router.
 - Reconciliació de les 7 classes i el bootstrap preparada al repositori; encara cal contrastar els fitxers reals del hosting, regenerar i aprovar manualment el manifest V2 afectat, i executar proves PHP 8.4 / Apache / HTTP abans de fusionar.
@@ -90,3 +90,23 @@ manifest privat no s'inclou al repositori.
 
 **NO-GO de desplegament** fins a verificació amb MySQL/HTTP a Comvive
 i pla de rollback del login/ACL.
+
+
+## Fotografies de perfil DEV (15/11/2026)
+
+- Carpeta del sistema de fitxers fora del DocumentRoot: intranet/private/assets/img/profiles/
+  (al hosting, htdocs/private/assets/img/profiles/ si htdocs és l'arrel d'INTRANET).
+  No és una URL pública: no permetre que Apache serveixi /private/ directament.
+- intra_dev.usuaris.IMG_PERFIL ha de contenir preferentment només el nom de fitxer
+  (p. ex. meriem-rol-altres.jpg). Els noms nous JPG/JPEG/PNG funcionen sense modificar PHP.
+  Les referències històriques de img/perfils/ de dominis coneguts es continuen acceptant.
+- GET /foto-perfil.php?file=nom.jpg és l'únic punt de lliurament: sessió,
+  identitat DB, nom exacte, JPEG/PNG real i límit de 2 MiB. Si manca, inicial.
+- Abans de desplegar aquest canvi, crear la carpeta nova via FTP i copiar-hi
+  les fotografies de l'antiga intranet/private/media/assets/img/profiles/.
+  No esborrar les fotos anteriors fins a validar una consulta amb sessió.
+  Les fotografies personals no s'han de tornar a afegir al repositori.
+- Després de copiar els tres PNG associats a noms antics acabats en .jpg,
+  revisar i executar manualment la migració
+  intranet/database/migrations/2026_11_15_000001_normalize_profile_image_names_dev.sql
+  només sobre intra_dev. Fer còpia de seguretat dels valors i provar HTTP.

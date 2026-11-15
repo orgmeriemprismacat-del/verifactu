@@ -9,23 +9,32 @@ require_once $root . '/app/IntranetDevHome.php';
 $errors = [];
 $check = static function (bool $ok, string $why) use (&$errors): void { if (!$ok) $errors[] = $why; };
 $check(IntranetProfileImages::approvedFilename('https://intranet.prisma.cat/img/perfils/77922662.jpg') === '77922662.jpg', 'normal photo');
-$check(IntranetProfileImages::approvedFilename('https://campus.prisma.cat/intranet/img/perfils/40526355.jpg') === '40526355.png', 'historical JPEG-name PNG');
+$check(IntranetProfileImages::approvedFilename('https://campus.prisma.cat/intranet/img/perfils/40526355.jpg') === '40526355.jpg', 'legacy reference awaiting normalization');
 $check(IntranetProfileImages::approvedFilename('/img/perfils/meriem-rol-altres.jpg') === 'meriem-rol-altres.jpg', 'relative photo');
 $check(IntranetProfileImages::approvedFilename('77922662.jpg') === '77922662.jpg', 'bare local JPG filename');
 $check(IntranetProfileImages::approvedFilename('admin.jpg') === 'admin.jpg', 'bare role JPG filename');
 $check(IntranetProfileImages::approvedFilename('meriem-rol-altres.jpg') === 'meriem-rol-altres.jpg', 'bare custom role filename');
-$check(IntranetProfileImages::approvedFilename('40526355.jpg') === '40526355.png', 'bare historical alias resolves PNG');
+$check(IntranetProfileImages::approvedFilename('40526355.jpg') === '40526355.jpg', 'no hardcoded filename aliases');
 $check(IntranetProfileImages::approvedFilename('40526355.png') === '40526355.png', 'canonical PNG basename');
 $check(IntranetProfileImages::approvedFilename('/img/perfils/41532648.png') === '41532648.png', 'canonical PNG URL');
 $check(IntranetProfileImages::privatePath('40526355.png') !== null, 'canonical PNG remains private');
 
 foreach (['https://example.org/img/perfils/77922662.jpg', 'javascript:alert(1)', '/img/perfils/../secret.jpg',
-    'https://intranet.prisma.cat.evil.test/img/perfils/77922662.jpg', '/img/perfils/not-reviewed.jpg',
-    'not-reviewed.jpg', 'admin.png', 'admin.jpg?raw=1', '../admin.jpg', 'some/subdir/admin.jpg',
+    'https://intranet.prisma.cat.evil.test/img/perfils/77922662.jpg', 'admin.jpg?raw=1', '../admin.jpg', 'some/subdir/admin.jpg',
     '/private/media/assets/img/profiles/admin.jpg', 'https://example.com/img/perfils/admin.jpg', 'Admin.JPG'] as $invalid) {
     $check(IntranetProfileImages::approvedFilename($invalid) === null, 'photo allowlist: ' . $invalid);
 }
-$check(IntranetProfileImages::privatePath('not-reviewed.jpg') === null, 'no arbitrary file path');
+$check(IntranetProfileImages::approvedFilename('new-employee_2026.png') === 'new-employee_2026.png',
+    'dynamic file names allowed without code changes');
+$check(IntranetProfileImages::approvedFilename('/img/perfils/not-reviewed.jpg') === 'not-reviewed.jpg',
+    'legacy in-scope path without filename allowlist');
+$check(IntranetProfileImages::approvedFilename('/private/assets/img/profiles/new-employee_2026.png') === 'new-employee_2026.png',
+    'canonical private storage path accepted as database reference');
+$check(str_ends_with(IntranetProfileImages::privatePath('new-employee_2026.png') ?? '',
+    '/private/assets/img/profiles/new-employee_2026.png'), 'new directory outside public/');
+$check(IntranetProfileImages::privatePath('../admin.jpg') === null, 'no arbitrary filesystem paths');
+$check(!str_contains(file_get_contents($root . '/app/IntranetProfileImages.php'), 'LEGACY_TO_LOCAL'),
+    'no fixed photo-name map');
 $home = file_get_contents($root . '/app/IntranetDevHome.php');
 $access = file_get_contents($root . '/app/IntranetDevAccess.php');
 $rules = file_get_contents($root . '/public/.htaccess');
