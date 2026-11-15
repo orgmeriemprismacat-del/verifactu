@@ -172,36 +172,7 @@ try {
         // Publish one response only after cleanup succeeds. A release failure
         // must not append a second JSON document after an already-sent success.
         if ($response !== null) {
-            // Only a NEW, committed canonical Redsys ERROR may schedule the
-            // immediate CURS mail. REVIEW/duplicate/success/unauthenticated
-            // callbacks never send a denial message. The service rechecks
-            // terminal bank codes, signed identity and the absence of CHARGE.
-            $tryImmediateDenied =
-                ($response['status'] ?? null) === 'ERROR'
-                && ($response['duplicate'] ?? true) === false
-                && ($config['env'] ?? null) === 'development'
-                && getenv('SIF_ENV') === 'development'
-                && getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') === '1';
             JsonResponse::send($response);
-            // Ack Redsys BEFORE trying either the outbox or SMTP. On runtimes
-            // without PHP-FPM this fast path is skipped; Comvive's durable
-            // planner/worker is the only safe delivery route.
-            if ($tryImmediateDenied && function_exists('fastcgi_finish_request')
-                && fastcgi_finish_request()) {
-                try {
-                    $mail = (new \Prisma\Sif\Service\RedsysDeniedImmediateNotice())
-                        ->afterBankAcknowledgement($db, $config, (string) $response['ds_order']);
-                    if (in_array($mail['status'] ?? null, [
-                        'CUTOFF_REQUIRED', 'SMTP_QA_BLOCKED', 'REVIEW_REQUIRED'
-                    ], true)) {
-                        error_log('REDSYS_DENIED_NOTICE_POSTACK_REVIEW');
-                    }
-                } catch (\Throwable) {
-                    // Already ACKed: never emit a second JSON response, and
-                    // never retry the bank charge from a mailer exception.
-                    error_log('REDSYS_DENIED_NOTICE_POSTACK_FAILED');
-                }
-            }
         }
     }
 } catch (\Throwable $exception) {
