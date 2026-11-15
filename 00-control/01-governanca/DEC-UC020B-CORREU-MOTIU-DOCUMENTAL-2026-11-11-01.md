@@ -29,3 +29,7 @@ El correu electrònic no està prohibit com a canal per tractar informació de d
 - **Codi:** `web/app/inc/Uc020bDocumentReadyNotifier.php` i plantilla original immutable.
 - **Proves:** `web/tests/uc020b_original_confirmation_mail_pure.php`, contracts JS i dossier `documentacio/04-casos-us/UC-020b/70-confirmacio-i-correus-paritat-prisma-2026-11-10.md`.
 - **Integració demanada:** PR #1677 a `main`. Cap autorització de PHP/MySQL/SMTP/FTP al hosting implícita.
+
+## 15/11/2026 — ampliació aprovada de la paritat de correus
+
+**SUPERADA PARCIALMENT** la restricció de dades personals i imports dins del cos del correu segons [DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01](DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01.md): recuperar el requadre original de l'alumne i Secretaria i el correu administratiu complet d'Inscripcions quan existeix context autoritatiu i una matrícula pendent íntegra. Es manté la limitació de **no pagament anticipat**, no adjuntar justificants, no exposar categoria o DNI a l'assumpte, outbox idempotent i aïllament DEV. **PENDENT VALIDACIÓ DE PRIVADESA abans de SMTP real**, sobretot categories 5 i 8. Integració candidata: PR #1805 (substitueix #1670 desfasada).

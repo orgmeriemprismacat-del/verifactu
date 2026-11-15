@@ -52,3 +52,11 @@ Assumpte alumne i Secretaria seguint original: `Inscripció al curs {títol}` (e
 - **Canvis:** `pagina_confirmacio_descompte_pendent.php`, CSS acotat, `Uc020bDocumentReadyNotifier.php` i tres proves associades.
 - **Evidència:** comprovacions estàtiques sobre 17 invariants de fonts, 17/17 conformes. Les suites PHP/Node reals, el navegador i el transport SMTP/hosting **no s'han executat ni acreditat** per aquesta revisió.
 - **Aclariment de la responsable (10/11/2026):** a la pàgina queda «De moment no has de fer cap pagament», sense la frase de plaça/factura; el correu es manté com l'original, retirant els paràgrafs nous. Aclariment **11/11/2026**: la referència al motiu de descompte es **restaura als correus a l'alumne i Secretaria**, com al codi original; aquesta part de la decisió UC020b anterior queda superada de manera acotada. PR separada; no es fusiona ni es desplega automàticament.
+
+## 15/11/2026 — revisió completa de paritat d'alta pendent (PR #1805)
+
+S'han comparat els placeholders de les plantilles originals d'alumne, requadre personal/de curs i missatge administratiu amb el renderitzador UC020b; **no queda cap placeholder sense camp associat**. La recuperació d'URL i IDPAG s'exclou intencionadament fins a validació; també el DNI i el motiu sensible continuen fora dels assumptes.
+
+El writer provisional guardava només dades mínimes i s'amplia perquè persisteixi la informació original acadèmica i de contacte per als nous expedients. La notificació llegia dades incompletes i tenia una omissió concreta de `i.DNI` i `i.POBLACIO` que impedia passar al format detallat; corregit. Textos llargs de dates amb `Date.php`, referència interna a Secretaria i Inscripcions i `Novell: no` quan correspon a JASOM.
+
+La PR #1670 estava 692 commits per darrere i no es fusiona. La PR #1805 torna a aplicar les correccions sobre `main` actual amb selecció de fitxers i fusió acotada del manifest i el registre de decisions. **Sense proves PHP/MySQL/HTTP/SMTP reals acreditades.** El merge no és autorització de desplegament o SMTP real; tractament de categories 5/8 subjecte a validació de privadesa.

@@ -1,3 +1,9 @@
+## 2026-11-15 · DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01 — Correus originals amb descompte i referència interna
+
+**ACORDADA expressament per la responsable:** restaurar totes les dades originals als tres correus d'inscripció pendent de descompte, mantenint la referència interna. Es corregiran el SELECT que ometia document/població, la persistència dels camps WEB, les dates llargues originals i el camp Novell del correu intern JASOM. Pendent documental sense URL ni IDPAG de pagament; privadesa pendent abans de SMTP real. **Implementació a PR #1805 basada en main actual; PR #1670 desfasada i no fusionada.** [Decisió](DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01.md).
+
+----
+
 ## 2026-11-15 · DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d’error PrisMa a INTRA DEV
 
 **ACORDADA expressament per la responsable:** substituir la pàgina negra i el missatge de text pla quan caduca la sessió per una resposta HTML accessible amb **els components exactes d'accés de la Intranet DEV** (`auth-card`, fons i CSS locals), mai amb estètica WEB o PAY. Primera aplicació a Validar descomptes (original/alternativa) i Històric; conservar codis HTTP, sessió/ACL, registres d'error i endpoints AJAX. Component reutilitzable, sense canvis fiscals ni de BD. **IMPLEMENTAT I PROVAT LOCALMENT / HTTP real, FTP i DESPLEGAMENT PENDENTS.** [Decisió i criteris](DEC-INTRA-ERROR-PAGE-2026-11-15-01.md).
