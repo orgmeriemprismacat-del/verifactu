@@ -1,3 +1,9 @@
+## 2026-11-15 · DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01 — Correu original amb descompte i referència interna
+
+**ACORDADA expressament:** recuperar la presentació i les dades dels correus originals d'inscripció amb descompte, mantenint la referència interna. Corregida la consulta del correu que ometia DNI i població, la presentació original de dates en català, el requadre complet i la plantilla administrativa dels expedients complets a PR #1670 (DRAFT). Els expedients antics no s'omplen amb dades inventades. Cap pagament ni URL abans de validació, cap canvi SMTP real, dades ni entorns productius autoritzats; tests PHP/DB/SMTP pendents. [Decisió](DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01.md).
+
+----
+
 ## 2026-11-11 · DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01 — Restaurar el motiu del descompte al correu original
 
 **ACORDADA expressament per la responsable:** recuperar l'explicació específica dels tipus documentals 5–8 del correu original de matrícula en els **cossos** dirigits a l'alumne i al resguard de Secretaria; la còpia genèrica d'Inscripcions, l'assumpte, la pàgina pública i les URLs continuen sense aquest motiu. Queda **SUPERADA PARCIALMENT** l'exclusió de categoria de `DEC-UC020B-CONFIRMACIO-AVISOS-2026-11-09-01`; la custòdia, el bloqueig de cobrament i l'SMTP DEV es mantenen. **PENDENT VALIDACIÓ DE PRIVADESA abans de SMTP real.** [Decisió i traçabilitat](DEC-UC020B-CORREU-MOTIU-DOCUMENTAL-2026-11-11-01.md) · PR #1677. Cap FTP/DDL/desplegament autoritzat.
