@@ -25,8 +25,13 @@ $check(str_contains($markup, '/css/intra-error.css'), 'STYLESHEET_LINK');
 $check(str_contains($markup, '<body class="auth-page intra-error-page">'), 'USE_INTRA_AUTH_BODY');
 $check(str_contains($markup, '<div class="contingut auth-frame">')
     && str_contains($markup, '<main class="card auth-card intra-error-card"'), 'USE_INTRA_AUTH_CARD');
-$check(str_contains($markup, 'ACCÉS A LA INTRANET')
-    && str_contains($markup, 'material-icons'), 'USE_INTRA_LOGIN_HEADER');
+$check(str_contains($markup, '<title>Error 401 | Intranet DEV</title>'), 'BROWSER_TITLE_CODE');
+$check(str_contains($markup, '<header class="card-header"><h1 id="intra-error-title" class="title fw-bold mb-0">Error 401</h1></header>'),
+    'ERROR_CODE_IS_CARD_HEADING');
+$check(str_contains($markup, '</header><div class="card-body"><p class="intra-error-message" role="alert">'),
+    'DESCRIPTION_DIRECTLY_BELOW_ERROR_TITLE');
+$check(str_contains($markup, 'Apartat: Validar descomptes'), 'CONTEXT_BENEATH_DESCRIPTION');
+$check(!str_contains($markup, 'ACCÉS A LA INTRANET'), 'NO_COMPETING_LOGIN_HEADING');
 foreach ([
     '/assets/vendor/bootstrap.min.css', '/assets/css/general.min.css',
     '/assets/css/general_v5.min.css', '/assets/css/inici.min.css',
@@ -48,7 +53,10 @@ foreach ([403 => 'No tens permís', 404 => 'No hem trobat', 405 => 'Acció no pe
           429 => 'Massa intents', 503 => 'No hem pogut carregar'] as $status => $phrase) {
     $html = IntranetErrorPage::markup($status, 'history');
     $check(str_contains($html, $phrase), 'CORRECT_CONTENT_' . $status);
-    $check(str_contains($html, 'Error ' . $status), 'CORRECT_CODE_' . $status);
+    $check(str_contains($html, '<title>Error ' . $status . ' | Intranet DEV</title>'),
+        'BROWSER_TITLE_' . $status);
+    $check(str_contains($html, '<h1 id="intra-error-title" class="title fw-bold mb-0">Error ' . $status . '</h1>'),
+        'CORRECT_CODE_' . $status);
     $check(str_contains($html, 'Històric de validació de descomptes'), 'HISTORY_CONTEXT_' . $status);
 }
 $check(str_contains(IntranetErrorPage::markup(500), 'Error 503'), 'UNKNOWN_STATUS_FAIL_CLOSED');
