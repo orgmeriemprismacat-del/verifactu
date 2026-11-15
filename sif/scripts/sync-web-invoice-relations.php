@@ -26,6 +26,9 @@ try {
         throw new RuntimeException('INVALID_WORKER_ARGUMENTS');
     }
     if ($argc === 2) $max = min(20, (int) $m[1]);
+    // Load private PAY runtime values before evaluating worker flags/WEB bridge credentials.
+    // Keep this inside try so invalid/missing secrets fail closed without exposing paths.
+    require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
     if (getenv('SIF_WEB_FACT_RELS_WORKER_ENABLED') !== '1'
         || getenv('SIF_WEB_FACT_RELS_OUTBOX_ENABLED') !== '1') {
         throw new RuntimeException('WORKER_NOT_ENABLED');
