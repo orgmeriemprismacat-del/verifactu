@@ -437,7 +437,7 @@ final class Uc020bDocumentReadyNotifier
             $at = DateTimeImmutable::createFromFormat(
                 '!Y-m-d H:i:s', $date, new DateTimeZone('UTC')
             );
-            if (!$at instanceof DateTimeImmutable
+            if (!($at instanceof DateTimeImmutable)
                 || $at->format('Y-m-d H:i:s') !== $date) {
                 return date('d-m-Y H:i');
             }
