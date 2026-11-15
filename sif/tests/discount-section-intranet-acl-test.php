@@ -16,6 +16,7 @@ final class DiscountAclStatement extends PDOStatement
         if ($this->db->executeFails) return false;
         if (str_contains($this->sql, 'BINARY USUARI') && $params !== ['operator-test']) throw new RuntimeException('Unbound actor');
         if (str_contains($this->sql, 'BINARY URL') && $params !== [Acl::ROUTE]) throw new RuntimeException('Unbound section');
+        if (str_contains($this->sql, 'FROM discount_validation v')) $this->db->staffCaseMatches = ($params === ['case','operation','subject']);
         return true;
     }
     public function fetchColumn(int $column = 0): mixed
@@ -24,6 +25,7 @@ final class DiscountAclStatement extends PDOStatement
     }
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
+        if (str_contains($this->sql, 'FROM discount_validation v')) return ($this->db->caseMatch && $this->db->staffCaseMatches) ? ['case'] : [];
         return str_contains($this->sql, 'FROM usuaris') ? $this->db->users : $this->db->routes;
     }
 }
@@ -37,6 +39,8 @@ final class DiscountAclPdo extends PDO
     public bool $prepareFails = false;
     public bool $throwPdo = false;
     public string|false $caseGrant = false;
+    public bool $caseMatch = true;
+    public bool $staffCaseMatches = true;
     public function __construct() {}
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
     {
@@ -119,17 +123,47 @@ foreach (['executeFails', 'prepareFails', 'throwPdo'] as $failure) {
 $db = new DiscountAclPdo(); $db->users[0]['ROLS'] = '0|'; $db->routes[0] = ['ROLS_VISUALITZAR' => '0|', 'ROLS_EDITAR' => '0|'];
 $check(Acl::fromDatabase($db, $writeActor, 'uc019', 'secretary_validation_apply', 'development')->currentRoles() === ['0'], 'existing role zero preserved explicitly');
 
-// Valid apartats does not provide a case-scoped private document grant.
+// Only a verified UC116/queue staff context can replace a per-case grant.
 $caseDb = new DiscountAclPdo();
-$caseAccess = new DiscountEvidenceCaseAccess($caseDb, $write->evidenceRolesByAction());
-$check(!$caseAccess->allowed('operator-test','case','operation','subject','READ_EVIDENCE',$writeActor['roles']), 'apartats alone cannot open a private case');
+$legacy = new DiscountEvidenceCaseAccess($caseDb, $write->evidenceRolesByAction());
+$check(!$legacy->allowed('operator-test','case','operation','subject','READ_EVIDENCE',$writeActor['roles']), 'non-staff contexts retain explicit case grants');
 $caseDb->caseGrant = 'case';
-$check($caseAccess->allowed('operator-test','case','operation','subject','READ_EVIDENCE',$writeActor['roles']), 'independent case grant still required and used');
+$check($legacy->allowed('operator-test','case','operation','subject','READ_EVIDENCE',$writeActor['roles']), 'legacy grant still authorized in a nonstaff path');
 $caseDb->caseGrant = false;
-$check(!$caseAccess->allowed('operator-test','case','operation','subject','DECIDE_DISCOUNT',$writeActor['roles']), 'revoked case decision grant denied');
-$check(!isset($write->evidenceRolesByAction()['PURGE_EVIDENCE']), 'no purge role inherited');
-$check($read->evidenceRolesByAction()['DECIDE_DISCOUNT'] === [], 'READ object cannot map documentary decision');
-$deny(fn() => $read->intakeRoles(), 403, 'READ object cannot authorize intake');
+$staffRead = Acl::fromDatabase(new DiscountAclPdo(), $readActor, 'uc116', 'preview', 'development');
+$staffWrite = Acl::fromDatabase(new DiscountAclPdo(), $writeActor, 'uc116', 'resolve', 'development');
+$staff = new DiscountEvidenceCaseAccess($caseDb, $staffWrite->evidenceRolesByAction(), $staffWrite);
+$check($staff->allowed('operator-test','case','operation','subject','READ_EVIDENCE',$writeActor['roles']), 'live apartats WRITE can read scoped case without grant');
+$check($staff->allowed('operator-test','case','operation','subject','DECIDE_DISCOUNT',$writeActor['roles']), 'live apartats WRITE can decide scoped case without grant');
+$check(!$staff->allowed('wrong-actor','case','operation','subject','READ_EVIDENCE',$writeActor['roles']), 'verified staff authority is bound to exact actor');
+$check(!$staff->allowed('operator-test','other','operation','subject','READ_EVIDENCE',$writeActor['roles']), 'unmatched staff case is not exposed');
+$caseDb->caseMatch=false;
+$check(!$staff->allowed('operator-test','case','operation','subject','READ_EVIDENCE',$writeActor['roles']), 'invalid WEB documentary binding stays denied');
+$caseDb->caseMatch=true;
+$readOnlyAccess = new DiscountEvidenceCaseAccess($caseDb, $staffRead->evidenceRolesByAction(), $staffRead);
+$check($readOnlyAccess->allowed('operator-test','case','operation','subject','READ_EVIDENCE',$readActor['roles']), 'verified READ can open matching case');
+$check(!$readOnlyAccess->allowed('operator-test','case','operation','subject','DECIDE_DISCOUNT',$readActor['roles']), 'verified READ cannot decide even with case');
+$queueAcl = Acl::fromDatabase(new DiscountAclPdo(), $readActor, 'uc116-queue', 'lookup', 'development');
+$check((new DiscountEvidenceCaseAccess($caseDb,$queueAcl->evidenceRolesByAction(),$queueAcl))
+    ->allowed('operator-test','case','operation','subject','READ_EVIDENCE',$readActor['roles']), 'queue lookup follows live READ without grant');
+$check(!$write->permitsEvidenceAction('operator-test','READ_EVIDENCE'), 'other-scope ACL does not become evidence authority');
+$check(!$staffRead->permitsProjectionAction('operator-test','complete'), 'READ cannot project commercial price');
+$projectionRead = Acl::fromDatabase(new DiscountAclPdo(), $readActor, 'uc020b-projection', 'inspect', 'development');
+$projectionWrite = Acl::fromDatabase(new DiscountAclPdo(), $writeActor, 'uc020b-projection', 'complete', 'development');
+$check($projectionRead->permitsProjectionAction('operator-test','inspect'), 'projection inspect uses current apartats READ');
+$check(!$projectionRead->permitsProjectionAction('operator-test','complete'), 'projection READ cannot complete');
+$check($projectionWrite->permitsProjectionAction('operator-test','complete'), 'projection WRITE does not require a grant');
+$check(!$projectionWrite->permitsProjectionAction('other-user','complete'), 'projection capability bound to actor');
+$paymentAcl = Acl::fromDatabase(new DiscountAclPdo(), $writeActor, 'uc116', 'payment-access', 'development');
+$check($paymentAcl->permitsProjectionAction('operator-test','reconcile-notification'), 'UC116 payment access can check notice journal under WRITE');
+$check(!$paymentAcl->permitsProjectionAction('operator-test','complete'), 'UC116 payment access cannot act as a price writer');
+$preparationAcl = Acl::fromDatabase(new DiscountAclPdo(), $writeActor, 'uc116', 'prepare-enrollment', 'development');
+$check($preparationAcl->permitsPreparedProjection('operator-test','complete'), 'verified secretary preparation can report available price actions');
+$check(!$paymentAcl->permitsPreparedProjection('operator-test','complete'), 'payment-access authority cannot be reused for preparation');
+$check(!$staffRead->permitsPreparedProjection('operator-test','complete'), 'READ-only staff cannot prepare price');
+$check(!isset($staffWrite->evidenceRolesByAction()['PURGE_EVIDENCE']), 'no purge role inherited');
+$check($staffRead->evidenceRolesByAction()['DECIDE_DISCOUNT'] === [], 'READ object cannot map documentary decision');
+$deny(fn() => $staffRead->intakeRoles(), 403, 'READ object cannot authorize intake');
 
 // Obsolete role configuration cannot add a second staff allowlist. The
 // verified object is private-constructed; ordinary WEB/CLI config stays strict.

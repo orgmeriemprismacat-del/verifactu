@@ -471,8 +471,9 @@
         }
         row.paymentButton.hidden = !row.done;
         row.paymentButton.disabled = row.busy || !canWrite;
-        row.grantButton.hidden = !(row.needsCaseAccess && row.canManageCaseAccess);
-        row.grantButton.disabled = row.busy || !canWrite;
+        // Current apartats ACL is the staff authority: no per-case grant button.
+        row.grantButton.hidden = true;
+        row.grantButton.disabled = true;
         const channel = memo?.channel || row.entry.decision_channel;
         const channelReady = channel === 'NOVICE' ? row.panel.canNovice
             : channel === 'USOC' ? row.panel.canUsoc : row.panel.canDocumentary;
@@ -586,7 +587,7 @@
         row.grantButton.className = 'validation-secondary-action';
         row.grantButton.dataset.action = 'grant';
         row.grantButton.textContent = 'Habilita l’accés a aquest expedient';
-        row.grantButton.addEventListener('click', () => void grantCaseAccess(row));
+        // No case-grant click handler: staff rights follow current intra_dev ACL.
         const action = document.createElement('div');
         action.append(row.send, row.status, row.availability, row.mailStatus, row.grantButton, row.paymentButton, row.paymentLink);
         let columns = [['Tipus descompte',badge],['Nom',entry.name],['Cognoms',entry.surname],
@@ -694,19 +695,14 @@
         refreshRow(row);
         show(row.status, 'Obrint el justificant…');
         try {
-            let binding;
-            if (canWrite && documentaryWrite) {
-                binding = await documentPost(evidenceUrl, {action:'prepare-enrollment',id_insc:row.entry.id_insc,csrfToken:csrf.evidence});
-                assertCurrentDocumentAccess(row, readEpoch);
-                if (typeof binding.needs_case_access !== 'boolean' || typeof binding.can_manage_case_access !== 'boolean'
-                    || !Array.isArray(binding.allowed_actions)) throw new Error('No s’ha pogut comprovar l’accés a l’expedient.');
-                row.needsCaseAccess = binding.needs_case_access;
-                row.canManageCaseAccess = binding.can_manage_case_access;
-            } else {
-                const lookup = await documentPost('/ajax/uc116-justificants.php', {action:'lookup',idInsc:row.entry.id_insc,csrf:csrf.lookup});
-                assertCurrentDocumentAccess(row, readEpoch);
-                binding = lookup.lookup;
-            }
+            // Read-only lookup first, for READ and WRITE users alike. Viewing
+            // must never create an enrollment or depend on projection setup.
+            const lookup = await documentPost('/ajax/uc116-justificants.php', {
+                action:'lookup',idInsc:row.entry.id_insc,csrf:csrf.lookup
+            });
+            assertCurrentDocumentAccess(row, readEpoch);
+            const binding = {...lookup.lookup,needs_case_access:false,
+                can_manage_case_access:false,allowed_actions:['preview','download']};
             const validation = binding?.uuid_validation;
             if (String(binding?.id_insc) !== row.entry.id_insc || !uuidPattern.test(validation)) {
                 throw new Error('El justificant no correspon a aquesta inscripció.');
@@ -819,23 +815,6 @@
         } finally { row.busy=false; refreshRow(row); }
     }
 
-    async function grantCaseAccess(row) {
-        if (row.busy || !row.canManageCaseAccess || !row.needsCaseAccess || !uuidPattern.test(row.validation)) return;
-        if (!window.confirm('Habilitar el teu accés a aquest expedient durant 24 hores per revisar-lo i completar-ne la validació?')) return;
-        row.busy=true;refreshRow(row);
-        try {
-            const result=await post('/ajax/alumnes/manageSensitiveDiscountGrants.php',{
-                action:'grant-current-case',id_insc:row.entry.id_insc,uuid_validation:row.validation,csrfToken:csrf.evidence
-            });
-            if (String(result.result?.id_insc)!==row.entry.id_insc || result.result?.uuid_validation!==row.validation
-                || result.result?.access_prepared!==true) throw new Error('No s’ha confirmat l’accés a aquest expedient.');
-            row.needsCaseAccess=false;
-        }catch(error){
-            show(row.status,error instanceof Error?error.message:'No s’ha pogut habilitar l’accés.',true);
-        }finally{row.busy=false;refreshRow(row);}
-        if (!row.needsCaseAccess) await openDocument(row);
-    }
-
     async function paymentAccess(row) {
         if (row.busy || !canWrite || !row.done) return;
         row.busy=true;row.paymentLink.hidden=true;refreshRow(row);
@@ -895,19 +874,14 @@
         return body;
     }
     async function documentary(row, memo) {
-        // Rebind every attempt through the current WRITE-authorized case
-        // preparation. An explicit no-proof denial has DECIDE permission,
-        // never a fabricated READ_EVIDENCE grant merely to look up metadata.
-        const binding = await post(evidenceUrl, {
-            action:'prepare-enrollment',id_insc:row.entry.id_insc,csrfToken:csrf.evidence
+        // Rebind with a READ-only query. Each subsequent signed WRITE action
+        // rechecks the live apartats ACL and immutable SIF case association.
+        const lookup = await documentPost('/ajax/uc116-justificants.php', {
+            action:'lookup',idInsc:row.entry.id_insc,csrf:csrf.lookup
         });
-        if (String(binding.id_insc) !== row.entry.id_insc || binding.uuid_validation !== memo.validation) {
+        if (String(lookup.lookup?.id_insc) !== row.entry.id_insc
+            || lookup.lookup?.uuid_validation !== memo.validation) {
             throw new Error('La validació pendent no correspon a aquesta inscripció. Cal revisar-la abans de continuar.');
-        }
-        if (binding.needs_case_access !== false) {
-            row.validation=memo.validation;row.needsCaseAccess=true;
-            row.canManageCaseAccess=binding.can_manage_case_access===true;
-            throw new Error('Cal habilitar l’accés a aquest expedient abans de reprendre la validació.');
         }
         // Persist each next phase before starting it. A possibly committed WEB
         // write can only be reconciled with its original request, never repeated.

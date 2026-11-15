@@ -26,7 +26,8 @@ final class SensitiveDiscountProjectionCaseAuthority
      * @param array<string,list<string>> $rolesByAction No defaults permitted.
      * @param array<string,string> $grantCodesByAction Explicit UC020B_* codes.
      */
-    public function __construct(array $rolesByAction, array $grantCodesByAction)
+    public function __construct(array $rolesByAction, array $grantCodesByAction,
+        private ?DiscountSectionIntranetAcl $verifiedStaff = null)
     {
         $roleActions = array_keys($rolesByAction);
         $grantActions = array_keys($grantCodesByAction);
@@ -135,8 +136,19 @@ final class SensitiveDiscountProjectionCaseAuthority
             throw SifException::forbidden('UC020b projection business request belongs to another case or does not exist.');
         }
 
-        // The database constraint is actor+case+action. The configured code
-        // MUST be UC020B_*; UC116 READ_EVIDENCE/DECIDE_DISCOUNT is insufficient.
+        // Staff authority was independently verified against the live INTRA
+        // section for this exact HMAC actor and action on this request. Case
+        // origin, reviewed outcome, request binding and economic fences above
+        // still apply. Non-INTRA callers retain per-case grants and locks.
+        if ($this->verifiedStaff !== null) {
+            if (!$this->verifiedStaff->permitsProjectionAction($actor,$action)) {
+                throw SifException::forbidden('UC020b staff projection section permission denied.');
+            }
+            return;
+        }
+
+        // The database constraint is actor+case+action for non-staff callers.
+        // The configured code must be UC020B_*, never an evidence decision grant.
         $access = new DiscountEvidenceCaseAccess(
             $sif, [$this->grantCodes[$action] => $this->roles[$action]]
         );

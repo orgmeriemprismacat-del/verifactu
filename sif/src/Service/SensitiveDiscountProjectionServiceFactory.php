@@ -23,7 +23,8 @@ final class SensitiveDiscountProjectionServiceFactory
      */
     public static function make(
         \PDO $sif, \PDO $web, array $signedActor,
-        array $request, array $policy
+        array $request, array $policy,
+        ?DiscountSectionIntranetAcl $verifiedStaff = null
     ): SensitiveDiscountProjectionApplication {
         $path = $policy['hooks_path'] ?? null;
         $expected = dirname(__DIR__, 2).'/config/private/uc020b-projection-hooks.php';
@@ -38,13 +39,14 @@ final class SensitiveDiscountProjectionServiceFactory
             throw SifException::unavailable('UC020b policy provider path unsafe.');
         }
         $hooks = require $canonical;
-        return self::compose($sif, $web, $signedActor, $request, $policy, $hooks);
+        return self::compose($sif, $web, $signedActor, $request, $policy, $hooks, $verifiedStaff);
     }
 
     /** Backend composition only. The HTTP endpoint never accepts provider code in a request. */
     public static function compose(
         \PDO $sif, \PDO $web, array $signedActor,
-        array $request, array $policy, mixed $hooks
+        array $request, array $policy, mixed $hooks,
+        ?DiscountSectionIntranetAcl $verifiedStaff = null
     ): SensitiveDiscountProjectionApplication {
         $roles = $signedActor['roles'] ?? null;
         $actorId = $signedActor['actor_id'] ?? null;
@@ -59,7 +61,8 @@ final class SensitiveDiscountProjectionServiceFactory
 
         $authority = new SensitiveDiscountProjectionCaseAuthority(
             $policy['roles_by_action'] ?? [],
-            $policy['grant_codes_by_action'] ?? []
+            $policy['grant_codes_by_action'] ?? [],
+            $verifiedStaff
         );
         $statuses = $policy['pending_operation_statuses'] ?? null;
         if (!is_array($statuses) || !array_is_list($statuses) || $statuses === []) {

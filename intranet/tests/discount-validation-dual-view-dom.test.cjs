@@ -319,16 +319,16 @@ function clean(page,server,label) { equal(page.errors,[],label+' has no DOM erro
 
     for(const layout of ['original','alternative']) {
         const server=new Server();server.needsCaseAccess=true;const page=await app(server,layout);await page.open('DOCUMENTARY');
-        check(page.row('DOCUMENTARY').textContent.includes('responsable ha d’habilitar l’accés'),'missing case grant gives concrete action');
-        check(!server.calls.some(call=>['preview','download'].includes(call.data.action))&&page.blobs.length===0,'missing grant never requests or renders private bytes');
-        check(page.control('DOCUMENTARY','send').disabled,'missing case grant never enables decision');
-        server.needsCaseAccess=false;await page.open('DOCUMENTARY');
-        check(page.document.querySelector('#validation-document-viewer'),'proof opens once authorized server response allows access');
+        check(page.document.querySelector('#validation-document-viewer'),'verified apartats READ opens documentary proof independently of obsolete case-grant flags');
+        check(server.calls.some(call=>call.data.action==='lookup')&&page.blobs.length===1,
+            'documentary READ is a bound lookup, never an implicit grant');
+        check(!page.control('DOCUMENTARY','send').disabled,'verified apartats WRITE can validate reviewed documentary proof');
+        check(page.control('DOCUMENTARY','grant').hidden,'no secondary per-case permission is shown');
         server.documentaryRead=false;await page.refresh('DOCUMENTARY');
         check(!page.document.querySelector('#validation-document-viewer')&&page.revoked.length===1,'read availability revocation closes open proof');
         server.noviceStatus=403;await page.open('NOVICE');
         check(page.row('NOVICE').textContent.includes('No tens accés a aquest expedient')&&page.blobs.length===1,'novice case grant denial is explicit and has no blob');
-        clean(page,server,layout+' case grants');
+        clean(page,server,layout+' live apartats ACL');
     }
     console.log('PASS '+checks+' dual-view/readiness/recovery/private-viewer assertions (real PHP views + shared JS; synthetic APIs and documents, no live services)');
 })().catch(error=>{console.error(error);process.exitCode=1;});

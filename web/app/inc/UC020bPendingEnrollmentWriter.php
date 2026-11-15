@@ -103,6 +103,10 @@ final class UC020bPendingEnrollmentWriter
             throw new RuntimeException('UC020B_ENROLLMENT_EMAIL_INVALID',422);
         }
         $telephone=self::field($posted,'telf',9,'/^[0-9]{6,9}$/D');
+        // New UC020b applications must preserve the original WEB enrollment
+        // form fields; historical replays may have been written before this
+        // extension and must remain recoverable without duplicating rows.
+        $details=self::legacyFormDetails($posted);
         $requestToken=self::field($posted,'requestToken',64,'/^[a-f0-9]{64}$/D',false);
         if (preg_match('/^0{64}$/D',$requestToken))throw new RuntimeException('UC020B_INVALID_REQUEST_CAPABILITY',422);
         $requestHash=hash('sha256',$requestToken);
@@ -156,13 +160,14 @@ final class UC020bPendingEnrollmentWriter
                 if (count($receipts)===1) {
                     $saved=$receipts[0];
                     $id=(int)($saved['ID_INSC']??0);
-                    $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR'
+                    $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR,'
+                        .'ADRECA,Codi_Postal,PERFIL,TITULACIO,COMENTARIS,FRACCIONAT,INSC_MAILING,PERENNE,CONEGUT'
                         .$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
                     if ($id<1 || count($actual)!==1
                         || ($saved['ACADEMIC_KEY']??null)!==$lock
                         || ($saved['QUOTE_FINGERPRINT']??null)!==$fingerprintFor((int)($actual[0]['IDPAG']??0))
                         || (int)($saved['DISCOUNT_TYPE']??0)!==$type
-                        || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone,$student,$documentColumns!=='')) {
+                        || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone,$student,$documentColumns!=='',$details)) {
                         throw new RuntimeException('UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED',409);
                     }
                     $this->commitConfirmed();
@@ -180,13 +185,28 @@ final class UC020bPendingEnrollmentWriter
                 $idpag=($this->reserveIdpag)();
                 if (!is_int($idpag)||$idpag<1||$idpag>2147483647)throw new RuntimeException('UC020B_IDPAG_RESERVATION_INVALID',503);
                 $fingerprint=$fingerprintFor($idpag);
-                $insert=$this->db->prepare('INSERT INTO inscripcions '
-                    .'(ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT,POBLACIO,TELEFON,A_PAGAR,USUARI,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC) '
-                    .'VALUES (?,?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?,?,?,0,?,0.00,?,0)');
-                if ($insert===false || $insert->execute([
-                    (int)$year,$edition,$course,$first,$last,$email,$dni,$student['type'],$student['country'],
-                    $city,(int)$telephone,$quote['net'],$idpag,$type,
-                ])!==true || $insert->rowCount()!==1) {
+                if ($details===null) {
+                    // Old minimal payload is recovery-only, not a new enrollment.
+                    throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_REQUIRED',422);
+                }
+                // Column names are fixed constants, never derived from POST.
+                // Retain the full original WEB enrollment facts alongside the
+                // pending state without granting a payment/Moodle entitlement.
+                $columns=['ANY','MES','CURS','NOM','COGNOMS','CORREU','DNI',
+                    'TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','ADRECA','Codi_Postal',
+                    'POBLACIO','PERFIL','TITULACIO','TELEFON','OBSERVACIONS',
+                    'COMENTARIS','FRACCIONAT','INSC_MAILING','A_PAGAR','USUARI',
+                    'IDPAG','PAGAMENT','PERENNE','CONEGUT','TIPUS_DESC','VALID_DESC'];
+                $values=[(int)$year,$edition,$course,$first,$last,$email,$dni,
+                    $student['type'],$student['country'],$details['ADRECA'],$details['Codi_Postal'],
+                    $city,$details['PERFIL'],$details['TITULACIO'],$telephone,$details['OBSERVACIONS'],
+                    $details['COMENTARIS'],0,$details['INSC_MAILING'],$quote['net'],0,
+                    $idpag,'0.00','X',$details['CONEGUT'],$type,0];
+                $insert=$this->db->prepare(
+                    'INSERT INTO inscripcions (DATA_INSC,'.implode(',',$columns).') '
+                    .'VALUES (UTC_TIMESTAMP(),'.implode(',',array_fill(0,count($columns),'?')).')'
+                );
+                if ($insert===false || $insert->execute($values)!==true || $insert->rowCount()!==1) {
                     throw new RuntimeException('UC020B_PENDING_INSERT_FAILED',503);
                 }
                 $id=(int) $this->db->lastInsertId();
@@ -338,13 +358,26 @@ final class UC020bPendingEnrollmentWriter
         if((int)($row['owned']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_LOST',409);
     }
 
-    private function samePending(array $row,array $key,int $type,string $net,string $first,string $last,string $email,string $city,string $telephone,?array $student,bool $hasDocumentColumns): bool
+    private function samePending(array $row,array $key,int $type,string $net,string $first,string $last,string $email,string $city,string $telephone,?array $student,bool $hasDocumentColumns,?array $details): bool
     {
         try {
             $amount=CourseRegistrationPriceGuard::cents((string)($row['A_PAGAR']??null));
             $paid=CourseRegistrationPriceGuard::cents((string)($row['PAGAMENT']??null));
         }
         catch (Throwable $e) {return false;}
+        // Older committed UC020b receipts did not persist the original WEB
+        // registration extras. Do not rewrite those rows on a recovery retry.
+        $isNewLayout=(string)($row['ADRECA']??'')!=='' && (string)($row['Codi_Postal']??'')!=='';
+        if ($isNewLayout) {
+            if ($details===null) return false;
+            foreach (['ADRECA','Codi_Postal','PERFIL','TITULACIO','COMENTARIS',
+                'INSC_MAILING','CONEGUT'] as $column) {
+                if ((string)($row[$column]??'')!==(string)$details[$column]) return false;
+            }
+            if ((int)($row['FRACCIONAT']??-1)!==0 || (string)($row['PERENNE']??'')!=='X') {
+                return false;
+            }
+        }
         return (int)($row['ID']??0)>0
             && (string)($row['DNI']??'')===$key['dni']
             && ($student===null
@@ -367,6 +400,73 @@ final class UC020bPendingEnrollmentWriter
             && (int)($row['IDPAG']??0)>0
             && $paid===0
             && $amount===CourseRegistrationPriceGuard::cents($net);
+    }
+
+    /**
+     * Preserve the fields sent by the original WEB form; discount and price
+     * claims remain validated by UC020bPendingSelectionGuard/authoritativeQuote.
+     * For old request-token replays, all-new-fields-absent returns null.
+     *
+     * @return array<string,string>|null
+     */
+    private static function legacyFormDetails(array $posted): ?array
+    {
+        $required=['adreca','codiPostal','perfil','titulacio','conegut','mailing'];
+        $present=0;
+        foreach ($required as $name) {
+            if (array_key_exists($name,$posted)) ++$present;
+        }
+        if ($present===0) return null;
+        if ($present!==count($required)) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_REQUIRED',422);
+        }
+        $street=self::field($posted,'adreca',100,null,false);
+        $postcode=self::field($posted,'codiPostal',10,'/^[A-Za-z0-9 -]{3,10}$/D',false);
+        $profile=self::field($posted,'perfil',100,null,false);
+        $profileOther=self::optionalFormField($posted,'perfilAltres',100);
+        if ($profileOther!=='') $profile.=': '.$profileOther;
+        $qualification=self::field($posted,'titulacio',100,null,false);
+        foreach (['titulacioAltres','titulacioSecundaria','titulacioEstudiant'] as $field) {
+            $extra=self::optionalFormField($posted,$field,100);
+            if ($extra!=='') {
+                $qualification.=', '.$extra;
+            }
+        }
+        $also=self::optionalFormField($posted,'tbTitulacio',100);
+        if ($also!=='') $qualification.=', També tinc la titulació de: '.$also;
+        if (strlen($profile)>200 || strlen($qualification)>200) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_INVALID',422);
+        }
+        $known=self::field($posted,'conegut',180,null,false);
+        $comments=self::optionalFormField($posted,'comentaris',1000);
+        $mailing=strtolower(self::field($posted,'mailing',15,null,false));
+        if (!in_array($mailing,['registred','yes','no'],true)) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_INVALID',422);
+        }
+        $type=(int)$posted['tipusDescompte'];
+        $observation=match ($type) {
+            5=>'Carnet de discapacitat',
+            6=>'Carnet de familia nombrosa',
+            7=>'Carnet de familia monoparental',
+            default=>'',
+        };
+        return ['ADRECA'=>$street,'Codi_Postal'=>$postcode,'PERFIL'=>$profile,
+            'TITULACIO'=>$qualification,'COMENTARIS'=>$comments,
+            'INSC_MAILING'=>match ($mailing) {'registred'=>'X','yes'=>'1',default=>'0'},
+            'CONEGUT'=>$known,'OBSERVACIONS'=>$observation];
+    }
+
+    private static function optionalFormField(array $posted,string $name,int $max): string
+    {
+        if (!array_key_exists($name,$posted) || $posted[$name]==='') return '';
+        if (!is_string($posted[$name]) && !is_int($posted[$name])) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_INVALID',422);
+        }
+        $value=trim((string)$posted[$name]);
+        if (strlen($value)>$max || strpbrk($value,"\x00\r\n")!==false) {
+            throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_INVALID',422);
+        }
+        return $value;
     }
 
     private static function field(array $post,string $name,int $max,?string $pattern=null,bool $uppercase=true):string

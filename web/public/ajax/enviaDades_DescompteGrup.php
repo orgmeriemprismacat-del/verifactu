@@ -53,6 +53,9 @@ require_once PrismaWebLayout::path('DescompteGrup.php');
 require_once PrismaWebLayout::path('inc/buscarPaginaStmt.php');
 require_once PrismaWebLayout::path('inc/missatgesError.php');
 
+// Closed, non-sensitive checkpoints for a 409 without exposing commercial or
+// personal payloads. A rejection does not prove that the quoted euros changed.
+$groupSubmitStage = 'GROUP_INPUT';
 try {
     $comentaris = $_POST['comentaris'] ?? '';
     $mailing = $_POST['mailing'] ?? '';
@@ -99,21 +102,25 @@ try {
     // PREVIOUS GET. This is pre-IDPAG / pre-SMTP; any changed quote is a 409.
     require_once PrismaWebLayout::path('inc/Uc118Uc091GroupHandoff.php');
     try {
+        $groupSubmitStage = 'COMMERCIAL_CONTEXT';
         $commercialContext = $descompteGrup->obtenirContextComercialUc091();
         $quoteDb = new ConnexioBBDDSTMT();
         $quoteDb->connectarBD();
         try {
+            $groupSubmitStage = 'UC091_CURRENT_QUOTE';
             $currentUc091Quote = Uc118Uc091GroupHandoff::readCurrentQuote(
                 $quoteDb->connexio, $commercialContext
             );
             require_once PrismaWebLayout::path('inc/Uc118GroupEditionDetailsReader.php');
             require_once PrismaWebLayout::path('inc/Uc118GroupPresentedQuoteGate.php');
+            $groupSubmitStage = 'UC118_ACADEMIC';
             $uc118Academic = Uc118GroupEditionDetailsReader::read(
                 $quoteDb->connexio, $commercialContext['course'], $commercialContext['year'],
                 $commercialContext['month'], $commercialContext['price_id']
             );
             // Any change to actual DATAI/DATAF/HORES/DATA_RESOL since the
             // previous GET requires a new summary, even with identical euros.
+            $groupSubmitStage = 'UC118_CONSENT';
             Uc118GroupPresentedQuoteGate::verify(
                 $_SESSION, $_POST['quote_token'] ?? null,
                 $_POST['confirmacio_oferta'] ?? null,
@@ -125,6 +132,7 @@ try {
         } finally {
             $quoteDb->desconectarBD();
         }
+        $groupSubmitStage = 'UC091_SIGNED_CONSENT';
         $uc091Handoff = Uc118Uc091GroupHandoff::verifyPost(
             $_SESSION, $commercialContext, $currentUc091Quote,
             $_POST['uc091_quote_token'] ?? null, session_id(), time()
@@ -132,6 +140,7 @@ try {
         // Freeze the accepted proof before legacy Text normalization. Its
         // digest and accepted_at are server-owned; the final RR stage checks
         // the actual academic row against this same GET, not a later read.
+        $groupSubmitStage = 'UC118_ACCEPTED_PROOF';
         $uc091Handoff['uc118_consent'] = Uc118GroupPresentedQuoteGate::captureAccepted(
             $_SESSION, $commercialContext, $uc118Academic, $tipusInsc,
             $_POST['quote_token'] ?? null, $_POST['confirmacio_oferta'] ?? null,
@@ -144,6 +153,7 @@ try {
 
     // The existing enrollment transaction stages UC091 atomically, not here.
     // A COMMITTED replay continues returning the original enrollment token.
+    $groupSubmitStage = 'ENROLLMENT';
     $token = $descompteGrup->enviarDades(
         $comentaris, $mailing, $tipusInsc, true, $uc091Handoff
     );
@@ -188,8 +198,46 @@ try {
             'UC118_UC091_OFFER_STALE',
             'UC118_UC091_HANDOFF_INVALID'
         ), true)) {
-        // Canvi verificat abans d'IDPAG/SMTP/INSERT: nova acceptacio necessaria.
+        // The public reason is an allowlisted diagnosis, not the raw
+        // exception. The preflight preserves the underlying DomainException
+        // as previous so the 409 can distinguish PRICE from SESSION/CONSENT.
+        $underlying = $error->getMessage() === 'UC118_UC091_OFFER_STALE'
+            && $error->getPrevious() instanceof DomainException
+            ? $error->getPrevious()->getMessage() : $error->getMessage();
+        $publicCode = match ($underlying) {
+            'UC118_GROUP_QUOTE_CHANGED',
+            'UC118_GROUP_OFFER_STALE' => 'UC118_GROUP_OFFER_CHANGED',
+            'UC118_UC091_COMMERCIAL_MISMATCH',
+            'UC118_GROUP_TIER_SCOPE_MISMATCH' => 'UC118_GROUP_PRICE_CONFLICT',
+            'UC118_GROUP_PRESENTATION_REQUIRED' =>
+                'UC118_GROUP_SUMMARY_CONFIRMATION_INVALID',
+            'UC118_UC091_PRESENTATION_REQUIRED',
+            'UC091 offer was not previously displayed in this session',
+            'UC091 quote acceptance mismatch or expired',
+            'UC091 quote acceptance HMAC mismatch',
+            'UC091 invalid quote acceptance token',
+            'UC091 malformed quote acceptance' =>
+                'UC118_GROUP_SIGNED_QUOTE_INVALID',
+            'UC118_UC091_HANDOFF_INVALID' =>
+                'UC118_GROUP_HANDOFF_INVALID',
+            default => 'UC118_GROUP_REVIEW_REQUIRED',
+        };
+        $publicStages = [
+            'GROUP_INPUT', 'COMMERCIAL_CONTEXT', 'UC091_CURRENT_QUOTE',
+            'UC118_ACADEMIC', 'UC118_CONSENT', 'UC091_SIGNED_CONSENT',
+            'UC118_ACCEPTED_PROOF', 'ENROLLMENT',
+        ];
+        $publicStage = in_array($groupSubmitStage, $publicStages, true)
+            ? $groupSubmitStage : 'UNKNOWN';
+        $trace = bin2hex(random_bytes(6));
+        error_log('UC118_GROUP_POST_REJECTED trace=' . $trace .
+            ' stage=' . $publicStage . ' code=' . $publicCode .
+            ' exception=' . $error::class);
+        header('X-Prisma-Group-Error: ' . $publicCode);
+        header('X-Prisma-Group-Stage: ' . $publicStage);
+        header('X-Prisma-Group-Trace: ' . $trace);
         http_response_code(409);
+        // Keep the existing text/plain contract for old clients.
         echo 'Error: cal tornar a revisar el resum i confirmar expressament els imports del grup';
     } else {
         // No exposar detalls SMTP, dades personals ni SQL al navegador.

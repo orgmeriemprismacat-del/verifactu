@@ -1,10 +1,46 @@
 ## 2026-11-15 · DEC-UC058-WORKER-DENEGATS-2026-11-15-02 — Un sol worker de denegacions per CURS/PACK/GRUP
 
-**ACORDADA expressament:** el correu de pagament denegat no es tramita des de PHP-FPM, sinó des d'un **únic worker privat Comvive** per als tres tipus CURS/PACK/GRUP. Es notifica el comprador o responsable, Gestió i `resguard.gestio@formacio.prisma.cat` només per KO Redsys definitiu i signat. Outbox idempotent, permisos/identitats congelats, tres missatges per comanda, cap factura ni CHARGE, QA exclusiu a DEV. **SUPERADA PER aquesta decisió la via post-ACK de DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01.** Implementació en PR #1801 (no fusionada), PHP/MySQL/SMTP/Comvive pendents. [Decisió vigent](DEC-UC058-WORKER-DENEGATS-2026-11-15-02.md) · [auditoria dels correus originals](../../documentacio/04-casos-us/UC-058/2026-11-15-auditoria-correus-pagament-denegat.md).
+**ACORDADA expressament:** el correu de pagament denegat no es tramita des de PHP-FPM, sinó des d'un **únic worker privat Comvive** per als tres tipus CURS/PACK/GRUP. Es notifica el comprador o responsable, Gestió i `resguard.gestio@formacio.prisma.cat` només per KO Redsys definitiu i signat. Outbox idempotent, permisos/identitats congelats, tres missatges per comanda, cap factura ni CHARGE, QA exclusiu a DEV. **SUPERADA PER aquesta decisió la via post-ACK de DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01.** Implementació en PR #1801 (integració de codi a main autoritzada 16/11/2026), PHP/MySQL/SMTP/Comvive pendents. [Decisió vigent](DEC-UC058-WORKER-DENEGATS-2026-11-15-02.md) · [auditoria dels correus originals](../../documentacio/04-casos-us/UC-058/2026-11-15-auditoria-correus-pagament-denegat.md).
 
 ## 2026-11-15 · DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01 — Avís de denegació al comprador i Resguard després del callback Redsys
 
-**SUPERADA PEL WORKER ÚNIC (DEC-UC058-WORKER-DENEGATS-2026-11-15-02).** Aprovació històrica: quan un pagament CURS té un resultat bancari **definitiu, signat i sense CHARGE**, avisar immediatament el comprador i `resguard.gestio@formacio.prisma.cat` sense esperar al cron ordinari. L'ACK de Redsys es completa abans de fer cap outbox/SMTP; no s'envia dins la transacció bancària. La via curta només és PAY-DEV/QA (FastCGI, cutoff i flags explícites), amb els crons idempotents existents com a recuperació i sense correus per estats intermedis/REVIEW. **Implementat en candidata PR #1801; PHP natiu/MySQL/SMTP/hosting/FTP, enviament real i PRE/PROD PENDENTS**. [Decisió i controls](DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01.md).
+**SUPERADA PEL WORKER ÚNIC (DEC-UC058-WORKER-DENEGATS-2026-11-15-02).** Aprovació històrica: quan un pagament CURS té un resultat bancari **definitiu, signat i sense CHARGE**, avisar immediatament el comprador i `resguard.gestio@formacio.prisma.cat` sense esperar al cron ordinari. L'ACK de Redsys es completa abans de fer cap outbox/SMTP; no s'envia dins la transacció bancària. La via curta només és PAY-DEV/QA (FastCGI, cutoff i flags explícites), amb els crons idempotents existents com a recuperació i sense correus per estats intermedis/REVIEW. **Implementat a PR #1801; fusió de codi autoritzada 16/11/2026, PHP natiu/MySQL/SMTP/hosting/FTP, enviament real i PRE/PROD PENDENTS**. [Decisió i controls](DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-PAY-PACK-INFO-MAIN-2026-11-15-01 — Integrar la reparació de confirmació i pagament PACK a main
+
+**ACORDADA expressament («integra»):** autoritzar la fusió de la PR #1810, limitada a la presentació del PACK en WEB i PAY privat, amb miralls i hashes de manifest reconciliats amb els canvis recents de CURS a `main`. Sense FTP, flags, cobrament, SIF, Redsys, SMTP, AEAT ni PRE/PROD; verificació PHP/MySQL/HTTP/TPV i desplegament DEV pendents. [Decisió i garanties](DEC-PAY-PACK-INFO-MAIN-2026-11-15-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-PACK-INFO-RENDER-2026-11-15.md).
+
+---
+
+## 2026-11-15 · DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01 — Restaurar l'avís de matrícula duplicada
+
+**ACORDADA expressament per la responsable:** quan el POST de matrícula CURS (inclòs UC020b) trobi una inscripció existent per DNI, CURS, ANY i MES, amb `INSC CURS` 0 o 1, recuperar l'alerta original de PrisMa («Ja t'has inscrit...»), sense modificar el predicat, duplicar IDPAG ni reobrir el precheck anònim GET. Distingir el duplicat exacte de qualsevol altre 409, preservar el replay de la petició original i escapar nom/dates del curs. **Implementat en branca, proves de navegador/BD i desplegament pendents; privacitat del marcador POST pendent de revisió abans de PRE/PROD.** [Decisió i contracte](DEC-UC107-ALERTA-DUPLICAT-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01 — Resum visual Preu / Pagat / Pendent al checkout CURS
+
+**ACORDADA expressament per la responsable:** aplicar el disseny de tres columnes (preu del curs, pagat i pendent) i percentatge/barra de progrés tant al pagament complet com al fraccionat, seguint l'estètica PrisMa ja valorada als correus de pagament. Només les fraccions ofereixen camp editable i imports ràpids. Es preserven OTP, validació de preus server-side, Redsys, SIF, AEAT, correus i rutes. WEB i mirall privat PAY amb manifest de hashes coherent; **no equival a publicació FTP**. [Decisió i estats](DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01.md). Integrat a `main` via PR #1809 (fusió `5a8c8747e1ae2646166c69e24112b9b6422b006a`), reconciliant selectivament la candidata original #1791. Comprovacions estàtiques i sintaxi JS amb V8; proves natives i verificació a PAY-DEV pendents.
+
+----
+
+## 2026-11-15 · DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01 — Integració autoritzada del transport CSRF
+
+**ACORDADA per integrar codi a `main`** el 15/11/2026, per instrucció explícita de la responsable. Tots els tokens que arriben han de coincidir amb la mateixa sessió i es mantenen l'origen i els permisos `apartats` VIEW+EDIT. PR #1800 fusionada (`b541bc2912d192e8b87930e6f22ca282aeec6da9`); NO s'acredita ni autoritza FTP, prova real d'anul·lació o desplegament PRE/PROD. [Decisió](DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-UC006-ALERTES-ERRORS-2026-11-15-01 — Errors vermells i referències de la intranet
+
+**ACORDADA la part visual per la responsable:** les alertes d'error d'«Anul·lar enllaç de pagament» han de seguir el patró vermell de la intranet; confirmacions correctes verdes i informacions blaves. El missatge genèric 503 s'ha de diagnosticar amb etapa/referència sense presumir que el SIF ha caigut, sense exposar dades ni reintentar operacions amb resultat incert. Integrat a `main` mitjançant la PR #1800 per autorització expressa posterior de la responsable, conservant les validacions de sessió, origen i ACL. Proves HTTP, comprovació real del SIF i FTP pendents. [Decisió](DEC-UC006-ALERTES-ERRORS-2026-11-15-01.md).
+
+
+
+## 2026-11-15 · DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01 — Correus originals amb descompte i referència interna
+
+**ACORDADA expressament per la responsable:** restaurar totes les dades originals als tres correus d'inscripció pendent de descompte, mantenint la referència interna. Es corregiran el SELECT que ometia document/població, la persistència dels camps WEB, les dates llargues originals i el camp Novell del correu intern JASOM. Pendent documental sense URL ni IDPAG de pagament; privadesa pendent abans de SMTP real. **IMPLEMENTAT a `main` via PR #1805 (`cbe9e97ac24a701966b277302874d83d4465c784`); PR #1670 desfasada i no fusionada. Proves nadiues, hosting i SMTP real pendents.** [Decisió](DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01.md).
+
+----
+
+## 2026-11-15 · DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01 — Revisió documental quatre dies i dates UTC coherents
+
+**ACORDADA expressament per la responsable:** ampliar a **96 h (4 dies)** les concessions de revisió/projecció per expedient de Secretaria (substitueix la proposta de 72 h d'aquesta PR abans de la fusió), mantenint el TTL curt i separat de `SUBMIT_EVIDENCE` de WEB. Als tres emissors de concessions SIF, escriure `CREATED_AT` en UTC per evitar desfasament amb `EXPIRES_AT` (també UTC) i substituir la comparació `strtotime()` dependent de zona PHP en l'stager UC116. Sense alterar la zona global de MySQL, les dades existents ni les concessions caducades. Les cinc validacions del 15/11 notificades tenen document `READY`; el 503 de gestió segueix com a incidència separada. [Contracte i garanties](DEC-UC020B-PERMISOS-UTC-96H-2026-11-15-01.md). **DOCUMENTAT i IMPLEMENTAT a main per la PR #1804, fusió `d97ce4004a86cbe7df35a8ac3cd4c072b8ca48bb`; comprovació estàtica i prova horària sintètica PHP PASS; PHP/Node de checkout complet, MySQL/HTTP, FTP i desplegament pendents.**
 
 ## 2026-11-15 · DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d’error PrisMa a INTRA DEV
 

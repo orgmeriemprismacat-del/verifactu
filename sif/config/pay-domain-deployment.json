@@ -2461,6 +2461,7 @@
     "templates/inscripcions/enviamentUSOCCurt.php",
     "templates/inscripcions/usoc/enviamentInscripcioAmbDescompte.php",
     "templates/vistes/inputText.php",
+    "templates/vistes/paginaConfirmacioDescomptePendent.php",
     "templates/vistes/paginaPagamentError.php",
     "templates/vistes/paginaPagamentVistaFooter.php",
     "templates/vistes/paginaPagamentVistaHeader.php",

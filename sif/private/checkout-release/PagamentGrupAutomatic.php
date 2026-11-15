@@ -318,7 +318,7 @@ class PagamentGrupAutomatic {
             $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd,
             $dataResEd, $fissEd, $estatEd);
 
-            $this->edicions[$cnt]->setInfo();
+            // This payment view already has Curs metadata; avoid loading legacy Info.
             $cnt++;
           }
           if ($cnt < 1) {
