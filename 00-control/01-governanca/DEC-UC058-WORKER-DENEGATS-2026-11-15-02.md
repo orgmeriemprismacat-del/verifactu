@@ -20,6 +20,10 @@
 8. Els correus positius de CURS i els rebuts de PACK/GRUP mantenen els workers, plantilles, PDF/AEAT i controls vigents. Es desactiva l'enviament de denegats del worker legacy de CURS; les claus idempotents de CURS es mantenen **idèntiques** per no repetir avisos preexistents.
 9. Els correus antics de prova/depuració enviats a adreces personals o amb dades fiscals no es repliquen; tampoc URL de reintent/IBAN antics, no validats en el checkout actual. El missatge manté identificació del curs/pack/grup, import, comanda, resultat i contacte de suport.
 
+## Addenda de presentació — 16/11/2026
+
+La responsable ha requerit mantenir la plantilla de correu denegat original (en comptes del text resumit creat durant la separació del worker), la firma corporativa de sempre i la capçalera de redirecció «Prova DEV · destinatari original previst: …» sense «· comprador» a l'assumpte. La decisió operativa del worker separat continua vigent i es complementa amb [DEC-UC058-CORREU-DENEGAT-PARITAT-ORIGINAL-2026-11-16-01](DEC-UC058-CORREU-DENEGAT-PARITAT-ORIGINAL-2026-11-16-01.md). El footer de correu s'ha de reaprofitar de l'únic `OriginalPaymentMailTemplate`, no duplicar-ne l'HTML.
+
 ## Alternatives descartades
 
 - SMTP directe dins del callback: bloqueja Redsys i dificulta diferenciar errors bancaris dels problemes de transport.
