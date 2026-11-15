@@ -319,15 +319,15 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "94ba0c73589ced9f855e71febdb3f964c94442a02b9d1e0be2060fc27d216a8d"
+      "sha256": "7ec23a72f5bdfa91f353885b08fc0b65af9e01d776f14d3eb7bbc3532130a470"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
-      "sha256": "1725bace2930b8f3548c23202d3ec1f2de263bfcf9ec66233756e4fd8c81ee7d"
+      "sha256": "dde45e82f450d66c7b96e13915c92832b0fad5d1331504eb36dc1903fee92f49"
     },
     {
       "path": "pagina_confirmar_facturacio_pack.php",
-      "sha256": "f77f5806679e54c5765c9060202cd88634ba87feebaa113a9ec64773e6eceee7"
+      "sha256": "a829f06d2b23004e4cba4094feb59867f98c32c24845eee3deb0be8b665b7d7b"
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
@@ -375,11 +375,11 @@
     },
     {
       "path": "pagina_efectuar_pagament_automatic.php",
-      "sha256": "09322d67014cf7ef7ce70303189b48b47293f369ceed586cea774c5900b78612"
+      "sha256": "d3a2ef6498e467919633ea5adef291df1e003e4a82bf614cb8a9b74f9d14bf9e"
     },
     {
       "path": "pagina_efectuar_pagament_grup_automatic.php",
-      "sha256": "ba48f28da87793d4f91c6de46cb263ea16ebfc649b8891ce9b2580af002f6e15"
+      "sha256": "e4e9280521f4545ae375e5c5328f3f2e9bcd5f6cb6aa9230b3b05ca79cef01fc"
     },
     {
       "path": "pagina_efectuar_pagament_regal_automatic.php",
@@ -3759,7 +3759,7 @@
     },
     {
       "path": "inc/PayCourseReturnContext.php",
-      "sha256": "366dd3781fc79135af100d4e86eda78033411dfae57d455f51105a3ea97779bd"
+      "sha256": "cabde71b5d7ddcb3c121a184a20e553be67585aaaa94dd99b56a55c1ad573353"
     },
     {
       "path": "inc/PayCourseStatusClient.php",

@@ -590,6 +590,7 @@
     "src/Service/CourseInstallmentDiscountComponentsAllocator.php",
     "src/Service/CourseInstallmentFiscalControl.php",
     "src/Service/CourseInstallmentInvoicePolicy.php",
+    "src/Service/CourseIntentDiagnosticReason.php",
     "src/Service/CourseIntentSnapshotValidator.php",
     "src/Service/CourseLegacyPaymentSyncService.php",
     "src/Service/CoursePaymentCommercialStager.php",

@@ -121,6 +121,28 @@ try {
     session_write_close();
     rejects(fn()=>PayCourseReturnContext::resolve($a),410,'expired binding');
     check(PayCourseReturnContext::resolve($b)['idpag']===34,'expired first tab does not invalidate second');
+    // Read-only TPV return views are bounded. Many failed attempts (or tabs)
+    // cannot strand a new SIF checkout merely by filling the PHP session.
+    $lastView = ''; $lastOrder = ''; $lastIdpag = 0;
+    for ($n = 0; $n < 25; ++$n) {
+        $lastOrder = '5678' . str_pad((string) $n, 8, '0', STR_PAD_LEFT);
+        $lastIdpag = 100 + $n;
+        $lastView = PayCourseReturnContext::remember(
+            ['ds_order' => $lastOrder, 'idpag' => $lastIdpag], $lastIdpag
+        );
+    }
+    check(PayCourseReturnContext::resolve($lastView) ===
+        ['ds_order' => $lastOrder, 'idpag' => $lastIdpag],
+        'new payment retains its own exact return selector');
+    check(PayCourseReturnContext::remember(
+        ['ds_order' => $lastOrder, 'idpag' => $lastIdpag], $lastIdpag
+    ) === $lastView, 'idempotent retry retains its selector after pruning');
+    rejects(fn() => PayCourseReturnContext::resolve($b), 410,
+        'evicted old view cannot be used to read a different attempt');
+    session_name('PRISMA_PAY_RETURN'); session_id($session); session_start();
+    check(count($_SESSION['course_return_v1']) === 20,
+        'only the most recent twenty read-only selectors remain');
+    session_write_close();
 } finally {
     if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
     foreach(glob($dir.'/*')?:[] as $file)unlink($file);rmdir($dir);
