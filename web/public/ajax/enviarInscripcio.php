@@ -463,6 +463,12 @@ try {
 				$tipusCurs,
 				$_POST
 			);
+			// UC019: fail before STARTED / IDPAG / SMTP if the immutable affiliate
+			// snapshot prerequisites are absent or nontransactional in WEB-DEV.
+			if (($approvedPrice['discount_type'] ?? null) === 4) {
+				require_once PrismaWebLayout::path('inc/Uc019AffiliateEnrollmentPriceFreeze.php');
+				Uc019AffiliateEnrollmentPriceFreeze::assertInnoDb($connexio->connexio);
+			}
 		} catch (\Throwable $priceError) {
 			// A SOAP exception is an unavailable verification, not a denial.
 			$reason = $priceError instanceof \RuntimeException ? $priceError->getMessage() : '';
@@ -477,7 +483,11 @@ try {
 				'COURSE_PROMOTION_COURSE_REQUIRES_INNODB',
 				'COURSE_PROMOTION_SNAPSHOT_SCHEMA_UNREADY',
 			], true);
-			$unavailable = $promotionEngineUnready
+			$usocStorageUnready = in_array($reason, [
+				'USOC_AFFILIATE_INNODB_PREFLIGHT_UNAVAILABLE',
+				'USOC_AFFILIATE_REQUIRES_INNODB',
+			], true);
+			$unavailable = $promotionEngineUnready || $usocStorageUnready
 				|| !($priceError instanceof \RuntimeException)
 				|| in_array($reason, [
 					'COURSE_CARNET_JOVE_NOT_VERIFIED',
@@ -489,6 +499,10 @@ try {
 				], true);
 			error_log('UC020A COURSE_PRICE_REJECTED ' .
 				(preg_match('/^COURSE_[A-Z0-9_]+$/D', $reason) ? $reason : get_class($priceError)));
+			if ($usocStorageUnready) {
+				// Fixed server-side reason only; never log identity or discount payload.
+				error_log('UC019_AFFILIATE_STORAGE_PREFLIGHT ' . $reason);
+			}
 			// UC-107 now owns the academic lock *before* pricing validation.
 			// Fail closed and always release it before returning any response.
 			$uc107Scope->release($priceError);
@@ -500,6 +514,8 @@ try {
 				echo 'Error: aquesta promoció requereix un circuit de confirmació sense pagament. Contacta amb secretaria.';
 			} elseif ($promotionEngineUnready) {
 				echo 'Error: ara no es pot validar la promoció. Contacta amb secretaria.';
+			} elseif ($usocStorageUnready) {
+				echo 'Error: ara no es pot validar el descompte d\'afiliació. Contacta amb secretaria.';
 			} else {
 				echo $unavailable
 					? 'Error: la verificació del descompte no està disponible. Torna-ho a provar.'
@@ -1265,8 +1281,8 @@ try {
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 			$stmt=$connexio->prepare($insertMailing);
 			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
+			// An INSERT has no result set. fetch() here caused mysqli errno 2014.
 			$stmt->execute();
-			$stmt->fetch();
 		}
 		$connexio->closeStmt();
 	}
@@ -1284,8 +1300,8 @@ try {
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 		$stmt=$connexio->prepare($insertMailing);
 		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+		// INSERT never returns a row to fetch; leave the prepared statement for closeStmt().
 		$stmt->execute();
-		$stmt->fetch();
 	}
 	$connexio->closeStmt();
 
@@ -1398,6 +1414,13 @@ try {
 }
 catch(Throwable $e) {
     $uc107OriginalFailure = $e;
+    // A known, server-generated snapshot failure code is safe to record;
+    // never log raw exception text, SQL, submitted identity or money amounts.
+    if ($uc107SqlStage === 'POST_INSERT_SNAPSHOTS'
+        && $e instanceof RuntimeException
+        && preg_match('/^(?:USOC_AFFILIATE|COURSE_(?:PROMOTION|TEMPORAL|STACKED)|UC111)_[A-Z_]+$/D', $e->getMessage()) === 1) {
+        error_log('UC107_SNAPSHOT_FAILURE reason=' . $e->getMessage());
+    }
     // Capture the ORIGINAL database failure before rollback/lock cleanup may
     // wrap it. Do not log exception messages, SQL, params, PII or tokens.
     if ($uc107Attempted && $e instanceof mysqli_sql_exception) {
