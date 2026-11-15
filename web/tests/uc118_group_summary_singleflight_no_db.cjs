@@ -78,4 +78,50 @@ function harness() {
     emailPersonaContacte: 'qa@example.invalid',
     grupResumErrorPendent: ''
   });
-  vm.runInContext(String.raw
+  const init = [
+    "let grupAltaEstat = 'IDLE';",
+    "let grupAltaRecuperacio = null;",
+    "let grupResumEnCurs = false;",
+    "let grupResumPendent = false;",
+    "let grupResumVigent = false;"
+  ].join('\n');
+  vm.runInContext(init + '\n' + navigator, ctx, {timeout: 1000});
+  const state = () => vm.runInContext(
+    '({inFlight:grupResumEnCurs, pending:grupResumPendent, valid:grupResumVigent})',
+    ctx
+  );
+  return {requests, rendered, errors, state, show:() => vm.runInContext('mostrarPagina()', ctx), ctx};
+}
+
+const rapid = harness();
+rapid.show();
+rapid.show();
+assert.equal(rapid.requests.length, 1, 'two rapid requests must not overlap');
+assert.equal(rapid.state().pending, true);
+rapid.requests[0].resolve('<p>stale response</p>');
+assert.equal(rapid.requests.length, 2, 'one queued refresh starts after first settles');
+assert.equal(rapid.rendered.length, 0, 'superseded quote cannot be rendered');
+assert.equal(rapid.state().valid, false, 'stale quote cannot authorize submission');
+rapid.requests[1].resolve('<p>fresh response</p>');
+assert.deepEqual(rapid.rendered, ['<p>fresh response</p>']);
+assert.equal(rapid.state().valid, true, 'latest server bearer is required');
+assert.equal(rapid.requests[1].data.method, 'GET');
+assert.equal(rapid.errors.length, 0);
+
+const dropped = harness();
+dropped.show();
+dropped.ctx.pagina = 4;
+dropped.requests[0].resolve('<p>return arrived after back</p>');
+assert.equal(dropped.rendered.length, 0, 'back navigation discards late HTML');
+assert.equal(dropped.state().valid, false);
+
+const firstError = harness();
+firstError.show();
+firstError.show();
+firstError.requests[0].reject(409);
+assert.equal(firstError.requests.length, 2, 'failed first GET still drains queued preview');
+assert.equal(firstError.errors.length, 0, 'superseded failure does not interrupt current page');
+firstError.requests[1].resolve('<p>latest</p>');
+assert.equal(firstError.state().valid, true);
+
+console.log('UC118 group summary serialized GET: PASS (3 synthetic browser scenarios, no DB or enrollment)');
