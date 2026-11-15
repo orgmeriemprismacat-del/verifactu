@@ -1,3 +1,7 @@
+## 2026-11-15 · DEC-UC006-ALERTES-ERRORS-2026-11-15-01 — Errors vermells i referències de la intranet
+
+**ACORDADA la part visual per la responsable:** les alertes d'error d'«Anul·lar enllaç de pagament» han de seguir el patró vermell de la intranet; confirmacions correctes verdes i informacions blaves. El missatge genèric 503 s'ha de diagnosticar amb etapa/referència sense presumir que el SIF ha caigut, sense exposar dades ni reintentar operacions amb resultat incert. Implementació candidata pendent de proves HTTP i FTP; la proposta de CSRF dual continua pendent d'aprovació separada. [Decisió](DEC-UC006-ALERTES-ERRORS-2026-11-15-01.md).
+
 ## 2026-11-15 · DEC-INTRA-ERROR-PAGE-2026-11-15-01 — Pantalla d’error PrisMa a INTRA DEV
 
 **ACORDADA expressament per la responsable:** substituir la pàgina negra i el missatge de text pla quan caduca la sessió per una resposta HTML accessible amb **els components exactes d'accés de la Intranet DEV** (`auth-card`, fons i CSS locals), mai amb estètica WEB o PAY. Primera aplicació a Validar descomptes (original/alternativa) i Històric; conservar codis HTTP, sessió/ACL, registres d'error i endpoints AJAX. Component reutilitzable, sense canvis fiscals ni de BD. **IMPLEMENTAT I PROVAT LOCALMENT / HTTP real, FTP i DESPLEGAMENT PENDENTS.** [Decisió i criteris](DEC-INTRA-ERROR-PAGE-2026-11-15-01.md).
