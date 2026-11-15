@@ -1,5 +1,7 @@
 # UC-058 — Gestionar l'outbox de notificacions
 
+> **15/11/2026 — Via immediata post-ACK (PR #1801):** per un KO bancari final, signat i sense cobrament de CURS, la candidata prepara i intenta enviar immediatament dos avisos (comprador i Resguard) **després** de respondre Redsys, reutilitzant l'outbox idempotent i el worker QA privat. Continua limitada a DEV i subjecta a flags, cutoff, PHP-FPM, SMTP i crons de recuperació. El codi no acredita ni enviament ni desplegament. [Decisió](../../../00-control/01-governanca/DEC-UC058-CORREU-IMMEDIAT-DENEGAT-2026-11-15-01.md) · [auditoria operativa](2026-11-15-auditoria-correus-pagament-denegat.md).
+
 > **15/11/2026 — Auditoria de correus de pagament denegat:** les notificacions CURS existeixen però depenen de dues tasques Comvive DEV i de les flags de QA; no hi ha evidència d'enviament al servidor. La candidata restringeix les denegacions a resultats bancaris finals, també immediatament abans d'enviar SMTP. [Diagnosi i SQL de només lectura](2026-11-15-auditoria-correus-pagament-denegat.md). PACK/GRUP/REGAL i PRE/PROD continuen pendents.
 
 > **15/11/2026 — Presentació de confirmació CURS:** el concepte recupera el document del pagador des de la intenció Redsys immutable, el resum econòmic s'inclou dins del requadre blau, i la signatura compartida restaura `atencio.usuari@formacio.prisma.cat`. Vegeu [contracte de continguts i proves](2026-11-15-confirmacio-curs-concepte-saldo-signatura.md). El canvi és només de presentació, sense mutacions fiscals ni reemissió.
