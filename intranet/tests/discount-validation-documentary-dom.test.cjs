@@ -312,8 +312,8 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     check(!server.calls.some(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')),'Cancelled owner action grants nothing');
     let grantConfirmation = '';
     page.window.confirm=message=>{grantConfirmation=message;return true;};page.control('grant').click();await settle();
-    check(grantConfirmation.includes('72 hores')&&!grantConfirmation.includes('24 hores'),
-        'Explicit owner case access offers 72 hours for review and projection');
+    check(grantConfirmation.includes('96 hores (4 dies)')&&!grantConfirmation.includes('72 hores'),
+        'Explicit owner case access offers 96 hours for review and projection');
     check(server.calls.filter(call=>call.url.endsWith('manageSensitiveDiscountGrants.php')).length===1,'Explicit owner action grants exactly the current case');
     check(page.downloads.length===1&&!page.control('send').disabled&&page.control('grant').hidden,'Granted case is rechecked and privately reviewed');page.close();
     server=new Server();server.needsCaseAccess=true;page=await app(server);await page.open();
