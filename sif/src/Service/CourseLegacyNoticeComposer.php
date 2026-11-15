@@ -59,10 +59,18 @@ final class CourseLegacyNoticeComposer
             ? 'Pagament TPV · '.$role.' · PrisMa · '.$order
             : 'Pagament denegat · '.$role.' · PrisMa · '.$order;
         if (str_starts_with($code,'COURSE_TPV_DENEGAT_')) {
-            $text="Avís: {$role}.\nHem rebut un resultat de pagament denegat per al curs «{$title}».\n"
-                ."Comanda: {$order}\nImport intentat: {$amount} €\n"
-                ."No consta cap cobrament confirmat d'aquest intent. "
-                ."Per continuar, revisa el teu mitjà de pagament o contacta amb Secretaria.\n\nPrisMa";
+            $bankResponse = (string) ($info['response'] ?? '');
+            if (!CourseLegacyNoticePolicy::isFinalPaymentDenialCode($bankResponse)) {
+                throw SifException::conflict('Denied course bank response is not final');
+            }
+            $intro = $role === 'COMPRADOR'
+                ? 'Hem rebut una notificació del banc que indica que el pagament amb targeta ha estat denegat.'
+                : 'Avís intern de pagament TPV denegat (' . $role . ').';
+            $text = $intro . "\n\nCurs: {$title}\nN. de comanda: {$order}\n"
+                . "Import intentat: {$amount} €\nResultat bancari: Denegat ({$bankResponse})\n\n"
+                . "Aquest intent no té cap cobrament confirmat ni genera factura.\n"
+                . "Per tornar a intentar-ho, accedeix al circuit oficial de pagament de PrisMa.\n"
+                . "Si necessites ajuda amb el pagament, escriu a suport.informatic@prisma.cat.\n\nPrisMa";
         } else {
             $number=(string)$info['invoice'];
             if ($number==='' || strlen($number)>80 || strpbrk($number,"\r\n\0")!==false) {
@@ -197,6 +205,7 @@ final class CourseLegacyNoticeComposer
             'snapshot' => $snapshot,
             'course_title' => $snapshot['course']['NOM_CURS'] ?? null,
             'amount' => $snapshot['payment']['amount'] ?? null,
+            'response' => $bank['RESPONSE_CODE'] ?? null,
         ];
     }
 
