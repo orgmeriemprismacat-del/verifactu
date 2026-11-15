@@ -26,6 +26,12 @@ final class CourseLegacyNoticePolicy
     ];
 
     /** @return list<string> */
+    public static function acceptedCodes(): array
+    {
+        return array_keys(self::ACCEPTED + self::DEBT);
+    }
+
+    /** @return list<string> */
     public static function codes(): array
     {
         return array_keys(self::ACCEPTED + self::DEBT + self::DENIED);
