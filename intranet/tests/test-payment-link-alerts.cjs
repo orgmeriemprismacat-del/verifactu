@@ -49,7 +49,7 @@ async function run() {
   assert.match(css, /background:#fff0ee/);
   assert.match(css, /\.payment-link-status\[data-state="success"\]/);
 
-  const serviceError = browser({status:503,async json() {
+  const serviceError = browser({ok:false,status:503,async json() {
     return {ok:false,reference:'b'.repeat(16),
       error:'No s’ha pogut establir la comunicació amb el SIF. Referència: ' + 'b'.repeat(16)};
   }});
@@ -63,7 +63,7 @@ async function run() {
   assert.equal(request.headers['X-CSRF-Token'], 'a'.repeat(64));
   assert.equal(JSON.parse(request.body).csrf_token,'a'.repeat(64));
 
-  const valid = browser({status:200,async json() {
+  const valid = browser({ok:true,status:200,async json() {
     return {ok:true, read_only:true, anchor_enrollment_id:123, idpag:456, link_blocked:false};
   }});
   await valid.click('preview-link');
@@ -71,14 +71,14 @@ async function run() {
   assert.equal(valid.element('preview-result').attributes.role, 'status');
   assert.equal(valid.element('confirm-link').disabled, false);
 
-  const generic503 = browser({status:503,async json() {
+  const generic503 = browser({ok:false,status:503,async json() {
     return {ok:false,error:'Synthetic unsafe proxy payload'};
   }});
   await generic503.click('preview-link');
   assert.equal(generic503.element('preview-result').dataset.state,'error');
   assert.doesNotMatch(generic503.element('preview-result').textContent,/Synthetic/);
 
-  const unexpected = browser({status:503,async json() { throw new SyntaxError('invalid JSON'); }});
+  const unexpected = browser({ok:false,status:503,async json() { throw new SyntaxError('invalid JSON'); }});
   await unexpected.click('preview-link');
   assert.equal(unexpected.element('preview-result').dataset.state,'error');
   assert.match(unexpected.element('preview-result').textContent,/No es pot confirmar el resultat/);
