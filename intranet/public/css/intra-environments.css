@@ -110,3 +110,30 @@ body.portal-page.intra-theme--pre .sidebar-background::after {
     background: rgba(113, 60, 39, .77);
     opacity: 1;
 }
+
+/* PRE: selectors preparats per al shell PRE; no s'activa a DEV ni PROD. */
+body.portal-page.intra-theme--pre .page-heading #dev-menu-toggle {
+    background: #a56738;
+    border: 1px solid #864b29;
+    color: #fff;
+}
+
+body.portal-page.intra-theme--pre .page-heading #dev-menu-toggle:is(:hover, :focus-visible) {
+    background: #864b29;
+}
+
+body.portal-page.intra-theme--pre .page-heading .logout-button,
+body.portal-page.intra-theme--pre .page-heading .logout-button .material-icons {
+    color: #a56738;
+}
+
+body.portal-page.intra-theme--pre .page-heading .logout-button:is(:hover, :focus-visible),
+body.portal-page.intra-theme--pre .page-heading .logout-button:is(:hover, :focus-visible) .material-icons {
+    color: #864b29;
+}
+
+body.portal-page.intra-theme--pre .page-heading #dev-menu-toggle:focus-visible,
+body.portal-page.intra-theme--pre .page-heading .logout-button:focus-visible {
+    outline: 3px solid #e4b78d;
+    outline-offset: 2px;
+}
