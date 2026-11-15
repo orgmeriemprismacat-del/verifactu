@@ -336,7 +336,7 @@ class Curs {
          }
          else {
             $this->estat=0;
-            $connexio->closeStmt();
+            // The fallback statement was already closed above; do not close it twice.
          }
       }
       else {
