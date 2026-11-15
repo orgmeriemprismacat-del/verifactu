@@ -1,6 +1,10 @@
+## 2026-11-15 · DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01 — Integració autoritzada del transport CSRF
+
+**ACORDADA per integrar codi a `main`** el 15/11/2026, per instrucció explícita de la responsable. Tots els tokens que arriben han de coincidir amb la mateixa sessió i es mantenen l'origen i els permisos `apartats` VIEW+EDIT. PR #1800 fusionada (`b541bc2912d192e8b87930e6f22ca282aeec6da9`); NO s'acredita ni autoritza FTP, prova real d'anul·lació o desplegament PRE/PROD. [Decisió](DEC-UC006-INTRA-CSRF-TRANSPORT-2026-11-15-01.md).
+
 ## 2026-11-15 · DEC-UC006-ALERTES-ERRORS-2026-11-15-01 — Errors vermells i referències de la intranet
 
-**ACORDADA la part visual per la responsable:** les alertes d'error d'«Anul·lar enllaç de pagament» han de seguir el patró vermell de la intranet; confirmacions correctes verdes i informacions blaves. El missatge genèric 503 s'ha de diagnosticar amb etapa/referència sense presumir que el SIF ha caigut, sense exposar dades ni reintentar operacions amb resultat incert. Implementació candidata pendent de proves HTTP i FTP; la proposta de CSRF dual continua pendent d'aprovació separada. [Decisió](DEC-UC006-ALERTES-ERRORS-2026-11-15-01.md).
+**ACORDADA la part visual per la responsable:** les alertes d'error d'«Anul·lar enllaç de pagament» han de seguir el patró vermell de la intranet; confirmacions correctes verdes i informacions blaves. El missatge genèric 503 s'ha de diagnosticar amb etapa/referència sense presumir que el SIF ha caigut, sense exposar dades ni reintentar operacions amb resultat incert. Integrat a `main` mitjançant la PR #1800 per autorització expressa posterior de la responsable, conservant les validacions de sessió, origen i ACL. Proves HTTP, comprovació real del SIF i FTP pendents. [Decisió](DEC-UC006-ALERTES-ERRORS-2026-11-15-01.md).
 
 
 
