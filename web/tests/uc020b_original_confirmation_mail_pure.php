@@ -25,7 +25,7 @@ $inscripcions = Uc020bDocumentReadyNotifier::message($row, 'INSCRIPCIONS');
 
 $check(str_contains($student, 'Benvolgut/da Fictici,'), 'original personalized greeting');
 $check(str_contains($student, 'Neuroeducació i aprenentatge'), 'canonical course title');
-$check(str_contains($student, '11/11/2026 – 17/12/2026'), 'correct edition dates');
+$check(str_contains($student, 'de l\'11 de novembre al 17 de desembre del 2026'), 'correct edition dates');
 $check(str_contains($student, 'background-color:#e8ecf5'), 'original details box');
 $check(str_contains($student, 'Un cop confirmat, acabarem el procés de reserva'), 'original pending-discount template');
 $check(str_contains($student, 'Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres'), 'original mail closing');
@@ -104,6 +104,8 @@ $complete=$row+[
 $originalStudent=Uc020bDocumentReadyNotifier::message($complete,'STUDENT');
 $originalSecretaria=Uc020bDocumentReadyNotifier::message($complete,'SECRETARIA');
 $originalAdmin=Uc020bDocumentReadyNotifier::message($complete,'INSCRIPCIONS');
+$check(str_contains($originalStudent,'de l\'11 de novembre al 17 de desembre del 2026'),
+    'original Catalan long date as in legacy WEB mail');
 $check(str_contains($originalStudent,'NIF/NIE/passaport:')
     && str_contains($originalStudent,'12345678Z')
     && str_contains($originalStudent,'100.00 euros')
