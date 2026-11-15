@@ -65,8 +65,11 @@ final class IntranetErrorPage
             . '<link rel="stylesheet" href="/assets/css/inici.min.css">'
             . '<link rel="stylesheet" href="/assets/css/access.css">'
             . '<link rel="stylesheet" href="/css/intra-dev-access.css">'
+            // The DEV-only environment stylesheet is shared with IntranetDevAccess.
+            // No PRE/PROD theme or user-supplied environment switching.
+            . '<link rel="stylesheet" href="/css/intra-environments.css">'
             . '<link rel="stylesheet" href="/css/intra-error.css">'
-            . '</head><body class="auth-page intra-error-page">'
+            . '</head><body class="auth-page intra-theme--dev intra-error-page">'
             . '<div class="contingut auth-frame">'
             . '<main class="card auth-card intra-error-card" aria-labelledby="intra-error-title">'
             . '<header class="card-header"><h1 id="intra-error-title" class="title fw-bold mb-0">Error ' . $status . '</h1></header>'
