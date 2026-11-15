@@ -207,7 +207,7 @@ final class Uc020bDocumentReadyNotifier
                 ? 'Inscripció ' . $courseCode . ' ' . $edition . ' - revisió documental + O'
                 : 'Inscripció al curs ' . $courseTitle;
             if ($kind === 'SECRETARIA') {
-                $subject .= ' ' . self::registrationDate($enrollment);
+                $subject .= ' ' . date('d-m-Y H:i');
             }
             $studentName = self::safeHeaderText(
                 trim((string)($enrollment['NOM'] ?? '') . ' ' . (string)($enrollment['COGNOMS'] ?? '')),
@@ -425,20 +425,6 @@ final class Uc020bDocumentReadyNotifier
     }
 
     /** @param array<string,mixed> $enrollment */
-    private static function registrationDate(array $enrollment): string
-    {
-        $date=$enrollment['DATA_INSC']??null;
-        if (!is_string($date) || preg_match('/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/D',$date)!==1) {
-            return date('d-m-Y H:i');
-        }
-        try {
-            return (new DateTimeImmutable($date,new DateTimeZone('UTC')))
-                ->setTimezone(new DateTimeZone('Europe/Madrid'))->format('d-m-Y H:i');
-        } catch (Throwable) {
-            return date('d-m-Y H:i');
-        }
-    }
-
     /** Description of the documentary discount requested, never approval. */
     private static function documentaryDiscountReason(int $type): string
     {
@@ -484,7 +470,7 @@ final class Uc020bDocumentReadyNotifier
         // Keep the long Catalan date wording from original/web/ajax/enviarInscripcio.php.
         $valid = static function(mixed $value): string {
             if (!is_string($value) ||
-                preg_match('/^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/D', $value) !== 1) {
+                preg_match('/^\d{4}-\d{2}-\d{2}/D', $value) !== 1) {
                 return '';
             }
             $day = substr($value, 0, 10);
