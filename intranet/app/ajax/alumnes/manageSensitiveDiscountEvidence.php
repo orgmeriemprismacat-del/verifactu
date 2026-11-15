@@ -11,8 +11,11 @@ header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Content-Type: application/json; charset=utf-8');
 
 require_once dirname(__DIR__, 3).'/app/UC020bSecretaryEvidenceGate.php';
+$diagnosticPhase = 'FEATURE_GATE';
+$diagnosticAction = null;
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
+    $diagnosticPhase = 'HTTP_METHOD';
     if(($_SERVER['REQUEST_METHOD']??'')!=='POST') {
         header('Allow: POST');
         throw new RuntimeException('Only POST is supported.',405);
@@ -20,15 +23,23 @@ try {
     if((int)($_SERVER['CONTENT_LENGTH']??0)>3000000) {
         throw new RuntimeException('Document request too large.',422);
     }
+    $diagnosticPhase = 'SESSION_RECHECK';
     require dirname(__DIR__, 3).'/app/inc/comprovarSessio.php';
+    $diagnosticPhase = 'ACTION';
     $action=UC020bSecretaryEvidenceGate::action($_POST['action']??null);
+    $diagnosticAction = $action;
     if($action==='request-case')throw new RuntimeException('UC020b intake must use its own signed endpoint.',422);
+    $diagnosticPhase = 'SECTION_ACL';
     [$actor,$roles]=UC020bSecretaryEvidenceGate::actor((bool)($configOk??false),$action);
+    $diagnosticPhase = 'CSRF';
     UC020bSecretaryEvidenceGate::csrf($_SESSION['csrf_uc020b_evidence']??null,$_POST['csrfToken']??null);
+    $diagnosticPhase = 'PAYLOAD';
     $payload=UC020bSecretaryEvidenceGate::payload($_POST);
+    $diagnosticPhase = 'CLIENT_DEPENDENCY';
     $file=dirname(__DIR__, 3).'/app/SifInternalDiscountEvidenceClient.php';
     if(!is_file($file))throw new RuntimeException('UC116 private client is not integrated.',503);
     require_once $file;
+    $diagnosticPhase = 'CLIENT_CONFIG';
     $client=new SifInternalDiscountEvidenceClient(
         (string)(getenv('SIF_UC116_INTERNAL_URL')?:''),
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),
@@ -39,6 +50,7 @@ try {
     // Independently request an authenticated preview for this exact case.
     // The same actor, role, HMAC and per-case SIF grants are checked twice.
     // A concurrent document replacement will mismatch and return 409.
+    $diagnosticPhase = 'PAY_REQUEST';
     $approvedPreview=null;
     if($action==='download') {
         $previewReply=$client->call($actor,$roles,[
@@ -49,10 +61,12 @@ try {
         );
     }
     $reply=$client->call($actor,$roles,$payload);
+    $diagnosticPhase = 'PAY_REPLY';
     if($action==='download') {
         UC020bSecretaryEvidenceGate::assertDownloadMatchesPreview(
             $reply,$approvedPreview,$payload['uuid_validation']
         );
+        $diagnosticPhase = 'DOCUMENT_VERIFICATION';
         $encoded=$reply['content_base64']??null;
         $mime=$reply['mime_type']??null;
         $hash=$reply['content_hash']??null;
@@ -98,5 +112,7 @@ try {
     $status=(int)$e->getCode();
     $status=in_array($status,[401,403,405,409,422,503],true)?$status:503;
     http_response_code($status);
+    require_once dirname(__DIR__, 3).'/app/IntranetDiscountDocumentFailureDiagnostic.php';
+    IntranetDiscountDocumentFailureDiagnostic::report('EVIDENCE', $diagnosticPhase, $diagnosticAction, $e, $status);
     echo json_encode(['ok'=>false,'status'=>$status===409?'REVIEW_REQUIRED':'UNAVAILABLE'],JSON_THROW_ON_ERROR);
 }

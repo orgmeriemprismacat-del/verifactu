@@ -52,10 +52,16 @@ final class SifInternalDiscountEvidenceClient
                     $response.=$chunk;return strlen($chunk);
                 }]);
             if(curl_exec($curl)===false)throw new RuntimeException('UC116 response is uncertain; reconcile or retry with the same business request id.',503);
-            $status=curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
-            $decoded=json_decode($response,true,16,JSON_THROW_ON_ERROR);
-            if($status!==200||!is_array($decoded)||($decoded['ok']??null)!==true||!is_array($decoded['result']??null))
-                throw new RuntimeException('UC116 request was not confirmed.',in_array($status,[401,403,409,422,503],true)?$status:503);
+            $status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
+            // The upstream status is safe to log, unlike the response body or
+            // transport headers. No untrusted content reaches the exception.
+            if($status!==200)
+                throw new RuntimeException('UC116_UPSTREAM_HTTP_'.$status,
+                    in_array($status,[401,403,409,422,503],true)?$status:503);
+            try {$decoded=json_decode($response,true,16,JSON_THROW_ON_ERROR);}
+            catch(JsonException) {throw new RuntimeException('UC116_UPSTREAM_JSON_INVALID',503);}
+            if(!is_array($decoded)||($decoded['ok']??null)!==true||!is_array($decoded['result']??null))
+                throw new RuntimeException('UC116_UPSTREAM_REPLY_INVALID',503);
             return $decoded['result'];
         }finally{curl_close($curl);}
     }
