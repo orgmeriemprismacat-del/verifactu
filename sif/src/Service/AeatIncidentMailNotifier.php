@@ -220,6 +220,14 @@ final class AeatIncidentMailNotifier
              WHERE a.ACTION_TYPE = 'RESOLVE' AND a.NEW_STATUS = 'RESOLVED'
                AND i.ESTAT = 'RESOLVED'
                AND i.RESOURCE_TYPE = 'FISCAL_QUEUE'
+               AND EXISTS (
+                 SELECT 1 FROM operational_event e
+                 WHERE e.OPERATION_TYPE = 'AEAT_OPERATIONAL_ALERT'
+                   AND e.SOURCE_TYPE = 'FISCAL_QUEUE' AND e.STATUS = 'PENDING'
+                   AND e.SOURCE_ID = i.RESOURCE_ID
+                   AND e.UUID_FACTURA = i.UUID_FACTURA
+                   AND e.REASON_CODE = i.REASON_CODE
+               )
                AND (
                  NOT EXISTS (
                    SELECT 1 FROM notification_outbox n
