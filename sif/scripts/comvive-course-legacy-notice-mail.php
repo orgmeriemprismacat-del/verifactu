@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Comvive private no-args worker for legacy CURS staff/resguard and signed
- * declined-attempt notices. Uses original WEB_DEV.params credentials, but
+ * Comvive private no-args worker for ACCEPTED CURS staff/resguard notices only.
+ * Denied CURS/PACK/GRUP notices have a separate dedicated CLI worker. Uses original WEB_DEV.params credentials, but
  * sends exclusively to the already configured QA mailbox in DEV.
  *
  * Does NOT compete with canonical buyer fiscal email or generic PACK/GIFT
@@ -69,7 +69,7 @@ try {
     }
     $armed=true;
     $sif=\Prisma\Sif\Database\ConnectionFactory::make($config);
-    $scope=\Prisma\Sif\Service\CourseLegacyNoticePolicy::codes();
+    $scope=\Prisma\Sif\Service\CourseLegacyNoticePolicy::acceptedCodes();
     $worker=new \Prisma\Sif\Service\PrivatePaymentNotificationWorker(
         new \Prisma\Sif\Service\NotificationOutboxDeliveryService(
             new \Prisma\Sif\Domain\UuidGenerator()
