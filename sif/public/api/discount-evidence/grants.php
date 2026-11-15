@@ -106,7 +106,7 @@ try {
         foreach($actions as $code){
             $matching=array_values(array_intersect((array)($who['roles']??[]),(array)($policy['roles_by_action'][$code]??[])));
             if($matching===[])throw SifException::forbidden('UC020b owner does not hold an approved operational role.');
-            $result=$writer->change($db,$policy['roles_by_action'],$admin,$body['uuid_validation'],$who['actor_id'],$matching[0],$code,24,true,false);
+            $result=$writer->change($db,$policy['roles_by_action'],$admin,$body['uuid_validation'],$who['actor_id'],$matching[0],$code,72,true,false);
             if(($result['allowed']??null)!==true)throw SifException::conflict('UC020b case access was not fully prepared.');
         }
         JsonResponse::send(['ok'=>true,'result'=>['id_insc'=>$body['id_insc'],'uuid_validation'=>$body['uuid_validation'],'access_prepared'=>true]]);
