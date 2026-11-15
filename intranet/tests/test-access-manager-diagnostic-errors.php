@@ -45,6 +45,11 @@ $tests = [
         && str_contains($manager, 'DATABASE_IDENTITY'),
     'diagnostic ACL stage' => str_contains($manager, 'INTRA_ACCESS_MANAGER_AUTH_FAILED stage=')
         && str_contains($manager, 'ACL_READ'),
+    'specific 503 reason codes with no raw exception logging' =>
+        str_contains($manager, "'Apartat SUPERADMIN absent o duplicat' => 'PROTECTED_ROUTE_NOT_UNIQUE'")
+        && str_contains($manager, "'Destinació BD no verificada' => 'DATABASE_IDENTITY_NOT_VERIFIED'")
+        && str_contains($manager, "'Role mapping unavailable' => 'SUPERADMIN_MAPPING_NOT_UNIQUE'")
+        && !str_contains($manager, 'error_log($exception->getMessage())'),
     'no raw secret in new log message' => !str_contains($manager,
         "error_log('INTRA_ACCESS_MANAGER_DB_FAILED ' . \$dsn"),
 ];
