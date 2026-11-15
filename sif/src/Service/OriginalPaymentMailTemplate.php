@@ -151,6 +151,13 @@ final class OriginalPaymentMailTemplate
                     . ' style="font-size:12px;margin:5px 0 0;">'
                     . $percent . ' % del curs pagat</p>';
                 $summaryText .= "\n" . $percent . ' % del curs pagat';
+            } elseif ($status === 'PARTIALLY_PAID' && $remaining !== '') {
+                // In old immutable notices a cumulative amount may be absent;
+                // retain the signed pending sum without inventing progress.
+                $pendingText = self::displayMoney($remaining) . ' €';
+                $summaryHtml .= '<p><strong>Pendent de pagar:</strong> '
+                    . self::esc($pendingText) . '</p>';
+                $summaryText .= "\nPendent de pagar: " . $pendingText;
             }
         }
         $summaryHtml .= '</div>';
