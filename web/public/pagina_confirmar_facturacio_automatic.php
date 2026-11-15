@@ -333,7 +333,7 @@ try {
         error_log('UC014_BILLING_409 trace=' . $traceId
             . ' stage=' . $billingStage . ' reason=' . $reason . ' kind=' . $errorKind);
         http_response_code(409);
-        exit('No s\'ha pogut confirmar la facturació. Torna a la pàgina de pagament o contacta amb secretaria.');
+        exit('No s\'ha pogut confirmar la facturació. Torna a la pàgina de pagament o escriu a suport.informatic@prisma.cat i indica la referència ' . $traceId . '.');
     }
 }
 // Guidance only, never a substitute for CourseBillingConfirmation::normalize().
