@@ -689,6 +689,25 @@ final class OriginalPaymentMailTemplate
     }
 
     /**
+     * Expose the EXACT existing corporate footer to internal SIF notices.
+     * Keep this single authoritative HTML definition (legal text and the
+     * five social icons) in sync with the original payment emails.
+     */
+    public static function corporateSignatureHtml(): string
+    {
+        return self::signature();
+    }
+
+    /** Plain-text equivalent of the existing payment mail signature. */
+    public static function corporateSignatureText(): string
+    {
+        return "Departament de Formació\n"
+            . "Associació per al Desenvolupament Infantil i Familiar PrisMa\n"
+            . "972 21 75 65 - 678 12 36 87\n"
+            . "https://www.prisma.cat\n";
+    }
+
+    /**
      * Same corporate signature as the WEB/checkout MailSMTPComvive original.
      * The full body and this contact block inherit one font and line-height;
      * only the legal paragraph deliberately uses the original small print.
