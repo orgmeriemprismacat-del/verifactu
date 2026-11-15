@@ -124,7 +124,7 @@ final class IntranetDevAccess
         return '<input type="hidden" name="csrf" value="' . self::escape($_SESSION['dev_csrf']) . '">';
     }
     private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false): never
+    private static function page(string $body, bool $portal = false, bool $accessManager = false, bool $paymentLinkAdmin = false, ?array $discountPage = null, bool $notificationPage = false, bool $manualInvoicePage = false): never
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
@@ -174,6 +174,8 @@ final class IntranetDevAccess
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
             . ($paymentLinkAdmin ? '<script defer src="/js/sif-payment-link-admin.js?v=' . $paymentJsVersion . '"></script>' : '')
+            . ($manualInvoicePage ? '<link rel="stylesheet" href="/css/facturacio-crear-factura-manual.css?v=1">' : '')
+            . ($manualInvoicePage ? '<script defer src="/js/facturacio-crear-factura-manual.js?v=1"></script>' : '')
             . ($discountPage !== null ? self::discountAssets($discountPage) : '')
             . '</head><body class="' . ($portal ? 'portal-page' : 'auth-page') . ' intra-theme--dev"'
             . ($discountPage !== null
@@ -210,6 +212,16 @@ final class IntranetDevAccess
         header('Referrer-Policy: no-referrer');
         header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         self::page($body, true, false, true);
+    }
+
+    /** Only the exact authorized INTRA page can enter this shell, with no fiscal writer. */
+    public static function renderManualInvoicePortal(string $body): never
+    {
+        header('Cache-Control: private, no-store, max-age=0');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: no-referrer');
+        header("Content-Security-Policy: default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; script-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        self::page($body, true, false, false, null, false, true);
     }
 
     /** Calling controller has already authenticated and checked apartats. */

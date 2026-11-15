@@ -182,8 +182,8 @@ final class ManualInvoiceDraftPreview
         }
         $bank = self::field($raw, 'bank', 10, true);
         $reference = self::field($raw, 'reference', 120, $mode === 'NONE');
-        $date = self::field($raw, 'date', 10, $mode === 'NONE');
-        $amount = self::field($raw, 'amount', 20, $mode === 'NONE');
+        $date = self::field($raw, 'date', 10, $mode !== 'BANK_DECLARED');
+        $amount = self::field($raw, 'amount', 20, $mode !== 'BANK_DECLARED');
         if ($mode === 'BANK_DECLARED') {
             if (!in_array($bank, ['BBVA','CAIXA'], true)
                 || !self::validDate($date) || self::money($amount, false) < 1) {
