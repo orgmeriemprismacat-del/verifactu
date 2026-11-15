@@ -128,6 +128,7 @@ final class IntranetDevAccess
     {
         header('Content-Type: text/html; charset=utf-8');
         $cssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-dev-access.css'), 0, 12);
+        $environmentCssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/intra-environments.css'), 0, 12);
         $generalCssVersion = substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/general.min.css'), 0, 12);
         $homeCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/assets/css/home-topics.css'), 0, 12) : '';
         $profileCssVersion = $portal ? substr((string) hash_file('sha256', dirname(__DIR__) . '/public/css/perfil-info.css'), 0, 12) : '';
@@ -160,6 +161,7 @@ final class IntranetDevAccess
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css"><link rel="stylesheet" href="/assets/css/inici.min.css">'
             . ($portal ? '' : '<link rel="stylesheet" href="/assets/css/access.css">')
             . '<link rel="stylesheet" href="/css/intra-dev-access.css?v=' . $cssVersion . '">'
+            . '<link rel="stylesheet" href="/css/intra-environments.css?v=' . $environmentCssVersion . '">'
             . ($portal ? '<link rel="stylesheet" href="/assets/css/home-topics.css?v=' . $homeCssVersion . '">' : '')
             . ($portal ? '<link rel="stylesheet" href="/css/perfil-info.css?v=' . $profileCssVersion . '">' : '')
             // forms.min.css is the historical __mostrarInput()/mostrarSelect() styling.
@@ -173,7 +175,7 @@ final class IntranetDevAccess
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
             . ($paymentLinkAdmin ? '<script defer src="/js/sif-payment-link-admin.js?v=' . $paymentJsVersion . '"></script>' : '')
             . ($discountPage !== null ? self::discountAssets($discountPage) : '')
-            . '</head><body class="' . ($portal ? 'portal-page' : 'auth-page') . '"'
+            . '</head><body class="' . ($portal ? 'portal-page' : 'auth-page') . ' intra-theme--dev"'
             . ($discountPage !== null
                 ? ' data-uc019-actor="' . self::escape($discountPage['actor_scope'])
                     . '" data-uc019-can-write="' . (!empty($discountPage['can_write']) ? '1' : '0') . '"'
@@ -480,13 +482,13 @@ final class IntranetDevAccess
             require __DIR__ . '/inc/comprovarSessio.php';
             if (!$configOk) self::fail('DEV_ACCESS_AUTH_REQUIRED', 401);
             $filename = $_GET['file'] ?? null;
-            if (!is_string($filename) || !preg_match('/^[a-zA-Z0-9_-]+\.(?:jpg|png)$/D', $filename)) {
+            if (!is_string($filename) || IntranetProfileImages::approvedFilename($filename) !== $filename) {
                 self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
             }
             if ($expectedAvatar === null || !hash_equals($expectedAvatar, $filename)) self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
             $path = IntranetProfileImages::privatePath($filename);
             if ($path === null) self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
-            if (is_link($path) || !is_file($path) || filesize($path) > 2097152) {
+            if (!IntranetProfileImages::available($filename)) {
                 self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
             }
             $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);

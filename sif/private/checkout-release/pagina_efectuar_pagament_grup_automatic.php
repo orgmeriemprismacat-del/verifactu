@@ -30,7 +30,7 @@ try {
 } catch (Throwable $error) {
     error_log('PAY grouped checkout origin denied: ' . get_class($error));
     http_response_code($error->getCode() === 403 ? 403 : 503);
-    exit('Aquest pagament no està disponible. Contacta amb secretaria.');
+    exit('Aquest pagament no està disponible. Escriu a suport.informatic@prisma.cat.');
 }
 // Resolve ALL PAY/WEB origins and the Redsys gateway before creating an
 // SIF intent. In particular, PAY-TEST has no approved independent WEB origin;
@@ -47,7 +47,7 @@ try {
 } catch (Throwable $error) {
     error_log('PAY grouped checkout runtime origin unavailable: ' . get_class($error));
     http_response_code(503);
-    exit('El pagament no està disponible temporalment.');
+    exit('El pagament no està disponible temporalment. Escriu a suport.informatic@prisma.cat si el problema continua.');
 }
 // UC-015: prepare PACK checkouts from server-side data and create the SIF intent
 // before building any Redsys merchant parameters.
@@ -70,14 +70,14 @@ $groupCutoverEnabled = filter_var(
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if ($redsysMerchantKey === '') {
         http_response_code(503);
-        exit('El pagament no està disponible temporalment.');
+        exit('El pagament no està disponible temporalment. Escriu a suport.informatic@prisma.cat si el problema continua.');
     }
 
     try {
         $preflightIdpag = GroupBillingScopeReader::canonicalIdpag($_POST['idPag'] ?? null);
     } catch (RuntimeException) {
         http_response_code(409);
-        exit('Identificador de pagament no autoritzat.');
+        exit('Identificador de pagament no autoritzat. Escriu a suport.informatic@prisma.cat si és el teu enllaç de pagament.');
     }
     if ($preflightIdpag > 0) {
         require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
@@ -90,7 +90,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             // DSNs or private DB configuration in the public checkout.
             error_log('PAY shared group/pack DB preflight unavailable: ' . get_class($error));
             http_response_code(503);
-            exit('El pagament no està disponible temporalment.');
+            exit('El pagament no està disponible temporalment. Escriu a suport.informatic@prisma.cat si el problema continua.');
         }
         $preflightTypes = [];
 
@@ -106,7 +106,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if ($preflightTypes !== ['G'] && $preflightTypes !== ['P']) {
                 $preflightDb->desconectarBD();
                 http_response_code(409);
-                exit('Tipus de pagament no compatible amb aquest circuit.');
+                exit('Tipus de pagament no compatible amb aquest circuit. Escriu a suport.informatic@prisma.cat.');
             }
 
             // The unsigned legacy GRUP callback is review-only. Never open
@@ -114,7 +114,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             if (in_array('G', $preflightTypes, true) && !$groupCutoverEnabled) {
                 $preflightDb->desconectarBD();
                 http_response_code(503);
-                exit('Els nous pagaments de grup requereixen el circuit SIF verificat.');
+                exit('Els nous pagaments de grup requereixen el circuit SIF verificat. Escriu a suport.informatic@prisma.cat.');
             }
 
             if (in_array('P', $preflightTypes, true)) {
@@ -139,7 +139,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if (!$packBillingConfirmationEnabled) {
                     $preflightDb->desconectarBD();
                     http_response_code(503);
-                    exit('Aquest pagament no està disponible. Contacta amb secretaria.');
+                    exit('Aquest pagament no està disponible. Escriu a suport.informatic@prisma.cat.');
                 }
                 require_once PrismaWebLayout::path('inc/PackPaymentConfirmationPost.php');
                 $packConfirmedPost = PackPaymentConfirmationPost::requireFields($_POST);
@@ -318,7 +318,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             $denialStatus = $exception->getCode() === 403
                 ? 403 : ($knownType ? 409 : 503);
             http_response_code($denialStatus);
-            exit('Aquest pagament no està disponible. Contacta amb secretaria.');
+            exit('Aquest pagament no està disponible. Escriu a suport.informatic@prisma.cat.');
         }
 
         $preflightDb->desconectarBD();
@@ -334,7 +334,7 @@ try {
     );
 } catch (RuntimeException) {
     http_response_code(409);
-    exit('Aquest pagament requereix una intenció SIF verificada.');
+    exit('Aquest pagament requereix una intenció SIF verificada. Escriu a suport.informatic@prisma.cat.');
 }
 $hasPackIntent = is_array($validatedPackCheckout);
 $hasGroupIntent = is_array($validatedGroupIntent);
@@ -426,7 +426,7 @@ if ($validatedGroupIntent !== null) {
          $email = (string) ($validatedPackCheckout['snapshot']['billing']['email'] ?? '');
          if ($dniTitularPag === '' || trim($nomTitularPag) === '' || trim($email) === '') {
             http_response_code(409);
-            exit('Aquest pagament de pack no està disponible.');
+            exit('Aquest pagament de pack no està disponible. Escriu a suport.informatic@prisma.cat.');
          }
          $importAPagar = (string) $validatedPackCheckout['total_amount'];
          $importPagare = (string) $validatedPackCheckout['payment_amount'];
@@ -440,7 +440,7 @@ if ($validatedGroupIntent !== null) {
          $email = (string) ($validatedGroupIntent['billing']['email'] ?? '');
          if ($dniTitularPag === '' || trim($nomTitularPag) === '') {
             http_response_code(409);
-            exit('Aquest pagament de grup no està disponible.');
+            exit('Aquest pagament de grup no està disponible. Escriu a suport.informatic@prisma.cat.');
          }
          $importAPagar = (string) $validatedGroupIntent['total_amount'];
          $importPagare = (string) $validatedGroupIntent['amount'];
@@ -462,7 +462,7 @@ if ($validatedGroupIntent !== null) {
       $order = $hasPackIntent ? (string) $packOrder : (string) $groupOrder;
       if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1) {
          http_response_code(409);
-         exit('Ordre SIF no disponible.');
+         exit('Ordre SIF no disponible. Escriu a suport.informatic@prisma.cat.');
       }
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
@@ -489,13 +489,13 @@ if ($validatedGroupIntent !== null) {
       if ($hasGroupIntent) {
          if (!$groupCutoverEnabled || !is_string($groupCallbackUrl) || $groupCallbackUrl === '') {
             http_response_code(409);
-            exit('Aquest pagament de grup no està disponible.');
+            exit('Aquest pagament de grup no està disponible. Escriu a suport.informatic@prisma.cat.');
          }
          $url = $groupCallbackUrl;
       } else {
          if (!is_string($packCallbackUrl) || $packCallbackUrl === '') {
             http_response_code(409);
-            exit('Aquest pagament de pack no està disponible.');
+            exit('Aquest pagament de pack no està disponible. Escriu a suport.informatic@prisma.cat.');
          }
          $url = $packCallbackUrl;
       }

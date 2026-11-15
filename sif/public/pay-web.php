@@ -157,14 +157,14 @@ if ($runtime === false || $runtime === $public
 ) {
     error_log('PAY_WEB_PRIVATE_CHECKOUT_ROOT_NOT_READY');
     http_response_code(503);
-    exit('El servei de pagament no està disponible temporalment.');
+    exit('El servei de pagament no està disponible temporalment. Escriu a suport.informatic@prisma.cat.');
 }
 $file = realpath($runtime . '/' . $route['file']);
 if ($file === false || !str_starts_with($file, $runtime . DIRECTORY_SEPARATOR)) {
     // The route is allowlisted; do not log a private root or browser token.
     error_log('PAY_WEB_PRIVATE_CHECKOUT_FILE_NOT_READY file=' . $route['file']);
     http_response_code(503);
-    exit('El servei de pagament no està disponible temporalment.');
+    exit('El servei de pagament no està disponible temporalment. Escriu a suport.informatic@prisma.cat.');
 }
 if (isset($route['type'])) {
     header('Content-Type: ' . $route['type']);
@@ -195,5 +195,5 @@ try {
         . $sqlStateDetail . ' file=' . $route['file']);
     http_response_code(500);
     header('Content-Type: text/plain; charset=utf-8');
-    echo 'El servei de pagament no està disponible temporalment.';
+    echo 'El servei de pagament no està disponible temporalment. Escriu a suport.informatic@prisma.cat.';
 }

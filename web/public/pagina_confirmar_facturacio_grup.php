@@ -133,7 +133,7 @@ try {
     } else {
         error_log('Group billing confirmation denied: ' . get_class($error));
         http_response_code(409);
-        exit('No podem confirmar aquest pagament de grup. Torna a la pàgina anterior o contacta amb secretaria.');
+        exit('No podem confirmar aquest pagament de grup. Torna a la pàgina anterior o escriu a suport.informatic@prisma.cat.');
     }
 }
 ?>

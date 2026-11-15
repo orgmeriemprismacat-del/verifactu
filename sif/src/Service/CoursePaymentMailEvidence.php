@@ -81,6 +81,23 @@ final class CoursePaymentMailEvidence
         if ($title === '' || !hash_equals($title, (string) ($payload['course_title'] ?? ''))) {
             throw SifException::conflict('Course mail title differs from frozen course');
         }
+        // Recover the declared person who made the payment, NOT the legal
+        // invoice recipient. Historical signed intents may predate this field;
+        // keep their generic concept rather than guessing a DNI from WEB.
+        $declaredPayer = $snapshot['declared_payer'] ?? null;
+        $payerDocument = null;
+        if ($declaredPayer !== null) {
+            if (!is_array($declaredPayer)
+                || ($declaredPayer['source'] ?? null) !== 'PAY_CHECKOUT_DECLARED'
+                || !is_string($declaredPayer['document'] ?? null)
+                || preg_match(
+                    '/^[A-Z0-9.\\/\\- ]{3,30}$/D',
+                    $declaredPayer['document']
+                ) !== 1) {
+                throw SifException::conflict('Course mail declared payer evidence invalid');
+            }
+            $payerDocument = $declaredPayer['document'];
+        }
         // Missing academic dates in an already confirmed bank-frozen intent
         // must not suppress its paid-invoice confirmation. The renderer already
         // omits unproven dates and chooses neutral campus wording. Never
@@ -139,6 +156,9 @@ final class CoursePaymentMailEvidence
         $enriched['mail_details'] = $dates;
         $enriched['payment_datetime'] = $signedAt;
         $enriched['mail_contact_email'] = $email;
+        if ($payerDocument !== null) {
+            $enriched['mail_payer_document'] = $payerDocument;
+        }
         // Immutable checkout attributes from the original intent are used
         // ONLY for the mail's campus-policy decision. They do not become
         // editable fiscal/outbox fields or trigger changes to WEB.

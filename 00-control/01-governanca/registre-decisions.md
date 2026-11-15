@@ -2,6 +2,14 @@
 
 **ACORDADA expressament per la responsable:** substituir la pàgina negra i el missatge de text pla quan caduca la sessió per una resposta HTML accessible amb **els components exactes d'accés de la Intranet DEV** (`auth-card`, fons i CSS locals), mai amb estètica WEB o PAY. Primera aplicació a Validar descomptes (original/alternativa) i Històric; conservar codis HTTP, sessió/ACL, registres d'error i endpoints AJAX. Component reutilitzable, sense canvis fiscals ni de BD. **IMPLEMENTAT EN BRANCA / HTTP, FTP i DESPLEGAMENT PENDENTS.** [Decisió i criteris](DEC-INTRA-ERROR-PAGE-2026-11-15-01.md).
 
+## 2026-11-15 · DEC-INTRA-IDENTITAT-VISUAL-ENTORNS-2026-11-15-01 — Fons i barra lateral diferenciats sense etiqueta
+
+**ACORDADA funcionalment:** conservar PROD blau i amb les imatges originals; diferenciar DEV amb violeta i imatges noves, i preparar PRE amb terracota i recursos propis, sense crear cap etiqueta d'entorn. En aquesta branca s'ha preparat el CSS i els recursos locals, activant el tema només al shell DEV; PRE/PROD no s'han desplegat ni modificat. Les il·lustracions i el contrast resten pendents de revisió visual. [Decisió i garanties](DEC-INTRA-IDENTITAT-VISUAL-ENTORNS-2026-11-15-01.md).
+
+## 2026-11-15 · DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01 — Continuïtat de fraccions i suport informàtic
+
+**ACORDADA expressament:** després d'un cobrament confirmat i conciliat amb saldo pendent, la matrícula ha de poder efectuar una altra fracció sense neteja de registres. Els errors tècnics de pagament de CURS/PACK/GRUP adreçaran a suport.informatic@prisma.cat en lloc de Secretaria, i els errors amb traça mostraran una referència no sensible. S'elimina el bloqueig per 20 selectors antics de retorn (són de només lectura). La continuïtat no autoritza repetir un càrrec amb resultat bancari incert: preservem locks, notificacions, ledger i conciliació. **Implementació parcial a PR #1789, pending E2E/hosting; recuperació de KO signat de PR #1774 encara NO-GO.** [Decisió completa](DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01.md).
+
 ## 2026-11-14 · DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01 — Format sense zeros en noves factures
 
 **ACORDADA expressament per la responsable:** recuperar el número `A2026/2934` en lloc de `A2026/002934`. La seqüència `NUM_SEQ` i l'ordre/hash fiscal no es modifiquen; el número visible es construeix sense padding **abans** de l'ALTA immutable, que continua sent la font d'AEAT i PDF. Factures ja emeses, reintents i documents antics no es renumeren: qualsevol actuació retrospectiva és **PENDENT VALIDACIÓ FISCAL**. SQL de diagnòstic de només lectura; implementació i proves candidates en branca, sense MySQL real ni desplegament. [Decisió i garanties](DEC-SIF-NUMERACIO-SENSE-ZEROS-2026-11-14-01.md).

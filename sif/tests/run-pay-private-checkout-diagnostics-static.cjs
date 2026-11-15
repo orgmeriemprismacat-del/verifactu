@@ -15,5 +15,5 @@ assert.match(source, /http_response_code\(503\)/);
 assert.ok(!source.includes('error_log($configuredRoot)'));
 assert.ok(!source.includes('error_log($runtime)'));
 assert.ok(!source.includes('error_log($_POST)'));
-assert.ok(source.includes("exit('El servei de pagament no està disponible temporalment.')"));
+assert.ok(source.includes("exit('El servei de pagament no està disponible temporalment. Escriu a suport.informatic@prisma.cat.')"));
 console.log('PAY private root diagnostic code PASS (static; no FTP/HTTP)');

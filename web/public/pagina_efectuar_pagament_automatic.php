@@ -20,13 +20,13 @@ $legacyDrainConfirmed = filter_var(
 if (!$courseCutoverEnabled && $legacyDrainConfirmed) {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
-    exit('Configuració de tall de pagament no vàlida.');
+    exit('Configuració de tall de pagament no vàlida. Escriu a suport.informatic@prisma.cat.');
 }
 $useSifCourseCheckout = $courseCutoverEnabled && $legacyDrainConfirmed;
 if ($courseCutoverEnabled && !$legacyDrainConfirmed) {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
-    exit('Tall SIF en preparació. No es creen noves sessions TPV fins confirmar el drenatge legacy.');
+    exit('Tall SIF en preparació. No es creen noves sessions TPV fins confirmar el drenatge legacy. Escriu a suport.informatic@prisma.cat.');
 }
 
 // The SIF checkout runs under PAY's SIF-only private INI loader.
@@ -54,7 +54,7 @@ try {
 } catch (RuntimeException $gatewayException) {
     error_log('UC014 REDSYS_GATEWAY_REJECTED ' . $gatewayException->getMessage());
     http_response_code(503);
-    exit('La passarel·la de pagament no està disponible.');
+    exit('La passarel·la de pagament no està disponible. Escriu a suport.informatic@prisma.cat.');
 }
 $sifMerchantUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
 if ($useSifCourseCheckout) {
@@ -62,7 +62,7 @@ if ($useSifCourseCheckout) {
     $actualPayHost = strtolower((string) parse_url(PrismaPayUrls::base(), PHP_URL_HOST));
     if ($expectedPayHost === '' || !hash_equals($actualPayHost, $expectedPayHost)) {
         http_response_code(503);
-        exit('El circuit de pagament no està configurat.');
+        exit('El circuit de pagament no està configurat. Escriu a suport.informatic@prisma.cat.');
     }
     try {
         PrismaPayUrls::assertPayUrl($sifMerchantUrl);
@@ -73,7 +73,7 @@ if ($useSifCourseCheckout) {
         }
     } catch (Throwable $exception) {
         http_response_code(503);
-        exit('El callback del circuit SIF no està configurat.');
+        exit('El circuit de confirmació del pagament no està configurat. Escriu a suport.informatic@prisma.cat.');
     }
     // Check merchant credentials before authorising enrollment or persisting a SIF intent.
     // Otherwise a missing key/code can strand a pending order before the TPV form exists.
@@ -81,7 +81,7 @@ if ($useSifCourseCheckout) {
         || preg_match('/^[0-9]{1,3}$/D', $redsysTerminal) !== 1) {
         http_response_code(503);
         header('Content-Type: text/plain; charset=utf-8');
-        exit('El TPV de pagament no està configurat.');
+        exit('El TPV de pagament no està configurat. Escriu a suport.informatic@prisma.cat.');
     }
 }
 
@@ -124,7 +124,7 @@ try {
     http_response_code(409);
     header('Content-Type: text/plain; charset=utf-8');
     // Do not leak whether the participant's academic documents were approved.
-    exit('Aquest pagament no està disponible. Torna a la inscripció o contacta amb secretaria.');
+    exit('Aquest pagament no està disponible. Torna a la inscripció o escriu a suport.informatic@prisma.cat.');
 }
 
 // Check the exact original IDPAG enrollment authorization immediately
@@ -144,7 +144,7 @@ if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
         error_log('UC014 blocked course link preflight: ' . get_class($exception));
         http_response_code(409);
         header('Content-Type: text/plain; charset=utf-8');
-        exit('Aquest enllaç de pagament ja no està disponible. Contacta amb secretaria.');
+        exit('Aquest enllaç de pagament ja no està disponible. Escriu a suport.informatic@prisma.cat.');
     }
 }
 
@@ -264,7 +264,7 @@ if ($useSifCourseCheckout) {
             . ' reason=' . $safeReason . ' class=' . get_class($exception));
         http_response_code(503);
         header('Content-Type: text/plain; charset=utf-8');
-        exit('No podem preparar aquest pagament ara mateix. Contacta amb secretaria.');
+        exit('No podem preparar aquest pagament ara mateix. Escriu a suport.informatic@prisma.cat i indica la referència ' . $traceId . '. Si ja has passat pel TPV, no tornis a pagar fins que s\'hagi verificat el cobrament.');
     }
 }
 ?>
