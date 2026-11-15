@@ -12,7 +12,7 @@ final class IntranetErrorPage
 {
     private static function status(int $status): int
     {
-        return in_array($status, [401, 403, 404, 405, 429, 503], true) ? $status : 503;
+        return in_array($status, [400, 401, 403, 404, 405, 413, 415, 426, 429, 503], true) ? $status : 503;
     }
 
     /** Pure view builder to allow tests without a session or HTTP server. */
@@ -22,9 +22,14 @@ final class IntranetErrorPage
         $sectionName = match ($section) {
             'validation' => 'Validar descomptes',
             'history' => 'Històric de validació de descomptes',
+            'notifications' => 'Notificacions',
             default => 'Intranet',
         };
         [$message, $action] = match ($status) {
+            400 => [
+                'La sol·licitud no és vàlida. Torna a la intranet i comprova les dades.',
+                'Tornar a la intranet',
+            ],
             401 => [
                 'La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.',
                 'Tornar a iniciar sessió',
@@ -39,6 +44,18 @@ final class IntranetErrorPage
             ],
             405 => [
                 'Acció no permesa des d’aquest enllaç. Torna a la intranet i prova-ho des de l’apartat corresponent.',
+                'Tornar a la intranet',
+            ],
+            413 => [
+                'La sol·licitud supera la mida permesa.',
+                'Tornar a la intranet',
+            ],
+            415 => [
+                'El format de la sol·licitud no és compatible.',
+                'Tornar a la intranet',
+            ],
+            426 => [
+                'Cal una connexió segura per accedir a la intranet.',
                 'Tornar a la intranet',
             ],
             429 => [
