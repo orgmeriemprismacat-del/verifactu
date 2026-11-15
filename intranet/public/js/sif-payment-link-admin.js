@@ -12,6 +12,19 @@
   const url = root.dataset.api;
   const csrf = root.dataset.csrf;
 
+  // The existing Intranet uses red alerts for errors, green for success and blue for information.
+  // Text only: never interpret a SIF message or one-time bearer URL as HTML.
+  const setStatus = (node, message, state = 'info') => {
+    node.textContent = message;
+    if (message) {
+      node.dataset.state = state;
+      node.setAttribute('role', state === 'error' ? 'alert' : 'status');
+    } else {
+      delete node.dataset.state;
+      node.setAttribute('role', 'status');
+    }
+  };
+
   let verified = null;
   let busy = false;
   let debtPreview = null;
@@ -49,12 +62,12 @@
     publicationArea.hidden = true;
     publicationConfirm.checked = false;
     publicationButton.disabled = true;
-    publishedUrl.textContent = '';
+    setStatus(publishedUrl, '');
     debtConfirmation.checked = false;
     debtConfirmation.disabled = true;
     debtPrepareButton.disabled = true;
-    debtPreviewText.textContent = '';
-    debtPrepareText.textContent = '';
+    setStatus(debtPreviewText, '');
+    setStatus(debtPrepareText, '');
   };
 
   const scope = () => {
@@ -80,8 +93,8 @@
     confirmation.checked = false;
     confirmation.disabled = true;
     blockButton.disabled = true;
-    previewText.textContent = '';
-    resultText.textContent = '';
+    setStatus(previewText, '');
+    setStatus(resultText, '');
   };
 
   async function post(payload) {
@@ -97,7 +110,13 @@
       },
       body: JSON.stringify({...payload, csrf_token: csrf})
     });
-    const result = await response.json();
+    let result;
+    try {
+      result = await response.json();
+    } catch (_) {
+      throw new Error('La intranet ha retornat una resposta inesperada (HTTP ' + response.status
+        + '). No s’ha executat cap anul·lació confirmada. Revisa el registre del servidor.');
+    }
     if (response.status === 403 && result.error_code === 'INTRA_PAYMENT_LINK_CSRF_INVALID') {
       // The rejected POST had no effect. Never silently retry a fiscal action.
       reset();
@@ -106,10 +125,20 @@
       cancelNewButton.disabled = true;
       throw new Error('La sessió de la intranet ha canviat o no s’ha pogut validar. Recarrega la pàgina i torna a verificar la inscripció. No s’ha executat cap anul·lació.');
     }
-    if (!response.ok || result.ok !== true) {
-      throw new Error(response.status >= 500
-        ? 'El servei SIF no està disponible.'
-        : (result.error || 'No s’ha pogut completar la sol·licitud.'));
+    if (!response.ok || !result || result.ok !== true) {
+      // Show only the sanitized, reference-tagged server message for 5xx errors.
+      // Do not leak arbitrary HTML/proxy diagnostics into the user interface.
+      if (response.status >= 500) {
+        const safeReference = typeof result?.reference === 'string'
+          && /^[a-f0-9]{16}$/.test(result.reference);
+        const safeMessage = safeReference && typeof result.error === 'string'
+          ? result.error
+          : 'No s’ha pogut completar l’operació (HTTP ' + response.status
+            + '). Contacta amb suport.informatic@prisma.cat.';
+        throw new Error(safeMessage);
+      }
+      throw new Error(typeof result?.error === 'string' && result.error
+        ? result.error : 'No s’ha pogut completar la sol·licitud.');
     }
     return result;
   }
@@ -141,12 +170,12 @@
         throw new Error('El SIF no ha verificat la inscripció i el seu IDPAG.');
       }
       verified = JSON.stringify(data);
-      previewText.textContent = summary.link_blocked
+      setStatus(previewText, summary.link_blocked
         ? 'Aquest IDPAG ja està bloquejat. No s’anul·larà cap factura ni cobrament.'
-        : 'Inscripció i IDPAG originals verificats. El bloqueig no cancel·la deutes, factures ni pagaments.';
+        : 'Inscripció i IDPAG originals verificats. El bloqueig no cancel·la deutes, factures ni pagaments.', 'success');
       confirmation.disabled = false;
     } catch (error) {
-      previewText.textContent = error.message || 'No s’ha pogut verificar la inscripció.';
+      setStatus(previewText, error.message || 'No s’ha pogut verificar la inscripció.', 'error');
     } finally {
       busy = false;
       previewButton.disabled = false;
@@ -173,12 +202,12 @@
         throw new Error('El SIF no ha reconciliat el deute del curs original.');
       }
       debtPreview = {ids, fingerprint: response.fingerprint, amount: response.amount};
-      debtPreviewText.textContent =
+      setStatus(debtPreviewText,
         'Deute fiscal conciliat provisionalment: ' + response.amount
-        + ' €. Aquesta dada no és una autorització de cobrament.';
+        + ' €. Aquesta dada no és una autorització de cobrament.', 'info');
       debtConfirmation.disabled = false;
     } catch (error) {
-      debtPreviewText.textContent = error.message || 'No es pot preparar aquest deute.';
+      setStatus(debtPreviewText, error.message || 'No es pot preparar aquest deute.', 'error');
     } finally {
       busy = false;
       debtPreviewButton.disabled = false;
@@ -194,7 +223,7 @@
       }
     } catch (error) {
       resetDebt();
-      debtPrepareText.textContent = error.message;
+      setStatus(debtPrepareText, error.message, 'error');
       return;
     }
     busy = true;
@@ -211,16 +240,16 @@
         || response.can_start_redsys !== false) {
         throw new Error('El SIF ha retornat un estat no autoritzat.');
       }
-      debtPrepareText.textContent =
+      setStatus(debtPrepareText,
         'Expedient preparat: ' + response.uuid_auth
         + '. Import: ' + response.amount
-        + ' €. El cobrament continua subjecte a autorització independent.';
+        + ' €. El cobrament continua subjecte a autorització independent.', 'success');
       if (publicationAllowed && /^[a-f0-9-]{36}$/.test(response.uuid_auth)) {
         preparedAuth = {id_insc: original.ids.id_insc, uuid_auth: response.uuid_auth};
         publicationArea.hidden = false;
       }
     } catch (error) {
-      debtPrepareText.textContent = error.message || 'No s’ha pogut preparar el deute.';
+      setStatus(debtPrepareText, error.message || 'No s’ha pogut preparar el deute.', 'error');
     } finally {
       busy = false;
       debtPreviewButton.disabled = false;
@@ -243,7 +272,7 @@
       }
     } catch (error) {
       resetDebt();
-      publishedUrl.textContent = error.message;
+      setStatus(publishedUrl, error.message, 'error');
       return;
     }
     busy = true;
@@ -264,14 +293,14 @@
       }
       // Text, never innerHTML. Token is displayed once for an operator to copy;
       // it is never sent to an analytics pixel or logged in the browser.
-      publishedUrl.textContent = 'Enllaç nou (copia’l ara; només es mostra un cop): '
-        + response.url + ' · Caduca: ' + response.expires_at;
+      setStatus(publishedUrl, 'Enllaç nou (copia’l ara; només es mostra un cop): '
+        + response.url + ' · Caduca: ' + response.expires_at, 'success');
       cancelNewUuid.value = selected.uuid_auth;
       preparedAuth = null;
       publicationConfirm.checked = false;
       publicationConfirm.disabled = true;
     } catch (error) {
-      publishedUrl.textContent = error.message || 'No s’ha pogut publicar l’enllaç.';
+      setStatus(publishedUrl, error.message || 'No s’ha pogut publicar l’enllaç.', 'error');
     } finally {
       busy = false;
       publicationButton.disabled = true;
@@ -284,7 +313,7 @@
   };
   cancelNewConfirm.addEventListener('change', refreshCancelEnabled);
   cancelNewUuid.addEventListener('input', () => {
-    cancelNewResult.textContent = '';
+    setStatus(cancelNewResult, '');
     refreshCancelEnabled();
   });
 
@@ -292,14 +321,14 @@
     if (busy || !cancelNewConfirm.checked) return;
     const uuid = cancelNewUuid.value.trim();
     if (!/^[a-f0-9-]{36}$/.test(uuid)) {
-      cancelNewResult.textContent = 'Indica un UUID d’expedient vàlid.';
+      setStatus(cancelNewResult, 'Indica un UUID d’expedient vàlid.', 'error');
       return;
     }
     const enrollmentRaw = document.getElementById('id_insc').value.trim();
     const idInsc = /^[1-9]\d*$/.test(enrollmentRaw)
       ? Number(enrollmentRaw) : NaN;
     if (!Number.isSafeInteger(idInsc) || idInsc < 1) {
-      cancelNewResult.textContent = 'Indica la inscripció original de l’expedient.';
+      setStatus(cancelNewResult, 'Indica la inscripció original de l’expedient.', 'error');
       return;
     }
     busy = true;
@@ -314,14 +343,14 @@
       if (result.state !== 'CANCELLED') {
         throw new Error('El SIF no ha confirmat l’anul·lació de la nova URL.');
       }
-      cancelNewResult.textContent =
-        'Nova autorització anul·lada. No es modifica cap deute, factura ni cobrament.';
+      setStatus(cancelNewResult,
+        'Nova autorització anul·lada. No es modifica cap deute, factura ni cobrament.', 'success');
       // Any previously displayed bearer URL is obsolete and should be
       // cleared from the screen; do not expose or retain it for copy.
-      publishedUrl.textContent = '';
+      setStatus(publishedUrl, '');
       cancelNewConfirm.checked = false;
     } catch (error) {
-      cancelNewResult.textContent = error.message || 'Cal conciliar aquest enllaç amb Redsys.';
+      setStatus(cancelNewResult, error.message || 'Cal conciliar aquest enllaç amb Redsys.', 'error');
     } finally {
       busy = false;
       refreshCancelEnabled();
@@ -339,7 +368,7 @@
       }
     } catch (error) {
       reset();
-      resultText.textContent = error.message;
+      setStatus(resultText, error.message, 'error');
       return;
     }
     busy = true;
@@ -351,11 +380,11 @@
         ...data,
         confirmed: true
       });
-      resultText.textContent = result.blocked
+      setStatus(resultText, result.blocked
         ? 'Enllaç antic bloquejat. No s’han modificat el deute, les factures ni els pagaments confirmats.'
-        : 'El SIF no ha confirmat el bloqueig.';
+        : 'El SIF no ha confirmat el bloqueig.', result.blocked ? 'success' : 'error');
     } catch (error) {
-      resultText.textContent = error.message || 'No s’ha pogut bloquejar l’enllaç.';
+      setStatus(resultText, error.message || 'No s’ha pogut bloquejar l’enllaç.', 'error');
     } finally {
       busy = false;
       previewButton.disabled = false;
