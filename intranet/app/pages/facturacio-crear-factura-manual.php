@@ -130,6 +130,7 @@ try {
       <div id="manual-preview-status" role="status" class="manual-note">Revisa els conceptes i confirma les dades.</div>
       <article id="manual-preview" class="manual-paper" aria-label="Proposta de factura sense número fiscal"></article>
       <p class="manual-note">Aquesta previsualització no reserva numeració, no genera el document definitiu i no registra cap operació a l'AEAT.</p>
+      <label class="manual-check"><input id="manual-confirm-draft" type="checkbox" required> He revisat expressament el destinatari fiscal, les línies i la classificació proposada. Aquesta confirmació no autoritza encara l'emissió SIF.</label>
     </section>
 
     <section class="manual-panel" data-step="4" hidden>

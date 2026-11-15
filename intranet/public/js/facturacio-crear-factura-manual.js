@@ -282,6 +282,7 @@
       try {
         const result=await callApi('PREVIEW',{draft:collectDraft()});
         preview=result.preview;
+        document.getElementById('manual-confirm-draft').checked=false;
         renderPreview(preview);
         showStep(3);
       } catch(error) {alertMessage(error.message);}

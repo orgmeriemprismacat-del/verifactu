@@ -104,6 +104,9 @@ final class ManualInvoiceDraftPreview
         }
         if ($receipt['mode'] === 'BANK_DECLARED') {
             $warnings[] = 'La declaració de transferència no és una prova bancària ni registra un CHARGE.';
+            if (self::money($receipt['amount'], false) !== $sum) {
+                $warnings[] = 'La quantitat declarada difereix del total: les fraccions i els rebuts compartits necessiten conciliació i cobertura autoritatives del SIF.';
+            }
         }
 
         return [
