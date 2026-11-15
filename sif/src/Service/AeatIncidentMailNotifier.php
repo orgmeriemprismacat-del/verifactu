@@ -575,7 +575,12 @@ final class AeatIncidentMailNotifier
             || (string) $relation['QUEUE_UUID'] !== (string) $event['UUID_FACTURA']
             || (string) $relation['INCIDENT_INVOICE'] !== (string) $event['UUID_FACTURA']
             || (string) $event['UUID_FACTURA'] === ''
-            || (string) $relation['NUM_VISIBLE'] === '') {
+            || preg_match('/^[A-Za-z0-9._\/-]{1,30}$/D',
+                (string) $relation['NUM_VISIBLE']) !== 1
+            || preg_match('/^[A-Z][A-Z0-9_]{0,79}$/D',
+                (string) $event['REASON_CODE']) !== 1
+            || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iD',
+                (string) $relation['UUID_INCIDENT']) !== 1) {
             throw new \RuntimeException('AEAT alert does not match its fiscal incident');
         }
         return array_merge($event, $relation);
