@@ -49,44 +49,47 @@ final class CourseLegacyNoticeComposer
             throw SifException::conflict('Course legacy notice recipient changed');
         }
 
+        if ($event === 'DENIED') {
+            $rendered = OriginalPaymentMailTemplate::denied(
+                'CURS',
+                $info['snapshot'],
+                $order,
+                (string) $info['amount'],
+                (string) $info['response'],
+                $recipient['type'],
+                $info['bank_datetime']
+            );
+            return [
+                'ready' => true,
+                'to' => $recipient['email'],
+                'subject' => $rendered['subject'],
+                'text' => $rendered['text'],
+                'html' => $rendered['html'],
+                'dev_qa_banner' => 'ORIGINAL_PAYMENT',
+                'attachments' => [],
+            ];
+        }
         $title=trim((string)($info['course_title']??''));
         if ($title==='' || strlen($title)>250 || strpbrk($title,"\r\n\0")!==false) {
             throw SifException::conflict('Frozen course title cannot be used in notice');
         }
         $amount=(string)$info['amount'];
         $role=(string)$recipient['type'];
-        $subject=$event==='ACCEPTED'
-            ? 'Pagament TPV · '.$role.' · PrisMa · '.$order
-            : 'Pagament denegat · '.$role.' · PrisMa · '.$order;
-        if (str_starts_with($code,'COURSE_TPV_DENEGAT_')) {
-            $bankResponse = (string) ($info['response'] ?? '');
-            if (!CourseLegacyNoticePolicy::isFinalPaymentDenialCode($bankResponse)) {
-                throw SifException::conflict('Denied course bank response is not final');
-            }
-            $intro = $role === 'COMPRADOR'
-                ? 'Hem rebut una notificació del banc que indica que el pagament amb targeta ha estat denegat.'
-                : 'Avís intern de pagament TPV denegat (' . $role . ').';
-            $text = $intro . "\n\nCurs: {$title}\nN. de comanda: {$order}\n"
-                . "Import intentat: {$amount} €\nResultat bancari: Denegat ({$bankResponse})\n\n"
-                . "Aquest intent no té cap cobrament confirmat ni genera factura.\n"
-                . "Per tornar a intentar-ho, accedeix al circuit oficial de pagament de PrisMa.\n"
-                . "Si necessites ajuda amb el pagament, escriu a suport.informatic@prisma.cat.\n\nPrisMa";
-        } else {
-            $number=(string)$info['invoice'];
-            if ($number==='' || strlen($number)>80 || strpbrk($number,"\r\n\0")!==false) {
-                throw SifException::conflict('Fiscal receipt number invalid');
-            }
-            $summary=$info['payment_status']==='PAID' ? 'Pagament complet'
-                : 'Pagament parcial';
-            $text="Avís intern: {$role}.\nPagament TPV confirmat a PrisMa.\nComanda: {$order}\n"
-                ."Curs: {$title}\nImport cobrat: {$amount} €\n"
-                ."Factura: {$number}\nEstat després del cobrament: {$summary}\n";
-            if ($code==='COURSE_TPV_MOROSITAT') {
-                $text.="L'import pendent d'aquesta inscripció ha quedat liquidat.\n";
-            }
-            $text.="\nAquest avís és informatiu. La factura fiscal amb PDF correspon "
-                ."al circuit únic del destinatari de facturació. No repetir cobraments.\n\nPrisMa";
+        $subject = 'Pagament TPV · ' . $role . ' · PrisMa · ' . $order;
+        $number=(string)$info['invoice'];
+        if ($number==='' || strlen($number)>80 || strpbrk($number,"\r\n\0")!==false) {
+            throw SifException::conflict('Fiscal receipt number invalid');
         }
+        $summary=$info['payment_status']==='PAID' ? 'Pagament complet'
+            : 'Pagament parcial';
+        $text="Avís intern: {$role}.\nPagament TPV confirmat a PrisMa.\nComanda: {$order}\n"
+            ."Curs: {$title}\nImport cobrat: {$amount} €\n"
+            ."Factura: {$number}\nEstat després del cobrament: {$summary}\n";
+        if ($code==='COURSE_TPV_MOROSITAT') {
+            $text.="L'import pendent d'aquesta inscripció ha quedat liquidat.\n";
+        }
+        $text.="\nAquest avís és informatiu. La factura fiscal amb PDF correspon "
+            ."al circuit únic del destinatari de facturació. No repetir cobraments.\n\nPrisMa";
         $html='<p>'.nl2br(htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'),false).'</p>';
         return [
             'ready'=>true, 'to'=>$recipient['email'],'subject'=>$subject,
@@ -206,6 +209,7 @@ final class CourseLegacyNoticeComposer
             'course_title' => $snapshot['course']['NOM_CURS'] ?? null,
             'amount' => $snapshot['payment']['amount'] ?? null,
             'response' => $bank['RESPONSE_CODE'] ?? null,
+            'bank_datetime' => RedsysDeniedPaymentNoticePolicy::bankDateTime($bank),
         ];
     }
 
