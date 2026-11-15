@@ -1,59 +1,56 @@
 <?php
 declare(strict_types=1);
 
-/** Reviewed legacy profile filenames. Never fetch a profile photo from a remote URL. */
+/** Private user photos, resolved from IMG_PERFIL without a hardcoded filename list. */
 final class IntranetProfileImages
 {
-    private const LEGACY_TO_LOCAL = [
-        '40342476.jpg' => '40342476.jpg',
-        '40360802.jpg' => '40360802.jpg',
-        '40526355.jpg' => '40526355.png',
-        '41532648.jpg' => '41532648.png',
-        '41534353.jpg' => '41534353.png',
-        '41603025.jpg' => '41603025.jpg',
-        '41743111.jpg' => '41743111.jpg',
-        '45171998.jpg' => '45171998.jpg',
-        '77922662.jpg' => '77922662.jpg',
-        'admin.jpg' => 'admin.jpg',
-        'albus-dumbledore.jpg' => 'albus-dumbledore.jpg',
-        'coord_pablo.jpg' => 'coord_pablo.jpg',
-        'meriem-rol-altres.jpg' => 'meriem-rol-altres.jpg',
-        'secre_cristina.jpg' => 'secre_cristina.jpg',
-        'testing.jpg' => 'testing.jpg',
-    ];
+    private const MAX_FILE_BYTES = 2097152;
+    private const FILENAME_PATTERN = '~^[a-zA-Z0-9_-]{1,180}\.(?:jpe?g|png)$~D';
 
     /**
-     * Accept canonical local filenames in IMG_PERFIL. Keep a strictly scoped
-     * parser for migrated legacy URLs so old rows continue to work during DEV
-     * normalization. No untrusted URLs or arbitrary private paths.
+     * Store only the basename in IMG_PERFIL. Legacy, strictly scoped image
+     * references remain readable during the one-time database normalization.
+     * No remote requests or caller-supplied filesystem paths are accepted.
      */
     public static function approvedFilename(mixed $reference): ?string
     {
         if (!is_string($reference) || strlen($reference) > 300) return null;
         $reference = trim($reference);
+        if (preg_match(self::FILENAME_PATTERN, $reference) === 1) return $reference;
 
-        if (preg_match('~^([a-zA-Z0-9_-]+\.(?:jpg|png))$~D', $reference, $match) !== 1
-            && preg_match('~^(?:(?:https://campus\.prisma\.cat/intranet|https://intranet(?:-dev)?\.prisma\.cat)?/)?(?:intranet/)?img/perfils/([a-zA-Z0-9_-]+\.(?:jpg|png))$~D', $reference, $match) !== 1) {
-            return null;
+        // Local storage reference; not an HTTP-accessible URL.
+        if (preg_match('~^/?private/assets/img/profiles/([a-zA-Z0-9_-]{1,180}\.(?:jpe?g|png))$~D', $reference, $match) === 1) {
+            return $match[1];
         }
 
-        // Three historical .jpg references resolve to real .png files.
-        // Canonical .png filenames are valid too, but only when allowlisted.
-        $filename = $match[1];
-        return self::LEGACY_TO_LOCAL[$filename]
-            ?? (in_array($filename, self::LEGACY_TO_LOCAL, true) ? $filename : null);
+        // Previously persisted references from the old intranet only.
+        if (preg_match('~^(?:(?:https://campus\.prisma\.cat/intranet|https://intranet(?:-dev)?\.prisma\.cat)?/)?(?:intranet/)?img/perfils/([a-zA-Z0-9_-]{1,180}\.(?:jpe?g|png))$~D', $reference, $match) === 1) {
+            return $match[1];
+        }
+        return null;
     }
 
     public static function privatePath(string $filename): ?string
     {
-        if (!in_array($filename, self::LEGACY_TO_LOCAL, true)) return null;
-        return dirname(__DIR__) . '/private/media/assets/img/profiles/' . $filename;
+        if (self::approvedFilename($filename) !== $filename) return null;
+        $folder = dirname(__DIR__);
+        foreach (['private', 'assets', 'img', 'profiles'] as $segment) {
+            $folder .= DIRECTORY_SEPARATOR . $segment;
+            if (is_link($folder)) return null;
+        }
+        $path = $folder . DIRECTORY_SEPARATOR . $filename;
+        return is_link($path) ? null : $path;
     }
 
     public static function available(string $filename): bool
     {
         $path = self::privatePath($filename);
-        return $path !== null && !is_link($path) && is_file($path)
-            && ($size = filesize($path)) !== false && $size > 0 && $size <= 2097152;
+        if ($path === null || !is_file($path) || !is_readable($path)) return false;
+        $size = filesize($path);
+        if ($size === false || $size < 1 || $size > self::MAX_FILE_BYTES) return false;
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        return ($extension === 'png' && $mime === 'image/png')
+            || (in_array($extension, ['jpg', 'jpeg'], true) && $mime === 'image/jpeg');
     }
 }

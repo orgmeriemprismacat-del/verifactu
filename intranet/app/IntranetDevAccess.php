@@ -480,13 +480,13 @@ final class IntranetDevAccess
             require __DIR__ . '/inc/comprovarSessio.php';
             if (!$configOk) self::fail('DEV_ACCESS_AUTH_REQUIRED', 401);
             $filename = $_GET['file'] ?? null;
-            if (!is_string($filename) || !preg_match('/^[a-zA-Z0-9_-]+\.(?:jpg|png)$/D', $filename)) {
+            if (!is_string($filename) || IntranetProfileImages::approvedFilename($filename) !== $filename) {
                 self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
             }
             if ($expectedAvatar === null || !hash_equals($expectedAvatar, $filename)) self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
             $path = IntranetProfileImages::privatePath($filename);
             if ($path === null) self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
-            if (is_link($path) || !is_file($path) || filesize($path) > 2097152) {
+            if (!IntranetProfileImages::available($filename)) {
                 self::fail('DEV_ACCESS_IMAGE_NOT_FOUND', 404);
             }
             $mime = (new finfo(FILEINFO_MIME_TYPE))->file($path);
