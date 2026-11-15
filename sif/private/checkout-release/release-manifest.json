@@ -15,7 +15,7 @@
     },
     {
       "path": "PagamentGrupAutomatic.php",
-      "sha256": "c68c1a1c71b86f5896871c1009f5f7704afb8410c5f0e92c1ec65850af175014"
+      "sha256": "f15a809c4808d190bda47d50cba0100885b9a33ea58922462db312cc1641f1b5"
     },
     {
       "path": "PagamentRegalAutomatic.php",
@@ -655,7 +655,7 @@
     },
     {
       "path": "EdicioPack.php",
-      "sha256": "27756e22761e5c5db6f0e479657f9235af326bb44446bb870da1997dfe829b10"
+      "sha256": "20439817341df42f7b8314372b5917042f4f3deccf74ea557f214f21d6a20075"
     },
     {
       "path": "Filtres.php",
