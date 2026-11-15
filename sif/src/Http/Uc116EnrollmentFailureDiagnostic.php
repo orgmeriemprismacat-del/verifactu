@@ -30,6 +30,17 @@ final class Uc116EnrollmentFailureDiagnostic
         'Internal API replay journal is not committed' => 'HMAC_JOURNAL_UNAVAILABLE',
         'UC116 enrollment actor has no submitted-document authority.' => 'UC116_ROLE_DENIED',
         'UC020b enrollment document intake disabled.' => 'UC020B_INTAKE_DISABLED',
+        // Explicit, value-free classification of UC020b policy/configuration failures.
+        'UC020b projection endpoint disabled.' => 'UC020B_PROJECTION_DISABLED',
+        'UC020b projection policy not configured.' => 'UC020B_PROJECTION_POLICY_MISSING',
+        'UC020b projection policy malformed.' => 'UC020B_PROJECTION_POLICY_JSON_INVALID',
+        'UC020b projection policy shape invalid.' => 'UC020B_PROJECTION_POLICY_SHAPE_INVALID',
+        'UC020b WEB-DEV writer connection missing.' => 'UC020B_PROJECTION_WEB_WRITER_MISSING',
+        'UC020b pending-case intake is disabled.' => 'UC020B_INTAKE_DISABLED',
+        'UC020b intake policy is not configured.' => 'UC020B_INTAKE_POLICY_MISSING',
+        'UC020b intake policy JSON invalid.' => 'UC020B_INTAKE_POLICY_JSON_INVALID',
+        'UC020b intake policy is empty.' => 'UC020B_INTAKE_POLICY_EMPTY',
+
         'UC020B_INTAKE_REQUEST_ROLES_INVALID' => 'UC020B_INTAKE_REQUEST_ROLES_INVALID',
         'UC020B_INTAKE_PENDING_STATES_INVALID' => 'UC020B_INTAKE_PENDING_STATES_INVALID',
         'UC020B_INTAKE_BENEFICIARY_ROLES_INVALID' => 'UC020B_INTAKE_BENEFICIARY_ROLES_INVALID',
