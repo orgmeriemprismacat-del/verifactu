@@ -24,35 +24,29 @@ final class IntranetErrorPage
             'history' => 'Històric de validació de descomptes',
             default => 'Intranet',
         };
-        [$title, $message, $action] = match ($status) {
+        [$message, $action] = match ($status) {
             401 => [
-                'La sessió ha caducat',
                 'La sessió ha caducat o no està iniciada. Torna a entrar a la intranet.',
                 'Tornar a iniciar sessió',
             ],
             403 => [
-                'No tens permís per accedir-hi',
                 'No tens permís per consultar aquest apartat. Si creus que hi ha un error, demana una revisió dels accessos.',
                 'Tornar a la intranet',
             ],
             404 => [
-                'No hem trobat la pàgina',
-                'Aquesta pàgina no està disponible. Comprova l’enllaç o torna a la intranet.',
+                'No hem trobat la pàgina que vols consultar. Comprova l’enllaç o torna a la intranet.',
                 'Tornar a la intranet',
             ],
             405 => [
-                'Acció no permesa',
-                'Aquesta acció no està disponible des d’aquest enllaç.',
+                'Acció no permesa des d’aquest enllaç. Torna a la intranet i prova-ho des de l’apartat corresponent.',
                 'Tornar a la intranet',
             ],
             429 => [
-                'Massa intents',
-                'Has fet massa intents. Torna-ho a provar més endavant.',
+                'Massa intents de connexió. Torna-ho a provar més endavant.',
                 'Tornar a la intranet',
             ],
             default => [
-                'No hem pogut carregar la pàgina',
-                'Hi ha hagut un problema temporal. Torna-ho a provar i, si continua, contacta amb secretaria.',
+                'No hem pogut carregar la pàgina per un problema temporal. Torna-ho a provar i, si continua, contacta amb secretaria.',
                 'Tornar a la intranet',
             ],
         };
@@ -64,7 +58,7 @@ final class IntranetErrorPage
         return '<!doctype html><html lang="ca"><head>'
             . '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="robots" content="noindex,nofollow">'
-            . '<title>' . $e($title) . ' | Intranet DEV</title>'
+            . '<title>Error ' . $status . ' | Intranet DEV</title>'
             . '<link rel="stylesheet" href="/assets/vendor/bootstrap.min.css">'
             . '<link rel="stylesheet" href="/assets/css/general.min.css">'
             . '<link rel="stylesheet" href="/assets/css/general_v5.min.css">'
@@ -75,12 +69,10 @@ final class IntranetErrorPage
             . '</head><body class="auth-page intra-error-page">'
             . '<div class="contingut auth-frame">'
             . '<main class="card auth-card intra-error-card" aria-labelledby="intra-error-title">'
-            . '<header class="card-header"><p class="title fw-bold mb-0">'
-            . 'ACCÉS A LA INTRANET <i class="material-icons" aria-hidden="true">login</i>'
-            . '</p></header><div class="card-body">'
-            . '<p class="intra-error-section">' . $e($sectionName) . ' <span aria-hidden="true">·</span> Error ' . $status . '</p>'
-            . '<h1 id="intra-error-title">' . $e($title) . '</h1>'
+            . '<header class="card-header"><h1 id="intra-error-title" class="title fw-bold mb-0">Error ' . $status . '</h1></header>'
+            . '<div class="card-body">'
             . '<p class="intra-error-message" role="alert">' . $e($message) . '</p>'
+            . '<p class="intra-error-section">Apartat: ' . $e($sectionName) . '</p>'
             . '<a class="button intra-error-action" href="/">' . $e($action) . '</a>'
             . '<p class="intra-error-help">Si necessites ajuda, contacta amb secretaria.</p>'
             . '</div></main></div></body></html>';
