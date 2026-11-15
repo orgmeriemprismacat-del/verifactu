@@ -88,7 +88,7 @@ try {
         'resolutions' => $closures['results'],
         'delivery' => $send['results'],
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
-    exit($plan['ok'] && $closures['ok'] && $send['ok'] ? 0 : 1);
+    exit(($plan['ok'] && $closures['ok'] && $send['ok']) ? 0 : 1);
 } catch (\Throwable) {
     fwrite(STDERR, "AEAT_INCIDENT_MAIL_WORKER_BLOCKED_CHECK_PRIVATE_EVIDENCE\n");
     exit(1);
