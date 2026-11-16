@@ -130,7 +130,7 @@ final class PackPaymentNotificationService
         $buyerNotice = $this->outbox->enqueue(
             $db, OriginalPaymentMailSnapshot::preserveLegacyPayload($db, $this->outbox, $message)
         );
-        (new ConfirmedPaymentExtraMail())->enqueue(
+        (new ConfirmedPaymentExtraMail())->enqueueSafely(
             $db, 'PACK', $dsOrder, $snapshot, $settled, false
         );
         return $buyerNotice;
