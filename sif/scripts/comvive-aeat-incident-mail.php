@@ -100,6 +100,7 @@ try {
     $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
     $phase = 'SMTP_TRANSPORT';
     $transport = $dryRun ? null : new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
+    $phase = 'INCIDENT_NOTIFIER_SETUP';
     $worker = new \Prisma\Sif\Service\AeatIncidentMailNotifier(
         $db,
         new \Prisma\Sif\Repository\NotificationOutboxRepository(
@@ -112,6 +113,7 @@ try {
         $environment
     );
     // Without durable reporting, do not initiate a mail delivery.
+    $phase = 'RESULT_RECORDER';
     if (!$recorder::arm($root, $role)) {
         throw new \RuntimeException('AEAT_INCIDENT_MAIL_REPORT_UNAVAILABLE');
     }
@@ -137,9 +139,26 @@ try {
         'delivery' => $send['results'],
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(($plan['ok'] && $closures['ok'] && $send['ok']) ? 0 : 1);
-} catch (\Throwable) {
-    // Codes only: never expose raw exceptions, SMTP content, NIF or payloads.
+} catch (\Throwable $error) {
+    // Exact, code-owned transport constructor messages only. Never persist
+    // raw error text, PDO/SMTP exceptions, paths, email addresses or secrets.
     $reason = 'AEAT_INCIDENT_MAIL_' . $phase . '_FAILED';
+    if ($phase === 'SMTP_TRANSPORT') {
+        $reason = match ($error->getMessage()) {
+            'Private PHPMailer source is unavailable' => 'AEAT_INCIDENT_MAIL_PHPMAILER_FILES_MISSING',
+            'SIF SMTP settings incomplete: host' => 'AEAT_INCIDENT_MAIL_SMTP_HOST_MISSING',
+            'SIF SMTP settings incomplete: username' => 'AEAT_INCIDENT_MAIL_SMTP_USERNAME_MISSING',
+            'SIF SMTP settings incomplete: password' => 'AEAT_INCIDENT_MAIL_SMTP_PASSWORD_MISSING',
+            'SIF SMTP settings incomplete: from_email' => 'AEAT_INCIDENT_MAIL_SMTP_FROM_MISSING',
+            'Notification SMTP sender is invalid' => 'AEAT_INCIDENT_MAIL_SMTP_FROM_INVALID',
+            'SIF DEV SMTP test recipient is required' => 'AEAT_INCIDENT_MAIL_SMTP_QA_RECIPIENT_INVALID',
+            'Notification SMTP TLS mode is invalid' => 'AEAT_INCIDENT_MAIL_SMTP_TLS_INVALID',
+            'Real SMTP prohibited outside explicit PAY environments' => 'AEAT_INCIDENT_MAIL_SMTP_ENV_DENIED',
+            default => $error instanceof \Error
+                ? 'AEAT_INCIDENT_MAIL_SMTP_DEPENDENCY_LOAD_FAILED'
+                : 'AEAT_INCIDENT_MAIL_SMTP_TRANSPORT_FAILED',
+        };
+    }
     if ($recorder !== null && !$armed) {
         $recorder::blocked($root, $role, $reason);
     } elseif ($armed) {
