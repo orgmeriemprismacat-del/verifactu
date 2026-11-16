@@ -136,7 +136,7 @@ final class GroupedPaymentAccessIdentity
             );
             $history->execute([$source, $idpag]);
             if ((int)$history->fetchColumn() > 0) {
-                throw new \\RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
             }
         }
         $uuid = '';
