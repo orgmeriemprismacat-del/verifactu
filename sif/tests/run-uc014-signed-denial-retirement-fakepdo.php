@@ -22,6 +22,7 @@ final class FinalRefusalTxnDb extends \PDO
     public int $writes = 0;
     public bool $tx = false;
     public bool $lockHeld = true;
+    public string $schema = 'sif_dev';
     public bool $failOperationUpdate = false;
     private array $saved = [];
 
@@ -64,6 +65,11 @@ final class FinalRefusalTxnDb extends \PDO
         ]];
     }
     public function inTransaction(): bool { return $this->tx; }
+    public function query(string $query, ?int $fetchMode = null, mixed ...$args): \PDOStatement|false
+    {
+        if (trim($query) !== 'SELECT DATABASE()') throw new \LogicException('Unexpected schema query');
+        return new FinalRefusalTxnStmt($this, 'schema');
+    }
     public function beginTransaction(): bool
     {
         if ($this->tx) throw new \LogicException('Nested transaction');
@@ -167,6 +173,7 @@ final class FinalRefusalTxnStmt extends \PDOStatement
     { return $this->rows; }
     public function fetchColumn(int $column = 0): mixed
     {
+        if ($this->kind === 'schema') return $this->db->schema;
         $row=array_shift($this->rows);
         if ($row===null) return false;
         return array_values($row)[$column] ?? false;
@@ -211,8 +218,10 @@ $assert($db->writes===0 && $db->retired===null && $db->intent['STATUS']==='PENDI
     'failed post-evidence operation release leaves DB logically unchanged');
 $db=new FinalRefusalTxnDb();$db->lockHeld=false;
 $mustReject(static fn()=>$service->reconcile($db,123,456),'caller must own existing CURS source named lock');
+$db=new FinalRefusalTxnDb();$db->schema='factures';
+$mustReject(static fn()=>$service->reconcile($db,123,456),'wrong SIF schema cannot reopen a bank attempt');
 putenv('SIF_ENV=production');
 $db=new FinalRefusalTxnDb();
 $assert($service->reconcile($db,123,456)===false && $db->writes===0,
     'PRE/PROD remain unchanged and cannot automatically reopen a bank order');
-echo "UC014 atomic refused bank recovery {$count}/12 PASS (synthetic PDO)\n";
+echo "UC014 atomic refused bank recovery {$count}/13 PASS (synthetic PDO)\n";
