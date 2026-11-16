@@ -54,7 +54,7 @@ $payment='ffffffff-ffff-4aaa-8bbb-cccccccccccc';
 $origin='11111111-2222-4333-8444-555555555555';
 $snapshot=[
  'inscription'=>['ID'=>456,'IDPAG'=>123,'INSC CURS'=>'M','CORREU'=>'alumne@example.test',
-  'CURS'=>'C101','MES'=>'11','NOM'=>'Anna'],
+  'CURS'=>'CODI_CONGELAT_BD','MES'=>'11','NOM'=>'Anna'],
  'payment'=>['idpag'=>123,'amount'=>'100.00'],'course'=>['NOM_CURS'=>'Curs prova'],
  'confirmed_billing'=>['email'=>'factura@example.test','name'=>'Receptor Fiscal'],
 ];
@@ -175,7 +175,7 @@ $declined=[
 $out=$composer->prepare($db,$declined);
 $check($out['ready']===true&&$out['to']==='alumne@example.test'
  &&$out['attachments']===[]
- &&$out['subject']==='Pagament denegat - C101 - '.$order
+ &&$out['subject']==='Pagament denegat - CODI_CONGELAT_BD - '.$order
  &&($out['dev_qa_banner']??null)==='ORIGINAL_PAYMENT'
  &&str_contains($out['text'],'Denegat 0190')
  &&str_contains($out['html'],'Departament de Formació')
