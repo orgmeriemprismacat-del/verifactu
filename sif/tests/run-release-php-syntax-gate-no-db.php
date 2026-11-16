@@ -25,7 +25,8 @@ try {
     if (!copy($gate, $dir . '/validate-release-php-syntax.php')) {
         throw new RuntimeException('Could not copy syntax gate');
     }
-    $valid = "<?php\nfile_put_contents('/tmp/prisma-php-syntax-should-not-run', 'bad');\n";
+    $marker = $fixture . '/source-executed-marker.txt';
+    $valid = "<?php\nfile_put_contents(" . var_export($marker, true) . ", 'bad');\n";
     $broken = <<<'SOURCE'
 <?php
 final class BrokenSql {
@@ -81,7 +82,7 @@ SOURCE;
         'PAY_DEV_PHP_SOURCE_UNAVAILABLE sif/src/Service/NotDeployed.php',
         'missing source fails closed');
 
-    $check(!is_file('/tmp/prisma-php-syntax-should-not-run'),
+    $check(!is_file($marker),
         'source never executed, only tokenized');
 
     echo "PAY-DEV PHP syntax release gate: {$checks} PASS / 0 FAIL (NO DB/SMTP/AEAT)\n";
