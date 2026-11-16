@@ -103,15 +103,20 @@
         dialog.setAttribute('aria-describedby', 'validation-document-help');
         dialog.setAttribute('aria-modal', 'true');
         const header = document.createElement('header');
+        header.className = 'validation-document-header';
         const title = document.createElement('h2');
         title.id = 'validation-document-title';
         title.textContent = (qualification ? 'Resguard de titulació' : 'Justificant')
             + ' · ' + row.entry.name + ' ' + row.entry.surname;
+        const heading = document.createElement('div');
+        heading.className = 'validation-document-heading';
+        heading.append(icon('description'), title);
         const close = document.createElement('button');
         close.type = 'button'; close.dataset.action = 'close-document';
-        close.textContent = 'Tancar';
+        close.className = 'validation-document-close';
+        close.append(icon('close'), document.createTextNode('Tancar'));
         close.addEventListener('click', () => closeDocumentViewer());
-        header.append(title, close);
+        header.append(heading, close);
         const help = document.createElement('p');
         help.id = 'validation-document-help';
         help.textContent = 'Inscripció ' + row.entry.id_insc
@@ -120,12 +125,16 @@
         actions.className = 'validation-document-toolbar';
         const open = document.createElement('a');
         open.href = url; open.target = '_blank'; open.rel = 'noopener noreferrer';
-        open.textContent = 'Obrir en una pestanya'; open.dataset.action = 'open-document-tab';
+        open.className = 'validation-document-link validation-document-link-primary';
+        open.append(icon('open_in_new'), document.createTextNode('Obrir en una pestanya'));
+        open.dataset.action = 'open-document-tab';
         const download = document.createElement('a');
         download.href = url; download.rel = 'noopener noreferrer';
         download.download = (qualification ? 'titulacio.' : 'justificant.')
             + ({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'})[mime];
-        download.textContent = 'Descarregar'; download.dataset.action = 'download-document';
+        download.className = 'validation-document-link';
+        download.append(icon('download'), document.createTextNode('Descarregar'));
+        download.dataset.action = 'download-document';
         actions.append(open, download);
         const content = document.createElement('div');
         content.className = 'validation-document-content';
@@ -276,7 +285,7 @@
             throw new Error(response.status === 401
                 ? 'La sessió ha caducat. Torna a entrar; la validació pendent es conserva.'
                 : response.status === 403
-                    ? 'No tens permís per completar aquesta acció.'
+                    ? 'No s’ha pogut autoritzar la petició (403). Conservem el mateix reintent; cal revisar-ne el motiu.'
                     : failureMessage);
         }
         return body;
@@ -776,9 +785,8 @@
             if (computed !== hash) throw new Error('El justificant rebut no coincideix amb el document verificat.');
             viewDocument(row, bytes, mime);
             row.reviewed = {validation, hash};
-            show(row.status, row.needsCaseAccess
-                ? 'Justificant obert al visor. L’accés per aplicar la validació continua pendent.'
-                : 'Justificant obert al visor. Revisa’l abans de prémer ENVIA.');
+            // The visible modal is the confirmation; no repetitive row message.
+            show(row.status, '');
         } catch (error) {
             row.reviewed = null;
             show(row.status, error instanceof Error ? error.message : 'No es pot obrir el justificant.', true);

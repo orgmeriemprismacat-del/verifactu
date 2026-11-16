@@ -31,10 +31,6 @@ final class IntranetDiscountValidationView
             . ' data-documentary-read="' . (!empty($options['documentary_read']) ? '1' : '0') . '"'
             . ' data-documentary-write="' . (!empty($options['documentary_write']) ? '1' : '0') . '"'
             . ' data-novice-read="' . (!empty($options['novice_read']) ? '1' : '0') . '">';
-        $html .= '<nav class="validation-layout-switch" aria-label="Presentació de Validar descomptes">'
-            . '<a href="/alumnes/validar-descomptes/"' . (!$alternative ? ' aria-current="page"' : '') . '>Vista original</a>'
-            . '<a href="/alumnes/validar-descomptes-alternatiu/"' . ($alternative ? ' aria-current="page"' : '') . '>Vista alternativa</a>'
-            . '</nav>';
         if (empty($options['can_write'])) {
             $html .= '<p class="validation-readonly" role="status">Mode consulta. Cal permís d’edició per aplicar i enviar una validació.</p>';
         }
