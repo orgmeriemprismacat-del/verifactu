@@ -3483,7 +3483,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "df6b1f82f2cd6c15db4df068d38637c492ec7e89b8115bcebae78623d8f922ab"
+      "sha256": "176cc6b08414739eb78032d12272d75b2545be50a9c0a69de4cd2d46aa4ecac8"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
