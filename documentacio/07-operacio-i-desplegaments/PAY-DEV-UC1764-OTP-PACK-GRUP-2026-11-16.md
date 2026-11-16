@@ -39,3 +39,18 @@ La pàgina anterior al codi no ha d'incloure correu ni DNI acadèmics, tampoc en
 - Validar desviaments de PAY i WEB i que la confirmació fiscal posterior continua editable, sense canvi d'import fiscal o DS_ORDER.
 
 **NO-GO** a integració/desplegament de cobrament fins passar les proves reals; una PR o un merge no desplega Comvive per FTP.
+
+## Diagnòstic segur de HTTP 403/409 OTP · 16/11/2026
+
+Incident observat al PAY-DEV amb el checkout `/pagaments/`: `POST /sollicitarCodiPagament/` retorna `403` i `ACCESS_UNAVAILABLE`. Això prova que la petició ha superat el control d'origen i host: el control inicial respondria `ACCESS_DENIED` sense referència. Tampoc prova un fallada SMTP o un pagament Redsys.
+
+**Mancança a main anterior al fix:** `sif/public/pay-web.php` només registrava `UC1764_OTP_FAILED` per a `503`; en `403/409` la referència del navegador no tenia una entrada privada correlacionable, de manera que no es pot atribuir la denegació sense proves addicionals. La proposta de correcció, sense canvis de negoci, afegeix `UC1764_OTP_DENIED trace=<ref> action=<request|verify|status> stage=<TOKEN|CONTACT|...> status=<403|409> reason=<codi-allowlist>` al log privat, sense IDPAG, cookies, URL, OTP, correus, NIF, SQL, missatge cru o secret. El JSON públic continua sent genèric.
+
+**Com discriminar el problema després de desplegar el canvi i repetir només la sol·licitud OTP:**
+
+- `stage=TOKEN` + `CHECKOUT_TOKEN_INVALID_OR_EXPIRED`: verificar la vigència del token de **30 minuts de la pàgina oberta** i que la clau HMAC del token PACK/GRUP sigui igual per al PHP que emet el formulari i el servei SIF que valida. Reobrir l'enllaç original reutilitzable ha d'emetre un token nou; mai reaprofitar un `p1/g1` caducat en correus o bookmarks.
+- `stage=CONTACT` + `SCOPE_NOT_PAYABLE`: comparar la matrícula que el PHP comercial ha renderitzat amb les files llegides per `SIF_LEGACY_DB_DSN` de PAY (ha d'apuntar a `web_dev`, no a una altra BD); revisar `TIPUS_INSC`, `INSC CURS`, nombre de membres i estat pendent. La validació PACK actual requereix almenys dues inscripcions acadèmiques **actives**; la pantalla comercial pot renderitzar amb menys, un desajust a investigar abans de canviar una regla de negoci.
+- `stage=CONTACT` + `CONTACT_REVOKED` o `PAYMENT_LINK_REVOKED`: denegació legítima fins que Secretaria revisi i autoritzi la recuperació. **No** eliminar bloquejos, història ni autoritzacions com a workaround.
+- `stage=CONTACT` + `SCOPE_AMBIGUOUS`, `CONTACT_AMBIGUOUS` o `CONTACT_CHANGED`: comprovar la coherència del conjunt complet PACK/GRUP i els contactes autoritzats, amb consultes **read-only** i sense imprimir dades personals al log.
+
+No suposa validació HTTP/MySQL/SMTP/FTP ni autorització per desactivar OTP, alterar imports, intencions Redsys, dades fiscals o revocacions. El test `sif/tests/run-uc1764-otp-denied-log-no-db.cjs` cobreix només el contracte de logs de manera estàtica.
