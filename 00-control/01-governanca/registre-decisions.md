@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02 — Concepte de transferència PACK amb IDPAG
+
+**ACORDADA expressament per la responsable:** el concepte de transferència/ingrés bancari del PACK ha de ser **`[IDPAG] + el número del teu NIF/NIE/Passaport`**, no `info_pack.CODI`, `ID_PACK` ni `P+ID_PACK`. La pàgina i el correu del PACK utilitzen l'IDPAG de la inscripció; CURS i GRUP no canvien. **SUPERADA PARCIALMENT** la referència bancària de DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01; la resta d'UX segueix vigent. [Nova decisió i traçabilitat](DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02.md). Implementació en branca; proves HTTP/SMTP/FTP pendents.
+
+---
+
 ## 2026-11-16 · DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01 — Pagament CURS alineat i transferència condicional
 
 **ACORDADA la millora visual; NO autoritzat canviar la política de cobrament:** limitar l'amplada del checkout CURS a 940 px centrats, amb títol, resum, formulari i verificació del mateix ample. La transferència, quan ja és elegible pel guard existent `VALID_DESC=1` i no `TIPUS_DESC=1` amb fraccionament (i fora del circuit especial JASOM), s'ha de poder trobar des d'un enllaç a la targeta i s'ha de presentar amb el mateix estil. Quan no està disponible, informar-ne i remetre a Secretaria; **no exposar IBAN com si s'hagués autoritzat un cobrament manual**. [Decisió](DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01.md). **Integrat a main via PR #1849** (`3185dd79e0a3af4f488c0505deaeafcd380789e8`); 110 comprovacions de contracte V8 i 14 postfusió, però FTP/HTTP i revisió visual pendents. PRE/PROD no autoritzats.
