@@ -39,9 +39,10 @@ Un 503 a `WEB_CONNECT` no s'arregla repetint el navegador: verificar la configur
 1. Identificar l'`idInsc` de la resposta fallida i verificar **només amb SELECT** si és present a la BD WEB de l'entorn corresponent:
 
 ```sql
+SET @id_insc := 17; -- substituir 17 per l'ID que mostra la resposta HTTP
 SELECT ID, TIPUS_DESC, VALID_DESC, `INSC CURS`
 FROM inscripcions
-WHERE ID = :id_insc
+WHERE ID = @id_insc
 LIMIT 2;
 ```
 
