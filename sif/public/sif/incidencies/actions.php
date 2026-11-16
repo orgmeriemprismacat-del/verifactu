@@ -70,7 +70,8 @@ try {
         (array) ($incidentConfig['manage_roles'] ?? []),
         null,
         $receipt,
-        true
+        true,
+        (array) ($incidentConfig['read_actor_ids'] ?? [])
     );
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
