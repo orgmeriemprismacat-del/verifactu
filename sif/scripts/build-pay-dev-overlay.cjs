@@ -82,7 +82,12 @@ const syntaxGate = spawnSync(process.env.PHP_BINARY || 'php', [
 if (syntaxGate.error || syntaxGate.status !== 0) {
     const stderr = (syntaxGate.stderr || '').trim();
     // Only validator-generated fixed codes and safe repository paths escape.
-    const safe = /^(PAY_DEV_PHP_(?:SYNTAX_INVALID|SOURCE_UNAVAILABLE|SOURCE_UNREADABLE) sif\\/[A-Za-z0-9_.\\/-]+|PAY_DEV_PHP_SYNTAX_GATE_FAILED)$/.test(stderr)
+    const parts = stderr.split(' ');
+    const allowedCode = ['PAY_DEV_PHP_SYNTAX_INVALID',
+        'PAY_DEV_PHP_SOURCE_UNAVAILABLE', 'PAY_DEV_PHP_SOURCE_UNREADABLE'];
+    const safe = (stderr === 'PAY_DEV_PHP_SYNTAX_GATE_FAILED'
+        || (parts.length === 2 && allowedCode.includes(parts[0])
+            && sifPhpFiles.includes(parts[1])))
         ? stderr : 'PAY_DEV_PHP_SYNTAX_GATE_UNAVAILABLE';
     throw new Error('PAY-DEV bundle blocked by PHP syntax validation: ' + safe);
 }
