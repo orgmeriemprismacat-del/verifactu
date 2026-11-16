@@ -87,4 +87,56 @@ if (!is_string($api)
 ) {
     throw new RuntimeException('SIF API must use the safe fixed classifier');
 }
-echo 'UC-014 fixed 409 reasons: ' . (count($cases) + 4) . ' checks PASS (no DB)' . PHP_EOL;
+// A PHP Error at CONNECT_WEB_DB was indistinguishable from a WEB PDO
+// outage because the entire service graph was constructed in that phase.
+// Assert an explicit stage boundary and only fixed, non-sensitive logs.
+$stages = [
+    "ConnectionFactory::makeLegacy(\$config)",
+    "'INIT_BANK_INTENT_SERVICE'",
+    "'INIT_PRISMA_STUDENT_SERVICE'",
+    "'INIT_USOC_SERVICES'",
+    "'INIT_COURSE_SERVICE'",
+    "'CREATE_SIF_INTENT'",
+];
+$previous = -1;
+foreach ($stages as $stage) {
+    $offset = strpos($api, $stage);
+    if ($offset === false || $offset <= $previous) {
+        throw new RuntimeException('Incorrect course intent runtime diagnostic phase order');
+    }
+    $previous = $offset;
+}
+foreach ([
+    "'PHP_CLASS_UNAVAILABLE'",
+    "'PHP_METHOD_UNAVAILABLE'",
+    "'PHP_CONSTRUCTOR_ARGUMENT_MISMATCH'",
+    "'PHP_RUNTIME_ERROR'",
+    "' source_file='",
+    "' source_line='",
+    '$exception instanceof \\Error',
+] as $safeDiagnostic) {
+    if (!str_contains($api, $safeDiagnostic)) {
+        throw new RuntimeException('Missing non-sensitive PHP runtime diagnostic marker');
+    }
+}
+if (str_contains($api, 'error_log($exception->getMessage())')
+    || str_contains($api, 'error_log($exception->getFile())')) {
+    throw new RuntimeException('Course intent logs may not expose exception contents or paths');
+}
+$preflight = file_get_contents(dirname(__DIR__) . '/scripts/preflight-uc014-dev.php');
+if (!is_string($preflight)) {
+    throw new RuntimeException('UC014 DEV preflight unavailable');
+}
+foreach ([
+    "course_intent_runtime_classes_loadable",
+    "course_intent_legacy_factory_available",
+    "course_intent_named_constructor_compatible",
+    "course_intent_missing_runtime_classes",
+] as $contract) {
+    if (!str_contains($preflight, $contract)) {
+        throw new RuntimeException('Missing read-only course intent bootstrap preflight');
+    }
+}
+echo 'UC-014 fixed 409 and runtime 500 diagnostics: '
+    . (count($cases) + 4 + count($stages) + 7 + 4)
+    . ' checks PASS (no DB)' . PHP_EOL;
