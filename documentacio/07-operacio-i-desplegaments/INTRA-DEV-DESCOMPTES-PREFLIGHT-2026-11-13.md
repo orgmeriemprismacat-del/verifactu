@@ -1,5 +1,16 @@
 # Validar descomptes: visor, disponibilitat i preparació de DEV
 
+> **Incidència USOC, 16/11/2026 · Diagnòstic HTTP 503, sense nova decisió de negoci.**
+> INTRA-DEV va registrar INTRA_USOC_VALIDATION_FAILURE ref=482cdc081ccdc7c7 action=decide phase=SIF_RESPONSE reason=USOC_UPSTREAM_HTTP_503 http=503. Això acredita que el controlador INTRA va superar sessió, apartats i CSRF i va obtenir JSON de PAY; no acredita si la mutació WEB/SIF s'ha confirmat. Revisió de main: les rutes, els require, el client HMAC i la validació de reintents són coherents; no s'ha demostrat un trencament per merge.
+>
+> El controlador INTRA conserva **només en memòria de la petició** el camp intern error quan PAY retorna una fallada a secretary_validation_apply. IntranetUsocValidationFailureDiagnostic transforma únicament missatges PAY exactes i coneguts en codis fixos reason=USOC_UPSTREAM_503_*. Un text desconegut, massa llarg o malformat és USOC_UPSTREAM_HTTP_503_UNCLASSIFIED. El text original mai s'escriu al log ni al JSON públic: la resposta HTTP i el missatge del navegador no canvien. No s'afegeixen rols, flags, exempcions, contactes, correus ni reintents automàtics.
+>
+> Després de desplegar **ambdós fitxers PHP** de la mateixa revisió a INTRA-DEV (app/ajax/alumnes/sendMsgValidatCurosDescomptes.php i app/IntranetUsocValidationFailureDiagnostic.php), una incidència real quedarà classificada al registre Apache d'INTRA: FEATURE_DISABLED (flag PAY), DATABASE_TARGET_MISMATCH (parella sif_dev/web_dev), INTRA_ACL_* (lector/consulta intra_dev), WEB_ENGINE_UNAVAILABLE (preflight InnoDB) o OFFER_SOURCE_UNAVAILABLE (consulta de tarifa). Sense coincidència, revisar el registre privat PAY; **no** deduir que una nova decisió és segura. En PAY també cal verificar les claus efectives SIF_ENV, SIF_UC019_SECRETARIA_DEV_ENABLED, SIF_UC019_WEB_WRITE_* i SIF_LEGACY_INTRANET_DB_*, sense copiar-ne els valors als logs ni al xat.
+>
+> **Abans de tornar a prémer ENVIA:** contrastar per la matrícula afectada web_dev.inscripcions.VALID_DESC i el registre corresponent de sif_dev.usoc_validation_decision (REQUESTED, REVIEW_REQUIRED, COMMITTED), així com l'outbox. Si cal reprendre, conservar **exactament** la mateixa decisió i el requestId guardat al navegador; no generar una petició nova, no canviar el sentit, no activar un worker SMTP per provar-ho. Les proves afegides són sintètiques/offline: no representen un deploy FTP, HTTP/SIF real, bases de dades, correus ni autorització per PRE/PROD.
+
+
+
 > **Correcció posterior a #1745:** [CSP amb notificacions i lectura amb grants parcials](INTRA-DEV-DESCOMPTES-VISOR-CSP-GRANTS-2026-11-13.md). Dos fitxers de runtime; 8 suites / 1.207 comprovacions locals PASS. El JS i els CSS de #1745 s’han observat al hosting; el PHP autenticat i el desplegament de la correcció continuen pendents.
 
 **Abast:** instrucció expressa de Meriem del 13/11/2026: arreglar l’obertura del carnet, implementar les correccions de disponibilitat i conservar dos apartats funcionals per comparar el disseny. La lògica de validació, les concessions per expedient i els avisos continuen compartits. Les proves i el commit efectiu consten al lliurament de la PR; aquest procediment no acredita FTP, DDL o SMTP executats al hosting.
