@@ -104,7 +104,25 @@ try {
     // distinguishable from an invalid SMTP configuration or SQL failure.
     // No mail is queued or sent during any of these checks.
     $phase = 'INCIDENT_NOTIFIER_CLASS';
-    if (!class_exists(\Prisma\Sif\Service\AeatIncidentMailNotifier::class)) {
+    try {
+        // PSR autoload can throw while requiring a present but malformed PHP
+        // source file. This is different from an absent class. Never log
+        // getMessage(), file names or source lines from the exception.
+        $notifierLoaded = class_exists(\Prisma\Sif\Service\AeatIncidentMailNotifier::class);
+    } catch (\ParseError $loadError) {
+        $phase = 'INCIDENT_NOTIFIER_PARSE';
+        throw $loadError;
+    } catch (\TypeError $loadError) {
+        $phase = 'INCIDENT_NOTIFIER_TYPE';
+        throw $loadError;
+    } catch (\Error $loadError) {
+        $phase = 'INCIDENT_NOTIFIER_LINK';
+        throw $loadError;
+    } catch (\Throwable $loadError) {
+        $phase = 'INCIDENT_NOTIFIER_AUTOLOAD_EXCEPTION';
+        throw $loadError;
+    }
+    if (!$notifierLoaded) {
         $phase = is_file($root . '/src/Service/AeatIncidentMailNotifier.php')
             ? 'INCIDENT_NOTIFIER_CLASS_LOAD' : 'INCIDENT_NOTIFIER_FILE_MISSING';
         throw new \RuntimeException('AEAT incident notifier dependency unavailable');
