@@ -127,6 +127,10 @@ La creació d'aquests rols és **OFF per defecte**:
 Després de revisar els missatges sintètics en QA, posar `"1"` únicament
 en el runtime de l'entorn aprovat. Les files es creen dins el mateix
 COMMIT fiscal **només en la primera liquidació** (`idempotency_reused=false`).
+Un SAVEPOINT privat aïlla els avisos opcionals: una fallada de preparació
+reverteix només aquestes noves notificacions i deixa una incidència al log,
+sense tornar a registrar el CHARGE; si el rollback del SAVEPOINT és incert,
+l'operació queda bloquejada per protegir la integritat de la transacció.
 Un replay d'un cobrament antic/SENT **no pot encolar una notificació
 retroactiva**. No modificar manualment l'outbox ni reenviar el DS_ORDER
 de prova. **Aquest productor nou només està habilitat en SIF_ENV=development:** PRE/PROD
