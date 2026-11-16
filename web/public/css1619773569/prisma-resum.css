@@ -146,6 +146,38 @@
  background:var(--bg-white);
  border-left:3px solid var(--color-danger);
 }
+/* Visual contract: original PrisMa "Mostrar un resum", matching the AJAX
+   critical fallback and original/web/Curs.php::crearTastet(). */
+.prisma-summary-modal .modal-content{background:var(--bg-white,#fff)}
+.prisma-summary-modal .modal-body{display:flex;flex-direction:column}
+.prisma-summary-modal .modal-close{
+ background:var(--bg-button-close-modal,#212121);
+ color:var(--text-button-close-modal,#f1f6ff);
+ font-size:1.67rem;line-height:1;
+}
+.prisma-summary-modal .summary-primary{padding-left:10px;padding-right:5px}
+.prisma-summary-modal .modal-titol-curs{
+ font-size:1.2rem;line-height:27px;
+ margin:10px 0 0 3px;color:var(--text-dark-gray,#505050);
+}
+.prisma-summary-modal .summary-description{color:var(--text-gray,#6a6a6a)}
+.prisma-summary-modal .summary-aside{
+ border-left:1px solid var(--borders,#e1e1e1);
+ margin:10px 0;padding:0 10px;
+}
+.prisma-summary-modal .summary-facts li{
+ line-height:30px;padding:3px 0 5px;
+ color:var(--text-gray,#6a6a6a);
+}
+.prisma-summary-modal .summary-course-link{
+ background:var(--bg-mes-info,#e8ecf5);
+ color:var(--text-mes-info,#4668a7);
+ padding:8px;font-size:1.13rem;line-height:1.5;
+}
+@media(min-width:768px){
+ .prisma-summary-modal .summary-primary{flex:0 0 66.666667%;max-width:66.666667%}
+ .prisma-summary-modal .summary-aside{flex:0 0 33.333333%;max-width:33.333333%}
+}
 @media(max-width:767px){
  .prisma-summary-modal .modal-dialog{
   max-width:none;width:calc(100% - 1rem);margin:.5rem auto
@@ -164,5 +196,6 @@
  .prisma-summary-modal .summary-aside{
   border-left:0!important;
   border-top:1px solid var(--borders,#ddd);
+  margin:5px 0;padding:8px 12px;
  }
 }

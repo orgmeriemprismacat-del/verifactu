@@ -39,9 +39,9 @@ assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
     'old CDD JSON URL is only a compatibility wrapper');
 assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
 assert(cddPage.includes('prisma-resum.js?ver=6'), 'CDD loads common JS');
-assert(cddPage.includes('prisma-resum.css?ver=4'), 'CDD loads updated common CSS');
+assert(cddPage.includes('prisma-resum.css?ver=5'), 'CDD loads updated common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
-assert(oldCddScript.includes('prisma-resum.css?ver=4'),
+assert(oldCddScript.includes('prisma-resum.css?ver=5'),
        'CDD fallback uses the fresh shared CSS URL');
 assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
     'stale cached CDD pages redirect to the common controller');
@@ -118,6 +118,34 @@ assert(provider.includes('data-summary-layout="original"') &&
 assert(provider.includes('padding-bottom:52%') &&
        provider.includes('object-fit:contain'),
        'critical inline CSS preserves original media proportions');
+// The supplied original screenshot is a release contract, not merely
+// an 8/4 DOM structure. Inline AJAX fallback must survive stale FTP CSS.
+assert(provider.includes('data-summary-build="20261116-parity"'),
+       'summary AJAX carries a visual-parity deployment marker');
+for (const part of [
+ 'var(--bg-button-close-modal,#212121)',
+ 'var(--bg-mes-info,#e8ecf5)',
+ 'font-size:1.2rem;line-height:27px',
+ 'padding-bottom:52%',
+ 'flex:0 0 66.666667%',
+ 'flex:0 0 33.333333%'
+]) assert(provider.includes(part), 'critical historical style: '+part);
+for (const part of [
+ 'var(--bg-button-close-modal,#212121)',
+ 'var(--bg-mes-info,#e8ecf5)',
+ '.prisma-summary-modal .modal-titol-curs',
+ 'flex:0 0 66.666667%',
+ 'flex:0 0 33.333333%'
+]) assert(sharedCSS.includes(part), 'public historical style: '+part);
+assert(provider.includes("is_file(PrismaWebLayout::path(ltrim($image, '/')))"),
+       'missing video cover falls back to the course image');
+const profilePage=read('app/inc/PublicProfilesOriginalLayout.php');
+assert(profilePage.includes('prisma-resum.css?ver=5') &&
+       profilePage.includes('prisma-resum.js?ver=6'),
+       'profiles do not keep outdated summary CSS/JS cached');
+assert(read('public/js1619773569/cdd-tastet.js').includes('prisma-resum.css?ver=5'),
+       'CDD legacy fallback uses current summary stylesheet');
+
 assert(sharedJS.includes(".summary-media.has-video .summary-poster"),
        'clicking the poster starts video as in the original modal');
 
@@ -138,7 +166,7 @@ for(const file of entrypoints) {
  assert(page.includes("getenv('SIF_ENV') === 'development'"), file+' DEV-only');
  assert(page.includes("WEB_CATALOG_READ_ONLY_ENABLED"), file+' catalog gate');
  assert(page.includes('prisma-resum.js?ver=6'), file+' shared script');
- assert(page.includes('prisma-resum.css?ver=4'), file+' shared style');
+ assert(page.includes('prisma-resum.css?ver=5'), file+' shared style');
 }
 const homepage = read('public/js1619773569/mostrarHomePostLoad.min.js');
 assert(homepage.includes("if (window.location.hostname === 'web-dev.prisma.cat')"),
