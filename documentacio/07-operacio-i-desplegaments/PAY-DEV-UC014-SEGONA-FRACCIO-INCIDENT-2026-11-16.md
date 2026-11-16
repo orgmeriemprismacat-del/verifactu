@@ -42,4 +42,4 @@ La segona ordre 837771993415 és un cobrament bancari aprovat amb prova signada.
 - Després d'una recuperació validada, comprovar únic CHARGE, factures i payment_allocation, enrollment_fund_movement, redsys_callback_queue.PROCESSED i projecció WEB. La F1 original A2026/2942 es preserva immutable.
 - Revisar separat qualsevol incidència AEAT de la primera F1. No corregir NIF d'una factura segellada amb un UPDATE de phpMyAdmin.
 
-Estat: DOCUMENTAT i IMPLEMENTAT en branca; test no-DB afegit però execució nativa encara no acreditada; sense verificació MySQL8/Comvive ni FTP. NO-GO PRE/PROD.
+Estat: DOCUMENTAT i IMPLEMENTAT en branca; **11/11 casos PHP natius PASS en fixture aïllada** (vegeu evidència UC-014, catàleg països amb stub ES/FR/DE); sense verificació MySQL8/Comvive ni FTP. NO-GO PRE/PROD.
