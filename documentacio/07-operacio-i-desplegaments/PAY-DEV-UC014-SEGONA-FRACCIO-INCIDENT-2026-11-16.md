@@ -36,7 +36,7 @@ Diagnòstic auxiliar sense escriptures: `sif/database/diagnostics/2026_11_16_uc0
 ## GO / NO-GO
 
 - DOCUMENTAT: decisió, registre i aquest runbook.
-- IMPLEMENTAT: només en branca DRAFT; no a main.
+- IMPLEMENTAT: **fusionat a main en PR #1883** (commit `e083c7dd5dd3eeb10a767205b3273bc8e7176ba5`). La integració de font no actualitza el FTP de Comvive ni la cua existent.
 - PROVAT: **38/38 proves PHP natives** sobre fixtures aïllades i els blobs exactes dels serveis/tests nous; cap MySQL/HTTP real. [Evidència](../../05-proves-i-evidencies/UC-014/2026-11-16-fiscal-continuity-38-php-tests.json). Les proves inclouen el guard complet amb PDO simulat i client HMAC; falta HTTP Comvive, full checkout i MySQL8.
 - VERIFICAT EN HOST/FTP: NO. No declarar res recuperat ni un nou cobrament.
 - PRE/PROD: NO-GO fins a validació fiscal i tècnica.
