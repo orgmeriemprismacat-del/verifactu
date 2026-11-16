@@ -45,6 +45,10 @@ check(fields.every(([, name]) => dictionary.includes('`' + name + '`')),
 check(fields.every(([t, name]) => diagnostic.includes("SELECT '" + t + "' AS table_name, '" + name + "' AS column_name")),
       'Diagnòstic SQL inclou tots els camps');
 check(diagnostic.includes('SMTP_DESTINATION_EMAIL'), 'Preflight comprova destinació SMTP real');
+check(diagnostic.includes('uq_payment_access_active_source') && diagnostic.includes('NOT_UNIQUE'),
+      'Preflight valida que el contacte ACTIVE sigui realment unic');
+check((diagnostic.match(/ AS constraint_name/g) || []).length === 9,
+      'Preflight verifica les 9 restriccions CHECK del DDL');
 
 const sql = diagnostic.split('\n').filter((line) => !line.trimStart().startsWith('--')).join('\n');
 check(!/\b(?:INSERT|UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE|REPLACE|GRANT|REVOKE)\b/i.test(sql),
