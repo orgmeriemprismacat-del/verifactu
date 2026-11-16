@@ -192,6 +192,17 @@ $mustReject=static function(\Closure $fn,string $label)use($assert):void{
     try{$fn();}catch(SifException){$assert(true,$label);return;}
     throw new \RuntimeException('Expected fail-closed bank denial: '.$label);
 };
+// Real DEV incident regression: signed 9915 (payer cancelled) is a final,
+// unpaid bank order and must reach the immutable retirement ledger. No money.
+$db=new FinalRefusalTxnDb();
+$db->notification[0]['RESPONSE_CODE']='9915';
+$db->journal[0]['RESPONSE_CODE']='9915';
+$assert($service->reconcile($db,123,456)===true
+    && $db->retired['VERIFIED_BY']===SignedDeniedCourseIntentProof::VERIFIED_BY
+    && $db->intent['STATUS']==='CANCELLED'
+    && $db->operation['UUID_INTENT']===null
+    && $db->writes===3,
+    '9915 signed cancellation retires exactly one unpaid order before next checkout');
 $db=new FinalRefusalTxnDb();
 $assert($service->reconcile($db,123,456)===true,'signed final denial can reopen one commercial operation');
 $assert($db->intent['STATUS']==='CANCELLED'
@@ -248,4 +259,4 @@ putenv('SIF_ENV=production');
 $db=new FinalRefusalTxnDb();
 $assert($service->reconcile($db,123,456)===false && $db->writes===0,
     'PRE/PROD remain unchanged and cannot automatically reopen a bank order');
-echo "UC014 atomic refused bank recovery {$count}/15 PASS (synthetic PDO)\n";
+echo "UC014 atomic refused bank recovery {$count} PASS (synthetic PDO)\n";
