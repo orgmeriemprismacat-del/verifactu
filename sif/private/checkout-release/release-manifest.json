@@ -11,7 +11,7 @@
     },
     {
       "path": "PagamentCursAutomatic.php",
-      "sha256": "0be91f4aa6dc581b4f2c716a60cfda121c94cbc3583b67359b5f20e80c818bd1"
+      "sha256": "cf76e3ef62d3629fe37276778f568ec14dfdd44e1fb43a53eb51fef35d26e524"
     },
     {
       "path": "PagamentGrupAutomatic.php",
@@ -95,7 +95,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
-      "sha256": "93383207750aa67b62f85d209bade34ddb12e131f7b57affb2110f3376aeeae8"
+      "sha256": "d07d87ba114c0374283862472db5193fabc1d32937479baa2987ffe3b99b039d"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
@@ -227,7 +227,7 @@
     },
     {
       "path": "js1619773569/mostrarPagamentAutomatic.min.js",
-      "sha256": "29a37e2c137ef25a04197085b727c9b79c230c227d9f188b9b1dc63df28b3930"
+      "sha256": "afa9e67db3a6afc367bb2022200e4af481573f728e197d78f8ff490d4eb3d212"
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
@@ -427,7 +427,7 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "9cc1dd2d1abbc41b9005ad2e46c4f8891f64890c7f4d42261462ff45814519f8"
+      "sha256": "61a5ff9ff75c1888f3fb24568afc75f4517313b1cfcad45c9ba829d871aa36dc"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
@@ -1319,7 +1319,7 @@
     },
     {
       "path": "css1619773569/pagamentInscripcio.min.css",
-      "sha256": "3e98a25c5d8e482289f68df209fd893616c76daf8e8dbddfeb2bae889eb1d397"
+      "sha256": "6743dbbd3893bb2746dffc1b3060105401ad63b6c90ad8b85b962864ae893667"
     },
     {
       "path": "css1619773569/pagamentRegal.min.css",
@@ -3315,7 +3315,7 @@
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php",
-      "sha256": "aa6171a34c752064abf19b63697f5b40106d8adaaae02a45937f84d9ce3575c7"
+      "sha256": "b448ddd22981861c8a172d10c6d937aee056ed84ace1d78554439f9c1933da6c"
     },
     {
       "path": "templates/dades/requadreDadesCurs_DescompteGrup.php",
@@ -3403,7 +3403,7 @@
     },
     {
       "path": "templates/vistes/paginaPagaments/curs.php",
-      "sha256": "4b289a717013aae7096c3085ca8ac35bbb70f4b87a730a85332a53a9753093d7"
+      "sha256": "aafd2b415987900883d6da20e6e8ce274af94fbd667b24e880a9f6640c5ce727"
     },
     {
       "path": "templates/vistes/paginaPagaments/grup.php",

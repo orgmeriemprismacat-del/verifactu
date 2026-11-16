@@ -53,7 +53,7 @@ check(s.php.includes("PrismaPayUrls::url('/confirmarFacturacioAuto/')"), 'No es 
 check(s.js.includes('const values=[10,20,40].filter(n=>n<pending).concat([pending]);'), 'Imports ràpids no acotats');
 check(s.js.includes("input.val(fmt($(this).data('amount'))).trigger('input').trigger('change')"), 'Accessos ràpids no actualitzen el camp');
 check(s.js.includes("$('.prisma-pay-otp').addClass('prisma-pay-otp--verified')"), 'Manca estat verificat');
-check(s.page.includes('uc014-ui-20261116d'), 'Falta renovació de memòria cau');
+check(s.page.includes('uc014-ui-20261116e'), 'Falta renovació de memòria cau');
 check(s.css.includes('@media(max-width:575px)'), 'Falta adaptació mòbil');
 check(s.css.includes('.prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}'), 'No hi ha tres columnes');
 check(typeof new Function(s.js) === 'function', 'JS de checkout amb errors de sintaxi');
@@ -66,7 +66,7 @@ for (const [key, relative] of Object.entries(mirror)) {
   check(entry.sha256 === sha, 'SHA-256 del manifest incorrecte: ' + relative);
 }
 
-const revision = 'uc014-20261116d';
+const revision = 'uc014-20261116e';
 const htmlMarker = "data-prisma-payment-ui='" + revision + "'";
 const ajaxWeb = read('web/public/ajax/mostrar_pagina_pagament_automatic.php');
 const ajaxPay = read(privateRoot + 'ajax/mostrar_pagina_pagament_automatic.php');
@@ -131,31 +131,33 @@ check(s.css.includes("@media(max-width:575px){.form-dades.prisma-course-installm
 check(!ftp.includes("uc014-20261116b"), 'Builder FTP apunta a la versió antiga');
 
 
-// UC014 16/11 d: coherent 940px layout and visible transfer when the
-// existing validated/no-Alumne-Installment rule permits it.
-check(s.tpl.includes('prisma-course-payment-page'), 'Missing shared page wrapper');
-check(p.tpl.includes('prisma-course-payment-page'), 'Missing PAY shared wrapper');
-check(s.css.includes('#cnt-pagament-inscripcio .prisma-course-payment-page{box-sizing:border-box;width:100%;max-width:940px;margin:0 auto}'), 'Whole page not centered');
-check(s.css.includes('.prisma-course-payment-page .prisma-installment-summary{box-sizing:border-box;width:100%'), 'Summary not in same column');
-check(s.css.includes('.prisma-course-payment-page .form-dades.prisma-course-installment-checkout .prisma-installment-amount,'), 'Card not within shared width');
-check(s.css.includes('.prisma-course-payment-page .prisma-course-bank-transfer{box-sizing:border-box;width:100%'), 'Bank transfer not styled consistently');
-check(s.css.includes('.prisma-course-payment-page .prisma-course-bank-unavailable'), 'Missing bank unavailability notice');
-check(s.php.includes('$bankTransferAvailable = $this->validDesc == 1'), 'Transfer validation eligibility changed');
-check(s.php.includes('!($this->tipusDesc == 1 && $this->obtenirFraccionat())'), 'Alumne installment transfer gate missing');
-check(s.php.includes('$this->__mostrarPagamentTransferencia(1)'), 'Bank transfer content removed');
-check(s.php.includes('id="prisma-course-bank-transfer"'), 'Bank transfer section lacks navigation target');
-check(s.php.includes('href="#prisma-course-bank-transfer"'), 'No visible way to find bank transfer');
-check(s.php.includes('contacta amb Secretaria abans de fer cap ingrés'), 'No explanation if transfer ineligible');
-const bankEligible=(validDesc,tipusDesc,fracc,jasom=false)=>!jasom && validDesc==1 && !(tipusDesc==1 && fracc);
-for(const [valid,type,frac,jasom,expected] of [
-  [1,0,false,false,true],[1,0,true,false,true],
-  [1,1,false,false,true],[1,1,true,false,false],
-  [0,0,true,false,false],[2,0,false,false,false],
-  [1,0,true,true,false]
-]){
-  check(bankEligible(valid,type,frac,jasom)===expected,'Bank transfer eligibility regression');
-}
-check(ftp.includes("const revision = 'uc014-20261116d'"), 'FTP generator revision outdated');
-check(s.page.includes('uc014-ui-20261116d'), 'Checkout public assets cache outdated');
+// UC014 16/11 e: recuperació de la maquetació anterior, transferència
+// fraccionada validada i concepte bancari igual que al correu de CURS.
+const bankWeb = read('web/app/templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php');
+const bankPay = read(privateRoot + 'templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php');
+check(bankWeb === bankPay, 'Instruccions de transferència WEB/PAY diferents');
+check(!s.tpl.includes('prisma-course-payment-page'), 'Wrapper de 940px encara present');
+check(!s.css.includes('#cnt-pagament-inscripcio .prisma-course-payment-page'), 'Regles de 940px encara presents');
+check(!s.php.includes('prisma-course-bank-link'), 'Enllaç inserit dins de Pagament amb targeta');
+check(!s.php.includes('prisma-course-bank-unavailable'), 'Missatge fals de transferència deshabilitada');
+check(!s.php.includes('contacta amb Secretaria abans de fer cap ingrés'), 'Missatge fals encara present');
+check(s.php.includes('if ($this->validDesc == 1) {'), 'Cal conservar validació del descompte');
+check(s.php.includes('$vistaPag .= $this->__mostrarPagamentTransferencia(1);'), 'Falta transferència en el checkout');
+check(!s.php.includes('!($this->tipusDesc == 1 && $this->obtenirFraccionat())'), 'Bloqueig antic del fraccionament encara present');
+check(s.php.includes("== 'JASOM'"), 'Circuit JASOM no preservat');
+check(bankWeb.includes("else if ( $type == 'G' )"), 'Concepte de GRUP modificat');
+check(bankWeb.includes("else if ( $type == 'N' )"), 'No es diferencia el CURS de GRUP');
+check(bankWeb.includes('[CODI]</span>-[MES] + el número del teu NIF/NIE/Passaport'), 'No es demana NIF/NIE/Passaport al CURS');
+check(bankWeb.includes("else if ( $type == 'P' )"), 'Concepte de PACK modificat');
+const bankEligible=(valid,fracc,tipus,jasom=false)=>!jasom&&valid==1;
+for(const [valid,fracc,tipus,jasom,expected] of [
+ [1,false,0,false,true],[1,true,0,false,true],
+ [1,false,1,false,true],[1,true,1,false,true],
+ [0,true,0,false,false],[2,true,1,false,false],
+ [1,true,0,true,false]
+]) check(bankEligible(valid,fracc,tipus,jasom)===expected,'Regressió de modalitat bancària');
+check(ftp.includes("const revision = 'uc014-20261116e'"), 'Generador FTP obsolet');
+check(ftp.includes("templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php"), 'Generador FTP sense la plantilla bancària');
+check(s.page.includes('uc014-ui-20261116e'), 'Recursos sense renovació de memòria cau');
 
 console.log('UC014 checkout payment summary: ' + checks + ' assertions PASS (sense BD/HTTP/SMTP/Redsys)');
