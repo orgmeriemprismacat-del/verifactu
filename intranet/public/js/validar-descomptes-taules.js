@@ -404,7 +404,12 @@
         catch (_) { throw new Error(documentFailure(0)); }
         let body;
         try { body = await response.json(); } catch (_) {}
-        if (!response.ok || body?.ok !== true) throw new Error(documentFailure(response.status, false, body?.code));
+        if (!response.ok || body?.ok !== true) {
+            const failure = new Error(documentFailure(response.status, false, body?.code));
+            failure.publicCode = body?.code || null;
+            failure.httpStatus = response.status;
+            throw failure;
+        }
         return body;
     }
     function assertCurrentDocumentAccess(row, epoch) {
@@ -581,7 +586,8 @@
         row.send.replaceChildren(document.createTextNode(row.done ? 'APLICAT ' : memo && reviewReason(row.key) ? 'REVISIÓ ' : memo ? 'REPRÈN ' : 'ENVIA '), icon('verified'));
         if (row.documentButton) {
             const readable = row.panel.kind === 'novices' ? noviceRead : documentaryRead;
-            const finalized = row.done || row.entry.state !== 'PENDING' || row.entry.legacy_status !== 0;
+            const finalized = row.done || row.documentFinalized === true
+                || row.entry.state !== 'PENDING' || row.entry.legacy_status !== 0;
             row.documentButton.disabled = row.busy || row.panel.busy || !row.panel.availabilityKnown || !readable || finalized;
             row.documentButton.classList.toggle('validation-document-finalized', finalized);
             row.documentButton.title = finalized ? 'Validació resolta: no es pot tornar a consultar el document'
@@ -764,8 +770,8 @@
             ? 'Reintent local en revisió. No es repetirà l’operació automàticament.'
             : 'Validació pendent de confirmació. Reprèn la mateixa petició.');
         else if (storageProblem) show(row.status, 'No es pot recuperar l’estat de la sessió. Cal revisar-lo abans de validar.', true);
-        else if (entry.can_start_decision && isDocument && documentaryRead) show(row.status, 'Obre el justificant abans de validar.');
-        else if (alternative && entry.can_start_decision) show(row.status, 'Revisa la documentació i tria Sí o No.');
+        // Generic help is above the table; the lower feedback list is reserved
+        // for actions, incidents, access limits and delivery states.
         refreshRow(row);
         return row;
     }
@@ -922,7 +928,8 @@
         }
     }
     async function openDocument(row) {
-        if (row.done || row.entry.state !== 'PENDING' || row.entry.legacy_status !== 0
+        if (row.done || row.documentFinalized === true
+            || row.entry.state !== 'PENDING' || row.entry.legacy_status !== 0
             || row.busy || row.panel.busy || !row.panel.availabilityKnown || !documentaryRead) return;
         row.busy = true;
         row.reviewed = null;
@@ -1007,7 +1014,10 @@
                 if (response.status === 409) {
                     try { failure = await response.json(); } catch (_) {}
                 }
-                throw new Error(documentFailure(response.status, false, failure?.code));
+                const error = new Error(documentFailure(response.status, false, failure?.code));
+                error.publicCode = failure?.code || null;
+                error.httpStatus = response.status;
+                throw error;
             }
             if (hash !== preview.content_hash || mime !== preview.mime_type) throw new Error('No s’ha pogut verificar el justificant rebut. Torna a obrir-lo.');
             const bytes = await response.arrayBuffer();
@@ -1024,6 +1034,9 @@
             show(row.status, '');
         } catch (error) {
             row.reviewed = null;
+            // A stale WEB pending row must not repeatedly query an already
+            // resolved SIF case after its authoritative 409.
+            if (error?.publicCode === 'UC116_CASE_RESOLVED') row.documentFinalized = true;
             show(row.status, error instanceof Error ? error.message : 'No es pot obrir el justificant.', true);
         } finally { row.busy = false; refreshRow(row); }
     }
