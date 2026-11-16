@@ -48,7 +48,7 @@ const json = body => ({ok:true,status:200,headers:{get:()=>null},json:async()=>b
 class Server {
     constructor() {
         this.rows={novices:[entry(101,'NOVICE')],discounts:[entry(201,'DOCUMENTARY')]};
-        this.current=availability();this.calls=[];this.downloadPause=null;
+        this.current=availability();this.calls=[];this.downloadPause=null;this.detailFailure=null;
     }
     async fetch(url,options) {
         const data=Object.fromEntries(new URLSearchParams(String(options.body)));
@@ -57,6 +57,11 @@ class Server {
         assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');
         if(url.endsWith('/discountValidationQueue.php')) {
             assert.equal(data.csrfToken,tokens.pending);
+            if(data.action==='detail' && this.detailFailure) return {
+                ok:false,status:this.detailFailure,headers:{get:()=>null},
+                json:async()=>({ok:false,code:this.detailFailure===409
+                    ?'DISCOUNT_QUEUE_ENTRY_UNAVAILABLE':'DISCOUNT_QUEUE_UNAVAILABLE',ref:'b'.repeat(16)})
+            };
             const rows=this.rows[data.kind];
             const result=data.action==='detail'
                 ? {kind:data.kind,entry:{...rows.find(row=>row.id_insc===data.idInsc)}}
@@ -149,6 +154,26 @@ async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}
         check(!page.row('discounts',201).querySelector('.validation-availability-status').textContent,
             layout+': readonly explanation does not survive a coherent current WRITE snapshot');
         equal(page.errors,[],layout+': cross-panel refresh has no DOM exceptions');page.close();
+
+        for(const status of [409,503]) {
+            server=new Server();server.rows.discounts=[];server.detailFailure=status;
+            const saved={[storageKey]:JSON.stringify({'discounts:201':{
+                channel:'USOC',decision:'0',requestId:uuid,stage:'decide'
+            }})};
+            page=await app(server,layout,{saved});
+            const queueStatus=()=>page.document.querySelector(
+                '[data-validation-kind="discounts"] [data-role="queue-status"]').textContent;
+            check(queueStatus().includes('Inscripció 201:') && queueStatus().includes('Referència tècnica: '+ 'b'.repeat(16)),
+                layout+': status '+status+' identifies the stuck enrollment and safe reference');
+            check(queueStatus().includes(status===409?'ja no es pot identificar':'(503)'),
+                layout+': status '+status+' explains why recovery stopped');
+            await page.refresh('discounts');
+            check(JSON.parse(page.window.sessionStorage.getItem(storageKey))['discounts:201'].requestId===uuid,
+                layout+': status '+status+' preserves original retry on refresh');
+            equal(server.calls.filter(call=>call.data.action==='decide').length,0,
+                layout+': status '+status+' never starts a new decision during recovery');
+            equal(page.errors,[],layout+': status '+status+' recovery has no DOM exceptions');page.close();
+        }
 
         for(const type of [0,1]) {
             server=new Server();server.rows.discounts=[entry(201,'USOC',{discount_type:type,decision_channel:null,
