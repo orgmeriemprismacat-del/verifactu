@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'web/app/Curs.php'
+      - 'web/app/EdicioPack.php'
+      - 'sif/private/checkout-release/EdicioPack.php'
+      - 'sif/tests/run-pay-pack-info-render-no-db.php'
       - 'web/app/ConnexioBBDD_PreparedStatment.php'
       - 'sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php'
       - 'web/public/pagina_pagament_grup_automatic.php'
@@ -24,6 +27,9 @@ on:
     branches: [main]
     paths:
       - 'web/app/Curs.php'
+      - 'web/app/EdicioPack.php'
+      - 'sif/private/checkout-release/EdicioPack.php'
+      - 'sif/tests/run-pay-pack-info-render-no-db.php'
       - 'web/app/ConnexioBBDD_PreparedStatment.php'
       - 'sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php'
       - 'web/public/pagina_pagament_grup_automatic.php'

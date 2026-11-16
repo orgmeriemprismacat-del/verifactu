@@ -22,6 +22,7 @@ final class IntranetErrorPage
         $sectionName = match ($section) {
             'validation' => 'Validar descomptes',
             'history' => 'Històric de validació de descomptes',
+            'access-manager' => 'Gestionar accessos',
             default => 'Intranet',
         };
         [$message, $action] = match ($status) {
@@ -46,7 +47,9 @@ final class IntranetErrorPage
                 'Tornar a la intranet',
             ],
             default => [
-                'No hem pogut carregar la pàgina per un problema temporal. Torna-ho a provar i, si continua, contacta amb secretaria.',
+                $section === 'access-manager'
+                    ? 'No hem pogut carregar la gestió d’accessos. Si continua, contacta amb suport informàtic.'
+                    : 'No hem pogut carregar la pàgina per un problema temporal. Torna-ho a provar i, si continua, contacta amb secretaria.',
                 'Tornar a la intranet',
             ],
         };
@@ -77,7 +80,9 @@ final class IntranetErrorPage
             . '<p class="intra-error-message" role="alert">' . $e($message) . '</p>'
             . '<p class="intra-error-section">Apartat: ' . $e($sectionName) . '</p>'
             . '<a class="button intra-error-action" href="/">' . $e($action) . '</a>'
-            . '<p class="intra-error-help">Si necessites ajuda, contacta amb secretaria.</p>'
+            . '<p class="intra-error-help">Si necessites ajuda, contacta amb '
+            . ($section === 'access-manager' ? 'suport informàtic (suport.informatic@prisma.cat)' : 'secretaria')
+            . '.</p>'
             . '</div></main></div></body></html>';
     }
 

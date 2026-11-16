@@ -33,12 +33,18 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
           .prisma-route-fallback-head span{font-size:.95rem;font-weight:600;text-align:right}
           .prisma-route-fallback-foot{padding:23px 15px;text-align:center;background:#f7f8fa;color:#505c6c;font-size:.89rem}
           .prisma-route-fallback-foot a{color:#496baa;text-decoration:underline}
-          .prisma-pay-group-error{max-width:760px;margin:32px auto;padding:24px;border:1px solid #e2e6ed;border-radius:12px;background:#fff;color:#24344d;box-shadow:0 2px 12px rgba(18,39,66,.06)}
-          .prisma-pay-group-error h2{font-size:1.4rem;font-weight:700;margin:0 0 14px}
-          .prisma-pay-group-error p{margin:0 0 12px;line-height:1.55}
+          /* UC-015: the error state fills the available viewport without a blank area beneath the footer. */
+          body[data-prisma-pay-page="grouped"]{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+          body[data-prisma-pay-page="grouped"]>header,body[data-prisma-pay-page="grouped"]>footer{flex-shrink:0}
+          body[data-prisma-pay-page="grouped"]>#cnt-pagament-inscripcio{flex:1 0 auto;width:100%}
+          body[data-prisma-pay-page="grouped"]>#cnt-pagament-inscripcio.prisma-pay-group-error-state{display:flex;align-items:center;justify-content:center;margin-bottom:0;padding-top:32px;padding-bottom:32px}
+          .prisma-pay-group-error{box-sizing:border-box;width:100%;max-width:760px;margin:0 auto;padding:clamp(24px,4vw,40px);border:1px solid #e2e6ed;border-radius:12px;background:#fff;color:#24344d;text-align:center;box-shadow:0 2px 12px rgba(18,39,66,.06)}
+          .prisma-pay-group-error h2{font-size:clamp(1.5rem,2.4vw,1.9rem);line-height:1.3;font-weight:700;margin:0 0 18px}
+          .prisma-pay-group-error p{margin:0 0 12px;line-height:1.6}
+          .prisma-pay-group-error p:last-child{margin-bottom:0}
           .prisma-pay-group-error a{color:#305d9a;text-decoration:underline;font-weight:600}
-          .prisma-pay-group-error .prisma-pay-group-reference{font-size:.95rem;word-break:break-word}
-          @media(max-width:575px){.prisma-route-fallback-head{padding:16px;gap:12px}.prisma-route-fallback-head span{font-size:.8rem}.prisma-pay-group-error{margin:18px 12px;padding:18px}}
+          .prisma-pay-group-error .prisma-pay-group-reference{font-size:.95rem;overflow-wrap:anywhere}
+          @media(max-width:575px){.prisma-route-fallback-head{padding:16px;gap:12px}.prisma-route-fallback-head span{font-size:.8rem}body[data-prisma-pay-page="grouped"]>#cnt-pagament-inscripcio.prisma-pay-group-error-state{padding-top:24px;padding-bottom:24px}.prisma-pay-group-error{padding:24px 18px}.prisma-pay-group-error h2{font-size:1.45rem}}
         </style>
 		<script src="/js1619773569/jquery-3.5.1.min.js"></script>
 	</head>
@@ -63,8 +69,8 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 			$('head').append(headerCSS);
 			$('head').append(footerCSS);
 		</script>
-		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.0-uc016-group-shell-20261116' />
-		<script async src="/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=pay-grup-shell-20261116"></script>
+		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.1-uc015-pack-card-20261116' />
+		<script async src="/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=pay-uc015-pack-card-20261116-error-layout-20261116"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>

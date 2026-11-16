@@ -115,7 +115,7 @@ class PagamentGrupAutomatic {
       FROM inscripcions AS i WHERE IDPAG = ? AND TIPUS_INSC = 'P' AND
       (`INSC CURS` = '0' OR `INSC CURS` = '1' OR `INSC CURS`='M')";
 
-      $cnsInfoPack = "SELECT TITOL FROM info_pack WHERE ID_PACK = ?";
+      $cnsInfoPack = "SELECT TITOL, CODI FROM info_pack WHERE ID_PACK = ?";
 
       $cnsInfoCurs = "SELECT c.DATAI, c.DATAF, c.CURS_ESCOLAR, c.FISS, c.GTAF,
       c.DATA_RESOL, c.HORES, i.ID, i.ID_AMIGABLE, c.ESTAT
@@ -279,14 +279,16 @@ class PagamentGrupAutomatic {
           // Missing, malformed and conflicting markers must never be treated
           // as a valid PAY checkout or as a different pack's title.
           $idPack = self::packIdFromLegacyObservations((string) $observacions);
-          $this->codi = new Text((string) $idPack);
+          // ID_PACK is the internal lookup key only, never the bank reference.
           $idInfoPack = $idPack;
-          if (!$stmtInfoPack->execute() || !$stmtInfoPack->bind_result($titolPack)
+          if (!$stmtInfoPack->execute() || !$stmtInfoPack->bind_result($titolPack, $codiPack)
              || $stmtInfoPack->fetch() !== true
-             || !is_string($titolPack) || trim($titolPack) === '') {
+             || !is_string($titolPack) || trim($titolPack) === ''
+              || !is_string($codiPack) || trim($codiPack) === '' || strlen(trim($codiPack)) > 80) {
              throw new RuntimeException('PACK_VIEW_INFO_NOT_FOUND');
           }
-          $this->titol = new Text($titolPack);
+          $this->codi = new Text(trim($codiPack));
+           $this->titol = new Text($titolPack);
 
           $cnt = 0;
 
@@ -339,6 +341,18 @@ class PagamentGrupAutomatic {
       $connexio3->desconectarBD();
       $connexio2->desconectarBD();
       $connexio->desconectarBD();
+   }
+
+   /**
+    * Browser-only PACK installment availability, matching PackPaymentGate.
+    * This does not authorize money: the gate and SIF repeat the checks.
+    */
+   private static function packFractionUiEnabled(): bool {
+      $env = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
+      return in_array($env, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)
+         && getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1'
+         && getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1'
+         && getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1';
    }
 
    /**
@@ -594,7 +608,8 @@ class PagamentGrupAutomatic {
       $durada = '';
       $numeroCursosDiff = $this->tipusInsc === 'P' && is_array($this->edicions)
          ? max(1, count($this->edicions)) : 0;
-      $fracc = $this->obtenirFraccionat();
+      $fracc = $this->obtenirFraccionat()
+          && ($this->tipusInsc !== 'P' || self::packFractionUiEnabled());
 
       $mostrar .= "<h1 class='mb-4'>Pagament d'inscripci&oacute</h1>";
       $titolPage = "Pagament d'inscripci&oacute";
@@ -702,7 +717,9 @@ class PagamentGrupAutomatic {
          $vistaPag .= $this->__modalSuccess();
       }
       else {
-         $vistaPag .= "<p>L'import del curs està pagat en la seva totalitat</p>";
+         $vistaPag .= $this->tipusInsc === 'P'
+             ? "<p>El pack està pagat en la seva totalitat.</p>"
+             : "<p>L'import del curs està pagat en la seva totalitat</p>";
       }
       $vistaPag .= $this->__modalLoading();
 
@@ -717,12 +734,22 @@ class PagamentGrupAutomatic {
          $mostrar = str_replace($names_template, $names_function, $msg);
       }
       else if ( $this->tipusInsc == 'P'  ) {
-         $msg = $templates->getTemplate_Pagament_VistaPack( $numeroCursosDiff, $fracc, $preuPagat );
+         $msg = $templates->getTemplate_Pagament_VistaPack($numeroCursosDiff, $fracc, $preuPagat);
          $names_template = array("[TITOL_PAGE]", "[TITOL]", "[PAY]", "[VISTA_PAY]",
             "[PREU_PAGAT]", "[FALTA_PAGAR]", "[TEXT_INFO_PACK]");
-         $names_function   = array($titolPage, $titol, $preuAPagar, $vistaPag,
-            $preuPagat, $faltaPagar, $textInfoPack);
+         // Visual totals only; PAY/SIF independently re-validate the charge.
+         $packPercent = $preuAPagar > 0
+            ? max(0, min(100, (int) round(100 * $preuPagat / $preuAPagar))) : 100;
+         $packMoney = static fn(float $amount): string =>
+            number_format(max(0.0, $amount), 2, ',', '.');
+         $names_function = array($titolPage, $titol, $packMoney($preuAPagar), $vistaPag,
+            $packMoney($preuPagat), $packMoney($faltaPagar), $textInfoPack);
          $mostrar = str_replace($names_template, $names_function, $msg);
+         $mostrar = str_replace(
+            array('[PERCENT_PAID]', '[PERCENT_PENDING]'),
+            array((string) $packPercent, (string) (100 - $packPercent)),
+            $mostrar
+         );
       }
 
       return $mostrar;
@@ -873,6 +900,8 @@ class PagamentGrupAutomatic {
       $preuPagat = $this->obtenirPreuPagat()->obtenirNumero();
 
       $faltaPagar = $aPagar - $preuPagat;
+      $editableFraction = $this->obtenirFraccionat()
+         && ($this->tipusInsc !== 'P' || self::packFractionUiEnabled());
 
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
@@ -901,12 +930,20 @@ class PagamentGrupAutomatic {
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-      $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular', 'nom_cognom_titular_erroni');
+      $names_function = array($this->tipusInsc === 'P'
+         ? 'Nom del pagador declarat' : 'Nom i cognoms del titular de la targeta',
+         'nom-titular', 'nom_cognom_titular_erroni');
       $formNom = str_replace($names_template, $names_function, $inputNom);
+      if ($this->tipusInsc === 'P') {
+         $formNom = str_replace("name='nom-titular'",
+            "name='nom-titular' required minlength='2' maxlength='150'", $formNom);
+      }
 
       $inputDni = $templates->getTemplate_Web_Formulari_Dni();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-      $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
+      $names_function = array($this->tipusInsc === 'P'
+         ? 'NIF/NIE o document de la matrícula' : 'DNI amb lletra',
+         'nif', 'dni_erroni');
       $formDni = str_replace($names_template, $names_function, $inputDni);
 
       $input = $templates->getTemplate_Web_Formulari_Fraccionat();
@@ -914,12 +951,22 @@ class PagamentGrupAutomatic {
       $names_function   = array("Quantitat que vull pagar ara",
       'importPagare', 'import_erroni', 'import', 'importPagat');
       $formFracc = str_replace($names_template, $names_function, $input);
+      if ($this->tipusInsc === 'P' && $editableFraction) {
+         $formFracc = str_replace("id='importPagare' name='importPagare'",
+            "id='importPagare' name='importPagare' inputmode='decimal' aria-describedby='prisma-pack-amount-help import_erroni'",
+            $formFracc);
+         $formFracc = "<section class='prisma-installment-amount' aria-label='Pagament fraccionat'>"
+            . $formFracc
+            . "<p id='prisma-pack-amount-help' class='prisma-installment-help'>Pots modificar la quantitat sense superar el pendent.</p>"
+            . "<div class='prisma-installment-shortcuts' aria-label='Imports ràpids'></div>"
+            . "</section>";
+      }
 
       // The installment variant also builds the full replacement array below.
       // Keep this local defined on BOTH form branches (display only).
       $valueInputPayFalta = $faltaPagar;
-      if ( $this->obtenirFraccionat() ) {
-         $valueInputPayOrig = $aPagar;
+      if ($editableFraction) {
+         $valueInputPayOrig = $this->tipusInsc === 'P' ? $faltaPagar : $aPagar;
          $valueInputPayPayed = $preuPagat;
       }
       else {
@@ -942,14 +989,24 @@ class PagamentGrupAutomatic {
       $escapedEmail = htmlspecialchars((string) $this->obtenirCorreu()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       $textInputs .= "<input type='hidden' id='email' name='email' value='" . $escapedEmail . "'>";
 
-      $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $this->obtenirFraccionat() );
+      $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $editableFraction );
    	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
          "[URL_PAY]", "[FORM_NOM]", "[FORM_DNI]", "[INPUT_FRACC]", "[INPUTS_HIDDEN]");
    	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
          $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
-   	return $mostrar;
+   	if ($this->tipusInsc === 'P') {
+         $mostrar = str_replace("<div class='form-dades'>",
+            "<div class='form-dades prisma-pack-card'>", $mostrar);
+         $payerNotice = "<p class='prisma-pack-payer-note'>Indica el nom de qui fa el pagament. "
+            . "Per verificar la matrícula, introdueix el document que figura a la inscripció, "
+            . "encara que el pagador sigui una altra persona. Al pas següent podràs revisar "
+            . "per separat el pagador declarat i les dades fiscals de la factura.</p>";
+         $mostrar = str_replace($formNom, $payerNotice . $formNom, $mostrar);
+      }
+
+      return $mostrar;
    }
 
    /*
@@ -968,7 +1025,9 @@ class PagamentGrupAutomatic {
          if (!($this->codi instanceof Text)) {
             throw new RuntimeException('PACK_TRANSFER_REFERENCE_NOT_AVAILABLE');
          }
-         $transferCode = $this->codi->obtenirText();
+         $transferCode = htmlspecialchars(
+            $this->codi->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
+         );
          $transferMonth = '';
       }
       else {

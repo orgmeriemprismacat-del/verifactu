@@ -25,3 +25,22 @@ No s'opta per modificar globalment `Info.php` ni per alterar l'autenticació, l'
 `DEC-PAY-PACK-INFO-MAIN-2026-11-15-01 → UC-015 → PR #1810 → web/app/{PagamentGrupAutomatic,EdicioPack}.php → sif/private/checkout-release → manifest → sif/tests/run-pay-pack-info-render-no-db.php`.
 
 **Documentat:** sí. **Implementat en branca:** sí. **Provat:** comprovacions estàtiques de font, paritat i hash. **Verificat al hosting:** no. **Desplegat:** no. **Integració a main:** autoritzada, efectiva només després de verificar la resposta de fusió de GitHub.
+
+## Seguiment tècnic del 16/11/2026 — getter tolerant a `Info` nul
+
+La traça posterior `PAY_GROUP_VIEW_1501 stage=VIEW_RENDER site=EdicioPack.php
+line=121 class=Error` exposa un accessor antic que depèn de `Info` quan
+el checkout PACK ja no l'inicialitza. La correcció **no introdueix una
+regla funcional nova**: fa servir el títol de `Curs` ja disponible
+només en absència d'`Info`; manté el comportament editorial original
+quan `Info` està carregat, sense SQL ni modificació econòmica.
+
+Fitxers `web/app/EdicioPack.php` i
+`sif/private/checkout-release/EdicioPack.php` sincronitzats;
+manifest i prova PHP nativa `sif/tests/run-pay-pack-info-render-no-db.php`
+actualitzats. El canvi preserva el límit de la decisió aprovada:
+no s'afegeix la crida a `setInfo()`, ni s'alteren imports, tokens,
+Redsys, SIF, factures, AEAT o altres pàgines editorials.
+
+La hipòtesi d'una còpia PAY antiga/OPcache és plausible, però
+**no està acreditada** fins a comprovació per FTP i GET real.

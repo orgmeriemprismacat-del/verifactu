@@ -15,7 +15,7 @@
     },
     {
       "path": "PagamentGrupAutomatic.php",
-      "sha256": "f15a809c4808d190bda47d50cba0100885b9a33ea58922462db312cc1641f1b5"
+      "sha256": "a8b08c82d0d735def29a633451ccb46e23ad1686c8f1f429283f103aba2ddc65"
     },
     {
       "path": "PagamentRegalAutomatic.php",
@@ -231,7 +231,7 @@
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
-      "sha256": "5798dd13f26f9e28316cfe0b9beeead34aa6a52dd7da5a7990fbe53f427a942d"
+      "sha256": "5496d123f5ffdb4884b38e41764dc1b5c1637e616ff8f527792eacbffbde8cf0"
     },
     {
       "path": "js1619773569/mostrarPagamentRegal.min.js",
@@ -431,7 +431,7 @@
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "f9cffdd98241612da1adfeb1dbfd7cf26230e19955ca41ab310eacd4db0053ee"
+      "sha256": "d60df269242be8f43325bdcb986d657ac7beee995a348bdcf7cf5b4324abadef"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",
@@ -655,7 +655,7 @@
     },
     {
       "path": "EdicioPack.php",
-      "sha256": "20439817341df42f7b8314372b5917042f4f3deccf74ea557f214f21d6a20075"
+      "sha256": "2b0333677a5573a18861517719154c1c4162440719f9e3dfe930b94d8832331b"
     },
     {
       "path": "Filtres.php",
@@ -1315,7 +1315,7 @@
     },
     {
       "path": "css1619773569/pagamentGrup.min.css",
-      "sha256": "53c67bd591645e932771a7011ccfa7cd0426993478ec739134481b775493a315"
+      "sha256": "826e87c4a3beb8acc89a6c404e20138d02be5ac261ab71540ddc86505e165b21"
     },
     {
       "path": "css1619773569/pagamentInscripcio.min.css",
@@ -3315,7 +3315,7 @@
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php",
-      "sha256": "905841fb062be9523aaff6eb3e7bbaa42f4adebeff0040234a3275c1bfa6f84f"
+      "sha256": "5b84d2c90021536ce786c85970c51e2a4d4b8cd7bf710b939155f6c1ae458a4d"
     },
     {
       "path": "templates/dades/requadreDadesCurs_DescompteGrup.php",
@@ -3423,7 +3423,7 @@
     },
     {
       "path": "templates/vistes/paginaPagaments/pack.php",
-      "sha256": "b75b972996c148722a3d79957a0ac1513a4865b7aef1e9ec13e6c866b59c90e3"
+      "sha256": "ee7e4a51a472462ce31595f75562a2207a1fb5b1581f7645f43213fcf8f716fa"
     },
     {
       "path": "templates/vistes/paginaPagaments/regal.php",

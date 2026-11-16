@@ -1,0 +1,61 @@
+'use strict';
+/** PACK card and transfer concept contract; no HTTP/DB/bank traffic. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {createHash} = require('node:crypto');
+const root = path.resolve(__dirname, '../..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const manifest = JSON.parse(read('sif/private/checkout-release/release-manifest.json'));
+let checks = 0;
+function check(x, message) { assert.ok(x, message); checks++; }
+const mirrorPairs = [
+ ['app/PagamentGrupAutomatic.php','PagamentGrupAutomatic.php'],
+ ['app/templates/vistes/paginaPagaments/pack.php','templates/vistes/paginaPagaments/pack.php'],
+ ['app/templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php','templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php'],
+ ['public/css1619773569/pagamentGrup.min.css','css1619773569/pagamentGrup.min.css'],
+ ['public/js1619773569/mostrarPagamentGrupAutomatic.min.js','js1619773569/mostrarPagamentGrupAutomatic.min.js'],
+ ['public/pagina_pagament_grup_automatic.php','pagina_pagament_grup_automatic.php']
+];
+for (const [webPath,payPath] of mirrorPairs) {
+ const web = read('web/'+webPath), pay = read('sif/private/checkout-release/'+payPath);
+ const entries = manifest.files.filter(row => row.path === payPath);
+ check(web === pay,'mirror parity: '+payPath);
+ check(entries.length === 1,'manifest unique: '+payPath);
+ check(entries[0].sha256 === createHash('sha256').update(pay).digest('hex'),'manifest SHA: '+payPath);
+}
+const group = read('web/app/PagamentGrupAutomatic.php');
+const pack = read('web/app/templates/vistes/paginaPagaments/pack.php');
+const transfer = read('web/app/templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php');
+const js = read('web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js');
+const css = read('web/public/css1619773569/pagamentGrup.min.css');
+const page = read('web/public/pagina_pagament_grup_automatic.php');
+const original = read('original/web/templates/dades/pagaments/missatgeTextManeresPagar2.php');
+check(group.includes('SELECT TITOL, CODI FROM info_pack WHERE ID_PACK = ?'),'CODE from info_pack');
+check(group.includes('bind_result($titolPack, $codiPack)'),'bind title and CODE');
+check(group.includes('$this->codi = new Text(trim($codiPack))'),'commercial reference');
+check(!group.includes('$this->codi = new Text((string) $idPack)'),'not numeric ID_PACK');
+check(group.includes('packIdFromLegacyObservations'),'keep internal enrollment reference');
+check(transfer.includes("else if ( $type == 'P' )") &&
+ transfer.includes(' + el número del teu NIF/NIE/Passaport'),'transfer document instruction');
+check(original.includes('[CODI]+ el número'),'matches original mail reference');
+check(pack.includes('Preu del pack') && pack.includes('[PREU_PAGAT]') &&
+ pack.includes('[FALTA_PAGAR]') && pack.includes('[PERCENT_PAID]'),'three figures and progress');
+check(group.includes('(100 - $packPercent)'),'server progress');
+check(group.includes('prisma-pack-card') && css.includes('.form-dades.prisma-pack-card'),'PACK-only form');
+check(js.includes('[10, 20, 40]') && js.includes('n < pending'),'bounded shortcuts');
+check(js.includes("$('#group_checkout_token, #pack_checkout_token').length"),'browser keeps existing document validators');
+check(group.includes("NIF/NIE o document de la matrícula") &&
+  js.includes("Document de la matrícula") && js.includes("NIF/NIE de la matrícula"),
+  'PACK identity label matches the enrolled document gate');
+check(group.includes('packFractionUiEnabled()') &&
+  group.includes("getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1'") &&
+  group.includes("getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1'"),
+  'PACK UI does not offer unsupported installments');
+check(js.includes('Number.isFinite(pendent)'),'amount validation');
+check(group.includes('PackCheckoutToken::issue') &&
+ group.includes("'/confirmarFacturacioPack/'"),'existing protected fiscal confirmation');
+check(!js.includes('/sollicitarCodiPagament/') && !group.includes('prisma-pay-otp'),'no unsupported PACK OTP');
+check(page.includes('5.1-uc015-pack-card-20261116') &&
+ page.includes('pay-uc015-pack-card-20261116'),'new cache versions');
+console.log('UC015 PACK UI/transfer: '+checks+' PASS / 0 FAIL (source-only)');
