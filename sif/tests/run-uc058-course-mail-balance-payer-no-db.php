@@ -72,6 +72,20 @@ $ok(str_contains($html, 'A2026/2935')
     && str_contains($html, '15/11/2026 10:52:00')
     && str_contains($html, '202611150001'),
     'historical invoice, bank time and order remain immutable');
+// Worker-generated continuation URL is not visible as a long HTML label,
+// but remains complete in both the CTA href and the existing plain alternative.
+$continuationUrl = 'https://pay-dev.prisma.cat/pagament/#' . str_repeat('Q', 72);
+$continuationPayload = $payload;
+$continuationPayload['payment_continue_url'] = $continuationUrl;
+$continuationMail = OriginalPaymentMailTemplate::course($continuationPayload, 'Persona de proves');
+$ok(str_contains($continuationMail['html'], 'href="' . $continuationUrl . '"')
+    && str_contains($continuationMail['html'], '>Continuar el pagament amb targeta</a>')
+    && !str_contains($continuationMail['html'], '>' . $continuationUrl . '</a>')
+    && str_contains($continuationMail['text'], $continuationUrl),
+    'postpayment course worker displays a CTA and full URL in text/plain');
+$ok(!str_contains($mail['html'], 'Continuar el pagament amb targeta'),
+    'no payment CTA is fabricated when continuation was not authorized');
+
 $withoutPayer = $payload;
 unset($withoutPayer['mail_payer_document']);
 $oldMail = OriginalPaymentMailTemplate::course($withoutPayer, 'Persona de proves');
