@@ -26,6 +26,18 @@ Amb aquesta candidata desplegada, les noves traces `INTRA_ACCESS_MANAGER_DB_FAIL
 - Un `RuntimeException` amb HTTP 503 pot correspondre a `PROTECTED_ROUTE_NOT_UNIQUE`, `DATABASE_IDENTITY_NOT_VERIFIED`, `WRITER_NOT_CONFIGURED`, `SUPERADMIN_MAPPING_NOT_UNIQUE` o `ROLE_CATALOG_EMPTY`, entre d'altres. La causa exacta **no es pot inferir només del nom de la classe**.
 - Aquesta branca afegeix codis `reason` fixos als logs privats i un resum SQL inicial de només lectura per comparar aquests estats sense revelar secrets.
 
+### Contrast SQL aportat el 16/11/2026
+
+Consulta de `intra_dev` facilitada per l'operadora:
+
+| BD | rols_superadmin | rutes_gestor | rutes_trobades | titular_amb_superadmin |
+|---|---:|---:|---|---:|
+| intra_dev | 1 | 1 | `125: /developer/gestionar-accessos/` | 1 |
+
+Aquesta evidència descarta la manca o duplicació de la ruta canònica i del rol, i confirma que `meriem_developer` el té a **la instància consultada des de phpMyAdmin**. Queda per acreditar que `apartats.ROLS_VISUALITZAR` de la fila 125 inclou el rol, i sobretot que el PHP del hosting es connecta a aquest mateix servidor. A `main`, el gestor fa servir **el writer fins i tot per a GET** si `INTRANET_ACCESS_MANAGER_ENABLED=1` i `INTRANET_ACCESS_MANAGER_WRITE_ENABLED=1`, una causa probable del 503 quan la connexió d'escriptura està incompleta. La candidata canvia el GET a canal de lectura, sense desprotegir les mutacions POST.
+
+No tornar a crear rols ni executar les migracions 000003/000006 com a primer pas; l'estat de la taula compleix la seva finalitat.
+
 ## Preflight amb phpMyAdmin (només lectura)
 
 **Antecedent verificat 07/11/2026:** phpMyAdmin ja mostrava `SUPERADMIN` ID 78, `meriem_developer` i `77922662` amb rol 78, 110/110 apartats amb visualització per 78, i `access_manager_audit` creada. Per tant, **no repetir les migracions del rol ni recrear la taula d'auditoria**; les consultes següents només permeten comprovar si el servidor actual ha canviat de dades o de ruta després del desplegament. La migració de reubicació sota Developer queda per verificar contra la BD actual.
