@@ -404,8 +404,8 @@ class PagamentCursAutomatic {
       // Detect a mixed FTP deployment: new renderer with an old private template.
       // Do not change payment authorization or leak private paths to the browser.
       if (getenv('SIF_ENV') === 'development'
-         && !str_contains($msg, "data-prisma-payment-ui='uc014-20261116c'")) {
-         error_log('UC014_PAYMENT_UI_TEMPLATE_MISMATCH revision=uc014-20261116c');
+         && !str_contains($msg, "data-prisma-payment-ui='uc014-20261116d'")) {
+         error_log('UC014_PAYMENT_UI_TEMPLATE_MISMATCH revision=uc014-20261116d');
       }
       $names_template = array("[TITOL_PAGE]", "[TITOL]", "[DATAI_FATAF]", "[DURADA]",
          "[PAY]", "[PRICE_PAY]", "[FALTA_PAY]", "[VISTA_PAY]");
