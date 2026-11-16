@@ -66,6 +66,7 @@ function runHarness(options = {}) {
   vm.runInContext(`
 let grupAltaEstat = 'IDLE';
 let grupAltaRecuperacio = null;
+let grupAltaMissatgeBloqueig = null;
 let grupResumVigent = ${options.summaryReady !== false};
 let grupResumEnCurs = ${options.loading === true};
 let grupResumPendent = ${options.pending === true};
@@ -97,6 +98,24 @@ assert.equal(unknown.state(), 'OUTCOME_UNKNOWN'); ++pass;
 unknown.submit();
 assert.equal(unknown.requests.length, 1, 'unknown commit forbids replay'); ++pass;
 assert.equal(unknown.recovery.length, 2, 'uncertain result and renewed click both show read-only recovery'); ++pass;
+// A classified 503 is operator review, NOT a stale summary.
+const pendingAcademic = runHarness();
+pendingAcademic.submit();
+pendingAcademic.requests[0].failCallback({
+  status: 503,
+  getResponseHeader: name => ({
+    'X-Prisma-Group-Error': 'UC107_GROUP_PENDING_RECONCILIATION',
+    'X-Prisma-Group-Trace': '3ef2052ab997'
+  }[name] ?? null)
+}, 'error', 'pending');
+assert.equal(pendingAcademic.state(), 'OUTCOME_UNKNOWN'); ++pass;
+assert.equal(pendingAcademic.recovery.length, 1); ++pass;
+assert.match(pendingAcademic.recovery[0][0], /pendent de conciliació tècnica/); ++pass;
+assert.match(pendingAcademic.recovery[0][0], /3ef2052ab997/); ++pass;
+pendingAcademic.submit();
+assert.equal(pendingAcademic.requests.length, 1, 'classified pending attempt never issues a second POST'); ++pass;
+assert.match(pendingAcademic.recovery[1][0], /pendent de conciliació tècnica/,
+  'repeated click preserves the correct review message'); ++pass;
 const safeReject = runHarness();
 safeReject.submit();
 safeReject.requests[0].failCallback({status:409}, 'error', 'stale');
