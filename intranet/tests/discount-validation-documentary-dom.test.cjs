@@ -53,6 +53,7 @@ class Server {
     constructor() {
         this.row = entry(); this.calls = []; this.canDecide = true;
         this.alterLookup = null; this.alterPreview = null; this.alterDownload = null;
+        this.forcedDocument409 = null;
         this.alterReply = null; this.lose = new Set(); this.failed = [];
         this.needsCaseAccess=false; this.owner=false; this.evidenceState='REVIEWABLE';
         this.canRead=true;
@@ -105,6 +106,8 @@ class Server {
                 if(data.action==='payment-access'){
                     assert.equal(data.id_insc,'77');return jsonReply(gate('enrollment',data.action,this.payment));
                 }
+                if (data.action === 'preview' && this.forcedDocument409)
+                    return jsonReply({ok:false,code:this.forcedDocument409},409);
                 if (data.action === 'preview') {
                     const result = gate('evidence','preview',{uuid_validation:uuid,content_hash:hash,mime_type:'application/pdf',size_bytes:evidence.length});
                     return jsonReply(this.alterPreview?this.alterPreview(result):result);
@@ -158,6 +161,10 @@ class Server {
         } catch (error) { this.failed.push(error); throw error; }
     }
 }
+function feedbackFor(row) {
+    if (!row) return null;
+    return row.closest('[data-validation-kind]')?.querySelector('[data-feedback-id="' + row.dataset.enrollmentId + '"]') || null;
+}
 async function app(server, {saved={},options={},failStorage=false}={}) {
     const metaNames = {pending:'validation-pending',usoc:'validar-descomptes',novice:'validar-docent-novell',lookup:'validation-lookup',evidence:'validation-evidence'};
     const head = Object.entries(tokens).map(([name,value])=>'<meta name="csrf-token-'+metaNames[name]+'" content="'+value+'">').join('');
@@ -203,9 +210,20 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     check(projected.every(call=>call.data.request_id===projected[0].data.request_id&&call.data.uuid_validation===uuid)
         &&resolution.data.request_id!==projected[0].data.request_id,'All projection stages retain their own single request identity');
     check(!page.memo()&&page.control('send').disabled&&page.row().textContent.includes('APLICAT'),'Only confirmed notification clears recovery and marks complete');
+    // Once confirmed, the proof icon is inert and cannot trigger an extra
+    // review-state / download request, even for a synthetic click.
+    const readsBeforeFinalClick=server.calls.filter(call=>['lookup','review-state','preview','download'].includes(call.data.action)).length;
+    check(page.control('document').disabled,'Resolved discount locks the documentary icon');
+    page.control('document').dispatchEvent(new page.window.Event('click',{bubbles:true})); await settle();
+    equal(server.calls.filter(call=>['lookup','review-state','preview','download'].includes(call.data.action)).length,
+        readsBeforeFinalClick,'Resolved proof never reopens or requests document bytes');
+    check(!page.row().querySelector('.validation-row-status,.validation-mail-status,.validation-availability-status')
+        &&feedbackFor(page.row()).textContent.includes('Validació aplicada.'),
+        'The original action column has buttons only; messages live below its table');
     equal(page.errors,[],'Documentary flow has no DOM exceptions'); page.close();
 
     server=new Server(); page=await app(server); page.control('verify').click(); await page.open(); await page.send();
+    check(page.control('document').disabled,'Resolved rejected discount cannot reopen the justification');
     check(server.calls.find(call=>call.data.action==='resolve').data.decision==='REJECTED','NO binds rejection to the reviewed document');
     check(!server.calls.some(call=>call.data.action==='bind-approved-amount'),'Rejection never calls approved amount binding');
     check(page.row().textContent.includes('APLICAT'),'Rejection completes using its own server projection'); page.close();
@@ -236,6 +254,19 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
         equal(server.mutations().length,0,label+' cannot cause any mutation'); page.close();
     }
 
+    for(const [code,expected] of [
+        ['UC116_CASE_RESOLVED','ja està resolta'],
+        ['UC116_DOCUMENT_ABSENT','No consta cap justificant'],
+        ['UC116_DOCUMENT_INTEGRITY','integritat del justificant'],
+        ['UC116_DOCUMENT_CONFLICT','conflicte 409']
+    ]) {
+        server=new Server();server.forcedDocument409=code;page=await app(server);await page.open();
+        check(feedbackFor(page.row()).textContent.includes(expected),'Typed 409 has a precise below-table explanation: '+code);
+        check(!page.row().querySelector('.validation-row-status')&&page.control('send').disabled,
+            '409 does not add an error under ENVIA: '+code);
+        equal(server.mutations().length,0,'409 never performs a fiscal or commercial mutation: '+code);
+        page.close();
+    }
     server=new Server(); server.lose.add('complete'); page=await app(server); await page.open(); await page.send();
     const originalProjection=server.calls.find(call=>call.data.action==='complete').data.request_id;
     check(page.memo()?.stage==='reconcile'&&page.memo()?.projectionId===originalProjection,
@@ -331,7 +362,7 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
         server.payment={id_insc:77,available:false,url:null,payment_created:false,notification_sent:false,reason};
         page.control('payment').click();await settle();
         check([...page.row().querySelectorAll('a')].every(a=>a.hidden),'Unavailable payment access leaves no usable stale link: '+reason);
-        check(page.row().textContent.includes(reason==='VALIDATION_PENDING'?'Falta resoldre':'no té cap import pendent'),
+        check(feedbackFor(page.row()).textContent.includes(reason==='VALIDATION_PENDING'?'Falta resoldre':'no té cap import pendent'),
             'Payment unavailability is explained: '+reason);
     }
     page.close();
