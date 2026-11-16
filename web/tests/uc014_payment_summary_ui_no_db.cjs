@@ -46,7 +46,7 @@ for (const placeholder of ['[PAY]', '[PRICE_PAY]', '[FALTA_PAY]', '[PERCENT_PAID
 check(!s.tpl.includes("<p class='dades'>Preu:"), 'Resum de preu legacy duplicat');
 check(s.php.includes('El resum econòmic apareix tant en pagament complet com fraccionat.'), 'El percentatge ha de servir amb totes dues modalitats');
 check(s.php.includes(': 100;'), 'No hi ha protecció amb total zero');
-check(s.php.includes('if ($this->obtenirFraccionat()) {\n            $formFracc'), 'Accessos ràpids fora del fraccionament');
+check(s.php.includes('if ($this->obtenirFraccionat()) {\n            // Visible label'), 'Accessos ràpids fora del fraccionament');
 check(s.php.includes("COURSE_PAYMENT_ALREADY_SETTLED"), 'No es preserva el guard de saldo');
 check(s.php.includes("SIF_PAYMENT_ACCESS_OTP_ENABLED"), 'No es preserva el gate OTP');
 check(s.php.includes("PrismaPayUrls::url('/confirmarFacturacioAuto/')"), 'No es preserva el checkout fiscal');
