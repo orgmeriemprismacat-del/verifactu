@@ -40,8 +40,11 @@ final class RedsysDeniedPaymentRetryLink
         }
         $this->assertPayable($sif, $web, $type, (int) $idpag, $sourceId, $snapshot);
         $key = $this->paymentKey($web);
+        // A rotated WEB payment key must invalidate this worker-local
+        // capability before the postclaim body equality check can pass.
         $cacheKey = strtoupper($notificationUuid) . '|' . $type . '|' . $idpag
-            . '|' . (string) ($bank['DS_ORDER'] ?? '');
+            . '|' . (string) ($bank['DS_ORDER'] ?? '')
+            . '|' . hash('sha256', $key);
         if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
 
         if ($type === 'CURS') {
