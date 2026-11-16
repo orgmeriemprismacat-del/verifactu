@@ -162,6 +162,14 @@ final class RecipientScopedBillingConfirmation
                 || !is_array($confirmed['request'] ?? null) || !is_array($entry['scope'] ?? null)
                 || ($confirmed['request']['source_type'] ?? null) !== $sourceType
                 || ($confirmed['request']['idpag'] ?? null) !== $idpag) return null;
+            // Never skip the mandatory fiscal-choice screen for an unlaunched
+            // receipt merely because a previous browser visit reached its
+            // summary. The fresh begin() revokes that obsolete review/nonce.
+            // Once the bank launch was attempted, the frozen fiscal identity
+            // must instead be recovered read-only with its same request key.
+            if ($csrf === null && empty($confirmed['attempted'])) {
+                return null;
+            }
             if ($csrf !== null) {
                 if (empty($confirmed['attempted'])) {
                     // Do this before the caller reads the SIF scope: an outage
