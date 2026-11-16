@@ -33,7 +33,6 @@ const revision = 'uc014-20261116e';
 const logical = [
   {name:'PagamentCursAutomatic.php', web:'app/PagamentCursAutomatic.php'},
   {name:'templates/vistes/paginaPagaments/curs.php', web:'app/templates/vistes/paginaPagaments/curs.php'},
-  {name:'templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php', web:'app/templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php'},
   {name:'ajax/mostrar_pagina_pagament_automatic.php', web:'public/ajax/mostrar_pagina_pagament_automatic.php'},
   {name:'pagina_pagament_automatic.php', web:'public/pagina_pagament_automatic.php'},
   {name:'js1619773569/mostrarPagamentAutomatic.min.js', web:'public/js1619773569/mostrarPagamentAutomatic.min.js'},
@@ -45,8 +44,7 @@ for (const item of logical) {
   pay.set(item.name, src(privateRoot + item.name));
 }
 const exact = ['PagamentCursAutomatic.php',
-  'templates/vistes/paginaPagaments/curs.php',
-  'templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php', 'pagina_pagament_automatic.php',
+  'templates/vistes/paginaPagaments/curs.php', 'pagina_pagament_automatic.php',
   'js1619773569/mostrarPagamentAutomatic.min.js'];
 for (const file of exact) {
   if (!web.get(file).equals(pay.get(file))) {

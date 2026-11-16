@@ -38,7 +38,7 @@
 
 /* UC014 installment UX, local PrisMa style */
 .prisma-installment-summary{border:1px solid #dce3eb;border-radius:5px;background:#fff;padding:16px 18px;margin:15px 0 24px}
-.prisma-installment-summary[data-prisma-payment-ui='uc014-20261116e']{box-shadow:0 3px 13px rgba(36,57,84,.055)}
+.prisma-installment-summary[data-prisma-payment-ui='uc014-20261116f']{box-shadow:0 3px 13px rgba(36,57,84,.055)}
 .prisma-installment-summary h3{margin:0 0 15px;font-size:1.12rem;color:#444}
 .prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .prisma-installment-figures>div{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:5px 8px 13px}

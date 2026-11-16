@@ -11,6 +11,10 @@ const php = fs.readFileSync(sourcePath(path.join(__dirname, '..', 'public', 'aja
 function has(re, message) { assert.match(php, re, message); }
 has(/UC118_GROUP_POST_REJECTED trace=/, '409 existing diagnostics preserved');
 has(/UC118_GROUP_SUBMIT_REJECTED trace=/, '503 private diagnostic log');
+has(/\$groupRequiresReconciliation = \$groupSubmitStage === 'ENROLLMENT'/, 'pending classification scoped to enrollment');
+has(/\$groupReason === 'UC107_ATTEMPT_REVIEW_REQUIRED'/, 'pending classification requires UC107 root');
+has(/X-Prisma-Group-Error: UC107_GROUP_PENDING_RECONCILIATION/, 'typed public error without PII');
+has(/http_response_code\(503\)/, 'unsafe pending attempt retains 503 and no automatic 409 replay');
 has(/X-Prisma-Group-Trace:/, 'opaque trace header');
 has(/getenv\('SIF_ENV'\) === 'development'/, 'stage and reason only in DEV');
 has(/\$groupKnownReasons = array_fill_keys\(array\(/, 'reason allowlist');
@@ -31,4 +35,4 @@ const pGeneric = php.lastIndexOf("// No exposar detalls SMTP", p503);
 const pStatus = php.indexOf("http_response_code(503)", p503);
 assert.ok(pGeneric > 0 && pGeneric < p503 && p503 < pStatus,
   'bounded diagnostics execute only in generic 503 catch branch');
-console.log('UC118 group 503 diagnostics: 17 static checks PASS; no HTTP/DB/SMTP test');
+console.log('UC118 group 503 diagnostics: 21 static checks PASS; no HTTP/DB/SMTP test');
