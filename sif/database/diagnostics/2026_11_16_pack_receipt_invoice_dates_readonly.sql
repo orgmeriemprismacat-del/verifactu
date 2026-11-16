@@ -1,0 +1,96 @@
+-- PACK / sif_dev: SELECT-only audit of one Redsys order.
+-- Replace the marker with the real DS_ORDER, without a NIF, card number or token.
+-- The queries do NOT create/reissue an invoice, modify fiscal ALTA/AEAT/PDF,
+-- update WEB, or mark a payment as settled.
+-- DATA_MOVIMENT = verified/recorded charge timestamp.
+-- DATA_PAGAMENT = full cash settlement of that invoice (NULL for partial).
+-- DATA_OPERACIO = distinct fiscal event date: NULL requires classification,
+-- NOT an automatic copy of the date of payment.
+SET @pack_ds_order = 'REPLACE_WITH_DS_ORDER';
+
+-- 1. Signed callback, recorded money, invoice allocation, and immutable ALTA.
+-- One row per original payment allocation: a receipt can pay several invoices.
+SELECT
+    i.DS_ORDER,
+    i.IDPAG,
+    i.STATUS AS INTENT_STATUS,
+    n.STATUS AS NOTIFICATION_STATUS,
+    n.SIGNATURE_VALID,
+    n.RESPONSE_CODE,
+    p.UUID_PAYMENT,
+    p.ESTAT AS PAYMENT_STATUS,
+    p.IMPORT AS RECEIPT_AMOUNT,
+    p.DATA_MOVIMENT,
+    a.UUID_FACTURA AS ALLOCATED_INVOICE_UUID,
+    a.IMPORT_ASSIGNAT,
+    f.NUM_VISIBLE,
+    f.DATA_EMISSIO,
+    f.DATA_OPERACIO,
+    f.DATA_PAGAMENT,
+    f.ESTAT_FACTURA,
+    f.ESTAT_COBRAMENT,
+    f.ESTAT_AEAT,
+    JSON_UNQUOTE(JSON_EXTRACT(fr.PAYLOAD_JSON, '$.fiscal_snapshot.invoice.operation_date'))
+        AS FROZEN_ALTA_OPERATION_DATE,
+    JSON_UNQUOTE(JSON_EXTRACT(fr.PAYLOAD_JSON, '$.aeat.record.FechaOperacion'))
+        AS FROZEN_AEAT_OPERATION_DATE,
+    CASE
+        WHEN n.ID IS NULL THEN 'NO_CALLBACK'
+        WHEN n.STATUS <> 'VALIDATED' OR n.SIGNATURE_VALID <> 1 THEN 'CALLBACK_NOT_VALIDATED'
+        WHEN p.UUID_PAYMENT IS NULL THEN 'NO_SIF_CHARGE_YET'
+        WHEN a.UUID_FACTURA IS NULL THEN 'CHARGE_WITHOUT_INVOICE_ALLOCATION'
+        WHEN f.UUID_FACTURA IS NULL THEN 'ALLOCATION_WITHOUT_INVOICE'
+        ELSE 'ALLOCATED'
+    END AS PAYMENT_INVOICE_LINK,
+    CASE
+        WHEN f.UUID_FACTURA IS NULL THEN 'NO_INVOICE'
+        WHEN f.DATA_OPERACIO IS NULL
+          AND JSON_EXTRACT(fr.PAYLOAD_JSON, '$.fiscal_snapshot.invoice.operation_date') IS NULL
+          THEN 'UNCLASSIFIED_OR_SAME_DAY_NOT_PROVEN'
+        WHEN DATE(f.DATA_OPERACIO) =
+          JSON_UNQUOTE(JSON_EXTRACT(fr.PAYLOAD_JSON, '$.fiscal_snapshot.invoice.operation_date'))
+          THEN 'PERSISTED_DATE_MATCHES_IMMUTABLE_ALTA'
+        ELSE 'FROZEN_OPERATION_DATE_DIVERGENCE'
+    END AS FISCAL_DATE_DIAGNOSIS
+FROM redsys_payment_intent AS i
+LEFT JOIN redsys_notifications AS n
+    ON n.DS_ORDER = i.DS_ORDER
+LEFT JOIN payment_transaction AS p
+    ON p.DS_ORDER = i.DS_ORDER
+   AND p.TIPUS_MOVIMENT = 'CHARGE'
+LEFT JOIN payment_allocation AS a
+    ON a.UUID_PAYMENT = p.UUID_PAYMENT
+LEFT JOIN factura AS f
+    ON f.UUID_FACTURA = a.UUID_FACTURA
+LEFT JOIN factura_registres AS fr
+    ON fr.ID = (
+        SELECT fr2.ID
+        FROM factura_registres AS fr2
+        WHERE fr2.UUID_FACTURA = f.UUID_FACTURA
+          AND fr2.TIPUS_REGISTRE = 'ALTA'
+        ORDER BY fr2.FISCAL_ORDER, fr2.ID
+        LIMIT 1
+    )
+WHERE i.SOURCE_TYPE = 'PACK'
+  AND i.DS_ORDER = @pack_ds_order
+ORDER BY a.UUID_FACTURA, a.ID
+LIMIT 100;
+
+-- 2. Distinguish a missing CHARGE from missing payment allocations.
+SELECT
+    i.DS_ORDER,
+    i.IDPAG,
+    COUNT(DISTINCT p.UUID_PAYMENT) AS SIF_CHARGE_COUNT,
+    COUNT(a.UUID_FACTURA) AS INVOICE_ALLOCATION_COUNT,
+    COUNT(DISTINCT a.UUID_FACTURA) AS DISTINCT_INVOICES_PAID,
+    COALESCE(SUM(a.IMPORT_ASSIGNAT), 0) AS TOTAL_ALLOCATED,
+    MAX(p.DATA_MOVIMENT) AS RECORDED_MOVEMENT_DATE
+FROM redsys_payment_intent AS i
+LEFT JOIN payment_transaction AS p
+    ON p.DS_ORDER = i.DS_ORDER
+   AND p.TIPUS_MOVIMENT = 'CHARGE'
+LEFT JOIN payment_allocation AS a
+    ON a.UUID_PAYMENT = p.UUID_PAYMENT
+WHERE i.SOURCE_TYPE = 'PACK'
+  AND i.DS_ORDER = @pack_ds_order
+GROUP BY i.DS_ORDER, i.IDPAG;
