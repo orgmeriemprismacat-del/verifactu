@@ -1803,7 +1803,9 @@ class DescompteGrup {
 		$numPreuSenseDescompte = $this->obtenirPreuSenseDescompte();
 		$numPreuDescompte = new Numero($this->preus[$i][2]);
 
-		$textCodiCurs->arreglarParaulaBD('text_maj');
+		// UC118/UC091: the signed GET quote and academic INSERT must use
+		// the same course code. Do not uppercase the legacy Text object here:
+		// MySQL may match it case-insensitively while the sealed quote does not.
 		$textTitolCurs->arreglarParaulaBD('text_no_mod');
 		$textDates->arreglarParaulaBD('text_min');
 		$textConegut->arreglarParaulaBD('text_no_mod');
@@ -1826,6 +1828,16 @@ class DescompteGrup {
 			|| !is_string($uc091Handoff['commercial_sha256'] ?? null)
 			|| !is_string($this->groupQuotedSnapshotHash)
 			|| !hash_equals($this->groupQuotedSnapshotHash, $uc091Handoff['commercial_sha256'])) {
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+		}
+		// Fail before UC107's durable STARTED/ID_RESERVED claims if the
+		// exact academic identity differs from the accepted server quote.
+		$acceptedEdition = $uc091Handoff['quote']['edition'] ?? null;
+		if (!is_array($acceptedEdition)
+			|| !is_string($acceptedEdition['course_code'] ?? null)
+			|| !hash_equals($acceptedEdition['course_code'], (string) $codiCurs)
+			|| ($acceptedEdition['year'] ?? null) !== (int) $any
+			|| ($acceptedEdition['month'] ?? null) !== (string) $edicio) {
 			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
 		}
 		[$groupLegacyPayloadHash, $groupPayloadHash] = $this->groupEnrollmentPayloadHashes(
@@ -1949,7 +1961,16 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		$preuSenseDescompte = $numPreuSenseDescompte->obtenirNumero();
-		$preuDescompte = $numPreuDescompte->obtenirNumero();
+		// DECIMAL(10,2) is sent as decimal TEXT (mysqli 's'), never as a
+		// double. The same cents must be in the signed UC091 quote.
+		$groupUnitCents = Uc118GroupCurrentPriceGuard::cents($numPreuDescompte->obtenirNumero());
+		$preuDescompte = intdiv($groupUnitCents, 100) . '.'
+			. str_pad((string) ($groupUnitCents % 100), 2, '0', STR_PAD_LEFT);
+		$acceptedAmount = $uc091Handoff['quote']['participant']['TOTAL'] ?? null;
+		if (!is_string($acceptedAmount) || !hash_equals($acceptedAmount, $preuDescompte)) {
+			// No UC107 durable receipt or IDPAG has been reserved yet.
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+		}
 		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
 			$preuSenseDescompte, $numAlumnes
 		);
@@ -2402,7 +2423,7 @@ class DescompteGrup {
 			if (!$stmt) {
 				throw new RuntimeException('No es pot preparar la inscripcio GRUP');
 			}
-			$stmt->bind_param("dsssssssssssssdssdsdsdsssss", $any, $edicio, $codiCurs,
+			$stmt->bind_param("dsssssssssssssdssdsssdsssss", $any, $edicio, $codiCurs,
 			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $uc087StudentType, $uc087Issuer, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
