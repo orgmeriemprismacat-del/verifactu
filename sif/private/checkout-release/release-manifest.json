@@ -99,7 +99,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
-      "sha256": "76ae7d6ca69db41cc23ea98133d9437c5a412de6d94cecc882f3f5655068c348"
+      "sha256": "2b93d1c9c14cd169ecc90f2a6abaca213cb6a50f40d00856eb8e49e4aa168875"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
@@ -627,7 +627,7 @@
     },
     {
       "path": "ConnexioBBDD_PreparedStatment.php",
-      "sha256": "32e6103ea562eac06c57af5d9c0e8f6b2be3f4c3a0aa3bcc7906069fedb9a2fc"
+      "sha256": "3b567ab117186f2a0dad03146e6aab0b5aaf00ee273fd6c71e3e7177a2c0ec85"
     },
     {
       "path": "CourseCheckoutPostGuard.php",

@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'web/app/Curs.php'
+      - 'web/app/ConnexioBBDD_PreparedStatment.php'
+      - 'sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php'
       - 'web/public/pagina_pagament_grup_automatic.php'
       - 'sif/private/checkout-release/pagina_pagament_grup_automatic.php'
       - 'web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js'
@@ -16,11 +18,14 @@ on:
       - 'sif/tests/run-pay-group-1501-diagnostics-no-db.cjs'
       - 'sif/tests/run-pay-group-1501-native-gate.cjs'
       - 'sif/tests/run-pay-group-page-mirror-no-db.cjs'
+      - 'sif/tests/run-pay-group-readonly-duplicate-close-no-db.php'
       - '.github/workflows/pay-group-1501-no-db.yml'
   push:
     branches: [main]
     paths:
       - 'web/app/Curs.php'
+      - 'web/app/ConnexioBBDD_PreparedStatment.php'
+      - 'sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php'
       - 'web/public/pagina_pagament_grup_automatic.php'
       - 'sif/private/checkout-release/pagina_pagament_grup_automatic.php'
       - 'web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js'
@@ -33,6 +38,7 @@ on:
       - 'sif/tests/run-pay-group-1501-diagnostics-no-db.cjs'
       - 'sif/tests/run-pay-group-1501-native-gate.cjs'
       - 'sif/tests/run-pay-group-page-mirror-no-db.cjs'
+      - 'sif/tests/run-pay-group-readonly-duplicate-close-no-db.php'
       - '.github/workflows/pay-group-1501-no-db.yml'
   workflow_dispatch:
 
