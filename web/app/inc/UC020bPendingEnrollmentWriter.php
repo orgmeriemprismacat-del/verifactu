@@ -75,6 +75,7 @@ final class UC020bPendingEnrollmentWriter
         }
         $type = (int)$type;
         UC020bPendingSelectionGuard::assertCompatible($posted,$type);
+        $fractionated=UC020bPendingSelectionGuard::installmentRequested($posted);
         $course=self::field($posted,'codiCurs',10,'/^[A-Z0-9_.:-]{1,10}$/D');
         // 'TOTS' follows the original descomptes.CURS scope. The later
         // authoritativeQuote still requires exactly one active tariff for
@@ -142,12 +143,14 @@ final class UC020bPendingEnrollmentWriter
             try {
                 // No client supplied amount may enter the financial snapshot.
                 $quote=$this->authoritativeQuote($course,(int)$year,$edition,$type,$posted);
-                $fingerprintFor=static function(int $idpag)use($lock,$requestHash,$course,$year,$edition,$type,$quote,$student):string {
+                $fingerprintFor=static function(int $idpag)use($lock,$requestHash,$course,$year,$edition,$type,$quote,$student,$fractionated):string {
                     $snapshot=[
                         'academic_lock'=>$lock,'request_hash'=>$requestHash,'course'=>$course,
                         'year'=>(int)$year,'edition'=>$edition,'type'=>$type,
                         'gross'=>$quote['gross'],'net'=>$quote['net'],'idpag'=>$idpag,
                     ];
+                    // Keep the old no-installment fingerprint byte-identical.
+                    if ($fractionated===1) $snapshot['fractionated']=1;
                     if ($student!==null) {
                         $snapshot['academic_document']=[
                             'number'=>$student['number'],'type'=>$student['type'],'country'=>$student['country'],
@@ -167,7 +170,7 @@ final class UC020bPendingEnrollmentWriter
                         || ($saved['ACADEMIC_KEY']??null)!==$lock
                         || ($saved['QUOTE_FINGERPRINT']??null)!==$fingerprintFor((int)($actual[0]['IDPAG']??0))
                         || (int)($saved['DISCOUNT_TYPE']??0)!==$type
-                        || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone,$student,$documentColumns!=='',$details)) {
+                        || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone,$student,$documentColumns!=='',$details,$fractionated)) {
                         throw new RuntimeException('UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED',409);
                     }
                     $this->commitConfirmed();
@@ -200,7 +203,7 @@ final class UC020bPendingEnrollmentWriter
                 $values=[(int)$year,$edition,$course,$first,$last,$email,$dni,
                     $student['type'],$student['country'],$details['ADRECA'],$details['Codi_Postal'],
                     $city,$details['PERFIL'],$details['TITULACIO'],$telephone,$details['OBSERVACIONS'],
-                    $details['COMENTARIS'],0,$details['INSC_MAILING'],$quote['net'],0,
+                    $details['COMENTARIS'],$fractionated,$details['INSC_MAILING'],$quote['net'],0,
                     $idpag,'0.00','X',$details['CONEGUT'],$type,0];
                 $insert=$this->db->prepare(
                     'INSERT INTO inscripcions (DATA_INSC,'.implode(',',$columns).') '
@@ -358,7 +361,7 @@ final class UC020bPendingEnrollmentWriter
         if((int)($row['owned']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_LOST',409);
     }
 
-    private function samePending(array $row,array $key,int $type,string $net,string $first,string $last,string $email,string $city,string $telephone,?array $student,bool $hasDocumentColumns,?array $details): bool
+    private function samePending(array $row,array $key,int $type,string $net,string $first,string $last,string $email,string $city,string $telephone,?array $student,bool $hasDocumentColumns,?array $details,int $fractionated): bool
     {
         try {
             $amount=CourseRegistrationPriceGuard::cents((string)($row['A_PAGAR']??null));
@@ -374,7 +377,7 @@ final class UC020bPendingEnrollmentWriter
                 'INSC_MAILING','CONEGUT'] as $column) {
                 if ((string)($row[$column]??'')!==(string)$details[$column]) return false;
             }
-            if ((int)($row['FRACCIONAT']??-1)!==0 || (string)($row['PERENNE']??'')!=='X') {
+            if ((int)($row['FRACCIONAT']??-1)!==$fractionated || (string)($row['PERENNE']??'')!=='X') {
                 return false;
             }
         }
