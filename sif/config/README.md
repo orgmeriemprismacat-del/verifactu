@@ -1,5 +1,8 @@
 # Configuració SIF
 
+> **UC-1764 · estat 16/11/2026:** implementació integrada al repositori via #1768/#1777/#1781/#1782; **flag de runtime i secrets no verificats a PAY-DEV**. Només `SIF_ENV=development` amb opció activa; mai assumir que `main` activa OTP. [Diagnòstic read-only de schema](../database/diagnostics/2026_11_16_uc1764_payment_access_schema_readonly.sql) i [runbook DEV](../../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md). L'ampliació d'auditoria en aquesta PR no canvia SMTP, import ni cobrament.
+
+
 ## UC-1764 · Accés al pagament CURS amb codi temporal (DEV candidat 14/11/2026)
 
 **Configuració proposada, no activada a `main`:** [fitxa funcional](../../documentacio/04-casos-us/UC-1764/README.md), [contracte API](../../documentacio/03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md), [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md). La branca `feat/payment-access-otp-uc1764-20261114` fa `assertEnabled()` només amb **`SIF_ENV=development`** i **`SIF_PAYMENT_ACCESS_OTP_ENABLED=1`**; tots els altres entorns estan restringits pel mateix codi. Inicialment deixar flag **0** fins a comprovar físicament DDL, secrets, SMTP QA, mirrored checkout i E2E.

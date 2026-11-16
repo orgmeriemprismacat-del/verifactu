@@ -1,5 +1,8 @@
 # UC-1764 · Cas d'ús transversal: accés al pagament mitjançant codi temporal
 
+> **ACTUALITZACIÓ D'ESTAT · 16/11/2026:** la implementació del codi temporal **ja està fusionada a `main`** (#1768) juntament amb #1777 (Redsys), #1781 (JS) i #1782 (diagnòstic 503). Les expressions «en branca/no fusionada» del tall inicial de 14/11 són **històriques i superades pel que fa a la integració**, però no equivalen a desplegament ni a E2E. [Revalidació 16/11, esquema i auditoria](03-revalidacio-main-esquema-i-auditoria-2026-11-16.md). Una proposta posterior amplia l'auditoria d'errors, encara sense prova MySQL/SMTP real.
+
+
 **Revisió:** 14/11/2026. **Estat:** criteri funcional acordat; codi i migració en branca `feat/payment-access-otp-uc1764-20261114`, no fusionats a `main`. La responsable informa que ha creat les tres taules a la BD; s'ha de contrastar físicament. **NO-GO d'activació fins a proves.**
 
 Aquesta fitxa és el punt d'entrada canònic del nou **control d'accés a la compra CURS**, complementari de [UC-014](../UC-014/01-fitxa-funcional-vigent-2026-10-17.md), i no substitueix la cadena bancària/fiscal. L'[annex UML de dades, activitats i seqüència](../UC-014/21-uml-acces-codi-temporal-2026-11-14.md) i el [diccionari SIF](../../05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) són les fonts dels detalls del model.
@@ -47,7 +50,7 @@ Aquesta fitxa és el punt d'entrada canònic del nou **control d'accés a la com
 - **Correu incert:** `UNCERTAIN`, no interpretar `SENT` com a lliurat; no reintentar automàticament a cegues.
 - **Flag desactivat:** s'ha de preservar el circuit actual sense OTP. Activar OTP exigeix el checkout SIF canònic, no la ruta Redsys legacy.
 - **PACK/GRUP, REGAL i altres canals:** **no coberts** pel contracte funcional candidat. No inferir-ne compatibilitat per compartir `IDPAG` o pàgines.
-- **Cookies:** la sessió OTP `PRISMA_PAY_ACCESS` és independent de la cookie de transport `PRISMA_PAY_BROWSER_ACCESS` del fix 431, integrat a `main` amb la PR #1765 però no validat conjuntament amb OTP. Verificar-les juntes abans d'activació.
+- **Cookies:** la sessió OTP `PRISMA_PAY_ACCESS` és independent de les cookies de transport per vista `pay_access_<endpoint_hash>_<view>`; la PR #1765 neteja aquestes últimes en la lectura AJAX, sense noves URL ni cookie `PRISMA_PAY_BROWSER_ACCESS`. La integració conjunta a PAY-DEV continua pendent de validar. Verificar-les juntes abans d'activació.
 
 ## E. Dependències i traçabilitat
 

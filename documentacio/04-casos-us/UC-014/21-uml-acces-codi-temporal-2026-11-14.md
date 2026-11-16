@@ -1,6 +1,6 @@
 # UC-014 / UC-1764 · UML transversal: accés a pagaments CURS amb codi temporal
 
-**Data:** 14/11/2026 · **Font de model executable:** branca `feat/payment-access-otp-uc1764-20261114`, no fusionada a `main` en aquest tall.  
+**Revisió original:** 14/11/2026. **Actualització de l'estat a 16/11/2026:** el codi funcional d'OTP ja consta fusionat a `main` via PR #1768 i correccions #1777/#1781/#1782. La validació MySQL/HTTP/SMTP i desplegament real continuen separats. Aquesta PR amplia l'auditoria d'errors.  
 **Àmbit:** només `CURS` a PAY-DEV; la creació manual de les taules a la BD, comunicada per la responsable, és independent de la integració i activació de l'aplicació.  
 **Tipus de diagrames:** casos d'ús, classes i components, entitats/relacions, seqüència i estats. Font editable PlantUML, **renderitzat no executat**.
 
@@ -170,7 +170,7 @@ C .. A : UUID_AUTHORIZATION (sense FK)
 @enduml
 ~~~
 
-**Revisió incremental 14/11:** `SMTP_DESTINATION_EMAIL` ha estat incorporat posteriorment al DDL candidat: és la bústia **real** de SMTP, mentre que `RECIPIENT_EMAIL_SNAPSHOT` és l'adreça prevista. Cal comprovar la columna real de la BD creada manualment abans d'activar el flux.
+**Revisió incremental 16/11:** `SMTP_DESTINATION_EMAIL` ha estat incorporat posteriorment al DDL candidat: és la bústia **real** de SMTP, mentre que `RECIPIENT_EMAIL_SNAPSHOT` és l'adreça prevista. Cal comprovar la columna real de la BD creada manualment abans d'activar el flux.
 
 **Precisió:** en el diagrama ER `C ||--o{ CH` representa els challenges que **sí** fan referència a un contacte. També són legals challenges amb `UUID_AUTHORIZATION=NULL` (contacte acadèmic); per això no s'ha de deduir que tot challenge exigeixi autorització. `audit` **no té claus foranes**. Les propietats omeses per llegibilitat (`RECIPIENT_NAME`, marques SMTP, error, etc.) són al diccionari complet.
 

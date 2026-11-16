@@ -1,5 +1,8 @@
 # UC-014 — compra i cobrament de CURS: estat revalidat
 
+> **UC-1764 / CURS · revalidació 16/11/2026:** [la funcionalitat OTP de CURS i pagador alternatiu consta fusionada a `main`](../UC-1764/03-revalidacio-main-esquema-i-auditoria-2026-11-16.md) (#1768/#1777/#1781/#1782), però falta prova funcional de l'accés, del 503, sessions, SMTP i Redsys al hosting. El model de fraccionament UC-014 és independent i no s'ha alterat. Les notes de 14/11 que diuen «en branca» reflecteixen l'estat anterior a la fusió.
+
+
 > **16/11/2026 — Reintentar un pagament Redsys finalment denegat:** PAY-DEV podia bloquejar un segon TPV perquè `redsys_notifications.STATUS=ERROR` no alliberava la intenció comercial `INTENT_CREATED`. La nova via `SignedDeniedCourseIntentRetirement` només permet retirar la comanda CURS anterior quan `SignedDeniedCourseIntentProof` verifica una **única** evidència signada `CAPTURED`, codi bancari de refús final, imports/ordre/moneda coherents, zero CHARGE, claim, cua i factura i cap altre intent no resolt. En transacció amb source/DS_ORDER lock, desa la jubilació, passa l'ordre antiga a `CANCELLED` i deixa la mateixa operació `READY_FOR_PAYMENT`, perquè el circuit ordinari creï un **nou** `DS_ORDER`. Els intents en REVIEW, autoritzats o amb resultat dubtós continuen bloquejats. Sense canvis PRE/PROD; proves native PHP/MySQL8, TPV i publicació FTP pendents. Referència de l'error reportada: `9ee6b0cb3319e596`; sense correlació del log no és diagnòstic complet. [Decisió](../../../00-control/01-governanca/DEC-UC014-REDSYS-DENEGAT-REINTENT-2026-11-16-01.md).
 
 

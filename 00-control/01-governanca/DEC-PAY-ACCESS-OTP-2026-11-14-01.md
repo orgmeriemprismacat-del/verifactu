@@ -1,5 +1,8 @@
 # DEC-PAY-ACCESS-OTP-2026-11-14-01 · Accés al pagament mitjançant codi temporal
 
+> **Revalidació de l'execució 16/11/2026:** el codi OTP de la PR #1768 i les correccions #1777, #1781 i #1782 ja han estat fusionats a `main`; els estats «en branca» dels apartats originals són històrics. **La política funcional de la decisió no canvia.** L'ampliació d'auditoria de la PR derivada incorpora events de denegacions/SMTP incert i SQL de control de les tres taules, sense alterar destinatari fiscal, import, factura o Redsys. Vegeu [revalidació actual](../../documentacio/04-casos-us/UC-1764/03-revalidacio-main-esquema-i-auditoria-2026-11-16.md); no hi ha evidència del DDL físic de `sif_dev` ni GO de DEV/PRE/PROD en aquest canvi.
+
+
 **ID:** DEC-PAY-ACCESS-OTP-2026-11-14-01  
 **Data:** 14/11/2026  
 **Estat de la decisió funcional:** ACORDADA en conversa amb la responsable de PrisMa: substituir la proposta d'emmascarar dades del correu i de la pantalla per un accés controlat amb codi temporal per correu, mantenint el checkout existent.  
