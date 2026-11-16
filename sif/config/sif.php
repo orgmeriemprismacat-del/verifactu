@@ -424,6 +424,11 @@ $configuration = [
         'manage_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_RECONCILIATION_MANAGE_ROLES') ?: '')))),
     ],
     'incidents' => [
+        // Optional actor-level, read-only grant (exact signed INTRANET username).
+        // Never place a person's display name or guessed account here.
+        'read_actor_ids' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_INCIDENT_READ_ACTORS') ?: '')
+        ))),
         'read_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_INCIDENT_READ_ROLES') ?: '')
