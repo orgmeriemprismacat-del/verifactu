@@ -13,12 +13,14 @@ final class SubsequentFractionPdo extends PDO
 {
     public function __construct(
         public array $headers = [],
-        public array $snapshots = []
+        public array $snapshots = [],
+        public bool $executeOk = true,
+        public bool $prepareOk = true
     ) {}
     public function inTransaction(): bool { return true; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
-        return new SubsequentFractionStmt($this, $query);
+        return $this->prepareOk ? new SubsequentFractionStmt($this, $query) : false;
     }
 }
 final class SubsequentFractionStmt extends PDOStatement
@@ -28,7 +30,7 @@ final class SubsequentFractionStmt extends PDOStatement
     public function execute(?array $params = null): bool
     {
         $this->uuid = (string) ($params[0] ?? '');
-        return true;
+        return $this->db->executeOk;
     }
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
@@ -55,11 +57,11 @@ $pass = static function (bool $value, string $label) use (&$ok): void {
     echo "PASS {$label}\n";
     ++$ok;
 };
-$reject = static function (callable $callback, string $label) use (&$ok): void {
+$reject = static function (callable $callback, string $label, int $code = 409) use (&$ok): void {
     try {
         $callback();
     } catch (SifException $error) {
-        if ($error->getCode() !== 409) throw $error;
+        if ($error->getCode() !== $code) throw $error;
         echo "PASS {$label}\n";
         ++$ok;
         return;
@@ -86,6 +88,12 @@ $reject(fn () => $guard->assertAllocationsMatch($db, [$first[0], $first[0]], $pr
     'duplicate allocation fails closed');
 $reject(fn () => $guard->assertAllocationsMatch($db, [['uuid_factura'=>'wrong']], $prior),
     'invalid invoice UUID fails closed');
+$reject(fn () => $guard->assertAllocationsMatch(
+    new SubsequentFractionPdo($db->headers, $db->snapshots, true, false), $first, $prior
+), 'silent prepare failure is retryable, never accepted', 503);
+$reject(fn () => $guard->assertAllocationsMatch(
+    new SubsequentFractionPdo($db->headers, $db->snapshots, false), $first, $prior
+), 'silent execute failure is retryable, never accepted', 503);
 
 // IDOtro is matched by documented country, type and exact original identifier.
 $foreign = ['country'=>'FR', 'nif'=>'a-1234/7', 'id_type'=>'03', 'id_country'=>'FR'];
