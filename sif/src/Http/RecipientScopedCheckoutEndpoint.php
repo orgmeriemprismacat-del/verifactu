@@ -40,6 +40,10 @@ final class RecipientScopedCheckoutEndpoint
             return;
         }
         try {
+            // Native recipient API entrypoints bypass pay-web.php: load the
+            // trusted private SIF INI before checking the UC-088 feature flag.
+            // OFF still rejects before DB, authentication nonce or any write.
+            require_once dirname(__DIR__, 2) . '/config/load-runtime-secrets.php';
             $policy = new RecipientScopedPaymentRuntimePolicy();
             $policy->assertEnabled(); // OFF rejects before DB or nonce writes.
             $config = require dirname(__DIR__, 2) . '/config/sif.php';
