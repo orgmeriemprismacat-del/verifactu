@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC088-RECIPIENT-RETURN-PARITY-2026-11-16-01 — Retorn TPV PACK/GRUP amb experiència de CURS
+
+**ACORDADA per la responsable:** el retorn TPV del receptor PACK/GRUP no ha de semblar una pàgina independent: s'unifica el shell PrisMa, indicador visual, reconsulta automàtica de l'estat SIF i missatges de confirmació amb el retorn del CURS. Es preserven el selector per rebut, la sessió segura, els estats de només lectura i la continuació de saldo amb autoritat vigent, sense crear càrrecs nous ni atribuir entrega de factura/SMTP. [Decisió i traçabilitat](DEC-UC088-RECIPIENT-RETURN-PARITY-2026-11-16-01.md). **Implementat en branca:** paritat dels dos miralls PHP/JS i SHA-256; 15 comprovacions sintètiques V8 superades. Proves Node/PHP, Redsys/HTTP i desplegament PAY-DEV/FTP **pendents**.
+
+---
+
 ## 2026-11-16 · DEC-UC088-PAY-PRISMA-SHELL-2026-11-16-01 — Confirmació fiscal PACK/GRUP amb disseny PrisMa del CURS
 
 **ACORDADA per la responsable en comparar les captures:** la pantalla de resum de dades fiscals del PACK no ha de semblar una pàgina externa a PrisMa. La plantilla compartida de receptor PACK/GRUP reaprofita la capçalera, el footer, els passos, les targetes de revisió, la tipografia i els botons del CURS. Es conserva el pagament d'un únic destinatari fiscal per rebut, les inscripcions seleccionades i el POST/nonce immutable; **no** s'afegeix una edició insegura d'un rebut ja preparat ni es modifica Redsys/SIF/AEAT. [Decisió, codi i proves](DEC-UC088-PAY-PRISMA-SHELL-2026-11-16-01.md). **Documentat i implementat en branca**, paritat i manifest controlats estàticament; validació PHP/HTTP/FTP de PAY-DEV pendent.
