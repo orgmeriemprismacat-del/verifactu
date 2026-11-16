@@ -866,7 +866,11 @@ class PagamentGrupAutomatic {
    * @return Mostra la pàgina de confirmació d'una inscripció
    */
    public function mostrarPaginaConfirmacio() {
-      $correu = $this->obtenirCorreu()->obtenirText();
+      // The confirmation page is also reachable before payment OTP: never
+      // show an academic, responsible-person or Secretary payer address.
+      $correu = getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+         ? 'autoritzada per al pagament'
+         : $this->obtenirCorreu()->obtenirText();
       $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
       $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
       $faltaPagar = $preuAPagar - $preuPagat;
