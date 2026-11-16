@@ -204,6 +204,30 @@ $assert($db->retired['BANK_EVIDENCE_SHA256']===str_repeat('a',64)
     'frozen bank journal is identified separately from manual no-callback retirement');
 $assert($service->reconcile($db,123,456)===false && $db->writes===3,
     'repeated retry cannot retire or reissue the same refused order twice');
+// A previous, independently confirmed instalment is NOT a charge against
+// the DENIED bank order. The original commercial event explicitly includes
+// PAID_BEFORE:5000 and its attempted receipt is only the remaining 100.00.
+$db=new FinalRefusalTxnDb();
+$previousSnapshot=json_decode($db->intent['SNAPSHOT_JSON'],true,512,JSON_THROW_ON_ERROR);
+$previousSnapshot['inscription']['A_PAGAR']='150.00';
+$previousSnapshot['inscription']['PAGAMENT']='50.00';
+$previousSnapshot['payment']['paid_before']='50.00';
+$previousSnapshot['payment']['requested_amount']='100.00';
+$db->intent['SNAPSHOT_JSON']=json_encode($previousSnapshot,JSON_THROW_ON_ERROR);
+$db->operation['SOURCE_ID']='ID_INSC:456|IDPAG:123|PAID_BEFORE:5000';
+$db->operation['IDEMPOTENCY_KEY']='UC014|CURS_PAYMENT|ID_INSC:456|IDPAG:123|PAID_BEFORE:5000';
+// The unrelated successful DS_ORDER is not returned by the SQL's rival
+// predicate; only a different unresolved or unconfirmed order is a rival.
+$db->rivals=[];
+$assert($service->reconcile($db,123,456)===true
+    && $db->operation['STATUS']==='READY_FOR_PAYMENT'
+    && $db->intent['STATUS']==='CANCELLED',
+    'a prior CONFIRMED 50.00 installment does not block retirement of the DENIED 100.00 attempt');
+$assert($previousSnapshot['inscription']['A_PAGAR']==='150.00'
+    && $previousSnapshot['inscription']['PAGAMENT']==='50.00'
+    && $db->retired['SOURCE_ID']==='456'
+    && $db->retired['SNAPSHOT_SHA256']===hash('sha256',$db->intent['SNAPSHOT_JSON']),
+    'the unpaid final 100.00 retains frozen prior-paid balance and immutable bank evidence');
 $db=new FinalRefusalTxnDb();$db->notification[0]['SIGNATURE_VALID']=0;
 $mustReject(static fn()=>$service->reconcile($db,123,456),'unsigned bank refusal never reopens commercial operation');
 $assert($db->writes===0 && $db->intent['STATUS']==='PENDING' && $db->retired===null,
@@ -224,4 +248,4 @@ putenv('SIF_ENV=production');
 $db=new FinalRefusalTxnDb();
 $assert($service->reconcile($db,123,456)===false && $db->writes===0,
     'PRE/PROD remain unchanged and cannot automatically reopen a bank order');
-echo "UC014 atomic refused bank recovery {$count}/13 PASS (synthetic PDO)\n";
+echo "UC014 atomic refused bank recovery {$count}/15 PASS (synthetic PDO)\n";
