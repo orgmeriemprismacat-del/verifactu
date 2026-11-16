@@ -31,7 +31,7 @@ final class FinalRefusalTxnDb extends \PDO
         $uuid = '11111111-2222-4333-8444-555555555555';
         $operation = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
         $snapshot = json_encode([
-            'inscription' => ['ID' => 456],
+            'inscription' => ['ID' => 456, 'CURS' => 'CODE_FROZEN'],
             'payment' => ['idpag' => 123],
             'operation' => ['uuid' => $operation],
         ], JSON_THROW_ON_ERROR);
@@ -46,7 +46,10 @@ final class FinalRefusalTxnDb extends \PDO
             'UUID_OPERATION' => $operation, 'UUID_INTENT' => $uuid,
             'STATUS' => 'INTENT_CREATED', 'UUID_FACTURA' => null,
             'UUID_PAYMENT' => null, 'SOURCE_TYPE' => 'CURS_PAYMENT',
-            'PRODUCT_TYPE' => 'CURS', 'CLASSIFICATION' => 'BILLABLE',
+            'PRODUCT_TYPE' => 'CURS', 'PRODUCT_CODE' => 'CODE_FROZEN',
+            'CLASSIFICATION' => 'BILLABLE', 'CURRENCY' => 'EUR',
+            'NET_AMOUNT' => '100.00',
+            'SOURCE_ID' => 'ID_INSC:456|IDPAG:123|PAID_BEFORE:0',
             'IDEMPOTENCY_KEY' => 'UC014|CURS_PAYMENT|ID_INSC:456|IDPAG:123|PAID_BEFORE:0',
         ];
         $this->notification = [[
@@ -85,6 +88,7 @@ final class FinalRefusalTxnDb extends \PDO
         elseif (str_starts_with($norm, 'SELECT SOURCE_ID FROM enrollment_payment_flow_lock')) $kind='enrollment';
         elseif (str_starts_with($norm, 'SELECT * FROM redsys_payment_intent')) $kind='intent';
         elseif (str_starts_with($norm, 'SELECT * FROM commercial_operation')) $kind='operation';
+        elseif (str_starts_with($norm, 'SELECT UUID_OPERATION FROM commercial_operation')) $kind='owners';
         elseif (str_starts_with($norm, 'SELECT i.UUID_INTENT')) $kind='rivals';
         elseif (str_contains($norm, 'FROM redsys_notifications n')) $kind='notification';
         elseif (str_contains($norm, 'FROM redsys_signed_callback_evidence e')) $kind='journal';
@@ -96,7 +100,7 @@ final class FinalRefusalTxnDb extends \PDO
         elseif (str_starts_with($norm, 'UPDATE redsys_payment_intent SET STATUS')) $kind='cancel';
         elseif (str_starts_with($norm, 'UPDATE commercial_operation SET UUID_INTENT')) $kind='reopen';
         else throw new \LogicException('Unexpected synthetic SQL ' . $norm);
-        if (in_array($kind, ['intent','operation','notification','journal','enrollment','rivals'], true)
+        if (in_array($kind, ['intent','operation','notification','journal','enrollment','rivals','owners'], true)
             && !str_contains($norm, 'FOR UPDATE')) {
             throw new \LogicException('Critical bank source read not locked');
         }
@@ -124,6 +128,7 @@ final class FinalRefusalTxnStmt extends \PDOStatement
             'enrollment' => [['456']],
             'intent' => [$d->intent],
             'operation' => [$d->operation],
+            'owners' => [['UUID_OPERATION' => $d->operation['UUID_OPERATION']]],
             'rivals' => $d->rivals,
             'notification' => $d->notification,
             'journal' => $d->journal,
