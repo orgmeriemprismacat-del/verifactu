@@ -33,8 +33,8 @@ $checks = [
         && str_contains($page, 'INSERT INTO access_manager_audit')
         && str_contains($page, '$db->commit();') && str_contains($page, '$db->rollback();'),
     'ALL THREE ACTIONS' => str_contains($page, "'apartat_permissions'")
-        && str_contains($page, "if ($action === 'roles')")
-        && str_contains($page, "if (!$passwordResetEnabled)"),
+        && str_contains($page, "if (\$action === 'roles')")
+        && str_contains($page, "if (!\$passwordResetEnabled)"),
     'RESET FLAG SEPARATE' => str_contains($page, "getenv('INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED') === '1'"),
     'TECHNICAL ACCOUNTS PROTECTED' => str_contains($policy, "['77922662', 'meriem_developer']"),
     'PRIVATE RUNTIME ALLOWLIST' => str_contains($runtime, "'INTRANET_ACCESS_MANAGER_DB_DSN'"),
