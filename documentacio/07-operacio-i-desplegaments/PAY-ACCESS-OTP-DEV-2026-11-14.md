@@ -82,7 +82,7 @@ No copiar secrets a `web/public` ni reutilitzar la clau OTP com a HMAC del check
 ## 4. Revisió de codi i paquet FTP
 
 1. Reconciliar la branca OTP amb `main` actual. La branca funcional observada tenia una diferència gran respecte de `main`; no sobreescriure millores de retorn, correus, factures, cookies ni altres canals.
-2. Comparar amb la PR [#1765] **ja fusionada a `main`, sense prova de FTP/E2E conjunta**(https://github.com/orgmeriemprismacat-del/verifactu/pull/1765) (solució HTTP 431) perquè utilitza cookie `PRISMA_PAY_BROWSER_ACCESS`, distinta de `PRISMA_PAY_ACCESS` d'OTP. No afirmar compatibilitat només perquè les cookies tenen noms diferents.
+2. Comparar amb la PR [#1765] **ja fusionada a `main`, sense prova de FTP/E2E conjunta**(https://github.com/orgmeriemprismacat-del/verifactu/pull/1765) (solució HTTP 431) perquè conserva cookies per vista `pay_access_<endpoint_hash>_<view>`, que expiren en el primer AJAX, i **no** utilitza `PRISMA_PAY_BROWSER_ACCESS`; la sessió OTP continua sent `PRISMA_PAY_ACCESS`. No afirmar compatibilitat només perquè les cookies tenen noms diferents.
 3. Confirmar que el manifest `sif/config/pay-domain-deployment.json`, el builder selectiu `sif/scripts/build-web-pay-ftp.cjs` i el mirror privat de checkout inclouen els mateixos fitxers revisats i tots els hashes correctes.
 4. Revisar `php -l` dels PHP modificats, `node --check` dels JS i la suite `sif/tests/payment_access_otp_policy_no_db.php` **després** de reconciliar. A Comvive sense SSH, no dependre de suposats comandaments CLI disponibles; preparar validació per FTP/navegador o evidència de l'entorn permès.
 5. Validar que els fitxers de privacitat, CSP, `.htaccess` i rutes amb `Origin`/host esperats continuen donant 403 en bypass; confirmar els permisos d'Intranet en l'API signada.
@@ -148,7 +148,7 @@ En publicar per FTP, **no oblidar** els dos CSS de `web/public/css1619773569/`, 
 | OTP no apareix al navegador | Flag i `SIF_ENV`, paritat WEB/PAY i cache JS | No obrir endpoint de dades fiscals com a workaround |
 | Resposta 403 a fiscalitat | Cookie de sessió, token, origin, contacte vigent, exp i revocació | Tornar a verificar per circuit normal; no desactivar guard |
 | No arriba codi a QA | Perfil `WEB.params/autentificacioPagament`, SMTP efectiu i `SIF_DEV_SMTP_TEST_RECIPIENT` | Diferenciar resultat incert de reintent; no enviar a persones reals |
-| Error 431 / cookies grans | PR #1765, rutes `/checkout-data/`, cookies antigues i vistes en pestanyes | Provar neteja/transport sense perdre control de pagaments ni fer doble càrrec |
+| Error 431 / cookies grans | PR #1765, rutes `/ajax/` originals, cookies `pay_access_*` antigues i vistes en pestanyes | Provar neteja/transport sense perdre control de pagaments ni fer doble càrrec |
 | Contacte alternatiu canviat, sessió antiga | Historial ACTIVE/REVOKED i challenge/verified_until | Fail-closed, nova verificació; conservar auditoria |
 | Cobrament incert en retorn | Consultar estat canònic del SIF i `DS_ORDER` abans de reiniciar el checkout | **No pagar de nou** fins a confirmar l'estat; no tocar fiscalització |
 
