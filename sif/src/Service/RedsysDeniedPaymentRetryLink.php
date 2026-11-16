@@ -42,7 +42,10 @@ final class RedsysDeniedPaymentRetryLink
         $key = $this->paymentKey($web);
         // A rotated WEB payment key must invalidate this worker-local
         // capability before the postclaim body equality check can pass.
-        $cacheKey = strtoupper($notificationUuid) . '|' . $type . '|' . $idpag
+        // The original emails to Resguard and buyer were copies of one
+        // immutable bank-refusal message. Share one retry capability per
+        // payment order, never per recipient. Postclaim render stays stable.
+        $cacheKey = $type . '|' . $idpag
             . '|' . (string) ($bank['DS_ORDER'] ?? '')
             . '|' . hash('sha256', $key);
         if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
