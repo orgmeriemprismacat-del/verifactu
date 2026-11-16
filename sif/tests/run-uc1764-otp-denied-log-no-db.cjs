@@ -24,8 +24,10 @@ assert.ok(pay.includes('UC1764_OTP_FAILED trace='), 'existing 503 diagnostics re
 assert.ok(pay.includes("header('X-Prisma-Payment-Access-Trace: ' . $trace)"),
   'opaque reference remains available in browser diagnostics');
 assert.ok(pay.includes("'error' => 'ACCESS_UNAVAILABLE'"), 'public response stays generic');
-assert.doesNotMatch(denialBlock, /error_log\\([^;]*\\$error->getMessage\\(/s,
-  'never log raw exception messages');
-assert.doesNotMatch(denialBlock, /error_log\\([^;]*\\$_(?:POST|COOKIE|SERVER)/s,
-  'never log request credentials, cookies or headers');
+const logStart = denialBlock.indexOf("error_log('UC1764_OTP_DENIED trace='");
+const logStatement = denialBlock.slice(logStart, denialBlock.indexOf(');', logStart) + 2);
+assert.ok(logStart >= 0 && logStatement.includes('. $trace'), 'log uses opaque trace');
+for (const forbidden of ['$error->getMessage()', '$_POST', '$_COOKIE', '$_SERVER', '$token', '$contact']) {
+  assert.ok(!logStatement.includes(forbidden), 'private log must not expose ' + forbidden);
+}
 console.log('UC-1764 OTP 403/409 safe diagnostic contract: PASS (static only)');
