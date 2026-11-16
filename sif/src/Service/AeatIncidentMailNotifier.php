@@ -304,7 +304,7 @@ final class AeatIncidentMailNotifier
                  SELECT MAX(last_action.ID) FROM sif_incident_action last_action
                  WHERE last_action.INCIDENT_ID = a.INCIDENT_ID
                    AND last_action.ACTION_TYPE IN ('RESOLVE', 'DISMISS', 'REOPEN')
-               )
+               )"
         );
         if (!$stmt instanceof \PDOStatement || !$stmt->execute([$uuid])) {
             throw new \RuntimeException('AEAT resolution lookup failed');
