@@ -106,7 +106,7 @@ $reject(static fn () => $verify->verify($db, $intent),
     'intermediate 3DS status cannot be marked unpaid');
 // Final non-0101..0299 refusals must be accepted ONLY when the same signed
 // payload hash/amount/code is confirmed in the immutable bank journal.
-foreach (['9094', '9671', '9672', '9673', '9675', '9676', '9677', '9885'] as $code) {
+foreach (['9915', '9094', '9671', '9672', '9673', '9675', '9676', '9677', '9885'] as $code) {
     $db->notification[0]['RESPONSE_CODE'] = $code;
     $db->evidence[0]['RESPONSE_CODE'] = $code;
     $verified = $verify->verify($db, $intent);
