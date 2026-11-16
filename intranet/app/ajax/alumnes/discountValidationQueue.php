@@ -65,9 +65,32 @@ try {
     echo json_encode(['ok' => true, 'result' => $result] + $availability,
         JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 } catch (Throwable $error) {
-    $status = (int) $error->getCode();
-    http_response_code(in_array($status, [401,403,409,422,503], true) ? $status : 503);
-    echo '{"ok":false,"code":"DISCOUNT_QUEUE_UNAVAILABLE"}';
+    // A failed recovery read must never discard a browser retry memo or
+    // reveal SQL, personal data or runtime secrets in the AJAX response.
+    $rawStatus = (int) $error->getCode();
+    $status = in_array($rawStatus, [401,403,409,422,503], true) ? $rawStatus : 503;
+    $reason = $error instanceof RuntimeException
+        && preg_match('/^DISCOUNT_QUEUE_[A-Z_]+$/D', $error->getMessage()) === 1
+            ? $error->getMessage() : 'UNCLASSIFIED';
+    $publicCode = match ($status) {
+        401 => 'DISCOUNT_QUEUE_SESSION_REQUIRED',
+        403 => 'DISCOUNT_QUEUE_ACCESS_DENIED',
+        409 => 'DISCOUNT_QUEUE_ENTRY_UNAVAILABLE',
+        422 => 'DISCOUNT_QUEUE_INVALID_REQUEST',
+        default => 'DISCOUNT_QUEUE_UNAVAILABLE',
+    };
+    $reference = bin2hex(random_bytes(8));
+    $action = in_array($_POST['action'] ?? null, ['pending', 'detail'], true) ? $_POST['action'] : 'invalid';
+    $kind = in_array($_POST['kind'] ?? null, ['discounts', 'novices'], true) ? $_POST['kind'] : 'invalid';
+    $dbCode = $error instanceof mysqli_sql_exception ? (string) $error->getCode() : '-';
+    $dbState = $error instanceof mysqli_sql_exception ? $error->getSqlState() : '-';
+    error_log('INTRA_DISCOUNT_QUEUE_FAILURE ref=' . $reference
+        . ' action=' . $action . ' kind=' . $kind . ' status=' . $status
+        . ' reason=' . $reason . ' class=' . get_class($error)
+        . ' db_errno=' . $dbCode . ' db_sqlstate=' . $dbState);
+    http_response_code($status);
+    echo json_encode(['ok' => false, 'code' => $publicCode, 'ref' => $reference],
+        JSON_THROW_ON_ERROR);
 } finally {
     if ($web !== null) {
         try { $web->desconectarBD(); } catch (Throwable $ignored) {}
