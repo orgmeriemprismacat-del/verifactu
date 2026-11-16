@@ -60,7 +60,10 @@ final class GroupedPaymentAccessIdentity
         );
         $stmt->execute([$idpag]);
         $all = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        if (count($all) < 2 || count($all) > 2000) {
+        // A GRUP with one member is valid in existing checkout. PACK needs
+        // at least two course enrollments; never relax its own scope rule.
+        $minMembers = $source === 'PACK' ? 2 : 1;
+        if (count($all) < $minMembers || count($all) > 2000) {
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
         }
         $active = []; $members = [];
@@ -79,7 +82,7 @@ final class GroupedPaymentAccessIdentity
                     (string)$row['A_PAGAR'], (string)$row['PAGAMENT']];
             }
         }
-        if (count($active) < 2) throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
+        if (count($active) < $minMembers) throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
         $anchor = (int)$active[0]['ID'];
         $baseHash = hash('sha256', $source . '|' . $idpag . '|'
             . json_encode($members, JSON_THROW_ON_ERROR));
