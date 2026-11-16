@@ -33,4 +33,4 @@ A `web_dev` hi ha **3 rebuts de GRUP** amb `IDPAG=2000067`, creats el 16/11/2026
 - Fitxers WEB que cal sincronitzar: `web/public/ajax/enviaDades_DescompteGrup.php`, `web/public/js1619773569/mostrarDescompteGrup.min.js`, `web/public/pagina_descompte_grup.php` (versió de caché).
 - Pendent: `php -l`, proves natives Node i verificació HTTP amb `WEB-DEV` sense repetir cap alta incerta. Aquesta PR **no fa FTP, SQL, SMTP, SIF, Redsys ni AEAT**.
 
-[Runbook WEB-DEV](../../../documentacio/07-operacio-i-desplegaments/WEB-DEV-GRUP-503-2026-11-14.md).
+[Runbook WEB-DEV](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-GRUP-503-2026-11-14.md).
