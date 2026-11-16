@@ -94,8 +94,10 @@ try {
         // Collect malformed values without reflecting or rejecting them here:
         // the session boundary must authenticate and revoke prior consent first.
         $confirmationInputValid = $phase === '1';
-        $fiscalChoice = $_POST['billing_source_choice'] ?? null;
-        if (!is_string($fiscalChoice) || strlen($fiscalChoice) > 100) {
+        $rawFiscalChoice = $_POST['billing_source_choice'] ?? null;
+        $fiscalChoice = is_string($rawFiscalChoice) && strlen($rawFiscalChoice) <= 100
+            ? $rawFiscalChoice : null;
+        if ($fiscalChoice === null) {
             $confirmationInputValid = false;
         }
         $input = [];
