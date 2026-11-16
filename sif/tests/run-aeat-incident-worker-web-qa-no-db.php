@@ -172,6 +172,27 @@ PHP
         && str_contains($error, 'phase=CONFIG_BOOTSTRAP'),
         'PRE retains generic SMTP release gate and records block');
 
+    $json = (string) file_get_contents($tmp . '/private/logs/aeat-incident-mail-last.json');
+    $check(!str_contains($json, 'qa@example.test')
+        && !str_contains($json, 'secretaria@example.test')
+        && !str_contains($json, 'synthetic')
+        && !str_contains($json, 'fake-web'),
+        'the private JSON never stores SMTP accounts, secrets or raw DB details');
+
+    // Fail before even creating SIF/SMTP clients; the reporter is already armed.
+    $configFile = $tmp . '/config/sif.php';
+    $normalConfig = (string) file_get_contents($configFile);
+    file_put_contents($configFile, '<?php throw new \RuntimeException("SECRET_CONFIG_FAILURE");');
+    [$exit, $result] = $run([]);
+    $check($exit === 1
+        && ($result['worker_result']['stage'] ?? null) === 'CONFIG_BOOTSTRAP'
+        && ($result['error_code'] ?? null) === 'CONFIG_BOOTSTRAP_FAILED'
+        && ($result['smtp_sent'] ?? null) === 0
+        && !str_contains((string) file_get_contents($tmp . '/private/logs/aeat-incident-mail-last.json'),
+            'SECRET_CONFIG_FAILURE'),
+        'configuration bootstrap errors are reported privately without leaking exceptions');
+    file_put_contents($configFile, $normalConfig);
+
     [$exit, $result] = $run(['AEAT_STUB_SCENARIO' => 'idle']);
     $check($exit === 0 && ($result['status'] ?? null) === 'IDLE_NO_EMAIL'
         && ($result['smtp_sent'] ?? null) === 0
