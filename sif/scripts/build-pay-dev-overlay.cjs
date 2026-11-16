@@ -68,6 +68,31 @@ if (undeclaredRuntime.length) {
     throw new Error('FTP manifest missing SIF runtime: ' + undeclaredRuntime.join(', '));
 }
 
+// Mandatory offline syntax gate for EVERY SIF PHP file in the FTP inventory.
+// Stop before creating/copying any transfer package. A missing PHP executable
+// is a blocked release, not a reason to skip the check.
+const sifPhpFiles = manifest.sifFiles.filter(file => file.endsWith('.php'))
+    .map(file => 'sif/' + file);
+const syntaxGate = spawnSync(process.env.PHP_BINARY || 'php', [
+    path.join(root, 'sif/tools/validate-release-php-syntax.php'),
+], {
+    cwd:root, input:JSON.stringify(sifPhpFiles), encoding:'utf8',
+    windowsHide:true, maxBuffer:1024*1024,
+});
+if (syntaxGate.error || syntaxGate.status !== 0) {
+    const stderr = (syntaxGate.stderr || '').trim();
+    // Only validator-generated fixed codes and safe repository paths escape.
+    const safe = /^(PAY_DEV_PHP_(?:SYNTAX_INVALID|SOURCE_UNAVAILABLE|SOURCE_UNREADABLE) sif\\/[A-Za-z0-9_.\\/-]+|PAY_DEV_PHP_SYNTAX_GATE_FAILED)$/.test(stderr)
+        ? stderr : 'PAY_DEV_PHP_SYNTAX_GATE_UNAVAILABLE';
+    throw new Error('PAY-DEV bundle blocked by PHP syntax validation: ' + safe);
+}
+let syntaxReport;
+try { syntaxReport = JSON.parse(syntaxGate.stdout); }
+catch { throw new Error('PAY-DEV bundle blocked by invalid PHP syntax gate result'); }
+if (syntaxReport.ok !== true || syntaxReport.checked !== sifPhpFiles.length) {
+    throw new Error('PAY-DEV bundle blocked: incomplete PHP syntax validation');
+}
+
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
 // This gate describes source-literal resources only. Dynamic/CMS resources and
 // hosting readiness remain independent, even when every literal is present.
