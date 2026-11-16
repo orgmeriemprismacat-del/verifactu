@@ -30,6 +30,62 @@ final class ConfirmedPaymentExtraMail
         return [self::GESTIO, self::SECRETARIA, self::CONTACT];
     }
 
+    /**
+     * Optional additional mail must NEVER roll back an already approved bank
+     * payment. Stage all supplemental roles atomically in a SAVEPOINT, then
+     * let the fiscal transaction commit even if the notice data needs review.
+     * On an uncertain SAVEPOINT rollback, fail closed: transaction integrity
+     * is more important than an apparently successful checkout.
+     */
+    public function enqueueSafely(
+        PDO $db,
+        string $source,
+        string $dsOrder,
+        array $snapshot,
+        array $settled,
+        bool $recipientScoped = false
+    ): array {
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED') !== '1'
+            || ($settled['idempotency_reused'] ?? null) !== false) {
+            return [];
+        }
+        if (!$db->inTransaction()) {
+            error_log('UC058_EXTRA_NOTICE_SKIPPED_NO_TRANSACTION');
+            return [];
+        }
+        $savepoint = 'uc058_positive_extra';
+        $started = false;
+        try {
+            if ($db->exec('SAVEPOINT ' . $savepoint) === false) {
+                throw new \RuntimeException('Cannot set optional mail savepoint');
+            }
+            $started = true;
+            $messages = $this->enqueue($db, $source, $dsOrder, $snapshot, $settled, $recipientScoped);
+            if ($db->exec('RELEASE SAVEPOINT ' . $savepoint) === false) {
+                throw new \RuntimeException('Cannot release optional mail savepoint');
+            }
+            return $messages;
+        } catch (\Throwable $error) {
+            if ($started) {
+                try {
+                    if ($db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint) === false
+                        || $db->exec('RELEASE SAVEPOINT ' . $savepoint) === false) {
+                        throw new \RuntimeException('Optional mail savepoint recovery failed');
+                    }
+                } catch (\Throwable) {
+                    // Never continue an economic transaction whose rollback
+                    // of supplemental rows cannot be confirmed.
+                    throw new \RuntimeException('UC058_EXTRA_NOTICE_TRANSACTION_UNCERTAIN');
+                }
+            }
+            // An SMTP problem cannot arise here: only DB staging occurs.
+            // No exception message, addresses, DS_ORDER or snapshot in logs.
+            error_log('UC058_EXTRA_NOTICE_STAGING_REVIEW ' . get_class($error));
+            return [];
+        }
+    }
+
     public function enqueue(
         PDO $db,
         string $source,
