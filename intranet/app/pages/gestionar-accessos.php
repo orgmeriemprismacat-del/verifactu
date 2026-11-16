@@ -13,9 +13,11 @@ require_once dirname(__DIR__) . '/SifAuthenticatedActor.php';
 require_once dirname(__DIR__) . '/IntranetRuntimeEnvironment.php';
 
 function accessManagerError(int $status): never {
-    http_response_code($status);
-    header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
-    exit('Accés no autoritzat o funcionalitat no disponible.');
+    // Reuse the safe INTRA DEV login error view; never disclose private
+    // authorization details or alter the session/ACL outcome.
+    require_once dirname(__DIR__) . '/IntranetErrorPage.php';
+    IntranetErrorPage::render($status, 'access-manager');
+    exit;
 }
 function accessManagerEsc(string $value): string {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -28,21 +30,40 @@ function accessManagerWriteEnabled(): bool {
     return getenv('INTRANET_ACCESS_MANAGER_ENABLED') === '1'
         && getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1';
 }
+
+/** Dedicated least-privilege writer settings from the private DEV runtime. */
+function accessManagerWriterSettings(): ?array {
+    $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
+    $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
+    $pass = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_PASSWORD') ?: '');
+    if (!preg_match('/^mysql:host=([^;]+);port=([0-9]+);dbname=intra_dev;charset=utf8mb4$/D', $dsn, $matches)
+        || $user === '' || $pass === '' || (int)$matches[2] < 1 || (int)$matches[2] > 65535) {
+        return null;
+    }
+    return ['host' => $matches[1], 'port' => (int)$matches[2], 'user' => $user, 'password' => $pass];
+}
+
 function accessManagerDb(): mysqli {
     $db = null;
+    $stage = 'START';
     try {
-        if (accessManagerWriteEnabled()) {
+        // A GET remains a read-only view even when mutations are configured.
+        // Never require writer credentials just to open an authorized screen.
+        // A POST cannot touch the writer unless both independent switches are on.
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && accessManagerWriteEnabled()) {
+            $stage = 'WRITER_CONFIGURATION';
             // A dedicated writer with a verified target is required for mutations.
-            $dsn = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_DSN') ?: '');
-            $user = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_USER') ?: '');
-            $pass = (string)(getenv('INTRANET_ACCESS_MANAGER_DB_PASSWORD') ?: '');
-            if (!preg_match('/^mysql:host=([^;]+);port=([0-9]+);dbname=intra_dev;charset=utf8mb4$/D', $dsn, $matches)
-                || $user === '' || $pass === '' || (int)$matches[2] < 1 || (int)$matches[2] > 65535) {
+            $writer = accessManagerWriterSettings();
+            if ($writer === null) {
                 throw new RuntimeException('Connexió d’escriptura no configurada', 503);
             }
-            $db = new mysqli($matches[1], $user, $pass, 'intra_dev', (int)$matches[2]);
-            $db->set_charset('utf8mb4');
+            $stage = 'WRITER_CONNECTION';
+            $db = new mysqli($writer['host'], $writer['user'], $writer['password'], 'intra_dev', $writer['port']);
+            if (!$db->set_charset('utf8mb4')) {
+                throw new RuntimeException('Connexió d’escriptura no disponible', 503);
+            }
         } else {
+            $stage = 'READER_CONNECTION';
             // Use the already configured intranet read channel while every POST
             // is denied by the separate WRITE_ENABLED flag.
             require_once dirname(__DIR__) . '/ConnexioIntranet.php';
@@ -55,11 +76,13 @@ function accessManagerDb(): mysqli {
             // Server-side defense in depth, not only disabled HTML controls.
             $db->query('SET SESSION TRANSACTION READ ONLY');
         }
+        $stage = 'PRIVATE_SCOPE';
         $scopePath = dirname(__DIR__, 2) . '/private/config/intra-dev-access.json';
         if (is_link($scopePath) || !is_file($scopePath)) {
             throw new RuntimeException('Configuració privada no disponible', 503);
         }
         $scope = json_decode((string) file_get_contents($scopePath), true, 32, JSON_THROW_ON_ERROR);
+        $stage = 'DATABASE_IDENTITY';
         $identity = $db->query('SELECT DATABASE(), @@server_uuid');
         $row = $identity->fetch_row();
         $identity->free();
@@ -70,6 +93,8 @@ function accessManagerDb(): mysqli {
         }
         return $db;
     } catch (Throwable $error) {
+        // Diagnostic code only; no DSN, user, password, UUID or SQL exception text.
+        error_log('INTRA_ACCESS_MANAGER_DB_FAILED stage=' . $stage . ' class=' . get_class($error));
         if ($db instanceof mysqli) {
             $db->close();
         }
@@ -144,13 +169,17 @@ if (!IntranetAccessManagerPolicy::isOwner($actor)) {
 }
 
 // SUPERADMIN is stored as a numeric role ID in usuaris.ROLS.
+$authStage = 'DATABASE';
 try {
     $db = accessManagerDb();
     // Authorize against the single actual ACL row during the route migration.
     // Never grant permission merely because a URL alias matches.
+    $authStage = 'PROTECTED_ROUTE';
     $aclRoute = IntranetAccessManagerRoute::databaseUrl($db);
     require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
+    $authStage = 'ACL_READ';
     LegacyInvoiceReadAuthorization::assertCanView($user, $aclRoute);
+    $authStage = 'SUPERADMIN_ROLE_LOOKUP';
     $stmt = $db->prepare('SELECT ID FROM rols WHERE UPPER(ROL) = ?');
     $requiredName = IntranetAccessManagerPolicy::ROLE;
     $stmt->bind_param('s', $requiredName);
@@ -164,8 +193,10 @@ try {
     $stmt->close();
     $superadminRoleId = (int)$superadminRoleId;
     if (!IntranetAccessManagerPolicy::allowed($actor, $roles, $superadminRoleId)) {
+        error_log('INTRA_ACCESS_MANAGER_SUPERADMIN_ROLE_DENIED');
         accessManagerError(403);
     }
+    $authStage = 'ROLE_CATALOG';
     $allowedLabels = [];
     $roleQuery = $db->query('SELECT ID, ROL FROM rols ORDER BY ID');
     while ($row = $roleQuery->fetch_assoc()) {
@@ -182,7 +213,23 @@ try {
     }
     $allowed = array_map('strval', array_keys($allowedLabels));
 } catch (Throwable $exception) {
-    error_log('Intranet access manager authorization/role lookup failed: ' . get_class($exception));
+    // Translate only known static exception messages. Never log raw SQL,
+    // credentials, database UUIDs or arbitrary third-party exception messages.
+    $knownCauses = [
+        'Apartat SUPERADMIN absent o duplicat' => 'PROTECTED_ROUTE_NOT_UNIQUE',
+        'Ruta SUPERADMIN no vàlida' => 'PROTECTED_ROUTE_INVALID',
+        'Role mapping unavailable' => 'SUPERADMIN_MAPPING_NOT_UNIQUE',
+        'No assignable roles found' => 'ROLE_CATALOG_EMPTY',
+        'Destinació BD no verificada' => 'DATABASE_IDENTITY_NOT_VERIFIED',
+        'Configuració privada no disponible' => 'PRIVATE_SCOPE_UNAVAILABLE',
+        'Connexió d’escriptura no configurada' => 'WRITER_NOT_CONFIGURED',
+        'Connexió de consulta no disponible' => 'READER_UNAVAILABLE',
+        'Política de visualització absent o ambigua' => 'VIEW_ACL_NOT_UNIQUE',
+        'No tens permisos per consultar factures' => 'VIEW_ACL_DENIED',
+    ];
+    $reason = $knownCauses[$exception->getMessage()] ?? 'UNCLASSIFIED';
+    error_log('INTRA_ACCESS_MANAGER_AUTH_FAILED stage=' . $authStage
+        . ' reason=' . $reason . ' class=' . get_class($exception));
     $status = (int)$exception->getCode();
     accessManagerError(in_array($status, [401, 403], true) ? $status : 503);
 }
@@ -209,13 +256,15 @@ if (!isset($_SESSION['csrf_access_manager'])
 $csrf = $_SESSION['csrf_access_manager'];
 $message = '';
 $oneTimePassword = '';
-$writeEnabled = accessManagerWriteEnabled();
+$writeEnabled = accessManagerWriteEnabled() && accessManagerWriterSettings() !== null;
 $passwordResetEnabled = $writeEnabled
     && getenv('INTRANET_ACCESS_MANAGER_PASSWORD_RESET_ENABLED') === '1';
 $users = [];
 $apartats = [];
+$mutationStage = 'READ';
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $mutationStage = 'INPUT';
         $token = $_POST['csrf'] ?? null;
         if (!is_string($token) || !hash_equals($csrf, $token)) {
             accessManagerError(403);
@@ -229,6 +278,7 @@ try {
             ['roles','reset_password','apartat_permissions'], true)) {
             accessManagerError(403);
         }
+        $mutationStage = 'TRANSACTION';
         $db->begin_transaction();
         try {
             $beforeValue = null;
@@ -355,6 +405,7 @@ try {
                     $message = 'Contrasenya nova generada. Copia-la ara; no es tornarà a mostrar.';
                 }
             }
+            $mutationStage = 'AUDIT';
             $stmt = $db->prepare('INSERT INTO access_manager_audit '
                 . '(actor, target_user, action_code, before_value, after_value) '
                 . 'VALUES (?, ?, ?, ?, ?)');
@@ -362,6 +413,7 @@ try {
             $stmt->execute();
             $stmt->close();
             $db->commit();
+            $mutationStage = 'RELOAD';
             $_SESSION['csrf_access_manager'] = bin2hex(random_bytes(32));
             $csrf = $_SESSION['csrf_access_manager'];
         } catch (Throwable $exception) {
@@ -377,7 +429,7 @@ try {
             $apartats[] = $entry;
         }
     }
-    $query = $db->query('SELECT USUARI, ROLS FROM usuaris ORDER BY USUARI LIMIT 200');
+    $query = $db->query('SELECT USUARI, ROLS FROM usuaris ORDER BY USUARI');
     while ($row = $query->fetch_assoc()) {
         if (!IntranetAccessManagerPolicy::protectedAccount((string)$row['USUARI'])) {
             $users[] = $row;
@@ -385,7 +437,7 @@ try {
     }
     $db->close();
 } catch (Throwable $exception) {
-    error_log('Intranet access manager unavailable: ' . get_class($exception));
+    error_log('INTRA_ACCESS_MANAGER_ACTION_FAILED stage=' . $mutationStage . ' class=' . get_class($exception));
     accessManagerError(503);
 }
 // All business and authorization checks above run before the first markup.
@@ -414,7 +466,7 @@ ob_start();
       <?php if (!$writeEnabled): ?>
         <p class="manager-state text-center mx-auto" role="status">
           <i class="material-icons" aria-hidden="true">visibility</i>
-          <span><strong>Mode de consulta.</strong> Les modificacions estan desactivades.</span>
+          <span><strong>Mode de consulta.</strong> Per desar cal habilitar les escriptures i configurar el compte SQL privat per a intra_dev.</span>
         </p>
       <?php endif; ?>
       <?php if ($message !== ''): ?>
