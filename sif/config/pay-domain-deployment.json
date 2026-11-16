@@ -603,6 +603,7 @@
     "src/Service/RedsysDeniedPaymentNoticePlanner.php",
     "src/Service/RedsysDeniedPaymentNoticeEvidence.php",
     "src/Service/RedsysDeniedPaymentNoticePolicy.php",
+    "src/Service/RedsysDeniedPaymentRetryLink.php",
     "src/Service/PaymentResguardCopyPolicy.php",
     "src/Service/PaymentAccessOtpService.php",
     "src/Service/OriginalPaymentMailTemplate.php",
