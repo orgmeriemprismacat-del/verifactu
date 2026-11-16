@@ -19,9 +19,9 @@ $pass = static function (string $label, callable $test) use (&$tests): void {
     ++$tests;
     echo 'PASS ' . $label . PHP_EOL;
 };
-$deny = static function (string $label, array $current) use (&$tests, $previous): void {
+$deny = static function (string $label, array $current, ?array $original = null) use (&$tests, $previous): void {
     try {
-        Guard::assertSameBilling($previous, $current);
+        Guard::assertSameBilling($original ?? $previous, $current);
     } catch (SifException $e) {
         if ($e->getCode() !== 409 || $e->getMessage() !== Guard::REVIEW_REASON) {
             throw $e;
@@ -60,6 +60,6 @@ $foreign = ['country'=>'FR', 'id_type'=>'03', 'id_country'=>'FR',
     'cp'=>'75001', 'city'=>'Paris', 'province'=>'Paris', 'email'=>'a@example.test'];
 $pass('foreign identifier same type and issuer', static fn () => Guard::assertSameBilling($foreign, $foreign));
 $foreignChanged = $foreign; $foreignChanged['id_country'] = 'DE';
-$deny('foreign document issuer changed', $foreignChanged);
+$deny('foreign document issuer changed', $foreignChanged, $foreign);
 
 echo "{$tests} billing continuity pure tests PASS" . PHP_EOL;
