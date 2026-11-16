@@ -12,6 +12,7 @@ final class PostPaymentCronResultRecorder
 {
     private const ROLES = [
         'AEAT_TEST' => 'postpayment-aeat-test-last.json',
+        'AEAT_INCIDENT_MAIL' => 'aeat-incident-mail-last.json',
         'AEAT_READINESS' => 'postpayment-aeat-readiness-last.json',
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
@@ -219,6 +220,117 @@ final class PostPaymentCronResultRecorder
                     }
                 }
                 $summary['worker_result']['mail'] = $mailCounts;
+            }
+            if ($role === 'AEAT_INCIDENT_MAIL') {
+                // The AEAT sender's "ok" only reports that its invocation
+                // completed. It does NOT mean SMTP accepted a message.
+                // Drop event IDs, notification UUIDs, addresses and raw errors.
+                $mode = ($payload['mode'] ?? null) === 'DRY_RUN' ? 'DRY_RUN'
+                    : (($payload['mode'] ?? null) === 'SMTP' ? 'SMTP' : 'UNKNOWN');
+                $summary['mode'] = $mode;
+                $planned = is_array($payload['plan'] ?? null)
+                    ? array_slice($payload['plan'], 0, 25) : [];
+                $resolved = is_array($payload['resolutions'] ?? null)
+                    ? array_slice($payload['resolutions'], 0, 25) : [];
+                $delivery = is_array($payload['delivery'] ?? null)
+                    ? array_slice($payload['delivery'], 0, 100) : [];
+                $counts = [
+                    'incidents_checked' => count($planned),
+                    'incidents_queued' => 0,
+                    'resolutions_checked' => count($resolved),
+                    'resolutions_queued' => 0,
+                    'notification_deliveries_checked' => count($delivery),
+                    'smtp_sent' => 0,
+                    'smtp_ambiguous' => 0,
+                    'smtp_accepted_unrecorded' => 0,
+                    'failed_pre_send' => 0,
+                    'review_required' => 0,
+                    'simulated_ready' => 0,
+                    'other_no_send' => 0,
+                ];
+                foreach ($planned as $item) {
+                    if (!is_array($item)) continue;
+                    if (($item['status'] ?? null) === 'QUEUED') {
+                        $counts['incidents_queued']++;
+                    } elseif (($item['status'] ?? null) === 'REVIEW_REQUIRED') {
+                        $counts['review_required']++;
+                    }
+                }
+                foreach ($resolved as $item) {
+                    if (!is_array($item)) continue;
+                    if (($item['status'] ?? null) === 'QUEUED') {
+                        $counts['resolutions_queued']++;
+                    } elseif (($item['status'] ?? null) === 'REVIEW_REQUIRED') {
+                        $counts['review_required']++;
+                    }
+                }
+                foreach ($delivery as $item) {
+                    if (!is_array($item)) continue;
+                    switch ($item['status'] ?? null) {
+                        case 'SENT':
+                            $counts['smtp_sent']++;
+                            break;
+                        case 'AMBIGUOUS_REVIEW':
+                            $counts['smtp_ambiguous']++;
+                            break;
+                        case 'ACCEPTED_UNRECORDED_REVIEW':
+                            $counts['smtp_accepted_unrecorded']++;
+                            break;
+                        case 'FAILED_PRE_SEND':
+                            $counts['failed_pre_send']++;
+                            break;
+                        case 'REVIEW_REQUIRED':
+                            $counts['review_required']++;
+                            break;
+                        case 'SIMULATED_READY':
+                            $counts['simulated_ready']++;
+                            break;
+                        default:
+                            $counts['other_no_send']++;
+                    }
+                }
+                $summary['worker_result']['mail'] = $counts;
+                $summary['smtp_sent'] = $counts['smtp_sent'];
+
+                $blocked = ($payload['status'] ?? null) === 'BLOCKED';
+                $disabled = $success && ($payload['status'] ?? null) === 'DISABLED';
+                $needsReview = $counts['review_required'] > 0
+                    || $counts['smtp_ambiguous'] > 0
+                    || $counts['smtp_accepted_unrecorded'] > 0
+                    || $counts['failed_pre_send'] > 0;
+                if ($blocked || !$success) {
+                    $summary['status'] = $needsReview ? 'REVIEW_REQUIRED' : 'BLOCKED_OR_FAILED';
+                    $summary['worker_result']['status'] = $needsReview ? 'REVIEW_REQUIRED'
+                        : ($blocked ? 'BLOCKED' : 'FAILED');
+                } elseif ($disabled) {
+                    $summary['status'] = 'DISABLED';
+                    $summary['worker_result']['status'] = 'DISABLED';
+                } elseif ($mode === 'DRY_RUN') {
+                    $summary['status'] = 'DRY_RUN';
+                    $summary['worker_result']['status'] = 'PREVIEW_ONLY';
+                } elseif ($counts['smtp_sent'] > 0) {
+                    $summary['status'] = 'SUCCEEDED';
+                    $summary['worker_result']['status'] = 'SMTP_ACCEPTED';
+                } elseif ($counts['incidents_checked'] === 0
+                    && $counts['resolutions_checked'] === 0
+                    && $counts['notification_deliveries_checked'] === 0) {
+                    $summary['status'] = 'IDLE_NO_EMAIL';
+                    $summary['worker_result']['status'] = 'NO_MAIL_WORK';
+                } else {
+                    // Do not call a clean cron run successful SMTP delivery
+                    // when no SMTP acknowledgement was recorded.
+                    $summary['status'] = 'NO_EMAIL_SENT';
+                    $summary['worker_result']['status'] = 'NO_SMTP_ACCEPTED';
+                }
+                if (!$success) {
+                    $code = $payload['reason'] ?? null;
+                    if (is_string($code)
+                        && preg_match('/^[A-Z][A-Z0-9_]{0,79}$/D', $code) === 1) {
+                        $summary['error_code'] = $code;
+                    } elseif (!is_array($data)) {
+                        $summary['error_code'] = 'NO_MACHINE_RESULT';
+                    }
+                }
             }
             if ($role === 'AEAT_TEST') {
                 // Distinguish a successful worker invocation from an accepted
