@@ -201,7 +201,6 @@ class Pack {
                      }
                   }
                   else {
-                     $connexio->closeStmt();
                      $this->estat=0;
                   }
                   $connexio->closeStmt();
