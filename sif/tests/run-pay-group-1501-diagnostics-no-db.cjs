@@ -84,4 +84,18 @@ check(release.files.find(x=>x.path==='Curs.php').sha256 ===
 check(canonical.includes("if (!$stmt)") &&
   canonical.includes("'GROUPED_PAYMENT_KEY_QUERY_UNAVAILABLE'"),
   'failed key mysqli prepare is safely classified');
+check(canonical.includes("'MYSQLI_STMT_ALREADY_CLOSED'") &&
+  canonical.includes("'mysqli_stmt object is already closed'"),
+  'already-closed mysqli statement has a fixed non-sensitive reason');
+check(canonical.includes("($frame['class'] ?? '') !== 'ConnexioBBDDSTMT'") &&
+  canonical.includes("($frame['function'] ?? '') !== 'closeStmt'"),
+  'source trace selects only legacy closeStmt frames');
+check(canonical.includes("in_array($callerName, $safeFiles, true)") &&
+  canonical.includes("callsite=") &&
+  canonical.includes("$callerName . ':' . $callerLine"),
+  'the failing closeStmt caller and its line are logged only if allowlisted');
+check(!canonical.includes("json_encode($e->getTrace()") &&
+  !canonical.includes("$frame['args']") &&
+  !canonical.includes('traceToString()'),
+  'diagnostic never logs stack arguments, stack dumps or raw exception text');
 console.log('PAY GRUP 1501 private diagnostic: '+checks+' PASS / 0 FAIL (no DB/HTTP)');
