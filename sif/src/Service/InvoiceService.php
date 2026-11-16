@@ -147,7 +147,7 @@ final class InvoiceService
                 );
             }
 
-            return $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit);
+            return $this->reuseInvoiceAfterDuplicateKey($exception, $payload, $beforeCommit);
         }
     }
 
@@ -195,7 +195,7 @@ final class InvoiceService
             if (!$this->isDuplicateKeyException($exception)) {
                 throw $exception;
             }
-            return $this->reuseInvoiceAfterDuplicateKey($payload, $beforeCommit, true);
+            return $this->reuseInvoiceAfterDuplicateKey($exception, $payload, $beforeCommit, true);
         }
     }
 
@@ -1012,14 +1012,17 @@ final class InvoiceService
         return $movementDate;
     }
 
-    private function reuseInvoiceAfterDuplicateKey(array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
+    private function reuseInvoiceAfterDuplicateKey(\PDOException $originalFailure, array $payload, ?callable $beforeCommit = null, bool $courseInstallment = false): array
     {
-        return $this->transactions->run(function (\PDO $db) use ($payload, $beforeCommit, $courseInstallment): array {
+        return $this->transactions->run(function (\PDO $db) use ($originalFailure, $payload, $beforeCommit, $courseInstallment): array {
             $existing = $this->invoices->findByIdempotencyKey($db, $payload['idempotency_key'], true);
 
             if ($existing === null) {
+                // A 1062 on a different unique index is not an idempotent invoice retry.
+                // Report the index without echoing its potentially sensitive duplicate value.
                 throw SifException::conflict(
-                    'Invoice uniqueness conflict could not be resolved as an idempotent retry'
+                    'Invoice SQL duplicate key is unrelated to its idempotency key: '
+                    . $this->duplicateKeyConstraintName($originalFailure)
                 );
             }
 
@@ -1426,7 +1429,20 @@ final class InvoiceService
 
     private function isDuplicateKeyException(\PDOException $exception): bool
     {
-        return (string) $exception->getCode() === '23000';
+        // SQLSTATE 23000 also covers FK/check/NOT NULL violations. Only MySQL
+        // driver error 1062 represents a duplicate unique key.
+        return (string) ($exception->errorInfo[0] ?? $exception->getCode()) === '23000'
+            && (int) ($exception->errorInfo[1] ?? 0) === 1062;
+    }
+
+    private function duplicateKeyConstraintName(\PDOException $exception): string
+    {
+        $driverMessage = (string) ($exception->errorInfo[2] ?? '');
+        // Do not report the duplicate value (which could be customer data).
+        if (preg_match('/\\bfor key [\\x27\\x22`]?([A-Za-z0-9_.]{1,128})/i', $driverMessage, $match) === 1) {
+            return $match[1];
+        }
+        return 'UNKNOWN_KEY';
     }
 
     private function isBeforePaymentCoverageConflict(\PDOException $exception): bool
