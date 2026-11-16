@@ -242,12 +242,15 @@
             return false;
         }
     }
-    function markReview(key, reason) {
+    function markReview(key, reason, reference = null) {
         const memo = pending[key];
         if (!memo || !['EXPIRED','ENTRY_UNAVAILABLE'].includes(reason)) return false;
+        const ref = typeof reference === 'string' && /^[a-f0-9]{16}$/.test(reference) ? reference : null;
         if (recoveryReview[key]?.requestId === memo.requestId
-            && recoveryReview[key]?.reason === reason) return true;
-        return saveReview({...recoveryReview,[key]:{requestId:memo.requestId,reason}});
+            && recoveryReview[key]?.reason === reason && (recoveryReview[key]?.ref || null) === ref) return true;
+        const note = {requestId:memo.requestId,reason};
+        if (ref) note.ref = ref;
+        return saveReview({...recoveryReview,[key]:note});
     }
     function clearReview(key) {
         if (!Object.hasOwn(recoveryReview,key)) return true;
@@ -286,7 +289,9 @@
             for (const [key, note] of Object.entries(saved)) {
                 if (pending[key] && note && note.requestId === pending[key].requestId
                     && ['EXPIRED','ENTRY_UNAVAILABLE'].includes(note.reason)
-                    && Object.keys(note).sort().join(',') === 'reason,requestId') {
+                    && ((Object.keys(note).sort().join(',') === 'reason,requestId')
+                        || (Object.keys(note).sort().join(',') === 'reason,ref,requestId'
+                            && typeof note.ref === 'string' && /^[a-f0-9]{16}$/.test(note.ref)))) {
                     recoveryReview[key] = note;
                 }
             }
@@ -443,6 +448,8 @@
             const error = new Error(reason + reference);
             error.httpStatus = response.status;
             error.publicCode = body?.code;
+            error.reference = typeof body?.ref === 'string' && /^[a-f0-9]{16}$/.test(body.ref)
+                ? body.ref : null;
             error.stopQueueRecovery = response.status === 401 || response.status === 403;
             if (error.stopQueueRecovery) {
                 queueAuthorityEpoch++;
@@ -749,7 +756,8 @@
             description.textContent = 'Inscripció ' + id + ': ' + (reason === 'ENTRY_UNAVAILABLE'
                 ? 'WEB no permet identificar-la de manera única (409). '
                 : 'reintent actiu caducat (24 h). ')
-                + 'No s’ha perdut la petició original.';
+                + 'No s’ha perdut la petició original.'
+                + (recoveryReview[key]?.ref ? ' Referència tècnica: ' + recoveryReview[key].ref + '.' : '');
             const recheck = document.createElement('button');
             recheck.type = 'button';
             recheck.className = 'validation-review-action';
@@ -796,7 +804,7 @@
             show(panel.status, 'Inscripció ' + id + ' recuperada. Si correspon, fes servir REPRÈN amb l’identificador original.');
         } catch (error) {
             if (error?.httpStatus === 409 && error.publicCode === 'DISCOUNT_QUEUE_ENTRY_UNAVAILABLE') {
-                markReview(key,'ENTRY_UNAVAILABLE');
+                markReview(key,'ENTRY_UNAVAILABLE',error.reference);
                 show(panel.status,'Inscripció ' + id + ': continua pendent de revisió; no s’ha repetit cap decisió.');
             } else {
                 show(panel.status,error instanceof Error ? error.message : 'No s’ha pogut tornar a comprovar.',true);
@@ -825,7 +833,7 @@
                 renderRow(panel, body.result.entry);
             } catch (error) {
                 if (error?.httpStatus === 409 && error.publicCode === 'DISCOUNT_QUEUE_ENTRY_UNAVAILABLE'
-                    && markReview(key,'ENTRY_UNAVAILABLE')) {
+                    && markReview(key,'ENTRY_UNAVAILABLE',error.reference)) {
                     // Isolate this orphan/ambiguous enrollment from the normal list.
                     continue;
                 }
