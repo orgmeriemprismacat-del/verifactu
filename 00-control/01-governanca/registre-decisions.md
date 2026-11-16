@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC088-RECIPIENT-RETURN-PARITY-2026-11-16-01 — Retorn TPV PACK/GRUP amb experiència de CURS
+
+**ACORDADA per la responsable:** el retorn TPV del receptor PACK/GRUP no ha de semblar una pàgina independent: s'unifica el shell PrisMa, indicador visual, reconsulta automàtica de l'estat SIF i missatges de confirmació amb el retorn del CURS. Es preserven el selector per rebut, la sessió segura, els estats de només lectura i la continuació de saldo amb autoritat vigent, sense crear càrrecs nous ni atribuir entrega de factura/SMTP. [Decisió i traçabilitat](DEC-UC088-RECIPIENT-RETURN-PARITY-2026-11-16-01.md). **Implementat en branca:** paritat dels dos miralls PHP/JS i SHA-256; 15 comprovacions sintètiques V8 superades. Proves Node/PHP, Redsys/HTTP i desplegament PAY-DEV/FTP **pendents**.
+
+---
+
 ## 2026-11-16 · DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02 — Curs: estètica anterior, fraccionament i document al concepte
 
 **ACORDADA expressament per la responsable:** tornar a la presentació anterior a les PR #1849/#1857, sense wrapper global de 940/1140 px ni targeta bancària afegida. En CURS ordinari amb `VALID_DESC==1` i pendent es mostra transferència tant si és complet com fraccionat, inclòs `TIPUS_DESC==1`. La pantalla identifica el concepte `[CODI]-[MES] + el número del teu NIF/NIE/Passaport`, com el correu. El concepte PACK (`ID_PACK`) i el de GRUP no canvien; ni Redsys, ni el registre del cobrament, ni JASOM. **SUPERADA PARCIALMENT:** DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01; les decisions de resum i formulari d'import continuen vigents. [Decisió detallada](DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02.md).
