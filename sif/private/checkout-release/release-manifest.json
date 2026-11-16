@@ -231,7 +231,7 @@
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
-      "sha256": "5496d123f5ffdb4884b38e41764dc1b5c1637e616ff8f527792eacbffbde8cf0"
+      "sha256": "1a0d11197b393e657c59ababf77502b9cbe68764a95b23ca5db31163b2ea8be9"
     },
     {
       "path": "js1619773569/mostrarPagamentRegal.min.js",
@@ -431,7 +431,7 @@
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "d60df269242be8f43325bdcb986d657ac7beee995a348bdcf7cf5b4324abadef"
+      "sha256": "f6867e697ed5f4b1498bd8d430099562725480cdd4f0cce2d70a4e926b5a5ea8"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",
@@ -1315,7 +1315,7 @@
     },
     {
       "path": "css1619773569/pagamentGrup.min.css",
-      "sha256": "826e87c4a3beb8acc89a6c404e20138d02be5ac261ab71540ddc86505e165b21"
+      "sha256": "89d798a4ad2af8154d201e29221241998ffec0a19a5b6913225d03678bc36e3e"
     },
     {
       "path": "css1619773569/pagamentInscripcio.min.css",
@@ -3423,7 +3423,7 @@
     },
     {
       "path": "templates/vistes/paginaPagaments/pack.php",
-      "sha256": "ee7e4a51a472462ce31595f75562a2207a1fb5b1581f7645f43213fcf8f716fa"
+      "sha256": "7f2fa5f088cf511c40b282aa2c9df95f27fb98a833ea53f2874ad3b24a9543ef"
     },
     {
       "path": "templates/vistes/paginaPagaments/regal.php",
