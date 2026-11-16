@@ -1,4 +1,4 @@
-# PAY-DEV / UC-088: PACK cobrat, F1 emesa i worker en RETRY per probable DATETIME 1525
+# PAY-DEV / UC-088: PACK cobrat, F1 emesa i worker en RETRY per MySQL 1525 (DATETIME buit)
 
 **Data del diagnòstic:** 2026-11-16. **Estat:** reparació en branca / PROVES MYSQL8 i PAY-DEV PENDENTS. **Cap DDL, UPDATE d'entorn real, reemissió o desplegament efectuats.**
 
@@ -9,9 +9,9 @@
 - SIF: `UUID_PAYMENT=d8fe8b8d-eb2a-4bf5-9585-4596857e2ee8`, `DATA_MOVIMENT=2026-11-16 16:04:00`, 1 assignació a factura **A2026/2941**.
 - Factura: `CREATED_BY=redsys-recipient-scoped`, `DATA_EMISSIO=2026-11-16 16:05:01`, `DATA_PAGAMENT=2026-11-16 16:04:00`, `ESTAT_COBRAMENT=PAID`.
 - `DATA_OPERACIO=NULL`, `fiscal_snapshot.invoice.operation_date=null`, `aeat.record.FechaOperacion=NULL`; és una qüestió fiscal **independent** i l'absència no prova per si sola una data obligatòria diferent (emissió i cobrament el mateix dia).
-- `shared_recipient_payment_request.STATUS=SETTLED`. El worker és `RETRY`, 4 intents, pròxim intent registrat a les 17:26:01, error truncat `SQLSTATE[HY000]: General error: 1525 Incorrect DAT...`.
+- `shared_recipient_payment_request.STATUS=SETTLED`. El worker és `RETRY`, 4 intents, pròxim intent registrat a les 17:26:01, error complet `SQLSTATE[HY000]: General error: 1525 Incorrect DATETIME value: ''`.
 
-**Important:** el text íntegre de `redsys_callback_queue.LAST_ERROR` no s'ha recuperat; l'atribució exacta a la consulta següent és una hipòtesi molt sòlida, no una traça de SQL provada al servidor.
+**Confirmacions posteriors:** s'ha recuperat el text complet de `redsys_callback_queue.LAST_ERROR`, que confirma l'intent de convertir `''` en `DATETIME`. La responsable ha confirmat que la columna física WEB `inscripcions`.`DATA PAG` és de tipus `DATETIME`. **Pendent:** verificar-ne la nul·labilitat real al servidor i vincular la consulta SQL específica que ha fallat al job; la concordança amb l'UPDATE de `SharedReceiptLegacyProjectionService` és molt alta, però encara no és una traça d'SQL del hosting.
 
 ## Diagnòstic de codi (main)
 
@@ -38,8 +38,8 @@ En MySQL estricte, aquesta comparació pot provocar **1525 Incorrect DATETIME va
 
 ## Validació requerida
 
-1. Confirmar per lectura que el tipus físic és DATETIME a l'entorn objectiu: `SHOW COLUMNS FROM web_dev.inscripcions LIKE 'DATA PAG';`. Fer-ho també a WEB-PRE abans de promocionar.
-2. Inspeccionar `LAST_ERROR` **complet** en pantalla privada amb permisos; redactar credencials, dades personals, rutes o tokens abans de compartir.
+1. **Tipus DATETIME confirmat per la responsable en WEB-DEV.** Verificar abans de desplegar que accepta `NULL`, el mode SQL estricte i les diferències respecte a WEB-PRE: `SHOW COLUMNS FROM web_dev.inscripcions LIKE 'DATA PAG';`. No interpretar un esquema candidat com a prova de nul·labilitat física.
+2. **`LAST_ERROR` complet verificat:** `SQLSTATE[HY000]: General error: 1525 Incorrect DATETIME value: ''`. Resta correlacionar el punt exacte de SQL que ha fallat i repetir la comprovació després del desplegament, sense exposar secrets.
 3. Validar sintaxi i regressió sense BD al checkout candidat:
    ```sh
    php -l sif/src/Service/SharedReceiptLegacyProjectionService.php
