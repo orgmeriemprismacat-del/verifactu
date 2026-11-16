@@ -72,7 +72,7 @@ final class OriginalPaymentMailTemplate
         $courseCode = is_array($inscription)
             ? self::plain($inscription['CURS'] ?? '') : '';
         // In original/web/realitzaPagamentPackAutomatic.php $codiCurs
-        // is referenced but NEVER assigned. Do not manufacture "P4" or "C101".
+        // is referenced but NEVER assigned. Never fabricate a pack/course code.
         if ($sourceType !== 'PACK' && $courseCode === '') {
             throw new \InvalidArgumentException('Original course code unavailable');
         }
