@@ -222,6 +222,10 @@ final class PostPaymentCronResultRecorder
                 $summary['worker_result']['mail'] = $mailCounts;
             }
             if ($role === 'AEAT_INCIDENT_MAIL') {
+                $effectiveEnv = $payload['environment'] ?? null;
+                $summary['environment'] = in_array($effectiveEnv,
+                    ['development', 'test', 'preproduction', 'production'], true)
+                    ? $effectiveEnv : 'unknown';
                 // The AEAT sender's "ok" only reports that its invocation
                 // completed. It does NOT mean SMTP accepted a message.
                 // Drop event IDs, notification UUIDs, addresses and raw errors.
