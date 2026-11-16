@@ -158,6 +158,10 @@ class Server {
         throw new Error('Unexpected synthetic API call: ' + pathname + ' ' + data.action);
     }
 }
+function feedbackFor(row) {
+    if (!row) return null;
+    return row.closest('[data-validation-kind]')?.querySelector('[data-feedback-id="' + row.dataset.enrollmentId + '"]') || null;
+}
 async function app(server, { options = {}, saved = {}, failStorage = false } = {}) {
     server.availability = available(options);
     const html = '<!doctype html><html lang="ca"><head>'
@@ -416,7 +420,7 @@ function control(row, action) { assert.ok(row, 'expected row exists'); return ro
     const uncertain = new Server();uncertain.mutationStatus=503;
     page=await app(uncertain);const uncertainRow=page.row('discounts',201);
     control(uncertainRow,'send').click();await settle();
-    check(uncertainRow.querySelector('.validation-row-status').textContent.includes('No s’ha pogut confirmar l’operació. Torna-ho a provar amb la mateixa validació.'),
+    check(feedbackFor(uncertainRow).querySelector('.validation-row-status').textContent.includes('No s’ha pogut confirmar l’operació. Torna-ho a provar amb la mateixa validació.'),
         'actual mutation uncertainty keeps its original message');
     const uncertainRequest=uncertain.mutations()[0].data;
     check(Object.values(page.saved()).some(value=>value.includes(uncertainRequest.requestId)),
@@ -443,7 +447,7 @@ function control(row, action) { assert.ok(row, 'expected row exists'); return ro
     equal(qualification.mutations().length,0,'Viewing qualification never decides, grants or sends');page.close();
     const changedQualification=new Server();changedQualification.proofHash='f'.repeat(64);page=await app(changedQualification);
     control(page.row('novices',101),'document').click();await settle();
-    check(page.downloads.length===0&&page.row('novices',101).textContent.includes('no coincideix'),
+    check(page.downloads.length===0&&feedbackFor(page.row('novices',101)).textContent.includes('no coincideix'),
         'Altered qualification cannot be downloaded as verified');page.close();
     const accessServer=new Server();page=await app(accessServer);
     for(const [kind,id,url] of [['novices',101,'novicePaymentAccess.php'],['discounts',201,'sendMsgValidatCurosDescomptes.php']]){
@@ -459,7 +463,7 @@ function control(row, action) { assert.ok(row, 'expected row exists'); return ro
     for(const status of ['FAILED','CANCELLED','NOT_QUEUED']){
         const mailFailure=new Server();mailFailure.modifyResponse=body=>({...body,notificationStatus:status});page=await app(mailFailure);
         const row=page.row('discounts',201);control(row,'send').click();await settle();
-        check(row.textContent.includes('APLICAT')&&row.textContent.includes('requereix revisió'),
+        check(row.textContent.includes('APLICAT')&&feedbackFor(row).textContent.includes('requereix revisió'),
             'Mail '+status+' is distinguished from an unconfirmed validation');
         check(!Object.values(page.saved()).some(value=>value.includes('USOC')),'Confirmed validation does not invite duplicate decision after mail '+status);
         page.close();
