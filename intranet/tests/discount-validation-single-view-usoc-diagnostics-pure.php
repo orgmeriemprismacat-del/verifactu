@@ -84,7 +84,7 @@ $check(is_string($controller)
     && str_contains($controller,'$usocDiagnosticPhase = \'CSRF\';')
     && str_contains($controller,'UC019_UPSTREAM_HTTP_')
     && str_contains($controller,'$requestId')
-    && str_contains($controller, "\$usocDiagnosticUpstreamError = \$result['error'] ?? null;"),
+    && str_contains($controller, "\$usocDiagnosticUpstreamError = \$upstreamStatus === 503 ? (\$result['error'] ?? null) : null;"),
     'USOC preserves retry identity and passes only the private error to its classifier');
 
 echo 'INTRA discounts single view + USOC diagnostics: '.$checks." PASS / 0 FAIL (offline).\n";
