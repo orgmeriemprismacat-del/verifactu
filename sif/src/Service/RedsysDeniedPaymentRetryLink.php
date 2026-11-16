@@ -59,7 +59,13 @@ final class RedsysDeniedPaymentRetryLink
                 }
                 require_once $private . $file;
             }
-            $expires = \GroupedPaymentTokenPolicy::expiryFromEnvironment();
+            // Denied-payment retry links get an explicit code-owned one-week
+            // lifetime when the checkout has no configured TTL. Respect the
+            // stricter existing operator setting when it is provided.
+            $configuredTtl = getenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS');
+            $expires = is_string($configuredTtl) && trim($configuredTtl) !== ''
+                ? \GroupedPaymentTokenPolicy::expiryFromEnvironment()
+                : \GroupedPaymentTokenPolicy::expiryForSeconds('604800');
             $token = \GroupedPaymentAccessToken::encode((int) $idpag, $key, $expires);
             if (!is_string($token) || preg_match('/^gp2\.[A-Za-z0-9_-]{20,2000}$/D', $token) !== 1) {
                 throw SifException::unavailable('PAY grouped token invalid');
