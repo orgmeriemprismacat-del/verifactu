@@ -2,7 +2,7 @@
 
 **Data:** 16/11/2026.
 **Estat funcional:** ACORDADA per la responsable en la conversa de la incidència de la segona fracció.
-**Estat d'implementació:** en branca DRAFT; NO integrat/QA/FTP. **PENDENT VALIDACIÓ FISCAL** per canvis reals de destinatari d'una mateixa prestació.
+**Estat d'implementació:** **integrat a `main` amb PR #1883, squash commit `e083c7dd5dd3eeb10a767205b3273bc8e7176ba5` (16/11/2026)**. 38/38 proves PHP natives en fixtures aïllades; **NO verificat a MySQL8/HTTP/Comvive ni desplegat per FTP**. **PENDENT VALIDACIÓ FISCAL** per canvis reals de destinatari d'una mateixa prestació.
 
 ## Regla aprovada
 
@@ -24,8 +24,8 @@ En una matrícula individual de CURS amb factura/s d'un cobrament anterior, les 
 ## Estats i proves obligatòries
 
 DOCUMENTAT: en aquesta PR, quan quedi enllaçada al registre canònic.
-IMPLEMENTAT: subjecte al diff real de PR #1883, amb API read-only signada de comprovació + consulta UI + guard servidor pre-intent.
-PROVAT: només tests executats realment al commit de la PR.
+IMPLEMENTAT: integrat a `main` via PR #1883 amb API HMAC de comprovació, alerta a la revisió WEB/PAY i guard del SIF abans d'emetre la intenció Redsys i en el callback.
+PROVAT: 38/38 casos PHP natius amb PDO sintètic i client HMAC simulat; evidencia `documentacio/05-proves-i-evidencies/UC-014/2026-11-16-fiscal-continuity-38-php-tests.json`. No equival a prova MySQL/HTTP.
 VERIFICAT/DESPLEGAT: NO. MySQL8/Comvive/HTTP/TPV i recuperació de l'INCIDENT pendents.
 
 Cap canvi a dades fiscals segellades, callback bancari, AEAT, ni regeneració de DS_ORDER. No afirmar que un canvi de destinatari és il·legal sense qualificar el contracte: via de revisió humana i fiscal.
