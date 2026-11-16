@@ -44,8 +44,8 @@ $check(str_starts_with($person['html'], '<!doctype html><html lang="ca"><body>')
     && str_contains($person['html'], '16/11/2026 00:23:01')
     && str_contains($person['html'], 'Denegat 0190'),
     'same greeting and transaction panel as original WEB');
-$check(str_contains($person['html'], 'TARGETA:')
-    && str_contains($person['html'], 'TRANSFERÈNCIA o INGRÉS BANCARI:')
+$check(str_contains($person['html'], 'Opció 1. Pagament amb targeta')
+    && str_contains($person['html'], 'Opció 2. Transferència o ingrés bancari')
     && str_contains($person['html'], 'pagament segur')
     && str_contains($person['html'], 'justificant')
     && str_contains($person['text'], 'Salutacions ben cordials,'),
@@ -117,17 +117,36 @@ $linked = Mail::denied(
     'COMPRADOR', null, $actualUrl
 );
 $check(str_contains($linked['html'], htmlspecialchars($actualUrl, ENT_QUOTES, 'UTF-8'))
+    && str_contains($linked['html'], '>Pagar amb targeta</a>')
+    && !str_contains($linked['html'], '>' . $actualUrl . '</a>')
     && !str_contains($linked['html'], '[URL_PAGAMENT]')
+    && str_contains($linked['text'], 'Enllaç de pagament: ' . $actualUrl)
     && str_contains($linked['html'], 'ES30 2100 4279 21 2200080678'),
-    'original course template inserts a safe PAY URL alongside both IBANs');
+    'denied course worker hides visible token, keeps it in href and plain text');
 $groupUrl = 'https://pay-dev.prisma.cat/pagaments/#gp2.'
     . rtrim(strtr(base64_encode(str_repeat('Y', 55)), '+/', '-_'), '=');
 $groupLinked = Mail::denied('GRUP', $group, $order, '75.00', '0190',
     'RESPONSABLE_GRUP', null, $groupUrl);
 $check(str_contains($groupLinked['html'], $groupUrl)
+    && str_contains($groupLinked['html'], '>Pagar amb targeta</a>')
+    && !str_contains($groupLinked['html'], '>' . $groupUrl . '</a>')
+    && str_contains($groupLinked['text'], $groupUrl)
     && str_contains($groupLinked['html'], 'CODI_GRUP_ORIGINAL-12')
     && str_contains($groupLinked['html'], 'ES04 0182 5117 00 0201534816'),
-    'group original bank instructions contain signed PAY path and real group concept');
+    'group denied notice has visible CTA and complete plain PAY link');
+
+$packUrl = 'https://pay-dev.prisma.cat/pagaments/#pk2.'
+    . rtrim(strtr(base64_encode(str_repeat('P', 55)), '+/', '-_'), '=');
+$packLinked = Mail::denied('PACK', $pack, $order, '45.00', '0190', 'COMPRADOR', null, $packUrl);
+$check(str_contains($packLinked['html'], 'href=\'' . $packUrl . '\'')
+    && str_contains($packLinked['html'], '>Pagar amb targeta</a>')
+    && !str_contains($packLinked['html'], '>' . $packUrl . '</a>')
+    && str_contains($packLinked['text'], 'Enllaç de pagament: ' . $packUrl)
+    && str_contains($packLinked['html'], '123+ el número'),
+    'pack denied notice preserves IDPAG transfer concept and full URL only in text/plain');
+$check(!str_contains($person['html'], "href='[URL_PAGAMENT]'")
+    && !str_contains($person['html'], 'href=\'Enllaç no disponible'),
+    'preview without a verified URL cannot create a clickable payment link');
 
 $gestio = Mail::denied('CURS', $course, $order, '100.00', '0190', 'GESTIO');
 $check(str_starts_with($gestio['subject'], 'Pagament TPV Denegat:')
@@ -157,4 +176,4 @@ try {
 } catch (\InvalidArgumentException) {
     $check(true, '3DS intermediate result never renders payment-denied message');
 }
-echo "UC058 original denied mail: {$passed}/15 assertions PASS (no DB/SMTP)\n";
+echo "UC058 original denied mail: {$passed} assertions PASS (no DB/SMTP)\n";
