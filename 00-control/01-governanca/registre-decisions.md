@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-MAIL-PAGAMENT-CTA-TEXT-2026-11-16-01 — Correu de pagament amb botó i text pla operatiu
+
+**ACORDADA expressament («fem això»):** les notificacions d'inscripció/validació que ofereixen targeta i transferència presentaran dues opcions llegibles amb botó «Pagar amb targeta», els dos IBAN i el concepte actual, sense mostrar com a text HTML la URL extensa. La URL original continua al `href` i ha de constar completa a l'alternativa `text/plain` de PAY/SIF i WEB SMTP. No escurçament de tokens, ni canvis a imports, Redsys, SMTP, fiscalitat o caducitat. [Decisió, fitxers i QA](DEC-MAIL-PAGAMENT-CTA-TEXT-2026-11-16-01.md). **Documentat i implementat en branca candidata; proves completes, revisió, integració a main, validació de correus reals i FTP pendents.**
+
+---
+
 ## 2026-11-16 · DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01 — Recuperació acotada del tancament repetit al GET GRUP/PACK
 
 **ACORDADA PER OBJECTIU (reparar el 1501 real de GRUP/PACK):** després del fix #1813 i dels diagnòstics #1834, PAY-DEV continua retornant HTTP 503 amb `reason=MYSQLI_STMT_ALREADY_CLOSED stage=ENROLLMENT_SCOPE callsite=OTHER` (16/11/2026 11:19). Es permet **exclusivament** dins del GET autenticat de consulta GRUP/PACK una compatibilitat temporal i delimitada amb `try/finally` per al `closeStmt()` d'una sentència que ja està tancada. Continua **DESCARTAT** silenciar globalment excepcions MySQL o modificar els pagaments. Es registra el caller permès una vegada per GET; altres errors i tota la resta de rutes es mantenen fail-closed. [Decisió i comprovacions](DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01.md). Codi candidat en branca, PHP/Node natius, MySQL/HTTP de PAY-DEV i FTP encara pendents.
