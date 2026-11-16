@@ -1,14 +1,16 @@
 # Avisos interns de les incidències AEAT — SIF
 
+> **Decisió vigent 16/11/2026:** [DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02](../../00-control/01-governanca/DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02.md). Correus només a Suport, plantilla blava amb descripció segura i accés al SIF de consulta per actor autenticat sense correu. L'accés de Pablo s'ha de verificar amb els permisos de l'apartat INTRA i les llistes de rols SIF ja existents.
+
 ## Objectiu
-Notificar automàticament **suport.informatic@prisma.cat** i **secretaria@prisma.cat** les incidències de comunicació AEAT que requereixen revisió humana, a més de l'assentament persistent d'incidència. No cal esperar una resposta vàlida de l'AEAT per avisar: els casos de lliurament incert, integritat, bloqueig o esgotament de reintents també generen esdeveniments.
+Notificar automàticament **suport.informatic@prisma.cat** (únic destinatari de correu) les incidències de comunicació AEAT que requereixen revisió humana, a més de l'assentament persistent d'incidència. No cal esperar una resposta vàlida de l'AEAT per avisar: els casos de lliurament incert, integritat, bloqueig o esgotament de reintents també generen esdeveniments.
 
 **La generació de la factura i la formació del registre fiscal no equivalen a la recepció per l'AEAT.** El correu diferencia el rebuig explícit d'altres errors tècnics i mai no declara acceptat un registre si no hi ha confirmació.
 
 ## Integració sense alterar la cadena fiscal
 
 1. `FiscalQueueIncidentRepository::openDetailedWithJournal()` ja crea, dins de la mateixa transacció que la incidència, un `operational_event` de tipus `AEAT_OPERATIONAL_ALERT`, amb `AFTER_HASH`.
-2. El nou `AeatIncidentMailNotifier` llegeix **només esdeveniments confirmats**, verifica integritat, UUID de la incidència, cua fiscal i factura, i projecta dues notificacions a `notification_outbox` amb plantilla `AEAT_INCIDENT_ALERT`.
+2. El nou `AeatIncidentMailNotifier` llegeix **només esdeveniments confirmats**, verifica integritat, UUID de la incidència, cua fiscal i factura, i projecta una notificació a `notification_outbox` (únicament SUPORT) amb plantilla `AEAT_INCIDENT_ALERT`.
 3. La clau única `AEAT_MAIL:<UUID_OPERATIONAL_EVENT>:<DESTINATARI>` impedeix duplicats per execució/reintent. Cada destinatari té estat de lliurament i intents propis a `notification_delivery_attempt`. L'outbox guarda el hash de l'adreça, no el correu en clar.
 4. La resolució administrativa `RESOLVE` genera un segon avís a partir de l'acció immutable `sif_incident_action`; es comprova que continua en estat `RESOLVED`, que l'acció conserva el hash original i que hi ha un esdeveniment AEAT original corresponent. La plantilla `AEAT_INCIDENT_RESOLVED` té idempotència per UUID de l'acció i destinatari.
 5. L'SMTP s'envia **després del commit**, aprofitant `NotificationPhpMailerTransport` i `NotificationOutboxDeliveryService`. No toca `factura`, `fiscal_queue`, `aeat_submission_attempt`, la cadena hash ni crida l'AEAT.
@@ -18,13 +20,15 @@ No es crea una taula fiscal nova: s'utilitza l'outbox existent, amb tramesa sepa
 
 ## Destinataris i contingut
 
-**Destinataris fixos:** suport.informatic@prisma.cat i secretaria@prisma.cat. Un correu per destinatari i esdeveniment (o per acció de resolució); idempotència independent.
+**Accés sense correu:** Pablo ha d'utilitzar la sessió habitual d'INTRA i els permisos de l'apartat VERI*FACTU existents. El SIF autoritza la consulta del panell autenticat /sif/incidencies/ mitjançant SIF_INCIDENT_READ_ROLES i reserva la gestió a SIF_INCIDENT_MANAGE_ROLES. Cal comprovar els rols reals de Pablo i les ACL vigents abans de declarar l'accés actiu, sense afegir cap variable de llista d'usuaris ni cap notificació SMTP.
+
+**Destinatari únic actual:** suport.informatic@prisma.cat. Un correu per esdeveniment o acció de resolució, amb idempotència per la clau SUPORT. Els antics registres de Secretaria es conserven per auditoria i no es tornen a enviar. A DEV, SMTP redirigeix físicament a WEB_DEV_SMTP_TEST_RECIPIENT.
 
 **Assumpte inicial:** `[SIF][DEV|TEST|PRE|PROD] Incidència AEAT — Factura A2026/...`.
 
 **Assumpte de resolució:** `[SIF][DEV|TEST|PRE|PROD] Incidència AEAT resolta — Factura A2026/...`.
 
-**Cos:** tipus de l'incident, número visible de factura, UUID de la incidència, ID de cua, codi intern, data de registre, estat actual de la incidència i instrucció de no reenviar sense comprovar abans si l'AEAT l'ha rebut. No s'hi incorporen NIF, adreces de l'alumnat, imports, XML, credencials, dades bancàries ni càrregues SOAP.
+**Cos:** requadre blau PrisMa inicial reutilitzable (classe AeatIncidentMailTemplate), tipus de l'incident, número visible de factura, UUID de la incidència, ID de cua, codi intern, **codi AEAT i descripció operativa segura**, data de registre, estat actual i instrucció de no reenviar sense comprovar abans si l'AEAT l'ha rebut. El codi 1239 inclou una explicació de la incidència d'identificació censal; altres codis es remeten al detall SIF. No s'insereix AEAT_ERROR_MESSAGE en clar perquè pot incloure dades personals. No s'hi incorporen NIF, adreces de l'alumnat, imports, XML, credencials, dades bancàries ni càrregues SOAP.
 
 **Signatura corporativa:** els avisos inicials i de resolució reutilitzen exactament la signatura HTML original de `OriginalPaymentMailTemplate` (Departament de Formació, contacte, cinc icones socials i text legal), així com el bloc de contacte en text pla. La signatura no es copia ni es manté separadament per a l'AEAT.
 
@@ -71,14 +75,14 @@ El mecanisme d'avisos de la intranet `AeatOperationalAlertPublisher` continua in
 ## Proves exigides abans d'activar
 
 1. `php sif/tests/run-aeat-incident-email-no-db.php` (polítiques i idempotència, sense xarxa).
-2. En MySQL 8 de DEV, simular un `AEAT_REJECTED` amb esdeveniment real: dues files outbox independents i factura/incident correctament correlacionats.
+2. En MySQL 8 de DEV, simular un `AEAT_REJECTED` amb esdeveniment real: una fila outbox SUPORT i factura/incident correctament correlacionats.
 3. Tornar a executar el cron: zero files noves i zero correus duplicats.
 4. Simular `REVIEW` sense cap validació AEAT: avís correcte sense atribuir acceptació o rebuig falsos.
 5. Simular `RETRY` transitori sense esdeveniment: cap correu. Verificar `DEAD_LETTER` i `FISCAL_PAYLOAD_CONFLICT`.
 6. Comprovar a DEV el redireccionament a la bústia QA; no s'envien missatges a les dues bústies de producció.
 7. Provocar un error SMTP després del claim: l'outbox queda `SENDING` i l'operador ha de reconciliar-lo; no es reenvia.
 8. Verificar que una incidència o esdeveniment amb hash o UUID inconsistent impedeix el correu i queda pendent de revisió.
-9. Resoldre una incidència amb una acció `RESOLVE` legítima: dues notificacions addicionals `AEAT_INCIDENT_RESOLVED`, amb referència a l'acció i sense afirmar acceptació fiscal. Reexecutar i comprovar que no es dupliquen.
+9. Resoldre una incidència amb una acció `RESOLVE` legítima: una notificació addicional `AEAT_INCIDENT_RESOLVED` per a SUPORT, amb referència a l'acció i sense afirmar acceptació fiscal. Reexecutar i comprovar que no es dupliquen.
 10. Reobrir una incidència abans de la tramesa del correu de resolució: no enviar un avís de resolució obsolet; revisar la notificació pendent.
 11. Verificar els cron exit codes i documentar captura del mail, fila outbox, intent de lliurament i referències de l'incident original.
 
