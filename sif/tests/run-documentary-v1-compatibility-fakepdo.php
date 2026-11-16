@@ -71,7 +71,7 @@ foreach([5,6,7,8] as $type){
   [$sif,$web,$uuid]=v1Fixture($type,$decision,$target);
   $source=(new DiscountEvidenceNoticeDeliverySource())->load($sif,$web,$uuid);
   $built=(new DiscountEvidenceNoticeMessageFactory())->build($sif,$web,$source,['from_email'=>'secretary@example.test']);
-  v1Check(str_contains($built['message']['html'],'https://pay-dev.prisma.cat/pagament/#v1.')&&str_contains($built['message']['text'],'Historical synthetic course'),"type $type $decision target $target real v1 reader/guard/factory produces full verified mail");
+  v1Check(str_contains($built['message']['html'],'https://pay-dev.prisma.cat/pagament/#')&&!str_contains($built['message']['html'],'/pagament/#v1.')&&str_contains($built['message']['text'],'Historical synthetic course'),"type $type $decision target $target real v1 reader/guard/factory produces full verified mail");
   v1Check($sif->writes===0&&$web->writes===0&&!$sif->inTransaction()&&!$web->inTransaction(),"type $type v1 access is read-only");
   $row=$web->data['web'];$browser=['enrollment_id'=>712,'course_code'=>'CF01','course_title'=>'Historical course','course_price'=>$row['A_PAGAR'],'already_paid'=>'0.00','discount_type'=>$row['TIPUS_DESC'],'discount_status'=>$row['VALID_DESC'],'fractional'=>0,'novice_row_present'=>false];
   $authorized=JasomNovicePaymentGate::authorizeEnrollment($browser,['idPag'=>'901','importPagare'=>$row['A_PAGAR']]);

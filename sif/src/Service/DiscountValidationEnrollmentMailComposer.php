@@ -79,11 +79,24 @@ final class DiscountValidationEnrollmentMailComposer
         if ($pendingDiscount || $pendingNovice) $paymentUrl = null;
         if ($paymentUrl !== null) {
             $url = is_string($paymentUrl) ? parse_url($paymentUrl) : false;
+            $fragmentAllowed = true;
+            if (is_array($url) && isset($url['fragment'])) {
+                $fragment = $url['fragment'];
+                $plain = rawurldecode($fragment);
+                $shortToken = preg_match('/^[A-Za-z0-9._~-]{20,4096}$/D', $fragment) === 1;
+                // Existing AES/HMAC IDPAG links are base64 with only + / =
+                // percent-encoded. Reject arbitrary percent escapes and any
+                // non-canonical encoding; the actual decoder is still in PAY.
+                $bookmarkable = strlen($plain) >= 64 && strlen($plain) <= 2048
+                    && preg_match('~^[A-Za-z0-9+/]+={0,2}$~D', $plain) === 1
+                    && rawurlencode($plain) === $fragment;
+                $fragmentAllowed = ($url['path'] ?? '') === '/pagament/'
+                    && ($shortToken || $bookmarkable);
+            }
             if (!is_array($url) || ($url['scheme'] ?? '') !== 'https'
                 || ($url['host'] ?? '') !== $payHost || isset($url['user']) || isset($url['pass'])
                 || isset($url['port'])
-                || (isset($url['fragment']) && (($url['path'] ?? '') !== '/pagament/'
-                    || preg_match('/^[A-Za-z0-9._~-]{20,4096}$/D', $url['fragment']) !== 1))
+                || !$fragmentAllowed
                 || ($url['path'] ?? '') === '' || strlen($paymentUrl) > 8192
                 || strpbrk($paymentUrl, "\r\n\0") !== false) {
                 throw SifException::conflict('Enrollment validation notice payment URL invalid');

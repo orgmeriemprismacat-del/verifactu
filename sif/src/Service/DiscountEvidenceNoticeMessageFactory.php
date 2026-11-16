@@ -25,7 +25,7 @@ final class DiscountEvidenceNoticeMessageFactory
             return ['message'=>$message,'fingerprint'=>hash('sha256',json_encode([$review,$plan,$verified['email']],JSON_THROW_ON_ERROR))];
         }
         $context=DiscountValidationEnrollmentMailContext::load($web,$id);
-        $handoff=(new DiscountValidationPaymentAccess())->createForNotice($sif,$web,$id,$legacy);
+        $handoff=(new DiscountValidationPaymentAccess())->createForNotice($sif,$web,$id,$legacy,true);
         $access=$handoff['access'];$provenance=$handoff['documentary'];
         $event=['channel'=>'DOCUMENTARY','decision'=>$review['decision'],
             'recipient_type'=>$plan['recipient_type'],'secretary_sender_email'=>$smtp['from_email']??'',
