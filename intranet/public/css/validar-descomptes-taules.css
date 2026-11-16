@@ -15,8 +15,20 @@
 #content-page #validar-descomptes .card-blau .card-body .boto-blau { width:100%!important; min-width:0; gap:.4rem; }
 #validar-descomptes .boto-blau i { color:#fff; }
 #validar-descomptes .desc-fila { max-width:100%; overflow-wrap:anywhere; }
-#validar-descomptes .validation-row-status { display:block; font-size:.875rem; line-height:1.45; margin-top:.4rem; max-width:23rem; }
+/* One accessible status area below each table, never under ENVIA/APLICAT. */
+#validar-descomptes .validation-feedback-panel {
+    box-sizing:border-box; width:calc(100% - 1.5rem); margin:.35rem auto 1rem;
+    padding:.7rem .85rem; border-top:1px solid #c6d1df; text-align:left;
+    color:var(--darkGray1,#333); font-size:.9rem; line-height:1.45;
+}
+#validar-descomptes .validation-feedback-panel h3 { margin:0 0 .4rem; font-size:.98rem; font-weight:700; }
+#validar-descomptes .validation-feedback-entry { padding:.55rem 0; border-top:1px solid #e3e8ed; }
+#validar-descomptes .validation-feedback-heading { display:block; font-weight:650; margin-bottom:.15rem; overflow-wrap:anywhere; }
+#validar-descomptes .validation-feedback-panel .validation-row-status { display:block; max-width:none; margin-top:.2rem; }
 #validar-descomptes .validation-row-status:empty { display:none; }
+#validar-descomptes .validation-feedback-panel .validation-mail-status { margin-top:.35rem; }
+#validar-descomptes .validation-document-finalized { opacity:1!important; cursor:default!important; }
+
 #validar-descomptes .validation-availability-status { font-size:.875rem; line-height:1.45; margin:.4rem 0 0; color:#795319; }
 #validar-descomptes .validation-mail-status { font-size:.85rem; line-height:1.45; margin-top:.5rem; color:#536677; }
 #validar-descomptes .validation-mail-status p { margin:.2rem 0; }
