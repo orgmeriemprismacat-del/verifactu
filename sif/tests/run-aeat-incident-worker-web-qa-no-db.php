@@ -160,7 +160,7 @@ PHP
     $successReport = $readReport();
     $check(($successReport['status'] ?? null) === 'SUCCEEDED'
         && ($successReport['worker_result']['mail']['planned_events'] ?? null) === 1
-        && ($successReport['worker_result']['mail']['notifications_queued'] ?? null) === 2
+        && ($successReport['worker_result']['mail']['notifications_queued'] ?? null) === 1
         && ($successReport['worker_result']['mail']['smtp_sent'] ?? null) === 1
         && !str_contains(json_encode($successReport, JSON_THROW_ON_ERROR), 'qa@example.test')
         && !str_contains(json_encode($successReport, JSON_THROW_ON_ERROR), 'synthetic'),
@@ -267,6 +267,7 @@ PHP
         $root . '/config/pay-domain-deployment.json'), true, 512, JSON_THROW_ON_ERROR);
     foreach (['scripts/comvive-aeat-incident-mail.php',
         'src/Service/AeatIncidentMailNotifier.php',
+        'src/Service/AeatIncidentMailTemplate.php',
         'src/Service/AeatIncidentDevMailPolicy.php',
         'src/Service/PostPaymentCronResultRecorder.php'] as $required) {
         $check(count(array_filter($manifest['sifFiles'] ?? [],

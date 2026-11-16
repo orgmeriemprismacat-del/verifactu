@@ -33,3 +33,7 @@ La PR #1841 havia substituït les **credencials** de `SIF_SMTP_*` pel perfil `we
 - Proves: `sif/tests/run-aeat-incident-email-no-db.php` i `php -l` de fonts afectades; confirmació DEV posterior del cron privat amb 2 incidents `AEAT_REJECTED`, dues projeccions per incident, quatre avisos redirigits a QA, idempotència en reexecució i absència d'efectes AEAT/financers.
 - Operació: `sif/docs/aeat-incident-email-alerts.md`.
 - **DOCUMENTAT/IMPLEMENTAT** en la PR de correcció; **PROVAT/VERIFICAT/DESPLEGAT** només segons l'evidència efectivament obtinguda. Una fusió a main no publica FTP ni envia SMTP.
+
+## Actualització posterior de destinatari i presentació (16/11/2026)
+
+**SUPERADA PARCIALMENT PER [DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02](DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02.md):** l'afirmació històrica que es mantenen dos avisos lògics deixa de ser vigent. Ara només es notifica per correu a Suport, amb plantilla blava, descripció operativa de l'AEAT i consulta SIF de només lectura per actor individual autoritzat. La política DEV d'identitat SMTP, redirecció a WEB_DEV_SMTP_TEST_RECIPIENT i tots els controls fiscals d'aquesta decisió es conserven íntegrament.

@@ -113,7 +113,7 @@ final class PostPaymentCronResultRecorder
                 foreach (array_merge($plans, $resolutions) as $item) {
                     $status = is_array($item) ? ($item['status'] ?? '') : '';
                     if ($status === 'QUEUED') {
-                        $queued += 2; // SUPORT + SECRETARIA per event
+                        $queued += 1; // Only SUPORT receives AEAT incident SMTP
                     } elseif ($status === 'REVIEW_REQUIRED') {
                         $review++;
                     }

@@ -17,9 +17,10 @@ use Prisma\Sif\Repository\NotificationOutboxRepository;
 final class AeatIncidentMailNotifier
 {
     private const TEMPLATE = 'AEAT_INCIDENT_ALERT';
+    // Only the IT support mailbox receives AEAT incidents. Historical
+    // Secretaria outbox rows are retained for audit but never selected for SMTP.
     private const RECIPIENTS = [
         'SUPORT' => 'suport.informatic@prisma.cat',
-        'SECRETARIA' => 'secretaria@prisma.cat',
     ];
 
     public function __construct(
@@ -47,17 +48,10 @@ final class AeatIncidentMailNotifier
              WHERE e.OPERATION_TYPE = 'AEAT_OPERATIONAL_ALERT'
                AND e.SOURCE_TYPE = 'FISCAL_QUEUE'
                AND e.STATUS = 'PENDING'
-               AND (
-                 NOT EXISTS (
-                   SELECT 1 FROM notification_outbox n
-                   WHERE n.IDEMPOTENCY_KEY =
-                     CONCAT('AEAT_MAIL:', e.UUID_OPERATIONAL_EVENT, ':SUPORT')
-                 )
-                 OR NOT EXISTS (
-                   SELECT 1 FROM notification_outbox n
-                   WHERE n.IDEMPOTENCY_KEY =
-                     CONCAT('AEAT_MAIL:', e.UUID_OPERATIONAL_EVENT, ':SECRETARIA')
-                 )
+               AND NOT EXISTS (
+                 SELECT 1 FROM notification_outbox n
+                 WHERE n.IDEMPOTENCY_KEY =
+                   CONCAT('AEAT_MAIL:', e.UUID_OPERATIONAL_EVENT, ':SUPORT')
                )
              ORDER BY e.ID LIMIT " . $limit
         );
@@ -118,6 +112,7 @@ final class AeatIncidentMailNotifier
             "SELECT * FROM notification_outbox
              WHERE TEMPLATE_CODE IN ('AEAT_INCIDENT_ALERT', 'AEAT_INCIDENT_RESOLVED')
                AND STATUS = 'PENDING'
+               AND JSON_UNQUOTE(JSON_EXTRACT(PAYLOAD_JSON, '$.role')) = 'SUPORT'
              ORDER BY ID LIMIT " . $limit
         );
         if (!$stmt instanceof \PDOStatement) {
@@ -233,17 +228,10 @@ final class AeatIncidentMailNotifier
                    AND e.UUID_FACTURA = i.UUID_FACTURA
                    AND e.REASON_CODE = i.REASON_CODE
                )
-               AND (
-                 NOT EXISTS (
-                   SELECT 1 FROM notification_outbox n
-                   WHERE n.IDEMPOTENCY_KEY =
-                     CONCAT('AEAT_MAIL_RESOLVED:', a.UUID_ACTION, ':SUPORT')
-                 )
-                 OR NOT EXISTS (
-                   SELECT 1 FROM notification_outbox n
-                   WHERE n.IDEMPOTENCY_KEY =
-                     CONCAT('AEAT_MAIL_RESOLVED:', a.UUID_ACTION, ':SECRETARIA')
-                 )
+               AND NOT EXISTS (
+                 SELECT 1 FROM notification_outbox n
+                 WHERE n.IDEMPOTENCY_KEY =
+                   CONCAT('AEAT_MAIL_RESOLVED:', a.UUID_ACTION, ':SUPORT')
                )
              ORDER BY a.ID LIMIT " . $limit
         );
@@ -356,6 +344,9 @@ final class AeatIncidentMailNotifier
 
     private function resolutionOutbox(array $closure, string $role, string $email): array
     {
+        if ($role !== 'SUPORT' || $email !== self::RECIPIENTS['SUPORT']) {
+            throw new \LogicException('AEAT resolution email is support-only');
+        }
         return [
             'idempotency_key' => 'AEAT_MAIL_RESOLVED:' . $closure['action_uuid'] . ':' . $role,
             'template_code' => 'AEAT_INCIDENT_RESOLVED',
@@ -441,7 +432,7 @@ final class AeatIncidentMailNotifier
             'html' => '<!doctype html><html lang="ca"><body>'
                 . '<div style="font:15px/1.6 Arial,Helvetica,sans-serif;color:#30343b;">'
                 . '<div style="margin:0 0 20px 0;">'
-                . nl2br(htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
+                . AeatIncidentMailTemplate::body($body)
                 . '</div>'
                 . '<p style="margin:0 0 4px 0;">' . $salutation . '</p>'
                 . OriginalPaymentMailTemplate::corporateSignatureHtml()
@@ -451,6 +442,9 @@ final class AeatIncidentMailNotifier
 
     private function messageForOutbox(array $event, string $role, string $email): array
     {
+        if ($role !== 'SUPORT' || $email !== self::RECIPIENTS['SUPORT']) {
+            throw new \LogicException('AEAT incident email is support-only');
+        }
         return [
             'idempotency_key' => 'AEAT_MAIL:' . $event['UUID_OPERATIONAL_EVENT'] . ':' . $role,
             'template_code' => self::TEMPLATE,
@@ -524,6 +518,10 @@ final class AeatIncidentMailNotifier
             'Incidència: ' . $event['UUID_INCIDENT'],
             'Tipus: ' . $type,
             'Codi intern: ' . $event['REASON_CODE'],
+            'Codi AEAT: ' . self::safeAeatCode($event['AEAT_ERROR_CODE'] ?? null),
+            'Descripció de la incidència: ' . self::safeIncidentDescription(
+                $type, (string) ($event['AEAT_ERROR_CODE'] ?? '')
+            ),
             'Cua fiscal: #' . $event['QUEUE_ID'],
             'Estat actual de la incidència: ' . $status,
             'Data de registre al SIF: ' . $event['RECORDED_AT'],
@@ -542,6 +540,35 @@ final class AeatIncidentMailNotifier
             'attachments' => [],
             'reply_to' => self::RECIPIENTS['SUPORT'],
         ];
+    }
+
+    /**
+     * Human-readable, privacy-safe description based on a verified AEAT code.
+     * Never interpolate the free-form AEAT message: it can contain NIFs,
+     * names or other personal data. Extend this catalog after case review.
+     */
+    private static function safeIncidentDescription(string $type, string $code): string
+    {
+        if ($type === 'AEAT_REJECTED' && trim($code) === '1239') {
+            return 'El NIF del destinatari no ha estat identificat al cens de l\'AEAT '
+                . 'amb les dades del receptor enviades. Cal revisar el NIF i '
+                . 'els cognoms i nom o la raó social abans de tramitar la correcció.';
+        }
+        return match ($type) {
+            'AEAT_REJECTED' => 'L\'AEAT ha rebutjat el registre; consulteu la '
+                . 'descripció completa dins l\'expedient SIF abans de corregir-lo.',
+            'AEAT_ACCEPTED_WITH_ERRORS' => 'Registre acceptat amb errors; '
+                . 'cal examinar la incidència i determinar-ne la subsanació.',
+            default => 'Incidència de preparació, integritat o comunicació '
+                . 'AEAT que requereix revisió al panell del SIF.',
+        };
+    }
+
+    private static function safeAeatCode(mixed $code): string
+    {
+        $value = is_string($code) ? trim($code) : '';
+        return preg_match('/^[A-Za-z0-9_.-]{1,20}$/D', $value) === 1
+            ? $value : 'No disponible';
     }
 
     /** Verify both the event hash and its relational incident/queue/invoice identity. */
@@ -588,7 +615,7 @@ final class AeatIncidentMailNotifier
                     i.TIPUS_INCIDENCIA, i.REASON_CODE
                     AS INCIDENT_REASON, i.ESTAT AS INCIDENT_STATUS,
                     q.ID AS QUEUE_ID, q.UUID_FACTURA AS QUEUE_UUID,
-                    f.NUM_VISIBLE
+                    q.AEAT_ERROR_CODE, f.NUM_VISIBLE
              FROM errors_verifactu i
              JOIN fiscal_queue q ON q.ID = i.RESOURCE_ID
              JOIN factura f ON f.UUID_FACTURA = q.UUID_FACTURA
