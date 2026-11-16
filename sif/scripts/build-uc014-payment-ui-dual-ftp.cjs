@@ -26,7 +26,7 @@ const src = (file) => {
 };
 const hash = data => crypto.createHash('sha256').update(data).digest('hex');
 const privateRoot = 'sif/private/checkout-release/';
-const revision = 'uc014-20261116d';
+const revision = 'uc014-20261116e';
 
 // WEB and PAY are different physical sites, although PAY serves the private
 // checkout through the public router.
@@ -85,7 +85,7 @@ for (const data of [web.get('templates/vistes/paginaPagaments/curs.php'),
 }
 for (const data of [web.get('pagina_pagament_automatic.php'),
   pay.get('pagina_pagament_automatic.php')]) {
-  if (!data.includes(Buffer.from('uc014-ui-20261116d'))) {
+  if (!data.includes(Buffer.from('uc014-ui-20261116e'))) {
     throw new Error('UC014_STALE_ASSET_QUERY_VERSION');
   }
 }
@@ -133,7 +133,7 @@ fs.writeFileSync(path.join(out, 'LLEGIU-ABANS-DE-PUJAR.txt'), [
   '   legacy-template = PHP actual amb plantilla antiga;',
   '   sense capçalera = AJAX encara antic o cap resposta CURS.',
   '9. Comprovar data-prisma-payment-ui=' + revision + ' al HTML de CURS',
-  '   i ?ver=...uc014-ui-20261116d als recursos.',
+  '   i ?ver=...uc014-ui-20261116e als recursos.',
   '10. Si el contingut remot coincideix però l\'HTML és antic:',
   '    revisar SIF_PAY_WEB_ROOT i OPcache, sense canviar flags fiscals.',
   '11. Provar CURS complet/fraccionat i OTP, sense repetir cobraments.',
