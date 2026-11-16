@@ -582,7 +582,13 @@ final class OriginalPaymentMailTemplate
             'Resultat' => 'Acceptat',
         ];
         $numberList = array_values(array_filter(array_map(self::plain(...), $visibleInvoices)));
-        if ($numberList !== []) $details['Factures relacionades'] = implode(', ', $numberList);
+        // The scoped recipient may have more than ten fiscal documents.
+        // Never build an unbounded header or claim that they were attached.
+        if ($numberList !== []) {
+            $details['Factures relacionades'] = count($numberList) > 10
+                ? 'Consulta de més de 10 factures pels canals fiscals autoritzats'
+                : implode(', ', $numberList);
+        }
 
         // Preserve the original practical campus instructions. Dates are
         // mentioned only if frozen and still in the future at bank confirmation.
@@ -665,6 +671,9 @@ final class OriginalPaymentMailTemplate
             throw new \InvalidArgumentException('Unverified group fiscal invoice list');
         }
         $numbers = array_values(array_filter(array_map(self::plain(...), $numbers)));
+        $invoiceSummary = count($numbers) > 10
+            ? 'Consulta de més de 10 factures pels canals fiscals autoritzats'
+            : implode(', ', $numbers);
         $details = [
             'N. de comanda' => $order,
             'Concepte' => ($payer === '' ? '' : $payer . ' | ') . ($title === '' ? 'Pagament de grup' : $title),
@@ -673,7 +682,7 @@ final class OriginalPaymentMailTemplate
             'Resultat' => 'Acceptat',
             'Data i hora' => $paidAt === null ? '' : self::paymentTimeForReader($paidAt),
         ];
-        if ($numbers !== []) $details['Factures relacionades'] = implode(', ', $numbers);
+        if ($numbers !== []) $details['Factures relacionades'] = $invoiceSummary;
         $subject = 'Confirmació matrícula ' . ($title === '' ? 'grup' : $title) . ' | ' . $order;
         if ($paidAt !== null) $subject .= ' | ' . self::paymentDateForReader($paidAt);
         $invoiceMessage = $numbers === [] ? ''
