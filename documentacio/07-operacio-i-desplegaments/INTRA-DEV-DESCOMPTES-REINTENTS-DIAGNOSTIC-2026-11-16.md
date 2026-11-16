@@ -52,6 +52,22 @@ Per a `kind=novices`, consultar també `recent_titulat` per `ID_INSC` sense modi
 3. Si hi ha una decisió confirmada, recuperar-ne l'ACK idempotent pel circuit propietari abans de netejar cap reintent. Si és incerta, deixar-la en revisió i conservar-ne la mateixa clau; no enviar una decisió nova.
 4. Només després de reparar la causa, tornar a carregar el llistat i verificar que el `detail` resol un registre únic i que no es duplica cap operació.
 
+## Caducitat local i recuperació controlada (revisió 16/11/2026)
+
+La restauració de sessió de Chrome pot restaurar `sessionStorage`, fins i tot després de tancar i tornar a obrir el navegador. Per això no es fa servir el tancament de pestanya com a mecanisme de neteja.
+
+- Cada reintent nou desa `createdAt` (mil·lisegons del navegador) juntament amb el mateix `requestId` i `stage`. Els reintents v1 antics sense marca de temps es migren **sense canviar l'identificador** i el comptador s'inicia en la primera lectura del nou codi.
+- **TTL: 24 hores de recuperació activa**, avaluat en carregar la pàgina, actualitzar la cua i abans d'enviar una decisió. Després es marca `EXPIRED` en una segona clau lligada a l'actor: `discount-validation-review:v1:<actor-hash>`.
+- Un `action=detail` que retorni `409 / DISCOUNT_QUEUE_ENTRY_UNAVAILABLE` (matrícula absent o ambigua) es marca `ENTRY_UNAVAILABLE` immediatament. La pantalla ja no repeteix el mateix `detail` en cada refresh normal; les altres inscripcions pendents continuen carregant. La referència tècnica opaca de l'error es mostra al panell de revisió.
+- La secció **«Reintents locals pendents de revisió»** indica l'ID de matrícula, caducitat o 409 i ofereix `Recomprovar` (solament una lectura de `detail`, mai una decisió ni un enviament) i `Descartar reintent local` (confirmació explícita de revisió del WEB i del journal SIF).
+- Si la matrícula torna a ser consultable, `Recomprovar` renova només `createdAt` i desbloqueja el mateix `requestId` per a una continuació **explícita**; no invoca el writer. Si retorna 409, la revisió persisteix.
+- `Descartar` elimina la còpia del navegador i la seva nota de revisió per aquell actor/ID **només després de confirmació manual**; no modifica WEB, SIF ni les notificacions.
+- Un 503 (lectura fallida), 401/403 (sessió o permís), càrrega invàlida o resultat incert **no** provoca neteja automàtica. El 503 conserva el reintent i es pot repetir una lectura en el següent refresh.
+- El sistema **no esborra automàticament requestIds incerts per antiguitat**. Una caducitat de memòria que n'eliminés el contingut sense conciliació podria provocar una segona operació amb un identificador nou. Per automatitzar la purga real cal un comprovador autoritzat de l'estat/journal SIF i una política de retenció aprovada.
+- Aquesta caducitat és una política d'interfície, no una autoritat de negoci ni un límit de retenció fiscal. El rellotge del navegador no és prova d'estat del SIF.
+
+**Proves sintètiques afegides (pendents d'execució DOM completa):** 409 sense error general, reobertura/restauració de Chrome, un sol `detail` fins a reconsulta explícita, conservació de `requestId`, expiració a 25 hores, desactivació d'`ENVIA/REPRÈN`, reconsulta i renovació de TTL amb el mateix ID, descartar confirmat, cap invocació de decisions ni avisos en aquestes comprovacions. Inspecció aïllada V8 de persistència i caducitat executada amb 17 assercions PASS sobre funcions reals extretes del JS; **no** és jsdom/browser ni MySQL HTTP real.
+
 ## Límits i verificació
 
 La PR #1833 afegeix codis públics opacs, estats, `stage` i traça segura; distingeix missing/ambiguous i amplia les proves aïllades. **No** obre connexions al servidor des d'aquest entorn, no comprova dades MySQL reals, no aplica DDL, no accedeix al navegador autenticat i no executa FTP. La causa del cas concret només podrà confirmar-se amb el codi HTTP i el log privat correlacionat. No modificar gates, imports, pagaments, factures, notificacions ni retenció documental per a aquest diagnòstic.
