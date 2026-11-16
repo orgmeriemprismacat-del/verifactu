@@ -27,7 +27,9 @@ $assert = static function (bool $valid, string $name): void {
     echo '[PASS] ' . $name . PHP_EOL;
 };
 $previous = getenv('SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED');
+$previousEnv = getenv('SIF_ENV');
 try {
+    putenv('SIF_ENV=development');
     putenv('SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED');
     $service = new ConfirmedPaymentExtraMail();
     $db = new Uc058ExtraMailFakePdo();
@@ -140,5 +142,7 @@ try {
 } finally {
     if ($previous === false) putenv('SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED');
     else putenv('SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED=' . $previous);
+    if ($previousEnv === false) putenv('SIF_ENV');
+    else putenv('SIF_ENV=' . $previousEnv);
 }
 echo "UC058 original PACK/GRUP: offline structural and pure checks completed\n";
