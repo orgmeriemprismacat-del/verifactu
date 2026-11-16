@@ -55,7 +55,10 @@ PHP);
     file_put_contents($sandbox . '/app/ConnexioWeb.php', <<<'PHP'
 <?php
 final class ConnexioWeb {
-    public function connectarBD(): void { $GLOBALS['trace'][] = 'connect'; }
+    public function connectarBD(): void {
+        $GLOBALS['trace'][] = 'connect';
+        if (!empty($GLOBALS['fixture']['db_error'])) throw new RuntimeException('Synthetic DB unavailable', 503);
+    }
     public function desconectarBD(): void { $GLOBALS['trace'][] = 'disconnect'; }
     public function prepare(string $sql): QueueEndpointStatement {
         if (!str_starts_with($sql, 'SELECT ') || preg_match('/\b(INSERT|UPDATE|DELETE|OUTFILE)\b/i',$sql)) {
@@ -244,6 +247,15 @@ PHP);
         && !str_contains($result['diagnostics'], 'TEST-DNI')
         && !str_contains($result['diagnostics'], 'student@example.test'),
         'recovery error log is correlatable and excludes personal data');
+    $fixture=$base; $fixture['db_error']=true;
+    $result=$run($fixture);
+    $reference=$result['body']['ref'] ?? null;
+    $check($result['status']===503 && $result['body']['code']==='DISCOUNT_QUEUE_UNAVAILABLE'
+        && is_string($reference) && preg_match('/^[a-f0-9]{16}$/D', $reference)===1
+        && str_contains($result['diagnostics'], 'ref=' . $reference)
+        && str_contains($result['diagnostics'], 'status=503')
+        && !in_array('query', $result['trace'], true),
+        'database failure is logged with an opaque correlation ID but no partial data');
     $fixture=$base;$fixture['post']['action']='detail';$fixture['post']['idInsc']='1 OR 1=1';
     $reject($fixture,422,'detail identity is canonical before query');
     echo "Discount validation queue endpoint: {$checks} checks PASS; isolated synthetic requests only\n";
