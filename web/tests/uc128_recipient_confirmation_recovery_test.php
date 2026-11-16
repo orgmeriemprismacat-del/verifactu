@@ -66,12 +66,12 @@ try {
         $check(RecipientScopedBillingConfirmation::resumeForConfirmation($sourceType, $idpag, $token, $csrf) === null,
             "$sourceType initial valid confirmation proceeds without recovery");
 
-        $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer);
+        $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer, true, 'other');
         $request = RecipientScopedBillingConfirmation::requireConfirmed($sourceType, $idpag, $token, $confirmed['nonce']);
         foreach ([true, false] as $inputValid) {
             $reject(fn() => RecipientScopedBillingConfirmation::resumeForConfirmation($sourceType, $idpag, $token, $forged, $inputValid),
                 'RECIPIENT_BILLING_CONFIRMATION_STALE', 409, "$sourceType forged correction does not enter recovery");
-            $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $forged, ['701'], '25.00', $billing, $payer, $inputValid),
+            $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $forged, ['701'], '25.00', $billing, $payer, $inputValid, 'other'),
                 'RECIPIENT_BILLING_CONFIRMATION_STALE', 409, "$sourceType forged correction does not revoke consent");
             $check(RecipientScopedBillingConfirmation::requireConfirmed($sourceType, $idpag, $token, $confirmed['nonce']) === $request,
                 "$sourceType forged correction leaves the original request and nonce usable");
@@ -85,7 +85,7 @@ try {
 
         // A changed live scope is rejected, without restoring prior consent.
         $changedScope = $scope; $changedScope['scope_sha256'] = str_repeat('b', 64);
-        $reject(fn() => RecipientScopedBillingConfirmation::confirm($changedScope, $token, $csrf, ['701'], '25.00', $billing, $payer),
+        $reject(fn() => RecipientScopedBillingConfirmation::confirm($changedScope, $token, $csrf, ['701'], '25.00', $billing, $payer, true, 'other'),
             'RECIPIENT_BILLING_CONFIRMATION_STALE', 409, "$sourceType changed SIF balance requires a fresh confirmation");
         $check(RecipientScopedBillingConfirmation::resume($sourceType, $idpag, $token) === null,
             "$sourceType changed scope cannot resurrect the previous fiscal recipient");
@@ -95,7 +95,7 @@ try {
         // missing/array action parsing itself requires source or HTTP checks.
         foreach (['malformed action shape', 'array billing',
             'missing billing', 'array identity', 'array payer', 'missing payer'] as $case) {
-            $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer);
+            $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer, true, 'other');
             $old = RecipientScopedBillingConfirmation::requireConfirmed($sourceType, $idpag, $token, $confirmed['nonce']);
             $badBilling = $billing; $badPayer = $payer;
             if ($case === 'array billing') $badBilling['name'] = ['Rejected array'];
@@ -109,32 +109,32 @@ try {
                 'RECIPIENT_BILLING_CONFIRMATION_REQUIRED', 409, "$sourceType $case invalidates the old nonce");
             $check(RecipientScopedBillingConfirmation::resume($sourceType, $idpag, $token) === null,
                 "$sourceType $case cannot resurrect stale fiscal consent on a fresh screen");
-            $replacement = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer);
+            $replacement = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer, true, 'other');
             $new = RecipientScopedBillingConfirmation::requireConfirmed($sourceType, $idpag, $token, $replacement['nonce']);
             $check($new['request_key'] !== $old['request_key'] && $new['billing_confirmation']['billing'] === $old['billing_confirmation']['billing'],
                 "$sourceType $case permits an explicit new valid confirmation");
             // Direct callers still get the same guard after session auth.
-            $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $badBilling, $badPayer, false),
+            $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $badBilling, $badPayer, false, 'other'),
                 'RECIPIENT_CHECKOUT_POST_INVALID', 409, "$sourceType $case direct confirm rejects after revocation");
             $reject(fn() => RecipientScopedBillingConfirmation::requireConfirmed($sourceType, $idpag, $token, $replacement['nonce']),
                 'RECIPIENT_BILLING_CONFIRMATION_REQUIRED', 409, "$sourceType $case direct confirm also revokes its preceding nonce");
         }
 
         // Fiscal validation still uses the existing minimum-data policy.
-        $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer);
+        $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer, true, 'other');
         $badBilling = $billing; $badBilling['province'] = '';
-        $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $badBilling, $payer),
+        $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $badBilling, $payer, true, 'other'),
             'BILLING_FIELD_INVALID_province', 0, "$sourceType ES province remains mandatory");
         $check(RecipientScopedBillingConfirmation::resume($sourceType, $idpag, $token) === null,
             "$sourceType recoverable fiscal error leaves no previous consent");
-        $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer);
+        $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer, true, 'other');
         $badBilling = $billing; $badBilling['name'] = ['Rejected array'];
-        $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $badBilling, $payer),
+        $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $badBilling, $payer, true, 'other'),
             'BILLING_FIELD_INVALID_name', 0, "$sourceType fiscal normalizer also rejects arrays with default inputValid");
         $check(RecipientScopedBillingConfirmation::resume($sourceType, $idpag, $token) === null,
             "$sourceType typed fiscal rejection cannot retain a resumable nonce");
 
-        $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer);
+        $confirmed = RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '25.00', $billing, $payer, true, 'other');
         $attempted = RecipientScopedBillingConfirmation::forLaunch($sourceType, $idpag, $token, $confirmed['nonce']);
         foreach ([true, false] as $inputValid) {
             $reject(fn() => RecipientScopedBillingConfirmation::resumeForConfirmation($sourceType, $idpag, $token, $forged, $inputValid),
@@ -144,7 +144,7 @@ try {
         }
         $reject(fn() => RecipientScopedBillingConfirmation::resumeForConfirmation($sourceType, $idpag, $token, $csrf, false),
             'RECIPIENT_CHECKOUT_POST_INVALID', 409, "$sourceType malformed attempted correction cannot silently resume");
-        $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '10.00', $billing, $payer, false),
+        $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope, $token, $csrf, ['701'], '10.00', $billing, $payer, false, 'other'),
             'RECIPIENT_PAYMENT_ALREADY_STARTED', 409, "$sourceType attempted receipt cannot be revoked by correction");
         $check(RecipientScopedBillingConfirmation::requireConfirmed($sourceType, $idpag, $token, $confirmed['nonce']) === $attempted,
             "$sourceType malformed attempted correction keeps the original nonce recoverable");
