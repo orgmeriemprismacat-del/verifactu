@@ -24,6 +24,7 @@ class PagamentGrupAutomatic {
    private $cursos; /** Text El email de la Inscripcio ex: suport@prisma.cat */
    private $edicions; /** Array Llistat amb les Edicions disponibles */
    private $codi; /**  */
+   private $idPack; /** int ID_PACK verificat de la matrícula PACK */
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
@@ -279,7 +280,7 @@ class PagamentGrupAutomatic {
           // Missing, malformed and conflicting markers must never be treated
           // as a valid PAY checkout or as a different pack's title.
           $idPack = self::packIdFromLegacyObservations((string) $observacions);
-          // ID_PACK is the internal lookup key only, never the bank reference.
+          // ID_PACK is verified against info_pack before being used as the bank reference.
           $idInfoPack = $idPack;
           if (!$stmtInfoPack->execute() || !$stmtInfoPack->bind_result($titolPack, $codiPack)
              || $stmtInfoPack->fetch() !== true
@@ -287,6 +288,7 @@ class PagamentGrupAutomatic {
               || !is_string($codiPack) || trim($codiPack) === '' || strlen(trim($codiPack)) > 80) {
              throw new RuntimeException('PACK_VIEW_INFO_NOT_FOUND');
           }
+          $this->idPack = $idPack;
           $this->codi = new Text(trim($codiPack));
            $this->titol = new Text($titolPack);
 
@@ -1021,12 +1023,12 @@ class PagamentGrupAutomatic {
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTransferencies( $vista, $this->tipusInsc);
       if ($this->tipusInsc === 'P') {
-         // PACK bank references use the enrollment IDPAG, never info_pack.CODI or ID_PACK.
-         if (!preg_match('/^[1-9][0-9]*$/D', (string) $this->obtenirIdPag())) {
-            throw new RuntimeException('PACK_TRANSFER_IDPAG_INVALID');
+         // PACK bank references use the verified numeric ID_PACK, not IDPAG or info_pack.CODI.
+         if (!is_int($this->idPack) || $this->idPack <= 0) {
+            throw new RuntimeException('PACK_TRANSFER_ID_PACK_INVALID');
          }
          $transferCode = htmlspecialchars(
-            (string) $this->obtenirIdPag(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
+            (string) $this->idPack, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
          );
          $transferMonth = '';
       }
@@ -1034,7 +1036,7 @@ class PagamentGrupAutomatic {
          $transferCode = $this->obtenirCodi()->obtenirText();
          $transferMonth = $this->obtenirMesEdicio()->obtenirText();
       }
-   	$names_template = array("[CODI]", "[MES]", "[IDPAG]");
+   	$names_template = array("[CODI]", "[MES]", "[ID_PACK]");
    	$names_function   = array($transferCode, $transferMonth, $transferCode);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
