@@ -102,6 +102,24 @@ check(str_contains($longMail['html'], 'ES30 2100 4279 21 2200080678')
     'USOC approved retains both bank transfer accounts');
 check(str_contains($longMail['html'], 'JASOM-NOV+'), 'USOC transfer concept remains unmodified');
 
+// The long-lived encrypted-IDPAG invitation is the mail entry point.
+// PAY creates a new v1 checkout token only when the link is opened.
+$encryptionKey = 'synthetic-only-mail-invitation-key';
+$bookmarkable = \Prisma\Sif\Service\CoursePaymentContinuationLink::url(9001, $encryptionKey, 'development');
+$bookmarkableMail = Composer::compose(enrollment(), event(['payment_url'=>$bookmarkable]));
+check(str_contains($bookmarkableMail['html'], 'href=\'' . $bookmarkable . '\''),
+    'documentary mail preserves canonical encrypted link in CTA');
+check(str_contains($bookmarkableMail['text'], 'Enllaç de pagament amb targeta: ' . $bookmarkable),
+    'documentary mail preserves canonical encrypted link in text/plain');
+require_once dirname(__DIR__, 2) . '/web/app/inc/LegacyPaymentToken.php';
+$bookmarkableFragment = parse_url($bookmarkable, PHP_URL_FRAGMENT);
+check(is_string($bookmarkableFragment)
+    && LegacyPaymentToken::decode(rawurldecode($bookmarkableFragment), $encryptionKey) === 9001,
+    'PAY legacy reader decodes bookmarkable invitation without an emailed checkout expiry');
+denied(fn()=>Composer::compose(enrollment(), event([
+    'payment_url'=>'https://pay-dev.prisma.cat/pagament/#%0A' . str_repeat('a', 65)
+])), 'mail rejects arbitrary percent escape in fragment');
+
 // Both decision orders: pending other validation cannot leak payment access.
 foreach (range(0,8) as $type) {
     foreach (['APPROVED','REJECTED'] as $decision) {
