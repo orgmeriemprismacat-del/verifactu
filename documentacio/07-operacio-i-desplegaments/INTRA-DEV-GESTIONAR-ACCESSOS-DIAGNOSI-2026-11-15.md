@@ -93,3 +93,12 @@ INTRANET_ACCESS_MANAGER_DB_PASSWORD="CONTRASENYA_PRIVADA"
 Verificar a Comvive: 200 del GET amb dos flags activats; POST vàlid d'edició d'un rol/apartat de prova; abans/després a la BD; EXACTAMENT una fila d'auditoria; POST sense CSRF 403; flag OFF 403; writer sense permisos 503 i rollback; cap escriptura amb GET. La selecció d'usuaris ja no té un `LIMIT 200`: el llistat es construeix de `usuaris`. La pantalla de contrasenyes resta separada pel seu tercer flag i el login DEV continua subjecte a la seva allowlist, que no es modifica.
 
 **Estats:** DOCUMENTAT i IMPLEMENTAT en codi candidat; comprovacions estàtiques possibles. PHP natiu/MySQL/HTTP/FTP, credencials reals, grants i desplegament DEV no verificats aquí. PRE/PROD no modificats. No considerar GO de reset ni publicar secrets.
+
+
+## 17/11/2026 · Nou 403 en «Gestionar accessos»
+
+El text de la nova pantalla 403 no és prova suficient que falti el rol. La denegació pot provenir del titular, la pertinença a SUPERADMIN, el `apartats.ROLS_VISUALITZAR` de la fila protegida o el guard del shell compartit. La correcció sobre `main` unifica la comparació dels IDs del rol al menú i a la pàgina (string/int), i elimina la segona connexió de lectura de l'ACL: el controlador comprova la ruta i l'ACL amb la mateixa connexió `intra_dev` que ja ha validat `DATABASE()` i `@@server_uuid`. Exigeix igualment SUPERADMIN en sessió i en l'ACL protegida; no altera cap grant SQL ni permet altres usuaris.
+
+**Diagnòstic efectiu a Comvive, només lectura:** executar `intranet/database/diagnostics/2026_11_15_access_manager_readonly_dev.sql` amb `intra_dev` seleccionada. Revisar especialment `ROL_TOTAL=1`, `RUTES_TOTAL=1`, `TITULAR_AMB_ROL=1` i `RUTA_AMB_ACL_SUPERADMIN=1`; si és fals, cal reparar les dades concretes amb aprovació, no donar permisos automàticament. Buscar al log PHP `INTRA_ACCESS_MANAGER_OWNER_DENIED`, `INTRA_ACCESS_MANAGER_SUPERADMIN_ROLE_DENIED`, `INTRA_ACCESS_MANAGER_PROTECTED_ACL_DENIED`, `INTRA_ACCESS_MANAGER_AUTH_FAILED` o `INTRA_ACCESS_MANAGER_SHELL_FAILED`. Cap d'aquests codis no revela identitat, contrasenya o SQL intern.
+
+**Validació:** regressió nova de l'ID 78 com string i int, casos de denegació i source contract de la ruta; tests estructurals revisats. **No és prova d'HTTP real o de l'estat de `intra_dev` a Comvive**, i encara cal verificar l'accés real de la sessió afectada. Aquesta correcció no toca les operacions POST, writer, CSRF, audit, reset de contrasenyes ni PRE/PROD.
