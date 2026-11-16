@@ -1,5 +1,13 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-014 · Continuïtat del destinatari fiscal entre fraccions (16/11/2026)
+
+- `php sif/tests/run-uc014-billing-continuity-no-db.php`: prova canvis de NIF/IDOtro, nom, domicili, adreça, CP i població entre fraccions d'una mateixa matrícula. Canvi només d'email no canvia el destinatari fiscal.
+- `php sif/tests/run-uc014-pay-billing-check-no-db.php`: client PAY HMAC sense xarxa, contrast de l'endpoint esperat, èxit només amb comprovació SIF explícita, resposta 409 d'alerta, 503 fail-closed i IDPAG invàlid.
+- `php sif/tests/run-uc014-second-fraction-recipient-no-db.php`: contracte d'assignació de factura existent a **un únic receptor per CHARGE**. No anul·la el nou guard de **continuïtat de CURS**.
+- `sif/database/diagnostics/2026_11_16_uc014_second_fraction_incident_readonly.sql` i [runbook PAY-DEV](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-UC014-SEGONA-FRACCIO-INCIDENT-2026-11-16.md): ordre bancària aprovada però pendent de conciliació, sense reintents de cobrament.
+- Els tests nous són **versionats però sense execució nativa acreditada sobre aquesta branca**; abans del GO cal PHP lint/runner, MySQL8 sobre fixtures aïllades, HMAC/HTTP en PAY-DEV, prova de UI, concurrència, OTP i reprocessament auditat del mateix DS_ORDER.
+
 ## UC-014 · Segona fracció signada amb F1 anterior completa (16/11/2026)
 
 - **PHP, sense BD:** `php sif/tests/run-uc014-second-fraction-recipient-no-db.php` comprova un nou cobrament sobre F1 antiga ja cobrada (sense imputacions històriques), cobrament mixt amb mateix/diferent receptor, integritat de l'ALTA, prova absent, duplicats i IDOtro. **11/11 casos PHP natius PASS** en una fixture local aïllada PHP 8.4.24, amb blobs exactes de guard/test/autoload/UC087/excepció, PDO sintètic i catàleg de països substituït per stub ES/FR/DE; no acredita MySQL/HTTP ni checkout complet. [Evidència exacta](../../documentacio/05-proves-i-evidencies/UC-014/2026-11-16-segona-fraccio-recipient-native.json).
