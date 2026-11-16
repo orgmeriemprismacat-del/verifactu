@@ -22,8 +22,8 @@ $paymentAccessActions = [
 ];
 if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessPath])) {
     header('Content-Type: application/json; charset=utf-8');
-    if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
-        || !\Prisma\Sif\Service\PaymentAccessOtpService::enabled()) {
+    if (!\Prisma\Sif\Service\PaymentAccessOtpService::enabled()
+        && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
         http_response_code(404);
         echo '{"ok":false,"error":"UNAVAILABLE"}';
         exit;
@@ -54,9 +54,13 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         $otpStage = 'WEB_CONNECTION';
         $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
         $otpStage = 'OTP_SERVICE';
-        $service = new \Prisma\Sif\Service\PaymentAccessOtpService(
-            $sifDb, $webDb, $config
-        );
+        $groupedOtp = preg_match('/^(p1|g1)\\./D', $token) === 1;
+        if ($groupedOtp && !\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
+            throw new RuntimeException('PAYMENT_OTP_FEATURE_DISABLED', 503);
+        }
+        $service = $groupedOtp
+            ? new \Prisma\Sif\Service\GroupedPaymentAccessOtpService($sifDb, $webDb, $config)
+            : new \Prisma\Sif\Service\PaymentAccessOtpService($sifDb, $webDb, $config);
         if ($action === 'request') {
             $result = $service->request($token);
         } elseif ($action === 'verify') {
@@ -75,7 +79,8 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         $trace = bin2hex(random_bytes(8));
         header('X-Prisma-Payment-Access-Trace: ' . $trace);
         if ($status === 503) {
-            $stage = $service instanceof \Prisma\Sif\Service\PaymentAccessOtpService
+            $stage = ($service instanceof \Prisma\Sif\Service\PaymentAccessOtpService
+                || $service instanceof \Prisma\Sif\Service\GroupedPaymentAccessOtpService)
                 ? $service->diagnosticStage() : $otpStage;
             $known = [
                 'PAYMENT_OTP_SECRET_MISSING' => 'OTP_SECRET_MISSING',
@@ -107,6 +112,77 @@ if ($route['status'] !== 200) {
     if (isset($route['allow'])) header('Allow: ' . $route['allow']);
     exit;
 }
+// UC-1764: PACK and GRUP use one email code per IDPAG/payment scope.
+// This gate runs BEFORE the private PHP form and BEFORE any intent creation.
+// The browser never authorizes a receiver or an amount.
+$groupedOtpFiles = [
+    'pagina_pagament_grup_automatic.php',
+    'ajax/mostrar_pagina_pagament_grup_automatic.php',
+    'pagina_confirmar_facturacio_pack.php',
+    'pagina_confirmar_facturacio_grup.php',
+    'pagina_efectuar_pagament_grup_automatic.php',
+    'pagina_pagament_receptor.php',
+];
+$groupedOtpPostFiles = [
+    'pagina_confirmar_facturacio_pack.php' => 'PACK',
+    'pagina_confirmar_facturacio_grup.php' => 'GRUP',
+    'pagina_efectuar_pagament_grup_automatic.php' => null,
+    'pagina_pagament_receptor.php' => null,
+];
+if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+    && in_array($route['file'] ?? '', $groupedOtpFiles, true)) {
+    if (!\Prisma\Sif\Service\GroupedPaymentAccessOtpService::enabled()) {
+        http_response_code(503);
+        exit('Aquest accés al pagament no està disponible en aquest entorn.');
+    }
+    if (array_key_exists($route['file'], $groupedOtpPostFiles)) {
+        try {
+            $source = $groupedOtpPostFiles[$route['file']];
+            // The recipient final step carries the same signed P/G handoff
+            // under the generic name. No acceptance by IDPAG alone.
+            $token = $route['file'] === 'pagina_pagament_receptor.php'
+                ? ($_POST['checkout_token'] ?? null)
+                : ($_POST['pack_checkout_token'] ?? $_POST['group_checkout_token'] ?? null);
+            if (!is_string($token) || strlen($token) > 256) {
+                throw new RuntimeException('GROUPED_PAYMENT_OTP_TOKEN_REQUIRED');
+            }
+            $config = require dirname(__DIR__) . '/config/sif.php';
+            $service = new \Prisma\Sif\Service\GroupedPaymentAccessOtpService(
+                \Prisma\Sif\Database\ConnectionFactory::make($config),
+                \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),
+                $config
+            );
+            $verified = $service->verifiedPayer($token);
+            if (($source !== null && $verified['source_type'] !== $source)
+                || ($route['file'] === 'pagina_pagament_receptor.php'
+                    && ($_POST['source_type'] ?? null) !== $verified['source_type'])
+                || (isset($_POST['idPag']) && (string)$_POST['idPag'] !== (string)$verified['idpag'])) {
+                throw new RuntimeException('GROUPED_PAYMENT_OTP_SCOPE_MISMATCH');
+            }
+            $GLOBALS['prisma_payment_verified_payer'] = $verified;
+            $GLOBALS['prisma_grouped_payment_otp_verified'] = true;
+            // Pass only the server-verified contact to the FIRST fiscal step.
+            // Later billing stages remain editable and CSRF-protected.
+            if (in_array($route['file'], [
+                    'pagina_confirmar_facturacio_pack.php',
+                    'pagina_confirmar_facturacio_grup.php'
+                ], true)
+                && !array_key_exists('billing_csrf', $_POST)
+                && !array_key_exists('recipient_confirm', $_POST)
+                && !array_key_exists('confirmar_facturacio_pack', $_POST)
+                && !array_key_exists('confirmar_facturacio_grup', $_POST)) {
+                $_POST['nom-titular'] = $verified['name'];
+                $_POST['dni'] = $verified['document'];
+                $_POST['nif'] = $verified['document'];
+            }
+        } catch (Throwable $error) {
+            error_log('UC1764_GROUPED_CHECKOUT_OTP_DENIED route=' . $route['file']);
+            http_response_code(403);
+            exit('Cal verificar el codi temporal abans de consultar dades fiscals o pagar.');
+        }
+    }
+}
+
 // If a release accidentally enables the OTP flag outside DEV, stop the
 // affected CURS path instead of silently falling back to name/DNI identity.
 if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
