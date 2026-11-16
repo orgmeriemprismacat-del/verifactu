@@ -1,5 +1,14 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-1764 · Auditoria de codi temporal, diagnòstic BD i revalidació (16/11/2026)
+
+- **Node, sense BD:** `node sif/tests/run-uc1764-audit-schema-contract-no-db.cjs` inspecciona la migració, els 46 camps, el diccionari, la consulta SQL read-only i el contracte d'events OTP (`OTP_CODE_REJECTED`, `OTP_ATTEMPTS_EXHAUSTED`, `OTP_CODE_EXPIRED`, `OTP_REQUEST_RATE_LIMITED` i `OTP_SMTP_UNCERTAIN`). **Encara no executat com a test Node del repositori**; 18 comprovacions equivalents sobre els continguts llegits a GitHub s'han satisfet estàticament.
+- **PHP, sense BD:** `php sif/tests/payment_access_otp_policy_no_db.php` continua sent el test existent de firma/TTL/entorn; la seva execució real no està acreditada en aquesta revisió.
+- **MySQL, només lectura:** `sif/database/diagnostics/2026_11_16_uc1764_payment_access_schema_readonly.sql`, a phpMyAdmin de `sif_dev`: 3 taules, 46 columnes, 8 índexs, 9 CHECKs i 1 FK. **No executat al servidor ni requereix ROOT/performance_schema.**
+- **E2E pendents:** PHP real de PAY-DEV, SMTP QA, 403 pre-OTP, sessions/cookies, 5 errors, revocació, fraccionament/Redsys sandbox i resguard. No fer càrrecs LIVE de diagnòstic.
+- [Estat verificat, límits i correspondència amb main](../../documentacio/04-casos-us/UC-1764/03-revalidacio-main-esquema-i-auditoria-2026-11-16.md).
+
+
 ## UC-058/111 · SELECT del ledger i vinculació al journal (27/10/2026)
 
 `php sif/tests/run-uc058-uc111-journal-membership-no-db.php` verifica `prepare/execute/fetchColumn` silenciosos del journal i els estats `00000/02000`; la regressió `run-uc058-outbox-pdo-guards-no-db.php` també comprova error de `fetch()` del ledger. Amb PHP 8.4.24 local s'han executat **9/9** casos de journal amb el test versionat exacte i mètode real copiat en una classe reduïda, i **22/22** de helpers exactes del ledger en fixture local. **Cap** dels dos resultats és execució de les classes completes. Les tres mutacions negatives fan fallar els probes. Gate offline: **21 suites preparades, NO executades en checkout complet**. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-shared-delivery-journal-silent-fetch.md) · [Evidència](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-shared-delivery-journal-silent-fetch.json). MySQL8, concurrència, SMTP, HTTP i DEV pendents a #1239; PR UC-111 #1109 requereix reconciliació.
