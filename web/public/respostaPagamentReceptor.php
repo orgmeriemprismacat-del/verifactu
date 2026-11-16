@@ -13,9 +13,12 @@ header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // Same PrisMa shell as CURS. Only signed PAY/SIF reads can confirm the receipt.
-$webAssets = PrismaPayUrls::webBase();
-header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' " . $webAssets
-    . "; img-src 'self' " . $webAssets . " data:; font-src 'self' " . $webAssets
+// TEST has PAY but no WEB asset origin. Do not guess a cross-environment host.
+try { $webAssets = PrismaPayUrls::webBase(); }
+catch (RuntimeException) { $webAssets = ''; }
+$webCsp = $webAssets === '' ? '' : ' ' . $webAssets;
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'" . $webCsp
+    . "; img-src 'self'" . $webCsp . " data:; font-src 'self'" . $webCsp
     . " data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 try {
     if (!array_key_exists('view', $_GET)) throw new RuntimeException('INVALID_VIEW', 410);
@@ -43,7 +46,9 @@ try {
     exit('La consulta d’aquest rebut no està disponible. Contacta amb secretaria abans de tornar a pagar.');
 }
 $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$contact = $escape(PrismaPayUrls::webUrl('/contacte'));
+$contact = $escape($webAssets === ''
+    ? 'mailto:suport.informatic@prisma.cat' : PrismaPayUrls::webUrl('/contacte'));
+$contactLabel = $webAssets === '' ? 'Contacta amb suport informàtic' : 'Contacta amb secretaria';
 ?>
 <!doctype html>
 <html lang="ca">
@@ -53,13 +58,24 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow,noarchive">
     <title>Estat del pagament · PrisMa</title>
+    <?php if ($webAssets !== ''): ?>
     <link rel="stylesheet" href="<?= $escape($webAssets) ?>/css1619773569/estructura.min.css?ver=5.0">
     <link rel="stylesheet" href="<?= $escape($webAssets) ?>/css1619773569/header.min.css?ver=5.0">
     <link rel="stylesheet" media="screen and (min-width: 769px)" href="<?= $escape($webAssets) ?>/css1619773569/header_wind.min.css?ver=5.0">
     <link rel="stylesheet" href="<?= $escape($webAssets) ?>/css1619773569/footer.min.css?ver=5.0">
     <link rel="stylesheet" href="<?= $escape($webAssets) ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.0">
     <link rel="shortcut icon" type="image/x-icon" href="<?= $escape($webAssets) ?>/favicon.ico">
+    <?php endif; ?>
     <style>
+        <?php if ($webAssets === ''): ?>
+        body { margin:0; background:#f5f6f8; color:#20242b; font:16px/1.5 system-ui,sans-serif; }
+        #contingut { max-width:760px; margin:6vh auto; padding:32px; border-radius:12px; background:#fff; }
+        .prisma-course-return { text-align:center; }
+        .prisma-course-return-retry { padding:12px 22px; border:0; border-radius:6px; color:#fff; background:#174b86; font:inherit; cursor:pointer; }
+        .prisma-course-return-spinner { display:inline-block; width:28px; height:28px; border:3px solid #e2e7ee; border-top-color:#174b86; border-radius:50%; }
+        [hidden] { display:none !important; }
+        @media(max-width:760px) { #contingut { margin:14px; padding:20px; } }
+        <?php endif; ?>
         #recipient-payment-status { display:flex; flex-direction:column; align-items:center; gap:.7rem; width:100%; }
         #recipient-payment-continue { width:100%; max-width:540px; margin:.5rem auto 0; }
         #recipient-payment-continue p { margin:0 auto 1rem; }
@@ -94,8 +110,8 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
                         <button type="submit" class="prisma-course-return-retry">Consultar el saldo restant</button>
                     </form>
                     <?php endif; ?>
-                    <p class="prisma-course-return-contact" hidden><a href="<?= $contact ?>">Contacta amb secretaria</a></p>
-                    <noscript><p>La consulta automàtica requereix JavaScript. Contacta amb secretaria si necessites comprovar el cobrament. No tornis a pagar.</p><p><a href="<?= $contact ?>">Contacta amb secretaria</a></p></noscript>
+                    <p class="prisma-course-return-contact" hidden><a href="<?= $contact ?>"><?= $escape($contactLabel) ?></a></p>
+                    <noscript><p>La consulta automàtica requereix JavaScript. Contacta amb secretaria si necessites comprovar el cobrament. No tornis a pagar.</p><p><a href="<?= $contact ?>"><?= $escape($contactLabel) ?></a></p></noscript>
                 </div>
             </div>
         </div>
