@@ -44,7 +44,7 @@ final class Uc020bStageFakeDb extends PDO {
         $this->student=['ID'=>712,'ANY'=>2026,'MES'=>'O1','CURS'=>'COURSE_A',
             'NOM'=>'Alumne','COGNOMS'=>'Prova','DNI'=>'12345678Z',
             'CORREU'=>'student@example.com','POBLACIO'=>'Barcelona','TELEFON'=>'600000000',
-            'A_PAGAR'=>'80.00','IDPAG'=>901,'PAGAMENT'=>'0.00','TIPUS_DESC'=>5,
+            'A_PAGAR'=>'80.00','IDPAG'=>901,'PAGAMENT'=>'0.00','FRACCIONAT'=>0,'TIPUS_DESC'=>5,
             'VALID_DESC'=>0,'USUARI'=>0];
         $key='uc107:reg:'.substr(hash('sha256',json_encode(
             ['web_dev','12345678Z','COURSE_A',2026,'O1'],
@@ -202,6 +202,19 @@ $db[0]->operations[0]['DISCOUNT_AMOUNT']='19.99';
 rejected(409,fn()=>run($db),'replay rejects changed discount amount');
 $db[0]->operations[0]['DISCOUNT_AMOUNT']='20.00';
 ok(count($db[0]->operations)===1&&count($db[0]->parties)===1,'replay does not duplicate rows');
+$db=fixtures();$db[1]->student['FRACCIONAT']=1;
+$db[1]->receipt['QUOTE_FINGERPRINT']=hash('sha256',json_encode([
+    'academic_lock'=>$db[1]->receipt['ACADEMIC_KEY'],'request_hash'=>REQUEST_HASH,
+    'course'=>'COURSE_A','year'=>2026,'edition'=>'O1','type'=>5,
+    'gross'=>'100.00','net'=>'80.00','idpag'=>901,'fractionated'=>1
+],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+$fractionStage=run($db);
+$fractionPrice=json_decode($db[0]->operations[0]['PRICE_SNAPSHOT_JSON'],true);
+ok($fractionStage['payment_enabled']===false && $fractionStage['fiscal_authorized']===false
+    && ($fractionPrice['fractionated']??null)===true,
+    'SIF stage keeps installment request without giving fiscal/payment authority');
+$db[1]->student['FRACCIONAT']=0;
+rejected(409,fn()=>run($db),'SIF stage detects changed installment preference');
 $db=fixtures();rejected(403,fn()=>run($db,REQUEST_HASH,'web-server',['SECRETARIA']),'unapproved stage role denied');
 $db=fixtures();rejected(422,fn()=>run($db,'bad'),'invalid receipt digest denied');
 $db=fixtures();$db[0]->schema='factures';rejected(503,fn()=>run($db),'wrong SIF schema cannot stage');

@@ -70,6 +70,21 @@ foreach(['5','6','7','8'] as $category){
         REQUEST_SHA,$subject,$receipt,'100.00','80.00')['quote_fingerprint']===$receipt['QUOTE_FINGERPRINT'],
         'category '.$category.' retains exact byte-compatible quote');
 }
+[$e,$r]=fixture();$e['FRACCIONAT']=1;
+$r['QUOTE_FINGERPRINT']=hash('sha256',json_encode([
+    'academic_lock'=>$r['ACADEMIC_KEY'],'request_hash'=>REQUEST_SHA,
+    'course'=>'COURSE_A','year'=>2026,'edition'=>'O1','type'=>5,
+    'gross'=>'100.00','net'=>'80.00','idpag'=>901,'fractionated'=>1
+],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+check(SensitiveDiscountPendingReceiptIntegrity::assertMatches(
+    REQUEST_SHA,$e,$r,'100.00','80.00')['quote_fingerprint']===$r['QUOTE_FINGERPRINT'],
+    'fractional preference is signed without authorizing payment');
+$e['FRACCIONAT']=0;
+blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(
+    REQUEST_SHA,$e,$r,'100.00','80.00'),'cannot change installment receipt to single payment');
+$e['FRACCIONAT']=2;
+blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(
+    REQUEST_SHA,$e,$r,'100.00','80.00'),'invalid persisted installment state rejected');
 [$e,$r]=fixture();$r['ACADEMIC_KEY']='uc107:reg:'.str_repeat('f',54);
 blocks(fn()=>SensitiveDiscountPendingReceiptIntegrity::assertMatches(REQUEST_SHA,$e,$r,'100.00','80.00'),'altered academic key rejected');
 [$e,$r]=fixture();$r['QUOTE_FINGERPRINT']=str_repeat('b',64);
