@@ -300,7 +300,20 @@ class ConnexioBBDDSTMT {
          }
          if (!self::$groupedReadOnlyDuplicateCloseReported) {
             self::$groupedReadOnlyDuplicateCloseReported = true;
-            error_log('PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED');
+            // A bounded, argument-free trace: the first frame is the exact
+            // legacy caller of closeStmt(), not the internal mysqli error.
+            $frames = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1);
+            $frame = $frames[0] ?? [];
+            $name = basename((string) ($frame['file'] ?? ''));
+            $safe = [
+               'PagamentGrupAutomatic.php', 'Edicio.php', 'EdicioPack.php',
+               'Curs.php', 'Info.php', 'InfoPack.php',
+               'Perfil.php', 'Video.php', 'Imatge.php', 'Url.php', 'Text.php',
+            ];
+            $caller = in_array($name, $safe, true) ? $name : 'OTHER';
+            $line = max(0, (int) ($frame['line'] ?? 0));
+            error_log('PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED caller='
+               . $caller . ':' . $line);
          }
       }
    }
