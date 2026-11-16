@@ -231,7 +231,7 @@
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
-      "sha256": "83b3894fed2fb270b707e3724da7eb12017653048c25ce66b730da7d7273acca"
+      "sha256": "5798dd13f26f9e28316cfe0b9beeead34aa6a52dd7da5a7990fbe53f427a942d"
     },
     {
       "path": "js1619773569/mostrarPagamentRegal.min.js",
@@ -431,7 +431,7 @@
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "619a867f2023c7b580f4eec55399ff8c4de0a8a2aaf9681cb723fdd53e54cdb4"
+      "sha256": "f9cffdd98241612da1adfeb1dbfd7cf26230e19955ca41ab310eacd4db0053ee"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",

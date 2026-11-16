@@ -90,3 +90,20 @@ El canvi **no** modifica `ConnexioBBDDSTMT::closeStmt()`, el constructor `Curs`,
 **Validació:** codi preparat en PR, source-contract offline ampliat amb 4 comprovacions. La simulació PHP 8.4 de `Error` llançat per `closeStmt()` mostra que el frame porta el fitxer i línia del caller, sense MySQL. Proves HTTP, OPcache i FTP no executades en aquest entorn. **NO afirmar que el 503 queda resolt només amb aquest diagnòstic.**
 
 **Integració efectiva 16/11/2026:** la PR #1834 està **fusionada a `main`** amb el commit `7327302b471af6a9aea19460606bcc464d6d7dd7`. GitHub confirma que els dos lectors AJAX són idèntics (blob `6f62209ce285c7a0f737e8b9c553a07bf4c3b1d5`) i que el manifest conté una sola entrada amb el SHA-256 nou. Els tests no-DB de font estan actualitzats; **FTP PAY-DEV i GET HTTP real pendents**. Aquest canvi permet identificar el caller, però **no soluciona per si sol el 503**.
+
+## Paritat de la pàgina pròpia de pagament GRUP/PACK (16/11/2026)
+
+**Incidència de manteniment:** les millores de la pàgina `pagina_pagament_automatic.php` (CURS) no es repliquen automàticament a `pagina_pagament_grup_automatic.php` (GRUP/PACK). El router PAY defineix `'pagaments' => 'pagina_pagament_grup_automatic.php'` i la lectura de dades de GRUP/PACK segueix l'AJAX separat `ajax/mostrar_pagina_pagament_grup_automatic.php`; els dos recorreguts no són intercanviables.
+
+**Canvis de pàgina i navegador, sense canvis de negoci:**
+
+- `web/public/pagina_pagament_grup_automatic.php` i `sif/private/checkout-release/pagina_pagament_grup_automatic.php`: mateix HTML/PHP, capçalera i peu alternatius amb imatge i vincles locals, privadesa/no-store, identificació explícita `data-prisma-pay-page="grouped"`, selector de vista escapat i versió d'assets pròpia. Es preserven el CSS i JS específics de GRUP.
+- `web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js` i el mirall privat: quan el GET del lector falla, presentar un error accessible amb `X-Prisma-Pay-Group-Trace` validat a 16 hexadecimals i contacte amb `suport.informatic@prisma.cat`, sense inserir HTML del servidor ni tornar a fer cap POST de cobrament. No perdre el landmark `main`.
+- `sif/private/checkout-release/release-manifest.json`: actualitzar exclusivament els hashes SHA-256 de `pagina_pagament_grup_automatic.php` i `js1619773569/mostrarPagamentGrupAutomatic.min.js`.
+- `sif/tests/run-pay-group-page-mirror-no-db.cjs` i `sif/tests/run-pay-group-1501-native-gate.cjs`: cobertura del router, PHP/JS GROUP, miralls, manifest, error de lectura i separació dels fitxers de CURS; workflow existent amb triggers sobre aquestes rutes.
+
+**Separació de decisions:** es respecta `DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01` per al contacte de suport i el no-reintent. No s'estén a GRUP/PACK el resum de tres columnes que `DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01` va aprovar **només per a CURS**, ni s'alteren imports, permisos, dades fiscals, OTP, tokens, SIF, Redsys, callbacks o correus.
+
+**FTP DEV selectiu:** des de `main`, publicar els dos fitxers de pàgina/JS a `SIF_PAY_WEB_ROOT/pagina_pagament_grup_automatic.php` i `SIF_PAY_WEB_ROOT/js1619773569/mostrarPagamentGrupAutomatic.min.js`, sincronitzant el manifest privat de la release. Les còpies canòniques WEB es publiquen només al seu canal i ubicació corresponent. No copiar el manifest al DocumentRoot públic de PAY ni substituir `pagina_pagament_automatic.php` o el JS de CURS.
+
+**Acceptació:** `php -l` sobre les dues pàgines GRUP, `node sif/tests/run-pay-group-page-mirror-no-db.cjs` i `node sif/tests/run-pay-group-1501-native-gate.cjs`; GET del mateix enllaç de prova i comprovació de UI, consola i `X-Prisma-Pay-Group-Trace`. **Aquesta millora de shell no soluciona per si sola el backend 503**; per fer-ho cal la nova línia `PAY_GROUP_VIEW_1501` amb `callsite` procedent del lector AJAX actualitzat (#1834). Proves natives/hosting/FTP sense acreditar fins que s'executin efectivament.
