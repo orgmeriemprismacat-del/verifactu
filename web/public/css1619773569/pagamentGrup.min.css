@@ -393,10 +393,10 @@ h3 {
 .prisma-pack-summary .prisma-installment-track span{display:block;height:100%;border-radius:12px;background:#496baa}
 .prisma-pack-summary .prisma-installment-caption{display:flex;justify-content:space-between;gap:12px;font-size:.84rem;color:#667386;margin-top:8px}
 .form-dades.prisma-pack-card{box-sizing:border-box}
-.form-dades.prisma-pack-card>h3,.form-dades.prisma-pack-card>p{box-sizing:border-box;width:100%;max-width:720px;margin-left:auto;margin-right:auto}
+.form-dades.prisma-pack-card>h3,.form-dades.prisma-pack-card>p{box-sizing:border-box;width:100%;max-width:1140px;margin-left:auto;margin-right:auto}
 .form-dades.prisma-pack-card>p{line-height:1.6;margin-bottom:14px}
-.form-dades.prisma-pack-card #frm{width:100%;max-width:720px;min-width:0;margin:0 auto}
-.form-dades.prisma-pack-card .prisma-pack-payer-note{background:#f9fbfe;border:1px solid #dce4ee;border-radius:7px;padding:13px 15px;color:#536178;font-size:.91rem;line-height:1.55;margin:6px 0 20px}
+.form-dades.prisma-pack-card #frm{width:100%;max-width:1140px;min-width:0;margin:0 auto}
+.form-dades.prisma-pack-card .prisma-pack-payer-note{background:#f7f9fc;border:0;border-left:3px solid #496baa;border-radius:0 5px 5px 0;padding:11px 14px;color:#536178;font-size:.91rem;line-height:1.55;margin:6px 0 20px}
 .form-dades.prisma-pack-card .form-group{min-width:0}
 .form-dades.prisma-pack-card .form-group>label,.form-dades.prisma-pack-card .form-group>label.active{display:block;position:static;left:auto;margin:0 0 6px;padding:0;background:transparent;color:#516174;font-size:.91rem;line-height:1.4;transform:none;-webkit-transform:none;transition:none;pointer-events:auto}
 .form-dades.prisma-pack-card .form-group>label .fons{display:none}
@@ -414,7 +414,7 @@ h3 {
 .form-dades.prisma-pack-card .erroni,.form-dades.prisma-pack-card .prisma-installment-error{display:block;position:static!important;top:auto!important;right:auto!important;background:transparent!important;color:#a7373a!important;border:0!important;border-radius:0!important;margin:7px 0 0!important;padding:0!important;font-size:.88rem;font-weight:600;line-height:1.4;text-align:left!important;white-space:normal;overflow-wrap:anywhere}
 .form-dades.prisma-pack-card .erroni:empty,.form-dades.prisma-pack-card .prisma-installment-error:empty{display:none!important}
 .form-dades.prisma-pack-card .erroni:after,.form-dades.prisma-pack-card .prisma-installment-error:after{display:none!important;content:none!important}
-.form-dades.prisma-pack-card .prisma-installment-amount{box-sizing:border-box;width:100%;max-width:720px;margin:16px auto;padding:20px 22px;border-radius:9px;border:1px solid #dce4ee;background:#f9fbfe}
+.form-dades.prisma-pack-card .prisma-installment-amount{box-sizing:border-box;width:100%;max-width:1140px;margin:16px auto;padding:20px 22px;border-radius:9px;border:1px solid #dce4ee;background:#f9fbfe}
 .form-dades.prisma-pack-card .prisma-installment-amount .row{margin:0;justify-content:flex-start!important}
 .form-dades.prisma-pack-card .prisma-installment-amount .col-12{min-width:0;padding:0}
 .form-dades.prisma-pack-card .prisma-installment-amount .form-group{padding:0!important;margin:0}
@@ -426,5 +426,19 @@ h3 {
 .form-dades.prisma-pack-card .prisma-installment-shortcuts button:hover{background:#eef3fb;border-color:#496baa}
 .form-dades.prisma-pack-card .prisma-installment-shortcuts button:focus-visible{outline:3px solid #a8bfe8;outline-offset:2px}
 .form-dades.prisma-pack-card .prisma-installment-shortcuts button[aria-pressed=true]{background:#496baa;border-color:#496baa;color:#fff}
-.form-dades.prisma-pack-card .cnt_enviar_dades{max-width:720px;margin:8px auto 18px}
+.form-dades.prisma-pack-card .cnt_enviar_dades{max-width:1140px;margin:8px auto 18px}
 @media(max-width:575px){.prisma-pack-summary{padding:13px 9px}.prisma-pack-summary .prisma-installment-figures>div{padding:5px 3px 10px}.prisma-pack-summary .prisma-installment-figures span{font-size:.76rem}.prisma-pack-summary .prisma-installment-figures strong{font-size:1.12rem}.form-dades.prisma-pack-card .prisma-installment-amount{padding:17px 13px}.form-dades.prisma-pack-card .prisma-installment-shortcuts button{flex:1 1 110px}}
+
+/* UC015 2026-11-16b: PACK layout parity; GRUP is unaffected. */
+.prisma-pack-checkout,.prisma-pack-checkout>div,.form-dades.prisma-pack-card{box-sizing:border-box;width:100%;min-width:0}
+.form-dades.prisma-pack-card .prisma-payment-document-row .form-group{padding:0!important;margin-bottom:0}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select{align-items:stretch;justify-content:center;position:relative;border-radius:6px}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select>.element-selected{text-decoration:none!important;line-height:1.5}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select>i,
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select>svg{display:none!important}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select::after{content:'';position:absolute;right:18px;top:50%;width:9px;height:9px;border:solid #496baa;border-width:0 2px 2px 0;transform:translateY(-65%) rotate(45deg);pointer-events:none}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select[aria-expanded=true]::after{transform:translateY(-25%) rotate(225deg)}
+.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select:focus-visible{outline:3px solid #a8bfe8;outline-offset:2px}
+.prisma-pack-checkout>div>.form-dades:not(.prisma-pack-card){box-sizing:border-box;width:100%;max-width:1140px;margin:26px auto 18px;padding:22px 24px;border:1px solid #dce3eb;border-left:3px solid #496baa;border-radius:7px;background:#fff}
+.prisma-pack-checkout>div>.form-dades:not(.prisma-pack-card)>h3{color:#354c72;margin-top:0}
+@media(max-width:575px){.prisma-pack-checkout>div>.form-dades:not(.prisma-pack-card){padding:17px 14px}.form-dades.prisma-pack-card .prisma-payment-document-row #doc.select{padding-right:40px}}
