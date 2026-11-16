@@ -243,10 +243,17 @@ PHP);
         && is_string($reference) && preg_match('/^[a-f0-9]{16}$/D', $reference)===1,
         'missing detail returns a safe reference without partial data');
     $check(str_contains($result['diagnostics'], 'INTRA_DISCOUNT_QUEUE_FAILURE ref=' . $reference)
-        && str_contains($result['diagnostics'], 'reason=DISCOUNT_QUEUE_ENTRY_MISSING_OR_AMBIGUOUS')
+        && str_contains($result['diagnostics'], 'stage=WEB_QUERY')
+        && str_contains($result['diagnostics'], 'reason=DISCOUNT_QUEUE_ENTRY_MISSING')
         && !str_contains($result['diagnostics'], 'TEST-DNI')
         && !str_contains($result['diagnostics'], 'student@example.test'),
         'recovery error log is correlatable and excludes personal data');
+    $fixture['rows']=[$row,$row];
+    $result=$run($fixture);
+    $check($result['status']===409 && $result['body']['code']==='DISCOUNT_QUEUE_ENTRY_UNAVAILABLE'
+        && str_contains($result['diagnostics'], 'stage=WEB_QUERY')
+        && str_contains($result['diagnostics'], 'reason=DISCOUNT_QUEUE_ENTRY_AMBIGUOUS'),
+        'duplicate detail is separately diagnosed without returning an entry');
     $fixture=$base; $fixture['db_error']=true;
     $result=$run($fixture);
     $reference=$result['body']['ref'] ?? null;
@@ -254,6 +261,7 @@ PHP);
         && is_string($reference) && preg_match('/^[a-f0-9]{16}$/D', $reference)===1
         && str_contains($result['diagnostics'], 'ref=' . $reference)
         && str_contains($result['diagnostics'], 'status=503')
+        && str_contains($result['diagnostics'], 'stage=WEB_CONNECT')
         && !in_array('query', $result['trace'], true),
         'database failure is logged with an opaque correlation ID but no partial data');
     $fixture=$base;$fixture['post']['action']='detail';$fixture['post']['idInsc']='1 OR 1=1';
