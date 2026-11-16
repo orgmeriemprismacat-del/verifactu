@@ -26,13 +26,14 @@ const src = (file) => {
 };
 const hash = data => crypto.createHash('sha256').update(data).digest('hex');
 const privateRoot = 'sif/private/checkout-release/';
-const revision = 'uc014-20261116e';
+const revision = 'uc014-20261116f';
 
 // WEB and PAY are different physical sites, although PAY serves the private
 // checkout through the public router.
 const logical = [
   {name:'PagamentCursAutomatic.php', web:'app/PagamentCursAutomatic.php'},
   {name:'templates/vistes/paginaPagaments/curs.php', web:'app/templates/vistes/paginaPagaments/curs.php'},
+  {name:'templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php', web:'app/templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php'},
   {name:'ajax/mostrar_pagina_pagament_automatic.php', web:'public/ajax/mostrar_pagina_pagament_automatic.php'},
   {name:'pagina_pagament_automatic.php', web:'public/pagina_pagament_automatic.php'},
   {name:'js1619773569/mostrarPagamentAutomatic.min.js', web:'public/js1619773569/mostrarPagamentAutomatic.min.js'},
@@ -44,7 +45,8 @@ for (const item of logical) {
   pay.set(item.name, src(privateRoot + item.name));
 }
 const exact = ['PagamentCursAutomatic.php',
-  'templates/vistes/paginaPagaments/curs.php', 'pagina_pagament_automatic.php',
+  'templates/vistes/paginaPagaments/curs.php',
+  'templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php', 'pagina_pagament_automatic.php',
   'js1619773569/mostrarPagamentAutomatic.min.js'];
 for (const file of exact) {
   if (!web.get(file).equals(pay.get(file))) {
@@ -85,7 +87,7 @@ for (const data of [web.get('templates/vistes/paginaPagaments/curs.php'),
 }
 for (const data of [web.get('pagina_pagament_automatic.php'),
   pay.get('pagina_pagament_automatic.php')]) {
-  if (!data.includes(Buffer.from('uc014-ui-20261116e'))) {
+  if (!data.includes(Buffer.from('uc014-ui-20261116f'))) {
     throw new Error('UC014_STALE_ASSET_QUERY_VERSION');
   }
 }
@@ -133,7 +135,7 @@ fs.writeFileSync(path.join(out, 'LLEGIU-ABANS-DE-PUJAR.txt'), [
   '   legacy-template = PHP actual amb plantilla antiga;',
   '   sense capçalera = AJAX encara antic o cap resposta CURS.',
   '9. Comprovar data-prisma-payment-ui=' + revision + ' al HTML de CURS',
-  '   i ?ver=...uc014-ui-20261116e als recursos.',
+  '   i ?ver=...uc014-ui-20261116f als recursos.',
   '10. Si el contingut remot coincideix però l\'HTML és antic:',
   '    revisar SIF_PAY_WEB_ROOT i OPcache, sense canviar flags fiscals.',
   '11. Provar CURS complet/fraccionat i OTP, sense repetir cobraments.',

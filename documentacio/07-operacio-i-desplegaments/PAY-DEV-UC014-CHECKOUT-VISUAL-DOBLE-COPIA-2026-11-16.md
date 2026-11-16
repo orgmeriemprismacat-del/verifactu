@@ -60,3 +60,13 @@ Verificar el GET AJAX de PAY-DEV, capçalera `X-Prisma-Course-Payment-UI: uc014-
 ## Rectificació visual 16/11/2026 — revisió uc014-20261116e
 
 La limitació de 940 px introduïda al checkout CURS es retira: contenidor de fins a 1140 px (Bootstrap PrisMa) i adaptació mòbil. El resum incorpora l'accent blau corporatiu. Se suprimeix l'enllaç/paràgraf injectat sota «Pagament amb targeta» i l'avís nou de transferència no disponible. Quan és elegible, la transferència conserva el seu bloc bancari independent i les instruccions existents. Sense canvis a VALID_DESC/TIPUS_DESC/fraccionament, Redsys o SIF. Publicar conjuntament WEB-DEV i PAY-DEV i comprovar la capçalera uc014-20261116e; fusionar a GitHub no equival a executar FTP.
+
+## Rectificació aprovada per la responsable — revisió `uc014-20261116f`
+
+La recuperació parcial d'amplada de la PR #1857 es reconcilia amb la instrucció expressa de tornar a l'estètica anterior a #1849: es retira tot el wrapper de 940/1140 px, la targeta blanca bancària i el vincle dins de «Pagament amb targeta». Es conserven el resum econòmic Preu/Pagat/Pendent i el formulari d'import fraccionat amb 10/20/40/total, error sota el camp i codi d'accés.
+
+Per al CURS ordinari amb descompte validat (`VALID_DESC==1`) i saldo pendent, el bloc d'IBAN i concepte torna a ser disponible **tant amb pagament complet com fraccionat**, inclòs `TIPUS_DESC==1`. El text bancari del CURS mostra `[CODI]-[MES] + el número del teu NIF/NIE/Passaport` igual que el correu. No s'alteren els conceptes PACK amb `ID_PACK` ni GRUP. `JASOM` manté el flux propi, i cap ingrés es considera cobrat abans de la verificació i conciliació.
+
+Per publicar `uc014-20261116f` cal pujar els **set** fitxers lògics WEB/PAY previstos per `sif/scripts/build-uc014-payment-ui-dual-ftp.cjs`, inclosa la plantilla `textManeresPagarVersioWebTransferencia.php` en els dos servidors, i el `release-manifest.json` privat. El GET de la vista ha de respondre `X-Prisma-Course-Payment-UI: uc014-20261116f` i les versions CSS/JS ser `uc014-ui-20261116f`. Les referències a `d` i `e` en apartats anteriors són històriques.
+
+QA sense cobrar: matrícula completa i fraccionada validada (`TIPUS_DESC=1` inclòs), no validada i JASOM; llegibilitat de comptes i NIF, comparació visual d'escriptori/mòbil i verificació de JS/OTP. GitHub no actualitza el FTP de Comvive ni certifica un pagament bancari.

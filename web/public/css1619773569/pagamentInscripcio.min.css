@@ -62,7 +62,7 @@
 
 /* UC014 installment UX, local PrisMa style */
 .prisma-installment-summary{border:1px solid #dce3eb;border-radius:5px;background:#fff;padding:16px 18px;margin:15px 0 24px}
-.prisma-installment-summary[data-prisma-payment-ui='uc014-20261116e']{box-shadow:0 3px 13px rgba(36,57,84,.055)}
+.prisma-installment-summary[data-prisma-payment-ui='uc014-20261116f']{box-shadow:0 3px 13px rgba(36,57,84,.055)}
 .prisma-installment-summary h3{margin:0 0 15px;font-size:1.12rem;color:#444}
 .prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .prisma-installment-figures>div{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:5px 8px 13px}
@@ -123,22 +123,3 @@
 .form-dades.prisma-course-installment-checkout .prisma-installment-shortcuts button[aria-pressed=true]{background:#496baa;border-color:#496baa;color:#fff}
 .form-dades.prisma-course-installment-checkout .cnt_enviar_dades{max-width:720px;margin:6px auto 20px}
 @media(max-width:575px){.form-dades.prisma-course-installment-checkout .prisma-installment-amount{padding:18px 15px;margin:16px auto 12px}.form-dades.prisma-course-installment-checkout .prisma-pay-otp{margin:12px auto 16px}.form-dades.prisma-course-installment-checkout .prisma-installment-shortcuts button{flex:1 1 112px}.form-dades.prisma-course-installment-checkout .prisma-installment-shortcuts button:last-child{flex:1 1 170px}}
-
-/* UC014 - coherent full payment page: course, summary, card and bank transfer. */
-#cnt-pagament-inscripcio .prisma-course-payment-page{box-sizing:border-box;width:100%;max-width:1140px;margin:0 auto}
-.prisma-course-payment-page .prisma-installment-summary{box-sizing:border-box;width:100%;margin:17px 0 24px;border-top:3px solid var(--text-blue-link,#496baa);border-radius:4px}
-.prisma-course-payment-page .prisma-installment-summary h3{color:var(--text-blue-link,#496baa)}
-.prisma-course-payment-page .prisma-installment-track span{background:var(--text-blue-link,#496baa)}
-.prisma-course-payment-page>.form-dades.prisma-course-installment-checkout{box-sizing:border-box;width:100%;max-width:none;margin:0}
-.prisma-course-payment-page>.form-dades.prisma-course-installment-checkout>h3,
-.prisma-course-payment-page>.form-dades.prisma-course-installment-checkout>p{box-sizing:border-box;max-width:none;width:100%;margin-left:0;margin-right:0}
-.prisma-course-payment-page .form-dades.prisma-course-installment-checkout .prisma-installment-amount,
-.prisma-course-payment-page .form-dades.prisma-course-installment-checkout .prisma-pay-otp,
-.prisma-course-payment-page .form-dades.prisma-course-installment-checkout .prisma-pay-otp.prisma-pay-otp--verified{box-sizing:border-box;width:100%;max-width:none;margin-left:auto;margin-right:auto}
-.prisma-course-payment-page .prisma-course-bank-transfer{box-sizing:border-box;width:100%;margin:22px 0 24px;padding:22px 24px;border:1px solid #dce3eb;border-left:4px solid var(--text-blue-link,#496baa);border-radius:4px;background:#fff;box-shadow:0 3px 13px rgba(36,57,84,.045);scroll-margin-top:25px}
-.prisma-course-payment-page .prisma-course-bank-transfer .form-dades{margin:0;padding:0}
-.prisma-course-payment-page .prisma-course-bank-transfer h3{font-size:1.12rem;line-height:1.4;margin:0 0 12px;color:#364861}
-.prisma-course-payment-page .prisma-course-bank-transfer p{line-height:1.65;color:#485870}
-.prisma-course-payment-page .prisma-course-bank-transfer ul{padding-left:22px;overflow-wrap:anywhere}
-.prisma-course-payment-page .prisma-course-bank-transfer li{padding:3px 0 9px;line-height:1.6}
-@media(max-width:575px){#cnt-pagament-inscripcio .prisma-course-payment-page{max-width:100%}.prisma-course-payment-page .prisma-installment-summary{margin-bottom:20px}.prisma-course-payment-page .prisma-course-bank-transfer{padding:17px 15px}.prisma-course-payment-page .prisma-course-bank-transfer ul{padding-left:17px}}

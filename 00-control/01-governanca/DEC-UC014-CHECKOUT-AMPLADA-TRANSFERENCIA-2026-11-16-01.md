@@ -1,3 +1,5 @@
+> **SUPERADA PARCIALMENT (16/11/2026):** [DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02](DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02.md). L'estil de targeta bancària i la columna global 940/1140 px de les PR #1849/#1857, així com l'exclusió de transferència quan `TIPUS_DESC==1 && FRACCIONAT`, queden revocats. La descripció següent és històrica; continuen vigents els guards de descompte validat i el cas especial JASOM.
+
 # DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01 — Una sola columna de pagament i aclariment de transferència
 
 **Data:** 2026-11-16  

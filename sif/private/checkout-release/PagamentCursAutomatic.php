@@ -365,14 +365,11 @@ class PagamentCursAutomatic {
                $vistaPag .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades per completar el pagament de la inscripció.</p>";
          }
          else {
-            // Transfer is a separate method; preserve existing eligibility.
-            $bankTransferAvailable = $this->validDesc == 1
-               && !($this->tipusDesc == 1 && $this->obtenirFraccionat());
             $vistaPag .= $this->__mostrarPagamentTargeta(1);
-            if ($bankTransferAvailable) {
-               $vistaPag .= '<section id="prisma-course-bank-transfer" '
-                  . 'class="prisma-course-bank-transfer" aria-label="Pagament per transferència bancària">'
-                  . $this->__mostrarPagamentTransferencia(1) . '</section>';
+            // També en fraccionat: només quan el descompte és validat.
+            // L'ingrés bancari no es considera cobrat fins a conciliació.
+            if ($this->validDesc == 1) {
+               $vistaPag .= $this->__mostrarPagamentTransferencia(1);
             }
          }
          $vistaPag .= $this->__modalError();
@@ -389,8 +386,8 @@ class PagamentCursAutomatic {
       // Detect a mixed FTP deployment: new renderer with an old private template.
       // Do not change payment authorization or leak private paths to the browser.
       if (getenv('SIF_ENV') === 'development'
-         && !str_contains($msg, "data-prisma-payment-ui='uc014-20261116e'")) {
-         error_log('UC014_PAYMENT_UI_TEMPLATE_MISMATCH revision=uc014-20261116e');
+         && !str_contains($msg, "data-prisma-payment-ui='uc014-20261116f'")) {
+         error_log('UC014_PAYMENT_UI_TEMPLATE_MISMATCH revision=uc014-20261116f');
       }
       $names_template = array("[TITOL_PAGE]", "[TITOL]", "[DATAI_FATAF]", "[DURADA]",
          "[PAY]", "[PRICE_PAY]", "[FALTA_PAY]", "[VISTA_PAY]");
