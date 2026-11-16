@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC020B-HMAC-ROLS-NUMERICS-MAIN-2026-11-16-01 — Integració de la correcció dels rols HMAC numèrics
+
+**ACORDADA expressament per la responsable («integra amb el main»):** fusionar la PR #1827, que corregeix el 403 `SIGNED_ROLES_INVALID` de `bind-approved-amount` preservant `'1'`, `'2'` i `'78'` com a valors string després de normalitzar els rols autenticats. El codi actual retornava enters per l'ús de `array_keys()` en claus numèriques. No es concedeixen rols nous, no es canvia `apartats`, HMAC, grants ni control comercial; la signatura i el payload continuen equivalents. **Integració a `main` autoritzada; sense autorització de FTP, activació, revalidació de matrícula ni PRE/PROD.** El 409 de `manageSensitiveDiscountEvidence.php` es diagnostica per separat. [Diagnòstic i proves pendents](../../documentacio/07-operacio-i-desplegaments/INTRA-PAY-UC020B-HMAC-ROLS-NUMERICS-2026-11-16.md). Estat: documentat, implementat en branca; verificació real de DEV i desplegament pendents.
+
+---
+
 ## 2026-11-16 · DEC-PAY-GRUP-CURS-DOUBLE-CLOSE-MAIN-2026-11-16-01 — Integrar a main el fix 1501 del pagament GRUP
 
 **ACORDADA expressament («integra amb el main»):** fusionar la PR #1813 per evitar el segon `closeStmt()` a `Curs::__construct()` quan no hi ha edició elegible, preservant `estat=0`, el codi del checkout, el mirall privat PAY i el manifest SHA-256 coherent. El log de PAY-DEV apunta a `ConnexioBBDD_PreparedStatment.php:274`, però la causalitat exacta del nou 503 encara requereix comprovació. Només integració a `main`; **no** FTP, reintents de cobrament, MySQL/HTTP real, Redsys, AEAT ni PRE/PROD. [Decisió i límits](DEC-PAY-GRUP-CURS-DOUBLE-CLOSE-MAIN-2026-11-16-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-GRUP-CURS-DOUBLE-CLOSE-2026-11-15.md). Proves natives i desplegament DEV pendents.
