@@ -124,6 +124,18 @@ final class GroupedPaymentAccessIdentity
             || ($overrides !== [] && (int)$overrides[0]['ID_INSC'] !== $anchor)) {
             throw new \RuntimeException('PAYMENT_OTP_CONTACT_AMBIGUOUS', 409);
         }
+        // Explicit revocation is never an instruction to restore an old
+        // academic/responsible email. If this payment had any Secretary
+        // authorization, its absence now must fail closed.
+        if ($overrides === []) {
+            $history = $sif->prepare(
+                'SELECT COUNT(*) FROM payment_access_contact WHERE SOURCE_TYPE=? AND IDPAG=?'
+            );
+            $history->execute([$source, $idpag]);
+            if ((int)$history->fetchColumn() > 0) {
+                throw new \\RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
+            }
+        }
         $uuid = '';
         if ($overrides !== []) {
             $override = $overrides[0];
