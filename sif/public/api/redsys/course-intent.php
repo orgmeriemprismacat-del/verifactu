@@ -86,26 +86,40 @@ try {
     $idpag = RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag'] ?? null);
 
     // Never connect to legacy data for an unauthenticated/invalid request.
+    // CONNECT_WEB_DB is only the legacy PDO connection. Later PHP errors
+    // must not be mistaken for an unavailable WEB database.
     $courseIntentPhase = 'CONNECT_WEB_DB';
     $legacyDb = ConnectionFactory::makeLegacy($config);
+
+    $courseIntentPhase = 'INIT_BANK_INTENT_SERVICE';
     $intentService = new RedsysPaymentIntentService(
         new RedsysPaymentIntentRepository(),
         new UuidGenerator()
     );
+
+    $courseIntentPhase = 'INIT_PRISMA_STUDENT_SERVICE';
+    $studentCheckout = new PrismaStudentCourseCheckoutService(
+        new LegacyPrismaStudentHistoryRepository(),
+        new PrismaStudentDiscountPolicy(),
+        $intentService,
+        new UuidGenerator()
+    );
+
+    $courseIntentPhase = 'INIT_USOC_SERVICES';
+    $usocPrices = new LegacyUsocPriceSnapshotResolver();
+    $usocPayloads = new LegacyUsocInvoicePayloadBuilder();
+    $usocCommercialStager = new UsocCommercialStager(new UuidGenerator());
+
+    $courseIntentPhase = 'INIT_COURSE_SERVICE';
     $service = new RedsysCoursePaymentIntentService(
         new LegacyCourseSnapshotRepository(),
         $intentService,
         new RedsysDsOrderGenerator(),
-        new PrismaStudentCourseCheckoutService(
-            new LegacyPrismaStudentHistoryRepository(),
-            new PrismaStudentDiscountPolicy(),
-            $intentService,
-            new UuidGenerator()
-        ),
+        $studentCheckout,
         new LegacyPrismaStudentPriceSnapshotResolver(),
-        usocPrices: new LegacyUsocPriceSnapshotResolver(),
-        usocPayloads: new LegacyUsocInvoicePayloadBuilder(),
-        usocCommercialStager: new UsocCommercialStager(new UuidGenerator())
+        usocPrices: $usocPrices,
+        usocPayloads: $usocPayloads,
+        usocCommercialStager: $usocCommercialStager
     );
 
     $courseIntentPhase = 'CREATE_SIF_INTENT';
@@ -138,12 +152,33 @@ try {
                 ? \Prisma\Sif\Service\CourseIntentDiagnosticReason::fromMessage($exception->getMessage())
                 : 'SIF_BUSINESS_REJECTION')
             : ($exception instanceof \PDOException ? 'DATABASE_FAILURE' : 'INTERNAL_FAILURE');
+
+        // Use the exception message ONLY to select a fixed diagnostic code.
+        // Never log its raw text, SQL, absolute path, tokens or bank details.
+        $source = '';
+        if ($exception instanceof \Error && $status >= 500) {
+            $message = $exception->getMessage();
+            $reason = match (true) {
+                str_starts_with($message, 'Class ') && str_ends_with($message, ' not found')
+                    => 'PHP_CLASS_UNAVAILABLE',
+                str_starts_with($message, 'Call to undefined method ')
+                    => 'PHP_METHOD_UNAVAILABLE',
+                str_starts_with($message, 'Unknown named parameter $')
+                    => 'PHP_CONSTRUCTOR_ARGUMENT_MISMATCH',
+                default => 'PHP_RUNTIME_ERROR',
+            };
+            $fileName = basename(str_replace('\\', '/', $exception->getFile()));
+            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,96}$/D', $fileName) === 1) {
+                $source = ' source_file=' . $fileName
+                    . ' source_line=' . max(0, (int) $exception->getLine());
+            }
+        }
         $requestId = (string) ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '');
         $safeRequestId = preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $requestId) === 1
             ? $requestId : 'invalid';
         error_log('UC014_SIF_COURSE_INTENT_FAILED request_id=' . $safeRequestId
             . ' phase=' . $courseIntentPhase . ' reason=' . $reason
-            . ' class=' . get_class($exception) . ' status=' . $status);
+            . ' class=' . get_class($exception) . ' status=' . $status . $source);
     }
     if ($clientError && class_exists(JsonResponse::class, false)) {
         JsonResponse::fromThrowable($exception);

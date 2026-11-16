@@ -38,6 +38,72 @@ $checks['pdo_mysql_extension'] = in_array('mysql', PDO::getAvailableDrivers(), t
 $checks['configuration_present'] = is_file($root . '/config/sif.php');
 $checks['source_repository_present'] = is_file($root . '/src/Repository/LegacyCourseSnapshotRepository.php');
 $checks['course_intent_endpoint_present'] = is_file($root . '/public/api/redsys/course-intent.php');
+
+// A 500 at CONNECT_WEB_DB can actually be a PHP Error in one of the
+// constructors that historically shared that phase. Read-only class/signature
+// probe against the *deployed* src/ tree, with no checkout, SQL or bank writes.
+// Only these fixed logical component names are ever returned; never disclose
+// absolute hosting paths, runtime credentials or exception messages.
+$courseRuntime = [
+    'CONNECTION_FACTORY' => \Prisma\Sif\Database\ConnectionFactory::class,
+    'UUID_GENERATOR' => \Prisma\Sif\Domain\UuidGenerator::class,
+    'REDSYS_INTENT_REPOSITORY' => \Prisma\Sif\Repository\RedsysPaymentIntentRepository::class,
+    'REDSYS_INTENT_SERVICE' => \Prisma\Sif\Service\RedsysPaymentIntentService::class,
+    'COURSE_SNAPSHOT_VALIDATOR' => \Prisma\Sif\Service\CourseIntentSnapshotValidator::class,
+    'LEGACY_COURSE_REPOSITORY' => \Prisma\Sif\Repository\LegacyCourseSnapshotRepository::class,
+    'LEGACY_STUDENT_HISTORY' => \Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository::class,
+    'STUDENT_DISCOUNT_POLICY' => \Prisma\Sif\Domain\PrismaStudentDiscountPolicy::class,
+    'PRISMA_STUDENT_SERVICE' => \Prisma\Sif\Service\PrismaStudentCourseCheckoutService::class,
+    'PRISMA_STUDENT_PRICES' => \Prisma\Sif\Service\LegacyPrismaStudentPriceSnapshotResolver::class,
+    'USOC_PRICES' => \Prisma\Sif\Service\LegacyUsocPriceSnapshotResolver::class,
+    'USOC_PAYLOAD_BUILDER' => \Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder::class,
+    'USOC_COMMERCIAL_STAGER' => \Prisma\Sif\Service\UsocCommercialStager::class,
+    'FISCAL_YEAR_RESOLVER' => \Prisma\Sif\Service\FiscalYearResolver::class,
+    'COMMERCIAL_OPERATION_REPOSITORY' => \Prisma\Sif\Repository\CommercialOperationRepository::class,
+    'COMMERCIAL_PARTY_REPOSITORY' => \Prisma\Sif\Repository\CommercialOperationPartyRepository::class,
+    'COMMERCIAL_LINE_REPOSITORY' => \Prisma\Sif\Repository\CommercialOperationLineRepository::class,
+    'DISCOUNT_VALIDATION_REPOSITORY' => \Prisma\Sif\Repository\DiscountValidationRepository::class,
+    'OPERATIONAL_EVENT_REPOSITORY' => \Prisma\Sif\Repository\OperationalEventRepository::class,
+    'COURSE_SERVICE' => \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class,
+    'COURSE_ORDER_GENERATOR' => \Prisma\Sif\Service\RedsysDsOrderGenerator::class,
+];
+$courseRuntimeMissing = [];
+try {
+    if (!is_file($root . '/src/autoload.php')) {
+        $courseRuntimeMissing[] = 'AUTOLOADER';
+    } else {
+        require_once $root . '/src/autoload.php';
+        foreach ($courseRuntime as $logicalName => $className) {
+            if (!class_exists($className)) {
+                $courseRuntimeMissing[] = $logicalName;
+            }
+        }
+    }
+} catch (Throwable) {
+    $courseRuntimeMissing[] = 'AUTOLOAD_ERROR';
+}
+$checks['course_intent_runtime_classes_loadable'] = $courseRuntimeMissing === [];
+$checks['course_intent_legacy_factory_available'] = false;
+$checks['course_intent_named_constructor_compatible'] = false;
+if ($courseRuntimeMissing === []) {
+    $checks['course_intent_legacy_factory_available'] =
+        method_exists(\Prisma\Sif\Database\ConnectionFactory::class, 'makeLegacy');
+    try {
+        $constructor = new ReflectionMethod(
+            \Prisma\Sif\Service\RedsysCoursePaymentIntentService::class, '__construct'
+        );
+        $names = array_map(
+            static fn (ReflectionParameter $p): string => $p->getName(),
+            $constructor->getParameters()
+        );
+        $checks['course_intent_named_constructor_compatible'] =
+            array_diff(['usocPrices', 'usocPayloads', 'usocCommercialStager'], $names) === [];
+    } catch (ReflectionException) {
+        $checks['course_intent_named_constructor_compatible'] = false;
+    }
+}
+unset($courseRuntime);
+
 $checks['course_callback_endpoint_present'] = is_file($root . '/public/api/redsys/callback.php');
 $checks['callback_worker_present'] = is_file($root . '/scripts/process-redsys-callback-queue.php');
 $checks['course_outbox_consumer_present'] = is_file($root . '/scripts/process-course-notification-outbox.php');
@@ -313,6 +379,7 @@ $answer = [
     'scope' => 'UC014_PAY_DEV_READ_ONLY',
     'environment' => $environment,
     'checks' => $checks,
+    'course_intent_missing_runtime_classes' => $courseRuntimeMissing,
     'configuration_error_code' => $configurationErrorCode,
     'pay_checkout_web_db' => $payCheckoutWebDbProbe,
     'gates' => [
