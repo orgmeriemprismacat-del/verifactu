@@ -16,7 +16,15 @@ header('Referrer-Policy: no-referrer'); header('X-Content-Type-Options: nosniff'
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // Reuse the independent PrisMa shell from the course billing step. All
 // header/footer requests stay on PAY and carry no fiscal data or credentials.
-$billingWebAssetsBase = (string) getenv('SIF_ENV') === 'test' ? '' : PrismaPayUrls::webBase();
+$billingWebAssetsBase = '';
+if ((string) getenv('SIF_ENV') !== 'test') {
+    try {
+        $billingWebAssetsBase = PrismaPayUrls::webBase();
+    } catch (Throwable) {
+        // Presentation-only assets must never block the authorised payment.
+        $billingWebAssetsBase = '';
+    }
+}
 $billingMarketingBase = $billingWebAssetsBase !== '' ? $billingWebAssetsBase : 'https://www.prisma.cat';
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; "
     . "style-src 'self' " . $billingWebAssetsBase . " 'unsafe-inline'; "
@@ -358,8 +366,8 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <?php if (!$terminalError): ?>
     <div class="billing-summary">
       <div>
-        <span class="billing-summary-label">Inscripcions del <?= $escape($label) ?></span>
-        <p class="billing-course"><?= count($scope['lines']) ?> inscripcions de la compra</p>
+        <span class="billing-summary-label">Inscripcions <?= $confirmed ? "d'aquest rebut" : 'de la compra' ?> (<?= $escape($label) ?>)</span>
+        <p class="billing-course"><?= $confirmed ? count($selectedIds) : count($scope['lines']) ?> inscripcions</p>
       </div>
       <div>
         <span class="billing-summary-label"><?= $confirmed ? 'Import a pagar ara' : 'Saldo pendent de la compra' ?></span>
