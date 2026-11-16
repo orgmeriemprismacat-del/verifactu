@@ -607,8 +607,9 @@ class PagamentGrupAutomatic {
       // Only same-site relative paths may be turned into clickable links.
       if (is_string($rawLink) && str_starts_with($rawLink, '/')
           && !str_starts_with($rawLink, '//')
-          && preg_match('/[\x00-\x1f\x7f]/', $rawLink) !== 1) {
-         $href = htmlspecialchars(rtrim(PrismaPayUrls::webBase(), '/') . $rawLink,
+          && !str_contains($rawLink, '\\')
+          && preg_match('/[\x00-\x20]/', $rawLink) !== 1) {
+         $href = htmlspecialchars(PrismaPayUrls::webUrl($rawLink),
             ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
          $label = "<a class='font-weight-bold' href='" . $href
             . "' target='_blank' rel='noopener noreferrer'>" . $safeTitle . '</a>';
