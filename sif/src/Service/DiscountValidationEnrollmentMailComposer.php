@@ -136,7 +136,8 @@ final class DiscountValidationEnrollmentMailComposer
             );
         }
         $text = html_entity_decode(strip_tags(str_replace(
-            ['</p>', '</li>', '<br>', '<br />', '</div>'], ["\n\n", "\n", "\n", "\n", "\n"], $plainSource
+            ['</p>', '</li>', '<br>', '<br />', '</div>', '</td>', '</tr>', '</table>'],
+            ["\n\n", "\n", "\n", "\n", "\n", "\n", "\n", "\n"], $plainSource
         )), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         return [
             'to' => $role === 'ALUMNE' ? $student : $copy,
