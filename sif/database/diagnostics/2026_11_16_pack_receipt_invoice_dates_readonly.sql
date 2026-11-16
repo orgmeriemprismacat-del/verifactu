@@ -103,3 +103,43 @@ LEFT JOIN payment_allocation AS a
 WHERE i.SOURCE_TYPE = 'PACK'
   AND i.DS_ORDER = @pack_ds_order
 GROUP BY i.DS_ORDER, i.IDPAG;
+
+ 
+-- 3. UC-088 scoped recipient: a successful SIF COMMIT can precede a failed
+-- postcommit WEB projection, leaving the CALLBACK worker in RETRY.
+-- Read the bounded LAST_ERROR only on a trusted internal SQL console. It may
+-- contain environment identifiers; redact sensitive content before sharing.
+-- Never change STATUS, replay a Redsys charge, or UPDATE fiscal records here.
+SELECT
+    i.SOURCE_TYPE,
+    i.DS_ORDER,
+    i.IDPAG,
+    n.STATUS AS NOTIFICATION_STATUS,
+    q.STATUS AS WORKER_STATUS,
+    q.ATTEMPTS,
+    q.AVAILABLE_AT AS NEXT_ATTEMPT_AT,
+    q.PROCESSED_AT,
+    LEFT(q.LAST_ERROR, 500) AS LAST_WORKER_ERROR,
+    sr.STATUS AS RECIPIENT_REQUEST_STATUS,
+    sr.UUID_PAYMENT AS RECIPIENT_REQUEST_PAYMENT,
+    CASE
+        WHEN sr.STATUS = 'SETTLED'
+             AND q.STATUS IN ('RETRY', 'INCIDENT', 'PROCESSING')
+            THEN 'SIF_SETTLED_WORKER_NOT_TERMINAL_INSPECT_POSTCOMMIT'
+        WHEN sr.STATUS = 'SETTLED' AND q.STATUS = 'PROCESSED'
+            THEN 'SIF_SETTLED_WORKER_PROCESSED'
+        WHEN sr.STATUS IS NULL THEN 'NOT_SCOPED_OR_REQUEST_MISSING'
+        ELSE 'INSPECT_SCOPED_REQUEST_AND_WORKER'
+    END AS RECOVERY_STAGE
+FROM redsys_payment_intent AS i
+LEFT JOIN redsys_notifications AS n
+    ON n.DS_ORDER = i.DS_ORDER
+LEFT JOIN redsys_callback_queue AS q
+    ON q.NOTIFICATION_ID = n.ID
+   AND q.UUID_INTENT = i.UUID_INTENT
+LEFT JOIN shared_recipient_payment_request AS sr
+    ON sr.DS_ORDER = i.DS_ORDER
+   AND sr.UUID_INTENT = i.UUID_INTENT
+WHERE i.SOURCE_TYPE = 'PACK'
+  AND i.DS_ORDER = @pack_ds_order
+LIMIT 5;
