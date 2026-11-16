@@ -12,8 +12,6 @@ final class IncidentLifecycleService
     private array $readRoles;
     private array $manageRoles;
     private array $openRoles;
-    /** Signed INTRANET actor IDs authorized to read incidents without manage roles. */
-    private array $readActorIds;
 
     public function __construct(
         private \PDO $db,
@@ -24,19 +22,13 @@ final class IncidentLifecycleService
         array $manageRoles,
         ?array $openRoles = null,
         private ?IncidentCommandReceipt $commandReceipt = null,
-        private bool $requireVersion = false,
-        array $readActorIds = []
+        private bool $requireVersion = false
     ) {
         $this->readRoles = $this->normalizeRoles($readRoles);
         $this->manageRoles = $this->normalizeRoles($manageRoles);
         $this->openRoles = $this->normalizeRoles(
             $openRoles ?? $manageRoles
         );
-        $this->readActorIds = array_values(array_unique(array_filter(
-            $readActorIds,
-            static fn (mixed $id): bool => is_string($id)
-                && preg_match('/^[A-Za-z0-9._@:-]{1,120}$/D', $id) === 1
-        )));
     }
 
     public function list(array $actor, array $filters = [], int $limit = 50): array
@@ -560,21 +552,9 @@ final class IncidentLifecycleService
 
     private function assertRead(array $actor): void
     {
-        if ($this->hasAnyRole(
-            $actor, array_values(array_unique(array_merge($this->readRoles, $this->manageRoles)))
-        )) {
-            return;
+        if (!$this->hasAnyRole($actor, array_values(array_unique(array_merge($this->readRoles, $this->manageRoles))))) {
+            throw SifException::forbidden('Incident read permission denied');
         }
-        // Only the server-signed authenticated INTRANET actor identity counts.
-        // Actor-specific read access never grants OPEN, ASSIGN, RESOLVE or UPDATE.
-        $id = $actor['actor_id'] ?? null;
-        if (is_string($id) && $id !== ''
-            && in_array($id, $this->readActorIds, true)
-            && is_array($actor['roles'] ?? null)
-            && $actor['roles'] !== []) {
-            return;
-        }
-        throw SifException::forbidden('Incident read permission denied');
     }
 
     private function assertOpen(array $actor): void
