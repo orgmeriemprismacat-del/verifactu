@@ -326,6 +326,12 @@ try {
                 $groupSqlState = $groupSqlStateCandidate;
             }
         }
+        // A prior UC107 academic receipt is pending reconciliation. This
+        // new POST has not reserved its own IDPAG or sent mail. Keep HTTP 503
+        // so legacy clients cannot treat this as a safe-to-reconfirm 409.
+        // Existing receipts, payment IDs and academic locks remain untouched.
+        $groupRequiresReconciliation = $groupSubmitStage === 'ENROLLMENT'
+            && $groupReason === 'UC107_ATTEMPT_REVIEW_REQUIRED';
         error_log('UC118_GROUP_SUBMIT_REJECTED trace=' . $groupTrace
             . ' stage=' . $groupSubmitStage
             . ' reason=' . $groupReason
@@ -334,7 +340,13 @@ try {
             . ' root_code=' . (int) $groupRootError->getCode()
             . ' source=' . basename(str_replace('\\', '/', $groupRootError->getFile()))
             . ':' . (int) $groupRootError->getLine()
-            . ' sqlstate=' . $groupSqlState);
+            . ' sqlstate=' . $groupSqlState
+            . ' public_error=' . ($groupRequiresReconciliation
+                ? 'UC107_GROUP_PENDING_RECONCILIATION' : 'GROUP_UNAVAILABLE'));
+        if ($groupRequiresReconciliation) {
+            // No academic identifiers, tokens or payment references in HTTP.
+            header('X-Prisma-Group-Error: UC107_GROUP_PENDING_RECONCILIATION');
+        }
         header('X-Prisma-Group-Trace: ' . $groupTrace);
         if (getenv('SIF_ENV') === 'development') {
             // Bounded server-authored checkpoint and allowlisted reason only.
@@ -343,6 +355,8 @@ try {
         }
         error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
         http_response_code(503);
-        echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
+        echo $groupRequiresReconciliation
+            ? 'Error: hi ha un intent anterior de grup pendent de conciliacio. No repeteixis la inscripcio; contacta amb Secretaria.'
+            : 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
     }
 }
