@@ -342,6 +342,16 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     .billing-choices{display:grid;gap:12px}
     .billing-form .billing-choice{display:flex;align-items:flex-start;gap:13px;border:1px solid #e0e5ed;background:#fafbfd;border-radius:6px;padding:15px;margin:0;cursor:pointer}
     .billing-form .billing-choice input[type="checkbox"]{flex:0 0 19px;width:19px;height:19px;margin:3px 0 0;accent-color:#496baa}
+    /* The shared course form sizes text inputs broadly. The mandatory
+       fiscal-source options must remain native, accessible radio controls. */
+    .billing-form .billing-choice input[type="radio"]{
+      flex:0 0 19px;width:19px;max-width:19px;height:19px;min-height:19px;
+      padding:0;margin:3px 0 0;border:0;accent-color:#496baa;box-shadow:none;
+      cursor:pointer;
+    }
+    .billing-fiscal-source{margin:0 0 22px}
+    .billing-fiscal-source .billing-choices{margin:12px 0 0}
+    .billing-fiscal-source input[type="radio"]:focus-visible{outline:3px solid #b0c5eb;outline-offset:2px}
     .billing-choice-text{display:block;flex:1;min-width:0;color:#333;font-weight:600;overflow-wrap:anywhere}
     .billing-choice-text small{display:block;color:#657386;font-weight:400;font-size:.87rem;margin-top:5px}
     .billing-receipt-hint{font-size:.9rem;color:#606a77;margin-top:14px}
