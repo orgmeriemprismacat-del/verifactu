@@ -163,16 +163,87 @@ async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}
             page=await app(server,layout,{saved});
             const queueStatus=()=>page.document.querySelector(
                 '[data-validation-kind="discounts"] [data-role="queue-status"]').textContent;
-            check(queueStatus().includes('Inscripció 201:') && queueStatus().includes('Referència tècnica: '+ 'b'.repeat(16)),
-                layout+': status '+status+' identifies the stuck enrollment and safe reference');
-            check(queueStatus().includes(status===409?'ja no es pot identificar':'(503)'),
-                layout+': status '+status+' explains why recovery stopped');
-            await page.refresh('discounts');
-            check(JSON.parse(page.window.sessionStorage.getItem(storageKey))['discounts:201'].requestId===uuid,
-                layout+': status '+status+' preserves original retry on refresh');
+            const review=()=>page.document.querySelector(
+                '[data-validation-kind="discounts"] .validation-recovery-review');
+            const stored=()=>JSON.parse(page.window.sessionStorage.getItem(storageKey)||'{}');
+            const reads=()=>server.calls.filter(call=>call.data.action==='detail').length;
+            if(status===409) {
+                check(!queueStatus().includes('(409)') && review() && !review().hidden,
+                    layout+': orphan 409 is isolated outside the normal pending queue');
+                check(review().textContent.includes('Inscripció 201:') && review().textContent.includes('(409)')
+                    && review().textContent.includes('No s’ha perdut la petició original'),
+                    layout+': orphan review identifies missing enrollment and retained idempotency');
+                const firstReads=reads();await page.refresh('discounts');
+                equal(reads(),firstReads,layout+': known orphan does not repeat detail 409 on each refresh');
+                const reviewKey='discount-validation-review:v1:'+actor;
+                const savedReview=JSON.parse(page.window.sessionStorage.getItem(reviewKey));
+                equal(savedReview['discounts:201'].requestId,uuid,
+                    layout+': blocked local recovery stays bound to the original request ID');
+                equal(savedReview['discounts:201'].reason,'ENTRY_UNAVAILABLE',
+                    layout+': a stored 409 stays isolated across browser session restore');
+                check(Number.isSafeInteger(stored()['discounts:201'].createdAt)
+                    && stored()['discounts:201'].requestId===uuid,
+                    layout+': a legacy memo is migrated with creation date but no identity change');
+                const restored={
+                    [storageKey]:page.window.sessionStorage.getItem(storageKey),
+                    [reviewKey]:page.window.sessionStorage.getItem(reviewKey)
+                };
+                page.close();server=new Server();server.rows.discounts=[];server.detailFailure=409;
+                page=await app(server,layout,{saved:restored});
+                equal(reads(),0,layout+': restored Chrome session does not repeat blocked 409');
+                check(!review().hidden,layout+': review state survives a restored tab');
+                review().querySelectorAll('button')[0].click();await settle();
+                equal(reads(),1,layout+': manual read-only recheck is explicitly triggered');
+                check(!review().hidden,layout+': repeated 409 remains in review');
+                review().querySelectorAll('button')[1].click();await settle();
+                equal(stored(),{},layout+': explicit operator confirmation discards only the orphan local memo');
+                await page.refresh('discounts');
+                equal(reads(),1,layout+': discarded memo does not resurrect or query the deleted enrollment');
+            } else {
+                check(queueStatus().includes('Inscripció 201:')
+                    && queueStatus().includes('Referència tècnica: '+ 'b'.repeat(16))
+                    && queueStatus().includes('(503)'),
+                    layout+': temporary 503 retains actionable technical error for investigation');
+                await page.refresh('discounts');
+                equal(reads(),2,layout+': transient DB read is retried on next manual refresh');
+            }
             equal(server.calls.filter(call=>call.data.action==='decide').length,0,
-                layout+': status '+status+' never starts a new decision during recovery');
+                layout+': status '+status+' recovery never starts a new decision');
             equal(page.errors,[],layout+': status '+status+' recovery has no DOM exceptions');page.close();
+        }
+        // Twenty-four-hour TTL applies even when Chrome restores a saved tab.
+        for(const rowVisible of [false,true]) {
+            server=new Server();
+            server.rows.discounts=rowVisible?[entry(201,'USOC')]:[];
+            server.detailFailure=409;
+            const old=Date.now()-25*60*60*1000;
+            const saved={[storageKey]:JSON.stringify({'discounts:201':{
+                channel:'USOC',decision:'0',requestId:uuid,stage:'decide',createdAt:old
+            }})};
+            page=await app(server,layout,{saved});
+            const review=()=>page.document.querySelector(
+                '[data-validation-kind="discounts"] .validation-recovery-review');
+            check(!review().hidden && review().textContent.includes('caducat (24 h)'),
+                layout+': 24h TTL quarantines expired retry with row visible='+rowVisible);
+            equal(server.calls.filter(call=>call.data.action==='detail').length,0,
+                layout+': expired retry does not automatically query detail');
+            check(JSON.parse(page.window.sessionStorage.getItem(storageKey))['discounts:201'].requestId===uuid,
+                layout+': expiration preserves the original request ID');
+            if(rowVisible) {
+                check(page.control('discounts',201,'send').disabled,
+                    layout+': expired retry cannot send a decision without operator intervention');
+            }
+            server.detailFailure=null;
+            server.rows.discounts=[entry(201,'USOC')];
+            review().querySelectorAll('button')[0].click();await settle();
+            const resumed=JSON.parse(page.window.sessionStorage.getItem(storageKey))['discounts:201'];
+            check(resumed.requestId===uuid && resumed.createdAt>old && review().hidden,
+                layout+': explicit verified WEB read renews active TTL without replacing request ID');
+            check(page.row('discounts',201) && !page.control('discounts',201,'send').disabled,
+                layout+': restored same-request retry becomes available only after explicit recheck');
+            equal(server.calls.filter(call=>call.data.action==='decide').length,0,
+                layout+': TTL renewal makes no decision or notification by itself');
+            equal(page.errors,[],layout+': 24h expiry has no DOM exceptions');page.close();
         }
 
         for(const type of [0,1]) {
