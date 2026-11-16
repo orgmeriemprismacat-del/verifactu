@@ -125,10 +125,11 @@ final class InternalApiAuthenticator
         foreach (explode(',', $rolesHeader) as $role) {
             $value = strtoupper(trim($role));
             if ($value !== '') {
-                $roles[$value] = true;
+                // Keep normalized role IDs as strings. PHP casts numeric array keys to int.
+                $roles[$value] = $value;
             }
         }
 
-        return array_keys($roles);
+        return array_values($roles);
     }
 }
