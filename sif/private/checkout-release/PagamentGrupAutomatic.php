@@ -659,7 +659,13 @@ class PagamentGrupAutomatic {
 
       $mostrar .= "<h1 class='mb-4'>Pagament d'inscripci&oacute</h1>";
       $titolPage = "Pagament d'inscripci&oacute";
-      $titol = $this->obtenirTitol()->obtenirTextHTML();
+      // The PACK title is already stored in info_pack; HTML escaping is enough.
+      // Legacy obtenirTextHTML() reads an unrelated cursives table and can
+      // fail the payment screen independently of the actual enrolled pack.
+      $titol = $this->tipusInsc === 'P'
+         ? htmlspecialchars($this->obtenirTitol()->obtenirText(),
+              ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+         : $this->obtenirTitol()->obtenirTextHTML();
 
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
