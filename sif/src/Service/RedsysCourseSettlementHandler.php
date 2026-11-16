@@ -165,6 +165,15 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             throw SifException::conflict('Corrupted frozen course prior-invoice UUID');
         }
 
+        // A signed callback must not bypass the fiscal billing continuity
+        // decision when the original intent was created by an older PAY node.
+        // This does not overwrite the immutable invoice or confirmed payer.
+        (new CourseInstallmentBillingContinuityGuard())->check(
+            $db, $idInsc, $idpag,
+            is_array($snapshot['confirmed_billing'] ?? null)
+                ? $snapshot['confirmed_billing'] : []
+        );
+
         $priorAdvance = $this->hasPriorAdvance($db, $idInsc);
         $plan = $this->selectReceiptPlan(
             $db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents,
