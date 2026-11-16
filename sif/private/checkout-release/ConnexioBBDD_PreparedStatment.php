@@ -12,6 +12,10 @@ class ConnexioBBDDSTMT {
    public $numRows;
    public $port;
    private $transactionActive = false;
+   // Compatibility is disabled by default on all routes and enabled only
+   // around the authenticated, read-only GROUP/PACK checkout GET.
+   private static bool $groupedReadOnlyDuplicateCloseRecovery = false;
+   private static bool $groupedReadOnlyDuplicateCloseReported = false;
    public $password; /**< string Contrasenyaa de l'usuari */
 
    public $connexio; /**< string La connexio a la base de dades. Ex: $connexio = mysqli_connect('localhost',$usuari,$pw,$bbdd);  */
@@ -269,9 +273,36 @@ class ConnexioBBDDSTMT {
    * @brief Tanca la sessió de la base de dades
    * @return Tanca la sessió de la base de dades
    */
+   /**
+    * Scope a legacy duplicate-close compatibility exception to the
+    * authenticated grouped-payment GET only. Not an implicit global recovery:
+    * all mutation and non-group routes keep the original close semantics.
+    */
+   public static function setGroupedReadOnlyDuplicateCloseRecovery(bool $enabled): void
+   {
+      self::$groupedReadOnlyDuplicateCloseRecovery = $enabled;
+      if (!$enabled) {
+         self::$groupedReadOnlyDuplicateCloseReported = false;
+      }
+   }
+
    function closeStmt()
    {
-      $this->sentencia->close();
+      try {
+         $this->sentencia->close();
+      } catch (Error $error) {
+         // A second close has no DB effect. Do not turn a read-only payment
+         // view into HTTP 503 for exactly this already-closed condition.
+         // Never suppress other Error, mysqli_sql_exception, or bad prepares.
+         if (!self::$groupedReadOnlyDuplicateCloseRecovery
+            || !str_contains($error->getMessage(), 'mysqli_stmt object is already closed')) {
+            throw $error;
+         }
+         if (!self::$groupedReadOnlyDuplicateCloseReported) {
+            self::$groupedReadOnlyDuplicateCloseReported = true;
+            error_log('PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED');
+         }
+      }
    }
 
    /*
