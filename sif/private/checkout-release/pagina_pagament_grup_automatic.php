@@ -1,6 +1,9 @@
 <?php
 require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../app/PrismaWebLayout.php' : __DIR__ . '/PrismaWebLayout.php');
  require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+ header('Cache-Control: private, no-store, max-age=0');
+ header('Referrer-Policy: no-referrer');
+ header('X-Robots-Tag: noindex, nofollow, noarchive');
  // PAY gateway injects only an opaque selector; the HASH stays in the path.
  $payView = $_GET['view'] ?? '';
  if (!is_string($payView) || preg_match('/^[a-f0-9]{16}$/D', $payView) !== 1) $payView = '';
@@ -21,13 +24,32 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		<meta name="robots" content="noindex,nofollow,noarchive">
 		<meta name="referrer" content="no-referrer">
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
+        <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.2">
+        <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.2-uc014-svg">
+        <style>
+          .prisma-route-fallback-head{min-height:76px;padding:16px max(16px,calc((100% - 1140px)/2));display:flex;align-items:center;justify-content:space-between;gap:20px;background:#496baa;color:#fff}
+          .prisma-route-fallback-head a{color:#fff;font-weight:700;text-decoration:none}
+          .prisma-route-fallback-head img{display:block;width:139px;max-width:100%;height:auto}
+          .prisma-route-fallback-head span{font-size:.95rem;font-weight:600;text-align:right}
+          .prisma-route-fallback-foot{padding:23px 15px;text-align:center;background:#f7f8fa;color:#505c6c;font-size:.89rem}
+          .prisma-route-fallback-foot a{color:#496baa;text-decoration:underline}
+          .prisma-pay-group-error{max-width:760px;margin:32px auto;padding:24px;border:1px solid #e2e6ed;border-radius:12px;background:#fff;color:#24344d;box-shadow:0 2px 12px rgba(18,39,66,.06)}
+          .prisma-pay-group-error h2{font-size:1.4rem;font-weight:700;margin:0 0 14px}
+          .prisma-pay-group-error p{margin:0 0 12px;line-height:1.55}
+          .prisma-pay-group-error a{color:#305d9a;text-decoration:underline;font-weight:600}
+          .prisma-pay-group-error .prisma-pay-group-reference{font-size:.95rem;word-break:break-word}
+          @media(max-width:575px){.prisma-route-fallback-head{padding:16px;gap:12px}.prisma-route-fallback-head span{font-size:.8rem}.prisma-pay-group-error{margin:18px 12px;padding:18px}}
+        </style>
 		<script src="/js1619773569/jquery-3.5.1.min.js"></script>
 	</head>
-	<body class="index">
-		<header></header>
+	<body class="index" data-prisma-pay-page="grouped" data-prisma-pay-view="<?= htmlspecialchars($payView, ENT_QUOTES, 'UTF-8') ?>">
+        <header><div class="prisma-route-fallback-head">
+          <a href="<?= htmlspecialchars(PrismaPayUrls::webBase(), ENT_QUOTES, 'UTF-8') ?>/" aria-label="PrisMa, anar al web"><img src="<?= htmlspecialchars(PrismaPayUrls::webBase(), ENT_QUOTES, 'UTF-8') ?>/img/logo-prisma-light.png" alt="PrisMa"></a>
+          <span>Pagament de grup</span>
+        </div></header>
 
-		<div id='cnt-pagament-inscripcio' class="prisma-container container separacio-peu" role="main"></div>
-		<footer class="prisma-footer"></footer>
+		<div id='cnt-pagament-inscripcio' class="prisma-container container separacio-peu" role="main"><noscript><p>Cal tenir JavaScript activat per consultar aquest pagament. Si tens dubtes, contacta amb suport informàtic.</p></noscript></div>
+        <footer class="prisma-footer"><div class="prisma-route-fallback-foot">PrisMa · <a href="<?= htmlspecialchars(PrismaPayUrls::webUrl('/avis-legal'), ENT_QUOTES, 'UTF-8') ?>">Avís legal</a> · <a href="<?= htmlspecialchars(PrismaPayUrls::webUrl('/politica-privacitat'), ENT_QUOTES, 'UTF-8') ?>">Privacitat</a> · <a href="<?= htmlspecialchars(PrismaPayUrls::webUrl('/contacte'), ENT_QUOTES, 'UTF-8') ?>">Contacte</a></div></footer>
 		<script async>
 			var headerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.2' />";
 			if(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
@@ -37,12 +59,12 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 				headerCSS += "<link rel='stylesheet' media='screen and (min-width: 769px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_wind.min.css?ver=5.0' />";
 				headerCSS += "<link rel='stylesheet' media='screen and (max-width: 768px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
 			}
-			var footerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.1' />";
+			var footerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.2-uc014-svg' />";
 			$('head').append(headerCSS);
 			$('head').append(footerCSS);
 		</script>
-		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.0' />
-		<script async src="/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=pay-grup-audit-20261114"></script>
+		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentGrup.min.css?ver=5.0-uc016-group-shell-20261116' />
+		<script async src="/js1619773569/mostrarPagamentGrupAutomatic.min.js?ver=pay-grup-shell-20261116"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>
