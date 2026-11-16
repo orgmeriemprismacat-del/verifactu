@@ -29,13 +29,13 @@ $checks = [
     'private controller still checks session and ACL' =>
         str_contains($manager, "dirname(__DIR__) . '/inc/comprovarSessio.php'")
         && str_contains($manager, 'IntranetAccessManagerPolicy::allowed(')
-        && str_contains($manager, 'assertCanView($user, $aclRoute)'),
+        && str_contains($manager, 'IntranetAccessManagerPolicy::hasProtectedRead($aclView, $superadminRoleId)'),
     'writer still gated' => str_contains($manager, 'if (!$writeEnabled) {')
         && str_contains($manager, '$passwordResetEnabled = $writeEnabled'),
     'read screen is authorized by real ACL, not an extra toggle' =>
         str_contains($manager, "if (getenv('SIF_ENV') !== 'development')")
         && !str_contains($manager, "|| getenv('INTRANET_ACCESS_MANAGER_ENABLED') !== '1'")
-        && str_contains($manager, 'assertCanView($user, $aclRoute)'),
+        && str_contains($manager, 'IntranetAccessManagerPolicy::hasProtectedRead($aclView, $superadminRoleId)'),
     'database writer and POST both require double opt in' =>
         str_contains($manager, 'function accessManagerWriteEnabled(): bool')
         && substr_count($manager, 'accessManagerWriteEnabled()') === 3

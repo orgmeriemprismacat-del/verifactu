@@ -201,8 +201,10 @@ final class IntranetDevHome
         $showProtectedMenu = false;
         if (IntranetAccessManagerPolicy::isOwner($username)) {
             $adminRole = self::rows($db, 'SELECT ID FROM rols WHERE UPPER(ROL)=?', 's', ['SUPERADMIN']);
-            if (count($adminRole) === 1 && (int)$adminRole[0]['ID'] > 0
-                && in_array((string)$adminRole[0]['ID'], $user->getRols(), true)) {
+            // Match the private page's policy for strict IDs stored as string or int.
+            if (count($adminRole) === 1 && IntranetAccessManagerPolicy::allowed(
+                $username, (array)$user->getRols(), (int)$adminRole[0]['ID']
+            )) {
                 $where = '(' . $where
                     . " OR LOCATE(CONCAT('|',?, '|'), CONCAT('|', COALESCE(apartats.ROLS_VISUALITZAR,''), '|')) > 0)";
                 $params[] = (string)$adminRole[0]['ID'];

@@ -176,9 +176,7 @@ try {
     // Never grant permission merely because a URL alias matches.
     $authStage = 'PROTECTED_ROUTE';
     $aclRoute = IntranetAccessManagerRoute::databaseUrl($db);
-    require_once dirname(__DIR__) . '/LegacyInvoiceReadAuthorization.php';
-    $authStage = 'ACL_READ';
-    LegacyInvoiceReadAuthorization::assertCanView($user, $aclRoute);
+    // Same verified intra_dev connection; no second legacy DB lookup.
     $authStage = 'SUPERADMIN_ROLE_LOOKUP';
     $stmt = $db->prepare('SELECT ID FROM rols WHERE UPPER(ROL) = ?');
     $requiredName = IntranetAccessManagerPolicy::ROLE;
@@ -194,6 +192,27 @@ try {
     $superadminRoleId = (int)$superadminRoleId;
     if (!IntranetAccessManagerPolicy::allowed($actor, $roles, $superadminRoleId)) {
         error_log('INTRA_ACCESS_MANAGER_SUPERADMIN_ROLE_DENIED');
+        accessManagerError(403);
+    }
+    $authStage = 'ACL_READ';
+    $stmt = $db->prepare('SELECT ROLS_VISUALITZAR FROM apartats WHERE URL = ? LIMIT 2');
+    $stmt->bind_param('s', $aclRoute);
+    try {
+        $stmt->execute();
+        $stmt->store_result();
+        if ($stmt->num_rows !== 1) {
+            throw new RuntimeException('Política de visualització absent o ambigua', 503);
+        }
+        $stmt->bind_result($aclView);
+        if (!$stmt->fetch() || !is_string($aclView)) {
+            throw new RuntimeException('Política de visualització absent o ambigua', 503);
+        }
+    } finally {
+        $stmt->close();
+    }
+    // Only SUPERADMIN on this particular apartats row may view this page.
+    if (!IntranetAccessManagerPolicy::hasProtectedRead($aclView, $superadminRoleId)) {
+        error_log('INTRA_ACCESS_MANAGER_PROTECTED_ACL_DENIED');
         accessManagerError(403);
     }
     $authStage = 'ROLE_CATALOG';
@@ -612,7 +631,11 @@ try {
         $portalReader, $user, '', $logoutField, $accessManagerContent
     );
 } catch (Throwable $error) {
-    error_log('Intranet access manager shared shell failed: ' . get_class($error));
+    $reason = $error instanceof RuntimeException
+        && $error->getMessage() === 'DEV_ACCESS_MANAGER_SHELL_FORBIDDEN'
+        ? 'SHELL_MENU_PERMISSION_MISMATCH' : 'UNCLASSIFIED';
+    error_log('INTRA_ACCESS_MANAGER_SHELL_FAILED reason=' . $reason
+        . ' class=' . get_class($error));
     $status = (int)$error->getCode();
     accessManagerError(in_array($status, [401, 403], true) ? $status : 503);
 } finally {
