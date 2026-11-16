@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-WEB-GRUP-UC107-PENDING-ERROR-2026-11-16-01 — Error de GRUP pendent de conciliació
+
+**ACORDADA PER OBJECTIU (error definit per a un intent no conciliat):** quan el POST d'alta GRUP és rebutjat per `UC107_ATTEMPT_REVIEW_REQUIRED` durant `ENROLLMENT`, exposar `UC107_GROUP_PENDING_RECONCILIATION` amb HTTP 503, referència opaca, missatge útil i recuperació només de lectura, mantenint bloquejat qualsevol reintent d'alta. No confondre'l amb el 409 d'oferta caducada. Evidència WEB-DEV: tres rebuts `GRUP/ID_RESERVED` de `IDPAG 2000067`, sense files confirmades en els journals comercials, però sense prova que es puguin retirar automàticament. **Només tipificació, sense reconciliació, DDL, FTP ni reintents nous.** [Decisió i límits](DEC-WEB-GRUP-UC107-PENDING-ERROR-2026-11-16-01.md); validació d'entorn pendent.
+
+---
+
 ## 2026-11-16 · DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01 — Bústia WEB de proves única per als avisos interns AEAT en DEV
 
 **ACORDADA per indicació expressa de la responsable:** el worker `comvive-aeat-incident-mail.php` en DEV ha de fer servir `WEB_DEV_SMTP_MODE=redirect` i `WEB_DEV_SMTP_TEST_RECIPIENT` del runtime privat PAY com a **única destinació QA**, sense requerir `SIF_DEV_SMTP_TEST_RECIPIENT` ni el flag global derivat d'aquesta variable. L'autenticació SMTP continua a `web_dev.params.autentificacioSecretaria`; el flag específic `SIF_AEAT_INCIDENT_MAIL_ENABLED=1` és obligatori. No es modifica el carregador compartit ni cap altre worker, i PRE/PROD mantenen els seus gates. [Decisió, motivació i proves](DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01.md). **Només el codi de la branca candidata queda modificat; SMTP real, MySQL8 i desplegament s'han de validar a PAY-DEV.**
