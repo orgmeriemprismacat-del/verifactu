@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
+require_once PrismaWebLayout::path('inc/PaymentMailAltBody.php');
 
 /**
     * @class MailSMTP
@@ -69,6 +70,9 @@ class MailSMTP {
       $this->mailer->Subject = $subject;
       $missatges = $missatge.$this->firma->obtenirText();
       $this->mailer->msgHTML($missatges);
+      $this->mailer->AltBody = PaymentMailAltBody::withCardLink(
+         (string) $this->mailer->AltBody, $missatges
+      );
       $this->mailer->send();
    }
 }
