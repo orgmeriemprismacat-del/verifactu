@@ -47,7 +47,7 @@ Aquesta fitxa és el punt d'entrada canònic del nou **control d'accés a la com
 - **Correu incert:** `UNCERTAIN`, no interpretar `SENT` com a lliurat; no reintentar automàticament a cegues.
 - **Flag desactivat:** s'ha de preservar el circuit actual sense OTP. Activar OTP exigeix el checkout SIF canònic, no la ruta Redsys legacy.
 - **PACK/GRUP, REGAL i altres canals:** **no coberts** pel contracte funcional candidat. No inferir-ne compatibilitat per compartir `IDPAG` o pàgines.
-- **Cookies:** la sessió OTP `PRISMA_PAY_ACCESS` és independent de la cookie de transport `PRISMA_PAY_BROWSER_ACCESS` del fix 431, integrat a `main` amb la PR #1765 però no validat conjuntament amb OTP. Verificar-les juntes abans d'activació.
+- **Cookies:** la sessió OTP `PRISMA_PAY_ACCESS` és independent de les cookies de transport per vista `pay_access_<endpoint_hash>_<view>`; la PR #1765 neteja aquestes últimes en la lectura AJAX, sense noves URL ni cookie `PRISMA_PAY_BROWSER_ACCESS`. La integració conjunta a PAY-DEV continua pendent de validar. Verificar-les juntes abans d'activació.
 
 ## E. Dependències i traçabilitat
 
