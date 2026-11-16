@@ -23,6 +23,13 @@ final class SignedDeniedCourseIntentRetirement
             return false; // No new production or arbitrary internal mutation.
         }
 
+        // Never authorize a bank-state mutation against production data
+        // merely because an environment variable says development.
+        $schema = $db->query('SELECT DATABASE()');
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== 'sif_dev') {
+            throw SifException::forbidden('Signed refusal recovery requires sif_dev');
+        }
+
         // The caller has already acquired this course-level advisory lock.
         // A direct use outside that serialized PAY checkout is forbidden.
         $name = 'sif:uc014:course:' . $inscriptionId;
