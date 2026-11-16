@@ -1,6 +1,6 @@
 # Avisos interns de les incidències AEAT — SIF
 
-> **Decisió vigent 16/11/2026:** [DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02](../../00-control/01-governanca/DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02.md). Correus només a Suport, plantilla blava amb descripció segura i accés al SIF de consulta per actor autenticat sense correu. L'activació individual de Pablo està pendent de confirmar el seu actor_id i aplicar el runtime privat.
+> **Decisió vigent 16/11/2026:** [DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02](../../00-control/01-governanca/DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02.md). Correus només a Suport, plantilla blava amb descripció segura i accés al SIF de consulta per actor autenticat sense correu. L'accés de Pablo s'ha de verificar amb els permisos de l'apartat INTRA i les llistes de rols SIF ja existents.
 
 ## Objectiu
 Notificar automàticament **suport.informatic@prisma.cat** (únic destinatari de correu) les incidències de comunicació AEAT que requereixen revisió humana, a més de l'assentament persistent d'incidència. No cal esperar una resposta vàlida de l'AEAT per avisar: els casos de lliurament incert, integritat, bloqueig o esgotament de reintents també generen esdeveniments.
@@ -20,7 +20,7 @@ No es crea una taula fiscal nova: s'utilitza l'outbox existent, amb tramesa sepa
 
 ## Destinataris i contingut
 
-**Accés sense correu:** el SIF conserva el panell autenticat /sif/incidencies/ amb permisos read/manage separats. L'actor verificat d'INTRA (Pablo, un cop identificat el seu usuari tècnic exacte) es pot autoritzar **només per lectura** amb SIF_INCIDENT_READ_ACTORS al runtime privat PAY. Això no dona rols de gestió ni altera les autoritzacions d'INTRA; cal que disposi d'accés a l'apartat VERI*FACTU per iniciar la sessió signada.
+**Accés sense correu:** Pablo ha d'utilitzar la sessió habitual d'INTRA i els permisos de l'apartat VERI*FACTU existents. El SIF autoritza la consulta del panell autenticat /sif/incidencies/ mitjançant SIF_INCIDENT_READ_ROLES i reserva la gestió a SIF_INCIDENT_MANAGE_ROLES. Cal comprovar els rols reals de Pablo i les ACL vigents abans de declarar l'accés actiu, sense afegir cap variable de llista d'usuaris ni cap notificació SMTP.
 
 **Destinatari únic actual:** suport.informatic@prisma.cat. Un correu per esdeveniment o acció de resolució, amb idempotència per la clau SUPORT. Els antics registres de Secretaria es conserven per auditoria i no es tornen a enviar. A DEV, SMTP redirigeix físicament a WEB_DEV_SMTP_TEST_RECIPIENT.
 
