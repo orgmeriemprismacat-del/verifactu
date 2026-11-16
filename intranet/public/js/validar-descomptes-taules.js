@@ -1181,9 +1181,10 @@
                         : 'Validació aplicada. L’enviament dels avisos requereix revisió.';
             }
             row.confirmedChannel = memo.channel;
-            clearPending(row.key);
+            const localCleared = clearPending(row.key);
             row.done = true;
-            show(row.status, message);
+            show(row.status, localCleared ? message
+                : message + ' La còpia local no s’ha pogut esborrar; el reintent original continua conservat.');
         } catch (error) {
             const saved = pending[row.key];
             const prefix = saved?.stage === 'notify' ? 'Validació aplicada; avís pendent de confirmar. '
