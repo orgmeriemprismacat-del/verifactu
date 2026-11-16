@@ -523,7 +523,7 @@
     },
     {
       "path": "js1619773569/pay-recipient-return.js",
-      "sha256": "153bc0bce58009719be8a49206dae9b85755325c5cfa6c5c15cf5760c9b662db"
+      "sha256": "7a64acf6c6151c2911bbf3ebca29e8b5f5ef1eb85ef5841fcd4477ce630104e3"
     },
     {
       "path": "pagina_pagament_receptor.php",
@@ -531,7 +531,7 @@
     },
     {
       "path": "respostaPagamentReceptor.php",
-      "sha256": "ecba96fdb851bb69657f2007153638ea20939395bfd63d39ede0fc6620e9382d"
+      "sha256": "863cf29310f0a4255d3d4d57e61aad8d84f871003bfd60c4edf4cee942fca1cf"
     },
     {
       "path": "ajax/afegirAlumne_desompteGrup.php",
