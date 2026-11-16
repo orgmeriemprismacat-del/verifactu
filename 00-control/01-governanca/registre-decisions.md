@@ -1,15 +1,3 @@
-## 2026-11-16 · DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01 — Pagament CURS alineat i transferència condicional
-
-**ACORDADA la millora visual; NO autoritzat canviar la política de cobrament:** limitar l'amplada del checkout CURS a 940 px centrats, amb títol, resum, formulari i verificació del mateix ample. La transferència, quan ja és elegible pel guard existent `VALID_DESC=1` i no `TIPUS_DESC=1` amb fraccionament (i fora del circuit especial JASOM), s'ha de poder trobar des d'un enllaç a la targeta i s'ha de presentar amb el mateix estil. Quan no està disponible, informar-ne i remetre a Secretaria; **no exposar IBAN com si s'hagués autoritzat un cobrament manual**. [Decisió](DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01.md). Proves d'HTML/contracte i FTP/HTTP separades; PRE/PROD no autoritzats.
-
-----
-
-## 2026-11-16 · DEC-MAIL-PAGAMENT-CTA-TEXT-2026-11-16-01 — Correu de pagament amb botó i text pla operatiu
-
-**ACORDADA expressament («fem això»):** les notificacions d'inscripció/validació que ofereixen targeta i transferència presentaran dues opcions llegibles amb botó «Pagar amb targeta», els dos IBAN i el concepte actual, sense mostrar com a text HTML la URL extensa. La URL original continua al `href` i ha de constar completa a l'alternativa `text/plain` de PAY/SIF i WEB SMTP. No escurçament de tokens, ni canvis a imports, Redsys, SMTP, fiscalitat o caducitat. [Decisió, fitxers i QA](DEC-MAIL-PAGAMENT-CTA-TEXT-2026-11-16-01.md). **Documentat i implementat en branca candidata; proves completes, revisió, integració a main, validació de correus reals i FTP pendents.**
-
----
-
 ## 2026-11-16 · DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01 — TARGETA PACK i referència bancària
 
 **ACORDADA expressament:** modernitzar el pagament del PACK com el de CURS (resum de preu, pagat, pendent, formulari centrat, errors visibles i, si està activat el fraccionament, imports ràpids) i utilitzar `info_pack.CODI` —mai `ID_PACK`— amb la indicació del NIF/NIE/passaport al concepte de transferència. Preservar PAY/SIF, Redsys, `PackCheckoutToken`, la confirmació fiscal i el GRUP. L'OTP de CURS no s'afegeix al PACK perquè no té backend autoritzat. [Decisió](DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01.md), [PR #1845](https://github.com/orgmeriemprismacat-del/verifactu/pull/1845) i test `web/tests/uc015_pack_payment_ui_no_db.cjs`. Miralls i SHA-256 inclosos; HTTP/FTP/TPV pendents.
