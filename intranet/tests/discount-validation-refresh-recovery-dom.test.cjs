@@ -99,6 +99,10 @@ class Server {
         }};
     }
 }
+function feedbackFor(row) {
+    if (!row) return null;
+    return row.closest('[data-validation-kind]')?.querySelector('[data-feedback-id="' + row.dataset.enrollmentId + '"]') || null;
+}
 async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}={}) {
     const html=execFileSync(php,['-r',
         'require $argv[1]; echo IntranetDiscountValidationView::render(json_decode($argv[2],true,16,JSON_THROW_ON_ERROR));',
@@ -151,7 +155,7 @@ async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}
         check(!page.control('discounts',201,'send').disabled,layout+': restored WRITE permits an explicit USOC decision');
         for(const id of [202,203])check(page.control('discounts',id,'verify').disabled&&page.control('discounts',id,'send').disabled,
             layout+': runtime enablement cannot repair inactive/ambiguous row '+id);
-        check(!page.row('discounts',201).querySelector('.validation-availability-status').textContent,
+        check(!feedbackFor(page.row('discounts',201)).querySelector('.validation-availability-status').textContent,
             layout+': readonly explanation does not survive a coherent current WRITE snapshot');
         equal(page.errors,[],layout+': cross-panel refresh has no DOM exceptions');page.close();
 
@@ -280,7 +284,7 @@ async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}
             pause.release();await settle();
             equal(page.created.length,0,layout+': revoked '+kind+' '+phase+' creates no blob even after re-enable');
             check(!page.document.querySelector('#validation-document-viewer'),layout+': revoked asynchronous proof opens no viewer');
-            check(!page.row(kind,id).querySelector('.validation-row-status').textContent.includes('obert al visor'),
+            check(!feedbackFor(page.row(kind,id)).querySelector('.validation-row-status').textContent.includes('obert al visor'),
                 layout+': obsolete proof cannot claim successful visual review');
             server.downloadPause=null;
             page.control(kind,id,'document').click();await settle();
@@ -344,7 +348,7 @@ async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}
         const saved=JSON.parse(page.window.sessionStorage.getItem(storageKey)||'{}');
         check(saved['discounts:201']?.requestId===firstRequest&&saved['discounts:201']?.decision==='0',
             layout+': a timed-out committed write keeps the exact original recovery identity and direction');
-        check(page.row('discounts',201).textContent.includes('No s’ha pogut confirmar l’operació. Torna-ho a provar amb la mateixa validació.'),
+        check(feedbackFor(page.row('discounts',201)).textContent.includes('No s’ha pogut confirmar l’operació. Torna-ho a provar amb la mateixa validació.'),
             layout+': uncertain JSON body retains the exact requested retry message');
         stall=false;held.release();await settle();
         check(JSON.parse(page.window.sessionStorage.getItem(storageKey)||'{}')['discounts:201']?.requestId===firstRequest,
