@@ -31,5 +31,5 @@ Chrome pot restaurar `sessionStorage` amb el contingut d'una pestanya tancada. Q
 - **Codi:** `intranet/public/js/validar-descomptes-taules.js`, `intranet/public/css/validar-descomptes-taules.css`; la classificació HTTP 409 i logs de `discountValidationQueue.php` segueix a la mateixa PR.
 - **Proves:** `intranet/tests/discount-validation-refresh-recovery-dom.test.cjs`; contractes PHP existents. Comprovacions del magatzem en V8 19 PASS, sintaxi de JS PASS. **Node/jsdom integrat, PHP real, MySQL, HTTP autenticat i FTP no executats** en aquesta continuació.
 - **Runbook:** [INTRA-DEV-DESCOMPTES-REINTENTS-DIAGNOSTIC-2026-11-16.md](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-DESCOMPTES-REINTENTS-DIAGNOSTIC-2026-11-16.md).
-- **Estat independent:** DOCUMENTAT en branca, IMPLEMENTAT en branca, PROVES PARCIALS, NO VERIFICAT al hosting, NO INTEGRAT a `main`, NO DESPLEGAT.
+- **Estat independent (postfusió):** DOCUMENTAT i IMPLEMENTAT a `main` via PR #1833 (`1f8c01539dae143a28f8614e3f81d3dfd2fad26a`), PROVES PARCIALS, NO VERIFICAT al hosting, NO DESPLEGAT. Fusió autoritzada explícitament («integra»), no FTP ni PRE/PROD.
 - **Autorització:** l'ordre «fes això» autoritza la correcció de codi, no equival a aprovació de promoció a PRE/PROD ni FTP, ni a eliminació de dades al SIF.
