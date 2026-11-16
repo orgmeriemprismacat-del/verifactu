@@ -1,7 +1,10 @@
 <?php
 declare(strict_types=1);
 require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../app/PrismaWebLayout.php' : __DIR__ . '/PrismaWebLayout.php');
-require_once PrismaWebLayout::path('inc/RecipientScopedReturnContext.php');
+// A legacy PACK capability must never be accepted as a recipient checkout view.
+$isLegacyPackReturn = defined('PRISMA_PAY_LEGACY_PACK_RETURN') && PRISMA_PAY_LEGACY_PACK_RETURN === true;
+require_once PrismaWebLayout::path($isLegacyPackReturn
+    ? 'inc/PayPackReturnContext.php' : 'inc/RecipientScopedReturnContext.php');
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
@@ -22,14 +25,19 @@ try {
         if (urldecode(explode('=', $pair, 2)[0]) === 'view') ++$viewFields;
     }
     if ($query !== '' && $viewFields !== 1) throw new RuntimeException('INVALID_VIEW', 410);
-    RecipientScopedReturnContext::resolve($_GET['view']);
+    if ($isLegacyPackReturn) {
+        PayPackReturnContext::resolve($_GET['view']);
+    } else {
+        RecipientScopedReturnContext::resolve($_GET['view']);
+    }
     // Redsys may append return parameters: they never decide the payment state.
     $canonicalQuery = 'view=' . rawurlencode((string) $_GET['view']);
     if (count($_GET) !== 1 || ($query !== '' && $query !== $canonicalQuery)) {
-        header('Location: ' . PrismaPayUrls::url('/respostaPagamentReceptor.php?' . $canonicalQuery), true, 303);
+        $returnPath = $isLegacyPackReturn ? '/respostaPagamentPack.php?' : '/respostaPagamentReceptor.php?';
+        header('Location: ' . PrismaPayUrls::url($returnPath . $canonicalQuery), true, 303);
         return;
     }
-    $continuation = RecipientScopedReturnContext::continuation($_GET['view']);
+    $continuation = $isLegacyPackReturn ? null : RecipientScopedReturnContext::continuation($_GET['view']);
 } catch (Throwable $e) {
     http_response_code(410);
     exit('La consulta d’aquest rebut no està disponible. Contacta amb secretaria abans de tornar a pagar.');
@@ -60,7 +68,7 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
     <script src="/js1619773569/jquery-3.5.1.min.js"></script>
     <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
 </head>
-<body class="index">
+<body class="index" data-prisma-return-context="<?= $isLegacyPackReturn ? 'PACK_LEGACY' : 'RECIPIENT' ?>">
     <header></header>
     <div id="contingut" class="prisma-container container separacio-peu" role="main">
         <div class="container">
@@ -94,6 +102,6 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
     </div>
     <footer class="prisma-footer"></footer>
     <script defer src="/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
-    <script defer src="/js1619773569/pay-recipient-return.js?ver=2"></script>
+    <script defer src="/js1619773569/pay-recipient-return.js?ver=3"></script>
 </body>
 </html>
