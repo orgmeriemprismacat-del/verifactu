@@ -440,7 +440,7 @@ final class ConfirmedPaymentExtraMail
 
         $response = $clean($context['bank_response_code'] ?? '');
         $details = [
-            $source === 'PACK' ? 'Nom Alumne' : 'Nom' => $name,
+            ($source === 'PACK' ? 'Nom Alumne' : 'Nom') => $name,
             'DNI' => $personDni,
             'Correu electrònic' => $email,
             'N. de comanda' => $order,
