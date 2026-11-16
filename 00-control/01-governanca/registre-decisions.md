@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01 — Pagament CURS alineat i transferència condicional
+
+**ACORDADA la millora visual; NO autoritzat canviar la política de cobrament:** limitar l'amplada del checkout CURS a 940 px centrats, amb títol, resum, formulari i verificació del mateix ample. La transferència, quan ja és elegible pel guard existent `VALID_DESC=1` i no `TIPUS_DESC=1` amb fraccionament (i fora del circuit especial JASOM), s'ha de poder trobar des d'un enllaç a la targeta i s'ha de presentar amb el mateix estil. Quan no està disponible, informar-ne i remetre a Secretaria; **no exposar IBAN com si s'hagués autoritzat un cobrament manual**. [Decisió](DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01.md). Proves d'HTML/contracte i FTP/HTTP separades; PRE/PROD no autoritzats.
+
+----
+
 ## 2026-11-16 · DEC-MAIL-PAGAMENT-CTA-TEXT-2026-11-16-01 — Correu de pagament amb botó i text pla operatiu
 
 **ACORDADA expressament («fem això»):** les notificacions d'inscripció/validació que ofereixen targeta i transferència presentaran dues opcions llegibles amb botó «Pagar amb targeta», els dos IBAN i el concepte actual, sense mostrar com a text HTML la URL extensa. La URL original continua al `href` i ha de constar completa a l'alternativa `text/plain` de PAY/SIF i WEB SMTP. No escurçament de tokens, ni canvis a imports, Redsys, SMTP, fiscalitat o caducitat. [Decisió, fitxers i QA](DEC-MAIL-PAGAMENT-CTA-TEXT-2026-11-16-01.md). **Documentat i implementat en branca candidata; proves completes, revisió, integració a main, validació de correus reals i FTP pendents.**
