@@ -98,7 +98,7 @@ try {
         $upstreamStatus = (int) ($result['_http_status'] ?? 0);
         if (($result['ok'] ?? false) !== true || $upstreamStatus < 200 || $upstreamStatus >= 300) {
             // Classify only known private PAY error strings; do not expose them to the browser.
-            $usocDiagnosticUpstreamError = $result['error'] ?? null;
+            $usocDiagnosticUpstreamError = $upstreamStatus === 503 ? ($result['error'] ?? null) : null;
             $code = in_array($upstreamStatus, [401,403,409,422,503], true) ? $upstreamStatus : 503;
             throw new RuntimeException('UC019_UPSTREAM_HTTP_'.$code, $code);
         }
