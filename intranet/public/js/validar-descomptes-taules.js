@@ -347,11 +347,21 @@
         let body;
         try { body = await response.json(); } catch (_) {}
         if (!response.ok || body?.ok !== true) {
-            const error = new Error(response.status === 401
+            const detail = values.action === 'detail';
+            const reference = typeof body?.ref === 'string' && /^[a-f0-9]{16}$/.test(body.ref)
+                ? ' Referència tècnica: ' + body.ref + '.' : '';
+            const reason = response.status === 401
                 ? 'La sessió ha caducat. Torna a entrar per consultar les inscripcions; els reintents es conserven.'
                 : response.status === 403
-                    ? 'No tens permís per consultar les inscripcions pendents.'
-                    : message);
+                    ? 'No tens permís per consultar les inscripcions pendents o el token de sessió no és vàlid.'
+                    : detail && response.status === 409 && body?.code === 'DISCOUNT_QUEUE_ENTRY_UNAVAILABLE'
+                        ? 'Una inscripció amb reintent conservat ja no es pot identificar de manera única a WEB. Cal contrastar l’estat a WEB i SIF abans de continuar; no s’ha repetit cap validació.'
+                        : detail && response.status === 503
+                            ? 'No s’ha pogut consultar l’estat de la inscripció a WEB (503). El reintent es conserva i no es repetirà automàticament la validació.'
+                            : detail && response.status === 422
+                                ? 'Les dades de recuperació d’aquesta inscripció no són vàlides. Cal revisar el reintent abans de continuar.'
+                                : message;
+            const error = new Error(reason + reference);
             error.stopQueueRecovery = response.status === 401 || response.status === 403;
             if (error.stopQueueRecovery) {
                 queueAuthorityEpoch++;
@@ -648,7 +658,10 @@
             } catch (error) {
                 // One unavailable enrollment must not hide the other saved
                 // requests. Keep every memo unchanged until its write is confirmed.
-                failure ||= error instanceof Error ? error.message : 'No s’ha pogut consultar una validació pendent de confirmació.';
+                // The enrollment ID is already staff-visible queue metadata;
+                // never expose the saved requestId, SIF UUID or evidence hash.
+                failure ||= 'Inscripció ' + id + ': ' + (error instanceof Error
+                    ? error.message : 'No s’ha pogut consultar una validació pendent de confirmació.');
                 // Lost transport or session/READ permission affects the whole
                 // recovery batch; avoid a timeout for each remaining memo.
                 if (error?.stopQueueRecovery === true) break;
