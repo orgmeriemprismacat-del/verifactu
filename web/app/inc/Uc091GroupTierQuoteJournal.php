@@ -183,18 +183,14 @@ final class Uc091GroupTierQuoteJournal
             $ids = [];
             $edition = $sealed['edition'];
             while (($fetched = $stmt->fetch()) === true) {
-                if ((!is_int($id) && !is_string($id))
-                    || preg_match('/^[1-9][0-9]*$/D', (string) $id) !== 1
-                    || (string) (int) $id !== (string) $id
-                    || (string) $course !== (string) ($edition['course_code'] ?? '')
-                    || (string) $year !== (string) ($edition['year'] ?? '')
-                    || (string) $month !== (string) ($edition['month'] ?? '')
-                    || (string) $kind !== 'G'
-                    || !in_array((string) $status, ['0','1','M'], true)
-                    || self::exactMoney($enrollmentPrice) !== ($sealed['participant']['TOTAL'] ?? null)
-                    || isset($ids[(int) $id])
-                    || count($ids) >= 500
-                ) {
+                $mismatchReason = self::memberMismatchReason(
+                    $id, $course, $year, $month, $kind, $status,
+                    $enrollmentPrice, $edition, $sealed, $ids
+                );
+                if ($mismatchReason !== null) {
+                    // Enum only, with no DNI, name, invoice, amount or request bearer.
+                    // The outer operation still rolls back and requires reconciliation.
+                    error_log('UC091_GROUP_MEMBER_CONSISTENCY_REJECTED reason=' . $mismatchReason);
                     throw new DomainException('UC-091 invalid group member or edition');
                 }
                 $ids[(int) $id] = true;
@@ -211,6 +207,49 @@ final class Uc091GroupTierQuoteJournal
         if ($actual !== $sealed['inscription_ids']) {
             throw new DomainException('UC-091 registered members differ from accepted quote');
         }
+    }
+
+    /**
+     * Classify the first mismatch with the sealed offer without weakening any
+     * UC-091 gate. Only the fixed reason is logged; values are not logged.
+     *
+     * @param array<int,true> $ids
+     */
+    private static function memberMismatchReason(
+        mixed $id, mixed $course, mixed $year, mixed $month,
+        mixed $kind, mixed $status, mixed $enrollmentPrice,
+        array $edition, array $sealed, array $ids
+    ): ?string {
+        if ((!is_int($id) && !is_string($id))
+            || preg_match('/^[1-9][0-9]*$/D', (string) $id) !== 1
+            || (string) (int) $id !== (string) $id) {
+            return 'ID_INVALID';
+        }
+        if ((string) $course !== (string) ($edition['course_code'] ?? '')) {
+            return 'COURSE_MISMATCH';
+        }
+        if ((string) $year !== (string) ($edition['year'] ?? '')) {
+            return 'YEAR_MISMATCH';
+        }
+        if ((string) $month !== (string) ($edition['month'] ?? '')) {
+            return 'EDITION_MISMATCH';
+        }
+        if ((string) $kind !== 'G') {
+            return 'TYPE_MISMATCH';
+        }
+        if (!in_array((string) $status, ['0', '1', 'M'], true)) {
+            return 'STATUS_MISMATCH';
+        }
+        if (self::exactMoney($enrollmentPrice) !== ($sealed['participant']['TOTAL'] ?? null)) {
+            return 'AMOUNT_MISMATCH';
+        }
+        if (isset($ids[(int) $id])) {
+            return 'DUPLICATE_ID';
+        }
+        if (count($ids) >= 500) {
+            return 'MEMBER_LIMIT';
+        }
+        return null;
     }
 
     private static function exactMoney(mixed $raw): string
