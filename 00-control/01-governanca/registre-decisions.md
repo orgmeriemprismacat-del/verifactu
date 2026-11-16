@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-AEAT-INCIDENT-CRON-JSON-2026-11-16-01 — Resultat JSON privat del cron de correus AEAT
+
+**ACORDADA expressament per la responsable:** «però jo no puc veure la sortida per això necessitem el json». El cron `comvive-aeat-incident-mail.php` ha d'escriure `htdocs/private/logs/aeat-incident-mail-last.json` abans i després de cada execució, amb phases i recomptes segurs, separant `smtp_sent` de `ok`. Un cron executat sense feina ha de mostrar `IDLE_NO_EMAIL`, no un èxit SMTP; `REVIEW_REQUIRED`, `SENDING` incert i errors de configuració han de quedar diagnosticables sense revelar dades ni reenviar automàticament. Es reutilitza `PostPaymentCronResultRecorder` privat (atòmic, 0600), sense alterar altres crons ni la cadena fiscal. [Decisió i evidència pendent de Comvive/SMTP](DEC-AEAT-INCIDENT-CRON-JSON-2026-11-16-01.md). **IMPLEMENTAT EN CANDIDATA; no implica FTP, cron executat ni SMTP real validat.**
+
+---
+
 ## 2026-11-16 · DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01 — corregir MySQL 1142 sense root ni performance_schema
 
 **ACORDADA expressament:** substituir els preflights de `performance_schema` de UC091 pel context transaccional gestionat per WEB amb aïllament RR, mateix mysqli, `thread_id` i cicle `begin/commit/rollback`. No canviar credencials, secrets, `ENV` ni permisos MySQL; preservar els locks, HMAC i la recuperació de rebuts UC107 pendents. [Decisió](DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01.md) · PR #1855. Proves PHP/MySQL/HTTP/FTP pendents.
