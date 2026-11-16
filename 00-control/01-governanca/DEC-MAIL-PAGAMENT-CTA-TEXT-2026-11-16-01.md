@@ -38,3 +38,12 @@ Una URL de pagament llarga, que conté un token vàlid, apareixia com a text vis
 Per a la QA, utilitzar matrícules de prova separades per verificar les dues vies d'accés. No repetir un cobrament sobre la mateixa matrícula ni enviar tokens reals als logs o captures sense redacció.
 
 **Traça:** aprovació explícita al xat el 2026-11-16 → aquesta decisió → PR de plantilla/transport → comprovacions sense SMTP → validació DEV/FTP pendent.
+
+## Auditoria posterior de tots els workers que envien avisos de pagament (16/11/2026)
+
+La responsable demana expressament comprovar tots els correus que surten dels workers («revisa però tots els correus que s'envien des dels workers a veure si respecten això»). **Això amplia la verificació i la implementació de la mateixa decisió, no una autorització de fusió o desplegament.** La revisió de les rutes de codi mostra dos casos que no cobrien les plantilles d'inscripció de la primera candidata: correus de Redsys denegat CURS/PACK/GRUP (còpies privades PAY) i recordatori de continuació de CURS amb fraccions. S'estén el disseny en aquests dos punts i es conserva el URL exacte a HTML i text.
+
+El conjunt de familiars sense ordre de pagament nova (PACK/GRUP confirmat, manual, devolució, AEAT, UC090, avís administratiu i fitxer PDF) no rep cap botó nou. No es toquen estat del pagament, dades fiscals ni destinataris.
+
+[Matriu completa de workers, riscos, proves i paths de desplegament](../../documentacio/07-operacio-i-desplegaments/AUDITORIA-CORREUS-WORKERS-PAGAMENT-2026-11-16.md).  
+**Estat:** codi i proves no-db preparats en la PR; miralls WEB↔PAY i hashes de les dues entrades del manifest comparats correctament; execució de PHP nativa completa, SMTP, Redsys, MySQL, HTTP i FTP no acreditats.
