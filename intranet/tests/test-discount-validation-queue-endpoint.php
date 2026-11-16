@@ -87,6 +87,8 @@ PHP);
 declare(strict_types=1);
 $GLOBALS['fixture'] = json_decode(file_get_contents('php://stdin'), true, 16, JSON_THROW_ON_ERROR);
 $GLOBALS['trace'] = [];
+ini_set('log_errors', '1');
+ini_set('error_log', __DIR__ . '/diagnostics.log');
 foreach (['SIF_ENV'=>'development','SIF_UC019_SECRETARIA_DEV_ENABLED'=>'1',
     'SIF_UC116_SECRETARY_DEV_ENABLED'=>'1','SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED'=>'1',
     'SIF_UC020B_SECRETARIA_DEV_ENABLED'=>'1','SIF_NOVICE_SECRETARY_DECISION_ENABLED'=>'1',
@@ -111,6 +113,7 @@ PHP);
         foreach (['LD_LIBRARY_PATH','PHPRC','PHP_INI_SCAN_DIR'] as $key) {
             if (getenv($key) !== false) $environment[$key] = getenv($key);
         }
+        @unlink($sandbox . '/diagnostics.log');
         $process = proc_open([PHP_BINARY, $sandbox . '/request.php'],
             [['pipe','r'],['pipe','w'],['pipe','w']], $pipes, $sandbox, $environment);
         if (!is_resource($process)) throw new RuntimeException('Cannot run isolated request');
@@ -119,7 +122,10 @@ PHP);
         $stderr=stream_get_contents($pipes[2]); fclose($pipes[2]);
         $status=proc_close($process);
         if ($status !== 0 || $stderr !== '') throw new RuntimeException('Request failed: ' . $stderr);
-        return json_decode($stdout,true,16,JSON_THROW_ON_ERROR);
+        $result = json_decode($stdout,true,16,JSON_THROW_ON_ERROR);
+        $result['diagnostics'] = is_file($sandbox . '/diagnostics.log')
+            ? file_get_contents($sandbox . '/diagnostics.log') : '';
+        return $result;
     };
     $reject = static function (array $fixture, int $status, string $label) use ($run,$check): void {
         $result=$run($fixture);
@@ -228,8 +234,16 @@ PHP);
         'finalized detail stays available for uncertain write recovery');
     $fixture['rows']=[];
     $result=$run($fixture);
-    $check($result['status']===409 && $result['body']===['ok'=>false,'code'=>'DISCOUNT_QUEUE_UNAVAILABLE'],
-        'missing detail returns no partial data');
+    $reference = $result['body']['ref'] ?? null;
+    $check($result['status']===409 && $result['body']['ok']===false
+        && $result['body']['code']==='DISCOUNT_QUEUE_ENTRY_UNAVAILABLE'
+        && is_string($reference) && preg_match('/^[a-f0-9]{16}$/D', $reference)===1,
+        'missing detail returns a safe reference without partial data');
+    $check(str_contains($result['diagnostics'], 'INTRA_DISCOUNT_QUEUE_FAILURE ref=' . $reference)
+        && str_contains($result['diagnostics'], 'reason=DISCOUNT_QUEUE_ENTRY_MISSING_OR_AMBIGUOUS')
+        && !str_contains($result['diagnostics'], 'TEST-DNI')
+        && !str_contains($result['diagnostics'], 'student@example.test'),
+        'recovery error log is correlatable and excludes personal data');
     $fixture=$base;$fixture['post']['action']='detail';$fixture['post']['idInsc']='1 OR 1=1';
     $reject($fixture,422,'detail identity is canonical before query');
     echo "Discount validation queue endpoint: {$checks} checks PASS; isolated synthetic requests only\n";
