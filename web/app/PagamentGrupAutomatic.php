@@ -607,7 +607,7 @@ class PagamentGrupAutomatic {
       // Only same-site relative paths may be turned into clickable links.
       if (is_string($rawLink) && str_starts_with($rawLink, '/')
           && !str_starts_with($rawLink, '//')
-          && preg_match('/[\\x00-\\x1f\\x7f]/', $rawLink) !== 1) {
+          && preg_match('/[\x00-\x1f\x7f]/', $rawLink) !== 1) {
          $href = htmlspecialchars(rtrim(PrismaPayUrls::webBase(), '/') . $rawLink,
             ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
          $label = "<a class='font-weight-bold' href='" . $href
