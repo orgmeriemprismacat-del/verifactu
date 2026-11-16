@@ -31,6 +31,7 @@
   "inc/PackConfirmationToken.php",
   "inc/PackPaymentGate.php",
   "inc/PayBrowserAccess.php",
+  "inc/PrismaBillingSharedStyles.php",
   "inc/PrismaPayUrls.php",
   "inc/RedsysExactMoney.php",
   "inc/PublicWebMutationAuthorization.php",

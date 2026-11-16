@@ -122,6 +122,10 @@
       "sha256": "6ab1f3e4a5060bbb5294b83b62cce4caa2ef39f6c19197811ab6ff47e6084f3a"
     },
     {
+      "path": "inc/PrismaBillingSharedStyles.php",
+      "sha256": "bbf69c54bc74f42d58b53746f322cb85da9837deacce41bcbe7613879e51a25e"
+    },
+    {
       "path": "inc/PrismaPayUrls.php",
       "sha256": "2bba36b905fa25fe366ff12685dafa401e0e3af1a8f8a3f6ab771d84df7bf245"
     },
@@ -319,7 +323,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "94ba0c73589ced9f855e71febdb3f964c94442a02b9d1e0be2060fc27d216a8d"
+      "sha256": "db0d19c7d44953a48f7fdc48ffce94a3d1603d41b0152966773dd8f0d7782b13"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
@@ -3483,7 +3487,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "73003d9e7bf1d7427945b3ae9b0f30107742011dbab0c5fff04219b83fecbcd4"
+      "sha256": "2b23a7e890c7ffbde69e2885e13a478f4a7823534e519bca444235774e8c4193"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
