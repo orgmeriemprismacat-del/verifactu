@@ -53,7 +53,8 @@ $order='123456789012';$invoice='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 $payment='ffffffff-ffff-4aaa-8bbb-cccccccccccc';
 $origin='11111111-2222-4333-8444-555555555555';
 $snapshot=[
- 'inscription'=>['ID'=>456,'IDPAG'=>123,'INSC CURS'=>'M','CORREU'=>'alumne@example.test'],
+ 'inscription'=>['ID'=>456,'IDPAG'=>123,'INSC CURS'=>'M','CORREU'=>'alumne@example.test',
+  'CURS'=>'C101','MES'=>'11','NOM'=>'Anna'],
  'payment'=>['idpag'=>123,'amount'=>'100.00'],'course'=>['NOM_CURS'=>'Curs prova'],
  'confirmed_billing'=>['email'=>'factura@example.test','name'=>'Receptor Fiscal'],
 ];
@@ -174,10 +175,13 @@ $declined=[
 $out=$composer->prepare($db,$declined);
 $check($out['ready']===true&&$out['to']==='alumne@example.test'
  &&$out['attachments']===[]
- &&str_contains($out['text'],'Denegat (0190)')
- &&str_contains($out['text'],'suport.informatic@prisma.cat')
- &&!str_contains($out['text'],'Secretaria'),
- 'Signed denial to frozen buyer with original bank code and technical support, no PDF');
+ &&$out['subject']==='Pagament denegat - C101 - '.$order
+ &&($out['dev_qa_banner']??null)==='ORIGINAL_PAYMENT'
+ &&str_contains($out['text'],'Denegat 0190')
+ &&str_contains($out['html'],'Departament de Formació')
+ &&str_contains($out['html'],'firma/instagram.png')
+ &&str_contains($out['html'],'pagament segur'),
+ 'Signed denial restores the original buyer subject, payment wording and corporate signature');
 $db->sources['denied'][0]['RESPONSE_CODE']='9998';
 $db->sources['denied'][0]['EVIDENCE_RESPONSE']='9998';
 $reject(static fn()=>$composer->prepare($db,$declined),

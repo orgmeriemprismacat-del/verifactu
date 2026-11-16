@@ -68,34 +68,23 @@ final class RedsysDeniedPaymentNoticeComposer
             )) {
             throw SifException::conflict('Denied-payment original recipient hash mismatch');
         }
-        $context = RedsysDeniedPaymentNoticePolicy::subjectContext($type, $snapshot);
-        $order = (string) $bank['DS_ORDER'];
-        $amount = (string) $bank['EXPECTED_AMOUNT'];
-        $response = (string) $bank['RESPONSE_CODE'];
-        $subject = 'Pagament denegat - ' . $type . ' - ' . $order;
-        if ($recipient['type'] === 'GESTIO') {
-            $intro = 'Avís intern de pagament TPV denegat.';
-        } elseif ($recipient['type'] === 'RESGUARD') {
-            $intro = 'Còpia interna del correu de pagament denegat.';
-        } else {
-            $intro = 'Hem rebut una notificació del banc que indica que el pagament amb targeta ha estat denegat.';
-        }
-        $text = $intro . "\n\n"
-            . $context['label'] . ': ' . $context['title'] . "\n"
-            . 'N. de comanda: ' . $order . "\n"
-            . 'Import intentat: ' . $amount . " €\n"
-            . 'Resultat bancari: Denegat (' . $response . ")\n\n"
-            . "Aquest intent no té cap cobrament confirmat ni genera factura.\n"
-            . "Per tornar a intentar el pagament, accedeix al circuit oficial de PrisMa i comprova que el teu banc permet compres segures.\n"
-            . "Si necessites ajuda amb el pagament, escriu a suport.informatic@prisma.cat.\n\n"
-            . 'PrisMa';
-        $html = '<p>' . nl2br(
-            htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false
-        ) . '</p>';
+        $rendered = OriginalPaymentMailTemplate::denied(
+            $type,
+            $snapshot,
+            (string) $bank['DS_ORDER'],
+            (string) $bank['EXPECTED_AMOUNT'],
+            (string) $bank['RESPONSE_CODE'],
+            (string) $recipient['type'],
+            RedsysDeniedPaymentNoticePolicy::bankDateTime($bank)
+        );
         return [
-            'ready' => true, 'to' => $recipient['email'],
-            'subject' => $subject, 'text' => $text,
-            'html' => $html, 'attachments' => [],
+            'ready' => true,
+            'to' => $recipient['email'],
+            'subject' => $rendered['subject'],
+            'text' => $rendered['text'],
+            'html' => $rendered['html'],
+            'dev_qa_banner' => 'ORIGINAL_PAYMENT',
+            'attachments' => [],
         ];
     }
 }

@@ -145,6 +145,8 @@ Si el preflight dona `REVIEW_REQUIRED`, la font SMTP no es pot llegir, l'emissor
 
 Prova sense xarxa/BD real: `php sif/tests/run-uc058-legacy-web-params-smtp-no-db.php`. [Decisió i traçabilitat](../../00-control/01-governanca/DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01.md). **Implementat en branca; FTP, WEB_DEV.params i SMTP QA no verificats.**
 
+> **Actualització 16/11/2026 — paritat de presentació:** el worker negatiu es manté independent, però els correus de denegació CURS/PACK/GRUP han de sortir del nou mètode `OriginalPaymentMailTemplate::denied()`, amb firma original PrisMa, assumpte sense els rols interns i la primera línia DEV `Prova DEV · destinatari original previst: <email>`. El registre de transport i els controls de Redsys no canvien. Executar el test `php sif/tests/run-uc058-denied-original-mail-no-db.php` abans de la publicació FTP. **No enviar per QA com a prova real fins que les plantilles estiguin revisades; no repetir `SENDING` amb resultat SMTP incert.**
+
 ## UC-058 · Nou cron únic de pagaments denegats CURS, PACK i GRUP (15/11/2026)
 
 **Codi preparat a la PR #1801, no desplegat ni executat a PAY-DEV.** El callback Redsys no envia SMTP; el nou CLI `sif/scripts/comvive-postpayment-denied-mail.php` reconcilia els KO finals signats contra `redsys_signed_callback_evidence`, crea tres notificacions a l'outbox per comanda i les processa amb el mateix registre d'intents SMTP que els workers positius, però amb un scope **exclusiu** de nou codis de denegació.

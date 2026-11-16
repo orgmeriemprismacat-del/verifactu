@@ -21,6 +21,125 @@ namespace Prisma\Sif\Service;
 final class OriginalPaymentMailTemplate
 {
     /**
+     * Restore the original WEB denied-payment email presentation while keeping
+     * the canonical SIF signed-bank and outbox boundaries. One body, shared
+     * with Resguard, and an informative Gestio copy. This does NOT recreate
+     * old encrypted payment links or publish unverified bank account numbers.
+     *
+     * @return array{subject:string,html:string,text:string}
+     */
+    public static function denied(
+        string $sourceType,
+        array $snapshot,
+        string $order,
+        string $amount,
+        string $bankResponse,
+        string $recipientRole,
+        ?string $bankDateTime = null
+    ): array {
+        if (!in_array($sourceType, ['CURS', 'PACK', 'GRUP'], true)
+            || !in_array($recipientRole, ['COMPRADOR', 'RESPONSABLE_GRUP', 'GESTIO', 'RESGUARD'], true)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($bankResponse)
+            || !CourseLegacyNoticePolicy::isValidMoney($amount)
+            || CourseLegacyNoticePolicy::cents($amount) <= 0
+            || ($bankDateTime !== null
+                && preg_match('~^[0-3][0-9]/[01][0-9]/20[0-9]{2} [0-2][0-9]:[0-5][0-9]:[0-5][0-9]$~D', $bankDateTime) !== 1)) {
+            throw new \InvalidArgumentException('Invalid original denied-payment mail context');
+        }
+
+        $context = RedsysDeniedPaymentNoticePolicy::subjectContext($sourceType, $snapshot);
+        $person = match ($sourceType) {
+            'CURS' => $snapshot['inscription'] ?? [],
+            'PACK' => $snapshot['items'][0]['inscription'] ?? [],
+            'GRUP' => $snapshot['responsible'] ?? [],
+        };
+        if (!is_array($person)) {
+            throw new \InvalidArgumentException('Invalid frozen denied-payment purchaser');
+        }
+        $name = trim(self::plain($person['NOM'] ?? '') . ' '
+            . self::plain($person['COGNOMS'] ?? ''));
+        $inscription = $sourceType === 'CURS'
+            ? ($snapshot['inscription'] ?? [])
+            : ($snapshot['items'][0]['inscription'] ?? []);
+        $code = is_array($inscription) ? self::plain($inscription['CURS'] ?? '') : '';
+        if ($code === '') {
+            $code = $sourceType === 'PACK'
+                ? 'P' . (string) ($snapshot['pack']['ID_PACK'] ?? $snapshot['pack']['id_pack'] ?? '')
+                : ($sourceType === 'GRUP' ? 'grup' : 'curs');
+        }
+        if (strlen($code) > 50 || preg_match('/[\x00-\x1F\x7F|]/', $code) === 1) {
+            throw new \InvalidArgumentException('Invalid frozen denied-payment subject code');
+        }
+        // Same public subject for purchaser and the original Resguard copy.
+        // Role names are internal delivery metadata, never email subjects.
+        $subject = $recipientRole === 'GESTIO'
+            ? 'Pagament TPV Denegat: ' . $code . ' | ' . $order
+            : 'Pagament denegat - ' . $code . ' - ' . $order;
+
+        $edition = is_array($inscription) ? self::plain($inscription['MES'] ?? '') : '';
+        $label = $sourceType === 'PACK' ? 'Pack' : 'Curs';
+        $details = [
+            $label => $context['title'],
+            'Edició' => $edition,
+            'Import' => self::displayMoney($amount) . ' €',
+            'Data i hora' => $bankDateTime ?? '',
+            'N. de comanda' => $order,
+            'Resultat' => 'Denegat ' . $bankResponse,
+        ];
+        $internal = $recipientRole === 'GESTIO';
+        $introHtml = $internal
+            ? 'S’ha registrat un intent de pagament TPV <strong>denegat</strong>.'
+            : 'Hem detectat que has intentat realitzar un pagament amb la '
+                . 'targeta de crèdit, però aquest ha sigut <strong>denegat</strong>.';
+        $introText = $internal
+            ? 'S’ha registrat un intent de pagament TPV denegat.'
+            : 'Hem detectat que has intentat realitzar un pagament amb la '
+                . 'targeta de crèdit, però aquest ha sigut denegat.';
+
+        // Preserve the original alternatives, secure-purchase advice and
+        // receipt instruction without fabricating an expired payment token,
+        // stale IBAN or a promised bank transfer settlement deadline.
+        $extraHtml = $internal
+            ? '<p>Aquest avís és informatiu. No consta cap cobrament '
+                . 'd’aquest intent ni s’ha generat cap factura.</p>'
+            : '<p>Pots tornar a intentar el pagament amb la targeta '
+                . 'o fer-lo per transferència:</p>'
+                . '<ul style="list-style:square;margin:0 0 20px 30px;padding:0;">'
+                . '<li style="margin:8px 0;line-height:24px;">'
+                . '<strong>TARGETA:</strong> utilitza l’enllaç de pagament '
+                . 'que t’hem enviat per a aquesta inscripció, si encara és vigent. '
+                . 'Si no hi pots accedir, contacta amb Secretaria per obtenir-ne un de nou.'
+                . '</li><li style="margin:8px 0;line-height:24px;">'
+                . '<strong>TRANSFERÈNCIA o INGRÉS BANCARI:</strong> '
+                . 'contacta amb Secretaria perquè et faciliti les dades bancàries '
+                . 'actualitzades i el concepte que hi has d’indicar.'
+                . '</li></ul>'
+                . '<p>Recorda que per realitzar el pagament amb targeta '
+                . 'cal que des de la teva entitat bancària t’hagin activat '
+                . 'el servei de <strong>pagament segur</strong>.</p>'
+                . '<p>Si fas el pagament per transferència, conserva '
+                . 'el justificant fins que rebis el correu de confirmació '
+                . 'del moviment bancari.</p>';
+        $extraText = $internal
+            ? 'Aquest avís és informatiu. No consta cap cobrament d’aquest '
+                . 'intent ni s’ha generat cap factura.'
+            : "Pots tornar a intentar el pagament amb targeta o fer-lo per transferència:\n"
+                . "TARGETA: utilitza l’enllaç de pagament de la inscripció si encara és vigent. "
+                . "Si no hi pots accedir, contacta amb Secretaria per obtenir-ne un de nou.\n"
+                . "TRANSFERÈNCIA o INGRÉS BANCARI: contacta amb Secretaria "
+                . "per obtenir les dades bancàries i el concepte actualitzats.\n\n"
+                . "Recorda que el pagament amb targeta requereix el servei de pagament segur.\n"
+                . "Si pagues per transferència, conserva el justificant fins "
+                . 'que rebis el correu de confirmació del moviment bancari.';
+
+        return self::build(
+            $subject, $name, $introHtml, $introText,
+            $details, '', $extraHtml, $extraText, '', ''
+        );
+    }
+
+    /**
      * @return array{subject:string,html:string,text:string}
      */
     public static function course(array $payload, string $recipientName): array

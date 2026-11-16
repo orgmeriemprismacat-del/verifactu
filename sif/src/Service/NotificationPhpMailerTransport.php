@@ -50,11 +50,15 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
      * For legacy HTML fragments without a <body> element, prefix the fragment.
      * The receiver is validated by send() before reaching this helper.
      */
-    public static function withDevBanner(string $html, string $recipient): string
-    {
+    public static function withDevBanner(
+        string $html, string $recipient, bool $originalPayment = false
+    ): string {
+        $label = $originalPayment
+            ? 'Prova DEV · destinatari original previst: '
+            : 'Simulació DEV. Destinatari previst: ';
         $banner = '<p style="font:15px/1.6 Arial,Helvetica,sans-serif;'
             . 'color:#30343b;margin:0 0 12px 0;">'
-            . 'Simulació DEV. Destinatari previst: '
+            . $label
             . htmlspecialchars($recipient, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
             . '</p>';
         $body = [];
@@ -117,15 +121,22 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             && $mail->addBCC($archive, 'Resguard Gestió PrisMa') !== true) {
             throw new \RuntimeException('Payment resguard SMTP BCC could not be prepared');
         }
+        $bannerMode = $message['dev_qa_banner'] ?? null;
+        if ($bannerMode !== null && $bannerMode !== 'ORIGINAL_PAYMENT') {
+            throw new \RuntimeException('Unknown DEV mail banner mode');
+        }
         if (($this->config['env'] ?? '') === 'development') {
             $message['subject'] = '[DEV] ' . (string) ($message['subject'] ?? '');
             // A banner before <!doctype html> is invalid HTML and mail
             // clients may split the message and its corporate signature.
             // Place it INSIDE <body>, preserving a single document.
+            $originalPayment = $bannerMode === 'ORIGINAL_PAYMENT';
             $message['html'] = self::withDevBanner(
-                (string) ($message['html'] ?? ''), $recipient
+                (string) ($message['html'] ?? ''), $recipient, $originalPayment
             );
-            $message['text'] = 'Simulació DEV. Destinatari previst: '
+            $message['text'] = ($originalPayment
+                ? 'Prova DEV · destinatari original previst: '
+                : 'Simulació DEV. Destinatari previst: ')
                 . $recipient . "\n" . (string) ($message['text'] ?? '');
         }
         // Composers may select the original per-recipient Reply-To. A staff

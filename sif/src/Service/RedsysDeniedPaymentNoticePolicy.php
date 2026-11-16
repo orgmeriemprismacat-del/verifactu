@@ -166,6 +166,54 @@ final class RedsysDeniedPaymentNoticePolicy
         return ['title' => trim($title), 'label' => $label];
     }
 
+    /**
+     * The attempt time displayed in the original WEB email comes from the
+     * authenticated Redsys merchant parameters, never from the cron clock.
+     * Optional for old receipts that lack a trustworthy date/time pair.
+     */
+    public static function bankDateTime(array $bank): ?string
+    {
+        $raw = json_decode((string) ($bank['SIGNED_CALLBACK_JSON'] ?? ''), true);
+        $signed = is_array($raw) ? ($raw['redsys']['merchant_parameters'] ?? null) : null;
+        if (!is_string($signed) || $signed === '' || strlen($signed) > 16384
+            || !is_string($bank['PAYLOAD_HASH'] ?? null)
+            || !hash_equals((string) $bank['PAYLOAD_HASH'], hash('sha256', $signed))) {
+            return null;
+        }
+        $encoded = strtr($signed, '-_', '+/');
+        $decoded = base64_decode(
+            $encoded . str_repeat('=', (4 - strlen($encoded) % 4) % 4), true
+        );
+        $params = is_string($decoded) ? json_decode($decoded, true) : null;
+        if (!is_array($params)
+            || (string) ($params['Ds_Order'] ?? '') !== (string) ($bank['DS_ORDER'] ?? '')
+            || (string) ($params['Ds_Response'] ?? '') !== (string) ($bank['RESPONSE_CODE'] ?? '')) {
+            return null;
+        }
+        $date = trim((string) ($params['Ds_Date'] ?? ''));
+        $hour = trim((string) ($params['Ds_Hour'] ?? ''));
+        if (preg_match('/^([0-3][0-9])\/([01][0-9])\/(20[0-9]{2})$/D', $date, $dm) === 1) {
+            $day = (int) $dm[1];
+            $month = (int) $dm[2];
+            $year = (int) $dm[3];
+        } elseif (preg_match('/^(20[0-9]{2})-([01][0-9])-([0-3][0-9])$/D', $date, $dm) === 1) {
+            $year = (int) $dm[1];
+            $month = (int) $dm[2];
+            $day = (int) $dm[3];
+        } else {
+            return null;
+        }
+        if (!checkdate($month, $day, $year)
+            || preg_match('/^([0-2][0-9]):([0-5][0-9])(?::([0-5][0-9]))?$/D', $hour, $tm) !== 1
+            || (int) $tm[1] > 23) {
+            return null;
+        }
+        return sprintf('%02d/%02d/%04d %02d:%02d:%02d',
+            $day, $month, $year,
+            (int) $tm[1], (int) $tm[2], isset($tm[3]) ? (int) $tm[3] : 0
+        );
+    }
+
     /** Requires matching authoritative signed notification and journal row. */
     public static function verifyBankRow(array $row): array
     {

@@ -65,6 +65,7 @@ final class RedsysDeniedPaymentNoticeEvidence
         return "SELECT n.ID AS BANK_ID, n.DS_ORDER, n.STATUS AS BANK_STATUS,
                     n.SIGNATURE_VALID, n.RESPONSE_CODE, n.IMPORT AS BANK_AMOUNT,
                     n.PAYLOAD_HASH, n.CURRENCY_CODE, n.TERMINAL,
+                    n.RAW_PAYLOAD_JSON AS SIGNED_CALLBACK_JSON,
                     i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID, i.SNAPSHOT_JSON,
                     i.EXPECTED_AMOUNT, i.CURRENCY AS INTENT_CURRENCY,
                     i.TERMINAL AS INTENT_TERMINAL, i.CREATED_AT AS INTENT_CREATED_AT,
