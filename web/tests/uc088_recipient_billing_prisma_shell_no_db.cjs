@@ -29,7 +29,7 @@ for (const value of [
   'pay-billing-confirmation-shell.js',
   'header.min.css',
   'footer.min.css',
-  'form-action \\'self\\'',
+  "form-action 'self'",
 ]) check(canonical.includes(value), 'Required shell marker: ' + value);
 const cssOf = file => file.match(/  <style>\n([\s\S]*?)\n  <\/style>/)?.[1];
 check(Boolean(cssOf(course)) && cssOf(canonical).includes(cssOf(course)),
