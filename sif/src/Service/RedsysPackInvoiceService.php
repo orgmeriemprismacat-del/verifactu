@@ -53,12 +53,7 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
                 $result
             );
         }
-        $result['legacy_sync'] = [
-            'mode' => 'PACK_FULL_PAYMENT',
-            'relations' => $payload['relations'] ?? [],
-            'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
-            'movement_date' => (string) ($payload['payment']['movement_date'] ?? date('Y-m-d H:i:s')),
-        ];
+        $result['legacy_sync'] = $this->legacySyncFromIssuedPayload($payload);
 
         return $result;
     }
@@ -91,12 +86,35 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         $payload = $this->redsysPayloads->buildFromValidatedNotification($sifDb, $dsOrder, $basePayload);
         $this->assertPaymentMatchesInvoice($payload);
         $result = $this->issueAndAttribute($dsOrder, $snapshot, $payload);
-        $result['legacy_sync'] = [
-            'relations' => $payload['relations'] ?? [],
-            'estat_cobrament' => isset($payload['payment']) ? 'PAID' : 'PENDING',
-        ];
+        $result['legacy_sync'] = $this->legacySyncFromIssuedPayload($payload);
 
         return $result;
+    }
+
+    /**
+     * Both PACK legacy entry points must hand off the same confirmed payment
+     * timestamp to the post-commit WEB projection. Never substitute the
+     * worker's current time: SIF's CHARGE already owns the movement date.
+     *
+     * This timestamp is NOT the invoice fiscal operation date. A fiscal
+     * operation date is frozen independently only with qualifying evidence.
+     *
+     * @param array<string,mixed> $payload
+     * @return array<string,mixed>
+     */
+    private function legacySyncFromIssuedPayload(array $payload): array
+    {
+        $movementDate = $payload['payment']['movement_date'] ?? null;
+        if (!is_string($movementDate)
+            || preg_match('/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/D', $movementDate) !== 1) {
+            throw SifException::conflict('Confirmed PACK legacy sync lacks payment movement date');
+        }
+        return [
+            'mode' => 'PACK_FULL_PAYMENT',
+            'relations' => $payload['relations'] ?? [],
+            'estat_cobrament' => 'PAID',
+            'movement_date' => $movementDate,
+        ];
     }
 
     /**
