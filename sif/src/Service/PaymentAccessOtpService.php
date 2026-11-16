@@ -253,6 +253,11 @@ final class PaymentAccessOtpService
                 $recent = $rate->fetchAll(PDO::FETCH_COLUMN);
                 if (count($recent) >= 4
                     || ($recent !== [] && strtotime((string) $recent[0] . ' UTC') > $now - 60)) {
+                    // The denial must survive a rollback; no challenge is created.
+                    // Store only the verified enrollment scope and a fixed event.
+                    self::record($this->sif, 'OTP_REQUEST_RATE_LIMITED', $claims,
+                        $contact['uuid'] ?: null, null, $contact['email_hash'], 'BROWSER');
+                    $this->sif->commit();
                     throw new \RuntimeException('PAYMENT_OTP_RATE_LIMITED', 429);
                 }
                 $this->sif->prepare(
@@ -325,10 +330,16 @@ final class PaymentAccessOtpService
                 $contact['uuid'] ?: null, $uuid, $contact['email_hash'], 'SMTP');
         } catch (\Throwable $error) {
             // Unknown SMTP acceptance is NOT proof of delivery, nor a safe replay.
-            $this->sif->prepare(
+            $uncertain = $this->sif->prepare(
                 "UPDATE payment_access_challenge SET STATUS='UNCERTAIN',
                  ERROR_CODE='SMTP_RESULT_UNCERTAIN' WHERE UUID_CHALLENGE=? AND STATUS='SENDING'"
-            )->execute([$uuid]);
+            );
+            $uncertain->execute([$uuid]);
+            if ($uncertain->rowCount() === 1) {
+                // SMTP may have accepted the message; do not claim delivery or retry.
+                self::record($this->sif, 'OTP_SMTP_UNCERTAIN', $claims,
+                    $contact['uuid'] ?: null, $uuid, $contact['email_hash'], 'SMTP');
+            }
             throw new \RuntimeException('PAYMENT_OTP_DELIVERY_UNAVAILABLE', 503);
         }
         $this->diagnosticStage = 'DONE';
@@ -358,12 +369,24 @@ final class PaymentAccessOtpService
             );
             $statement->execute([$current['challenge']]);
             $row = $statement->fetch(PDO::FETCH_ASSOC);
-            if (!is_array($row) || $row['STATUS'] !== 'SENT'
-                || (string) $row['SESSION_BINDING_HASH'] !== $bindingHash
-                || (int) $row['IDPAG'] !== $claims['idpag']
-                || (int) $row['ID_INSC'] !== $claims['id_insc']
-                || strtotime((string) $row['EXPIRES_AT'] . ' UTC') <= time()
-                || (int) $row['FAILED_ATTEMPTS'] >= 5) {
+            $validScope = is_array($row) && $row['STATUS'] === 'SENT'
+                && (string) $row['SESSION_BINDING_HASH'] === $bindingHash
+                && (int) $row['IDPAG'] === $claims['idpag']
+                && (int) $row['ID_INSC'] === $claims['id_insc'];
+            if (!$validScope || (int) $row['FAILED_ATTEMPTS'] >= 5) {
+                throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
+            }
+            if (strtotime((string) $row['EXPIRES_AT'] . ' UTC') <= time()) {
+                // One expiry event for this scoped challenge; deny all future uses.
+                $this->sif->prepare(
+                    "UPDATE payment_access_challenge SET STATUS='INVALIDATED',
+                     INVALIDATED_AT=? WHERE UUID_CHALLENGE=? AND STATUS='SENT'"
+                )->execute([self::timestamp(time()), $row['UUID_CHALLENGE']]);
+                self::record($this->sif, 'OTP_CODE_EXPIRED', $claims,
+                    $row['UUID_AUTHORIZATION'], (string) $row['UUID_CHALLENGE'],
+                    (string) $row['RECIPIENT_SHA256'], 'BROWSER');
+                $this->sif->commit();
+                session_write_close();
                 throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
             }
             $contact = $this->contact($claims);
@@ -382,6 +405,15 @@ final class PaymentAccessOtpService
                      WHERE UUID_CHALLENGE=?"
                 )->execute([$failures, $failures, $failures,
                     self::timestamp(time()), $row['UUID_CHALLENGE']]);
+                // Audit in the same transaction as the failed-attempt counter.
+                self::record($this->sif, 'OTP_CODE_REJECTED', $claims,
+                    $contact['uuid'] ?: null, (string) $row['UUID_CHALLENGE'],
+                    $contact['email_hash'], 'BROWSER');
+                if ($failures >= 5) {
+                    self::record($this->sif, 'OTP_ATTEMPTS_EXHAUSTED', $claims,
+                        $contact['uuid'] ?: null, (string) $row['UUID_CHALLENGE'],
+                        $contact['email_hash'], 'BROWSER');
+                }
                 $this->sif->commit();
                 session_write_close();
                 throw new \RuntimeException('PAYMENT_OTP_CODE_INVALID', 422);
