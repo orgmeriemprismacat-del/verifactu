@@ -97,9 +97,8 @@ try {
         $rawFiscalChoice = $_POST['billing_source_choice'] ?? null;
         $fiscalChoice = is_string($rawFiscalChoice) && strlen($rawFiscalChoice) <= 100
             ? $rawFiscalChoice : null;
-        if ($fiscalChoice === null) {
-            $confirmationInputValid = false;
-        }
+        // An absent fiscal selection is a recoverable 422 after authenticating
+        // the CSRF. Never silently turn it into prefilled fiscal consent.
         $input = [];
         foreach (['name','nif','address','cp','city','province','country','email','id_type','id_country'] as $field) {
             if (!array_key_exists('billing_' . $field, $_POST) && in_array($field, ['id_type','id_country'], true)) continue;
@@ -159,9 +158,11 @@ try {
             'PAYMENT_PAYER_DATA_INVALID', 'RECIPIENT_BILLING_SELECTION_DIFFERENT_RECEIVER',
             'RECIPIENT_FISCAL_CHOICE_REQUIRED'], true))) {
         http_response_code(422);
-        $errorMessage = $recoverable ?? ($error->getMessage() === 'RECIPIENT_BILLING_SELECTION_DIFFERENT_RECEIVER'
-            ? 'Alguna inscripció seleccionada ja té un destinatari fiscal confirmat diferent. Revisa les dades o selecciona les inscripcions d’un mateix destinatari.'
-            : 'Revisa les inscripcions, l’import i les dades del pagador d’aquest rebut.');
+        $errorMessage = $recoverable ?? ($error->getMessage() === 'RECIPIENT_FISCAL_CHOICE_REQUIRED'
+            ? 'Abans de revisar el rebut, selecciona si vols confirmar les dades fiscals de la inscripció o introduir-ne unes altres.'
+            : ($error->getMessage() === 'RECIPIENT_BILLING_SELECTION_DIFFERENT_RECEIVER'
+                ? 'Alguna inscripció seleccionada ja té un destinatari fiscal confirmat diferent. Revisa les dades o selecciona les inscripcions d’un mateix destinatari.'
+                : 'Revisa les inscripcions, l’import i les dades del pagador d’aquest rebut.'));
         $billing = $input;
         $amount = is_string($amountInput ?? null) ? $amountInput : '';
         $selectedIds = [];
