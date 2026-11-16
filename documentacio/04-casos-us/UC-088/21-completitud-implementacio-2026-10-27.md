@@ -86,3 +86,7 @@ Els processos HTTP, BDs sintètiques auxiliars i caches pròpies s'han retirat; 
 **IMPLEMENTAT LOCALMENT:** circuit actiu complet; les fotografies PARCIAL dels dossiers anteriors queden superades en aquest abast. **PROVAT:** resultats exactes a l'evidència. **FUSIONAT / VERIFICAT AL HOSTING / DESPLEGAT:** no. `SIF_UC088_RECIPIENT_PAYMENTS_ENABLED` roman OFF a les plantilles, exigeix DEV/TEST, la migració i una release WEB/PAY/SIF coherent. Les rutes anteriors conserven el seu comportament amb el flag OFF.
 
 La verificació de Redsys/AEAT/SMTP reals, permisos i hosting forma part de release. Amics, llibres inactius, emissors aliens, IDOtro no autoritzat, rectificacions i ajustos històrics no acreditats mantenen els límits de les seves UC; no es transformen automàticament en un nou cobrament.
+
+## 16/11/2026 · Consolidació visual de facturació
+
+La decisió [DEC-UC088-CONFIRMACIO-ESTILS-COMPARTITS-2026-11-16-01](../../../00-control/01-governanca/DEC-UC088-CONFIRMACIO-ESTILS-COMPARTITS-2026-11-16-01.md) concentra els estils compartits per CURS i receptor PACK/GRUP a `inc/PrismaBillingSharedStyles.php` (WEB i mirall PAY). Els punts d'entrada originals de PACK i GRUP continuen seleccionant el formulari de receptor quan UC-088 està habilitada en DEV/TEST; el codi alternatiu anterior no s'ha retirat perquè la promoció a PRE/PROD no està aprovada. No s'han canviat contractes fiscals ni rebuts. Proves PHP/HTTP/FTP pendents.

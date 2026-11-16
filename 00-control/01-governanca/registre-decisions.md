@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC088-CONFIRMACIO-ESTILS-COMPARTITS-2026-11-16-01 — Estils fiscals compartits CURS/PACK/GRUP
+
+**ACORDADA expressament («vale fem»):** els punts d'entrada PACK/GRUP mantenen la delegació a receptor UC-088, i CURS/receptor passen a compartir una sola font CSS privada. Preservar el fallback de PRE/PROD, imports, destinatari fiscal, CSRF, Redsys i SIF, amb WEB/PAY i SHA-256 coherents. El manifest anterior tenia el SHA de CURS desfasat. [Decisió](DEC-UC088-CONFIRMACIO-ESTILS-COMPARTITS-2026-11-16-01.md). **IMPLEMENTADA EN BRANCA, proves natives/HTTP/FTP pendents.**
+
+---
+
 ## 2026-11-16 · DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01 — corregir MySQL 1142 sense root ni performance_schema
 
 **ACORDADA expressament:** substituir els preflights de `performance_schema` de UC091 pel context transaccional gestionat per WEB amb aïllament RR, mateix mysqli, `thread_id` i cicle `begin/commit/rollback`. No canviar credencials, secrets, `ENV` ni permisos MySQL; preservar els locks, HMAC i la recuperació de rebuts UC107 pendents. [Decisió](DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01.md) · PR #1855. Proves PHP/MySQL/HTTP/FTP pendents.

@@ -10,6 +10,7 @@ const read = (relative) => fs.readFileSync(sourcePath(path.join(root, relative))
 const raw = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
 
 const page = read('web/pagina_confirmar_facturacio_automatic.php');
+const sharedStyles = read('web/inc/PrismaBillingSharedStyles.php');
 const script = read('web/js1619773569/pay-billing-confirmation-shell.js');
 const routes = raw('sif/config/pay-web-routes.php');
 const manifest = JSON.parse(raw('sif/config/pay-domain-deployment.json'));
@@ -93,7 +94,7 @@ assert.equal((page.match(/class="billing-fiscal-advisory"/g) || []).length, 1,
     'advisory must be displayed only once, not in the confirmed/payment view');
 assert.match(page, /aria-labelledby="billing-fiscal-advisory-heading"/);
 assert.match(page, /class="billing-fiscal-advisory-icon" aria-hidden="true"/);
-assert.match(page, /\.billing-fiscal-advisory\{[^}]*background:#f2f4f7/,
+assert.match(sharedStyles, /\.billing-fiscal-advisory\{[^}]*background:#f2f4f7/,
     'fiscal notice must use a light grey PrisMa panel');
 for (const text of [
     'Important: revisa les dades de facturació abans de continuar',

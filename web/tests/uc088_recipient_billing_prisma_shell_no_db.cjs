@@ -10,6 +10,8 @@ const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const canonical = read('web/public/pagina_confirmar_facturacio_receptor.php');
 const mirror = read('sif/private/checkout-release/pagina_confirmar_facturacio_receptor.php');
 const course = read('web/public/pagina_confirmar_facturacio_automatic.php');
+const sharedStyles = read('web/app/inc/PrismaBillingSharedStyles.php');
+const mirroredStyles = read('sif/private/checkout-release/inc/PrismaBillingSharedStyles.php');
 const manifest = JSON.parse(read('sif/private/checkout-release/release-manifest.json'));
 let checks = 0;
 function check(ok, message) { assert.ok(ok, message); checks++; }
@@ -32,8 +34,15 @@ for (const value of [
   "form-action 'self'",
 ]) check(canonical.includes(value), 'Required shell marker: ' + value);
 const cssOf = file => file.match(/  <style>\n([\s\S]*?)\n  <\/style>/)?.[1];
-check(Boolean(cssOf(course)) && cssOf(canonical).includes(cssOf(course)),
-  'Recipient shell retains the reference course visual classes');
+check(Boolean(cssOf(course)) && cssOf(canonical).startsWith(cssOf(course)),
+  'CURS and receptor include the same common style entry point');
+check(cssOf(course).includes("require PrismaWebLayout::path('inc/PrismaBillingSharedStyles.php')"),
+  'one private shared stylesheet is required by both pages');
+check(sharedStyles === mirroredStyles && sharedStyles.includes('.billing-card{'),
+  'shared PHP CSS payload mirrors canonical PrisMa card classes');
+const cssEntry = manifest.files.find(item => item.path === 'inc/PrismaBillingSharedStyles.php');
+check(cssEntry && cssEntry.sha256 === crypto.createHash('sha256').update(mirroredStyles).digest('hex'),
+  'PAY private release manifest owns the common CSS SHA-256');
 for (const value of [
   'name="selected_inscription_ids[]"',
   'name="recipient_amount"',
