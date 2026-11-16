@@ -114,5 +114,7 @@ try {
     http_response_code($status);
     require_once dirname(__DIR__, 3).'/app/IntranetDiscountDocumentFailureDiagnostic.php';
     IntranetDiscountDocumentFailureDiagnostic::report('EVIDENCE', $diagnosticPhase, $diagnosticAction, $e, $status);
-    echo json_encode(['ok'=>false,'status'=>$status===409?'REVIEW_REQUIRED':'UNAVAILABLE'],JSON_THROW_ON_ERROR);
+    $failure=['ok'=>false,'status'=>$status===409?'REVIEW_REQUIRED':'UNAVAILABLE'];
+    if($status===409) $failure['code']=IntranetDiscountDocumentFailureDiagnostic::publicCode($e);
+    echo json_encode($failure,JSON_THROW_ON_ERROR);
 }
