@@ -118,11 +118,13 @@ class PagamentGrupAutomatic {
       $cnsInfoPack = "SELECT TITOL FROM info_pack WHERE ID_PACK = ?";
 
       $cnsInfoCurs = "SELECT c.DATAI, c.DATAF, c.CURS_ESCOLAR, c.FISS, c.GTAF,
-      c.DATA_RESOL, c.HORES, i.ID, i.ID_AMIGABLE, c.ESTAT
+      c.DATA_RESOL, c.HORES, i.ID, i.ID_AMIGABLE, c.ESTAT,
+      i.TITOL,
+      (SELECT a.URL FROM amigable AS a WHERE a.ID=i.ID_AMIGABLE LIMIT 1) AS course_url
    		FROM curs AS c INNER JOIN informacio AS i ON c.CURS = i.CODI_CURS
    		WHERE ANY = ? AND MES = ? AND CURS = ? AND c.PUBLIC=1 AND c.CURS!='PROVA'
    		AND c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND i.ESTAT = 1
-   		AND c.CURS NOT LIKE '%JOR%' ORDER BY c.DATAI";
+   		AND c.CURS NOT LIKE '%JOR%' ORDER BY c.DATAI, i.ID LIMIT 2";
 
       require_once PrismaWebLayout::path('Text.php');
       require_once PrismaWebLayout::path('Numero.php');
@@ -290,7 +292,10 @@ class PagamentGrupAutomatic {
 
           $cnt = 0;
 
-          require_once PrismaWebLayout::path('EdicioPack.php');
+          // A payment summary must use the edition recorded on this enrollment.
+          // Never construct legacy Curs/EdicioPack for PACK: Curs performs an
+          // unrelated CURRENT_DATE/params/catalog lookup and can fail on
+          // closed historical editions even when this IDPAG is legitimate.
           if (!$stmtInscAlumne->execute()
              || !$stmtInscAlumne->bind_result($anyEd, $mesEd, $cursEd)) {
              throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
@@ -305,20 +310,34 @@ class PagamentGrupAutomatic {
             $mesInsc = $mesEd;
             $cursInsc = $cursEd;
 
-            if (!$stmtInfoCurs->execute()
-                || !$stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
-                    $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd)
+            if (!$stmtInfoCurs->execute() || !$stmtInfoCurs->store_result()) {
+               throw new RuntimeException('PACK_VIEW_EDITION_INFO_UNAVAILABLE');
+            }
+            // A duplicate edition/catalog row must not be silently selected.
+            // With LIMIT 2 this is bounded, and free_result allows reuse for
+            // the next PACK member on the same prepared statement.
+            if ($stmtInfoCurs->num_rows !== 1) {
+               throw new RuntimeException('PACK_VIEW_EDITION_CARDINALITY_INVALID');
+            }
+            if (!$stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
+                    $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd, $titolEd, $courseUrl)
                 || $stmtInfoCurs->fetch() !== true) {
                throw new RuntimeException('PACK_VIEW_EDITION_INFO_UNAVAILABLE');
             }
+            $stmtInfoCurs->free_result();
 
-            // This WEB constructor only receives IDPAG; $dispositiu was never
-            // initialized. Preserve the same desktop fallback as the GRUP view.
-            $this->edicions[$cnt] = new EdicioPack($cursEd, $idUrl, 'ordinador',
-            $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd,
-            $dataResEd, $fissEd, $estatEd);
-
-            // This payment view already has Curs metadata; avoid loading legacy Info.
+            // Immutable view data: no new Curs, EdicioPack, Info or Url queries.
+            // Does not authorize payment: SIF/PAY still verify the locked debt.
+            if (!is_string($titolEd) || trim($titolEd) === ''
+                || !is_string($dataiEd) || !is_string($datafEd)) {
+               throw new RuntimeException('PACK_VIEW_EDITION_METADATA_INVALID');
+            }
+            $this->edicions[$cnt] = [
+               'title' => $titolEd,
+               'start' => $dataiEd,
+               'end' => $datafEd,
+               'url' => is_string($courseUrl) ? $courseUrl : '',
+            ];
             $cnt++;
           }
           if ($cnt < 1) {
@@ -555,6 +574,48 @@ class PagamentGrupAutomatic {
    * @brief Obtens els texts dels cursos dels packs
    * @return Obtens els texts dels cursos dels packs
    */
+   /**
+    * Read-only PACK edition summary. The enrollment itself already freezes the
+    * edition, so do not ask the mutable public catalog which course is open now.
+    * This displays no fiscal/bank entitlement and performs no extra SQL.
+    */
+   private static function renderPackEnrolledEdition(array $edition): string {
+      $title = $edition['title'] ?? null;
+      $start = $edition['start'] ?? null;
+      $end = $edition['end'] ?? null;
+      if (!is_string($title) || trim($title) === ''
+          || !is_string($start) || !is_string($end)) {
+         throw new RuntimeException('PACK_VIEW_EDITION_METADATA_INVALID');
+      }
+      foreach ([$start, $end] as $rawDate) {
+         $ymd = substr($rawDate, 0, 10);
+         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $ymd);
+         if ($date === false || $date->format('Y-m-d') !== $ymd) {
+            throw new RuntimeException('PACK_VIEW_EDITION_METADATA_INVALID');
+         }
+      }
+      require_once PrismaWebLayout::path('Text.php');
+      $startText = (new Text($start))->convertirDataLlarga();
+      $endText = (new Text($end))->convertirDataLlarga();
+      $endDay = (int) substr($end, 8, 2);
+      $endPrefix = ($endDay === 1 || $endDay === 11) ? " a l'" : " al ";
+
+      $safeTitle = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $label = '<strong>' . $safeTitle . '</strong>';
+      $rawLink = $edition['url'] ?? '';
+      // A missing/retired catalog link must not break a valid payment view.
+      // Only same-site relative paths may be turned into clickable links.
+      if (is_string($rawLink) && str_starts_with($rawLink, '/')
+          && !str_starts_with($rawLink, '//')
+          && preg_match('/[\\x00-\\x1f\\x7f]/', $rawLink) !== 1) {
+         $href = htmlspecialchars(rtrim(PrismaPayUrls::webBase(), '/') . $rawLink,
+            ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+         $label = "<a class='font-weight-bold' href='" . $href
+            . "' target='_blank' rel='noopener noreferrer'>" . $safeTitle . '</a>';
+      }
+      return $label . ': del dia ' . $startText . $endPrefix . $endText . '.';
+   }
+
    private function textInfoPack() {
       $text = "";
       if (!is_array($this->cursos)) {
@@ -691,7 +752,7 @@ class PagamentGrupAutomatic {
       else if ( $this->tipusInsc == 'P' ) {
          $textInfoPack = "";
          for ($i=0; $i<count($this->edicions); $i++) {
-            $textInfoPack .= "<li>".$this->edicions[$i]->mostrarEdicioPagamentPack()."</li>";
+            $textInfoPack .= "<li>".self::renderPackEnrolledEdition($this->edicions[$i])."</li>";
          }
       }
       /* ########      VISTA TARGETA I TRANSFE      ######## */
