@@ -88,3 +88,5 @@ El canvi **no** modifica `ConnexioBBDDSTMT::closeStmt()`, el constructor `Curs`,
 4. `WEB_PRIVATE_LOG_UNAVAILABLE` és independent i es diagnostica pels permisos del directori de logs. El `error_log` de PHP ja recull la traça resumida.
 
 **Validació:** codi preparat en PR, source-contract offline ampliat amb 4 comprovacions. La simulació PHP 8.4 de `Error` llançat per `closeStmt()` mostra que el frame porta el fitxer i línia del caller, sense MySQL. Proves HTTP, OPcache i FTP no executades en aquest entorn. **NO afirmar que el 503 queda resolt només amb aquest diagnòstic.**
+
+**Integració efectiva 16/11/2026:** la PR #1834 està **fusionada a `main`** amb el commit `7327302b471af6a9aea19460606bcc464d6d7dd7`. GitHub confirma que els dos lectors AJAX són idèntics (blob `6f62209ce285c7a0f737e8b9c553a07bf4c3b1d5`) i que el manifest conté una sola entrada amb el SHA-256 nou. Els tests no-DB de font estan actualitzats; **FTP PAY-DEV i GET HTTP real pendents**. Aquest canvi permet identificar el caller, però **no soluciona per si sol el 503**.
