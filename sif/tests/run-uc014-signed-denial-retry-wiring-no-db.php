@@ -77,10 +77,18 @@ $check(str_contains($src['renew'],'SignedDeniedCourseIntentProof::isSignedRetire
     && str_contains($src['renew'],'assertNoBankEvidenceForRetiredCourseOrder(')
     && str_contains($src['renew'],"(!\$signedDenial && \$verifiedAt < \$expiresAt)"),
     'new signed refusal and existing no-callback manual retirement stay separate');
+$stager = (string) file_get_contents($root . '/src/Service/CoursePaymentCommercialStager.php');
+$check(str_contains($src['owner'], '$pendingCents = max(0, $totalCents - $paidCents)')
+    && str_contains($src['owner'], '$requestedCents > $balance[\'pending_cents\']')
+    && str_contains($stager, "'|PAID_BEFORE:' . $paidBeforeCents")
+    && str_contains($src['reconcile'], "i.UUID_INTENT <> ?")
+    && str_contains($src['reconcile'], "p.ESTAT <> 'CONFIRMED'")
+    && str_contains($src['bank'], 'WHERE DS_ORDER = ? LIMIT 1'),
+    'a separately CONFIRMED partial payment is compatible with the pending balance; the denied DS_ORDER itself stays payment-free');
 $check(!str_contains($src['manual'],'SignedDeniedCourseIntentProof')
     && str_contains($src['manual'],'Bank evidence or payment already exists; reconcile before renewal'),
     'old administrative verified retirement remains unchanged');
 $check(str_contains($src['callback'],"\$status === 'VALIDATED'")
     && !str_contains($src['callback'],'SignedDeniedCourseIntentRetirement'),
     'callback never sends a second bank order or SMTP');
-echo "UC014 signed refusal retry wiring {$checks}/12 structural checks (no DB)\n";
+echo "UC014 signed refusal retry wiring {$checks}/13 structural checks (no DB)\n";
