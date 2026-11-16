@@ -55,6 +55,11 @@ try {
     $result=(new ManualWorkspaceIndependentIssueService())
         ->handle($sif,$intra,$config,$actor,$payload);
     JsonResponse::send($result,200);
-} catch (\Throwable $error) {
+} catch (SifException $error) {
     JsonResponse::fromThrowable($error);
+} catch (\Throwable $error) {
+    // Never expose DB/table names, credentials, private paths or native
+    // exception messages from a financial API, even to signed callers.
+    error_log('SIF_MANUAL_WORKSPACE_ERROR ' . get_class($error));
+    JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable'],500);
 }
