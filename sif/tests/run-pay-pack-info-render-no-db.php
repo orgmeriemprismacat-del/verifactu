@@ -115,4 +115,4 @@ try {
 $check($missingCourseRejected, 'Missing Curs throws the controlled original 2810 exception');
 
 echo 'PACK render regression: ' . $checkCount
-    . ' PASS / 0 FAIL (source only; hosting and payment tests still pending)' . PHP_EOL;
+    . ' PASS / 0 FAIL (source + native accessor; no DB/HTTP/FTP/Redsys)' . PHP_EOL;
