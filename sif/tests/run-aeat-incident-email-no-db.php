@@ -12,6 +12,7 @@ $root = dirname(__DIR__);
 // could not autoload at all. Validate syntax before loading dependencies.
 foreach ([
     $root . '/src/Service/AeatIncidentMailNotifier.php',
+    $root . '/src/Service/AeatIncidentMailTemplate.php',
     $root . '/scripts/comvive-aeat-incident-mail.php',
 ] as $filename) {
     $source = file_get_contents($filename);
@@ -114,15 +115,14 @@ $event = [
 $method = (new ReflectionClass(AeatIncidentMailNotifier::class))
     ->getMethod('messageForOutbox');
 $support = $method->invoke($worker, $event, 'SUPORT', 'suport.informatic@prisma.cat');
-$secretary = $method->invoke($worker, $event, 'SECRETARIA', 'secretaria@prisma.cat');
-$check($support['idempotency_key'] !== $secretary['idempotency_key']
-    && str_starts_with($support['idempotency_key'], 'AEAT_MAIL:')
-    && $support['idempotency_key'] ===
-        'AEAT_MAIL:9a01e276-8aae-4504-b348-3250e39dd0f9:SUPORT',
-    'stable and per-recipient idempotency identity');
-$check($support['recipient_hash'] === hash('sha256', 'suport.informatic@prisma.cat')
-    && $secretary['recipient_hash'] === hash('sha256', 'secretaria@prisma.cat'),
-    'recipient email stored only as SHA-256 identity');
+$check($support['idempotency_key'] ===
+    'AEAT_MAIL:9a01e276-8aae-4504-b348-3250e39dd0f9:SUPORT',
+    'stable support-only idempotency identity');
+$check($support['recipient_hash'] === hash('sha256', 'suport.informatic@prisma.cat'),
+    'support mailbox stored only as SHA-256 identity');
+$check($throws(static fn() => $method->invoke(
+    $worker, $event, 'SECRETARIA', 'secretaria@prisma.cat'
+)), 'secretaria cannot be enqueued as a second email');
 $check($support['payload']['incident_uuid'] === $event['UUID_INCIDENT']
     && $support['payload']['invoice_number'] === $event['NUM_VISIBLE']
     && $support['payload']['environment'] === 'development',
@@ -137,14 +137,17 @@ $closure = [
     'resolved_at' => '2026-11-15 20:00:00.000000',
     'correlation_id' => 'FISCAL_QUEUE:31',
 ];
-$resolved = $resolutionMethod->invoke($worker, $closure, 'SECRETARIA', 'secretaria@prisma.cat');
+$resolved = $resolutionMethod->invoke($worker, $closure, 'SUPORT', 'suport.informatic@prisma.cat');
 $check($resolved['idempotency_key'] ===
-    'AEAT_MAIL_RESOLVED:102b9ac4-f79e-4f82-8268-44f81ad37c35:SECRETARIA'
+    'AEAT_MAIL_RESOLVED:102b9ac4-f79e-4f82-8268-44f81ad37c35:SUPORT'
     && $resolved['template_code'] === 'AEAT_INCIDENT_RESOLVED'
     && $resolved['payload']['incident_uuid'] === $event['UUID_INCIDENT'],
     'resolution notice binds the original incident and unique closure action');
+$check($throws(static fn() => $resolutionMethod->invoke(
+    $worker, $closure, 'SECRETARIA', 'secretaria@prisma.cat'
+)), 'resolution SMTP excludes secretaria');
 $check(!str_contains(json_encode($support['payload'], JSON_THROW_ON_ERROR), '@')
-    && !str_contains(json_encode($secretary['payload'], JSON_THROW_ON_ERROR), '@'),
+    && !str_contains(json_encode($resolved['payload'], JSON_THROW_ON_ERROR), '@'),
     'outbox payload excludes email addresses');
 
 $runner = file_get_contents(dirname(__DIR__) . '/scripts/comvive-aeat-incident-mail.php');
@@ -214,6 +217,19 @@ $check(str_ends_with($rendered['text'], $signatureText)
 $check(str_contains($rendered['html'], '&lt;script&gt;')
     && !str_contains($rendered['html'], '<script>'),
     'incident details remain HTML escaped before the corporate footer');
+$check(str_contains($rendered['html'], 'background:#e8ecf5')
+    && str_contains($rendered['html'], 'Incidència AEAT detectada')
+    && str_contains($rendered['text'], 'Avís operatiu'),
+    'reusable PrisMa blue box has readable HTML and plain text');
+$description = (new ReflectionClass(AeatIncidentMailNotifier::class))
+    ->getMethod('safeIncidentDescription');
+$check(str_contains($description->invoke(null, 'AEAT_REJECTED', '1239'), 'NIF')
+    && !str_contains($description->invoke(null, 'AEAT_REJECTED', '1239'), '12345678'),
+    'AEAT 1239 has a privacy-safe explanation without exposing fiscal identity');
+$check(is_string($source)
+    && str_contains($source, "JSON_UNQUOTE(JSON_EXTRACT(PAYLOAD_JSON, '$.role')) = 'SUPORT'")
+    && !str_contains($source, "'SECRETARIA' => 'secretaria@prisma.cat'"),
+    'legacy Secretaria pending emails cannot be dispatched');
 $check(substr_count($source, 'self::withCorporateSignature($body)') === 2,
     'incident and resolution renderers both apply the same corporate signature');
 
