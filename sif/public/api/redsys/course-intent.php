@@ -86,8 +86,8 @@ try {
     $idpag = RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag'] ?? null);
 
     // Never connect to legacy data for an unauthenticated/invalid request.
-    // CONNECT_WEB_DB covers only the legacy PDO connection. A PHP Error in
-    // the later service constructors must not be mistaken for a WEB DB outage.
+    // CONNECT_WEB_DB is only the legacy PDO connection. Later PHP errors
+    // must not be mistaken for an unavailable WEB database.
     $courseIntentPhase = 'CONNECT_WEB_DB';
     $legacyDb = ConnectionFactory::makeLegacy($config);
 
@@ -153,43 +153,23 @@ try {
                 : 'SIF_BUSINESS_REJECTION')
             : ($exception instanceof \PDOException ? 'DATABASE_FAILURE' : 'INTERNAL_FAILURE');
 
-        // PHP Error (not PDOException) during bootstrap usually means a
-        // partially deployed class, stale constructor signature or stale
-        // factory method. Inspect its message ONLY to select a fixed code;
-        // never log the message, full path, SQL, payer details or secrets.
+        // Use the exception message ONLY to select a fixed diagnostic code.
+        // Never log its raw text, SQL, absolute path, tokens or bank details.
         $source = '';
         if ($exception instanceof \Error && $status >= 500) {
             $message = $exception->getMessage();
             $reason = match (true) {
-                preg_match('/^Class [\\\'"].+[\\\'"] not found$/D', $message) === 1
+                str_starts_with($message, 'Class ') && str_ends_with($message, ' not found')
                     => 'PHP_CLASS_UNAVAILABLE',
                 str_starts_with($message, 'Call to undefined method ')
                     => 'PHP_METHOD_UNAVAILABLE',
-                str_starts_with($message, 'Unknown named parameter 
-        $safeRequestId = preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $requestId) === 1
-            ? $requestId : 'invalid';
-        error_log('UC014_SIF_COURSE_INTENT_FAILED request_id=' . $safeRequestId
-            . ' phase=' . $courseIntentPhase . ' reason=' . $reason
-            . ' class=' . get_class($exception) . ' status=' . $status . $source);
-    }
-    if ($clientError && class_exists(JsonResponse::class, false)) {
-        JsonResponse::fromThrowable($exception);
-        return;
-    }
-    http_response_code($status);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'ok' => false,
-        'error' => $clientError ? $exception->getMessage() : 'REDSYS_COURSE_INTENT_UNAVAILABLE',
-    ], JSON_INVALID_UTF8_SUBSTITUTE);
-}
-)
+                str_starts_with($message, 'Unknown named parameter $')
                     => 'PHP_CONSTRUCTOR_ARGUMENT_MISMATCH',
                 default => 'PHP_RUNTIME_ERROR',
             };
-            $name = basename(str_replace('\\', '/', $exception->getFile()));
-            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,96}$/D', $name) === 1) {
-                $source = ' source_file=' . $name
+            $fileName = basename(str_replace('\\', '/', $exception->getFile()));
+            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,96}$/D', $fileName) === 1) {
+                $source = ' source_file=' . $fileName
                     . ' source_line=' . max(0, (int) $exception->getLine());
             }
         }
@@ -198,7 +178,7 @@ try {
             ? $requestId : 'invalid';
         error_log('UC014_SIF_COURSE_INTENT_FAILED request_id=' . $safeRequestId
             . ' phase=' . $courseIntentPhase . ' reason=' . $reason
-            . ' class=' . get_class($exception) . ' status=' . $status);
+            . ' class=' . get_class($exception) . ' status=' . $status . $source);
     }
     if ($clientError && class_exists(JsonResponse::class, false)) {
         JsonResponse::fromThrowable($exception);
