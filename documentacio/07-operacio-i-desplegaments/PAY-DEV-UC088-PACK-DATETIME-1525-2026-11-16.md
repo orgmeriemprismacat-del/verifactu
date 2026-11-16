@@ -17,7 +17,7 @@
 
 El worker crea/recupera la F1 i el CHARGE al SIF de manera atòmica. `RecipientScopedReceiptWorkerBridge` afegeix `shared_receipt_sync`; després del commit `RedsysLegacySyncingProcessor` crida `SharedReceiptLegacyProjectionService::sync()`, que actualitza les matrícules de WEB. Una excepció aquí deixa la cua en RETRY sense revertir la factura o el cobrament ja guardats.
 
-Les dues plantilles SQL de `web/database/schema-next/web_dev_greenfield_2026-10-10.sql` i `web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql` defineixen `inscripcions.`DATA PAG` DATETIME DEFAULT NULL`. Tanmateix, l'UPDATE compartit comparava el DATETIME amb una cadena buida:
+Les dues plantilles SQL de `web/database/schema-next/web_dev_greenfield_2026-10-10.sql` i `web/database/schema-candidates/web_pre_separated_candidate_2026-10-11.sql` defineixen la columna `DATA PAG` d'`inscripcions` com a `DATETIME DEFAULT NULL`. Tanmateix, l'UPDATE compartit comparava el DATETIME amb una cadena buida:
 
 ```sql
 `DATA PAG` = CASE WHEN ? >= A_PAGAR
@@ -29,8 +29,8 @@ En MySQL estricte, aquesta comparació pot provocar **1525 Incorrect DATETIME va
 
 ## Correcció candidata
 
-- `sif/src/Service/SharedReceiptLegacyProjectionService.php`: només `COALESCE(`DATA PAG`, ?)` quan l'objectiu de pagament és complet. Manté la primera data existent, no marca fraccions parcials amb data íntegra, preserva el repartiment i el commit WEB.
-- `sif/src/Repository/LegacySyncRepository.php`: els escriptors PACK/GRUP fan servir `IS NULL`, no `= ''`, per a la mateixa columna DATETIME.
+- `sif/src/Service/SharedReceiptLegacyProjectionService.php`: només la funció `COALESCE` sobre la columna `DATA PAG` quan l'objectiu de pagament és complet. Manté la primera data existent, no marca fraccions parcials amb data íntegra, preserva el repartiment i el commit WEB.
+- `sif/src/Repository/LegacySyncRepository.php`: els escriptors PACK/GRUP fan servir `IS NULL`, no una comparació amb `''`, per a la mateixa columna `DATETIME`.
 - `sif/tests/run-uc088-web-datetime-1525-no-db.php`: nou gate estàtic per als esquemes, les tres consultes i el replay de `SETTLED`.
 - Sense modificar `payment_transaction`, `payment_allocation`, `factura`, `factura_registres`, fiscal_queue, dates del registre ALTA, AEAT, HASH, PDF ni el worker de Redsys.
 
