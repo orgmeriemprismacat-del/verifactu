@@ -234,8 +234,10 @@ class PagamentGrupAutomatic {
           throw new RuntimeException('PACK_VIEW_EDITION_INFO_UNAVAILABLE');
         }
 
-        if (!$stmtAlumne->bind_param("i", $idPag)
-            || !$stmtInscAlumne->bind_param("i", $idPag)) {
+        if (!$stmtAlumne->bind_param("i", $idPag)) {
+           throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
+        }
+        if (!$stmtInscAlumne->bind_param("i", $idPag)) {
            throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
         }
         if (!$stmtInfoPack->bind_param("i", $idInfoPack)) {
