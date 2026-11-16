@@ -413,16 +413,39 @@ final class AeatIncidentMailNotifier
             "El tancament administratiu de la incidència no acredita per si sol",
             "l'acceptació del registre per l'AEAT; cal consultar-ne l'estat fiscal.",
         ]);
+        $mail = self::withCorporateSignature($body);
         return [
             'to' => $email,
             'subject' => '[SIF][' . $environment . '] Incidència AEAT resolta — Factura '
                 . $closure['invoice_number'],
-            'text' => $body,
-            'html' => '<!doctype html><html lang="ca"><body style="font:15px/1.6 Arial,Helvetica,sans-serif;">'
-                . nl2br(htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
-                . '</body></html>',
+            'text' => $mail['text'],
+            'html' => $mail['html'],
             'attachments' => [],
             'reply_to' => self::RECIPIENTS['SUPORT'],
+        ];
+    }
+
+    /**
+     * Keep incident and resolution notifications identical to the established
+     * WEB / payment-mail PrisMa signature, including social icons, legal notice
+     * and the text-only equivalent. Never make an AEAT-only copy of the footer.
+     *
+     * @return array{text:string,html:string}
+     */
+    private static function withCorporateSignature(string $body): array
+    {
+        $salutation = 'Salutacions ben cordials,';
+        return [
+            'text' => $body . "\n\n" . $salutation . "\n"
+                . OriginalPaymentMailTemplate::corporateSignatureText(),
+            'html' => '<!doctype html><html lang="ca"><body>'
+                . '<div style="font:15px/1.6 Arial,Helvetica,sans-serif;color:#30343b;">'
+                . '<div style="margin:0 0 20px 0;">'
+                . nl2br(htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
+                . '</div>'
+                . '<p style="margin:0 0 4px 0;">' . $salutation . '</p>'
+                . OriginalPaymentMailTemplate::corporateSignatureHtml()
+                . '</div></body></html>',
         ];
     }
 
@@ -510,13 +533,12 @@ final class AeatIncidentMailNotifier
             'Aquest avís és operatiu i no constitueix justificant de recepció AEAT.',
         ];
         $body = implode("\n", $details);
+        $mail = self::withCorporateSignature($body);
         return [
             'to' => $email,
             'subject' => '[SIF][' . $environment . '] Incidència AEAT — Factura ' . $event['NUM_VISIBLE'],
-            'text' => $body,
-            'html' => '<!doctype html><html lang="ca"><body style="font:15px/1.6 Arial,Helvetica,sans-serif;">'
-                . nl2br(htmlspecialchars($body, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'))
-                . '</body></html>',
+            'text' => $mail['text'],
+            'html' => $mail['html'],
             'attachments' => [],
             'reply_to' => self::RECIPIENTS['SUPORT'],
         ];

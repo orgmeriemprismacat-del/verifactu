@@ -28,6 +28,12 @@ if (Diagnostic::reason(new RuntimeException('mysql:password=value',503)) !== 'UN
 
 $source = file_get_contents(dirname(__DIR__) . '/public/api/discount-evidence/manage.php');
 if (!is_string($source)) throw new RuntimeException('UC116 manage endpoint missing');
+// Parse the actual endpoint: a syntax error occurs before its HTTP/ACL/JSON guards.
+try { token_get_all($source, TOKEN_PARSE); }
+catch (ParseError $error) {
+    throw new RuntimeException('UC116 manage endpoint contains invalid PHP syntax', 0, $error);
+}
+++$passes;
 $boundaries = [
     ["UC020B_WEB_CONNECTION", 'ConnectionFactory::makeLegacy($config)'],
     ["UC020B_PROJECTION_POLICY", "config/uc020b-projection.php"],

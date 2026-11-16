@@ -1,0 +1,257 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * One negative-payment notification domain: CURS, PACK and GRUP.
+ * Pure policy: no SMTP, fiscal records, payments or mutable WEB lookups.
+ */
+final class RedsysDeniedPaymentNoticePolicy
+{
+    private const ROLES = [
+        'CURS' => [
+            'COURSE_TPV_DENEGAT_GESTIO' => ['GESTIO', 'gestio@prisma.cat'],
+            'COURSE_TPV_DENEGAT_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
+            'COURSE_TPV_DENEGAT_COMPRADOR' => ['COMPRADOR', null],
+        ],
+        'PACK' => [
+            'PACK_TPV_DENEGAT_GESTIO' => ['GESTIO', 'gestio@prisma.cat'],
+            'PACK_TPV_DENEGAT_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
+            'PACK_TPV_DENEGAT_COMPRADOR' => ['COMPRADOR', null],
+        ],
+        'GRUP' => [
+            'GROUP_TPV_DENEGAT_GESTIO' => ['GESTIO', 'gestio@prisma.cat'],
+            'GROUP_TPV_DENEGAT_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
+            'GROUP_TPV_DENEGAT_RESPONSABLE' => ['RESPONSABLE_GRUP', null],
+        ],
+    ];
+
+    /** @return list<string> */
+    public static function codes(): array
+    {
+        return array_merge(...array_map('array_keys', array_values(self::ROLES)));
+    }
+
+    /** @return list<string> */
+    public static function codesFor(string $type): array
+    {
+        return array_keys(self::ROLES[$type] ?? []);
+    }
+
+    public static function typeFor(string $code): string
+    {
+        foreach (self::ROLES as $type => $roles) {
+            if (isset($roles[$code])) return $type;
+        }
+        throw SifException::validation('Unknown Redsys denied-payment template');
+    }
+
+    public static function key(string $code, string $order): string
+    {
+        $type = self::typeFor($code);
+        if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1) {
+            throw SifException::validation('Invalid Redsys denied-payment order');
+        }
+        if ($type === 'CURS') {
+            // Preserve the existing original CURS keys and avoid any backfill.
+            return CourseLegacyNoticePolicy::key($code, $order);
+        }
+        return 'NOTIFY|REDSYS_DENIED|' . $code . '|ORDER:' . $order;
+    }
+
+    /**
+     * @return array{type:string,email:string}
+     * Requires the IMMUTABLE original SIF intent snapshot, not live WEB data.
+     */
+    public static function recipient(
+        string $code, array $snapshot, int $idpag, string $sourceId
+    ): array {
+        $sourceType = self::typeFor($code);
+        if ($idpag <= 0
+            || (string) ($snapshot['payment']['idpag'] ?? '') !== (string) $idpag) {
+            throw SifException::conflict('Denied-payment frozen IDPAG does not match original intent');
+        }
+        if ($sourceType === 'CURS') {
+            if ((string) ($snapshot['inscription']['ID'] ?? '') !== $sourceId) {
+                throw SifException::conflict('Denied CURS has a different frozen enrollment');
+            }
+            return CourseLegacyNoticePolicy::recipient($code, $snapshot);
+        }
+
+        [$role, $fixed] = self::ROLES[$sourceType][$code];
+        if ($sourceType === 'PACK') {
+            $packId = $snapshot['pack']['ID_PACK']
+                ?? $snapshot['pack']['id_pack']
+                ?? $snapshot['pack']['id']
+                ?? null;
+            $items = $snapshot['items'] ?? null;
+            if ((string) $packId !== $sourceId || !is_array($items)
+                || $items === [] || count($items) > 2000) {
+                throw SifException::conflict('Denied PACK frozen pack scope is incomplete');
+            }
+            $contact = null;
+            foreach ($items as $item) {
+                $enrollment = is_array($item) ? ($item['inscription'] ?? null) : null;
+                if (!is_array($enrollment)
+                    || !ctype_digit((string) ($enrollment['ID'] ?? ''))
+                    || (int) $enrollment['ID'] <= 0
+                    || (isset($enrollment['IDPAG'])
+                        && (string) $enrollment['IDPAG'] !== (string) $idpag)) {
+                    throw SifException::conflict('Denied PACK item ownership inconsistent');
+                }
+                $email = strtolower(trim((string) ($enrollment['CORREU']
+                    ?? $enrollment['correu'] ?? '')));
+                if (!self::validEmail($email)
+                    || ($contact !== null && !hash_equals($contact, $email))) {
+                    throw SifException::conflict('Denied PACK needs one frozen purchaser contact');
+                }
+                $contact = $email;
+            }
+            $email = $fixed ?? $contact;
+        } else {
+            // Group source IDs can contain the frozen paid-before amount.
+            if (preg_match('/^IDPAG:' . preg_quote((string) $idpag, '/') .
+                '(?:\\|PAID_BEFORE:[0-9]+)?$/D', $sourceId) !== 1) {
+                throw SifException::conflict('Denied GRUP does not belong to the original IDPAG');
+            }
+            // The group responsible is NOT the fiscal invoice recipient and
+            // must not be replaced with the first participating student.
+            $email = $fixed ?? ($snapshot['responsible']['CORREU'] ?? null);
+            $ids = GroupBillingConfirmationPolicy::idsFromSnapshot($snapshot);
+            $scope = $snapshot['confirmed_group_scope'] ?? null;
+            if (!is_array($scope)
+                || (string) ($scope['idpag'] ?? '') !== (string) $idpag
+                || ($scope['inscription_ids'] ?? null) !== $ids) {
+                throw SifException::conflict('Denied GRUP responsible scope not frozen/confirmed');
+            }
+        }
+        if (!is_string($email)) {
+            throw SifException::conflict('Denied-payment recipient unavailable');
+        }
+        $email = strtolower(trim($email));
+        if (!self::validEmail($email)) {
+            throw SifException::conflict('Denied-payment recipient invalid');
+        }
+        return ['type' => $role, 'email' => $email];
+    }
+
+    private static function validEmail(string $email): bool
+    {
+        return $email !== '' && strlen($email) <= 190
+            && filter_var($email, FILTER_VALIDATE_EMAIL) !== false
+            && strpbrk($email, "\r\n\0") === false;
+    }
+
+    /** @return array{title:string,label:string} */
+    public static function subjectContext(string $type, array $snapshot): array
+    {
+        if ($type === 'CURS') {
+            $title = $snapshot['course']['NOM_CURS'] ?? null;
+            $label = 'Curs';
+        } elseif ($type === 'PACK') {
+            $title = $snapshot['pack']['TITOL'] ?? $snapshot['pack']['titol'] ?? null;
+            $label = 'Pack';
+        } else {
+            $title = $snapshot['items'][0]['course']['NOM_CURS'] ?? null;
+            $label = 'Inscripció de grup';
+        }
+        if (!is_string($title) || trim($title) === '' || strlen($title) > 250
+            || strpbrk($title, "\r\n\0") !== false) {
+            throw SifException::conflict('Denied-payment original commercial title unavailable');
+        }
+        return ['title' => trim($title), 'label' => $label];
+    }
+
+    /**
+     * The attempt time displayed in the original WEB email comes from the
+     * authenticated Redsys merchant parameters, never from the cron clock.
+     * Optional for old receipts that lack a trustworthy date/time pair.
+     */
+    public static function bankDateTime(array $bank): ?string
+    {
+        $raw = json_decode((string) ($bank['SIGNED_CALLBACK_JSON'] ?? ''), true);
+        $signed = is_array($raw) ? ($raw['redsys']['merchant_parameters'] ?? null) : null;
+        if (!is_string($signed) || $signed === '' || strlen($signed) > 16384
+            || !is_string($bank['PAYLOAD_HASH'] ?? null)
+            || !hash_equals((string) $bank['PAYLOAD_HASH'], hash('sha256', $signed))) {
+            return null;
+        }
+        $encoded = strtr($signed, '-_', '+/');
+        $decoded = base64_decode(
+            $encoded . str_repeat('=', (4 - strlen($encoded) % 4) % 4), true
+        );
+        $params = is_string($decoded) ? json_decode($decoded, true) : null;
+        if (!is_array($params)
+            || (string) ($params['Ds_Order'] ?? '') !== (string) ($bank['DS_ORDER'] ?? '')
+            || (string) ($params['Ds_Response'] ?? '') !== (string) ($bank['RESPONSE_CODE'] ?? '')) {
+            return null;
+        }
+        $date = trim((string) ($params['Ds_Date'] ?? ''));
+        $hour = trim((string) ($params['Ds_Hour'] ?? ''));
+        if (preg_match('/^([0-3][0-9])\/([01][0-9])\/(20[0-9]{2})$/D', $date, $dm) === 1) {
+            $day = (int) $dm[1];
+            $month = (int) $dm[2];
+            $year = (int) $dm[3];
+        } elseif (preg_match('/^(20[0-9]{2})-([01][0-9])-([0-3][0-9])$/D', $date, $dm) === 1) {
+            $year = (int) $dm[1];
+            $month = (int) $dm[2];
+            $day = (int) $dm[3];
+        } else {
+            return null;
+        }
+        if (!checkdate($month, $day, $year)
+            || preg_match('/^([0-2][0-9]):([0-5][0-9])(?::([0-5][0-9]))?$/D', $hour, $tm) !== 1
+            || (int) $tm[1] > 23) {
+            return null;
+        }
+        return sprintf('%02d/%02d/%04d %02d:%02d:%02d',
+            $day, $month, $year,
+            (int) $tm[1], (int) $tm[2], isset($tm[3]) ? (int) $tm[3] : 0
+        );
+    }
+
+    /** Requires matching authoritative signed notification and journal row. */
+    public static function verifyBankRow(array $row): array
+    {
+        $type = (string) ($row['SOURCE_TYPE'] ?? '');
+        $order = (string) ($row['DS_ORDER'] ?? '');
+        $response = (string) ($row['RESPONSE_CODE'] ?? '');
+        $snapshot = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true);
+        $idpag = (string) ($row['IDPAG'] ?? '');
+        if (!in_array($type, ['CURS', 'PACK', 'GRUP'], true)
+            || !is_array($snapshot)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !preg_match('/^[1-9][0-9]*$/D', $idpag)
+            || ($row['BANK_STATUS'] ?? null) !== 'ERROR'
+            || (int) ($row['SIGNATURE_VALID'] ?? 0) !== 1
+            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
+            || ($row['EVIDENCE_STATUS'] ?? null) !== 'CAPTURED'
+            || !is_string($row['PAYLOAD_HASH'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $row['PAYLOAD_HASH']) !== 1
+            || !hash_equals($row['PAYLOAD_HASH'], (string) ($row['EVIDENCE_HASH'] ?? ''))
+            || $response !== (string) ($row['EVIDENCE_RESPONSE'] ?? '')
+            || (string) ($row['BANK_AMOUNT'] ?? '') !== (string) ($row['EVIDENCE_AMOUNT'] ?? '')
+            || ($row['INTENT_CURRENCY'] ?? null) !== 'EUR'
+            || (string) ($row['CURRENCY_CODE'] ?? '') !== '978'
+            || (string) ($row['TERMINAL'] ?? '') !== (string) ($row['INTENT_TERMINAL'] ?? '')
+            || (int) ($row['BANK_ID'] ?? 0) < 1
+            || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT'] ?? null) <= 0
+            || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT'] ?? null)
+                !== CourseLegacyNoticePolicy::cents($row['BANK_AMOUNT'] ?? null)
+            || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT'] ?? null)
+                !== CourseLegacyNoticePolicy::cents($snapshot['payment']['amount'] ?? null)
+            || (string) ($snapshot['payment']['idpag'] ?? '') !== $idpag
+        ) {
+            throw SifException::conflict('Redsys denial lacks definitive signed, consistent custody');
+        }
+        // Resolve every role before writing any outbox record.
+        foreach (self::codesFor($type) as $code) {
+            self::recipient($code, $snapshot, (int) $idpag, (string) $row['SOURCE_ID']);
+        }
+        return $snapshot;
+    }
+}

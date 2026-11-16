@@ -21,6 +21,188 @@ namespace Prisma\Sif\Service;
 final class OriginalPaymentMailTemplate
 {
     /**
+     * The actual original CURS/GRUP subject uses the frozen course code,
+     * NEVER a sample code, a fabricated fallback, or a recipient role.
+     * PACK's original variable was uninitialized: do not invent a code.
+     *
+     * Bank transfer HTML comes from the original, currently deployed WEB/PAY
+     * payment templates (including their beneficiaries and IBANs).
+     *
+     * @return array{subject:string,html:string,text:string}
+     */
+    public static function denied(
+        string $sourceType, array $snapshot, string $order, string $amount,
+        string $bankResponse, string $recipientRole,
+        ?string $bankDateTime = null, ?string $retryUrl = null
+    ): array {
+        if (!in_array($sourceType, ['CURS','PACK','GRUP'], true)
+            || !in_array($recipientRole, ['COMPRADOR','RESPONSABLE_GRUP','GESTIO','RESGUARD'], true)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($bankResponse)
+            || !CourseLegacyNoticePolicy::isValidMoney($amount)
+            || CourseLegacyNoticePolicy::cents($amount) <= 0
+            || ($bankDateTime !== null
+                && preg_match('~^[0-3][0-9]/[01][0-9]/20[0-9]{2} [0-2][0-9]:[0-5][0-9]:[0-5][0-9]$~D', $bankDateTime) !== 1)
+        ) {
+            throw new \InvalidArgumentException('Invalid original refused-payment email context');
+        }
+        if ($retryUrl !== null) {
+            $path = $sourceType === 'CURS' ? 'pagament' : 'pagaments';
+            if (strlen($retryUrl) > 2200 || preg_match(
+                '~^https://pay-dev\.prisma\.cat/' . $path
+                . '/#[A-Za-z0-9._%+/-]{25,2050}$~D', $retryUrl
+            ) !== 1) {
+                throw new \InvalidArgumentException('Refused-payment link does not match PAY route');
+            }
+        }
+        $context = RedsysDeniedPaymentNoticePolicy::subjectContext($sourceType, $snapshot);
+        $person = match ($sourceType) {
+            'CURS' => $snapshot['inscription'] ?? [],
+            'PACK' => $snapshot['items'][0]['inscription'] ?? [],
+            'GRUP' => $snapshot['responsible'] ?? [],
+        };
+        if (!is_array($person)) {
+            throw new \InvalidArgumentException('Frozen payment contact invalid');
+        }
+        $name = trim(self::plain($person['NOM'] ?? '')
+            . ' ' . self::plain($person['COGNOMS'] ?? ''));
+        $inscription = $sourceType === 'CURS'
+            ? ($snapshot['inscription'] ?? [])
+            : ($snapshot['items'][0]['inscription'] ?? []);
+        $courseCode = is_array($inscription)
+            ? self::plain($inscription['CURS'] ?? '') : '';
+        // In original/web/realitzaPagamentPackAutomatic.php $codiCurs
+        // is referenced but NEVER assigned. Never fabricate a pack/course code.
+        if ($sourceType !== 'PACK' && $courseCode === '') {
+            throw new \InvalidArgumentException('Original course code unavailable');
+        }
+        if (strlen($courseCode) > 50
+            || preg_match('/[\x00-\x1F\x7F|]/', $courseCode) === 1) {
+            throw new \InvalidArgumentException('Invalid original enrollment course code');
+        }
+        $suffix = $courseCode !== '' && $sourceType !== 'PACK'
+            ? $courseCode . ' - ' . $order : $order;
+        $subject = $recipientRole === 'GESTIO'
+            ? 'Pagament TPV Denegat: ' . ($courseCode !== '' && $sourceType !== 'PACK'
+                ? $courseCode . ' | ' : '') . $order
+            : 'Pagament denegat - ' . $suffix;
+
+        $edition = is_array($inscription) ? self::plain($inscription['MES'] ?? '') : '';
+        $label = $sourceType === 'PACK' ? 'Pack' : 'Curs';
+        $details = [
+            $label => $context['title'],
+            'Edició' => $edition,
+            'Import' => self::displayMoney($amount) . ' €',
+            'Data i hora' => $bankDateTime ?? '',
+            'N. de comanda' => $order,
+            'Resultat' => 'Denegat ' . $bankResponse,
+        ];
+        $internal = $recipientRole === 'GESTIO';
+        $introHtml = $internal
+            ? 'S’ha registrat un intent de pagament TPV <strong>denegat</strong>.'
+            : 'Hem detectat que has intentat realitzar un pagament amb la '
+                . 'targeta de crèdit, però aquest ha sigut <strong>denegat</strong>.';
+        $introText = $internal
+            ? 'S’ha registrat un intent de pagament TPV denegat.'
+            : 'Hem detectat que has intentat realitzar un pagament amb la '
+                . 'targeta de crèdit, però aquest ha sigut denegat.';
+
+        // The same two IBANs + beneficiary names remain under the original
+        // WEB templates in the private PAY checkout mirror. Never duplicate
+        // or silently change those values in an independent SIF mail string.
+        $idpag = $snapshot['payment']['idpag'] ?? null;
+        if (!is_int($idpag) && !is_string($idpag)) {
+            throw new \InvalidArgumentException('Original bank transfer concept IDPAG missing');
+        }
+        if (!preg_match('/^[1-9][0-9]*$/D', (string) $idpag)) {
+            throw new \InvalidArgumentException('Invalid original transfer reference');
+        }
+        $options = self::deniedOriginalPaymentOptions(
+            $sourceType, $context['title'], $courseCode,
+            $edition, (string) $idpag, $retryUrl
+        );
+        $extraHtml = $internal
+            ? '<p>Aquest intent no consta com a cobrament confirmat i '
+                . 'no ha generat cap factura.</p>'
+            : '<p>Pots tornar a intentar el pagament amb targeta '
+                . 'o fer-lo per transferència:</p>'
+                . $options
+                . '<p>Recorda que per realitzar el pagament amb targeta cal '
+                . 'que des de la teva entitat bancària t’hagin activat '
+                . 'el servei de <strong>pagament segur</strong>.</p>'
+                . '<p>Si fas el pagament per <strong>transferència</strong>, '
+                . 'en dos dies laborals com a màxim t’enviarem un correu '
+                . 'electrònic de confirmació del moviment bancari.</p>';
+        $plainOptions = html_entity_decode(
+            strip_tags((string) preg_replace('~</(?:li|p|ul)>~i', "\n", $options)),
+            ENT_QUOTES | ENT_HTML5, 'UTF-8'
+        );
+        $extraText = $internal
+            ? 'Aquest intent no consta com a cobrament confirmat i no ha generat cap factura.'
+            : "Pots tornar a intentar-ho amb targeta o per transferència:\n"
+                . trim($plainOptions)
+                . "\n\nRecorda que cal tenir activat el pagament segur amb targeta."
+                . "\nSi pagues per transferència, en dos dies laborals "
+                . "com a màxim t’enviarem un correu de confirmació bancària.";
+        return self::build(
+            $subject, $name, $introHtml, $introText,
+            $details, '', $extraHtml, $extraText, '', ''
+        );
+    }
+
+    private static function deniedOriginalPaymentOptions(
+        string $sourceType, string $title, string $code,
+        string $edition, string $idpag, ?string $retryUrl
+    ): string {
+        $filename = $sourceType === 'PACK'
+            ? 'missatgeTextManeresPagar2.php'
+            : 'missatgeTextManeresPagar.php';
+        $file = dirname(__DIR__, 2)
+            . '/private/checkout-release/templates/dades/pagaments/'
+            . $filename;
+        if (!is_file($file) || is_link($file)) {
+            throw new \RuntimeException('Original checkout payment instructions unavailable');
+        }
+        // Fixed reviewed local PHP template, not a URL or user-selected file.
+        $html = (static function (string $file): string {
+            $missatge = '';
+            require $file;
+            return (string) $missatge;
+        })($file);
+        if (!str_contains($html, '[URL_PAGAMENT]')
+            || !str_contains($html, 'TRANSFERÈNCIA o INGRÉS BANCARI:')
+            || !str_contains($html, 'Beneficiari:')) {
+            throw new \RuntimeException('Original PAY transfer template lacks payment or bank details');
+        }
+        $link = $retryUrl !== null
+            ? self::esc($retryUrl)
+            : 'Enllaç no disponible en aquesta previsualització';
+        if ($retryUrl === null) {
+            // No invented placeholder href if previewing with a fake PDO.
+            $html = preg_replace(
+                "~<a href='\[URL_PAGAMENT\]'[^>]*>\[URL_PAGAMENT\]</a>~",
+                $link, $html
+            );
+            if (!is_string($html)) {
+                throw new \RuntimeException('Original payment URL placeholder invalid');
+            }
+        }
+        $substitutions = [
+            '[URL_PAGAMENT]' => $link,
+            '[TITOL]' => self::esc($title),
+            '[CODI_CURS]' => self::esc($code),
+            '[MES]' => self::esc($edition),
+            '[CODI]' => self::esc($idpag),
+            '[TYPE]' => $sourceType === 'PACK' ? 'pack' : 'grup',
+        ];
+        $html = strtr($html, $substitutions);
+        if (preg_match('/\[(?:URL_PAGAMENT|CODI_CURS|TITOL|CODI|MES|TYPE)\]/', $html)) {
+            throw new \RuntimeException('Original payment mail placeholders unresolved');
+        }
+        return $html;
+    }
+
+    /**
      * @return array{subject:string,html:string,text:string}
      */
     public static function course(array $payload, string $recipientName): array
@@ -567,6 +749,25 @@ final class OriginalPaymentMailTemplate
         return (int) $match[3] . ' '
             . (in_array($month, [4, 8, 10], true) ? 'd’' : 'de ')
             . $name . ' del ' . $match[1];
+    }
+
+    /**
+     * Expose the EXACT existing corporate footer to internal SIF notices.
+     * Keep this single authoritative HTML definition (legal text and the
+     * five social icons) in sync with the original payment emails.
+     */
+    public static function corporateSignatureHtml(): string
+    {
+        return self::signature();
+    }
+
+    /** Plain-text equivalent of the existing payment mail signature. */
+    public static function corporateSignatureText(): string
+    {
+        return "Departament de Formació\n"
+            . "Associació per al Desenvolupament Infantil i Familiar PrisMa\n"
+            . "972 21 75 65 - 678 12 36 87\n"
+            . "https://www.prisma.cat\n";
     }
 
     /**

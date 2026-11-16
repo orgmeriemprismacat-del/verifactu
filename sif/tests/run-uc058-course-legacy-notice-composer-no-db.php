@@ -43,6 +43,8 @@ final class ScopedComposerFakeStmt extends PDOStatement {
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$rest):array {
         if($mode!==PDO::FETCH_ASSOC)throw new RuntimeException('Wrong fetch mode');
+        if($this->scope==='denied' && (($this->db->sources['denied'][0]['PAYMENTS']??0)>0
+            || ($this->db->sources['denied'][0]['LINKS']??0)>0))return [];
         return $this->db->sources[$this->scope]??[];
     }
     public function errorCode():?string{return '00000';}
@@ -51,7 +53,8 @@ $order='123456789012';$invoice='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 $payment='ffffffff-ffff-4aaa-8bbb-cccccccccccc';
 $origin='11111111-2222-4333-8444-555555555555';
 $snapshot=[
- 'inscription'=>['ID'=>456,'IDPAG'=>123,'INSC CURS'=>'M','CORREU'=>'alumne@example.test'],
+ 'inscription'=>['ID'=>456,'IDPAG'=>123,'INSC CURS'=>'M','CORREU'=>'alumne@example.test',
+  'CURS'=>'CODI_CONGELAT_BD','MES'=>'11','NOM'=>'Anna'],
  'payment'=>['idpag'=>123,'amount'=>'100.00'],'course'=>['NOM_CURS'=>'Curs prova'],
  'confirmed_billing'=>['email'=>'factura@example.test','name'=>'Receptor Fiscal'],
 ];
@@ -87,10 +90,16 @@ $db->sources=[
  ]],
  'allocation'=>[['UUID_FACTURA'=>$invoice]],
  'denied'=>[[
-  'ID'=>44,'STATUS'=>'ERROR','SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0190',
-  'IMPORT'=>'100.00','IDPAG'=>123,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>456,
+  'BANK_ID'=>44,'DS_ORDER'=>'123456789012',
+  'BANK_STATUS'=>'ERROR','SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0190',
+  'BANK_AMOUNT'=>'100.00','IDPAG'=>123,'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>456,
   'EXPECTED_AMOUNT'=>'100.00','SNAPSHOT_JSON'=>json_encode($snapshot,JSON_THROW_ON_ERROR),
   'INTENT_CREATED_AT'=>'2026-11-11 00:00:02',
+  'INTENT_CURRENCY'=>'EUR','CURRENCY_CODE'=>'978',
+  'TERMINAL'=>'1','INTENT_TERMINAL'=>'1',
+  'PAYLOAD_HASH'=>str_repeat('a',64),
+  'EVIDENCE_HASH'=>str_repeat('a',64),
+  'EVIDENCE_STATUS'=>'CAPTURED','EVIDENCE_RESPONSE'=>'0190','EVIDENCE_AMOUNT'=>'100.00',
   'PAYMENTS'=>0,'LINKS'=>0,
  ]],
 ];
@@ -165,7 +174,20 @@ $declined=[
 ];
 $out=$composer->prepare($db,$declined);
 $check($out['ready']===true&&$out['to']==='alumne@example.test'
- &&$out['attachments']===[],'Signed denial to frozen academic buyer, never fiscal PDF');
+ &&$out['attachments']===[]
+ &&$out['subject']==='Pagament denegat - CODI_CONGELAT_BD - '.$order
+ &&($out['dev_qa_banner']??null)==='ORIGINAL_PAYMENT'
+ &&str_contains($out['text'],'Denegat 0190')
+ &&str_contains($out['html'],'Departament de Formació')
+ &&str_contains($out['html'],'firma/instagram.png')
+ &&str_contains($out['html'],'pagament segur'),
+ 'Signed denial restores the original buyer subject, payment wording and corporate signature');
+$db->sources['denied'][0]['RESPONSE_CODE']='9998';
+$db->sources['denied'][0]['EVIDENCE_RESPONSE']='9998';
+$reject(static fn()=>$composer->prepare($db,$declined),
+    'Intermediate 3DS status never sends payment-denied email');
+$db->sources['denied'][0]['RESPONSE_CODE']='0190';
+$db->sources['denied'][0]['EVIDENCE_RESPONSE']='0190';
 $db->sources['denied'][0]['PAYMENTS']=1;
 $reject(static fn()=>$composer->prepare($db,$declined),
  'No rejection mail if actual CHARGE exists');
@@ -191,4 +213,4 @@ putenv('SIF_COURSE_LEGACY_NOTICES_START_AT');
 $reject(static fn()=>$composer->prepare($db,$base),
     'Missing cutoff blocks even an otherwise valid mail');
 putenv('SIF_COURSE_LEGACY_NOTICES_START_AT=2026-11-11 00:00:00');
-echo "UC058 scoped mail composer {$checks}/16 checks PASS, synthetic PDO\n";
+echo "UC058 scoped mail composer {$checks}/17 checks PASS, synthetic PDO\n";

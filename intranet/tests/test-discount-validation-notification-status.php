@@ -76,6 +76,8 @@ try {
     copy($source.'/ajax/alumnes/sendMsgValidatCurosDescomptes.php',
         $fixture.'/app/ajax/alumnes/sendMsgValidatCurosDescomptes.php');
     copy($source.'/UC019SecretaryAccess.php',$fixture.'/app/UC019SecretaryAccess.php');
+    copy($source.'/IntranetUsocValidationFailureDiagnostic.php',
+        $fixture.'/app/IntranetUsocValidationFailureDiagnostic.php');
     file_put_contents($fixture.'/app/DiscountValidationNotificationStatus.php',
         '<?php require_once '.var_export($source.'/DiscountValidationNotificationStatus.php',true).';');
     file_put_contents($fixture.'/app/IntranetRuntimeEnvironment.php',
@@ -141,6 +143,12 @@ PHP);
     [$status,$reply]=$run(['state'=>'REQUESTED']);
     $check($status===409 && $reply['ok']===false && !isset($reply['notification_deliveries']),
         'display tolerance does not weaken the existing committed-decision guard');
+    [$status,$reply]=$run(['ok'=>false,'_http_status'=>503,
+        'error'=>'UC-019 secretary validation is not enabled']);
+    $check($status===503 && $reply['ok']===false
+        && $reply['status']==='UNAVAILABLE'
+        && !isset($reply['error']) && !isset($reply['notification_deliveries']),
+        'real USOC POST keeps the PAY error private when upstream returns 503');
 } finally {
     foreach($saved as$key=>$value)putenv($value===false?$key:$key.'='.$value);
     if(is_dir($fixture))$remove($fixture);

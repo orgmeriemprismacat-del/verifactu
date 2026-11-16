@@ -8,17 +8,25 @@ header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');http_response_code(405);echo '{"ok":false,"status":"UNAVAILABLE"}';return;
 }
+$diagnosticPhase = 'FEATURE_GATE';
+$diagnosticAction = null;
 try {
     require_once dirname(__DIR__, 2).'/app/UC116SecretaryAccess.php';
     UC116SecretaryAccess::assertEnabled();
+    $diagnosticPhase = 'SESSION_RECHECK';
     require dirname(__DIR__, 2).'/app/inc/comprovarSessio.php';
+    $diagnosticPhase = 'ACTION';
     $action=$_POST['action']??null;
+    $diagnosticAction = $action;
     if(!in_array($action,['list','lookup','preview','download','resolve'],true))
         throw new RuntimeException('UC116_SECRETARY_ACTION_UNAVAILABLE',422);
+    $diagnosticPhase = 'SECTION_ACL';
     [$actor,$roles]=UC116SecretaryAccess::actor(
         (bool)($configOk??false),$action==='resolve'?'WRITE':'READ'
     );
+    $diagnosticPhase = 'CSRF';
     UC116SecretaryAccess::assertCsrf($_POST['csrf']??null);
+    $diagnosticPhase = 'PAYLOAD';
     $env=(string)getenv('SIF_ENV');
     $key=(string)(getenv('SIF_INTERNAL_API_KEY_ID')?:'');
     $secret=(string)(getenv('SIF_INTERNAL_API_SECRET')?:'');
@@ -30,7 +38,11 @@ try {
             throw new RuntimeException('UC116_LOOKUP_ID_INVALID',422);
         $id=(int)$id;
         require_once dirname(__DIR__, 2).'/app/SifInternalDiscountEvidenceQueueClient.php';
-        $lookup=(new SifInternalDiscountEvidenceQueueClient($env,$key,$secret))->lookup($actor,$roles,$id);
+        $diagnosticPhase = 'CLIENT_CONFIG';
+        $client = new SifInternalDiscountEvidenceQueueClient($env,$key,$secret);
+        $diagnosticPhase = 'PAY_REQUEST';
+        $lookup=$client->lookup($actor,$roles,$id);
+        $diagnosticPhase = 'PAY_REPLY';
         // The browser may only receive the exact requested enrollment binding.
         // Never forward operation/subject metadata or an unverified response.
         if(($lookup['id_insc']??null)!==$id||!is_string($lookup['uuid_validation']??null)
@@ -45,8 +57,12 @@ try {
     if($action==='list') {
         require_once dirname(__DIR__, 2).'/app/SifInternalDiscountEvidenceQueueClient.php';
         $after=$_POST['after']??null;
-        $queue=(new SifInternalDiscountEvidenceQueueClient($env,$key,$secret))->call($actor,$roles,
+        $diagnosticPhase = 'CLIENT_CONFIG';
+        $client = new SifInternalDiscountEvidenceQueueClient($env,$key,$secret);
+        $diagnosticPhase = 'PAY_REQUEST';
+        $queue=$client->call($actor,$roles,
             $after===null||$after===''?null:UC116SecretaryAccess::validation($after));
+        $diagnosticPhase = 'PAY_REPLY';
         if(!is_array($queue['entries']??null)||count($queue['entries'])>30
             ||!is_bool($queue['has_more']??null)
             ||!(is_string($queue['next_after']??null)||($queue['next_after']??null)===null))
@@ -58,9 +74,12 @@ try {
     $uuid=UC116SecretaryAccess::validation($_POST['uuid_validation']??null);
     require_once dirname(__DIR__, 2).'/app/SifInternalDiscountEvidenceClient.php';
     $url='https://pay-dev.prisma.cat/api/discount-evidence/manage.php';
+    $diagnosticPhase = 'CLIENT_CONFIG';
     $client=new SifInternalDiscountEvidenceClient($url,$key,$secret,$env);
+    $diagnosticPhase = 'PAY_REQUEST';
     if($action==='preview') {
         $data=$client->call($actor,$roles,['action'=>'preview','uuid_validation'=>$uuid]);
+        $diagnosticPhase = 'PAY_REPLY';
         if(($data['uuid_validation']??null)!==$uuid
             ||!preg_match('/^[a-f0-9]{64}$/D',(string)($data['content_hash']??''))
             ||!in_array($data['mime_type']??null,['image/jpeg','image/png','application/pdf'],true)
@@ -75,6 +94,7 @@ try {
     }
     if($action==='download') {
         $data=$client->call($actor,$roles,['action'=>'download','uuid_validation'=>$uuid]);
+        $diagnosticPhase = 'DOCUMENT_VERIFICATION';
         $encoded=$data['content_base64']??null;
         $bytes=is_string($encoded)?base64_decode($encoded,true):false;
         $mime=$bytes===false?false:(new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
@@ -103,10 +123,12 @@ try {
         throw new RuntimeException('UC116_SECRETARY_DECISION_INVALID',422);
     if(($_SESSION['uc116_reviewed_hash'][$uuid]??null)!==$hash)
         throw new RuntimeException('UC116_MANUAL_REVIEW_DOWNLOAD_REQUIRED',409);
+    $diagnosticPhase = 'PAY_REQUEST';
     $result=$client->call($actor,$roles,[
         'action'=>'resolve','uuid_validation'=>$uuid,'request_id'=>$request,
         'decision'=>$decision,'content_hash'=>$hash,
     ]);
+    $diagnosticPhase = 'PAY_REPLY';
     require_once dirname(__DIR__, 2).'/app/UC116SecretaryResolutionResult.php';
     $confirmed=UC116SecretaryResolutionResult::confirmed($result,$uuid,$decision);
     // Keep the reviewed hash for the exact same SIF idempotent request if the
@@ -117,6 +139,8 @@ try {
     $code=(int)$error->getCode();
     http_response_code(in_array($code,[401,403,405,409,422,503],true)?$code:503);
     header('Content-Type: application/json; charset=utf-8');
+    require_once dirname(__DIR__, 2).'/app/IntranetDiscountDocumentFailureDiagnostic.php';
+    IntranetDiscountDocumentFailureDiagnostic::report('LOOKUP', $diagnosticPhase, $diagnosticAction, $error, http_response_code());
     echo '{"ok":false,"status":"REVIEW_REQUIRED"}';
 }
 

@@ -135,6 +135,8 @@ catch(Throwable $e) {
         if (str_contains($errorText, 'Call to a member function')
             && str_contains($errorText, ' on bool')) {
             $reason = 'LEGACY_PREPARE_FALSE';
+        } elseif (str_contains($errorText, 'mysqli_stmt object is already closed')) {
+            $reason = 'MYSQLI_STMT_ALREADY_CLOSED';
         } elseif (str_starts_with($errorText, 'Call to undefined function')) {
             $reason = 'UNDEFINED_FUNCTION';
         } elseif (str_contains($errorText, 'Class ')
@@ -147,10 +149,31 @@ catch(Throwable $e) {
         }
         unset($errorText);
     }
+    // Trace only the closeStmt callsite, never stack arguments, SQL or user data.
+    // getFile()/getLine() point at mysqli_stmt::close() in the wrapper, which
+    // hides the actual legacy caller. A single allowlisted frame is enough.
+    $closeStmtCallsite = '';
+    if ($originName === 'ConnexioBBDD_PreparedStatment.php' && $e instanceof Error) {
+        foreach ($e->getTrace() as $frame) {
+            if (($frame['class'] ?? '') !== 'ConnexioBBDDSTMT'
+                || ($frame['function'] ?? '') !== 'closeStmt') {
+                continue;
+            }
+            $callerName = basename((string) ($frame['file'] ?? ''));
+            $callerLine = max(0, (int) ($frame['line'] ?? 0));
+            $closeStmtCallsite = ' callsite='
+                . (in_array($callerName, $safeFiles, true) && $callerLine > 0
+                    ? $callerName . ':' . $callerLine : 'OTHER');
+            break;
+        }
+        if ($closeStmtCallsite === '') {
+            $closeStmtCallsite = ' callsite=UNKNOWN';
+        }
+    }
     error_log('PAY_GROUP_VIEW_1501 trace=' . $groupPaymentTrace
         . ' stage=' . $groupPaymentStage . ' reason=' . $reason
         . ' site=' . $origin . ' line=' . $originLine
-        . $sqlState . ' class=' . get_class($e));
+        . $sqlState . $closeStmtCallsite . ' class=' . get_class($e));
     if (isset($connexio) && is_object($connexio)) {
         try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
     }

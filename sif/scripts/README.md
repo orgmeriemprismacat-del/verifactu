@@ -103,6 +103,9 @@ La porta productiva és deliberadament doble: el script worker valida l'autoritz
 
 ## UC-058 · Credencials SMTP originals de pagament CURS (proposta DEV)
 
+> **Actualització 15/11/2026 — abast canviat a la PR #1801:** el planificador i el mailer legacy CURS d'aquest apartat són **només per a avisos positius**. Les referències històriques següents a encolar o enviar denegacions des dels dos crons legacy han quedat **SUPERADES**: el nou `comvive-postpayment-denied-mail.php` és l'únic worker de denegacions CURS/PACK/GRUP. [Decisió vigent](../../00-control/01-governanca/DEC-UC058-WORKER-DENEGATS-2026-11-15-02.md).
+
+
 **Reutilització del runtime WEB ja existent (sense duplicar credencials):** `web/app/inc/WebRuntimeSecrets.php` i `web/private/config/web-runtime-bootstrap.php` ja gestionen `WEB_DEV_SMTP_MODE` (`mock`, `sink`, `redirect`) i `WEB_DEV_SMTP_TEST_RECIPIENT` per al procés WEB. El carregador privat de PAY/SIF (`sif/config/load-runtime-secrets.php`) ja accepta aquestes dues claus `WEB_*` al seu propi runtime, però no les dades `WEB_DB_*`; els processos WEB i PAY no comparteixen automàticament l'entorn PHP. No s'inclou ni es copia mai el bootstrap HTTP de WEB dins d'un cron PAY.
 
 Si aquestes claus WEB estan presents a PAY, el worker privat de les set notificacions CURS **respecta l'aïllament original**: `mock` i `sink` no poden activar SMTP remot; `redirect` només és compatible quan la bústia QA existent WEB coincideix amb `SIF_DEV_SMTP_TEST_RECIPIENT`. Si no estan definides al runtime PAY, es manté la política SIF existent, sense imposar una configuració WEB nova. El preflight retorna `web_runtime_mail_mode` i `web_runtime_qa_compatible`, sense exposar cap adreça. **No introduïm variables noves per a l'usuari/contrasenya SMTP**: l'autenticació continua llegint el perfil vigent `web_dev.params.autentificacioPagament` mitjançant `SIF_LEGACY_DB_*` (accés només lectura i base correcta).
@@ -141,6 +144,28 @@ El preflight `comvive-postpayment-pipeline-inspect.php` mostrarà `smtp.smtp_cre
 Si el preflight dona `REVIEW_REQUIRED`, la font SMTP no es pot llegir, l'emissor antic segueix actiu o qualsevol plantilla no està validada, **no activar l'enviament**. Aquest procediment exigeix executar el cron al hosting; un commit a GitHub per si sol no envia correus.
 
 Prova sense xarxa/BD real: `php sif/tests/run-uc058-legacy-web-params-smtp-no-db.php`. [Decisió i traçabilitat](../../00-control/01-governanca/DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01.md). **Implementat en branca; FTP, WEB_DEV.params i SMTP QA no verificats.**
+
+> **Actualització 16/11/2026 — paritat de presentació:** el worker negatiu es manté independent, però els correus de denegació CURS/PACK/GRUP han de sortir del nou mètode `OriginalPaymentMailTemplate::denied()`, amb firma original PrisMa, assumpte sense els rols interns i la primera línia DEV `Prova DEV · destinatari original previst: <email>`. El registre de transport i els controls de Redsys no canvien. Executar el test `php sif/tests/run-uc058-denied-original-mail-no-db.php` abans de la publicació FTP. **No enviar per QA com a prova real fins que les plantilles estiguin revisades; no repetir `SENDING` amb resultat SMTP incert.**
+
+> **16/11/2026 — correcció aprovada de paritat original:** els emails de denegació tornen a incloure **els dos IBAN i beneficiaris originals** mitjançant les plantilles locals del checkout i un **enllaç nou PAY** validat per `IDPAG`, saldo i revocacions: AES/HMAC `/pagament/#` per CURS, `gp2` `/pagaments/#` per PACK/GRUP. No reutilitzar el codi d'exemple de l'assumpte. Cal desplegar també `src/Service/RedsysDeniedPaymentRetryLink.php` amb el manifest PAY i els templates/codec WEB ja inclosos. Abans d'autoritzar SMTP QA: provar els enllaços reals al browser i executar `php sif/tests/run-uc058-denied-retry-link-no-db.php` i `run-uc058-denied-original-mail-no-db.php`. `SENDING` ambigu no es reenvia.
+
+## UC-058 · Nou cron únic de pagaments denegats CURS, PACK i GRUP (15/11/2026)
+
+**Codi preparat a la PR #1801, no desplegat ni executat a PAY-DEV.** El callback Redsys no envia SMTP; el nou CLI `sif/scripts/comvive-postpayment-denied-mail.php` reconcilia els KO finals signats contra `redsys_signed_callback_evidence`, crea tres notificacions a l'outbox per comanda i les processa amb el mateix registre d'intents SMTP que els workers positius, però amb un scope **exclusiu** de nou codis de denegació.
+
+L'execució proposada a Comvive (cada minut, pendent de la configuració real) és:
+
+```bash
+php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-postpayment-denied-mail.php > /dev/null
+```
+
+**Portes independents a DEV:** `SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_DEV_ENABLED=1` per generar les notificacions, `SIF_PAYMENT_DENIED_NOTICE_SMTP_DEV_ENABLED=1` per enviar; ambdós en `0` per defecte. Requereix `SIF_ENV=development`, `SIF_COURSE_LEGACY_NOTICES_START_AT` fixada segons el rellotge MySQL després d'aturar notificadors originals, `SIF_NOTIFICATION_SMTP_ENABLED=1`, `SIF_DEV_SMTP_TEST_RECIPIENT` i perfil `web_dev.params.autentificacioPagament` vàlids per transmetre exclusivament a QA. El runner no modifica cap CHARGE, factura, AEAT, inscripció ni Redsys. Els correus no s'envien a alumnes reals de DEV.
+
+La selecció és **CURS + PACK + GRUP** i fa un màxim de 20 candidats per lot amb revalidació pre-SMTP; encolament idempotent de Gestió + Resguard + alumne/comprador (CURS, PACK) o responsable (GRUP). Els errors tècnics, resultat incert, resposta bancària intermèdia, signatura invàlida o duplicats amb estat `SENT/SENDING` queden fora de la reemissió automàtica.
+
+**Comprovacions obligatòries:** proves `sif/tests/run-uc058-denied-payment-policy-no-db.php` i `run-uc058-denied-worker-contract-no-db.php`, gate UC-058, PHP lint, manifest de PAY, prova MySQL amb KO signat i repetit dels tres tipus, `notification_outbox` per rol, `notification_delivery_attempt`, `SENT` i recepció a QA. Inspeccionar els registres privats del cron via `PostPaymentCronResultRecorder`. No activar PRE/PROD amb aquest wrapper DEV-only.
+
+[Contracte, comparativa amb correus originals, bretxes positives i SQL de diagnòstic](../../documentacio/04-casos-us/UC-058/2026-11-15-auditoria-correus-pagament-denegat.md).
 
 ## Comvive: ni preflight ni readiness escriuen JSON (11/11/2026)
 

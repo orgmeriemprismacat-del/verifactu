@@ -51,19 +51,23 @@ final class PrivatePaymentNotificationWorker
         // the payment receipts cron must NOT claim gifts, invoices, course
         // academic/staff notices or any future generic template by accident.
         $isLegacy = $scopedCodes !== null
-            && $scopedCodes === CourseLegacyNoticePolicy::codes();
+            && $scopedCodes === CourseLegacyNoticePolicy::acceptedCodes();
+        $isDeniedPayment = $scopedCodes !== null
+            && $scopedCodes === RedsysDeniedPaymentNoticePolicy::codes();
         $isPaymentReceipts = $scopedCodes !== null
             && $scopedCodes === self::PAYMENT_RECEIPT_CODES;
-        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts) {
+        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment) {
             throw new \InvalidArgumentException('Unapproved notification worker scope');
         }
         $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
         $this->legacyCourseScope = $isLegacy;
+        $this->deniedPaymentScope = $isDeniedPayment;
     }
 
     /** @var list<string> */
     private array $allowedCodes;
     private bool $legacyCourseScope = false;
+    private bool $deniedPaymentScope = false;
 
     private function assertLegacyCourseSmtpEnabled(bool $sendReal): void
     {
@@ -85,6 +89,25 @@ final class PrivatePaymentNotificationWorker
         }
     }
 
+    private function assertDeniedPaymentSmtpEnabled(bool $sendReal): void
+    {
+        if ($this->deniedPaymentScope && $sendReal
+            && (getenv('SIF_ENV') !== 'development'
+                || getenv('SIF_PAYMENT_DENIED_NOTICE_SMTP_DEV_ENABLED') !== '1'
+                || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
+                || !filter_var(getenv('SIF_DEV_SMTP_TEST_RECIPIENT'), FILTER_VALIDATE_EMAIL)
+                || !CourseLegacyNoticePolicy::validCutoff(
+                    (string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: '')
+                )
+                || !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+                    getenv('WEB_DEV_SMTP_MODE'),
+                    getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
+                    getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
+                ))) {
+            throw new \LogicException('Denied-payment SMTP requires explicitly approved DEV QA');
+        }
+    }
+
     public function runBatch(
         \PDO $sif,
         \PDO $legacy,
@@ -96,6 +119,7 @@ final class PrivatePaymentNotificationWorker
             throw new \InvalidArgumentException('Notification batch limit must be 1..100');
         }
         $this->assertLegacyCourseSmtpEnabled($sendReal);
+        $this->assertDeniedPaymentSmtpEnabled($sendReal);
         // Batch entrypoint has the same pre-I/O safety fence as processOne().
         // A bad real-send configuration must not even enumerate outbox rows.
         if ($sendReal && $this->transport === null) {
@@ -153,6 +177,7 @@ final class PrivatePaymentNotificationWorker
             throw new \InvalidArgumentException('Invalid notification UUID');
         }
         $this->assertLegacyCourseSmtpEnabled($sendReal);
+        $this->assertDeniedPaymentSmtpEnabled($sendReal);
         // Fail BEFORE any source read, composer or outbox claim. Otherwise a
         // pre-SMTP preparation failure could be marked FAILED even though no
         // transport was configured for this invocation.
@@ -314,6 +339,8 @@ final class PrivatePaymentNotificationWorker
                 || $latest['subject'] !== $prepared['subject']
                 || $latest['text'] !== $prepared['text']
                 || $latest['html'] !== $prepared['html']
+                || ($latest['dev_qa_banner'] ?? null)
+                    !== ($prepared['dev_qa_banner'] ?? null)
                 || ($latest['archive_payment_copy'] ?? false)
                     !== ($prepared['archive_payment_copy'] ?? false)
                 || hash('sha256', serialize($latest['attachments']))

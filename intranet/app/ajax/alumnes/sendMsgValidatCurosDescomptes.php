@@ -13,25 +13,34 @@ header('Content-Type: application/json; charset=utf-8');
 require_once dirname(__DIR__, 3) . '/app/UC019SecretaryAccess.php';
 require_once dirname(__DIR__, 3) . '/app/DiscountValidationNotificationStatus.php';
 
+$usocDiagnosticPhase = 'FEATURE_GATE';
+$usocDiagnosticAction = null;
+$usocDiagnosticUpstreamError = null;
 try {
     UC019SecretaryAccess::assertEnabled();
+    $usocDiagnosticPhase = 'HTTP_METHOD';
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
         header('Allow: POST');
         throw new RuntimeException('Metode no permes', 405);
     }
 
+    $usocDiagnosticPhase = 'SESSION_RECHECK';
     require dirname(__DIR__, 3) . '/app/inc/comprovarSessio.php';
+    $usocDiagnosticPhase = 'ACTION';
     $action = $_POST['action'] ?? null;
+    $usocDiagnosticAction = $action;
     if (!is_string($action) || !in_array($action, [
         'list', 'preview', 'decide', 'payment-access'
     ], true)) {
         throw new RuntimeException('Accio de secretaria no admesa', 422);
     }
+    $usocDiagnosticPhase = 'SECTION_ACL';
     [$actorId, $roles] = UC019SecretaryAccess::actor(
         (bool) ($configOk ?? false),
         in_array($action, ['list', 'preview'], true) ? 'READ' : 'WRITE'
     );
 
+    $usocDiagnosticPhase = 'CSRF';
     $expectedCsrf = $_SESSION['csrf_validar_descomptes'] ?? null;
     $csrf = $_POST['csrfToken'] ?? null;
     if (!is_string($expectedCsrf) || !is_string($csrf)
@@ -41,8 +50,10 @@ try {
         throw new RuntimeException('Token de sessio no valid', 403);
     }
 
+    $usocDiagnosticPhase = 'SIF_CLIENT';
     require_once dirname(__DIR__, 3) . '/app/SifInternalUsocClient.php';
     $client = new SifInternalUsocClient();
+    $usocDiagnosticPhase = 'SIF_REQUEST';
     if ($action === 'list') {
         $rawAfter = $_POST['afterId'] ?? '0';
         $afterId = $rawAfter === '0' ? 0 : UC019SecretaryAccess::enrollmentId($rawAfter);
@@ -81,6 +92,17 @@ try {
         $result = $client->secretaryValidationApply(
             $actorId, $roles, $requestId, $idInsc, $requested
         );
+        $usocDiagnosticPhase = 'SIF_RESPONSE';
+        // Preserve an explicit rejection instead of mislabeling it as a missing
+        // decision payload. The request ID remains unchanged for reconciliation.
+        $upstreamStatus = (int) ($result['_http_status'] ?? 0);
+        if (($result['ok'] ?? false) !== true || $upstreamStatus < 200 || $upstreamStatus >= 300) {
+            // Classify only known private PAY error strings; do not expose them to the browser.
+            $usocDiagnosticUpstreamError = $upstreamStatus === 503 ? ($result['error'] ?? null) : null;
+            $code = in_array($upstreamStatus, [401,403,409,422,503], true) ? $upstreamStatus : 503;
+            throw new RuntimeException('UC019_UPSTREAM_HTTP_'.$code, $code);
+        }
+        $usocDiagnosticPhase = 'RESULT_VALIDATION';
         $entry = $result['decision'] ?? null;
         if (!is_array($entry) || ($entry['state'] ?? null) !== 'COMMITTED'
             || ($entry['request_id'] ?? null) !== $requestId
@@ -123,6 +145,11 @@ try {
     $status = in_array($code, [401, 403, 405, 409, 422, 503], true)
         ? $code : 503;
     http_response_code($status);
+    require_once dirname(__DIR__, 3) . '/app/IntranetUsocValidationFailureDiagnostic.php';
+    IntranetUsocValidationFailureDiagnostic::report(
+        $usocDiagnosticAction, $usocDiagnosticPhase, $error, $status,
+        $usocDiagnosticUpstreamError
+    );
     echo json_encode([
         'ok' => false,
         'status' => $status === 409 ? 'REVIEW_REQUIRED' : 'UNAVAILABLE',

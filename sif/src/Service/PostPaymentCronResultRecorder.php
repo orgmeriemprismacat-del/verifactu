@@ -16,6 +16,7 @@ final class PostPaymentCronResultRecorder
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
         'RECEIPT_SMTP_QA' => 'postpayment-receipt-mail-last.json',
+        'PAYMENT_DENIED_MAIL_QA' => 'postpayment-denied-mail-last.json',
         'COURSE_LEGACY_PLAN' => 'course-legacy-notice-plan-last.json',
         'COURSE_LEGACY_SMTP_QA' => 'course-legacy-notice-mail-last.json',
         'USOC_SECRETARY_SMTP_QA' => 'usoc-secretary-mail-last.json',
@@ -99,7 +100,7 @@ final class PostPaymentCronResultRecorder
             }
             // Retain only aggregate integers, not invoices, addresses or
             // provider/AEAT payload details.
-            foreach (['selected', 'processed', 'failed', 'not_sent', 'attempts',
+            foreach (['selected', 'scanned', 'processed', 'failed', 'not_sent', 'attempts',
                 'scanned_confirmed', 'scanned_denied', 'eligible_messages',
                 'enqueued', 'reused', 'review', 'archive_copies'] as $key) {
                 if (isset($payload[$key]) && is_int($payload[$key])

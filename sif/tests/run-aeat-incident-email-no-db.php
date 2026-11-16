@@ -13,6 +13,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\AeatIncidentMailNotifier;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+use Prisma\Sif\Service\OriginalPaymentMailTemplate;
 
 final class AeatMailNoDbPdo extends PDO
 {
@@ -121,6 +122,28 @@ $check(is_string($source)
     && str_contains($source, "AND i.ESTAT = 'RESOLVED'")
     && str_contains($source, "AEAT_INCIDENT_RESOLVED"),
     'resolution projection requires journal integrity and current closed state');
+
+// Both templates MUST share the existing corporate signature, without
+// copying or simplifying the social icons and legal notice for AEAT.
+$signature = OriginalPaymentMailTemplate::corporateSignatureHtml();
+$signatureText = OriginalPaymentMailTemplate::corporateSignatureText();
+$footerMethod = new ReflectionMethod(AeatIncidentMailNotifier::class, 'withCorporateSignature');
+$rendered = $footerMethod->invoke(null, "Avís operatiu <script>alert(1)</script> & revisió.");
+$check(str_contains($rendered['html'], $signature)
+    && substr_count($rendered['html'], '/img/social/firma/') === 5
+    && str_contains($rendered['html'], 'RGPD')
+    && str_contains($rendered['html'], 'atencio.usuari@formacio.prisma.cat')
+    && str_contains($rendered['html'], 'Salutacions ben cordials,'),
+    'HTML corporate signature, five social icons and legal notice match original mail');
+$check(str_ends_with($rendered['text'], $signatureText)
+    && str_contains($rendered['text'], 'Salutacions ben cordials,')
+    && str_contains($rendered['text'], 'www.prisma.cat'),
+    'plain text alternative retains the original company contact signature');
+$check(str_contains($rendered['html'], '&lt;script&gt;')
+    && !str_contains($rendered['html'], '<script>'),
+    'incident details remain HTML escaped before the corporate footer');
+$check(substr_count($source, 'self::withCorporateSignature($body)') === 2,
+    'incident and resolution renderers both apply the same corporate signature');
 
 echo "$passed passed, $failed failed" . PHP_EOL;
 exit($failed === 0 ? 0 : 1);

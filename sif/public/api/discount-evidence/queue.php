@@ -33,7 +33,7 @@ try {
             ||$body['id_insc']<1||$body['id_insc']>2147483647)
             throw SifException::validation('Invalid UC116 enrollment lookup.');
         $authorization=DiscountSectionIntranetAcl::authorize($config,$actor,'uc116-queue','lookup');
-        $access=new DiscountEvidenceCaseAccess($db,$authorization->evidenceRolesByAction());
+        $access=new DiscountEvidenceCaseAccess($db,$authorization->evidenceRolesByAction(),$authorization);
         $lookup=(new DiscountEvidenceEnrollmentLookup($db,$access))->find(
             $actor['actor_id'],$actor['roles'],$body['id_insc']
         );
@@ -46,18 +46,24 @@ try {
             ||preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$after)!==1))) {
         throw SifException::validation('Invalid UC116 queue cursor.');
     }
+    // SIF has just verified the signed staff actor against current intra_dev
+    // usuaris/apartats READ. WEB pending documentary cases no longer need a
+    // second manual per-case grant. Verified UC116_DOC cases also use ACL.
     DiscountSectionIntranetAcl::authorize($config, $actor, 'uc116-queue', 'list');
     $sql="SELECT v.UUID_VALIDATION,o.PRODUCT_CODE,o.PRODUCT_EDITION "
         ."FROM discount_validation v JOIN commercial_operation o ON o.UUID_OPERATION=v.UUID_OPERATION "
-        ."JOIN discount_evidence_access_grant g ON g.UUID_VALIDATION=v.UUID_VALIDATION "
-        ."WHERE v.STATUS='PENDING' AND (o.SOURCE_TYPE='UC116_DOC' OR ("
+        ."WHERE v.STATUS='PENDING' AND (("
         ."o.SOURCE_CHANNEL='WEB' AND o.SOURCE_TYPE='INSCRIPCIO' "
         ."AND v.DISCOUNT_TYPE IN ('5','6','7','8') "
         ."AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.kind'))='SENSITIVE_DOCUMENTARY_PENDING' "
-        ."AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema'))='UC020B_WEB_PENDING_V1')) "
-        ."AND g.ACTOR_ID=? AND g.ACTION_CODE='READ_EVIDENCE' "
-        ."AND g.REVOKED_AT IS NULL AND g.EXPIRES_AT>UTC_TIMESTAMP() ";
-    $params=[$actor['actor_id']];
+        ."AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) "
+        ."IN ('UC020B_WEB_PENDING_V1','UC020B_LEGACY_PENDING_V1')) "
+        ."OR (o.SOURCE_CHANNEL='WEB' AND o.SOURCE_TYPE='UC116_DOC' "
+        ."AND o.OPERATION_TYPE='DOCUMENTARY_VALIDATION' AND o.CLASSIFICATION='NON_BILLABLE' "
+        ."AND v.DISCOUNT_TYPE IN ('5','6','7','8') "
+        ."AND JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.document_only'))='true' "
+        ."AND JSON_UNQUOTE(JSON_EXTRACT(v.RULE_SNAPSHOT_JSON,'$.document_only'))='true')) ";
+    $params=[];
     if($after!==null){$sql.='AND v.UUID_VALIDATION>? ';$params[]=$after;}
     $sql.='ORDER BY v.UUID_VALIDATION LIMIT 31';
     $stmt=$db->prepare($sql);$stmt->execute($params);

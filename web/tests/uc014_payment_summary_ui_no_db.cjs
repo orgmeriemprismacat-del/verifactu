@@ -53,7 +53,7 @@ check(s.php.includes("PrismaPayUrls::url('/confirmarFacturacioAuto/')"), 'No es 
 check(s.js.includes('const values=[10,20].filter(n=>n<pending).concat([pending]);'), 'Imports ràpids no acotats');
 check(s.js.includes("input.val(fmt($(this).data('amount'))).trigger('input').trigger('change')"), 'Accessos ràpids no actualitzen el camp');
 check(s.js.includes("$('.prisma-pay-otp').addClass('prisma-pay-otp--verified')"), 'Manca estat verificat');
-check(s.page.includes('uc014-ui-20261115'), 'Falta renovació de memòria cau');
+check(s.page.includes('uc014-ui-20261116b'), 'Falta renovació de memòria cau');
 check(s.css.includes('@media(max-width:575px)'), 'Falta adaptació mòbil');
 check(s.css.includes('.prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}'), 'No hi ha tres columnes');
 check(typeof new Function(s.js) === 'function', 'JS de checkout amb errors de sintaxi');
@@ -65,4 +65,43 @@ for (const [key, relative] of Object.entries(mirror)) {
   const sha = crypto.createHash('sha256').update(p[key], 'utf8').digest('hex');
   check(entry.sha256 === sha, 'SHA-256 del manifest incorrecte: ' + relative);
 }
+
+const revision = 'uc014-20261116b';
+const htmlMarker = "data-prisma-payment-ui='" + revision + "'";
+const ajaxWeb = read('web/public/ajax/mostrar_pagina_pagament_automatic.php');
+const ajaxPay = read(privateRoot + 'ajax/mostrar_pagina_pagament_automatic.php');
+const templateWeb = read('web/app/Template.php');
+const templatePay = read(privateRoot + 'Template.php');
+for (const source of [ajaxWeb, ajaxPay]) {
+  check(source.includes('X-Prisma-Course-Payment-UI: '), 'Manca versió HTTP AJAX');
+  check(source.includes(htmlMarker), 'AJAX no comprova la marca HTML de CURS');
+  check(source.includes("'legacy-template'"), 'Manca diagnòstic de plantilla antiga');
+  check(source.includes("new PagamentCursAutomatic($originalIdPag)"), 'Flux CURS canviat');
+}
+for (const source of [templateWeb, templatePay]) {
+  check(source.includes("getTemplate_Pagament_VistaCurs"), 'Template.php sense ruta CURS');
+  check(source.includes("templates/vistes/paginaPagaments/curs.php"), 'Template.php carrega una altra plantilla');
+}
+check(s.tpl.includes(htmlMarker), 'No hi ha marca de versió a WEB');
+check(p.tpl.includes(htmlMarker), 'No hi ha marca de versió a PAY');
+check(s.php.includes('UC014_PAYMENT_UI_TEMPLATE_MISMATCH'), 'Falta diagnòstic de plantilla antiga');
+check(s.js.includes('UC014_PAYMENT_UI_DEPLOYMENT_MISMATCH'), 'Falta avís de checkout obsolet');
+check(s.css.includes("data-prisma-payment-ui='" + revision + "'"), 'Falta CSS revisat');
+const sourceManifest = JSON.parse(read(privateRoot + 'release-manifest.json'));
+for (const relative of ['Template.php', 'ajax/mostrar_pagina_pagament_automatic.php']) {
+  const entry = sourceManifest.files.find(item => item.path === relative);
+  check(!!entry, 'Falta al manifest privat: ' + relative);
+  check(entry.sha256 === crypto.createHash('sha256')
+    .update(read(privateRoot + relative), 'utf8').digest('hex'),
+    'Hash privat desfasat: ' + relative);
+}
+const ftp = read('sif/scripts/build-uc014-payment-ui-dual-ftp.cjs');
+check(ftp.includes("'web-dev/htdocs/' + item.web"), 'Falta sortida física WEB');
+check(ftp.includes("'pay-dev/htdocs/private/checkout-release/' + item.name"), 'Falta sortida física PAY');
+check(ftp.includes("src('web/app/Template.php')"), 'No comprova Template.php WEB');
+check(ftp.includes("src(privateRoot + 'Template.php')"), 'No comprova Template.php PAY');
+check(!ftp.includes("{name:'Template.php'"), 'El paquet no ha de trepitjar Template.php');
+check(ftp.includes("'UC014_PRIVATE_RELEASE_MANIFEST_STALE"), 'No valida els hashes');
+check(typeof new Function(ftp.replace(/^#![^\n]*\n/, '')) === 'function', 'Builder Node no compila');
+
 console.log('UC014 checkout payment summary: ' + checks + ' assertions PASS (sense BD/HTTP/SMTP/Redsys)');

@@ -75,6 +75,22 @@ $assert(Policy::createdAfterCutoff('2026-11-11 00:00:01.000000','2026-11-11 00:0
     && !Policy::createdAfterCutoff('2026-11-10 23:59:59','2026-11-11 00:00:00')
     && !Policy::createdAfterCutoff('not-a-timestamp','2026-11-11 00:00:00'),
     'frozen event timestamps cannot predate the migration cutoff');
+// Only a final signed bank denial is eligible for the denied-email path.
+$assert(Policy::isFinalPaymentDenialCode('0190')
+    && Policy::isFinalPaymentDenialCode('0101')
+    && Policy::isFinalPaymentDenialCode('9754')
+    && Policy::isFinalPaymentDenialCode('9915'),
+    'Final card/issuer refusal, authentication refusal or holder cancellation qualifies');
+$assert(!Policy::isFinalPaymentDenialCode('0000')
+    && !Policy::isFinalPaymentDenialCode('9997')
+    && !Policy::isFinalPaymentDenialCode('9998')
+    && !Policy::isFinalPaymentDenialCode('9999')
+    && !Policy::isFinalPaymentDenialCode('8210')
+    && !Policy::isFinalPaymentDenialCode('8220')
+    && !Policy::isFinalPaymentDenialCode('0904')
+    && !Policy::isFinalPaymentDenialCode('0400')
+    && !Policy::isFinalPaymentDenialCode('abcd'),
+    'No denied mail for accepted, intermediate, technical or non-payment responses');
 $blocked=static function (callable $fn,string $label) use ($assert): void {
     try {$fn();} catch(SifException) {$assert(true,$label);return;}
     throw new RuntimeException('Expected refusal: '.$label);
@@ -95,19 +111,22 @@ $worker=(string)file_get_contents($root.'/src/Service/PrivatePaymentNotification
 $general=(string)file_get_contents($root.'/src/Service/NotificationMailComposer.php');
 $cmd=(string)file_get_contents($root.'/scripts/comvive-course-legacy-notice-plan.php');
 $send=(string)file_get_contents($root.'/scripts/comvive-course-legacy-notice-mail.php');
+$deniedEvidence=(string)file_get_contents($root.'/src/Service/RedsysDeniedPaymentNoticeEvidence.php');
 $assert(str_contains($planner,"bank.STATUS AS BANK_STATUS")
-    && str_contains($planner,"n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1")
+    && !str_contains($planner,"n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1")
     && str_contains($planner,'course_payment_fiscal_link')
     && str_contains($planner,'payment_allocation')
-    && str_contains($planner,'NOT EXISTS'),
-    'planner demands signed decline or settled bank plus invoice/CHARGE');
+    && str_contains($deniedEvidence, "n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1")
+    && str_contains($deniedEvidence,'redsys_signed_callback_evidence')
+    && str_contains($deniedEvidence,'payment_transaction'),
+    'positive course planner and dedicated signed-denial scanner are disjoint');
 $assert(str_contains($composer,'CoursePaymentBillingRecipient::resolveFromSif')
-    && str_contains($composer, "'PAYMENTS'")
+    && str_contains($composer, 'RedsysDeniedPaymentNoticeEvidence')
     && str_contains($composer, "'attachments'=>[]"),
     'composer rechecks frozen owners and never attaches a fiscal PDF to staff');
 $assert(str_contains($worker,'?array $scopedCodes = null')
     && str_contains($general,'CourseLegacyNoticeComposer')
-    && str_contains($send,'CourseLegacyNoticePolicy::codes()'),
+    && str_contains($send,'CourseLegacyNoticePolicy::acceptedCodes()'),
     'generic mail worker is preserved; separate scope owns legacy notices');
 $assert(str_contains($cmd,'SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED')
     && str_contains($send,'SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED')

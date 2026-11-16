@@ -10,8 +10,8 @@ use Prisma\Sif\Repository\NotificationOutboxRepository;
 
 /**
  * Independent, bounded postcommit/outcome reconciliation.
- * Reads already-verified Redsys/CHARGE/F1 or signed declined callbacks and
- * stages recipient-scoped outbox items ONLY. Never modifies payment, fiscal,
+ * Reads confirmed Redsys/CHARGE/F1 and stages positive CURS internal
+ * staff outbox items ONLY. Signed bank denials use a separate worker. Never modifies payment, fiscal,
  * Redsys queue, WEB, SMTP or documents.
  *
  * Private rollout cutoff is required: do not backfill historically sent
@@ -131,57 +131,9 @@ final class CourseLegacyNoticeOutboxPlanner
             $this->stage($sif,$messages,$apply,$counts);
         }
 
-        // Redsys stores signed failed authorizations as STATUS=ERROR without
-        // creating a CHARGE or callback-queue worker. These are NOT invoices.
-        // Select by original intent creation after rollout cutoff; historic
-        // denied mail may already have been sent by WEB.
-        $denied = $this->rows($sif,
-            "SELECT n.ID AS BANK_ID, n.DS_ORDER, n.STATUS AS BANK_STATUS,
-                    n.RESPONSE_CODE, n.SIGNATURE_VALID, n.IMPORT AS BANK_AMOUNT,
-                    i.SOURCE_ID, i.IDPAG, i.SNAPSHOT_JSON, i.EXPECTED_AMOUNT
-             FROM redsys_notifications n
-             JOIN redsys_payment_intent i ON i.DS_ORDER = n.DS_ORDER
-                 AND BINARY i.DS_ORDER = BINARY n.DS_ORDER
-             WHERE i.SOURCE_TYPE = 'CURS' AND i.CREATED_AT >= ?
-               AND n.STATUS = 'ERROR' AND n.SIGNATURE_VALID = 1
-               AND (
-                   NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_GESTIO|ORDER:', i.DS_ORDER)
-                   )
-                   OR NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_RESGUARD|ORDER:', i.DS_ORDER)
-                   )
-                   OR NOT EXISTS (
-                       SELECT 1 FROM notification_outbox staged
-                       WHERE BINARY staged.IDEMPOTENCY_KEY = BINARY
-                           CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_DENEGAT_COMPRADOR|ORDER:', i.DS_ORDER)
-                   )
-               )
-               AND NOT EXISTS (
-                   SELECT 1 FROM payment_transaction p WHERE p.DS_ORDER = n.DS_ORDER
-               )
-               AND NOT EXISTS (
-                   SELECT 1 FROM course_payment_fiscal_link l WHERE l.DS_ORDER = n.DS_ORDER
-               )
-             ORDER BY n.ID ASC LIMIT " . $limit, [$startAt]);
-        foreach ($denied as $row) {
-            ++$counts['scanned_denied'];
-            try {
-                $snapshot = $this->assertDenied($row);
-                $messages = $this->messages($row['DS_ORDER'],'DENIED',
-                    CourseLegacyNoticePolicy::forDenied(),$snapshot,[
-                        'source_bank_id'=>(int)$row['BANK_ID'],
-                    ]);
-            } catch (\Throwable) {
-                ++$counts['review'];
-                continue;
-            }
-            $this->stage($sif,$messages,$apply,$counts);
-        }
+        // Signed denials are owned exclusively by RedsysDeniedPaymentNoticePlanner
+        // for CURS, PACK and GRUP. Do not stage or send them from the
+        // legacy positive-notice lane.
         if ($counts['review'] > 0) {
             // A partial scan is not a clean success: the operator must inspect
             // source inconsistencies before promoting this batch.
@@ -242,6 +194,7 @@ final class CourseLegacyNoticeOutboxPlanner
         if (!is_array($snapshot)
             || ($row['BANK_STATUS']??null)!=='ERROR'
             || (int)($row['SIGNATURE_VALID']??0)!==1
+            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
             || !ctype_digit($response) || (int)$response<100
             || (int)$response>9999
             || (int)($row['BANK_ID']??0)<1
