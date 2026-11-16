@@ -517,6 +517,15 @@ final class OriginalPaymentMailTemplate
         if ($title === '' || $order === '' || $amount === '') {
             throw new \InvalidArgumentException('Original pack mail requires confirmed receipt fields');
         }
+        $paidAt = self::paymentTimestamp($payload['payment_datetime'] ?? null);
+        $payer = self::plain($payload['mail_payer_document'] ?? null);
+        if ($payer !== '' && preg_match('/^[A-Z0-9.\/\- ]{3,30}$/iD', $payer) !== 1) {
+            throw new \InvalidArgumentException('Unverified pack payer document');
+        }
+        $email = self::plain($payload['mail_contact_email'] ?? null);
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new \InvalidArgumentException('Unverified pack contact address');
+        }
         $academic = self::academic($payload);
         $courses = $academic['courses'] ?? [];
         if (!is_array($courses) || !array_is_list($courses) || count($courses) > 100) {
@@ -524,6 +533,7 @@ final class OriginalPaymentMailTemplate
         }
         $courseHtml = '';
         $courseText = '';
+        $firstStart = '';
         if ($courses !== []) {
             $courseHtml = '<ul style="list-style:square;margin:0 0 20px 28px;padding:0;">';
             $lines = [];
@@ -532,12 +542,12 @@ final class OriginalPaymentMailTemplate
                     throw new \InvalidArgumentException('Invalid frozen pack course');
                 }
                 $name = self::plain($item['title'] ?? null);
-                if ($name === '') {
-                    throw new \InvalidArgumentException('Missing frozen pack course title');
-                }
+                if ($name === '') throw new \InvalidArgumentException('Missing frozen pack course title');
                 $period = self::period($item);
-                $datesText = $period === null ? '' :
-                    ' — del ' . $period[0] . ' al ' . $period[1];
+                $datesText = $period === null ? '' : ' — del ' . $period[0] . ' al ' . $period[1];
+                if ($firstStart === '' && is_string($item['start_date'] ?? null)) {
+                    $firstStart = $item['start_date'];
+                }
                 $courseHtml .= '<li style="margin-top:8px;line-height:24px;"><strong>'
                     . self::esc($name) . '</strong>'
                     . ($period === null ? '' : ' — del <strong>' . self::esc($period[0])
@@ -548,43 +558,78 @@ final class OriginalPaymentMailTemplate
             $courseHtml .= '</ul>';
             $courseText = implode("\n", $lines);
         }
+        // Only an immutable, exact-cents checkout balance can produce the
+        // original full/partial payment summary; never infer it from the cron.
+        $contractTotal = self::summaryCents((string) ($payload['contract_total'] ?? ''));
+        $paidAfter = self::summaryCents((string) ($payload['paid_after'] ?? ''));
+        $pending = self::summaryCents((string) ($payload['remaining_after'] ?? ''));
+        $balance = '';
+        if ($contractTotal !== null && $paidAfter !== null && $pending !== null
+            && $paidAfter >= 0 && $pending >= 0 && $paidAfter + $pending === $contractTotal) {
+            $balance = $pending > 0
+                ? 'A data d’aquest cobrament estan pagats '
+                    . self::displayMoney((string) $payload['paid_after']) . ' € del total del pack, que són '
+                    . self::displayMoney((string) $payload['contract_total']) . ' €. '
+                    . 'Pendent de pagar: ' . self::displayMoney((string) $payload['remaining_after']) . ' €.'
+                : 'A data d’aquest cobrament el pack està pagat en la seva totalitat.';
+        }
         $details = [
             'N. de comanda' => $order,
-            'Concepte' => 'Matrícula del pack ' . $title,
-            'Import' => $amount . ' €',
+            'Data i hora' => $paidAt === null ? '' : self::paymentTimeForReader($paidAt),
+            'Concepte' => ($payer === '' ? '' : $payer . ' | ') . $title,
+            'Correu electrònic' => $email,
+            'Import' => self::displayMoney($amount) . ' €',
             'Resultat' => 'Acceptat',
         ];
         $numberList = array_values(array_filter(array_map(self::plain(...), $visibleInvoices)));
-        if ($numberList !== []) $details['Factures relacionades'] = implode(', ', $numberList);
+        // The scoped recipient may have more than ten fiscal documents.
+        // Never build an unbounded header or claim that they were attached.
+        if ($numberList !== []) {
+            $details['Factures relacionades'] = count($numberList) > 10
+                ? 'Consulta de més de 10 factures pels canals fiscals autoritzats'
+                : implode(', ', $numberList);
+        }
+
+        // Preserve the original practical campus instructions. Dates are
+        // mentioned only if frozen and still in the future at bank confirmation.
+        $campusHtml = '<p>Els alumnes que:</p>'
+            . '<ul style="list-style:square;margin:0 0 20px 28px;padding:0;">'
+            . '<li style="margin-top:8px;line-height:24px;"><strong>Feu per primera vegada un curs amb nosaltres</strong>, '
+            . 'rebreu les indicacions amb el nom d’usuari i contrasenya per accedir al campus virtual.</li>'
+            . '<li style="margin-top:8px;line-height:24px;"><strong>Ja havíeu fet algun curs amb nosaltres</strong>, '
+            . 'heu d’utilitzar el nom i la contrasenya que ja teniu. '
+            . 'Si no els recordeu, els podeu recuperar '
+            . '<a href="https://www.prisma.cat/campus/login/forgot_password.php">aquí</a>.</li></ul>';
+        $campusText = 'Si és el teu primer curs, rebràs les indicacions d’accés al campus virtual. '
+            . 'Si ja has fet un curs, utilitza les teves credencials o recupera-les a '
+            . 'https://www.prisma.cat/campus/login/forgot_password.php.';
+        if ($paidAt !== null && $firstStart !== ''
+            && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $firstStart) === 1
+            && $firstStart > substr($paidAt, 0, 10)) {
+            $campusHtml .= '<p>Dos dies laborables abans de la data d’inici del primer curs '
+                . 'podràs entrar a l’aula per visualitzar el material de lectura. '
+                . 'Per accedir-hi, entra amb el teu usuari i contrasenya i ves a «Els meus cursos».</p>';
+            $campusText .= "\n\nDos dies laborables abans de l’inici del primer curs "
+                . 'podràs entrar a l’aula per visualitzar el material de lectura.';
+        }
+        $attached = ($payload['mail_invoice_attached'] ?? null) === true;
+        $invoiceHtml = $numberList === [] ? ''
+            : ($attached ? 'T’adjuntem les factures corresponents a aquest cobrament.'
+                : 'Les factures relacionades es poden consultar pels canals fiscals autoritzats.');
+        $invoiceText = $invoiceHtml;
+        $subject = 'Confirmació matrícula ' . $title . ' | ' . $order;
+        if ($paidAt !== null) $subject .= ' | ' . self::paymentDateForReader($paidAt);
         return self::build(
-            'Confirmació matrícula ' . $title . ' | ' . $order,
-            $recipientName,
-            'Hem rebut correctament el pagament de la matrícula del '
-                . '<em>pack</em> <strong style="color:#496baa">'
-                . self::esc($title) . '</strong>'
+            $subject, $recipientName,
+            'Hem rebut correctament el pagament de la matrícula del <em>pack</em> '
+                . '<strong style="color:#496baa">' . self::esc($title) . '</strong>'
                 . ($courses === [] ? '.' : ', que consta dels cursos següents:'),
             'Hem rebut correctament el pagament de la matrícula del pack «'
-                . $title . '»'
-                . ($courses === [] ? '.' : ', que consta dels cursos següents:'),
-            $details,
-            'Aquest rebut correspon al cobrament confirmat del pack. '
-                . 'Si has fraccionat el pagament, els imports pendents es gestionaran '
-                . 'segons les condicions de la matrícula.',
-            '<p>Per accedir als cursos del pack, utilitza les dades habituals '
-                . 'del <a href="https://campus.prisma.cat/">campus virtual</a>. '
-                . 'Si és la primera vegada que estudies amb nosaltres, rebràs '
-                . 'les indicacions d’accés corresponents.</p>',
-            'Per accedir als cursos del pack, utilitza les dades habituals '
-                . 'del campus virtual. Si és la primera vegada, rebràs '
-                . 'les indicacions d’accés corresponents.',
-            $numberList === [] ? '' : 'Les factures adjuntes corresponen exclusivament '
-                . 'als documents fiscals autoritzats per a aquest destinatari.',
-            $numberList === [] ? '' : 'Les factures adjuntes corresponen exclusivament '
-                . 'als documents fiscals autoritzats per a aquest destinatari.',
-            $courseHtml, $courseText
+                . $title . '»' . ($courses === [] ? '.' : ', que consta dels cursos següents:'),
+            $details, $balance, $campusHtml, $campusText,
+            $invoiceHtml, $invoiceText, $courseHtml, $courseText
         );
     }
-
 
     /** @return array{subject:string,html:string,text:string} */
     public static function group(array $payload, string $recipientName): array
@@ -593,6 +638,15 @@ final class OriginalPaymentMailTemplate
         $amount = self::plain($payload['receipt_amount'] ?? null);
         if ($order === '' || $amount === '') {
             throw new \InvalidArgumentException('Original group mail requires confirmed receipt fields');
+        }
+        $paidAt = self::paymentTimestamp($payload['payment_datetime'] ?? null);
+        $payer = self::plain($payload['mail_payer_document'] ?? null);
+        if ($payer !== '' && preg_match('/^[A-Z0-9.\/\- ]{3,30}$/iD', $payer) !== 1) {
+            throw new \InvalidArgumentException('Unverified group payer document');
+        }
+        $email = self::plain($payload['mail_contact_email'] ?? null);
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new \InvalidArgumentException('Unverified group contact');
         }
         $academic = self::academic($payload);
         $title = self::plain($academic['course_title'] ?? null);
@@ -612,23 +666,35 @@ final class OriginalPaymentMailTemplate
             ? 'Hem rebut correctament el pagament de la matrícula del grup.'
             : 'Hem rebut correctament el pagament de la matrícula del curs «'
                 . $title . '»' . $whenText . '.';
+        $numbers = $payload['mail_invoice_numbers'] ?? [];
+        if (!is_array($numbers) || !array_is_list($numbers)) {
+            throw new \InvalidArgumentException('Unverified group fiscal invoice list');
+        }
+        $numbers = array_values(array_filter(array_map(self::plain(...), $numbers)));
+        $invoiceSummary = count($numbers) > 10
+            ? 'Consulta de més de 10 factures pels canals fiscals autoritzats'
+            : implode(', ', $numbers);
         $details = [
             'N. de comanda' => $order,
-            'Concepte' => $title === '' ? 'Pagament de matrícula de grup'
-                : 'Matrícula del curs ' . $title . ' (grup)',
-            'Import' => $amount . ' €',
+            'Concepte' => ($payer === '' ? '' : $payer . ' | ') . ($title === '' ? 'Pagament de grup' : $title),
+            'Correu electrònic' => $email,
+            'Import' => self::displayMoney($amount) . ' €',
             'Resultat' => 'Acceptat',
+            'Data i hora' => $paidAt === null ? '' : self::paymentTimeForReader($paidAt),
         ];
+        if ($numbers !== []) $details['Factures relacionades'] = $invoiceSummary;
+        $subject = 'Confirmació matrícula ' . ($title === '' ? 'grup' : $title) . ' | ' . $order;
+        if ($paidAt !== null) $subject .= ' | ' . self::paymentDateForReader($paidAt);
+        $invoiceMessage = $numbers === [] ? ''
+            : (($payload['mail_invoice_attached'] ?? null) === true
+                ? 'T’adjuntem les factures corresponents al receptor fiscal confirmat.'
+                : 'Les factures es consulten pels canals fiscals autoritzats.');
         return self::build(
-            'Confirmació matrícula ' . ($title === '' ? 'grup' : $title) . ' | ' . $order,
-            $recipientName, $introHtml, $introText,
-            $details,
-            'Aquest missatge confirma el cobrament registrat, però no acredita '
-                . 'necessàriament la liquidació de tot el deute del grup.',
-            '<p>Les factures individuals dels participants es mantenen '
-                . 'disponibles únicament als canals fiscals autoritzats.</p>',
-            'Les factures individuals dels participants es consulten '
-                . 'únicament als canals fiscals autoritzats.',
+            $subject, $recipientName, $introHtml, $introText, $details,
+            'Aquest missatge confirma el cobrament registrat, però no acredita necessàriament '
+                . 'la liquidació de tot el deute del grup.',
+            '<p>' . self::esc($invoiceMessage === '' ? 'Per consultar les dades fiscals dels participants, utilitza els canals autoritzats.' : $invoiceMessage) . '</p>',
+            $invoiceMessage === '' ? 'Les dades fiscals dels participants són accessibles només als canals autoritzats.' : $invoiceMessage,
             '', ''
         );
     }

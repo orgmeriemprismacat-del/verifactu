@@ -80,27 +80,67 @@ try {
     foreach ($results as $result) {
         $status = is_array($result) ? ($result['status'] ?? null) : null;
         if ($status === 'SENT' && ($result['sent'] ?? null) === true) {
-            $sent++;
-            if (($result['archive_copy_with_smtp'] ?? null) === true) {
-                $archiveCopies++;
-            }
+            ++$sent;
+            if (($result['archive_copy_with_smtp'] ?? null) === true) ++$archiveCopies;
         } elseif (in_array($status, ['WAIT_DOCUMENT', 'NOT_DUE', 'WAIT_AEAT'], true)
             && ($result['sent'] ?? null) === false) {
-            $waiting++;
+            ++$waiting;
         } else {
-            // Unexpected, pre-SMTP and ambiguous outcomes MUST be visible as
-            // review, never silently counted as an accepted SMTP message.
-            $review++;
+            ++$review;
         }
     }
+
+    // A selected=0 report is not proof that no notifications exist. A
+    // document-waiting PENDING row can have NEXT_ATTEMPT_AT in the future;
+    // expose that safely, and never conceal a FAILED/SENDING ambiguity.
+    $codes = \Prisma\Sif\Service\PrivatePaymentNotificationWorker::PAYMENT_RECEIPT_CODES;
+    $safeSqlCodes = implode(', ', array_map(
+        static fn (string $code): string => "'" . $code . "'", $codes
+    ));
+    $sql = "SELECT STATUS, COUNT(*) AS TOTAL,
+                   SUM(CASE WHEN STATUS = 'PENDING' AND NEXT_ATTEMPT_AT > ? THEN 1 ELSE 0 END) AS DEFERRED
+              FROM notification_outbox
+             WHERE TEMPLATE_CODE IN (" . $safeSqlCodes . ")
+               AND STATUS IN ('PENDING', 'SENDING', 'FAILED')
+             GROUP BY STATUS";
+    $statusQuery = $sif->prepare($sql);
+    $nowMadrid = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))
+        ->format('Y-m-d H:i:s.u');
+    if (!$statusQuery instanceof \PDOStatement || !$statusQuery->execute([$nowMadrid])) {
+        throw new \RuntimeException('Receipt mail backlog cannot be inspected');
+    }
+    $backlog = ['pending' => 0, 'deferred' => 0, 'inflight' => 0, 'failed_existing' => 0];
+    $rows = $statusQuery->fetchAll(\PDO::FETCH_ASSOC);
+    if (!is_array($rows) || !in_array($statusQuery->errorCode(), ['00000', '02000'], true)) {
+        throw new \RuntimeException('Receipt mail backlog fetch failed');
+    }
+    foreach ($rows as $row) {
+        $total = (int) ($row['TOTAL'] ?? 0);
+        if ($total < 0) throw new \RuntimeException('Invalid receipt mail backlog result');
+        switch ($row['STATUS'] ?? '') {
+            case 'PENDING':
+                $backlog['pending'] += $total;
+                $backlog['deferred'] += (int) ($row['DEFERRED'] ?? 0);
+                break;
+            case 'SENDING': $backlog['inflight'] += $total; break;
+            case 'FAILED': $backlog['failed_existing'] += $total; break;
+        }
+    }
+    $review += $backlog['inflight'] + $backlog['failed_existing'];
+    $status = $review !== 0 ? 'BATCH_REVIEW'
+        : ($backlog['pending'] > 0 && $sent === 0 ? 'BATCH_DEFERRED' : 'BATCH_COMPLETED');
     echo json_encode([
         'ok' => $review === 0,
-        'status' => $review === 0 ? 'BATCH_COMPLETED' : 'BATCH_REVIEW',
+        'status' => $status,
         'selected' => count($results),
         'processed' => $sent,
         'archive_copies' => $archiveCopies,
         'failed' => $review,
         'not_sent' => $waiting,
+        'pending' => $backlog['pending'],
+        'deferred' => $backlog['deferred'],
+        'inflight' => $backlog['inflight'],
+        'failed_existing' => $backlog['failed_existing'],
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit($review === 0 ? 0 : 1);
 } catch (\Throwable) {

@@ -127,9 +127,13 @@ final class PackPaymentNotificationService
         if ($mailDetails !== []) {
             $message['payload']['mail_details'] = $mailDetails;
         }
-        return $this->outbox->enqueue(
+        $buyerNotice = $this->outbox->enqueue(
             $db, OriginalPaymentMailSnapshot::preserveLegacyPayload($db, $this->outbox, $message)
         );
+        (new ConfirmedPaymentExtraMail())->enqueueSafely(
+            $db, 'PACK', $dsOrder, $snapshot, $settled, false
+        );
+        return $buyerNotice;
     }
 
     private function cents(string $amount): int

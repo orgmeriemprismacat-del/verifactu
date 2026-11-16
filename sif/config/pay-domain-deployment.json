@@ -1273,6 +1273,7 @@
     "src/Service/RecipientScopedPaymentRuntimePolicy.php",
     "src/Service/RecipientScopedReceiptContract.php",
     "src/Service/RecipientScopedReceiptEvidence.php",
+    "src/Service/ConfirmedPaymentExtraMail.php",
     "src/Service/RecipientScopedReceiptMailComposer.php",
     "src/Service/RecipientScopedReceiptNotificationService.php",
     "src/Service/RecipientScopedReceiptRoutePlanner.php",

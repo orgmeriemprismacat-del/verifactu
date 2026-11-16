@@ -38,6 +38,7 @@ $files = [
     'run-uc058-aeat-mail-clock-diagnostic-contract-no-db.php',
     'run-uc058-aeat-accepted-with-errors-mail-no-db.php',
     'run-uc058-original-payment-resguard-no-db.php',
+    'run-uc058-positive-pack-group-original-mail-no-db.php',
     'run-uc058-original-corporate-signature-no-db.php',
     'run-uc058-original-mail-details-no-db.php',
     'run-uc058-original-course-full-template-no-db.php',

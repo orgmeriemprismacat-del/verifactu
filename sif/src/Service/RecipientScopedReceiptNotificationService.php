@@ -49,7 +49,14 @@ final class RecipientScopedReceiptNotificationService
         ], $scope['invoice_allocations']);
         usort($candidate, static fn (array $a, array $b): int => strcmp((string) ($a['uuid_factura'] ?? ''), (string) ($b['uuid_factura'] ?? '')));
         if ($candidate !== $actual) throw SifException::conflict('Recipient outbox settlement allocations differ from stored receipt');
-        return $this->outbox->enqueue($db, self::message($scope));
+        $fiscalNotice = $this->outbox->enqueue($db, self::message($scope));
+        // Restore the original WEB buyer / Gestió / conditional Secretaria
+        // notices only on a NEW committed receipt. Each uses its own outbox
+        // identity; the fiscal notification and PDF owner never change.
+        (new ConfirmedPaymentExtraMail())->enqueueSafely(
+            $db, (string) $scope['source_type'], $dsOrder, $snapshot, $settled, true
+        );
+        return $fiscalNotice;
     }
 
     public static function message(array $scope): array

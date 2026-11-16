@@ -61,9 +61,13 @@ final class GroupPaymentNotificationService
         }
 
         $message = self::buildMessage($dsOrder, $snapshot, $settled, $payment, $invoices);
-        return $this->outbox->enqueue(
+        $buyerNotice = $this->outbox->enqueue(
             $db, OriginalPaymentMailSnapshot::preserveLegacyPayload($db, $this->outbox, $message)
         );
+        (new ConfirmedPaymentExtraMail())->enqueueSafely(
+            $db, 'GRUP', $dsOrder, $snapshot, $settled, false
+        );
+        return $buyerNotice;
     }
 
     /**
