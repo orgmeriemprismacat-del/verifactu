@@ -50,8 +50,14 @@ $grouped = $read($root . '/web/app/PagamentGrupAutomatic.php');
 $edition = $read($root . '/web/app/EdicioPack.php');
 $course = $read($root . '/web/app/Curs.php');
 
-$check(str_contains($grouped, 'new EdicioPack('),
-    'PACK keeps its existing edition representation');
+$check(!str_contains($grouped, 'new EdicioPack('),
+    'PACK payment view no longer constructs legacy EdicioPack/Curs catalog objects');
+$check(str_contains($grouped, 'renderPackEnrolledEdition($this->edicions[$i])'),
+    'PACK renders enrolled edition from its immutable read-only snapshot');
+$check(str_contains($grouped, '$stmtInfoCurs->num_rows !== 1'),
+    'PACK refuses ambiguous or absent edition catalog rows');
+$check(str_contains($grouped, '$stmtInfoCurs->free_result()'),
+    'PACK result is freed before reusing its prepared statement');
 $check(!str_contains($grouped, '$this->edicions[$cnt]->setInfo();'),
     'PACK checkout no longer calls the fragile legacy Info loader');
 $check(str_contains($grouped, 'self::assertDisplayBalance($totalPag, $pagament)'),

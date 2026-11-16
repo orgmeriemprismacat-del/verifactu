@@ -18,6 +18,22 @@ include PrismaWebLayout::path('Numero.php');
 include PrismaWebLayout::path('Edicio.php');
 include PrismaWebLayout::path('PagamentGrupAutomatic.php');
 
+// DEV-only content fingerprints identify which private checkout PHP actually
+// runs; GitHub main and an FTP deployment are not the same thing. Never expose
+// filesystem paths or secrets and never use these fingerprints for authorization.
+if ((string) getenv('SIF_ENV') === 'development') {
+    foreach ([
+        'PagamentGrupAutomatic.php' => 'X-Prisma-Pay-Renderer-SHA',
+        'Curs.php' => 'X-Prisma-Pay-Curs-SHA',
+    ] as $logical => $headerName) {
+        $sourceFile = PrismaWebLayout::path($logical);
+        $sourceSha = is_file($sourceFile) ? hash_file('sha256', $sourceFile) : false;
+        if (is_string($sourceSha) && preg_match('/^[a-f0-9]{64}$/D', $sourceSha) === 1) {
+            header($headerName . ': ' . substr($sourceSha, 0, 12));
+        }
+    }
+}
+
 // Only stable phase names may reach the private log. Never record a bearer,
  // IDPAG, customer identity, credentials, request path, query or SQL text.
 $groupPaymentStage = 'ACCESS_TOKEN';
@@ -107,6 +123,20 @@ catch(Throwable $e) {
         'PACK_VIEW_SCOPE_QUERY_UNAVAILABLE' => 'PACK_SCOPE_QUERY_FAILED',
         'PACK_VIEW_SCOPE_NOT_FOUND' => 'PACK_SCOPE_NOT_FOUND',
         'PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE' => 'PACK_MEMBERS_QUERY_FAILED',
+        'PACK_CHECKOUT_ID_INVALID' => 'PACK_CHECKOUT_ID_INVALID',
+        'SIF_UC015_PACK_CHECKOUT_HMAC_SECRET_NOT_CONFIGURED' => 'PACK_CHECKOUT_SECRET_MISSING',
+        'PAY_URL_ENVIRONMENT_NOT_CONFIGURED' => 'PAY_URL_ENVIRONMENT_MISSING',
+        'WEB_URL_ENVIRONMENT_NOT_CONFIGURED' => 'WEB_URL_ENVIRONMENT_MISSING',
+        'PACK_VIEW_INFO_QUERY_UNAVAILABLE' => 'PACK_INFO_QUERY_FAILED',
+        'PACK_VIEW_INFO_NOT_FOUND' => 'PACK_INFO_NOT_FOUND',
+        'PACK_VIEW_REFERENCE_MALFORMED' => 'PACK_REFERENCE_MALFORMED',
+        'PACK_VIEW_REFERENCE_CONFLICT' => 'PACK_REFERENCE_CONFLICT',
+        'PACK_VIEW_REFERENCE_NOT_FOUND' => 'PACK_REFERENCE_NOT_FOUND',
+        'PACK_VIEW_EDITION_INFO_UNAVAILABLE' => 'PACK_EDITION_INFO_FAILED',
+        'PACK_VIEW_EDITION_NOT_FOUND' => 'PACK_EDITION_NOT_FOUND',
+        'PACK_VIEW_EDITION_AMBIGUOUS' => 'PACK_EDITION_AMBIGUOUS',
+        'PACK_VIEW_EDITION_METADATA_INVALID' => 'PACK_EDITION_METADATA_INVALID',
+        'PACK_VIEW_MEMBERS_NOT_FOUND' => 'PACK_MEMBERS_NOT_FOUND',
         'GROUPED_VIEW_BALANCE_UNAVAILABLE' => 'GROUP_BALANCE_INVALID',
     ];
     $reason = $known[$e->getMessage()] ?? 'UNCLASSIFIED';

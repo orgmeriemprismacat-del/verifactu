@@ -15,7 +15,7 @@
     },
     {
       "path": "PagamentGrupAutomatic.php",
-      "sha256": "f15a809c4808d190bda47d50cba0100885b9a33ea58922462db312cc1641f1b5"
+      "sha256": "c3847022b6ddde854fc611aee5775d34374fce998e929bcb9b9a65389d9ac199"
     },
     {
       "path": "PagamentRegalAutomatic.php",
@@ -91,7 +91,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
-      "sha256": "f518046c144881252d9a1418711311c55e47f2622d0975a3af0ded02987aea6b"
+      "sha256": "ab535bee20c4e5cfa1fb56337ec0e1d57eac7eee4ad09e56c67aa2fc907fc906"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
@@ -99,7 +99,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
-      "sha256": "76ae7d6ca69db41cc23ea98133d9437c5a412de6d94cecc882f3f5655068c348"
+      "sha256": "42fbe3259f4b32ae97c3232ef80944ece99cc0f42c70e8871669fa49839957f8"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
