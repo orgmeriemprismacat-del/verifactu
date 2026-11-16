@@ -66,6 +66,10 @@ check(identity.includes("WHERE IDPAG=? ORDER BY ID ASC LIMIT 2001"),
       'all members, no arbitrary participant');
 check(identity.includes("$minMembers = $source === 'PACK' ? 2 : 1"),
       'PACK minimum two, GRUP existing minimum one');
+check(!identity.includes(String.raw`\\RuntimeException`),
+      'PHP namespace separator is not accidentally doubled');
+check(identity.includes('INSC CURS') && !identity.includes(String.raw`\\` + '`INSC CURS`'),
+      'active enrollment SQL uses valid identifier quoting');
 check(identity.includes('PAYMENT_OTP_CONTACT_REVOKED'),
       'no fallback after secretary revocation');
 check(identity.includes('scope_hash')&&service.includes('SCOPE_SHA256'),
