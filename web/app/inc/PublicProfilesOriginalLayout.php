@@ -469,8 +469,8 @@ final class PublicProfilesOriginalLayout
                 '<link rel="stylesheet" href="/css1619773569/estructura.min.css">' .
                 '<link rel="stylesheet" href="/css1619773569/pagina.min.css">' .
                 '<link rel="stylesheet" href="/css1619773569/perfils.min.css?ver=7.1">' .
-                '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=1">' .
-                '<script defer src="/js1619773569/prisma-resum.js?ver=4"></script>' .
+                '<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=5">' .
+                '<script defer src="/js1619773569/prisma-resum.js?ver=6"></script>' .
                 '<script defer src="/js1619773569/prisma-perfils.js?ver=2"></script>' .
                 '</head><body class="index"><header><nav>PrisMa</nav></header>' .
                 '<main id="contingut_perfils" class="prisma-container">' . $content . '</main>' .
