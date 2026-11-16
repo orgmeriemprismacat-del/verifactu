@@ -15,7 +15,7 @@
     },
     {
       "path": "PagamentGrupAutomatic.php",
-      "sha256": "0aba4092c8feb59422dfb4289215abdddd2400656c9f6aed8087df446d4d9570"
+      "sha256": "788d740074eddcb1a5bba307aececfb894caa062b838a10aad2398e284cceb74"
     },
     {
       "path": "PagamentRegalAutomatic.php",
@@ -47,7 +47,7 @@
     },
     {
       "path": "ajax/enviarInscripcioPack.php",
-      "sha256": "4372f8692c9cbbfb3602f820f0b606a2186c30f292486fe564c8d0b631c1ba6d"
+      "sha256": "5e4d5a3946d25a3124437586826401d5f028881408f6305b443f9edaa01c56a6"
     },
     {
       "path": "ajax/enviarInscripcioTaller.php",
@@ -3315,7 +3315,7 @@
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php",
-      "sha256": "e020b336282e910b335f2482d04db3fd00e0c5849f22f50f037b80313665f207"
+      "sha256": "aa6171a34c752064abf19b63697f5b40106d8adaaae02a45937f84d9ce3575c7"
     },
     {
       "path": "templates/dades/requadreDadesCurs_DescompteGrup.php",
