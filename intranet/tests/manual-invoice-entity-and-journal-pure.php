@@ -61,6 +61,9 @@ expectReject(static function()use(&$session,$actor,$id,$hash,$fingerprint){
     ManualInvoiceIssueSessionJournal::preview($session,$actor,$id,$hash,$fingerprint);
 },'reject re-arming after dispatch');
 ManualInvoiceIssueSessionJournal::statusAllowed($session,$actor,$id);
+ManualInvoiceIssueSessionJournal::markCompleted($session,$actor,$id);
+expectReject(static fn()=>ManualInvoiceIssueSessionJournal::ready(
+    $session,$actor,$id,$hash),'completed cannot be replayed');
 expectReject(static fn()=>ManualInvoiceIssueSessionJournal::statusAllowed(
     $session,'another',$id),'reject other actor status');
 echo "Manual invoice entity and fiscal session journal: PASS\n";

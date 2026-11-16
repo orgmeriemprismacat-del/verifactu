@@ -60,6 +60,22 @@ final class ManualInvoiceIssueSessionJournal
         return $fingerprint;
     }
 
+    /**
+     * A confirmed SIF F1 may be followed by a NEW manual invoice in the
+     * same Intranet session. Only SIF ISSUED acknowledgement may retire the
+     * original DISPATCHED reservation; an unknown result never does.
+     */
+    public static function markCompleted(array &$session,string $actor,string $commandId): void
+    {
+        $entry=$session[self::KEY]??null;
+        if(!is_array($entry) || ($entry['actor']??null)!==$actor
+            || ($entry['command_id']??null)!==$commandId
+            || ($entry['state']??null)!=='DISPATCHED') {
+            throw new RuntimeException('No es pot completar una comanda no enviada',409);
+        }
+        $session[self::KEY]['state']='COMPLETED';
+    }
+
     public static function statusAllowed(array $session,string $actor,string $commandId): void
     {
         $entry=$session[self::KEY]??null;

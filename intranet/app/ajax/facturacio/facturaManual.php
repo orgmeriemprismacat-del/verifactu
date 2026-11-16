@@ -153,6 +153,19 @@ try {
             || !is_string($result['num_visible']??null)) {
             throw new RuntimeException('ACK fiscal incert: consultar el SIF amb la mateixa comanda',503);
         }
+        // The session was explicitly released before HMAC dispatch.
+        // Reopen only AFTER a confirmed SIF ACK. A failure here must not
+        // convert an already issued F1+CHARGE into an error/retry.
+        try {
+            if(session_status()===PHP_SESSION_NONE && session_start()) {
+                ManualInvoiceIssueSessionJournal::markCompleted(
+                    $_SESSION,(string)$identity['actor_id'],$commandId
+                );
+                session_write_close();
+            }
+        } catch(Throwable $ignored) {
+            error_log('INTRA_MANUAL_INVOICE_POSTISSUE_SESSION_COMPLETION_UNAVAILABLE');
+        }
         $response=[
             'ok'=>true,'status'=>'SIF_MANUAL_INVOICE_ISSUED',
             'uuid_factura'=>$result['uuid_factura'],
@@ -182,6 +195,11 @@ try {
             || ($result['ok']??null)!==true
             || !in_array($result['status']??null,['ISSUED','NOT_ISSUED'],true)) {
             throw new RuntimeException('No es pot conciliar la comanda SIF',503);
+        }
+        if($result['status']==='ISSUED') {
+            ManualInvoiceIssueSessionJournal::markCompleted(
+                $_SESSION,(string)$identity['actor_id'],$commandId
+            );
         }
         $response=['ok'=>true,'status'=>$result['status'],
             'can_repeat_issue'=>false,'command_id'=>$commandId,
