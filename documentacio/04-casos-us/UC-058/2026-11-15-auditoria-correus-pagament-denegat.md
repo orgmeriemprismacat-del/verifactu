@@ -95,6 +95,16 @@ La data/hora de la prova només surt si procedeix dels paràmetres de notificaci
 
 Regressions incorporades: `run-uc058-denied-original-mail-no-db.php`, `run-uc058-course-legacy-notice-composer-no-db.php` i `run-uc058-denied-worker-contract-no-db.php`, incloses al gate `run-uc058-implementation-offline.php`. Proves al servidor, entrega SMTP, desplegament FTP i acceptació visual a un client de correu **PENDENTS**. [Decisió](../../../00-control/01-governanca/DEC-UC058-CORREU-DENEGAT-PARITAT-ORIGINAL-2026-11-16-01.md).
 
+## 16/11/2026 — Complement original aprovat: IBAN i enllaç real de reintent
+
+La responsable ha revocat expressament la limitació anterior: l'assumpte no pot contenir exemples sintètics; s'ha de construir de les dades comercials originals congelades, amb el patró `Pagament denegat - <CURS real> - <DS_ORDER>` (CURS/GRUP). El `$codiCurs` del procés PACK original no estava inicialitzat; no es fabrica cap identificador en substitució.
+
+La secció de transferència es recupera directament de les plantilles PAY existents `private/checkout-release/templates/dades/pagaments/missatgeTextManeresPagar{,2}.php`: **dos IBAN originals, noms dels beneficiaris, codi/mes o IDPAG del concepte i avís sobre la coincidència del beneficiari**. No crear una còpia divergents dels IBAN dins el servei SIF.
+
+La URL per reprendre el pagament no és una recomanació textual: `RedsysDeniedPaymentRetryLink` en reconstrueix una després de validar la titularitat, saldo i revocacions a SIF i WEB, amb `keyEncriptar` original vigent. CURS: `https://pay-dev.prisma.cat/pagament/#<token AES/HMAC>`; PACK i GRUP: `https://pay-dev.prisma.cat/pagaments/#gp2.<token amb caducitat>`, utilitzant les classes actuals del checkout. Es reutilitza la mateixa URL dins el lot de correus d'una ordre i es manté estable en la doble comprovació pre/post claim; no es registra el token en DB ni logs.
+
+**Limitacions de prova:** els comptes són literalment els de les plantilles originals; no s'ha confirmat la vigència bancària en aquesta revisió. Cap execució real del browser PAY-DEV, PDO MySQL8/SMTP o crons s'ha acreditat. [Decisió i abast](../../../00-control/01-governanca/DEC-UC058-KO-ASSUMPTE-IBANS-REINTENT-2026-11-16-02.md).
+
 ## Criteri de tancament
 
 - Un refús bancari final i signat de CURS, PACK o GRUP, sense CHARGE/factura: tres avisos únics per DS_ORDER (comprador o responsable, Gestió i Resguard), QA `SENT` i prova de recepció.

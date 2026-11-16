@@ -13,7 +13,7 @@ use Prisma\Sif\Exception\SifException;
 final class RedsysDeniedPaymentNoticeComposer
 {
     /** @return array{ready:bool,to:string,subject:string,text:string,html:string,attachments:array} */
-    public function prepare(\PDO $sif, array $row): array
+    public function prepare(\PDO $sif, array $row, ?\PDO $legacy = null): array
     {
         if (!in_array($row['STATUS'] ?? null, ['PENDING','SENDING'], true)
             || ($row['UUID_FACTURA'] ?? null) !== null
@@ -68,6 +68,11 @@ final class RedsysDeniedPaymentNoticeComposer
             )) {
             throw SifException::conflict('Denied-payment original recipient hash mismatch');
         }
+        $retryUrl = $legacy !== null
+            ? (new RedsysDeniedPaymentRetryLink())->issue(
+                $sif, $legacy, $bank, $snapshot,
+                (string) ($row['UUID_NOTIFICATION'] ?? '')
+            ) : null;
         $rendered = OriginalPaymentMailTemplate::denied(
             $type,
             $snapshot,
@@ -75,7 +80,8 @@ final class RedsysDeniedPaymentNoticeComposer
             (string) $bank['EXPECTED_AMOUNT'],
             (string) $bank['RESPONSE_CODE'],
             (string) $recipient['type'],
-            RedsysDeniedPaymentNoticePolicy::bankDateTime($bank)
+            RedsysDeniedPaymentNoticePolicy::bankDateTime($bank),
+            $retryUrl
         );
         return [
             'ready' => true,

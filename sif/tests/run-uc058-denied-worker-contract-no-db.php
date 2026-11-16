@@ -103,8 +103,26 @@ $check(
     && !str_contains($sources['composer'], "'Pagament denegat - ' . $type"),
     'all denied templates use original signature, subject and redirect banner'
 );
+$retry = (string) file_get_contents($root . '/src/Service/RedsysDeniedPaymentRetryLink.php');
+$manifest = json_decode((string) file_get_contents($root . '/config/pay-domain-deployment.json'), true);
+$check(str_contains($sources['composer'], 'RedsysDeniedPaymentRetryLink')
+    && str_contains($sources['course_composer'], 'RedsysDeniedPaymentRetryLink')
+    && str_contains($sources['routing'], '$legacy')
+    && str_contains($retry, 'CoursePaymentContinuationLink::url')
+    && str_contains($retry, 'GroupedPaymentAccessToken::encode')
+    && str_contains($retry, 'GroupedPaymentTokenPolicy::expiryForSeconds')
+    && str_contains($retry, 'PaymentLinkSourceBlockGuard')
+    && str_contains($retry, 'GroupSchoolPayerTakeoverGuard')
+    && in_array('src/Service/RedsysDeniedPaymentRetryLink.php', $manifest['sifFiles'] ?? [], true),
+    'all denied recipients use a real PAY retry URL, with original key, guards and FTP manifest');
+$check(str_contains($original, 'missatgeTextManeresPagar.php')
+    && str_contains($original, 'missatgeTextManeresPagar2.php')
+    && str_contains($original, "'[URL_PAGAMENT]'")
+    && str_contains($original, "'Pagament denegat - '")
+    && !str_contains($original, '"C101"'),
+    'original account templates, course source code and payment URL are restored without examples');
 $check(!str_contains($sources['composer'], 'addStringAttachment')
     && !str_contains($sources['composer'], 'InvoiceService')
     && !str_contains($sources['planner'], 'registerPayment('),
     'negative mail has no fiscal PDFs, invoicing or payment creation');
-echo "UC058 one denied-mail worker: {$checks}/13 structural checks PASS (no DB/SMTP)\n";
+echo "UC058 one denied-mail worker: {$checks}/15 structural checks PASS (no DB/SMTP)\n";

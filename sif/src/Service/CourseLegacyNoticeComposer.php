@@ -14,7 +14,7 @@ use Prisma\Sif\Exception\SifException;
 final class CourseLegacyNoticeComposer
 {
     /** @return array{ready:bool,to:string,subject:string,text:string,html:string,attachments:array} */
-    public function prepare(\PDO $sif, array $row): array
+    public function prepare(\PDO $sif, array $row, ?\PDO $legacy = null): array
     {
         if (($row['STATUS'] ?? null) !== 'PENDING' && ($row['STATUS'] ?? null) !== 'SENDING') {
             throw SifException::conflict('Legacy internal notice is not pending/sending');
@@ -50,6 +50,11 @@ final class CourseLegacyNoticeComposer
         }
 
         if ($event === 'DENIED') {
+            $retryUrl = $legacy !== null
+                ? (new RedsysDeniedPaymentRetryLink())->issue(
+                    $sif, $legacy, $info['bank'],
+                    $info['snapshot'], (string) ($row['UUID_NOTIFICATION'] ?? '')
+                ) : null;
             $rendered = OriginalPaymentMailTemplate::denied(
                 'CURS',
                 $info['snapshot'],
@@ -57,7 +62,8 @@ final class CourseLegacyNoticeComposer
                 (string) $info['amount'],
                 (string) $info['response'],
                 $recipient['type'],
-                $info['bank_datetime']
+                $info['bank_datetime'],
+                $retryUrl
             );
             return [
                 'ready' => true,
@@ -210,6 +216,7 @@ final class CourseLegacyNoticeComposer
             'amount' => $snapshot['payment']['amount'] ?? null,
             'response' => $bank['RESPONSE_CODE'] ?? null,
             'bank_datetime' => RedsysDeniedPaymentNoticePolicy::bankDateTime($bank),
+            'bank' => $bank,
         ];
     }
 

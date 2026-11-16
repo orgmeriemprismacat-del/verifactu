@@ -29,6 +29,7 @@ $files = [
     'run-uc058-denied-payment-policy-no-db.php',
     'run-uc058-denied-worker-contract-no-db.php',
     'run-uc058-denied-original-mail-no-db.php',
+    'run-uc058-denied-retry-link-no-db.php',
     'run-uc058-course-legacy-inspector-signed-denial-no-db.php',
     'run-uc058-course-legacy-smtp-gate-no-db.php',
     'run-uc058-course-legacy-preflight-static-no-db.php',
