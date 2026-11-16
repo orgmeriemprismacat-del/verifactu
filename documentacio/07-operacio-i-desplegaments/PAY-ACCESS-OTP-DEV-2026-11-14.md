@@ -162,3 +162,13 @@ Rollback preferent del nou mòdul: **desactivar només el flag OTP**, conservar 
 Criteri GO DEV: DDL/columnes/grants concordants + secret i SMTP QA + 403 sense grant + dades fiscals només amb grant + flux centre i revocació + fraccions i Redsys sense duplicats + cookies 431 + fitxers reals FTP i proves de la [matriu UC-1764](../04-casos-us/UC-1764/02-matriu-proves-i-traçabilitat-2026-11-14.md). Un **GO PRE/PROD** requereix un projecte posterior; el codi actual conté explícitament la restricció `SIF_ENV=development`.
 
 **Referències:** [Contracte API](../03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md) · [Diccionari](../05-bases-de-dades/PAYMENT-ACCESS-OTP-UC1764-2026-11-14.md) · [Decisió](../../00-control/01-governanca/DEC-PAY-ACCESS-OTP-2026-11-14-01.md).
+
+## 5 quater. Botó «Sol·licita codi d'accés» sense resposta (16/11/2026)
+
+**Símptoma:** a la confirmació de CURS, el botó no mostra cap missatge ni el formulari del codi. Sense la consola ni Network de DEV no es pot afirmar si l'origen és un JavaScript antic o una excepció del client.
+
+**Canvi acotat:** les dues pantalles CURS associen el clic per delegació al contenidor AJAX i no validen l'import en sol·licitar un codi OTP. L'import es continua comprovant en clicar «Pagar» i al servidor PAY/SIF. Si manca el token, s'explica l'error sense intentar cap acció fiscal. La versió JS incorpora un identificador de cache nou, i les còpies privades PAY i els SHA-256 del manifest es mantenen sincronitzats.
+
+**Verificació al navegador:** el botó ha de mostrar immediatament «Estem preparant el codi d’accés» i iniciar un únic POST a /sollicitarCodiPagament/ sobre PAY-DEV. Si no hi ha petició de xarxa, comprovar que PAY serveix la versió nova del JS i el HTML del fragment; comprovar possibles excepcions de la consola. Si hi ha HTTP 503, utilitzar només la referència opaca X-Prisma-Payment-Access-Trace i l'entrada privada UC1764_OTP_FAILED, sense compartir ni registrar codis, cookies o tokens.
+
+**Proves i desplegament:** el contracte web/tests/uc1764_otp_request_ui_contract_no_db.cjs comprova la vinculació delegada, el no prevalidar l'import i el cache busting. La lectura de fonts no acredita cap execució SMTP/HTTP/MySQL/FTP a DEV ni cap desplegament. No repetir matrícules, obrir fiscalitat sense OTP ni desactivar el control.

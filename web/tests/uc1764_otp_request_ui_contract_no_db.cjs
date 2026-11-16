@@ -42,6 +42,21 @@ for (const item of [
     'UI and actual user action are locked until verified: ' + jsName);
   check(js.includes('X-Prisma-Payment-Access-Trace')
     && js.includes('Referència tècnica: '), 'safe support reference shown on AJAX failure');
+  const requestStart = js.indexOf(".on('click.uc1764Otp', '#prisma-pay-request-code'");
+  const verifyStart = js.indexOf("verifyButton.on('click'", requestStart);
+  check(requestStart > 0 && verifyStart > requestStart,
+    'delegated OTP click on dynamically loaded AJAX fragment: ' + jsName);
+  const requestHandler = js.slice(requestStart, verifyStart);
+  check(requestHandler.includes('event.preventDefault();')
+    && requestHandler.includes('sendingCode = true;')
+    && requestHandler.includes("postOtp('/sollicitarCodiPagament/'")
+    && !requestHandler.includes('validarImport('),
+    'OTP is requested without requiring amount validation: ' + jsName);
+  check(requestHandler.includes('otpToken.trim()')
+    && requestHandler.includes('suport.informatic@prisma.cat'),
+    'visible user feedback when token is missing: ' + jsName);
+  check(page.includes('uc1764-request-click-20261116'),
+    'script cache revision loaded after deployment: ' + pageName);
   new vm.Script(js, {filename:jsName});
   check(read('sif/private/checkout-release/js1619773569/' + jsName) === js
     && read('sif/private/checkout-release/' + pageName) === page,
