@@ -24,6 +24,21 @@ final class ManualInvoiceEntitySnapshot
         return hash('sha256', $json);
     }
 
+    public static function canonicalBilling(array $legacy, array $fiscal): array
+    {
+        return [
+            'name'=>(string)($legacy['RAO'] ?? ''),
+            'nif'=>(string)($legacy['CIF'] ?? ''),
+            'address'=>(string)($legacy['ADRECA'] ?? ''),
+            'cp'=>(string)($legacy['CP'] ?? ''),
+            'city'=>(string)($legacy['POBLACIO'] ?? ''),
+            'province'=>(string)($fiscal['PROVINCIA'] ?? ''),
+            'country'=>(string)($fiscal['PAIS'] ?? 'ES'),
+            'id_type'=>(string)($fiscal['IDENT_TIPUS'] ?? 'NIF'),
+            'id_country'=>(string)($fiscal['IDENT_PAIS'] ?? ''),
+        ];
+    }
+
     /**
      * Only NIF/CIF Spanish parties can be permanently saved to this legacy
      * table (CIF varchar(9)); foreign IDOtro remains a draft pending
