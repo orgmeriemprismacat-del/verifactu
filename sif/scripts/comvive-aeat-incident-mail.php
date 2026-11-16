@@ -100,17 +100,26 @@ try {
     $db = \Prisma\Sif\Database\ConnectionFactory::make($config);
     $phase = 'SMTP_TRANSPORT';
     $transport = $dryRun ? null : new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
+    // Diagnose each dependency separately. A partial FTP upload must be
+    // distinguishable from an invalid SMTP configuration or SQL failure.
+    // No mail is queued or sent during any of these checks.
+    $phase = 'INCIDENT_NOTIFIER_CLASS';
+    if (!class_exists(\Prisma\Sif\Service\AeatIncidentMailNotifier::class)) {
+        $phase = is_file($root . '/src/Service/AeatIncidentMailNotifier.php')
+            ? 'INCIDENT_NOTIFIER_CLASS_LOAD' : 'INCIDENT_NOTIFIER_FILE_MISSING';
+        throw new \RuntimeException('AEAT incident notifier dependency unavailable');
+    }
+    $phase = 'OUTBOX_REPOSITORY_SETUP';
+    $outbox = new \Prisma\Sif\Repository\NotificationOutboxRepository(
+        new \Prisma\Sif\Domain\UuidGenerator()
+    );
+    $phase = 'DELIVERY_SERVICE_SETUP';
+    $delivery = new \Prisma\Sif\Service\NotificationOutboxDeliveryService(
+        new \Prisma\Sif\Domain\UuidGenerator()
+    );
     $phase = 'INCIDENT_NOTIFIER_SETUP';
     $worker = new \Prisma\Sif\Service\AeatIncidentMailNotifier(
-        $db,
-        new \Prisma\Sif\Repository\NotificationOutboxRepository(
-            new \Prisma\Sif\Domain\UuidGenerator()
-        ),
-        new \Prisma\Sif\Service\NotificationOutboxDeliveryService(
-            new \Prisma\Sif\Domain\UuidGenerator()
-        ),
-        $transport,
-        $environment
+        $db, $outbox, $delivery, $transport, $environment
     );
     // Without durable reporting, do not initiate a mail delivery.
     $phase = 'RESULT_RECORDER';
