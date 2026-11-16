@@ -11,7 +11,7 @@ if (PHP_SAPI !== 'cli') exit(2);
 
 $root = dirname(__DIR__);
 $tmp = sys_get_temp_dir() . '/aeat-incident-web-qa-' . bin2hex(random_bytes(6));
-foreach (['scripts', 'src/Service', 'config'] as $dir) {
+foreach (['scripts', 'src/Service', 'config', 'private'] as $dir) {
     if (!mkdir($tmp . '/' . $dir, 0700, true)) {
         throw new RuntimeException('Cannot prepare AEAT test fixture');
     }
@@ -26,6 +26,8 @@ try {
         $tmp . '/scripts/comvive-aeat-incident-mail.php');
     copy($root . '/src/Service/AeatIncidentDevMailPolicy.php',
         $tmp . '/src/Service/AeatIncidentDevMailPolicy.php');
+    copy($root . '/src/Service/PostPaymentCronResultRecorder.php',
+        $tmp . '/src/Service/PostPaymentCronResultRecorder.php');
     file_put_contents($tmp . '/config/sif.php',
         '<?php return ["env" => getenv("SIF_ENV") ?: "development"];');
     file_put_contents($tmp . '/src/autoload.php', <<<'PHP'
@@ -80,12 +82,19 @@ namespace Prisma\Sif\Service {
     final class AeatIncidentMailNotifier {
         public function __construct($db, $outbox, $delivery, $transport, $env) {}
         public function planBatch(int $limit, bool $dry): array {
+            $scenario = getenv('AEAT_STUB_SCENARIO');
+            if ($scenario === 'idle') return ['ok'=>true, 'results'=>[]];
+            if ($scenario === 'review') return ['ok'=>false, 'results'=>[['status'=>'REVIEW_REQUIRED']]];
             return ['ok'=>true, 'results'=>[['status'=>$dry?'READY':'QUEUED']]];
         }
         public function planResolvedBatch(int $limit, bool $dry): array {
             return ['ok'=>true, 'results'=>[]];
         }
         public function deliverBatch(int $limit, bool $real): array {
+            if (getenv('AEAT_STUB_SCENARIO') === 'idle') return ['ok'=>true, 'results'=>[]];
+            if (getenv('AEAT_STUB_SCENARIO') === 'ambiguous') {
+                return ['ok'=>false, 'results'=>[['status'=>'AMBIGUOUS_REVIEW']]];
+            }
             return ['ok'=>true, 'results'=>[['status'=>$real?'SENT':'SIMULATED_READY']]];
         }
     }
@@ -103,6 +112,7 @@ PHP
             'WEB_DEV_SMTP_MODE' => 'redirect',
             'WEB_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
             'AEAT_QA_EXPECTED' => 'qa@example.test',
+            'AEAT_STUB_SCENARIO' => 'normal',
         ], $override);
         $process = proc_open([PHP_BINARY, $tmp . '/scripts/comvive-aeat-incident-mail.php', ...$args],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $tmp, $env);
@@ -110,14 +120,20 @@ PHP
         $stdout = stream_get_contents($pipes[1]);
         $stderr = stream_get_contents($pipes[2]);
         fclose($pipes[1]); fclose($pipes[2]);
-        return [proc_close($process), json_decode($stdout, true), $stderr];
+        $exit = proc_close($process);
+        $file = $tmp . '/private/logs/aeat-incident-mail-last.json';
+        $report = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+        return [$exit, $report, $stderr, json_decode($stdout, true)];
     };
 
     [$exit, $result, $error] = $run([]);
-    $check($exit === 0 && $error === '' && ($result['mode'] ?? null) === 'SMTP'
-        && ($result['planned'] ?? null) === 1
-        && ($result['delivery_checked'] ?? null) === 1,
-        'DEV WEB redirect works with no SIF QA inbox and global SMTP=0');
+    $check($exit === 0 && $error === ''
+        && ($result['status'] ?? null) === 'SUCCEEDED'
+        && ($result['mode'] ?? null) === 'SMTP'
+        && ($result['smtp_sent'] ?? null) === 1
+        && ($result['worker_result']['mail']['incidents_checked'] ?? null) === 1
+        && ($result['worker_result']['mail']['notification_deliveries_checked'] ?? null) === 1,
+        'DEV WEB redirect delivers and records exact SMTP acceptance with SIF QA blank');
 
     foreach ([
         ['WEB_DEV_SMTP_MODE' => 'mock'],
@@ -129,25 +145,50 @@ PHP
         ['WEB_DEV_SMTP_MODE' => 'mock', 'SIF_DEV_SMTP_TEST_RECIPIENT' => 'other@example.test'],
     ] as $override) {
         [$exit, $result, $error] = $run($override);
-        $check($exit === 1 && $result === null
+        $check($exit === 1 && is_array($result)
+            && ($result['status'] ?? null) === 'BLOCKED_OR_FAILED'
+            && ($result['smtp_sent'] ?? null) === 0
+            && ($result['worker_result']['stage'] ?? null) === 'SMTP_SOURCE'
             && str_contains($error, 'phase=SMTP_SOURCE'),
-            'invalid or disabled WEB QA fails before DB or SMTP');
+            'invalid WEB QA records a redacted failure before DB or SMTP');
     }
 
     [$exit, $result, $error] = $run(['SIF_AEAT_INCIDENT_MAIL_ENABLED' => '0']);
-    $check($exit === 0 && ($result['status'] ?? null) === 'DISABLED',
-        'worker-specific opt-in remains mandatory');
+    $check($exit === 0 && ($result['status'] ?? null) === 'DISABLED'
+        && ($result['smtp_sent'] ?? null) === 0,
+        'worker-specific opt-in is recorded as disabled, not a success');
     [$exit, $result, $error] = $run([
         'WEB_DEV_SMTP_MODE'=>'', 'WEB_DEV_SMTP_TEST_RECIPIENT'=>'',
         'SIF_AEAT_INCIDENT_MAIL_ENABLED'=>'0',
     ], ['--dry-run']);
-    $check($exit === 0 && ($result['mode'] ?? null) === 'DRY_RUN',
-        'dry-run does not require SMTP credentials or QA destination');
+    $check($exit === 0 && ($result['mode'] ?? null) === 'DRY_RUN'
+        && ($result['status'] ?? null) === 'DRY_RUN'
+        && ($result['smtp_sent'] ?? null) === 0,
+        'dry-run journal is explicit and does not claim an email was sent');
 
     [$exit, $result, $error] = $run(['SIF_ENV' => 'preproduction']);
-    $check($exit === 1 && $result === null
-        && str_contains($error, 'phase=BOOTSTRAP'),
-        'PRE retains generic SMTP release gate');
+    $check($exit === 1 && ($result['status'] ?? null) === 'BLOCKED_OR_FAILED'
+        && ($result['smtp_sent'] ?? null) === 0
+        && str_contains($error, 'phase=CONFIG_BOOTSTRAP'),
+        'PRE retains generic SMTP release gate and records block');
+
+    [$exit, $result] = $run(['AEAT_STUB_SCENARIO' => 'idle']);
+    $check($exit === 0 && ($result['status'] ?? null) === 'IDLE_NO_EMAIL'
+        && ($result['smtp_sent'] ?? null) === 0
+        && ($result['worker_result']['mail']['incidents_checked'] ?? null) === 0,
+        'clean but empty incident batch never reports SMTP success');
+
+    [$exit, $result] = $run(['AEAT_STUB_SCENARIO' => 'review']);
+    $check($exit === 1 && ($result['status'] ?? null) === 'REVIEW_REQUIRED'
+        && ($result['smtp_sent'] ?? null) === 0
+        && ($result['worker_result']['mail']['review_required'] ?? null) === 1,
+        'incident integrity failure is visible without generating any email');
+
+    [$exit, $result] = $run(['AEAT_STUB_SCENARIO' => 'ambiguous']);
+    $check($exit === 1 && ($result['status'] ?? null) === 'REVIEW_REQUIRED'
+        && ($result['smtp_sent'] ?? null) === 0
+        && ($result['worker_result']['mail']['smtp_ambiguous'] ?? null) === 1,
+        'uncertain SMTP acceptance is never reported as delivered');
 
     echo "AEAT incident WEB QA synthetic CLI: {$passes} PASS / 0 FAIL (no network)\n";
 } finally {
