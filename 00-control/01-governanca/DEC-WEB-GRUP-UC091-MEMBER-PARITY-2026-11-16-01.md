@@ -34,4 +34,4 @@ La responsable confirma per consulta de `information_schema` que `web_dev.inscri
 - Classes: `DescompteGrup`, `Uc091GroupTierQuoteJournal`; controlador `enviaDades_DescompteGrup.php`.
 - Proves: `web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php`, `web/tests/uc091_group_member_stage_parity_contract.cjs`, i regressions `uc118_uc091_accepted_stage_fake_mysqli_no_db.php`.
 - Runbook: `documentacio/07-operacio-i-desplegaments/WEB-DEV-GRUP-503-2026-11-14.md`.
-- **Lliurament:** documentat i implementat a branca candidata. Les comprovacions de font poden fer-se sense BD, però el PHP natiu, concurrència MySQL8, HTTP/FTP WEB-DEV, SMTP, i COMMIT real **resten pendents de verificació**. La fusió no equival a desplegament.
+- **Lliurament:** fusionat a `main` per [PR #1887](https://github.com/orgmeriemprismacat-del/verifactu/pull/1887), merge `1a7ee9781c93a8d087759e7e96e9214675f30912`. Les comprovacions de font poden fer-se sense BD, però el PHP natiu, concurrència MySQL8, HTTP/FTP WEB-DEV, SMTP, i COMMIT real **resten pendents de verificació**. La fusió no equival a desplegament.
