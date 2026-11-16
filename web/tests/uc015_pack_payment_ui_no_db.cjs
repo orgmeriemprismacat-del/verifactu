@@ -34,19 +34,23 @@ const original = read('original/web/templates/dades/pagaments/missatgeTextManere
 check(group.includes('SELECT TITOL, CODI FROM info_pack WHERE ID_PACK = ?'),'CODE from info_pack');
 check(group.includes('bind_result($titolPack, $codiPack)'),'bind title and CODE');
 check(group.includes('$this->codi = new Text(trim($codiPack))'),'pack catalog metadata remains available');
-check(!group.includes('$this->codi = new Text((string) $idPack)'),'not numeric ID_PACK');
+check(!group.includes('$this->codi = new Text((string) $idPack)'),'catalogue CODE remains distinct from ID_PACK');
+check(group.includes('$this->idPack = $idPack;'), 'verified PACK ID is preserved for bank transfer');
 check(group.includes('packIdFromLegacyObservations'),'keep internal enrollment reference');
 check(transfer.includes("else if ( $type == 'P' )") &&
- transfer.includes("[IDPAG]</span> + el número del teu NIF/NIE/Passaport"),'transfer references enrollment IDPAG plus document');
-check(group.includes("PACK_TRANSFER_IDPAG_INVALID") &&
- group.includes("(string) $this->obtenirIdPag()") &&
- group.includes('"[IDPAG]"'),'pack transfer uses the validated enrollment IDPAG');
-check(original.includes('[CODI]+ el número'),'historical source preserved; new IDPAG rule supersedes it');
+ transfer.includes("[ID_PACK]</span> + el número del teu NIF/NIE/Passaport"),'transfer references numeric ID_PACK plus document');
+check(!transfer.includes('[IDPAG]</span>'), 'PACK transfer must not print IDPAG');
+check(group.includes("PACK_TRANSFER_ID_PACK_INVALID") &&
+ group.includes("(string) $this->idPack") &&
+ group.includes('"[ID_PACK]"'),'pack transfer uses the verified ID_PACK, not IDPAG');
+check(original.includes('[CODI]+ el número'),'historical mail template preserved; numeric ID_PACK is substituted in PACK callers');
 for (const file of ['web/public/ajax/enviarInscripcioPack.php',
                     'sif/private/checkout-release/ajax/enviarInscripcioPack.php']) {
  const mail = read(file);
- check(mail.includes('$titolPack, (string) $idPag, "pack"'), 'PACK email uses IDPAG: '+file);
- check(!mail.includes('"P".$textIdPack->obtenirText(), "pack"'), 'PACK email never uses ID_PACK: '+file);
+ check(mail.includes('SELECT TITOL, ID_PREU, ID_PACK FROM info_pack') &&
+   mail.includes('$idPack = (int) $idPackDb'), 'PACK bank reference resolved from catalogue: '+file);
+ check(mail.includes('$titolPack, (string) $idPack, "pack"'), 'PACK email uses ID_PACK: '+file);
+ check(!mail.includes('$titolPack, (string) $idPag, "pack"'), 'PACK email never uses IDPAG: '+file);
 }
 check(pack.includes('Preu del pack') && pack.includes('[PREU_PAGAT]') &&
  pack.includes('[FALTA_PAGAR]') && pack.includes('[PERCENT_PAID]'),'three figures and progress');
