@@ -66,6 +66,16 @@ namespace Prisma\Sif\Service {
     }
     final class NotificationPhpMailerTransport {
         public function __construct(array $settings) {
+            // Synthetic constructor exceptions, never actual SMTP.
+            if (getenv('AEAT_FAKE_SMTP_CONSTRUCTOR_FAILURE') === 'PHPMAILER') {
+                throw new \RuntimeException('Private PHPMailer source is unavailable');
+            }
+            if (getenv('AEAT_FAKE_SMTP_CONSTRUCTOR_FAILURE') === 'FROM') {
+                throw new \RuntimeException('Notification SMTP sender is invalid');
+            }
+            if (getenv('AEAT_FAKE_SMTP_CONSTRUCTOR_FAILURE') === 'UNCLASSIFIED') {
+                throw new \RuntimeException('untrusted smtp credentials test fixture must not leak');
+            }
             if (($settings['env'] ?? '') === 'development') {
                 if (($settings['dev_test_recipient'] ?? '') !== getenv('AEAT_QA_EXPECTED')
                     || getenv('AEAT_QA_EXPECTED') === '') {
@@ -105,6 +115,7 @@ PHP
             'WEB_DEV_SMTP_MODE' => 'redirect',
             'WEB_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
             'AEAT_QA_EXPECTED' => 'qa@example.test',
+            'AEAT_FAKE_SMTP_CONSTRUCTOR_FAILURE' => '',
         ], $override);
         $process = proc_open([PHP_BINARY, $tmp . '/scripts/comvive-aeat-incident-mail.php', ...$args],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $tmp, $env);
@@ -135,6 +146,26 @@ PHP
         && ($result['planned'] ?? null) === 1
         && ($result['delivery_checked'] ?? null) === 1,
         'DEV WEB redirect works with no SIF QA inbox and global SMTP=0');
+
+    foreach ([
+        ['PHPMAILER', 'AEAT_INCIDENT_MAIL_PHPMAILER_FILES_MISSING'],
+        ['FROM', 'AEAT_INCIDENT_MAIL_SMTP_FROM_INVALID'],
+        ['UNCLASSIFIED', 'AEAT_INCIDENT_MAIL_SMTP_TRANSPORT_FAILED'],
+    ] as [$fixture, $expected]) {
+        [$exit, $result, $error] = $run([
+            'AEAT_FAKE_SMTP_CONSTRUCTOR_FAILURE' => $fixture,
+        ]);
+        $report = $readReport();
+        $encoded = json_encode($report, JSON_THROW_ON_ERROR);
+        $check($exit === 1 && $result === null
+            && str_contains($error, 'phase=SMTP_TRANSPORT')
+            && ($report['status'] ?? null) === 'BLOCKED'
+            && ($report['error_code'] ?? null) === $expected
+            && !str_contains($encoded, 'untrusted smtp credentials')
+            && !str_contains($encoded, 'secretaria@example.test')
+            && !str_contains($encoded, 'qa@example.test'),
+            'constructor failure safely classified: ' . $fixture);
+    }
 
     foreach ([
         ['WEB_DEV_SMTP_MODE' => 'mock'],
