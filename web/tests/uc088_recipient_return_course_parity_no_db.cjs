@@ -40,6 +40,7 @@ check(!legacyPhp.includes('<!doctype html>') && !legacyPhp.includes('DS_MERCHANT
     'legacy PACK is only a server-side compatibility wrapper, not a second UI/charge');
 for (const literal of ['PayPackReturnContext::resolve', 'RecipientScopedReturnContext::resolve',
     'data-prisma-return-context', '/respostaPagamentPack.php?',
+    'try { $webAssets = PrismaPayUrls::webBase(); }',
     '$isLegacyPackReturn ? null : RecipientScopedReturnContext::continuation']) {
     check(php.includes(literal), 'separate signed SIF return capabilities: ' + literal);
 }
@@ -49,7 +50,7 @@ for (const literal of [
     "method: 'GET'", "credentials: 'same-origin'", 'data-payment-state',
     'STOP_MS = 120000', 'MAX_READS = 24', "doc.addEventListener('visibilitychange'",
     "root.addEventListener('pagehide'", "root.addEventListener('pageshow'",
-    "allowedDocumentStates = ['NOT_CHECKED', 'PENDING', 'READY']",
+    "allowedDocumentStates = legacyPack ? ['NOT_CHECKED'] : ['NOT_CHECKED', 'PENDING', 'READY']",
 ]) check(js.includes(literal), 'signed read-only status and retry: ' + literal);
 check(!js.includes('Ds_Merchant') && !js.includes('window.location.assign'),
     'no card charge/repost from browser status script');
