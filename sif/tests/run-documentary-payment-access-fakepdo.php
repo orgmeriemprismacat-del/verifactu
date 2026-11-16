@@ -42,7 +42,7 @@ foreach(['5','6','7','8'] as $type){
    $verifiedSource=(new \Prisma\Sif\Service\DiscountEvidenceNoticeDeliverySource())->load($sif,$web,$notice['UUID_NOTIFICATION']);
    $built=(new \Prisma\Sif\Service\DiscountEvidenceNoticeMessageFactory())->build($sif,$web,$verifiedSource,['from_email'=>'secretary@example.test']);
    ok($built['message']['to']===$verifiedSource['email']&&str_contains($built['message']['text'],'Synthetic course')
-       &&str_contains($built['message']['html'],'https://pay-dev.prisma.cat/pagament/#v1.')&&$built['message']['attachments']===[],
+       &&str_contains($built['message']['html'],'https://pay-dev.prisma.cat/pagament/#')&&!str_contains($built['message']['html'],'/pagament/#v1.')&&$built['message']['attachments']===[],
        "type $type $decision complete real source/context/payment/composer for ".$notice['RECIPIENT_TYPE']);
   }
   putenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED=0');
