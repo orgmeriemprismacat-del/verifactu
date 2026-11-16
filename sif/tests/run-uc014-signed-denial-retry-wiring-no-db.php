@@ -72,12 +72,12 @@ $check(str_contains($src['bank'],'payment_transaction')
 $check(str_contains($src['renew'],'SignedDeniedCourseIntentProof::isSignedRetirement')
     && str_contains($src['renew'],'verifyRetired(')
     && str_contains($src['renew'],'assertNoBankEvidenceForRetiredCourseOrder(')
-    && str_contains($src['renew'],"(!$signedDenial && $verifiedAt < $expiresAt)"),
+    && str_contains($src['renew'],"(!\$signedDenial && \$verifiedAt < \$expiresAt)"),
     'new signed refusal and existing no-callback manual retirement stay separate');
 $check(!str_contains($src['manual'],'SignedDeniedCourseIntentProof')
     && str_contains($src['manual'],'Bank evidence or payment already exists; reconcile before renewal'),
     'old administrative verified retirement remains unchanged');
-$check(str_contains($src['callback'],"$status === 'VALIDATED'")
+$check(str_contains($src['callback'],"\$status === 'VALIDATED'")
     && !str_contains($src['callback'],'SignedDeniedCourseIntentRetirement'),
     'callback never sends a second bank order or SMTP');
 echo "UC014 signed refusal retry wiring {$checks}/11 structural checks (no DB)\n";
