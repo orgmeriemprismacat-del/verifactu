@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02 — Curs: estètica anterior, fraccionament i document al concepte
+
+**ACORDADA expressament per la responsable:** tornar a la presentació anterior a les PR #1849/#1857, sense wrapper global de 940/1140 px ni targeta bancària afegida. En CURS ordinari amb `VALID_DESC==1` i pendent es mostra transferència tant si és complet com fraccionat, inclòs `TIPUS_DESC==1`. La pantalla identifica el concepte `[CODI]-[MES] + el número del teu NIF/NIE/Passaport`, com el correu. El concepte PACK (`ID_PACK`) i el de GRUP no canvien; ni Redsys, ni el registre del cobrament, ni JASOM. **SUPERADA PARCIALMENT:** DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01; les decisions de resum i formulari d'import continuen vigents. [Decisió detallada](DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02.md).
+
+---
+
 ## 2026-11-16 · DEC-WEB-GRUP-UC107-PENDING-ERROR-2026-11-16-01 — Error de GRUP pendent de conciliació
 
 **ACORDADA PER OBJECTIU (error definit per a un intent no conciliat):** quan el POST d'alta GRUP és rebutjat per `UC107_ATTEMPT_REVIEW_REQUIRED` durant `ENROLLMENT`, exposar `UC107_GROUP_PENDING_RECONCILIATION` amb HTTP 503, referència opaca, missatge útil i recuperació només de lectura, mantenint bloquejat qualsevol reintent d'alta. No confondre'l amb el 409 d'oferta caducada. Evidència WEB-DEV: tres rebuts `GRUP/ID_RESERVED` de `IDPAG 2000067`, sense files confirmades en els journals comercials, però sense prova que es puguin retirar automàticament. **Només tipificació, sense reconciliació, DDL, FTP ni reintents nous.** [Decisió i límits](DEC-WEB-GRUP-UC107-PENDING-ERROR-2026-11-16-01.md); validació d'entorn pendent.
