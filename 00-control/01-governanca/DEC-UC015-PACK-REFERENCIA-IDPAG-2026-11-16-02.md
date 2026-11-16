@@ -1,8 +1,10 @@
-# DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02 · Referència bancària del PACK
+# DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02 · Referència bancària del PACK (HISTÒRICA)
+
+> **DECISIÓ SUPERADA el 16/11/2026 per [DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03](DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03.md)**: el concepte vigent és **ID_PACK**, no IDPAG. El text següent es conserva com a històric, però no s'ha d'aplicar.
 
 **Data:** 16/11/2026  
 **Aprovació:** confirmació expressa de la responsable del projecte en revisar la captura PAY-DEV del pagament per transferència del PACK.  
-**Estat:** ACORDADA. **SUPERADA PARCIALMENT:** [DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01](DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01.md), només en la referència bancària.  
+**Estat:** SUPERADA per l'aclariment ID_PACK. Històricament superava parcialment: [DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01](DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01.md), només en la referència bancària.  
 **Abast:** UC-015, pàgina de pagaments PACK i correu de confirmació d'inscripció PACK; WEB i mirall privat PAY. No CURS, GRUP, REGAL, Redsys ni facturació SIF.
 
 ## Regla funcional

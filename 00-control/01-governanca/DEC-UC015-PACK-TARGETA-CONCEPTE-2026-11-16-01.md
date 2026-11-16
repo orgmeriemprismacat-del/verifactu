@@ -1,6 +1,6 @@
 # DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01 · Targeta PACK i concepte bancari
 
-> **SUPERADA PARCIALMENT el 16/11/2026 per [DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02](DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02.md):** l'apartat de concepte bancari amb `info_pack.CODI` era incorrecte. El concepte aprovat del PACK utilitza l'`IDPAG` de la inscripció més la indicació del NIF/NIE/passaport. La resta de millores d'interfície continuen vigents.
+> **REFERÈNCIA BANCÀRIA SUPERADA per [DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03](DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03.md):** el concepte vigent utilitza l'**ID_PACK** numèric i la indicació del NIF/NIE/passaport. El criteri intermedi amb IDPAG també queda superat. Les millores visuals de la targeta continuen vigents.
 
 **Data:** 16/11/2026  
 **Decisió funcional:** expressament sol·licitada per la responsable en les captures de PAY-DEV.  

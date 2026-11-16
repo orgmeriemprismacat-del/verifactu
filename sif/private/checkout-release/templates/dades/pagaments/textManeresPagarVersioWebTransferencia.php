@@ -10,7 +10,7 @@ if ( $vista == 2 ) {
 else {
    if ( $type == 'R' ) $conecpte = "<span class='codiRegal'>[CODI]</span>";
    else  if ( $type == 'G' || $type == 'N' ) $conecpte = "<span class='codiCurs'>[CODI]</span>-[MES]";
-   else if ( $type == 'P' ) $conecpte = "<span class='codiCurs'>[IDPAG]</span> + el número del teu NIF/NIE/Passaport";
+   else if ( $type == 'P' ) $conecpte = "<span class='codiCurs'>[ID_PACK]</span> + el número del teu NIF/NIE/Passaport";
 
    $missatge = "<div class='form-dades'>
    <h3>Pagament per transferència o ingrés bancari</h3>
