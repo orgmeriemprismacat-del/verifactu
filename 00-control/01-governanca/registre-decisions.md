@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC116-MAIL-PAGAMENT-REUTILITZABLE-2026-11-16-01 — Enllaç reutilitzable als correus de validació documental
+
+**ACORDADA funcionalment en diagnosticar el 400 `COURSE_CHECKOUT_TOKEN_EXPIRED`:** els correus de descompte documental amb matrícula validada i import pendent no poden enviar com a invitació l'efímer `CourseCheckoutToken` de 30 minuts. La invitació reutilitza el transport xifrat de matrícula CURS existent; el formulari PAY emet un nou token de 30 min en obrir-la. Es preserven `?view` com a selector intern, la revocació SIF, OTP, els imports i el TPV. USOC i les accions directes d'Intranet no canvien. [Decisió i verificació pendent](DEC-UC116-MAIL-PAGAMENT-REUTILITZABLE-2026-11-16-01.md). **Implementat en branca**, proves PHP/HTTP/SMTP/FTP i desplegament pendents; els correus ja enviats no es corregeixen retroactivament.
+
+---
+
 ## 2026-11-16 · DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01 — corregir MySQL 1142 sense root ni performance_schema
 
 **ACORDADA expressament:** substituir els preflights de `performance_schema` de UC091 pel context transaccional gestionat per WEB amb aïllament RR, mateix mysqli, `thread_id` i cicle `begin/commit/rollback`. No canviar credencials, secrets, `ENV` ni permisos MySQL; preservar els locks, HMAC i la recuperació de rebuts UC107 pendents. [Decisió](DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01.md) · PR #1855. Proves PHP/MySQL/HTTP/FTP pendents.
