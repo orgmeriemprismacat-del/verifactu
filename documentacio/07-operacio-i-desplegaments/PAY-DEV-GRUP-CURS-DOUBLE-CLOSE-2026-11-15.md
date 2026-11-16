@@ -64,3 +64,27 @@ El script `node sif/tests/run-pay-group-1501-native-gate.cjs` ara executa conjun
 El workflow `.github/workflows/pay-group-1501-no-db.yml` s'activa quan una PR o `main` modifica les fonts, el manifest o les proves afectades (també admite `workflow_dispatch`). Sense xarxa d'aplicació, secrets, base de dades ni càrrecs. **El resultat d'un workflow només pot marcar-se PASS després d'una execució real**; si GitHub Actions està bloquejat per facturació/quota, els controls queden disponibles per executar-se amb PHP 8.4 + Node 22 fora d'Actions, però no s'han d'inferir com executats.
 
 Aquesta porta no substitueix la publicació selectiva de `SIF_PAY_WEB_ROOT` a PAY-DEV ni la prova GET amb l'enllaç original. La traça 503 i l'estat de conciliació del pagament requereixen verificació de servidor independent.
+
+## Instrumentació de la crida real a closeStmt (16/11/2026)
+
+**Nova evidència:** la responsable confirma que PAY-DEV ja executa el `Curs.php` corregit. El fitxer aportat, normalitzat de CRLF a LF, té el SHA-256 `40f8efcc169e613379155d0c5ac22ef01d339bfd3d3f7e672aecccbdeeedfa45` i conserva l'eliminació del segon `closeStmt()`. El manifest aportat registra aquest hash. Això descarta atribuir automàticament els nous 503 a la falta del fix #1813.
+
+La traça del 16/11/2026 00:59:16 (`6281aea4cb4332de`) i la traça anterior apunten a `ENROLLMENT_SCOPE`, `ConnexioBBDD_PreparedStatment.php:274` i `class=Error`. El wrapper original només indica on es fa `mysqli_stmt::close()`, **no quin consumidor ha provocat l'error**. La petició posterior de les 03:03:49 (`87d60a2469d54a50`) requereix la seva pròpia línia de log; no assumir el mateix caller.
+
+### Canvi limitat de diagnòstic
+
+El lector `web/public/ajax/mostrar_pagina_pagament_grup_automatic.php` i el mirall `sif/private/checkout-release/ajax/mostrar_pagina_pagament_grup_automatic.php` classifiquen el missatge PHP tancat `mysqli_stmt object is already closed` amb el codi estable `MYSQLI_STMT_ALREADY_CLOSED`. Quan `getFile()` assenyala `ConnexioBBDD_PreparedStatment.php`, només inspeccionen els **noms** de les entrades `Throwable::getTrace()`, buscant l'entrada `ConnexioBBDDSTMT::closeStmt`. El log resultant afegeix `callsite=<basename autoritzat>:<línia>` o `OTHER`/`UNKNOWN`. No publica stack, arguments, excepcions en brut, SQL, DNI, IDPAG, tokens, paths absoluts ni dades financeres.
+
+Exemple fictici, no procedent del servidor:
+`PAY_GROUP_VIEW_1501 trace=... stage=ENROLLMENT_SCOPE reason=MYSQLI_STMT_ALREADY_CLOSED site=ConnexioBBDD_PreparedStatment.php line=274 callsite=Curs.php:344 class=Error`
+
+El canvi **no** modifica `ConnexioBBDDSTMT::closeStmt()`, el constructor `Curs`, cap pagament o política de saldos. No s'atrapa ni s'ignora cap excepció: el resultat HTTP continua sent 503.
+
+### Publicació i acceptació
+
+1. Publicar **només** el nou lector AJAX sota `SIF_PAY_WEB_ROOT/ajax/` (còpia privat PAY), preservant la còpia canònica WEB; mantenir el manifest SHA-256 privat de la mateixa release sense ubicar-lo al DocumentRoot públic.
+2. En una petició GET nova **des de l'enllaç original** (sense Redsys ni targeta), obtenir `X-Prisma-Pay-Group-Trace`. Si hi ha 503, cercar la traça en el log PHP privat i llegir els nous camps `reason`, `callsite`, `stage`, `site`, `line`.
+3. Amb el caller verificat, corregir la funció concreta en una PR independent, amb proves i mirall corresponents. Evitar canviar globalment `closeStmt()` o suposar una errada de BD.
+4. `WEB_PRIVATE_LOG_UNAVAILABLE` és independent i es diagnostica pels permisos del directori de logs. El `error_log` de PHP ja recull la traça resumida.
+
+**Validació:** codi preparat en PR, source-contract offline ampliat amb 4 comprovacions. La simulació PHP 8.4 de `Error` llançat per `closeStmt()` mostra que el frame porta el fitxer i línia del caller, sense MySQL. Proves HTTP, OPcache i FTP no executades en aquest entorn. **NO afirmar que el 503 queda resolt només amb aquest diagnòstic.**
