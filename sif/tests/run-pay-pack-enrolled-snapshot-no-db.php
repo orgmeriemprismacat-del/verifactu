@@ -97,6 +97,6 @@ $ok(str_contains($source, 'self::assertDisplayBalance($totalPag, $pagament)'),
     'display debt validation unchanged');
 $ok(str_contains($source, 'c.PUBLIC=1') && str_contains($source, "c.ESTAT!='0'"),
     'original public edition guard preserved');
-$ok(str_contains($source, "$this->tipusInsc === 'P'"),
+$ok(str_contains($source, "tipusInsc === 'P'"),
     'PACK-specific read-only title path exists');
 echo 'PACK enrolled snapshot: ' . $checks . ' PASS (no DB/HTTP/TPV)' . PHP_EOL;
