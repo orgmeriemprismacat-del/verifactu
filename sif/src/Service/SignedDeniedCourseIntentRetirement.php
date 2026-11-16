@@ -127,11 +127,32 @@ final class SignedDeniedCourseIntentRetirement
                     || ($operation['SOURCE_TYPE'] ?? null) !== 'CURS_PAYMENT'
                     || ($operation['PRODUCT_TYPE'] ?? null) !== 'CURS'
                     || ($operation['CLASSIFICATION'] ?? null) !== 'BILLABLE'
+                    || ($operation['CURRENCY'] ?? null) !== 'EUR'
+                    || (string) ($operation['PRODUCT_CODE'] ?? '')
+                        !== (string) ($snapshot['inscription']['CURS'] ?? '')
+                    || CourseLegacyNoticePolicy::cents($operation['NET_AMOUNT'] ?? null)
+                        !== CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT'] ?? null)
+                    || (string) ($operation['SOURCE_ID'] ?? '') !==
+                        substr((string) ($operation['IDEMPOTENCY_KEY'] ?? ''), strlen('UC014|CURS_PAYMENT|'))
                     || ($operation['UUID_FACTURA'] ?? null) !== null
                     || ($operation['UUID_PAYMENT'] ?? null) !== null
                     || !str_starts_with((string) ($operation['IDEMPOTENCY_KEY'] ?? ''),
                         'UC014|CURS_PAYMENT|ID_INSC:' . $inscriptionId . '|IDPAG:' . $idpag . '|')) {
                     throw SifException::conflict('Refused commercial operation not safe to reopen');
+                }
+                // A duplicate commercial owner of the same bank UUID would
+                // make a one-row release ambiguous, even if this row matches.
+                $owners = $db->prepare(
+                    'SELECT UUID_OPERATION FROM commercial_operation
+                     WHERE UUID_INTENT = ? LIMIT 2 FOR UPDATE'
+                );
+                if (!$owners instanceof \PDOStatement || !$owners->execute([$uuid])) {
+                    throw SifException::unavailable('Commercial intent owner scope unavailable');
+                }
+                $ownerRows = $owners->fetchAll(\PDO::FETCH_ASSOC);
+                if (!is_array($ownerRows) || count($ownerRows) !== 1
+                    || (string) ($ownerRows[0]['UUID_OPERATION'] ?? '') !== $operationId) {
+                    throw SifException::conflict('Multiple commercial owners of signed bank refusal');
                 }
                 // The declined order cannot hide a DIFFERENT authorized or
                 // unresolved TPV order for this enrollment. A prior settled
