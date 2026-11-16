@@ -438,7 +438,7 @@ if (filter_var((string) ($billing['email'] ?? ''), FILTER_VALIDATE_EMAIL) === fa
       </section>
 <?php else: ?>
       <p class="recipient-scope-description">Selecciona les inscripcions que pagaràs ara i confirma un únic destinatari fiscal. Si necessites facturar inscripcions a persones o entitats diferents, fes pagaments separats.</p>
-      <form id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingNeedsEdit || $errorMessage !== null ? '1' : '0' ?>" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" method="post">
+      <form id="billing-edit-form" class="billing-form" data-billing-input-error="<?= ($billingNeedsEdit || $errorMessage !== null) ? '1' : '0' ?>" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">
