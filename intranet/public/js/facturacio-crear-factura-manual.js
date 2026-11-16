@@ -405,6 +405,18 @@
       'Número de factura: '+String(res.num_visible||'—');
     document.getElementById('manual-issued-identity').textContent=
       'Identificador SIF: '+String(res.uuid_factura||'—');
+    // Reuse UC-007's authenticated invoice/PDF reader; never expose a
+    // private SIF document URL or claim PDF READY from an issue ACK.
+    if(typeof res.uuid_factura==='string'
+        && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(res.uuid_factura)){
+      const container=document.getElementById('manual-issued-identity');
+      const a=document.createElement('a');
+      a.href='/alumnes/factura/?uuid_factura='+encodeURIComponent(res.uuid_factura);
+      a.textContent='Obrir factura i PDF a Consulta de factures';
+      a.className='manual-invoice-read-link';
+      a.style.display='block';
+      container.appendChild(a);
+    }
     document.getElementById('manual-pdf-status').textContent=
       String(res.document_status||'Pendent del worker PDF');
     document.getElementById('manual-aeat-status').textContent=
