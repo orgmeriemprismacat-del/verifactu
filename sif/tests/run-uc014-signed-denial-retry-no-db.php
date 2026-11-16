@@ -106,9 +106,7 @@ $reject(static fn () => $verify->verify($db, $intent),
     'intermediate 3DS status cannot be marked unpaid');
 // Final non-0101..0299 refusals must be accepted ONLY when the same signed
 // payload hash/amount/code is confirmed in the immutable bank journal.
-foreach (['09094', '9671', '9672', '9673', '9675', '9676', '9677', '9885'] as $code) {
-    // Codes are 4 digits on the wire; 9094 is the canonical form.
-    if ($code === '09094') $code = '9094';
+foreach (['9094', '9671', '9672', '9673', '9675', '9676', '9677', '9885'] as $code) {
     $db->notification[0]['RESPONSE_CODE'] = $code;
     $db->evidence[0]['RESPONSE_CODE'] = $code;
     $verified = $verify->verify($db, $intent);
@@ -174,4 +172,4 @@ $check($db->writes === 0,
 $proof['BANK_EVIDENCE_SHA256'] = str_repeat('c', 64);
 $reject(static fn () => $verify->verifyRetired($db, $retired, $proof),
     'bank proof digest mutation is blocked after retirement');
-echo "UC014 signed final bank refusal: {$passed}/15 PASS (no DB/SMTP)\n";
+echo "UC014 signed final bank refusal: {$passed} checks PASS (no DB/SMTP)\n";
