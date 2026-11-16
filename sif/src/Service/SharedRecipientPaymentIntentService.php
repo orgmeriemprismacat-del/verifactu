@@ -267,6 +267,7 @@ final class SharedRecipientPaymentIntentService
                 $participants[$id] = trim($person['NOM'] . ' ' . ($person['COGNOMS'] ?? ''));
             }
         }
+        $billingProposals = self::billingProposals($snapshot, $type);
         $lines = []; $total = $paid = $pending = 0;
         foreach ($scope['lines'] as $line) {
             $net = self::cents($line['net_amount'] ?? $line['commercial_net_amount'] ?? null);
@@ -292,7 +293,61 @@ final class SharedRecipientPaymentIntentService
             'scope_sha256' => self::scopeHash($scope), 'snapshot_sha256' => self::scopeHash($scope),
             'total_amount' => self::money($total), 'paid_before' => self::money($paid),
             'pending_before' => self::money($pending), 'lines' => $lines,
+            'billing_proposals' => $billingProposals,
         ];
+    }
+
+    /**
+     * Proposals for the mandatory fiscal-choice screen only. These are legacy
+     * enrollment details, NOT a verified invoice recipient or a payment intent.
+     * A GROUP leader must never receive the participants' DNI/address here:
+     * only the authorised group's responsible contact is proposed.
+     */
+    private static function billingProposals(array $snapshot, string $type): array
+    {
+        $persons = [];
+        if ($type === 'GRUP') {
+            $responsible = $snapshot['responsible'] ?? null;
+            if (is_array($responsible)) {
+                $persons[] = ['choice' => 'responsible', 'label' => 'Dades del responsable del grup',
+                    'person' => $responsible];
+            }
+        } else {
+            foreach ($snapshot['items'] ?? [] as $item) {
+                if (!is_array($item) || !is_array($item['inscription'] ?? null)) continue;
+                $person = $item['inscription'];
+                $id = (int) ($person['ID'] ?? 0);
+                if ($id <= 0) continue;
+                $fullName = trim((string) ($person['NOM'] ?? '') . ' ' . (string) ($person['COGNOMS'] ?? ''));
+                $persons[] = ['choice' => 'inscription:' . $id,
+                    'label' => $fullName !== '' ? 'Inscripció de ' . $fullName : 'Inscripció ' . $id,
+                    'person' => $person];
+            }
+        }
+
+        $out = []; $seen = [];
+        foreach ($persons as $item) {
+            $p = $item['person'];
+            $billing = [
+                'name' => trim((string) ($p['NOM'] ?? '') . ' ' . (string) ($p['COGNOMS'] ?? '')),
+                'nif' => strtoupper(trim((string) ($p['DNI'] ?? ''))),
+                'address' => trim((string) ($p['ADRECA'] ?? '')),
+                'cp' => trim((string) ($p['Codi_Postal'] ?? '')),
+                'city' => trim((string) ($p['Poblacio'] ?? '')),
+                // The legacy inscription snapshot does not contain a verified
+                // province; the buyer must enter/confirm it before continuing.
+                'province' => '',
+                'country' => 'ES',
+                'email' => trim((string) ($p['CORREU'] ?? '')),
+                'id_type' => 'NIF',
+                'id_country' => '',
+            ];
+            $fingerprint = implode("\x1f", $billing);
+            if (isset($seen[$fingerprint])) continue;
+            $seen[$fingerprint] = true;
+            $out[] = ['choice' => $item['choice'], 'label' => $item['label'], 'billing' => $billing];
+        }
+        return $out;
     }
 
     private function transaction(PDO $db, callable $action): array
