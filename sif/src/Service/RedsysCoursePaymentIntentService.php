@@ -485,7 +485,9 @@ final class RedsysCoursePaymentIntentService
                 'UC014-PREFLIGHT-IDPAG-' . $idpag,
                 $requestedCents,
                 $totalCents,
-                $balance['paid_cents']
+                $balance['paid_cents'],
+                is_array($context['confirmed_billing'] ?? null)
+                    ? $context['confirmed_billing'] : null
             );
             // An invoice-before-payment claim must never fall back to issuing
             // a new invoice, even if other coverage rows were reconciled.
