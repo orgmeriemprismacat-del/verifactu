@@ -108,10 +108,31 @@ namespace {
     $roleResult = $auth->authenticate($headers, $body, 'POST', '/api/redsys/course-intent.php');
     $assert('authenticated but unauthorized roles remain distinguishable', $roleResult['roles'] === ['ADMIN']
         && !in_array('PAYMENT_CHANNEL', $roleResult['roles'], true));
+    // UC020b staff roles in intra_dev are numeric IDs; HMAC must return them as
+    // strings even though PHP casts numeric associative-array keys to int.
+    $numericRoles = '1,2,78,INTRANET_DISCOUNTS_READ_GRANTED,INTRANET_DISCOUNTS_WRITE_GRANTED';
+    $numericHeaders = $sign($body, roles: $numericRoles);
+    $numericResult = $auth->authenticate($numericHeaders, $body, 'POST', '/api/redsys/course-intent.php');
+    $assert('HMAC numeric Intranet role IDs remain strings',
+        $numericResult['roles'] === ['1', '2', '78',
+            'INTRANET_DISCOUNTS_READ_GRANTED', 'INTRANET_DISCOUNTS_WRITE_GRANTED']);
+    $assert('HMAC request claim preserves numeric roles as strings',
+        ($repo->claims[array_key_last($repo->claims)]['roles'] ?? null) === $numericResult['roles']);
+    $zeroHeaders = $sign($body, roles: '0,INTRANET_DISCOUNTS_READ_GRANTED');
+    $zeroResult = $auth->authenticate($zeroHeaders, $body, 'POST', '/api/redsys/course-intent.php');
+    $assert('numeric role zero is preserved, not inferred as a staff grant',
+        $zeroResult['roles'] === ['0', 'INTRANET_DISCOUNTS_READ_GRANTED']);
+    $tamperedNumericHeaders = $sign($body, roles: $numericRoles);
+    $tamperedNumericHeaders['HTTP_X_SIF_ACTOR_ROLES'] =
+        '1,2,79,INTRANET_DISCOUNTS_READ_GRANTED,INTRANET_DISCOUNTS_WRITE_GRANTED';
+    $assert('tampering with numeric staff roles still breaks HMAC',
+        $denied(fn() => $auth->authenticate(
+            $tamperedNumericHeaders, $body, 'POST', '/api/redsys/course-intent.php'
+        ), 401));
     $assert('empty verifier secret is rejected before use', (static function () use ($repo, $key): bool {
         try { new InternalApiAuthenticator(new Uc063AuthPdo(), $repo, $key, ''); return false; }
         catch (RuntimeException) { return true; }
     })());
     echo $passed . ' passed, ' . $failed . ' failed' . PHP_EOL;
-    exit($failed === 0 && $passed === 16 ? 0 : 1);
+    exit($failed === 0 && $passed === 20 ? 0 : 1);
 }
