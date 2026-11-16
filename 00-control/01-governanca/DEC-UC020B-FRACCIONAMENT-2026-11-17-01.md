@@ -20,3 +20,7 @@
 **Límit d'implementació i GO:** aquesta decisió dona permís funcional per programar i integrar el suport provisional a la matrícula. No és autorització de desplegament a DEV/PRE/PROD, activació de nous flags, cobraments, factures o canvis de règim fiscal. Requereix proves PHP, MySQL8, HMAC, HTTP navegador i el recorregut UC116→PAY→SIF→AEAT per verificar la liquidació de les fraccions. **PENDENT VALIDACIÓ FISCAL** del recorregut complet i la compatibilitat amb dades anteriors.
 
 **Traçabilitat:** incident `a7f5a1c67bd35b7a`; PR [#1890](https://github.com/orgmeriemprismacat-del/verifactu/pull/1890); dossier [UC020b/77](../../../documentacio/04-casos-us/UC-020b/77-fraccionament-documental-409-proposta-2026-11-16.md); decisió preliminar [DEC-UC020B-FRACCIONAMENT-PENDENT-2026-11-16-01](DEC-UC020B-FRACCIONAMENT-PENDENT-2026-11-16-01.md).
+
+## Estat d'integració, 17/11/2026
+
+**INTEGRAT A MAIN:** PR [#1890](https://github.com/orgmeriemprismacat-del/verifactu/pull/1890) fusionada amb commit `a0a229fe34f847fabdfb35e249fb6ac6fd3b75dd`. **PROVAT PARCIALMENT:** 54/54 proves PHP 8.4.24 del guard i 22/22 assercions estàtiques de WEB/SIF; suites d'integració, MySQL, HTTP, Redsys i AEAT no executades. **DESPLEGAT:** no acreditat. Continua **NO-GO de cobrament prevalidació i de despliegament sense QA**.
