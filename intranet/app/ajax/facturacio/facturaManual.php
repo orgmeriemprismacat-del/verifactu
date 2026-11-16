@@ -1,0 +1,244 @@
+<?php
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+
+$root=dirname(__DIR__,3);
+require_once $root.'/app/ManualInvoiceWorkspaceAccess.php';
+require_once $root.'/app/IntranetMutationCsrf.php';
+require_once $root.'/app/ManualInvoiceEntityReadModel.php';
+require_once $root.'/app/ManualInvoiceDraftPreview.php';
+require_once $root.'/app/ManualInvoiceIssueSessionJournal.php';
+
+$db=null;
+$dispatchStarted=false;
+try {
+    if (($_SERVER['REQUEST_METHOD']??'')!=='POST') {
+        header('Allow: POST');
+        throw new RuntimeException('Només POST és admès',405);
+    }
+    $identity=ManualInvoiceWorkspaceAccess::open(true);
+    ManualInvoiceWorkspaceAccess::assertSameOrigin($_SERVER);
+    IntranetMutationCsrf::assertValid(ManualInvoiceWorkspaceAccess::CSRF_SCOPE,$_SERVER);
+    $raw=file_get_contents('php://input',false,null,0,65537);
+    if (!is_string($raw) || strlen($raw)>65536) {
+        throw new InvalidArgumentException('Petició massa gran',413);
+    }
+    if (strtolower(trim(explode(';',(string)($_SERVER['CONTENT_TYPE']??''),2)[0]))
+        !=='application/json') {
+        throw new InvalidArgumentException('Cal enviar JSON',415);
+    }
+    try { $input=json_decode($raw,true,64,JSON_THROW_ON_ERROR); }
+    catch(JsonException $e){throw new InvalidArgumentException('JSON invàlid',400,$e);}
+    if(!is_array($input) || array_is_list($input)) {
+        throw new InvalidArgumentException('La petició ha de ser un objecte JSON',400);
+    }
+    $action=$input['action']??null;
+    if ($action==='SEARCH_ENTITY') {
+        if(array_keys($input)!==['action','term'])
+            throw new InvalidArgumentException('Cerca d’entitat no vàlida',422);
+        $db=new ConnexioIntranet();$db->connectarBD();
+        $response=['ok'=>true,'status'=>'READ_ONLY',
+            'entities'=>(new ManualInvoiceEntityReadModel())->search($db,$input['term'])];
+    } elseif ($action==='DETAIL_ENTITY') {
+        if(array_keys($input)!==['action','entity_id'])
+            throw new InvalidArgumentException('Consulta d’entitat no vàlida',422);
+        $db=new ConnexioIntranet();$db->connectarBD();
+        $response=['ok'=>true,'status'=>'READ_ONLY',
+            'proposal'=>(new ManualInvoiceEntityReadModel())->detail($db,$input['entity_id'])];
+    } elseif ($action==='PREVIEW') {
+        $draft=ManualInvoiceDraftPreview::build($input);
+        if($draft['entity_id']!==null) {
+            $db=new ConnexioIntranet();$db->connectarBD();
+            $saved=(new ManualInvoiceEntityReadModel())->detail($db,$draft['entity_id']);
+            foreach (['name','nif','address','cp','city','province','country'] as $field) {
+                if (($saved['billing'][$field]??'')!==($draft['billing'][$field]??'')) {
+                    $draft['warnings'][]='La proposta fiscal no coincideix amb la fitxa; '
+                        .'desa la modificació abans de tramitar-la al SIF.';
+                    break;
+                }
+            }
+        }
+        $response=['ok'=>true,'status'=>'DRAFT_PREVIEW_ONLY','preview'=>$draft,
+            'issued'=>false,'payment_registered'=>false,'pdf_generated'=>false];
+    } elseif ($action==='CREATE_ENTITY' || $action==='UPDATE_ENTITY') {
+        require_once $root.'/app/ManualInvoiceEntityWriterConnection.php';
+        require_once $root.'/app/ManualInvoiceEntityWriter.php';
+        $writerDb=ManualInvoiceEntityWriterConnection::open();
+        $response=['ok'=>true]+(new ManualInvoiceEntityWriter())->save(
+            $writerDb,$input,(string)$identity['actor_id']
+        );
+    } elseif ($action==='PREVIEW_SIF') {
+        if(array_keys($input)!==['action','command_id','draft']
+            || !is_string($input['command_id'])
+            || !is_array($input['draft'])) {
+            throw new InvalidArgumentException('Petició fiscal incompleta',422);
+        }
+        $local=ManualInvoiceDraftPreview::build(['action'=>'PREVIEW','draft'=>$input['draft']]);
+        if($local['operation']['kind']!=='INDEPENDENT') {
+            throw new RuntimeException(
+                'CURS, PACK i GRUP han de verificar cobertura i cobrament amb el circuit especialitzat SIF',409
+            );
+        }
+        if($local['receipt']['mode']!=='BANK_DECLARED') {
+            throw new RuntimeException('Aquest cas ha d’anar a Factura abans de pagar o Passar pagaments',409);
+        }
+        require_once $root.'/app/SifInternalApiClient.php';
+        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+            (string)$identity['actor_id'],(array)$identity['roles'],
+            ['action'=>'PREVIEW','command_id'=>$input['command_id'],'draft'=>$input['draft']]
+        );
+        if(($result['_http_status']??null)!==200
+            || ($result['ok']??null)!==true
+            || ($result['status']??null)!=='SIF_PREVIEW_VALID'
+            || ($result['no_fiscal_write']??null)!==true
+            || ($result['total']??null)!==$local['totals']['total']
+            || !is_string($result['fingerprint']??null)
+            || preg_match('/^[a-f0-9]{64}$/D',$result['fingerprint'])!==1) {
+            throw new RuntimeException('Previsualització del SIF no autoritzada o pendent de conciliació',409);
+        }
+        if(($result['eligible_for_issue']??null)===true){
+            ManualInvoiceIssueSessionJournal::preview(
+                $_SESSION,(string)$identity['actor_id'],
+                strtolower($input['command_id']),
+                ManualInvoiceIssueSessionJournal::fingerprint($input['draft']),
+                $result['fingerprint']
+            );
+        }
+        $response=['ok'=>true,'status'=>'SIF_PREVIEW_VALID',
+            'fingerprint'=>$result['fingerprint'],'total'=>$result['total'],
+            'eligible_for_issue'=>$result['eligible_for_issue']===true,
+            'already_issued'=>$result['already_issued']??false,
+            'command_id'=>strtolower($input['command_id']),
+            'fiscal_write_performed'=>false];
+    } elseif ($action==='ISSUE') {
+        if(array_keys($input)!==['action','command_id','draft',
+                'confirmed_fiscal_snapshot','bank_reviewed']
+            || !is_string($input['command_id']) || !is_array($input['draft'])
+            || ($input['confirmed_fiscal_snapshot']??null)!==true
+            || ($input['bank_reviewed']??null)!==true) {
+            throw new InvalidArgumentException('Cal confirmar factura i comprovació bancària',422);
+        }
+        $local=ManualInvoiceDraftPreview::build(['action'=>'PREVIEW','draft'=>$input['draft']]);
+        if($local['operation']['kind']!=='INDEPENDENT'
+            || $local['receipt']['mode']!=='BANK_DECLARED') {
+            throw new RuntimeException('Aquesta operació requereix el circuit fiscal de CURS/PACK/GRUP',409);
+        }
+        $commandId=strtolower($input['command_id']);
+        $draftHash=ManualInvoiceIssueSessionJournal::fingerprint($input['draft']);
+        $fingerprint=ManualInvoiceIssueSessionJournal::reserve(
+            $_SESSION,(string)$identity['actor_id'],$commandId,$draftHash
+        );
+        // Durable one-command reservation BEFORE the remote HMAC dispatch.
+        if(session_status()===PHP_SESSION_ACTIVE && !session_write_close())
+            throw new RuntimeException('No es pot custodiar la comanda fiscal',503);
+        $dispatchStarted=true;
+        require_once $root.'/app/SifInternalApiClient.php';
+        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+            (string)$identity['actor_id'],(array)$identity['roles'],
+            ['action'=>'ISSUE','command_id'=>$commandId,'draft'=>$input['draft'],
+             'expected_fingerprint'=>$fingerprint,
+             'confirmed_fiscal_snapshot'=>true,'bank_reviewed'=>true]
+        );
+        if(($result['_http_status']??null)!==200
+            || ($result['ok']??null)!==true
+            || ($result['status']??null)!=='SIF_INDEPENDENT_MANUAL_INVOICE_ISSUED'
+            || !is_string($result['uuid_factura']??null)
+            || !is_string($result['uuid_payment']??null)
+            || !is_string($result['num_visible']??null)) {
+            throw new RuntimeException('ACK fiscal incert: consultar el SIF amb la mateixa comanda',503);
+        }
+        // The session was explicitly released before HMAC dispatch.
+        // Reopen only AFTER a confirmed SIF ACK. A failure here must not
+        // convert an already issued F1+CHARGE into an error/retry.
+        try {
+            if(session_status()===PHP_SESSION_NONE && session_start()) {
+                ManualInvoiceIssueSessionJournal::markCompleted(
+                    $_SESSION,(string)$identity['actor_id'],$commandId
+                );
+                session_write_close();
+            }
+        } catch(Throwable $ignored) {
+            error_log('INTRA_MANUAL_INVOICE_POSTISSUE_SESSION_COMPLETION_UNAVAILABLE');
+        }
+        $response=[
+            'ok'=>true,'status'=>'SIF_MANUAL_INVOICE_ISSUED',
+            'uuid_factura'=>$result['uuid_factura'],
+            'uuid_payment'=>$result['uuid_payment'],
+            'num_visible'=>$result['num_visible'],
+            'document_status'=>$result['document_status']??'PENDING',
+            'aeat_status'=>$result['aeat_status']??'PENDING',
+            'idempotency_reused'=>$result['idempotency_reused']??false,
+            'mail_sent'=>false,'pdf_attached_to_mail'=>false,
+            'command_id'=>$commandId
+        ];
+    } elseif ($action==='ISSUE_STATUS') {
+        if(array_keys($input)!==['action','command_id']
+            || !is_string($input['command_id'])) {
+            throw new InvalidArgumentException('Comanda de consulta invàlida',422);
+        }
+        $commandId=strtolower($input['command_id']);
+        ManualInvoiceIssueSessionJournal::statusAllowed(
+            $_SESSION,(string)$identity['actor_id'],$commandId
+        );
+        require_once $root.'/app/SifInternalApiClient.php';
+        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+            (string)$identity['actor_id'],(array)$identity['roles'],
+            ['action'=>'STATUS','command_id'=>$commandId]
+        );
+        if(($result['_http_status']??null)!==200
+            || ($result['ok']??null)!==true
+            || !in_array($result['status']??null,['ISSUED','NOT_ISSUED'],true)) {
+            throw new RuntimeException('No es pot conciliar la comanda SIF',503);
+        }
+        if($result['status']==='ISSUED') {
+            ManualInvoiceIssueSessionJournal::markCompleted(
+                $_SESSION,(string)$identity['actor_id'],$commandId
+            );
+        }
+        $response=['ok'=>true,'status'=>$result['status'],
+            'can_repeat_issue'=>false,'command_id'=>$commandId,
+            'num_visible'=>$result['num_visible']??null,
+            'uuid_factura'=>$result['uuid_factura']??null,
+            'document_status'=>$result['document_status']??null,
+            'aeat_status'=>$result['fiscal_status']??null];
+    } elseif ($action==='SEND_MAIL') {
+        // Keep UC049 authorization + PDF/hash + SMTP outbox. No raw email
+        // destination may be supplied by an unchecked browser command.
+        http_response_code(503);
+        echo json_encode(['ok'=>false,'status'=>'MAIL_GATE_NOT_RELEASED','mail_sent'=>false,
+            'message'=>'L’enviament fiscal encara requereix validar el PDF i UC-049'],
+            JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        return;
+    } else {
+        throw new InvalidArgumentException('Acció de factura manual no admesa',422);
+    }
+    http_response_code(200);
+    echo json_encode($response,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+} catch (Throwable $error) {
+    $code=(int)$error->getCode();
+    if(!in_array($code,[400,401,403,404,405,409,413,415,422,503],true)) $code=503;
+    http_response_code($code);
+    error_log('INTRA_MANUAL_INVOICE_WORKSPACE '.get_class($error).' '.$code);
+    echo json_encode([
+        'ok'=>false,
+        'status'=>$dispatchStarted?'ISSUE_OUTCOME_UNCERTAIN':'REQUEST_REJECTED',
+        'invoice_issued'=>$dispatchStarted?null:false,
+        'payment_registered'=>$dispatchStarted?null:false,
+        'reconciliation_required'=>$dispatchStarted,
+        'can_repeat_issue'=>false,
+        'message'=>$dispatchStarted
+            ? 'Comprova el resultat original al SIF; no tornis a emetre ni registrar el cobrament.'
+            : ($code>=500?'El servei de factura manual no està disponible':$error->getMessage())
+    ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+} finally {
+    if($db instanceof ConnexioIntranet){
+        try{$db->closeStmt();}catch(Throwable){}
+        $db->desconectarBD();
+    }
+}

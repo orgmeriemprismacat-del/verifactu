@@ -750,6 +750,27 @@ class SifInternalApiClient
         );
     }
 
+    /**
+     * DEV-only manual invoice route, signed with the existing SIF HMAC
+     * credentials. Intranet never constructs or writes fiscal invoice rows.
+     */
+    public function manualInvoiceWorkspace(
+        string $actorId, array $roles, array $request
+    ): array {
+        $path='/api/factures/manual-workspace.php';
+        $url=$this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        $base=parse_url($this->url);
+        $target=parse_url($url);
+        if (!is_array($base) || !is_array($target)
+            || ($base['host']??null)!==($target['host']??null)
+            || ($target['path']??null)!==$path
+            || isset($target['query']) || isset($target['fragment'])) {
+            throw new RuntimeException('Manual invoice SIF origin mismatch');
+        }
+        return $this->requestTo($url,$path,$actorId,$roles,$request);
+    }
+
     public function issueInvoiceWithPayment(
         string $actorId,
         array $roles,

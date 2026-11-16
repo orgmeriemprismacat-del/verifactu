@@ -161,6 +161,7 @@ try {
                 '/perfil/mostra-perfil/' => '/perfil/mostra-perfil/',
                 '/alumnes/mostrar-alumne/' => '/alumnes/mostrar-alumne/',
                 '/alumnes/factura/' => '/alumnes/factura/',
+                '/facturacio/factures/crear-factura-manual/' => '/facturacio/factures/crear-factura-manual/',
                 '/alumnes/pagaments/' => '/alumnes/pagaments/',
                 '/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/',
                 '/dades/historic/validacio-descomptes/' => '/dades/historic/validacio-descomptes/',
