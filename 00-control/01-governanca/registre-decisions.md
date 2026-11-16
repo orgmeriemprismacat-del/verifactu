@@ -1,3 +1,9 @@
+## 2026-11-16 · UC-014 — Implementació candidata del receptor per fracció (sense decisió nova)
+
+**Incidència bancària real:** matrícula 125374, IDPAG 2000074, DS_ORDER 837771993415 aprovat 0000 amb cua INCIDENT i sense payment_transaction; primera F1 A2026/2942 de 10 EUR confirmada. `CommercialCourseInvoiceCoverageRepository` pot rebutjar la segona F1 perquè compara incondicionalment cada NIF històric amb el NIF de la nova fracció, fins i tot si l'anterior està cobrada. Es proposa conservar la concordança de cada F1 amb la seva pròpia ALTA i validar el receptor només de les factures que el CHARGE actual imputarà, tant abans de Redsys com en la transacció fiscal. **Manté DEC-FRAC-2026-10-11-01 i DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01; no aprova una classificació fiscal nova.** La causa exacta (COVERED_AMOUNT <=0 o receptor diferent) requereix SQL read-only; no s'ha acreditat cap recuperació de l'INCIDENT ni desplegament. **PENDENT VALIDACIÓ FISCAL** un possible canvi de receptor de la mateixa prestació. [Runbook, prova i diagnòstic](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-UC014-SEGONA-FRACCIO-INCIDENT-2026-11-16.md).
+
+---
+
 ## 2026-11-16 · DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01 — corregir MySQL 1142 sense root ni performance_schema
 
 **ACORDADA expressament:** substituir els preflights de `performance_schema` de UC091 pel context transaccional gestionat per WEB amb aïllament RR, mateix mysqli, `thread_id` i cicle `begin/commit/rollback`. No canviar credencials, secrets, `ENV` ni permisos MySQL; preservar els locks, HMAC i la recuperació de rebuts UC107 pendents. [Decisió](DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01.md) · PR #1855. Proves PHP/MySQL/HTTP/FTP pendents.
