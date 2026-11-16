@@ -119,8 +119,14 @@ try {
                 hash_update($hash, $relative . "\0" . hash('sha256', $data) . "\n");
                 ++$checked;
                 try {
-                    // Unlike including the class, parsing cannot execute any code.
-                    token_get_all($data, TOKEN_PARSE);
+                    // Missing PHP opening tags silently become inline HTML,
+                    // which would otherwise report a false parse success.
+                    if (!str_starts_with($data, '<?php')) {
+                        $kind = 'PHP_OPEN_TAG_MISSING';
+                    } else {
+                        // Parsing does not execute application source.
+                        token_get_all($data, TOKEN_PARSE);
+                    }
                 } catch (ParseError $error) {
                     $kind = 'PHP_SYNTAX_INVALID';
                     $line = max(1, (int) $error->getLine());
