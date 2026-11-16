@@ -98,6 +98,15 @@ $deny = static function (mysqli $db, string $bearer, string $label) use ($read, 
 $result = $read($fresh(), $token);
 $check($result === ['course' => 'SYNTHETIC', 'year' => '2026', 'edition' => '10', 'participants' => 2], 'valid academic receipt');
 $check(array_keys($result) === ['course', 'year', 'edition', 'participants'], 'no financial or identity metadata');
+// A V2 gc2 bearer may be read only if its exact bytes were committed.
+$v2 = 'gc2.' . str_repeat('c', 64);
+$db = $fresh(); $db->journal[0][3] = $v2;
+$check($read($db, $v2) === $result, 'v2 exact journal bearer reads academic receipt');
+$db = $fresh(); $db->journal[0][3] = $v2;
+$deny($db, 'gc2.' . str_repeat('d', 64), 'different valid gc2 hash cannot select journal');
+$db = $fresh(); $db->journal[0][3] = $v2;
+$deny($db, $token, 'v1 token cannot select v2 journal');
+
 foreach (['', 'gp2.invalid', 'v2.invalid', ' ' . $token, $token . "\n", str_repeat('A', 516)] as $invalid) {
     $deny($fresh(), $invalid, 'invalid envelope rejected');
 }

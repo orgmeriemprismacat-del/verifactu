@@ -1,5 +1,7 @@
 # UC-020b · Selecció compatible amb formulari i no-acumulació segura
 
+> **Actualització 17/11/2026 — SUPERADA PARCIALMENT l'exclusió de fraccionament:** [DEC-UC020B-FRACCIONAMENT-2026-11-17-01](../../../00-control/01-governanca/DEC-UC020B-FRACCIONAMENT-2026-11-17-01.md) permet registrar `pagFrac=yes` per a descomptes documentals pendents dels tipus 5–8, amb `FRACCIONAT=1` i hash WEB/SIF. No habilita cobraments fins a la validació de Secretaria, ni acumulacions addicionals. Les proves històriques de 17/10 de denegació de fraccionament reflecteixen la política superada, no la regla nova. L'aprovació funcional no acredita desplegament ni E2E.
+
 **Data:** 17/10/2026 · **PR #973 DRAFT** · main SHA `b34fd91cb226e69cd621e8b52eb0a2aaa853eeb0`.
 
 El formulari canònic `mostrarInscripcions.min.js` inicialitza `pagFrac='no'`. El primer writer documental provisional rebutjava exactament aquest valor, perquè només admetia `No`, `NO` o `0`: la matrícula sensible no fraccionada fallaria fins i tot amb les flags habilitades.
