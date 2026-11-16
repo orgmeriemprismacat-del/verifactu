@@ -14,6 +14,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 $web = null;
+$stage = 'REQUEST';
 try {
     if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest'
         || (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 8192) {
@@ -21,14 +22,18 @@ try {
     }
     // The shared session bootstrap assigns its own $root in this include scope.
     // File-relative paths keep subsequent dependencies independent of that state.
+    $stage = 'SESSION';
     require dirname(__DIR__, 2) . '/inc/comprovarSessio.php';
     require_once dirname(__DIR__, 2) . '/IntranetDiscountSectionAccess.php';
     require_once dirname(__DIR__, 2) . '/DiscountValidationQueueReader.php';
     require_once dirname(__DIR__, 2) . '/DiscountValidationAvailability.php';
     require_once dirname(__DIR__, 2) . '/ConnexioWeb.php';
 
+    $stage = 'AUTHORIZATION';
     IntranetDiscountSectionAccess::actor((bool) ($configOk ?? false), 'READ');
+    $stage = 'CSRF';
     DiscountValidationQueueReader::assertCsrf($_POST['csrfToken'] ?? null);
+    $stage = 'INPUT';
     $action = $_POST['action'] ?? null;
     if (!in_array($action, ['pending', 'detail'], true)) {
         throw new RuntimeException('DISCOUNT_QUEUE_ACTION_INVALID', 422);
@@ -44,6 +49,7 @@ try {
         throw new RuntimeException('DISCOUNT_QUEUE_CURSOR_INVALID', 422);
     }
 
+    $stage = 'CAPABILITIES';
     $canWrite = false;
     try {
         IntranetDiscountSectionAccess::actor((bool) ($configOk ?? false), 'WRITE');
@@ -54,14 +60,18 @@ try {
     $availability = DiscountValidationAvailability::fromEnvironment($canWrite);
     $capabilities = DiscountValidationAvailability::queueCapabilities($availability);
 
+    $stage = 'QUEUE_READER';
     $reader = new DiscountValidationQueueReader();
+    $stage = 'WEB_CONNECT';
     $web = new ConnexioWeb();
     $web->connectarBD();
+    $stage = 'WEB_QUERY';
     $result = $action === 'detail'
         ? ['kind' => $kind, 'entry' => $reader->detail($web, $kind, $id, $capabilities)]
         : $reader->pending($web, $kind, $cursor, $capabilities);
     // Refresh every local capability with the data, including live WRITE
     // revocation and documentary lookup/projection. HTML is not authoritative.
+    $stage = 'RESPONSE';
     echo json_encode(['ok' => true, 'result' => $result] + $availability,
         JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 } catch (Throwable $error) {
@@ -82,11 +92,21 @@ try {
     $reference = bin2hex(random_bytes(8));
     $action = in_array($_POST['action'] ?? null, ['pending', 'detail'], true) ? $_POST['action'] : 'invalid';
     $kind = in_array($_POST['kind'] ?? null, ['discounts', 'novices'], true) ? $_POST['kind'] : 'invalid';
-    $dbCode = $error instanceof mysqli_sql_exception ? (string) $error->getCode() : '-';
-    $dbState = $error instanceof mysqli_sql_exception ? $error->getSqlState() : '-';
+    // The WEB connection layer wraps mysqli errors; inspect the bounded cause
+    // chain without logging exception messages, SQL text or credential values.
+    $sqlError = null;
+    for ($cause = $error, $depth = 0; $cause !== null && $depth < 8;
+         $cause = $cause->getPrevious(), ++$depth) {
+        if ($cause instanceof mysqli_sql_exception) {
+            $sqlError = $cause;
+            break;
+        }
+    }
+    $dbCode = $sqlError !== null ? (string) $sqlError->getCode() : '-';
+    $dbState = $sqlError !== null ? $sqlError->getSqlState() : '-';
     error_log('INTRA_DISCOUNT_QUEUE_FAILURE ref=' . $reference
         . ' action=' . $action . ' kind=' . $kind . ' status=' . $status
-        . ' reason=' . $reason . ' class=' . get_class($error)
+        . ' stage=' . $stage . ' reason=' . $reason . ' class=' . get_class($error)
         . ' db_errno=' . $dbCode . ' db_sqlstate=' . $dbState);
     http_response_code($status);
     echo json_encode(['ok' => false, 'code' => $publicCode, 'ref' => $reference],
