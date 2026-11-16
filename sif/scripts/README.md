@@ -151,6 +151,9 @@ Prova sense xarxa/BD real: `php sif/tests/run-uc058-legacy-web-params-smtp-no-db
 
 ## UC-058 · Nou cron únic de pagaments denegats CURS, PACK i GRUP (15/11/2026)
 
+> **16/11/2026 — UC014, reintent de CURS després de KO bancari:** el cron de correu negatiu és independent del checkout. Una denegació definitiva no genera factura ni CHARGE i, després de verificar l'única notificació signada i l'absència de conciliacions, el nou servei `SignedDeniedCourseIntentRetirement` pot tancar l'intent anterior i deixar que el **nou POST PAY** generi una comanda diferent. Només SIF DEV, sense canviar el callback o l'API de Redsys; necessita la migració **existent** `redsys_verified_intent_retirement` i els dos serveis al manifest PAY. Proves: `php sif/tests/run-uc014-signed-denial-retry-offline.php`. L'error `No podem preparar aquest pagament... referència 9ee6b0cb3319e596` correspon a `pagina_efectuar_pagament_automatic.php`: buscar al log privat `UC014_SIF_COURSE_CHECKOUT_FAILED trace=9ee6b0cb3319e596 phase=... reason=...` i, si hi ha `UC014_SIF_INTENT_HTTP_REJECTED`, correlacionar pel temps i request ID. No registrar tokens d'accés, NIF ni detalls fiscals. Si `reason=SIF_API_TRANSPORT_FAILED` o la petició no arriba al SIF, no declarar resolt el problema amb la jubilació. En absència de migració o de prova signada, continuar fail-closed; no manipular a mà `STATUS` ni `UUID_INTENT`.
+
+
 **Codi preparat a la PR #1801, no desplegat ni executat a PAY-DEV.** El callback Redsys no envia SMTP; el nou CLI `sif/scripts/comvive-postpayment-denied-mail.php` reconcilia els KO finals signats contra `redsys_signed_callback_evidence`, crea tres notificacions a l'outbox per comanda i les processa amb el mateix registre d'intents SMTP que els workers positius, però amb un scope **exclusiu** de nou codis de denegació.
 
 L'execució proposada a Comvive (cada minut, pendent de la configuració real) és:

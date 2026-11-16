@@ -146,9 +146,9 @@ try {
 		$mostrar = $pagamentInscripcio->mostrar();
 		// Public, non-personal release marker to distinguish stale PHP/Template.php
 		// from stale CSS/JS without exposing private paths or the payment token.
-		$uiMarker = "data-prisma-payment-ui='uc014-20261116b'";
+		$uiMarker = "data-prisma-payment-ui='uc014-20261116c'";
 		header('X-Prisma-Course-Payment-UI: ' . (
-			str_contains($mostrar, $uiMarker) ? 'uc014-20261116b' : 'legacy-template'
+			str_contains($mostrar, $uiMarker) ? 'uc014-20261116c' : 'legacy-template'
 		));
 	}
 

@@ -15,12 +15,15 @@ const root = path.resolve(__dirname, '../..');
 const phpFiles = [
   'web/app/Curs.php',
   'sif/private/checkout-release/Curs.php',
+  'web/public/pagina_pagament_grup_automatic.php',
+  'sif/private/checkout-release/pagina_pagament_grup_automatic.php',
   'web/public/ajax/mostrar_pagina_pagament_grup_automatic.php',
   'sif/private/checkout-release/ajax/mostrar_pagina_pagament_grup_automatic.php',
 ];
 const contractTests = [
   'sif/tests/run-pay-curs-double-close-no-db.cjs',
   'sif/tests/run-pay-group-1501-diagnostics-no-db.cjs',
+  'sif/tests/run-pay-group-page-mirror-no-db.cjs',
 ];
 
 function run(command, args, name) {
