@@ -41,6 +41,10 @@ final class CourseReceiptFiscalRecipientGuard
              ORDER BY ID ASC LIMIT 1" . $lock
         );
 
+        if (!$invoiceStmt instanceof \PDOStatement || !$recordStmt instanceof \PDOStatement) {
+            throw SifException::unavailable('Allocated course invoice recipient evidence query unavailable');
+        }
+
         $seen = [];
         foreach ($allocations as $allocation) {
             $uuid = strtolower(trim((string) ($allocation['uuid_factura'] ?? '')));
@@ -50,9 +54,11 @@ final class CourseReceiptFiscalRecipientGuard
             }
             $seen[$uuid] = true;
 
-            $invoiceStmt->execute([$uuid]);
+            if ($invoiceStmt->execute([$uuid]) !== true
+                || $recordStmt->execute([$uuid]) !== true) {
+                throw SifException::unavailable('Cannot read allocated course invoice recipient evidence');
+            }
             $invoice = $invoiceStmt->fetch(\PDO::FETCH_ASSOC);
-            $recordStmt->execute([$uuid]);
             $recordJson = $recordStmt->fetchColumn();
             if (!is_array($invoice) || !is_string($recordJson) || $recordJson === '') {
                 throw SifException::conflict('Allocated course invoice lacks original fiscal recipient evidence');
