@@ -107,6 +107,27 @@ $check(is_string($runner) && str_contains($runner, "getenv('SIF_AEAT_INCIDENT_MA
     && str_contains($runner, "getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'")
     && str_contains($runner, "getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1'"),
     'sender requires explicit environment and SMTP gates');
+$devBlockStart = is_string($runner)
+    ? strpos($runner, "if (\$environment === 'development') {") : false;
+$devBlockEnd = $devBlockStart !== false
+    ? strpos($runner, '} else {', $devBlockStart) : false;
+$devBlock = $devBlockStart !== false && $devBlockEnd !== false
+    ? substr($runner, $devBlockStart, $devBlockEnd - $devBlockStart) : '';
+$check($devBlock !== ''
+    && str_contains($devBlock, 'ConnectionFactory::makeLegacy($config)')
+    && str_contains($devBlock, 'DiscountSecretaryLegacySmtpProfile')
+    && str_contains($devBlock, 'CourseLegacyNoticePolicy::webRuntimeQaCompatible')
+    && str_contains($devBlock, 'SIF_DEV_SMTP_TEST_RECIPIENT')
+    && !str_contains($devBlock, "getenv('SIF_SMTP_")
+    && str_contains((string) $runner, "getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1'"),
+    'DEV AEAT incidents reuse read-only Secretaria WEB SMTP without runtime credential fallback');
+$check(is_string($runner)
+    && str_contains($runner, "\$phase = 'SMTP_SOURCE'")
+    && str_contains($runner, "\$phase = 'SIF_DATABASE'")
+    && str_contains($runner, "\$phase = 'SMTP_TRANSPORT'")
+    && str_contains($runner, 'AEAT_INCIDENT_MAIL_WORKER_BLOCKED_CHECK_PRIVATE_EVIDENCE phase=')
+    && !str_contains($runner, 'getMessage()'),
+    'cron failures reveal a bounded phase but no exception/SMTP secret');
 $check(is_string($source)
     && str_contains($source, "->claim(\$this->db, \$uuid)")
     && str_contains($source, "'AMBIGUOUS_REVIEW'")

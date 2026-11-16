@@ -49,10 +49,12 @@ Cal adaptar l'arrel del comandament a cada entorn. El worker no és cap endpoint
 ### Variables privades (totes explícites)
 
 - `SIF_AEAT_INCIDENT_MAIL_ENABLED="1"`: habilita el planejament i l'enviament del worker. Per defecte, no fa cap mutació ni cap SMTP.
-- `SIF_NOTIFICATION_SMTP_ENABLED="1"`: autoritza l'adaptador SMTP existent.
-- `SIF_SMTP_HOST`, `SIF_SMTP_PORT`, `SIF_SMTP_USERNAME`, `SIF_SMTP_PASSWORD`, `SIF_SMTP_FROM_EMAIL`: configuració privada habitual.
-- **DEV:** `SIF_DEV_SMTP_TEST_RECIPIENT` obligatori i vàlid. PHPMailer redirigeix **tots dos avisos** a la bústia de QA, indicant el destinatari original en el missatge.
-- **PRE/PROD:** a més, `SIF_NOTIFICATION_ALLOW_PRODUCTION="1"`; no activar sense prova de QA i autorització d'operació.
+- `SIF_NOTIFICATION_SMTP_ENABLED="1"`: autoritza l'adaptador SMTP existent. És un **flag**, no la font de credencials.
+- **DEV: SMTP de Secretaria sense duplicació de secrets.** El worker consulta via `ConnectionFactory::makeLegacy($config)` la connexió WEB de només lectura definida per `SIF_LEGACY_DB_*`, comprova `DATABASE()=web_dev` i reutilitza `DiscountSecretaryLegacySmtpProfile`. El perfil és l'únic registre actiu de `web_dev.params` amb `TIPUS='autentificacioSecretaria'` i vigència `DATAI/DATAF`. Les credencials SMTP de DEV **no** es llegeixen de `SIF_SMTP_*` ni s'hi aplica fallback. És la mateixa font que els avisos USOC/descomptes.
+- **DEV: QA obligatòria.** `SIF_DEV_SMTP_TEST_RECIPIENT` ha de ser vàlid i, si PAY declara `WEB_DEV_SMTP_MODE`, aquest ha de ser `redirect` amb `WEB_DEV_SMTP_TEST_RECIPIENT` coincident. PHPMailer redirigeix **tots dos avisos** a la bústia QA; mai als destinataris de producció. Els flags i la bústia QA continuen al runtime privat de PAY, no a INTRA.
+- **PRE/PROD (sense canvis de font):** continuen requerint `SIF_SMTP_HOST`, `SIF_SMTP_PORT`, `SIF_SMTP_USERNAME`, `SIF_SMTP_PASSWORD` i `SIF_SMTP_FROM_EMAIL`, a més de `SIF_NOTIFICATION_ALLOW_PRODUCTION="1"`. No s'ha autoritzat traslladar automàticament credencials des de `web_pre/gestio` a aquests entorns.
+
+El `--dry-run` verifica els esdeveniments i projecta el pla **sense consultar el perfil SMTP ni provar la connexió**. Un resultat `READY` no demostra credencials vàlides ni lliurament. Si el perfil WEB no és accessible o hi ha diverses files actives, l'execució real falla abans de crear/modificar notificacions; no enviar a un compte alternatiu.
 
 L'habilitació del correu no activa l'enviament fiscal a producció, ni anul·la cap preflight o release gate de l'AEAT.
 
