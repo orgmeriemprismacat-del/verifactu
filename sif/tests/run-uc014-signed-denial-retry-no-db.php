@@ -127,7 +127,6 @@ foreach (['0300', '0400', '0481', '0900', '0909', '0912', '0913', '0944',
 }
 $db->notification[0]['RESPONSE_CODE'] = '0190';
 $db->evidence[0]['RESPONSE_CODE'] = '0190';
-$db->notification[0]['RESPONSE_CODE'] = '0190';
 $db->notification[0]['SIGNATURE_VALID'] = 0;
 $reject(static fn () => $verify->verify($db, $intent),
     'unsigned refusal does not authorize retry');
