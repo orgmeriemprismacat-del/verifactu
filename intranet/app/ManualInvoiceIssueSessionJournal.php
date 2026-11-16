@@ -18,11 +18,12 @@ final class ManualInvoiceIssueSessionJournal
             throw new InvalidArgumentException('Identificador fiscal de revisió invàlid',422);
         }
         $previous=$session[self::KEY]??null;
+        // Never reset a DISPATCHED command to PREVIEWED, even when the
+        // incoming UUID matches. A lost SIF ACK must be reconciled by STATUS,
+        // not revived through a second PREVIEW/ISSUE cycle.
         if(is_array($previous) && ($previous['state']??null)==='DISPATCHED'
-            && ($previous['actor']??null)===$actor
-            && ($previous['command_id']??null)!==$commandId
-            && time()-($previous['at']??0)<self::TTL) {
-            throw new RuntimeException('Una emissió anterior necessita conciliació abans de començar-ne una altra',409);
+            && ($previous['actor']??null)===$actor) {
+            throw new RuntimeException('Hi ha una emissió enviada; comprova primer el resultat de la comanda original',409);
         }
         $session[self::KEY]=[
             'actor'=>$actor,'command_id'=>$commandId,'draft_hash'=>$draftHash,
