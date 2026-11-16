@@ -11,7 +11,7 @@ declare(strict_types=1);
  *
  * In DEV, sender credentials come from read-only WEB_DEV.params
  * autentificacioSecretaria, not duplicated SIF_SMTP_* secrets. Delivery is
- * redirected to SIF_DEV_SMTP_TEST_RECIPIENT by NotificationPhpMailerTransport.
+ * redirected to WEB_DEV_SMTP_TEST_RECIPIENT by NotificationPhpMailerTransport.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -36,8 +36,14 @@ try {
             echo json_encode(['ok' => true, 'status' => 'DISABLED'], JSON_THROW_ON_ERROR), PHP_EOL;
             exit(0);
         }
-        if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-            || !in_array($environment, ['development', 'preproduction', 'production'], true)) {
+        // In DEV the generic SIF SMTP flag is derived by the shared loader
+        // exclusively from SIF_DEV_SMTP_TEST_RECIPIENT. AEAT incident mail has
+        // its own explicit opt-in and WEB redirect; checking that global flag
+        // would incorrectly prevent WEB-only QA configuration from working.
+        // PRE/PROD retain the existing global SMTP/release authorizations.
+        if (!in_array($environment, ['development', 'preproduction', 'production'], true)
+            || ($environment !== 'development'
+                && getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1')) {
             throw new \RuntimeException('AEAT incident SMTP cannot be enabled here');
         }
         if (in_array($environment, ['preproduction', 'production'], true)
@@ -47,23 +53,17 @@ try {
     }
 
     $phase = 'SMTP_SOURCE';
-    // Only operational flags and DEV QA recipient live in the private runtime.
+    // Only the AEAT opt-in and WEB redirect QA destination live in DEV runtime.
     // Reuse WEB.params/autentificacioSecretaria for DEV SMTP credentials,
     // exactly like the existing USOC and discount-notice workers. No fallback
     // to SIF_SMTP_* if the active WEB profile is absent or inconsistent.
     $smtp = null;
     if (!$dryRun) {
         if ($environment === 'development') {
-            $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
-            if (filter_var($qa, FILTER_VALIDATE_EMAIL) === false
-                || strpbrk($qa, "\r\n\0") !== false
-                || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
-                    getenv('WEB_DEV_SMTP_MODE'),
-                    getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
-                    $qa
-                )) {
-                throw new \RuntimeException('AEAT incident DEV QA SMTP policy unavailable');
-            }
+            $qa = \Prisma\Sif\Service\AeatIncidentDevMailPolicy::testRecipient(
+                getenv('WEB_DEV_SMTP_MODE'),
+                getenv('WEB_DEV_SMTP_TEST_RECIPIENT')
+            );
             $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
             $smtp = (new \Prisma\Sif\Service\DiscountSecretaryLegacySmtpProfile())
                 ->resolve($web, 'development');

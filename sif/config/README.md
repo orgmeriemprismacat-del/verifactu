@@ -9,7 +9,7 @@
 | `SIF_PAYMENT_ACCESS_OTP_ENABLED` | 0 per defecte; 1 només amb GO DEV i circuit CURS canònic |
 | `SIF_PAYMENT_ACCESS_OTP_SECRET` | Secret independent de mínim 32 caràcters, privat, per HMAC del codi; mai al repositori |
 | `UC014_COURSE_CHECKOUT_HMAC_SECRET` | HMAC existent que firma el token CURS `v1.*`; preservar i no confondre amb secret OTP |
-| `SIF_DEV_SMTP_TEST_RECIPIENT` | Bústia QA efectiva per **tots** els codis DEV; cap destinatari real |
+| `SIF_DEV_SMTP_TEST_RECIPIENT` | Bústia QA necessària per als fluxos DEV que segueixen el gate general SIF (inclòs el candidat UC-1764); cap destinatari real. **Excepció acotada:** els avisos interns AEAT en DEV utilitzen `WEB_DEV_SMTP_MODE=redirect` i `WEB_DEV_SMTP_TEST_RECIPIENT`, segons [DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01](../../00-control/01-governanca/DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01.md). |
 | `SIF_ENV` | Només `development` admet l'opció candidata |
 | `SIF_DB_DSN`, `SIF_LEGACY_DB_DSN` | SIF amb les 3 taules; WEB llegida amb permisos mínims |
 | `SIF_REDSYS_COURSE_CUTOVER_ENABLED`, `SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED` | Checkout CURS SIF canònic necessari per no fer bypass OTP |
