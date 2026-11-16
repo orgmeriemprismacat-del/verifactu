@@ -123,6 +123,13 @@ final class RedsysCoursePaymentIntentService
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $sourceId, $idpag
             );
+            // Reject malformed payment requests before retiring a validly denied bank order.
+            $requested = $this->cents($input['requested_amount'] ?? null, 'requested amount');
+            $terminal = trim((string) ($input['terminal'] ?? ''));
+            if ($requested <= 0 || !preg_match('/^[0-9]{1,3}$/D', $terminal)) {
+                throw SifException::validation('Invalid course payment amount or terminal');
+            }
+
             // Final signed Redsys refusal: end the old attempt under BOTH
             // source and bank advisory locks, then allow the ordinary checkout
             // to create a brand-new DS_ORDER. An unsigned, reviewed, pending
@@ -142,11 +149,6 @@ final class RedsysCoursePaymentIntentService
                 throw SifException::conflict('Multiple unsettled course intents require reconciliation');
             }
 
-            $requested = $this->cents($input['requested_amount'] ?? null, 'requested amount');
-            $terminal = trim((string) ($input['terminal'] ?? ''));
-            if ($requested <= 0 || !preg_match('/^[0-9]{1,3}$/D', $terminal)) {
-                throw SifException::validation('Invalid course payment amount or terminal');
-            }
             if ($unnotified !== []) {
                 $existing = $unnotified[0];
                 // The signed bank order must be compared byte for byte.

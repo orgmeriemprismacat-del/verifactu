@@ -12,13 +12,17 @@ if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1
 }
 $root = dirname(__DIR__, 2);
 $checks = [
+    ['lint','sif/src/Service/CourseLegacyNoticePolicy.php'],
     ['lint','sif/src/Service/SignedDeniedCourseIntentProof.php'],
     ['lint','sif/src/Service/SignedDeniedCourseIntentRetirement.php'],
     ['lint','sif/src/Service/RedsysPaymentIntentService.php'],
     ['lint','sif/src/Service/RedsysCoursePaymentIntentService.php'],
+    ['lint','sif/src/Service/CourseIntentDiagnosticReason.php'],
+    ['lint','sif/tests/run-uc014-intent-409-reasons-no-db.php'],
     ['lint','sif/tests/run-uc014-signed-denial-retry-no-db.php'],
     ['lint','sif/tests/run-uc014-signed-denial-retirement-fakepdo.php'],
     ['lint','sif/tests/run-uc014-signed-denial-retry-wiring-no-db.php'],
+    ['test','sif/tests/run-uc014-intent-409-reasons-no-db.php'],
     ['test','sif/tests/run-uc014-signed-denial-retry-no-db.php'],
     ['test','sif/tests/run-uc014-signed-denial-retirement-fakepdo.php'],
     ['test','sif/tests/run-uc014-signed-denial-retry-wiring-no-db.php'],
