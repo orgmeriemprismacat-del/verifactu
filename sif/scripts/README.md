@@ -86,6 +86,12 @@ Les eines següents són **CLI privades** a `sif/scripts/`, mai endpoints del `p
 
 **Recuperació/decisió:** el reaper usa lock per `DS_ORDER` i fencing; la gestió d'incidències a `/api/incidents/manage.php` no reencua automàticament un `INCIDENT`. Abans d'un replay manual cal aprovar actor/rol, custòdia signada, estat bancari, efectes F1/CHARGE ja persistits, locks/CAS, idempotència i journal. Errors del worker postterminal són responsabilitat del front UC-003; ingressos anòmals del front UC-051. **No executar aquí migracions, flags, reprocessaments, cobrament ni proves contra entorns reals sense autorització.**
 
+## Registre del cron de notificacions d'incidències AEAT (16/11/2026)
+
+`comvive-aeat-incident-mail.php` és un **cron diferent** de `comvive-postpayment-aeat-test.php`. En executar-se des de Comvive no cal veure STDOUT: ara arma el registrador compartit abans de carregar el runtime i desa `htdocs/private/logs/aeat-incident-mail-last.json` amb permisos `0600` i substitució atòmica. No s'executa cap consulta ni SMTP si no es pot escriure la marca inicial. `status=IDLE_NO_EMAIL` o `status=DRY_RUN` no és un enviament. Cal observar `smtp_sent` per confirmar acceptació SMTP; també es compten `review_required` i `smtp_ambiguous`. Es mantenen el gate específic `SIF_AEAT_INCIDENT_MAIL_ENABLED`, el perfil `web_dev.params.autentificacioSecretaria` i la redirecció `WEB_DEV_SMTP_TEST_RECIPIENT` en DEV.
+
+**Desplegament necessari en PAY-DEV:** actualitzar conjuntament `sif/scripts/comvive-aeat-incident-mail.php` a `htdocs/scripts/` i `sif/src/Service/PostPaymentCronResultRecorder.php` a `htdocs/src/Service/`. Les classes de la PR #1853 (\`AeatIncidentDevMailPolicy\` i \`DiscountSecretaryLegacySmtpProfile\`) continuen sent dependències; si encara no són a PAY-DEV cal desplegar-les també, sense alterar la BD fiscal. Prova sense xarxa: `php sif/tests/run-aeat-incident-worker-web-qa-no-db.php`. [Contracte complet del JSON](../docs/aeat-incident-email-alerts.md).
+
 ## Worker AEAT: TEST / PROD
 
 `run-aeat-worker.php` exigeix seleccionar exactament un objectiu:
