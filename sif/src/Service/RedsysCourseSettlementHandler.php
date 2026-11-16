@@ -166,7 +166,11 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         }
 
         $priorAdvance = $this->hasPriorAdvance($db, $idInsc);
-        $plan = $this->selectReceiptPlan($db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents, $confirmedCents);
+        $plan = $this->selectReceiptPlan(
+            $db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents,
+            $confirmedCents, is_array($snapshot['confirmed_billing'] ?? null)
+                ? $snapshot['confirmed_billing'] : null
+        );
         $collectionGuard->assertFrozenRoute($claimedPriorInvoice, $frozenPriorInvoice, $plan, $amountCents);
         $allocations = $plan['invoice_allocations'];
         $newAmount = $plan['new_invoice_amount'];
@@ -350,10 +354,11 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         }
     }
 
-    private function selectReceiptPlan(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents): array
+    private function selectReceiptPlan(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents, ?array $confirmedBilling): array
     {
         return (new CourseReceiptCoveragePlanner())->selectReceiptPlan(
-            $db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents, $confirmedCents
+            $db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents,
+            $confirmedCents, $confirmedBilling
         );
     }
 
