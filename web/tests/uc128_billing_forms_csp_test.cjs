@@ -97,9 +97,19 @@ assert.ok(groupSource.indexOf('$billingInputRecoverable',
 // rendered page, CSP browser result or executed PHP session regression.
 const recipientSource = fs.readFileSync(sourcePath(path.join(root, 'pagina_confirmar_facturacio_receptor.php')), 'utf8');
 assert.ok(recipientSource.includes("Content-Security-Policy: default-src 'none'"));
-assert.doesNotMatch(recipientSource, /<script\b|\bon(?:input|change|load|submit)\s*=/i);
+// Unlike the older standalone page, UC-088 now loads the same PAY-local
+// read-only PrisMa shell as COURSE. It must never admit inline scripts or
+// event handlers, third-party scripts, or a foreign form destination.
+assert.match(recipientSource, /script-src 'self'/);
+assert.match(recipientSource, /connect-src 'self'/);
+assert.match(recipientSource, /form-action 'self'/);
+assert.equal((recipientSource.match(/<script\b/g) || []).length, 1);
+assert.match(recipientSource,
+  /<script defer src="\/js1619773569\/pay-billing-confirmation-shell\.js\?ver=[^"]+"><\/script>/);
+assert.doesNotMatch(recipientSource, /\bon(?:input|change|load|submit)\s*=/i);
 assert.ok(recipientSource.includes('Província (obligatòria si el país és ES)') &&
-  recipientSource.includes('name="billing_<?=') &&
+  recipientSource.includes('name="billing_country"') &&
+  recipientSource.includes('name="billing_province"') &&
   recipientSource.includes('name="recipient_billing_nonce"'));
 assert.ok(recipientSource.includes('method="post"') &&
   recipientSource.includes("PrismaPayUrls::url('/pagamentReceptor/')"));
