@@ -12,23 +12,38 @@ declare(strict_types=1);
  * In DEV, sender credentials come from read-only WEB_DEV.params
  * autentificacioSecretaria, not duplicated SIF_SMTP_* secrets. Delivery is
  * redirected to WEB_DEV_SMTP_TEST_RECIPIENT by NotificationPhpMailerTransport.
+ * Last execution is recorded privately as private/logs/aeat-incident-mail-last.json.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit(1);
 }
 
-$args = array_slice($argv ?? ($_SERVER['argv'] ?? []), 1);
-if ($args !== [] && $args !== ['--dry-run']) {
-    fwrite(STDERR, "AEAT_INCIDENT_MAIL_INVALID_ARGUMENTS\n");
-    exit(2);
-}
-$dryRun = $args === ['--dry-run'];
-$phase = 'BOOTSTRAP';
+// Arm the existing private Comvive journal BEFORE loading configuration: a
+// missing secret or broken SMTP profile must leave a useful file for FTP users.
+$root = dirname(__DIR__);
+$role = 'AEAT_INCIDENT_MAIL';
+$recorder = null;
+$armed = false;
+$phase = 'RECORDER_BOOTSTRAP';
 
 try {
-    require dirname(__DIR__) . '/src/autoload.php';
-    $config = require dirname(__DIR__) . '/config/sif.php';
+    require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
+    $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
+    if (!$recorder::arm($root, $role)) {
+        throw new \RuntimeException('AEAT incident private result journal unavailable');
+    }
+    $armed = true;
+    $phase = 'ARGUMENTS';
+    $args = array_slice($argv ?? ($_SERVER['argv'] ?? []), 1);
+    if ($args !== [] && $args !== ['--dry-run']) {
+        throw new \InvalidArgumentException('AEAT incident CLI arguments invalid');
+    }
+    $dryRun = $args === ['--dry-run'];
+
+    $phase = 'CONFIG_BOOTSTRAP';
+    require $root . '/src/autoload.php';
+    $config = require $root . '/config/sif.php';
 
     $environment = (string) ($config['env'] ?? '');
     if (!$dryRun) {
@@ -125,7 +140,27 @@ try {
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(($plan['ok'] && $closures['ok'] && $send['ok']) ? 0 : 1);
 } catch (\Throwable) {
-    // Stable phase only; never expose SMTP, SQL, source or recipient details.
+    // The private reporter redacts the machine result to a few safe codes.
+    // Never emit exception messages, SMTP credentials, SQL or invoice data.
+    $reason = match ($phase) {
+        'ARGUMENTS' => 'INVALID_ARGUMENTS',
+        'CONFIG_BOOTSTRAP' => 'CONFIG_BOOTSTRAP_FAILED',
+        'SMTP_SOURCE' => 'SMTP_SOURCE_UNAVAILABLE',
+        'SIF_DATABASE' => 'SIF_DATABASE_UNAVAILABLE',
+        'SMTP_TRANSPORT' => 'SMTP_TRANSPORT_UNAVAILABLE',
+        'NOTIFICATION_PROCESS' => 'NOTIFICATION_PROCESS_FAILED',
+        default => 'WORKER_SETUP_FAILED',
+    };
+    if ($armed) {
+        echo json_encode([
+            'ok' => false, 'status' => 'BLOCKED',
+            'stage' => $phase, 'reason' => $reason,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    } elseif ($recorder !== null) {
+        // If the private directory cannot be written this also fails closed,
+        // before reading incidents or opening SMTP.
+        $recorder::blocked($root, $role, 'PRIVATE_REPORT_UNAVAILABLE');
+    }
     fwrite(STDERR, "AEAT_INCIDENT_MAIL_WORKER_BLOCKED_CHECK_PRIVATE_EVIDENCE phase=" . $phase . PHP_EOL);
     exit(1);
 }
