@@ -20,6 +20,7 @@ on:
       - 'intranet/app/IntranetDiscountSectionAccess.php'
       - 'intranet/app/IntranetSensitiveDiscountProjectionDiagnostic.php'
       - 'sif/tests/run-uc020b-uc116-projection-php-syntax-no-db.php'
+      - 'sif/tests/run-uc020b-projection-diagnostics-no-db.php'
   workflow_dispatch:
 
 permissions:
@@ -39,3 +40,4 @@ jobs:
           set -eu
           php -v
           php sif/tests/run-uc020b-uc116-projection-php-syntax-no-db.php
+          php sif/tests/run-uc020b-projection-diagnostics-no-db.php
