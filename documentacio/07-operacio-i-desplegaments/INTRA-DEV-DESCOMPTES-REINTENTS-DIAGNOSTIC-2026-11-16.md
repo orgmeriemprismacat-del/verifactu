@@ -68,6 +68,10 @@ La restauració de sessió de Chrome pot restaurar `sessionStorage`, fins i tot 
 
 **Proves sintètiques afegides (pendents d'execució DOM completa):** 409 sense error general, reobertura/restauració de Chrome, un sol `detail` fins a reconsulta explícita, conservació de `requestId`, expiració a 25 hores, desactivació d'`ENVIA/REPRÈN`, reconsulta i renovació de TTL amb el mateix ID, descartar confirmat, cap invocació de decisions ni avisos en aquestes comprovacions. Inspecció aïllada V8 de persistència i caducitat executada amb 19 assercions PASS sobre funcions reals extretes del JS; **no** és jsdom/browser ni MySQL HTTP real.
 
+## Integració de codi verificada
+
+PR #1833 **fusionada a `main`** per autorització expressa de la responsable el 16/11/2026, commit `1f8c01539dae143a28f8614e3f81d3dfd2fad26a`. La integració conserva el codi nou de cua, JS i CSS i totes les decisions preexistents de `main`. **No implica FTP ni validació en INTRA-DEV**; abans de declarar resolt el 409 al navegador cal instal·lar els fitxers compatibles i comprovar les consultes, la neteja dels reintents locals i els logs.
+
 ## Límits i verificació
 
 La PR #1833 afegeix codis públics opacs, estats, `stage` i traça segura; distingeix missing/ambiguous i amplia les proves aïllades. **No** obre connexions al servidor des d'aquest entorn, no comprova dades MySQL reals, no aplica DDL, no accedeix al navegador autenticat i no executa FTP. La causa del cas concret només podrà confirmar-se amb el codi HTTP i el log privat correlacionat. No modificar gates, imports, pagaments, factures, notificacions ni retenció documental per a aquest diagnòstic.
