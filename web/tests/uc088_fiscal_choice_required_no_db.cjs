@@ -1,0 +1,56 @@
+'use strict';
+// No network, credentials, real fiscal records, TPV or database.
+// Structural regression for the mandatory fiscal step on each new PACK/GRUP
+// payment and the non-editability of a launched immutable SIF receipt.
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const manifest = JSON.parse(read('sif/private/checkout-release/release-manifest.json'));
+const paths = [
+  ['web/public/pagina_confirmar_facturacio_receptor.php', 'pagina_confirmar_facturacio_receptor.php'],
+  ['web/app/inc/RecipientScopedCheckout.php', 'inc/RecipientScopedCheckout.php'],
+  ['web/app/inc/RecipientScopedBillingConfirmation.php', 'inc/RecipientScopedBillingConfirmation.php'],
+  ['web/public/js1619773569/pay-recipient-fiscal-choice.js', 'js1619773569/pay-recipient-fiscal-choice.js']
+];
+let checked = 0;
+function check(condition, message) { assert.ok(condition, message); checked++; }
+for (const [web, file] of paths) {
+  const canonical = read(web), mirror = read('sif/private/checkout-release/' + file);
+  check(canonical === mirror, file + ' has byte-identical WEB/PAY private release');
+  const hash = crypto.createHash('sha256').update(mirror).digest('hex');
+  check(manifest.files.some(entry => entry.path === file && entry.sha256 === hash),
+    file + ' has current SHA-256');
+}
+const billing = read('web/public/pagina_confirmar_facturacio_receptor.php');
+const session = read('web/app/inc/RecipientScopedBillingConfirmation.php');
+const scope = read('web/app/inc/RecipientScopedCheckout.php');
+const service = read('sif/src/Service/SharedRecipientPaymentIntentService.php');
+const router = read('sif/config/pay-web-routes.php');
+for (const required of [
+  'name="billing_source_choice"',
+  'Confirmar <?= $escape($proposal[\'label\']) ?>',
+  'Introduir altres dades fiscals',
+  'name="recipient_confirm"',
+  'RecipientScopedBillingConfirmation::confirm',
+  "PrismaPayUrls::url('/pagamentReceptor/')",
+  'pay-recipient-fiscal-choice.js',
+  'data-billing-proposal'
+]) check(billing.includes(required), 'Mandatory fiscal screen marker: ' + required);
+check(session.includes("if ($csrf === null && empty($confirmed['attempted']))"),
+  'Unlaunched review cannot skip the mandatory fiscal screen');
+check(session.includes('RECIPIENT_FISCAL_CHOICE_REQUIRED'),
+  'Fiscal source is validated before creating a receipt');
+check(session.includes("if (!empty($entry['confirmed']['attempted']))"),
+  'Launched bank intent remains immutable');
+check(scope.includes("billing_proposals") && service.includes("billingProposals($snapshot, $type)"),
+  'SIF-proven enrollment data is offered, not browser-supplied');
+check(service.includes("if ($type === 'GRUP')") && service.includes("$snapshot['responsible']"),
+  'Group proposal comes from responsible, not member documents');
+check(router.includes("'pay-recipient-fiscal-choice.js'"),
+  'PAY only serves its allowlisted local script');
+check(!billing.includes('billing_final_action"'),
+  'Recipient-scoped route does not invent a course-specific final action');
+console.log('UC088 mandatory fiscal choice contract PASS ' + checked + '/' + checked);

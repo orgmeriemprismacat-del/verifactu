@@ -48,7 +48,7 @@ final class RecipientScopedBillingConfirmation
     public static function confirm(
         array $scope, string $token, string $csrf,
         mixed $selectedIds, mixed $amount, array $billing, array $payer,
-        bool $inputValid = true
+        bool $inputValid = true, ?string $fiscalChoice = null
     ): array {
         RecipientScopedCheckout::token($scope['source_type'], $token, $scope['idpag']);
         $scope = RecipientScopedCheckout::scope($scope, $scope['source_type'], $scope['idpag']);
@@ -72,6 +72,16 @@ final class RecipientScopedBillingConfirmation
             // an earlier recipient resumable or mint a replacement nonce.
             if (!$inputValid) {
                 throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
+            }
+            // The user must explicitly have the enrollment fiscal-data option
+            // or the alternative-recipient option on every new checkout.
+            // The choice never substitutes for validation of submitted fields.
+            $allowedFiscalChoices = ['other'];
+            foreach ($scope['billing_proposals'] ?? [] as $proposal) {
+                $allowedFiscalChoices[] = $proposal['choice'];
+            }
+            if (!is_string($fiscalChoice) || !in_array($fiscalChoice, $allowedFiscalChoices, true)) {
+                throw new RuntimeException('RECIPIENT_FISCAL_CHOICE_REQUIRED', 422);
             }
             $selected = RecipientScopedCheckout::selection($scope, $selectedIds, $amount);
             $billing = CourseBillingConfirmation::normalize($billing);
@@ -162,6 +172,14 @@ final class RecipientScopedBillingConfirmation
                 || !is_array($confirmed['request'] ?? null) || !is_array($entry['scope'] ?? null)
                 || ($confirmed['request']['source_type'] ?? null) !== $sourceType
                 || ($confirmed['request']['idpag'] ?? null) !== $idpag) return null;
+            // Never skip the mandatory fiscal-choice screen for an unlaunched
+            // receipt merely because a previous browser visit reached its
+            // summary. The fresh begin() revokes that obsolete review/nonce.
+            // Once the bank launch was attempted, the frozen fiscal identity
+            // must instead be recovered read-only with its same request key.
+            if ($csrf === null && empty($confirmed['attempted'])) {
+                return null;
+            }
             if ($csrf !== null) {
                 if (empty($confirmed['attempted'])) {
                     // Do this before the caller reads the SIF scope: an outage

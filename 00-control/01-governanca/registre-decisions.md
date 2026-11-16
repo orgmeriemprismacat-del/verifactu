@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01 — elecció de dades fiscals sempre visible en PACK/GRUP
+
+**ACORDADA expressament per la responsable:** cada nou pagament PACK/GRUP ha de passar obligatòriament per l'opció de **confirmar les dades fiscals de la inscripció o introduir-ne unes altres**, abans del resum final i abans de Redsys, fins i tot quan hi hagi una revisió anterior no llançada. La confirmació no és automàtica per tenir dades suggerides; el pagador i el receptor són figures diferents. Els intents bancaris ja iniciats continuen congelats i només es reprenen/consulten, sense recrear-los. [Decisió completa](DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01.md). **Implementació candidata en branca** `fix/uc088-required-fiscal-choice-pack-group-20261116`; proves i desplegament pendents.
+
+---
+
 ## 2026-11-17 · DEC-UC020B-FRACCIONAMENT-2026-11-17-01 — matrícula amb descompte documental i fraccionament
 
 **ACORDADA expressament per la responsable («el que no entenc es perque ho prohibeix. ho podem habilitar?»):** els descomptes documentals tipus 5–8 admeten sol·licitar fraccionament. El writer UC020b registra `FRACCIONAT=1` i vincula la modalitat al rebut immutable WEB/SIF; Secretaria ha d'aprovar abans de qualsevol cobrament, i les fraccions es liquidaran per les regles ordinàries, sobre el preu net aprovat. Es conserva la prohibició d'altres acumulacions i el bloqueig de Redsys/factures mentre `VALID_DESC=0`. **SUPERADA PARCIALMENT** l'exclusió específica del dossier UC020b/30, no la resta de guards. [Decisió](DEC-UC020B-FRACCIONAMENT-2026-11-17-01.md) · [PR #1890](https://github.com/orgmeriemprismacat-del/verifactu/pull/1890). **PR #1890 FUSIONADA A MAIN** (`a0a229fe34f847fabdfb35e249fb6ac6fd3b75dd`), 54/54 comprovacions PHP natives del guard i 22/22 controls estàtics PASS. **No és autorització de desplegament ni cobrament prevalidació:** MySQL8, HTTP, Redsys i validació fiscal E2E pendents.
