@@ -101,13 +101,17 @@ final class SensitiveDiscountPendingCommercialStager
             // The WEB pending writer and this bridge use the same lock order.
             $documentColumns=SensitiveDiscountPendingReceiptIntegrity::documentColumnSuffix($web);
             $students=$this->all($web,'SELECT ID,ANY,MES,CURS,NOM,COGNOMS,DNI,CORREU,
-                POBLACIO,TELEFON,A_PAGAR,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,USUARI'
+                POBLACIO,TELEFON,A_PAGAR,IDPAG,PAGAMENT,FRACCIONAT,TIPUS_DESC,VALID_DESC,USUARI'
                 .$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE',[$id]);
             $receipts=$this->all($web,'SELECT REQUEST_HASH,ACADEMIC_KEY,ID_INSC,
                 QUOTE_FINGERPRINT,DISCOUNT_TYPE,GROSS_AMOUNT,NET_AMOUNT
                 FROM uc020b_pending_enrollment_request WHERE ID_INSC=? LIMIT 2 FOR SHARE',[$id]);
             if(count($students)!==1||count($receipts)!==1)throw SifException::conflict('UC020b WEB pending enrollment missing.');
             $student=$students[0];$receipt=$receipts[0];
+            $fractionated=$student['FRACCIONAT']??null;
+            if(!in_array($fractionated,[0,1,'0','1'],true)){
+                throw SifException::conflict('UC020b installment choice is not canonical.');
+            }
             $type=(string)($student['TIPUS_DESC']??'');
             $course=(string)($student['CURS']??'');
             $edition=(string)($student['MES']??'');
@@ -150,10 +154,13 @@ final class SensitiveDiscountPendingCommercialStager
             );
             CommercialOperationPartyRepository::assertAcademicBeneficiaryRole($this->labels['beneficiary_role']);
             $discountText=DecimalAmount::format($gross-$net);
-            $price=json_encode(['schema'=>'UC020B_WEB_PENDING_V1','source_id'=>$id,
+            $priceSnapshot=['schema'=>'UC020B_WEB_PENDING_V1','source_id'=>$id,
                 'request_sha256'=>$requestHash,'quote_sha256'=>$receipt['QUOTE_FINGERPRINT'],
                 'discount_type'=>$type,'gross'=>$grossText,'net'=>$netText,'idpag'=>(int)$student['IDPAG'],
-                'payment_enabled'=>false,'fiscal_authorized'=>false],JSON_THROW_ON_ERROR);
+                'payment_enabled'=>false,'fiscal_authorized'=>false];
+            // Add only the requested installment preference; no fiscal right.
+            if((string)$fractionated==='1')$priceSnapshot['fractionated']=true;
+            $price=json_encode($priceSnapshot,JSON_THROW_ON_ERROR);
             // Not a fiscal tax classification. A fiscal builder must refuse it.
             $tax=json_encode(['schema'=>'UC020B_UNDETERMINED_TAX_V1',
                 'fiscal_authorized'=>false,'classification_pending'=>true],JSON_THROW_ON_ERROR);
