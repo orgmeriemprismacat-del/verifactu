@@ -15,6 +15,8 @@ const root = path.resolve(__dirname, '../..');
 const phpFiles = [
   'web/app/Curs.php',
   'sif/private/checkout-release/Curs.php',
+  'web/app/EdicioPack.php',
+  'sif/private/checkout-release/EdicioPack.php',
   'web/app/ConnexioBBDD_PreparedStatment.php',
   'sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php',
   'web/public/pagina_pagament_grup_automatic.php',
@@ -29,6 +31,7 @@ const contractTests = [
 ]; 
 const phpTests = [
   'sif/tests/run-pay-group-readonly-duplicate-close-no-db.php',
+  'sif/tests/run-pay-pack-info-render-no-db.php',
 ];
 
 function run(command, args, name) {
@@ -60,7 +63,7 @@ try {
   for (const file of contractTests) {
     run(process.execPath, [file], `Source contract: ${file}`);
   }
-  console.log(`PAY GRUP 1501 native gate: ${phpFiles.length} PHP lint + ${contractTests.length} contract suites PASS (no DB/HTTP/FTP)`);
+  console.log(`PAY GRUP/PACK 1501 native gate: ${phpFiles.length} PHP lint + ${phpTests.length} PHP regressions + ${contractTests.length} contract suites PASS (no DB/HTTP/FTP)`);
 } catch (e) {
   console.error(`PAY GRUP 1501 native gate: FAIL (${e.message})`);
   process.exitCode = 1;

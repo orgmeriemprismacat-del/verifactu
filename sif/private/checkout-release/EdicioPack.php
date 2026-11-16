@@ -118,6 +118,13 @@ class EdicioPack {
    * @return Obtens el títol del curs
    */
    public function obtenirTitol() {
+      // The PACK checkout deliberately skips setInfo() because its legacy
+      // mysqli access is unsafe. Old PAY readers may call this accessor.
+      // Curs was built with the edition and already contains the title.
+      if ($this->info === null) {
+         return $this->obtenirCurs()->obtenirTitol();
+      }
+      // Preserve editorial behaviour if setInfo() was used legitimately.
       return $this->info->obtenirTitol();
    }
 

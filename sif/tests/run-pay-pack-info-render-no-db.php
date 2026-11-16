@@ -76,5 +76,43 @@ $check(!str_contains($paymentView,
 $check(str_contains($course, 'public function obtenirTitol()'),
     'Curs title accessor remains available');
 
+// Native PHP regression: instantiate without constructors so no DB is opened.
+require_once $root . '/web/app/EdicioPack.php';
+require_once $root . '/web/app/Curs.php';
+require_once $root . '/web/app/Text.php';
+
+$courseWithoutDb = (new ReflectionClass(Curs::class))->newInstanceWithoutConstructor();
+(new ReflectionProperty(Curs::class, 'titol'))->setValue(
+    $courseWithoutDb, new Text('Títol del curs de prova')
+);
+$editionWithoutInfo = (new ReflectionClass(EdicioPack::class))->newInstanceWithoutConstructor();
+$editionCourse = new ReflectionProperty(EdicioPack::class, 'curs');
+$editionCourse->setValue($editionWithoutInfo, $courseWithoutDb);
+
+// Real failure at EdicioPack.php:121: Info is null in the PACK checkout.
+$titleFromCourse = $editionWithoutInfo->obtenirTitol();
+$check($titleFromCourse instanceof Text
+    && $titleFromCourse->obtenirText() === 'Títol del curs de prova',
+    'Getter uses existing Curs title when Info is not loaded');
+
+$editionInfo = new ReflectionProperty(EdicioPack::class, 'info');
+$editionInfo->setValue($editionWithoutInfo, new class {
+    public function obtenirTitol(): Text {
+        return new Text('Títol editorial de prova');
+    }
+});
+$check($editionWithoutInfo->obtenirTitol()->obtenirText() === 'Títol editorial de prova',
+    'Getter preserves Info-based editorial title when Info is loaded');
+
+$editionInfo->setValue($editionWithoutInfo, null);
+$editionCourse->setValue($editionWithoutInfo, null);
+$missingCourseRejected = false;
+try {
+    $editionWithoutInfo->obtenirTitol();
+} catch (Exception $error) {
+    $missingCourseRejected = (int) $error->getCode() === 2810;
+}
+$check($missingCourseRejected, 'Missing Curs throws the controlled original 2810 exception');
+
 echo 'PACK render regression: ' . $checkCount
-    . ' PASS / 0 FAIL (source only; hosting and payment tests still pending)' . PHP_EOL;
+    . ' PASS / 0 FAIL (source + native accessor; no DB/HTTP/FTP/Redsys)' . PHP_EOL;
