@@ -11,3 +11,9 @@ La UI emet `pagFrac=yes` si la casella de fraccionament és activa; `UC020bPendi
 **Proves preparades, no executades en hosting:** `web/tests/uc020b_pending_selection_pure.php`, `web/tests/uc020b_pending_enrollment_writer_fakepdo.php`, `sif/tests/run-uc020b-pending-receipt-integrity-pure.php`, `sif/tests/run-uc020b-web-commercial-stager-fakepdo.php`. Pendent PHP lint, MySQL8, HTTP HMAC, documents, Secretaria, Redsys, AEAT, FTP i E2E posterior a validació.
 
 **Governança:** [decisió aprovada de 17/11/2026](../../../00-control/01-governanca/DEC-UC020B-FRACCIONAMENT-2026-11-17-01.md); [proposta històrica](../../../00-control/01-governanca/DEC-UC020B-FRACCIONAMENT-PENDENT-2026-11-16-01.md). La funcionalitat està aprovada, però la branca no està fusionada ni desplegada en aquest tall. Comprovar que no hi hagi una matrícula/rebut pendent abans de reintentar el POST amb un token diferent.
+
+## Evidència parcial nova, 17/11/2026
+
+- **PHP 8.4.24 natiu, local i aïllat:** `php -l` PASS sobre `UC020bPendingSelectionGuard.php` i `uc020b_pending_selection_pure.php`. Execució del runner real: **54 PASS / 0 FAIL**. Fitxers verificats amb `git hash-object`: `38971559db0100e9ffc544b580aaff7947f0b86d` i `aa81272f451a69421bfee483221616a0451fade9`, exactes als blobs de la PR.
+- **Contracte estàtic GitHub:** 22/22 assercions del cablejat WEB/SIF, persistència `FRACCIONAT`, hash, intents sense pagament i barreres d'acumulació; comprovació de fonts, no equival a execució de la resta de classes PHP.
+- **No executat en aquest tall:** FakePDO complet del writer, les dues suites PHP SIF, MySQL8, navegador, HTTP/HMAC, UC116 real, SMTP/FTP, Redsys/AEAT i E2E. No s'autoritza un desplegament ni cobraments per aquests resultats.
