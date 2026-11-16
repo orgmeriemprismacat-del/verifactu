@@ -247,6 +247,7 @@ final class ConfirmedPaymentExtraMail
             'mail_payer_document' => (string) ($payer['document'] ?? ''),
             'payment_datetime' => $when,
             'course_code' => is_array($firstInsc) ? (string) ($firstInsc['CURS'] ?? '') : '',
+            'bank_response_code' => (string) ($note['RESPONSE_CODE'] ?? ''),
         ];
         $balance = self::frozenBalance($snapshot, $amount);
         if ($balance !== null) $context += $balance;
@@ -396,50 +397,88 @@ final class ConfirmedPaymentExtraMail
     private static function staffMessage(
         string $code, string $source, array $snapshot, array $context, string $amount, string $address
     ): array {
+        $clean = static function (mixed $raw): string {
+            if (!is_string($raw) && !is_int($raw)) return '';
+            $value = trim((string) $raw);
+            if (strlen($value) > 500 || preg_match('/[\x00-\x1F\x7F]/', $value) === 1) {
+                throw new \RuntimeException('Unverified original staff mail field');
+            }
+            return $value;
+        };
+        $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $contact = self::originalContact($snapshot, $source);
-        $name = $contact['name'] ?? trim((string) ($snapshot['declared_payer']['name'] ?? ''));
-        $order = (string) $context['ds_order'];
-        $title = (string) $context['pack_title'];
+        $student = $snapshot['items'][0]['inscription'] ?? null;
+        $responsible = $snapshot['responsible'] ?? null;
+        $identity = $source === 'GRUP' && is_array($responsible)
+            ? $responsible : (is_array($student) ? $student : []);
+        $name = trim($clean($identity['NOM'] ?? '') . ' ' . $clean($identity['COGNOMS'] ?? ''));
+        if ($name === '') $name = $clean($snapshot['declared_payer']['name'] ?? '');
+        $personDni = $clean($identity['DNI'] ?? '');
+        $email = $clean($contact['email'] ?? ($identity['CORREU'] ?? ''));
+        $order = $clean($context['ds_order'] ?? '');
+        $title = $clean($context['pack_title'] ?? '');
         $ref = $source === 'PACK'
-            ? 'P' . (string) ($snapshot['pack']['ID_PACK'] ?? '')
-            : (string) $context['course_code'];
-        $payerDocument = (string) $context['mail_payer_document'];
-        $date = is_string($context['payment_datetime']) && $context['payment_datetime'] !== ''
-            ? (new \DateTimeImmutable($context['payment_datetime'], new \DateTimeZone('Europe/Madrid')))->format('Y-m-d')
+            ? 'P' . $clean($snapshot['pack']['ID_PACK'] ?? '')
+            : $clean($context['course_code'] ?? '');
+        $payerDocument = $clean($context['mail_payer_document'] ?? '');
+        $paidAt = $context['payment_datetime'] ?? null;
+        $date = is_string($paidAt) && $paidAt !== ''
+            ? (new \DateTimeImmutable($paidAt, new \DateTimeZone('Europe/Madrid')))->format('Y-m-d')
             : '';
-        $when = is_string($context['payment_datetime']) && $context['payment_datetime'] !== ''
-            ? (new \DateTimeImmutable($context['payment_datetime'], new \DateTimeZone('Europe/Madrid')))->format('d/m/Y H:i:s')
+        $when = is_string($paidAt) && $paidAt !== ''
+            ? (new \DateTimeImmutable($paidAt, new \DateTimeZone('Europe/Madrid')))->format('d/m/Y H:i:s')
             : '';
         $isDebt = $code === self::SECRETARIA;
+        // Exact original PACK Gestió subject uses the STUDENT document; the
+        // original GRUP and debt notices use the declared paying document.
+        $subjectIdentity = !$isDebt && $source === 'PACK' && $personDni !== ''
+            ? $personDni : $payerDocument;
         $subject = $isDebt
             ? 'Pagament deutor ' . $payerDocument . ' | ' . $title . ' | ' . $order
-            : 'Pagament TPV: ' . $payerDocument . ' | ' . $ref . ' | ' . $order;
+            : 'Pagament TPV: ' . $subjectIdentity . ' | ' . $ref . ' | ' . $order;
         if ($date !== '') $subject .= ' | ' . $date;
+
+        $response = $clean($context['bank_response_code'] ?? '');
         $details = [
-            'Nom' => $name,
-            'NIF/NIE/passaport del pagador' => $payerDocument,
-            'Correu electrònic' => $contact['email'] ?? '',
+            $source === 'PACK' ? 'Nom Alumne' : 'Nom' => $name,
+            'DNI' => $personDni,
+            'Correu electrònic' => $email,
             'N. de comanda' => $order,
             'Data i hora' => $when,
             'Concepte' => trim($payerDocument . ' | ' . $title, ' |'),
-            'Import' => $amount . ' €',
-            'Resultat' => 'Acceptat',
+            'Import' => $clean($amount) . ' €',
+            'Resultat' => $response !== '' ? $response : 'Acceptat',
         ];
         if (isset($context['remaining_after'])) {
-            $details['Pendent de pagar'] = $context['remaining_after'] . ' €';
+            $details['Pendent de pagar'] = $clean($context['remaining_after']) . ' €';
         }
-        $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $heading = $isDebt
-            ? 'Pagament de deute liquidat:'
-            : ($source === 'GRUP' ? 'Dades del pagament del responsable del grup:' : 'Dades del pagament:');
+            ? 'Pagament deutor liquidat:'
+            : ($source === 'GRUP' ? 'Dades del pagament de la persona responsable del grup:' : 'Dades del pagament:');
         $html = '<!doctype html><html lang="ca"><body><div style="font:15px/1.6 Arial,Helvetica,sans-serif;color:#30343b;">'
             . '<p>' . $h($heading) . '</p>'
             . '<div style="background:#e8ecf5;border:1px solid #D7DEEE;border-radius:2px;padding:25px;margin-bottom:20px;">';
         $text = $heading . "\n";
         foreach ($details as $label => $value) {
-            if ($value === '') continue;
+            if ($value === '' || $value === ' €') continue;
             $html .= '<p><strong>' . $h($label) . ':</strong> ' . $h($value) . '</p>';
             $text .= $label . ': ' . $value . "\n";
+        }
+        if ($isDebt && $source === 'PACK' && isset($context['mail_details']['courses'])
+            && is_array($context['mail_details']['courses'])) {
+            $html .= '<p><strong>Dates dels cursos del pack:</strong></p><ul>';
+            $text .= "Dates dels cursos del pack:\n";
+            foreach ($context['mail_details']['courses'] as $course) {
+                if (!is_array($course)) continue;
+                $name = $clean($course['title'] ?? '');
+                $from = $clean($course['start_date'] ?? '');
+                $to = $clean($course['end_date'] ?? '');
+                if ($name === '') continue;
+                $html .= '<li>' . $h($name) . ($from === '' || $to === '' ? ''
+                    : ' (' . $h($from) . ' - ' . $h($to) . ')') . '</li>';
+                $text .= $name . ' ' . $from . ' - ' . $to . "\n";
+            }
+            $html .= '</ul>';
         }
         $html .= '</div>' . OriginalPaymentMailTemplate::corporateSignatureHtml() . '</div></body></html>';
         $text .= "\n" . OriginalPaymentMailTemplate::corporateSignatureText();
