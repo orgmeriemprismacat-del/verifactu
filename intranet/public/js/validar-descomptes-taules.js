@@ -285,7 +285,7 @@
             throw new Error(response.status === 401
                 ? 'La sessió ha caducat. Torna a entrar; la validació pendent es conserva.'
                 : response.status === 403
-                    ? 'No tens permís per completar aquesta acció.'
+                    ? 'No s’ha pogut autoritzar la petició (403). Conservem el mateix reintent; cal revisar-ne el motiu.'
                     : failureMessage);
         }
         return body;
