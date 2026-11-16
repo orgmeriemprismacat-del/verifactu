@@ -1021,12 +1021,12 @@ class PagamentGrupAutomatic {
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTransferencies( $vista, $this->tipusInsc);
       if ($this->tipusInsc === 'P') {
-         // PACK transfer instructions use only its PACK code, not course/month.
-         if (!($this->codi instanceof Text)) {
-            throw new RuntimeException('PACK_TRANSFER_REFERENCE_NOT_AVAILABLE');
+         // PACK bank references use the enrollment IDPAG, never info_pack.CODI or ID_PACK.
+         if (!preg_match('/^[1-9][0-9]*$/D', (string) $this->obtenirIdPag())) {
+            throw new RuntimeException('PACK_TRANSFER_IDPAG_INVALID');
          }
          $transferCode = htmlspecialchars(
-            $this->codi->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
+            (string) $this->obtenirIdPag(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
          );
          $transferMonth = '';
       }
@@ -1034,8 +1034,8 @@ class PagamentGrupAutomatic {
          $transferCode = $this->obtenirCodi()->obtenirText();
          $transferMonth = $this->obtenirMesEdicio()->obtenirText();
       }
-   	$names_template = array("[CODI]", "[MES]");
-   	$names_function   = array($transferCode, $transferMonth);
+   	$names_template = array("[CODI]", "[MES]", "[IDPAG]");
+   	$names_function   = array($transferCode, $transferMonth, $transferCode);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
       return $mostrar;

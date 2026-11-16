@@ -623,7 +623,8 @@ try {
 
 	$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2();
 	$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI]", "[TYPE]");
-	$names_function   = array($urlIdPag, $titolPack, "P".$textIdPack->obtenirText(), "pack");
+	// Bank transfer reference: enrolled IDPAG, not the pack ID/catalogue code.
+	$names_function   = array($urlIdPag, $titolPack, (string) $idPag, "pack");
 	$textManeresPagar = str_replace($names_template, $names_function, $msg);
 
 	$textPagament = '';
