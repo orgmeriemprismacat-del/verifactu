@@ -39,6 +39,19 @@ foreach([
     ['UC020b projection business request belongs to another case or does not exist.',403,'REQUEST_ID_BINDING_DENIED'],
     ['UC020b staff projection section permission denied.',403,'PROJECTION_ACTION_ACL_DENIED'],
     ['UC020b commercial authority provider not installed.',503,'COMMERCIAL_PROVIDER_MISSING'],
+    ['UC020b WEB transactional tables not installed/verified.',503,'WEB_TRANSACTIONAL_TABLES_UNAVAILABLE'],
+    ['UC020b WEB engine metadata query failed.',503,'WEB_ENGINE_METADATA_QUERY_FAILED'],
+    ['Enrollment payment flow lock insert unavailable',503,'ENROLLMENT_FLOW_LOCK_INSERT_FAILED'],
+    ['Enrollment payment flow lock unavailable',503,'ENROLLMENT_FLOW_LOCK_UNAVAILABLE'],
+    ['UC020b payment fence lookup unavailable.',503,'PAYMENT_FENCE_LOOKUP_UNAVAILABLE'],
+    ['UC020b all-channel payment fence is not proven.',503,'PAYMENT_FENCE_NOT_PROVEN'],
+    ['UC020b economic ledger unavailable.',503,'ECONOMIC_LEDGER_UNAVAILABLE'],
+    ['UC020b canonical source lookup unavailable.',503,'CANONICAL_SOURCE_UNAVAILABLE'],
+    ['UC020b WEB writer quote is not freshly confirmed.',503,'WEB_FRESH_QUOTE_UNAVAILABLE'],
+    ['UC020b WEB CAS execution unavailable.',503,'WEB_CAS_EXECUTION_UNAVAILABLE'],
+    ['UC020b WEB receipt execution unavailable.',503,'WEB_RECEIPT_WRITE_UNAVAILABLE'],
+    ['UC020b cannot begin WEB writer transaction.',503,'WEB_TRANSACTION_START_UNAVAILABLE'],
+    ['UC020b WEB commit outcome requires durable receipt reconciliation.',409,'WEB_COMMIT_OUTCOME_UNCERTAIN'],
 ] as [$message,$status,$expected]) {
     $check($pay(new RuntimeException($message,$status))===$expected,'PAY '.$expected);
 }
