@@ -13,6 +13,8 @@ Es decideix presentar **sempre** un resum econòmic del CURS amb tres columnes *
 
 La presentació ha de seguir colors, tipografia i composició de PrisMa, amb disposició mòbil; l'estètica de l'email és una referència d'ús, **no una nova font de dades ni una còpia del motor de correus**.
 
+**SUPERADA PARCIALMENT (només opcions ràpides) per [DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01](DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01.md):** 10 €, 20 €, **40 €** i tot el pendent, més el formulari i els errors alineats. Es mantenen intactes la resta d'acords, el resum econòmic i el pagament complet.
+
 ## Regles preservades i casos límit
 
 - Fonts monetàries: total i pagat calculats a servidor en cèntims, pendent = màxim(0, total − pagat). El navegador no autoritza ni recalcula el preu del contracte.

@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01 — Formulari fraccionat alineat, error sota el camp i 10/20/40/total
+
+**ACORDADA expressament per la responsable:** centrar el formulari de l'import i el bloc de verificació en una mateixa columna PrisMa (fins a 720 px), substituir la bafarada «Camp obligatori» per un error llegible sota el camp i oferir els imports ràpids 10 €, 20 €, 40 € i tot el pendent, sense duplicats ni superar el saldo. El camp segueix editable i es mantenen intactes OTP, Redsys, SIF, imports i factures. **Refina parcialment** DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01 únicament en les opcions ràpides i l'estil del formulari. [Decisió](DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01.md). Codi en PR candidata; verificació visual/FTP a WEB-DEV i PAY-DEV pendent.
+
+----
+
 ## 2026-11-16 · DEC-UC020B-HMAC-ROLS-NUMERICS-MAIN-2026-11-16-01 — Integració de la correcció dels rols HMAC numèrics
 
 **ACORDADA expressament per la responsable («integra amb el main»):** fusionar la PR #1827, que corregeix el 403 `SIGNED_ROLES_INVALID` de `bind-approved-amount` preservant `'1'`, `'2'` i `'78'` com a valors string després de normalitzar els rols autenticats. El codi actual retornava enters per l'ús de `array_keys()` en claus numèriques. No es concedeixen rols nous, no es canvia `apartats`, HMAC, grants ni control comercial; la signatura i el payload continuen equivalents. **Integració a `main` autoritzada; sense autorització de FTP, activació, revalidació de matrícula ni PRE/PROD.** El 409 de `manageSensitiveDiscountEvidence.php` es diagnostica per separat. [Diagnòstic i proves pendents](../../documentacio/07-operacio-i-desplegaments/INTRA-PAY-UC020B-HMAC-ROLS-NUMERICS-2026-11-16.md). Estat: documentat, implementat en branca; verificació real de DEV i desplegament pendents.
