@@ -26,6 +26,6 @@ L'alternativa d'eliminar el guard i mostrar sempre els comptes **queda PENDENT D
 - No es modifiquen descomptes, import autoritzat, fraccions, custòdia, OTP, Redsys, conciliació bancària, SIF/AEAT, DDL, notificacions ni permisos.
 - S'actualitzen còpies a `web/` i `sif/private/checkout-release/`; els sis hashes corresponents de `release-manifest.json` i el paquet FTP selectiu continuen coherents.
 - Revisió de pantalla `uc014-20261116d`, recursos `uc014-ui-20261116d`.
-- **DOCUMENTAT:** aquest acord i l'índex. **IMPLEMENTAT:** PR nova de presentació. **PROVAT:** verificacions estàtiques/contracte indicades a la PR. **VERIFICAT A PAY-DEV:** pendent. **DESPLEGAT:** pendent de FTP, no acreditar-ho per una fusió GitHub.
+- **DOCUMENTAT:** aquest acord i l'índex. **IMPLEMENTAT:** fusionat a `main` per [PR #1849](https://github.com/orgmeriemprismacat-del/verifactu/pull/1849), commit `3185dd79e0a3af4f488c0505deaeafcd380789e8`. **PROVAT:** 110 assertions PASS amb fonts GitHub executades a V8 i mòduls Node simulats; 14 comprovacions postfusió. No equival a PHP/Node natius ni a HTTP/FTP. **VERIFICAT A PAY-DEV:** pendent. **DESPLEGAT:** pendent de FTP, no acreditar-ho per una fusió GitHub.
 
 **Decisions relacionades:** [DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01](DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01.md) i [DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01](DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01.md). Aquest acord només n'afina la maquetació; no les supera en les regles econòmiques.
