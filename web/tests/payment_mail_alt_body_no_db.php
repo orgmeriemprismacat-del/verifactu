@@ -42,6 +42,17 @@ mailCheck(PaymentMailAltBody::withCardLink('Original', '<a href="javascript:bad(
     'Non-HTTPS links are never added');
 mailCheck(PaymentMailAltBody::withCardLink('Original', '<a href="https://example.test/">Other action</a>') === 'Original',
     'Other links are ignored');
+$malicious = '<a href="https://example.test/redirect">Pagar amb targeta</a>';
+mailCheck(PaymentMailAltBody::withCardLink('Original', $malicious) === 'Original',
+    'A non-PAY HTTPS host cannot be promoted to a payment fallback');
+$already = "Pagar amb targeta\nEnllaç: " . $realUrl;
+mailCheck(PaymentMailAltBody::withCardLink($already, str_replace('[URL_PAGAMENT]', $url,
+    (static function (): string {
+        $missatge = ''; require dirname(__DIR__) . '/app/templates/dades/pagaments/missatgeTextManeresPagar.php';
+        return $missatge;
+    })()
+)) === $already, 'No duplicate bearer link if the text converter already included it');
+
 foreach (['MailSMTP.php', 'MailSMTPComvive.php'] as $transport) {
     $source = file_get_contents(dirname(__DIR__) . '/app/' . $transport);
     mailCheck(is_string($source) && str_contains($source, 'PaymentMailAltBody::withCardLink'),
