@@ -18,7 +18,7 @@
       <div class='prisma-installment-caption'><span>[PERCENT_PAID]% abonat</span><span>[PERCENT_PENDING]% pendent</span></div>
    </section>";
 
-   $missatge ="<div class='d-flex flex-column'>
+   $missatge ="<div class='d-flex flex-column prisma-course-payment-page'>
       <div class=''>
          <h1 class='mb-4'>[TITOL_PAGE]</h1>
          <p class='dades pt-3'>Curs: <span class='dada titol'>[TITOL]</span></p>
