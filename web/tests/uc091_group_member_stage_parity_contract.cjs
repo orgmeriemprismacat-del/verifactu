@@ -48,4 +48,4 @@ assert.match(endpoint, /\$groupReason === 'UC107_ATTEMPT_REVIEW_REQUIRED'/);
 assert.match(endpoint, /UC107_GROUP_PENDING_RECONCILIATION/);
 assert.doesNotMatch(groupWrite, /UPDATE\s+uc107_enrollment_receipt\b/i,
   'Group writer must not silently alter durable UC107 receipt states');
-console.log('UC091/118 group member staging parity: 28 source-level checks PASS (no PHP/MySQL/HTTP).');
+console.log('UC091/118 group member staging parity: source-level checks PASS (no PHP/MySQL/HTTP).');
