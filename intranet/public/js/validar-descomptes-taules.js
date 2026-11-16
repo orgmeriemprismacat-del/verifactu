@@ -1117,7 +1117,15 @@
         }
     }
     async function submit(row) {
-        if (!canAct(row)) return;
+        if (!canAct(row)) {
+            if (pending[row.key] && reviewReason(row.key)) {
+                markReview(row.key,reviewReason(row.key));
+                refreshRow(row);
+                renderRecoveryReview(row.panel);
+                show(row.status,'Aquest reintent requereix revisió abans de continuar; la petició original es conserva.');
+            }
+            return;
+        }
         let memo = pending[row.key];
         if (!memo) {
             const review = row.entry.decision_channel === 'USOC' ? 'la confirmació d’afiliació USOC'
