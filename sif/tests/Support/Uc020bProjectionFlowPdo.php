@@ -109,7 +109,7 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
         }elseif(str_contains($s,'FROM curs WHERE')||str_contains($s,'FROM curs c WHERE')){$this->rows=$d['catalogue']['courses'];
         }elseif(str_contains($s,'FROM preu WHERE')){$this->rows=$d['catalogue']['base'];
         }elseif(str_contains($s,'FROM descomptes WHERE')){$this->rows=$d['catalogue'][($p[1]??null)===1?'ap':'documentary'];
-        }elseif(str_contains($s,'FROM params WHERE')){$this->rows=$d['mail_alerts']??[];
+        }elseif(str_contains($s,'FROM params WHERE')){$this->rows=($p[0]??null)==='keyEncriptar' ? [['VALOR'=>'synthetic-only-mail-invitation-key']] : ($d['mail_alerts']??[]);
         }elseif(str_contains($s,'FROM fact_rels WHERE')){$this->rows=$d['invoice_origins']??[];
         }elseif(str_contains($s,'FROM information_schema.COLUMNS')){
             $this->rows=$d['academic_columns']??[];
