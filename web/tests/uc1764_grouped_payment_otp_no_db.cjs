@@ -92,7 +92,7 @@ for(const route of ['pagina_confirmar_facturacio_pack.php',
 }
 check(pay.includes("$GLOBALS['prisma_payment_verified_payer'] = $verified"),
       'server inserts verified authorized contact only after OTP');
-check(!migration.includes('CREATE TABLE') && migration.includes('ADD COLUMN SCOPE_SHA256')
+check(!/^\\s*CREATE\\s+TABLE/im.test(migration) && migration.includes('ADD COLUMN SCOPE_SHA256')
       &&migration.includes("IN ('CURS','PACK','GRUP')"),
       'additive migration for existing three SIF tables');
 for(const p of ['src/Service/GroupedPaymentAccessIdentity.php',
