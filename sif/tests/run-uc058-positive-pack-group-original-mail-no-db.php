@@ -31,12 +31,12 @@ try {
     putenv('SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED');
     $service = new ConfirmedPaymentExtraMail();
     $db = new Uc058ExtraMailFakePdo();
-    $assert($service->enqueue($db, 'PACK', '982986993600', [], [
+    $assert($service->enqueueSafely($db, 'PACK', '982986993600', [], [
         'idempotency_reused' => false,
     ], true) === [], 'unapproved staff producer cannot access DB or stage notices');
 
     putenv('SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED=1');
-    $assert($service->enqueue($db, 'PACK', '982986993600', [], [
+    $assert($service->enqueueSafely($db, 'PACK', '982986993600', [], [
         'idempotency_reused' => true,
     ], true) === [], 'historical settled receipt replay cannot stage new staff mail');
 
