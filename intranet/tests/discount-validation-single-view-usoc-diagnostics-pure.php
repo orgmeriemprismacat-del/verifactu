@@ -54,12 +54,37 @@ foreach([
     $check($reason(new RuntimeException($message,$code))===$expected,
         'fixed private diagnostic code '.$expected);
 }
+// Only exact known PAY error messages may become fixed-category private diagnostics.
+foreach ([
+    ['UC-019 secretary validation is not enabled', 'USOC_UPSTREAM_503_FEATURE_DISABLED'],
+    ['UC-019 secretary databases are not the DEV pair', 'USOC_UPSTREAM_503_DATABASE_TARGET_MISMATCH'],
+    ['Intranet discount authorization is unavailable.', 'USOC_UPSTREAM_503_INTRA_ACL_UNAVAILABLE'],
+    ['Intranet discount authorization lookup failed.', 'USOC_UPSTREAM_503_INTRA_ACL_QUERY_FAILED'],
+    ['Intranet discount policy lookup failed.', 'USOC_UPSTREAM_503_INTRA_ACL_QUERY_FAILED'],
+    ['Intranet discount policy lookup inconsistent.', 'USOC_UPSTREAM_503_INTRA_ACL_QUERY_INCONSISTENT'],
+    ['Intranet database identity unreadable.', 'USOC_UPSTREAM_503_INTRA_DATABASE_UNAVAILABLE'],
+    ['WEB enrollment engine preflight is unavailable', 'USOC_UPSTREAM_503_WEB_ENGINE_UNAVAILABLE'],
+    ['USOC authoritative offer source is unavailable', 'USOC_UPSTREAM_503_OFFER_SOURCE_UNAVAILABLE'],
+    ['password=private; id_insc=9999', 'USOC_UPSTREAM_HTTP_503_UNCLASSIFIED'],
+    [null, 'USOC_UPSTREAM_HTTP_503_UNCLASSIFIED'],
+    [['error' => 'secret'], 'USOC_UPSTREAM_HTTP_503_UNCLASSIFIED'],
+] as [$remote, $expected]) {
+    $check($reason(new RuntimeException('UC019_UPSTREAM_HTTP_503', 503), $remote) === $expected,
+        'safe upstream 503 classification '.$expected);
+}
+$check($reason(new RuntimeException('UC019_UPSTREAM_HTTP_409', 409), 'UC-019 secretary validation is not enabled')
+    === 'USOC_UPSTREAM_HTTP_409', 'other upstream status is not reclassified');
+$check($reason(new RuntimeException('UC019_UPSTREAM_HTTP_503', 503), str_repeat('A', 513))
+    === 'USOC_UPSTREAM_HTTP_503_UNCLASSIFIED', 'oversized upstream message never logged');
+
 $controller=file_get_contents(dirname(__DIR__).'/app/ajax/alumnes/sendMsgValidatCurosDescomptes.php');
 $check(is_string($controller)
     && str_contains($controller,'IntranetUsocValidationFailureDiagnostic::report(')
     && str_contains($controller,'$usocDiagnosticPhase = \'SECTION_ACL\';')
     && str_contains($controller,'$usocDiagnosticPhase = \'CSRF\';')
     && str_contains($controller,'UC019_UPSTREAM_HTTP_')
-    && str_contains($controller,'$requestId'), 'USOC retains request identity and reports denied step');
+    && str_contains($controller,'$requestId')
+    && str_contains($controller, "\$usocDiagnosticUpstreamError = \$result['error'] ?? null;"),
+    'USOC preserves retry identity and passes only the private error to its classifier');
 
 echo 'INTRA discounts single view + USOC diagnostics: '.$checks." PASS / 0 FAIL (offline).\n";
