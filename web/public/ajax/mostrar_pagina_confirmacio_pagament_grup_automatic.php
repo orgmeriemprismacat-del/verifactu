@@ -14,6 +14,21 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 header('Content-Type: text/html; charset=utf-8');
 
+// Only DEV exposes code fingerprints to confirm the actual private PAY release.
+// These hashes cannot grant checkout access and contain no path, token or PII.
+if ((string) getenv('SIF_ENV') === 'development') {
+    foreach ([
+        'PagamentGrupAutomatic.php' => 'X-Prisma-Pay-Renderer-SHA',
+        'Curs.php' => 'X-Prisma-Pay-Curs-SHA',
+    ] as $logical => $headerName) {
+        $sourceFile = PrismaWebLayout::path($logical);
+        $sourceSha = is_file($sourceFile) ? hash_file('sha256', $sourceFile) : false;
+        if (is_string($sourceSha) && preg_match('/^[a-f0-9]{64}$/D', $sourceSha) === 1) {
+            header($headerName . ': ' . substr($sourceSha, 0, 12));
+        }
+    }
+}
+
 $connexio = null;
 $stmt = null;
 $packConfirmationStage = 'TOKEN_COOKIE';
@@ -108,6 +123,11 @@ try {
         'PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE' => 'PACK_MEMBERS_QUERY_FAILED',
         'PACK_VIEW_MEMBERS_NOT_FOUND' => 'PACK_MEMBERS_NOT_FOUND',
         'PACK_VIEW_EDITION_INFO_UNAVAILABLE' => 'PACK_EDITION_INFO_FAILED',
+        'PACK_VIEW_REFERENCE_MALFORMED' => 'PACK_REFERENCE_MALFORMED',
+        'PACK_VIEW_REFERENCE_CONFLICT' => 'PACK_REFERENCE_CONFLICT',
+        'PACK_VIEW_REFERENCE_NOT_FOUND' => 'PACK_REFERENCE_NOT_FOUND',
+        'PACK_VIEW_EDITION_CARDINALITY_INVALID' => 'PACK_EDITION_AMBIGUOUS',
+        'PACK_VIEW_EDITION_METADATA_INVALID' => 'PACK_EDITION_METADATA_INVALID',
         'PACK_TRANSFER_REFERENCE_NOT_AVAILABLE' => 'PACK_TRANSFER_REFERENCE_MISSING',
         'GROUP_VIEW_QUERY_UNAVAILABLE' => 'GROUP_QUERY_FAILED',
         'GROUPED_VIEW_BALANCE_UNAVAILABLE' => 'VIEW_BALANCE_INVALID',
