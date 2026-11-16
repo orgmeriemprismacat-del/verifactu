@@ -10,11 +10,12 @@ const root = path.resolve(__dirname, '../..');
 const canonical = relative => fs.readFileSync(path.join(root, 'web/public', relative));
 const privateFile = relative => fs.readFileSync(path.join(root, 'sif/private/checkout-release', relative));
 const php = canonical('respostaPagamentReceptor.php').toString('utf8');
+const legacyPhp = canonical('respostaPagamentPack.php').toString('utf8');
 const js = canonical('js1619773569/pay-recipient-return.js').toString('utf8');
 const manifest = JSON.parse(privateFile('release-manifest.json').toString('utf8'));
 let checks = 0;
 function check(ok, label) { assert.ok(ok, label); checks++; }
-for (const file of ['respostaPagamentReceptor.php', 'js1619773569/pay-recipient-return.js']) {
+for (const file of ['respostaPagamentPack.php', 'respostaPagamentReceptor.php', 'js1619773569/pay-recipient-return.js']) {
     check(canonical(file).equals(privateFile(file)), 'PAY private mirror byte parity: ' + file);
     const entries = manifest.files.filter(entry => entry.path === file);
     check(entries.length === 1, 'single release manifest entry: ' + file);
@@ -24,15 +25,27 @@ for (const file of ['respostaPagamentReceptor.php', 'js1619773569/pay-recipient-
 for (const literal of [
     'prisma-container container separacio-peu', 'prisma-course-return-spinner',
     'mostrarRespostaOkPagamentAutomatic.min.css', 'mostrarRespostaOkPagamentAutomatic.min.js',
-    'pay-recipient-return.js?ver=2', 'recipient-payment-refresh', 'recipient-payment-continue',
+    'pay-recipient-return.js?ver=3', 'recipient-payment-refresh', 'recipient-payment-continue',
     'recipient_previous_view', 'pack_checkout_token', 'group_checkout_token',
     'RecipientScopedReturnContext::resolve', 'RecipientScopedReturnContext::continuation',
     "form-action 'self'", "script-src 'self'", 'fontawesome-free-7.3.1.min.js'
 ]) check(php.includes(literal), 'corporate shell / strict SIF boundary: ' + literal);
 check(!php.includes("script-src 'self' 'unsafe-inline'"), 'CSP never permits inline JS');
+for (const literal of ["define('PRISMA_PAY_LEGACY_PACK_RETURN', true)",
+    'SIF_REDSYS_PACK_RETURN_READ_ENABLED',
+    "require PrismaWebLayout::path('respostaPagamentReceptor.php')"]) {
+    check(legacyPhp.includes(literal), 'legacy PACK wrapper: ' + literal);
+}
+check(!legacyPhp.includes('<!doctype html>') && !legacyPhp.includes('DS_MERCHANT_URLOK'),
+    'legacy PACK is only a server-side compatibility wrapper, not a second UI/charge');
+for (const literal of ['PayPackReturnContext::resolve', 'RecipientScopedReturnContext::resolve',
+    'data-prisma-return-context', '/respostaPagamentPack.php?',
+    '$isLegacyPackReturn ? null : RecipientScopedReturnContext::continuation']) {
+    check(php.includes(literal), 'separate signed SIF return capabilities: ' + literal);
+}
 check(!php.includes('DS_MERCHANT_URLOK'), 'return page never prepares a gateway charge');
 for (const literal of [
-    'consultar_estat_pagament_receptor.php?view=', 'redirect: \'error\'',
+    'consultar_estat_pagament_receptor.php?view=', 'consultar_estat_pagament_pack.php?view=', 'redirect: \'error\'',
     "method: 'GET'", "credentials: 'same-origin'", 'data-payment-state',
     'STOP_MS = 120000', 'MAX_READS = 24', "doc.addEventListener('visibilitychange'",
     "root.addEventListener('pagehide'", "root.addEventListener('pageshow'",
@@ -49,7 +62,7 @@ function node() {
         querySelector(css) { return (this.children || {})[css] || null; }
     };
 }
-function mock(states, search = '?view=' + 'a'.repeat(32)) {
+function mock(states, search = '?view=' + 'a'.repeat(32), mode = 'RECIPIENT') {
     const title = node(), message = node(), advice = node(), progress = node();
     const contact = node(), documentNote = node(), retry = node(), continuation = node();
     continuation.hidden = true;
@@ -68,6 +81,7 @@ function mock(states, search = '?view=' + 'a'.repeat(32)) {
     const calls = [];
     const queue = states.slice();
     const doc = {
+        body: { getAttribute(key) { return key === 'data-prisma-return-context' ? mode : null; } },
         hidden: false, events: {}, getElementById(id) { return ids[id] || null; },
         addEventListener(type, cb) { this.events[type] = cb; }
     };
@@ -122,6 +136,25 @@ async function run() {
     check(pending.calls.every(call => call.opts.method === 'GET' && call.opts.credentials === 'same-origin'),
         'all payment reads are same-origin GET');
 
+    const oldPack = mock([{status: 'CONFIRMED', document: 'NOT_CHECKED'}],
+        '?view=' + 'b'.repeat(32), 'PACK_LEGACY');
+    await settle();
+    check(oldPack.calls.length === 1 &&
+        oldPack.calls[0].url === '/ajax/consultar_estat_pagament_pack.php?view=' + 'b'.repeat(32),
+        'old PACK view stays on its independent SIF-signed status API');
+    check(oldPack.panel.attributes['data-state'] === 'CONFIRMED' &&
+        oldPack.continuation.hidden === true,
+        'old PACK uses success visual without authorizing a new payment');
+    const oldPackBadDoc = mock([{status: 'CONFIRMED', document: 'READY'}],
+        '?view=' + 'b'.repeat(32), 'PACK_LEGACY');
+    await settle();
+    check(oldPackBadDoc.panel.attributes['data-state'] === 'UNAVAILABLE',
+        'old PACK never claims checked document readiness');
+    const oldPackRejected = mock([{status: 'REJECTED', document: 'NOT_CHECKED'}],
+        '?view=' + 'b'.repeat(32), 'PACK_LEGACY');
+    await settle();
+    check(oldPackRejected.continuation.hidden && !oldPackRejected.contact.hidden,
+        'old PACK KO directs to secretary; no unauthorized checkout continuation');
     const rejected = mock([{status: 'REJECTED'}]);
     await settle();
     check(rejected.continuation.hidden === false, 'existing rejected-intent recovery preserved');
