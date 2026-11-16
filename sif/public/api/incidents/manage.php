@@ -54,9 +54,7 @@ try {
         new IncidentActionRepository(),
         (array) ($incidentConfig['read_roles'] ?? []),
         (array) ($incidentConfig['manage_roles'] ?? []),
-        (array) ($incidentConfig['open_roles'] ?? []),
-        null, false,
-        (array) ($incidentConfig['read_actor_ids'] ?? [])
+        (array) ($incidentConfig['open_roles'] ?? [])
     );
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
