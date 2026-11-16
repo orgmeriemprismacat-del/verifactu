@@ -38,3 +38,9 @@ La font es determina dins del mateix wrapper amb `debug_backtrace(DEBUG_BACKTRAC
 **Prova necessària, sense càrrecs:** obrir l'enllaç ORIGINAL de pagament GRUP/PACK i comprovar la resposta GET del lector: HTTP 200, dades i saldo verificats segons matrícula, cap token o PII a logs, i registre opcional `PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED` amb caller. Si persisteix 503, correlacionar la nova `X-Prisma-Pay-Group-Trace` amb el motiu privat; no fer reintents de cobrament ni eliminar pagaments.
 
 **Estats independents:** DOCUMENTAT/IMPLEMENTAT en branca; proves natives PHP/Node disponibles però la seva execució completa, E2E MySQL, GET amb cookie real i FTP/OPcache no acreditats. **No considerar el 1501 resolt fins a obtenir HTTP 200 a PAY-DEV.** PRE/PROD, Redsys, AEAT i qualsevol activació fiscal són fora de l'abast.
+
+## Integració real a main (16/11/2026)
+
+**PR #1840 FUSIONADA:** `418d7a07b04fa8d894fa37b7f3e4b9ec2973683b`. Estat GitHub verificat `merged=true`; els dos `ConnexioBBDD_PreparedStatment.php` WEB/PAY són idèntics, com també els dos lectors AJAX. Manifest privat: `ConnexioBBDD_PreparedStatment.php` SHA-256 `3b567ab117186f2a0dad03146e6aab0b5aaf00ee273fd6c71e3e7177a2c0ec85`; `ajax/mostrar_pagina_pagament_grup_automatic.php` SHA-256 `2b93d1c9c14cd169ecc90f2a6abaca213cb6a50f40d00856eb8e49e4aa168875`.
+
+**PROVES:** 18 comprovacions estàtiques de fonts, guards, proves i hashes superades sobre la branca candidata; suite PHP/Node nativa sobre el checkout real, MySQL i navegador PAY-DEV encara no acreditats. **DEPLOY FTP: NO VERIFICAT. ACCEPTACIÓ 503/1501: NO VERIFICADA.** La recuperació és una mesura específica per al tancament repetit, no el tractament de qualsevol error de base de dades.
