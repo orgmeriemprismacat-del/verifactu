@@ -11,7 +11,7 @@ if (PHP_SAPI !== 'cli') exit(2);
 
 $root = dirname(__DIR__);
 $tmp = sys_get_temp_dir() . '/aeat-incident-web-qa-' . bin2hex(random_bytes(6));
-foreach (['scripts', 'src/Service', 'config'] as $dir) {
+foreach (['scripts', 'src/Service', 'config', 'private'] as $dir) {
     if (!mkdir($tmp . '/' . $dir, 0700, true)) {
         throw new RuntimeException('Cannot prepare AEAT test fixture');
     }
@@ -26,6 +26,8 @@ try {
         $tmp . '/scripts/comvive-aeat-incident-mail.php');
     copy($root . '/src/Service/AeatIncidentDevMailPolicy.php',
         $tmp . '/src/Service/AeatIncidentDevMailPolicy.php');
+    copy($root . '/src/Service/PostPaymentCronResultRecorder.php',
+        $tmp . '/src/Service/PostPaymentCronResultRecorder.php');
     file_put_contents($tmp . '/config/sif.php',
         '<?php return ["env" => getenv("SIF_ENV") ?: "development"];');
     file_put_contents($tmp . '/src/autoload.php', <<<'PHP'
@@ -113,7 +115,22 @@ PHP
         return [proc_close($process), json_decode($stdout, true), $stderr];
     };
 
+    $readReport = static function () use ($tmp): array {
+        $path = $tmp . '/private/logs/aeat-incident-mail-last.json';
+        if (!is_file($path)) throw new RuntimeException('Missing private AEAT mail report');
+        $report = json_decode((string) file_get_contents($path), true);
+        if (!is_array($report)) throw new RuntimeException('Invalid private AEAT mail report');
+        return $report;
+    };
     [$exit, $result, $error] = $run([]);
+    $successReport = $readReport();
+    $check(($successReport['status'] ?? null) === 'SUCCEEDED'
+        && ($successReport['worker_result']['mail']['planned_events'] ?? null) === 1
+        && ($successReport['worker_result']['mail']['notifications_queued'] ?? null) === 2
+        && ($successReport['worker_result']['mail']['smtp_sent'] ?? null) === 1
+        && !str_contains(json_encode($successReport, JSON_THROW_ON_ERROR), 'qa@example.test')
+        && !str_contains(json_encode($successReport, JSON_THROW_ON_ERROR), 'synthetic'),
+        'no-argument cron stores aggregate SMTP result without recipient or credentials');
     $check($exit === 0 && $error === '' && ($result['mode'] ?? null) === 'SMTP'
         && ($result['planned'] ?? null) === 1
         && ($result['delivery_checked'] ?? null) === 1,
@@ -129,26 +146,46 @@ PHP
         ['WEB_DEV_SMTP_MODE' => 'mock', 'SIF_DEV_SMTP_TEST_RECIPIENT' => 'other@example.test'],
     ] as $override) {
         [$exit, $result, $error] = $run($override);
+        $blockedReport = $readReport();
+        $check(($blockedReport['status'] ?? null) === 'BLOCKED'
+            && ($blockedReport['error_code'] ?? null) === 'AEAT_INCIDENT_MAIL_SMTP_SOURCE_FAILED',
+            'invalid DEV QA leaves an explicit private blocked reason');
         $check($exit === 1 && $result === null
             && str_contains($error, 'phase=SMTP_SOURCE'),
             'invalid or disabled WEB QA fails before DB or SMTP');
     }
 
     [$exit, $result, $error] = $run(['SIF_AEAT_INCIDENT_MAIL_ENABLED' => '0']);
+    $disabledReport = $readReport();
+    $check(($disabledReport['status'] ?? null) === 'BLOCKED'
+        && ($disabledReport['error_code'] ?? null) === 'AEAT_INCIDENT_MAIL_DISABLED',
+        'disabled cron records the blocker even when its exit code is zero');
     $check($exit === 0 && ($result['status'] ?? null) === 'DISABLED',
         'worker-specific opt-in remains mandatory');
     [$exit, $result, $error] = $run([
         'WEB_DEV_SMTP_MODE'=>'', 'WEB_DEV_SMTP_TEST_RECIPIENT'=>'',
         'SIF_AEAT_INCIDENT_MAIL_ENABLED'=>'0',
     ], ['--dry-run']);
-    $check($exit === 0 && ($result['mode'] ?? null) === 'DRY_RUN',
+    $check($exit === 0 && ($result['mode'] ?? null) === 'DRY_RUN'
+        && ($readReport()['worker_result']['status'] ?? null) === 'DRY_RUN',
         'dry-run does not require SMTP credentials or QA destination');
 
     [$exit, $result, $error] = $run(['SIF_ENV' => 'preproduction']);
     $check($exit === 1 && $result === null
-        && str_contains($error, 'phase=BOOTSTRAP'),
-        'PRE retains generic SMTP release gate');
+        && str_contains($error, 'phase=BOOTSTRAP')
+        && ($readReport()['environment'] ?? null) === 'preproduction',
+        'PRE retains generic SMTP release gate and reports actual environment');
 
+    $manifest = json_decode((string) file_get_contents(
+        $root . '/config/pay-domain-deployment.json'), true, 512, JSON_THROW_ON_ERROR);
+    foreach (['scripts/comvive-aeat-incident-mail.php',
+        'src/Service/AeatIncidentMailNotifier.php',
+        'src/Service/AeatIncidentDevMailPolicy.php',
+        'src/Service/PostPaymentCronResultRecorder.php'] as $required) {
+        $check(count(array_filter($manifest['sifFiles'] ?? [],
+            static fn(string $file): bool => $file === $required)) === 1,
+            'PAY-DEV FTP manifest includes ' . $required);
+    }
     echo "AEAT incident WEB QA synthetic CLI: {$passes} PASS / 0 FAIL (no network)\n";
 } finally {
     $files = new RecursiveIteratorIterator(

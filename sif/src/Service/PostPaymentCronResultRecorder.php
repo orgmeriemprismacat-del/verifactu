@@ -22,6 +22,7 @@ final class PostPaymentCronResultRecorder
         'USOC_SECRETARY_SMTP_QA' => 'usoc-secretary-mail-last.json',
         'DISCOUNT_EVIDENCE_SMTP_QA' => 'discount-evidence-mail-last.json',
         'NOVICE_SECRETARY_SMTP_QA' => 'novice-secretary-mail-last.json',
+        'AEAT_INCIDENT_MAIL' => 'aeat-incident-mail-last.json',
     ];
 
     public static function blocked(string $root, string $role, string $code): void
@@ -30,7 +31,7 @@ final class PostPaymentCronResultRecorder
         if (!self::store($root, $role, [
             'started_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
             'finished_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
-            'environment' => 'development',
+            'environment' => self::reportEnvironment($role),
             'status' => 'BLOCKED',
             'error_code' => $code,
             'worker_result' => null,
@@ -50,7 +51,7 @@ final class PostPaymentCronResultRecorder
         $started = gmdate('Y-m-d\TH:i:s\Z');
         if (!self::store($root, $role, [
             'started_at_utc' => $started,
-            'environment' => 'development',
+            'environment' => self::reportEnvironment($role),
             'status' => 'STARTED',
         ])) {
             return false;
@@ -69,6 +70,15 @@ final class PostPaymentCronResultRecorder
             $success = $isAeatReadiness
                 ? (($payload['ready_to_send'] ?? null) === true)
                 : (($payload['ok'] ?? null) === true);
+            if ($role === 'AEAT_INCIDENT_MAIL') {
+                // A fatal after an apparent CLI success must not be recorded
+                // as a successfully completed SMTP run.
+                $lastError = error_get_last();
+                if (is_array($lastError) && in_array(($lastError['type'] ?? null),
+                    [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
+                    $success = false;
+                }
+            }
             $operationalTestReady = $isAeatReadiness
                 && ($payload['migration_audit_checked'] ?? true) === false
                 && ($payload['checks']['aeat_operational_ready'] ?? false) === true;
@@ -83,7 +93,7 @@ final class PostPaymentCronResultRecorder
             $summary = [
                 'started_at_utc' => $started,
                 'finished_at_utc' => gmdate('Y-m-d\TH:i:s\Z'),
-                'environment' => 'development',
+                'environment' => self::reportEnvironment($role),
                 'status' => $success ? 'SUCCEEDED' : 'BLOCKED_OR_FAILED',
                 'worker_result' => [
                     'ok' => $success,
@@ -91,6 +101,57 @@ final class PostPaymentCronResultRecorder
                         ? $state : 'UNKNOWN',
                 ],
             ];
+            if ($role === 'AEAT_INCIDENT_MAIL') {
+                // Whitelist operational counts only. Never persist event UUIDs,
+                // invoice data, names, recipients or SMTP provider messages.
+                $plans = is_array($payload['plan'] ?? null) ? $payload['plan'] : [];
+                $resolutions = is_array($payload['resolutions'] ?? null)
+                    ? $payload['resolutions'] : [];
+                $deliveries = is_array($payload['delivery'] ?? null) ? $payload['delivery'] : [];
+                $queued = 0;
+                $review = 0;
+                foreach (array_merge($plans, $resolutions) as $item) {
+                    $status = is_array($item) ? ($item['status'] ?? '') : '';
+                    if ($status === 'QUEUED') {
+                        $queued += 2; // SUPORT + SECRETARIA per event
+                    } elseif ($status === 'REVIEW_REQUIRED') {
+                        $review++;
+                    }
+                }
+                $sent = 0;
+                $pending = 0;
+                foreach ($deliveries as $item) {
+                    $status = is_array($item) ? ($item['status'] ?? '') : '';
+                    if ($status === 'SENT') {
+                        $sent++;
+                    } elseif (in_array($status,
+                        ['NOT_DUE_YET', 'PENDING', 'QUEUED', 'SIMULATED_READY'], true)) {
+                        $pending++;
+                    } else {
+                        $review++;
+                    }
+                }
+                $mode = ($payload['mode'] ?? null) === 'DRY_RUN' ? 'DRY_RUN' : 'SMTP';
+                $mail = [
+                    'planned_events' => count($plans),
+                    'resolved_events' => count($resolutions),
+                    'notifications_queued' => $queued,
+                    'delivery_checked' => count($deliveries),
+                    'smtp_sent' => $mode === 'SMTP' ? $sent : 0,
+                    'pending' => $pending,
+                    'review' => $review,
+                ];
+                $state = !is_array($data) ? 'NO_MACHINE_RESULT'
+                    : (!$success ? 'BLOCKED_OR_FAILED'
+                        : ($mode === 'DRY_RUN' ? 'DRY_RUN'
+                            : ($sent > 0
+                                ? ($sent === count($deliveries) ? 'SUCCEEDED' : 'PARTIAL')
+                                : ($queued === 0 && count($deliveries) === 0 ? 'IDLE' : 'NO_SEND'))));
+                $summary['status'] = $state;
+                $summary['worker_result']['status'] = $state;
+                $summary['worker_result']['mode'] = $mode;
+                $summary['worker_result']['mail'] = $mail;
+            }
             if ($role === 'AEAT_TEST' && !is_array($data)) {
                 // The canonical worker can exit with stderr only during
                 // preflight/transport setup. This is not an AEAT rejection.
@@ -254,10 +315,25 @@ final class PostPaymentCronResultRecorder
             if (!self::store($root, $role, $summary)) {
                 fwrite(STDERR, "POSTPAYMENT_WORKER_REPORT_WRITE_FAILED\n");
             }
-            echo json_encode(['status' => $summary['status'], 'role' => $role],
-                JSON_UNESCAPED_SLASHES), PHP_EOL;
+            if ($role === 'AEAT_INCIDENT_MAIL') {
+                // Existing CLI consumers still receive the canonical JSON.
+                if (is_string($raw) && strlen($raw) < 65536) {
+                    echo $raw;
+                }
+            } else {
+                echo json_encode(['status' => $summary['status'], 'role' => $role],
+                    JSON_UNESCAPED_SLASHES), PHP_EOL;
+            }
         });
         return true;
+    }
+
+    private static function reportEnvironment(string $role): string
+    {
+        if ($role !== 'AEAT_INCIDENT_MAIL') return 'development';
+        $environment = strtolower(trim((string) getenv('SIF_ENV')));
+        return in_array($environment, ['development', 'test', 'preproduction', 'production'], true)
+            ? $environment : 'unknown';
     }
 
     private static function store(string $root, string $role, array $report): bool
