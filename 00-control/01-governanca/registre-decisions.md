@@ -1,10 +1,16 @@
+## 2026-11-16 · DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03 — Concepte de transferència PACK amb ID_PACK
+
+**CRITERI VIGENT, aclarit després de la fusió de PR #1852:** el concepte bancari del PACK és **`[ID_PACK] + el número del teu NIF/NIE/Passaport`**, no IDPAG ni `info_pack.CODI`. La pantalla de pagament i el correu fan servir l'ID_PACK numèric de catàleg; IDPAG continua essent el token/enllaç de pagament. L'aclariment supera la decisió intermèdia DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02 i només la referència bancària de DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01; les millores d'UX queden vigents. [Decisió i traçabilitat](DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03.md). Integració de codi no equival a desplegament; proves HTTP/SMTP/MySQL8/FTP pendents.
+
+---
+
 ## 2026-11-16 · DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01 — Bústia WEB de proves única per als avisos interns AEAT en DEV
 
 **ACORDADA per indicació expressa de la responsable:** el worker `comvive-aeat-incident-mail.php` en DEV ha de fer servir `WEB_DEV_SMTP_MODE=redirect` i `WEB_DEV_SMTP_TEST_RECIPIENT` del runtime privat PAY com a **única destinació QA**, sense requerir `SIF_DEV_SMTP_TEST_RECIPIENT` ni el flag global derivat d'aquesta variable. L'autenticació SMTP continua a `web_dev.params.autentificacioSecretaria`; el flag específic `SIF_AEAT_INCIDENT_MAIL_ENABLED=1` és obligatori. No es modifica el carregador compartit ni cap altre worker, i PRE/PROD mantenen els seus gates. [Decisió, motivació i proves](DEC-AEAT-INCIDENT-WEB-QA-2026-11-16-01.md). **Només el codi de la branca candidata queda modificat; SMTP real, MySQL8 i desplegament s'han de validar a PAY-DEV.**
 
 ---
 
-## 2026-11-16 · DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02 — Concepte de transferència PACK amb IDPAG
+## 2026-11-16 · DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02 — Concepte de transferència PACK amb IDPAG (HISTÒRICA / SUPERADA)
 
 **ACORDADA expressament per la responsable:** el concepte de transferència/ingrés bancari del PACK ha de ser **`[IDPAG] + el número del teu NIF/NIE/Passaport`**, no `info_pack.CODI`, `ID_PACK` ni `P+ID_PACK`. La pàgina i el correu del PACK utilitzen l'IDPAG de la inscripció; CURS i GRUP no canvien. **SUPERADA PARCIALMENT** la referència bancària de DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01; la resta d'UX segueix vigent. [Nova decisió i traçabilitat](DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02.md). Implementació en branca; proves HTTP/SMTP/FTP pendents.
 
