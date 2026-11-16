@@ -1,5 +1,11 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-014 · Segona fracció signada amb F1 anterior completa (16/11/2026)
+
+- **PHP, sense BD:** `php sif/tests/run-uc014-second-fraction-recipient-no-db.php` comprova un nou cobrament sobre F1 antiga ja cobrada (sense imputacions històriques), cobrament mixt amb mateix/diferent receptor, integritat de l'ALTA, prova absent, duplicats i IDOtro. Test afegit en PR de diagnòstic; execució nativa sobre el commit final pendent de confirmar.
+- **MySQL, només SELECT:** `sif/database/diagnostics/2026_11_16_uc014_second_fraction_incident_readonly.sql` investiga DS_ORDER 837771993415, cua INCIDENT i F1 A2026/2942, sense tocar diners ni AEAT.
+- **Runbook:** [incidència real, guard per rebut i recuperació segura](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-UC014-SEGONA-FRACCIO-INCIDENT-2026-11-16.md). Un INCIDENT no es reprocessa amb el cron normal i la PR no ho modifica.
+
 ## UC-1764 · Auditoria de codi temporal, diagnòstic BD i revalidació (16/11/2026)
 
 - **Node, sense BD:** `node sif/tests/run-uc1764-audit-schema-contract-no-db.cjs` inspecciona la migració, els 46 camps, el diccionari, la consulta SQL read-only i el contracte d'events OTP (`OTP_CODE_REJECTED`, `OTP_ATTEMPTS_EXHAUSTED`, `OTP_CODE_EXPIRED`, `OTP_REQUEST_RATE_LIMITED` i `OTP_SMTP_UNCERTAIN`). **Encara no executat com a test Node del repositori**; 18 comprovacions equivalents sobre els continguts llegits a GitHub s'han satisfet estàticament.
