@@ -46,6 +46,28 @@ php-cli /furanet/sites/pay-dev.prisma.cat/web/htdocs/scripts/comvive-aeat-incide
 
 Cal adaptar l'arrel del comandament a cada entorn. El worker no és cap endpoint HTTP. Programar periòdicament amb el cron de Comvive, **independentment** del worker d'enviament AEAT i del publisher dels avisos del panell. No és necessari haver acabat l'enviament d'una factura a l'AEAT per registrar i avisar una incidència de `REVIEW`.
 
+### Resultat privat del cron per FTP (sense CLI visible)
+
+El llançador escriu **obligatòriament abans de carregar el runtime/SMTP**:
+
+`/furanet/sites/pay-dev.prisma.cat/web/htdocs/private/logs/aeat-incident-mail-last.json`
+
+El fitxer no s'ha de confondre amb `postpayment-aeat-test-last.json` (enviament fiscal AEAT) ni amb el resultat de la cua de documents o del correu de cobrament. Es crea al primer cron després del desplegament dels **dos fitxers actualitzats** (`comvive-aeat-incident-mail.php` i `PostPaymentCronResultRecorder.php`), és fora de `public/`, amb permisos `0600` i reemplaçament atòmic. Si no es pot escriure el `STARTED`, el worker **no** llegeix incidències ni envia SMTP.
+
+El JSON inclou `started_at_utc`, `finished_at_utc`, `environment`, `status`, `mode`, `smtp_sent` i `worker_result.mail` amb recomptes de `incidents_checked`, `incidents_queued`, `resolutions_checked`, `resolutions_queued`, `notification_deliveries_checked`, `smtp_ambiguous`, `smtp_accepted_unrecorded`, `failed_pre_send` i `review_required`. **Només `smtp_sent > 0` indica confirmacions d'acceptació per part del servidor SMTP en aquesta execució** (no recepció a la bústia).
+
+Interpretació de `status`:
+- `STARTED`: ha iniciat, però no ha escrit el resultat final (possible caiguda).
+- `DISABLED`: flag del worker absent o OFF.
+- `DRY_RUN`: consulta de prova, cap correu enviat.
+- `IDLE_NO_EMAIL`: execució correcta sense incidents per crear ni missatges per enviar.
+- `NO_EMAIL_SENT`: hi havia activitat però no consta cap SMTP acceptat.
+- `SUCCEEDED`: almenys un SMTP confirmat; llegir sempre el nombre `smtp_sent`.
+- `REVIEW_REQUIRED`: integritat d'esdeveniment, pre-SMTP o SMTP ambigu; no reenviar a cegues.
+- `BLOCKED_OR_FAILED`: error abans d'acabar; `worker_result.stage` i `error_code` són codis tancats per investigar.
+
+No es guarden ni el text cru de STDOUT/STDERR, ni els UUID, números de factura, correus dels destinataris, contrasenyes SMTP, SQL, XML AEAT o cadenes de l'excepció. Si el fitxer **no apareix**, revisar la ruta del cron, l'existència del fitxer `PostPaymentCronResultRecorder.php`, el PHP CLI i els permisos de `private/logs/`. La manca d'un fitxer no equival a cap rebuig AEAT.
+
 ### Variables privades (totes explícites)
 
 - `SIF_AEAT_INCIDENT_MAIL_ENABLED="1"`: habilita el planejament i l'enviament del worker. Per defecte, no fa cap mutació ni cap SMTP.
