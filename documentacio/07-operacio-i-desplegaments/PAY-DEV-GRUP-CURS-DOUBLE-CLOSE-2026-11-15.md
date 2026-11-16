@@ -90,3 +90,44 @@ El canvi **no** modifica `ConnexioBBDDSTMT::closeStmt()`, el constructor `Curs`,
 **Validació:** codi preparat en PR, source-contract offline ampliat amb 4 comprovacions. La simulació PHP 8.4 de `Error` llançat per `closeStmt()` mostra que el frame porta el fitxer i línia del caller, sense MySQL. Proves HTTP, OPcache i FTP no executades en aquest entorn. **NO afirmar que el 503 queda resolt només amb aquest diagnòstic.**
 
 **Integració efectiva 16/11/2026:** la PR #1834 està **fusionada a `main`** amb el commit `7327302b471af6a9aea19460606bcc464d6d7dd7`. GitHub confirma que els dos lectors AJAX són idèntics (blob `6f62209ce285c7a0f737e8b9c553a07bf4c3b1d5`) i que el manifest conté una sola entrada amb el SHA-256 nou. Els tests no-DB de font estan actualitzats; **FTP PAY-DEV i GET HTTP real pendents**. Aquest canvi permet identificar el caller, però **no soluciona per si sol el 503**.
+
+## Paritat de la pàgina pròpia de pagament GRUP/PACK (16/11/2026)
+
+**Incidència de manteniment:** les millores de la pàgina `pagina_pagament_automatic.php` (CURS) no es repliquen automàticament a `pagina_pagament_grup_automatic.php` (GRUP/PACK). El router PAY defineix `'pagaments' => 'pagina_pagament_grup_automatic.php'` i la lectura de dades de GRUP/PACK segueix l'AJAX separat `ajax/mostrar_pagina_pagament_grup_automatic.php`; els dos recorreguts no són intercanviables.
+
+**Canvis de pàgina i navegador, sense canvis de negoci:**
+
+- `web/public/pagina_pagament_grup_automatic.php` i `sif/private/checkout-release/pagina_pagament_grup_automatic.php`: mateix HTML/PHP, capçalera i peu alternatius amb imatge i vincles locals, privadesa/no-store, identificació explícita `data-prisma-pay-page="grouped"`, selector de vista escapat i versió d'assets pròpia. Es preserven el CSS i JS específics de GRUP.
+- `web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js` i el mirall privat: quan el GET del lector falla, presentar un error accessible amb `X-Prisma-Pay-Group-Trace` validat a 16 hexadecimals i contacte amb `suport.informatic@prisma.cat`, sense inserir HTML del servidor ni tornar a fer cap POST de cobrament. No perdre el landmark `main`.
+- `sif/private/checkout-release/release-manifest.json`: actualitzar exclusivament els hashes SHA-256 de `pagina_pagament_grup_automatic.php` i `js1619773569/mostrarPagamentGrupAutomatic.min.js`.
+- `sif/tests/run-pay-group-page-mirror-no-db.cjs` i `sif/tests/run-pay-group-1501-native-gate.cjs`: cobertura del router, PHP/JS GROUP, miralls, manifest, error de lectura i separació dels fitxers de CURS; workflow existent amb triggers sobre aquestes rutes.
+
+**Separació de decisions:** es respecta `DEC-PAY-SUPORT-I-CONTINUITAT-2026-11-15-01` per al contacte de suport i el no-reintent. No s'estén a GRUP/PACK el resum de tres columnes que `DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01` va aprovar **només per a CURS**, ni s'alteren imports, permisos, dades fiscals, OTP, tokens, SIF, Redsys, callbacks o correus.
+
+**FTP DEV selectiu:** des de `main`, publicar els dos fitxers de pàgina/JS a `SIF_PAY_WEB_ROOT/pagina_pagament_grup_automatic.php` i `SIF_PAY_WEB_ROOT/js1619773569/mostrarPagamentGrupAutomatic.min.js`, sincronitzant el manifest privat de la release. Les còpies canòniques WEB es publiquen només al seu canal i ubicació corresponent. No copiar el manifest al DocumentRoot públic de PAY ni substituir `pagina_pagament_automatic.php` o el JS de CURS.
+
+**Acceptació:** `php -l` sobre les dues pàgines GRUP, `node sif/tests/run-pay-group-page-mirror-no-db.cjs` i `node sif/tests/run-pay-group-1501-native-gate.cjs`; GET del mateix enllaç de prova i comprovació de UI, consola i `X-Prisma-Pay-Group-Trace`. **Aquesta millora de shell no soluciona per si sola el backend 503**; per fer-ho cal la nova línia `PAY_GROUP_VIEW_1501` amb `callsite` procedent del lector AJAX actualitzat (#1834). Proves natives/hosting/FTP sense acreditar fins que s'executin efectivament.
+
+**Integració efectiva de la pàgina GRUP/PACK (16/11/2026):** la PR [#1838](https://github.com/orgmeriemprismacat-del/verifactu/pull/1838) ha quedat **fusionada a `main`** (commit `febece006adfe02d8274a0a80c1b090f65da5f9f`). Comprovació de repositori: PHP WEB/PAY amb el mateix blob GitHub `084a83e3359e8f810764a6966df305a6bc47eccc`, JS WEB/PAY amb el mateix blob `67703537226592de7f5cf16e5841495105f0f925`. Manifest privat amb SHA-256 `pagina_pagament_grup_automatic.php=f9cffdd98241612da1adfeb1dbfd7cf26230e19955ca41ab310eacd4db0053ee` i `js1619773569/mostrarPagamentGrupAutomatic.min.js=5798dd13f26f9e28316cfe0b9beeead34aa6a52dd7da5a7990fbe53f427a942d`. 21 comprovacions estàtiques sobre la branca candidata correctes. **Sense confirmació FTP/PAY-DEV ni prova HTTP; el 503 del lector backend segueix sent una incidència separada**. No s'ha modificat la pàgina de CURS.
+
+## Recuperació acotada del 1501 confirmat al servidor (16/11/2026 11:19)
+
+**Nova evidència real:** a les 11:19:13 i 11:19:21 de 16/11/2026, dues peticions PAY-DEV al lector GET `ajax/mostrar_pagina_pagament_grup_automatic.php` continuen retornant 503 / Error 1501. Traces opaces `5efdfd1b8542f978` i `c7effc18a82e2b58`; ambdues mostren `stage=ENROLLMENT_SCOPE reason=MYSQLI_STMT_ALREADY_CLOSED site=ConnexioBBDD_PreparedStatment.php line=274 callsite=OTHER class=Error`. Les capçaleres de política CSP duplicades i les cookies HttpOnly expirades no expliquen aquesta excepció. El `callsite=OTHER` no permet atribuir de forma demostrada el caller original a `Curs`, `Info` o cap altra classe.
+
+**Mesura de restauració limitada:** [DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01](../../00-control/01-governanca/DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01.md). El lector GRUP/PACK, només durant la construcció i representació **GET** posterior a validar l'accés, activa `setGroupedReadOnlyDuplicateCloseRecovery(true)` i el desactiva sempre a `finally`. El wrapper compartit només absorbeix `Error: mysqli_stmt object is already closed` quan el guard és actiu: **una crida de tancament redundant sobre una sentència ja tancada no és una fallada de consulta i no muta dades**. Continua propagant qualsevol altre `Error` o excepció, especialment de preparació i execució SQL, imports o saldos. Fora d'aquest GET l'efecte és exactament l'anterior.
+
+El primer tancament duplicat recuperat a cada GET deixa un log PHP sanititzat:
+`PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED caller=Curs.php:123`
+(`Curs.php:123` és **un exemple fictici**, no un punt identificat). No registra cap ordre, PII, URL completa, query, excepció en brut ni arguments de la pila. Si es recupera l'error però hi ha un altre error real, continuarà retornant 503 amb la seva traça.
+
+**Fitxers de la reparació (WEB/PAY):**
+- `web/app/ConnexioBBDD_PreparedStatment.php` → `sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php`.
+- `web/public/ajax/mostrar_pagina_pagament_grup_automatic.php` → `sif/private/checkout-release/ajax/mostrar_pagina_pagament_grup_automatic.php`.
+- Dues entrades SHA-256 del manifest privat.
+- Test natiu no-DB `sif/tests/run-pay-group-readonly-duplicate-close-no-db.php` i contractes `run-pay-group-1501-diagnostics-no-db.cjs`, runner `run-pay-group-1501-native-gate.cjs`, workflow.
+
+**Acceptació a PAY-DEV, sense targeta ni càrrec:** després de publicar **els dos PHP privats de PAY** (no només `Curs.php`) i el manifest, carregar una vegada l'enllaç de pagament original. Si el lector GET torna HTTP 200, contrastar curs/pack, membres, total, pagat i pendent amb l'estat real. Comprovar si existeix `PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED` per identificar el caller que el legacy continua tancant. Si el GET continua 503, buscar `PAY_GROUP_VIEW_1501` de la nova traça i investigar el nou `reason`. No es pot afirmar que el fix funcioni a hosting només per fusionar-lo a `main`; no alterar `DS_ORDER`, SIF, Redsys o inscripcions.
+
+**Fronteres:** només WEB-DEV / PAY-DEV; PRE/PROD no autoritzats. `WEB_PRIVATE_LOG_UNAVAILABLE` és separat. La recuperació acotada no suposa cap validació HTTP/BD/FTP ni aprovació de pagaments.
+
+**Estat post-fusió de recuperació 16/11/2026:** PR #1840 integrada a `main` (commit `418d7a07b04fa8d894fa37b7f3e4b9ec2973683b`). PHP canònic i privat PAY idèntics per a les dues fonts afectades; manifest SHA-256 del wrapper `3b567ab117186f2a0dad03146e6aab0b5aaf00ee273fd6c71e3e7177a2c0ec85` i AJAX `2b93d1c9c14cd169ecc90f2a6abaca213cb6a50f40d00856eb8e49e4aa168875`. **No hi ha evidència encara del desplegament ni d'un HTTP 200 a PAY-DEV.** La incidència es manté oberta fins a GET funcional, sense executar Redsys.

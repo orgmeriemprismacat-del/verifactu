@@ -77,10 +77,19 @@ try {
 		throw $tokenError;
 	}
 if ($original_idInsc > 0) {
-		$groupPaymentStage = 'ENROLLMENT_SCOPE';
-		$pagament = new PagamentGrupAutomatic($original_idInsc);
-		$groupPaymentStage = 'VIEW_RENDER';
-		$mostrar = $pagament->mostrar();
+        // Read-only rendering only: tolerate PHP's already-closed mysqli_stmt
+        // Error from a second close, never database or payment write failures.
+        // The compatibility flag must not leak into the SIF intent, Redsys
+        // or any other route, including if constructing the view throws.
+        ConnexioBBDDSTMT::setGroupedReadOnlyDuplicateCloseRecovery(true);
+        try {
+            $groupPaymentStage = 'ENROLLMENT_SCOPE';
+            $pagament = new PagamentGrupAutomatic($original_idInsc);
+            $groupPaymentStage = 'VIEW_RENDER';
+            $mostrar = $pagament->mostrar();
+        } finally {
+            ConnexioBBDDSTMT::setGroupedReadOnlyDuplicateCloseRecovery(false);
+        }
    }
 	else {
 		$mostrar = missatgeError('1501');

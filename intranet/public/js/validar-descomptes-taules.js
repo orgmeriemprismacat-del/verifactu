@@ -24,6 +24,9 @@
     const idValid = id => typeof id === 'string' && /^[1-9][0-9]{0,9}$/.test(id) && Number(id) <= 2147483647;
     const kinds = ['novices', 'discounts'];
     const storageKey = 'discount-validation-tables:v1:' + actor;
+    const reviewKey = 'discount-validation-review:v1:' + actor;
+    // The 24h limit disables automatic recovery, NOT the original idempotency key.
+    const activeRetryTtlMs = 24 * 60 * 60 * 1000;
     const queueUrl = '/ajax/alumnes/discountValidationQueue.php';
     const evidenceUrl = '/ajax/alumnes/manageSensitiveDiscountEvidence.php';
     const projectionUrl = '/ajax/alumnes/projectSensitiveDiscountPrice.php';
@@ -39,7 +42,9 @@
     };
     const panels = new Map();
     let pending = Object.create(null);
+    let recoveryReview = Object.create(null);
     let storageProblem = false;
+    let reviewStorageProblem = false;
     let viewer = null;
     let queueAuthorityEpoch = 0;
     const documentAccessEpoch = {novices:0,discounts:0};
@@ -198,6 +203,11 @@
             || !['NOVICE','USOC','DOCUMENTARY'].includes(item.channel)
             || (kind === 'novices') !== (item.channel === 'NOVICE')) return false;
         const expected = ['channel','decision','requestId','stage'];
+        if (item.createdAt !== undefined) {
+            expected.push('createdAt');
+            if (!Number.isSafeInteger(item.createdAt) || item.createdAt <= 0
+                || item.createdAt > Date.now() + 300000) return false;
+        }
         if (item.channel === 'DOCUMENTARY') {
             expected.push('hash','projectionId','validation');
             if (!uuidPattern.test(item.validation) || !uuidPattern.test(item.projectionId)
@@ -211,39 +221,113 @@
         } else if (item.stage !== 'decide') return false;
         return Object.keys(item).sort().join(',') === expected.sort().join(',');
     }
+    const retryExpired = memo => Number.isSafeInteger(memo?.createdAt)
+        && Date.now() - memo.createdAt >= activeRetryTtlMs;
+    function reviewReason(key) {
+        const memo = pending[key];
+        if (!memo) return null;
+        const recorded = recoveryReview[key];
+        if (recorded?.requestId === memo.requestId) return recorded.reason;
+        return retryExpired(memo) ? 'EXPIRED' : null;
+    }
+    function saveReview(next) {
+        try {
+            const encoded = JSON.stringify(next);
+            sessionStorage.setItem(reviewKey, encoded);
+            if (sessionStorage.getItem(reviewKey) !== encoded) throw new Error('Storage failed');
+            recoveryReview = next;
+            return true;
+        } catch (_) {
+            reviewStorageProblem = true;
+            return false;
+        }
+    }
+    function markReview(key, reason, reference = null) {
+        const memo = pending[key];
+        if (!memo || !['EXPIRED','ENTRY_UNAVAILABLE'].includes(reason)) return false;
+        const ref = typeof reference === 'string' && /^[a-f0-9]{16}$/.test(reference) ? reference : null;
+        if (recoveryReview[key]?.requestId === memo.requestId
+            && recoveryReview[key]?.reason === reason && (recoveryReview[key]?.ref || null) === ref) return true;
+        const note = {requestId:memo.requestId,reason};
+        if (ref) note.ref = ref;
+        return saveReview({...recoveryReview,[key]:note});
+    }
+    function clearReview(key) {
+        if (!Object.hasOwn(recoveryReview,key)) return true;
+        const next = {...recoveryReview};
+        delete next[key];
+        return saveReview(next);
+    }
+    function storePending(next) {
+        try {
+            const encoded = JSON.stringify(next);
+            sessionStorage.setItem(storageKey, encoded);
+            if (sessionStorage.getItem(storageKey) !== encoded) throw new Error('Storage failed');
+            pending = next;
+            return true;
+        } catch (_) { return false; }
+    }
     try {
         const raw = sessionStorage.getItem(storageKey);
         if (raw) {
             const saved = JSON.parse(raw);
             if (!saved || Array.isArray(saved) || typeof saved !== 'object' || Object.keys(saved).length > 50
                 || !Object.entries(saved).every(([key, item]) => validMemo(key, item))) throw new Error('Invalid recovery');
-            pending = saved;
+            // Old v1 memos must not disappear on upgrade; their 24h clock
+            // starts at first load of the new code, with the SAME requestId.
+            const migrated = Object.fromEntries(Object.entries(saved).map(([key,item]) =>
+                [key, item.createdAt === undefined ? {...item,createdAt:Date.now()} : item]));
+            if (Object.values(saved).some(item => item.createdAt === undefined)
+                && !storePending(migrated)) throw new Error('Cannot preserve legacy retry');
+            pending = migrated;
+        }
+        const storedReview = sessionStorage.getItem(reviewKey);
+        if (storedReview) {
+            const saved = JSON.parse(storedReview);
+            if (!saved || Array.isArray(saved) || typeof saved !== 'object'
+                || Object.keys(saved).length > 50) throw new Error('Invalid review state');
+            for (const [key, note] of Object.entries(saved)) {
+                if (pending[key] && note && note.requestId === pending[key].requestId
+                    && ['EXPIRED','ENTRY_UNAVAILABLE'].includes(note.reason)
+                    && ((Object.keys(note).sort().join(',') === 'reason,requestId')
+                        || (Object.keys(note).sort().join(',') === 'reason,ref,requestId'
+                            && typeof note.ref === 'string' && /^[a-f0-9]{16}$/.test(note.ref)))) {
+                    recoveryReview[key] = note;
+                }
+            }
+        }
+        for (const key of Object.keys(pending)) {
+            if (retryExpired(pending[key]) && recoveryReview[key]?.requestId !== pending[key].requestId
+                && !markReview(key,'EXPIRED')) {
+                throw new Error('Cannot preserve expired retry');
+            }
         }
     } catch (_) { storageProblem = true; }
     function persist(key, memo) {
-        if (storageProblem || (!pending[key] && Object.keys(pending).length >= 50) || !validMemo(key, memo)) {
+        const existing = pending[key];
+        const prepared = {...memo,createdAt:existing?.createdAt ?? Date.now()};
+        if (storageProblem || (!existing && Object.keys(pending).length >= 50) || !validMemo(key, prepared)
+            || (existing && existing.requestId !== prepared.requestId)) {
             throw new Error('No es pot conservar el reintent. Resol les validacions pendents abans de continuar.');
         }
-        const next = {...pending, [key]: {...memo}};
-        const encoded = JSON.stringify(next);
-        try {
-            sessionStorage.setItem(storageKey, encoded);
-            if (sessionStorage.getItem(storageKey) !== encoded) throw new Error('Storage failed');
-        } catch (_) {
+        if (!storePending({...pending, [key]: prepared})) {
             throw new Error('El navegador no pot conservar aquesta validació. Habilita l’emmagatzematge de sessió i torna-ho a provar.');
         }
-        pending = next;
+        if (!existing) clearReview(key);
         return pending[key];
+    }
+    function renewPending(key) {
+        if (!pending[key] || storageProblem) return false;
+        return storePending({...pending, [key]: {...pending[key],createdAt:Date.now()}});
     }
     function clearPending(key) {
         const next = {...pending};
         delete next[key];
-        try {
-            const encoded = JSON.stringify(next);
-            sessionStorage.setItem(storageKey, encoded);
-            if (sessionStorage.getItem(storageKey) !== encoded) return;
-            pending = next;
-        } catch (_) { /* A retained confirmed request is safe to replay. */ }
+        // Never lose an uncertain original ID if browser storage is unavailable.
+        if (!storePending(next)) return false;
+        clearReview(key);
+        for (const panel of panels.values()) renderRecoveryReview(panel);
+        return true;
     }
     async function request(url, values, binary = false) {
         const controller = new AbortController();
@@ -347,11 +431,25 @@
         let body;
         try { body = await response.json(); } catch (_) {}
         if (!response.ok || body?.ok !== true) {
-            const error = new Error(response.status === 401
+            const detail = values.action === 'detail';
+            const reference = typeof body?.ref === 'string' && /^[a-f0-9]{16}$/.test(body.ref)
+                ? ' Referència tècnica: ' + body.ref + '.' : '';
+            const reason = response.status === 401
                 ? 'La sessió ha caducat. Torna a entrar per consultar les inscripcions; els reintents es conserven.'
                 : response.status === 403
-                    ? 'No tens permís per consultar les inscripcions pendents.'
-                    : message);
+                    ? 'No tens permís per consultar les inscripcions pendents o el token de sessió no és vàlid.'
+                    : detail && response.status === 409 && body?.code === 'DISCOUNT_QUEUE_ENTRY_UNAVAILABLE'
+                        ? 'Una inscripció amb reintent conservat ja no es pot identificar de manera única a WEB. Cal contrastar l’estat a WEB i SIF abans de continuar; no s’ha repetit cap validació.'
+                        : detail && response.status === 503
+                            ? 'No s’ha pogut consultar l’estat de la inscripció a WEB (503). El reintent es conserva i no es repetirà automàticament la validació.'
+                            : detail && response.status === 422
+                                ? 'Les dades de recuperació d’aquesta inscripció no són vàlides. Cal revisar el reintent abans de continuar.'
+                                : message;
+            const error = new Error(reason + reference);
+            error.httpStatus = response.status;
+            error.publicCode = body?.code;
+            error.reference = typeof body?.ref === 'string' && /^[a-f0-9]{16}$/.test(body.ref)
+                ? body.ref : null;
             error.stopQueueRecovery = response.status === 401 || response.status === 403;
             if (error.stopQueueRecovery) {
                 queueAuthorityEpoch++;
@@ -443,7 +541,7 @@
         const expected = memo?.decision === '1' ? 1 : 2;
         const recoverable = memo && row.entry.record_unambiguous && [0, expected].includes(row.entry.legacy_status);
         const eligible = memo ? recoverable : row.entry.can_start_decision;
-        if (!canWrite || !row.panel.availabilityKnown || storageProblem || row.busy || row.panel.busy
+        if (!canWrite || !row.panel.availabilityKnown || storageProblem || reviewReason(row.key) || row.busy || row.panel.busy
             || row.done || !eligible || !row.entry.record_unambiguous || !['0','1'].includes(row.decision)) return false;
         if (channel === 'NOVICE') return row.panel.canNovice;
         if (channel === 'USOC') return row.panel.canUsoc;
@@ -463,7 +561,7 @@
         row.toggle.disabled = !!memo || !canWrite || !row.panel.availabilityKnown || row.panel.busy
             || row.busy || row.done || !row.entry.can_start_decision || !!row.noEvidence;
         row.send.disabled = !canAct(row);
-        row.send.replaceChildren(document.createTextNode(row.done ? 'APLICAT ' : memo ? 'REPRÈN ' : 'ENVIA '), icon('verified'));
+        row.send.replaceChildren(document.createTextNode(row.done ? 'APLICAT ' : memo && reviewReason(row.key) ? 'REVISIÓ ' : memo ? 'REPRÈN ' : 'ENVIA '), icon('verified'));
         if (row.documentButton) {
             const readable = row.panel.kind === 'novices' ? noviceRead : documentaryRead;
             row.documentButton.disabled = row.busy || row.panel.busy || !row.panel.availabilityKnown || !readable;
@@ -626,18 +724,106 @@
         }
         panel.rows.set(entry.id_insc, row);
         panel.tbody.append(tr);
-        if (pending[key]) show(row.status, 'Validació pendent de confirmació. Reprèn la mateixa petició.');
+        if (pending[key]) show(row.status, reviewReason(key)
+            ? 'Reintent local en revisió. No es repetirà l’operació automàticament.'
+            : 'Validació pendent de confirmació. Reprèn la mateixa petició.');
         else if (storageProblem) show(row.status, 'No es pot recuperar l’estat de la sessió. Cal revisar-lo abans de validar.', true);
         else if (entry.can_start_decision && isDocument && documentaryRead) show(row.status, 'Obre el justificant abans de validar.');
         else if (alternative && entry.can_start_decision) show(row.status, 'Revisa la documentació i tria Sí o No.');
         refreshRow(row);
         return row;
     }
+    function renderRecoveryReview(panel) {
+        if (!panel.review) return;
+        panel.review.replaceChildren();
+        const items = Object.keys(pending).filter(key =>
+            key.startsWith(panel.kind + ':') && reviewReason(key));
+        panel.review.hidden = items.length === 0;
+        if (!items.length) return;
+        const heading = document.createElement('p');
+        heading.className = 'validation-review-heading';
+        heading.textContent = items.length + ' reintent(s) locals pendents de revisió. Les altres inscripcions continuen disponibles.';
+        panel.review.append(heading);
+        const help = document.createElement('p');
+        help.textContent = 'La caducitat de 24 hores atura la recuperació automàtica, però conserva la petició original fins a conciliar-la amb WEB i SIF.';
+        panel.review.append(help);
+        const list = document.createElement('ul');
+        for (const key of items) {
+            const id = key.split(':')[1], reason = reviewReason(key);
+            const item = document.createElement('li');
+            item.className = 'validation-review-item';
+            const description = document.createElement('span');
+            description.textContent = 'Inscripció ' + id + ': ' + (reason === 'ENTRY_UNAVAILABLE'
+                ? 'WEB no permet identificar-la de manera única (409). '
+                : 'reintent actiu caducat (24 h). ')
+                + 'No s’ha perdut la petició original.'
+                + (recoveryReview[key]?.ref ? ' Referència tècnica: ' + recoveryReview[key].ref + '.' : '');
+            const recheck = document.createElement('button');
+            recheck.type = 'button';
+            recheck.className = 'validation-review-action';
+            recheck.textContent = 'Recomprovar';
+            recheck.addEventListener('click', () => void recheckRecovery(panel,key));
+            const discard = document.createElement('button');
+            discard.type = 'button';
+            discard.className = 'validation-review-action';
+            discard.textContent = 'Descartar reintent local';
+            discard.addEventListener('click', () => {
+                if (!window.confirm('Confirma que has contrastat WEB i el journal SIF i que no hi ha cap decisió pendent o incerta per a la inscripció ' + id + '. Només s’eliminarà la còpia del navegador; no es modificarà WEB ni SIF. Vols continuar?')) return;
+                if (!clearPending(key)) {
+                    show(panel.status,'No s’ha pogut conservar la retirada del reintent; no iniciïs una validació nova.',true);
+                } else {
+                    show(panel.status,'Reintent local de la inscripció ' + id + ' descartat. No s’ha modificat WEB ni SIF.');
+                }
+            });
+            item.append(description,recheck,discard);
+            list.append(item);
+        }
+        panel.review.append(list);
+    }
+    async function recheckRecovery(panel, key) {
+        if (!pending[key] || panel.busy || [...panel.rows.values()].some(row => row.busy)) return;
+        const [kind,id] = key.split(':');
+        if (kind !== panel.kind) return;
+        panel.busy = true;
+        panel.refresh.disabled = true;
+        panel.next.disabled = true;
+        for (const row of panel.rows.values()) refreshRow(row);
+        try {
+            const body = await readQueue({action:'detail',kind,idInsc:id,csrfToken:csrf.pending});
+            if (body.result?.kind !== kind || !validEntry(body.result.entry)
+                || body.result.entry.id_insc !== id) throw new Error('La matrícula no es pot verificar.');
+            capabilities(panel,body);
+            if (!renewPending(key)) throw new Error('No s’ha pogut conservar el mateix identificador de reintent.');
+            if (!clearReview(key)) throw new Error('No s’ha pogut netejar la revisió local. Torna-ho a provar.');
+            const row = panel.rows.get(id);
+            if (row) {
+                row.entry = body.result.entry;
+            } else {
+                renderRow(panel, body.result.entry);
+            }
+            show(panel.status, 'Inscripció ' + id + ' recuperada. Si correspon, fes servir REPRÈN amb l’identificador original.');
+        } catch (error) {
+            if (error?.httpStatus === 409 && error.publicCode === 'DISCOUNT_QUEUE_ENTRY_UNAVAILABLE') {
+                markReview(key,'ENTRY_UNAVAILABLE',error.reference);
+                show(panel.status,'Inscripció ' + id + ': continua pendent de revisió; no s’ha repetit cap decisió.');
+            } else {
+                show(panel.status,error instanceof Error ? error.message : 'No s’ha pogut tornar a comprovar.',true);
+            }
+        } finally {
+            panel.busy = false;
+            panel.refresh.disabled = false;
+            panel.next.disabled = false;
+            for (const row of panel.rows.values()) refreshRow(row);
+            renderRecoveryReview(panel);
+        }
+    }
     async function recoverMissing(panel) {
         let failure = null;
         for (const key of Object.keys(pending)) {
             const [kind, id] = key.split(':');
             if (kind !== panel.kind || panel.rows.has(id)) continue;
+            // One known 409 or expired retry must not generate infinite 409s.
+            if (reviewReason(key)) continue;
             try {
                 const body = await readQueue({action:'detail',kind,idInsc:id,csrfToken:csrf.pending});
                 capabilities(panel, body);
@@ -646,11 +832,13 @@
                 }
                 renderRow(panel, body.result.entry);
             } catch (error) {
-                // One unavailable enrollment must not hide the other saved
-                // requests. Keep every memo unchanged until its write is confirmed.
-                failure ||= error instanceof Error ? error.message : 'No s’ha pogut consultar una validació pendent de confirmació.';
-                // Lost transport or session/READ permission affects the whole
-                // recovery batch; avoid a timeout for each remaining memo.
+                if (error?.httpStatus === 409 && error.publicCode === 'DISCOUNT_QUEUE_ENTRY_UNAVAILABLE'
+                    && markReview(key,'ENTRY_UNAVAILABLE',error.reference)) {
+                    // Isolate this orphan/ambiguous enrollment from the normal list.
+                    continue;
+                }
+                failure ||= 'Inscripció ' + id + ': ' + (error instanceof Error
+                    ? error.message : 'No s’ha pogut consultar una validació pendent de confirmació.');
                 if (error?.stopQueueRecovery === true) break;
             }
         }
@@ -691,6 +879,7 @@
             panel.refresh.disabled = false;
             panel.next.disabled = false;
             for (const row of panel.rows.values()) refreshRow(row);
+            renderRecoveryReview(panel);
         }
     }
     async function openDocument(row) {
@@ -936,7 +1125,15 @@
         }
     }
     async function submit(row) {
-        if (!canAct(row)) return;
+        if (!canAct(row)) {
+            if (pending[row.key] && reviewReason(row.key)) {
+                markReview(row.key,reviewReason(row.key));
+                refreshRow(row);
+                renderRecoveryReview(row.panel);
+                show(row.status,'Aquest reintent requereix revisió abans de continuar; la petició original es conserva.');
+            }
+            return;
+        }
         let memo = pending[row.key];
         if (!memo) {
             const review = row.entry.decision_channel === 'USOC' ? 'la confirmació d’afiliació USOC'
@@ -984,9 +1181,10 @@
                         : 'Validació aplicada. L’enviament dels avisos requereix revisió.';
             }
             row.confirmedChannel = memo.channel;
-            clearPending(row.key);
+            const localCleared = clearPending(row.key);
             row.done = true;
-            show(row.status, message);
+            show(row.status, localCleared ? message
+                : message + ' La còpia local no s’ha pogut esborrar; el reintent original continua conservat.');
         } catch (error) {
             const saved = pending[row.key];
             const prefix = saved?.stage === 'notify' ? 'Validació aplicada; avís pendent de confirmar. '
@@ -1000,8 +1198,13 @@
         if (!el) return;
         const panel = {kind,el,tbody:el.querySelector('[data-role="rows"]'),status:el.querySelector('[data-role="queue-status"]'),
             empty:el.querySelector('[data-role="empty"]'),refresh:el.querySelector('[data-action="refresh"]'),
-            next:el.querySelector('[data-action="next"]'),rows:new Map(),busy:false,cursor:'',availabilityKnown:false,
+            next:el.querySelector('[data-action="next"]'),review:null,rows:new Map(),busy:false,cursor:'',availabilityKnown:false,
             canNovice:false,canUsoc:false,canDocumentary:false};
+        const review = document.createElement('div');
+        review.className = 'validation-recovery-review';
+        review.hidden = true;
+        panel.status.parentElement.after(review);
+        panel.review = review;
         panels.set(kind, panel);
         panel.refresh.addEventListener('click', () => void loadQueue(panel, true));
         panel.next.addEventListener('click', () => void loadQueue(panel, false));
