@@ -13,6 +13,7 @@ Per tant, no es mou el selector entre contextos i no s'accepta mai URLOK/URLKO c
 - `respostaPagamentPack.php` queda com a wrapper PHP del retorn de receptor, però conserva el gate `SIF_REDSYS_PACK_RETURN_READ_ENABLED=1`. La pàgina pròpia antiga desapareix d'aquest entrypoint.
 - El wrapper defineix el mode intern `PRISMA_PAY_LEGACY_PACK_RETURN`, que la petició no pot establir amb un camp GET. La pàgina compartida resol el `view` amb `PayPackReturnContext` o `RecipientScopedReturnContext`.
 - Els paràmetres afegits pel banc es canonitzen amb 303 cap a la **mateixa URL de família**, sense canviar les cookies. Un `view` expirat o desconegut falla tancat.
+- Si `PrismaPayUrls::webBase()` no existeix (PAY-TEST no té WEB-TEST), la pantalla compartida conserva la consulta en mode mínim de CSS local, sense recórrer a fitxers WEB d'un entorn diferent; el contacte tècnic és `suport.informatic@prisma.cat`.
 - El mateix `pay-recipient-return.js?ver=3` representa estats PENDING, PROCESSING, CONFIRMED, REJECTED, REVIEW, CANCELLED i consulta l'endpoint read-only corresponent (`consultar_estat_pagament_pack.php` o `consultar_estat_pagament_receptor.php`).
 - En PACK antic no hi ha formulari de continuació de saldo: només el circuit UC-088 amb token vàlid pot presentar-lo.
 - `pay-pack-return.js` i el lector PACK continuen disponibles per a navegadors que tinguin carregada una pantalla antiga i per compatibilitat temporal. No eliminar fins verificar tots els pagaments i intents pendents.
