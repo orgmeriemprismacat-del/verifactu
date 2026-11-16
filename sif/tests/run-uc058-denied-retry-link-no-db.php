@@ -44,7 +44,7 @@ final class DeniedRetrySifDb extends PDO
     public function query(string $query, ?int $fetchMode = null, mixed ...$args): PDOStatement|false
     {
         if (trim($query) !== 'SELECT DATABASE()') throw new RuntimeException('Unexpected SIF DB query');
-        return new DeniedRetryStmt('db', []);
+        return new DeniedRetryStmt('sifdb', []);
     }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
@@ -68,7 +68,8 @@ final class DeniedRetryStmt extends PDOStatement
     public function fetchColumn(int $column = 0): mixed
     {
         return match ($this->kind) {
-            'db' => $this->data === [] ? 'web_dev' : 'sif_dev',
+            'db' => 'web_dev',
+            'sifdb' => 'sif_dev',
             'count' => 0,
             default => false,
         };
