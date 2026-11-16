@@ -267,6 +267,104 @@ $payCheckoutWebDbProbe['router_bridge_wired'] = is_string($routerSource)
     && str_contains($routerSource, 'PayCheckoutWebDatabaseEnvironment::apply()');
 unset($routerSource);
 
+// PR #1848 can only diagnose the SIF/PHP half of CURS. This separate
+// read-only check finds the other half: a PAY page may load successfully
+// while its allowlisted JS returns 503 because FTP omitted the PRIVATE file.
+// Manifest hashes prevent a mixed checkout version from being marked ready.
+// Never expose hosting paths, bank tokens, PHP content or private configuration.
+$privatePayFlowFiles = [
+    'CURS' => [
+        'pagina_pagament_automatic.php',
+        'ajax/mostrar_pagina_pagament_automatic.php',
+        'pagina_confirmar_facturacio_automatic.php',
+        'pagina_efectuar_pagament_automatic.php',
+        'respostaOkPagamentAutomatic.php',
+        'js1619773569/mostrarPagamentAutomatic.min.js',
+        'js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js',
+        'js1619773569/mostrarEfectuarPagamentAutomatic.js',
+        'js1619773569/pay-billing-confirmation-shell.js',
+        'js1619773569/pay-course-return.js',
+        'js1619773569/prisma-pay.js',
+        'js1619773569/pay-browser-privacy.js',
+    ],
+    'PACK_GRUP' => [
+        'pagina_pagament_grup_automatic.php',
+        'ajax/mostrar_pagina_pagament_grup_automatic.php',
+        'pagina_confirmar_facturacio_pack.php',
+        'pagina_confirmar_facturacio_grup.php',
+        'pagina_confirmar_facturacio_receptor.php',
+        'respostaPagamentReceptor.php',
+        'js1619773569/mostrarPagamentGrupAutomatic.min.js',
+        'js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js',
+        'js1619773569/pay-recipient-return.js',
+    ],
+];
+$privatePayManifestStatus = 'MISSING';
+$privatePayManifestHashes = [];
+if ($payCheckoutWebDbProbe['private_checkout_present']) {
+    $privateManifestPath = $checkoutRoot . '/release-manifest.json';
+    $manifestBytes = is_file($privateManifestPath)
+        && is_readable($privateManifestPath)
+        && filesize($privateManifestPath) <= 1048576
+        ? file_get_contents($privateManifestPath) : false;
+    if (is_string($manifestBytes)) {
+        $privateManifest = json_decode($manifestBytes, true);
+        if (is_array($privateManifest) && is_array($privateManifest['files'] ?? null)
+            && ($privateManifest['environment'] ?? null) === 'development') {
+            $privatePayManifestStatus = 'OK';
+            foreach ($privateManifest['files'] as $manifestEntry) {
+                $relative = is_array($manifestEntry) ? ($manifestEntry['path'] ?? null) : null;
+                $sha = is_array($manifestEntry) ? ($manifestEntry['sha256'] ?? null) : null;
+                if (!is_string($relative) || !is_string($sha)
+                    || preg_match('~^[A-Za-z0-9][A-Za-z0-9_./-]*$~D', $relative) !== 1
+                    || str_contains($relative, '..')
+                    || preg_match('/^[a-f0-9]{64}$/D', $sha) !== 1
+                    || isset($privatePayManifestHashes[$relative])) {
+                    $privatePayManifestStatus = 'INVALID';
+                    break;
+                }
+                $privatePayManifestHashes[$relative] = $sha;
+            }
+        } else {
+            $privatePayManifestStatus = 'INVALID';
+        }
+    }
+}
+$privatePayReadiness = ['manifest' => $privatePayManifestStatus, 'flows' => []];
+foreach ($privatePayFlowFiles as $flow => $requiredFiles) {
+    $faults = [];
+    foreach ($requiredFiles as $relative) {
+        $physical = $payCheckoutWebDbProbe['private_checkout_present']
+            ? realpath($checkoutRoot . '/' . $relative) : false;
+        if ($physical === false || !str_starts_with(
+                $physical, $checkoutRoot . DIRECTORY_SEPARATOR)
+            || !is_file($physical) || !is_readable($physical)) {
+            $faults[$relative] = 'FILE_NOT_READY';
+            continue;
+        }
+        if ($privatePayManifestStatus !== 'OK'
+            || !isset($privatePayManifestHashes[$relative])) {
+            $faults[$relative] = 'MANIFEST_NOT_READY';
+            continue;
+        }
+        $actualHash = hash_file('sha256', $physical);
+        if (!is_string($actualHash)
+            || !hash_equals($privatePayManifestHashes[$relative], $actualHash)) {
+            $faults[$relative] = 'VERSION_MISMATCH';
+        }
+    }
+    $privatePayReadiness['flows'][$flow] = [
+        'required_count' => count($requiredFiles),
+        'ready' => $faults === [],
+        'faults' => $faults, // fixed relative allowlist paths, never absolute paths
+    ];
+}
+$checks['pay_course_private_files_ready'] =
+    $privatePayReadiness['flows']['CURS']['ready'];
+$checks['pay_pack_group_private_files_ready'] =
+    $privatePayReadiness['flows']['PACK_GRUP']['ready'];
+unset($privateManifest, $manifestBytes, $privatePayManifestHashes, $privatePayFlowFiles);
+
 if ($checks['environment_is_dev']) {
     try {
         if (!$payCheckoutWebDbProbe['private_checkout_present']) {
@@ -362,6 +460,8 @@ $required = [
     'environment_is_dev', 'php_8_2_plus', 'pdo_mysql_extension',
     'configuration_present', 'source_repository_present',
     'course_intent_endpoint_present', 'course_callback_endpoint_present',
+    'course_intent_runtime_classes_loadable', 'course_intent_legacy_factory_available',
+    'course_intent_named_constructor_compatible',
     'callback_worker_present', 'course_outbox_consumer_present',
     'sif_dev_dsn_only', 'web_dev_legacy_dsn_only', 'aeat_not_live',
     'database_config_loadable', 'sif_dev_password_configured',
@@ -382,6 +482,7 @@ $answer = [
     'course_intent_missing_runtime_classes' => $courseRuntimeMissing,
     'configuration_error_code' => $configurationErrorCode,
     'pay_checkout_web_db' => $payCheckoutWebDbProbe,
+    'pay_checkout_private_release' => $privatePayReadiness,
     'gates' => [
         'GO_UPLOAD_SIF_CODE_DEV' => $meets([
             'environment_is_dev', 'php_8_2_plus', 'configuration_present',
@@ -403,6 +504,15 @@ $answer = [
         'GO_PAY_COURSE_BROWSER_WEB_DB_DEV' => $checks['environment_is_dev']
             && $checks['pay_checkout_web_db_configuration_valid']
             && $checks['pay_checkout_web_db_connects'],
+        'GO_PAY_COURSE_BROWSER_READY_DEV' => $checks['environment_is_dev']
+            && $checks['pay_checkout_web_db_configuration_valid']
+            && $checks['pay_checkout_web_db_connects']
+            && $checks['pay_course_private_files_ready']
+            && $checks['course_intent_runtime_classes_loadable']
+            && $checks['course_intent_legacy_factory_available']
+            && $checks['course_intent_named_constructor_compatible'],
+        'GO_PAY_PACK_GROUP_BROWSER_FILES_DEV' => $checks['environment_is_dev']
+            && $checks['pay_pack_group_private_files_ready'],
         'GO_REAL_CREDIT_SPENDING' => false,
         'GO_PRODUCTION' => false,
     ],

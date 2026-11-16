@@ -191,7 +191,7 @@
     },
     {
       "path": "js1619773569/mostrarEfectuarPagamentAutomatic.js",
-      "sha256": "3922454d8a51a101e07f19aa98a8d4b1415a162b38f225dc74a6e50f8d6292d0"
+      "sha256": "e4eccc388d45b2e4b75dfe92d24293b5c5ea749318392e2bfe56543c256b1a5d"
     },
     {
       "path": "js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js",
@@ -255,7 +255,7 @@
     },
     {
       "path": "js1619773569/pay-browser-privacy.js",
-      "sha256": "e8401c2b16d69e72933731bb4952698dbb53a65d4ab1491bd118ac42b38822cc"
+      "sha256": "21480ff8656a8fe3532c54752185cae7d0f80b421a8ad9a880dca1feb6c05153"
     },
     {
       "path": "js1619773569/pay-pack-return.js",
@@ -263,7 +263,7 @@
     },
     {
       "path": "js1619773569/prisma-pay.js",
-      "sha256": "ff2c334fbbc17734573a0a2cf591ce00aef37c9cfbcdb375deed1f9d2607bd88"
+      "sha256": "7fb7f5105cc31833e3fb1cdbeb05b66bfa51f8e241d9f50695f4a8486e44f6fd"
     },
     {
       "path": "pagina.php",
@@ -319,15 +319,15 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "94ba0c73589ced9f855e71febdb3f964c94442a02b9d1e0be2060fc27d216a8d"
+      "sha256": "7ec23a72f5bdfa91f353885b08fc0b65af9e01d776f14d3eb7bbc3532130a470"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
-      "sha256": "1725bace2930b8f3548c23202d3ec1f2de263bfcf9ec66233756e4fd8c81ee7d"
+      "sha256": "dde45e82f450d66c7b96e13915c92832b0fad5d1331504eb36dc1903fee92f49"
     },
     {
       "path": "pagina_confirmar_facturacio_pack.php",
-      "sha256": "f77f5806679e54c5765c9060202cd88634ba87feebaa113a9ec64773e6eceee7"
+      "sha256": "a829f06d2b23004e4cba4094feb59867f98c32c24845eee3deb0be8b665b7d7b"
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
@@ -375,7 +375,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_automatic.php",
-      "sha256": "09322d67014cf7ef7ce70303189b48b47293f369ceed586cea774c5900b78612"
+      "sha256": "d3a2ef6498e467919633ea5adef291df1e003e4a82bf614cb8a9b74f9d14bf9e"
     },
     {
       "path": "pagina_efectuar_pagament_grup_automatic.php",
@@ -3788,6 +3788,10 @@
     {
       "path": "js1619773569/pay-group-return.js",
       "sha256": "79eb4527791f15bf033271bfc1bd4868ec4f123f99f4c60f44dfb6e746a6f042"
+    },
+    {
+      "path": "js1619773569/pay-billing-confirmation-shell.js",
+      "sha256": "4e025ef542491c8720dbf1c2997c971e9003ddca8be7e1c76683a38ef8a9ee36"
     }
   ]
 }
