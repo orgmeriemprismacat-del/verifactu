@@ -380,6 +380,12 @@ class PagamentCursAutomatic {
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
       $msg = $templates->getTemplate_Pagament_VistaCurs( $this->obtenirFraccionat() );
+      // Detect a mixed FTP deployment: new renderer with an old private template.
+      // Do not change payment authorization or leak private paths to the browser.
+      if (getenv('SIF_ENV') === 'development'
+         && !str_contains($msg, "data-prisma-payment-ui='uc014-20261116b'")) {
+         error_log('UC014_PAYMENT_UI_TEMPLATE_MISMATCH revision=uc014-20261116b');
+      }
       $names_template = array("[TITOL_PAGE]", "[TITOL]", "[DATAI_FATAF]", "[DURADA]",
          "[PAY]", "[PRICE_PAY]", "[FALTA_PAY]", "[VISTA_PAY]");
       $names_function   = array($titolPage, $titol, $dates, $durada,
