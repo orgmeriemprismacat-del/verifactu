@@ -89,8 +89,13 @@ namespace Prisma\Sif\Service {
         }
     }
     final class NotificationOutboxDeliveryService { public function __construct($uuid) {} }
+    if (getenv('AEAT_FAKE_NOTIFIER_MISSING') !== '1') {
     final class AeatIncidentMailNotifier {
-        public function __construct($db, $outbox, $delivery, $transport, $env) {}
+        public function __construct($db, $outbox, $delivery, $transport, $env) {
+            if (getenv('AEAT_FAKE_NOTIFIER_CONSTRUCTOR_FAILURE') === '1') {
+                throw new \RuntimeException('secret fixture must never be recorded');
+            }
+        }
         public function planBatch(int $limit, bool $dry): array {
             return ['ok'=>true, 'results'=>[['status'=>$dry?'READY':'QUEUED']]];
         }
@@ -100,6 +105,7 @@ namespace Prisma\Sif\Service {
         public function deliverBatch(int $limit, bool $real): array {
             return ['ok'=>true, 'results'=>[['status'=>$real?'SENT':'SIMULATED_READY']]];
         }
+    }
     }
 }
 PHP
@@ -116,6 +122,8 @@ PHP
             'WEB_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
             'AEAT_QA_EXPECTED' => 'qa@example.test',
             'AEAT_FAKE_SMTP_CONSTRUCTOR_FAILURE' => '',
+            'AEAT_FAKE_NOTIFIER_MISSING' => '',
+            'AEAT_FAKE_NOTIFIER_CONSTRUCTOR_FAILURE' => '',
         ], $override);
         $process = proc_open([PHP_BINARY, $tmp . '/scripts/comvive-aeat-incident-mail.php', ...$args],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $tmp, $env);
@@ -166,6 +174,22 @@ PHP
             && !str_contains($encoded, 'qa@example.test'),
             'constructor failure safely classified: ' . $fixture);
     }
+
+    [$exit, $result, $error] = $run(['AEAT_FAKE_NOTIFIER_MISSING' => '1']);
+    $missingReport = $readReport();
+    $check($exit === 1 && $result === null
+        && str_contains($error, 'phase=INCIDENT_NOTIFIER_FILE_MISSING')
+        && ($missingReport['status'] ?? null) === 'BLOCKED'
+        && ($missingReport['error_code'] ?? null) === 'AEAT_INCIDENT_MAIL_INCIDENT_NOTIFIER_FILE_MISSING_FAILED',
+        'missing notifier PHP is identified without SMTP or fiscal operations');
+
+    [$exit, $result, $error] = $run(['AEAT_FAKE_NOTIFIER_CONSTRUCTOR_FAILURE' => '1']);
+    $constructorReport = $readReport();
+    $check($exit === 1 && $result === null
+        && str_contains($error, 'phase=INCIDENT_NOTIFIER_SETUP')
+        && ($constructorReport['error_code'] ?? null) === 'AEAT_INCIDENT_MAIL_INCIDENT_NOTIFIER_SETUP_FAILED'
+        && !str_contains(json_encode($constructorReport, JSON_THROW_ON_ERROR), 'secret fixture'),
+        'notifier constructor failure remains private and separate from missing file');
 
     foreach ([
         ['WEB_DEV_SMTP_MODE' => 'mock'],
