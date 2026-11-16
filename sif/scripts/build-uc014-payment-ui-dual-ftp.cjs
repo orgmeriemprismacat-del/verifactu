@@ -32,7 +32,6 @@ const revision = 'uc014-20261116b';
 // checkout through the public router.
 const logical = [
   {name:'PagamentCursAutomatic.php', web:'app/PagamentCursAutomatic.php'},
-  {name:'Template.php', web:'app/Template.php'},
   {name:'templates/vistes/paginaPagaments/curs.php', web:'app/templates/vistes/paginaPagaments/curs.php'},
   {name:'ajax/mostrar_pagina_pagament_automatic.php', web:'public/ajax/mostrar_pagina_pagament_automatic.php'},
   {name:'pagina_pagament_automatic.php', web:'public/pagina_pagament_automatic.php'},
@@ -63,8 +62,9 @@ if (!cssSuffix(web.get('css1619773569/pagamentInscripcio.min.css'))
     .equals(cssSuffix(pay.get('css1619773569/pagamentInscripcio.min.css')))) {
   throw new Error('UC014_CSS_RULES_DIVERGED');
 }
-// Template.php contains other PAY-specific fragments; preserve both copies.
-for (const bytes of [web.get('Template.php'), pay.get('Template.php')]) {
+// Template.php is NOT overwritten: it contains unrelated current WEB/PAY differences.
+// Verify that its existing route still includes the correct course template.
+for (const bytes of [src('web/app/Template.php'), src(privateRoot + 'Template.php')]) {
   if (!bytes.includes(Buffer.from('getTemplate_Pagament_VistaCurs')) ||
       !bytes.includes(Buffer.from('templates/vistes/paginaPagaments/curs.php'))) {
     throw new Error('UC014_TEMPLATE_ROUTING_MISSING');
