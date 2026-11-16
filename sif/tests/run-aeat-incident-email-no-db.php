@@ -12,6 +12,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\AeatIncidentMailNotifier;
+use Prisma\Sif\Service\AeatIncidentDevMailPolicy;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\OriginalPaymentMailTemplate;
 
@@ -37,6 +38,32 @@ $throws = static function (callable $call): bool {
         return true;
     }
 };
+
+$policyRejects = static function (mixed $mode, mixed $recipient): bool {
+    try {
+        AeatIncidentDevMailPolicy::testRecipient($mode, $recipient);
+        return false;
+    } catch (RuntimeException) {
+        return true;
+    }
+};
+$check(
+    AeatIncidentDevMailPolicy::testRecipient('redirect', 'qa@example.test') === 'qa@example.test'
+    && AeatIncidentDevMailPolicy::testRecipient(' REDIRECT ', ' QA@example.test ') === 'QA@example.test',
+    'WEB redirect alone authorizes a strict DEV QA recipient, without SIF_DEV inbox'
+);
+foreach ([
+    ['mock', 'qa@example.test'], ['sink', 'qa@example.test'],
+    ['off', 'qa@example.test'], ['', 'qa@example.test'],
+    [false, 'qa@example.test'], ['redirect', false],
+    ['redirect', ''], ['redirect', 'not-an-email'],
+    ['redirect', "qa@example.test\n"], ['redirect', "qa@example.test\r"],
+    ['redirect', "qa@example.test\0x"],
+    ['redirect', str_repeat('a', 248) . '@example.test'],
+] as [$mode, $recipient]) {
+    $check($policyRejects($mode, $recipient),
+        'AEAT WEB QA fails closed for disabled mode, invalid or injected destination');
+}
 
 $pdo = new AeatMailNoDbPdo();
 $repo = new NotificationOutboxRepository(new UuidGenerator());
@@ -116,11 +143,14 @@ $devBlock = $devBlockStart !== false && $devBlockEnd !== false
 $check($devBlock !== ''
     && str_contains($devBlock, 'ConnectionFactory::makeLegacy($config)')
     && str_contains($devBlock, 'DiscountSecretaryLegacySmtpProfile')
-    && str_contains($devBlock, 'CourseLegacyNoticePolicy::webRuntimeQaCompatible')
-    && str_contains($devBlock, 'SIF_DEV_SMTP_TEST_RECIPIENT')
+    && str_contains($devBlock, 'AeatIncidentDevMailPolicy::testRecipient')
+    && str_contains($devBlock, 'WEB_DEV_SMTP_MODE')
+    && str_contains($devBlock, 'WEB_DEV_SMTP_TEST_RECIPIENT')
+    && !str_contains($devBlock, 'SIF_DEV_SMTP_TEST_RECIPIENT')
     && !str_contains($devBlock, "getenv('SIF_SMTP_")
-    && str_contains((string) $runner, "getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1'"),
-    'DEV AEAT incidents reuse read-only Secretaria WEB SMTP without runtime credential fallback');
+    && str_contains($runner, "\$environment !== 'development'")
+    && str_contains($runner, "getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') !== '1'"),
+    'DEV AEAT incident SMTP only uses WEB redirect, global SMTP still gates PRE/PROD');
 $check(is_string($runner)
     && str_contains($runner, "\$phase = 'SMTP_SOURCE'")
     && str_contains($runner, "\$phase = 'SIF_DATABASE'")
