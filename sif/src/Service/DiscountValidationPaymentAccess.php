@@ -13,7 +13,7 @@ final class DiscountValidationPaymentAccess
     }
 
     /** Private worker contract: the provenance is never returned by the HTTP payment-access action. */
-    public function createForNotice(\PDO $sif,\PDO $web,int $id,bool $legacyDocumentaryNotice=false):array
+    public function createForNotice(\PDO $sif,\PDO $web,int $id,bool $legacyDocumentaryNotice=false,bool $bookmarkableDocumentaryMail=false):array
     {
         if($sif->inTransaction()||$web->inTransaction())throw SifException::conflict('Discount payment access owns its read transaction.');
         if($id<1||$id>2147483647||getenv('SIF_ENV')!=='development')
@@ -71,8 +71,22 @@ final class DiscountValidationPaymentAccess
             if($file===false||!str_starts_with($file,$runtime.DIRECTORY_SEPARATOR))throw SifException::unavailable('CURS payment handoff helper unavailable.');
             require_once $file;
         }
-        $url=\PrismaPayUrls::url('/pagament/#'.\CourseCheckoutToken::issue($payer,$id));
-        return ['access'=>['available'=>true,'url'=>$url,'id_insc'=>$id,'expires_in_seconds'=>1800,
+        // An emailed documentary invitation must be reusable: the v1 UC-014
+        // token is valid for only 30 minutes and belongs in the live checkout,
+        // not in a message that can be opened days later. PAY reissues that v1
+        // token when the original bookmarkable enrollment URL is opened.
+        // Keep direct Intranet payment-access responses short-lived.
+        if($bookmarkableDocumentaryMail){
+            if(!in_array($documentary['provenance']??null,['UC020B_VERIFIED','UC116_VERIFIED'],true))
+                throw SifException::conflict('Documentary mail requires verified review provenance.');
+            $url=(new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$payer,'development');
+            if($url===null)throw SifException::unavailable('Bookmarkable documentary payment invitation unavailable.');
+            $ttl=null;
+        }else{
+            $url=\PrismaPayUrls::url('/pagament/#'.\CourseCheckoutToken::issue($payer,$id));
+            $ttl=1800;
+        }
+        return ['access'=>['available'=>true,'url'=>$url,'id_insc'=>$id,'expires_in_seconds'=>$ttl,
             'purpose'=>'ENROLLMENT_ACCESS_ONLY','payment_created'=>false,'notification_sent'=>false],'documentary'=>$documentary];
     }
 

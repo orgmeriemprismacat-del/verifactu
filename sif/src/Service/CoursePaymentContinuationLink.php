@@ -158,6 +158,19 @@ final class CoursePaymentContinuationLink
         return $paid;
     }
 
+    /**
+     * Bookmarkable enrollment invitation, NOT a payment authorization.
+     *
+     * The PAY reader decrypts the existing IDPAG capability and creates a fresh
+     * 30-minute UC-014 checkout token for the actual form. The caller must
+     * have already verified current payment and documentary authorization.
+     */
+    public function bookmarkableInvitationUrl(\PDO $web, int $idpag, string $environment): ?string
+    {
+        $key = $this->currentKey($web);
+        return $key === null ? null : self::url($idpag, $key, $environment);
+    }
+
     private function currentKey(\PDO $web): ?string
     {
         $row = $this->sole(

@@ -2,6 +2,12 @@
 
 **ACORDADA expressament:** el correu d'incidència i de resolució AEAT tindrà requadre blau PrisMa amb plantilla compartida i descripció humana segura del codi de rebuig. Només s'enviarà un avís lògic a suport.informatic@prisma.cat; les notificacions antigues de Secretaria queden en historial i no s'envien de nou. Pablo podrà consultar el panell autenticat d'incidències amb els permisos de l'apartat INTRA i els rols SIF existents (SIF_INCIDENT_READ_ROLES), sense correus ni drets de gestió; cal verificar els seus rols vigents i no ampliar permisos d'altres usuaris accidentalment. **SUPERADA PARCIALMENT** la política anterior de doble destinatari; SMTP DEV amb WEB QA intacte. [Decisió i proves pendents](DEC-AEAT-INCIDENT-SUPORT-VISUAL-LECTURA-2026-11-16-02.md). Codi en branca candidata, sense E2E/FTP confirmats.
 
+## 2026-11-16 · DEC-UC116-MAIL-PAGAMENT-REUTILITZABLE-2026-11-16-01 — Enllaç reutilitzable als correus de validació documental
+
+**ACORDADA funcionalment en diagnosticar el 400 `COURSE_CHECKOUT_TOKEN_EXPIRED`:** els correus de descompte documental amb matrícula validada i import pendent no poden enviar com a invitació l'efímer `CourseCheckoutToken` de 30 minuts. La invitació reutilitza el transport xifrat de matrícula CURS existent; el formulari PAY emet un nou token de 30 min en obrir-la. Es preserven `?view` com a selector intern, la revocació SIF, OTP, els imports i el TPV. USOC i les accions directes d'Intranet no canvien. [Decisió i verificació pendent](DEC-UC116-MAIL-PAGAMENT-REUTILITZABLE-2026-11-16-01.md). **Implementat en branca**, proves PHP/HTTP/SMTP/FTP i desplegament pendents; els correus ja enviats no es corregeixen retroactivament.
+
+---
+
 ## 2026-11-16 · DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01 — corregir MySQL 1142 sense root ni performance_schema
 
 **ACORDADA expressament:** substituir els preflights de `performance_schema` de UC091 pel context transaccional gestionat per WEB amb aïllament RR, mateix mysqli, `thread_id` i cicle `begin/commit/rollback`. No canviar credencials, secrets, `ENV` ni permisos MySQL; preservar els locks, HMAC i la recuperació de rebuts UC107 pendents. [Decisió](DEC-UC091-TRANSACCIO-CONTEXT-WEB-2026-11-16-01.md) · PR #1855. Proves PHP/MySQL/HTTP/FTP pendents.
