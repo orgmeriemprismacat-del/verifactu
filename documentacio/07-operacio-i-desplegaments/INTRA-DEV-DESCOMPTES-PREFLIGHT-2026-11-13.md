@@ -1,5 +1,8 @@
 # Validar descomptes: visor, disponibilitat i preparació de DEV
 
+> **Reobertura del carnet, 16/11/2026 · correcció tècnica candidata (sense canviar permisos).**
+> La vista repetida ha de demanar de nou `lookup`, `preview` i `download` després de tancar el visor, sense esgotar ni reutilitzar l'URL temporal `blob:`. Al JS anterior, un error de `review-state` (comprovació WRITE) aturava la pantalla abans de provar una lectura READ independent. La correcció permet consultar el PDF/imatge únicament quan la lectura actual del SIF, el binding, el hash i la mida passen; si falla el preflight WRITE, `ENVIA` queda bloquejat i s'informa del mode de consulta. Cap concessió, decisió ni document es modifica en obrir-lo. Es cobreix reobertura normal i reobertura amb `review-state` 403 a la suite DOM documental. La causa de l'error observat al hosting continua **sense verificar**: contrastar el POST fallit i les referències privades `INTRA_DOCUMENTARY_FAILURE` / `UC116_CUSTODY_FAILURE` de la mateixa petició, sense compartir dades personals.
+>
 > **Incidència USOC, 16/11/2026 · Diagnòstic HTTP 503, sense nova decisió de negoci.**
 > INTRA-DEV va registrar INTRA_USOC_VALIDATION_FAILURE ref=482cdc081ccdc7c7 action=decide phase=SIF_RESPONSE reason=USOC_UPSTREAM_HTTP_503 http=503. Això acredita que el controlador INTRA va superar sessió, apartats i CSRF i va obtenir JSON de PAY; no acredita si la mutació WEB/SIF s'ha confirmat. Revisió de main: les rutes, els require, el client HMAC i la validació de reintents són coherents; no s'ha demostrat un trencament per merge.
 >
