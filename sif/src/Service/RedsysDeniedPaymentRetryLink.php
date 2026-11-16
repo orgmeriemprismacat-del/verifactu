@@ -1,0 +1,159 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Reissue a payable PAY access URL after a SIGNED bank refusal.
+ * No invoice, bank intent, payment or commercial link is created here.
+ * The random bearer is cached within one CLI run so pre/post SMTP claim
+ * checks render identical bytes, with no token stored in the outbox.
+ */
+final class RedsysDeniedPaymentRetryLink
+{
+    /** @var array<string,string> */
+    private static array $withinWorker = [];
+
+    public function issue(
+        \PDO $sif, \PDO $web, array $bank, array $snapshot,
+        string $notificationUuid
+    ): string {
+        if (getenv('SIF_ENV') !== 'development'
+            || $sif->inTransaction() || $web->inTransaction()
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[a-f0-9]{12}$/Di', $notificationUuid) !== 1) {
+            throw SifException::forbidden('Denied retry link requires committed DEV notification');
+        }
+        $type = (string) ($bank['SOURCE_TYPE'] ?? '');
+        $sourceId = (string) ($bank['SOURCE_ID'] ?? '');
+        $idpag = (string) ($bank['IDPAG'] ?? '');
+        if (!in_array($type, ['CURS','PACK','GRUP'], true)
+            || !preg_match('/^[1-9][0-9]{0,17}$/D', $idpag)
+            || (string) (int) $idpag !== $idpag
+            || (string) ($snapshot['payment']['idpag'] ?? '') !== $idpag) {
+            throw SifException::conflict('Denied retry link original payer identity inconsistent');
+        }
+        $db = $web->query('SELECT DATABASE()');
+        if (!$db instanceof \PDOStatement || $db->fetchColumn() !== 'web_dev') {
+            throw SifException::forbidden('Denied retry link requires verified web_dev');
+        }
+        $this->assertPayable($sif, $web, $type, (int) $idpag, $sourceId, $snapshot);
+        $key = $this->paymentKey($web);
+        $cacheKey = strtoupper($notificationUuid) . '|' . $type . '|' . $idpag
+            . '|' . (string) ($bank['DS_ORDER'] ?? '');
+        if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
+
+        if ($type === 'CURS') {
+            // Existing browser accepts the original AES/HMAC IDPAG format.
+            $url = CoursePaymentContinuationLink::url((int) $idpag, $key, 'development');
+        } else {
+            if (strlen($key) < 32) {
+                throw SifException::conflict('Grouped PAY encryption key too short');
+            }
+            // Use the actual mirrored WEB checkout codec and expiration rule.
+            $private = dirname(__DIR__, 2) . '/private/checkout-release/inc/';
+            foreach (['GroupedPaymentAccessToken.php', 'GroupedPaymentTokenPolicy.php'] as $file) {
+                if (!is_file($private . $file)) {
+                    throw SifException::unavailable('PAY gp2 access codec missing');
+                }
+                require_once $private . $file;
+            }
+            $expires = \GroupedPaymentTokenPolicy::expiryFromEnvironment();
+            $token = \GroupedPaymentAccessToken::encode((int) $idpag, $key, $expires);
+            if (!is_string($token) || preg_match('/^gp2\.[A-Za-z0-9_-]{20,2000}$/D', $token) !== 1) {
+                throw SifException::unavailable('PAY grouped token invalid');
+            }
+            $url = 'https://pay-dev.prisma.cat/pagaments/#' . $token;
+        }
+        self::$withinWorker[$cacheKey] = $url;
+        return $url;
+    }
+
+    private function paymentKey(\PDO $web): string
+    {
+        $stmt = $web->prepare(
+            'SELECT VALOR FROM params WHERE TIPUS = ?
+             AND DATAI <= CURRENT_TIMESTAMP
+             AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2'
+        );
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute(['keyEncriptar'])) {
+            throw SifException::unavailable('WEB payment key unavailable');
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows) !== 1
+            || !in_array($stmt->errorCode(), [null, '00000', '02000'], true)
+            || !is_string($rows[0]['VALOR'] ?? null)
+            || strlen($rows[0]['VALOR']) < 8 || strlen($rows[0]['VALOR']) > 512) {
+            throw SifException::conflict('WEB payment key missing or ambiguous');
+        }
+        return $rows[0]['VALOR'];
+    }
+
+    private function assertPayable(
+        \PDO $sif, \PDO $web, string $type, int $idpag,
+        string $sourceId, array $snapshot
+    ): void {
+        $stmt = $web->prepare(
+            "SELECT ID, IDPAG, TIPUS_INSC, A_PAGAR, PAGAMENT, TIPUS_DESC, VALID_DESC
+             FROM inscripcions WHERE IDPAG = ?
+             AND \x60INSC CURS\x60 IN ('0','1','M')
+             ORDER BY ID LIMIT 2001"
+        );
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute([$idpag])) {
+            throw SifException::unavailable('WEB payer enrollment unavailable');
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || $rows === [] || count($rows) > 2000
+            || !in_array($stmt->errorCode(), [null, '00000', '02000'], true)) {
+            throw SifException::conflict('Original IDPAG no longer uniquely payable');
+        }
+        $ids = [];
+        $pending = 0;
+        foreach ($rows as $row) {
+            if (!is_array($row)
+                || (string) ($row['IDPAG'] ?? '') !== (string) $idpag
+                || !preg_match('/^[1-9][0-9]*$/D', (string) ($row['ID'] ?? ''))) {
+                throw SifException::conflict('WEB payment member mismatch');
+            }
+            $kind = (string) ($row['TIPUS_INSC'] ?? '');
+            if (($type === 'CURS' && !in_array($kind, ['', 'I', 'R'], true))
+                || ($type === 'PACK' && $kind !== 'P')
+                || ($type === 'GRUP' && $kind !== 'G')
+                || ((string) ($row['TIPUS_DESC'] ?? '') === '4'
+                    && (string) ($row['VALID_DESC'] ?? '') !== '1')) {
+                throw SifException::conflict('Checkout source/discount has changed');
+            }
+            $due = CourseLegacyNoticePolicy::cents($row['A_PAGAR'] ?? null);
+            $paid = CourseLegacyNoticePolicy::cents($row['PAGAMENT'] ?? null);
+            if ($paid > $due) throw SifException::conflict('Invalid current checkout balance');
+            $pending += $due - $paid;
+            $ids[] = (int) $row['ID'];
+        }
+        sort($ids, SORT_NUMERIC);
+        if ($pending <= 0) throw SifException::conflict('Refused order no longer payable');
+        if ($type === 'CURS') {
+            if (count($ids) !== 1 || (string) $ids[0] !== $sourceId
+                || (string) ($snapshot['inscription']['ID'] ?? '') !== $sourceId) {
+                throw SifException::conflict('Course retry enrollment changed');
+            }
+            (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable($sif, $ids[0], $idpag);
+            return;
+        }
+        $frozen = [];
+        foreach ((array) ($snapshot['items'] ?? []) as $item) {
+            $insc = is_array($item) ? ($item['inscription'] ?? null) : null;
+            if (!is_array($insc) || !ctype_digit((string) ($insc['ID'] ?? ''))) {
+                throw SifException::conflict('Frozen group/pack member incomplete');
+            }
+            $frozen[] = (int) $insc['ID'];
+        }
+        sort($frozen, SORT_NUMERIC);
+        if ($frozen === [] || $frozen !== $ids) {
+            throw SifException::conflict('Group/pack payer scope has changed');
+        }
+        if ($type === 'GRUP') {
+            (new GroupSchoolPayerTakeoverGuard())->assertOriginalGroupCheckoutAllowed($sif, $idpag);
+        }
+    }
+}
