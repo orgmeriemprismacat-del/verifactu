@@ -2,11 +2,18 @@
 
 declare(strict_types=1);
 
-/** Academic receipt only. The legacy CBC envelope is an opaque issued bearer. */
+require_once __DIR__ . '/Uc118GroupConfirmationTokenV2.php';
+
+/**
+ * Academic receipt only. Both V1 and V2 capabilities must match exactly the
+ * sealed RETURN_TOKEN; neither this reader nor its caller can initiate PAY.
+ */
 final class GroupEnrollmentConfirmation
 {
     public static function validEnvelope(string $token): bool
     {
+        if (Uc118GroupConfirmationTokenV2::validEnvelope($token)) return true;
+        // Legacy V1 links remain read-only and bound to exact journal bytes.
         if ($token === '' || strlen($token) > 512
             || preg_match('#^[A-Za-z0-9+/]+={0,2}$#D', $token) !== 1) return false;
         $raw = base64_decode($token, true);
