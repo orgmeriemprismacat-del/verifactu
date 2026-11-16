@@ -125,8 +125,18 @@ final class DiscountValidationEnrollmentMailComposer
             ob_end_clean();
             throw $error;
         }
+        // The HTML button deliberately hides the long token URL. Its exact
+        // HTTPS destination must still appear in the real text/plain part.
+        $plainSource = $html;
+        if ($paymentInstructions !== '' && $paymentUrl !== null) {
+            $plainSource = str_replace(
+                '<!-- PAYMENT_URL_TEXT_FALLBACK -->',
+                '<p>Enllaç de pagament amb targeta: ' . $e($paymentUrl) . '</p>',
+                $plainSource
+            );
+        }
         $text = html_entity_decode(strip_tags(str_replace(
-            ['</p>', '</li>', '<br>', '<br />', '</div>'], ["\n\n", "\n", "\n", "\n", "\n"], $html
+            ['</p>', '</li>', '<br>', '<br />', '</div>'], ["\n\n", "\n", "\n", "\n", "\n"], $plainSource
         )), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         return [
             'to' => $role === 'ALUMNE' ? $student : $copy,
