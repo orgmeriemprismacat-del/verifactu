@@ -39,6 +39,29 @@ final class Uc020bProjectionFailureDiagnostic
             'UC020b projection endpoint disabled.' => 'PROJECTION_DISABLED',
             'UC020b projection policy not configured.' => 'PROJECTION_POLICY_MISSING',
             'UC020b WEB-DEV writer connection missing.' => 'WEB_WRITER_CONFIG_MISSING',
+            // Exact operational 503 boundaries reached only when applying the
+            // prepared WEB projection. Fixed classifications, never raw SQL.
+            'UC020b WEB transactional tables not installed/verified.' => 'WEB_TRANSACTIONAL_TABLES_UNAVAILABLE',
+            'UC020b WEB engine preflight unavailable.' => 'WEB_ENGINE_METADATA_UNAVAILABLE',
+            'UC020b WEB engine metadata query failed.' => 'WEB_ENGINE_METADATA_QUERY_FAILED',
+            'UC020b WEB engine metadata fetch failed.' => 'WEB_ENGINE_METADATA_FETCH_FAILED',
+            'Enrollment payment flow lock insert unavailable' => 'ENROLLMENT_FLOW_LOCK_INSERT_FAILED',
+            'Enrollment payment flow lock select unavailable' => 'ENROLLMENT_FLOW_LOCK_SELECT_FAILED',
+            'Enrollment payment flow lock unavailable' => 'ENROLLMENT_FLOW_LOCK_UNAVAILABLE',
+            'UC020b payment fence lookup unavailable.' => 'PAYMENT_FENCE_LOOKUP_UNAVAILABLE',
+            'UC020b all-channel payment fence is not proven.' => 'PAYMENT_FENCE_NOT_PROVEN',
+            'UC020b payment fence is not proven across all channels.' => 'PAYMENT_FENCE_NOT_PROVEN',
+            'UC020b economic ledger unavailable.' => 'ECONOMIC_LEDGER_UNAVAILABLE',
+            'UC020b canonical source lookup unavailable.' => 'CANONICAL_SOURCE_UNAVAILABLE',
+            'UC020b WEB writer quote is not freshly confirmed.' => 'WEB_FRESH_QUOTE_UNAVAILABLE',
+            'UC020b WEB CAS unavailable.' => 'WEB_CAS_PREPARE_UNAVAILABLE',
+            'UC020b WEB CAS execution unavailable.' => 'WEB_CAS_EXECUTION_UNAVAILABLE',
+            'UC020b WEB receipt insert unavailable.' => 'WEB_RECEIPT_INSERT_UNAVAILABLE',
+            'UC020b WEB receipt execution unavailable.' => 'WEB_RECEIPT_WRITE_UNAVAILABLE',
+            'UC020b cannot begin WEB writer transaction.' => 'WEB_TRANSACTION_START_UNAVAILABLE',
+            'UC020b cannot begin SIF writer transaction.' => 'SIF_TRANSACTION_START_UNAVAILABLE',
+            'UC020b WEB commit outcome requires durable receipt reconciliation.' => 'WEB_COMMIT_OUTCOME_UNCERTAIN',
+
         ];
         $message = $error->getMessage();
         if (isset($known[$message])) return $known[$message];
