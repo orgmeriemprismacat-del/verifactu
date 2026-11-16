@@ -109,3 +109,23 @@ El canvi **no** modifica `ConnexioBBDDSTMT::closeStmt()`, el constructor `Curs`,
 **Acceptació:** `php -l` sobre les dues pàgines GRUP, `node sif/tests/run-pay-group-page-mirror-no-db.cjs` i `node sif/tests/run-pay-group-1501-native-gate.cjs`; GET del mateix enllaç de prova i comprovació de UI, consola i `X-Prisma-Pay-Group-Trace`. **Aquesta millora de shell no soluciona per si sola el backend 503**; per fer-ho cal la nova línia `PAY_GROUP_VIEW_1501` amb `callsite` procedent del lector AJAX actualitzat (#1834). Proves natives/hosting/FTP sense acreditar fins que s'executin efectivament.
 
 **Integració efectiva de la pàgina GRUP/PACK (16/11/2026):** la PR [#1838](https://github.com/orgmeriemprismacat-del/verifactu/pull/1838) ha quedat **fusionada a `main`** (commit `febece006adfe02d8274a0a80c1b090f65da5f9f`). Comprovació de repositori: PHP WEB/PAY amb el mateix blob GitHub `084a83e3359e8f810764a6966df305a6bc47eccc`, JS WEB/PAY amb el mateix blob `67703537226592de7f5cf16e5841495105f0f925`. Manifest privat amb SHA-256 `pagina_pagament_grup_automatic.php=f9cffdd98241612da1adfeb1dbfd7cf26230e19955ca41ab310eacd4db0053ee` i `js1619773569/mostrarPagamentGrupAutomatic.min.js=5798dd13f26f9e28316cfe0b9beeead34aa6a52dd7da5a7990fbe53f427a942d`. 21 comprovacions estàtiques sobre la branca candidata correctes. **Sense confirmació FTP/PAY-DEV ni prova HTTP; el 503 del lector backend segueix sent una incidència separada**. No s'ha modificat la pàgina de CURS.
+
+## Recuperació acotada del 1501 confirmat al servidor (16/11/2026 11:19)
+
+**Nova evidència real:** a les 11:19:13 i 11:19:21 de 16/11/2026, dues peticions PAY-DEV al lector GET `ajax/mostrar_pagina_pagament_grup_automatic.php` continuen retornant 503 / Error 1501. Traces opaces `5efdfd1b8542f978` i `c7effc18a82e2b58`; ambdues mostren `stage=ENROLLMENT_SCOPE reason=MYSQLI_STMT_ALREADY_CLOSED site=ConnexioBBDD_PreparedStatment.php line=274 callsite=OTHER class=Error`. Les capçaleres de política CSP duplicades i les cookies HttpOnly expirades no expliquen aquesta excepció. El `callsite=OTHER` no permet atribuir de forma demostrada el caller original a `Curs`, `Info` o cap altra classe.
+
+**Mesura de restauració limitada:** [DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01](../../00-control/01-governanca/DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01.md). El lector GRUP/PACK, només durant la construcció i representació **GET** posterior a validar l'accés, activa `setGroupedReadOnlyDuplicateCloseRecovery(true)` i el desactiva sempre a `finally`. El wrapper compartit només absorbeix `Error: mysqli_stmt object is already closed` quan el guard és actiu: **una crida de tancament redundant sobre una sentència ja tancada no és una fallada de consulta i no muta dades**. Continua propagant qualsevol altre `Error` o excepció, especialment de preparació i execució SQL, imports o saldos. Fora d'aquest GET l'efecte és exactament l'anterior.
+
+El primer tancament duplicat recuperat a cada GET deixa un log PHP sanititzat:
+`PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED caller=Curs.php:123`
+(`Curs.php:123` és **un exemple fictici**, no un punt identificat). No registra cap ordre, PII, URL completa, query, excepció en brut ni arguments de la pila. Si es recupera l'error però hi ha un altre error real, continuarà retornant 503 amb la seva traça.
+
+**Fitxers de la reparació (WEB/PAY):**
+- `web/app/ConnexioBBDD_PreparedStatment.php` → `sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php`.
+- `web/public/ajax/mostrar_pagina_pagament_grup_automatic.php` → `sif/private/checkout-release/ajax/mostrar_pagina_pagament_grup_automatic.php`.
+- Dues entrades SHA-256 del manifest privat.
+- Test natiu no-DB `sif/tests/run-pay-group-readonly-duplicate-close-no-db.php` i contractes `run-pay-group-1501-diagnostics-no-db.cjs`, runner `run-pay-group-1501-native-gate.cjs`, workflow.
+
+**Acceptació a PAY-DEV, sense targeta ni càrrec:** després de publicar **els dos PHP privats de PAY** (no només `Curs.php`) i el manifest, carregar una vegada l'enllaç de pagament original. Si el lector GET torna HTTP 200, contrastar curs/pack, membres, total, pagat i pendent amb l'estat real. Comprovar si existeix `PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED` per identificar el caller que el legacy continua tancant. Si el GET continua 503, buscar `PAY_GROUP_VIEW_1501` de la nova traça i investigar el nou `reason`. No es pot afirmar que el fix funcioni a hosting només per fusionar-lo a `main`; no alterar `DS_ORDER`, SIF, Redsys o inscripcions.
+
+**Fronteres:** només WEB-DEV / PAY-DEV; PRE/PROD no autoritzats. `WEB_PRIVATE_LOG_UNAVAILABLE` és separat. La recuperació acotada no suposa cap validació HTTP/BD/FTP ni aprovació de pagaments.
