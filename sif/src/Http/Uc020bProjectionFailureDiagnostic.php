@@ -83,6 +83,18 @@ final class Uc020bProjectionFailureDiagnostic
             'UC020b query unavailable.' => 'WEB_SIF_PROJECTION_QUERY_UNAVAILABLE',
             'UC020b query execution failed.' => 'WEB_SIF_PROJECTION_QUERY_FAILED',
             'UC020b WEB projection policy not configured.' => 'WEB_WRITER_POLICY_MISSING',
+            // Read-only recovery rejects a missing/mismatched WEB receipt with
+            // 409; classify these separately from an economic state mismatch.
+            'UC020b durable WEB enrollment/receipt is missing or ambiguous.' => 'WEB_RECEIPT_MISSING_OR_AMBIGUOUS',
+            'UC020b persisted WEB receipt differs from the authorized projection.' => 'WEB_RECEIPT_BINDING_MISMATCH',
+            'UC020b WEB receipt and current enrollment are not reconciled.' => 'WEB_RECEIPT_ENROLLMENT_MISMATCH',
+            'UC020b WEB receipt lacks a trusted SIF case and proposal.' => 'WEB_RECEIPT_CASE_UNTRUSTED',
+            'UC020b review/projection work is absent or contradictory.' => 'SIF_REVIEW_PROJECTION_STATE_MISMATCH',
+            'UC020b current trusted quote diverges from the projected offer.' => 'SIF_TRUSTED_QUOTE_DRIFT',
+            'UC020b durable projection not found.' => 'SIF_PROJECTION_JOURNAL_NOT_FOUND',
+            'UC020b projection owner cannot be resolved.' => 'SIF_PROJECTION_OWNER_NOT_FOUND',
+            'UC020b source operation or resolved case is no longer eligible.' => 'SIF_CASE_NOT_ELIGIBLE',
+
 
         ];
         $message = $error->getMessage();
