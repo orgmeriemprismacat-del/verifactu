@@ -107,12 +107,17 @@ final class SifInternalUC020bProjectionClient
                 throw new RuntimeException('UC020b private projection result uncertain; use same business request id.',503);
             }
             $http=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
-            try{$reply=json_decode($response,true,16,JSON_THROW_ON_ERROR);}
-            catch(JsonException){throw new RuntimeException('UC020b projection response invalid.',503);}
-            if($http!==200||!is_array($reply)||($reply['ok']??null)!==true
-                ||!is_array($reply['result']??null)){
-                throw new RuntimeException('UC020b projection not confirmed.',
+            // Preserve the upstream status for PRIVATE diagnostic classification
+            // without disclosing HTTP response bodies, credentials or identifiers.
+            if($http!==200) {
+                throw new RuntimeException('UC020B_PROJECTION_UPSTREAM_HTTP_'.$http,
                     in_array($http,[401,403,409,422,503],true)?$http:503);
+            }
+            try{$reply=json_decode($response,true,16,JSON_THROW_ON_ERROR);}
+            catch(JsonException){throw new RuntimeException('UC020B_PROJECTION_UPSTREAM_JSON_INVALID',503);}
+            if(!is_array($reply)||($reply['ok']??null)!==true
+                ||!is_array($reply['result']??null)){
+                throw new RuntimeException('UC020B_PROJECTION_UPSTREAM_REPLY_INVALID',503);
             }
             $result=$reply['result'];
             if(($result['payment_enabled']??null)!==false
