@@ -294,6 +294,9 @@ final class PostPaymentCronResultRecorder
                     }
                 }
                 $summary['worker_result']['mail'] = $counts;
+                $summary['planned'] = $counts['incidents_checked'];
+                $summary['resolved_planned'] = $counts['resolutions_checked'];
+                $summary['delivery_checked'] = $counts['notification_deliveries_checked'];
                 $summary['smtp_sent'] = $counts['smtp_sent'];
 
                 $blocked = ($payload['status'] ?? null) === 'BLOCKED';
@@ -312,6 +315,9 @@ final class PostPaymentCronResultRecorder
                 } elseif ($mode === 'DRY_RUN') {
                     $summary['status'] = 'DRY_RUN';
                     $summary['worker_result']['status'] = 'PREVIEW_ONLY';
+                } elseif ($counts['smtp_sent'] > 0 && $counts['other_no_send'] > 0) {
+                    $summary['status'] = 'PARTIAL_DELIVERY';
+                    $summary['worker_result']['status'] = 'SMTP_PARTIAL_ACCEPTANCE';
                 } elseif ($counts['smtp_sent'] > 0) {
                     $summary['status'] = 'SUCCEEDED';
                     $summary['worker_result']['status'] = 'SMTP_ACCEPTED';
