@@ -44,7 +44,7 @@ for (const item of logical) {
   web.set(item.name, src('web/' + item.web));
   pay.set(item.name, src(privateRoot + item.name));
 }
-const exact = ['PagamentCursAutomatic.php', 'Template.php',
+const exact = ['PagamentCursAutomatic.php',
   'templates/vistes/paginaPagaments/curs.php', 'pagina_pagament_automatic.php',
   'js1619773569/mostrarPagamentAutomatic.min.js'];
 for (const file of exact) {
@@ -62,6 +62,13 @@ const cssSuffix = bytes => {
 if (!cssSuffix(web.get('css1619773569/pagamentInscripcio.min.css'))
     .equals(cssSuffix(pay.get('css1619773569/pagamentInscripcio.min.css')))) {
   throw new Error('UC014_CSS_RULES_DIVERGED');
+}
+// Template.php contains other PAY-specific fragments; preserve both copies.
+for (const bytes of [web.get('Template.php'), pay.get('Template.php')]) {
+  if (!bytes.includes(Buffer.from('getTemplate_Pagament_VistaCurs')) ||
+      !bytes.includes(Buffer.from('templates/vistes/paginaPagaments/curs.php'))) {
+    throw new Error('UC014_TEMPLATE_ROUTING_MISSING');
+  }
 }
 // AJAX sources intentionally differ in private PAY logging/stages.
 for (const data of [web.get('ajax/mostrar_pagina_pagament_automatic.php'),
