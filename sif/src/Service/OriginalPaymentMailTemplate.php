@@ -134,9 +134,22 @@ final class OriginalPaymentMailTemplate
                 . 'en dos dies laborals com a màxim t’enviarem un correu '
                 . 'electrònic de confirmació del moviment bancari.</p>';
         $plainOptions = html_entity_decode(
-            strip_tags((string) preg_replace('~</(?:li|p|ul)>~i', "\n", $options)),
+            strip_tags((string) preg_replace('~</(?:li|p|ul|td|tr|table)>|<br\\s*/?>~i', "\n", $options)),
             ENT_QUOTES | ENT_HTML5, 'UTF-8'
         );
+        // The styled button hides the bearer token from the visible HTML.
+        // Keep the exact verified URL in the text/plain alternative.
+        if ($retryUrl !== null) {
+            $needle = 'Pagar amb targeta';
+            $position = strpos($plainOptions, $needle);
+            if ($position === false) {
+                throw new \RuntimeException('PAY card action unavailable in denied mail template');
+            }
+            $plainOptions = substr_replace(
+                $plainOptions, $needle . "\nEnllaç de pagament: " . $retryUrl,
+                $position, strlen($needle)
+            );
+        }
         $extraText = $internal
             ? 'Aquest intent no consta com a cobrament confirmat i no ha generat cap factura.'
             : "Pots tornar a intentar-ho amb targeta o per transferència:\n"
@@ -169,8 +182,9 @@ final class OriginalPaymentMailTemplate
             require $file;
             return (string) $missatge;
         })($file);
-        if (!str_contains($html, '[URL_PAGAMENT]')
-            || !str_contains($html, 'TRANSFERÈNCIA o INGRÉS BANCARI:')
+        if (substr_count($html, '[URL_PAGAMENT]') !== 1
+            || !str_contains($html, 'Opció 2. Transferència o ingrés bancari')
+            || !str_contains($html, '>Pagar amb targeta</a>')
             || !str_contains($html, 'Beneficiari:')) {
             throw new \RuntimeException('Original PAY transfer template lacks payment or bank details');
         }
@@ -180,7 +194,7 @@ final class OriginalPaymentMailTemplate
         if ($retryUrl === null) {
             // No invented placeholder href if previewing with a fake PDO.
             $html = preg_replace(
-                "~<a href='\[URL_PAGAMENT\]'[^>]*>\[URL_PAGAMENT\]</a>~",
+                "~<a href='\[URL_PAGAMENT\]'[^>]*>Pagar amb targeta</a>~",
                 $link, $html
             );
             if (!is_string($html)) {
@@ -463,11 +477,14 @@ final class OriginalPaymentMailTemplate
                     || preg_match('~^https://pay(?:-(?:dev|test|pre))?\.prisma\.cat/pagament/\#[A-Za-z0-9%_-]{60,256}$~D', $continueUrl) !== 1) {
                     throw new \InvalidArgumentException('Untrusted continuation payment URL');
                 }
-                $campusHtml = '<p>Et recordem l’enllaç per fer els '
-                    . 'pagaments posteriors: '
+                $campusHtml = '<p>Si tens imports pendents, pots continuar el '
+                    . 'pagament des de PrisMa:</p><p>'
                     . '<a href="' . self::esc($continueUrl)
-                    . '" title="Pagament del curs ' . self::esc($course) . '">'
-                    . self::esc($continueUrl) . '</a></p>' . $campusHtml;
+                    . '" title="Pagament del curs ' . self::esc($course) . '"'
+                    . ' style="display:inline-block;background:#167449;color:#fff;'
+                    . 'text-decoration:none;padding:12px 20px;border-radius:6px;'
+                    . 'font-weight:bold;">Continuar el pagament amb targeta</a></p>'
+                    . $campusHtml;
                 $campusText = 'Et recordem l’enllaç per fer els '
                     . 'pagaments posteriors: ' . $continueUrl
                     . "\n\n" . $campusText;
