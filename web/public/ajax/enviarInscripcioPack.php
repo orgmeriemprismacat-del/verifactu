@@ -348,16 +348,22 @@ try {
 
 	/* ######################################################################### */
 	/* Només una alta nova depèn de l'estat comercial actual del pack. */
-	$cnsInfo = "SELECT TITOL, ID_PREU FROM info_pack WHERE ID_PACK=? AND ESTAT=1";
+	$cnsInfo = "SELECT TITOL, ID_PREU, ID_PACK FROM info_pack WHERE ID_PACK=? AND ESTAT=1";
 	if ( $stmt=$connexio->prepare($cnsInfo) ) {
 		$stmt->bind_param("s", $idPack);
 		$idPack = $textIdPack->obtenirText();
 		$stmt->execute();
-		$stmt->bind_result($titol, $idPreuPack);
+		$stmt->bind_result($titol, $idPreuPack, $idPackDb);
 		if (!$stmt->fetch()) {
 			$connexio->closeStmt();
 			throw new Exception('',2910);
 		}
+		if (!is_numeric($idPackDb) || (int) $idPackDb <= 0) {
+			$connexio->closeStmt();
+			throw new RuntimeException('PACK_TRANSFER_ID_PACK_INVALID');
+		}
+		// Use the numeric ID_PACK returned by the verified catalogue record.
+		$idPack = (int) $idPackDb;
 		$connexio->closeStmt();
 	}
 	else {
@@ -694,8 +700,8 @@ try {
 
 	$msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2();
 	$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI]", "[TYPE]");
-	// Bank transfer reference: enrolled IDPAG, not the pack ID/catalogue code.
-	$names_function   = array($urlIdPag, $titolPack, (string) $idPag, "pack");
+	// The PACK bank concept is the verified ID_PACK; IDPAG remains only in the payment URL.
+	$names_function   = array($urlIdPag, $titolPack, (string) $idPack, "pack");
 	$textManeresPagar = str_replace($names_template, $names_function, $msg);
 
 	$textPagament = '';
