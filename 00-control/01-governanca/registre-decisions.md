@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01 — TARGETA PACK i referència bancària
+
+**ACORDADA expressament:** modernitzar el pagament del PACK com el de CURS (resum de preu, pagat, pendent, formulari centrat, errors visibles i, si està activat el fraccionament, imports ràpids) i utilitzar `info_pack.CODI` —mai `ID_PACK`— amb la indicació del NIF/NIE/passaport al concepte de transferència. Preservar PAY/SIF, Redsys, `PackCheckoutToken`, la confirmació fiscal i el GRUP. L'OTP de CURS no s'afegeix al PACK perquè no té backend autoritzat. [Decisió](DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01.md), [PR #1845](https://github.com/orgmeriemprismacat-del/verifactu/pull/1845) i test `web/tests/uc015_pack_payment_ui_no_db.cjs`. Miralls i SHA-256 inclosos; HTTP/FTP/TPV pendents.
+
+---
+
 ## 2026-11-16 · DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01 — Recuperació acotada del tancament repetit al GET GRUP/PACK
 
 **ACORDADA PER OBJECTIU (reparar el 1501 real de GRUP/PACK):** després del fix #1813 i dels diagnòstics #1834, PAY-DEV continua retornant HTTP 503 amb `reason=MYSQLI_STMT_ALREADY_CLOSED stage=ENROLLMENT_SCOPE callsite=OTHER` (16/11/2026 11:19). Es permet **exclusivament** dins del GET autenticat de consulta GRUP/PACK una compatibilitat temporal i delimitada amb `try/finally` per al `closeStmt()` d'una sentència que ja està tancada. Continua **DESCARTAT** silenciar globalment excepcions MySQL o modificar els pagaments. Es registra el caller permès una vegada per GET; altres errors i tota la resta de rutes es mantenen fail-closed. [Decisió i comprovacions](DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01.md). PR #1840 **FUSIONADA a main** (`418d7a07b04fa8d894fa37b7f3e4b9ec2973683b`); PHP/Node natius, MySQL/HTTP de PAY-DEV i FTP encara pendents.
