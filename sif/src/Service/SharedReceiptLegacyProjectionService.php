@@ -242,9 +242,9 @@ final class SharedReceiptLegacyProjectionService
                 if ($target['paid'] !== $target['cap']) {
                     $fullyPaid = false;
                 }
-// WEB inscripcions.`DATA PAG` is DATETIME NULL. Comparing it with ''
-// raises MySQL 1525 in strict mode; keep the existing date or
-// set the first full-payment date without reinterpreting it.
+                // WEB inscripcions.`DATA PAG` is nullable DATETIME, not VARCHAR.
+                // Comparing it with an empty string causes MySQL 1525;
+                // retain the original date, or fill it on full settlement.
                 $legacyDb->prepare(
                     "UPDATE inscripcions SET PAGAMENT = ?,
                        `DATA PAG` = CASE WHEN ? >= A_PAGAR
