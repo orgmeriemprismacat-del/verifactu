@@ -292,7 +292,8 @@
             }
         }
         for (const key of Object.keys(pending)) {
-            if (retryExpired(pending[key]) && !reviewReason(key) && !markReview(key,'EXPIRED')) {
+            if (retryExpired(pending[key]) && recoveryReview[key]?.requestId !== pending[key].requestId
+                && !markReview(key,'EXPIRED')) {
                 throw new Error('Cannot preserve expired retry');
             }
         }
