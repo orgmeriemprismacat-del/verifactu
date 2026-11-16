@@ -22,7 +22,7 @@ if (!is_string($endpoint) || !is_string($api)
 $steps = [
     "require_once dirname(__DIR__, 2) . '/config/load-runtime-secrets.php';",
     '$policy->assertEnabled();',
-    "$config = require dirname(__DIR__, 2) . '/config/sif.php';",
+    '$config = require dirname(__DIR__, 2)',
     '$db = ConnectionFactory::make($config);',
 ];
 $positions = [];
@@ -33,15 +33,10 @@ foreach ($steps as $step) {
     }
     $positions[] = $position;
 }
-if ($positions !== array_values(array_unique($positions))
-    || $positions !== array_values(array_sort_for_uc088($positions))) {
-    throw new RuntimeException('UC088 SIF runtime loaded too late for feature guard');
-}
-
-function array_sort_for_uc088(array $numbers): array
-{
-    sort($numbers, SORT_NUMERIC);
-    return $numbers;
+for ($index = 1; $index < count($positions); ++$index) {
+    if ($positions[$index] <= $positions[$index - 1]) {
+        throw new RuntimeException('UC088 SIF runtime loaded too late for feature guard');
+    }
 }
 
 $previous = [];
