@@ -104,6 +104,31 @@ $db->notification[0]['STATUS'] = 'ERROR';
 $db->notification[0]['RESPONSE_CODE'] = '9998';
 $reject(static fn () => $verify->verify($db, $intent),
     'intermediate 3DS status cannot be marked unpaid');
+// Final non-0101..0299 refusals must be accepted ONLY when the same signed
+// payload hash/amount/code is confirmed in the immutable bank journal.
+foreach (['09094', '9671', '9672', '9673', '9675', '9676', '9677', '9885'] as $code) {
+    // Codes are 4 digits on the wire; 9094 is the canonical form.
+    if ($code === '09094') $code = '9094';
+    $db->notification[0]['RESPONSE_CODE'] = $code;
+    $db->evidence[0]['RESPONSE_CODE'] = $code;
+    $verified = $verify->verify($db, $intent);
+    $check($verified['bank_hash'] === $hash, "documented final bank refusal {$code} qualifies");
+}
+$db->notification[0]['RESPONSE_CODE'] = '9094';
+$db->evidence[0]['RESPONSE_CODE'] = '9676';
+$reject(static fn () => $verify->verify($db, $intent),
+    'extra-denial code requires byte-identical signed journal proof');
+$db->notification[0]['RESPONSE_CODE'] = '0190';
+$db->evidence[0]['RESPONSE_CODE'] = '0190';
+foreach (['0300', '0400', '0481', '0900', '0909', '0912', '0913', '0944',
+    '8210', '8220', '9997', '9998', '9999', '9000', '9900'] as $code) {
+    $db->notification[0]['RESPONSE_CODE'] = $code;
+    $db->evidence[0]['RESPONSE_CODE'] = $code;
+    $reject(static fn () => $verify->verify($db, $intent),
+        "non-payment/technical/intermediate {$code} never retires a bank intent");
+}
+$db->notification[0]['RESPONSE_CODE'] = '0190';
+$db->evidence[0]['RESPONSE_CODE'] = '0190';
 $db->notification[0]['RESPONSE_CODE'] = '0190';
 $db->notification[0]['SIGNATURE_VALID'] = 0;
 $reject(static fn () => $verify->verify($db, $intent),
