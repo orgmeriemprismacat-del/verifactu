@@ -16,6 +16,7 @@
 #validar-descomptes .boto-blau i { color:#fff; }
 #validar-descomptes .desc-fila { max-width:100%; overflow-wrap:anywhere; }
 #validar-descomptes .validation-row-status { display:block; font-size:.875rem; line-height:1.45; margin-top:.4rem; max-width:23rem; }
+#validar-descomptes .validation-row-status:empty { display:none; }
 #validar-descomptes .validation-availability-status { font-size:.875rem; line-height:1.45; margin:.4rem 0 0; color:#795319; }
 #validar-descomptes .validation-mail-status { font-size:.85rem; line-height:1.45; margin-top:.5rem; color:#536677; }
 #validar-descomptes .validation-mail-status p { margin:.2rem 0; }
