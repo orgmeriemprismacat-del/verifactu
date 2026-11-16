@@ -51,7 +51,7 @@ $tokenField = $sourceType === 'PACK' ? 'pack_checkout_token' : 'group_checkout_t
 $formPath = $sourceType === 'PACK' ? '/confirmarFacturacioPack/' : '/confirmarFacturacioGrup/';
 $label = $sourceType === 'PACK' ? 'pack' : 'grup';
 $errorMessage = null; $confirmed = false; $selectedIds = [];
-$noBalance = false; $terminalError = false;
+$noBalance = false; $terminalError = false; $fiscalChoice = null;
 $billing = array_fill_keys(['name','nif','address','cp','city','province','email'], '');
 $billing['country'] = 'ES'; $billing['id_type'] = 'NIF';
 $payer = ['name' => '', 'document' => ''];
@@ -94,6 +94,10 @@ try {
         // Collect malformed values without reflecting or rejecting them here:
         // the session boundary must authenticate and revoke prior consent first.
         $confirmationInputValid = $phase === '1';
+        $fiscalChoice = $_POST['billing_source_choice'] ?? null;
+        if (!is_string($fiscalChoice) || strlen($fiscalChoice) > 100) {
+            $confirmationInputValid = false;
+        }
         $input = [];
         foreach (['name','nif','address','cp','city','province','country','email','id_type','id_country'] as $field) {
             if (!array_key_exists('billing_' . $field, $_POST) && in_array($field, ['id_type','id_country'], true)) continue;
@@ -128,7 +132,8 @@ try {
         $amount = '0.00';
     } elseif ($confirmationAttempt) {
         $result = RecipientScopedBillingConfirmation::confirm(
-            $scope, $token, $csrf, $selection, $amountInput, $input, $payer, $confirmationInputValid
+            $scope, $token, $csrf, $selection, $amountInput, $input, $payer,
+            $confirmationInputValid, $fiscalChoice
         );
         $request = $result['request']; $nonce = $result['nonce'];
         $billing = $request['billing_confirmation']['billing'];
@@ -148,7 +153,8 @@ try {
     $recoverable = CourseBillingConfirmation::validationMessage($error);
     if (($confirmationInputValid ?? false) && isset($scope, $csrf, $input, $payer) && ($recoverable !== null
         || in_array($error->getMessage(), ['RECIPIENT_CHECKOUT_SELECTION_INVALID',
-            'PAYMENT_PAYER_DATA_INVALID', 'RECIPIENT_BILLING_SELECTION_DIFFERENT_RECEIVER'], true))) {
+            'PAYMENT_PAYER_DATA_INVALID', 'RECIPIENT_BILLING_SELECTION_DIFFERENT_RECEIVER',
+            'RECIPIENT_FISCAL_CHOICE_REQUIRED'], true))) {
         http_response_code(422);
         $errorMessage = $recoverable ?? ($error->getMessage() === 'RECIPIENT_BILLING_SELECTION_DIFFERENT_RECEIVER'
             ? 'Alguna inscripció seleccionada ja té un destinatari fiscal confirmat diferent. Revisa les dades o selecciona les inscripcions d’un mateix destinatari.'
@@ -166,6 +172,16 @@ try {
         // privacy-safe error rather than a detached plain-text page.
         $terminalError = true;
         $errorMessage = 'No podem preparar aquest rebut. Torna a obrir la confirmació per consultar el saldo actual; no repeteixis un pagament pendent.';
+    }
+}
+// The fiscal-source decision is a mandatory screen on each NEW payment.
+// Previous unlaunched reviews cannot silently bypass it. Attempts already
+// handed to SIF/Redsys are frozen and may only be recovered, never edited.
+$billingProposals = is_array($scope['billing_proposals'] ?? null) ? $scope['billing_proposals'] : [];
+if (!$terminalError && !$confirmed && !$noBalance && !($confirmationAttempt ?? false)) {
+    $fiscalChoice = $billingProposals[0]['choice'] ?? 'other';
+    if ($billingProposals !== []) {
+        $billing = $billingProposals[0]['billing'];
     }
 }
 $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -335,6 +351,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     }
   </style>
   <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116"></script>
+  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-required-20261116"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta a la confirmació de facturació</a>
@@ -480,7 +497,28 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         <section class="billing-review-section" aria-labelledby="billing-recipient-heading">
           <h2 id="billing-recipient-heading">Destinatari de la factura</h2>
           <p class="billing-section-intro">La factura correspondrà a un únic destinatari fiscal per aquest pagament.</p>
-          <div class="billing-fields">
+          <div class="billing-fiscal-source" role="group" aria-labelledby="billing-source-title">
+            <h3 id="billing-source-title">Quines dades fiscals vols utilitzar?</h3>
+            <p class="billing-section-intro">Aquest pas és obligatori en cada nou pagament: confirma les dades de la inscripció o introdueix les d'una altra persona o entitat. Les dades suggerides s'han de revisar i completar abans de continuar.</p>
+            <div class="billing-choices">
+<?php foreach ($billingProposals as $proposal): ?>
+              <label class="billing-choice">
+                <input type="radio" name="billing_source_choice" value="<?= $escape($proposal['choice']) ?>"
+                  data-billing-proposal="<?= $escape(json_encode($proposal['billing'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR)) ?>"
+                  <?= $fiscalChoice === $proposal['choice'] ? 'checked' : '' ?> required>
+                <span class="billing-choice-text">Confirmar <?= $escape($proposal['label']) ?><small>Utilitzar aquestes dades com a proposta; comprova-les i completa els camps que faltin.</small></span>
+              </label>
+<?php endforeach; ?>
+              <label class="billing-choice">
+                <input type="radio" name="billing_source_choice" value="other" <?= $fiscalChoice === 'other' ? 'checked' : '' ?> required>
+                <span class="billing-choice-text">Introduir altres dades fiscals<small>La factura pot tenir un destinatari diferent del titular de la targeta, sempre que correspongui al receptor real de la prestació.</small></span>
+              </label>
+            </div>
+<?php if ($billingProposals === []): ?>
+            <p class="billing-receipt-hint">No hi ha dades fiscals d'inscripció prou identificables per proposar-les automàticament. Per continuar, introdueix-les i confirma-les expressament.</p>
+<?php endif; ?>
+          </div>
+          <div class="billing-fields" id="recipient-billing-fields">
 <?php foreach ([
     'name'=>'Nom i cognoms o raó social',
     'nif'=>'NIF/CIF o document fiscal',
