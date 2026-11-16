@@ -66,6 +66,13 @@ $check(str_contains($src['reconcile'],"n.STATUS = 'ERROR'")
     'other pending, authorized or in-review bank results block renewal');
 $check(str_contains($src['bank'],"n.STATUS") || str_contains($src['bank'],"['STATUS']"),
     'bank status checked under exact DS_ORDER');
+$policy = (string) file_get_contents($root . '/src/Service/CourseLegacyNoticePolicy.php');
+$check(str_contains($src['bank'],'CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry')
+    && str_contains($policy,'function isVerifiedFinalUnpaidResponseForRetry')
+    && str_contains($policy,'function isFinalPaymentDenialCode')
+    && str_contains($policy,'9676')
+    && !str_contains($src['bank'], 'CourseLegacyNoticePolicy::isFinalPaymentDenialCode('),
+    'signed bank retry accepts documented 9xxx refusals without changing email classification');
 $check(str_contains($src['bank'],'redsys_signed_callback_evidence')
     && str_contains($src['bank'],'PAYLOAD_HASH')
     && str_contains($src['bank'],'SIGNATURE_VALID')
@@ -96,4 +103,4 @@ $check(!str_contains($src['manual'],'SignedDeniedCourseIntentProof')
 $check(str_contains($src['callback'],"\$status === 'VALIDATED'")
     && !str_contains($src['callback'],'SignedDeniedCourseIntentRetirement'),
     'callback never sends a second bank order or SMTP');
-echo "UC014 signed refusal retry wiring {$checks}/14 structural checks (no DB)\n";
+echo "UC014 signed refusal retry wiring {$checks}/15 structural checks (no DB)\n";
