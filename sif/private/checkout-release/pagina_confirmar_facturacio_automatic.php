@@ -140,8 +140,19 @@ try {
         $acceptedOffer = !$uc019AcceptanceRequired
             || ($posted['uc019_accept_offer'] ?? null) === '1';
         $billingStage = 'REVIEW_SESSION';
+        $billingStage = 'REVIEW_SIF_FISCAL_CONTINUITY';
         $review = CourseBillingConfirmation::review(
-            $approved, $checkoutToken, $billingCsrf, $input, $acceptedOffer
+            $approved, $checkoutToken, $billingCsrf, $input, $acceptedOffer,
+            static function (array $normalizedBilling) use ($approved): void {
+                // Server-only HMAC read, scoped by the authorized enrollment.
+                // Do not make a bank intent until the fiscal review is safe.
+                require_once PrismaWebLayout::path('SifCourseBillingContinuityClient.php');
+                (new SifCourseBillingContinuityClient())->assertMatching(
+                    (int) $approved['idpag'],
+                    (int) $approved['enrollment_id'],
+                    $normalizedBilling
+                );
+            }
         );
         $billing = $review['billing'];
         $payer = $review['payer'];
@@ -300,7 +311,12 @@ try {
         $billing = $input;
         $csrf = $billingCsrf;
         $reviewScreen = false;
-        http_response_code(422);
+        $fiscalReason = $error instanceof RuntimeException ? $error->getMessage() : '';
+        http_response_code(match ($fiscalReason) {
+            'COURSE_INSTALLMENT_BILLING_REVIEW_REQUIRED' => 409,
+            'COURSE_BILLING_CHECK_UNAVAILABLE' => 503,
+            default => 422,
+        });
     } else {
         // Known fixed reasons only: never log the raw exception message,
         // request payload, fiscal data, enrollment IDs, cookies or HMAC.
@@ -566,6 +582,9 @@ if (!$reviewScreen && $billingError === null) {
 <?php endif; ?>
         <section class="billing-review-section" aria-labelledby="billing-fiscal-heading">
           <h3 id="billing-fiscal-heading">Destinatari de la factura</h3>
+<?php if ($paidCents > 0): ?>
+          <p class="billing-fiscal-recipient-note">Aquesta matrícula ja té un pagament anterior. El destinatari fiscal de les noves fraccions ha de correspondre al de les factures del mateix curs. Si només canvia qui paga amb targeta, les dades fiscals no han de canviar.</p>
+<?php endif; ?>
           <dl class="billing-review-grid">
             <div><dt>Nom o raó social</dt><dd><?= billingEscape($billing['name']) ?></dd></div>
             <div><dt>Document fiscal</dt><dd><?= billingEscape($billing['nif']) ?></dd></div>
