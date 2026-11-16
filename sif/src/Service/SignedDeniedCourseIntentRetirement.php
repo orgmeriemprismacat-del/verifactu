@@ -133,6 +133,41 @@ final class SignedDeniedCourseIntentRetirement
                         'UC014|CURS_PAYMENT|ID_INSC:' . $inscriptionId . '|IDPAG:' . $idpag . '|')) {
                     throw SifException::conflict('Refused commercial operation not safe to reopen');
                 }
+                // The declined order cannot hide a DIFFERENT authorized or
+                // unresolved TPV order for this enrollment. A prior settled
+                // installment is allowed; unsettled success, pending, REVIEW
+                // or an unretired refusal requires reconciliation first.
+                $other = $db->prepare(
+                    "SELECT i.UUID_INTENT
+                     FROM redsys_payment_intent i
+                     LEFT JOIN redsys_notifications n
+                       ON n.DS_ORDER = i.DS_ORDER
+                      AND BINARY n.DS_ORDER = BINARY i.DS_ORDER
+                     LEFT JOIN payment_transaction p
+                       ON p.DS_ORDER = i.DS_ORDER
+                      AND BINARY p.DS_ORDER = BINARY i.DS_ORDER
+                     WHERE i.SOURCE_TYPE IN ('CURS','USOC_ALUMNE')
+                       AND i.SOURCE_ID = ? AND i.UUID_INTENT <> ?
+                       AND (
+                         i.STATUS = 'REVIEW'
+                         OR (i.STATUS = 'PENDING' AND n.ID IS NULL)
+                         OR (n.STATUS = 'REVIEW')
+                         OR (n.STATUS = 'VALIDATED'
+                             AND (p.UUID_PAYMENT IS NULL
+                                  OR p.ESTAT <> 'CONFIRMED'))
+                         OR (n.STATUS = 'ERROR' AND i.STATUS = 'PENDING')
+                       )
+                     ORDER BY i.UUID_INTENT LIMIT 2 FOR UPDATE"
+                );
+                if (!$other instanceof \PDOStatement
+                    || !$other->execute([(string) $inscriptionId, $uuid])) {
+                    throw SifException::unavailable('Competing bank order proof unavailable');
+                }
+                $rivals = $other->fetchAll(\PDO::FETCH_ASSOC);
+                if (!is_array($rivals) || $rivals !== []) {
+                    throw SifException::conflict('Other unresolved enrollment bank result prevents retry');
+                }
+
                 $guard = new SignedDeniedCourseIntentProof();
                 $bank = $guard->verify($db, $intent);
 
