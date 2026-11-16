@@ -16,6 +16,7 @@ require_once dirname(__DIR__, 3) . '/app/DiscountValidationNotificationStatus.ph
 $usocDiagnosticPhase = 'FEATURE_GATE';
 $usocDiagnosticAction = null;
 $usocDiagnosticUpstreamError = null;
+$usocDiagnosticUpstreamHttp = null;
 try {
     UC019SecretaryAccess::assertEnabled();
     $usocDiagnosticPhase = 'HTTP_METHOD';
@@ -97,8 +98,12 @@ try {
         // decision payload. The request ID remains unchanged for reconciliation.
         $upstreamStatus = (int) ($result['_http_status'] ?? 0);
         if (($result['ok'] ?? false) !== true || $upstreamStatus < 200 || $upstreamStatus >= 300) {
-            // Classify only known private PAY error strings; do not expose them to the browser.
-            $usocDiagnosticUpstreamError = $upstreamStatus === 503 ? ($result['error'] ?? null) : null;
+            // Preserve the real PAY status for private diagnostics: an HTTP 500
+            // is mapped to 503 for the browser but must not be labelled PAY 503.
+            // Only literal allowlisted errors are classified; raw text is never logged.
+            $usocDiagnosticUpstreamHttp = $upstreamStatus;
+            $usocDiagnosticUpstreamError = $upstreamStatus >= 500 && $upstreamStatus <= 599
+                ? ($result['error'] ?? null) : null;
             $code = in_array($upstreamStatus, [401,403,409,422,503], true) ? $upstreamStatus : 503;
             throw new RuntimeException('UC019_UPSTREAM_HTTP_'.$code, $code);
         }
@@ -148,7 +153,7 @@ try {
     require_once dirname(__DIR__, 3) . '/app/IntranetUsocValidationFailureDiagnostic.php';
     IntranetUsocValidationFailureDiagnostic::report(
         $usocDiagnosticAction, $usocDiagnosticPhase, $error, $status,
-        $usocDiagnosticUpstreamError
+        $usocDiagnosticUpstreamError, $usocDiagnosticUpstreamHttp
     );
     echo json_encode([
         'ok' => false,
