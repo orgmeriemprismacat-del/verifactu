@@ -69,7 +69,8 @@ final class CourseBillingConfirmation
      */
     public static function review(
         array $approved, string $checkoutToken, string $csrf, array $billing,
-        bool $actionValid = true
+        bool $actionValid = true,
+        ?callable $authoritativeBillingCheck = null
     ): array {
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
@@ -89,6 +90,11 @@ final class CourseBillingConfirmation
         try {
             if (!$actionValid) throw new RuntimeException('BILLING_REVIEW_POST_MALFORMED');
             $canonical = self::normalize($billing);
+            // Authenticate token/CSRF, normalize, and check SIF BEFORE
+            // issuing a review nonce. Never create a Redsys intent here.
+            if ($authoritativeBillingCheck !== null) {
+                $authoritativeBillingCheck($canonical);
+            }
         } catch (\Throwable $error) {
             session_write_close();
             throw $error;
@@ -338,6 +344,18 @@ final class CourseBillingConfirmation
     {
         if (!$error instanceof \RuntimeException) {
             return null;
+        }
+        if ($error->getMessage() === 'COURSE_INSTALLMENT_BILLING_REVIEW_REQUIRED') {
+            return 'Aquest curs ja té una factura anterior amb dades fiscals diferents. '
+                . 'Per continuar amb una altra fracció, cal mantenir el destinatari fiscal '
+                . 'de la matrícula o sol·licitar una revisió a Secretaria. '
+                . 'Si només canvia qui paga amb targeta, no cal canviar el destinatari de la factura. '
+                . 'No s\'ha iniciat cap nou cobrament.';
+        }
+        if ($error->getMessage() === 'COURSE_BILLING_CHECK_UNAVAILABLE') {
+            return 'No podem verificar les dades fiscals amb les factures anteriors. '
+                . 'Per seguretat, no es pot continuar cap a Redsys. '
+                . 'Contacta amb suport.informatic@prisma.cat. No s\'ha iniciat cap cobrament.';
         }
         if ($error->getMessage() === 'BILLING_IDENTIFICATION_REVIEW_REQUIRED') {
             return 'La facturació amb aquest tipus d’identificador fiscal encara no està habilitada. '

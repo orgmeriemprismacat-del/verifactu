@@ -1,0 +1,46 @@
+{
+  "date": "2026-11-16",
+  "scope": "UC014 repeated course installment fiscal-recipient guards and PAY signed preflight, using exact GitHub PHP blobs under an isolated local PHP 8.4.24 harness.",
+  "native_php": {
+    "version": "8.4.24",
+    "total": 38,
+    "failed": 0,
+    "lint": [
+      "sif/src/Service/CourseInstallmentBillingContinuityGuard.php",
+      "web/app/SifCourseBillingContinuityClient.php",
+      "sif/tests/run-uc014-billing-continuity-no-db.php",
+      "sif/tests/run-uc014-pay-billing-check-no-db.php",
+      "sif/tests/run-uc014-second-fraction-recipient-no-db.php",
+      "sif/tests/run-uc014-billing-continuity-integration-fakepdo.php"
+    ],
+    "suites": [
+      {
+        "path": "sif/tests/run-uc014-second-fraction-recipient-no-db.php",
+        "passes": 11
+      },
+      {
+        "path": "sif/tests/run-uc014-billing-continuity-no-db.php",
+        "passes": 13
+      },
+      {
+        "path": "sif/tests/run-uc014-pay-billing-check-no-db.php",
+        "passes": 5
+      },
+      {
+        "path": "sif/tests/run-uc014-billing-continuity-integration-fakepdo.php",
+        "passes": 9
+      }
+    ]
+  },
+  "exact_git_blobs": {
+    "sif/src/Service/CourseInstallmentBillingContinuityGuard.php": "03aa0df3fe4a226802ac5b4543865da13de247ce",
+    "web/app/SifCourseBillingContinuityClient.php": "8c465f68a51baa6161e9cdfd0026250ae189fa84",
+    "sif/tests/run-uc014-second-fraction-recipient-no-db.php": "ac1710c5002dfc4368d3c4ba75c34e63de52e069",
+    "sif/tests/run-uc014-billing-continuity-no-db.php": "77085f3569d3cf914fe4df2be34622f37faf576b",
+    "sif/tests/run-uc014-pay-billing-check-no-db.php": "30ad19e3e338e6c3c4f44b19d03c2136b76b5583",
+    "sif/tests/run-uc014-billing-continuity-integration-fakepdo.php": "28197116f1618450dd94b4f04d7536687c57fb28"
+  },
+  "limitations": "No real MySQL8, database grants, HTTP API, OTP, browser, Comvive FTP, AEAT, Redsys sandbox or actual second-order incident recovery. SIF AeatRecipientCountryCatalog is a constrained stub ES/FR/DE for isolated pure-guard tests. Test counts are not a production readiness certification.",
+  "recovery": "Existing approved DS_ORDER 837771993415 remains in INCIDENT; no mutation, worker requeue, new bank order or invoice done.",
+  "significance": "Validates fail-closed fiscal identity continuity across fractions with the same enrollment, independent declared payer, fully paid prior F1, mixed invoice receipt, evidence missing and bad SQL outcomes using fake PDO."
+}

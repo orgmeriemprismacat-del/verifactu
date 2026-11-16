@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-16",
+  "scope": "PHP 8.4.24 isolated local fixture, exact GitHub source/test blobs, synthetic PDO; no MySQL, Redsys, AEAT, HTTP, filesystem deployment, or fiscal write",
+  "php_version": "8.4.24",
+  "test": "sif/tests/run-uc014-second-fraction-recipient-no-db.php",
+  "result": {
+    "passed": 11,
+    "failed": 0,
+    "exit_code": 0,
+    "php_lint_guard": "PASS",
+    "php_lint_test": "PASS"
+  },
+  "exact_git_blob_sha": {
+    "sif/src/Service/CourseReceiptFiscalRecipientGuard.php": "2c43028bbb46ba727ea5ee81653ac4aeab533abb",
+    "sif/tests/run-uc014-second-fraction-recipient-no-db.php": "ac1710c5002dfc4368d3c4ba75c34e63de52e069",
+    "sif/src/Service/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "synthetic_override": "AeatRecipientCountryCatalog replaced only by a restricted stub permitting ES, FR, DE as in the production catalog; native test does not represent a full repository checkout",
+  "scenarios": [
+    "old fully paid F1 no longer binds later independent receipt to past receiver",
+    "collect existing F1 with same receiver",
+    "reject collect existing F1 with different receiver",
+    "reject mismatched immutable fiscal ALTA/header",
+    "reject absent ALTA",
+    "reject repeated allocation",
+    "reject invalid invoice UUID",
+    "silently failed PDO prepare => SIF 503, not accepted",
+    "silently failed PDO execute => SIF 503, not accepted",
+    "foreign IDOtro full identity same recipient",
+    "foreign IDOtro changed country rejected"
+  ],
+  "additional_static_checks": {
+    "passed": 10,
+    "total": 10
+  },
+  "pending": "READ ONLY sif_dev diagnostic for DS_ORDER 837771993415; full native PHP lint of modified legacy files, MySQL8 SIF, Redsys sandbox, HTTP/Comvive, safe recover original INCIDENT and fiscal qualification of changed receiver"
+}

@@ -57,6 +57,7 @@
   "pagina_efectuar_pagament_regal_sif.php",
   "PaginaConfirmacioTastet.php",
   "SifPaymentLinkStatusClient.php",
+  "SifCourseBillingContinuityClient.php",
   "SifRedsysCourseIntentClient.php",
   "SifRedsysGiftIntentClient.php",
   "SifWithdrawnDebtCheckoutClient.php",

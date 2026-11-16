@@ -319,7 +319,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "7ec23a72f5bdfa91f353885b08fc0b65af9e01d776f14d3eb7bbc3532130a470"
+      "sha256": "29a654a16b07bf57abf8552eb54caf51d46a4bce56a0bc76509fd08e6f36cdd4"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
@@ -764,6 +764,10 @@
     {
       "path": "SifPaymentLinkStatusClient.php",
       "sha256": "1ec07e4c32dbb2a079d1e09f8e8513a545ed3f70dc6798933913a6d2b8ed5e10"
+    },
+    {
+      "path": "SifCourseBillingContinuityClient.php",
+      "sha256": "725945c3f151cd027f0c53d919b63cf1105ea557d50ad7b9c7e42252bd145925"
     },
     {
       "path": "SifRedsysCourseIntentClient.php",
@@ -1359,7 +1363,7 @@
     },
     {
       "path": "inc/CourseBillingConfirmation.php",
-      "sha256": "df992cdfd6ef8c86498e5375f095d7703487b6b471e1424ba953f4a988922c0c"
+      "sha256": "dac6b9c0f9083a512612a4f36f2063ed977284df48a7e03a67454c231b970ce1"
     },
     {
       "path": "inc/CoursePromotionClaimFingerprint.php",
