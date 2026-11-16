@@ -10,6 +10,8 @@
 - `original/web/MailSMTPComvive.php`: afegeix a tots els correus `Departament de Formació`, nom complet de l'entitat, telèfons, web, cinc xarxes socials amb imatge i avís legal RGPD/LOPD. Al SIF aquesta firma ja està centralitzada a `OriginalPaymentMailTemplate::signature()`.
 - El worker anterior enviava HTML pla sense aquesta firma i mostrava `Pagament denegat · COMPRADOR · PrisMa · ...` al correu CURS. Aquesta regressió s'ha de corregir.
 
+> **Actualització aprovada 16/11/2026:** l'excepció descrita més avall de no incloure IBAN ni reconstruir URL de pagament ha estat **SUPERADA PER [DEC-UC058-KO-ASSUMPTE-IBANS-REINTENT-2026-11-16-02](DEC-UC058-KO-ASSUMPTE-IBANS-REINTENT-2026-11-16-02.md)**. Recuperar exactament els IBAN de les plantilles actuals del checkout i generar l'enllaç xifrat correcte de PAY abans d'SMTP. Cap exemple de codi de curs s'ha de convertir en el codi real de l'assumpte. La resta de regles (firma, banner, idempotència, worker únic) continuen vigents.
+
 ## Regles exactes de la correcció
 
 1. Els compositors dels tres canals utilitzen **`OriginalPaymentMailTemplate::denied()`**, que comparteix el mateix HTML, layout i firma que els correus positius ja aprovats.
