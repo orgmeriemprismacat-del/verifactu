@@ -170,9 +170,9 @@ final class OriginalPaymentMailTemplate
             return (string) $missatge;
         })($file);
         if (!str_contains($html, '[URL_PAGAMENT]')
-            || !str_contains($html, 'ES30 2100 4279 21 2200080678')
-            || !str_contains($html, 'ES04 0182 5117 00 0201534816')) {
-            throw new \RuntimeException('Original payment template IBANs or link slot changed');
+            || !str_contains($html, 'TRANSFERÈNCIA o INGRÉS BANCARI:')
+            || !str_contains($html, 'Beneficiari:')) {
+            throw new \RuntimeException('Original PAY transfer template lacks payment or bank details');
         }
         $link = $retryUrl !== null
             ? self::esc($retryUrl)
