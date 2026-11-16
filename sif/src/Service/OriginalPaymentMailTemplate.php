@@ -50,7 +50,7 @@ final class OriginalPaymentMailTemplate
             $path = $sourceType === 'CURS' ? 'pagament' : 'pagaments';
             if (strlen($retryUrl) > 2200 || preg_match(
                 '~^https://pay-dev\.prisma\.cat/' . $path
-                . '/#[A-Za-z0-9._~%+/-]{25,2050}$~D', $retryUrl
+                . '/#[A-Za-z0-9._%+/-]{25,2050}$~D', $retryUrl
             ) !== 1) {
                 throw new \InvalidArgumentException('Refused-payment link does not match PAY route');
             }
