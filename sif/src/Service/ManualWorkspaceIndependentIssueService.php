@@ -35,20 +35,45 @@ final class ManualWorkspaceIndependentIssueService
         if (!is_array($request) || array_is_list($request)
             || !is_string($request['action']??null)
             || !is_string($request['command_id']??null)
-            || !is_array($request['draft']??null)
             || !in_array($request['action'],['PREVIEW','ISSUE','STATUS'],true)) {
             throw SifException::validation('Invalid SIF manual invoice command');
         }
         $action=$request['action'];
-        $keys=$action==='PREVIEW'?['action','command_id','draft']
-            :($action==='ISSUE'
-                ?['action','command_id','draft','expected_fingerprint',
-                    'confirmed_fiscal_snapshot','bank_reviewed']
-                :['action','command_id','draft']);
-        if (array_keys($request)!==$keys) {
+        $keys=match($action) {
+            'PREVIEW'=>['action','command_id','draft'],
+            'ISSUE'=>['action','command_id','draft','expected_fingerprint',
+                'confirmed_fiscal_snapshot','bank_reviewed'],
+            'STATUS'=>['action','command_id'],
+        };
+        if (array_keys($request)!==$keys
+            || preg_match(
+                '/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',
+                $request['command_id']
+            )!==1) {
             throw SifException::validation('Manual invoice command has missing or extra fields');
         }
         $commandId=strtolower($request['command_id']);
+        if ($action==='STATUS') {
+            // Reconciliation uses a durable SIF key; NEVER reconstruct
+            // current entity, lines or bank details after possible COMMIT.
+            $existing=$this->findInvoice($sif,'INTRANET|INDEPENDENT|'.$commandId);
+            if ($existing!==null
+                && ($existing['CREATED_BY']??null)!==$actor['actor_id']) {
+                throw SifException::forbidden('Manual invoice belongs to another operator');
+            }
+            return $existing===null
+                ? ['ok'=>true,'status'=>'NOT_ISSUED','can_repeat_issue'=>false,
+                    'command_id'=>$commandId]
+                : ['ok'=>true,'status'=>'ISSUED','can_repeat_issue'=>false,
+                    'uuid_factura'=>$existing['UUID_FACTURA'],
+                    'num_visible'=>$existing['NUM_VISIBLE'],
+                    'command_id'=>$commandId,
+                    'fiscal_status'=>$existing['ESTAT_AEAT']??null,
+                    'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA'])];
+        }
+        if (!is_array($request['draft']??null)) {
+            throw SifException::validation('Manual invoice fiscal draft missing');
+        }
         $builder=new ManualWorkspaceIndependentInvoiceBuilder();
         $payload=$builder->build($intranet,$request['draft'],$commandId);
         $fiscal=(new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor);
@@ -68,16 +93,6 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::conflict('Bank reference belongs to a different manual invoice command');
         }
 
-        if ($action==='STATUS') {
-            return $existing===null
-                ? ['ok'=>true,'status'=>'NOT_ISSUED','can_repeat_issue'=>false,'command_id'=>$commandId]
-                : ['ok'=>true,'status'=>'ISSUED','can_repeat_issue'=>false,
-                    'uuid_factura'=>$existing['UUID_FACTURA'],
-                    'num_visible'=>$existing['NUM_VISIBLE'],
-                    'command_id'=>$commandId,
-                    'fiscal_status'=>$existing['ESTAT_AEAT']??null,
-                    'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA'])];
-        }
         if ($action==='PREVIEW') {
             // A preview is a read-only fiscal contract. An existing CHARGE on
             // this bank reference must never silently become a new invoice.
@@ -130,27 +145,24 @@ final class ManualWorkspaceIndependentIssueService
             new PaymentPayloadValidator(),
             new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator())
         );
-        try {
-            $result=$paymentAction->runStartedWithCommitHook(
-                $attempt,
-                function (callable $complete) use (
-                    $invoices,$fiscal,$fingerprint,$commandId,$actor,$receipt
-                ):array {
-                    return $invoices->issueInvoice(
-                        $fiscal,
-                        function(PDO $tx,array $result) use (
-                            $fingerprint,$commandId,$actor,$receipt,$complete
-                        ):void {
-                            $this->attest($tx,$result,$fingerprint,$commandId,$actor,$receipt);
-                            $complete($tx,$result);
-                        }
-                    );
-                }
-            );
-        } catch (\Throwable $error) {
-            $attempt->fail($error);
-            throw $error;
-        }
+        // PaymentActionGateway owns fail/complete; never wrap with a second
+        // failure transition after a timeout (COMMIT might have succeeded).
+        $result=$paymentAction->runStartedWithCommitHook(
+            $attempt,
+            function (callable $complete) use (
+                $invoices,$fiscal,$fingerprint,$commandId,$actor,$receipt
+            ):array {
+                return $invoices->issueInvoice(
+                    $fiscal,
+                    function(PDO $tx,array $result) use (
+                        $fingerprint,$commandId,$actor,$receipt,$complete
+                    ):void {
+                        $this->attest($tx,$result,$fingerprint,$commandId,$actor,$receipt);
+                        $complete($tx,$result);
+                    }
+                );
+            }
+        );
         if (!is_array($result)
             || !is_string($result['uuid_factura']??null)
             || !is_string($result['uuid_payment']??null)

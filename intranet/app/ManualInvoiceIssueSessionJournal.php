@@ -59,6 +59,16 @@ final class ManualInvoiceIssueSessionJournal
         return $fingerprint;
     }
 
+    public static function statusAllowed(array $session,string $actor,string $commandId): void
+    {
+        $entry=$session[self::KEY]??null;
+        if(!is_array($entry) || ($entry['actor']??null)!==$actor
+            || ($entry['command_id']??null)!==$commandId
+            || !in_array($entry['state']??null,['DISPATCHED','PREVIEWED'],true)) {
+            throw new RuntimeException('No es pot consultar una comanda d’una altra sessió',403);
+        }
+    }
+
     public static function fingerprint(array $draft):string
     {
         return hash('sha256',json_encode($draft,
