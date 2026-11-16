@@ -171,8 +171,9 @@ async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}
                 check(!queueStatus().includes('(409)') && review() && !review().hidden,
                     layout+': orphan 409 is isolated outside the normal pending queue');
                 check(review().textContent.includes('Inscripció 201:') && review().textContent.includes('(409)')
-                    && review().textContent.includes('No s’ha perdut la petició original'),
-                    layout+': orphan review identifies missing enrollment and retained idempotency');
+                    && review().textContent.includes('No s’ha perdut la petició original')
+                    && review().textContent.includes('Referència tècnica: '+ 'b'.repeat(16)),
+                    layout+': orphan review shows enrollment and safe technical reference');
                 const firstReads=reads();await page.refresh('discounts');
                 equal(reads(),firstReads,layout+': known orphan does not repeat detail 409 on each refresh');
                 const reviewKey='discount-validation-review:v1:'+actor;
