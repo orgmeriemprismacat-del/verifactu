@@ -102,7 +102,8 @@ final class PostPaymentCronResultRecorder
             // provider/AEAT payload details.
             foreach (['selected', 'scanned', 'processed', 'failed', 'not_sent', 'attempts',
                 'scanned_confirmed', 'scanned_denied', 'eligible_messages',
-                'enqueued', 'reused', 'review', 'archive_copies'] as $key) {
+                'enqueued', 'reused', 'review', 'archive_copies',
+                'pending', 'deferred', 'inflight', 'failed_existing'] as $key) {
                 if (isset($payload[$key]) && is_int($payload[$key])
                     && $payload[$key] >= 0) {
                     $summary['worker_result'][$key] = $payload[$key];
