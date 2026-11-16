@@ -1,5 +1,8 @@
 # UC-1764 · Matriu de proves, acceptació i riscos de l'accés OTP CURS
 
+> **ACTUALITZACIÓ · 16/11/2026:** les PR OTP #1768/#1777/#1781/#1782 estan **fusionades a `main`**. El test addicional [de contracte offline d'auditoria i DDL](../../../sif/tests/run-uc1764-audit-schema-contract-no-db.cjs) i el [SQL no destructiu de 46 columnes](../../../sif/database/diagnostics/2026_11_16_uc1764_payment_access_schema_readonly.sql) s'han afegit en una PR separada; 18 assercions de lectura de codi verificades estàticament, **sense executar Node ni MySQL real**. L'estat PENDENT de cada cas de prova E2E de la taula següent es manté. [Detall de verificació](03-revalidacio-main-esquema-i-auditoria-2026-11-16.md).
+
+
 **Data:** 14/11/2026. **Estat de prova:** pla documentat; **no** es declara PASS per MySQL/HTTP/SMTP/Redsys/Chromium/FTP. El codi candidat es troba a `feat/payment-access-otp-uc1764-20261114`; la creació de les taules ha estat comunicada per la responsable, però no s'ha inspeccionat físicament.
 
 ## A. Evidència exigida i principi d'acceptació
