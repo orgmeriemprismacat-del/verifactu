@@ -7,6 +7,25 @@ declare(strict_types=1);
  * Run: php sif/tests/run-aeat-incident-email-no-db.php
  * The transactional lifecycle still needs a MySQL 8 + QA SMTP integration run.
  */
+$root = dirname(__DIR__);
+// Regression: this class previously had an unterminated SQL string and
+// could not autoload at all. Validate syntax before loading dependencies.
+foreach ([
+    $root . '/src/Service/AeatIncidentMailNotifier.php',
+    $root . '/scripts/comvive-aeat-incident-mail.php',
+] as $filename) {
+    $source = file_get_contents($filename);
+    if (!is_string($source)) {
+        throw new RuntimeException('AEAT incident PHP source unavailable');
+    }
+    try {
+        token_get_all($source, TOKEN_PARSE);
+    } catch (ParseError $exception) {
+        throw new RuntimeException(
+            'AEAT incident PHP syntax invalid: ' . basename($filename), 0, $exception
+        );
+    }
+}
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Domain\UuidGenerator;
@@ -156,8 +175,10 @@ $check(is_string($runner)
     && str_contains($runner, "\$phase = 'SIF_DATABASE'")
     && str_contains($runner, "\$phase = 'SMTP_TRANSPORT'")
     && str_contains($runner, 'AEAT_INCIDENT_MAIL_WORKER_BLOCKED_CHECK_PRIVATE_EVIDENCE phase=')
-    && !str_contains($runner, 'getMessage()'),
-    'cron failures reveal a bounded phase but no exception/SMTP secret');
+    && str_contains($runner, 'match ($error->getMessage())')
+    && !str_contains($runner, 'fwrite(STDERR, $error->getMessage())')
+    && !str_contains($runner, 'echo $error->getMessage()'),
+    'cron failures reveal bounded phases and exact safe error codes only');
 $check(is_string($source)
     && str_contains($source, "->claim(\$this->db, \$uuid)")
     && str_contains($source, "'AMBIGUOUS_REVIEW'")
