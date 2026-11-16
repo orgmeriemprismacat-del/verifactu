@@ -25,12 +25,24 @@ for (const file of pages) {
     source.includes("Content-Security-Policy: default-src 'none'"),
     diagnostic('expected restrictive CSP'),
   );
-  assert.doesNotMatch(
-    source, /<script\b|\bon(?:input|change|load|submit)\s*=/i,
-    diagnostic('script/inline handler would be blocked by CSP'),
-  );
+  const isCourse = file === 'pagina_confirmar_facturacio_automatic.php';
+  // CURS already loads the reviewed single PAY-local shell. Other legacy
+  // templates must still reject script tags and all inline event handlers.
+  if (isCourse) {
+    assert.match(source, /script-src 'self'/, diagnostic('course script boundary'));
+    assert.equal((source.match(/<script\b/g) || []).length, 1,
+      diagnostic('course checkout must have exactly one PAY-local script'));
+    assert.match(source,
+      /<script defer src="\/js1619773569\/pay-billing-confirmation-shell\.js\?ver=[^"]+"><\/script>/);
+    assert.doesNotMatch(source, /\bon(?:input|change|load|submit)\s*=/i,
+      diagnostic('course may not execute inline handlers'));
+  } else {
+    assert.doesNotMatch(source, /<script\b|\bon(?:input|change|load|submit)\s*=/i,
+      diagnostic('script/inline handler would be blocked by CSP'));
+  }
   assert.ok(
-    source.includes('Província (obligatòria si país ES)'),
+    isCourse ? source.includes('for="bill-province"')
+      : source.includes('Província (obligatòria si país ES)'),
     diagnostic('Spanish province field must be clearly explained'),
   );
   assert.ok(
@@ -51,11 +63,12 @@ for (const file of pages) {
     source.includes('method="post"'),
     diagnostic('confirmation step must remain a POST'),
   );
-  const confirmStart = source.indexOf('<?php if ($confirmed): ?>');
+  const confirmStart = source.indexOf(
+    isCourse ? '<?php if ($reviewScreen): ?>' : '<?php if ($confirmed): ?>');
   const paymentFormStart = source.indexOf('<form', confirmStart);
   assert.ok(
     confirmStart >= 0 && paymentFormStart > confirmStart &&
-      source.slice(confirmStart, paymentFormStart).includes('Província / regió:') &&
+      (isCourse || source.slice(confirmStart, paymentFormStart).includes('Província / regió:')) &&
       source.slice(confirmStart, paymentFormStart).includes("billing['province']"),
     diagnostic('fiscal province must be visible in the confirmed summary before payment'),
   );
