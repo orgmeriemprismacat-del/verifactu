@@ -123,6 +123,17 @@ final class RedsysCoursePaymentIntentService
             (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
                 $sifDb, (int) $sourceId, $idpag
             );
+            // Final signed Redsys refusal: end the old attempt under BOTH
+            // source and bank advisory locks, then allow the ordinary checkout
+            // to create a brand-new DS_ORDER. An unsigned, reviewed, pending
+            // or settled bank result NEVER qualifies.
+            //
+            // Isolated DEV only: PROD/PRE retain the existing review path.
+            if (getenv('SIF_ENV') === 'development') {
+                (new SignedDeniedCourseIntentRetirement())->reconcile(
+                    $sifDb, $idpag, (int) $sourceId
+                );
+            }
             $unnotified = array_merge(
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'CURS', $sourceId, true),
                 $this->intentRecords->findUnnotifiedBySource($sifDb, 'USOC_ALUMNE', $sourceId, true)
