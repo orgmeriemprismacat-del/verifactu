@@ -222,22 +222,28 @@ class PagamentGrupAutomatic {
         $stmtInfoCurs=$connexio4->prepare($cnsInfoCurs);
 
         if (!$stmtAlumne) {
-          throw new Exception('',24013);
+          throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
         }
         if (!$stmtInscAlumne) {
-          throw new Exception('',24023);
+          throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
         }
         if (!$stmtInfoPack) {
-          throw new Exception('',24033);
+          throw new RuntimeException('PACK_VIEW_INFO_QUERY_UNAVAILABLE');
         }
         if (!$stmtInfoCurs) {
-          throw new Exception('',24043);
+          throw new RuntimeException('PACK_VIEW_EDITION_INFO_UNAVAILABLE');
         }
 
-        $stmtAlumne->bind_param("i", $idPag);
-        $stmtInscAlumne->bind_param("i", $idPag);
-        $stmtInfoPack->bind_param("i", $idInfoPack);
-        $stmtInfoCurs->bind_param("iss", $anyInsc, $mesInsc, $cursInsc);
+        if (!$stmtAlumne->bind_param("i", $idPag)
+            || !$stmtInscAlumne->bind_param("i", $idPag)) {
+           throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
+        }
+        if (!$stmtInfoPack->bind_param("i", $idInfoPack)) {
+           throw new RuntimeException('PACK_VIEW_INFO_QUERY_UNAVAILABLE');
+        }
+        if (!$stmtInfoCurs->bind_param("iss", $anyInsc, $mesInsc, $cursInsc)) {
+           throw new RuntimeException('PACK_VIEW_EDITION_INFO_UNAVAILABLE');
+        }
         $this->tipusInsc = 'P';
 
         /* Calculem les dades de la inscripcio */
