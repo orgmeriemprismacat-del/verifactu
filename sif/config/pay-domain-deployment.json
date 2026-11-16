@@ -1254,6 +1254,7 @@
     "src/Exception/AeatNotSentException.php",
     "src/Service/AeatOperationalAlertPublisher.php",
     "src/Service/AeatIncidentMailNotifier.php",
+    "src/Service/AeatIncidentMailTemplate.php",
     "src/Service/AeatIncidentDevMailPolicy.php",
     "scripts/publish-aeat-alerts.php",
     "database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql",
