@@ -193,6 +193,7 @@ function pendingFingerprint(array $posted,int $idpag,?array $document):string{
         'request_hash'=>hash('sha256',$posted['requestToken']),'course'=>$posted['codiCurs'],
         'year'=>(int)$posted['any'],'edition'=>$posted['edicio'],'type'=>(int)$posted['tipusDescompte'],
         'gross'=>'100.00','net'=>'80.00','idpag'=>$idpag];
+    if(in_array($posted['pagFrac']??'no',['yes','Yes','YES','1'],true))$snapshot['fractionated']=1;
     if($document!==null)$snapshot['academic_document']=[
         'number'=>$document['number'],'type'=>$document['type'],'country'=>$document['country']];
     return hash('sha256',json_encode($snapshot,JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
@@ -270,7 +271,22 @@ check($db->enrollments===[],'unapproved category creates no enrollment');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['checkUSOC']='1';err(409,fn()=>writer($db)->submit($bad),'USOC stacking blocked');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['checkFamNum']='1';err(409,fn()=>writer($db)->submit($bad),'other sensitive category stacking blocked');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['promocioAplicada']='PROMO';err(409,fn()=>writer($db)->submit($bad),'promotion stacking blocked');
-$db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['pagFrac']='Yes';err(409,fn()=>writer($db)->submit($bad),'fractional checkout blocked');
+$db=new Uc020bPendingWriterFakeDb();$frac=post();$frac['pagFrac']='yes';
+$accepted=writer($db)->submit($frac);
+check($db->enrollments[0]['FRACCIONAT']===1 && $accepted['payment_enabled']===false
+    && $db->enrollments[0]['PAGAMENT']==='0.00',
+    'installment preference persisted but no charge or invoice issued');
+check($db->receipts[0]['QUOTE_FINGERPRINT']===pendingFingerprint($frac,901,
+    ['number'=>'12345678Z','type'=>'DNI','country'=>'ES']),
+    'installment preference bound to WEB quote fingerprint');
+check(writer($db)->submit($frac)['idempotency_reused']===true
+    && count($db->enrollments)===1,'same installment request is idempotent');
+$changed=post();err(409,fn()=>writer($db)->submit($changed),
+    'replay cannot change from installments to single payment');
+$db->enrollments[0]['FRACCIONAT']=0;
+err(409,fn()=>writer($db)->submit($frac),'persisted installment mutation denied');
+$db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['pagFrac']='maybe';
+err(409,fn()=>writer($db)->submit($bad),'unknown installment value blocked before any WEB writes');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['checkCarnet']='1';
 err(409,fn()=>writer($db)->submit($bad),'Carnet Jove cannot stack with sensitive pending case');
 $db=new Uc020bPendingWriterFakeDb();$bad=post();$bad['checkNovell']='1';

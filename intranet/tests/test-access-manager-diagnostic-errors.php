@@ -30,7 +30,7 @@ $tests = [
         && str_contains($manager, 'IntranetAccessManagerPolicy::allowed('),
     'ACL real route retained' => str_contains($manager,
         'IntranetAccessManagerRoute::databaseUrl($db)')
-        && str_contains($manager, 'LegacyInvoiceReadAuthorization::assertCanView('),
+        && str_contains($manager, 'IntranetAccessManagerPolicy::hasProtectedRead($aclView, $superadminRoleId)'),
     'password changes still gated' => str_contains($manager,
         "getenv('INTRANET_ACCESS_MANAGER_WRITE_ENABLED') === '1'")
         && str_contains($manager,

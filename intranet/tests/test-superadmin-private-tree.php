@@ -32,7 +32,7 @@ $required = [
     'PUBLIC_FAIL_CLOSED' => str_contains($gateway, 'is_link($privateFile)'),
     'SESSION_CANONICAL_BOOTSTRAP' => str_contains($page, "dirname(__DIR__) . '/inc/comprovarSessio.php'"),
     'SESSION_TIMEOUT' => str_contains($page, "dev_seen_at"),
-    'SERVER_ROUTE_ACL' => str_contains($page, "assertCanView(\$user, \$aclRoute)")
+    'SERVER_ROUTE_ACL' => str_contains($page, 'IntranetAccessManagerPolicy::hasProtectedRead($aclView, $superadminRoleId)')
         && str_contains($page, 'IntranetAccessManagerRoute::databaseUrl($db)'),
     'SERVER_OWNER_ROLE' => str_contains($page, 'IntranetAccessManagerPolicy::allowed('),
     'ACTION_CSRF' => str_contains($page, "hash_equals(\$csrf, \$token)"),

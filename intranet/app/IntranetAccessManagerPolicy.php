@@ -36,6 +36,21 @@ final class IntranetAccessManagerPolicy
         return self::isOwner($username);
     }
 
+    /** Exact numeric SUPERADMIN role on the protected apartats READ ACL. */
+    public static function hasProtectedRead(string $acl, int $superadminRoleId): bool
+    {
+        if ($superadminRoleId < 1 || trim($acl) === '') {
+            return false;
+        }
+        $tokens = explode('|', trim($acl));
+        foreach ($tokens as $token) {
+            if (preg_match('/^(?:0|[1-9][0-9]{0,9})$/D', $token) !== 1) {
+                return false;
+            }
+        }
+        return in_array((string)$superadminRoleId, $tokens, true);
+    }
+
     /**
      * Update one numeric role in a legacy pipe-delimited ACL. Other IDs stay
      * untouched and SUPERADMIN is never passed as the editable role.

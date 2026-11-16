@@ -39,10 +39,16 @@ foreach(['no','No','NO','0'] as $value){
     UC020bPendingSelectionGuard::assertCompatible($p,5);
     check(true,'no novice discount value '.$value);
 }
-foreach(['yes','Yes','YES','1',1,true,''] as $value){
+foreach(['yes','Yes','YES','1'] as $value){
+    $p=post();$p['pagFrac']=$value;
+    UC020bPendingSelectionGuard::assertCompatible($p,5);
+    check(UC020bPendingSelectionGuard::installmentRequested($p)===1,
+        'fractional plan recorded without payment '.json_encode($value));
+}
+foreach([1,true,'',[],['yes'],'sí'] as $value){
     $p=post();$p['pagFrac']=$value;
     blocks(409,fn()=>UC020bPendingSelectionGuard::assertCompatible($p,5),
-        'fractional or ambiguous checkout denied '.json_encode($value));
+        'malformed installment value denied '.json_encode($value));
 }
 foreach(['yes','Yes','YES','1',1,true,''] as $value){
     $p=post();$p['novell']=$value;

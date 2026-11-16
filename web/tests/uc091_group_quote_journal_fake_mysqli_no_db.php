@@ -190,6 +190,38 @@ foreach($variations as $name=>$change) {
         $reject(static fn()=>uc091Stage($db,$id,$k,$s));
     });
 }
+// A field-specific failure must preserve the original fail-closed semantics:
+ // no staged quote, no automatic UC107 reconciliation and no personal values in errors.
+foreach ([
+    ['course-case', 1, 'g01', 'UC091_GROUP_MEMBER_COURSE_MISMATCH'],
+    ['year', 2, 2027, 'UC091_GROUP_MEMBER_YEAR_MISMATCH'],
+    ['edition', 3, '11', 'UC091_GROUP_MEMBER_EDITION_MISMATCH'],
+    ['type', 4, 'I', 'UC091_GROUP_MEMBER_TYPE_MISMATCH'],
+    ['status', 5, '9', 'UC091_GROUP_MEMBER_STATUS_MISMATCH'],
+    ['amount', 6, '99.99', 'UC091_GROUP_MEMBER_AMOUNT_MISMATCH'],
+    ['invalid-amount', 6, '100,00', 'UC091_GROUP_MEMBER_AMOUNT_FORMAT_INVALID'],
+    ['id', 0, 'abc', 'UC091_GROUP_MEMBER_ID_INVALID'],
+] as [$label, $column, $value, $reason]) {
+    $case('field-specific-'.$label, static function()use($sealed,$key,$check,$column,$value,$reason):void {
+        $db = new mysqli();
+        $db->members[0][$column] = $value;
+        $actual = null;
+        try {
+            uc091Stage($db, 77, $key, $sealed);
+        } catch (DomainException $error) {
+            $actual = $error->getMessage();
+        }
+        $check($actual === $reason, 'Wrong UC091 mismatch reason for '.$reason);
+        $check($db->journal === null, 'Invalid member staged quote evidence');
+    });
+}
+$case('legacy-decimal-whole-number-still-matches', static function()use($sealed,$key,$check):void {
+    $db = new mysqli();
+    $db->members[0][6] = '100';
+    $check(uc091Stage($db,77,$key,$sealed) === 'STAGED_UNCOMMITTED',
+        'Exact decimal 100 should normalize to 100.00');
+});
+
 $case('different-request-key-rejected', static function()use($sealed,$key,$reject):void {
     $db=new mysqli();
     uc091Stage($db,77,$key,$sealed);

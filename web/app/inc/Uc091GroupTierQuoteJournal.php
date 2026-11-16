@@ -164,8 +164,8 @@ final class Uc091GroupTierQuoteJournal
 
     private static function lockAndCheckMembers(mysqli $db, int $idpag, array $sealed): void
     {
-        // UC-118/016 allow only a single WEB course/edition at initial group
-        // registration. Mixed-course company groups need a separate admin UC.
+        // The accepted quote and the rows written by WEB must be byte-exact.
+        // Log only a fixed mismatch reason, never academic identifiers or money.
         $stmt = $db->prepare(
             "SELECT ID, CURS, `ANY`, MES, TIPUS_INSC, `INSC CURS`, A_PAGAR FROM inscripcions "
             . "WHERE IDPAG = ? ORDER BY ID FOR UPDATE"
@@ -185,21 +185,40 @@ final class Uc091GroupTierQuoteJournal
             while (($fetched = $stmt->fetch()) === true) {
                 if ((!is_int($id) && !is_string($id))
                     || preg_match('/^[1-9][0-9]*$/D', (string) $id) !== 1
-                    || (string) (int) $id !== (string) $id
-                    || (string) $course !== (string) ($edition['course_code'] ?? '')
-                    || (string) $year !== (string) ($edition['year'] ?? '')
-                    || (string) $month !== (string) ($edition['month'] ?? '')
-                    || (string) $kind !== 'G'
-                    || !in_array((string) $status, ['0','1','M'], true)
-                    || self::exactMoney($enrollmentPrice) !== ($sealed['participant']['TOTAL'] ?? null)
-                    || isset($ids[(int) $id])
-                    || count($ids) >= 500
-                ) {
-                    throw new DomainException('UC-091 invalid group member or edition');
+                    || (string) (int) $id !== (string) $id) {
+                    throw new DomainException('UC091_GROUP_MEMBER_ID_INVALID');
+                }
+                if ((string) $course !== (string) ($edition['course_code'] ?? '')) {
+                    throw new DomainException('UC091_GROUP_MEMBER_COURSE_MISMATCH');
+                }
+                if ((string) $year !== (string) ($edition['year'] ?? '')) {
+                    throw new DomainException('UC091_GROUP_MEMBER_YEAR_MISMATCH');
+                }
+                if ((string) $month !== (string) ($edition['month'] ?? '')) {
+                    throw new DomainException('UC091_GROUP_MEMBER_EDITION_MISMATCH');
+                }
+                if ((string) $kind !== 'G') {
+                    throw new DomainException('UC091_GROUP_MEMBER_TYPE_MISMATCH');
+                }
+                if (!in_array((string) $status, ['0', '1', 'M'], true)) {
+                    throw new DomainException('UC091_GROUP_MEMBER_STATUS_MISMATCH');
+                }
+                try {
+                    $storedAmount = self::exactMoney($enrollmentPrice);
+                } catch (DomainException $invalidAmount) {
+                    throw new DomainException('UC091_GROUP_MEMBER_AMOUNT_FORMAT_INVALID', 0, $invalidAmount);
+                }
+                if ($storedAmount !== ($sealed['participant']['TOTAL'] ?? null)) {
+                    throw new DomainException('UC091_GROUP_MEMBER_AMOUNT_MISMATCH');
+                }
+                if (isset($ids[(int) $id])) {
+                    throw new DomainException('UC091_GROUP_MEMBER_DUPLICATE');
+                }
+                if (count($ids) >= 500) {
+                    throw new DomainException('UC091_GROUP_MEMBER_LIMIT_EXCEEDED');
                 }
                 $ids[(int) $id] = true;
             }
-            // An incomplete fetch is not proof of a sealed group.
             if ($fetched !== null || $stmt->errno !== 0) {
                 throw new RuntimeException('UC-091 incomplete group member lock read');
             }
@@ -209,7 +228,7 @@ final class Uc091GroupTierQuoteJournal
         $actual = array_keys($ids);
         sort($actual, SORT_NUMERIC);
         if ($actual !== $sealed['inscription_ids']) {
-            throw new DomainException('UC-091 registered members differ from accepted quote');
+            throw new DomainException('UC091_GROUP_MEMBER_SET_MISMATCH');
         }
     }
 

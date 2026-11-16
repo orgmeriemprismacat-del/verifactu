@@ -1803,7 +1803,9 @@ class DescompteGrup {
 		$numPreuSenseDescompte = $this->obtenirPreuSenseDescompte();
 		$numPreuDescompte = new Numero($this->preus[$i][2]);
 
-		$textCodiCurs->arreglarParaulaBD('text_maj');
+		// UC118/UC091: the signed GET quote and academic INSERT must use
+		// the same course code. Do not uppercase the legacy Text object here:
+		// MySQL may match it case-insensitively while the sealed quote does not.
 		$textTitolCurs->arreglarParaulaBD('text_no_mod');
 		$textDates->arreglarParaulaBD('text_min');
 		$textConegut->arreglarParaulaBD('text_no_mod');
@@ -1826,6 +1828,16 @@ class DescompteGrup {
 			|| !is_string($uc091Handoff['commercial_sha256'] ?? null)
 			|| !is_string($this->groupQuotedSnapshotHash)
 			|| !hash_equals($this->groupQuotedSnapshotHash, $uc091Handoff['commercial_sha256'])) {
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+		}
+		// Fail before UC107's durable STARTED/ID_RESERVED claims if the
+		// exact academic identity differs from the accepted server quote.
+		$acceptedEdition = $uc091Handoff['quote']['edition'] ?? null;
+		if (!is_array($acceptedEdition)
+			|| !is_string($acceptedEdition['course_code'] ?? null)
+			|| !hash_equals($acceptedEdition['course_code'], (string) $codiCurs)
+			|| ($acceptedEdition['year'] ?? null) !== (int) $any
+			|| ($acceptedEdition['month'] ?? null) !== (string) $edicio) {
 			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
 		}
 		[$groupLegacyPayloadHash, $groupPayloadHash] = $this->groupEnrollmentPayloadHashes(
@@ -1949,7 +1961,16 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		$preuSenseDescompte = $numPreuSenseDescompte->obtenirNumero();
-		$preuDescompte = $numPreuDescompte->obtenirNumero();
+		// DECIMAL(10,2) is sent as decimal TEXT (mysqli 's'), never as a
+		// double. The same cents must be in the signed UC091 quote.
+		$groupUnitCents = Uc118GroupCurrentPriceGuard::cents($numPreuDescompte->obtenirNumero());
+		$preuDescompte = intdiv($groupUnitCents, 100) . '.'
+			. str_pad((string) ($groupUnitCents % 100), 2, '0', STR_PAD_LEFT);
+		$acceptedAmount = $uc091Handoff['quote']['participant']['TOTAL'] ?? null;
+		if (!is_string($acceptedAmount) || !hash_equals($acceptedAmount, $preuDescompte)) {
+			// No UC107 durable receipt or IDPAG has been reserved yet.
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+		}
 		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
 			$preuSenseDescompte, $numAlumnes
 		);
@@ -2044,8 +2065,11 @@ class DescompteGrup {
 		// confirmation secret is absent, ambiguous or partially read.
 		require_once PrismaWebLayout::path('inc/Uc118GroupConfirmationKeyReader.php');
 		$keyEncr = Uc118GroupConfirmationKeyReader::read($connexio->connexio);
-		// Verify OpenSSL and obtain a strong random IV before reserving IDPAG.
-		// Its bytes are consumed only once by the eventual V1 journal token.
+		// Preflight both capabilities BEFORE claiming UC107 receipts/IDPAG.
+		// The new academic hash is deliberately independent of the PAY token.
+		require_once PrismaWebLayout::path('inc/Uc118GroupConfirmationTokenV2.php');
+		$uc118ConfirmationNonce = Uc118GroupConfirmationTokenV2::prepareNonce();
+		// The historical V1 payment fallback is still supported if gp2 is off.
 		require_once PrismaWebLayout::path('inc/Uc118GroupLegacyConfirmationEncoder.php');
 		$uc118ConfirmationIv = Uc118GroupLegacyConfirmationEncoder::prepareIv();
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
@@ -2064,27 +2088,30 @@ class DescompteGrup {
 		// the UC107 receipt claim and IDPAG reservation. Never use a new or
 		// fallback key here: historic confirmation and journal must agree.
 
-		// This legacy token remains the *enrollment confirmation* identity.
-		// It is returned to the existing /descompte-curs-grup/confirmacio/
-		// browser and kept in group_enrollment_attempts.RETURN_TOKEN.
-		// Do NOT replace it with gp2: that confirmation consumer is separate.
-		$hashIdPag = Uc118GroupLegacyConfirmationEncoder::issue(
-			$idPag, $keyEncr, $uc118ConfirmationIv
+		// Stable read-only academic capability for the committed journal.
+		// New receipts use a path-safe HMAC hash; replay returns exactly the
+		// original RETURN_TOKEN, never a second IDPAG or email.
+		$hashIdPag = Uc118GroupConfirmationTokenV2::issue(
+			(int) $idPag, (string) $keyEncr, $uc118ConfirmationNonce
+		);
+		unset($uc118ConfirmationNonce);
+
+		// Never send the academic gc2 hash to the payment checkout. Keep
+		// the existing legacy PAY fallback and gp2 cutover independent.
+		$legacyPaymentToken = Uc118GroupLegacyConfirmationEncoder::issue(
+			(int) $idPag, (string) $keyEncr, $uc118ConfirmationIv
 		);
 		unset($uc118ConfirmationIv);
-
-		// Only the PAY *payment invitation link* is eligible for gp2.
-		// This keeps the confirmation and idempotent enrollment journal stable.
 		require_once PrismaWebLayout::path('inc/GroupedPaymentAccessToken.php');
 		require_once PrismaWebLayout::path('inc/GroupedPaymentTokenPolicy.php');
-		$paymentToken = $hashIdPag;
+		$paymentToken = $legacyPaymentToken;
 		if (GroupedPaymentTokenPolicy::cutoverEnabled()) {
 			$paymentToken = GroupedPaymentAccessToken::encode(
 				$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
 			);
 		}
-		// Only new payment invitations move to a fragment, including V1.
-		// The separate V1 enrollment-confirmation token/journal is unchanged.
+		// Payment invitations remain fragment-only; academic gc2
+		// confirmation identity never enters a PAY payment URL.
 		$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $paymentToken;
 
 		// El responsable es guarda atomicament amb els alumnes ABANS de qualsevol correu.
@@ -2402,7 +2429,7 @@ class DescompteGrup {
 			if (!$stmt) {
 				throw new RuntimeException('No es pot preparar la inscripcio GRUP');
 			}
-			$stmt->bind_param("dsssssssssssssdssdsdsdsssss", $any, $edicio, $codiCurs,
+			$stmt->bind_param("dsssssssssssssdssdsssdsssss", $any, $edicio, $codiCurs,
 			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $uc087StudentType, $uc087Issuer, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
