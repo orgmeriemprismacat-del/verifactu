@@ -116,3 +116,24 @@ body.validation-document-open { overflow:hidden; }
     #validation-document-viewer .validation-document-link { font-size:.84rem; padding:.4rem .6rem; }
     #validation-document-viewer .validation-document-content { margin:.7rem .55rem .75rem; }
 }
+
+/* Saved local retries are nonblocking but never silently discarded. */
+#validar-descomptes .validation-recovery-review {
+    width:calc(100% - 1.5rem); margin:.7rem auto 1rem; padding:.8rem .95rem;
+    border-left:4px solid #976914; border-radius:4px; background:#fff8e9;
+    color:#513b12; line-height:1.5; text-align:left;
+}
+#validar-descomptes .validation-recovery-review[hidden] { display:none!important; }
+#validar-descomptes .validation-review-heading {font-weight:700; margin:0 0 .3rem}
+#validar-descomptes .validation-recovery-review p {margin:.25rem 0 .5rem}
+#validar-descomptes .validation-recovery-review ul {list-style:none;padding:0;margin:0}
+#validar-descomptes .validation-review-item {padding:.6rem 0;border-top:1px solid #e8d9b5}
+#validar-descomptes .validation-review-item span {display:block;margin-bottom:.4rem;overflow-wrap:anywhere}
+#validar-descomptes .validation-review-action {
+    display:inline-flex;align-items:center;justify-content:center;
+    padding:.4rem .65rem;margin:.2rem .45rem .2rem 0;
+    border:1px solid #9a7130;border-radius:5px;background:#fff;color:#533900;
+    font:inherit;cursor:pointer;white-space:normal;
+}
+#validar-descomptes .validation-review-action:hover {background:#f6ead1}
+#validar-descomptes .validation-review-action:focus-visible {outline:3px solid #376fb5;outline-offset:2px}
