@@ -9,7 +9,6 @@ final class mysqli
 {
     public bool $active = true;
     public string $isolation = 'REPEATABLE READ';
-    public bool $instrumented = true;
     public bool $journalExists = true;
     public bool $failPrepare = false;
     public bool $failInsert = false;
@@ -56,10 +55,7 @@ final class Uc091JournalFixtureStmt
     public function execute(): bool
     {
         if ($this->db->failExecute) {return false;}
-        if (str_contains($this->sql, 'performance_schema.events_transactions_current')) {
-            $this->rows = $this->db->instrumented
-                ? [[$this->db->active ? 'ACTIVE' : 'COMMITTED', $this->db->isolation]] : [];
-        } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
+        if (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
             $this->rows = [[$this->db->clock]];
         } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
             if (!str_contains($this->sql,'c.PUBLIC = 1')
@@ -104,6 +100,17 @@ final class Uc091JournalFixtureStmt
     public function close(): bool {return true;}
 }
 
+final class ConnexioBBDDSTMT {
+    public function __construct(private mysqli $db) {}
+    public function assertActiveGroupTransaction(mysqli $db): void {
+        if ($db !== $this->db || !$db->active) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
+        }
+        if (str_replace(' ', '-', $db->isolation) !== 'REPEATABLE-READ') {
+            throw new DomainException('UC091_GROUP_TRANSACTION_ISOLATION_MISMATCH');
+        }
+    }
+}
 require_once __DIR__ . '/../app/inc/Uc091GroupTierQuotePolicy.php';
 require_once __DIR__ . '/../app/inc/Uc091GroupTierQuoteSeal.php';
 require_once __DIR__ . '/../app/inc/Uc091GroupTierQuoteJournal.php';
@@ -133,7 +140,7 @@ $invoke = static function(mysqli $db, array $data, string $request = 'aaaaaaaaaa
     $secret = str_repeat('S',48);
     $now = 1792854000;
     $token = Uc091GroupQuoteAcceptance::issue($data,$request,$session,$secret,$now);
-    return Uc091GroupTierQuoteJournal::stageInitial($db,77,$request,$data,$token,$session,$secret,$now);
+    return Uc091GroupTierQuoteJournal::stageInitial($db,77,$request,$data,$token,$session,$secret,$now,new ConnexioBBDDSTMT($db));
 };
 
 $case('valid-stage-uncommitted', static function() use ($sealed,$key,$invoke,$check) {
@@ -145,9 +152,9 @@ $case('valid-stage-uncommitted', static function() use ($sealed,$key,$invoke,$ch
     $token=Uc091GroupQuoteAcceptance::issue($sealed,$key,$session,$secret,$now);
     $check(hash_equals(hash('sha256',$token),$db->frozen['acceptance_digest']), 'Initial acceptance digest missing');
     $check(!str_contains($db->frozen['json'],$token), 'Bearer token leaked to quote JSON');
-    $check(count($db->queries) === 5, 'Unexpected SQL statements');
-    $check(str_contains($db->queries[1], 'FOR UPDATE') && str_contains($db->queries[2], 'FOR UPDATE')
-        && str_contains($db->queries[3], 'FOR UPDATE'), 'Missing locks');
+    $check(count($db->queries) === 4, 'Unexpected SQL statements');
+    $check(str_contains($db->queries[0], 'FOR UPDATE') && str_contains($db->queries[1], 'FOR UPDATE')
+        && str_contains($db->queries[2], 'FOR UPDATE'), 'Missing locks');
     $check(count(array_filter($db->queries, static fn($x) => str_starts_with($x, 'INSERT INTO'))) === 1, 'Expected one INSERT');
     $check(count(array_filter($db->queries, static fn($x) => preg_match('/^\s*(UPDATE|DELETE|REPLACE)\b/i', $x))) === 0,
         'Unexpected existing-row mutation');
@@ -157,7 +164,7 @@ $case('reissued-valid-token-keeps-first-acceptance', static function() use ($sea
     $first=$db->frozen['acceptance_digest'];
     $session='UC091-AUTHENTICATED-SESSION';$secret=str_repeat('S',48);$now=1792854000;
     $nextToken=Uc091GroupQuoteAcceptance::issue($sealed,$key,$session,$secret,$now-30);
-    $status=Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed,$nextToken,$session,$secret,$now);
+    $status=Uc091GroupTierQuoteJournal::stageInitial($db,77,$key,$sealed,$nextToken,$session,$secret,$now,new ConnexioBBDDSTMT($db));
     $check($status==='REUSED_UNCOMMITTED','Duplicate stage after renewed acceptance');
     $check(hash_equals($first,$db->frozen['acceptance_digest']),'First accepted token digest was overwritten');
     $check(!hash_equals($first,hash('sha256',$nextToken)),'Renewed token not distinct');
@@ -171,7 +178,6 @@ $case('identical-replay-idempotent', static function() use ($sealed,$invoke,$che
 });
 $cases = [
     'not-in-transaction' => static fn(mysqli $d) => $d->active = false,
-    'unobserved-transaction' => static fn(mysqli $d) => $d->instrumented = false,
     'wrong-isolation' => static fn(mysqli $d) => $d->isolation = 'READ COMMITTED',
     'missing-enrollment-operation' => static fn(mysqli $d) => $d->requestKey = str_repeat('b',32),
     'wrong-enrollment-idpag' => static fn(mysqli $d) => $d->idpag = 78,
@@ -245,7 +251,7 @@ $testNow = 1792854000;
 $case('bridge-acceptance-stages-unchanged-quote', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$check) {
     $db = new mysqli();
     $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
-    $status = Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow);
+    $status = Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow,new ConnexioBBDDSTMT($db));
     $check($status === 'STAGED_UNCOMMITTED' && $db->frozen !== null,'Acceptance did not reach journal');
     $check(count(array_filter($db->queries, static fn($q) => str_contains($q, 'INNER JOIN preu'))) === 1,
         'Real WEB tariff reader not called');
@@ -255,14 +261,14 @@ $case('bridge-acceptance-stages-unchanged-quote', static function() use ($quote,
 $case('bridge-rejects-wrong-session-before-SQL', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db = new mysqli();
     $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
-    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,'ANOTHER-SESSION',$testSecret,$testNow));
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,'ANOTHER-SESSION',$testSecret,$testNow,new ConnexioBBDDSTMT($db)));
     if ($db->queries !== []) throw new RuntimeException('Mutating DB reached before acceptance');
 });
 $case('bridge-rejects-changed-member-payload-before-SQL', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db = new mysqli();
     $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
     $newQuote = $quote; $newQuote['group_payload_sha256'] = str_repeat('e',64);
-    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$newQuote,[101,102,103],$token,$testSession,$testSecret,$testNow));
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$newQuote,[101,102,103],$token,$testSession,$testSecret,$testNow,new ConnexioBBDDSTMT($db)));
     // A changed POST-only digest cannot invalidate the signed GET price, but
     // must be rejected against the authoritative enrollment journal before INSERT.
     if ($db->frozen !== null) throw new RuntimeException('Changed final payload reached custody');
@@ -271,19 +277,19 @@ $case('bridge-rejects-tariff-change-before-journal', static function() use ($quo
     $db = new mysqli();
     $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
     $db->tierRows[0][5] = '95.00';
-    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow));
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow,new ConnexioBBDDSTMT($db)));
     if ($db->frozen !== null) throw new RuntimeException('Changed tariff was staged');
     });
 $case('bridge-denies-unpublished-edition', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db=new mysqli();$db->editionRows=[];
     $token=Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
-    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow));
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow,new ConnexioBBDDSTMT($db)));
     if($db->frozen!==null)throw new RuntimeException('Unavailable edition reached journal');
 });
 $case('bridge-denies-overlapping-active-tier', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db=new mysqli();$db->tierRows[]=['33','TOTS','TOTS','3','4','100.00','2026-01-01',null];
     $token=Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
-    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow));
+    $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow,new ConnexioBBDDSTMT($db)));
     if($db->frozen!==null)throw new RuntimeException('Overlapping tier reached journal');
 });
 $case('bridge-rejects-unbound-group-quote', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
@@ -291,7 +297,7 @@ $case('bridge-rejects-unbound-group-quote', static function() use ($quote,$key,$
     $noPayload = $quote; unset($noPayload['group_payload_sha256']);
     $token=Uc091GroupQuoteAcceptance::issue($noPayload,$key,$testSession,$testSecret,$testNow);
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
-        $db,77,$key,$noPayload,[101,102,103],$token,$testSession,$testSecret,$testNow));
+        $db,77,$key,$noPayload,[101,102,103],$token,$testSession,$testSecret,$testNow,new ConnexioBBDDSTMT($db)));
     if ($db->queries !== []) throw new RuntimeException('Missing final enrollment hash reached SQL');
 });
 $case('GET-UC118-summary-hash-then-POST-final-enrollment-stage',static function()use($quote,$key,$testSession,$testSecret,$testNow,$check){
@@ -302,7 +308,7 @@ $case('GET-UC118-summary-hash-then-POST-final-enrollment-stage',static function(
     $post=$quote;
     $post['quoted_at']='2026-10-24 12:05:00';
     $status=Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
-        $db,$session,77,$key,$post,[101,102,103],$token,$testSession,$testSecret,$testNow+300);
+        $db,$session,77,$key,$post,[101,102,103],$token,$testSession,$testSecret,$testNow+300,new ConnexioBBDDSTMT($db));
     $check($status==='STAGED_UNCOMMITTED','GET presentation could not reach journal');
     $check($db->frozen!==null,'No frozen quote');
     $stored=json_decode($db->frozen['json'],true,512,JSON_THROW_ON_ERROR);
@@ -315,7 +321,7 @@ $case('POST-without-prior-summary-cannot-stage',static function()use($quote,$key
     $db=new mysqli();$_SERVER['REQUEST_METHOD']='POST';
     $token=Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
-        $db,[],77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow+1));
+        $db,[],77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow+1,new ConnexioBBDDSTMT($db)));
     if($db->queries!==[])throw new RuntimeException('Unpresented quote reached SQL');
 });
 $case('changed-commercial-membership-before-POST-cannot-stage',static function()use($quote,$key,$testSession,$testSecret,$testNow,$reject){
@@ -325,7 +331,7 @@ $case('changed-commercial-membership-before-POST-cannot-stage',static function()
     $post=$quote;$post['group_quoted_snapshot_sha256']=str_repeat('e',64);
     $_SERVER['REQUEST_METHOD']='POST';
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
-        $db,$sess,77,$key,$post,[101,102,103],$token,$testSession,$testSecret,$testNow+1));
+        $db,$sess,77,$key,$post,[101,102,103],$token,$testSession,$testSecret,$testNow+1,new ConnexioBBDDSTMT($db)));
     if($db->queries!==[])throw new RuntimeException('Changed displayed group reached SQL');
 });
 $case('changed-final-enrollment-payload-after-GET-not-stored',static function()use($quote,$key,$testSession,$testSecret,$testNow,$reject){
@@ -335,7 +341,7 @@ $case('changed-final-enrollment-payload-after-GET-not-stored',static function()u
     $post=$quote;$post['group_payload_sha256']=str_repeat('e',64);
     $_SERVER['REQUEST_METHOD']='POST';
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
-        $db,$sess,77,$key,$post,[101,102,103],$token,$testSession,$testSecret,$testNow+1));
+        $db,$sess,77,$key,$post,[101,102,103],$token,$testSession,$testSecret,$testNow+1,new ConnexioBBDDSTMT($db)));
     if($db->frozen!==null)throw new RuntimeException('Changed final enrollment written despite journal mismatch');
 });
 echo json_encode(['scope'=>'UC091_JOURNAL_ACTUAL_CLASS_FAKE_MYSQLI', 'passed'=>$passed,
