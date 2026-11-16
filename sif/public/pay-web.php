@@ -78,10 +78,10 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
         // Detailed cause is logged privately, never returned over HTTP.
         $trace = bin2hex(random_bytes(8));
         header('X-Prisma-Payment-Access-Trace: ' . $trace);
+        $stage = ($service instanceof \Prisma\Sif\Service\PaymentAccessOtpService
+            || $service instanceof \Prisma\Sif\Service\GroupedPaymentAccessOtpService)
+            ? $service->diagnosticStage() : $otpStage;
         if ($status === 503) {
-            $stage = ($service instanceof \Prisma\Sif\Service\PaymentAccessOtpService
-                || $service instanceof \Prisma\Sif\Service\GroupedPaymentAccessOtpService)
-                ? $service->diagnosticStage() : $otpStage;
             $known = [
                 'PAYMENT_OTP_SECRET_MISSING' => 'OTP_SECRET_MISSING',
                 'PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE' => 'QA_RECIPIENT_MISSING',
@@ -98,6 +98,31 @@ if (is_string($paymentAccessPath) && isset($paymentAccessActions[$paymentAccessP
             error_log('UC1764_OTP_FAILED trace=' . $trace
                 . ' action=' . $action . ' stage=' . $stage
                 . ' reason=' . $reason);
+        } elseif (in_array($status, [403, 409], true)) {
+            // Fail closed as before; only fixed non-personal reason codes reach
+            // PAY's private PHP log. The browser still gets the generic 403/409.
+            $denials = [
+                'PAYMENT_OTP_TOKEN_REQUIRED' => 'TOKEN_MISSING',
+                'PAYMENT_OTP_TOKEN_INVALID' => 'TOKEN_INVALID',
+                'PAYMENT_OTP_CHECKOUT_TOKEN_INVALID' => 'CHECKOUT_TOKEN_INVALID_OR_EXPIRED',
+                'PAYMENT_OTP_SCOPE_INVALID' => 'SCOPE_INVALID',
+                'PAYMENT_OTP_SCOPE_NOT_PAYABLE' => 'SCOPE_NOT_PAYABLE',
+                'PAYMENT_OTP_SCOPE_AMBIGUOUS' => 'SCOPE_AMBIGUOUS',
+                'PAYMENT_OTP_LINK_REVOKED' => 'PAYMENT_LINK_REVOKED',
+                'PAYMENT_OTP_CONTACT_REVOKED' => 'CONTACT_REVOKED',
+                'PAYMENT_OTP_CONTACT_AMBIGUOUS' => 'CONTACT_AMBIGUOUS',
+                'PAYMENT_OTP_CONTACT_CHANGED' => 'CONTACT_CHANGED',
+                'PAYMENT_OTP_RECIPIENT_UNAVAILABLE' => 'RECIPIENT_UNAVAILABLE',
+                'PAYMENT_OTP_SESSION_REQUIRED' => 'OTP_SESSION_REQUIRED',
+                'PAYMENT_OTP_VERIFICATION_REQUIRED' => 'OTP_VERIFICATION_REQUIRED',
+                'PAYMENT_OTP_CODE_EXPIRED' => 'OTP_CODE_EXPIRED',
+                'PAYMENT_OTP_CHALLENGE_REVOKED' => 'OTP_CHALLENGE_REVOKED',
+            ];
+            $reason = $error instanceof RuntimeException
+                ? ($denials[$error->getMessage()] ?? 'UNCLASSIFIED') : 'UNCLASSIFIED';
+            error_log('UC1764_OTP_DENIED trace=' . $trace
+                . ' action=' . $action . ' stage=' . $stage
+                . ' status=' . $status . ' reason=' . $reason);
         }
         echo json_encode(['ok' => false, 'error' => 'ACCESS_UNAVAILABLE',
             'reference' => $trace], JSON_THROW_ON_ERROR);
