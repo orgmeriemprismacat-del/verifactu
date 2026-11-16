@@ -144,8 +144,11 @@ final class DiscountValidationQueueReader
             . ($kind === 'novices' ? self::NOVICE_GROUP : ' ')
             . 'LIMIT 2';
         $rows = $this->execute($web, $sql, 'i', [$id], 2);
+        if ($rows === []) {
+            throw new RuntimeException('DISCOUNT_QUEUE_ENTRY_MISSING', 409);
+        }
         if (count($rows) !== 1 || self::id($rows[0][0]) !== $id) {
-            throw new RuntimeException('DISCOUNT_QUEUE_ENTRY_MISSING_OR_AMBIGUOUS', 409);
+            throw new RuntimeException('DISCOUNT_QUEUE_ENTRY_AMBIGUOUS', 409);
         }
         return $this->present($kind, $rows[0], $capabilities);
     }
