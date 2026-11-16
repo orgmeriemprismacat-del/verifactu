@@ -71,6 +71,14 @@ final class ManualInvoiceEntityWriter
                     || $previous['ACTOR_ID']!==$actorId) {
                     throw new RuntimeException('Identificador reutilitzat amb dades diferents',409);
                 }
+                // Recovery must not present an old revision as the current
+                // entity after another operator has changed the card.
+                $now=$this->readState($db,(int)$previous['ENTITY_ID'],true);
+                if($now===null || !hash_equals(
+                    (string)$previous['RESULT_SHA256'], (string)$now['revision']
+                )) {
+                    throw new RuntimeException('La comanda original existeix, però la fitxa ha canviat: recarrega-la',409);
+                }
                 $db->commit();
                 return [
                     'status'=>'ENTITY_REUSED',

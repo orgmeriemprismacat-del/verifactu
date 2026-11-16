@@ -257,13 +257,12 @@ final class ManualWorkspaceIndependentIssueService
 
     private function existingBankPayment(PDO $db,string $reference):?array
     {
-        $stmt=$db->prepare(
-            'SELECT UUID_PAYMENT,ESTAT FROM payment_transaction '
-            . 'WHERE REFERENCIA_BANCARIA=? LIMIT 2'
-        );
-        $stmt->execute([$reference]);$rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
-        if(count($rows)>1)throw SifException::conflict('Bank reference has multiple SIF payments');
-        return $rows[0]??null;
+        // Reuse the canonical external-receipt claim resolver: it checks
+        // both the durable aliases and the payment table, not just a
+        // possibly-empty REFERENCIA_BANCARIA column.
+        return (new PaymentRepository(
+            new UuidGenerator(), new PaymentStatusCalculator()
+        ))->findByExternalReceipt($db,['reference'=>$reference],false);
     }
 
     private function pdfStatus(PDO $db,string $invoice):?string

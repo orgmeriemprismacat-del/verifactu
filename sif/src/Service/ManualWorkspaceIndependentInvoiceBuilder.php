@@ -56,10 +56,11 @@ final class ManualWorkspaceIndependentInvoiceBuilder
         if ($amount<1 || strlen($receipt['reference'])>120) {
             throw SifException::validation('Invalid bank receipt amount or reference');
         }
-        $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$receipt['date']);
+        $businessZone=new \DateTimeZone('Europe/Madrid');
+        $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$receipt['date'],$businessZone);
         if (!$date instanceof \DateTimeImmutable
             || $date->format('Y-m-d')!==$receipt['date']
-            || $date > new \DateTimeImmutable('today',new \DateTimeZone('Europe/Madrid'))) {
+            || $date > new \DateTimeImmutable('today',$businessZone)) {
             throw SifException::validation('Invalid bank movement date');
         }
 
