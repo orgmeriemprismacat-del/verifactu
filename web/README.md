@@ -1,3 +1,11 @@
+## WEB-DEV · «Mostrar un resum» amb paritat visual original (16/11/2026)
+
+La captura de referència del resum de curs confirma que cal mantenir el **modal original de PrisMa**: vídeo/caràtula superior, dues columnes 8/4, botó de tancament fosc i peu blau clar «Més informació». La recuperació anterior de #1583 estava integrada però no tenia validació visual/FTP acreditada. El renderitzador únic `app/inc/PublicPrismaSummary.php` ara inclou CSS crític de presentació dins de la resposta AJAX i només accepta `videos.CARATULA` quan existeix al WEB; `public/css1619773569/prisma-resum.css` té les mateixes regles. Tots els consumidors WEB-DEV carreguen CSS **v5**; perfils corregeix també JS a **v6**. La resposta es pot identificar amb `data-summary-build="20261116-parity"`.
+
+**Decisió:** [DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01](../00-control/01-governanca/DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01.md) · **QA/FTP:** [WEB-DEV-RESUM-VISUAL-ORIGINAL-2026-11-16](../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-VISUAL-ORIGINAL-2026-11-16.md). Encara no hi ha verificació PHP/MySQL/navegador/FTP. No s'introdueixen preus ni inscripcions, i PRE/PROD no es modifiquen.
+
+---
+
 ## Inscripcions · SMTP de WEB.params unificat amb CURS (13/11/2026)
 
 **CURS, PACK, GRUP, afiliats USOC, TALLER i BESCANVIA** consulten `WEB.params` amb `TIPUS='autentificacioInscripcioCopiaInscripcionsFormacio'` per autenticar el correu curt i `TIPUS='autentificacioInscripcio'` per als altres avisos. Transport original `MailSMTPComvive`, sense credencials `WEB_SMTP_*` ni `SIF_SMTP_*`. Els avisos interns d'inscripció i de resguard són `@formacio.prisma.cat`, també en GRUP; la persona responsable i cada alumne conserven les seves notificacions. A DEV, `WEB_DEV_SMTP_MODE=redirect` només redirigeix **destinataris** a QA, no altera la credencial ni el From. **No repetir una inscripció per provar el correu.** [Decisió canònica](../00-control/01-governanca/DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md). Codi **integrat a main per PR #1748 (595cac7e)**; verificació de PHP/DB/SMTP/FTP a WEB-DEV encara pendent.
