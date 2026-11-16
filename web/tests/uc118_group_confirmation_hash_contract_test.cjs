@@ -55,7 +55,7 @@ ok(handler.includes('data-group-confirmation-view')
     && handler.includes("'httponly' => true")
     && handler.includes("'samesite' => 'Strict'"),
   'fresh tab-scoped HttpOnly AJAX selector not in public URL');
-ok(handler.includes('$legacyRedirect') && handler.includes("'view=' . $view"),
+ok(handler.includes('$legacyRedirect') && handler.includes("?view=' . $view"),
   'in-flight legacy ?view confirmation still works');
 ok(handler.includes('noindex, nofollow, noarchive')
     && handler.includes("header('Referrer-Policy: no-referrer')")
