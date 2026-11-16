@@ -15,6 +15,8 @@ const root = path.resolve(__dirname, '../..');
 const phpFiles = [
   'web/app/Curs.php',
   'sif/private/checkout-release/Curs.php',
+  'web/app/ConnexioBBDD_PreparedStatment.php',
+  'sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php',
   'web/public/pagina_pagament_grup_automatic.php',
   'sif/private/checkout-release/pagina_pagament_grup_automatic.php',
   'web/public/ajax/mostrar_pagina_pagament_grup_automatic.php',
@@ -24,6 +26,9 @@ const contractTests = [
   'sif/tests/run-pay-curs-double-close-no-db.cjs',
   'sif/tests/run-pay-group-1501-diagnostics-no-db.cjs',
   'sif/tests/run-pay-group-page-mirror-no-db.cjs',
+]; 
+const phpTests = [
+  'sif/tests/run-pay-group-readonly-duplicate-close-no-db.php',
 ];
 
 function run(command, args, name) {
@@ -48,6 +53,9 @@ function run(command, args, name) {
 try {
   for (const file of phpFiles) {
     run(process.env.PHP_BINARY || 'php', ['-l', file], `PHP lint: ${file}`);
+  }
+  for (const file of phpTests) {
+    run(process.env.PHP_BINARY || 'php', [file], `PHP native no-DB regression: ${file}`);
   }
   for (const file of contractTests) {
     run(process.execPath, [file], `Source contract: ${file}`);
