@@ -98,4 +98,27 @@ check(!canonical.includes("json_encode($e->getTrace()") &&
   !canonical.includes("$frame['args']") &&
   !canonical.includes('traceToString()'),
   'diagnostic never logs stack arguments, stack dumps or raw exception text');
+const closeWrapper = fs.readFileSync(path.join(
+  root, 'web/app/ConnexioBBDD_PreparedStatment.php'), 'utf8');
+const privateCloseWrapper = fs.readFileSync(path.join(
+  root, 'sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php'), 'utf8');
+check(closeWrapper === privateCloseWrapper,
+  'legacy stmt wrapper WEB and PAY private sources are identical');
+const closeEntries = release.files.filter(x => x.path === 'ConnexioBBDD_PreparedStatment.php');
+check(closeEntries.length === 1 &&
+  closeEntries[0].sha256 === createHash('sha256').update(privateCloseWrapper, 'utf8').digest('hex'),
+  'legacy stmt wrapper has exactly one matching PAY manifest SHA-256');
+check(canonical.includes('setGroupedReadOnlyDuplicateCloseRecovery(true)') &&
+  canonical.includes('setGroupedReadOnlyDuplicateCloseRecovery(false)') &&
+  canonical.includes('} finally {'),
+  'group payment GET alone enables the narrowly scoped compatibility in finally');
+check(closeWrapper.includes('private static bool $groupedReadOnlyDuplicateCloseRecovery = false') &&
+  closeWrapper.includes('catch (Error $error)') &&
+  closeWrapper.includes("str_contains($error->getMessage(), 'mysqli_stmt object is already closed')") &&
+  closeWrapper.includes('throw $error;'),
+  'duplicate close is only tolerated when grouped read-only scope is enabled');
+check(closeWrapper.includes('debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1)') &&
+  closeWrapper.includes('PAY_GROUP_VIEW_ALREADY_CLOSED_STMT_RECOVERED caller=') &&
+  !closeWrapper.includes('debug_print_backtrace('),
+  'read-only compatibility logs one allowlisted argument-free caller');
 console.log('PAY GRUP 1501 private diagnostic: '+checks+' PASS / 0 FAIL (no DB/HTTP)');
