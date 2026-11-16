@@ -20,7 +20,8 @@ final class Uc091GroupTierQuoteReader
         int $year,
         string $month,
         int $serverMemberCount,
-        bool $lockTariffs = false
+        bool $lockTariffs = false,
+        ?ConnexioBBDDSTMT $transactionOwner = null
     ): array {
         // MES is an academic edition code, not necessarily a calendar
         // month. Mirror UC-118::assertSelectedEdition (1-2 ASCII
@@ -34,35 +35,12 @@ final class Uc091GroupTierQuoteReader
         }
 
         if ($lockTariffs) {
-            // An offer is locked only inside its enrollment transaction. Under
-            // READ COMMITTED, missing/overlapping rows can race with inserts.
-            $preflight = $db->prepare(
-                "SELECT STATE, ISOLATION_LEVEL " .
-                "FROM performance_schema.events_transactions_current " .
-                "WHERE THREAD_ID = PS_CURRENT_THREAD_ID()"
-            );
-            if (!$preflight) {
-                throw new RuntimeException('UC-091 locking preflight unavailable');
+            // The existing WEB connection owns the live transaction. Do not
+            // depend on Performance Schema grants in shared hosting.
+            if ($transactionOwner === null) {
+                throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
             }
-            try {
-                if (!$preflight->execute()) {
-                    throw new RuntimeException('UC-091 locking preflight failed');
-                }
-                if (!$preflight->bind_result($transactionState, $isolation)) {
-                    throw new RuntimeException('UC-091 locking preflight binding failed');
-                }
-                $first = $preflight->fetch();
-                if ($first !== true || $preflight->errno !== 0
-                    || strtoupper((string) $transactionState) !== 'ACTIVE'
-                    || strtoupper(str_replace(' ', '-', (string) $isolation)) !== 'REPEATABLE-READ') {
-                    throw new DomainException('UC-091 requires an active REPEATABLE READ enrollment transaction');
-                }
-                if ($preflight->fetch() !== null || $preflight->errno !== 0) {
-                    throw new RuntimeException('UC-091 locking preflight incomplete');
-                }
-            } finally {
-                $preflight->close();
-            }
+            $transactionOwner->assertActiveGroupTransaction($db);
         }
 
         $query = $db->prepare('SELECT DATE_FORMAT(CURRENT_TIMESTAMP(), \'%Y-%m-%d %H:%i:%s\')');

@@ -27,8 +27,6 @@ class mysqli
         $this->queries[]=$sql;
         if (str_starts_with($sql,'SELECT DATAI, DATAF')) {
             $kind='academic';$rows=[$this->academic];
-        } elseif (str_contains($sql,'events_transactions_current')) {
-            $kind='transaction';$rows=[[$this->transaction,$this->isolation]];
         } elseif (str_starts_with($sql,'SELECT DATE_FORMAT')) {
             $kind='clock';$rows=[['2026-10-27 10:00:00']];
         } elseif (str_contains($sql,'SELECT c.ID_PREU')) {
@@ -86,6 +84,17 @@ class mysqli_stmt
     }
     public function close():bool { $this->closed=true;return true; }
 }
+final class ConnexioBBDDSTMT {
+    public function __construct(private mysqli $db) {}
+    public function assertActiveGroupTransaction(mysqli $db): void {
+        if ($db !== $this->db || $db->transaction !== 'ACTIVE') {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
+        }
+        if (str_replace(' ', '-', $db->isolation) !== 'REPEATABLE-READ') {
+            throw new DomainException('UC091_GROUP_TRANSACTION_ISOLATION_MISMATCH');
+        }
+    }
+}
 require_once __DIR__.'/../app/inc/Uc118Uc091GroupHandoff.php';
 session_id('uc118-stage-'.bin2hex(random_bytes(8)));
 if (!session_start()) throw new RuntimeException('Synthetic session failed');
@@ -125,7 +134,7 @@ $fixture=static function(bool $entry=true,int $getAge=10,int $acceptAge=0):array
     return [$db,$context,$handoff];
 };
 $stage=static fn(mysqli $db,array $c,array $h,array $ids=[1,2,3]):string=>
-    Uc118Uc091GroupHandoff::stageBeforeCommit($db,$h,101,$c['request_key'],str_repeat('e',64),$ids);
+    Uc118Uc091GroupHandoff::stageBeforeCommit($db,$h,101,$c['request_key'],str_repeat('e',64),$ids,new ConnexioBBDDSTMT($db));
 $check('real-graph-stages-one-immutable-quote',static function()use($fixture,$stage,$assert):void {
     [$db,$c,$h]=$fixture();$result=$stage($db,$c,$h);
     $json=json_decode($db->writes[0][3],true,512,JSON_THROW_ON_ERROR);
@@ -157,7 +166,7 @@ foreach([0=>'2026-11-02',1=>'2027-02-01',2=>'40',3=>'2026-10-27'] as $field=>$va
         $reject(static fn()=>$stage($db,$c,$h));$assert($db->writes===[]);
     });
 }
-foreach(['academic'=>1,'transaction'=>1,'clock'=>1,'tariff'=>1,'tiers'=>1,'attempt'=>1,'members'=>3,'existing'=>0] as $kind=>$at) {
+foreach(['academic'=>1,'clock'=>1,'tariff'=>1,'tiers'=>1,'attempt'=>1,'members'=>3,'existing'=>0] as $kind=>$at) {
     $check('partial-read-'.$kind,static function()use($fixture,$stage,$reject,$assert,$kind,$at):void {
         [$db,$c,$h]=$fixture();$db->faults[$kind]=['false_at'=>$at,'errno'=>0];
         $reject(static fn()=>$stage($db,$c,$h));$assert($db->writes===[]);

@@ -26,7 +26,8 @@ final class Uc091GroupTierQuoteJournal
         string $acceptanceToken,
         string $authenticatedSessionId,
         string $hmacSecret,
-        int $now
+        int $now,
+        ?ConnexioBBDDSTMT $transactionOwner = null
     ): string {
         if ($idpag <= 0
             || preg_match('/^[a-f0-9]{32}$/D', $requestKey) !== 1
@@ -40,7 +41,7 @@ final class Uc091GroupTierQuoteJournal
             $acceptanceToken, $sealed, $requestKey,
             $authenticatedSessionId, $hmacSecret, $now
         );
-        self::requireTransaction($db);
+        self::requireTransaction($db, $transactionOwner);
         self::lockEnrollmentRequest(
             $db, $idpag, $requestKey, $sealed['group_payload_sha256'] ?? null
         );
@@ -115,36 +116,15 @@ final class Uc091GroupTierQuoteJournal
         );
     }
 
-    private static function requireTransaction(mysqli $db): void
-    {
-        $stmt = $db->prepare(
-            "SELECT STATE, ISOLATION_LEVEL " .
-            "FROM performance_schema.events_transactions_current " .
-            "WHERE THREAD_ID = PS_CURRENT_THREAD_ID()"
-        );
-        if (!$stmt) {
-            throw new RuntimeException('UC-091 transaction preflight unavailable');
+    private static function requireTransaction(
+        mysqli $db, ?ConnexioBBDDSTMT $transactionOwner
+    ): void {
+        if ($transactionOwner === null) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
         }
-        try {
-            if (!$stmt->execute()) {
-                throw new RuntimeException('UC-091 transaction preflight failed');
-            }
-            if (!$stmt->bind_result($state, $isolation)) {
-                throw new RuntimeException('UC-091 transaction preflight binding failed');
-            }
-            $first = $stmt->fetch();
-            if ($first !== true || $stmt->errno !== 0
-                || strtoupper((string) $state) !== 'ACTIVE'
-                || strtoupper(str_replace(' ', '-', (string) $isolation)) !== 'REPEATABLE-READ') {
-                throw new DomainException('UC-091 requires an active REPEATABLE READ WEB enrollment transaction');
-            }
-            // mysqli_stmt::fetch() returns null at clean EOF and false on error.
-            if ($stmt->fetch() !== null || $stmt->errno !== 0) {
-                throw new RuntimeException('UC-091 transaction preflight incomplete');
-            }
-        } finally {
-            $stmt->close();
-        }
+        // The same WEB owner opened the enrollment transaction. Its local
+        // lifecycle + session isolation are verified without elevated grants.
+        $transactionOwner->assertActiveGroupTransaction($db);
     }
 
     private static function lockEnrollmentRequest(

@@ -2451,7 +2451,8 @@ class DescompteGrup {
 				require_once PrismaWebLayout::path('inc/Uc118Uc091GroupHandoff.php');
 				Uc118Uc091GroupHandoff::stageBeforeCommit(
 					$connexio->connexio, $uc091Handoff, (int) $idPag,
-					$groupRequestKey, $groupPayloadHash, $uc091InsertedIds
+					$groupRequestKey, $groupPayloadHash, $uc091InsertedIds,
+					$connexio
 				);
 			} catch (Throwable $uc091StageError) {
 				// No emails yet, but IDPAG/UC107 may be reserved. Fail closed

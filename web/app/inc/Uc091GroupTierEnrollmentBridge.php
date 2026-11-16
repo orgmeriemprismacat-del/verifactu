@@ -39,7 +39,8 @@ final class Uc091GroupTierEnrollmentBridge
         string $acceptanceToken,
         string $authenticatedSessionId,
         string $hmacSecret,
-        int $now
+        int $now,
+        ?ConnexioBBDDSTMT $transactionOwner = null
     ): string {
         $confirmedQuote = Uc091GroupQuotePresentationGate::verifySubmitted(
             $serverPresentationSession, $acceptanceToken,
@@ -54,7 +55,7 @@ final class Uc091GroupTierEnrollmentBridge
         return self::stageAccepted(
             $db, $idpag, $requestKey, $confirmedQuote,
             $actualPersistedMemberIds, $acceptanceToken,
-            $authenticatedSessionId, $hmacSecret, $now
+            $authenticatedSessionId, $hmacSecret, $now, $transactionOwner
         );
     }
 
@@ -67,7 +68,8 @@ final class Uc091GroupTierEnrollmentBridge
         string $acceptanceToken,
         string $authenticatedSessionId,
         string $hmacSecret,
-        int $now
+        int $now,
+        ?ConnexioBBDDSTMT $transactionOwner = null
     ): string {
         $edition = $originalServerQuote['edition'] ?? null;
         if (!is_array($edition) || !is_string($edition['course_code'] ?? null)
@@ -96,7 +98,7 @@ final class Uc091GroupTierEnrollmentBridge
         // reconstruct or accept a replacement from browser-supplied amounts.
         $fresh = Uc091GroupTierQuoteReader::preview(
             $db, $edition['course_code'], $edition['year'], $edition['month'],
-            count($actualPersistedMemberIds), true
+            count($actualPersistedMemberIds), true, $transactionOwner
         );
         $original = Uc091GroupTierQuoteSeal::seal(
             $originalServerQuote, $actualPersistedMemberIds
@@ -110,7 +112,8 @@ final class Uc091GroupTierEnrollmentBridge
         // caller's existing transaction. NO outer COMMIT or automatic retry.
         return Uc091GroupTierQuoteJournal::stageInitial(
             $db, $idpag, $requestKey, $original,
-            $acceptanceToken, $authenticatedSessionId, $hmacSecret, $now
+            $acceptanceToken, $authenticatedSessionId, $hmacSecret, $now,
+            $transactionOwner
         );
     }
 }

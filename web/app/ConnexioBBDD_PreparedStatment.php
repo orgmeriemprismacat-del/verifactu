@@ -12,6 +12,7 @@ class ConnexioBBDDSTMT {
    public $numRows;
    public $port;
    private $transactionActive = false;
+   private ?int $transactionThreadId = null;
    // Compatibility is disabled by default on all routes and enabled only
    // around the authenticated, read-only GROUP/PACK checkout GET.
    private static bool $groupedReadOnlyDuplicateCloseRecovery = false;
@@ -51,6 +52,8 @@ class ConnexioBBDDSTMT {
    public function connectarBD()
    {
       /* Obrim la connexió */
+      $this->transactionActive = false;
+      $this->transactionThreadId = null;
       $this->connexio = new mysqli($this->servidor,$this->nomUsuari,$this->password, $this->nomBD, $this->port);
 
       /* Comprovem la connexió */
@@ -90,6 +93,7 @@ class ConnexioBBDDSTMT {
          throw new Exception('No es pot iniciar la transacció');
       }
       $this->transactionActive = true;
+      $this->transactionThreadId = (int) $this->connexio->thread_id;
    }
 
    /*
@@ -101,6 +105,7 @@ class ConnexioBBDDSTMT {
          throw new Exception('No es pot confirmar la transacció');
       }
       $this->transactionActive = false;
+      $this->transactionThreadId = null;
    }
 
    /*
@@ -108,9 +113,54 @@ class ConnexioBBDDSTMT {
    */
    function rollbackTransaction()
    {
-      if (isset($this->connexio) && $this->connexio) {
-         $this->connexio->rollback();
+      try {
+         if (isset($this->connexio) && $this->connexio) {
+            $this->connexio->rollback();
+         }
+      } finally {
          $this->transactionActive = false;
+         $this->transactionThreadId = null;
+      }
+   }
+
+   /**
+    * UC091: the same managed WEB connection must still own the transaction.
+    * No performance_schema permissions are required. Querying a session
+    * variable alone does NOT prove an active transaction: that is why
+    * we also require the same owner, thread ID and begin/commit lifecycle.
+    */
+   public function assertActiveGroupTransaction(mysqli $db): void
+   {
+      if (!$this->transactionActive
+         || !($this->connexio instanceof mysqli)
+         || $this->connexio !== $db
+         || $this->transactionThreadId === null
+         || $this->transactionThreadId < 1
+         || (int) $db->thread_id !== $this->transactionThreadId) {
+         throw new RuntimeException('UC091_GROUP_TRANSACTION_CONTEXT_INVALID');
+      }
+
+      $stmt = $db->prepare('SELECT @@SESSION.transaction_isolation');
+      if (!$stmt) {
+         throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+      }
+      try {
+         if (!$stmt->execute() || !$stmt->bind_result($isolation)) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+         }
+         $first = $stmt->fetch();
+         if ($first !== true || $stmt->errno !== 0) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+         }
+         if (!is_string($isolation)
+            || strtoupper(str_replace(' ', '-', trim($isolation))) !== 'REPEATABLE-READ') {
+            throw new DomainException('UC091_GROUP_TRANSACTION_ISOLATION_MISMATCH');
+         }
+         if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+            throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+         }
+      } finally {
+         $stmt->close();
       }
    }
 
@@ -324,8 +374,12 @@ class ConnexioBBDDSTMT {
    */
    function desconectarBD()
    {
-      // mysqli_close($this->connexio);
-      $this->connexio->close();
+      try {
+         $this->connexio->close();
+      } finally {
+         $this->transactionActive = false;
+         $this->transactionThreadId = null;
+      }
    }
 }
 ?>
