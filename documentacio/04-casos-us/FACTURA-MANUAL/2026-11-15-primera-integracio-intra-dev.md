@@ -1,35 +1,45 @@
-# Crear factura manual — INTRA DEV · primera integració
+# Crear factura manual — INTRA DEV · primer circuit complet en branca
 
-**Ruta prevista:** https://intranet-dev.prisma.cat/facturacio/factures/crear-factura-manual/  
-**Estat:** codi en branca, no desplegat, no facturable encara. **Decisió**: DEC-INTRA-FACTURA-MANUAL-2026-11-15-01.
+**URL prevista:** https://intranet-dev.prisma.cat/facturacio/factures/crear-factura-manual/  
+**PR:** https://github.com/orgmeriemprismacat-del/verifactu/pull/1812  
+**Decisió:** DEC-INTRA-FACTURA-MANUAL-2026-11-15-01.  
+**Estat:** implementació candidata, NO desplegada. No activar emissió fiscal sense autorització i proves.
 
-## Peça implementada
+## Què és executable en codi
+- Pantalla completa de quatre passos amb menú i gateway públic fix, sessió i ACL de lectura/escriptura d'Intranet, CSRF propi i comprovació d'origen.
+- Cerca d'entitats, responsable actiu separat del receptor fiscal, fiscalitat complementària (província, país i identificador) sense modificar columnes originals de les entitats.
+- Alta i edició d'entitats via writer INTRA DEV dedicat, control de CIF duplicat, escriptura transaccional InnoDB, històric del contacte, revisió esperada i auditoria idempotent. Flag OFF fins a preparar les taules.
+- Múltiples conceptes i imports amb càlculs exactes, E1 per defecte i tractaments IVA subjectes a verificació, previsualització sense reserva de número fiscal.
+- API SIF HMAC nova amb PREVIEW, ISSUE i STATUS, per a la família INDEPENDENT amb transferència BBVA/Caixa revisada humanament. L'emissió utilitza InvoiceService i PaymentActionGateway, mai un escriptor fiscal d'Intranet, amb registre auditat i referència bancària única. Flag OFF.
+- Resultat després d'emissió amb número i UUID SIF, estats AEAT/PDF i accés a consulta autoritzada UC-007. Comanda amb idempotència i comprovació de resultat d'ACK incert.
+- Famílies CURS, PACK i GRUP NO utilitzen aquest emissor independent; queden derivades al seu circuit de cobertura fiscal UC-023/088. Factura abans de cobrar = UC-004; cobrament posterior a F1 existent = Passar pagaments.
 
-1. Gateway públic estricte i URL neta. Vista privada a app/pages.
-2. Permisos exactes des d'intra_dev.apartats, READ + EDIT; inici de sessió validat de nou, CSRF de finalitat separada, comprovació same-origin i HTTPS/DocumentRoot.
-3. Menú Facturació > Factures > Crear factura manual. Migració idempotent amb preflight i SUPERADMIN com a únic rol inicial; adaptar ACL després amb Gestionar accessos.
-4. Consulta només lectura amb model de UC-023 per entitats (RAO/CIF) i consulta estricta de responsable actiu; contacte diferent del receptor fiscal.
-5. Editor visual de 4 passos, fins a 30 línies, quantitats i preus en cèntims exactes, E1 inicial i IVA 4/10/21 com a opcions de proposta.
-6. Previsualització del servidor sense número, sense PDF fiscal i sense comunicació amb SIF.
-7. En el pas final, ISSUE, SAVE_ENTITY i SEND_MAIL rebutjats amb HTTP 503 sense cridar serveis fiscals ni d'escriptura. No desactivar fins a revisió conjunta.
-8. No es modifiquen els workers ni les plantilles de correus de CURS, PACK, GRUP.
+## SQL preparat, NO aplicat
+1. intranet/database/migrations/2026_11_15_000002_manual_invoice_menu_dev.sql — apartats / ACL
+2. intranet/database/migrations/2026_11_16_000003_manual_invoice_entity_writer_dev.sql — dades fiscals complementàries / auditoria
+3. sif/database/migrations/2026_11_16_000201_manual_independent_invoice_bank_audit_dev.sql — idempotència i auditoria F1 + CHARGE
 
-## Procediment de prova de pantalla
+Aplicar únicament després de backup, preflight i comprovació que entitats/entitats_resp utilitzen InnoDB; validar CIF duplicats, responsables actius i escriptors llegats concurrents. Exemples privats (sense secrets reals) a intranet/config/manual-invoice.runtime.example.ini i sif/config/manual-invoice.runtime.example.ini.
 
-- Preparar còpia i comprovació SQL de intra_dev.apartats. Aplicar la migració només si preflight_ok=1.
-- Desplegar la branca completa en un INTRA DEV aïllat si s'autoritza; revisar la URL exacta sota la sessió i l'ACL vigent.
-- Cercar entitat amb CIF/RAO, comprovar contacte i província no inferida. Preparar una nova entitat, comprovar que s'informa que NO es desa.
-- Introduir conceptes E1, IVA, imports fraccionats i origen CURS/PACK/GRUP; validar els avisos i que el total en previsualització sigui exacte.
-- Captura de la proposta sense número/QR fiscal. Confirmar que NO es pot emetre ni enviar SMTP; des del servidor, verificar absència de nous registres de factura, fiscal_queue, document_job, payment_transaction i notification_outbox.
-- Repetir petició POST sense sessió, ACL d'edició o CSRF; comprovar 401/403, sense efectes. Provar petició ISSUE: 503 sense mutacions.
-- Executar proves offline: php intranet/tests/manual-invoice-draft-preview-no-db.php. Revisions PHP lint dels nous PHP/JS requerides. **No realitzades en aquest lliurament.**
+## Proves per executar sobre checkout complet PHP 8.4 / Node 22
+- php -l intranet/app/ManualInvoiceEntityWriter.php
+- php -l intranet/app/ManualInvoiceEntityReadModel.php
+- php -l intranet/app/ajax/facturacio/facturaManual.php
+- php -l sif/src/Service/ManualWorkspaceIndependentInvoiceBuilder.php
+- php -l sif/src/Service/ManualWorkspaceIndependentIssueService.php
+- php -l sif/public/api/factures/manual-workspace.php
+- php intranet/tests/manual-invoice-draft-preview-no-db.php
+- php intranet/tests/manual-invoice-entity-and-journal-pure.php
+- php sif/tests/manual-workspace-boundary-pure.php
+- node --check intranet/public/js/facturacio-crear-factura-manual.js
 
-## Pendent per poder emetre de debò
+**No executades encara nativament**; comprovat únicament parse JavaScript amb motor V8. Pendents de validar en MySQL8, Apache, sessió/CSRF/ACL, banc, SIF, PDF/QR, AEAT, SMTP i FTP.
 
-- Writer INTRA d'alta/edició d'entitats amb credencial exclusiva, migració de registre auditable, control de duplicats/històric actiu d'entitats_resp i comprovacions MySQL8.
-- SIF ha d'inspeccionar el cobrament i la cobertura CURS/PACK/GRUP de forma autoritativa i bloquejar duplicats, versions de receptor, fraccionaments i assignacions; no usar l'emissor genèric amb una referència escrita manualment.
-- Enllaçar el pas de confirmació amb l'API SIF específica i journal d'ACK ambigu. Reactivar les rutes UC023 només amb prova conjunta.
-- Provar les cues AEAT/PDF i la política de correu resguard/UC049 sense tocar les plantilles originals. Habilitar l'enviament opcional només quan el PDF sigui real i el destinatari estigui autoritzat.
-- Aclarir fiscalitat independent, operacions exemptes/no exemptes barrejades i cas no formatiu abans de permitir el registre real.
+## Gates abans de GO
+- Emissió independent continua amb SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED=0. No posar a 1 sense verificar resolució fiscal, idempotència concurrent, transaccions, evidència de banc, PDF/QR/AEAT i remissió obligatòria a resguard.
+- Writer d'entitats amb INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED=0 fins a comprovar migracions, credencials i historials.
+- L'enviament automàtic a resguard.gestio@formacio.prisma.cat i l'opció responsable/gestio@prisma.cat requereixen un contracte de notificació autoritzat i proves: **encara no s'envia cap correu nou**.
+- La pantalla no habilita la primera factura de CURS/PACK/GRUP, ni elimina els hard-503 de UC023/UC004, ni permet F1 sobre diners ja assignats. Respectar les plantilles de correu existents.
+- IVA no formatiu i règims mixtos amb flags propis OFF fins a validació fiscal.
 
-**No implica:** execució de SQL, desplegament via FTP, passades de MySQL8/SMTP/AEAT, activació de cap flag ni emissió real.
+**NO-GO** a PRO/PRE, cap DDL aplicat, cap FTP, cap SMTP ni factura real emesa en aquest treball.
