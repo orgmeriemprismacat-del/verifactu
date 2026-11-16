@@ -25,6 +25,9 @@ final class NotificationMailComposer
         if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'UC049_FISCAL_INVOICE') return (new Uc049DevQaInvoiceMailComposer(Uc049InvoiceMailScope::FISCAL))->prepare($sif, $row, $documentRoot);
         if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);
+        if (in_array($code, ConfirmedPaymentExtraMail::codes(), true)) {
+            return (new ConfirmedPaymentExtraMail())->prepare($sif, $row);
+        }
         if ($code === 'COURSE_CHANGE_CONFIRMED') return (new UsocCourseChangeNoticeComposer())->prepare($sif,$legacy,$row);
         $version = (string) ($row['TEMPLATE_VERSION'] ?? '');
         if (!in_array($version, ['1', 'v1'], true)) {
