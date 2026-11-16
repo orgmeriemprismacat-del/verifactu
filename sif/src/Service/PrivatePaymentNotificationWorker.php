@@ -39,6 +39,11 @@ final class PrivatePaymentNotificationWorker
         'PACK_RECEIPT_CONFIRMED',
         'GROUP_RECEIPT_CONFIRMED',
         'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
+        // Each is an independent confirmed-receipt role, never an extra
+        // SMTP recipient silently added to a fiscal invoice message.
+        ConfirmedPaymentExtraMail::GESTIO,
+        ConfirmedPaymentExtraMail::SECRETARIA,
+        ConfirmedPaymentExtraMail::CONTACT,
     ];
 
     public function __construct(
