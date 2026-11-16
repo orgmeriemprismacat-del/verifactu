@@ -16,7 +16,18 @@ final class PaymentMailAltBody
         }
 
         $url = html_entity_decode($matches[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        if (filter_var($url, FILTER_VALIDATE_URL) === false || !str_starts_with($url, 'https://')) {
+        $parts = parse_url($url);
+        if (filter_var($url, FILTER_VALIDATE_URL) === false || !is_array($parts)
+            || ($parts['scheme'] ?? null) !== 'https'
+            || !in_array($parts['host'] ?? null, [
+                'pay.prisma.cat', 'pay-dev.prisma.cat', 'pay-pre.prisma.cat', 'pay-test.prisma.cat',
+            ], true)
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['port'])) {
+            return $generatedPlain;
+        }
+        // A different PHPMailer release may already append the href in its
+        // generated AltBody. In that case avoid duplicating the bearer link.
+        if (str_contains($generatedPlain, $url)) {
             return $generatedPlain;
         }
 
