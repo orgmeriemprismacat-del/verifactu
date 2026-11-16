@@ -86,26 +86,40 @@ try {
     $idpag = RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag'] ?? null);
 
     // Never connect to legacy data for an unauthenticated/invalid request.
+    // CONNECT_WEB_DB covers only the legacy PDO connection. A PHP Error in
+    // the later service constructors must not be mistaken for a WEB DB outage.
     $courseIntentPhase = 'CONNECT_WEB_DB';
     $legacyDb = ConnectionFactory::makeLegacy($config);
+
+    $courseIntentPhase = 'INIT_BANK_INTENT_SERVICE';
     $intentService = new RedsysPaymentIntentService(
         new RedsysPaymentIntentRepository(),
         new UuidGenerator()
     );
+
+    $courseIntentPhase = 'INIT_PRISMA_STUDENT_SERVICE';
+    $studentCheckout = new PrismaStudentCourseCheckoutService(
+        new LegacyPrismaStudentHistoryRepository(),
+        new PrismaStudentDiscountPolicy(),
+        $intentService,
+        new UuidGenerator()
+    );
+
+    $courseIntentPhase = 'INIT_USOC_SERVICES';
+    $usocPrices = new LegacyUsocPriceSnapshotResolver();
+    $usocPayloads = new LegacyUsocInvoicePayloadBuilder();
+    $usocCommercialStager = new UsocCommercialStager(new UuidGenerator());
+
+    $courseIntentPhase = 'INIT_COURSE_SERVICE';
     $service = new RedsysCoursePaymentIntentService(
         new LegacyCourseSnapshotRepository(),
         $intentService,
         new RedsysDsOrderGenerator(),
-        new PrismaStudentCourseCheckoutService(
-            new LegacyPrismaStudentHistoryRepository(),
-            new PrismaStudentDiscountPolicy(),
-            $intentService,
-            new UuidGenerator()
-        ),
+        $studentCheckout,
         new LegacyPrismaStudentPriceSnapshotResolver(),
-        usocPrices: new LegacyUsocPriceSnapshotResolver(),
-        usocPayloads: new LegacyUsocInvoicePayloadBuilder(),
-        usocCommercialStager: new UsocCommercialStager(new UuidGenerator())
+        usocPrices: $usocPrices,
+        usocPayloads: $usocPayloads,
+        usocCommercialStager: $usocCommercialStager
     );
 
     $courseIntentPhase = 'CREATE_SIF_INTENT';
@@ -138,6 +152,47 @@ try {
                 ? \Prisma\Sif\Service\CourseIntentDiagnosticReason::fromMessage($exception->getMessage())
                 : 'SIF_BUSINESS_REJECTION')
             : ($exception instanceof \PDOException ? 'DATABASE_FAILURE' : 'INTERNAL_FAILURE');
+
+        // PHP Error (not PDOException) during bootstrap usually means a
+        // partially deployed class, stale constructor signature or stale
+        // factory method. Inspect its message ONLY to select a fixed code;
+        // never log the message, full path, SQL, payer details or secrets.
+        $source = '';
+        if ($exception instanceof \Error && $status >= 500) {
+            $message = $exception->getMessage();
+            $reason = match (true) {
+                preg_match('/^Class [\\\'"].+[\\\'"] not found$/D', $message) === 1
+                    => 'PHP_CLASS_UNAVAILABLE',
+                str_starts_with($message, 'Call to undefined method ')
+                    => 'PHP_METHOD_UNAVAILABLE',
+                str_starts_with($message, 'Unknown named parameter 
+        $safeRequestId = preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $requestId) === 1
+            ? $requestId : 'invalid';
+        error_log('UC014_SIF_COURSE_INTENT_FAILED request_id=' . $safeRequestId
+            . ' phase=' . $courseIntentPhase . ' reason=' . $reason
+            . ' class=' . get_class($exception) . ' status=' . $status . $source);
+    }
+    if ($clientError && class_exists(JsonResponse::class, false)) {
+        JsonResponse::fromThrowable($exception);
+        return;
+    }
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'error' => $clientError ? $exception->getMessage() : 'REDSYS_COURSE_INTENT_UNAVAILABLE',
+    ], JSON_INVALID_UTF8_SUBSTITUTE);
+}
+)
+                    => 'PHP_CONSTRUCTOR_ARGUMENT_MISMATCH',
+                default => 'PHP_RUNTIME_ERROR',
+            };
+            $name = basename(str_replace('\\', '/', $exception->getFile()));
+            if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,96}$/D', $name) === 1) {
+                $source = ' source_file=' . $name
+                    . ' source_line=' . max(0, (int) $exception->getLine());
+            }
+        }
         $requestId = (string) ($_SERVER['HTTP_X_SIF_REQUEST_ID'] ?? '');
         $safeRequestId = preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $requestId) === 1
             ? $requestId : 'invalid';
