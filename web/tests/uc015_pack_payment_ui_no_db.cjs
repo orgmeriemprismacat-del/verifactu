@@ -69,6 +69,19 @@ check(js.includes('Number.isFinite(pendent)'),'amount validation');
 check(group.includes('PackCheckoutToken::issue') &&
  group.includes("'/confirmarFacturacioPack/'"),'existing protected fiscal confirmation');
 check(!js.includes('/sollicitarCodiPagament/') && !group.includes('prisma-pay-otp'),'no unsupported PACK OTP');
-check(page.includes('5.1-uc015-pack-card-20261116') &&
- page.includes('pay-uc015-pack-card-20261116'),'new cache versions');
+check(page.includes('5.2-uc015-pack-wide-20261116b') &&
+ page.includes('pay-uc015-pack-wide-20261116b'),'new cache versions');
+check(pack.includes('uc015-pack-20261116b'),'PACK markup is versioned');
+check(css.includes('.form-dades.prisma-pack-card #frm{width:100%;max-width:1140px') &&
+ css.includes('.form-dades.prisma-pack-card>h3,.form-dades.prisma-pack-card>p{box-sizing:border-box;width:100%;max-width:1140px') &&
+ css.includes('.form-dades.prisma-pack-card .prisma-installment-amount{box-sizing:border-box;width:100%;max-width:1140px'),
+ 'PACK intro, card and installments fill the PrisMa checkout column');
+check(css.includes('#doc.select::after') &&
+ css.includes('#doc.select>svg{display:none!important}'),
+ 'NIF/NIE dropdown uses a stable icon');
+check(css.includes('.prisma-pack-checkout>div>.form-dades:not(.prisma-pack-card)'),
+ 'PACK transfer section remains separate from card form');
+check(js.includes("document.title = 'Pagament del pack · PrisMa'") &&
+ js.includes("aria-expanded', 'false'"),
+ 'PACK header matches shared route and dropdown announces state');
 console.log('UC015 PACK UI/transfer: '+checks+' PASS / 0 FAIL (source-only)');

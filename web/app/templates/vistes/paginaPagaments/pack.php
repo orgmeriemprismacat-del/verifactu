@@ -7,7 +7,7 @@
 
    // The PACK summary is display only; PAY/SIF authorize the actual charge.
    $textPreu .= "<section class='prisma-installment-summary prisma-pack-summary'
-      data-prisma-payment-ui='uc015-pack-20261116a' aria-label='Estat del pagament'>
+      data-prisma-payment-ui='uc015-pack-20261116b' aria-label='Estat del pagament'>
       <h3>Estat del pagament</h3>
       <div class='prisma-installment-figures'>
          <div><span>Preu del pack</span><strong>[PAY] €</strong></div>
