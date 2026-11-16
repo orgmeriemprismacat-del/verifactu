@@ -36,10 +36,10 @@ El paquet inclou dos arbres de fitxers i un inventari de SHA-256. **No executa F
 ## Com detectar exactament què està desfasat
 
 1. Obrir la pàgina de pagament d'una matrícula de prova sense iniciar cap cobrament.
-2. A DevTools → Network → `ajax/mostrar_pagina_pagament_automatic.php?view=...` (GET), mirar els **Response Headers**. La nova versió respon `X-Prisma-Course-Payment-UI: uc014-20261116c`. No copiar el token ni el `view` en incidències públiques.
+2. A DevTools → Network → `ajax/mostrar_pagina_pagament_automatic.php?view=...` (GET), mirar els **Response Headers**. La nova versió respon `X-Prisma-Course-Payment-UI: uc014-20261116d`. No copiar el token ni el `view` en incidències públiques.
 3. Si respon `legacy-template`, el controlador AJAX actual detecta que el HTML generat no és la plantilla nova. Comprovar la classe, `Template.php` i la ruta real `SIF_PAY_WEB_ROOT/templates/vistes/paginaPagaments/curs.php`. El renderer actual també registra `UC014_PAYMENT_UI_TEMPLATE_MISMATCH` en DEV si la plantilla és antiga.
 4. Si **no apareix la capçalera** en una resposta CURS 200, s'està executant un AJAX anterior al marcador o un arbre de checkout diferent. Revisar el directori real de `SIF_PAY_WEB_ROOT` al runtime PAY-DEV i els bytes del controlador privat.
-5. Si la capçalera és `uc014-20261116c`, el HTML de la resposta ha d'incloure `data-prisma-payment-ui='uc014-20261116c'` i `prisma-installment-figures`. Si això és correcte però no hi ha estil, inspeccionar els CSS des de **WEB-DEV**, la CSP i la versió `?ver=...uc014-ui-20261116c`.
+5. Si la capçalera és `uc014-20261116d`, el HTML de la resposta ha d'incloure `data-prisma-payment-ui='uc014-20261116d'` i `prisma-installment-figures`. Si això és correcte però no hi ha estil, inspeccionar els CSS des de **WEB-DEV**, la CSP i la versió `?ver=...uc014-ui-20261116d`.
 6. Si els fitxers remots són exactes però la resposta encara és antiga, comprovar OPcache del procés PHP de PAY i la resolució de `SIF_PAY_WEB_ROOT`; invalidar la cache de fitxers afectats de forma controlada, sense reiniciar ni alterar serveis de cobrament.
 7. Provar les dues modalitats (complet i fraccionat), els límits d'import i les transicions OTP sense repetir cobraments ni disparar workers.
 
@@ -47,6 +47,12 @@ Aquesta revisió **no modifica tarifes, base de dades, Redsys, AEAT, SMTP, cooki
 
 ## Actualització 16/11/2026 — UX del formulari fraccionat
 
-Amb la revisió `uc014-20261116c`, el formulari «Quantitat que vull pagar ara» comparteix una columna de fins a 720 px amb l'OTP. L'error `import_erroni` apareix al flux sota l'input; el camp `#importPagare` queda identificat amb label visible, ajuda i `aria-invalid`. Els imports ràpids passen a 10 €, 20 €, 40 € i tot el pendent, filtrats per saldo sense duplicitats. El camp segueix editable i el pas fiscal/Redsys i l'OTP no es modifiquen.
+Amb la revisió `uc014-20261116d`, el formulari «Quantitat que vull pagar ara» comparteix una columna de fins a 720 px amb l'OTP. L'error `import_erroni` apareix al flux sota l'input; el camp `#importPagare` queda identificat amb label visible, ajuda i `aria-invalid`. Els imports ràpids passen a 10 €, 20 €, 40 € i tot el pendent, filtrats per saldo sense duplicitats. El camp segueix editable i el pas fiscal/Redsys i l'OTP no es modifiquen.
 
-Aquesta actualització exigeix publicar conjuntament els fitxers PHP, plantilla, AJAX, HTML, JS i CSS de **WEB-DEV i PAY-DEV**, i el manifest privat revisat. Comprovar en Network `X-Prisma-Course-Payment-UI: uc014-20261116c`; si falta, no es pot atribuir el problema només al CSS. Provar pantalla ampla, mòbil, missatge d'error, selecció ràpida i OTP sense crear un cobrament addicional.
+Aquesta actualització exigeix publicar conjuntament els fitxers PHP, plantilla, AJAX, HTML, JS i CSS de **WEB-DEV i PAY-DEV**, i el manifest privat revisat. Comprovar en Network `X-Prisma-Course-Payment-UI: uc014-20261116d`; si falta, no es pot atribuir el problema només al CSS. Provar pantalla ampla, mòbil, missatge d'error, selecció ràpida i OTP sense crear un cobrament addicional.
+
+## Actualització 16/11/2026 — amplada comuna i transferència visible
+
+Revisió `uc014-20261116d`: tota la pàgina CURS es limita a 940 px centrats (`prisma-course-payment-page`), incloent-hi resum, targeta i OTP. El CSS original de l'import continua vigent i els botons ràpids són 10/20/40/total. Si el backend **ja** permet la transferència, la vista inclou un enllaç fins al bloc bancari i aquest té la mateixa amplada; si la modalitat no és elegible, s'ofereix un avís de consulta amb Secretaria. **No canviar els flags ni el guard `VALID_DESC/TIPUS_DESC/fracc`** per fer-la aparèixer, ni crear pagaments bancaris manuals de prova.
+
+Verificar el GET AJAX de PAY-DEV, capçalera `X-Prisma-Course-Payment-UI: uc014-20261116d`, CSS amb `?ver=...uc014-ui-20261116d`, prova d'una matrícula que permet transferència i una que no, mòbil i escriptori. Sense FTP efectiu i dades de matrícula, el motiu concret d'una transferència absent no queda acreditat.
