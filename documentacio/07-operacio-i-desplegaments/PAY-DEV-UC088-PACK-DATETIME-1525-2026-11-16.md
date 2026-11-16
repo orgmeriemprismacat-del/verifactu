@@ -1,6 +1,6 @@
 # PAY-DEV / UC-088: PACK cobrat, F1 emesa i worker en RETRY per MySQL 1525 (DATETIME buit)
 
-**Data del diagnòstic:** 2026-11-16. **Estat:** reparació en branca / PROVES MYSQL8 i PAY-DEV PENDENTS. **Cap DDL, UPDATE d'entorn real, reemissió o desplegament efectuats.**
+**Data del diagnòstic:** 2026-11-16. **Estat:** correcció de codi integrada a `main` mitjançant [PR #1863](https://github.com/orgmeriemprismacat-del/verifactu/pull/1863), merge `79ef67fc96190b65cdd81b4f72642f9abf6eb11d`; **PROVES MYSQL8 i DESPLEGAMENT PAY-DEV PENDENTS**. **Cap DDL, UPDATE d'entorn real, reemissió o desplegament efectuats.**
 
 ## Evidència aportada per la responsable
 
