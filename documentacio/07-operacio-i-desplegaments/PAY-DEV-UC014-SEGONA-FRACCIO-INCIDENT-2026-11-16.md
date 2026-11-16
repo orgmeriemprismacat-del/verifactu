@@ -1,45 +1,44 @@
 # PAY-DEV · UC-014 · Segona fracció Redsys 837771993415 (16/11/2026)
 
-## Evidència aportada per la responsable
+## Fets de l'incident
 
-Matrícula 125374, IDPAG 2000074:
-- Primera ordre 437501748788, 10,00 EUR: Redsys VALIDATED/0000, worker PROCESSED, CHARGE 1509b412-bf9a-4c09-8b7b-93c5bea642a0 CONFIRMED, F1 A2026/2942 (2772e5bc-0bc4-42e1-8875-70dbab67a38d).
-- Segona ordre 837771993415, 10,00 EUR: Redsys VALIDATED/0000, SIGNATURE_VALID=1, redsys_callback_queue.ID=23, INCIDENT al primer intent; cap UUID_PAYMENT, UUID_FACTURA ni moviment confirmat al SELECT aportat.
-- LAST_ERROR del worker, truncat al navegador: "Historic course invoice has an inconsistent amount...". L'excepció completa de CommercialCourseInvoiceCoverageRepository és "Historic course invoice has an inconsistent amount or receiver".
+- Matrícula 125374; IDPAG 2000074; primera ordre 437501748788, 10,00 EUR: Redsys VALIDATED, cua PROCESSED, CHARGE 1509b412-bf9a-4c09-8b7b-93c5bea642a0 CONFIRMED i F1 A2026/2942 (2772e5bc-0bc4-42e1-8875-70dbab67a38d).
+- Segona ordre 837771993415, 10,00 EUR: Redsys VALIDATED/0000, signatura 1; cua ID 23 INCIDENT al primer intent, cap UUID_PAYMENT ni UUID_FACTURA associats en el SELECT aportat.
+- L'error correspon al guard de cobertura històrica `CommercialCourseInvoiceCoverageRepository`. La consulta read-only posterior confirma `COVERED_AMOUNT=10.00`, `factura.TOTAL=10.00`, `FACTURA_ANTERIOR_COHERENT=SI` i `MATEIX_RECEPTOR=NO`.
+- La primera factura és internament coherent, però el destinatari de la segona fracció és diferent. No és un error bancari. La situació del registre AEAT i la qualificació fiscal han de revisar-se separadament.
 
-No és una denegació Redsys; la fallada és a la liquidació del SIF. El cron normal exclou INCIDENT de la cua elegible i no el pot recuperar sense un procés de revisió autoritzat.
+## DEC-UC014-CONTINUITAT-DESTINATARI-FRACCIONS-2026-11-16-01
 
-## Causa de codi i contracte funcional
+Per a una mateixa matrícula individual CURS, les fraccions successives conserven el destinatari fiscal del servei. Només canviar el titular de la targeta o qui fa la transferència no és un canvi de destinatari.
 
-La cobertura de factures F1 anteriors era comparada incondicionalment amb el NIF del receptor de la fracció NOVA, fins i tot quan la F1 anterior ja estava completament cobrada. Això confon la integritat del receptor de la factura passada amb el receptor destinatari del CHARGE actual.
+**Abans de Redsys:** la confirmació de dades fiscals consulta el SIF mitjançant un endpoint HMAC autenticat que no retorna dades de tercers. Si existeix F1 anterior, compara identificador fiscal (NIF/IDOtro), nom/raó social i dades de domicili fiscal. Si les dades són diferents, mostra avís i no genera review nonce; l'usuari pot corregir-les o demanar revisió a Secretaria. El correu de notificació s'exclou de la identitat fiscal, sense alterar factures històriques. Si la consulta falla, no permet continuar.
 
-DEC-FRAC-2026-10-11-01 estableix que una fracció nova no coberta pot generar F1 nova. DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 exigeix un únic receptor per CHARGE, no un únic receptor immutable per tota la història d'un IDPAG. El pagament actual mai no pot imputar factures de receptors diferents. La qualificació fiscal d'un canvi real de receptor per una mateixa prestació continua PENDENT VALIDACIÓ FISCAL.
+**Revalidació al servidor:** `RedsysCoursePaymentIntentService` comprova el mateix abans de crear qualsevol intent `DS_ORDER`; `RedsysCourseSettlementHandler` torna a fer-ho quan liquida un callback signat, de manera que un POST directe o un desplegament descoordinat no permeten evitar la regla.
 
-## Correcció candidata en DRAFT
+**Abast limitat:** una matrícula individual CURS; no modifica l'acord que permet separar per receptor compres diferents d'un PACK/GRUP (DEC-UC088). Tampoc afirma que un canvi formal justificat de destinatari legal sigui impossible: exigeix revisió fiscal de Secretaria sense canviar directament factures segellades. El finançament fraccionat no es converteix automàticament en un contracte de crèdit regulat.
 
-1. ComercialCourseInvoiceCoverageRepository: cada F1 històrica conserva import positiu i NIF de la seva pròpia factura, sense forçar el NIF del nou cobrament. No es relaxen les cobertures, les relacions, les rectificatives ni el saldo.
-2. CourseReceiptFiscalRecipientGuard: només si el CHARGE actual s'assigna a una factura anterior, valida el receptor des del registre ALTA original i el compara amb el receptor del pagament actual; NIF i IDOtro s'identifiquen amb el classificador UC-087.
-3. CourseReceiptCoveragePlanner + RedsysCoursePaymentIntentService: verificació abans de preparar una nova ordre Redsys.
-4. RedsysCourseSettlementHandler + CommercialCourseInvoiceCoverageRepository: revalidació en liquidació i sota la transacció fiscal.
-5. Si el pagament és una fracció íntegrament no coberta i necessita F1 nova, cap F1 passada totalment cobrada no força el seu receptor. Continuen signatura, identificadors, idempotència, imports i origen dels fons.
+## Fonts i fitxers de la PR
 
-Aquesta PR no demostra encara que la causa de la BD sigui precisament un NIF diferent: la mateixa excepció apareix si COVERED_AMOUNT <= 0. Cal diferenciar-les amb el SQL abans d'activar la correcció i no es poden alterar dades fiscals segellades.
+- SIF: `src/Service/CourseInstallmentBillingContinuityGuard.php` i `src/Service/CourseReceiptFiscalRecipientGuard.php`, `src/Service/RedsysCoursePaymentIntentService.php`, `src/Service/RedsysCourseSettlementHandler.php`, `src/Repository/CommercialCourseInvoiceCoverageRepository.php`.
+- API nova, només control fiscal sense intenció bancària: `sif/public/api/redsys/course-billing-check.php`, autenticació `InternalApiAuthenticator` amb rol PAYMENT_CHANNEL i sessió HMAC replay. Nota: el servei d'autenticació pot guardar auditoria de la petició, però **no escriu factures, CHARGE ni DS_ORDER**.
+- PAY: `SifCourseBillingContinuityClient.php` a `web/app` i `sif/private/checkout-release`, `inc/CourseBillingConfirmation.php` i `pagina_confirmar_facturacio_automatic.php` als dos miralls. SHA-256 del manifest privat actualitzats.
+- Inventari `sif/config/pay-domain-deployment.json` revisat per incloure el nou servei, API i client.
+- Proves: `sif/tests/run-uc014-billing-continuity-no-db.php`, `sif/tests/run-uc014-pay-billing-check-no-db.php` i tests previs; executar PHP lint, Node/manifest, MySQL8 i HTTP sobre el checkout real abans de qualsevol GO.
 
-## Diagnòstic read-only
+## Recuperació de l'operació bancària ja aprovada
 
-A phpMyAdmin, seleccionar la BD sif_dev i executar:
-sif/database/diagnostics/2026_11_16_uc014_second_fraction_incident_readonly.sql
+L'ordre **837771993415** ha de continuar vinculada a la mateixa evidència bancària; un nou checkout amb dades corregides podria carregar 10 EUR addicionals. **No executar cap nou pagament ni modificar els registres directament en SQL.**
 
-Una primera fracció coherent ha de tenir cobertura positiva, import F1 i imputacions consistents, cobertura NIF igual al propi NIF de la F1 i al segon intent el receptor pot ser el mateix o diferent. Si la cobertura és zero o el NIF històric no coincideix amb la seva F1, cal conciliació manual, no bypass.
+La cua `INCIDENT` no la reclama el cron ordinari (`QUEUED/RETRY`), i aquesta PR **no implementa** cap reexecució automàtica. Secretaria/Informàtica han de qualificar el destinatari fiscal correcte i decidir una via auditada: conciliació/subsanació autoritzada del mateix rebut, o devolució bancària si no es pot imputar fiscalment. No canviar `UUID_FACTURA`, NIF, sèries, hash o registres AEAT emesos manualment.
 
-## Recuperació del cobrament ja autoritzat
+Diagnòstic auxiliar sense escriptures: `sif/database/diagnostics/2026_11_16_uc014_second_fraction_incident_readonly.sql`.
 
-La segona ordre 837771993415 és un cobrament bancari aprovat amb prova signada. NO iniciar un nou checkout, NO cobrar un altre cop, NO suprimir ni editar intents, notificacions, factures, cobertura ni moviments.
+## GO / NO-GO
 
-- Verificar fiscalment el destinatari real de la segona fracció i els SELECT de diagnòstic.
-- Executar proves PHP, MySQL8, replays idempotents, factures completes/parcials i receptors igual/diferent; després, publicar a PAY-DEV els serveis SIF revisats. Fusionar una PR no actualitza Comvive via FTP.
-- INCIDENT és terminal per al cron ordinari. Ni el cron ni process-redsys-callback-queue.php reclamen INCIDENT. Cal una recuperació explícitament autoritzada i auditada del MATEIX DS_ORDER, sense manipular redsys_callback_queue a cegues. No està implementada per aquesta PR.
-- Després d'una recuperació validada, comprovar únic CHARGE, factures i payment_allocation, enrollment_fund_movement, redsys_callback_queue.PROCESSED i projecció WEB. La F1 original A2026/2942 es preserva immutable.
-- Revisar separat qualsevol incidència AEAT de la primera F1. No corregir NIF d'una factura segellada amb un UPDATE de phpMyAdmin.
+- DOCUMENTAT: decisió, registre i aquest runbook.
+- IMPLEMENTAT: només en branca DRAFT; no a main.
+- PROVAT: suites versionades, execució completa sobre PHP/MySQL8/HTTP pendent.
+- VERIFICAT EN HOST/FTP: NO. No declarar res recuperat ni un nou cobrament.
+- PRE/PROD: NO-GO fins a validació fiscal i tècnica.
 
-Estat: DOCUMENTAT i IMPLEMENTAT en branca; **11/11 casos PHP natius PASS en fixture aïllada** (vegeu evidència UC-014, catàleg països amb stub ES/FR/DE); sense verificació MySQL8/Comvive ni FTP. NO-GO PRE/PROD.
+La comprovació de continuïtat del destinatari és una política de contracte de PrisMa prudent, no una prohibició explícita per a tot fraccionament de VERI*FACTU.
