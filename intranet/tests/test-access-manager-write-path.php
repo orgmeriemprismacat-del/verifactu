@@ -27,7 +27,7 @@ $checks = [
         && !str_contains($page, 'ORDER BY USUARI LIMIT 200'),
     'OWNER SUPERADMIN AND ACL' => str_contains($page, 'IntranetAccessManagerPolicy::isOwner($actor)')
         && str_contains($page, 'IntranetAccessManagerPolicy::allowed(')
-        && str_contains($page, 'LegacyInvoiceReadAuthorization::assertCanView('),
+        && str_contains($page, 'IntranetAccessManagerPolicy::hasProtectedRead($aclView, $superadminRoleId)'),
     'POST CSRF' => str_contains($page, 'hash_equals($csrf, $token)'),
     'ATOMIC UPDATES AND AUDIT' => str_contains($page, '$db->begin_transaction();')
         && str_contains($page, 'INSERT INTO access_manager_audit')
