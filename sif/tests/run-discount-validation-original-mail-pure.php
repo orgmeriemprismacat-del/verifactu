@@ -85,6 +85,23 @@ foreach (['AFFILIATE_DISCOUNT','ENTITY_FINANCING'] as $model) {
         check($m['subject']==='Inscripció al curs Curs de prova & educació','USOC original subject');
     }
 }
+// A long payment URL must be clickable in HTML and complete in text/plain,
+// including the original token, without being visible as the HTML link label.
+$longPaymentUrl = 'https://pay-dev.prisma.cat/pagament/usoc2.' . str_repeat('Ab7_9Z-', 45);
+$longMail = Composer::compose(
+    enrollment(['discount_type'=>4,'discount_status'=>1]),
+    event(['channel'=>'USOC','original_discount_type'=>4,'payment_url'=>$longPaymentUrl])
+);
+check(str_contains($longMail['html'], 'Pagar amb targeta</a>'), 'Payment button has concise accessible label');
+check(str_contains($longMail['html'], 'href=\'' . $longPaymentUrl . '\''), 'Full unchanged token remains in CTA href');
+check(!str_contains($longMail['html'], '>' . $longPaymentUrl . '</a>'), 'Long token not visible as link text');
+check(str_contains($longMail['text'], 'Enllaç de pagament amb targeta: ' . $longPaymentUrl),
+    'Full token appears in multipart text/plain');
+check(str_contains($longMail['html'], 'ES30 2100 4279 21 2200080678')
+    && str_contains($longMail['html'], 'ES04 0182 5117 00 0201534816'),
+    'USOC approved retains both bank transfer accounts');
+check(str_contains($longMail['html'], 'JASOM-NOV+'), 'USOC transfer concept remains unmodified');
+
 // Both decision orders: pending other validation cannot leak payment access.
 foreach (range(0,8) as $type) {
     foreach (['APPROVED','REJECTED'] as $decision) {
