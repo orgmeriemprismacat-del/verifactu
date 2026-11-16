@@ -66,7 +66,7 @@ La restauració de sessió de Chrome pot restaurar `sessionStorage`, fins i tot 
 - El sistema **no esborra automàticament requestIds incerts per antiguitat**. Una caducitat de memòria que n'eliminés el contingut sense conciliació podria provocar una segona operació amb un identificador nou. Per automatitzar la purga real cal un comprovador autoritzat de l'estat/journal SIF i una política de retenció aprovada.
 - Aquesta caducitat és una política d'interfície, no una autoritat de negoci ni un límit de retenció fiscal. El rellotge del navegador no és prova d'estat del SIF.
 
-**Proves sintètiques afegides (pendents d'execució DOM completa):** 409 sense error general, reobertura/restauració de Chrome, un sol `detail` fins a reconsulta explícita, conservació de `requestId`, expiració a 25 hores, desactivació d'`ENVIA/REPRÈN`, reconsulta i renovació de TTL amb el mateix ID, descartar confirmat, cap invocació de decisions ni avisos en aquestes comprovacions. Inspecció aïllada V8 de persistència i caducitat executada amb 17 assercions PASS sobre funcions reals extretes del JS; **no** és jsdom/browser ni MySQL HTTP real.
+**Proves sintètiques afegides (pendents d'execució DOM completa):** 409 sense error general, reobertura/restauració de Chrome, un sol `detail` fins a reconsulta explícita, conservació de `requestId`, expiració a 25 hores, desactivació d'`ENVIA/REPRÈN`, reconsulta i renovació de TTL amb el mateix ID, descartar confirmat, cap invocació de decisions ni avisos en aquestes comprovacions. Inspecció aïllada V8 de persistència i caducitat executada amb 19 assercions PASS sobre funcions reals extretes del JS; **no** és jsdom/browser ni MySQL HTTP real.
 
 ## Límits i verificació
 
