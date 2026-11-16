@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 /**
  * UC-020b public request selection boundary. No entitlement and no pricing.
- * A sensitive provisional application cannot silently combine discounts,
- * partial payment, credit, gift or another category. Any unapproved variant
- * is rejected before taking UC-107 academic mutex or touching WEB database.
+ * A provisional documentary request may record a future installment plan
+ * but never start a partial payment. It cannot silently combine discounts,
+ * credit, gift or another category. Any unapproved variant is rejected
+ * before taking the UC-107 academic mutex or touching the WEB database.
  */
 final class UC020bPendingSelectionGuard
 {
