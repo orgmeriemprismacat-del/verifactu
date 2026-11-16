@@ -89,7 +89,8 @@ namespace Prisma\Sif\Service {
         }
     }
     final class NotificationOutboxDeliveryService { public function __construct($uuid) {} }
-    if (getenv('AEAT_FAKE_NOTIFIER_MISSING') !== '1') {
+    if (getenv('AEAT_FAKE_NOTIFIER_MISSING') !== '1'
+        && getenv('AEAT_FAKE_NOTIFIER_LOAD_ERROR') === '') {
     final class AeatIncidentMailNotifier {
         public function __construct($db, $outbox, $delivery, $transport, $env) {
             if (getenv('AEAT_FAKE_NOTIFIER_CONSTRUCTOR_FAILURE') === '1') {
@@ -106,6 +107,19 @@ namespace Prisma\Sif\Service {
             return ['ok'=>true, 'results'=>[['status'=>$real?'SENT':'SIMULATED_READY']]];
         }
     }
+    }
+    if (getenv('AEAT_FAKE_NOTIFIER_LOAD_ERROR') !== '') {
+        // Simulate a real autoloader failing *inside* class_exists().
+        \spl_autoload_register(static function (string $requested): void {
+            if ($requested !== AeatIncidentMailNotifier::class) {
+                return;
+            }
+            $kind = getenv('AEAT_FAKE_NOTIFIER_LOAD_ERROR');
+            if ($kind === 'PARSE') throw new \ParseError('secret parser fixture details');
+            if ($kind === 'TYPE') throw new \TypeError('secret type fixture details');
+            if ($kind === 'LINK') throw new \Error('secret link fixture details');
+            throw new \RuntimeException('secret autoload fixture details');
+        });
     }
 }
 PHP
@@ -124,6 +138,7 @@ PHP
             'AEAT_FAKE_SMTP_CONSTRUCTOR_FAILURE' => '',
             'AEAT_FAKE_NOTIFIER_MISSING' => '',
             'AEAT_FAKE_NOTIFIER_CONSTRUCTOR_FAILURE' => '',
+            'AEAT_FAKE_NOTIFIER_LOAD_ERROR' => '',
         ], $override);
         $process = proc_open([PHP_BINARY, $tmp . '/scripts/comvive-aeat-incident-mail.php', ...$args],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $tmp, $env);
@@ -182,6 +197,23 @@ PHP
         && ($missingReport['status'] ?? null) === 'BLOCKED'
         && ($missingReport['error_code'] ?? null) === 'AEAT_INCIDENT_MAIL_INCIDENT_NOTIFIER_FILE_MISSING_FAILED',
         'missing notifier PHP is identified without SMTP or fiscal operations');
+
+    foreach ([
+        ['PARSE', 'INCIDENT_NOTIFIER_PARSE_FAILED'],
+        ['TYPE', 'INCIDENT_NOTIFIER_TYPE_FAILED'],
+        ['LINK', 'INCIDENT_NOTIFIER_LINK_FAILED'],
+        ['UNCLASSIFIED', 'INCIDENT_NOTIFIER_AUTOLOAD_EXCEPTION_FAILED'],
+    ] as [$fakeError, $reasonSuffix]) {
+        [$exit, $result, $error] = $run(['AEAT_FAKE_NOTIFIER_LOAD_ERROR' => $fakeError]);
+        $report = $readReport();
+        $json = json_encode($report, JSON_THROW_ON_ERROR);
+        $check($exit === 1 && $result === null
+            && ($report['status'] ?? null) === 'BLOCKED'
+            && ($report['error_code'] ?? null) === 'AEAT_INCIDENT_MAIL_' . $reasonSuffix
+            && !str_contains($json, 'secret ')
+            && !str_contains($json, 'qa@example.test'),
+            'notifier autoload failure has safe type-only reason: ' . $fakeError);
+    }
 
     [$exit, $result, $error] = $run(['AEAT_FAKE_NOTIFIER_CONSTRUCTOR_FAILURE' => '1']);
     $constructorReport = $readReport();
