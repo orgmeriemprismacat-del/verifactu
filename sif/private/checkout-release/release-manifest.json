@@ -91,7 +91,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_confirmacio_pagament_grup_automatic.php",
-      "sha256": "4a019f3574eeb1e25aab539d11dea3ebdaa73a980ad4ae745de4b16ca76c10ed"
+      "sha256": "ab535bee20c4e5cfa1fb56337ec0e1d57eac7eee4ad09e56c67aa2fc907fc906"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_automatic.php",
@@ -99,7 +99,7 @@
     },
     {
       "path": "ajax/mostrar_pagina_pagament_grup_automatic.php",
-      "sha256": "4d4b36ad20eda6ad230f84fbc23401055cc3f668577e84625ed281140f565acc"
+      "sha256": "42fbe3259f4b32ae97c3232ef80944ece99cc0f42c70e8871669fa49839957f8"
     },
     {
       "path": "ajax/mostrar_pagina_pagament_regal_automatic.php",
