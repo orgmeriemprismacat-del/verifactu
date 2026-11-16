@@ -79,3 +79,86 @@ Aquest abast NO inclou els avisos històrics interns de Gestió/Suport/Secretari
 ## Proves
 
 S'ha afegit sif/tests/run-uc058-comvive-receipt-mail-scope-no-db.php (perímetre SMTP i estats OFF, sense BD real). Encara s'ha de validar l'enviament real a la bústia QA a Comvive. El codi GitHub no desplega ni crea cap cron ni modifica la BD.
+
+## Reparació 16/11/2026 — correus PACK/GRUP originals, també UC-088 per receptor fiscal
+
+El cobrament de prova `982986993600` va deixar una notificació
+`RECIPIENT_SCOPED_RECEIPT_CONFIRMED` amb `CREATED_AT=16:05:01`,
+`SENT_AT=16:12:01`. No era la plantilla `PACK_RECEIPT_CONFIRMED`:
+`RecipientScopedReceiptMailComposer` enviava «Confirmació del rebut»,
+sense la confirmació antiga de matrícula. Els JSON de Comvive revisats a
+15:08Z i 15:28Z deien `selected=0/processed=0`, que no certifica cap
+enviament ni prova que no hi hagués una fila ajornada per document.
+
+**S'han separat els rols del codi original WEB:**
+
+- **Receptor fiscal confirmat:** conserva `RECIPIENT_SCOPED_RECEIPT_CONFIRMED` i les
+  comprovacions de receptor/factura/PDF; ara rep la presentació original
+  PACK/GRUP (títol, comanda, data i hora Redsys signades, concepte amb document
+  declarat, cursos i dates disponibles, indicacions de campus, saldo només si
+  el snapshot permet càlcul exacte i firma completa).
+- **Gestió:** correu administratiu propi amb remitent/reply de perfil SMTP
+  autoritzat i destinatari original `gestio@prisma.cat`, amb el resum TPV.
+- **Resguard:** manté la còpia BCC de la mateixa confirmació i mateix PDF,
+  amb l'autorització `SIF_POSTPAYMENT_RESGUARD_NONPROD_ENABLED` per no
+  filtrar dades reals des de DEV. NO generar un segon cobrament ni un
+  segon correu fiscal competidor.
+- **Secretaria:** `secretaria@prisma.cat` només si un estat `M` anterior i
+  un saldo completament liquidat es poden acreditar amb el snapshot congelat,
+  la quantitat confirmada i imports exactes. En casos no demostrables,
+  no fabricar un avís de morositat resolta.
+- **Contacte original separat:** quan la compra UC-088 té un receptor fiscal
+  diferent, es pot enviar un rebut sense factures de tercers a la persona
+  matriculada (PACK amb correu únic de tots els cursos) o responsable GRUP,
+  sempre que el contacte estigui congelat en l'intent i sigui inequívoc.
+
+### Activació i recuperació
+
+La nova font és `ConfirmedPaymentExtraMail` i les seves tres plantilles són
+`TPV_PAYMENT_GESTIO_CONFIRMED`, `TPV_DEBT_SECRETARIA_CONFIRMED` i
+`TPV_ORIGINAL_CONTACT_CONFIRMED`. **No cal cap cron nou:** entren al mateix
+`comvive-postpayment-receipt-mail.php` en un batch limitat, amb SMTP de
+`WEB_DEV.params.autentificacioPagament`.
+
+La creació d'aquests rols és **OFF per defecte**:
+
+    SIF_POSTPAYMENT_POSITIVE_EXTRA_NOTICES_ENABLED="0"
+
+Després de revisar els missatges sintètics en QA, posar `"1"` únicament
+en el runtime de l'entorn aprovat. Les files es creen dins el mateix
+COMMIT fiscal **només en la primera liquidació** (`idempotency_reused=false`).
+Un replay d'un cobrament antic/SENT **no pot encolar una notificació
+retroactiva**. No modificar manualment l'outbox ni reenviar el DS_ORDER
+de prova. Les aprovacions futures a PRE/PROD requereixen la política
+operativa SMTP d'aquell entorn: DEV continua redirigit exclusivament a QA.
+
+El worker torna a comprovar PDF pendent **cada minut**, no cada cinc.
+El log privat `private/logs/postpayment-receipt-mail-last.json` conserva
+`selected`, `processed`, `pending`, `deferred`, `inflight` i
+`failed_existing` (comptadors, sense destinataris ni PII).
+`BATCH_DEFERRED` amb `processed=0` indica correus pendents ajornats;
+`BATCH_REVIEW` assenyala `SENDING` ambigu, `FAILED` o error.
+`SENT` només acredita ACK SMTP i estat SIF; mai recepció final.
+
+### Comprovació SQL només lectura
+
+```sql
+SELECT TEMPLATE_CODE, STATUS, COUNT(*) AS TOTAL,
+       MIN(CREATED_AT) AS PRIMERA_CREACIO,
+       MAX(SENT_AT) AS DARRER_SMTP_ACK
+FROM notification_outbox
+WHERE TEMPLATE_CODE IN (
+  'PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED',
+  'GROUP_RECEIPT_CONFIRMED', 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
+  'TPV_PAYMENT_GESTIO_CONFIRMED', 'TPV_DEBT_SECRETARIA_CONFIRMED',
+  'TPV_ORIGINAL_CONTACT_CONFIRMED'
+)
+GROUP BY TEMPLATE_CODE, STATUS
+ORDER BY TEMPLATE_CODE, STATUS;
+```
+
+Prova offline: `php sif/tests/run-uc058-positive-pack-group-original-mail-no-db.php`
+i `php sif/tests/run-uc058-comvive-receipt-mail-scope-no-db.php`.
+Aquesta revisió és de codi; sense executar Comvive/SMTP, PHP real, MySQL8,
+Redsys TEST o comprovar-ne el desplegament per FTP no es pot afirmar
+l'enviament real dels nous rols.
