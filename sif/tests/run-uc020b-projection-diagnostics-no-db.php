@@ -34,6 +34,7 @@ foreach([
     ['Current Intranet discount section permission denied.',403,'INTRA_APARTATS_PERMISSION_DENIED'],
     ['UC020b case is not a resolved documentary enrollment.',403,'CASE_NOT_RESOLVED_OR_NOT_INSCRIPCIO'],
     ['UC020b case is not a trusted pending documentary origin.',403,'CASE_ORIGIN_REJECTED'],
+    ['UC020b authenticated roles invalid.',403,'SIGNED_ROLES_INVALID'],
     ['UC020b projection actor role is not permitted.',403,'PROJECTION_ROLE_DENIED'],
     ['UC020b projection business request belongs to another case or does not exist.',403,'REQUEST_ID_BINDING_DENIED'],
     ['UC020b staff projection section permission denied.',403,'PROJECTION_ACTION_ACL_DENIED'],
