@@ -101,10 +101,10 @@ final class RecipientScopedCheckoutEndpoint
      * or to the browser. Unknown messages have a stable opaque fingerprint.
      * An outstanding bank order is a genuine blocker, not an unpaid balance.
      */
-    public static function diagnosticReason(\\Throwable $error): string
+    public static function diagnosticReason(\Throwable $error): string
     {
         if (!$error instanceof SifException) {
-            return 'UNEXPECTED_' . strtoupper((new \\ReflectionClass($error))->getShortName());
+            return 'UNEXPECTED_' . strtoupper((new \ReflectionClass($error))->getShortName());
         }
         return [
             'Recipient-scoped checkout is not enabled in this environment' => 'FEATURE_DISABLED',
