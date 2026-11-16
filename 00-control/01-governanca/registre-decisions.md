@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01 — Recuperació acotada del tancament repetit al GET GRUP/PACK
+
+**ACORDADA PER OBJECTIU (reparar el 1501 real de GRUP/PACK):** després del fix #1813 i dels diagnòstics #1834, PAY-DEV continua retornant HTTP 503 amb `reason=MYSQLI_STMT_ALREADY_CLOSED stage=ENROLLMENT_SCOPE callsite=OTHER` (16/11/2026 11:19). Es permet **exclusivament** dins del GET autenticat de consulta GRUP/PACK una compatibilitat temporal i delimitada amb `try/finally` per al `closeStmt()` d'una sentència que ja està tancada. Continua **DESCARTAT** silenciar globalment excepcions MySQL o modificar els pagaments. Es registra el caller permès una vegada per GET; altres errors i tota la resta de rutes es mantenen fail-closed. [Decisió i comprovacions](DEC-PAY-GRUP-READONLY-CLOSE-RECOVERY-2026-11-16-01.md). Codi candidat en branca, PHP/Node natius, MySQL/HTTP de PAY-DEV i FTP encara pendents.
+
+---
+
 ## 2026-11-16 · DEC-UC020B-HMAC-ROLS-NUMERICS-MAIN-2026-11-16-01 — Integració de la correcció dels rols HMAC numèrics
 
 **ACORDADA expressament per la responsable («integra amb el main»):** fusionar la PR #1827, que corregeix el 403 `SIGNED_ROLES_INVALID` de `bind-approved-amount` preservant `'1'`, `'2'` i `'78'` com a valors string després de normalitzar els rols autenticats. El codi actual retornava enters per l'ús de `array_keys()` en claus numèriques. No es concedeixen rols nous, no es canvia `apartats`, HMAC, grants ni control comercial; la signatura i el payload continuen equivalents. **Integració a `main` autoritzada; sense autorització de FTP, activació, revalidació de matrícula ni PRE/PROD.** El 409 de `manageSensitiveDiscountEvidence.php` es diagnostica per separat. [Diagnòstic i proves pendents](../../documentacio/07-operacio-i-desplegaments/INTRA-PAY-UC020B-HMAC-ROLS-NUMERICS-2026-11-16.md). Estat: documentat, implementat en branca; verificació real de DEV i desplegament pendents.
