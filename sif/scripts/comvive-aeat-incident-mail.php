@@ -25,14 +25,22 @@ if ($args !== [] && $args !== ['--dry-run']) {
 }
 $dryRun = $args === ['--dry-run'];
 $phase = 'BOOTSTRAP';
+$root = dirname(__DIR__);
+$recorder = null;
+$armed = false;
+$role = 'AEAT_INCIDENT_MAIL';
 
 try {
-    require dirname(__DIR__) . '/src/autoload.php';
+    // Journal setup precedes config and any potential SMTP side effects.
+    require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
+    $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
+    require $root . '/src/autoload.php';
     $config = require dirname(__DIR__) . '/config/sif.php';
 
     $environment = (string) ($config['env'] ?? '');
     if (!$dryRun) {
         if (getenv('SIF_AEAT_INCIDENT_MAIL_ENABLED') !== '1') {
+            $recorder::blocked($root, $role, 'AEAT_INCIDENT_MAIL_DISABLED');
             echo json_encode(['ok' => true, 'status' => 'DISABLED'], JSON_THROW_ON_ERROR), PHP_EOL;
             exit(0);
         }
@@ -103,6 +111,11 @@ try {
         $transport,
         $environment
     );
+    // Without durable reporting, do not initiate a mail delivery.
+    if (!$recorder::arm($root, $role)) {
+        throw new \RuntimeException('AEAT_INCIDENT_MAIL_REPORT_UNAVAILABLE');
+    }
+    $armed = true;
     $phase = 'NOTIFICATION_PROCESS';
     $plan = $worker->planBatch(25, $dryRun);
     $closures = $plan['ok'] ? $worker->planResolvedBatch(25, $dryRun)
@@ -125,7 +138,15 @@ try {
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(($plan['ok'] && $closures['ok'] && $send['ok']) ? 0 : 1);
 } catch (\Throwable) {
-    // Stable phase only; never expose SMTP, SQL, source or recipient details.
+    // Codes only: never expose raw exceptions, SMTP content, NIF or payloads.
+    $reason = 'AEAT_INCIDENT_MAIL_' . $phase . '_FAILED';
+    if ($recorder !== null && !$armed) {
+        $recorder::blocked($root, $role, $reason);
+    } elseif ($armed) {
+        // Shutdown journal captures this bounded machine result.
+        echo json_encode(['ok' => false, 'status' => 'ERROR', 'reason' => $reason],
+            JSON_UNESCAPED_SLASHES), PHP_EOL;
+    }
     fwrite(STDERR, "AEAT_INCIDENT_MAIL_WORKER_BLOCKED_CHECK_PRIVATE_EVIDENCE phase=" . $phase . PHP_EOL);
     exit(1);
 }
