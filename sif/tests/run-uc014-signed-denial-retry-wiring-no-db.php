@@ -76,7 +76,7 @@ $check(str_contains($src['bank'],'CourseLegacyNoticePolicy::isVerifiedFinalUnpai
 $check(str_contains($src['bank'],'redsys_signed_callback_evidence')
     && str_contains($src['bank'],'PAYLOAD_HASH')
     && str_contains($src['bank'],'SIGNATURE_VALID')
-    && str_contains($src['bank'],'CourseLegacyNoticePolicy::isFinalPaymentDenialCode')
+    && str_contains($src['bank'],'CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry')
     && str_contains($src['bank'],"'CAPTURED'"),
     'only final signature and sole captured bank envelope can authorize retirement');
 $check(str_contains($src['bank'],'payment_transaction')
