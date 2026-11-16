@@ -51,7 +51,7 @@ $tokenField = $sourceType === 'PACK' ? 'pack_checkout_token' : 'group_checkout_t
 $formPath = $sourceType === 'PACK' ? '/confirmarFacturacioPack/' : '/confirmarFacturacioGrup/';
 $label = $sourceType === 'PACK' ? 'pack' : 'grup';
 $errorMessage = null; $confirmed = false; $selectedIds = [];
-$noBalance = false; $terminalError = false; $fiscalChoice = null;
+$noBalance = false; $terminalError = false; $fiscalChoice = null; $resumingBankAttempt = false;
 $billing = array_fill_keys(['name','nif','address','cp','city','province','email'], '');
 $billing['country'] = 'ES'; $billing['id_type'] = 'NIF';
 $payer = ['name' => '', 'document' => ''];
@@ -123,7 +123,8 @@ try {
         $payer = $request['billing_confirmation']['payer'];
         $selectedIds = $request['selected_inscription_ids'];
         $amount = $request['requested_amount']; $confirmed = true;
-        $errorMessage = 'Aquestes dades corresponen al rebut que ja havies preparat. Continua per reprendre’l o consultar-ne l’estat; no es crearà un segon pagament.';
+        $resumingBankAttempt = !empty($resume['attempted']);
+        $errorMessage = 'Ja hi ha un intent de pagament iniciat amb aquestes dades fiscals. No es poden canviar mentre aquest intent està pendent de conciliació. Reprèn-lo o consulta’n l’estat; no es crearà un segon cobrament.';
     } else {
     $scope = $client->scope($sourceType, $idpag);
     if (RedsysExactMoney::cents($scope['pending_before']) <= 0) {
@@ -452,7 +453,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         <div class="billing-actions">
           <button class="boto-blau billing-icon-button" type="submit">
             <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-            Continuar al pagament amb targeta
+            <?= $resumingBankAttempt ? 'Reprendre o consultar el pagament anterior' : 'Continuar al pagament amb targeta' ?>
           </button>
         </div>
       </form>
