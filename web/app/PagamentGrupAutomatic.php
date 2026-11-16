@@ -113,7 +113,7 @@ class PagamentGrupAutomatic {
 
       $cnsInscripcionsPack = "SELECT ANY, MES, CURS
       FROM inscripcions AS i WHERE IDPAG = ? AND TIPUS_INSC = 'P' AND
-      (`INSC CURS` = '0' OR `INSC CURS` = '1' OR `INSC CURS`='M')";
+      (`INSC CURS` = '0' OR `INSC CURS` = '1' OR `INSC CURS`='M') ORDER BY i.ID ASC LIMIT 2001";
 
       $cnsInfoPack = "SELECT TITOL FROM info_pack WHERE ID_PACK = ?";
 
@@ -122,7 +122,7 @@ class PagamentGrupAutomatic {
       i.TITOL,
       (SELECT a.URL FROM amigable AS a WHERE a.ID=i.ID_AMIGABLE LIMIT 1) AS course_url
    		FROM curs AS c INNER JOIN informacio AS i ON c.CURS = i.CODI_CURS
-   		WHERE ANY = ? AND MES = ? AND CURS = ? AND c.PUBLIC=1 AND c.CURS!='PROVA'
+   		WHERE c.ANY = ? AND c.MES = ? AND c.CURS = ? AND c.PUBLIC=1 AND c.CURS!='PROVA'
    		AND c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND i.ESTAT = 1
    		AND c.CURS NOT LIKE '%JOR%' ORDER BY c.DATAI, i.ID LIMIT 2";
 
@@ -317,7 +317,10 @@ class PagamentGrupAutomatic {
             // With LIMIT 2 this is bounded, and free_result allows reuse for
             // the next PACK member on the same prepared statement.
             if ($stmtInfoCurs->num_rows !== 1) {
-               throw new RuntimeException('PACK_VIEW_EDITION_CARDINALITY_INVALID');
+               if ($stmtInfoCurs->num_rows === 0) {
+                  throw new RuntimeException('PACK_VIEW_EDITION_NOT_FOUND');
+               }
+               throw new RuntimeException('PACK_VIEW_EDITION_AMBIGUOUS');
             }
             if (!$stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
                     $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd, $titolEd, $courseUrl)
