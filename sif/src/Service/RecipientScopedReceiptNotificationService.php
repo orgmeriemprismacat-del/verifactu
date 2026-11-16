@@ -53,7 +53,7 @@ final class RecipientScopedReceiptNotificationService
         // Restore the original WEB buyer / Gestió / conditional Secretaria
         // notices only on a NEW committed receipt. Each uses its own outbox
         // identity; the fiscal notification and PDF owner never change.
-        (new ConfirmedPaymentExtraMail())->enqueue(
+        (new ConfirmedPaymentExtraMail())->enqueueSafely(
             $db, (string) $scope['source_type'], $dsOrder, $snapshot, $settled, true
         );
         return $fiscalNotice;
