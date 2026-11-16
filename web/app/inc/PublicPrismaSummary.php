@@ -451,7 +451,13 @@ final class PublicPrismaSummary
             $stmt->store_result();
             if ($stmt->num_rows !== 1) return '';
             $stmt->bind_result($path);
-            return $stmt->fetch() ? self::localImage((string) $path) : '';
+            if (!$stmt->fetch()) return '';
+            $image = self::localImage((string) $path);
+            // Mirrors Video::__resoldreCaratula(): the referenced cover
+            // must actually exist on this WEB environment, otherwise the
+            // large course image remains the already selected fallback.
+            return $image !== '' && is_file(PrismaWebLayout::path(ltrim($image, '/')))
+                ? $image : '';
         } catch (Throwable $error) {
             // The CARATULA column may be absent until the optional migration.
             return '';
@@ -648,10 +654,13 @@ final class PublicPrismaSummary
     private static function criticalLayoutCss(): string
     {
         return <<<'CSS'
-.prisma-summary-modal .modal-dialog{max-width:750px}
-.prisma-summary-modal .modal-content{max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:hidden}
-.prisma-summary-modal .modal-body{padding:0;overflow-y:auto;overscroll-behavior:contain}
-.prisma-summary-modal .modal-close{top:.4rem;right:.45rem;z-index:90;width:36px;height:36px;border:0;cursor:pointer}
+/* Scoped backup for the historical PrisMa modal, carried in the AJAX response.
+   A partial FTP release or an old cached stylesheet must not turn the
+   course/pack/CDD/profile/tastet preview into a different-looking card. */
+.prisma-summary-modal .modal-dialog{max-width:750px;width:calc(100% - 2rem)}
+.prisma-summary-modal .modal-content{background:var(--bg-white,#fff);max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:hidden}
+.prisma-summary-modal .modal-body{display:flex;flex-direction:column;padding:0;overflow-y:auto;overscroll-behavior:contain}
+.prisma-summary-modal .modal-close{top:.4rem;right:.45rem;z-index:90;width:36px;height:36px;border:0;cursor:pointer;background:var(--bg-button-close-modal,#212121);color:var(--text-button-close-modal,#f1f6ff);font-size:1.67rem;line-height:1}
 .prisma-summary-modal .summary-media{position:relative;width:100%;overflow:hidden}
 .prisma-summary-modal .summary-media.has-video{height:0;padding-top:32px;padding-bottom:52%;background:var(--bg-body-destacat-color,#eee)}
 .prisma-summary-modal .summary-media.has-video .summary-poster{position:absolute;top:0;left:0;display:block;width:100%;height:100%;object-fit:contain}
@@ -660,17 +669,23 @@ final class PublicPrismaSummary
 .prisma-summary-modal .summary-video{position:absolute;inset:0;width:100%;height:100%;border:0}
 .prisma-summary-modal .summary-content{display:flex;flex-wrap:wrap}
 .prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{min-width:0}
-.prisma-summary-modal .summary-description{margin:10px 8px 10px 3px;text-align:justify;line-height:1.55;overflow-wrap:break-word}
+.prisma-summary-modal .summary-primary{padding-left:10px;padding-right:5px}
+.prisma-summary-modal .modal-titol-curs{font-size:1.2rem;line-height:27px;margin:10px 0 0 3px;color:var(--text-dark-gray,#505050)}
+.prisma-summary-modal .summary-description{margin:10px 8px 10px 3px;text-align:justify;line-height:1.55;overflow-wrap:break-word;color:var(--text-gray,#6a6a6a)}
 .prisma-summary-modal .summary-description p{margin:0 0 .65rem}
+.prisma-summary-modal .summary-aside{border-left:1px solid var(--borders,#e1e1e1);padding:0 10px;margin:10px 0}
 .prisma-summary-modal .summary-facts{margin:0;padding:0 5px;list-style:none}
-.prisma-summary-modal .summary-facts li{display:flex;align-items:center;gap:.25rem;line-height:1.5;padding:5px 0;border-bottom:1px solid var(--border-bottom-gray-extra-light,#ddd)}
+.prisma-summary-modal .summary-facts li{display:flex;align-items:center;gap:.25rem;line-height:30px;padding:3px 0 5px;border-bottom:1px solid var(--border-bottom-gray-extra-light,#eee);color:var(--text-gray,#6a6a6a)}
 .prisma-summary-modal .summary-facts li:last-child{border:0}
+.prisma-summary-modal .summary-facts li i{margin-right:5px;color:var(--text-blue-link,#496baa)}
 .prisma-summary-modal .summary-fact-label{flex:1 1 auto;min-width:0}
-.prisma-summary-modal .summary-fact-value{max-width:58%;text-align:right;overflow-wrap:anywhere}
+.prisma-summary-modal .summary-fact-value{max-width:58%;text-align:right;overflow-wrap:anywhere;font-weight:500}
 .prisma-summary-modal .summary-included-courses ul{list-style:disc;padding-left:1.25rem}
 .prisma-summary-modal .modal-footer{padding:0}
-.prisma-summary-modal .summary-course-link{display:block;text-align:center;text-decoration:none}
-@media(max-width:767px){.prisma-summary-modal .modal-dialog{width:calc(100% - 1rem);max-width:none;margin:.5rem auto}.prisma-summary-modal .modal-content{max-height:calc(100vh - 1rem);max-height:calc(100dvh - 1rem)}.prisma-summary-modal .summary-media.has-video{padding-bottom:47%}.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{flex:0 0 100%;max-width:100%}.prisma-summary-modal .summary-aside{border-left:0!important;border-top:1px solid var(--borders,#ddd)}}
+.prisma-summary-modal .summary-course-link{display:block;width:100%;padding:8px;background:var(--bg-mes-info,#e8ecf5);color:var(--text-mes-info,#4668a7);text-align:center;text-decoration:none;font-size:1.13rem;line-height:1.5}
+.prisma-summary-modal .summary-course-link:hover,.prisma-summary-modal .summary-course-link:focus{color:var(--text-mes-info-hover,#40619e)}
+@media(min-width:768px){.prisma-summary-modal .summary-primary{flex:0 0 66.666667%;max-width:66.666667%}.prisma-summary-modal .summary-aside{flex:0 0 33.333333%;max-width:33.333333%}}
+@media(max-width:767px){.prisma-summary-modal .modal-dialog{width:calc(100% - 1rem);max-width:none;margin:.5rem auto}.prisma-summary-modal .modal-content{max-height:calc(100vh - 1rem);max-height:calc(100dvh - 1rem)}.prisma-summary-modal .summary-media.has-video{padding-bottom:47%}.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{flex:0 0 100%;max-width:100%}.prisma-summary-modal .summary-primary{padding:10px 12px}.prisma-summary-modal .summary-aside{border-left:0!important;border-top:1px solid var(--borders,#e1e1e1);margin:5px 0;padding:8px 12px}}
 CSS;
     }
 
@@ -695,6 +710,7 @@ CSS;
 
         $html = '<div class="veure-tastet prisma-summary-modal modal fade" id="veure_tastet_' .
             $id . '" data-summary-kind="' . $kind . '" data-summary-layout="original" ' .
+            'data-summary-build="20261116-parity" ' .
             'tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="summary-heading-' . $id . '">' .
             '<style data-prisma-summary-critical="1">' . self::criticalLayoutCss() . '</style>' .
             '<div class="modal-dialog modal-dialog-centered" role="document">' .

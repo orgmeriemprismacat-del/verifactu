@@ -51,6 +51,13 @@ summaryAssert(str_contains($html, 'data-prisma-summary-critical="1"'),
     'the shared summary carries resilient layout styles even without HTTP CSS');
 summaryAssert(str_contains($html, 'data-summary-layout="original"'),
     'the shared summary explicitly renders the original PrisMa layout');
+summaryAssert(str_contains($html, 'data-summary-build="20261116-parity"'),
+    'AJAX response has the expected visual deployment revision');
+summaryAssert(str_contains($html, 'var(--bg-button-close-modal,#212121)') &&
+    str_contains($html, 'var(--bg-mes-info,#e8ecf5)') &&
+    str_contains($html, 'flex:0 0 66.666667%') &&
+    str_contains($html, 'flex:0 0 33.333333%'),
+    'AJAX carries original close button, pale footer and 8/4 fallback CSS');
 summaryAssert(str_contains($html, 'video-responsive video-tastet'),
     'original video container is preserved');
 summaryAssert(str_contains($html, 'youtube-btn position-absolute summary-play'),
