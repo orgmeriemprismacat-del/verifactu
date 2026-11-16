@@ -383,8 +383,8 @@ class PagamentCursAutomatic {
       // Detect a mixed FTP deployment: new renderer with an old private template.
       // Do not change payment authorization or leak private paths to the browser.
       if (getenv('SIF_ENV') === 'development'
-         && !str_contains($msg, "data-prisma-payment-ui='uc014-20261116b'")) {
-         error_log('UC014_PAYMENT_UI_TEMPLATE_MISMATCH revision=uc014-20261116b');
+         && !str_contains($msg, "data-prisma-payment-ui='uc014-20261116c'")) {
+         error_log('UC014_PAYMENT_UI_TEMPLATE_MISMATCH revision=uc014-20261116c');
       }
       $names_template = array("[TITOL_PAGE]", "[TITOL]", "[DATAI_FATAF]", "[DURADA]",
          "[PAY]", "[PRICE_PAY]", "[FALTA_PAY]", "[VISTA_PAY]");
@@ -585,11 +585,23 @@ class PagamentCursAutomatic {
          'importPagare', 'import_erroni', 'import', 'importPagat');
          $formFracc = str_replace($names_template, $names_function, $input);
          if ($this->obtenirFraccionat()) {
-            $formFracc = "<section class='prisma-installment-amount'>"
-               . "<h4>Quantitat que vull pagar ara</h4>"
+            // Visible label, decimal keyboard and accessible help/error.
+            // Preserve the input id/name and the server-side amount gate.
+            $formFracc = str_replace("<label>", "<label for='importPagare'>", $formFracc);
+            $formFracc = str_replace(
+               "id='importPagare' name='importPagare'",
+               "id='importPagare' name='importPagare' inputmode='decimal' autocomplete='off' placeholder='0,00' aria-required='true' aria-describedby='prisma-installment-help import_erroni'",
+               $formFracc
+            );
+            $formFracc = str_replace(
+               "id='import_erroni'",
+               "id='import_erroni' role='alert' aria-live='polite'",
+               $formFracc
+            );
+            $formFracc = "<section class='prisma-installment-amount' aria-label='Pagament fraccionat'>"
                . $formFracc
-               . "<p>Pots escriure una quantitat o seleccionar un import ràpid.</p>"
-               . "<div class='prisma-installment-shortcuts' aria-label='Imports ràpids'></div></section>";
+               . "<p id='prisma-installment-help' class='prisma-installment-help'>Pots escriure una quantitat o seleccionar un import ràpid.</p>"
+               . "<div class='prisma-installment-shortcuts' role='group' aria-label='Imports ràpids'></div></section>";
          }
 
          // Client-side installment entry must be bounded by the remaining
@@ -669,6 +681,14 @@ class PagamentCursAutomatic {
       	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
             $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
       	$mostrar = str_replace($names_template, $names_function, $msg);
+         if ($this->obtenirFraccionat()) {
+            // Style only the CURS installment checkout; do not alter PACK/GRUP.
+            $mostrar = str_replace(
+               "<div class='form-dades'>",
+               "<div class='form-dades prisma-course-installment-checkout'>",
+               $mostrar
+            );
+         }
          if ($otpEnabled) {
             // The original CTA is an anchor. Render disabled semantics even
             // before JavaScript loads; server-side OTP remains authoritative.
