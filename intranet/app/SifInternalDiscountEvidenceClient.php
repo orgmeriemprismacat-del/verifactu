@@ -82,9 +82,23 @@ final class SifInternalDiscountEvidenceClient
             $status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
             // The upstream status is safe to log, unlike the response body or
             // transport headers. No untrusted content reaches the exception.
+            if($status===409){
+                // Only the fixed public 409 taxonomy is allowed to cross the
+                // signed PAY->INTRA boundary. Never forward arbitrary text.
+                $reason='UC116_DOCUMENT_CONFLICT';
+                if(strlen($response)<=1024){
+                    $failure=json_decode($response,true,8);
+                    if(is_array($failure) && ($failure['ok']??null)===false
+                        && in_array($failure['code']??null,[
+                            'UC116_CASE_RESOLVED','UC116_DOCUMENT_ABSENT',
+                            'UC116_DOCUMENT_INTEGRITY','UC116_DOCUMENT_CONFLICT',
+                        ],true)) $reason=$failure['code'];
+                }
+                throw new RuntimeException('UC116_UPSTREAM_CONFLICT_'.$reason,409);
+            }
             if($status!==200)
                 throw new RuntimeException('UC116_UPSTREAM_HTTP_'.$status,
-                    in_array($status,[401,403,409,422,503],true)?$status:503);
+                    in_array($status,[401,403,422,503],true)?$status:503);
             try {$decoded=json_decode($response,true,16,JSON_THROW_ON_ERROR);}
             catch(JsonException) {
                 $shape=self::invalidJsonShape($response, curl_getinfo($curl,CURLINFO_CONTENT_TYPE));
