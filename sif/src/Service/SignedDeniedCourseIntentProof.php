@@ -52,7 +52,7 @@ final class SignedDeniedCourseIntentProof
         $hash = $n['PAYLOAD_HASH'] ?? null;
         if (($n['STATUS'] ?? null) !== 'ERROR'
             || (int) ($n['SIGNATURE_VALID'] ?? 0) !== 1
-            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($code)
+            || !CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry($code)
             || !is_string($hash)
             || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
             || (string) ($n['CURRENCY_CODE'] ?? '') !== '978'
