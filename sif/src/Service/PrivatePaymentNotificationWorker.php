@@ -267,7 +267,7 @@ final class PrivatePaymentNotificationWorker
                 );
                 $nextAttempt = (new \DateTimeImmutable(
                     'now', new \DateTimeZone('Europe/Madrid')
-                ))->modify('+5 minutes')->format('Y-m-d H:i:s.u');
+                ))->modify('+1 minute')->format('Y-m-d H:i:s.u');
                 // A failed postpone is not a confirmed WAIT_DOCUMENT delay.
                 // Keep this outside the SMTP claim, and alert the operator.
                 if (!$postpone instanceof \PDOStatement
