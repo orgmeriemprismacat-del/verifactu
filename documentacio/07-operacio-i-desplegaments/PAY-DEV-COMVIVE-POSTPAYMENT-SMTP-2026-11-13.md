@@ -129,8 +129,9 @@ en el runtime de l'entorn aprovat. Les files es creen dins el mateix
 COMMIT fiscal **només en la primera liquidació** (`idempotency_reused=false`).
 Un replay d'un cobrament antic/SENT **no pot encolar una notificació
 retroactiva**. No modificar manualment l'outbox ni reenviar el DS_ORDER
-de prova. Les aprovacions futures a PRE/PROD requereixen la política
-operativa SMTP d'aquell entorn: DEV continua redirigit exclusivament a QA.
+de prova. **Aquest productor nou només està habilitat en SIF_ENV=development:** PRE/PROD
+no generen aquests tres tipus fins que se'n faci una integració i política
+SMTP específiques. DEV continua redirigit exclusivament a QA.
 
 El worker torna a comprovar PDF pendent **cada minut**, no cada cinc.
 El log privat `private/logs/postpayment-receipt-mail-last.json` conserva
