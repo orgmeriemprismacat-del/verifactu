@@ -136,15 +136,28 @@ try {
 
     <section class="manual-panel" data-step="4" hidden>
       <h3>Emissió i seguiment</h3>
-      <p class="manual-alert"><strong>Emissió encara no habilitada.</strong> El SIF ha d'acreditar primer la identitat econòmica, la transferència i que no existeix una altra factura per la mateixa cobertura. No és segur activar directament l'emissor fiscal genèric.</p>
+      <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>
       <div class="manual-final-grid">
-        <div><strong>Factura i PDF</strong><span>No generats</span></div>
-        <div><strong>Registre AEAT</strong><span>No encolat</span></div>
-        <div><strong>Correu de resguard</strong><span>No enviat</span></div>
+        <div><strong>Factura i PDF</strong><span id="manual-pdf-status">No generats</span></div>
+        <div><strong>Registre AEAT</strong><span id="manual-aeat-status">No encolat</span></div>
+        <div><strong>Correu de resguard</strong><span id="manual-resguard-status">No enviat</span></div>
       </div>
-      <p>Quan l'emissió del SIF sigui disponible, aquest apartat mostrarà el PDF fiscal immutable, el número, els estats AEAT/PDF i preguntarà si també cal enviar-lo al responsable o a gestio@prisma.cat. La còpia a resguard.gestio@formacio.prisma.cat continuarà essent obligatòria.</p>
-      <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
-      <p><a href="/alumnes/factura/">Consultar factures existents</a> · <a href="/alumnes/pagaments/">Passar pagaments</a></p>
+      <p>El SIF genera i custodia la factura fiscal. L’enviament opcional a la persona responsable o a gestio@prisma.cat és posterior, i el resguard és obligatori segons el circuit de notificacions. Els missatges de CURS, PACK i GRUP no es modifiquen.</p>
+      <div class="manual-review-confirmations">
+        <label class="manual-check"><input id="manual-bank-reviewed" type="checkbox"> He comprovat al banc en línia que la transferència indicada està rebuda per l’import i data declarats. És una comprovació humana, no una signatura del banc.</label>
+        <label class="manual-check"><input id="manual-confirm-sif" type="checkbox"> Confirmo el destinatari fiscal, la classificació i els imports de la previsualització validada pel SIF.</label>
+      </div>
+      <div class="manual-inline">
+        <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
+        <button type="button" id="manual-reconcile" class="manual-button manual-outline" hidden>Comprovar resultat de l’emissió</button>
+      </div>
+      <section id="manual-invoice-issued-result" class="manual-subsection" hidden aria-live="polite">
+        <h4>Factura emesa pel SIF</h4>
+        <p id="manual-issued-number"></p>
+        <p id="manual-issued-identity"></p>
+        <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
+      </section>
+      <p><a href="/alumnes/factura/">Consultar factures existents</a> · <a href="/alumnes/pagaments/">Passar pagaments</a> · <a href="/alumnes/genera-factura-abans-pagar/">Factura abans de pagar</a></p>
     </section>
 
     <div class="manual-actions">

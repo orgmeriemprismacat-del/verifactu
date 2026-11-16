@@ -16,12 +16,21 @@
   let entityCommand = null;
   let preview = null;
   let busy = false;
+  let issueCommand = null;
+  let sifPreview = null;
+  let issueDispatched = false;
 
   function field(name) { return form.elements.namedItem(name); }
   function value(name) { return String(field(name)?.value || '').trim(); }
   function alertMessage(text) {
     status.hidden = !text;
     status.textContent = text || '';
+  }
+  function newCommandId() {
+    if (!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function') {
+      throw new Error('No es pot generar una referència segura de comanda fiscal.');
+    }
+    return globalThis.crypto.randomUUID();
   }
   function node(tag, text, className) {
     const el = document.createElement(tag);
@@ -331,6 +340,7 @@
       try {
         const result=await callApi('PREVIEW',{draft:collectDraft()});
         preview=result.preview;
+        sifPreview=null;issueCommand=null;
         document.getElementById('manual-confirm-draft').checked=false;
         renderPreview(preview);
         showStep(3);
@@ -338,9 +348,102 @@
       finally {busy=false;next.disabled=false;}
       return;
     }
-    if(step === 3 && preview) showStep(4);
+    if(step === 3 && preview) {
+      if (!document.getElementById('manual-confirm-draft').checked) {
+        alertMessage('Cal revisar i confirmar la previsualització.');return;
+      }
+      showStep(4);
+      await loadSifPreview();
+    }
   });
   back.addEventListener('click',()=>{if(!busy) showStep(step-1);});
+
+  const issueButton=document.getElementById('manual-issue');
+  const reconcileButton=document.getElementById('manual-reconcile');
+  const availability=document.getElementById('manual-sif-availability');
+  const issuedResult=document.getElementById('manual-invoice-issued-result');
+  function issueReady(allowed) { issueButton.disabled=(!allowed || issueDispatched); }
+
+  async function loadSifPreview() {
+    issueReady(false);sifPreview=null;
+    if(!preview)return;
+    const kind=preview.operation.kind;
+    const mode=preview.receipt.mode;
+    if(kind!=='INDEPENDENT') {
+      availability.textContent='CURS, PACK i GRUP han de continuar pel seu circuit de cobrament i emissió SIF. No s’emetran com a factura independent.';
+      return;
+    }
+    if(mode!=='BANK_DECLARED') {
+      availability.textContent='Aquesta operació correspon a Factura abans de pagar o a Passar pagaments. No es pot generar un segon cobrament.';
+      return;
+    }
+    if(busy)return;
+    busy=true;
+    try {
+      if(!issueCommand)issueCommand=newCommandId();
+      const res=await callApi('PREVIEW_SIF',{command_id:issueCommand,draft:collectDraft()});
+      if(res.total!==preview.totals.total)throw new Error('El total local no coincideix amb el SIF.');
+      sifPreview=res;
+      availability.textContent=res.eligible_for_issue
+        ? 'El SIF ha validat aquesta proposta. Confirma la comprovació bancària i les dades fiscals abans d’emetre.'
+        : 'El SIF ha validat la proposta però l’emissió no està activada en aquest entorn.';
+      document.getElementById('manual-bank-reviewed').checked=false;
+      document.getElementById('manual-confirm-sif').checked=false;
+      issueReady(res.eligible_for_issue && !res.already_issued);
+      if(res.already_issued) {
+        reconcileButton.hidden=false;
+        availability.textContent='La comanda ja té factura emesa: consulta el seu resultat; no generis una altra.';
+      }
+    }catch(error){
+      availability.textContent='Previsualització SIF indisponible: no s’ha emès cap factura.';
+      alertMessage(error.message);
+    }finally{busy=false;}
+  }
+  function showIssued(res) {
+    issuedResult.hidden=false;
+    document.getElementById('manual-issued-number').textContent=
+      'Número de factura: '+String(res.num_visible||'—');
+    document.getElementById('manual-issued-identity').textContent=
+      'Identificador SIF: '+String(res.uuid_factura||'—');
+    document.getElementById('manual-pdf-status').textContent=
+      String(res.document_status||'Pendent del worker PDF');
+    document.getElementById('manual-aeat-status').textContent=
+      String(res.aeat_status||'Pendent de tramesa');
+    document.getElementById('manual-resguard-status').textContent=
+      'Encara no confirmat pel circuit de notificacions';
+    availability.textContent='Emissió registrada al SIF. No es tornarà a emetre.';
+    issueReady(false);
+  }
+  issueButton.addEventListener('click',async()=>{
+    if(busy||issueDispatched||!sifPreview||sifPreview.eligible_for_issue!==true)return;
+    if(!document.getElementById('manual-bank-reviewed').checked
+        || !document.getElementById('manual-confirm-sif').checked){
+      alertMessage('Confirma el banc i les dades fiscals abans d’emetre.');return;
+    }
+    issueDispatched=true;busy=true;issueReady(false);reconcileButton.hidden=false;
+    try {
+      const res=await callApi('ISSUE',{
+        command_id:issueCommand,draft:collectDraft(),
+        confirmed_fiscal_snapshot:true,bank_reviewed:true
+      });
+      if(res.status!=='SIF_MANUAL_INVOICE_ISSUED')throw new Error('Confirmació fiscal diferent de l’esperada.');
+      showIssued(res);alertMessage('');
+    }catch(error){
+      alertMessage('Resultat d’emissió incert. No repeteixis l’emissió: '
+        +'utilitza «Comprovar resultat». '+error.message);
+    }finally{busy=false;}
+  });
+  reconcileButton.addEventListener('click',async()=>{
+    if(busy||!issueCommand)return;
+    busy=true;
+    try{
+      const res=await callApi('ISSUE_STATUS',{command_id:issueCommand});
+      if(res.status==='ISSUED'){showIssued(res);alertMessage('');}
+      else alertMessage('No consta encara emissió confirmada. Mantén bloquejada la comanda fins a conciliar-la.');
+    }catch(error){alertMessage('No es pot consultar el resultat del SIF: '+error.message);}
+    finally{busy=false;}
+  });
+
   document.getElementById('manual-search-btn').addEventListener('click', searchEntity);
   document.getElementById('manual-search-term').addEventListener('keydown',e=>{
     if(e.key==='Enter') {e.preventDefault();searchEntity();}
@@ -353,6 +456,10 @@
   }
   document.getElementById('manual-add-line').addEventListener('click',addLine);
   form.addEventListener('submit',e=>e.preventDefault());
+  form.addEventListener('input',e=>{
+    if(step===4||issueDispatched||e.target.id==='manual-confirm-draft')return;
+    preview=null;sifPreview=null;issueCommand=null;
+  });
   addLine();
   showStep(1);
 })();
