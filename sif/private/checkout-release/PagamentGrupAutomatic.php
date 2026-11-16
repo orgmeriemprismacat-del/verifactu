@@ -344,6 +344,18 @@ class PagamentGrupAutomatic {
    }
 
    /**
+    * Browser-only PACK installment availability, matching PackPaymentGate.
+    * This does not authorize money: the gate and SIF repeat the checks.
+    */
+   private static function packFractionUiEnabled(): bool {
+      $env = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
+      return in_array($env, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)
+         && getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1'
+         && getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1'
+         && getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1';
+   }
+
+   /**
     * Validate read-only legacy group/pack totals in integer cents.
     * This is a display safety boundary, never fiscal coverage or permission
     * to allocate another CHARGE. The PAY/SIF intent checks remain mandatory.
@@ -596,7 +608,8 @@ class PagamentGrupAutomatic {
       $durada = '';
       $numeroCursosDiff = $this->tipusInsc === 'P' && is_array($this->edicions)
          ? max(1, count($this->edicions)) : 0;
-      $fracc = $this->obtenirFraccionat();
+      $fracc = $this->obtenirFraccionat()
+          && ($this->tipusInsc !== 'P' || self::packFractionUiEnabled());
 
       $mostrar .= "<h1 class='mb-4'>Pagament d'inscripci&oacute</h1>";
       $titolPage = "Pagament d'inscripci&oacute";
@@ -887,6 +900,8 @@ class PagamentGrupAutomatic {
       $preuPagat = $this->obtenirPreuPagat()->obtenirNumero();
 
       $faltaPagar = $aPagar - $preuPagat;
+      $editableFraction = $this->obtenirFraccionat()
+         && ($this->tipusInsc !== 'P' || self::packFractionUiEnabled());
 
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
@@ -927,7 +942,7 @@ class PagamentGrupAutomatic {
       $inputDni = $templates->getTemplate_Web_Formulari_Dni();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
       $names_function = array($this->tipusInsc === 'P'
-         ? 'NIF/NIE o document del pagador declarat' : 'DNI amb lletra',
+         ? 'NIF/NIE o document de la matrícula' : 'DNI amb lletra',
          'nif', 'dni_erroni');
       $formDni = str_replace($names_template, $names_function, $inputDni);
 
@@ -936,7 +951,7 @@ class PagamentGrupAutomatic {
       $names_function   = array("Quantitat que vull pagar ara",
       'importPagare', 'import_erroni', 'import', 'importPagat');
       $formFracc = str_replace($names_template, $names_function, $input);
-      if ($this->tipusInsc === 'P' && $this->obtenirFraccionat()) {
+      if ($this->tipusInsc === 'P' && $editableFraction) {
          $formFracc = str_replace("id='importPagare' name='importPagare'",
             "id='importPagare' name='importPagare' inputmode='decimal' aria-describedby='prisma-pack-amount-help import_erroni'",
             $formFracc);
@@ -950,7 +965,7 @@ class PagamentGrupAutomatic {
       // The installment variant also builds the full replacement array below.
       // Keep this local defined on BOTH form branches (display only).
       $valueInputPayFalta = $faltaPagar;
-      if ( $this->obtenirFraccionat() ) {
+      if ($editableFraction) {
          $valueInputPayOrig = $this->tipusInsc === 'P' ? $faltaPagar : $aPagar;
          $valueInputPayPayed = $preuPagat;
       }
@@ -974,7 +989,7 @@ class PagamentGrupAutomatic {
       $escapedEmail = htmlspecialchars((string) $this->obtenirCorreu()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       $textInputs .= "<input type='hidden' id='email' name='email' value='" . $escapedEmail . "'>";
 
-      $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $this->obtenirFraccionat() );
+      $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $editableFraction );
    	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
          "[URL_PAY]", "[FORM_NOM]", "[FORM_DNI]", "[INPUT_FRACC]", "[INPUTS_HIDDEN]");
    	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
@@ -984,9 +999,10 @@ class PagamentGrupAutomatic {
    	if ($this->tipusInsc === 'P') {
          $mostrar = str_replace("<div class='form-dades'>",
             "<div class='form-dades prisma-pack-card'>", $mostrar);
-         $payerNotice = "<p class='prisma-pack-payer-note'>Indica qui fa el pagament. "
-            . "Aquesta declaració no acredita la titularitat de la targeta "
-            . "ni substitueix les dades fiscals que confirmaràs al pas següent.</p>";
+         $payerNotice = "<p class='prisma-pack-payer-note'>Indica el nom de qui fa el pagament. "
+            . "Per verificar la matrícula, introdueix el document que figura a la inscripció, "
+            . "encara que el pagador sigui una altra persona. Al pas següent podràs revisar "
+            . "per separat el pagador declarat i les dades fiscals de la factura.</p>";
          $mostrar = str_replace($formNom, $payerNotice . $formNom, $mostrar);
       }
 

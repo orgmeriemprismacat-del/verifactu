@@ -44,7 +44,14 @@ check(pack.includes('Preu del pack') && pack.includes('[PREU_PAGAT]') &&
 check(group.includes('(100 - $packPercent)'),'server progress');
 check(group.includes('prisma-pack-card') && css.includes('.form-dades.prisma-pack-card'),'PACK-only form');
 check(js.includes('[10, 20, 40]') && js.includes('n < pending'),'bounded shortcuts');
-check(js.includes("$('#group_checkout_token, #pack_checkout_token').length"),'payer can differ from enrollee');
+check(js.includes("$('#group_checkout_token, #pack_checkout_token').length"),'browser keeps existing document validators');
+check(group.includes("NIF/NIE o document de la matrícula") &&
+  js.includes("Document de la matrícula") && js.includes("NIF/NIE de la matrícula"),
+  'PACK identity label matches the enrolled document gate');
+check(group.includes('packFractionUiEnabled()') &&
+  group.includes("getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1'") &&
+  group.includes("getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1'"),
+  'PACK UI does not offer unsupported installments');
 check(js.includes('Number.isFinite(pendent)'),'amount validation');
 check(group.includes('PackCheckoutToken::issue') &&
  group.includes("'/confirmarFacturacioPack/'"),'existing protected fiscal confirmation');
