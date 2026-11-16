@@ -7,7 +7,7 @@
       com a màxim una setmana després de la finalització del curs.</p>";
    }
    // La mateixa informació econòmica és útil amb pagament complet o fraccionat.
-   $textPreu .= "<section class='prisma-installment-summary' data-prisma-payment-ui='uc014-20261116b' aria-label='Estat del pagament'>
+   $textPreu .= "<section class='prisma-installment-summary' data-prisma-payment-ui='uc014-20261116c' aria-label='Estat del pagament'>
       <h3>Estat del pagament</h3>
       <div class='prisma-installment-figures'>
        <div><span>Preu del curs</span><strong>[PAY] €</strong></div>
