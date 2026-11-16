@@ -1,5 +1,8 @@
 # PAY-DEV · Runbook d'activació i recuperació de l'accés OTP (UC-1764)
 
+> **ESTAT REVALIDAT 16/11/2026:** la PR funcional #1768 i les correccions #1777, #1781 i #1782 **ja són a `main`**; no cal tornar a fusionar la branca funcional. El DDL i la presència física del camp `SMTP_DESTINATION_EMAIL` a `sif_dev` **continuen sense inspecció de MySQL real**. Per comprovar les **46 columnes, 8 índexs, 9 CHECKs i 1 FK**, executar el [diagnòstic read-only SQL](../../sif/database/diagnostics/2026_11_16_uc1764_payment_access_schema_readonly.sql) a phpMyAdmin amb la BD correcta, **sense permisos ROOT/performance_schema**. [Revalidació amb proves realment acreditades](../04-casos-us/UC-1764/03-revalidacio-main-esquema-i-auditoria-2026-11-16.md). En aquesta PR es proposa auditar denegacions OTP; no suposar que l'ampliació estigui desplegada. El fix cookies #1765 manté els AJAX originals i neteja `pay_access_*`, no introdueix `/checkout-data/`.
+
+
 **Data:** 14/11/2026. **NO-GO operatiu actual:** documentació preparada, codi OTP candidat en branca; creació manual de tres taules comunicada per la responsable; no tenim evidència del `SHOW CREATE TABLE` real, permisos, SMTP i Redsys E2E. **Aquesta guia no autoritza encendre el flag ni fer FTP sense completar la matriu de QA.**
 
 ## 1. Resum executiu de superfícies
