@@ -63,6 +63,10 @@ final class Uc116EnrollmentFailureDiagnostic
         'UC-116 validation is not pending for this internal subject and operation.' => 'UC116_CASE_NOT_PENDING',
         'UC-116 evidence binding changed during private storage.' => 'UC116_EVIDENCE_BINDING_CHANGED',
         'UC-116 evidence status changed during private storage.' => 'UC116_EVIDENCE_STATE_CHANGED',
+        'UC116 case already resolved.' => 'UC116_CASE_RESOLVED',
+        'UC116 evidence unavailable for review.' => 'UC116_DOCUMENT_ABSENT',
+        'UC-116 evidence versions require reconciliation.' => 'UC116_DOCUMENT_VERSIONS_CONFLICT',
+        'UC-116 private proof verification is inconsistent.' => 'UC116_DOCUMENT_INTEGRITY',
     ];
 
     public static function reason(\Throwable $error): string
