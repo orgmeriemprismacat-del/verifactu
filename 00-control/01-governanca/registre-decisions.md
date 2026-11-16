@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC088-PAY-PRISMA-SHELL-2026-11-16-01 — Confirmació fiscal PACK/GRUP amb disseny PrisMa del CURS
+
+**ACORDADA per la responsable en comparar les captures:** la pantalla de resum de dades fiscals del PACK no ha de semblar una pàgina externa a PrisMa. La plantilla compartida de receptor PACK/GRUP reaprofita la capçalera, el footer, els passos, les targetes de revisió, la tipografia i els botons del CURS. Es conserva el pagament d'un únic destinatari fiscal per rebut, les inscripcions seleccionades i el POST/nonce immutable; **no** s'afegeix una edició insegura d'un rebut ja preparat ni es modifica Redsys/SIF/AEAT. [Decisió, codi i proves](DEC-UC088-PAY-PRISMA-SHELL-2026-11-16-01.md). **Documentat i implementat en branca**, paritat i manifest controlats estàticament; validació PHP/HTTP/FTP de PAY-DEV pendent.
+
+---
+
 ## 2026-11-16 · DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02 — Curs: estètica anterior, fraccionament i document al concepte
 
 **ACORDADA expressament per la responsable:** tornar a la presentació anterior a les PR #1849/#1857, sense wrapper global de 940/1140 px ni targeta bancària afegida. En CURS ordinari amb `VALID_DESC==1` i pendent es mostra transferència tant si és complet com fraccionat, inclòs `TIPUS_DESC==1`. La pantalla identifica el concepte `[CODI]-[MES] + el número del teu NIF/NIE/Passaport`, com el correu. El concepte PACK (`ID_PACK`) i el de GRUP no canvien; ni Redsys, ni el registre del cobrament, ni JASOM. **SUPERADA PARCIALMENT:** DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01; les decisions de resum i formulari d'import continuen vigents. [Decisió detallada](DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02.md).
