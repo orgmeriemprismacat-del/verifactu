@@ -50,10 +50,10 @@ check(s.php.includes('if ($this->obtenirFraccionat()) {\n            $formFracc'
 check(s.php.includes("COURSE_PAYMENT_ALREADY_SETTLED"), 'No es preserva el guard de saldo');
 check(s.php.includes("SIF_PAYMENT_ACCESS_OTP_ENABLED"), 'No es preserva el gate OTP');
 check(s.php.includes("PrismaPayUrls::url('/confirmarFacturacioAuto/')"), 'No es preserva el checkout fiscal');
-check(s.js.includes('const values=[10,20].filter(n=>n<pending).concat([pending]);'), 'Imports ràpids no acotats');
+check(s.js.includes('const values=[10,20,40].filter(n=>n<pending).concat([pending]);'), 'Imports ràpids no acotats');
 check(s.js.includes("input.val(fmt($(this).data('amount'))).trigger('input').trigger('change')"), 'Accessos ràpids no actualitzen el camp');
 check(s.js.includes("$('.prisma-pay-otp').addClass('prisma-pay-otp--verified')"), 'Manca estat verificat');
-check(s.page.includes('uc014-ui-20261116b'), 'Falta renovació de memòria cau');
+check(s.page.includes('uc014-ui-20261116c'), 'Falta renovació de memòria cau');
 check(s.css.includes('@media(max-width:575px)'), 'Falta adaptació mòbil');
 check(s.css.includes('.prisma-installment-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}'), 'No hi ha tres columnes');
 check(typeof new Function(s.js) === 'function', 'JS de checkout amb errors de sintaxi');
@@ -66,7 +66,7 @@ for (const [key, relative] of Object.entries(mirror)) {
   check(entry.sha256 === sha, 'SHA-256 del manifest incorrecte: ' + relative);
 }
 
-const revision = 'uc014-20261116b';
+const revision = 'uc014-20261116c';
 const htmlMarker = "data-prisma-payment-ui='" + revision + "'";
 const ajaxWeb = read('web/public/ajax/mostrar_pagina_pagament_automatic.php');
 const ajaxPay = read(privateRoot + 'ajax/mostrar_pagina_pagament_automatic.php');
@@ -103,5 +103,31 @@ check(ftp.includes("src(privateRoot + 'Template.php')"), 'No comprova Template.p
 check(!ftp.includes("{name:'Template.php'"), 'El paquet no ha de trepitjar Template.php');
 check(ftp.includes("'UC014_PRIVATE_RELEASE_MANIFEST_STALE"), 'No valida els hashes');
 check(typeof new Function(ftp.replace(/^#![^\n]*\n/, '')) === 'function', 'Builder Node no compila');
+
+
+// UC014 16/11: import and OTP aligned, accessible error below the field,
+// four valid quick selections (including total), no effect on full payments.
+check(s.php.includes('prisma-course-installment-checkout'), 'La targeta del CURS no té layout centrat');
+check(s.php.includes("for='importPagare'"), 'Camp d’import sense label real');
+check(s.php.includes("inputmode='decimal'"), 'No s’obre teclat decimal al mòbil');
+check(s.php.includes("aria-describedby='prisma-installment-help import_erroni'"), 'Falten ajuda i error associats al camp');
+check(s.php.includes("id='import_erroni' role='alert' aria-live='polite'"), 'Missatge d’error no accessible');
+check(s.php.includes("if ($this->obtenirFraccionat()) {\n            // Style only the CURS"), 'Estil fraccionat s’ha aplicat fora de modalitat');
+check(!s.php.includes('<h4>Quantitat que vull pagar ara</h4>'), 'Etiqueta duplicada sobre el formulari');
+check(s.js.includes("const values=[10,20,40].filter(n=>n<pending).concat([pending]);"), 'Falta import ràpid de 40 €');
+const quick = pendent => [10,20,40].filter(n => n < pendent).concat([pendent]);
+for (const [pendent, expected] of [[7,[7]],[10,[10]],[25,[10,20,25]],[40,[10,20,40]],[80,[10,20,40,80]]]) {
+  check(JSON.stringify(quick(pendent)) === JSON.stringify(expected), 'Opcions ràpides incorrectes per a ' + pendent);
+}
+check(s.js.includes("id_error === 'import_erroni'") && s.js.includes(".addClass('prisma-installment-error')"), 'Missatge d’error continua a la bafarada');
+check(s.js.includes("$('#importPagare').attr('aria-invalid', 'true')"), 'Manca estat invàlid');
+check(s.js.includes("$('#importPagare').removeAttr('aria-invalid')"), 'No es neteja l’estat invàlid');
+check(s.css.includes(".form-dades.prisma-course-installment-checkout>h3"), 'Capçalera desalineada');
+check(s.css.includes(".form-dades.prisma-course-installment-checkout .prisma-installment-amount{box-sizing:border-box;width:100%;max-width:720px;margin:16px auto"), 'Targeta import no centrada');
+check(s.css.includes(".form-dades.prisma-course-installment-checkout .prisma-pay-otp{box-sizing:border-box;width:100%;max-width:720px"), 'OTP fora de la columna comuna');
+check(s.css.includes("#import_erroni.prisma-installment-error") && s.css.includes("position:static!important"), 'Error continua en posicionament absolut');
+check(s.css.includes(".prisma-installment-shortcuts button:last-child{flex:1 1 200px}"), 'Total no s’adapta a l’ample');
+check(s.css.includes("@media(max-width:575px){.form-dades.prisma-course-installment-checkout"), 'Adaptació mòbil absent');
+check(!ftp.includes("uc014-20261116b"), 'Builder FTP apunta a la versió antiga');
 
 console.log('UC014 checkout payment summary: ' + checks + ' assertions PASS (sense BD/HTTP/SMTP/Redsys)');
