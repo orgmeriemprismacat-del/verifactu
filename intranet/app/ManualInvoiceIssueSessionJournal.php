@@ -70,7 +70,7 @@ final class ManualInvoiceIssueSessionJournal
         $entry=$session[self::KEY]??null;
         if(!is_array($entry) || ($entry['actor']??null)!==$actor
             || ($entry['command_id']??null)!==$commandId
-            || ($entry['state']??null)!=='DISPATCHED') {
+            || !in_array($entry['state']??null,['DISPATCHED','COMPLETED'],true)) {
             throw new RuntimeException('No es pot completar una comanda no enviada',409);
         }
         $session[self::KEY]['state']='COMPLETED';
@@ -81,7 +81,7 @@ final class ManualInvoiceIssueSessionJournal
         $entry=$session[self::KEY]??null;
         if(!is_array($entry) || ($entry['actor']??null)!==$actor
             || ($entry['command_id']??null)!==$commandId
-            || !in_array($entry['state']??null,['DISPATCHED','PREVIEWED'],true)) {
+            || !in_array($entry['state']??null,['DISPATCHED','PREVIEWED','COMPLETED'],true)) {
             throw new RuntimeException('No es pot consultar una comanda d’una altra sessió',403);
         }
     }
