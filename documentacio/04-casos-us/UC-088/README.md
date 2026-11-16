@@ -1,5 +1,8 @@
 # UC-088 — Agrupació i línies d'una factura multiconcepte
 
+> **16/11/2026 · pas fiscal obligatori PACK/GRUP:** en cada pagament nou s'ha d'oferir la confirmació de les dades fiscals de la inscripció/responsable o l'entrada d'un altre destinatari, **abans** del resum final i de Redsys. Un resum previ sense intent bancari no pot saltar aquesta pantalla. Un intent llançat conserva la identitat immutable i es tracta com a recuperació, no com a compra nova. [Decisió aprovada](../../../00-control/01-governanca/DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01.md). Implementació candidata en branca, proves HTTP/FTP pendents.
+
+
 > **Conciliació del treball local amb main actual:** [guard de consentiment GRUP, promoció selectiva i reexecució del circuit canònic](23-conciliacio-treball-local-main-2026-10-27.md). Es conserva #1349; no s’afegeix un segon executor.
 
 > **Integració comprovada 27/10/2026:** [#1349 MERGED](https://github.com/orgmeriemprismacat-del/verifactu/pull/1349), commit `0250a89b0a23af2a9180bfdfd51030052afe4d4a`. [Conciliació de #1346 i nova verificació sobre main](22-conciliacio-pr1346-main-2026-10-27.md). SUPERADA la fotografia inferior «només local» quant a integració; hosting i desplegament continuen pendents.
