@@ -46,6 +46,7 @@ final class RedsysPackInvoiceServiceTest
         Assert::same(false, $first['idempotency_reused']);
         Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $first['uuid_payment']);
         Assert::same('PAID', $first['legacy_sync']['estat_cobrament']);
+        Assert::same('PACK_FULL_PAYMENT', $first['legacy_sync']['mode']);
         Assert::same(3, count($first['legacy_sync']['relations']));
         Assert::same('PACK', $first['legacy_sync']['relations'][0]['source_type']);
         Assert::same(77, $first['legacy_sync']['relations'][0]['source_id']);
@@ -60,6 +61,20 @@ final class RedsysPackInvoiceServiceTest
         Assert::same(2, (int) $sifDb->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        $movementDate = (string) $sifDb->query(
+            'SELECT DATA_MOVIMENT FROM payment_transaction LIMIT 1'
+        )->fetchColumn();
+        Assert::matchesRegularExpression('/^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}$/D', $movementDate);
+        Assert::same($movementDate, $first['legacy_sync']['movement_date']);
+        Assert::same($movementDate, $second['legacy_sync']['movement_date']);
+        Assert::same(
+            $movementDate,
+            (string) $sifDb->query('SELECT DATA_PAGAMENT FROM factura LIMIT 1')->fetchColumn()
+        );
+        Assert::same(
+            $first['uuid_factura'],
+            (string) $sifDb->query('SELECT UUID_FACTURA FROM payment_allocation LIMIT 1')->fetchColumn()
+        );
         Assert::same(8, count($legacyDb->preparedSql));
 
         $invoice = $sifDb->query('SELECT IDEMPOTENCY_KEY, TOTAL, ESTAT_COBRAMENT FROM factura')
@@ -160,6 +175,11 @@ final class RedsysPackInvoiceServiceTest
         Assert::same(true, $second['notification_outbox']['idempotency_reused']);
         Assert::same('PENDING', $first['notification_outbox']['status']);
         Assert::same('PACK_FULL_PAYMENT', $first['legacy_sync']['mode']);
+        Assert::same(
+            (string) $sifDb->query('SELECT DATA_MOVIMENT FROM payment_transaction LIMIT 1')->fetchColumn(),
+            $first['legacy_sync']['movement_date']
+        );
+        Assert::same($first['legacy_sync']['movement_date'], $second['legacy_sync']['movement_date']);
         Assert::same(2, $first['fund_allocations']['count']);
         Assert::same('210.00', $first['fund_allocations']['amount']);
         Assert::same(2, $second['fund_allocations']['count']);
