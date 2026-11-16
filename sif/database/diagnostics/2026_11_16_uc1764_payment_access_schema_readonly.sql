@@ -79,7 +79,9 @@ ORDER BY e.table_name,e.column_name;
 
 -- 3. Restriccions i indexos significatius (mateix usuari de lectura).
 SELECT e.table_name AS taula, e.index_name AS index_esperat,
-       CASE WHEN s.INDEX_NAME IS NULL THEN 'MISSING' ELSE 'OK' END AS validacio
+       CASE WHEN s.INDEX_NAME IS NULL THEN 'MISSING'
+            WHEN e.index_name='uq_payment_access_active_source' AND s.NON_UNIQUE <> 0 THEN 'NOT_UNIQUE'
+            ELSE 'OK' END AS validacio
 FROM (
   SELECT 'payment_access_contact' AS table_name, 'uq_payment_access_active_source' AS index_name
   UNION ALL SELECT 'payment_access_contact' AS table_name, 'idx_payment_access_history' AS index_name
@@ -90,8 +92,8 @@ FROM (
   UNION ALL SELECT 'payment_access_audit' AS table_name, 'idx_payment_access_audit_scope' AS index_name
   UNION ALL SELECT 'payment_access_audit' AS table_name, 'idx_payment_access_audit_challenge' AS index_name
 ) e
-LEFT JOIN (SELECT DISTINCT TABLE_NAME,INDEX_NAME FROM information_schema.STATISTICS
- WHERE TABLE_SCHEMA=DATABASE()) s
+LEFT JOIN (SELECT TABLE_NAME,INDEX_NAME, MIN(NON_UNIQUE) AS NON_UNIQUE FROM information_schema.STATISTICS
+ WHERE TABLE_SCHEMA=DATABASE() GROUP BY TABLE_NAME, INDEX_NAME) s
  ON s.TABLE_NAME=e.table_name AND s.INDEX_NAME=e.index_name
 ORDER BY e.table_name,e.index_name;
 
@@ -106,11 +108,31 @@ WHERE k.CONSTRAINT_SCHEMA=DATABASE()
  AND k.REFERENCED_TABLE_NAME='payment_access_contact'
  AND k.REFERENCED_COLUMN_NAME='UUID_AUTHORIZATION';
 
--- 5. Numero d'events / challenges per estat, SENSE accedir a PII ni codis.
+
+-- 5. CHECKs de domini previstos a la migracio original (informació visible a l'usuari SQL).
+SELECT e.table_name AS taula, e.constraint_name AS check_esperat,
+       CASE WHEN tc.CONSTRAINT_NAME IS NULL THEN 'MISSING' ELSE 'OK' END AS validacio
+FROM (
+ SELECT 'payment_access_contact' AS table_name, 'chk_payment_access_contact_source' AS constraint_name
+ UNION ALL  SELECT 'payment_access_contact' AS table_name, 'chk_payment_access_contact_status' AS constraint_name
+ UNION ALL  SELECT 'payment_access_contact' AS table_name, 'chk_payment_access_contact_ids' AS constraint_name
+ UNION ALL  SELECT 'payment_access_contact' AS table_name, 'chk_payment_access_contact_revocation' AS constraint_name
+ UNION ALL  SELECT 'payment_access_challenge' AS table_name, 'chk_payment_challenge_source' AS constraint_name
+ UNION ALL  SELECT 'payment_access_challenge' AS table_name, 'chk_payment_challenge_status' AS constraint_name
+ UNION ALL  SELECT 'payment_access_challenge' AS table_name, 'chk_payment_challenge_attempts' AS constraint_name
+ UNION ALL  SELECT 'payment_access_challenge' AS table_name, 'chk_payment_challenge_expiry' AS constraint_name
+ UNION ALL  SELECT 'payment_access_audit' AS table_name, 'chk_payment_access_audit_source' AS constraint_name
+) e
+LEFT JOIN information_schema.TABLE_CONSTRAINTS tc ON tc.CONSTRAINT_SCHEMA=DATABASE()
+ AND tc.TABLE_NAME=e.table_name AND tc.CONSTRAINT_NAME=e.constraint_name
+ AND tc.CONSTRAINT_TYPE='CHECK'
+ORDER BY e.table_name,e.constraint_name;
+
+-- 6. Numero d'events / challenges per estat, SENSE accedir a PII ni codis.
 -- No fer SELECT * de contactes o challenges. Si la BD esta buida, no hi ha dades a provar.
 -- Consultes opcionals NOMES si les 3 taules existeixen:
 -- SELECT STATUS, COUNT(*) AS registres FROM payment_access_challenge GROUP BY STATUS;
 -- SELECT EVENT_CODE, COUNT(*) AS registres FROM payment_access_audit GROUP BY EVENT_CODE;
 
--- 6. Si hi ha errors, examinar el DDL amb SHOW CREATE TABLE i verificar
+-- 7. Si hi ha errors, examinar el DDL amb SHOW CREATE TABLE i verificar
 -- sif_schema_migration segons el format existent; no tornem a crear taules.
