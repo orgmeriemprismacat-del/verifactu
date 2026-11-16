@@ -866,7 +866,11 @@ class PagamentGrupAutomatic {
    * @return Mostra la pàgina de confirmació d'una inscripció
    */
    public function mostrarPaginaConfirmacio() {
-      $correu = $this->obtenirCorreu()->obtenirText();
+      // The confirmation page is also reachable before payment OTP: never
+      // show an academic, responsible-person or Secretary payer address.
+      $correu = getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+         ? 'autoritzada per al pagament'
+         : $this->obtenirCorreu()->obtenirText();
       $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
       $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
       $faltaPagar = $preuAPagar - $preuPagat;
@@ -904,6 +908,16 @@ class PagamentGrupAutomatic {
       $faltaPagar = $aPagar - $preuPagat;
       $editableFraction = $this->obtenirFraccionat()
          && ($this->tipusInsc !== 'P' || self::packFractionUiEnabled());
+      $otpEnabled = getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1';
+      if ($otpEnabled && (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
+         || getenv('SIF_ENV') !== 'development')) {
+         throw new RuntimeException('GROUPED_OTP_NOT_AVAILABLE_IN_THIS_ENVIRONMENT');
+      }
+      if ($otpEnabled && $this->tipusInsc === 'G'
+         && !filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+         && !RecipientScopedCheckout::enabled()) {
+         throw new RuntimeException('GROUPED_OTP_REQUIRES_SIF_GROUP_CHECKOUT');
+      }
 
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
@@ -986,26 +1000,64 @@ class PagamentGrupAutomatic {
          $textInputs .= "<input type='hidden' id='group_checkout_token' name='group_checkout_token' value='"
             . htmlspecialchars($groupCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
       }
-      $escapedDni = htmlspecialchars((string) $this->obtenirDni()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"" . $escapedDni . "\">";
-      $escapedEmail = htmlspecialchars((string) $this->obtenirCorreu()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $textInputs .= "<input type='hidden' id='email' name='email' value='" . $escapedEmail . "'>";
+      // Academic document and email are never exposed before OTP access.
+      if (!$otpEnabled) {
+         $escapedDni = htmlspecialchars((string) $this->obtenirDni()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+         $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"" . $escapedDni . "\">";
+         $escapedEmail = htmlspecialchars((string) $this->obtenirCorreu()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+         $textInputs .= "<input type='hidden' id='email' name='email' value='" . $escapedEmail . "'>";
 
+      }
+
+      if ($otpEnabled) {
+         // The exact CURS email-code panel; no name, document or academic email.
+            $otpPanel = '<section class="prisma-pay-otp" aria-labelledby="prisma-pay-access-heading">'
+               . '<h3 id="prisma-pay-access-heading">Verificació de l\'accés</h3>'
+               . '<p class="prisma-pay-otp-description">Per continuar amb el pagament, sol·licita un codi temporal '
+               . 'al correu autoritzat per a aquesta matrícula. No cal indicar el nom ni el DNI de l\'alumne.</p>'
+               . '<div class="prisma-pay-otp-actions">'
+               . '<button type="button" id="prisma-pay-request-code" class="prisma-pay-otp-request">'
+               . 'Sol·licita codi d\'accés</button></div>'
+               . '<div id="prisma-pay-code-step" class="prisma-pay-otp-code-step" hidden>'
+               . '<label for="prisma-pay-code">Introdueix el codi temporal de 6 xifres</label>'
+               . '<div class="prisma-pay-otp-code-fields">'
+               . '<input type="text" class="form-control" id="prisma-pay-code" maxlength="6"'
+               . ' inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}">'
+               . '<button type="button" id="prisma-pay-verify-code" class="prisma-pay-otp-confirm">'
+               . 'Verifica el codi</button></div></div>'
+               . '<p id="prisma-pay-code-status" class="prisma-pay-otp-status"'
+               . ' role="status" aria-live="polite"></p>'
+               . '<input type="hidden" id="prisma-pay-otp-verified" value="0"></section>';
+            // Hidden input slot is placed AFTER the amount selection, so the
+            // payment sum is visible/editable before requesting the OTP.
+            $textInputs .= $otpPanel;
+            $formNom = '';
+            $formDni = '';
+      }
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $editableFraction );
    	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
          "[URL_PAY]", "[FORM_NOM]", "[FORM_DNI]", "[INPUT_FRACC]", "[INPUTS_HIDDEN]");
    	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
          $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
    	$mostrar = str_replace($names_template, $names_function, $msg);
+      if ($otpEnabled) {
+         $mostrar = str_replace(
+            "id='form_enviar_dades' role='button'",
+            "id='form_enviar_dades' role='button' aria-disabled='true' tabindex='-1' data-otp-locked='1'",
+            $mostrar
+         );
+      }
 
    	if ($this->tipusInsc === 'P') {
          $mostrar = str_replace("<div class='form-dades'>",
             "<div class='form-dades prisma-pack-card'>", $mostrar);
+         if (!$otpEnabled) {
          $payerNotice = "<p class='prisma-pack-payer-note'>Indica el nom de qui fa el pagament. "
             . "Per verificar la matrícula, introdueix el document que figura a la inscripció, "
             . "encara que el pagador sigui una altra persona. Al pas següent podràs revisar "
             . "per separat el pagador declarat i les dades fiscals de la factura.</p>";
          $mostrar = str_replace($formNom, $payerNotice . $formNom, $mostrar);
+         }
       }
 
       return $mostrar;
