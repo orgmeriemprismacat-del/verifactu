@@ -156,6 +156,10 @@ class Server {
         }
     }
 }
+function feedbackFor(row) {
+    if (!row) return null;
+    return row.closest('[data-validation-kind]')?.querySelector('[data-feedback-id="' + row.dataset.enrollmentId + '"]') || null;
+}
 async function app(server,layout='original',{saved={},pageOptions={}}={}) {
     const names={pending:'validation-pending',usoc:'validar-descomptes',novice:'validar-docent-novell',lookup:'validation-lookup',evidence:'validation-evidence'};
     const head=Object.entries(tokens).map(([key,value])=>'<meta name="csrf-token-'+names[key]+'" content="'+value+'">').join('');
@@ -228,8 +232,13 @@ function clean(page,server,label) { equal(page.errors,[],label+' has no DOM erro
             equal(request.data.verificat,decision,layout+' '+channel+' action gets selected direction');
         }
         check(page.control(channel,'send').disabled&&page.control(channel,'send').textContent.includes('APLICAT'),layout+' '+channel+' applied decision cannot resubmit');
-        check(page.row(channel).querySelector('.validation-row-status').textContent.startsWith('Validació aplicada.'),layout+' '+channel+' decision status remains applied');
-        equal([...page.row(channel).querySelectorAll('.validation-mail-status [data-recipient]')].map(el=>[el.dataset.recipient,el.dataset.mailStatus]),
+        check(!page.row(channel).querySelector('.validation-row-status,.validation-mail-status,.validation-availability-status')
+            &&!feedbackFor(page.row(channel)).hidden,
+            layout+' '+channel+' keeps notification feedback below the table, not under APLICAT');
+        if(channel!=='USOC')check(page.control(channel,'document').disabled,
+            layout+' '+channel+' resolved document is not clickable');
+        check(feedbackFor(page.row(channel)).querySelector('.validation-row-status').textContent.startsWith('Validació aplicada.'),layout+' '+channel+' decision status remains applied');
+        equal([...feedbackFor(page.row(channel)).querySelectorAll('.validation-mail-status [data-recipient]')].map(el=>[el.dataset.recipient,el.dataset.mailStatus]),
             [['ALUMNE','SENT'],['SECRETARIA','FAILED']],layout+' '+channel+' distinct recipient mail statuses');
         check(!page.memo(channel),layout+' '+channel+' confirmed decision clears memo despite independent mail failure');
         const count=server.mutations().length;await page.send(channel);equal(server.mutations().length,count,layout+' '+channel+' mail failure does not replay decision');
@@ -245,22 +254,22 @@ function clean(page,server,label) { equal(page.errors,[],label+' has no DOM erro
         check(!page.control('NOVICE','send').disabled,layout+' fresh WRITE permits valid novice choice');
         server.canWrite=false;await page.refresh('NOVICE');
         check(page.control('NOVICE','send').disabled&&page.control('USOC','send').disabled,layout+' one live snapshot revokes WRITE in both panels');
-        check(page.row('NOVICE').textContent.includes('Només consulta')&&!page.control('DOCUMENTARY','document').disabled,layout+' explicit READ-only reason while proof remains readable');
+        check(feedbackFor(page.row('NOVICE')).textContent.includes('Només consulta')&&!page.control('DOCUMENTARY','document').disabled,layout+' explicit READ-only reason while proof remains readable');
         server.canWrite=true;await page.refresh('NOVICE');if(layout==='alternative')await page.pick('NOVICE','0');
         check(!page.control('NOVICE','send').disabled,layout+' same-page refresh restores WRITE');
         server.projection=false;await page.refresh('DOCUMENTARY');
         check(!page.control('DOCUMENTARY','document').disabled&&page.control('DOCUMENTARY','send').disabled,layout+' projection OFF preserves proof read');
-        check(page.row('DOCUMENTARY').textContent.includes('l’aplicació del descompte està desactivada'),layout+' explicit projection block');
+        check(feedbackFor(page.row('DOCUMENTARY')).textContent.includes('l’aplicació del descompte està desactivada'),layout+' explicit projection block');
         await page.open('DOCUMENTARY');check(page.document.querySelector('#validation-document-viewer'),'read-only projection still opens proof');page.closeViewer();
         check(server.calls.some(call=>call.url==='/ajax/uc116-justificants.php'),layout+' projection OFF uses authorized READ lookup');
         server.projection=true;await page.refresh('DOCUMENTARY');await page.open('DOCUMENTARY');page.closeViewer();
         if(layout==='alternative')await page.pick('DOCUMENTARY','1');
         check(!page.control('DOCUMENTARY','send').disabled,layout+' projection ON restores send after current proof');
         server.documentaryRead=false;await page.refresh('DOCUMENTARY');
-        check(page.control('DOCUMENTARY','document').disabled&&page.row('DOCUMENTARY').textContent.includes('consulta dels justificants està desactivada'),layout+' disabled lookup is explicit');
+        check(page.control('DOCUMENTARY','document').disabled&&feedbackFor(page.row('DOCUMENTARY')).textContent.includes('consulta dels justificants està desactivada'),layout+' disabled lookup is explicit');
         server.documentaryRead=true;await page.refresh('DOCUMENTARY');check(!page.control('DOCUMENTARY','document').disabled,layout+' lookup re-enabled without page reload');
         server.rows.DOCUMENTARY.decision_unavailable_reason='ENROLLMENT_NOT_ACTIVE';await page.refresh('DOCUMENTARY');
-        check(page.control('DOCUMENTARY','send').disabled&&page.row('DOCUMENTARY').textContent.includes('La inscripció no està activa'),layout+' inactive enrollment reason remains actionable');
+        check(page.control('DOCUMENTARY','send').disabled&&feedbackFor(page.row('DOCUMENTARY')).textContent.includes('La inscripció no està activa'),layout+' inactive enrollment reason remains actionable');
         clean(page,server,layout+' availability refresh');
     }
 
@@ -270,7 +279,7 @@ function clean(page,server,label) { equal(page.errors,[],label+' has no DOM erro
         let page=await app(server,'original');
         if(channel==='DOCUMENTARY'){await page.open(channel);page.closeViewer();}await page.pick(channel,'0');await page.send(channel);
         const initial=page.memo(channel);check(initial,'uncertain '+channel+' decision is saved');
-        check(page.row(channel).textContent.includes('No s’ha pogut confirmar l’operació. Torna-ho a provar amb la mateixa validació.'),'exact uncertain operation message retained');
+        check(feedbackFor(page.row(channel)).textContent.includes('No s’ha pogut confirmar l’operació. Torna-ho a provar amb la mateixa validació.'),'exact uncertain operation message retained');
         let saved=page.saved();let count=server.mutations().length;page.close();
         page=await app(server,'alternative',{saved});
         equal(server.mutations().length,count,channel+' switching to alternative never retries automatically');
@@ -327,7 +336,7 @@ function clean(page,server,label) { equal(page.errors,[],label+' has no DOM erro
         server.documentaryRead=false;await page.refresh('DOCUMENTARY');
         check(!page.document.querySelector('#validation-document-viewer')&&page.revoked.length===1,'read availability revocation closes open proof');
         server.noviceStatus=403;await page.open('NOVICE');
-        check(page.row('NOVICE').textContent.includes('No tens accés a aquest expedient')&&page.blobs.length===1,'novice case grant denial is explicit and has no blob');
+        check(feedbackFor(page.row('NOVICE')).textContent.includes('No tens accés a aquest expedient')&&page.blobs.length===1,'novice case grant denial is explicit and has no blob');
         clean(page,server,layout+' live apartats ACL');
     }
     console.log('PASS '+checks+' dual-view/readiness/recovery/private-viewer assertions (real PHP views + shared JS; synthetic APIs and documents, no live services)');
