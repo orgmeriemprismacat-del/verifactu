@@ -21,7 +21,7 @@ $check = static function (bool $condition, string $label) use (&$passed): void {
 
 $course = [
     'payment' => ['idpag' => 123, 'amount' => '100.00'],
-    'inscription' => ['ID' => 10, 'CURS' => 'C101', 'MES' => '11',
+    'inscription' => ['ID' => 10, 'CURS' => 'CODI_ORIGINAL_BD', 'MES' => '11',
         'NOM' => 'Anna', 'COGNOMS' => 'Prova', 'CORREU' => 'alumne@example.test'],
     'course' => ['NOM_CURS' => 'Aprenentatge cooperatiu'],
 ];
@@ -30,7 +30,7 @@ $person = Mail::denied(
     'CURS', $course, $order, '100.00', '0190',
     'COMPRADOR', '16/11/2026 00:23:01'
 );
-$check($person['subject'] === 'Pagament denegat - C101 - ' . $order
+$check($person['subject'] === 'Pagament denegat - CODI_ORIGINAL_BD - ' . $order
     && !str_contains($person['subject'], 'COMPRADOR')
     && !str_contains($person['subject'], '·'),
     'buyer subject follows the original format without recipient role');
@@ -61,11 +61,13 @@ $check(str_contains($person['html'], 'Departament de Formació')
     && str_contains($person['html'], 'RGPD')
     && str_contains($person['html'], 'Avís legal'),
     'original complete PrisMa signature, five social icons and legal footer');
-$check(!str_contains($person['html'], 'ES30 2100')
-    && !str_contains($person['html'], 'ES04 0182')
-    && !str_contains($person['html'], 'www.prisma.cat/pagaments/')
+$check(str_contains($person['html'], 'ES30 2100 4279 21 2200080678')
+    && str_contains($person['html'], 'ES04 0182 5117 00 0201534816')
+    && str_contains($person['html'], 'ASSOC. PEL DESENVOLUPAMENT INFANTIL FAMILIAR PRISMA')
+    && str_contains($person['html'], 'ASSOCIACIO PER AL DESENVOLOPAMENT INFANTIL I FAMILIAR PRISMA')
+    && str_contains($person['html'], 'CODI_ORIGINAL_BD-11')
     && !str_contains($person['html'], 'factura.pdf'),
-    'no stale bank account, old bearer checkout URL or fiscal attachment');
+    'original PAY transfer instructions, IBANs, beneficiaries and concept retained');
 
 $redirect = Smtp::withDevBanner(
     $person['html'], 'alumne@example.test', true
@@ -83,29 +85,50 @@ $check(str_contains($other, 'Simulació DEV. Destinatari previst: ')
     'unrelated positive mail retains its existing legacy QA banner');
 
 $pack = [
+    'payment' => ['idpag' => 123],
     'pack' => ['ID_PACK' => 4, 'TITOL' => 'Pack de prova'],
     'items' => [['inscription' => [
         'NOM' => 'Eva', 'COGNOMS' => 'Test', 'CURS' => 'P201',
     ]]],
 ];
 $packMail = Mail::denied('PACK', $pack, $order, '45.00', '0190', 'COMPRADOR');
-$check($packMail['subject'] === 'Pagament denegat - P201 - ' . $order
+$check($packMail['subject'] === 'Pagament denegat - ' . $order
     && str_contains($packMail['html'], 'Pack de prova')
     && str_contains($packMail['html'], 'Benvolgut/da Eva Test')
     && str_contains($packMail['html'], 'Departament de Formació'),
     'PACK restores original buyer mail and same corporate signature');
 $group = [
+    'payment' => ['idpag' => 123],
     'responsible' => ['NOM' => 'Marc', 'COGNOMS' => 'Responsable'],
     'items' => [[
-        'inscription' => ['CURS' => 'G301'],
+        'inscription' => ['CURS' => 'CODI_GRUP_ORIGINAL', 'MES' => '12'],
         'course' => ['NOM_CURS' => 'Curs de grup'],
     ]],
 ];
 $groupMail = Mail::denied('GRUP', $group, $order, '75.00', '0190', 'RESPONSABLE_GRUP');
-$check($groupMail['subject'] === 'Pagament denegat - G301 - ' . $order
+$check($groupMail['subject'] === 'Pagament denegat - CODI_GRUP_ORIGINAL - ' . $order
     && str_contains($groupMail['html'], 'Benvolgut/da Marc Responsable')
     && !str_contains($groupMail['subject'], 'RESPONSABLE'),
     'GRUP notifies the frozen group responsible without internal subject roles');
+$actualUrl = 'https://pay-dev.prisma.cat/pagament/#'
+    . rawurlencode(base64_encode(str_repeat('x', 56)));
+$linked = Mail::denied(
+    'CURS', $course, $order, '100.00', '0190',
+    'COMPRADOR', null, $actualUrl
+);
+$check(str_contains($linked['html'], htmlspecialchars($actualUrl, ENT_QUOTES, 'UTF-8'))
+    && !str_contains($linked['html'], '[URL_PAGAMENT]')
+    && str_contains($linked['html'], 'ES30 2100 4279 21 2200080678'),
+    'original course template inserts a safe PAY URL alongside both IBANs');
+$groupUrl = 'https://pay-dev.prisma.cat/pagaments/#gp2.'
+    . rtrim(strtr(base64_encode(str_repeat('Y', 55)), '+/', '-_'), '=');
+$groupLinked = Mail::denied('GRUP', $group, $order, '75.00', '0190',
+    'RESPONSABLE_GRUP', null, $groupUrl);
+$check(str_contains($groupLinked['html'], $groupUrl)
+    && str_contains($groupLinked['html'], 'CODI_GRUP_ORIGINAL-12')
+    && str_contains($groupLinked['html'], 'ES04 0182 5117 00 0201534816'),
+    'group original bank instructions contain signed PAY path and real group concept');
+
 $gestio = Mail::denied('CURS', $course, $order, '100.00', '0190', 'GESTIO');
 $check(str_starts_with($gestio['subject'], 'Pagament TPV Denegat:')
     && !str_contains($gestio['subject'], 'GESTIO')
@@ -134,4 +157,4 @@ try {
 } catch (\InvalidArgumentException) {
     $check(true, '3DS intermediate result never renders payment-denied message');
 }
-echo "UC058 original denied mail: {$passed}/13 assertions PASS (no DB/SMTP)\n";
+echo "UC058 original denied mail: {$passed}/15 assertions PASS (no DB/SMTP)\n";
