@@ -50,8 +50,16 @@ FROM (
     AND p.TIPUS_INSC = 'P' AND p.`INSC CURS` IN ('0','1','M')
 ) AS found;
 
--- 3. Primary pack title must exist for the historical PACK|ID_PACK marker.
--- Do not print the marker or the stored value. The actual format and
--- conflicting markers are checked by the application's closed parser.
--- A mismatch here does NOT imply permission to overwrite the marker.
-SELECT COUNT(*) AS pack_catalog_rows FROM web_dev.info_pack;
+-- 3. Physical presence of required read-model tables.
+-- Presence does NOT prove a given ID_PACK has valid matching info_pack.
+SELECT req.TABLE_NAME AS required_table, COALESCE(t.ENGINE, 'ABSENT') AS storage_engine
+FROM (
+  SELECT 'inscripcions' AS TABLE_NAME UNION ALL
+  SELECT 'curs' UNION ALL
+  SELECT 'informacio' UNION ALL
+  SELECT 'amigable' UNION ALL
+  SELECT 'info_pack'
+) AS req
+LEFT JOIN information_schema.TABLES AS t
+ ON t.TABLE_SCHEMA = 'web_dev' AND t.TABLE_NAME = req.TABLE_NAME
+ORDER BY req.TABLE_NAME;
