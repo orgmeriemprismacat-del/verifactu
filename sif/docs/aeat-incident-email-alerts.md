@@ -62,7 +62,8 @@ Interpretació de `status`:
 - `DRY_RUN`: consulta de prova, cap correu enviat.
 - `IDLE_NO_EMAIL`: execució correcta sense incidents per crear ni missatges per enviar.
 - `NO_EMAIL_SENT`: hi havia activitat però no consta cap SMTP acceptat.
-- `SUCCEEDED`: almenys un SMTP confirmat; llegir sempre el nombre `smtp_sent`.
+- `SUCCEEDED`: almenys un SMTP confirmat, sense cap lliurament de resultat desconegut; llegir sempre `smtp_sent`.
+- `PARTIAL_DELIVERY`: almenys un SMTP confirmat, però altres notificacions del lot no tenen acceptació confirmada.
 - `REVIEW_REQUIRED`: integritat d'esdeveniment, pre-SMTP o SMTP ambigu; no reenviar a cegues.
 - `BLOCKED_OR_FAILED`: error abans d'acabar; `worker_result.stage` i `error_code` són codis tancats per investigar.
 
