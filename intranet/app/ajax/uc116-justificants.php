@@ -141,6 +141,8 @@ try {
     header('Content-Type: application/json; charset=utf-8');
     require_once dirname(__DIR__, 2).'/app/IntranetDiscountDocumentFailureDiagnostic.php';
     IntranetDiscountDocumentFailureDiagnostic::report('LOOKUP', $diagnosticPhase, $diagnosticAction, $error, http_response_code());
-    echo '{"ok":false,"status":"REVIEW_REQUIRED"}';
+    $failure=['ok'=>false,'status'=>'REVIEW_REQUIRED'];
+    if(http_response_code()===409) $failure['code']=IntranetDiscountDocumentFailureDiagnostic::publicCode($error);
+    echo json_encode($failure,JSON_THROW_ON_ERROR);
 }
 

@@ -31,6 +31,9 @@ final class IntranetDiscountDocumentFailureDiagnostic
             'UC020b review availability is not verified.' => 'REVIEW_REPLY_INVALID',
         ];
         if (isset($known[$message])) return $known[$message];
+        if (preg_match('/^UC116_UPSTREAM_CONFLICT_UC116_(CASE_RESOLVED|DOCUMENT_ABSENT|DOCUMENT_INTEGRITY|DOCUMENT_CONFLICT)$/D', $message, $parts) === 1) {
+            return 'UPSTREAM_CONFLICT_' . $parts[1];
+        }
         if (preg_match('/^UC116_UPSTREAM_HTTP_([1-5][0-9]{2})$/D', $message, $parts) === 1) {
             return 'UPSTREAM_HTTP_' . $parts[1];
         }
@@ -50,6 +53,23 @@ final class IntranetDiscountDocumentFailureDiagnostic
             $error->getCode() === 422 => 'VALIDATION_UNCLASSIFIED',
             default => 'UNAVAILABLE_UNCLASSIFIED',
         };
+    }
+
+    public static function publicCode(\Throwable $error): string
+    {
+        // No personal data, storage paths or exception text in the response.
+        $message=$error->getMessage();
+        if($message==='UC020b private evidence bytes cannot be verified.')
+            return 'UC116_DOCUMENT_INTEGRITY';
+        $prefix='UC116_UPSTREAM_CONFLICT_';
+        if(str_starts_with($message,$prefix)){
+            $code=substr($message,strlen($prefix));
+            if(in_array($code,[
+                'UC116_CASE_RESOLVED','UC116_DOCUMENT_ABSENT',
+                'UC116_DOCUMENT_INTEGRITY','UC116_DOCUMENT_CONFLICT',
+            ],true)) return $code;
+        }
+        return 'UC116_DOCUMENT_CONFLICT';
     }
 
     public static function report(string $flow, string $phase, mixed $action, \Throwable $error, int $httpStatus): void

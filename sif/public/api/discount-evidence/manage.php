@@ -128,5 +128,16 @@ try {
             .' reason='.$reason.' http='.$status);
         header('X-Prisma-UC116-Custody-Reference: '.$reference);
     }
-    JsonResponse::send(['ok'=>false,'error'=>'UC116_REQUEST_REJECTED'],$status);
+    // These four bounded codes are returned only after the usual HMAC and
+    // case-authorization checks. No raw exception text or document metadata.
+    $errorBody=['ok'=>false,'error'=>'UC116_REQUEST_REJECTED'];
+    if($status===409){
+        $errorBody['code']=match($e->getMessage()){
+            'UC116 case already resolved.' => 'UC116_CASE_RESOLVED',
+            'UC116 evidence unavailable for review.' => 'UC116_DOCUMENT_ABSENT',
+            'UC-116 private proof verification is inconsistent.' => 'UC116_DOCUMENT_INTEGRITY',
+            default => 'UC116_DOCUMENT_CONFLICT',
+        };
+    }
+    JsonResponse::send($errorBody,$status);
 }finally {if(is_string($temp)&&is_file($temp))unlink($temp);}
