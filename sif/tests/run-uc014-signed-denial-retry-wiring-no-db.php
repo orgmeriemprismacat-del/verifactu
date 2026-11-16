@@ -36,6 +36,11 @@ $check(str_contains($src['owner'],'SignedDeniedCourseIntentRetirement')
     && strpos($src['owner'],'SignedDeniedCourseIntentRetirement')
         < strpos($src['owner'],'$unnotified = array_merge('),
     'only DEV PAY source-locked owner retires before another TPV intent');
+$check(strpos($src['owner'], "\$requested = \$this->cents(")
+    < strpos($src['owner'], 'SignedDeniedCourseIntentRetirement')
+    && strpos($src['owner'], 'Invalid course payment amount or terminal')
+        < strpos($src['owner'], 'SignedDeniedCourseIntentRetirement'),
+    'invalid checkout input never retires an old signed bank denial');
 $check(str_contains($src['reconcile'],"fetchColumn() !== 'sif_dev'")
     && str_contains($src['reconcile'],"getenv('SIF_ENV') !== 'development'"),
     'source mutation requires both DEV env and exact sif_dev schema');
@@ -91,4 +96,4 @@ $check(!str_contains($src['manual'],'SignedDeniedCourseIntentProof')
 $check(str_contains($src['callback'],"\$status === 'VALIDATED'")
     && !str_contains($src['callback'],'SignedDeniedCourseIntentRetirement'),
     'callback never sends a second bank order or SMTP');
-echo "UC014 signed refusal retry wiring {$checks}/13 structural checks (no DB)\n";
+echo "UC014 signed refusal retry wiring {$checks}/14 structural checks (no DB)\n";
