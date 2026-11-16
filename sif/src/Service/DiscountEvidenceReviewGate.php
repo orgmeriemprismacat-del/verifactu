@@ -145,7 +145,13 @@ final class DiscountEvidenceReviewGate
         if($s===false||$s->execute([$validation])!==true)throw SifException::unavailable('UC116 administrative case unavailable.');
         $case=$s->fetch(\PDO::FETCH_ASSOC);
         if(!is_array($case)||($case['UUID_OPERATION']??null)!==$operation||($case['SUBJECT_PARTY_KEY']??null)!==$subject
-            ||($case['STATUS']??null)!=='PENDING'||!isset($this->types[(string)($case['DISCOUNT_TYPE']??'')]))
+            ||!isset($this->types[(string)($case['DISCOUNT_TYPE']??'')]))
+            throw SifException::conflict('UC116 administrative case changed.');
+        // A confirmed decision is not an absent document. The case must no
+        // longer be opened from the operational validation queue.
+        if(in_array($case['STATUS']??null,['APPROVED','REJECTED'],true))
+            throw SifException::conflict('UC116 case already resolved.');
+        if(($case['STATUS']??null)!=='PENDING')
             throw SifException::conflict('UC116 administrative case changed.');
         $s=$db->prepare('SELECT * FROM discount_evidence WHERE UUID_VALIDATION=? LIMIT 2'.$suffix);
         if($s===false||$s->execute([$validation])!==true)throw SifException::unavailable('UC116 administrative evidence unavailable.');
@@ -191,8 +197,13 @@ final class DiscountEvidenceReviewGate
             . ' FROM discount_validation WHERE UUID_VALIDATION=?' . $lock, [$validation]);
         if ($owner === null || (string) $owner['UUID_OPERATION'] !== $operation
             || (string) $owner['SUBJECT_PARTY_KEY'] !== $subject
-            || !isset($this->types[(string) $owner['DISCOUNT_TYPE']])
-            || (string) $owner['STATUS'] !== 'PENDING') {
+            || !isset($this->types[(string) $owner['DISCOUNT_TYPE']])) {
+            throw SifException::conflict('UC-116 validation is not a pending matching case.');
+        }
+        if (in_array((string) $owner['STATUS'], ['APPROVED','REJECTED'], true)) {
+            throw SifException::conflict('UC116 case already resolved.');
+        }
+        if ((string) $owner['STATUS'] !== 'PENDING') {
             throw SifException::conflict('UC-116 validation is not a pending matching case.');
         }
 
@@ -205,8 +216,11 @@ final class DiscountEvidenceReviewGate
         $stmt->execute([$validation]);
         $proofs = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         // No implicit choice between revisions or an incomplete second upload.
-        if (count($proofs) !== 1) {
-            throw SifException::conflict('UC-116 evidence is absent or requires version reconciliation.');
+        if (count($proofs) === 0) {
+            throw SifException::conflict('UC116 evidence unavailable for review.');
+        }
+        if (count($proofs) > 1) {
+            throw SifException::conflict('UC-116 evidence versions require reconciliation.');
         }
         $proof = $proofs[0];
         if ((string) $proof['UUID_VALIDATION'] !== $validation
