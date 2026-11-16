@@ -62,7 +62,7 @@ Una fila per petició de codi, amb **destinatari congelat**, sessió associada, 
 
 **Restriccions:** PK `UUID_CHALLENGE`; **única FK física d'aquest mòdul:** `UUID_AUTHORIZATION → payment_access_contact.UUID_AUTHORIZATION`, opcional. Índexs per `(SOURCE_TYPE, ID_INSC, CREATED_AT)`, `(SESSION_BINDING_HASH, CREATED_AT)` i `(STATUS, EXPIRES_AT)`. `FAILED_ATTEMPTS <= 5` i `EXPIRES_AT > CREATED_AT`.
 
-**Deriva del DDL:** la branca funcional ha incorporat `SMTP_DESTINATION_EMAIL` després de la primera documentació. Comprovar si la taula creada manualment a `sif_dev` té aquest camp; si no, no activar la funcionalitat sense una alteració additiva/versionada i contrast amb `sif_schema_migration`. Vegeu el [runbook DEV](../07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md).
+**Evolució del DDL:** la migració integrada a `main` incorpora `SMTP_DESTINATION_EMAIL` després de la primera documentació. Comprovar si la taula creada manualment a `sif_dev` té aquest camp; si no, no activar la funcionalitat sense una alteració additiva/versionada i contrast amb `sif_schema_migration`. Vegeu el [runbook DEV](../07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md).
 
 **Estats admesos al DDL:** `PREPARING`, `SENDING`, `SENT`, `FAILED`, `UNCERTAIN`, `VERIFIED`, `INVALIDATED`. El codi candidat observat passa habitualment `PREPARING → SENDING → SENT → VERIFIED`; una petició que substitueix l'anterior, una revocació o el cinquè error la deixa `INVALIDATED`. Un resultat SMTP indeterminat es registra com `UNCERTAIN`; **`SMTP_ACCEPTED_AT` no prova lliurament a la bústia**. `FAILED` està previst per l'esquema, però no es pot donar per acreditat com a transició executable en el codi inspeccionat.
 
@@ -87,7 +87,7 @@ Taula **append-only** separada de les dades fiscals, dels intents Redsys i dels 
 
 **Índexs:** PK `ID`, `(SOURCE_TYPE, ID_INSC, ID)` i `(UUID_CHALLENGE, ID)`. `SOURCE_TYPE='CURS'`. No hi ha FK entre audit i contact/challenge, deliberadament no deduir integritat referencial a partir dels UUID de correlació.
 
-**Esdeveniments comprovats al codi candidat:** `CONTACT_CHANGED`, `CONTACT_REVOKED`, `OTP_REQUESTED`, `OTP_SMTP_ACCEPTED`, `OTP_VERIFIED`. **Punt pendent:** els codis incorrectes, els límits de freqüència, les caducitats i els errors de transport **no es registren tots** com a events d'aquesta taula en la implementació inspeccionada. Per tant, no descriure encara l'auditoria com a exhaustiva. A més, aquesta traça **no** és l'auditoria fiscal AEAT ni una prova de cobrament.
+**Esdeveniments a `main` abans d'aquesta correcció:** `CONTACT_CHANGED`, `CONTACT_REVOKED`, `OTP_REQUESTED`, `OTP_SMTP_ACCEPTED`, `OTP_VERIFIED`. **Ampliació en aquesta PR:** `OTP_REQUEST_RATE_LIMITED` (denegació per freqüència), `OTP_CODE_REJECTED` (cada OTP incorrecte de sis xifres), `OTP_ATTEMPTS_EXHAUSTED` (cinquè error), `OTP_CODE_EXPIRED` (primera verificació d'un challenge caducat, que queda invalidat) i `OTP_SMTP_UNCERTAIN` (resultat SMTP incert sense suposar lliurament). Tots els events fan servir `ID_INSC`, `IDPAG`, UUID i SHA-256 del contacte, **sense codis ni correus en clar**. La compleció d'auditoria no és universal: tokens malformats o peticions que no es poden associar a matrícula vàlida es rebutgen al router sense escriptura a la taula. Validació MySQL/HTTP real pendent. A més, aquesta traça **no** és l'auditoria fiscal AEAT ni una prova de cobrament.
 
 ## Relacions i autoritat
 
