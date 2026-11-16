@@ -3303,11 +3303,11 @@
     },
     {
       "path": "templates/dades/pagaments/missatgeTextManeresPagar.php",
-      "sha256": "673d39364fadf8887337c69025834424f0d319ad60558042715446c23db4d33f"
+      "sha256": "99e250b942f00249b2bec29e58ed4329a7e844a08311524ea4b78d94ddc57461"
     },
     {
       "path": "templates/dades/pagaments/missatgeTextManeresPagar2.php",
-      "sha256": "00fd2ec501be169ae7a8bfde2d5abea4b71e81e4b3255670986d6f925cb45a3a"
+      "sha256": "c51731c55c4f8df4733019a558a0e36050dfdfca00415e6174796190bba6cdaa"
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
