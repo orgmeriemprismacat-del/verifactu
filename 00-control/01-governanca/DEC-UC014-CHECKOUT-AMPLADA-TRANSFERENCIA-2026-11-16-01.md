@@ -29,3 +29,7 @@ L'alternativa d'eliminar el guard i mostrar sempre els comptes **queda PENDENT D
 - **DOCUMENTAT:** aquest acord i l'índex. **IMPLEMENTAT:** fusionat a `main` per [PR #1849](https://github.com/orgmeriemprismacat-del/verifactu/pull/1849), commit `3185dd79e0a3af4f488c0505deaeafcd380789e8`. **PROVAT:** 110 assertions PASS amb fonts GitHub executades a V8 i mòduls Node simulats; 14 comprovacions postfusió. No equival a PHP/Node natius ni a HTTP/FTP. **VERIFICAT A PAY-DEV:** pendent. **DESPLEGAT:** pendent de FTP, no acreditar-ho per una fusió GitHub.
 
 **Decisions relacionades:** [DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01](DEC-UC014-FORMULARI-IMPORT-UX-2026-11-16-01.md) i [DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01](DEC-UC014-PAGAMENT-RESUM-VISUAL-2026-11-15-01.md). Aquest acord només n'afina la maquetació; no les supera en les regles econòmiques.
+
+## Rectificació de disseny 16/11/2026 — uc014-20261116e
+
+La revisió real de PAY-DEV **revoca el límit visual anterior de 940 px** i restaura el contenidor corporatiu Bootstrap fins a 1140 px. Es manté el resum de preu/pagat/pendent i la barra amb accent blau PrisMa. S'elimina el paràgraf/enllaç «També pots pagar per transferència…» de dins «Pagament amb targeta» perquè el mètode bancari és un apartat independent; també l'avís nou de transferència no disponible introduït a la PR #1849. No canvia l'elegibilitat de `VALID_DESC`, `TIPUS_DESC` i fraccionament ni s'altera Redsys, la conciliació, SIF/AEAT o les dades bancàries. Revisió visual i FTP a DEV pendents després de fusionar.
