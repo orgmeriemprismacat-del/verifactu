@@ -56,3 +56,15 @@ Aquesta actualització exigeix publicar conjuntament els fitxers PHP, plantilla,
 Revisió `uc014-20261116d`: tota la pàgina CURS es limita a 940 px centrats (`prisma-course-payment-page`), incloent-hi resum, targeta i OTP. El CSS original de l'import continua vigent i els botons ràpids són 10/20/40/total. Si el backend **ja** permet la transferència, la vista inclou un enllaç fins al bloc bancari i aquest té la mateixa amplada; si la modalitat no és elegible, s'ofereix un avís de consulta amb Secretaria. **No canviar els flags ni el guard `VALID_DESC/TIPUS_DESC/fracc`** per fer-la aparèixer, ni crear pagaments bancaris manuals de prova.
 
 Verificar el GET AJAX de PAY-DEV, capçalera `X-Prisma-Course-Payment-UI: uc014-20261116d`, CSS amb `?ver=...uc014-ui-20261116d`, prova d'una matrícula que permet transferència i una que no, mòbil i escriptori. Sense FTP efectiu i dades de matrícula, el motiu concret d'una transferència absent no queda acreditat.
+
+## Rectificació 16/11/2026 — `uc014-20261116e` (supera parcialment `d`)
+
+La responsable rebutja la capa visual de la PR #1849: es retorna al format anterior de CURS sense columna global forçada a 940 px, ni targeta blanca bancària ni enllaç duplicat dins de «Pagament amb targeta». Es conserven les tres xifres Preu/Pagat/Pendent, el formulari d'import fraccionat de 10/20/40/total i el codi d'accés.
+
+**Transferència:** per a CURS ordinari amb `VALID_DESC=1` i import pendent s'ofereixen els IBAN tant en pagament complet com fraccionat (incloent `TIPUS_DESC=1`). Desapareix l'avís indiscriminat «La transferència bancària no està habilitada ...». El cas JASOM continua separat; no es dona per rebut cap ingrés fins a conciliació.
+
+**Concepte de CURS:** `[CODI]-[MES] + el número del teu NIF/NIE/Passaport`, igual que el correu. Els codis de PACK (`ID_PACK`) i GRUP no es modifiquen.
+
+**Fitxer afegit al paquet de desplegament dual:** `web/app/templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php` i el seu mirall `sif/private/checkout-release/templates/dades/pagaments/textManeresPagarVersioWebTransferencia.php`. Ara són 7 fitxers lògics WEB/PAY i el manifest privat; publicar tots dos arbres, no només WEB. La versió actual s'identifica per `X-Prisma-Course-Payment-UI: uc014-20261116e` i els recursos CSS/JS `uc014-ui-20261116e`. Les referències anteriors a `d` són històriques.
+
+QA: provar una matrícula ordinària completa, una fraccionada amb `TIPUS_DESC=1` i descompte validat, una no validada i JASOM; revisió visual d'escriptori/mòbil i del concepte amb NIF/NIE/passaport. No fer transferències o nous cobraments de prova. Integrar a GitHub no publica a Comvive.

@@ -1,3 +1,5 @@
+> **SUPERADA PARCIALMENT EL 16/11/2026:** [DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02](DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02.md). El límit de 940 px, la targeta bancària, l'avís genèric de transferència deshabilitada i l'exclusió específica del pagament fraccionat deixen de ser vigents. Aquest document descriu la decisió històrica; es conserven el guard de descompte validat i la branca JASOM.
+
 # DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01 — Una sola columna de pagament i aclariment de transferència
 
 **Data:** 2026-11-16  

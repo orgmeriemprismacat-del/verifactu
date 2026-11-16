@@ -1,3 +1,9 @@
+## 2026-11-16 · DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02 — Recuperar el pagament de CURS
+
+**ACORDADA expressament:** recuperar l'estètica anterior a PR #1849 (sense wrapper global de 940 px ni targeta bancària nova) i eliminar el missatge fals de transferència deshabilitada. El CURS ordinari amb `VALID_DESC==1` i saldo pendent mostra transferència en pagament complet i fraccionat, també quan `TIPUS_DESC==1`. El concepte bancari mostra `[CODI]-[MES] + el número del teu NIF/NIE/Passaport`, com el correu, sense tocar les referències PACK (`ID_PACK`) o GRUP. **SUPERADA PARCIALMENT:** DEC-UC014-CHECKOUT-AMPLADA-TRANSFERENCIA-2026-11-16-01. No canvien Redsys, conciliació, pagaments, SIF ni JASOM. [Decisió detallada](DEC-UC014-RESTAURAR-ESTIL-TRANSFERENCIA-FRACC-2026-11-16-02.md).
+
+---
+
 ## 2026-11-16 · DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03 — Concepte de transferència PACK amb ID_PACK
 
 **CRITERI VIGENT, aclarit després de la fusió de PR #1852:** el concepte bancari del PACK és **`[ID_PACK] + el número del teu NIF/NIE/Passaport`**, no IDPAG ni `info_pack.CODI`. La pantalla de pagament i el correu fan servir l'ID_PACK numèric de catàleg; IDPAG continua essent el token/enllaç de pagament. L'aclariment supera la decisió intermèdia DEC-UC015-PACK-REFERENCIA-IDPAG-2026-11-16-02 i només la referència bancària de DEC-UC015-PACK-TARGETA-CONCEPTE-2026-11-16-01; les millores d'UX queden vigents. [Decisió i traçabilitat](DEC-UC015-PACK-REFERENCIA-IDPACK-2026-11-16-03.md). Integració de codi no equival a desplegament; proves HTTP/SMTP/MySQL8/FTP pendents.
