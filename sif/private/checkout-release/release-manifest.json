@@ -511,7 +511,7 @@
     },
     {
       "path": "respostaPagamentPack.php",
-      "sha256": "c04495ffb0d01c4330c215a6590ada2262fe92ce6682a3043d1821f8a793a841"
+      "sha256": "c882bcd45fa0224c8da90d11119f4fd1d6cb7726c9e5197d44ea84d5ca4a0f92"
     },
     {
       "path": "inc/SifLegacySummaryReader.php",
@@ -523,7 +523,7 @@
     },
     {
       "path": "js1619773569/pay-recipient-return.js",
-      "sha256": "7a64acf6c6151c2911bbf3ebca29e8b5f5ef1eb85ef5841fcd4477ce630104e3"
+      "sha256": "3bf9708a803c51daa6de6d24f8c4c65e150b5d1d5287c18b285f88418e131561"
     },
     {
       "path": "pagina_pagament_receptor.php",
@@ -531,7 +531,7 @@
     },
     {
       "path": "respostaPagamentReceptor.php",
-      "sha256": "863cf29310f0a4255d3d4d57e61aad8d84f871003bfd60c4edf4cee942fca1cf"
+      "sha256": "92961c4aa1b8d5ecd818d53994545ae7ac437f4f61c5bf2c6736bb5fca07c45f"
     },
     {
       "path": "ajax/afegirAlumne_desompteGrup.php",

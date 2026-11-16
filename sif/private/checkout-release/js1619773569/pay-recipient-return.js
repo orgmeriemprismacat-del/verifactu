@@ -3,6 +3,9 @@
 (function (root) {
     'use strict';
     var doc = root.document;
+    // This mode is rendered only by the trusted PHP compatibility wrapper.
+    var legacyPack = !!(doc && doc.body && doc.body.getAttribute
+        && doc.body.getAttribute('data-prisma-return-context') === 'PACK_LEGACY');
     if (!doc || !/^pay(?:-dev|-test|-pre)?\.prisma\.cat$/.test(root.location.hostname)) return;
     var panel = doc.getElementById('pay-course-return-status');
     var status = doc.getElementById('recipient-payment-status');
@@ -23,7 +26,10 @@
     var views = query.getAll('view');
     var valid = views.length === 1 && Array.from(query.keys()).length === 1
         && /^[a-f0-9]{32}$/.test(views[0]);
-    var endpoint = valid ? '/ajax/consultar_estat_pagament_receptor.php?view=' + views[0] : null;
+    // An old PACK view is never reinterpreted as a recipient checkout token.
+    var statusPath = legacyPack ? '/ajax/consultar_estat_pagament_pack.php?view='
+        : '/ajax/consultar_estat_pagament_receptor.php?view=';
+    var endpoint = valid ? statusPath + views[0] : null;
     var WAITING = 'Estem comprovant que el pagament s’hagi registrat correctament. Aquest procés pot trigar uns instants.';
     var AGAIN = 'No cal que facis res ni que tornis a pagar.';
     var DELAY_MS = 30000;
@@ -32,7 +38,7 @@
     var active = null, timer = null, serial = 0, stopped = false;
     var reads = 0, startedAt = Date.now(), terminal = false;
     var allowedStatuses = ['PENDING', 'PROCESSING', 'CONFIRMED', 'REJECTED', 'REVIEW', 'CANCELLED'];
-    var allowedDocumentStates = ['NOT_CHECKED', 'PENDING', 'READY'];
+    var allowedDocumentStates = legacyPack ? ['NOT_CHECKED'] : ['NOT_CHECKED', 'PENDING', 'READY'];
 
     function write(node, value) {
         if (node.textContent !== value) node.textContent = value;
@@ -45,7 +51,7 @@
         advice.hidden = extra === '';
         contact.hidden = !showContact;
         retry.hidden = !showRetry;
-        if (continuation) continuation.hidden = !showContinuation;
+        if (continuation) continuation.hidden = legacyPack || !showContinuation;
         var confirmed = state === 'CONFIRMED';
         write(documentNote, confirmed
             ? 'La factura i el correu de confirmació es gestionen per separat. Aquesta pantalla no acredita que el PDF estigui disponible ni que el correu s’hagi enviat.'
@@ -120,8 +126,10 @@
                     false, false, true);
             } else if (payment.status === 'REJECTED') {
                 render('REJECTED', 'No s’ha pogut completar aquest pagament',
-                    'Aquest intent consta rebutjat. Pots consultar el saldo de la compra abans de preparar-ne un altre.',
-                    'No repeteixis directament aquest cobrament.', false, false, true);
+                    legacyPack
+                        ? 'Aquest intent consta rebutjat. Consulta secretaria abans de preparar un altre pagament.'
+                        : 'Aquest intent consta rebutjat. Pots consultar el saldo de la compra abans de preparar-ne un altre.',
+                    'No repeteixis directament aquest cobrament.', legacyPack, false, !legacyPack);
             } else if (payment.status === 'REVIEW') {
                 render('REVIEW', 'Hem de revisar el resultat del pagament',
                     'No podem confirmar automàticament aquest cobrament. Secretaria el pot comprovar.',
