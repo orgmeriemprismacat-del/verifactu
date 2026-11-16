@@ -265,6 +265,12 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
         check(!page.row().querySelector('.validation-row-status')&&page.control('send').disabled,
             '409 does not add an error under ENVIA: '+code);
         equal(server.mutations().length,0,'409 never performs a fiscal or commercial mutation: '+code);
+        if (code === 'UC116_CASE_RESOLVED') {
+            const requestsBefore = server.calls.length;
+            check(page.control('document').disabled,'A typed resolved-case 409 disables the icon immediately');
+            page.control('document').dispatchEvent(new page.window.Event('click',{bubbles:true})); await settle();
+            equal(server.calls.length,requestsBefore,'Resolved-case 409 never repeats lookup or preview');
+        }
         page.close();
     }
     server=new Server(); server.lose.add('complete'); page=await app(server); await page.open(); await page.send();
