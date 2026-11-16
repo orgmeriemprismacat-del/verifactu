@@ -79,9 +79,9 @@ final class LegacySyncRepository
         return is_array($row) ? $row : null;
     }
 
-// DATA PAG is nullable DATETIME in WEB. Empty-string comparisons can
-        // fail with SQLSTATE HY000/1525 under strict MySQL; NULL is the only
-        // supported unset value. Preserve any already recorded payment date.
+    // WEB inscripcions.`DATA PAG` is nullable DATETIME: testing against ''
+    // can raise SQLSTATE HY000/1525 in strict MySQL. Test only for NULL and
+    // preserve the existing first settlement date.
     public function syncGroupPaymentTarget(
         \PDO $legacyDb,
         int $idInsc,
