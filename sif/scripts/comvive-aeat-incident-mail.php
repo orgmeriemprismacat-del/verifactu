@@ -48,7 +48,8 @@ try {
     $environment = (string) ($config['env'] ?? '');
     if (!$dryRun) {
         if (getenv('SIF_AEAT_INCIDENT_MAIL_ENABLED') !== '1') {
-            echo json_encode(['ok' => true, 'status' => 'DISABLED'], JSON_THROW_ON_ERROR), PHP_EOL;
+            echo json_encode(['ok' => true, 'status' => 'DISABLED',
+                'environment' => $environment, 'mode' => 'OFF'], JSON_THROW_ON_ERROR), PHP_EOL;
             exit(0);
         }
         // In DEV the generic SIF SMTP flag is derived by the shared loader
@@ -131,6 +132,7 @@ try {
     echo json_encode([
         'ok' => ($plan['ok'] && $closures['ok'] && $send['ok']),
         'mode' => $dryRun ? 'DRY_RUN' : 'SMTP',
+        'environment' => $environment,
         'planned' => count($plan['results']),
         'resolved_planned' => count($closures['results']),
         'delivery_checked' => count($send['results']),
@@ -154,6 +156,9 @@ try {
     if ($armed) {
         echo json_encode([
             'ok' => false, 'status' => 'BLOCKED',
+            'environment' => in_array($environment ?? null,
+                ['development', 'preproduction', 'production', 'test'], true)
+                ? $environment : 'unknown',
             'stage' => $phase, 'reason' => $reason,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
     } elseif ($recorder !== null) {
