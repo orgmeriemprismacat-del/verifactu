@@ -287,22 +287,42 @@ final class NotificationMailComposer
         // The archive copy is sent in the same SMTP message, not by a second
         // worker. GIFT and other notices retain their separate templates.
         $archivePayment = false;
-        if (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED'], true)) {
-            $invoiceNumbers = [];
-            if (isset($payload['num_visible']) && is_string($payload['num_visible'])) {
-                $invoiceNumbers[] = $payload['num_visible'];
-            }
-            foreach (($payload['invoice_allocations'] ?? []) as $allocation) {
-                if (is_array($allocation) && is_string($allocation['num_visible'] ?? null)) {
-                    $invoiceNumbers[] = $allocation['num_visible'];
-                }
-            }
-            $rendered = OriginalPaymentMailTemplate::pack(
-                $payload, $recipientName, (string) $payment['IMPORT'], $invoiceNumbers
+        if (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED', 'GROUP_RECEIPT_CONFIRMED'], true)) {
+            $source = $code === 'GROUP_RECEIPT_CONFIRMED' ? 'GRUP' : 'PACK';
+            $renderPayload = $payload;
+            // Payment date and payer document come ONLY from the frozen
+            // intent and cryptographically verified bank callback. The
+            // persisted outbox v1 payload is never rewritten for old receipts.
+            $trusted = $this->originalPaymentPresentation(
+                $sif, $dsOrder, $source, $recipient, (string) $payment['IMPORT']
             );
-            $archivePayment = true;
-        } elseif ($code === 'GROUP_RECEIPT_CONFIRMED') {
-            $rendered = OriginalPaymentMailTemplate::group($payload, $recipientName);
+            foreach (['payment_datetime', 'mail_payer_document', 'mail_contact_email',
+                'contract_total', 'paid_after', 'remaining_after', 'course_code'] as $key) {
+                if (array_key_exists($key, $trusted)) $renderPayload[$key] = $trusted[$key];
+            }
+            if (empty($renderPayload['mail_details']) && !empty($trusted['mail_details'])) {
+                $renderPayload['mail_details'] = $trusted['mail_details'];
+            }
+            $renderPayload['mail_invoice_attached'] =
+                count($attachments) > 0 && count($attachments) === count($invoiceIds);
+            if ($source === 'PACK') {
+                $invoiceNumbers = [];
+                if (isset($payload['num_visible']) && is_string($payload['num_visible'])) {
+                    $invoiceNumbers[] = $payload['num_visible'];
+                }
+                foreach (($payload['invoice_allocations'] ?? []) as $allocation) {
+                    if (is_array($allocation) && is_string($allocation['num_visible'] ?? null)) {
+                        $invoiceNumbers[] = $allocation['num_visible'];
+                    }
+                }
+                $rendered = OriginalPaymentMailTemplate::pack(
+                    $renderPayload, $recipientName, (string) $payment['IMPORT'], $invoiceNumbers
+                );
+            } else {
+                // The group responsible never inherits another participant's
+                // invoice list or fiscal PDFs.
+                $rendered = OriginalPaymentMailTemplate::group($renderPayload, $recipientName);
+            }
             $archivePayment = true;
         } else {
             $text = implode("\n", $lines) . "\n\nEquip PrisMa";
@@ -321,7 +341,34 @@ final class NotificationMailComposer
             'html' => $rendered['html'], 'text' => $rendered['text'],
             'attachments' => $attachments,
             'archive_payment_copy' => $archivePayment,
+            'dev_qa_banner' => $archivePayment ? 'ORIGINAL_PAYMENT' : null,
         ];
+    }
+
+    /**
+     * Read-only, signed presentational enrichment. A historic notice without
+     * an available frozen intent keeps its original committed fields.
+     */
+    private function originalPaymentPresentation(
+        \PDO $sif, string $order, string $source, string $email, string $amount
+    ): array {
+        $statement = $sif->prepare(
+            'SELECT SOURCE_TYPE, SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER = ?'
+        );
+        if (!$statement instanceof \PDOStatement || !$statement->execute([$order])) {
+            throw new \RuntimeException('Original payment intent lookup failed');
+        }
+        $intent = $statement->fetch(\PDO::FETCH_ASSOC);
+        if ($intent === false) return [];
+        if (!is_array($intent) || ($intent['SOURCE_TYPE'] ?? null) !== $source) {
+            throw new \RuntimeException('Original payment intent has a different commercial source');
+        }
+        try { $snapshot = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true, 128, JSON_THROW_ON_ERROR); }
+        catch (\JsonException) { return []; }
+        if (!is_array($snapshot)) return [];
+        return ConfirmedPaymentExtraMail::transientPresentation(
+            $sif, $source, $snapshot, $order, $email, $amount
+        );
     }
 
     private function groupReceiptCents(string $amount): int
