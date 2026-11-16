@@ -12,6 +12,8 @@
   const lineBox = document.getElementById('manual-invoice-lines');
   let step = 1;
   let selectedEntity = null;
+  let selectedRevision = null;
+  let entityCommand = null;
   let preview = null;
   let busy = false;
 
@@ -97,6 +99,8 @@
   }
   function newEntity() {
     selectedEntity = null;
+    selectedRevision = null;
+    entityCommand = null;
     for (const key of ['name','nif','address','cp','city','province','contact_name',
                        'contact_surname','contact_email','id_country']) setForm(key, '');
     setForm('country','ES');
@@ -112,11 +116,12 @@
       const res = await callApi('DETAIL_ENTITY', {entity_id:id});
       const p = res.proposal;
       selectedEntity = p.entity_id;
-      for (const key of ['name','nif','address','cp','city','province','country']) {
+      selectedRevision = p.revision;
+      entityCommand = null;
+      for (const key of ['name','nif','address','cp','city','province','country','id_type','id_country']) {
         setForm(key, p.billing[key]);
       }
-      setForm('id_type','NIF');
-      setForm('id_country','');
+      // The read model returns the saved fiscal identification type if present.
       setForm('contact_name',p.contact?.name || '');
       setForm('contact_surname',p.contact?.surname || '');
       setForm('contact_email',p.contact?.email || '');
@@ -146,6 +151,50 @@
       alertMessage('');
     } catch (error) { alertMessage(error.message); }
     finally { busy = false; }
+  }
+
+
+  async function saveEntity() {
+    if (busy || root.dataset.entityWriteEnabled !== '1') return;
+    for (const required of ['name','nif','address','cp','city','province','country']) {
+      const input=field(required);
+      if(!input.checkValidity()){input.reportValidity();return;}
+    }
+    for (const required of ['contact_name','contact_surname','contact_email']) {
+      if(!value(required)){alertMessage('Per desar l’entitat, completa el contacte responsable.');return;}
+    }
+    const data=collectDraft();
+    const action=selectedEntity===null?'CREATE_ENTITY':'UPDATE_ENTITY';
+    if(!entityCommand) {
+      if(!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function'){
+        alertMessage('No es pot generar un identificador segur d’operació.');return;
+      }
+      entityCommand=globalThis.crypto.randomUUID();
+    }
+    busy=true;
+    const button=document.getElementById('manual-save-entity');
+    button.disabled=true;
+    try {
+      const response=await callApi(action, {
+        command_id:entityCommand,
+        entity_id:selectedEntity,
+        expected_revision:selectedRevision,
+        billing:data.billing,
+        contact:data.contact
+      });
+      selectedEntity=response.entity_id;
+      selectedRevision=response.revision;
+      document.getElementById('manual-entity-state').textContent=
+        'Fitxa d’entitat #'+selectedEntity+' desada al registre de la Intranet.';
+      document.getElementById('manual-save-entity-status').textContent=
+        response.idempotency_reused?'Operació recuperada sense duplicar dades.':'Alta/edició confirmada al registre de la Intranet.';
+      entityCommand=null;
+      alertMessage('');
+    } catch(error) {
+      alertMessage(error.message+' Conserva les dades i no generis una nova comanda si l’estat és incert.');
+    } finally {
+      busy=false;button.disabled=false;
+    }
   }
 
   function addLine() {
@@ -297,6 +346,11 @@
     if(e.key==='Enter') {e.preventDefault();searchEntity();}
   });
   document.getElementById('manual-new-entity').addEventListener('click',newEntity);
+  document.getElementById('manual-save-entity').addEventListener('click',saveEntity);
+  for (const name of ['name','nif','address','cp','city','province','country',
+      'id_type','id_country','contact_name','contact_surname','contact_email']) {
+    field(name).addEventListener('input',()=>{entityCommand=null;});
+  }
   document.getElementById('manual-add-line').addEventListener('click',addLine);
   form.addEventListener('submit',e=>e.preventDefault());
   addLine();

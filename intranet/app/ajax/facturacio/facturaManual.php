@@ -20,7 +20,7 @@ try {
         header('Allow: POST');
         throw new RuntimeException('Només POST', 405);
     }
-    ManualInvoiceWorkspaceAccess::open(true);
+    $identity=ManualInvoiceWorkspaceAccess::open(true);
     ManualInvoiceWorkspaceAccess::assertSameOrigin($_SERVER);
     IntranetMutationCsrf::assertValid(ManualInvoiceWorkspaceAccess::CSRF_SCOPE, $_SERVER);
 
@@ -66,7 +66,15 @@ try {
         }
         $response = ['ok'=>true,'status'=>'DRAFT_PREVIEW_ONLY','preview'=>$draft,
             'issued'=>false,'payment_registered'=>false,'pdf_generated'=>false];
-    } elseif ($action === 'ISSUE' || $action === 'SAVE_ENTITY' || $action === 'SEND_MAIL') {
+    } elseif ($action === 'CREATE_ENTITY' || $action === 'UPDATE_ENTITY') {
+        // A separate restricted INTRA writer, never the SELECT-only DB.
+        require_once $root . '/app/ManualInvoiceEntityWriterConnection.php';
+        require_once $root . '/app/ManualInvoiceEntityWriter.php';
+        $writerDb=ManualInvoiceEntityWriterConnection::open();
+        $response=['ok'=>true] + (new ManualInvoiceEntityWriter())->save(
+            $writerDb,$input,(string)$identity['actor_id']
+        );
+    } elseif ($action === 'ISSUE' || $action === 'SEND_MAIL') {
         // No direct generic issueInvoice call. CURS/PACK/GRUP bank receipts
         // require server-owned UC023 evidence and fiscal coverage first.
         http_response_code(503);

@@ -29,13 +29,13 @@ try {
 
     ob_start();
     ?>
-<section id="manual-invoice-workspace" class="manual-invoice" data-api="/ajax/facturacio/facturaManual.php" data-csrf="<?= $csrf ?>">
+<section id="manual-invoice-workspace" class="manual-invoice" data-api="/ajax/facturacio/facturaManual.php" data-csrf="<?= $csrf ?>" data-entity-write-enabled="<?= getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' ? '1':'0' ?>">
   <div class="manual-invoice-heading">
     <p class="manual-eyebrow">FACTURACIÓ · SIF PRISMA</p>
     <h2>Crear factura manual</h2>
     <p>Cerca el destinatari fiscal, introdueix els conceptes i revisa la proposta abans d'emetre.</p>
   </div>
-  <p class="manual-alert" role="status"><strong>Preparació DEV:</strong> la consulta i la previsualització estan disponibles. L'emissió, les altes/edicions permanents i els enviaments de correu encara estan protegits fins a validar la integració fiscal SIF.</p>
+  <p class="manual-alert" role="status"><strong>Preparació DEV:</strong> l'emissió fiscal i el correu continuen protegits fins a completar la validació SIF. L'alta i edició d'entitats requereix el seu permís, la migració i l'escriptor dedicat.</p>
   <nav class="manual-steps" aria-label="Passos de la factura">
     <span data-step-label="1" aria-current="step">1 · Destinatari</span>
     <span data-step-label="2">2 · Conceptes i cobrament</span>
@@ -81,8 +81,9 @@ try {
           <label>Cognoms <input name="contact_surname" maxlength="150"></label>
           <label>Correu electrònic <input name="contact_email" type="email" maxlength="150"></label>
         </div>
-        <p class="manual-note">Pots revisar o preparar les dades aquí. Desar definitivament una alta o modificació a la fitxa d'entitat necessita encara el circuit d'escriptura autoritzat.</p>
-        <button type="button" disabled class="manual-button manual-outline" title="Pendent del circuit autoritzat d'entitats">Desar dades a la fitxa</button>
+        <p class="manual-note">Pots confirmar les dades exclusivament per a aquesta factura, o desar l'alta/edició permanent de la fitxa quan el manteniment d'entitats està autoritzat.</p>
+        <button type="button" id="manual-save-entity" class="manual-button manual-outline" <?= getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' ? '' : 'disabled' ?>>Desar dades a la fitxa d'entitat</button>
+        <p id="manual-save-entity-status" class="manual-note" role="status"></p>
       </div>
     </section>
 
