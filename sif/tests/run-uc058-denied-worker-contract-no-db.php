@@ -121,13 +121,13 @@ $check(str_contains($original, 'missatgeTextManeresPagar.php')
     && str_contains($original, "'Pagament denegat - '")
     && !str_contains($original, '"C101"'),
     'original account templates, course source code and payment URL are restored without examples');
-$check(str_contains($sources['course_composer'], "$recipient['type'] !== 'GESTIO'")
-    && str_contains($sources['composer'], "$recipient['type'] !== 'GESTIO'")
-    && str_contains($original, "$options = $internal ? '' : self::deniedOriginalPaymentOptions("),
+$check(str_contains($sources['course_composer'], '$recipient[\'type\'] !== \'GESTIO\'')
+    && str_contains($sources['composer'], '$recipient[\'type\'] !== \'GESTIO\'')
+    && str_contains($original, "\$options = \$internal ? '' : self::deniedOriginalPaymentOptions("),
     'Gestio denial cannot be blocked by buyer payment URL or the private transfer template');
 $retryLink = (string) file_get_contents($root . '/src/Service/RedsysDeniedPaymentRetryLink.php');
-$check(str_contains($retryLink, "trim($rows[0]['VALOR']) === ''")
-    && !str_contains($retryLink, "strlen($rows[0]['VALOR']) < 8")
+$check(str_contains($retryLink, "trim(\$rows[0]['VALOR']) === ''")
+    && !str_contains($retryLink, "strlen(\$rows[0]['VALOR']) < 8")
     && str_contains($retryLink, 'strlen($key) < 32'),
     'legacy CURS key length follows browser while PACK/GRUP keep stronger GP2 requirement');
 $check(!str_contains($sources['composer'], 'addStringAttachment')
