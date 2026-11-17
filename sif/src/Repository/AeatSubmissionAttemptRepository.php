@@ -35,7 +35,7 @@ final class AeatSubmissionAttemptRepository
         $this->releaseId = $releaseId === '' ? null : $releaseId;
     }
 
-    public function begin(\PDO $db, array $queueItem, array $payload): array
+    public function begin(\PDO $db, array $queueItem, array $payload, ?string $envelopeXml = null): array
     {
         $fiscalOrder = $payload['fiscal_order'] ?? null;
         if (!is_int($fiscalOrder) && !ctype_digit((string) $fiscalOrder)) {
@@ -52,7 +52,14 @@ final class AeatSubmissionAttemptRepository
         }
 
         $requestHash = hash('sha256', (string) ($queueItem['PAYLOAD_JSON'] ?? ''));
-        if (isset($payload['aeat']) && is_array($payload['aeat'])) {
+        if ($envelopeXml !== null) {
+            // Batch only: each submission attempt references the SAME SOAP
+            // envelope, with its own UUID and private evidence directory.
+            if ($envelopeXml === '' || strlen($envelopeXml) > 8 * 1024 * 1024) {
+                throw new \InvalidArgumentException('Invalid AEAT batch request envelope.');
+            }
+            $requestHash = hash('sha256', $envelopeXml);
+        } elseif (isset($payload['aeat']) && is_array($payload['aeat'])) {
             $requestHash = hash('sha256', (new XmlCodec())->request($payload['aeat']));
         }
 
