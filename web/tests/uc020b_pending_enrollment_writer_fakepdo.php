@@ -29,6 +29,7 @@ final class Uc020bPendingWriterFakeDb extends PDO
     public ?string $readState='00000';
     public bool $throwReadState=false;
     public ?string $commitFailure=null;
+    public ?string $duplicateInsertPhase=null,$duplicateInsertKey=null;
     public bool $failRollback=false,$throwRollback=false;
     private array $save=[];
     public function __construct(){}
@@ -98,7 +99,11 @@ final class Uc020bPendingWriterFakeStmt extends PDOStatement
         } elseif(str_contains($this->sql,'FROM descomptes')){
             $this->rows=$this->db->discounts;
         } elseif(str_contains($this->sql,'FROM uc020b_pending_enrollment_request')){
-            foreach($this->db->receipts as $receipt)if($receipt['REQUEST_HASH']===$p[0])$this->rows[]=$receipt;
+            foreach($this->db->receipts as $receipt){
+                if(str_contains($this->sql,'WHERE ACADEMIC_KEY=?')){
+                    if($receipt['ACADEMIC_KEY']===$p[0])$this->rows[]=$receipt;
+                }elseif($receipt['REQUEST_HASH']===$p[0])$this->rows[]=$receipt;
+            }
         } elseif(str_contains($this->sql,'FROM inscripcions WHERE ID=?')){
             foreach($this->db->enrollments as $row)if($row['ID']===$p[0]){
                 // Model optional column projection. A legacy old-schema query
@@ -113,6 +118,17 @@ final class Uc020bPendingWriterFakeStmt extends PDOStatement
                 if($row['DNI']===$p[0]&&$row['CURS']===$p[1]&&$row['ANY']===$p[2]&&$row['MES']===$p[3])$this->rows[]=['ID'=>$row['ID']];
             }
         } elseif(str_starts_with($this->sql,'INSERT INTO inscripcions')){
+            if($this->db->duplicateInsertPhase==='ENROLLMENT'){
+                $error=new PDOException('SYNTHETIC_INTEGRITY_CONFLICT');
+                $error->errorInfo=['23000',1062,
+                    "Duplicate entry SECRET-123 for key '".$this->db->duplicateInsertKey."'"];
+                throw $error;
+            }
+            if($this->db->duplicateInsertPhase==='ENROLLMENT_OTHER'){
+                $error=new PDOException('SYNTHETIC_DATABASE_FAILURE');
+                $error->errorInfo=['HY000',1205,'Synthetic lock wait timeout'];
+                throw $error;
+            }
             if($this->db->failInsert)throw new RuntimeException('FAKE_INSERT_ENROLLMENT_FAIL');
             if(!$this->db->active||!$this->db->locked)throw new RuntimeException('Fake INSERT without academic lock and transaction');
             if(!str_contains($this->sql,'DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT'))throw new RuntimeException('Fake rejects a new unclassified pending enrollment');
@@ -126,6 +142,12 @@ final class Uc020bPendingWriterFakeStmt extends PDOStatement
             $this->db->enrollments[]=array_merge(['ID'=>$this->db->lastId],$values);
             $this->affected=1;$this->db->inserts++;
         } elseif(str_starts_with($this->sql,'INSERT INTO uc020b_pending_enrollment_request')){
+            if($this->db->duplicateInsertPhase==='RECEIPT'){
+                $error=new PDOException('SYNTHETIC_INTEGRITY_CONFLICT');
+                $error->errorInfo=['23000',1062,
+                    "Duplicate entry SECRET-456 for key '".$this->db->duplicateInsertKey."'"];
+                throw $error;
+            }
             if($this->db->failReceipt)throw new RuntimeException('FAKE_INSERT_RECEIPT_FAIL');
             if(!$this->db->active||!$this->db->locked)throw new RuntimeException('Fake receipt without lock');
             $this->db->receipts[]=['REQUEST_HASH'=>$p[0],'ACADEMIC_KEY'=>$p[1],'ID_INSC'=>$p[2],
@@ -255,6 +277,18 @@ $bad=post();$bad['adreca']='Altra adreça 7';err(409,fn()=>writer($db)->submit($
 $bad=post();$bad['mailing']='no';err(409,fn()=>writer($db)->submit($bad),
     'replay with different consent rejected');
 $bad=post();$bad['requestToken']=str_repeat('b',64);err(409,fn()=>writer($db)->submit($bad),'different request for same academic key rejected');
+// The UNIQUE academic receipt must block a second enrollment even if the
+// original WEB academic row is missing/has a historical status not matched
+// by the ordinary inscripcions WHERE condition.
+$db=new Uc020bPendingWriterFakeDb();writer($db)->submit(post());
+$db->enrollments=[];$oldReceipts=serialize($db->receipts);
+$another=post();$another['requestToken']=str_repeat('b',64);
+err(409,fn()=>writer($db)->submit($another),
+    'different request token cannot bypass an existing academic receipt');
+check(serialize($db->receipts)===$oldReceipts && $db->enrollments===[] && $db->inserts===2
+    && !$db->active && !$db->locked,
+    'existing academic receipt detected before IDPAG or INSERT; no write is made');
+
 $db=new Uc020bPendingWriterFakeDb();$db->schema='gestio';err(503,fn()=>writer($db)->submit(post()),'production schema not accepted in DEV');
 $db=new Uc020bPendingWriterFakeDb();$db->engines[0]['ENGINE']='MyISAM';err(503,fn()=>writer($db)->submit(post()),'MyISAM enrollment blocked');
 $db=new Uc020bPendingWriterFakeDb();$db->engines=[];err(503,fn()=>writer($db)->submit(post()),'missing receipt DDL blocked');
@@ -302,6 +336,32 @@ $db=new Uc020bPendingWriterFakeDb();$db->failInsert=true;err(503,fn()=>writer($d
 check($db->enrollments===[]&&$db->receipts===[]&&!$db->active,'enrollment failure rolls back');
 $db=new Uc020bPendingWriterFakeDb();$db->failReceipt=true;err(503,fn()=>writer($db)->submit(post()),'receipt insert failure surfaced');
 check($db->enrollments===[]&&$db->receipts===[]&&!$db->active,'receipt failure rolls back enrollment');
+// A real PDO 1062 must be a classified review state, with a full rollback,
+ // and never expose raw duplicate values through the exception code.
+foreach([
+    ['ENROLLMENT','PRIMARY','UC020B_PENDING_ENROLLMENT_DUPLICATE_PRIMARY_ID'],
+    ['ENROLLMENT','uq_inscripcions_idpag','UC020B_PENDING_ENROLLMENT_DUPLICATE_IDPAG'],
+    ['RECEIPT','PRIMARY','UC020B_PENDING_RECEIPT_DUPLICATE_REQUEST_HASH'],
+    ['RECEIPT','uq_uc020b_pending_academic','UC020B_PENDING_RECEIPT_DUPLICATE_ACADEMIC_KEY'],
+    ['RECEIPT','uq_uc020b_pending_insc','UC020B_PENDING_RECEIPT_DUPLICATE_ID_INSC'],
+    ['RECEIPT','some_other_index','UC020B_PENDING_RECEIPT_DUPLICATE_OTHER_UNIQUE'],
+] as [$phase,$index,$expected]){
+    $db=new Uc020bPendingWriterFakeDb();
+    $db->duplicateInsertPhase=$phase;
+    $db->duplicateInsertKey=$index;
+    try {writer($db)->submit(post());check(false,'1062 should be rejected '.$phase);}
+    catch (RuntimeException $e) {
+        check($e->getCode()===409 && $e->getMessage()===$expected
+            && $e->getPrevious() instanceof PDOException,
+            '1062 is a precise 409 REVIEW without exposing raw values '.$phase.'/'.$index);
+    }
+    check($db->enrollments===[] && $db->receipts===[] && !$db->active && !$db->locked
+        && $db->rollbacks===1,'1062 rolls back both tables under UC107 lock '.$phase.'/'.$index);
+}
+$db=new Uc020bPendingWriterFakeDb();$db->duplicateInsertPhase='ENROLLMENT_OTHER';
+err(503,fn()=>writer($db)->submit(post()),'non-1062 PDO error remains technical 503');
+check($db->enrollments===[] && $db->receipts===[] && !$db->active,
+    'other PDO errors roll back without partial enrollment');
 $db=new Uc020bPendingWriterFakeDb();$db->failCommit=true;err(409,fn()=>writer($db)->submit(post()),'WEB COMMIT false requires reconciliation');
 check($db->enrollments===[]&&$db->receipts===[]&&$db->rollbacks===1,'COMMIT false triggers best-effort rollback');
 $db=new Uc020bPendingWriterFakeDb();$db->failRelease=true;err(409,fn()=>writer($db)->submit(post()),'academic lock release failure never reports success');
