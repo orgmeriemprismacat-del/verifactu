@@ -29,6 +29,15 @@ summaryAssert(PublicPrismaSummary::localImage(
     'normalize owned image');
 summaryAssert(PublicPrismaSummary::localImage('https://evil.example/track.png') === '',
     'block remote image');
+// The course-cover selector must not surface a DB path to a missing file
+// or a remote WWW image. This does not create a test fixture in public/.
+$coverReader = new ReflectionMethod(PublicPrismaSummary::class, 'courseCover');
+$missingCover = $coverReader->invoke(null, [
+    ['/img/cursos/summary-nonexistent-fixture-20261117.jpg', 'Gran'],
+    ['https://evil.example/photo.jpg', 'Externa'],
+]);
+summaryAssert($missingCover === ['', ''],
+    'unpublished and remote course covers never become a broken preview');
 summaryAssert(PublicPrismaSummary::localImage('/img/../private/test.jpg') === '',
     'block directory traversal');
 
