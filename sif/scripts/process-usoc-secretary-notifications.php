@@ -72,7 +72,19 @@ try {
             . "AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6)) "
             . "ORDER BY CREATED_AT, ID LIMIT 1"
         );
-        $uuid = (string) ($stmt->fetchColumn() ?: '');
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('USOC queue selection unavailable');
+        }
+        $selectedId = $stmt->fetchColumn();
+        if ($stmt->errorCode() !== '00000') {
+            // PDO::ERRMODE_SILENT can return false on a failed fetch, which
+            // must never masquerade as an empty queue.
+            throw SifException::unavailable('USOC queue selection failed');
+        }
+        $uuid = $selectedId === false ? '' : (string) $selectedId;
+        if ($uuid !== '' && preg_match('/^[a-f0-9-]{36}$/iD', $uuid) !== 1) {
+            throw SifException::conflict('USOC queue returned an invalid notification ID');
+        }
     }
     if ($uuid === '') {
         break;
@@ -91,11 +103,9 @@ try {
     }
     $status = (string) $outbox['STATUS'];
     if (in_array($status, ['SENT', 'SENDING', 'FAILED', 'CANCELLED'], true)) {
-        echo json_encode([
-            'ok' => true, 'status' => $status,
-            'reason' => $status === 'SENDING' ? 'AMBIGUOUS_SMTP_REQUIRES_REVIEW' : 'TERMINAL_NO_RESEND',
-        ], JSON_THROW_ON_ERROR), PHP_EOL;
-        exit(0);
+        // The row may have changed after the due-only selection. No resend.
+        $batchStatus = $status;
+        break;
     }
     if ($status !== 'PENDING' || !in_array($outbox['RECIPIENT_TYPE'], ['ALUMNE', 'SECRETARIA'], true)
         || (string) $outbox['TEMPLATE_VERSION'] !== 'v1'
@@ -179,14 +189,16 @@ try {
     ++$batchSent;
     $batchStatus = 'SENT';
     }
+    $batchOk = in_array($batchStatus, ['IDLE', 'SENT', 'PENDING'], true);
     echo json_encode([
-        'ok' => true,
+        'ok' => $batchOk,
         'status' => $batchSent > 0 && $batchStatus === 'IDLE' ? 'SENT' : $batchStatus,
         'batch_limit' => $batchLimit,
         'selected' => $batchSelected,
         'processed' => $batchSent,
         'not_sent' => $batchSelected - $batchSent,
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    exit($batchOk ? 0 : 2);
 } catch (Throwable $error) {
     // Fail closed without exposing recipient, SQL or bank secrets.
     error_log('UC019_NOTIFY_WORKER_FAILURE ' . get_class($error));
