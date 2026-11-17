@@ -2,6 +2,8 @@
 
 Decisió: [DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01](../../00-control/01-governanca/DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md).
 Base: `main@f494190f12b7027726d143bed3853678520e4786`.
+Reconciliada amb `main@7366a68bbacbf94f052ad44bccc77b0cc9d22ffa`: es conserva
+el nou cron AEAT de lots de 20 amb el seu gate propi, sense habilitar-lo en PRE.
 
 ## Resultat preparat
 

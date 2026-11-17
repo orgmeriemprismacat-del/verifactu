@@ -1,3 +1,7 @@
+## AEAT TEST: nou worker fiscal de lots de 20 (candidat, OFF)
+
+La ruta llegible `scripts/cron/factures-enviar-registres-aeat-lot20.php` apunta al llançador nou `scripts/comvive-aeat-batch20.php`, no al worker antic. El nou candidat usa `BatchTwentyPolicy`, `BatchXmlCodec`, `BatchResponseParser`, `BatchSoapTransport` i `BatchSerialWorker` per preparar **20 registres/1 SOAP** amb resultats individuals i evidències per intent. `SIF_AEAT_BATCH20_DEV_ENABLED` està OFF per defecte i la ruta de PRODUCCIÓ està prohibida. **No es modifica el cron actual, ni se n'instal·la cap de nou al servidor.** [Decisió](../../00-control/01-governanca/DEC-AEAT-LOT20-2026-11-17-01.md) · [Guia i proves](../../documentacio/07-operacio-i-desplegaments/AEAT-LOT20-DEV-2026-11-17.md).
+
 
 **Precisió de recompte (18/10/2026):** el runner actual té **32 escenaris explícits i 6 absències de taula generades dinàmicament: 38 casos PHP preparats**. Les xifres anteriors de 31 casos eren un recompte estàtic incomplet, **SUPERAT PER aquest inventari**. La correcció del nombre **no implica haver executat** la suite nativa del nou SHA; es conserven els PASS històrics només per als blobs corresponents.
 # Scripts operatius del SIF

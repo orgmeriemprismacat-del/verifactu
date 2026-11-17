@@ -12,6 +12,8 @@ final class PostPaymentCronResultRecorder
 {
     private const ROLES = [
         'AEAT_TEST' => 'postpayment-aeat-test-last.json',
+        // Separate DEV-only 20-record SOAP candidate; never overwrite legacy.
+        'AEAT_BATCH20_DEV' => 'aeat-batch20-dev-last.json',
         'AEAT_READINESS' => 'postpayment-aeat-readiness-last.json',
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
@@ -70,9 +72,9 @@ final class PostPaymentCronResultRecorder
             $success = $isAeatReadiness
                 ? (($payload['ready_to_send'] ?? null) === true)
                 : (($payload['ok'] ?? null) === true);
-            if ($role === 'AEAT_INCIDENT_MAIL') {
+            if ($role === 'AEAT_INCIDENT_MAIL' || $role === 'AEAT_BATCH20_DEV') {
                 // A fatal after an apparent CLI success must not be recorded
-                // as a successfully completed SMTP run.
+                // as a successful fiscal/SMTP run.
                 $lastError = error_get_last();
                 if (is_array($lastError) && in_array(($lastError['type'] ?? null),
                     [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
@@ -162,6 +164,7 @@ final class PostPaymentCronResultRecorder
             // Retain only aggregate integers, not invoices, addresses or
             // provider/AEAT payload details.
             foreach (['selected', 'scanned', 'processed', 'failed', 'not_sent', 'attempts',
+                'batch_limit', 'accepted', 'accepted_with_errors', 'rejected',
                 'scanned_confirmed', 'scanned_denied', 'eligible_messages',
                 'enqueued', 'reused', 'review', 'archive_copies',
                 'pending', 'deferred', 'inflight', 'failed_existing'] as $key) {
