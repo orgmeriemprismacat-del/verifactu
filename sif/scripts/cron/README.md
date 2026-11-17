@@ -44,7 +44,7 @@ Per Redsys es mantenen dos noms diferents, perquè PREFLIGHT és una inspecció 
 
 ## Canviar el nom al panell Comvive, sense duplicar tasques
 
-1. Pujar per FTP la nova carpeta `cron/` a `htdocs/scripts/cron/` **i també** els quatre `comvive-batch-*.php` i quatre motors `*-batch.php` a `htdocs/scripts/`. Mantenir a `htdocs/scripts/` tots els fitxers antics originals sense sobreescriure'ls.
+1. Pujar per FTP la nova carpeta `cron/` a `htdocs/scripts/cron/` **i també** els quatre `comvive-batch-*.php` i quatre motors `*-batch.php` a `htdocs/scripts/`. Per obtenir els JSON amb noms llegibles, desplegar **junts** `src/Service/CronLogFileNamer.php` i les actualitzacions dels quatre registradors (`PostPaymentCronResultRecorder.php`, `AeatComviveWorkerResultRecorder.php`, `RedsysPreflightResultRecorder.php` i `RedsysQueueCronRunRecorder.php`), inclosos al manifest PAY. Mantenir a `htdocs/scripts/` tots els fitxers antics originals sense sobreescriure'ls.
 2. **Editar la mateixa tasca existent** a Comvive i substituir només el fitxer seleccionat, passant d'`htdocs/scripts/comvive-...php` a `htdocs/scripts/cron/<nom-nou>.php`. Mantenir la seva freqüència i configuració actual.
 3. No crear una segona tasca amb el nom nou si l'antiga ja està activa. Comprovar que queda **una única tasca per funció**. La idempotència ajuda a evitar duplicats, però no justifica executar dos crons per la mateixa cua.
 4. Consultar el **JSON nou amb el mateix nom base que el cron** a `htdocs/private/logs/`. El JSON històric no es renomena ni se sobreescriu en canviar a la ruta llegible. Si un cron consta desactivat pels seus flags, el nom nou **no l'activa**.
