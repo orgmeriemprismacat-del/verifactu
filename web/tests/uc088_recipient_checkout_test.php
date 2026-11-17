@@ -84,6 +84,19 @@ try {
     ], 'Exact receiver subset commitment');
     $check(!array_key_exists('ds_order',$request) && strlen($request['request_key']) === 64, 'SIF owns bank order; nonce provides stable request key');
     $check($request === RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Repeated launch reuses identical immutable request');
+    $reject(fn()=>RecipientScopedBillingConfirmation::editConfirmed('PACK',940,$token,str_repeat('b',64),$confirmed['nonce']), 'Forged review-edit CSRF does not revoke receipt');
+    $reject(fn()=>RecipientScopedBillingConfirmation::editConfirmed('PACK',940,$token,$csrf,str_repeat('0',64)), 'Forged review-edit nonce does not revoke receipt');
+    $check($request === RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Forged edits preserve original review');
+    $edit = RecipientScopedBillingConfirmation::editConfirmed('PACK',940,$token,$csrf,$confirmed['nonce']);
+    $check($edit['billing']['nif'] === $billing['nif'] && $edit['payer']['name'] === $payer['name']
+        && $edit['selected_inscription_ids'] === [702] && $edit['requested_amount'] === '25.00'
+        && $edit['fiscal_choice'] === 'other', 'Back from final review restores fiscal, payer and selection data');
+    $check($edit['csrf'] !== $csrf, 'Back from review rotates the CSRF');
+    $reject(fn()=>RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Back invalidates the old final review nonce');
+    $reject(fn()=>RecipientScopedBillingConfirmation::confirm($scope,$token,$csrf,['702'],'25.00',$billing,$payer,true,'other'), 'Old review CSRF cannot confirm another receipt');
+    $csrf = $edit['csrf'];
+    $confirmed = RecipientScopedBillingConfirmation::confirm($scope,$token,$csrf,['702'],'25.00',$billing,$payer,true,'other');
+    $request = RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']);
     $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope,$token,str_repeat('c',64),['701'],'10.00',$billing,$payer, true, 'other'), 'Forged correction denied');
     $check($request === RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Forged correction does not revoke consent');
     $invalidBilling = $billing; $invalidBilling['province'] = '';
