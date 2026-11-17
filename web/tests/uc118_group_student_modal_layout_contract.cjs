@@ -50,7 +50,7 @@ assert.match(css, /@media\(min-width:768px\)/);
 assert.match(css, /uc118-group-student-issuer-column/);
 assert.match(css, /16\.666667%/);
 assert.match(css, /@media\(max-width:767\.98px\)/);
-assert.match(page, /descompte-grup\.min\.css\?ver=uc118-passport-summary-20261104/);
+assert.match(page, /descompte-grup\.min\.css\?ver=uc118-student-inline-20261117/);
 // Existing JS identities/controls and send logic are untouched. Do not
 // replace document controls with decorative fields.
 assert.match(js, /#group-student-type/);
