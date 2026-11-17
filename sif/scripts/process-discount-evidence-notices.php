@@ -97,7 +97,9 @@ try{
         }
     }catch(Throwable){
         $delivery->complete($sif,$uuid,(string)$claim['uuid_delivery_attempt'],false,null,'PRE_SEND_CONFLICT');
-        echo '{"ok":false,"status":"FAILED","stage":"POSTCLAIM_RECHECK","reason":"PRE_SEND_CONFLICT"}',PHP_EOL;exit(2);
+        echo json_encode(['ok'=>false,'status'=>'FAILED','stage'=>'POSTCLAIM_RECHECK',
+            'reason'=>'PRE_SEND_CONFLICT','selected'=>$batchSelected,
+            'processed'=>$batchSent,'not_sent'=>$batchSelected-$batchSent],JSON_THROW_ON_ERROR),PHP_EOL;exit(2);
     }
     $message=$freshBuilt['message'];
     $messageKey=(in_array($verified['notification']['TEMPLATE_CODE'],['COURSE_PRICE_UPDATED_ALUMNE','COURSE_PRICE_UPDATED_SECRETARIA'],true)?'UC020B|PRICE|ID:':'UC116|REVIEW|ID:').$uuid;
@@ -107,7 +109,9 @@ try{
     catch(Throwable){
         // The SMTP service may have accepted this message. Leave SENDING:
         // do not issue a second attempt until reconciled by a human.
-        echo '{"ok":false,"status":"SENDING","stage":"SMTP_SEND","reason":"AMBIGUOUS_SMTP"}',PHP_EOL;exit(2);
+        echo json_encode(['ok'=>false,'status'=>'SENDING','stage'=>'SMTP_SEND',
+            'reason'=>'AMBIGUOUS_SMTP','selected'=>$batchSelected,
+            'processed'=>$batchSent,'not_sent'=>$batchSelected-$batchSent],JSON_THROW_ON_ERROR),PHP_EOL;exit(2);
     }
     $stage='PERSIST_DELIVERY_ACK';
     $done=$delivery->complete($sif,$uuid,(string)$claim['uuid_delivery_attempt'],true,$messageId);
@@ -176,6 +180,7 @@ try{
         'selected'=>$batchSelected??0,
         'processed'=>$batchSent??0,
         'blocked'=>$batchBlocked??0,
+        'not_sent'=>($batchSelected??0)-($batchSent??0),
     ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
     exit(2);
 }
