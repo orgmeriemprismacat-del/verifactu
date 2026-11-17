@@ -42,8 +42,8 @@ foreach ([
         && str_contains($source, '->complete(')
         && str_contains($source, '->send('), $name . ' canonical per-notice claim/ACK');
     $assert(str_contains($source, 'SENDING')
-        && str_contains($source, 'AMBIGUOUS_SMTP')
-            || str_contains($source, 'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW'),
+        && (str_contains($source, 'AMBIGUOUS_SMTP')
+            || str_contains($source, 'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW')),
         $name . ' ambiguous SMTP must require review');
 }
 $assert(str_contains($discount, 'POSTCLAIM_RECHECK')
