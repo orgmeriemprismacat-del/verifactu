@@ -232,8 +232,8 @@ final class PublicPrismaSummary
         }
         $stmt = $db->prepare(
             "SELECT i.ID, i.TITOL, COALESCE(i.SHORT_DESC,''), i.ID_VIDEO, a.URL," .
-            " COALESCE(NULLIF(imgLarge.URL,''), imgProfile.URL, '')," .
-            " COALESCE(NULLIF(imgLarge.ALT,''), imgProfile.ALT, '') " .
+            " COALESCE(imgLarge.URL,''), COALESCE(imgLarge.ALT,'')," .
+            " COALESCE(imgProfile.URL,''), COALESCE(imgProfile.ALT,'') " .
             "FROM informacio i INNER JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
             "LEFT JOIN imatges imgLarge ON imgLarge.ID=i.ID_IMG_LARGE " .
             "LEFT JOIN imatges imgProfile ON imgProfile.ID=i.ID_IMG_PERFIL " .
@@ -251,15 +251,23 @@ final class PublicPrismaSummary
             $stmt->execute();
             $stmt->store_result();
             if ($stmt->num_rows !== 1) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
-            $stmt->bind_result($infoId, $title, $desc, $videoId, $url, $image, $alt);
+            $stmt->bind_result($infoId, $title, $desc, $videoId, $url,
+                $largeImage, $largeAlt, $profileImage, $profileAlt);
             if (!$stmt->fetch()) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
         } finally {
             $stmt->close();
         }
         $url = self::localLink((string) $url, 'course');
         if ($url === null) throw new RuntimeException('WEB_SUMMARY_LINK_UNAVAILABLE', 404);
+        // The original summary uses the LARGE course cover, not the small
+        // profile thumbnail. Only fall back when the large cover does not
+        // exist on this WEB host (partial FTP uploads are common in DEV).
+        [$image, $alt] = self::courseCover([
+            [(string) $largeImage, (string) $largeAlt],
+            [(string) $profileImage, (string) $profileAlt],
+        ]);
         $model = self::emptyModel('course', (string) $title, (string) $desc, $url,
-            (string) $image, (string) $alt);
+            $image, $alt);
         $model['code'] = $code;
         $model['videoId'] = self::readVideo($db, $videoId);
         if ($model['videoId'] !== '') {
@@ -303,6 +311,26 @@ final class PublicPrismaSummary
         $model['levels'] = self::readLevels($db, (int) $infoId);
         $model['profiles'] = self::readProfiles($db, $code, $current, $previous);
         return $model;
+    }
+
+    /**
+     * A DB URL alone does not prove that a WEB-DEV image was uploaded.
+     * Pick the exact original large cover first; use the profile image only
+     * when the large file is physically absent. Never point to WWW in DEV.
+     *
+     * @param array<array{0:string,1:string}> $candidates
+     * @return array{0:string,1:string}
+     */
+    private static function courseCover(array $candidates): array
+    {
+        foreach ($candidates as [$url, $alt]) {
+            $path = self::localImage($url);
+            if ($path === '') continue;
+            if (is_file(PrismaWebLayout::path(ltrim($path, '/')))) {
+                return [$path, $alt];
+            }
+        }
+        return ['', ''];
     }
 
     /** Packs use the same summary shape, but must have public constituent courses. */
@@ -659,20 +687,21 @@ final class PublicPrismaSummary
    course/pack/CDD/profile/tastet preview into a different-looking card. */
 .prisma-summary-modal .modal-dialog{max-width:750px;width:calc(100% - 2rem)}
 .prisma-summary-modal .modal-content{background:var(--bg-white,#fff);max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:hidden}
-.prisma-summary-modal .modal-body{display:flex;flex-direction:column;padding:0;overflow-y:auto;overscroll-behavior:contain}
+.prisma-summary-modal .modal-body{display:flex;flex-direction:column;padding:0;overflow-y:auto;overscroll-behavior:contain;min-height:0}
 .prisma-summary-modal .modal-close{top:.4rem;right:.45rem;z-index:90;width:36px;height:36px;border:0;cursor:pointer;background:var(--bg-button-close-modal,#212121);color:var(--text-button-close-modal,#f1f6ff);font-size:1.67rem;line-height:1}
-.prisma-summary-modal .summary-media{position:relative;width:100%;overflow:hidden}
-.prisma-summary-modal .summary-media.has-video{height:0;padding-top:32px;padding-bottom:52%;background:var(--bg-body-destacat-color,#eee)}
+.prisma-summary-modal .summary-media{position:relative;width:100%;overflow:hidden;flex:0 0 auto}
+.prisma-summary-modal .summary-media.has-video{height:auto;padding:0;aspect-ratio:16/9;background:#212121}
 .prisma-summary-modal .summary-media.has-video .summary-poster{position:absolute;top:0;left:0;display:block;width:100%;height:100%;object-fit:contain}
 .prisma-summary-modal .summary-media:not(.has-video) .summary-poster{display:block;width:100%;height:auto;object-fit:contain}
 .prisma-summary-modal .summary-media .summary-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:68px;height:48px;margin:0;padding:0;background:none;border:0;z-index:63}
 .prisma-summary-modal .summary-video{position:absolute;inset:0;width:100%;height:100%;border:0}
-.prisma-summary-modal .summary-content{display:flex;flex-wrap:wrap}
-.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{min-width:0}
+.prisma-summary-modal .summary-content{display:flex;flex-direction:row;flex-wrap:wrap;width:100%;flex:0 0 auto}
+.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{min-width:0;box-sizing:border-box}
 .prisma-summary-modal .summary-primary{padding-left:10px;padding-right:5px}
 .prisma-summary-modal .modal-titol-curs{font-size:1.2rem;line-height:27px;margin:10px 0 0 3px;color:var(--text-dark-gray,#505050)}
 .prisma-summary-modal .summary-description{margin:10px 8px 10px 3px;text-align:justify;line-height:1.55;overflow-wrap:break-word;color:var(--text-gray,#6a6a6a)}
 .prisma-summary-modal .summary-description p{margin:0 0 .65rem}
+.prisma-summary-modal p.modal-descripcio-curta{margin:10px 8px 10px 3px}
 .prisma-summary-modal .summary-aside{border-left:1px solid var(--borders,#e1e1e1);padding:0 10px;margin:10px 0}
 .prisma-summary-modal .summary-facts{margin:0;padding:0 5px;list-style:none}
 .prisma-summary-modal .summary-facts li{display:flex;align-items:center;gap:.25rem;line-height:30px;padding:3px 0 5px;border-bottom:1px solid var(--border-bottom-gray-extra-light,#eee);color:var(--text-gray,#6a6a6a)}
@@ -681,11 +710,11 @@ final class PublicPrismaSummary
 .prisma-summary-modal .summary-fact-label{flex:1 1 auto;min-width:0}
 .prisma-summary-modal .summary-fact-value{max-width:58%;text-align:right;overflow-wrap:anywhere;font-weight:500}
 .prisma-summary-modal .summary-included-courses ul{list-style:disc;padding-left:1.25rem}
-.prisma-summary-modal .modal-footer{padding:0}
+.prisma-summary-modal .modal-footer{padding:0;flex:0 0 auto}
 .prisma-summary-modal .summary-course-link{display:block;width:100%;padding:8px;background:var(--bg-mes-info,#e8ecf5);color:var(--text-mes-info,#4668a7);text-align:center;text-decoration:none;font-size:1.13rem;line-height:1.5}
 .prisma-summary-modal .summary-course-link:hover,.prisma-summary-modal .summary-course-link:focus{color:var(--text-mes-info-hover,#40619e)}
-@media(min-width:768px){.prisma-summary-modal .summary-primary{flex:0 0 66.666667%;max-width:66.666667%}.prisma-summary-modal .summary-aside{flex:0 0 33.333333%;max-width:33.333333%}}
-@media(max-width:767px){.prisma-summary-modal .modal-dialog{width:calc(100% - 1rem);max-width:none;margin:.5rem auto}.prisma-summary-modal .modal-content{max-height:calc(100vh - 1rem);max-height:calc(100dvh - 1rem)}.prisma-summary-modal .summary-media.has-video{padding-bottom:47%}.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{flex:0 0 100%;max-width:100%}.prisma-summary-modal .summary-primary{padding:10px 12px}.prisma-summary-modal .summary-aside{border-left:0!important;border-top:1px solid var(--borders,#e1e1e1);margin:5px 0;padding:8px 12px}}
+@media(min-width:768px){.prisma-summary-modal .summary-primary{flex:0 0 66.666667%;max-width:66.666667%}.prisma-summary-modal .summary-aside{flex:0 0 33.333333%;max-width:33.333333%}.prisma-summary-modal .modal-body .summary-aside{border-left:1px solid var(--borders,#e1e1e1)!important}}
+@media(max-width:767px){.prisma-summary-modal .modal-dialog{width:calc(100% - 1rem);max-width:none;margin:.5rem auto}.prisma-summary-modal .modal-content{max-height:calc(100vh - 1rem);max-height:calc(100dvh - 1rem)}.prisma-summary-modal .summary-primary,.prisma-summary-modal .summary-aside{flex:0 0 100%;max-width:100%}.prisma-summary-modal .summary-primary{padding:10px 12px}.prisma-summary-modal .summary-aside{border-left:0!important;border-top:1px solid var(--borders,#e1e1e1);margin:5px 0;padding:8px 12px}}
 CSS;
     }
 
@@ -710,7 +739,7 @@ CSS;
 
         $html = '<div class="veure-tastet prisma-summary-modal modal fade" id="veure_tastet_' .
             $id . '" data-summary-kind="' . $kind . '" data-summary-layout="original" ' .
-            'data-summary-build="20261116-parity" ' .
+            'data-summary-build="20261117-original-dom" ' .
             'tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="summary-heading-' . $id . '">' .
             '<style data-prisma-summary-critical="1">' . self::criticalLayoutCss() . '</style>' .
             '<div class="modal-dialog modal-dialog-centered" role="document">' .
@@ -727,7 +756,7 @@ CSS;
         if ($poster !== '') {
             $html .= '<img class="summary-poster w-100" src="' . self::escape($poster) .
                 '" alt="' . self::escape((string) (($model['alt'] ?? '') ?: 'Imatge del curs')) .
-                '" loading="lazy">';
+                '" loading="eager" decoding="async">';
         }
         if ($youtube !== '') {
             // Match Video::mostrarVideoTastet(): an original YouTube-style
@@ -745,8 +774,8 @@ CSS;
                 '</svg></button>';
         }
 
-        $html .= '</div><div class="d-flex flex-column flex-md-row summary-content">' .
-            '<div class="col-12 col-md-8 summary-primary">' .
+        $html .= '</div><div class="d-flex flex-row summary-content">' .
+            '<div class="col-md-8 summary-primary">' .
             '<div class="modal-titol-curs border-0 font-weight-bold" id="summary-heading-' .
             $id . '">';
         // The original course title uses the classic CDD label, while packs
@@ -755,8 +784,27 @@ CSS;
             $html .= '<div class="nou cdd text-white float-left" title="CDD ' .
                 self::escape((string) $model['cdd']) . '">CDD</div> ';
         }
-        $html .= $title . '</div><div class="modal-descripcio-curta summary-description">' .
-            self::safeDescription((string) ($model['descriptionHtml'] ?? '')) . '</div>';
+        $html .= $title . '</div>';
+        // crearTastet() used a real <p class="modal-descripcio-curta">.
+        // Preserve that element for simple descriptions so the ORIGINAL
+        // estructura.min.css selectors apply. Rich editorial HTML uses a
+        // div instead: nesting paragraphs inside <p> is invalid HTML.
+        $description = trim(self::safeDescription(
+            (string) ($model['descriptionHtml'] ?? '')
+        ));
+        if (substr_count($description, '<p>') === 1
+            && substr_count($description, '</p>') === 1
+            && preg_match('~^<p>(.*?)</p>$~sD', $description, $parts) === 1) {
+            $html .= '<p class="modal-descripcio-curta summary-description">' .
+                $parts[1] . '</p>';
+        } elseif (preg_match('~<(?:p|div|ul|ol|li|h[2-5]|blockquote)\\b~i',
+                $description) === 1) {
+            $html .= '<div class="modal-descripcio-curta summary-description">' .
+                $description . '</div>';
+        } else {
+            $html .= '<p class="modal-descripcio-curta summary-description">' .
+                $description . '</p>';
+        }
 
         if ($kind === 'pack' && !empty($model['items'])) {
             $html .= '<section class="summary-included-courses"><h3>Cursos inclosos</h3><ul>';
@@ -770,7 +818,7 @@ CSS;
             $html .= '</ul></section>';
         }
 
-        $html .= '</div><div class="col-12 col-md-4 d-flex flex-column border-left my-2 summary-aside">' .
+        $html .= '</div><div class="col-md-4 d-flex flex-column border-left my-2 summary-aside">' .
             '<ul class="summary-facts">';
         $details = [
             ['far fa-clock', 'Durada', (string) ($model['hours'] ?? '')],

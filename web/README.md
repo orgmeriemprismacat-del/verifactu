@@ -1,3 +1,11 @@
+## WEB-DEV · Recuperació HTML fidel del resum original (17/11/2026)
+
+La correcció de paritat parcial de la PR #1868 s'ha ampliat al **DOM real de `crearTastet()`**: paràgraf original `p.modal-descripcio-curta` per a textos simples (sense invalidar contingut editorial amb múltiples blocs), columnes `d-flex flex-row` 8/4, portada gran existent al WEB amb fallback a imatge de perfil, player 16:9, separador visible també a 784px, tancament fosc i franja `Més informació` blau pàl·lid. L'únic CSS `prisma-resum.css?ver=6` és compartit per curs, pack, CDD, perfils i tastets. HTML d'AJAX identificable amb `data-summary-build="20261117-original-dom"`. No s'activen ni preus ni botons antics d'inscripció/regal.
+
+[Decisió](../00-control/01-governanca/DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01.md) · [Proves i FTP](../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-HTML-ORIGINAL-2026-11-17.md). Distingir integració a GitHub de prova HTTP, comparació visual real i desplegament.
+
+---
+
 ## WEB-DEV · «Mostrar un resum» amb paritat visual original (16/11/2026)
 
 La captura de referència del resum de curs confirma que cal mantenir el **modal original de PrisMa**: vídeo/caràtula superior, dues columnes 8/4, botó de tancament fosc i peu blau clar «Més informació». La recuperació anterior de #1583 estava integrada però no tenia validació visual/FTP acreditada. El renderitzador únic `app/inc/PublicPrismaSummary.php` ara inclou CSS crític de presentació dins de la resposta AJAX i només accepta `videos.CARATULA` quan existeix al WEB; `public/css1619773569/prisma-resum.css` té les mateixes regles. Tots els consumidors WEB-DEV carreguen CSS **v5**; perfils corregeix també JS a **v6**. La resposta es pot identificar amb `data-summary-build="20261116-parity"`.
