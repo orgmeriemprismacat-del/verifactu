@@ -54,13 +54,17 @@ $course = [
     'levels' => ['Inicial','Intermedi'],
     'profiles' => ['Diversitat'],
     'cdd' => 'A1',
+    'enrollmentOpen' => true,
+    'subsidized' => false,
+    'pendingProfile' => false,
+    'priceLabel' => '80–90 €',
 ];
 $html = PublicPrismaSummary::renderHtml($course, 'abc');
 summaryAssert(str_contains($html, 'data-prisma-summary-critical="1"'),
     'the shared summary carries resilient layout styles even without HTTP CSS');
 summaryAssert(str_contains($html, 'data-summary-layout="original"'),
     'the shared summary explicitly renders the original PrisMa layout');
-summaryAssert(str_contains($html, 'data-summary-build="20261117-original-dom"'),
+summaryAssert(str_contains($html, 'data-summary-build="20261117-original-sidebar"'),
     'AJAX response has the expected visual deployment revision');
 summaryAssert(str_contains($html, 'var(--bg-button-close-modal,#212121)') &&
     str_contains($html, 'var(--bg-mes-info,#e8ecf5)') &&
@@ -111,9 +115,15 @@ foreach ([
     'data-summary-kind="course"',
     'Títol &lt;amb injecció&gt;',
     '<ul class="summary-facts">',
-    '30 h',
-    'Inicial | Intermedi',
-    'Diversitat',
+    '30 hores',
+    '>Inicial</span>',
+    '>Intermedi</span>',
+    'Edicions amb perfil',
+    '+ info</a>',
+    '80–90 €',
+    'href="/inscripcions/curs-exemple"',
+    'href="/regal/curs-exemple"',
+    'href="/perfils-professionals/curs-exemple"',
     'CDD A1',
     'data-summary-video="AbCdE_fGh12"',
     'href="/cursos/curs-exemple"',
@@ -121,9 +131,45 @@ foreach ([
 ] as $needle) summaryAssert(str_contains($html, $needle), 'course markup: ' . $needle);
 summaryAssert(!str_contains($html, '<iframe'), 'video iframe is added only by explicit play');
 summaryAssert(!str_contains($html, '<form'), 'no unauthorized checkout in read-only modal');
-summaryAssert(!str_contains($html, '/inscripcions'), 'no unverified enrollment action');
+summaryAssert(!str_contains($html, '<form'), 'summary navigation never writes checkout');
+summaryAssert(!str_contains($html, 'Perfils</span>'),
+    'original course sidebar does not flatten profile names into a value');
+summaryAssert(!str_contains($html, 'src="https://'),
+    'no external media or payment URLs in preview');
 summaryAssert(!str_contains($html, 'onclick='), 'no legacy inline JS');
 summaryAssert(!str_contains($html, '<script'), 'description cannot inject script');
+
+// No public future edition: the CTA must not imply that enrollment is open.
+$closed = $course;
+$closed['enrollmentOpen'] = false;
+$closed['priceLabel'] = '';
+$closedHtml = PublicPrismaSummary::renderHtml($closed, 'closed');
+summaryAssert(!str_contains($closedHtml, '/inscripcions/') &&
+    !str_contains($closedHtml, '/regal/'),
+    'closed or unverified edition never activates enrollment/gift');
+summaryAssert(str_contains($closedHtml, 'Consulta preus'),
+    'missing tariff does not invent a price');
+
+$subsidized = $course;
+$subsidized['subsidized'] = true;
+$subsidized['priceLabel'] = 'Subvencionat';
+$subsidizedHtml = PublicPrismaSummary::renderHtml($subsidized, 'subsidized');
+summaryAssert(str_contains($subsidizedHtml, 'Subvencionat') &&
+    str_contains($subsidizedHtml, '/inscripcions/') &&
+    !str_contains($subsidizedHtml, '/regal/'),
+    'subsidized course keeps enrollment and suppresses gift');
+
+$priceParser = new ReflectionMethod(PublicPrismaSummary::class, 'publicPriceCents');
+summaryAssert($priceParser->invoke(null, '80.50') === 8050,
+    'published preview money uses exact cents');
+summaryAssert($priceParser->invoke(null, '90.00') === 9000,
+    'published preview base tariff uses exact cents');
+summaryAssert($priceParser->invoke(null, '80.999') === null,
+    'invalid money decimals are never advertised');
+$priceFormatter = new ReflectionMethod(PublicPrismaSummary::class, 'formatPublicPrice');
+summaryAssert($priceFormatter->invoke(null, 8050) === '80,50' &&
+    $priceFormatter->invoke(null, 9000) === '90',
+    'original public euro display stays compact');
 
 $pack = [
     'kind' => 'pack', 'title' => 'Pack <n>', 'url' => '/packs/pack-digital',
@@ -150,6 +196,10 @@ summaryAssert(str_contains($packHtml, 'Educació digital'), 'included course nam
 summaryAssert(str_contains($packHtml, '(20 h)'), 'included course duration');
 summaryAssert(!str_contains($packHtml, 'data-summary-video='), 'no fake pack video');
 summaryAssert(!str_contains($packHtml, 'src="https://'), 'no cross-origin imagery');
+summaryAssert(!str_contains($packHtml, '/inscripcions/') &&
+    !str_contains($packHtml, '/regal/') &&
+    !str_contains($packHtml, 'Preu</span>'),
+    'pack never inherits unverified course enrollment and price');
 
 $invalid = $course;
 $invalid['url'] = 'javascript:alert(1)';
