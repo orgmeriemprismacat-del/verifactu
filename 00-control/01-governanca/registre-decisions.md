@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-WEB-UC020B-ORFE-125400-2026-11-17-01 — quarantena segura d'un rebut sense matrícula
+
+**ACORDADA PER OBJECTIU («DONCS ARREGLAHO»):** reconciliar l'orfe WEB `ID_INSC=125400` sense esborrar traça ni tocar `idpag_sequence` (LAST_IDPAG 3000016 > MAX 3000013 és una reserva admissible). Les consultes prèvies WEB i SIF han de demostrar que el rebut no té matrícula, projecció, notificacions, rebuts comercials/UC107, intents UC106 ni SIF/UC116 relacionats. Només si els resultats són zero es pot posar el rebut en quarantena auditada i alliberar la seva `ACADEMIC_KEY`. **No s'ha executat la mutació, ni hi ha prova de SIF net; el SQL està apagat per defecte.** [Decisió](DEC-WEB-UC020B-ORFE-125400-2026-11-17-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-UC020B-ORPHAN-125400-RECUPERACIO-2026-11-17.md).
+
+---
+
 ## 2026-11-16 · DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01 — elecció de dades fiscals sempre visible en PACK/GRUP
 
 **ACORDADA expressament per la responsable:** cada nou pagament PACK/GRUP ha de passar obligatòriament per l'opció de **confirmar les dades fiscals de la inscripció o introduir-ne unes altres**, abans del resum final i abans de Redsys, fins i tot quan hi hagi una revisió anterior no llançada. La confirmació no és automàtica per tenir dades suggerides; el pagador i el receptor són figures diferents. Els intents bancaris ja iniciats continuen congelats i només es reprenen/consulten, sense recrear-los. [Decisió completa](DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01.md). **Implementació candidata en branca** `fix/uc088-required-fiscal-choice-pack-group-20261116`; proves i desplegament pendents.
@@ -4199,3 +4205,10 @@ Continuació tècnica expressament encomanada de DEC-UC014-POSTPAYMENT-PIPELINE-
 ## 2026-11-16 · DEC-INTRA-DESCOMPTES-JUSTIFICANTS-RESOLTS-FEEDBACK-2026-11-16-01 — Justificants resolts i missatges sota la taula
 
 **ACORDADA expressament:** la responsable indica que, quan la validació documental ja està resolta, el justificant no s'ha de poder tornar a obrir des de «Validar descomptes», ja que la revisió tancada retorna 409. També exigeix distingir en el missatge els conflictes de resolució, absència de document, integritat i estat, sense interpretar qualsevol 409 com a document inexistent. Els missatges d'estat de validació, avisos a ALUMNE/SECRETARIA i informacions de pagament es traslladen de sota el botó ENVIA/APLICAT a un bloc discret sota la taula corresponent, separat per inscripció; la columna conserva només controls. Els guards de PAY, la custòdia de justificants, el circuit de pagament, el journal idempotent i les notificacions no canvien. [Decisió i casos límit](DEC-INTRA-DESCOMPTES-JUSTIFICANTS-RESOLTS-FEEDBACK-2026-11-16-01.md). **IMPLEMENTAT EN BRANCA**, regressions actualitzades, sense proves E2E PHP/MySQL/HTTP/FTP ni desplegament; no fusionat a main.
+
+
+---
+
+## 2026-11-17 · DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01 — Recuperació real del DOM «Mostrar un resum»
+
+**ACORDADA EXPRESSAMENT («FES»)** després de la constatació que la PR #1868, tot i estar integrada, no s'assemblava a la captura original. **SUPERADA PARCIALMENT** la interpretació visual de [DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01](DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01.md): el nou codi restaura el `p.modal-descripcio-curta` quan la descripció és un paràgraf, el DOM de columnes `d-flex flex-row` / `col-md-8` / `col-md-4`, selecciona imatges grans existents amb fallback a perfil, obliga 16:9 i impedeix que el breakpoint CSS antic oculti el separador dret. Reescriu un únic CSS compartit i el carrega en v6 a tots els consumidors; conserva la càrrega diferida de YouTube i els controls WEB-DEV sense activar pagaments ni inscripcions. Inclou test browser sintètic (1024/784/390px), proves estàtiques i runbook FTP. [Decisió detallada](DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-HTML-ORIGINAL-2026-11-17.md). **IMPLEMENTAT EN BRANCA, QA HTTP/FTP WEB-DEV encara pendent.**
