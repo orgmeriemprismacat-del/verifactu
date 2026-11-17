@@ -253,7 +253,12 @@ final class PrivatePaymentNotificationWorker
                         $sif, $uuid, (string) $claim['uuid_delivery_attempt'],
                         false, null, 'PRE_SEND_CONFLICT'
                     );
-                    return ['uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND', 'sent' => false];
+                    return [
+                        'uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND', 'sent' => false,
+                        'reason' => $this->deniedPaymentScope
+                            ? RedsysDeniedPaymentPreSendRecovery::failureCode($error)
+                            : 'PRE_SEND_CONFLICT',
+                    ];
                 }
             }
             return ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED', 'sent' => false];
@@ -357,7 +362,12 @@ final class PrivatePaymentNotificationWorker
             // Definitive PRE-TRANSPORT error: no SMTP send occurred. It may be
             // manually reviewed and requeued, but is never retried on autopilot.
             $this->delivery->complete($sif, $uuid, $attempt, false, null, 'PRE_SEND_CONFLICT');
-            return ['uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND', 'sent' => false];
+            return [
+                'uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND', 'sent' => false,
+                'reason' => $this->deniedPaymentScope
+                    ? RedsysDeniedPaymentPreSendRecovery::failureCode($error)
+                    : 'PRE_SEND_CONFLICT',
+            ];
         }
 
         try {
