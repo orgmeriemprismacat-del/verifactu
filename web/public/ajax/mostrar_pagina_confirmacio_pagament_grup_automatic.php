@@ -56,6 +56,7 @@ try {
     } catch (Throwable $ignored) {
         throw new RuntimeException('PACK_CONFIRMATION_TOKEN_INVALID', 400);
     }
+    $confirmationTokenForFreshSession = $token;
     unset($token, $keyEncr);
 
     // Resolve the authenticated enrollment to the exact PACK receipt before
@@ -82,6 +83,10 @@ try {
     $connexio->desconectarBD();
     $connexio = null;
 
+    $GLOBALS['prisma_fresh_confirmation_proof'] =
+        \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
+            'PACK', (int)$idPag, (int)$idInscripcio, $confirmationTokenForFreshSession
+        );
     $packConfirmationStage = 'VIEW_CONSTRUCT';
     $pagament = new PagamentGrupAutomatic((int) $idPag);
     $packConfirmationStage = 'VIEW_RENDER';
