@@ -35,7 +35,7 @@ foreach (array_slice($argv, 1) as $argument) {
         exit(1);
     }
 }
-if ($uuid !== '' && preg_match('/^[a-f0-9-]{36}$/iD', $uuid) !== 1) {
+if ($uuid !== '' && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuid) !== 1) {
     fwrite(STDERR, "Invalid notification identity.\n");
     exit(1);
 }
@@ -82,7 +82,7 @@ try {
             throw SifException::unavailable('USOC queue selection failed');
         }
         $uuid = $selectedId === false ? '' : (string) $selectedId;
-        if ($uuid !== '' && preg_match('/^[a-f0-9-]{36}$/iD', $uuid) !== 1) {
+        if ($uuid !== '' && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuid) !== 1) {
             throw SifException::conflict('USOC queue returned an invalid notification ID');
         }
     }
@@ -96,8 +96,13 @@ try {
         . 'RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON, CORRELATION_ID, STATUS, '
         . 'UUID_PAYMENT, UUID_FACTURA FROM notification_outbox WHERE UUID_NOTIFICATION = ?'
     );
-    $stmt->execute([$uuid]);
+    if (!$stmt instanceof \PDOStatement || !$stmt->execute([$uuid])) {
+        throw SifException::unavailable('USOC decision outbox query failed');
+    }
     $outbox = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+        throw SifException::unavailable('USOC decision outbox fetch failed');
+    }
     if (!is_array($outbox)) {
         throw SifException::notFound('USOC decision outbox row missing');
     }
