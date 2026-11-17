@@ -135,6 +135,24 @@ final class RedsysDeniedPaymentPreSendRecovery
                 $result['reason'] = 'RECOVERY_CONCURRENCY_REVIEW';
             }
         }
+        // Exhausted, mixed-history or still-invalid FAILED notices remain
+        // visible in the cron heartbeat; an idle cron is not proof of delivery.
+        $stuck = $sif->prepare(
+            "SELECT COUNT(*) FROM notification_outbox o
+             WHERE o.STATUS = 'FAILED' AND o.TEMPLATE_CODE IN ($codes)
+               AND o.CREATED_AT >= ?"
+        );
+        if (!$stuck instanceof \PDOStatement || !$stuck->execute([$cutoff])) {
+            throw new \RuntimeException('Denied failed-notification count unavailable');
+        }
+        $count = $stuck->fetchColumn();
+        if ($count === false || !ctype_digit((string) $count)) {
+            throw new \RuntimeException('Denied failed-notification count invalid');
+        }
+        $result['blocked'] = (int) $count;
+        if ($result['blocked'] > 0 && $result['reason'] === 'NONE') {
+            $result['reason'] = 'DENIED_FAILED_REQUIRES_REVIEW';
+        }
         return $result;
     }
 
