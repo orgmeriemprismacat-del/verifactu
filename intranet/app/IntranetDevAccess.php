@@ -410,6 +410,18 @@ final class IntranetDevAccess
             . '<button>Entrar</button></form>');
     }
 
+    /**
+     * Only a browser request to the deprecated visible URL should redirect.
+     * The internal Apache rewrite of /perfil/mostra-perfil/ sets vista=perfil
+     * as well, but retains the original REQUEST_URI and must NOT redirect.
+     */
+    private static function isLegacyProfileQuery(string $requestUri, mixed $view, string $method): bool
+    {
+        if ($method !== 'GET' || $view !== 'perfil') return false;
+        $path = parse_url($requestUri, PHP_URL_PATH);
+        return $path === self::BASE_PATH || $path === self::BASE_PATH . 'index.php';
+    }
+
     public static function serve(bool $setup): never
     {
         header('Cache-Control: no-store');header('X-Content-Type-Options: nosniff');header('Referrer-Policy: same-origin');
@@ -426,6 +438,14 @@ final class IntranetDevAccess
                 if ($origin !== null && !in_array($origin, ['https://intranet-dev.prisma.cat','https://intranet-dev.prisma.cat:443'], true)) self::fail('DEV_ACCESS_ORIGIN_REJECTED', 403);
             }
             $scope = self::scope();mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);self::session();
+            // Correct an old on-screen link without a second profile dispatcher.
+            // Do not redirect the canonical Apache rewrite or any POST.
+            if (!$setup && self::isLegacyProfileQuery(
+                (string) ($_SERVER['REQUEST_URI'] ?? ''), $_GET['vista'] ?? null, $method
+            )) {
+                header('Location: /perfil/mostra-perfil/', true, 302);
+                exit;
+            }
             if ($method === 'POST') {
                 $csrf = $_POST['csrf'] ?? null;
                 if (!is_string($csrf) || !hash_equals($_SESSION['dev_csrf'], $csrf)) self::fail('DEV_ACCESS_CSRF_REQUIRED', 403);
