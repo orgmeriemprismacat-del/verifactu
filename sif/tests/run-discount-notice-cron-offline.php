@@ -308,6 +308,18 @@ PHP,
         &&($result['reports']['usoc-secretary-mail-last.json']['worker_result']['status']??'')==='ERROR',
         'silent USOC SQLSTATE failure is not reported as an empty queue');
 
+    // Malformed persistent identities must fail before source resolution and SMTP.
+    $malformed=str_repeat('-',36);
+    $invalidState=['outbox'=>[$malformed=>array_replace(
+        $usocState['outbox'][$first],['UUID_NOTIFICATION'=>$malformed,'STATUS'=>'PENDING'])],
+        'attempts'=>[]];
+    file_put_contents($sandbox.'/queue-state.json',json_encode($invalidState));
+    @unlink($sandbox.'/virtual-smtp.jsonl');
+    $result=$run('comvive-usoc-secretary-notifications.php',$deliveryFlags);
+    $assert($result['exit']!==0&&$smtpCalls()===0
+        &&($result['reports']['usoc-secretary-mail-last.json']['worker_result']['status']??'')==='ERROR',
+        'malformed 36-character USOC UUID cannot be claimed or delivered');
+
 
     $queue([[$first,'stale','PENDING'],[$second,'','PENDING']]);
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--dry-run']);
