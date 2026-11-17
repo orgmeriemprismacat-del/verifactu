@@ -231,7 +231,7 @@ final class PublicPrismaSummary
                 ($scope === 'cdd' ? " AND c.CDD<>0 AND c.CURS_ESCOLAR IN (?,?)" : "") . ")";
         }
         $stmt = $db->prepare(
-            "SELECT i.ID, i.TITOL, COALESCE(i.SHORT_DESC,''), i.ID_VIDEO, a.URL," .
+            "SELECT i.ID, i.TITOL, COALESCE(i.SHORT_DESC,''), i.ID_VIDEO, i.TIPUS_CURS, a.URL," .
             " COALESCE(imgLarge.URL,''), COALESCE(imgLarge.ALT,'')," .
             " COALESCE(imgProfile.URL,''), COALESCE(imgProfile.ALT,'') " .
             "FROM informacio i INNER JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
@@ -251,7 +251,7 @@ final class PublicPrismaSummary
             $stmt->execute();
             $stmt->store_result();
             if ($stmt->num_rows !== 1) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
-            $stmt->bind_result($infoId, $title, $desc, $videoId, $url,
+            $stmt->bind_result($infoId, $title, $desc, $videoId, $courseType, $url,
                 $largeImage, $largeAlt, $profileImage, $profileAlt);
             if (!$stmt->fetch()) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
         } finally {
@@ -269,6 +269,7 @@ final class PublicPrismaSummary
         $model = self::emptyModel('course', (string) $title, (string) $desc, $url,
             $image, $alt);
         $model['code'] = $code;
+        $model['subsidized'] = (string) $courseType === 'S';
         $model['videoId'] = self::readVideo($db, $videoId);
         if ($model['videoId'] !== '') {
             // The original Video::mostrarVideoTastet uses videos.CARATULA,
@@ -310,6 +311,9 @@ final class PublicPrismaSummary
         }
         $model['levels'] = self::readLevels($db, (int) $infoId);
         $model['profiles'] = self::readProfiles($db, $code, $current, $previous);
+        $model['pendingProfile'] = self::hasPendingProfile($db, (int) $infoId);
+        [$model['enrollmentOpen'], $model['priceLabel']] =
+            self::readNextPublicEdition($db, $code, $model['subsidized']);
         return $model;
     }
 
@@ -331,6 +335,168 @@ final class PublicPrismaSummary
             }
         }
         return ['', ''];
+    }
+
+    /**
+     * Return the original "+ info" option even when a registered pending
+     * professional profile exists without a confirmed accreditation yet.
+     * This is only a visibility check, never evidence of approval.
+     */
+    private static function hasPendingProfile(ConnexioBBDDSTMT $db, int $infoId): bool
+    {
+        if ($infoId < 1) return false;
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                "SELECT 1 FROM informacio i INNER JOIN perfils_list pl " .
+                "ON FIND_IN_SET(CAST(pl.ID AS CHAR), " .
+                "REPLACE(COALESCE(i.ID_PERFILS_PENDENT,''), '|', ',')) > 0 " .
+                "WHERE i.ID=? AND i.ESTAT=1 LIMIT 1"
+            );
+            if (!$stmt) return false;
+            $stmt->bind_param('i', $infoId);
+            $stmt->execute();
+            $stmt->store_result();
+            return $stmt->num_rows > 0;
+        } catch (Throwable $error) {
+            error_log('WEB_SUMMARY_PENDING_PROFILE_UNAVAILABLE: ' . get_class($error));
+            return false;
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+    }
+
+    /**
+     * Read the nearest future, public edition for displaying the historical
+     * registration/gift controls. The destination pages enforce the actual
+     * enrollment, gift and PAY rules again. Never reserve or emit here.
+     *
+     * @return array{0:bool,1:string} open-public-edition, indicative price
+     */
+    private static function readNextPublicEdition(
+        ConnexioBBDDSTMT $db, string $code, bool $subsidized
+    ): array {
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                "SELECT c.ID_PREU, c.HORES, c.MES FROM curs c " .
+                "WHERE c.CURS=? AND c.PUBLIC=1 AND c.ESTAT='1' " .
+                "AND c.DATAI >= CURRENT_DATE ORDER BY c.DATAI, c.ID_CURS LIMIT 1"
+            );
+            if (!$stmt) return [false, ''];
+            $stmt->bind_param('s', $code);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) return [false, ''];
+            $stmt->bind_result($idPrice, $hours, $edition);
+            if (!$stmt->fetch()) return [false, ''];
+        } catch (Throwable $error) {
+            error_log('WEB_SUMMARY_EDITION_PREVIEW_UNAVAILABLE: ' . get_class($error));
+            return [false, ''];
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+
+        if ($subsidized) return [true, 'Subvencionat'];
+        if (!is_numeric($idPrice) || (int) $idPrice < 1) return [true, ''];
+        return [true, self::readIndicativePrice(
+            $db, (int) $idPrice, $code, (string) $hours, (string) $edition
+        )];
+    }
+
+    /**
+     * Same published base/Alumne-PrisMa price sources as the historical
+     * course summary, but no personal entitlement is presumed. The checkout
+     * remains the sole authority for discounts and the actual payable amount.
+     * Absent, duplicate or inconsistent tariff rows fail closed to no price.
+     */
+    private static function readIndicativePrice(
+        ConnexioBBDDSTMT $db, int $idPrice, string $code,
+        string $hours, string $edition
+    ): string {
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                "SELECT IMPORT FROM preu WHERE ID=? AND DATAI<=CURRENT_TIMESTAMP " .
+                "AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2"
+            );
+            if (!$stmt) return '';
+            $stmt->bind_param('i', $idPrice);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) return '';
+            $stmt->bind_result($amount);
+            if (!$stmt->fetch()) return '';
+            $base = self::publicPriceCents($amount);
+            if ($base === null || $base < 1) return '';
+        } catch (Throwable $error) {
+            error_log('WEB_SUMMARY_BASE_PRICE_UNAVAILABLE: ' . get_class($error));
+            return '';
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+
+        $lowest = $base;
+        $stmt = null;
+        try {
+            $stmt = $db->prepare(
+                "SELECT PREU FROM descomptes WHERE ID_PREU=? AND TIPUS=1 " .
+                "AND DATAI<=CURRENT_TIMESTAMP " .
+                "AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) " .
+                "AND (CURS='TOTS' OR CURS=? OR CURS=?) " .
+                "AND (MES='TOTS' OR MES=?) LIMIT 2"
+            );
+            if ($stmt) {
+                $stmt->bind_param('isss', $idPrice, $code, $hours, $edition);
+                $stmt->execute();
+                $stmt->store_result();
+                // There must be exactly one eligible public discount row,
+                // otherwise no promotional amount may be advertised.
+                if ($stmt->num_rows === 1) {
+                    $stmt->bind_result($discount);
+                    if ($stmt->fetch()) {
+                        $candidate = self::publicPriceCents($discount);
+                        if ($candidate !== null && $candidate > 0 && $candidate < $base) {
+                            $lowest = $candidate;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $error) {
+            error_log('WEB_SUMMARY_OPTIONAL_PRICE_UNAVAILABLE: ' . get_class($error));
+        } finally {
+            if ($stmt instanceof mysqli_stmt) $stmt->close();
+        }
+        return ($lowest < $base
+            ? self::formatPublicPrice($lowest) . '–' : '')
+            . self::formatPublicPrice($base) . ' €';
+    }
+
+    /** Strict informational formatting, without floats or browser pricing. */
+    private static function publicPriceCents(mixed $amount): ?int
+    {
+        if (!is_string($amount) && !is_int($amount)) return null;
+        if (preg_match('/^(0|[1-9][0-9]{0,6})(?:\\.([0-9]{1,2}))?$/D',
+                (string) $amount, $m) !== 1) return null;
+        $cents = (int) $m[1] * 100 +
+            (int) str_pad($m[2] ?? '0', 2, '0', STR_PAD_RIGHT);
+        return $cents > 0 && $cents <= 100000000 ? $cents : null;
+    }
+
+    private static function formatPublicPrice(int $cents): string
+    {
+        $euros = (string) intdiv($cents, 100);
+        return $cents % 100 === 0 ? $euros
+            : $euros . ',' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
+    /** Build only the original same-host, publicly routed course actions. */
+    private static function courseAction(string $url, string $section): string
+    {
+        if (!in_array($section, ['inscripcions', 'regal', 'perfils-professionals'], true)
+            || preg_match('~^/cursos/([a-z0-9][a-z0-9/_-]{1,179})$~D',
+                $url, $match) !== 1) return '';
+        return '/' . $section . '/' . $match[1];
     }
 
     /** Packs use the same summary shape, but must have public constituent courses. */
@@ -434,8 +600,12 @@ final class PublicPrismaSummary
             'profiles' => [],
             'items' => [],
             'cdd' => '',
-            // Price and enrollment require price/date/discount and PAY authority.
-            // Never synthesize them from a single legacy price column.
+            'subsidized' => false,
+            'pendingProfile' => false,
+            'enrollmentOpen' => false,
+            'priceLabel' => '',
+            // The preview tariff is informational, not the final PAY quote.
+            // Do not infer personal eligibility or book a payment here.
         ];
     }
 
