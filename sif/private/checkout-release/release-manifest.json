@@ -3471,7 +3471,7 @@
     },
     {
       "path": "inc/RecipientScopedCheckout.php",
-      "sha256": "2454fa1ad0a2a130623daa93ccab6ed29a1f9aec55f65442387d8c4455c52fe7"
+      "sha256": "d1dc316a6619ca0d102a6dfde8c21d0a0e5afe2a9d46b42c14ae5a8444dddc50"
     },
     {
       "path": "inc/RecipientScopedGateway.php",
@@ -3487,7 +3487,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "06fa8c337b5d004da1c4ae534d1900e608fc6fc6b5185e658c313cb798e72ad1"
+      "sha256": "320eff329549d4871ce74c2017a09d861a2c73b4cd8b1f7507ea7a0158d028e4"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
@@ -3799,7 +3799,7 @@
     },
     {
       "path": "js1619773569/pay-recipient-fiscal-choice.js",
-      "sha256": "7f00b4a2d97b4f57b4e8221b55a3f94b26e056cee08af0fd0f6c801c3e25c0e7"
+      "sha256": "665e1e96559a0caf723190dfe98f3cfcb2f29ecc02c57e36c8c292e39394f14b"
     }
   ]
 }
