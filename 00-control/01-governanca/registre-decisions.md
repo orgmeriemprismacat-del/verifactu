@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-11-17 · DEC-INTRA-DESCOMPTES-BOTO-OBTENIR-RESULTATS-2026-11-17-01 — També el botó «Obtenir» al bloc de resultats
+
+**ACORDADA expressament:** el botó «Obtenir enllaç de pagament» ha de baixar al bloc «Resultats i incidències» de cada inscripció, igual que el vincle activat a la PR #1902; no ha de quedar sota «APLICAT». El botó està ocult abans de resoldre la validació i visible en completar-la; el bloc ha de seguir visible per poder-lo clicar. **SUPERA PARCIALMENT** la ubicació del botó de DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01. [Decisió i límits](DEC-INTRA-DESCOMPTES-BOTO-OBTENIR-RESULTATS-2026-11-17-01.md). **IMPLEMENTAT a `main` per la PR #1903 (squash `fe5331ae24667f7a32abe729ff9b82d8784aa7cf`); proves DOM/HTTP i desplegament pendents.**
+
+---
+
 ## 2026-11-17 · DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01 — Estat d'avisos concís i enllaç de pagament al resultat
 
 **ACORDADA expressament per la responsable:** retirar les dues línies «Alumne/Secretaria: Avís registrat; enviament no consultat» que no es refresquen i traslladar el vincle «Obrir enllaç de pagament» de sota el botó a «Resultats i incidències» de la inscripció, només després d'obtenir-lo i validar-lo. Continua el resum de validació i d'incidències; no canvia el worker de correus, el circuit de pagament ni l'ACL. **SUPERA PARCIALMENT** el detall per destinatari de DEC-INTRA-DESCOMPTES-JUSTIFICANTS-RESOLTS-FEEDBACK-2026-11-16-01. [Decisió i límits](DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01.md). **IMPLEMENTAT A `main` via PR #1902 (squash `099d9272fdc392c053bb28a85ff43b55fa088ed9`); proves DOM/E2E i desplegament pendents.**

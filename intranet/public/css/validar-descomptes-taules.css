@@ -42,6 +42,11 @@
 #validar-descomptes .validation-refresh, #validar-descomptes .validation-next { color:var(--blauPrisma,#246597); border:1px solid #b7c8e2; background:#f7faff; padding:.4rem .7rem; border-radius:4px; font:inherit; cursor:pointer; }
 #validar-descomptes .validation-next { align-self:center; }
 #validar-descomptes .validation-secondary-action { display:block; max-width:100%; margin-top:.5rem; border:1px solid #b7c8e2; border-radius:4px; padding:.4rem .6rem; color:var(--blauPrisma,#246597); background:#f7faff; font:inherit; font-size:.8rem; text-align:center; overflow-wrap:anywhere; }
+#validar-descomptes .validation-feedback-panel .validation-payment-request {
+    display:inline-flex; align-items:center; margin-right:.65rem; padding:.45rem .7rem;
+    font-size:.9rem; font-weight:600; vertical-align:middle;
+}
+#validar-descomptes .validation-feedback-panel .validation-payment-link { vertical-align:middle; }
 #validar-descomptes .validation-help { padding:0 .75rem; }
 #validar-descomptes button:not(:disabled) { cursor:pointer; }
 #validar-descomptes button:disabled { opacity:.5; cursor:default; }
