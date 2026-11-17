@@ -37,6 +37,10 @@ foreach ([
         && str_contains($source, '45.0')
         && str_contains($source, 'microtime(true)')
         && str_contains($source, 'batchSent'), $name . ' bounded batch');
+    $assert(str_contains($source, 'batchOk')
+        && (str_contains($source, 'exit($batchOk?0:2)')
+            || str_contains($source, 'exit($batchOk ? 0 : 2)')),
+        $name . ' never reports SENDING/FAILED as a successful cron');
     $assert(str_contains($source, 'NotificationOutboxDeliveryService')
         && str_contains($source, '->claim(')
         && str_contains($source, '->complete(')
@@ -52,7 +56,9 @@ $assert(str_contains($discount, 'POSTCLAIM_RECHECK')
 $assert(str_contains($usoc, 'USOC delivery source changed after claim')
     && str_contains($usoc, "STATUS = 'PENDING'")
     && str_contains($usoc, 'NEXT_ATTEMPT_AT')
-    && str_contains($usoc, "requestedUuid === '' ? 20 : 1"), 'USOC due scope and single UUID');
+    && str_contains($usoc, "requestedUuid === '' ? 20 : 1")
+    && str_contains($usoc, "$stmt->errorCode() !== '00000'"),
+    'USOC due scope, strict SQLSTATE and single UUID');
 $assert(str_contains($novice, 'NoviceSecretarySmtpRecipientGuard')
     && str_contains($novice, 'NoviceSecretaryPendingNotificationSelector::next($db)')
     && str_contains($novice, "requested===''?20:1"), 'Novice journal guard and single UUID');
