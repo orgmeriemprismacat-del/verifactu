@@ -446,7 +446,13 @@ class PagamentCursAutomatic {
       $templates = new Template();
       $msg = $templates->getTemplate_Pagament_VistaPagHeader($mostrarImport);
    	$names_template = array("[EMAIL]", "[PAY]", "[TITOL_PAGE]", "[REBUT_CONF]");
-   	$names_function   = array($this->obtenirCorreu()->obtenirText(), $preuAPagar, $titolPagina, $rebutConfirmacio);
+   	// Only a verified fresh enrollment session may show academic email here;
+      // a shared/reopened confirmation link must not disclose it pre-code.
+      $freshConfirmation = $GLOBALS['prisma_fresh_confirmation_proof'] ?? null;
+      $showConfirmedEmail = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
+         || (is_string($freshConfirmation) && preg_match('/^[a-f0-9]{64}$/D', $freshConfirmation) === 1);
+      $correuVisible = $showConfirmedEmail ? $this->obtenirCorreu()->obtenirText() : 'l’adreça autoritzada';
+      $names_function   = array($correuVisible, $preuAPagar, $titolPagina, $rebutConfirmacio);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
       if ( $faltaPagarCents > 0 &&
