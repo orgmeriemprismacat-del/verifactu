@@ -39,9 +39,9 @@ assert(cddAdapter.includes('PublicPrismaSummary::respondLegacyJson()'),
     'old CDD JSON URL is only a compatibility wrapper');
 assert(!cddAdapter.includes('SELECT'), 'CDD adapter has no duplicate data queries');
 assert(cddPage.includes('prisma-resum.js?ver=6'), 'CDD loads common JS');
-assert(cddPage.includes('prisma-resum.css?ver=5'), 'CDD loads updated common CSS');
+assert(cddPage.includes('prisma-resum.css?ver=6'), 'CDD loads updated common CSS');
 assert(!cddPage.includes('cdd-tastet.js?ver='), 'CDD specific JS is not loaded');
-assert(oldCddScript.includes('prisma-resum.css?ver=5'),
+assert(oldCddScript.includes('prisma-resum.css?ver=6'),
        'CDD fallback uses the fresh shared CSS URL');
 assert(oldCddScript.includes('/js1619773569/prisma-resum.js'),
     'stale cached CDD pages redirect to the common controller');
@@ -115,18 +115,18 @@ assert(provider.includes('data-summary-layout="original"') &&
        provider.includes('video-responsive video-tastet') &&
        provider.includes('mesinformacio position-relative'),
        'the single renderer mirrors the legacy DOM and footer');
-assert(provider.includes('padding-bottom:52%') &&
+assert(provider.includes('aspect-ratio:16/9') &&
        provider.includes('object-fit:contain'),
        'critical inline CSS preserves original media proportions');
 // The supplied original screenshot is a release contract, not merely
 // an 8/4 DOM structure. Inline AJAX fallback must survive stale FTP CSS.
-assert(provider.includes('data-summary-build="20261116-parity"'),
+assert(provider.includes('data-summary-build="20261117-original-dom"'),
        'summary AJAX carries a visual-parity deployment marker');
 for (const part of [
  'var(--bg-button-close-modal,#212121)',
  'var(--bg-mes-info,#e8ecf5)',
  'font-size:1.2rem;line-height:27px',
- 'padding-bottom:52%',
+ 'aspect-ratio:16/9',
  'flex:0 0 66.666667%',
  'flex:0 0 33.333333%'
 ]) assert(provider.includes(part), 'critical historical style: '+part);
@@ -140,11 +140,34 @@ for (const part of [
 assert(provider.includes("is_file(PrismaWebLayout::path(ltrim($image, '/')))"),
        'missing video cover falls back to the course image');
 const profilePage=read('app/inc/PublicProfilesOriginalLayout.php');
-assert(profilePage.includes('prisma-resum.css?ver=5') &&
+assert(profilePage.includes('prisma-resum.css?ver=6') &&
        profilePage.includes('prisma-resum.js?ver=6'),
        'profiles do not keep outdated summary CSS/JS cached');
-assert(read('public/js1619773569/cdd-tastet.js').includes('prisma-resum.css?ver=5'),
+assert(read('public/js1619773569/cdd-tastet.js').includes('prisma-resum.css?ver=6'),
        'CDD legacy fallback uses current summary stylesheet');
+
+// Screenshot-driven markup contract: same element/class structure as
+// original/web/Curs.php::crearTastet(), not merely similar custom CSS.
+assert(provider.includes('d-flex flex-row summary-content') &&
+       provider.includes('col-md-8 summary-primary') &&
+       provider.includes('col-md-4 d-flex flex-column border-left'),
+       'the original 8/4 grid and legacy class selectors are rendered');
+assert(provider.includes('<p class="modal-descripcio-curta summary-description">') &&
+       provider.includes('substr_count($description,'),
+       'a single original short description renders as a real paragraph');
+assert(provider.includes("loading=\"eager\" decoding=\"async\""),
+       'AJAX poster loads upon opening the summary');
+assert(provider.includes('private static function courseCover(') &&
+       provider.includes('COALESCE(imgLarge.URL') &&
+       provider.includes('COALESCE(imgProfile.URL'),
+       'course cover fallback checks both real WEB assets, not DB nonempty strings');
+assert(sharedCSS.includes('aspect-ratio:16/9') &&
+       sharedCSS.includes('flex:0 0 auto') &&
+       sharedCSS.includes('.modal-body .summary-aside') &&
+       provider.includes('.modal-body .summary-aside{border-left:1px'),
+       'media aspect ratio and divider survive the legacy <=992px CSS override');
+assert(!sharedCSS.includes('padding-bottom:47%'),
+       'mobile CSS never combines padding with the explicit 16:9 ratio');
 
 assert(sharedJS.includes(".summary-media.has-video .summary-poster"),
        'clicking the poster starts video as in the original modal');
@@ -166,7 +189,7 @@ for(const file of entrypoints) {
  assert(page.includes("getenv('SIF_ENV') === 'development'"), file+' DEV-only');
  assert(page.includes("WEB_CATALOG_READ_ONLY_ENABLED"), file+' catalog gate');
  assert(page.includes('prisma-resum.js?ver=6'), file+' shared script');
- assert(page.includes('prisma-resum.css?ver=5'), file+' shared style');
+ assert(page.includes('prisma-resum.css?ver=6'), file+' shared style');
 }
 const homepage = read('public/js1619773569/mostrarHomePostLoad.min.js');
 assert(homepage.includes("if (window.location.hostname === 'web-dev.prisma.cat')"),
