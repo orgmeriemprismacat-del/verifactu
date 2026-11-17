@@ -3319,11 +3319,11 @@
     },
     {
       "path": "templates/dades/pagaments/missatgeTextManeresPagar.php",
-      "sha256": "99e250b942f00249b2bec29e58ed4329a7e844a08311524ea4b78d94ddc57461"
+      "sha256": "9226c48a0222ac61e91c8cb6f4b2e900ebc958ea62a7e716e244e2747a58a8db"
     },
     {
       "path": "templates/dades/pagaments/missatgeTextManeresPagar2.php",
-      "sha256": "c51731c55c4f8df4733019a558a0e36050dfdfca00415e6174796190bba6cdaa"
+      "sha256": "22714553746f1aacd76fc97d3f8bb13601e9a58668f2c091dab6f47e7215a46a"
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
