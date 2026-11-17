@@ -96,8 +96,11 @@ $empty = PublicProfilesOriginalLayout::compose($cms, [], $faq, $past, []);
 checkProfiles(str_contains($empty, 'No consten cursos amb perfils registrats'),
     'empty academic feed never invents accredited courses');
 
-$pendingUnverified = PublicProfilesOriginalLayout::compose($cms, $rows, $faq, $past, $cards, true);
-checkProfiles(str_contains($pendingUnverified, 'Les acreditacions pendents no s’han pogut verificar'),
-    'pending migration error is distinguished from no courses');
+// Technical query incidents are internal-only; never print a generic warning
+// ahead of valid accredited course cards.
+checkProfiles(!str_contains($html, 'Les acreditacions pendents no s’han pogut verificar'),
+    'no technical pending-data warning in public HTML');
+checkProfiles(str_contains($html, 'Curs &lt;prova&gt;'),
+    'confirmed cards remain present when building the public page');
 
 echo "WEB profiles original CMS/cards/FAQ/year policy fixtures PASS (no DB/network)\n";

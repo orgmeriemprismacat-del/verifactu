@@ -48,7 +48,7 @@ final class PublicProfilesReadOnlyPage
             [$cms, $faq, $history, $images] = PublicProfilesOriginalLayout::read($rows);
             $stage = 'html';
             $html = PublicProfilesOriginalLayout::compose(
-                $cms, $rows, $faq, $history, $images, !$academic['pending_available']
+                $cms, $rows, $faq, $history, $images
             );
         } catch (Throwable $error) {
             // Never expose SQL, filesystem paths, or server details to visitors.
@@ -171,41 +171,154 @@ final class PublicProfilesReadOnlyPage
     /** Pending status requires a real same-year, published course edition. */
     private static function readPendingProfiles(ConnexioBBDDSTMT $db, string $current): array
     {
-        $sql = "SELECT DISTINCT c.CURS_ESCOLAR, pl.ID, pl.NOM, pl.NHORES, " .
-            "i.TITOL, a.URL, 'PENDENT' AS profile_status " .
+        // Read the source field as data rather than joining a pipe-separated
+        // list with FIND_IN_SET/Cast and a correlated NOT EXISTS. The simple,
+        // bounded queries are compatible with the WEB-DEV legacy schema.
+        $sql = "SELECT DISTINCT c.CURS_ESCOLAR, c.CURS, c.HORES, c.GTAF, " .
+            "i.TITOL, a.URL, i.ID_PERFILS_PENDENT " .
             "FROM informacio i " .
-            "INNER JOIN curs c ON c.CURS=i.CODI_CURS " .
-            "INNER JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
-            "INNER JOIN perfils_list pl ON " .
-            "FIND_IN_SET(CAST(pl.ID AS CHAR), " .
-            "REPLACE(COALESCE(i.ID_PERFILS_PENDENT,''), '|', ',')) > 0 " .
+            "JOIN curs c ON c.CURS=i.CODI_CURS " .
+            "JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
             "WHERE c.CURS_ESCOLAR=? AND c.PUBLIC=1 " .
             "AND c.ESTAT NOT IN ('0','P') " .
             "AND i.ESTAT=1 AND i.TIPUS_CURS='N' " .
-            "AND NOT EXISTS (SELECT 1 FROM perfils conf " .
-            "WHERE conf.CODI=c.CURS AND conf.HORES=c.HORES " .
-            "AND conf.CURS_ESCOLAR=c.CURS_ESCOLAR " .
-            "AND conf.CODI_GTAF=c.GTAF AND conf.ID_PERFIL=pl.ID) " .
-            "ORDER BY pl.ID DESC, i.TITOL LIMIT 201";
-        $stmt = $db->prepare($sql);
-        if (!$stmt) throw new RuntimeException('WEB_PROFILES_PENDING_PREPARE_FAILED');
+            "AND i.ID_PERFILS_PENDENT IS NOT NULL " .
+            "AND i.ID_PERFILS_PENDENT<>'' LIMIT 3001";
+        $stage = 'candidates';
         try {
-            $stmt->bind_param('s', $current);
-            $stmt->execute();
-            $stmt->store_result();
-            if ($stmt->num_rows > 200) {
-                throw new RuntimeException('WEB_PROFILES_PENDING_ROWS_EXCESSIVE');
+            $stmt = $db->prepare($sql);
+            if (!$stmt) throw new RuntimeException('WEB_PROFILES_PENDING_PREPARE_FAILED');
+            try {
+                $stmt->bind_param('s', $current);
+                $stmt->execute();
+                $stmt->store_result();
+                if ($stmt->num_rows > 3000) {
+                    throw new RuntimeException('WEB_PROFILES_PENDING_CANDIDATES_EXCESSIVE');
+                }
+                $stmt->bind_result($year, $code, $hours, $gtaf, $title, $url, $rawIds);
+                $candidates = [];
+                while ($stmt->fetch()) {
+                    $candidates[] = [(string) $year, (string) $code,
+                        (int) $hours, $gtaf === null ? null : (string) $gtaf,
+                        (string) $title, (string) $url, (string) $rawIds];
+                }
+            } finally {
+                $stmt->close();
             }
-            $stmt->bind_result($year, $id, $name, $hours, $title, $url, $status);
-            $rows = [];
-            while ($stmt->fetch()) {
-                $rows[] = [(string) $year, (int) $id, (string) $name,
-                    (int) $hours, (string) $title, (string) $url, (string) $status];
+
+            if ($candidates === []) return [];
+
+            // Dictionary and confirmations are read independently. An approval
+            // is valid only for the SAME course, hours, school year and GTAF.
+            $stage = 'dictionary';
+            $stmt = $db->prepare(
+                'SELECT ID, NOM, NHORES FROM perfils_list ORDER BY ID LIMIT 101'
+            );
+            if (!$stmt) throw new RuntimeException('WEB_PROFILES_PENDING_DICTIONARY_PREPARE_FAILED');
+            try {
+                $stmt->execute();
+                $stmt->store_result();
+                if ($stmt->num_rows > 100) {
+                    throw new RuntimeException('WEB_PROFILES_PENDING_DICTIONARY_EXCESSIVE');
+                }
+                $stmt->bind_result($id, $name, $requiredHours);
+                $profiles = [];
+                while ($stmt->fetch()) {
+                    $profiles[] = [(int) $id, (string) $name, (int) $requiredHours];
+                }
+            } finally {
+                $stmt->close();
             }
-            return $rows;
-        } finally {
-            $stmt->close();
+
+            $stage = 'confirmations';
+            $stmt = $db->prepare(
+                'SELECT CODI, HORES, CURS_ESCOLAR, CODI_GTAF, ID_PERFIL ' .
+                'FROM perfils WHERE CURS_ESCOLAR=? LIMIT 5001'
+            );
+            if (!$stmt) throw new RuntimeException('WEB_PROFILES_PENDING_APPROVAL_PREPARE_FAILED');
+            try {
+                $stmt->bind_param('s', $current);
+                $stmt->execute();
+                $stmt->store_result();
+                if ($stmt->num_rows > 5000) {
+                    throw new RuntimeException('WEB_PROFILES_PENDING_APPROVALS_EXCESSIVE');
+                }
+                $stmt->bind_result($code, $hours, $year, $gtaf, $id);
+                $confirmed = [];
+                while ($stmt->fetch()) {
+                    $confirmed[] = [(string) $code, (int) $hours, (string) $year,
+                        $gtaf === null ? null : (string) $gtaf, (int) $id];
+                }
+            } finally {
+                $stmt->close();
+            }
+
+            $stage = 'reconcile';
+            return self::reconcilePendingProfiles($candidates, $profiles, $confirmed);
+        } catch (Throwable $error) {
+            $sqlState = $error instanceof mysqli_sql_exception
+                ? ' sqlstate=' . $error->getSqlState() : '';
+            // Do not log SQL statements, private data, or credentials.
+            error_log('WEB_PROFILES_PENDING_READ_FAILED stage=' . $stage .
+                ' class=' . get_class($error) . ' code=' . (int) $error->getCode() .
+                $sqlState);
+            throw $error;
         }
+    }
+
+    /**
+     * Pure reconciliation for the same-edition accreditation rule.
+     * $candidates: [schoolYear, courseCode, hours, gtaf|null, title, url, pendingIds]
+     * $profiles: [id, name, requiredHours]
+     * $confirmed: [courseCode, hours, schoolYear, gtaf|null, profileId]
+     * @return array<int, array{string, int, string, int, string, string, string}>
+     */
+    public static function reconcilePendingProfiles(
+        array $candidates, array $profiles, array $confirmed
+    ): array {
+        $dictionary = [];
+        foreach ($profiles as [$id, $name, $requiredHours]) {
+            $dictionary[(int) $id] = [(string) $name, (int) $requiredHours];
+        }
+        $approvedKeys = [];
+        foreach ($confirmed as [$code, $hours, $year, $gtaf, $id]) {
+            $approvedKeys[self::pendingEditionKey($code, $hours, $year, $gtaf, $id)] = true;
+        }
+        $rows = [];
+        foreach ($candidates as [$year, $code, $hours, $gtaf, $title, $url, $rawIds]) {
+            foreach (preg_split('/[|,]/', (string) $rawIds) as $rawId) {
+                $rawId = trim($rawId);
+                if ($rawId === '') continue;
+                if (!preg_match('/^[1-9][0-9]{0,9}$/D', $rawId)) {
+                    error_log('WEB_PROFILES_PENDING_INVALID_ID');
+                    continue;
+                }
+                $id = (int) $rawId;
+                if (!isset($dictionary[$id])) {
+                    error_log('WEB_PROFILES_PENDING_UNKNOWN_ID id=' . $id);
+                    continue;
+                }
+                if (isset($approvedKeys[self::pendingEditionKey($code, $hours, $year, $gtaf, $id)])) {
+                    continue;
+                }
+                $key = (string) $year . "\x1f" . $id . "\x1f" . (string) $url;
+                [$name, $requiredHours] = $dictionary[$id];
+                $rows[$key] = [(string) $year, $id, $name, $requiredHours,
+                    (string) $title, (string) $url, 'PENDENT'];
+                if (count($rows) > 200) {
+                    throw new RuntimeException('WEB_PROFILES_PENDING_ROWS_EXCESSIVE');
+                }
+            }
+        }
+        return array_values($rows);
+    }
+
+    private static function pendingEditionKey(
+        string $code, int $hours, string $year, ?string $gtaf, int $id
+    ): string {
+        // NULL GTAF must not be treated as an empty/confirmed GTAF.
+        return serialize([strtoupper(trim($code)), $hours, trim($year),
+            $gtaf === null ? null : strtoupper(trim($gtaf)), $id]);
     }
 
     /** Pure renderer: no dynamic HTML or external URLs from database content. */
