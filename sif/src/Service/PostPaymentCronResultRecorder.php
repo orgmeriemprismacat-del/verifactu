@@ -183,7 +183,7 @@ final class PostPaymentCronResultRecorder
             // Retain only aggregate integers, not invoices, addresses or
             // provider/AEAT payload details.
             foreach (['selected', 'scanned', 'processed', 'failed', 'not_sent', 'attempts',
-                'batch_limit', 'accepted', 'accepted_with_errors', 'rejected',
+                'batch_limit', 'accepted', 'accepted_with_errors', 'rejected', 'reconciled',
                 'scanned_confirmed', 'scanned_denied', 'eligible_messages',
                 'enqueued', 'reused', 'review', 'archive_copies',
                 'pending', 'deferred', 'inflight', 'failed_existing'] as $key) {
