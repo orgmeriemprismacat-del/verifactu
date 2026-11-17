@@ -171,7 +171,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
-      "sha256": "93c22379687f02b5dd86b1dee7b16528742fb104bf0eff04fdbe376eae218207"
+      "sha256": "5b33ee298fb8eadf9217258a21bd1f14d194150574c80879ffa9114909ca0cd7"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
@@ -262,6 +262,10 @@
       "sha256": "51b001cb08ee9fbd5c2f7f40bf901cedc0e404a458286f12121b22636aafafa1"
     },
     {
+      "path": "js1619773569/prisma-group-confirmation-shell.js",
+      "sha256": "087b3bb0b476f12da73f5dcc5757f386355776b586dbdaa66507291314287699"
+    },
+    {
       "path": "js1619773569/prisma-pay.js",
       "sha256": "7fb7f5105cc31833e3fb1cdbeb05b66bfa51f8e241d9f50695f4a8486e44f6fd"
     },
@@ -303,7 +307,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "cf750236aa51c294ab947bb0ea9800666836cbb34bd7e2d6dc20a4205f988a66"
+      "sha256": "812b7fdb457dbee8058d29829deb5d70c0b3b5beb1213c0d25d369b365c0591b"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
