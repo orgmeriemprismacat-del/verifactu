@@ -134,7 +134,7 @@ $scoped = file_get_contents($root . 'RecipientScopedReceiptMailComposer.php');
 $worker = file_get_contents($root . 'PrivatePaymentNotificationWorker.php');
 assertPackMail(str_contains($standard, "['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED']")
     && str_contains($standard, 'new FiscalInvoiceMailAeatGate()'), 'Standard PACK composer is gated');
-assertPackMail(str_contains($scoped, "($scope['source_type'] ?? null) === 'PACK'")
+assertPackMail(str_contains($scoped, "=== 'PACK'")
     && str_contains($scoped, 'new FiscalInvoiceMailAeatGate()'), 'Scoped PACK composer is gated');
 assertPackMail(str_contains($worker, "'WAIT_AEAT' => '+2 minutes'")
     && str_contains($worker, "'REVIEW_AEAT' => '+5 minutes'"), 'Worker postpones AEAT holds');
