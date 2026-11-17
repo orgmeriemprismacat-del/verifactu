@@ -73,7 +73,7 @@ final class FreshConfirmationSession
             || $issued > time() + 15 || $issued + self::HANDOFF_TTL <= time()) {
             throw new RuntimeException('FRESH_CONFIRMATION_TICKET_EXPIRED', 403);
         }
-        $payload = implode('.', array_slice($m, 0, 7));
+        $payload = implode('.', ['fc1', $m[1], $m[2], $m[3], $m[4], $m[5], $m[6]]);
         $expected = rtrim(strtr(base64_encode(
             hash_hmac('sha256', "PRISMA|FRESH_CONFIRMATION|".$payload, $key, true)
         ), '+/', '-_'), '=');
@@ -197,7 +197,7 @@ final class FreshConfirmationSession
     private function assertCurrentEnrollment(array $claims): void
     {
         $stmt = $this->legacy->prepare(
-            "SELECT IDPAG,TIPUS_INSC,\`INSC CURS\`
+            "SELECT IDPAG,TIPUS_INSC,`INSC CURS`
              FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2"
         );
         $stmt->execute([$claims['id_insc'], $claims['idpag']]);
