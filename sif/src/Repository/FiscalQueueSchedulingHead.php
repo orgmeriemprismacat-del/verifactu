@@ -38,9 +38,12 @@ final class FiscalQueueSchedulingHead
             && in_array($mode, ['test', 'production'], true);
     }
 
-    public function next(\PDO $db, bool $forUpdate = false): ?array
+    public function next(\PDO $db, bool $forUpdate = false, ?int $startAfter = null): ?array
     {
-        $after = null;
+        if ($startAfter !== null && $startAfter < 1) {
+            throw new \InvalidArgumentException('Invalid AEAT FIFO cursor.');
+        }
+        $after = $startAfter;
         while (true) {
             $sql = "SELECT *, (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW()) AS IS_DUE
                 FROM fiscal_queue WHERE STATUS <> 'SENT'";

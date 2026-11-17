@@ -7,6 +7,7 @@ Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s
 | Fitxer nou (dins de `cron/`) | Què fa | Llançador que executa (dins de `scripts/`) | Abast i ritme |
 | --- | --- | --- | --- |
 | `pagaments-redsys-processar-cua.php` | Processa cobraments Redsys confirmats i reintents vençuts | `comvive-redsys-queue-cron.php` | DEV; per defecte PREFLIGHT; 10 per execució |
+| `factures-enviar-registres-aeat-lot20.php` | Nova prova AEAT TEST: **20 registres dins una sola petició SOAP**. Worker nou, separat i OFF per defecte | `comvive-aeat-batch20.php` | Només DEV amb dos flags, no validar a PROD |
 | `factures-enviar-registres-aeat.php` | Envia els registres fiscals a l'AEAT segons l'entorn | `comvive-postpayment-aeat-worker.php` | DEV/TEST/PRE/PROD amb autorització; 1 per crida |
 | `factures-generar-pdf.php` | Genera PDF de factures amb QR i custòdia immutable | `comvive-batch-postpayment-pdf.php` | DEV; fins a 10 per execució |
 | `correus-confirmacio-pagament-curs.php` | Confirmació fiscal de pagament CURS | `comvive-postpayment-course-mail.php` | DEV QA; fins a 20 |
@@ -33,3 +34,7 @@ Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s
 ### Scripts que no s'han de confondre amb crons habituals
 
 Els fitxers `*-preflight.php`, `*-inspect.php`, `*-diagnose.php`, `*-recovery.php` i altres `inspect-*.php` són utilitats puntuals de comprovació/recuperació: no afegir-les com a tasques periòdiques sense un procediment aprovat. Els `process-*.php` i `run-*.php` són els motors canònics; normalment Comvive ha de seleccionar el llançador corresponent, no el motor directament.
+
+### Nou enviament AEAT en lot de 20: NO ACTIVAR ENCARA
+
+La ruta antiga `cron/factures-enviar-registres-aeat.php` conserva el worker d'**una sola factura**. La nova ruta **diferent** `cron/factures-enviar-registres-aeat-lot20.php` executa `comvive-aeat-batch20.php` → `run-aeat-batch20.php`. La capacitat és 20 si existeixen 20 registres elegibles. Amb menys elegibles envia el paquet parcial quan l'AEAT ho permet; si la resposta exigeix un temps superior a 60 segons no es promet una petició cada minut. [Procediment de preparació](../../../documentacio/07-operacio-i-desplegaments/AEAT-LOT20-DEV-2026-11-17.md). **No programar encara els dos cron en paral·lel.**
