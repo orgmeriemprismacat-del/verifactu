@@ -1,5 +1,5 @@
-// UC-088: explicit fiscal source on every fresh PACK/GRUP checkout.
-// Only fills editable fields from signed SIF server proposals. The server
+// UC-088: fiscal confirmation on every fresh PACK/GRUP checkout.
+// Preserves the source, payer and scope while editing only the visible fiscal fields. The server
 // rechecks the source choice, fiscal data, selection, scope and CSRF.
 (function (root) {
     'use strict';
@@ -158,7 +158,7 @@
             form.noValidate = false;
             if (editMessage) {
                 editMessage.textContent = focus
-                    ? 'Revisa les dades fiscals, el pagador, les inscripcions i l’import abans de continuar.'
+                    ? 'Revisa les dades fiscals abans de continuar.'
                     : '';
                 editMessage.hidden = !focus;
             }
@@ -192,7 +192,7 @@
                 event.preventDefault();
                 showEditor(false);
                 if (editMessage) {
-                    editMessage.textContent = 'Cal completar i confirmar les dades del rebut abans de continuar.';
+                    editMessage.textContent = 'Cal completar i confirmar les dades fiscals abans de continuar.';
                     editMessage.hidden = false;
                 }
                 if (invalid) {
