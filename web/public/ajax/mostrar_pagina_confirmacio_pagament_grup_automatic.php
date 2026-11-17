@@ -84,9 +84,10 @@ try {
     $connexio = null;
 
     $GLOBALS['prisma_fresh_confirmation_proof'] =
-        \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
+        class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
+        ? \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
             'PACK', (int)$idPag, (int)$idInscripcio, $confirmationTokenForFreshSession
-        );
+        ) : null;
     $packConfirmationStage = 'VIEW_CONSTRUCT';
     $pagament = new PagamentGrupAutomatic((int) $idPag);
     $packConfirmationStage = 'VIEW_RENDER';
