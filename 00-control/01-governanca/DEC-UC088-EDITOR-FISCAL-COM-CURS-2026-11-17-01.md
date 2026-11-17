@@ -20,15 +20,18 @@ La pantalla d'edició ha de mostrar només:
 
 ## Contracte tècnic i seguretat
 
-- Els identificadors seleccionats, l'import i el pagador procedents del checkout actual continuen en controls **ocults** del POST; no es reinterpreta el titular de la targeta com el destinatari fiscal.
+- El pagador declarat es conserva en controls ocults i es recupera del POST anterior (document `dni` de PACK, `nif` de GRUP, nom explícit); quan manca una dada, només s'utilitza com a proposta la identitat d'una única inscripció/responsable autenticada pel SIF. No es presumeix qui és el titular real de la targeta.
+- La selecció de les inscripcions i l'import es conserven **editables únicament sota un desplegable opcional**, «Necessites fraccionar o separar el pagament?», inicialment plegat, fora del formulari fiscal principal. Les dades seleccionades continuen al POST i el SIF en comprova import, receptor i saldo. Els casos parcials i multireceptor no queden bloquejats per la simplificació visual.
 - `billing_source_choice` es conserva per satisfer el contracte de servidor; en lloc del radiogrup visible, la confirmació expressa és la revisió del formulari i el POST. Aquest canvi **supedita la presentació visual** de DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01, **no** l'obligació de revisar dades ni el control de servidor.
 - No se salten `billing_csrf`, `recipient_billing_nonce`, el token de compra, el control de `recipient_key`, el bloqueig d'intents Redsys iniciats, l'abast SIF ni les validacions de quantitats i NIF.
 - Una sola proposta autenticada pot omplir el formulari (PACK: proposta deduplicada; GRUP: responsable). Amb propostes fiscals diferents, **no es tria automàticament un receptor**: cal completar les dades.
 - No canvien l'emissió, les factures, AEAT, la cua ni el worker.
 
-## Limitació / dependència NO-GO
+## Continuïtat funcional i límits de validació
 
-Aquesta simplificació **retira de la primera pantalla la capacitat de canviar manualment les inscripcions i l'import d'un rebut**. El checkout conserva les seleccions ja vinculades al rebut i, en un rebut nou, les inscripcions pendents predeterminades. Per a múltiples receptors o fraccions voluntàries, **cal resoldre la selecció en un pas anterior o en un flux específic abans de considerar aquest canvi plenament verificat**. Fins llavors, els casos incompatibles continuen rebutjats pel SIF i mai poden convertir-se silenciosament en un sol pagament multireceptor.
+La selecció parcial, l'import i la segregació per receptor **no desapareixen**: es mostren en un desplegable opcional que només s'obre quan l'usuari ho necessita. No es canvia la regla d'un receptor per rebut ni es genera un segon cobrament. Per a un PACK amb dos cursos de destinataris diferents, l'usuari selecciona al desplegable només les inscripcions corresponents a un receptor i en prepara el pagament independent. L'import del resum s'actualitza quan canvia la selecció amb JavaScript; el SIF revalida el POST exactament com abans.
+
+**VERIFICACIÓ PENDENT:** comprovació en navegador i PAY-DEV de les opcions plegades, del camp import, dels 422 quan no hi ha cap línia seleccionada, del pagament fraccionat i dels accessos inicials del pagador. En cas d'entrada contradictòria, el servidor manté el rebuig segur.
 
 La decisió **NO SUPERA** DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01, ni DEC-FRAC-2026-10-11-01..06. Qualificació fiscal de tercers i de `declared_payer`: **PENDENT VALIDACIÓ FISCAL**.
 
