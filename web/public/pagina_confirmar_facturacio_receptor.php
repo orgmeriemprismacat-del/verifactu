@@ -526,7 +526,6 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         </div>
       </form>
 <?php else: ?>
-      <p class="billing-section-intro">Selecciona les inscripcions que pagaràs ara i confirma un únic destinatari fiscal. Si necessites facturar a una altra persona o entitat, prepara un pagament separat per a les inscripcions corresponents.</p>
       <form id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-pack-summary="<?= $packCollapsedByDefault ? '1' : '0' ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
@@ -557,6 +556,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         </section>
 <?php endif; ?>
         <div id="recipient-billing-editable-fields">
+      <p class="billing-section-intro">Selecciona les inscripcions que pagaràs ara i confirma un únic destinatari fiscal. Si necessites facturar a una altra persona o entitat, prepara un pagament separat per a les inscripcions corresponents.</p>
         <section class="billing-review-section" aria-labelledby="billing-select-heading">
           <h2 id="billing-select-heading">Inscripcions d'aquest pagament</h2>
           <div class="billing-choices">
