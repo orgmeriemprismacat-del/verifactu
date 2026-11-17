@@ -393,7 +393,7 @@ final class PublicProfilesOriginalLayout
 
     public static function compose(
         array $cms, array $rows, array $faq, array $past,
-        array $images, bool $pendingUnavailable = false
+        array $images
     ): string
     {
         if (!isset($cms['content']) || !is_string($cms['content'])) {
@@ -457,11 +457,6 @@ final class PublicProfilesOriginalLayout
             }
             $content = '';
             foreach ($root->childNodes as $child) $content .= $dom->saveHTML($child);
-            if ($pendingUnavailable) {
-                $content = '<p role="status" class="container py-2">' .
-                    'Les acreditacions pendents no s’han pogut verificar. ' .
-                    'Només es mostren els perfils confirmats disponibles.</p>' . $content;
-            }
             return '<!doctype html><html lang="ca"><head><meta charset="utf-8">' .
                 '<meta name="viewport" content="width=device-width, initial-scale=1">' .
                 '<meta name="robots" content="noindex,nofollow,noarchive">' .

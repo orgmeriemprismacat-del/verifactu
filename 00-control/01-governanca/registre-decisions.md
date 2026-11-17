@@ -1,6 +1,30 @@
 ## 2026-11-17 · DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01 — múltiples avisos SMTP per execució sense duplicar enviaments
 
-**ACORDADA expressament:** enviar en una mateixa execució els correus pendents d'un expedient (alumne/Secretaria i altres notificacions), sense esperar un minut entre registres i sense reintents automàtics de SMTP ambigu. Límits: 20 avisos per worker i 45 s abans d'iniciar un altre enviament; PDF fins a 10. Es conserva `PENDING → SENDING → SENT`, bloqueig transaccional, revalidació postclaim, claus d'idempotència i revisió de `SENDING/FAILED`. AEAT continua serial amb espera mínima de 60 s i Redsys conserva 10. **Candidat en branca; proves reals, fusió i desplegament pendents.** [Decisió](DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.md).
+**ACORDADA expressament:** enviar en una mateixa execució els correus pendents d'un expedient (alumne/Secretaria i altres notificacions), sense esperar un minut entre registres i sense reintents automàtics de SMTP ambigu. Límits: 20 avisos per worker i 45 s abans d'iniciar un altre enviament; PDF fins a 10. Es conserva `PENDING → SENDING → SENT`, bloqueig transaccional, revalidació postclaim, claus d'idempotència i revisió de `SENDING/FAILED`. AEAT continua serial amb espera mínima de 60 s i Redsys conserva 10. **Codi separat i preparat per integrar: els processos antics es mantenen byte-idèntics; proves MySQL/SMTP i desplegament pendents.** [Decisió](DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.md).
+
+---
+
+## 2026-11-17 · DEC-UC058-PACK-CORREU-PARITAT-2026-11-17-01 — Confirmació original de pagament PACK
+
+**ACORDADA expressament per la responsable:** recuperar el correu de confirmació de pagament PACK de PrisMa: salutació amb el nom real, noms dels cursos en blau PrisMa amb enllaç segur a la fitxa WEB de l'entorn, hores per curs i dates en negreta, requadre blau amb data i hora del pagament, indicacions d'accés al campus segons inici del primer curs i estat d'inscripció («rebreu», «heu rebut», «en menys de 24 hores laborables» quan escau), singular per a un únic PDF realment adjunt i plural per a més d'un, sense perdre el saldo fraccionat. No alterar els payloads idempotents, ni el circuit de PDF fiscal, ni Redsys/AEAT. [Decisió i límits](DEC-UC058-PACK-CORREU-PARITAT-2026-11-17-01.md). **IMPLEMENTAT A `main` via PR #1910 (squash `03aa0fe7a6938c6a18099be7d9aa4fc5ebb7afb3`); QA estàtica PASS, tests natius PHP i MySQL/SMTP/DEV/PRE/FTP pendents; NO desplegat a producció.**
+
+---
+
+## 2026-11-17 · DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01 — Edició PACK/GRUP amb el disseny de CURS
+
+**ACORDADA expressament per la responsable:** la pantalla «Modificar dades fiscals» de PACK/GRUP només ha de mostrar els dos paràgrafs introductoris aprovats, els camps fiscals i el mateix avís legal que CURS. Retirades la selecció ordinària d'inscripcions, el selector visual de font fiscal i el bloc de pagador declarat. **La selecció de fraccions/receptors i l'import es conserven en un desplegable opcional** per no perdre funcionalitat. Es preserven pagador d'origen (GRUP `nif`, PACK `dni`, proposta SIF única quan escau), CSRF/nonce, un receptor per rebut, validació de saldo i idempotència. **Supersedeix només la presentació visual** de DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01; no canvia les regles fiscals de DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 ni el fraccionament. [Decisió, proves i límits](DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01.md). Codi preparat; les proves HTTP/PHP natives i el desplegament requereixen verificació separada.
+
+---
+
+## 2026-11-17 · DEC-PAY-RETORN-RECEPTOR-CORREU-5MIN-2026-11-17-01 — Avís de correu al retorn confirmat PACK/GRUP
+
+**ACORDADA expressament per la responsable:** després de confirmar el cobrament, mostrar «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.», sense garantir cap màxim ni afirmar que el correu s'ha enviat. Retirar l'avís tècnic sobre PDF/SMTP i no extrapolar el saldo global a partir d'un sol rebut. No canvia SIF, Redsys, workers ni facturació. [Decisió, motiu i límits](DEC-PAY-RETORN-RECEPTOR-CORREU-5MIN-2026-11-17-01.md). **IMPLEMENTAT en branca**; verificació PHP/DOM real, HTTP/SMTP i FTP pendents.
+
+---
+
+## 2026-11-17 · DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01 — Adreça emmascarada al codi d'accés de CURS, PACK i GRUP
+
+**ACORDADA expressament:** mostrar després de l'acceptació SMTP el correu de destinació real emmascarat amb tres caràcters inicials com a màxim, quatre asteriscs i el domini intacte. En DEV es mostra la bústia QA efectiva, no el contacte de matrícula. Sense retorn de l'adreça completa ni canvis a l'autorització o a Redsys. [Decisió i límits](DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01.md). **IMPLEMENTAT a `main` via PR #1908 (squash `75f6682d0dd42b710cdd3eeca1699101ec911366`); prova pura PHP i contrast estàtic WEB/PAY PASS; HTTP/SMTP DEV, CI i desplegament pendents.**
 
 ---
 

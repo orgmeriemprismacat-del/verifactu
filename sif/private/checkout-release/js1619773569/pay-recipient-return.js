@@ -48,7 +48,7 @@
         if (continuation) continuation.hidden = !showContinuation;
         var confirmed = state === 'CONFIRMED';
         write(documentNote, confirmed
-            ? 'La factura i el correu de confirmació es gestionen per separat. Aquesta pantalla no acredita que el PDF estigui disponible ni que el correu s’hagi enviat.'
+            ? 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.'
             : '');
         documentNote.hidden = !confirmed;
         progress.hidden = state !== 'PENDING' && state !== 'PROCESSING';
@@ -115,8 +115,8 @@
             terminal = true;
             if (payment.status === 'CONFIRMED') {
                 render('CONFIRMED', 'El pagament s’ha registrat correctament',
-                    'Hem confirmat el cobrament d’aquest rebut.',
-                    'La resta de la compra conserva el seu saldo pendent, si n’hi ha.',
+                    'Hem rebut correctament el teu pagament.',
+                    '',
                     false, false, true);
             } else if (payment.status === 'REJECTED') {
                 render('REJECTED', 'No s’ha pogut completar aquest pagament',

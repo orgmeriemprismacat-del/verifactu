@@ -22,6 +22,12 @@ assert.ok(approvedSource.includes('FROM perfils p'), 'confirmed source follows t
 assert.ok(!approvedSource.includes('JOIN curs') && !approvedSource.includes('EXISTS ('),
   'current open edition must not remove approved profiles');
 assert.ok(gate.includes('WEB_PROFILES_PENDING_QUERY_FAILED'), 'pending SQL failure logged separately');
+assert.ok(gate.includes('WEB_PROFILES_PENDING_READ_FAILED'), 'pending read-stage and MySQL failure diagnostics retained');
+assert.ok(gate.includes('reconcilePendingProfiles(') &&
+  gate.includes('i.ID_PERFILS_PENDENT'), 'pending reconciliation keeps explicit source');
+assert.ok(!page.includes('Les acreditacions pendents no s’han pogut verificar'),
+  'no internal SQL warning is injected into public-facing layout');
+
 assert.ok(!gate.includes('WEB_PROFILES_ACADEMIC_QUERY_FAILED'),
   'SQL errors must no longer masquerade as an empty course list');
 const js = read('web/public/js1619773569/prisma-perfils.js');

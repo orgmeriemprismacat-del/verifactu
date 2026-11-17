@@ -5,6 +5,7 @@
     const unavailable = function () {
         details.hidden = true;
         status.textContent = 'No s’ha pogut consultar la confirmació. Conserva l’enllaç original i consulta Secretaria abans de repetir la inscripció.';
+        status.setAttribute?.('data-state', 'error');
     };
     // New gc2 confirmations keep the signed bearer in the address PATH.
     // The page supplies only a harmless per-AJAX cookie selector. Historical
@@ -37,5 +38,6 @@
         document.getElementById('group-participants').textContent = String(academic.participants);
         details.hidden = false;
         status.textContent = 'La inscripció acadèmica del grup ha quedat registrada.';
+        status.setAttribute?.('data-state', 'success');
     }).catch(unavailable);
 })();

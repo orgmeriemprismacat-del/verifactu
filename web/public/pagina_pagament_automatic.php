@@ -60,7 +60,7 @@ $prismaPayBrowserView = is_string($prismaPayBrowserView)
 			$('head').append(footerCSS);
 		</script>
 		<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/pagamentInscripcio.min.css?ver=5.2-uc014-document-row-20261109-uc014-form-parity-20261109-uc014-form-svg-20261110-uc1764-otp-503-ui-20261114-uc014-ui-20261116f' />
-		<script async src="/js1619773569/mostrarPagamentAutomatic.min.js?ver=pay-uc087-academic-lookup-20261026-web-flow-20261030-uc014-student-20261109-ux-validation-20261109-uc014-live-20261109b-uc014-reload-20261109c-uc014-form-parity-20261109-uc014-path-hash-selector-20261109-uc014-form-svg-20261110-uc1764-otp-20261114-uc1764-otp-503-ui-20261114-uc014-ui-20261116f-uc1764-request-click-20261116"></script>
+		<script async src="/js1619773569/mostrarPagamentAutomatic.min.js?ver=pay-uc087-academic-lookup-20261026-web-flow-20261030-uc014-student-20261109-ux-validation-20261109-uc014-live-20261109b-uc014-reload-20261109c-uc014-form-parity-20261109-uc014-path-hash-selector-20261109-uc014-form-svg-20261110-uc1764-otp-20261114-uc1764-otp-503-ui-20261114-uc014-ui-20261116f-uc1764-request-click-20261116-uc1764-mask-20261117"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 	</body>

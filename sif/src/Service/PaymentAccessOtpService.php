@@ -343,7 +343,8 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_DELIVERY_UNAVAILABLE', 503);
         }
         $this->diagnosticStage = 'DONE';
-        return ['ok' => true, 'already_verified' => false];
+        return ['ok' => true, 'already_verified' => false,
+            'masked_destination' => PaymentAccessEmailMask::forDisplay($actualDestination)];
     }
 
     public function verify(string $token, string $code): array

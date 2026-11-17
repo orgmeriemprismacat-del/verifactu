@@ -1,5 +1,5 @@
-// UC-088: explicit fiscal source on every fresh PACK/GRUP checkout.
-// Only fills editable fields from signed SIF server proposals. The server
+// UC-088: fiscal confirmation on every fresh PACK/GRUP checkout.
+// Preserves the source, payer and scope while editing only the visible fiscal fields. The server
 // rechecks the source choice, fiscal data, selection, scope and CSRF.
 (function (root) {
     'use strict';
@@ -58,12 +58,13 @@
         });
     });
 
-    // The PACK has one shared fiscal proposal only when SIF deduplicated
-    // identical inscription data. Preserve a usable native editor without JS.
+    // PACK: SIF deduplicates identical inscription data; GRUP: SIF provides
+    // exactly the responsible's fiscal proposal, never participants' records.
+    // Preserve a usable native editor without JavaScript.
     var summary = doc.getElementById('recipient-billing-initial-summary');
     var editable = doc.getElementById('recipient-billing-editable-fields');
     var editButton = doc.getElementById('recipient-billing-edit-toggle');
-    if (form.getAttribute('data-pack-summary') === '1' && summary && editable && editButton) {
+    if (form.getAttribute('data-recipient-summary') === '1' && summary && editable && editButton) {
         var province = control('province');
         var postal = control('cp');
         var country = control('country');
@@ -130,6 +131,7 @@
             amount.addEventListener('input', updateHero);
             amount.addEventListener('change', updateHero);
         }
+        var paymentOptions = doc.getElementById('recipient-payment-options');
         var members = Array.prototype.slice.call(
             form.querySelectorAll('input[name="selected_inscription_ids[]"]')
         );
@@ -157,7 +159,7 @@
             form.noValidate = false;
             if (editMessage) {
                 editMessage.textContent = focus
-                    ? 'Revisa les dades fiscals, el pagador, les inscripcions i l’import abans de continuar.'
+                    ? 'Revisa les dades fiscals abans de continuar.'
                     : '';
                 editMessage.hidden = !focus;
             }
@@ -166,6 +168,14 @@
                 if (first) first.focus();
             }
         }
+        // If a hidden/collapsed advanced field is invalid, open the disclosure
+        // before the browser attempts to focus its control. No security bypass.
+        form.addEventListener('invalid', function (event) {
+            if (paymentOptions && paymentOptions.contains(event.target)) {
+                paymentOptions.open = true;
+                showEditor(false);
+            }
+        }, true);
         // The buyer confirms this suggested fiscal recipient by explicitly
         // submitting the form; never jump from the preview directly to Redsys.
         summary.hidden = false;
@@ -175,8 +185,19 @@
         form.noValidate = true; // allow submit handler to reveal hidden invalid controls
         editButton.addEventListener('click', function () { showEditor(true); });
         form.addEventListener('submit', function (event) {
-            if (!editable.hidden) return;
             var selected = members.some(function (member) { return member.checked; });
+            if (!selected) {
+                event.preventDefault();
+                showEditor(false);
+                if (paymentOptions) paymentOptions.open = true;
+                if (editMessage) {
+                    editMessage.textContent = 'Selecciona almenys una inscripció per continuar.';
+                    editMessage.hidden = false;
+                }
+                if (members[0]) members[0].focus();
+                return;
+            }
+            if (!editable.hidden) return;
             var fiscalSource = choices.some(function (choice) { return choice.checked; });
             var fields = Array.prototype.slice.call(
                 form.querySelectorAll('input[required],select[required]')
@@ -191,7 +212,7 @@
                 event.preventDefault();
                 showEditor(false);
                 if (editMessage) {
-                    editMessage.textContent = 'Cal completar i confirmar les dades del rebut abans de continuar.';
+                    editMessage.textContent = 'Cal completar i confirmar les dades fiscals abans de continuar.';
                     editMessage.hidden = false;
                 }
                 if (invalid) {
@@ -209,5 +230,71 @@
             // validates and opens the distinct final-review screen.
             form.noValidate = false;
         });
+    } else {
+        // On a recoverable 422 or when SIF has several fiscal proposals there
+        // is no collapsed preview. The editor must still support partial
+        // payments, postal hints and accessible errors.
+        var splitOptions = doc.getElementById('recipient-payment-options');
+        var manualAmount = form.elements.namedItem('recipient_amount');
+        var manualHero = doc.getElementById('recipient-header-amount');
+        var lines = Array.prototype.slice.call(
+            form.querySelectorAll('input[name="selected_inscription_ids[]"]')
+        );
+        function updateAmount() {
+            var cents = lines.filter(function (line) { return line.checked; })
+                .reduce(function (total, line) {
+                    var match = /^(\d+)\.(\d{2})$/.exec(line.getAttribute('data-pending-amount') || '');
+                    return match ? total + Number(match[1]) * 100 + Number(match[2]) : total;
+                }, 0);
+            if (manualAmount) manualAmount.value = String(Math.floor(cents / 100))
+                + '.' + String(cents % 100).padStart(2, '0');
+            if (manualHero && manualAmount) manualHero.textContent = manualAmount.value.trim();
+        }
+        lines.forEach(function (line) { line.addEventListener('change', updateAmount); });
+        if (manualAmount && manualHero) {
+            manualAmount.addEventListener('input', function () {
+                manualHero.textContent = manualAmount.value.trim();
+            });
+        }
+        form.addEventListener('submit', function (event) {
+            if (lines.some(function (line) { return line.checked; })) return;
+            event.preventDefault();
+            if (splitOptions) splitOptions.open = true;
+            if (lines[0]) lines[0].focus();
+        });
+        form.addEventListener('invalid', function (event) {
+            var enclosingDetails = event.target.closest('details');
+            if (enclosingDetails) enclosingDetails.open = true;
+        }, true);
+        var p = control('province'), cp = control('cp'), countryField = control('country');
+        var provinceMap = {
+            '08':'Barcelona','17':'Girona','25':'Lleida','43':'Tarragona',
+            '01':'Àlaba','02':'Albacete','03':'Alacant','04':'Almeria',
+            '05':'Àvila','06':'Badajoz','07':'Illes Balears','09':'Burgos',
+            '10':'Càceres','11':'Cadis','12':'Castelló','13':'Ciudad Real',
+            '14':'Còrdova','15':'La Corunya','16':'Conca','18':'Granada',
+            '19':'Guadalajara','20':'Guipúscoa','21':'Huelva','22':'Osca',
+            '23':'Jaén','24':'Lleó','26':'La Rioja','27':'Lugo','28':'Madrid',
+            '29':'Màlaga','30':'Múrcia','31':'Navarra','32':'Ourense',
+            '33':'Astúries','34':'Palència','35':'Las Palmas',
+            '36':'Pontevedra','37':'Salamanca','38':'Santa Cruz de Tenerife',
+            '39':'Cantàbria','40':'Segòvia','41':'Sevilla','42':'Sòria',
+            '44':'Terol','45':'Toledo','46':'València','47':'Valladolid',
+            '48':'Biscaia','49':'Zamora','50':'Saragossa','51':'Ceuta','52':'Melilla'
+        };
+        function suggestPostalProvince() {
+            if (!p || !cp || !countryField || p.value.trim() !== '') return;
+            var prefix = cp.value.trim().slice(0, 2);
+            if (countryField.value.trim().toUpperCase() === 'ES'
+                && /^\d{5}$/.test(cp.value.trim()) && provinceMap[prefix]) {
+                p.value = provinceMap[prefix];
+            }
+        }
+        if (cp) {
+            cp.addEventListener('input', suggestPostalProvince);
+            cp.addEventListener('change', suggestPostalProvince);
+        }
+        if (countryField) countryField.addEventListener('change', suggestPostalProvince);
+        suggestPostalProvince();
     }
 })(window);

@@ -78,7 +78,7 @@ try {
         && str_contains($pack['html'], 'estan pagats')
         && str_contains($pack['html'], 'Pendent de pagar')
         && str_contains($pack['html'], 'campus virtual')
-        && str_contains($pack['html'], 'T’adjuntem les factures')
+        && str_contains($pack['html'], 'T’adjuntem la factura')
         && str_contains($pack['html'], 'instagram.png')
         && str_contains($pack['html'], 'avis-legal'),
         'PACK restores original bank date, price, academic details, campus, invoice and signature');
