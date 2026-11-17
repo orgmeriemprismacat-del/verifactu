@@ -96,6 +96,40 @@
 }
 
 
+
+/* UC118: student validation messages sit below fields rather than covering
+   their inputs. This does not change the group contact or other forms. */
+#modalAfegirAlumne .form-group > span[id$="_erroni"],
+#modalAfegirAlumne .form-group > span[id$="_erroni"].erroni{
+  display:block!important;
+  position:static!important;
+  inset:auto!important;
+  width:100%;
+  height:auto!important;
+  min-height:0;
+  margin:0;
+  padding:0!important;
+  color:#aa2734!important;
+  background:transparent!important;
+  border-radius:0;
+  text-align:left!important;
+  white-space:normal;
+  line-height:1.35;
+  font-size:.84rem;
+  z-index:auto;
+  box-shadow:none
+}
+#modalAfegirAlumne .form-group > span[id$="_erroni"]:empty{
+  display:none!important
+}
+#modalAfegirAlumne .form-group > span[id$="_erroni"].erroni:not(:empty){
+  margin-top:6px
+}
+#modalAfegirAlumne .form-group > span[id$="_erroni"].erroni:after{
+  content:none!important;
+  display:none!important
+}
+
 /* UC118 summary: the global floating-label rules must never hide the
    explicit commercial offer confirmation checkbox. */
 .prisma-container .uc118-offer-confirmation{
