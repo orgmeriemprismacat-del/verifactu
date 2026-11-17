@@ -12,6 +12,8 @@ final class PostPaymentCronResultRecorder
 {
     private const ROLES = [
         'AEAT_TEST' => 'postpayment-aeat-test-last.json',
+        // Separate DEV-only 20-record SOAP candidate; never overwrite legacy.
+        'AEAT_BATCH20_DEV' => 'aeat-batch20-dev-last.json',
         'AEAT_READINESS' => 'postpayment-aeat-readiness-last.json',
         'PDF' => 'postpayment-pdf-last.json',
         'COURSE_SMTP_QA' => 'postpayment-course-mail-last.json',
@@ -162,6 +164,7 @@ final class PostPaymentCronResultRecorder
             // Retain only aggregate integers, not invoices, addresses or
             // provider/AEAT payload details.
             foreach (['selected', 'scanned', 'processed', 'failed', 'not_sent', 'attempts',
+                'batch_limit', 'accepted', 'accepted_with_errors', 'rejected',
                 'scanned_confirmed', 'scanned_denied', 'eligible_messages',
                 'enqueued', 'reused', 'review', 'archive_copies',
                 'pending', 'deferred', 'inflight', 'failed_existing'] as $key) {
