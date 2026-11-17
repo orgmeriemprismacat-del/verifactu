@@ -1406,7 +1406,7 @@ try {
         }
     } catch (Throwable $freshError) {
         // Enrollment remains committed; fallback is the existing code gate.
-        error_log('FRESH_CONFIRMATION_CURSO_ISSUE_UNAVAILABLE');
+        error_log('FRESH_CONFIRMATION_CURS_ISSUE_UNAVAILABLE');
     }
 	echo $hashIdInserit;
 }
