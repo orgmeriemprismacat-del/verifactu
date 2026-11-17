@@ -207,7 +207,11 @@ async function app(server, { options = {}, saved = {}, failStorage = false } = {
         close: () => window.close(),
     };
 }
-function control(row, action) { assert.ok(row, 'expected row exists'); return row.querySelector('[data-action="' + action + '"]'); }
+function control(row, action) {
+    assert.ok(row, 'expected row exists');
+    return row.querySelector('[data-action="' + action + '"]')
+        || feedbackFor(row)?.querySelector('[data-action="' + action + '"]');
+}
 
 (async () => {
     const server = new Server({ novices: [fixtureRow(101, 'NOVICE', { name: '<img src=x onerror=alert(1)>' })] });
@@ -452,6 +456,9 @@ function control(row, action) { assert.ok(row, 'expected row exists'); return ro
     const accessServer=new Server();page=await app(accessServer);
     for(const [kind,id,url] of [['novices',101,'novicePaymentAccess.php'],['discounts',201,'sendMsgValidatCurosDescomptes.php']]){
         const row=page.row(kind,id);control(row,'send').click();await settle();
+        const requestButton = feedbackFor(row).querySelector('[data-action="payment"]');
+        check(!row.querySelector('[data-action="payment"]') && requestButton && !requestButton.hidden,
+            'Payment request button is below the table, for '+kind);
         const count=accessServer.mutations().length;control(row,'payment').click();await settle();
         check(accessServer.calls.some(call=>call.url.endsWith(url)&&call.data.idInsc===String(id)
             &&(kind==='novices'||call.data.action==='payment-access')),'Payment access uses its authorized channel: '+kind);

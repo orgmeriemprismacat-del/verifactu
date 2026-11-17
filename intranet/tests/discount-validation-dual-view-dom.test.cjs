@@ -176,7 +176,8 @@ async function app(server,layout='original',{saved={},pageOptions={}}={}) {
     for(const [key,value] of Object.entries(saved))if(value!==null)window.sessionStorage.setItem(key,value);
     window.eval(source);await settle();
     const row=channel=>window.document.querySelector('[data-validation-kind="'+kind(channel)+'"] [data-enrollment-id="'+ids[channel]+'"]');
-    const control=(channel,action)=>{assert.ok(row(channel),'row '+channel+' exists');return row(channel).querySelector('[data-action="'+action+'"]');};
+    const control=(channel,action)=>{assert.ok(row(channel),'row '+channel+' exists');return row(channel).querySelector('[data-action="'+action+'"]')
+        || feedbackFor(row(channel))?.querySelector('[data-action="'+action+'"]');};
     const page={window,document:window.document,errors,blobs,revoked,anchorClicks,confirmations,row,control,
         saved:()=>({[storageKey]:window.sessionStorage.getItem(storageKey)}),
         memo:channel=>JSON.parse(window.sessionStorage.getItem(storageKey)||'{}')[kind(channel)+':'+ids[channel]],
@@ -232,6 +233,9 @@ function clean(page,server,label) { equal(page.errors,[],label+' has no DOM erro
             equal(request.data.verificat,decision,layout+' '+channel+' action gets selected direction');
         }
         check(page.control(channel,'send').disabled&&page.control(channel,'send').textContent.includes('APLICAT'),layout+' '+channel+' applied decision cannot resubmit');
+        check(!page.row(channel).querySelector('[data-action="payment"]')
+            && !feedbackFor(page.row(channel)).querySelector('[data-action="payment"]').hidden,
+            layout+' '+channel+' keeps request payment control in results for both presentations');
         check(!page.row(channel).querySelector('.validation-row-status,.validation-mail-status,.validation-availability-status')
             &&!feedbackFor(page.row(channel)).hidden,
             layout+' '+channel+' keeps notification feedback below the table, not under APLICAT');
