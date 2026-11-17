@@ -213,6 +213,12 @@ if (!$terminalError && !$confirmed && !$noBalance && !($confirmationAttempt ?? f
         $billing = $billingProposals[0]['billing'];
     }
 }
+// A single SIF proposal means identical fiscal inscription data was deduplicated.
+// For distinct proposals, the buyer must use the explicit fiscal-choice editor.
+$packFiscalSummaryAvailable = $sourceType === 'PACK' && count($billingProposals) === 1;
+$packCollapsedByDefault = $packFiscalSummaryAvailable && !$terminalError
+    && !$confirmed && !$noBalance && $errorMessage === null
+    && !($confirmationAttempt ?? false) && !($editAttempt ?? false);
 $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 
@@ -365,6 +371,11 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     .billing-line-list li{margin:0;padding:10px 0;border-top:1px solid #e1e7f0;line-height:1.5;overflow-wrap:anywhere}
     .billing-line-list li:first-child{border-top:0;padding-top:0}
     .billing-line-list li:last-child{padding-bottom:0}
+    .billing-pack-courses{list-style:none;margin:7px 0 0;padding:0;font-size:.93rem;line-height:1.5}
+    .billing-pack-courses li{margin:3px 0;color:#4d5c72;font-weight:400;overflow-wrap:anywhere}
+    .billing-pack-courses li::before{content:"•";color:#496baa;margin-right:8px}
+    .billing-pack-title{font-weight:700;line-height:1.45}
+    .billing-summary .billing-pack-title{max-width:660px}
     .billing-choices{display:grid;gap:12px}
     .billing-form .billing-choice{display:flex;align-items:flex-start;gap:13px;border:1px solid #e0e5ed;background:#fafbfd;border-radius:6px;padding:15px;margin:0;cursor:pointer}
     .billing-form .billing-choice input[type="checkbox"]{flex:0 0 19px;width:19px;height:19px;margin:3px 0 0;accent-color:#496baa}
@@ -390,7 +401,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     }
   </style>
   <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116"></script>
-  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-required-20261116"></script>
+  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-pack-summary-20261117"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta a la confirmació de facturació</a>
@@ -422,12 +433,22 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <?php if (!$terminalError): ?>
     <div class="billing-summary">
       <div>
+<?php if ($sourceType === 'PACK'): ?>
+        <span class="billing-summary-label">Inscripció · PACK</span>
+        <p class="billing-course billing-pack-title"><?= $escape(trim((string) ($scope['purchase_title'] ?? '')) !== '' ? $scope['purchase_title'] : 'Pack de cursos') ?></p>
+        <ul class="billing-pack-courses" aria-label="Cursos inclosos al pack">
+<?php foreach ($scope['lines'] as $line): if ($confirmed && !in_array($line['id_insc'], $selectedIds, true)) continue; ?>
+          <li><?= $escape($line['title']) ?></li>
+<?php endforeach; ?>
+        </ul>
+<?php else: ?>
         <span class="billing-summary-label">Inscripcions <?= $confirmed ? "d'aquest rebut" : 'de la compra' ?> (<?= $escape($label) ?>)</span>
         <p class="billing-course"><?= $confirmed ? count($selectedIds) : count($scope['lines']) ?> inscripcions</p>
+<?php endif; ?>
       </div>
       <div>
-        <span class="billing-summary-label"><?= $confirmed ? 'Import a pagar ara' : 'Saldo pendent de la compra' ?></span>
-        <div class="billing-price"><?= $escape($confirmed ? $amount : $scope['pending_before']) ?> €</div>
+        <span class="billing-summary-label"><?= $sourceType === 'PACK' || $confirmed ? 'Import a pagar ara' : 'Saldo pendent de la compra' ?></span>
+        <div class="billing-price"><span id="recipient-header-amount"><?= $escape($confirmed || $sourceType === 'PACK' ? $amount : $scope['pending_before']) ?></span> €</div>
       </div>
     </div>
 <?php endif; ?>
