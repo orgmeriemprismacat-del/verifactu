@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01 — Edició fiscal PACK/GRUP amb el disseny CURS
+
+**ACORDADA expressament per la responsable:** quan s'editen les dades fiscals de PACK/GRUP, retirar els blocs visuals de selecció d'inscripcions/import, elecció del destinatari i pagador declarat; mostrar el mateix formulari de dades fiscals que CURS, els dos paràgrafs introductoris aprovats i l'avís legal complet. Es mantenen ocults els valors necessaris al POST, la validació SIF, la revisió final i les garanties anti-duplicació. **SUPERA PARCIALMENT només la presentació del selector visual** de DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01. **NO SUPERA** el receptor únic per pagament ni les fraccions; els casos multireceptor i fraccionaments manuals requereixen un pas alternatiu abans de donar la UX per verificada. [Decisió i risc](DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01.md). **IMPLEMENTAT EN BRANCA**, sense prova HTTP/PHP nativa ni desplegament.
+
+---
+
 ## 2026-11-17 · DEC-INTRA-DESCOMPTES-BOTO-OBTENIR-RESULTATS-2026-11-17-01 — També el botó «Obtenir» al bloc de resultats
 
 **ACORDADA expressament:** el botó «Obtenir enllaç de pagament» ha de baixar al bloc «Resultats i incidències» de cada inscripció, igual que el vincle activat a la PR #1902; no ha de quedar sota «APLICAT». El botó està ocult abans de resoldre la validació i visible en completar-la; el bloc ha de seguir visible per poder-lo clicar. **SUPERA PARCIALMENT** la ubicació del botó de DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01. [Decisió i límits](DEC-INTRA-DESCOMPTES-BOTO-OBTENIR-RESULTATS-2026-11-17-01.md). **IMPLEMENTAT a `main` per la PR #1903 (squash `fe5331ae24667f7a32abe729ff9b82d8784aa7cf`); proves DOM/HTTP i desplegament pendents.**
