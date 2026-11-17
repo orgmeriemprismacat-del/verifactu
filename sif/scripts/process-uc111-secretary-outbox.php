@@ -57,8 +57,10 @@ try {
     ++$batchSelected;
     $row=uc111LoadNotification($db,$uuid);
     if ($row['STATUS']!=='PENDING') {
-        echo json_encode(['ok'=>true,'status'=>$row['STATUS'],'reason'=>'TERMINAL_OR_AMBIGUOUS_REQUIRES_REVIEW','uuid_notification'=>$uuid]),PHP_EOL;
-        exit(0);
+        // A competing invocation could have claimed this row since SELECT.
+        // Do not treat SENDING or FAILED as a successful delivered batch.
+        $batchStatus=(string)$row['STATUS'];
+        break;
     }
     $legacy=ConnectionFactory::makeLegacy($config);
     $profile=(new DiscountSecretaryLegacySmtpProfile())->resolve($legacy,(string)$config['env']);
@@ -100,13 +102,14 @@ try {
     ++$batchSent;
     $batchStatus='SENT';
     }
+    $batchOk=in_array($batchStatus,['IDLE','SENT','PENDING'],true);
     echo json_encode([
-        'ok'=>true,
+        'ok'=>$batchOk,
         'status'=>$batchSent>0 && $batchStatus==='IDLE'?'SENT':$batchStatus,
         'batch_limit'=>$batchLimit,'selected'=>$batchSelected,
         'processed'=>$batchSent,'not_sent'=>$batchSelected-$batchSent,
     ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
-    exit(0);
+    exit($batchOk?0:2);
 } catch (Throwable $error) {
     error_log('UC111_SECRETARY_WORKER_FAILED '.$error::class);
     echo json_encode(['ok'=>false,'status'=>'ERROR','reason'=>'UC111_SECRETARY_WORKER_FAILED',
