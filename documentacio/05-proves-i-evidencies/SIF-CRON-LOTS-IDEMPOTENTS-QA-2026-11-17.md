@@ -5,18 +5,18 @@
 
 ## Identitat exacta dels fitxers provats
 
-Les còpies locals es van contrastar amb el SHA-1 Git blob retornat per GitHub. Fitxers sense modificacions durant el smoke:
+Les còpies locals es van contrastar amb el SHA-1 Git blob retornat per GitHub **després de la correcció addicional d'UC019**:
 
 | Fitxer | Git blob SHA-1 | Resultat PHP 8.4 CLI |
 | --- | --- | --- |
 | `sif/scripts/process-discount-evidence-notices.php` | `1abff9f28ac8b7f0dd6edb45b690764877ac55e8` | `php -l`: PASS |
-| `sif/scripts/process-usoc-secretary-notifications.php` | `c6d76ab3536f7242377f84a119b0435b286b601f` | `php -l`: PASS |
+| `sif/scripts/process-usoc-secretary-notifications.php` | `ad49e3fa3a7c158d3f23862ae7ef12586ff7d502` | `php -l`: PASS |
 | `sif/scripts/process-uc111-secretary-outbox.php` | `25f152597c2455e2b0f14f534951244a6388623f` | `php -l`: PASS |
 | `sif/scripts/run-document-worker.php` | `bae06ad4e5186db3901f76f5ec9a005dddbf0a0e` | `php -l`: PASS |
 
 ## Proves locals executades (sense DB/SMTP/fiscal real)
 
-**35 comprovacions funcionals sintètiques PASS**, executant els quatre CLI canònics amb PHP 8.4, un `PDO` i un transport SMTP de prova aïllats, estat de cua sintètic persistit en fitxer temporal i sense xarxa. El `claim/complete` del smoke és un *doble* i **NO substitueix** provar `NotificationOutboxDeliveryService` real amb MySQL/InnoDB. Resultats:
+**36 comprovacions funcionals sintètiques PASS**, executant els quatre CLI canònics amb PHP 8.4, un `PDO` i un transport SMTP de prova aïllats, estat de cua sintètic persistit en fitxer temporal i sense xarxa. El `claim/complete` del smoke és un *doble* i **NO substitueix** provar `NotificationOutboxDeliveryService` real amb MySQL/InnoDB. Resultats:
 
 - Tres avisos documentals del mateix descompte en una execució; 3 claus diferents, un intent per avís, segon cron sense SMTP repetit.
 - USOC alumne + Secretaria: dos avisos en la mateixa execució; segon cron sense duplicats.
@@ -27,6 +27,7 @@ Les còpies locals es van contrastar amb el SHA-1 Git blob retornat per GitHub. 
 - SMTP ambigu al **segon** avís: primer `SENT`, segon `SENDING`, tercer `PENDING`; `processed=1` i estat d'error, sense fals èxit.
 - Simulació de carrera entre selecció i `claim`: resposta `SENDING` no es compta com enviament ni com a cron correcte.
 - USOC `PDO::ERRMODE_SILENT` + SQLSTATE `HY000`: no es confon amb cua buida.
+- USOC UUID incorrecte de 36 caràcters: no es reclama, no es lliura ni es considera enviat.
 - Restricció dels tres consumidors a DEV: amb `SIF_ENV=production`, s'aturen sense SMTP.
 - PDF: tres jobs completats en una execució; 13 jobs → 10 + 3; un job fallit atura el lot, sense processar el següent.
 
@@ -36,7 +37,8 @@ Les còpies locals es van contrastar amb el SHA-1 Git blob retornat per GitHub. 
 
 1. `UC116/UC019/UC111`: un `claim` retornat amb `SENDING` podia informar `ok=true` i finalitzar amb codi 0; ara el resultat no confirmat es reporta com a error/revisió.
 2. `UC019`: una fallada silenciosa de `fetchColumn()` podia produir `IDLE`; ara es valida que el statement existeix i que `errorCode() === '00000'`.
-3. S'han afegit asserts als contractes no-DB del projecte i una prova de SQLSTATE silenciós al test hermètic preexistent.
+3. `UC019`: s'exigeix UUID amb format complet; ja no n'hi ha prou amb 36 caràcters. També es comprova explícitament `prepare()/execute()/fetch()` de la fila d'outbox per rebutjar errors PDO silenciosos abans de cap SMTP.
+4. S'han afegit asserts als contractes no-DB del projecte i proves de SQLSTATE silenciós i UUID malformat al test hermètic preexistent.
 
 ## CI GitHub i límits de confiança
 
