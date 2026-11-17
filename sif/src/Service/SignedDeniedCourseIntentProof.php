@@ -52,7 +52,7 @@ final class SignedDeniedCourseIntentProof
         $hash = $n['PAYLOAD_HASH'] ?? null;
         if (($n['STATUS'] ?? null) !== 'ERROR'
             || (int) ($n['SIGNATURE_VALID'] ?? 0) !== 1
-            || !CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry($code)
+            || !self::isVerifiedFinalUnpaidResponseForRetry($code)
             || !is_string($hash)
             || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1
             || (string) ($n['CURRENCY_CODE'] ?? '') !== '978'
@@ -97,6 +97,49 @@ final class SignedDeniedCourseIntentProof
             'bank_hash' => $hash,
             'bank_reference' => self::REFERENCE_PREFIX . $order,
         ];
+    }
+
+    /**
+     * Verified final bank refusal eligible for re-attempting CURS in SIF DEV.
+     * Keep this predicate with the bank proof verifier, not a separately
+     * deployed legacy email policy: FTP releases can be temporarily skewed.
+     * Classification alone NEVER authorizes a new bank order: verify()
+     * still needs unique signed evidence and absence of money/queue/fiscal
+     * settlement under the existing locks.
+     */
+    public static function isVerifiedFinalUnpaidResponseForRetry(mixed $response): bool
+    {
+        if (!is_string($response) || preg_match('/^[0-9]{1,4}$/D', $response) !== 1) {
+            return false;
+        }
+        $code = (int) $response;
+        if (($code >= 101 && $code <= 299) || in_array($code, [9754, 9915], true)) {
+            return true;
+        }
+        return in_array($code, [
+            9064, // Invalid card digits: not authorized
+            9078, // Operation not permitted for this card
+            9093, // Card does not exist
+            9094, // International processor refused
+            9104, // Cardholder not enabled for secure authentication
+            9218, // Merchant does not accept secure operations on this entry
+            9253, // Card check-digit failed
+            9256, // Merchant cannot preauthorize
+            9257, // Card does not allow preauthorization
+            9261, // Operation stopped by Redsys restrictions
+            9600, // Issuer cannot authenticate (AReq N)
+            9601, // Issuer rejected authentication (AReq R)
+            9651, // Required SCA could not be performed
+            9653, // Authentication rejected
+            9671, // TRA Lynx denial
+            9672, // Authentication blocked after three attempts
+            9673, // Customer cancelled the operation
+            9675, // Payer rejected charge
+            9676, // Processor rejected operation
+            9677, // Insufficient balance
+            9680, // 3DS authentication failure without fallback
+            9885, // Operation rejected by anti-repeat controls
+        ], true);
     }
 
     public static function isSignedRetirement(array $proof): bool
