@@ -37,8 +37,43 @@ for (const required of [
   'RecipientScopedBillingConfirmation::confirm',
   "PrismaPayUrls::url('/pagamentReceptor/')",
   'pay-recipient-fiscal-choice.js',
-  'data-billing-proposal'
+  'data-billing-proposal',
+  'name="recipient_edit" value="1"',
+  'Tornar a les dades fiscals',
+  'RecipientScopedBillingConfirmation::editConfirmed'
 ]) check(billing.includes(required), 'Mandatory fiscal screen marker: ' + required);
+for (const marker of [
+  'data-pack-summary=', 'recipient-billing-initial-summary', 'recipient-billing-edit-toggle',
+  'recipient-billing-editable-fields', 'billing-pack-courses', 'purchase_title',
+  'recipient-header-amount'
+]) check(billing.includes(marker), 'PACK course-style fiscal summary: ' + marker);
+check(billing.includes('count($billingProposals) === 1'),
+  'PACK only collapses matching SIF inscription fiscal proposals');
+check(billing.includes('!($editAttempt ?? false)'),
+  'Back from final review leaves editable fields open');
+const fiscalScript = read('web/public/js1619773569/pay-recipient-fiscal-choice.js');
+check(fiscalScript.includes('form.noValidate = true')
+    && fiscalScript.includes("form.addEventListener('submit'")
+    && fiscalScript.includes('showEditor(false)'),
+  'A hidden required field reveals the editor rather than bypassing validation');
+check(fiscalScript.includes("editButton.addEventListener('click'")
+    && fiscalScript.includes('form.noValidate = false'),
+  'PACK editor always reopens on request');
+check(service.includes("'purchase_title' => $purchaseTitle")
+    && service.includes("$snapshot['pack']['TITOL']"),
+  'The PACK name is derived only from the SIF commercial source');
+check(scope.includes("'purchase_title' => $purchaseTitle"),
+  'PAY retains the SIF-backed purchase title');
+check(!billing.includes('La confirmació de les dades fiscals encara no ha efectuat cap cobrament.'),
+  'Redundant green review notice is removed');
+check(billing.includes('billing-actions billing-actions--split'),
+  'Final review offers accessible edit and continue actions');
+check(billing.includes('name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>"'),
+  'Back to fiscal entry posts the source-specific PACK/GRUP token, not the bank token name');
+check(session.includes('public static function editConfirmed('),
+  'Unlaunched review has an authenticated edit path');
+check(session.includes("if (!empty($confirmed['attempted']))"),
+  'Editing remains forbidden after the bank launch');
 check(session.includes("if ($csrf === null && empty($confirmed['attempted']))"),
   'Unlaunched review cannot skip the mandatory fiscal screen');
 check(session.includes('RECIPIENT_FISCAL_CHOICE_REQUIRED'),

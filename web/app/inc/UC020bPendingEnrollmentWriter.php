@@ -25,6 +25,8 @@ final class UC020bPendingEnrollmentWriter
 {
     /** @var array<int,array<string,true>> */
     private array $approvedRequestableProducts = [];
+    // Optional private quarantine is absent until an operator has created it.
+    private bool $orphanQuarantineInstalled = false;
 
     /** @param array<string,list<string>> $approvedRequestableProducts */
     public function __construct(private PDO $db, array $approvedRequestableProducts, private ?Closure $reserveIdpag=null)
@@ -179,11 +181,35 @@ final class UC020bPendingEnrollmentWriter
                 // An unclassified request can recover only its original
                 // committed pending receipt, never create another enrollment.
                 if ($student===null)throw new RuntimeException('UC087_PENDING_DOCUMENT_FIELDS_REQUIRED',422);
+                // Never turn the original capability of a quarantined orphan
+                // into a different registration. Only a NEW request token
+                // may create a new WEB row after the operator's reconciliation.
+                if ($this->orphanQuarantineInstalled) {
+                    $archived=$this->all(
+                        'SELECT ID_INSC FROM uc020b_orphan_receipt_quarantine WHERE REQUEST_HASH=? LIMIT 2 FOR UPDATE',
+                        [$requestHash]
+                    );
+                    if ($archived!==[]) {
+                        throw new RuntimeException('UC020B_PENDING_ARCHIVED_REQUEST_CONFLICT',409);
+                    }
+                }
                 // The same academic lock is used by every normal UC-107 course writer.
                 $existing=$this->all("SELECT ID FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=? "
                     ."AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 2 FOR UPDATE",
                     [$identity['dni'],$identity['curs'],$identity['any'],$identity['mes']]);
                 if ($existing!==[])throw new RuntimeException('UC020B_ENROLLMENT_ALREADY_EXISTS',409);
+                // The canonical academic receipt is independently UNIQUE.
+                // Old WEB rows can have historic status values outside 0/1;
+                // the ordinary enrollment SELECT alone cannot prove absence.
+                // Under the same named academic lock, inspect the immutable
+                // receipt BEFORE allocating a new IDPAG or inserting a row.
+                $academicReceipts=$this->all(
+                    'SELECT REQUEST_HASH FROM uc020b_pending_enrollment_request WHERE ACADEMIC_KEY=? LIMIT 2 FOR UPDATE',
+                    [$lock]
+                );
+                if ($academicReceipts!==[]) {
+                    throw new RuntimeException('UC020B_PENDING_ACADEMIC_RECEIPT_CONFLICT',409);
+                }
                 if ($this->reserveIdpag===null)throw new RuntimeException('UC020B_CANONICAL_IDPAG_ALLOCATOR_MISSING',503);
                 $idpag=($this->reserveIdpag)();
                 if (!is_int($idpag)||$idpag<1||$idpag>2147483647)throw new RuntimeException('UC020B_IDPAG_RESERVATION_INVALID',503);
@@ -205,22 +231,33 @@ final class UC020bPendingEnrollmentWriter
                     $city,$details['PERFIL'],$details['TITULACIO'],$telephone,$details['OBSERVACIONS'],
                     $details['COMENTARIS'],$fractionated,$details['INSC_MAILING'],$quote['net'],0,
                     $idpag,'0.00','X',$details['CONEGUT'],$type,0];
-                $insert=$this->db->prepare(
-                    'INSERT INTO inscripcions (DATA_INSC,'.implode(',',$columns).') '
-                    .'VALUES (UTC_TIMESTAMP(),'.implode(',',array_fill(0,count($columns),'?')).')'
-                );
-                if ($insert===false || $insert->execute($values)!==true || $insert->rowCount()!==1) {
-                    throw new RuntimeException('UC020B_PENDING_INSERT_FAILED',503);
+                try {
+                    $insert=$this->db->prepare(
+                        'INSERT INTO inscripcions (DATA_INSC,'.implode(',',$columns).') '
+                        .'VALUES (UTC_TIMESTAMP(),'.implode(',',array_fill(0,count($columns),'?')).')'
+                    );
+                    if ($insert===false || $insert->execute($values)!==true || $insert->rowCount()!==1) {
+                        throw new RuntimeException('UC020B_PENDING_INSERT_FAILED',503);
+                    }
+                } catch (PDOException $dbError) {
+                    // A 1062 is a UNIQUE conflict, not infrastructure downtime.
+                    // Never retry another INSERT/IDPAG or include the raw duplicate
+                    // value (potentially identifying) in the public or private log.
+                    throw self::classifyWriteFailure($dbError,'ENROLLMENT');
                 }
                 $id=(int) $this->db->lastInsertId();
                 if ($id<=0)throw new RuntimeException('UC020B_PENDING_INSERT_ID_UNAVAILABLE',503);
-                $stmt=$this->db->prepare('INSERT INTO uc020b_pending_enrollment_request '
-                    .'(REQUEST_HASH,ACADEMIC_KEY,ID_INSC,QUOTE_FINGERPRINT,DISCOUNT_TYPE,GROSS_AMOUNT,NET_AMOUNT,CREATED_AT) '
-                    .'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');
-                if ($stmt===false || $stmt->execute([
-                    $requestHash,$lock,$id,$fingerprint,$type,$quote['gross'],$quote['net']
-                ])!==true || $stmt->rowCount()!==1) {
-                    throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);
+                try {
+                    $stmt=$this->db->prepare('INSERT INTO uc020b_pending_enrollment_request '
+                        .'(REQUEST_HASH,ACADEMIC_KEY,ID_INSC,QUOTE_FINGERPRINT,DISCOUNT_TYPE,GROSS_AMOUNT,NET_AMOUNT,CREATED_AT) '
+                        .'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');
+                    if ($stmt===false || $stmt->execute([
+                        $requestHash,$lock,$id,$fingerprint,$type,$quote['gross'],$quote['net']
+                    ])!==true || $stmt->rowCount()!==1) {
+                        throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);
+                    }
+                } catch (PDOException $dbError) {
+                    throw self::classifyWriteFailure($dbError,'RECEIPT');
                 }
                 $this->assertNamedLock($lock);
                 $this->commitConfirmed();
@@ -246,6 +283,35 @@ final class UC020bPendingEnrollmentWriter
                 throw new RuntimeException('UC020B_ACADEMIC_LOCK_RELEASE_UNCERTAIN',409,$primary);
             }
         }
+    }
+
+    /**
+     * Classify only a confirmed MySQL duplicate key from either WRITE.
+     * The existing outer diagnostic logs this enum and PDO_MYSQL_1062 under
+     * one opaque reference; no raw SQL exception or duplicate value is logged.
+     * The transaction still rolls back and the same request needs review.
+     */
+    private static function classifyWriteFailure(PDOException $error,string $phase): Throwable
+    {
+        if ((int)($error->errorInfo[1]??0)!==1062) return $error;
+        $detail=$error->errorInfo[2]??null;
+        $key='UNKNOWN_KEY';
+        if (is_string($detail)
+            && preg_match("~for key\\s+['\x22`]?([A-Za-z0-9_.]{1,128})['\x22`]?~i", $detail, $matches)===1) {
+            $index=strtolower(substr(strrchr('.'.$matches[1],'.'),1));
+            if ($phase==='RECEIPT') {
+                $key=match($index) {
+                    'primary'=>'REQUEST_HASH',
+                    'uq_uc020b_pending_academic'=>'ACADEMIC_KEY',
+                    'uq_uc020b_pending_insc'=>'ID_INSC',
+                    default=>'OTHER_UNIQUE',
+                };
+            } else {
+                $key=$index==='primary'?'PRIMARY_ID':
+                    (str_contains($index,'idpag')?'IDPAG':'OTHER_UNIQUE');
+            }
+        }
+        return new RuntimeException('UC020B_PENDING_'.$phase.'_DUPLICATE_'.$key,409,$error);
     }
 
     private function authoritativeQuote(string $course,int $year,string $edition,int $type,array $posted):array
@@ -347,12 +413,24 @@ final class UC020bPendingEnrollmentWriter
     private function assertTransactionalSchema(): void
     {
         $rows=$this->all("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES "
-            ."WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('inscripcions','uc020b_pending_enrollment_request')",[]);
-        $names=[];foreach($rows as $row)$names[$row['TABLE_NAME']??'']=strtoupper((string)($row['ENGINE']??''));
-        if (count($names)!==2 || ($names['inscripcions']??null)!=='INNODB'
-            || ($names['uc020b_pending_enrollment_request']??null)!=='INNODB') {
+            ."WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN "
+            ."('inscripcions','uc020b_pending_enrollment_request','uc020b_orphan_receipt_quarantine')",[]);
+        $names=[];
+        foreach($rows as $row) {
+            $table=$row['TABLE_NAME']??null;
+            if (!is_string($table) || isset($names[$table])) {
+                throw new RuntimeException('UC020B_PENDING_INNODB_NOT_READY',503);
+            }
+            $names[$table]=strtoupper((string)($row['ENGINE']??''));
+        }
+        if (!in_array(count($names),[2,3],true)
+            || ($names['inscripcions']??null)!=='INNODB'
+            || ($names['uc020b_pending_enrollment_request']??null)!=='INNODB'
+            || (isset($names['uc020b_orphan_receipt_quarantine'])
+                && $names['uc020b_orphan_receipt_quarantine']!=='INNODB')) {
             throw new RuntimeException('UC020B_PENDING_INNODB_NOT_READY',503);
         }
+        $this->orphanQuarantineInstalled=isset($names['uc020b_orphan_receipt_quarantine']);
     }
 
     private function assertNamedLock(string $lock): void

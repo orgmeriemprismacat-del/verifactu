@@ -8,7 +8,7 @@
     if (!document.querySelector('link[href*="/prisma-resum.css"]')) {
         var css = document.createElement('link');
         css.rel = 'stylesheet';
-        css.href = '/css1619773569/prisma-resum.css?ver=5';
+        css.href = '/css1619773569/prisma-resum.css?ver=6';
         document.head.appendChild(css);
     }
     if (!document.querySelector('script[src*="/prisma-resum.js"]')) {

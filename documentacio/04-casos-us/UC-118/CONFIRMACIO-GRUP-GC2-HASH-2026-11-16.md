@@ -28,5 +28,23 @@ Data: 2026-11-16. Canvi de codi en branca; no certifica el desplegament DEV/PRE/
    - `php web/tests/uc118_group_legacy_confirmation_encoder_pure.php`
 4. Proves HTTP DEV pendents: alta nova de 3 participants, URL final `/confirmacio/gc2.HASH` sense `?view`, recàrrega, dues pestanyes, comprovació del correu i del pagament amb codi (independents), llegenda acadèmica, CBC/selector antic i negativa de token manipulat. Contrastar una sola fila `group_enrollment_attempts`, un sol IDPAG i cap factura nova en recarregar.
 
+## 17/11/2026 · Regressió corregida: enllaç PAY de GRUP
+
+Una regressió posterior a la decisió **DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01** (ja documentada a `00-control/01-governanca/registre-decisions.md`) havia deixat l'enllaç que `DescompteGrup.php` col·loca al correu com `/pagaments/#TOKEN`. Això no respecta el contracte original de PrisMa ni la ruta directa que ja admet PAY.
+
+La URL emesa des de WEB torna a ser **`https://pay-<entorn>.prisma.cat/pagaments/HASH`** (a DEV: `https://pay-dev.prisma.cat/pagaments/HASH`), sense `#` ni `?view` visibles. El hash és el token d'accés PAY **propi del mateix IDPAG**: CBC V1 quan `SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED=0` i `gp2.` quan l'operació de cutover i el TTL estan configurats. Mai no s'hi escriu `gc2.` (confirmació acadèmica). Aquesta modificació **no** canvia els tokens ni la seva vigència, la verificació OTP, l'import, la informació fiscal ni les reserves/retorns Redsys.
+
+Amb V1, el token Base64 pot contenir `+`, `/` i `=`. El router `PayWebRouter` llegeix el sufix sencer; es conserva literalment, **sense codificar les barres com `%2F`**, perquè Apache pot bloquejar `AllowEncodedSlashes`. El gateway PAY copia el bearer a una cookie segura d'abast AJAX i deixa el path complet visible; el JavaScript només consulta la vista opaca.
+
+La plantilla `missatgeTextManeresPagar.php` ja conté el botó «Pagar amb targeta» amb l'URL real a `href`, i el bloc de transferència no es modifica. El canvi de `DescompteGrup.php` resta cobert per les proves de regressió `web/tests/uc118_group_confirmation_hash_contract_test.cjs` i `sif/tests/run-pay-original-hash-routes-no-db.php`. La prova HTTP a PAY-DEV amb V1 (`+`, `/`, `=`), gp2, navegador i correu rebut **continua pendent**. Les URL antigues amb `#` no es poden donar per invalidades: cal verificar-les sense reenviar altes o cobraments.
+
 ## Limitacions verificables
 Cap prova local de fonts pot substituir la prova real amb MySQL8, navegador, servidor Apache, DEV i transports SMTP. No s'han alterat taules, cues ni dades de prova en aquest canvi.
+
+## 17/11/2026 · Correcció del mirall privat PAY de confirmació
+
+**Incidència diagnosticada:** a `main`, l'emissor i la pàgina canònica de `web/` de la PR #1891 ja entenien `gc2.HASH`, però `sif/private/checkout-release/pagina_confirmacio_inscripcio_grup.php` i el JavaScript privat encara forçaven `?view=` i mostraven l'HTML antic. El lector acadèmic privat només acceptava CBC V1, perquè tampoc no hi havia `inc/Uc118GroupConfirmationTokenV2.php`. La captura de PAY-DEV del 17/11 mostra la pàgina antiga amb tres inscripcions. La causa al repositori és la manca de sincronització de l'artefacte privat; cal contrastar també el desplegament FTP efectiu.
+
+**Correcció sense nou criteri funcional/fiscal:** sincronitzar bit a bit els quatre fitxers WEB/PAY: pàgina, JS, lector i classe HMAC `Uc118GroupConfirmationTokenV2`. Afegir la dependència a `sif/config/pay-domain-deployment.json` (webRuntimeFiles) i `sif/config/pay-web-dependencies.json`, i actualitzar els quatre SHA-256 a `sif/private/checkout-release/release-manifest.json`. Ruta existent de `PayWebRouter` sense canvis. Els tokens `gc2` nous queden al path de confirmació, i els `?view` ja emesos es continuen llegint com a compatibilitat, **sense reemetre el token acadèmic ni repetir cap alta**. No es modifiquen `/pagaments/HASH`, `gp2`, OTP, Redsys, SMTP, SIF ni AEAT.
+
+**Prova de regressió afegida:** `node sif/tests/run-pay-group-confirmation-mirror-no-db.cjs` (paritat de bytes, hashes de manifest, dependències, ruta, GET/POST, compatibilitat legacy, UI acadèmica). És una verificació de fonts, no una prova del servidor. Abans de desplegar: executar aquesta prova i les de UC118, publicar conjuntament els artefactes PAY i WEB i verificar a PAY-DEV una alta nova amb `/descompte-curs-grup/confirmacio/gc2.HASH`, recàrrega i dues pestanyes, i una inscripció V1 antiga amb `?view`. Confirmar que només es consulta el rebut acadèmic: cap POST de cobrament, cap factura i cap segon IDPAG. **HTTP/FTP, PHP/MySQL reals i navegador pendents fins a prova explícita.**

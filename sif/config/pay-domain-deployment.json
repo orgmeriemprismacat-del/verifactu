@@ -1996,6 +1996,7 @@
     "inc/GroupBillingConfirmation.php",
     "inc/GroupBillingScopeReader.php",
     "inc/GroupEnrollmentConfirmation.php",
+    "inc/Uc118GroupConfirmationTokenV2.php",
     "inc/JasomNovicePaymentGate.php",
     "inc/LegacyPaymentToken.php",
     "inc/LegacyWebErrorLogger.php",

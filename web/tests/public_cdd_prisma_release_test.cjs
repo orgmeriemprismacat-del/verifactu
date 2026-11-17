@@ -38,7 +38,7 @@ assert(page.includes('panel-heading collapsed'),'original FAQ style');
 assert(page.includes('Mostra’n un tastet'),'trigger restored');
 assert(page.includes("frame-src https://www.youtube-nocookie.com"),'iframe CSP');
 assert(page.includes('prisma-resum.js?ver=6'),'shared summary JS');
-assert(page.includes('prisma-resum.css?ver=5'),'shared summary CSS');
+assert(page.includes('prisma-resum.css?ver=6'),'shared summary CSS');
 assert(!page.includes('cdd-tastet.js?ver=1'),'no second CDD summary logic');
 assert(!page.includes('public-prisma-cdd-shell.js'),'no duplicate nav logic');
 assert(chrome.includes('ajax/mostrar_header_2.php'),'shared header');
