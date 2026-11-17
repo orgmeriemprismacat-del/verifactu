@@ -221,6 +221,7 @@
     "scripts/comvive-course-legacy-notice-plan.php",
     "scripts/comvive-course-legacy-notice-mail.php",
     "scripts/comvive-postpayment-denied-mail.php",
+    "scripts/diagnose-denied-payment-mail-preflight.php",
     "scripts/comvive-aeat-readiness-log-diagnostic.php",
     "scripts/comvive-postpayment-aeat-readiness.php",
     "scripts/comvive-aeat-cron-bootstrap-diagnose.php",
