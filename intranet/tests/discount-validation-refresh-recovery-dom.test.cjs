@@ -264,8 +264,9 @@ async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}
             const access=server.calls.at(-1);
             equal([access.url,access.data.action],['/ajax/alumnes/sendMsgValidatCurosDescomptes.php','payment-access'],
                 layout+': payment still belongs to USOC after memo cleared and discount type '+type);
-            check(!page.row('discounts',201).querySelector('a[target="_blank"]').hidden,
-                layout+': recovered USOC exposes its verified payment access');
+            const paymentLink=feedbackFor(page.row('discounts',201)).querySelector('a[target="_blank"]');
+            check(!page.row('discounts',201).querySelector('a[target="_blank"]') && paymentLink && !paymentLink.hidden,
+                layout+': recovered USOC exposes its verified payment access below the table');
             equal(page.errors,[],layout+': recovery payment has no DOM exceptions');page.close();
         }
 

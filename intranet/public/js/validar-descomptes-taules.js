@@ -82,7 +82,7 @@
         if (!row.feedback || !row.panel.feedbackArea) return;
         row.feedback.hidden = !(row.status.textContent.trim()
             || (!row.availability.hidden && row.availability.textContent.trim())
-            || !row.mailStatus.hidden);
+            || !row.paymentLink.hidden);
         row.panel.feedbackArea.hidden = !Array.from(row.panel.feedbackList.children)
             .some(item => !item.hidden);
     }
@@ -419,25 +419,6 @@
             throw new Error('Els permisos de consulta han canviat. Actualitza els pendents abans de tornar a obrir el document.');
         }
     }
-    function showMailStatus(row, deliveries) {
-        const descriptions = {
-            NOT_QUEUED:'No hi ha avís a la cua', PENDING:'Pendent d’enviament', SENDING:'Enviament en curs',
-            SENT:'Acceptat pel servidor de correu', FAILED:'Enviament fallit', CANCELLED:'Avís cancel·lat',
-            RECORDED:'Avís registrat; enviament no consultat', UNKNOWN:'Estat d’enviament no disponible'
-        };
-        row.mailStatus.replaceChildren();
-        for (const [recipient, label] of [['ALUMNE','Alumne'],['SECRETARIA','Secretaria']]) {
-            const value = deliveries?.[recipient];
-            const state = typeof value === 'string' && Object.hasOwn(descriptions, value) ? value : 'UNKNOWN';
-            const line = document.createElement('p');
-            line.dataset.recipient = recipient;
-            line.dataset.mailStatus = state;
-            line.textContent = label + ': ' + descriptions[state] + '.';
-            row.mailStatus.append(line);
-        }
-        row.mailStatus.hidden = false;
-        syncFeedback(row);
-    }
     async function readQueue(values) {
         const authorityEpoch = queueAuthorityEpoch;
         const message = values.action === 'detail'
@@ -706,10 +687,6 @@
         row.availability = document.createElement('p');
         row.availability.className = 'validation-availability-status';
         row.availability.hidden = true;
-        row.mailStatus = document.createElement('div');
-        row.mailStatus.className = 'validation-mail-status';
-        row.mailStatus.hidden = true;
-        row.mailStatus.setAttribute('aria-label', 'Estat dels correus');
         row.paymentButton = document.createElement('button');
         row.paymentButton.type = 'button';
         row.paymentButton.className = 'validation-secondary-action';
@@ -718,9 +695,12 @@
         row.paymentButton.addEventListener('click', () => void paymentAccess(row));
         row.paymentLink = document.createElement('a');
         row.paymentLink.hidden = true;
+        row.paymentLink.className = 'validation-payment-link';
+        row.paymentLink.dataset.action = 'payment-link';
+        row.paymentLink.setAttribute('aria-label', 'Obrir enllaç de pagament de la inscripció ' + entry.id_insc);
         row.paymentLink.target = '_blank';
         row.paymentLink.rel = 'noopener noreferrer';
-        row.paymentLink.textContent = 'Obrir pagament';
+        row.paymentLink.textContent = 'Obrir enllaç de pagament';
         row.grantButton = document.createElement('button');
         row.grantButton.type = 'button';
         row.grantButton.className = 'validation-secondary-action';
@@ -728,7 +708,7 @@
         row.grantButton.textContent = 'Habilita l’accés a aquest expedient';
         // No case-grant click handler: staff rights follow current intra_dev ACL.
         const action = document.createElement('div');
-        action.append(row.send, row.grantButton, row.paymentButton, row.paymentLink);
+        action.append(row.send, row.grantButton, row.paymentButton);
         row.feedback = document.createElement('div');
         row.feedback.className = 'validation-feedback-entry';
         row.feedback.dataset.feedbackId = entry.id_insc;
@@ -736,7 +716,7 @@
         const feedbackHeading = document.createElement('strong');
         feedbackHeading.className = 'validation-feedback-heading';
         feedbackHeading.textContent = 'Inscripció ' + entry.id_insc + ' · ' + entry.name + ' ' + entry.surname;
-        row.feedback.append(feedbackHeading, row.status, row.availability, row.mailStatus);
+        row.feedback.append(feedbackHeading, row.status, row.availability, row.paymentLink);
         row.status.__feedbackRow = row;
         let columns = [['Tipus descompte',badge],['Nom',entry.name],['Cognoms',entry.surname],
             ['DNI',entry.dni],['E-mail',entry.email],['Verificat',row.toggle],['Aplicar i enviar',action]];
@@ -1074,7 +1054,7 @@
 
     async function paymentAccess(row) {
         if (row.busy || !canWrite || !row.done) return;
-        row.busy=true;row.paymentLink.hidden=true;refreshRow(row);
+        row.busy=true;row.paymentLink.hidden=true;row.paymentLink.removeAttribute('href');refreshRow(row);
         try {
             let result;
             const unavailable='No s’ha pogut obtenir l’enllaç. Comprova que totes les validacions estiguin resoltes i torna-ho a provar.';
@@ -1179,7 +1159,6 @@
             } else if (memo.stage === 'notify') {
                 show(row.status, 'Validació aplicada. Registrant l’avís…');
                 const result = await project('reconcile-notification', memo);
-                showMailStatus(row, result.notification_deliveries);
                 return 'Validació aplicada. Avisos a l’alumne i a Secretaria registrats per enviar.';
             }
         }
@@ -1233,7 +1212,6 @@
                         || !['PENDING','SENDING','SENT','FAILED','CANCELLED','NOT_QUEUED','UNKNOWN'].includes(body.notificationStatus)))) {
                     throw new Error('La resposta no confirma aquesta validació.');
                 }
-                showMailStatus(row, body.notification_deliveries);
                 message = isNovice ? 'Validació aplicada. Avisos a l’alumne i a Secretaria registrats per enviar.'
                     : body.notificationStatus === 'PENDING' ? 'Validació aplicada. Avisos a l’alumne i a Secretaria pendents d’enviament.'
                     : body.notificationStatus === 'SENT' ? 'Validació aplicada. Els dos avisos consten acceptats pel servidor de correu.'

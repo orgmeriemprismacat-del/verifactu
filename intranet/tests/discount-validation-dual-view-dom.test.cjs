@@ -238,8 +238,9 @@ function clean(page,server,label) { equal(page.errors,[],label+' has no DOM erro
         if(channel!=='USOC')check(page.control(channel,'document').disabled,
             layout+' '+channel+' resolved document is not clickable');
         check(feedbackFor(page.row(channel)).querySelector('.validation-row-status').textContent.startsWith('Validació aplicada.'),layout+' '+channel+' decision status remains applied');
-        equal([...feedbackFor(page.row(channel)).querySelectorAll('.validation-mail-status [data-recipient]')].map(el=>[el.dataset.recipient,el.dataset.mailStatus]),
-            [['ALUMNE','SENT'],['SECRETARIA','FAILED']],layout+' '+channel+' distinct recipient mail statuses');
+        check(!feedbackFor(page.row(channel)).querySelector('.validation-mail-status')
+            && !feedbackFor(page.row(channel)).textContent.includes('enviament no consultat'),
+            layout+' '+channel+' does not display stale per-recipient mail statuses');
         check(!page.memo(channel),layout+' '+channel+' confirmed decision clears memo despite independent mail failure');
         const count=server.mutations().length;await page.send(channel);equal(server.mutations().length,count,layout+' '+channel+' mail failure does not replay decision');
         clean(page,server,layout+' '+channel+' '+decision);

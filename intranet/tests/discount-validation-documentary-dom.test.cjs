@@ -360,14 +360,19 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     server=new Server();page=await app(server);
     check(page.control('payment').hidden,'Payment access is not offered for an unresolved row');
     await page.open();await page.send();page.control('payment').click();await settle();
-    check([...page.row().querySelectorAll('a')].some(a=>a.href===server.payment.url&&!a.hidden),'Completed case can retrieve current token without charging');
+    const openedLink = feedbackFor(page.row()).querySelector('[data-action="payment-link"]');
+    check(!page.row().querySelector('a') && openedLink && !openedLink.hidden && openedLink.href===server.payment.url,
+        'Completed case shows the verified payment link only in its feedback below the table');
+    equal([openedLink.target,openedLink.rel],['_blank','noopener noreferrer'],
+        'Payment link opens separately without leaking a referrer');
     equal(server.calls.filter(call=>call.data.action==='payment-access').length,1,'Payment access is an explicit separate request');
     const decisionsBefore=server.mutations().length;page.control('payment').click();await settle();
     equal(server.mutations().length,decisionsBefore,'Renewing access never repeats the validation or correspondence');
     for(const reason of ['VALIDATION_PENDING','NO_PENDING_AMOUNT']){
         server.payment={id_insc:77,available:false,url:null,payment_created:false,notification_sent:false,reason};
         page.control('payment').click();await settle();
-        check([...page.row().querySelectorAll('a')].every(a=>a.hidden),'Unavailable payment access leaves no usable stale link: '+reason);
+        check(openedLink.hidden && !openedLink.hasAttribute('href'),
+            'Unavailable payment access leaves no usable stale link: '+reason);
         check(feedbackFor(page.row()).textContent.includes(reason==='VALIDATION_PENDING'?'Falta resoldre':'no té cap import pendent'),
             'Payment unavailability is explained: '+reason);
     }
