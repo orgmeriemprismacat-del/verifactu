@@ -11,6 +11,42 @@ header('X-Frame-Options: DENY');
 require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
 header('Content-Security-Policy: ' . \Prisma\Sif\Http\PayBrowserPrivacy::policy(trim((string) getenv('SIF_ENV'))));
 
+// Fresh enrollment is a short-lived, single-use POST from WEB to PAY.
+// A direct GET to /confirmacio/ or /pagament/ NEVER grants access.
+if (parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) === '/entradaConfirmacio/') {
+    if (!\Prisma\Sif\Service\FreshConfirmationSession::enabled()) {
+        http_response_code(404); exit;
+    }
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
+        || ($_SERVER['HTTP_HOST'] ?? '') !== 'pay-dev.prisma.cat'
+        || ($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://web-dev.prisma.cat'
+        || !in_array(strtolower((string)($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-site')),
+            ['same-site', 'same-origin'], true)) {
+        http_response_code(403); exit('No es pot autoritzar aquesta confirmació.');
+    }
+    try {
+        $ticket = $_POST['fresh_ticket'] ?? null;
+        $receipt = $_POST['confirmation_token'] ?? null;
+        if (!is_string($ticket) || !is_string($receipt) || strlen($receipt) > 2048
+            || strlen($ticket) > 512) {
+            throw new RuntimeException('FRESH_CONFIRMATION_INPUT_INVALID', 403);
+        }
+        $config = require dirname(__DIR__) . '/config/sif.php';
+        $fresh = new \Prisma\Sif\Service\FreshConfirmationSession(
+            \Prisma\Sif\Database\ConnectionFactory::make($config),
+            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
+        );
+        $location = $fresh->redeem($ticket, $receipt);
+        header('Location: ' . $location, true, 303);
+    } catch (Throwable $error) {
+        // No ticket, token, email, enrolment identity or SQL in HTTP/logs.
+        error_log('FRESH_CONFIRMATION_HANDOFF_DENIED class=' . get_class($error));
+        http_response_code(403);
+        echo "No podem reprendre automàticament aquesta confirmació. Utilitza l'enllaç del correu amb el codi d'accés.";
+    }
+    exit;
+}
+
 // UC-1764: on-demand code endpoints live on PAY, never on the public WEB host.
 // They use the already configured SIF + read-only WEB DB connectors, no new WEB
 // database credentials or post-payment SMTP jobs.
@@ -177,7 +213,19 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
                 \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config),
                 $config
             );
-            $verified = $service->verifiedPayer($token);
+            if (array_key_exists('fresh_authorization', $_POST)) {
+                $freshSource = str_starts_with($token, 'p1.') ? 'PACK' : 'GRUP';
+                $fresh = new \Prisma\Sif\Service\FreshConfirmationSession(
+                    \Prisma\Sif\Database\ConnectionFactory::make($config),
+                    \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
+                );
+                $verified = $fresh->authorizeCheckout(
+                    $token, is_string($_POST['fresh_authorization']) ? $_POST['fresh_authorization'] : '',
+                    $freshSource
+                );
+            } else {
+                $verified = $service->verifiedPayer($token);
+            }
             if (($source !== null && $verified['source_type'] !== $source)
                 || ($route['file'] === 'pagina_pagament_receptor.php'
                     && ($_POST['source_type'] ?? null) !== $verified['source_type'])
@@ -239,7 +287,18 @@ if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
             \Prisma\Sif\Database\ConnectionFactory::make($config),
             \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config), $config
         );
-        $GLOBALS['prisma_payment_verified_payer'] = $service->verifiedPayer($token);
+        if (array_key_exists('fresh_authorization', $_POST)) {
+            $fresh = new \Prisma\Sif\Service\FreshConfirmationSession(
+                \Prisma\Sif\Database\ConnectionFactory::make($config),
+                \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
+            );
+            $GLOBALS['prisma_payment_verified_payer'] = $fresh->authorizeCheckout(
+                $token, is_string($_POST['fresh_authorization']) ? $_POST['fresh_authorization'] : '',
+                'CURS'
+            );
+        } else {
+            $GLOBALS['prisma_payment_verified_payer'] = $service->verifiedPayer($token);
+        }
     } catch (Throwable $error) {
         http_response_code(403);
         exit('Cal verificar el codi temporal abans de consultar les dades fiscals o pagar.');
