@@ -81,6 +81,10 @@ test(revisedPolicy.includes('SUPERA PARCIALMENT') && revisedPolicy.includes('STU
     && revisedPolicy.includes('SECRETARIA') && revisedPolicy.includes('INSCRIPCIONS'),
     'express decision limits sensitive description to authorized mail copies');
 test(notifier.includes("['INSCRIPCIONS','SECRETARIA','STUDENT']"), 'three original recipient types');
+test(notifier.includes("return trim('Inscripció ' . $code . ' ' . $edition . ' + O')")
+    && notifier.includes('self::subject($enrollment, $kind)')
+    && !notifier.includes(' - revisió documental + O'),
+    'short subject omits documentary review and keeps + O');
 test(originalShort.includes('!isset($mostrarEnllacPagament) || $mostrarEnllacPagament')
   && templateClass.includes('bool $mostrarEnllacPagament=true')
   && notifier.includes('false\n        );'),
