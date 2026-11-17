@@ -74,4 +74,19 @@ $check(str_contains($runner, 'RedsysDeniedPaymentPreSendRecovery')
     && in_array('src/Service/RedsysDeniedPaymentPreSendRecovery.php',
         $manifest['sifFiles'] ?? [], true),
     'existing negative-mail cron recovers first and deploy manifest includes service');
+$diagnostic = (string) file_get_contents(
+    $root . '/scripts/diagnose-denied-payment-mail-preflight.php'
+);
+token_get_all($diagnostic, TOKEN_PARSE);
+$check(str_contains($diagnostic, "'READ_ONLY_NO_SMTP'")
+    && str_contains($diagnostic, "'STATUS' = 'PENDING'") === false
+    && str_contains($diagnostic, '$copy[\'STATUS\'] = \'PENDING\'')
+    && str_contains($diagnostic, '$composer->prepare(')
+    && !str_contains($diagnostic, '->send(')
+    && !str_contains($diagnostic, '->commit(')
+    && !str_contains($diagnostic, '->beginTransaction('),
+    'safe dry-run diagnostic renders failed notices in memory and never sends or commits');
+$check(in_array('scripts/diagnose-denied-payment-mail-preflight.php',
+    $manifest['sifFiles'] ?? [], true),
+    'private read-only diagnostic is included in PAY selective FTP manifest');
 echo "UC058 pre-SMTP denied recovery: {$n} no-DB assertions PASS\n";
