@@ -131,6 +131,7 @@
             amount.addEventListener('input', updateHero);
             amount.addEventListener('change', updateHero);
         }
+        var paymentOptions = doc.getElementById('recipient-payment-options');
         var members = Array.prototype.slice.call(
             form.querySelectorAll('input[name="selected_inscription_ids[]"]')
         );
@@ -167,6 +168,14 @@
                 if (first) first.focus();
             }
         }
+        // If a hidden/collapsed advanced field is invalid, open the disclosure
+        // before the browser attempts to focus its control. No security bypass.
+        form.addEventListener('invalid', function (event) {
+            if (paymentOptions && paymentOptions.contains(event.target)) {
+                paymentOptions.open = true;
+                showEditor(false);
+            }
+        }, true);
         // The buyer confirms this suggested fiscal recipient by explicitly
         // submitting the form; never jump from the preview directly to Redsys.
         summary.hidden = false;
@@ -176,8 +185,19 @@
         form.noValidate = true; // allow submit handler to reveal hidden invalid controls
         editButton.addEventListener('click', function () { showEditor(true); });
         form.addEventListener('submit', function (event) {
-            if (!editable.hidden) return;
             var selected = members.some(function (member) { return member.checked; });
+            if (!selected) {
+                event.preventDefault();
+                showEditor(false);
+                if (paymentOptions) paymentOptions.open = true;
+                if (editMessage) {
+                    editMessage.textContent = 'Selecciona almenys una inscripció per continuar.';
+                    editMessage.hidden = false;
+                }
+                if (members[0]) members[0].focus();
+                return;
+            }
+            if (!editable.hidden) return;
             var fiscalSource = choices.some(function (choice) { return choice.checked; });
             var fields = Array.prototype.slice.call(
                 form.querySelectorAll('input[required],select[required]')
