@@ -59,7 +59,7 @@ $assert(str_contains($novice, 'NoviceSecretarySmtpRecipientGuard')
 $assert(str_contains($pdf, '$index < 10')
     && str_contains($pdf, '->processNext()')
     && str_contains($pdf, "'COMPLETED'")
-    && str_contains($pdf, "++$failed;"), 'PDF fenced batch stops on failed job');
+    && str_contains($pdf, '++$failed;'), 'PDF fenced batch stops on failed job');
 $assert(substr_count($aeat, '->runOnce(') === 1
     && str_contains($flow, 'max(60, $wait)')
     && str_contains($flow, 'NEXT_SEND_AT'), 'AEAT flow-control remains at least 60s');
