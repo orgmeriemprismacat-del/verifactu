@@ -50,7 +50,9 @@ final class CourseLegacyNoticeComposer
         }
 
         if ($event === 'DENIED') {
-            $retryUrl = $legacy !== null
+            // Gestió's internal warning contains no payment CTA. Never make
+            // that essential alert depend on the buyer's payment-key/URL.
+            $retryUrl = $recipient['type'] !== 'GESTIO' && $legacy !== null
                 ? (new RedsysDeniedPaymentRetryLink())->issue(
                     $sif, $legacy, $info['bank'],
                     $info['snapshot'], (string) ($row['UUID_NOTIFICATION'] ?? '')
