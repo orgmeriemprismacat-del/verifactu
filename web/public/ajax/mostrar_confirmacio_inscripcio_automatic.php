@@ -43,9 +43,10 @@ try {
     // A bookmarked confirmation URL cannot create this grant; it must have
     // arrived via the fresh enrollment POST and its PAY-host-only session.
     $GLOBALS['prisma_fresh_confirmation_proof'] =
-        \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
+        class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
+        ? \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
             'CURS', (int)$idPag, (int)$originalId, $confirmationToken
-        );
+        ) : null;
     $pagamentInscripcio= new PagamentCursAutomatic($idPag, $originalId);
     $mostrar = $pagamentInscripcio->mostrarPaginaConfirmacio();
 
