@@ -2,7 +2,7 @@
 
 **Data:** 2026-11-17.  
 **Origen de l'aprovació:** indicació expressa de la responsable en revisar captures de la pantalla inicial de PACK i del formulari CURS.  
-**Estat funcional d'IU:** ACORDADA. **Estat d'integració:** implementació en branca, pendent de PR i validació.  
+**Estat funcional d'IU:** ACORDADA. **Estat d'integració:** integrada a `main` per la PR #1912, squash `b14837123d853ae60250da7846500f46e424cd43`; verificació HTTP i desplegament independents pendents.  
 **Àmbit:** UC-088, UC-015 PACK i UC-016 GRUP, primera pantalla de `/confirmarFacturacioPack/` i `/confirmarFacturacioGrup/`.
 
 ## Problema i canvi aprovat
@@ -40,4 +40,4 @@ La decisió **NO SUPERA** DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01, ni
 - Fitxer WEB: `web/public/pagina_confirmar_facturacio_receptor.php`, JS: `web/public/js1619773569/pay-recipient-fiscal-choice.js`.
 - Miralls byte-idèntics a `sif/private/checkout-release/`, amb SHA-256 de `release-manifest.json`.
 - Prova estructural `web/tests/uc088_fiscal_choice_required_no_db.cjs`; invariants fiscal/SIF al backend intactes.
-- **DOCUMENTAT:** sí. **IMPLEMENTAT:** a la branca indicada a la PR. **PROVAT:** només inspecció estructural fins a execució nativa. **VERIFICAT:** no; cal GET/POST 200, errors 422 i 409, JS/no-JS, edició després de revisar, GRUP i PACK, pagament parcial/multireceptor i responsive. **DESPLEGAT:** no; GitHub no fa FTP.
+- **DOCUMENTAT:** sí. **IMPLEMENTAT:** integrat a `main` amb la PR #1912 (la PR #1906 ha quedat tancada com a superada). **PROVAT:** només inspecció estructural fins a execució nativa. **VERIFICAT:** no; cal GET/POST 200, errors 422 i 409, JS/no-JS, edició després de revisar, GRUP i PACK, pagament parcial/multireceptor i responsive. **DESPLEGAT:** no; GitHub no fa FTP.
