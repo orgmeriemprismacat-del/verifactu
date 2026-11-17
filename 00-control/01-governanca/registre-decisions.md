@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-GIT-PREPROD-PROD-2026-11-17-01 — Branques `preprod` i `prod` de VeriFactu
+
+**ACORDADA expressament per la responsable:** crear les dues branques al repositori `verifactu`. **IMPLEMENTAT I VERIFICAT A GITHUB:** `preprod` i `prod` inicialitzades a `1b28f90793641535ab526eeb8b560cdb8b73494a`, el mateix SHA de `main` comprovat després de crear-les. `main` i el codi es conserven. La base inicial de `prod` encara no està qualificada com a release productiva; la promoció manté DEV/TEST → PRE → GO/NO-GO → PROD. [Decisió, aprovació, papers de les branques i límits](DEC-GIT-PREPROD-PROD-2026-11-17-01.md). Documentació pendent d'integració canònica a `main`; proves de producte, proteccions de branca, automatització i desplegaments PRE/PROD no acreditats per aquesta operació.
+
+---
+
 ## 2026-11-17 · DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01 — Edició PACK/GRUP amb el disseny de CURS
 
 **ACORDADA expressament per la responsable:** la pantalla «Modificar dades fiscals» de PACK/GRUP només ha de mostrar els dos paràgrafs introductoris aprovats, els camps fiscals i el mateix avís legal que CURS. Retirades la selecció ordinària d'inscripcions, el selector visual de font fiscal i el bloc de pagador declarat. **La selecció de fraccions/receptors i l'import es conserven en un desplegable opcional** per no perdre funcionalitat. Es preserven pagador d'origen (GRUP `nif`, PACK `dni`, proposta SIF única quan escau), CSRF/nonce, un receptor per rebut, validació de saldo i idempotència. **Supersedeix només la presentació visual** de DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01; no canvia les regles fiscals de DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 ni el fraccionament. [Decisió, proves i límits](DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01.md). Codi preparat; les proves HTTP/PHP natives i el desplegament requereixen verificació separada.
