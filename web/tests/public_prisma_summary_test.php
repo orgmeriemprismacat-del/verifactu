@@ -150,6 +150,27 @@ summaryAssert(!str_contains($closedHtml, '/inscripcions/') &&
 summaryAssert(str_contains($closedHtml, 'Consulta preus'),
     'missing tariff does not invent a price');
 
+// A pending accreditation can justify the +info link, but it must never
+// be named or claimed to be a confirmed profile.
+$pendingOnly = $course;
+$pendingOnly['profiles'] = [];
+$pendingOnly['pendingProfile'] = true;
+$pendingHtml = PublicPrismaSummary::renderHtml($pendingOnly, 'pending');
+summaryAssert(str_contains($pendingHtml, 'Edicions amb perfil') &&
+    str_contains($pendingHtml, 'href="/perfils-professionals/curs-exemple"'),
+    'registered pending profile retains the original +info link');
+$noProfile = $pendingOnly;
+$noProfile['pendingProfile'] = false;
+$noProfileHtml = PublicPrismaSummary::renderHtml($noProfile, 'noprofile');
+summaryAssert(!str_contains($noProfileHtml, 'Edicions amb perfil'),
+    'missing profile data cannot invent a recognized edition');
+$singleLevel = $course;
+$singleLevel['levels'] = ['Secundària'];
+$singleLevelHtml = PublicPrismaSummary::renderHtml($singleLevel, 'onelevel');
+summaryAssert(str_contains($singleLevelHtml, 'summary-fact-label">Nivell</span>') &&
+    !str_contains($singleLevelHtml, 'summary-fact-label">Nivells</span>'),
+    'one verified level uses the historical singular label');
+
 $subsidized = $course;
 $subsidized['subsidized'] = true;
 $subsidized['priceLabel'] = 'Subvencionat';
