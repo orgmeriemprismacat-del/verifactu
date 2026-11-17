@@ -67,16 +67,16 @@ $check(str_contains($src['reconcile'],"n.STATUS = 'ERROR'")
 $check(str_contains($src['bank'],"n.STATUS") || str_contains($src['bank'],"['STATUS']"),
     'bank status checked under exact DS_ORDER');
 $policy = (string) file_get_contents($root . '/src/Service/CourseLegacyNoticePolicy.php');
-$check(str_contains($src['bank'],'CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry')
-    && str_contains($policy,'function isVerifiedFinalUnpaidResponseForRetry')
-    && str_contains($policy,'function isFinalPaymentDenialCode')
-    && str_contains($policy,'9676')
-    && !str_contains($src['bank'], 'CourseLegacyNoticePolicy::isFinalPaymentDenialCode('),
-    'signed bank retry accepts documented 9xxx refusals without changing email classification');
+$check(str_contains($src['bank'],'self::isVerifiedFinalUnpaidResponseForRetry')
+    && str_contains($src['bank'],'function isVerifiedFinalUnpaidResponseForRetry')
+    && str_contains($policy,'return SignedDeniedCourseIntentProof::isVerifiedFinalUnpaidResponseForRetry($response);')
+    && str_contains($src['bank'],'9676')
+    && !str_contains($src['bank'], 'CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry('),
+    'retry refusal codes reside in the bank proof, safe against staggered FTP of legacy mail');
 $check(str_contains($src['bank'],'redsys_signed_callback_evidence')
     && str_contains($src['bank'],'PAYLOAD_HASH')
     && str_contains($src['bank'],'SIGNATURE_VALID')
-    && str_contains($src['bank'],'CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry')
+    && str_contains($src['bank'],'self::isVerifiedFinalUnpaidResponseForRetry')
     && str_contains($src['bank'],"'CAPTURED'"),
     'only final signature and sole captured bank envelope can authorize retirement');
 $check(str_contains($src['bank'],'payment_transaction')
