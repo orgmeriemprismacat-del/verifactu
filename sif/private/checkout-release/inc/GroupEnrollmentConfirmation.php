@@ -118,7 +118,7 @@ final class GroupEnrollmentConfirmation
                     && $titleStmt->bind_result($rawTitle) && $titleStmt->fetch() === true
                     && is_string($rawTitle)) {
                     $plain = trim(html_entity_decode(strip_tags($rawTitle), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-                    if ($plain !== '' && mb_strlen($plain, 'UTF-8') <= 250) {
+                    if ($plain !== '' && strlen($plain) <= 250) {
                         $courseTitle = $plain;
                     }
                 }

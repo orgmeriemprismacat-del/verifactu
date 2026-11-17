@@ -1463,7 +1463,7 @@
     },
     {
       "path": "inc/GroupEnrollmentConfirmation.php",
-      "sha256": "47cf6ab7d1f4f8cbc1a6b25f7ef9b0f8fa0abf008a486c1f3cb456d8d81ba620"
+      "sha256": "eed2208bbc4b92b5d480ae8e34ed99ff4f7b08f2d5f0f2ed07b371985a62c295"
     },
     {
       "path": "inc/Uc118GroupConfirmationTokenV2.php",
