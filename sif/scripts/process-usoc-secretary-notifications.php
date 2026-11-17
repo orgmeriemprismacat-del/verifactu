@@ -35,7 +35,7 @@ foreach (array_slice($argv, 1) as $argument) {
         exit(1);
     }
 }
-if ($uuid !== '' && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuid) !== 1) {
+if ($uuid !== '' && preg_match('/^[a-f0-9-]{36}$/iD', $uuid) !== 1) {
     fwrite(STDERR, "Invalid notification identity.\n");
     exit(1);
 }
@@ -52,17 +52,6 @@ try {
         || (string) $web->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
         throw SifException::unavailable('USOC delivery database boundary does not match DEV');
     }
-    // The selected notice is processed with the same claim/ACK journal as before.
-    // Each subsequent iteration selects a different due PENDING row.
-    $requestedUuid = $uuid;
-    $batchLimit = $send && $requestedUuid === '' ? 20 : 1;
-    $batchStarted = microtime(true);
-    $batchSelected = 0;
-    $batchSent = 0;
-    $batchStatus = 'IDLE';
-    for ($batchIndex = 0; $batchIndex < $batchLimit
-        && ($batchIndex === 0 || microtime(true) - $batchStarted < 45.0); ++$batchIndex) {
-    $uuid = $requestedUuid;
     if ($uuid === '') {
         $stmt = $sif->query(
             "SELECT UUID_NOTIFICATION FROM notification_outbox "
@@ -72,45 +61,30 @@ try {
             . "AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6)) "
             . "ORDER BY CREATED_AT, ID LIMIT 1"
         );
-        if (!$stmt instanceof \PDOStatement) {
-            throw SifException::unavailable('USOC queue selection unavailable');
-        }
-        $selectedId = $stmt->fetchColumn();
-        if ($stmt->errorCode() !== '00000') {
-            // PDO::ERRMODE_SILENT can return false on a failed fetch, which
-            // must never masquerade as an empty queue.
-            throw SifException::unavailable('USOC queue selection failed');
-        }
-        $uuid = $selectedId === false ? '' : (string) $selectedId;
-        if ($uuid !== '' && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuid) !== 1) {
-            throw SifException::conflict('USOC queue returned an invalid notification ID');
-        }
+        $uuid = (string) ($stmt->fetchColumn() ?: '');
     }
     if ($uuid === '') {
-        break;
+        echo '{"ok":true,"status":"IDLE"}', PHP_EOL;
+        exit(0);
     }
-    ++$batchSelected;
 
     $stmt = $sif->prepare(
         'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, TEMPLATE_CODE, TEMPLATE_VERSION, '
         . 'RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON, CORRELATION_ID, STATUS, '
         . 'UUID_PAYMENT, UUID_FACTURA FROM notification_outbox WHERE UUID_NOTIFICATION = ?'
     );
-    if (!$stmt instanceof \PDOStatement || !$stmt->execute([$uuid])) {
-        throw SifException::unavailable('USOC decision outbox query failed');
-    }
+    $stmt->execute([$uuid]);
     $outbox = $stmt->fetch(PDO::FETCH_ASSOC);
-    if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
-        throw SifException::unavailable('USOC decision outbox fetch failed');
-    }
     if (!is_array($outbox)) {
         throw SifException::notFound('USOC decision outbox row missing');
     }
     $status = (string) $outbox['STATUS'];
     if (in_array($status, ['SENT', 'SENDING', 'FAILED', 'CANCELLED'], true)) {
-        // The row may have changed after the due-only selection. No resend.
-        $batchStatus = $status;
-        break;
+        echo json_encode([
+            'ok' => true, 'status' => $status,
+            'reason' => $status === 'SENDING' ? 'AMBIGUOUS_SMTP_REQUIRES_REVIEW' : 'TERMINAL_NO_RESEND',
+        ], JSON_THROW_ON_ERROR), PHP_EOL;
+        exit(0);
     }
     if ($status !== 'PENDING' || !in_array($outbox['RECIPIENT_TYPE'], ['ALUMNE', 'SECRETARIA'], true)
         || (string) $outbox['TEMPLATE_VERSION'] !== 'v1'
@@ -152,9 +126,11 @@ try {
     $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
     $claim = $delivery->claim($sif, $uuid, 'SMTP');
     if (($claim['should_send'] ?? false) !== true) {
-        // Do not reselect the same PENDING row in this run after a lost race.
-        $batchStatus = (string) ($claim['status'] ?? 'REVIEW_REQUIRED');
-        break;
+        echo json_encode([
+            'ok' => true, 'status' => $claim['status'] ?? 'UNKNOWN',
+            'reason' => $claim['reason'] ?? 'NOT_SENDABLE',
+        ], JSON_THROW_ON_ERROR), PHP_EOL;
+        exit(0);
     }
     try {
         $fresh = $sourceGuard->load($sif, $web, $uuid);
@@ -168,9 +144,7 @@ try {
         // No SMTP handoff has happened. Mark a known pre-send conflict; do not
         // confuse it with ambiguous acceptance or retry it automatically.
         $delivery->complete($sif, $uuid, (string) $claim['uuid_delivery_attempt'], false, null, 'PRE_SEND_CONFLICT');
-        echo json_encode(['ok'=>false,'status'=>'FAILED','reason'=>'PRE_SEND_CONFLICT',
-            'selected'=>$batchSelected,'processed'=>$batchSent,
-            'not_sent'=>$batchSelected-$batchSent],JSON_THROW_ON_ERROR), PHP_EOL;
+        echo '{"ok":false,"status":"FAILED","reason":"PRE_SEND_CONFLICT"}', PHP_EOL;
         exit(2);
     }
     try {
@@ -179,36 +153,20 @@ try {
         // The provider may have accepted the message. Leave SENDING and
         // require human reconciliation: never retry automatically.
         error_log('UC019_SMTP_AMBIGUOUS ' . get_class($smtpError));
-        echo json_encode(['ok'=>false,'status'=>'SENDING','reason'=>'AMBIGUOUS_SMTP',
-            'selected'=>$batchSelected,'processed'=>$batchSent,
-            'not_sent'=>$batchSelected-$batchSent],JSON_THROW_ON_ERROR), PHP_EOL;
+        echo '{"ok":false,"status":"SENDING","reason":"AMBIGUOUS_SMTP"}', PHP_EOL;
         exit(2);
     }
     $complete = $delivery->complete(
         $sif, $uuid, (string) $claim['uuid_delivery_attempt'],
         true, $providerRef !== '' ? $providerRef : null
     );
-    if (($complete['status'] ?? null) !== 'SENT') {
-        throw SifException::conflict('USOC delivery ACK not recorded.');
-    }
-    ++$batchSent;
-    $batchStatus = 'SENT';
-    }
-    $batchOk = in_array($batchStatus, ['IDLE', 'SENT', 'PENDING'], true);
     echo json_encode([
-        'ok' => $batchOk,
-        'status' => $batchSent > 0 && $batchStatus === 'IDLE' ? 'SENT' : $batchStatus,
-        'batch_limit' => $batchLimit,
-        'selected' => $batchSelected,
-        'processed' => $batchSent,
-        'not_sent' => $batchSelected - $batchSent,
-    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
-    exit($batchOk ? 0 : 2);
+        'ok' => true, 'status' => $complete['status'],
+        'template_code' => (string) $outbox['TEMPLATE_CODE'],
+    ], JSON_THROW_ON_ERROR), PHP_EOL;
 } catch (Throwable $error) {
     // Fail closed without exposing recipient, SQL or bank secrets.
     error_log('UC019_NOTIFY_WORKER_FAILURE ' . get_class($error));
-    echo json_encode(['ok'=>false,'status'=>'ERROR','error_code'=>'UC019_NOTIFY_NOT_READY',
-        'selected'=>$batchSelected??0,'processed'=>$batchSent??0,
-        'not_sent'=>($batchSelected??0)-($batchSent??0)],JSON_THROW_ON_ERROR),PHP_EOL;
+    echo '{"ok":false,"status":"ERROR","error_code":"UC019_NOTIFY_NOT_READY"}', PHP_EOL;
     exit(1);
 }

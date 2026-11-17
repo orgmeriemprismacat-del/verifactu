@@ -64,38 +64,14 @@ try {
         documentTypeFilter: 'PDF'
     );
 
-    // Immutable document jobs have independent fenced claims. Drain a bounded
-    // queue per cron, never repeat a failed or ambiguous job in this invocation.
     $stage = 'DOCUMENT_QUEUE';
-    $batchStarted = microtime(true);
-    $selected = 0;
-    $processed = 0;
-    $failed = 0;
-    for ($index = 0; $index < 10
-        && ($index === 0 || microtime(true) - $batchStarted < 45.0); ++$index) {
-        $result = $processor->processNext();
-        if ($result === null) {
-            break;
-        }
-        ++$selected;
-        if (($result['ok'] ?? false) !== true
-            || ($result['status'] ?? null) !== 'COMPLETED') {
-            ++$failed;
-            break; // Leave RETRY/ERROR/STALE to existing recovery policy.
-        }
-        ++$processed;
-    }
-    echo json_encode([
-        'ok' => $failed === 0,
-        'status' => $failed > 0 ? 'BATCH_REVIEW'
-            : ($processed > 0 ? 'BATCH_COMPLETED' : 'IDLE'),
-        'batch_limit' => 10,
-        'selected' => $selected,
-        'processed' => $processed,
-        'failed' => $failed,
-    ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    $result = $processor->processNext();
+    echo json_encode(
+        $result ?? ['ok' => true, 'status' => 'IDLE'],
+        JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES
+    ), PHP_EOL;
 
-    exit($failed === 0 ? 0 : 1);
+    exit(($result === null || ($result['ok'] ?? false)) ? 0 : 1);
 } catch (Throwable $error) {
     // Do not expose private document paths, SQL errors, invoice content or
     // renderer exceptions in cron output. Only phase-level diagnostics.

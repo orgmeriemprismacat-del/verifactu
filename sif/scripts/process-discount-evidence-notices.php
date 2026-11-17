@@ -52,13 +52,6 @@ try{
         $held=$delivery->claim($sif,$bad,'SMTP');
         if(($held['should_send']??false)===true)$delivery->complete($sif,$bad,(string)$held['uuid_delivery_attempt'],false,null,'SOURCE_REVIEW_REQUIRED');
     }:null;
-    // One cron invocation drains up to 20 independent committed notices.
-    // Keep each canonical claim/ACK transaction; never replay SENDING or SENT.
-    $batchStarted=microtime(true);
-    $batchLimit=$send?20:1;
-    $batchSelected=0;$batchSent=0;$batchBlocked=0;$batchStatus='IDLE';
-    for($batchIndex=0;$batchIndex<$batchLimit
-        && ($batchIndex===0 || microtime(true)-$batchStarted<45.0);++$batchIndex){
     $stage='OUTBOX_SELECTION';
     $selected=(new \Prisma\Sif\Service\DiscountEvidenceNoticeQueue())->nextReady($sif,
         static function(string $candidate)use(&$source,&$factory,$sif,$web,&$smtp,$configure,&$stage):array{
@@ -71,21 +64,16 @@ try{
                 static function(string $substage)use(&$stage):void{$stage=$substage;}
             )];
         },$quarantine);
-    $batchBlocked+=(int)($selected['blocked']??0);
     if($selected['status']!=='READY'){
-        $batchStatus=(string)$selected['status'];
-        break;
+        echo json_encode(['ok'=>true,'status'=>$selected['status'],'blocked'=>$selected['blocked']],JSON_THROW_ON_ERROR),PHP_EOL;exit(0);
     }
-    ++$batchSelected;
     $uuid=$selected['uuid'];$verified=$selected['verified']['source'];$built=$selected['verified']['built'];
     if(!$send){echo '{"ok":true,"status":"READY","send":false,"sensitive_document_included":false}',PHP_EOL;exit(0);}
     $message=$built['message'];
     $stage='DELIVERY_CLAIM';
     $claim=$delivery->claim($sif,$uuid,'SMTP');
     if(($claim['should_send']??false)!==true){
-        // Another cron may have claimed it; do not spin over the same PENDING row.
-        $batchStatus=(string)($claim['status']??'REVIEW_REQUIRED');
-        break;
+        echo json_encode(['ok'=>true,'status'=>$claim['status']??'REVIEW_REQUIRED'],JSON_THROW_ON_ERROR),PHP_EOL;exit(0);
     }
     $stage='POSTCLAIM_RECHECK';
     try{
@@ -97,9 +85,7 @@ try{
         }
     }catch(Throwable){
         $delivery->complete($sif,$uuid,(string)$claim['uuid_delivery_attempt'],false,null,'PRE_SEND_CONFLICT');
-        echo json_encode(['ok'=>false,'status'=>'FAILED','stage'=>'POSTCLAIM_RECHECK',
-            'reason'=>'PRE_SEND_CONFLICT','selected'=>$batchSelected,
-            'processed'=>$batchSent,'not_sent'=>$batchSelected-$batchSent],JSON_THROW_ON_ERROR),PHP_EOL;exit(2);
+        echo '{"ok":false,"status":"FAILED","stage":"POSTCLAIM_RECHECK","reason":"PRE_SEND_CONFLICT"}',PHP_EOL;exit(2);
     }
     $message=$freshBuilt['message'];
     $messageKey=(in_array($verified['notification']['TEMPLATE_CODE'],['COURSE_PRICE_UPDATED_ALUMNE','COURSE_PRICE_UPDATED_SECRETARIA'],true)?'UC020B|PRICE|ID:':'UC116|REVIEW|ID:').$uuid;
@@ -109,29 +95,11 @@ try{
     catch(Throwable){
         // The SMTP service may have accepted this message. Leave SENDING:
         // do not issue a second attempt until reconciled by a human.
-        echo json_encode(['ok'=>false,'status'=>'SENDING','stage'=>'SMTP_SEND',
-            'reason'=>'AMBIGUOUS_SMTP','selected'=>$batchSelected,
-            'processed'=>$batchSent,'not_sent'=>$batchSelected-$batchSent],JSON_THROW_ON_ERROR),PHP_EOL;exit(2);
+        echo '{"ok":false,"status":"SENDING","stage":"SMTP_SEND","reason":"AMBIGUOUS_SMTP"}',PHP_EOL;exit(2);
     }
     $stage='PERSIST_DELIVERY_ACK';
     $done=$delivery->complete($sif,$uuid,(string)$claim['uuid_delivery_attempt'],true,$messageId);
-    if(($done['status']??null)!=='SENT'){
-        throw new RuntimeException('Delivery ACK is not confirmed SENT.');
-    }
-    ++$batchSent;
-    $batchStatus='SENT';
-    }
-    // An existing SENDING/FAILED/REVIEW state must never be reported as a
-    // successful cron run merely because we intentionally refused to resend.
-    $batchOk=in_array($batchStatus,['IDLE','SENT','PENDING'],true);
-    echo json_encode([
-        'ok'=>$batchOk,
-        'status'=>$batchStatus==='IDLE' && $batchSent>0?'SENT':$batchStatus,
-        'batch_limit'=>$batchLimit,'selected'=>$batchSelected,
-        'processed'=>$batchSent,'blocked'=>$batchBlocked,
-        'not_sent'=>$batchSelected-$batchSent,
-    ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
-    exit($batchOk?0:2);
+    echo json_encode(['ok'=>true,'status'=>$done['status']],JSON_THROW_ON_ERROR),PHP_EOL;
 }catch(Throwable $failure){
     // Fail closed. Before the claim, all errors leave PENDING untouched except
     // any explicitly quarantined older notice. After claim/SMTP, always review
@@ -180,11 +148,6 @@ try{
         'status'=>$requiresReview?'REVIEW_REQUIRED':'ERROR',
         'stage'=>$stage,
         'reason'=>$reason,
-        'batch_limit'=>$batchLimit??1,
-        'selected'=>$batchSelected??0,
-        'processed'=>$batchSent??0,
-        'blocked'=>$batchBlocked??0,
-        'not_sent'=>($batchSelected??0)-($batchSent??0),
     ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR),PHP_EOL;
     exit(2);
 }
