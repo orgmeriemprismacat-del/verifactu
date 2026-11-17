@@ -1,0 +1,77 @@
+# PAY-DEV · UC-058 · Avisos Redsys denegats bloquejats abans d'SMTP (17/11/2026)
+
+## Evidència real i estat
+
+- DS_ORDER: 842212755186; CURS; Redsys ERROR, resposta 9915, SIGNATURE_VALID=1.
+- Outbox: COURSE_TPV_DENEGAT_GESTIO, COURSE_TPV_DENEGAT_RESGUARD i COURSE_TPV_DENEGAT_COMPRADOR, els tres FAILED.
+- Delivery journal: ATTEMPT_NO=1, STATUS=FAILED, ERROR_CODE=PRE_SEND_CONFLICT; no autoritza afirmar que hi hagi hagut acceptació SMTP.
+- El cron existent funciona fins a la fase de preparació, però descarta FAILED en l'escaneig ordinari. No és una incidència de l'AEAT, del PDF ni d'un CHARGE.
+
+El motiu intern exacte de la preparació encara no està identificat en l'evidència de l'entorn. **No afirmar que sigui SMTP, la clau WEB o el template sense una comprovació**.
+
+## Fitxers necessaris, distingir els dos arbres FTP
+
+El worker s'executa a PAY-DEV amb el codi privatiu de SIF:
+
+- sif/scripts/cron/correus-pagaments-denegats.php (àlies existent)
+- sif/scripts/comvive-postpayment-denied-mail.php
+- sif/src/Service/RedsysDeniedPaymentPreSendRecovery.php (nou)
+- sif/src/Service/PrivatePaymentNotificationWorker.php
+- sif/src/Service/PostPaymentCronResultRecorder.php
+- sif/src/Service/CourseLegacyNoticeComposer.php
+- sif/src/Service/RedsysDeniedPaymentRetryLink.php
+- sif/src/Service/OriginalPaymentMailTemplate.php
+- sif/src/Service/RedsysDeniedPaymentNoticeEvidence.php, RedsysDeniedPaymentNoticePolicy.php, i altres dependències del mateix release revisat.
+
+Les plantilles WEB originals són una **còpia privada diferent** de les classes SIF i no estan llistades en sifFiles del manifest de SIF. S'han de comprovar en el directori físic PAY:
+
+- sif/private/checkout-release/templates/dades/pagaments/missatgeTextManeresPagar.php
+- sif/private/checkout-release/templates/dades/pagaments/missatgeTextManeresPagar2.php
+- sif/private/checkout-release/inc/GroupedPaymentAccessToken.php i GroupedPaymentTokenPolicy.php (PACK/GRUP)
+- SIF_PAY_WEB_ROOT i OPcache: comprovar el path real de la còpia privada abans de copiar res.
+
+Verificar presència i correspondència amb les versions de GitHub (i manifest privat quan s'escaigui). No publicar WEB cap a un path SIF diferent, no copiar un paquet sencer a cegues i no crear carpetes htdocs/htdocs ni public/public.
+
+## Configuració exigida
+
+- Només SIF_ENV=development, BD sif_dev, WEB web_dev.
+- Una única tasca Comvive: scripts/cron/correus-pagaments-denegats.php. No programar també scripts/comvive-postpayment-denied-mail.php.
+- SIF_COURSE_LEGACY_NOTICES_START_AT amb cutoff vàlid.
+- SIF_PAYMENT_DENIED_NOTICE_ENQUEUE_DEV_ENABLED=1.
+- SIF_PAYMENT_DENIED_NOTICE_SMTP_DEV_ENABLED=1 i SIF_NOTIFICATION_SMTP_ENABLED=1.
+- SIF_DEV_SMTP_TEST_RECIPIENT de QA vàlid i política WEB_DEV_SMTP_MODE/WEB_DEV_SMTP_TEST_RECIPIENT coherent. Només QA, mai alumne real a DEV.
+- Credencials originals de WEB params llegibles per al worker, i dependències PHPMailer presents.
+
+## Com funciona la recuperació després de la correcció
+
+El cron continua preparant fins a 20 avisos Redsys denegats per cicle. Just abans de la selecció de PENDING, examina com a màxim 20 avisos FAILED amb historial exclusivament PRE_SEND_CONFLICT; exigeix menys de tres intents, revalida el correu (prova bancària immutable, destinatari original, URL real), i reencua **la mateixa** notificació de manera atòmica si encara és segura. Després el mateix worker fa el claim normal i intenta l'SMTP. Una fallada d'aquesta prevalidació **no** reencua res.
+
+No es recuperen SENDING, resultats amb dubte d'SMTP o errors de transport, fins i tot si es repeteix el cron. Tampoc no es modifica la intenció Redsys ni es crea un pagament o factura.
+
+## Diagnòstic visible després de desplegar
+
+Comprovar el JSON privat habitual postpayment-denied-mail-last.json o l'àlies correus-pagaments-denegats-last.json, amb:
+
+- pre_send_recovered: avisos elegibles que s'han recuperat de forma segura.
+- pre_send_blocked: avisos de prep falla o evidència ambigua.
+- reason: motiu tipificat i sense dades personals. Exemples: PAY_PRIVATE_MAIL_TEMPLATE_MISSING, PAY_PRIVATE_MAIL_TEMPLATE_STALE, PAY_PRIVATE_ACCESS_CODEC_MISSING, WEB_PAYMENT_KEY_UNAVAILABLE, SOURCE_GUARD_UNAVAILABLE, RETRY_SOURCE_NOT_PAYABLE, PHP_RELEASE_MISMATCH, DENIED_BANK_OR_IDENTITY_REVIEW, PRE_SEND_CONFLICT_REVIEW.
+
+Amb la consulta següent, només de lectura:
+
+~~~sql
+SELECT
+    o.TEMPLATE_CODE, o.STATUS AS ESTAT_CORREU,
+    a.ATTEMPT_NO, a.STATUS AS ESTAT_ENVIAMENT,
+    a.ERROR_CODE, a.STARTED_AT, a.FINISHED_AT
+FROM notification_outbox o
+LEFT JOIN notification_delivery_attempt a
+    ON a.UUID_NOTIFICATION = o.UUID_NOTIFICATION
+WHERE o.CORRELATION_ID = 'REDSYS|842212755186'
+ORDER BY o.TEMPLATE_CODE, a.ATTEMPT_NO DESC;
+~~~
+
+Acceptació: els tres rols poden arribar a SENT només quan l'SMTP de QA retorni acceptació; contrastar llavors la bústia QA i que no hi hagi avisos duplicats. SENT **no acredita** arribada a la safata d'entrada. Si l'error no és tècnicament recuperable, el worker conserva FAILED i un reason explícit; no fer UPDATE manual sense revisar l'auditoria i la dependència.
+
+## Límits
+
+Aquest canvi de GitHub no fa FTP ni activa el cron i no ha comprovat el hosting; encara cal prova amb MySQL8/PAY-DEV/SMTP QA. No afecta PRE ni PROD ni el reintent de checkout que es treballa a la PR #1928.
