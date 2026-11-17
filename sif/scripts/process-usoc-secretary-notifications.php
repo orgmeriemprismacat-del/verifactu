@@ -153,7 +153,9 @@ try {
         // No SMTP handoff has happened. Mark a known pre-send conflict; do not
         // confuse it with ambiguous acceptance or retry it automatically.
         $delivery->complete($sif, $uuid, (string) $claim['uuid_delivery_attempt'], false, null, 'PRE_SEND_CONFLICT');
-        echo '{"ok":false,"status":"FAILED","reason":"PRE_SEND_CONFLICT"}', PHP_EOL;
+        echo json_encode(['ok'=>false,'status'=>'FAILED','reason'=>'PRE_SEND_CONFLICT',
+            'selected'=>$batchSelected,'processed'=>$batchSent,
+            'not_sent'=>$batchSelected-$batchSent],JSON_THROW_ON_ERROR), PHP_EOL;
         exit(2);
     }
     try {
@@ -162,7 +164,9 @@ try {
         // The provider may have accepted the message. Leave SENDING and
         // require human reconciliation: never retry automatically.
         error_log('UC019_SMTP_AMBIGUOUS ' . get_class($smtpError));
-        echo '{"ok":false,"status":"SENDING","reason":"AMBIGUOUS_SMTP"}', PHP_EOL;
+        echo json_encode(['ok'=>false,'status'=>'SENDING','reason'=>'AMBIGUOUS_SMTP',
+            'selected'=>$batchSelected,'processed'=>$batchSent,
+            'not_sent'=>$batchSelected-$batchSent],JSON_THROW_ON_ERROR), PHP_EOL;
         exit(2);
     }
     $complete = $delivery->complete(
@@ -186,6 +190,8 @@ try {
 } catch (Throwable $error) {
     // Fail closed without exposing recipient, SQL or bank secrets.
     error_log('UC019_NOTIFY_WORKER_FAILURE ' . get_class($error));
-    echo '{"ok":false,"status":"ERROR","error_code":"UC019_NOTIFY_NOT_READY"}', PHP_EOL;
+    echo json_encode(['ok'=>false,'status'=>'ERROR','error_code'=>'UC019_NOTIFY_NOT_READY',
+        'selected'=>$batchSelected??0,'processed'=>$batchSent??0,
+        'not_sent'=>($batchSelected??0)-($batchSent??0)],JSON_THROW_ON_ERROR),PHP_EOL;
     exit(1);
 }
