@@ -562,7 +562,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
           <div class="billing-choices">
 <?php foreach ($scope['lines'] as $line): if (RedsysExactMoney::cents($line['pending_amount']) <= 0) continue; ?>
             <label class="billing-choice">
-              <input type="checkbox" name="selected_inscription_ids[]" value="<?= $escape($line['id_insc']) ?>" <?= in_array($line['id_insc'], $selectedIds, true) ? 'checked' : '' ?>>
+              <input type="checkbox" name="selected_inscription_ids[]" data-pending-amount="<?= $escape($line['pending_amount']) ?>" value="<?= $escape($line['id_insc']) ?>" <?= in_array($line['id_insc'], $selectedIds, true) ? 'checked' : '' ?>>
               <span class="billing-choice-text"><?= $escape($line['title']) ?><small>Pendent: <?= $escape($line['pending_amount']) ?> €</small></span>
             </label>
 <?php endforeach; ?>
