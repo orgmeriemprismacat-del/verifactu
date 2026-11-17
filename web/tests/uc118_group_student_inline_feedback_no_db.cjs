@@ -52,6 +52,10 @@ for (const id of ['nom_cognom_erroni', 'cognom_erroni', 'telf_erroni',
   assert.equal(handlers.split("validarCampAlumneQuanCal(this, '" + id + "'").length - 1, 2,
     id + ': change and blur use modal-specific helper');
 }
+assert.ok(js.includes("validarCampAlumneQuanCal(this, 'cp_erroni', validarCP)"),
+  'empty postal code is not marked before Add');
+assert.ok(js.includes('validCP = validarCP()'), 'postal code is checked when adding');
+assert.ok(js.includes('if (validCP.length != 0) comprovacio'), 'postal error is in summary');
 assert.ok(js.includes("modal.data('uc118ValidationAttempted', false)"));
 assert.ok(js.includes("modal.find('[id$=\"_erroni\"]')"));
 assert.ok(js.includes("$('#modalAfegirAlumne').data('uc118ValidationAttempted', true)"));
