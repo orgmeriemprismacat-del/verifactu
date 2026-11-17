@@ -172,8 +172,33 @@ try {
         $amount = $scope['pending_before'];
         $selectedIds = array_column(array_filter($scope['lines'],
             static fn(array $line): bool => RedsysExactMoney::cents($line['pending_amount']) > 0), 'id_insc');
-        if (is_string($_POST['nom-titular'] ?? null)) $payer['name'] = $_POST['nom-titular'];
-        if (is_string($_POST['dni'] ?? null)) $payer['document'] = $_POST['dni'];
+        // Preserve the legacy declared-payer handoff: GRUP posts its editable
+        // payer document as "nif", while PACK commonly posts it as "dni".
+        // The card holder is NOT inferred from the fiscal recipient.
+        $payerNameInput = $_POST['nom-titular'] ?? '';
+        $payerDocumentInput = $sourceType === 'GRUP'
+            ? ($_POST['nif'] ?? $_POST['dni'] ?? '')
+            : ($_POST['dni'] ?? $_POST['nif'] ?? '');
+        if (!is_string($payerNameInput) || strlen($payerNameInput) > 600
+            || !is_string($payerDocumentInput) || strlen($payerDocumentInput) > 30) {
+            throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID', 422);
+        }
+        $payer['name'] = trim($payerNameInput);
+        $payer['document'] = trim($payerDocumentInput);
+        // The original PACK/GRUP flow uses the authenticated inscription or
+        // responsible record as a suggested payer when WEB leaves the name blank.
+        // Never choose among several different SIF fiscal proposals.
+        $trustedPayerProposals = is_array($scope['billing_proposals'] ?? null)
+            ? $scope['billing_proposals'] : [];
+        if (count($trustedPayerProposals) === 1) {
+            $trustedPayerBilling = $trustedPayerProposals[0]['billing'] ?? [];
+            if ($payer['name'] === '' && is_string($trustedPayerBilling['name'] ?? null)) {
+                $payer['name'] = trim($trustedPayerBilling['name']);
+            }
+            if ($payer['document'] === '' && is_string($trustedPayerBilling['nif'] ?? null)) {
+                $payer['document'] = trim($trustedPayerBilling['nif']);
+            }
+        }
     }
     }
 } catch (Throwable $error) {
@@ -400,6 +425,10 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     .billing-receipt-hint{font-size:.9rem;color:#606a77;margin-top:14px}
     .billing-section-intro{font-size:.93rem;color:#606a77;margin:0 0 18px}
     .billing-form .billing-review-section{margin-top:22px}
+    .billing-payment-options{margin:20px 0 0;padding:12px 15px;border:1px solid #e0e5ed;border-radius:4px;background:#fafbfd}
+    .billing-payment-options summary{cursor:pointer;color:var(--text-blue-link,#496baa);font-weight:600}
+    .billing-payment-options[open] summary{margin-bottom:10px}
+    .billing-payment-options p{font-size:.9rem;color:#5d6979;margin:0 0 14px}
     .billing-compact-price{font-size:1.3rem}
     @media(max-width:575px){
       .billing-form .billing-choice{padding:12px}
@@ -571,15 +600,12 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
           <?php // These non-editable controls keep the authorised SIF receipt scope,
           // initial amount and prior-step payer on the original POST. They do not
           // infer the card holder or bypass server-side financial validation. ?>
-          <div class="billing-payment-contract" hidden aria-hidden="true">
-<?php foreach ($scope['lines'] as $line): if (!in_array($line['id_insc'], $selectedIds, true)) continue; ?>
-            <input type="checkbox" name="selected_inscription_ids[]" data-pending-amount="<?= $escape($line['pending_amount']) ?>" value="<?= $escape($line['id_insc']) ?>" checked hidden>
-<?php endforeach; ?>
-            <input type="hidden" id="recipient-amount" name="recipient_amount" value="<?= $escape($amount) ?>">
-            <input type="radio" name="billing_source_choice" value="<?= $escape(in_array($fiscalChoice, array_merge(['other'], array_column($billingProposals, 'choice')), true) ? $fiscalChoice : 'other') ?>" checked required hidden>
-            <input type="hidden" name="payer_name" value="<?= $escape($payer['name']) ?>">
-            <input type="hidden" name="payer_document" value="<?= $escape($payer['document']) ?>">
-          </div>
+          <?php // Fiscal choice and payer remain private transport values;
+          // selection and amount stay user-editable only in an optional
+          // disclosure, not in the standard CURS-style fiscal form. ?>
+          <input type="radio" name="billing_source_choice" value="<?= $escape(in_array($fiscalChoice, array_merge(['other'], array_column($billingProposals, 'choice')), true) ? $fiscalChoice : 'other') ?>" checked required hidden>
+          <input type="hidden" name="payer_name" value="<?= $escape($payer['name']) ?>">
+          <input type="hidden" name="payer_document" value="<?= $escape($payer['document']) ?>">
           <div class="billing-fields" id="recipient-billing-fields">
 <?php foreach ([
     'name'=>'Nom i cognoms o raó social',
@@ -606,6 +632,24 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
           <details class="billing-document-details"<?= (($billing['country'] ?? 'ES') !== 'ES' || in_array($billing['id_type'] ?? '', ['02','03','04','05','06'], true)) ? ' open' : '' ?>>
             <summary>Document fiscal: informació addicional quan correspongui</summary>
             <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
+          </details>
+          <details id="recipient-payment-options" class="billing-payment-options">
+            <summary>Necessites fraccionar o separar el pagament?</summary>
+            <p>Només si vols pagar una part o necessites facturar inscripcions a destinataris diferents, tria quines inclou aquest rebut i revisa l'import. Cada rebut continuarà tenint un únic destinatari fiscal.</p>
+            <div class="billing-choices" role="group" aria-label="Inscripcions per a aquest rebut">
+<?php foreach ($scope['lines'] as $line): if (RedsysExactMoney::cents($line['pending_amount']) <= 0) continue; ?>
+              <label class="billing-choice">
+                <input type="checkbox" name="selected_inscription_ids[]" data-pending-amount="<?= $escape($line['pending_amount']) ?>" value="<?= $escape($line['id_insc']) ?>" <?= in_array($line['id_insc'], $selectedIds, true) ? 'checked' : '' ?>>
+                <span class="billing-choice-text"><?= $escape($line['title']) ?><small>Pendent: <?= $escape($line['pending_amount']) ?> €</small></span>
+              </label>
+<?php endforeach; ?>
+            </div>
+            <div class="billing-fields" style="margin-top:16px">
+              <div class="billing-field">
+                <label for="recipient-amount">Import que pagaràs ara (€)</label>
+                <input class="form-control" type="text" id="recipient-amount" name="recipient_amount" required inputmode="decimal" maxlength="13" value="<?= $escape($amount) ?>">
+              </div>
+            </div>
           </details>
         </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
