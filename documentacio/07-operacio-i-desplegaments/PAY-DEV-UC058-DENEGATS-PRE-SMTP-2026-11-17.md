@@ -72,6 +72,39 @@ ORDER BY o.TEMPLATE_CODE, a.ATTEMPT_NO DESC;
 
 Acceptació: els tres rols poden arribar a SENT només quan l'SMTP de QA retorni acceptació; contrastar llavors la bústia QA i que no hi hagi avisos duplicats. SENT **no acredita** arribada a la safata d'entrada. Si l'error no és tècnicament recuperable, el worker conserva FAILED i un reason explícit; no fer UPDATE manual sense revisar l'auditoria i la dependència.
 
+
+## Defectes confirmats per revisió del codi (18/11)
+
+1. **Longitud de la clau WEB per CURS.** El generador de correu denegat rebutjava tota keyEncriptar de menys de 8 bytes. El lector real de CURS i CoursePaymentContinuationLink ja admeten la clau legacy fins i tot de 6 bytes. Si la clau activa de web_dev és curta, això genera PRE_SEND_CONFLICT per a COMPRADOR i RESGUARD abans de contactar amb SMTP. Ara CURS utilitza la clau original sense una longitud mínima inventada i continua rebutjant clau buida/blanca o de més de 512 bytes. Els codecs GP2 de PACK/GRUP mantenen la seva exigència pròpia de 32 bytes. **La longitud efectiva al servidor no s'ha llegit**, per tant això és un defecte confirmat de codi però la causa exacta de la comanda resta per validar.
+
+2. **Dependència incorrecta a Gestió.** El missatge intern de Gestió no mostra el botó de pagament, però la composició preparava igualment l'enllaç i carregava la plantilla de transferència; una fallada comuna d'aquests recursos podia marcar FAILED tots tres avisos. Ara GESTIO no construeix URL ni carrega la plantilla del comprador, mantenint la identitat bancària i el subjecte originals.
+
+3. **ERROR_CODE massa genèric.** El worker escrivia només PRE_SEND_CONFLICT sense indicar la validació responsable. La PR afegeix codis segurs i un inspector de només lectura, sense alterar les dades fiscals ni enviar cap correu. Si el problema persisteix, el resultat delimita si és clau, plantilla, BD, prova signada o URL.
+
+### Diagnòstic de només lectura
+
+Per comprovar la **longitud**, sense recuperar ni mostrar la clau real, a web_dev:
+
+~~~sql
+SELECT COUNT(*) AS claus_actives,
+       MIN(CHAR_LENGTH(VALOR)) AS longitud_min,
+       MAX(CHAR_LENGTH(VALOR)) AS longitud_max
+FROM params
+WHERE TIPUS = 'keyEncriptar'
+  AND DATAI <= CURRENT_TIMESTAMP
+  AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP);
+~~~
+
+Amb el fitxer nou desplegat a PAY-DEV, es pot executar per CLI en el gestor de crons Comvive (sense activar cap SMTP ni canviar estats):
+
+~~~text
+php htdocs/scripts/diagnose-denied-payment-mail-preflight.php 842212755186
+~~~
+
+Sense argument inspecciona fins a 20 avisos denegats FAILED recents; amb el número comprova només aquella comanda. El JSON només mostra els tipus d'avís i motius classificats (READ_ONLY_NO_SMTP). Si mostra READY_NO_SMTP per als tres, les validacions de composició passen **ara**, però cal provar el worker SMTP i comprovar el ledger després de publicar. Si mostra PAY_PRIVATE_MAIL_TEMPLATE_MISSING o PAY_PRIVATE_MAIL_TEMPLATE_STALE, falta sincronitzar la còpia privada de PAY. Si mostra WEB_PAYMENT_KEY_MISSING_OR_MULTIPLE, revisar la fila activa a web_dev, no copiar ni regenerar cap secret.
+
+El script només està preparat al repositori: no s'ha executat al servidor i no és una verificació de desplegament.
+
 ## Límits
 
 Aquest canvi de GitHub no fa FTP ni activa el cron i no ha comprovat el hosting; encara cal prova amb MySQL8/PAY-DEV/SMTP QA. No afecta PRE ni PROD ni el reintent de checkout que es treballa a la PR #1928.
