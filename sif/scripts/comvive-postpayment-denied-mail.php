@@ -90,7 +90,12 @@ try {
     $sent = 0;
     $review = (int) $plan['review'] + (int) $recovery['blocked'];
     $waiting = 0;
+    $failureReason = (string) $recovery['reason'];
     foreach ($results as $result) {
+        if (($result['status'] ?? null) === 'FAILED_PRE_SEND'
+            && is_string($result['reason'] ?? null)) {
+            $failureReason = $result['reason'];
+        }
         $status = (string) ($result['status'] ?? '');
         if ($status === 'SENT' && ($result['sent'] ?? null) === true) {
             ++$sent;
@@ -112,7 +117,7 @@ try {
         'review' => $review,
         'pre_send_recovered' => (int) $recovery['recovered'],
         'pre_send_blocked' => (int) $recovery['blocked'],
-        'reason' => (string) $recovery['reason'],
+        'reason' => $failureReason,
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit($review === 0 ? 0 : 1);
 } catch (\Throwable) {
