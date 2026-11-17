@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UC020B-KEYENCRIPTAR-LEGACY-PARITAT-2026-11-17-01 — invitacions documentals compatibles amb la clau WEB existent
+
+**ACORDADA expressament per la responsable («ja es fa servir a per tot arreu la key d'encriptacio... arregla-ho»):** la generació de l'enllaç reutilitzable de correu UC020b/UC116 ha de fer servir exactament la `keyEncriptar` existent, igual que el lector PAY, sense imposar un mínim unilateral de 8 bytes que rebutja la clau legacy activa de 6. No es canvia `web_dev.params` ni el lector d'enllaços, no se salta l'OTP ni els guards SIF; els avisos 55–58 resten pendents fins a confirmar el desplegament. **RISC EXPLÍCIT:** clau legacy curta, migració a secrets forts versionats pendent de decisió i disseny, no afegir seguretat fictícia. [Decisió i límits](DEC-UC020B-KEYENCRIPTAR-LEGACY-PARITAT-2026-11-17-01.md) · [PR #1894](https://github.com/orgmeriemprismacat-del/verifactu/pull/1894). **Implementació candidata; PHP de parella AES/HMAC sintètic PASS; E2E/FTP/SMTP pendents.**
+
+---
+
 ## 2026-11-17 · DEC-WEB-UC020B-ORFE-125400-2026-11-17-01 — quarantena segura d'un rebut sense matrícula
 
 **ACORDADA PER OBJECTIU («DONCS ARREGLAHO»):** reconciliar l'orfe WEB `ID_INSC=125400` sense esborrar traça ni tocar `idpag_sequence` (LAST_IDPAG 3000016 > MAX 3000013 és una reserva admissible). Les consultes prèvies WEB i SIF han de demostrar que el rebut no té matrícula, projecció, notificacions, rebuts comercials/UC107, intents UC106 ni SIF/UC116 relacionats. Només si els resultats són zero es pot posar el rebut en quarantena auditada i alliberar la seva `ACADEMIC_KEY`. **No s'ha executat la mutació, ni hi ha prova de SIF net; el SQL està apagat per defecte.** [Decisió](DEC-WEB-UC020B-ORFE-125400-2026-11-17-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-UC020B-ORPHAN-125400-RECUPERACIO-2026-11-17.md).

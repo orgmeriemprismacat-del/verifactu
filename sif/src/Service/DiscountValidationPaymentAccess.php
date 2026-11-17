@@ -62,15 +62,6 @@ final class DiscountValidationPaymentAccess
         if(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'
             ||getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1')
             throw SifException::unavailable('Discount payment handoff requires the canonical SIF course checkout.');
-        $configured=(string)getenv('SIF_PAY_WEB_ROOT');$runtime=$configured===''?false:realpath($configured);
-        $public=realpath(dirname(__DIR__,2).'/public');
-        if($runtime===false||$public===false||$runtime===$public||str_starts_with($runtime.DIRECTORY_SEPARATOR,$public.DIRECTORY_SEPARATOR))
-            throw SifException::unavailable('Private CURS payment handoff runtime unavailable.');
-        foreach(['CourseCheckoutToken.php','inc/PrismaPayUrls.php'] as $path){
-            $file=realpath($runtime.'/'.$path);
-            if($file===false||!str_starts_with($file,$runtime.DIRECTORY_SEPARATOR))throw SifException::unavailable('CURS payment handoff helper unavailable.');
-            require_once $file;
-        }
         // An emailed documentary invitation must be reusable: the v1 UC-014
         // token is valid for only 30 minutes and belongs in the live checkout,
         // not in a message that can be opened days later. PAY reissues that v1
@@ -83,6 +74,19 @@ final class DiscountValidationPaymentAccess
             if($url===null)throw SifException::unavailable('Bookmarkable documentary payment invitation unavailable.');
             $ttl=null;
         }else{
+            // Only a direct Intranet handoff creates an ephemeral UC-014 token.
+            // The bookmarkable documentary mail route above uses the existing
+            // encrypted IDPAG invitation and MUST NOT require private token
+            // helpers that are irrelevant to that mail flow.
+            $configured=(string)getenv('SIF_PAY_WEB_ROOT');$runtime=$configured===''?false:realpath($configured);
+            $public=realpath(dirname(__DIR__,2).'/public');
+            if($runtime===false||$public===false||$runtime===$public||str_starts_with($runtime.DIRECTORY_SEPARATOR,$public.DIRECTORY_SEPARATOR))
+                throw SifException::unavailable('Private CURS payment handoff runtime unavailable.');
+            foreach(['CourseCheckoutToken.php','inc/PrismaPayUrls.php'] as $path){
+                $file=realpath($runtime.'/'.$path);
+                if($file===false||!str_starts_with($file,$runtime.DIRECTORY_SEPARATOR))throw SifException::unavailable('CURS payment handoff helper unavailable.');
+                require_once $file;
+            }
             $url=\PrismaPayUrls::url('/pagament/#'.\CourseCheckoutToken::issue($payer,$id));
             $ttl=1800;
         }

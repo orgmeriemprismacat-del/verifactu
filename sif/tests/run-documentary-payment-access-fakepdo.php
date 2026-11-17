@@ -40,7 +40,17 @@ foreach(['5','6','7','8'] as $type){
   ok($sif->writes===$beforeSif&&$web->writes===$beforeWeb&&!$sif->inTransaction()&&!$web->inTransaction(),"type $type access makes no payment or grant mutation");
   foreach($sif->data['outbox'] as $notice){
    $verifiedSource=(new \Prisma\Sif\Service\DiscountEvidenceNoticeDeliverySource())->load($sif,$web,$notice['UUID_NOTIFICATION']);
-   $built=(new \Prisma\Sif\Service\DiscountEvidenceNoticeMessageFactory())->build($sif,$web,$verifiedSource,['from_email'=>'secretary@example.test']);
+   // A documentary email uses the durable IDPAG invitation, not the
+   // ephemeral Intranet token helper; keep its private root unavailable.
+   $originalRoot=(string)getenv('SIF_PAY_WEB_ROOT');
+   putenv('SIF_PAY_WEB_ROOT=/synthetic-missing-private-pay-helpers');
+   try{
+     $built=(new \Prisma\Sif\Service\DiscountEvidenceNoticeMessageFactory())->build($sif,$web,$verifiedSource,['from_email'=>'secretary@example.test']);
+     blocked(503,fn()=>$service->create($sif,$web,712),
+       "type $type direct Intranet payment access still requires private token helpers");
+   }finally{
+     putenv('SIF_PAY_WEB_ROOT='.$originalRoot);
+   }
    ok($built['message']['to']===$verifiedSource['email']&&str_contains($built['message']['text'],'Synthetic course')
        &&str_contains($built['message']['html'],'https://pay-dev.prisma.cat/pagament/#')&&!str_contains($built['message']['html'],'/pagament/#v1.')&&$built['message']['attachments']===[],
        "type $type $decision complete real source/context/payment/composer for ".$notice['RECIPIENT_TYPE']);

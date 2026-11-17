@@ -125,7 +125,11 @@ final class DiscountEvidenceNoticeDeliverySource {
 PHP,
         'DiscountEvidenceNoticeMessageFactory'=><<<'PHP'
 final class DiscountEvidenceNoticeMessageFactory {
- public function build(\PDO $sif,\PDO $web,array $verified,array $smtp):array{return ['message'=>['to'=>$verified['email'],'subject'=>'synthetic','html'=>'synthetic','text'=>'synthetic','attachments'=>[]],'fingerprint'=>hash('sha256',$verified['plan']['id'])];}
+ public function build(\PDO $sif,\PDO $web,array $verified,array $smtp):array{
+   if(($verified['notification']['fixture_fault']??'')==='message-unavailable')
+     throw \Prisma\Sif\Exception\SifException::unavailable('Bookmarkable documentary payment invitation unavailable.');
+   return ['message'=>['to'=>$verified['email'],'subject'=>'synthetic','html'=>'synthetic','text'=>'synthetic','attachments'=>[]],'fingerprint'=>hash('sha256',$verified['plan']['id'])];
+ }
 }
 PHP,
         'NotificationPhpMailerTransport'=><<<'PHP'
@@ -260,6 +264,15 @@ PHP,
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--send']);
     $assert($result['exit']!==0&&$state()['attempts']===[]&&$smtpCalls()===0,
         'transient source outage is not quarantined as an obsolete decision');
+    $queue([[$first,'message-unavailable','PENDING']]);
+    $result=$run('comvive-discount-evidence-notices.php',$deliveryFlags);
+    $report=$result['reports']['discount-evidence-mail-last.json']??[];
+    $assert($result['exit']!==0
+        && ($report['worker_result']['status']??null)==='ERROR'
+        && ($report['worker_result']['stage']??null)==='MESSAGE_RENDER'
+        && ($report['worker_result']['reason']??null)==='BOOKMARKABLE_KEY_UNAVAILABLE'
+        && $state()['attempts']===[]&&$smtpCalls()===0,
+        'message dependency failure identifies safe cause before any SMTP claim in private JSON');
     $queue([[$first,'changed-after-claim','PENDING']]);
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--send']);
     $assert($result['exit']!==0&&$result['out']['reason']==='PRE_SEND_CONFLICT'&&$state()['outbox'][$first]['STATUS']==='FAILED'&&$smtpCalls()===0,
