@@ -21,8 +21,11 @@ abans de reservar un altre IDPAG. **Aquest 409 no elimina l'orfenesa**:
 és necessari un procediment d'operador separat de la matrícula pública.
 
 ## Reparació preparada, no executada
-1. Executar `web/database/maintenance/2026_11_17_uc020b_125400_preflight_readonly.sql`.
-   Les consultes WEB han d'acreditar fila 125400 sense matrícula i comptadors
+1. Executar els dos preflights en **hosts diferents**:
+   `web/database/maintenance/2026_11_17_uc020b_125400_web_preflight_readonly.sql`
+   a WEB-DEV i
+   `web/database/maintenance/2026_11_17_uc020b_125400_sif_preflight_readonly.sql`
+   a PAY-DEV. Les consultes WEB han d'acreditar fila 125400 sense matrícula i comptadors
    WEB_PROJECTION / WEB_NOTIFICATIONS / UC107_RECEIPTS / UC106_ATTEMPTS = 0.
    A PAY-DEV / `sif_dev`, les dues consultes d'operació i beneficiari han de
    retornar **zero**. Si hi ha qualsevol dada, STOP: recuperar la matrícula
@@ -40,7 +43,7 @@ abans de reservar un altre IDPAG. **Aquest 409 no elimina l'orfenesa**:
    **exactament** la fila 125400 de la taula activa.
    El named lock és el mateix de UC107; l'operació verifica que no existeixen
    inscripció, projecció, notificacions ni intent UC106/UC107.
-   **No esborrar mai l'arxiu; no s'alteren imports, SIF, IDPAG ni altres files.**
+   **No esborrar l'arxiu durant la reconciliació**: conservar-lo sota la política de retenció autoritzada, sense conservar documentació sensible més enllà del termini aplicable. No s'alteren imports, SIF, IDPAG ni altres files.
 4. Verificar `COPIED=1, REMOVED=1, MARKED=1, ORIGINAL_COUNT=0`;
    si la condició no es compleix, STOP (no repetir a cegues).
    Revisar primer l'estat de la petició original del navegador; si el

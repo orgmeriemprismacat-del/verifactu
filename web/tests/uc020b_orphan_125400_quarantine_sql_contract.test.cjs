@@ -4,7 +4,8 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const read=name=>fs.readFileSync(path.join(root,'database','maintenance',name),'utf8');
-const preflight=read('2026_11_17_uc020b_125400_preflight_readonly.sql');
+const preflight=read('2026_11_17_uc020b_125400_web_preflight_readonly.sql');
+const sif=read('2026_11_17_uc020b_125400_sif_preflight_readonly.sql');
 const repair=read('2026_11_17_uc020b_125400_quarantine_manual.sql');
 let pass=0;
 function check(condition,label){assert.ok(condition,label);pass++;}
@@ -12,12 +13,13 @@ function check(condition,label){assert.ok(condition,label);pass++;}
 check(preflight.includes('web_dev.uc020b_pending_enrollment_request'),'WEB original receipt read');
 check(preflight.includes('web_dev.inscripcions'),'WEB academic row read');
 check(preflight.includes("r.ID_INSC = 125400"),'fixed incident ID');
-check(preflight.includes('sif_dev.commercial_operation'),'cross-host SIF check explicit');
-check(preflight.includes('sif_dev.commercial_operation_party'),'SIF beneficiary scope checked');
+check(sif.includes('sif_dev.commercial_operation'),'SIF operation check present');
+check(sif.includes('sif_dev.commercial_operation_party'),'SIF beneficiary scope checked');
 for(const table of ['uc020b_web_projection_receipt','uc020b_document_ready_notification','uc107_enrollment_receipt','course_enrollment_attempt_journal'])
   check(preflight.includes('web_dev.'+table),'WEB dependent table '+table+' read');
-check(!/\b(?:INSERT|UPDATE|DELETE|ALTER|DROP|TRUNCATE)\s+(?:INTO|FROM|TABLE)\b/i.test(preflight),'preflight read only');
+check(!/\b(?:INSERT|UPDATE|DELETE|ALTER|DROP|TRUNCATE)\s+(?:INTO|FROM|TABLE)\b/i.test(preflight+sif),'both preflights read only');
 
+check(!preflight.includes('sif_dev.') && !sif.includes('web_dev.'),'preflights remain host-local');
 check(repair.includes('SET @uc020b_sif_verified := 0;'),'unsafe repair disabled by default');
 check(repair.includes("SET @uc020b_operator := '';"),'human attestation not inferred');
 check(repair.includes("SET @uc020b_target := 125400;"),'repair scoped to one ID');

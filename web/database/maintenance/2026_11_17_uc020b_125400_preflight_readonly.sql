@@ -1,5 +1,6 @@
 -- WEB-DEV / PAY-DEV · 17/11/2026 · UC020b, orphan 125400
--- READ ONLY. Execute the WEB section in web_dev and the SIF section in sif_dev.
+-- READ ONLY. REFERENCE ONLY: do NOT execute this whole file across separate hosts.
+-- Use ...web_preflight_readonly.sql on WEB-DEV and ...sif_preflight_readonly.sql on PAY-DEV.
 -- This file performs NO mutation, creates NO IDPAG, and authorizes NO payment.
 
 -- WEB-DEV: the original receipt and whether its enrollment still exists.
