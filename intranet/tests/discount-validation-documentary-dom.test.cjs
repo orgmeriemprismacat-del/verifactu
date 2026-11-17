@@ -182,7 +182,8 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     if(failStorage)window.Storage.prototype.setItem=()=>{throw new Error('Synthetic storage disabled');};
     window.eval(script); await settle();
     const row=()=>window.document.querySelector('[data-validation-kind="discounts"] [data-enrollment-id="77"]');
-    const control=action=>{assert.ok(row(),'documentary row is rendered');return row().querySelector('[data-action="'+action+'"]');};
+    const control=action=>{assert.ok(row(),'documentary row is rendered');return row().querySelector('[data-action="'+action+'"]')
+        || feedbackFor(row())?.querySelector('[data-action="'+action+'"]');};
     return {window,downloads,errors,row,control,
         saved:()=>({[storageKey]:window.sessionStorage.getItem(storageKey)}),
         memo:()=>JSON.parse(window.sessionStorage.getItem(storageKey)||'{}')['discounts:77'],
@@ -358,8 +359,13 @@ async function app(server, {saved={},options={},failStorage=false}={}) {
     page.close();
 
     server=new Server();page=await app(server);
-    check(page.control('payment').hidden,'Payment access is not offered for an unresolved row');
-    await page.open();await page.send();page.control('payment').click();await settle();
+    check(page.control('payment').hidden && !page.row().querySelector('[data-action="payment"]'),
+        'Payment access is hidden in results and absent from the row until resolution');
+    await page.open();await page.send();
+    check(!page.row().querySelector('[data-action="payment"]')
+        && !feedbackFor(page.row()).querySelector('[data-action="payment"]').hidden,
+        'Payment request is available only under the enrollment results');
+    page.control('payment').click();await settle();
     const openedLink = feedbackFor(page.row()).querySelector('[data-action="payment-link"]');
     check(!page.row().querySelector('a') && openedLink && !openedLink.hidden && openedLink.href===server.payment.url,
         'Completed case shows the verified payment link only in its feedback below the table');

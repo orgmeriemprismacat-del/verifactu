@@ -82,6 +82,7 @@
         if (!row.feedback || !row.panel.feedbackArea) return;
         row.feedback.hidden = !(row.status.textContent.trim()
             || (!row.availability.hidden && row.availability.textContent.trim())
+            || !row.paymentButton.hidden
             || !row.paymentLink.hidden);
         row.panel.feedbackArea.hidden = !Array.from(row.panel.feedbackList.children)
             .some(item => !item.hidden);
@@ -689,7 +690,7 @@
         row.availability.hidden = true;
         row.paymentButton = document.createElement('button');
         row.paymentButton.type = 'button';
-        row.paymentButton.className = 'validation-secondary-action';
+        row.paymentButton.className = 'validation-secondary-action validation-payment-request';
         row.paymentButton.dataset.action = 'payment';
         row.paymentButton.textContent = 'Obtenir enllaç de pagament';
         row.paymentButton.addEventListener('click', () => void paymentAccess(row));
@@ -708,7 +709,7 @@
         row.grantButton.textContent = 'Habilita l’accés a aquest expedient';
         // No case-grant click handler: staff rights follow current intra_dev ACL.
         const action = document.createElement('div');
-        action.append(row.send, row.grantButton, row.paymentButton);
+        action.append(row.send, row.grantButton);
         row.feedback = document.createElement('div');
         row.feedback.className = 'validation-feedback-entry';
         row.feedback.dataset.feedbackId = entry.id_insc;
@@ -716,7 +717,7 @@
         const feedbackHeading = document.createElement('strong');
         feedbackHeading.className = 'validation-feedback-heading';
         feedbackHeading.textContent = 'Inscripció ' + entry.id_insc + ' · ' + entry.name + ' ' + entry.surname;
-        row.feedback.append(feedbackHeading, row.status, row.availability, row.paymentLink);
+        row.feedback.append(feedbackHeading, row.status, row.availability, row.paymentButton, row.paymentLink);
         row.status.__feedbackRow = row;
         let columns = [['Tipus descompte',badge],['Nom',entry.name],['Cognoms',entry.surname],
             ['DNI',entry.dni],['E-mail',entry.email],['Verificat',row.toggle],['Aplicar i enviar',action]];

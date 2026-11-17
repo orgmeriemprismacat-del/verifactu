@@ -130,7 +130,8 @@ async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}
     window.eval(script);await settle();
     const row=(kind,id)=>window.document.querySelector('[data-validation-kind="'+kind+'"] [data-enrollment-id="'+id+'"]');
     return {window,document:window.document,errors,created,revoked,row,
-        control:(kind,id,action)=>row(kind,id)?.querySelector('[data-action="'+action+'"]'),
+        control:(kind,id,action)=>row(kind,id)?.querySelector('[data-action="'+action+'"]')
+            || feedbackFor(row(kind,id))?.querySelector('[data-action="'+action+'"]'),
         refresh:async kind=>{window.document.querySelector('[data-validation-kind="'+kind+'"] [data-action="refresh"]').click();await settle();},
         close:()=>window.close()};
 }
@@ -260,6 +261,9 @@ async function app(server,layout,{saved={},digestPause=null,shortDeadline=false}
             page.control('discounts',201,'send').click();await settle();
             check(page.control('discounts',201,'send').textContent.includes('APLICAT'),layout+': original decision confirmed on recovery');
             equal(JSON.parse(page.window.sessionStorage.getItem(storageKey)||'{}'),{},layout+': only completed original memo cleared');
+            check(!page.row('discounts',201).querySelector('[data-action="payment"]')
+                && !feedbackFor(page.row('discounts',201)).querySelector('[data-action="payment"]').hidden,
+                layout+': recovered payment request belongs to results, not the row');
             page.control('discounts',201,'payment').click();await settle();
             const access=server.calls.at(-1);
             equal([access.url,access.data.action],['/ajax/alumnes/sendMsgValidatCurosDescomptes.php','payment-access'],
