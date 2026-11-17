@@ -11,11 +11,11 @@
     },
     {
       "path": "PagamentCursAutomatic.php",
-      "sha256": "173c4321188729d14bcfb7bf1e76e198c547b921028d7a2a377dd26a27d02160"
+      "sha256": "a5d979d107c75ac1334186f7c9922bd6d6d3a1497776f0a0982d85fe600b194a"
     },
     {
       "path": "PagamentGrupAutomatic.php",
-      "sha256": "d6b8c9978bd7f309201e52015c3b70856a4227b4753be90e2b842213f3c1acac"
+      "sha256": "69f6c459879373ba8e587af0186b0dd067212c343c98862e0ba02363c2e58d3f"
     },
     {
       "path": "PagamentRegalAutomatic.php",
@@ -1367,7 +1367,7 @@
     },
     {
       "path": "inc/CourseBillingConfirmation.php",
-      "sha256": "dac6b9c0f9083a512612a4f36f2063ed977284df48a7e03a67454c231b970ce1"
+      "sha256": "b21993c546b77257116961ef97c316d1b1eebfd864c90e72b736c8c9cd62fe58"
     },
     {
       "path": "inc/CoursePromotionClaimFingerprint.php",
@@ -3808,6 +3808,10 @@
     {
       "path": "js1619773569/pay-recipient-fiscal-choice.js",
       "sha256": "cfe3f7a3bccba637d6f0fd442620aac376dbce7e0b8e009d3a1239b8ef7b40e6"
+    },
+    {
+      "path": "inc/FreshConfirmationTicket.php",
+      "sha256": "16c8dc9e585ddb33abc1273ca3ef6da98e304047aa395a1000f254d21230bbb7"
     }
   ]
 }
