@@ -54,10 +54,16 @@ async function scenario(query, status = 'CONFIRMED', host = 'pay-dev.prisma.cat'
   assert.equal(live.fetches[0].url, '/ajax/consultar_estat_pagament_grup.php?groupview=' + view); passes++;
   assert.equal(live.fetches[0].options.method, 'GET'); passes++;
   assert.equal(live.fetches[0].options.credentials, 'same-origin'); passes++;
-  assert.match(live.title.textContent, /Cobrament del grup confirmat/); passes++;
-  assert.match(live.message.textContent, /No vol dir que tot el grup estigui pagat/); passes++;
+  assert.equal(live.title.textContent, 'El pagament s’ha registrat correctament'); passes++;
+  assert.equal(live.message.textContent, 'Hem rebut correctament el teu pagament.'); passes++;
   assert.ok(!/DS_ORDER|IDPAG|DNI|UUID_FACTURA/.test(live.fetches[0].url)); passes++;
-  assert.match(live.children[0].textContent, /No iniciïs un altre pagament/); passes++;
+  assert.equal(live.children[0].textContent, 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.'); passes++;
+  assert.equal(live.children[0].hidden, false); passes++;
+
+  const pending = await scenario('?groupview=' + view, 'PENDING');
+  assert.equal(pending.children[0].hidden, true, 'No email notice while PENDING'); passes++;
+  const rejected = await scenario('?groupview=' + view, 'REJECTED');
+  assert.equal(rejected.children[0].hidden, true, 'No email notice for REJECTED'); passes++;
 
   const unknown = await scenario('');
   assert.equal(unknown.fetches.length, 0); passes++;
@@ -74,11 +80,13 @@ async function scenario(query, status = 'CONFIRMED', host = 'pay-dev.prisma.cat'
 
   const review = await scenario('?groupview=' + view, 'REVIEW');
   assert.match(review.title.textContent, /en revisió/); passes++;
+  assert.equal(review.children[0].hidden, true, 'No email notice for REVIEW'); passes++;
   assert.equal(review.children[1].hidden, false); passes++;
   review.children[1].events.click();
   await new Promise(setImmediate);
   assert.equal(review.fetches.length, 2); passes++;
-  assert.match(review.title.textContent, /confirmat/); passes++;
+  assert.equal(review.title.textContent, 'El pagament s’ha registrat correctament'); passes++;
+  assert.equal(review.children[0].hidden, false, 'Email notice appears after reconciliation'); passes++;
   assert.ok(review.fetches.every(v => v.options.method === 'GET')); passes++;
   console.log('UC-016 GRUP browser return: PASS ' + passes + ' / FAIL 0');
 })().catch(error => {console.error(error); process.exitCode = 1;});
