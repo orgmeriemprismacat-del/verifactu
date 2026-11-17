@@ -171,7 +171,7 @@
 }
 .prisma-summary-modal .summary-facts li i{
   margin-right:5px;
-  color:var(--text-blue-link,#496baa);
+  color:var(--text-gray,#6a6a6a);
 }
 .prisma-summary-modal .summary-fact-label{
   flex:1 1 auto;
