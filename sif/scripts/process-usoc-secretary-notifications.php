@@ -52,6 +52,17 @@ try {
         || (string) $web->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
         throw SifException::unavailable('USOC delivery database boundary does not match DEV');
     }
+    // The selected notice is processed with the same claim/ACK journal as before.
+    // Each subsequent iteration selects a different due PENDING row.
+    $requestedUuid = $uuid;
+    $batchLimit = $send && $requestedUuid === '' ? 20 : 1;
+    $batchStarted = microtime(true);
+    $batchSelected = 0;
+    $batchSent = 0;
+    $batchStatus = 'IDLE';
+    for ($batchIndex = 0; $batchIndex < $batchLimit
+        && ($batchIndex === 0 || microtime(true) - $batchStarted < 45.0); ++$batchIndex) {
+    $uuid = $requestedUuid;
     if ($uuid === '') {
         $stmt = $sif->query(
             "SELECT UUID_NOTIFICATION FROM notification_outbox "
@@ -64,9 +75,9 @@ try {
         $uuid = (string) ($stmt->fetchColumn() ?: '');
     }
     if ($uuid === '') {
-        echo '{"ok":true,"status":"IDLE"}', PHP_EOL;
-        exit(0);
+        break;
     }
+    ++$batchSelected;
 
     $stmt = $sif->prepare(
         'SELECT UUID_NOTIFICATION, IDEMPOTENCY_KEY, TEMPLATE_CODE, TEMPLATE_VERSION, '
@@ -126,11 +137,9 @@ try {
     $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
     $claim = $delivery->claim($sif, $uuid, 'SMTP');
     if (($claim['should_send'] ?? false) !== true) {
-        echo json_encode([
-            'ok' => true, 'status' => $claim['status'] ?? 'UNKNOWN',
-            'reason' => $claim['reason'] ?? 'NOT_SENDABLE',
-        ], JSON_THROW_ON_ERROR), PHP_EOL;
-        exit(0);
+        // Do not reselect the same PENDING row in this run after a lost race.
+        $batchStatus = (string) ($claim['status'] ?? 'REVIEW_REQUIRED');
+        break;
     }
     try {
         $fresh = $sourceGuard->load($sif, $web, $uuid);
@@ -160,10 +169,20 @@ try {
         $sif, $uuid, (string) $claim['uuid_delivery_attempt'],
         true, $providerRef !== '' ? $providerRef : null
     );
+    if (($complete['status'] ?? null) !== 'SENT') {
+        throw SifException::conflict('USOC delivery ACK not recorded.');
+    }
+    ++$batchSent;
+    $batchStatus = 'SENT';
+    }
     echo json_encode([
-        'ok' => true, 'status' => $complete['status'],
-        'template_code' => (string) $outbox['TEMPLATE_CODE'],
-    ], JSON_THROW_ON_ERROR), PHP_EOL;
+        'ok' => true,
+        'status' => $batchSent > 0 && $batchStatus === 'IDLE' ? 'SENT' : $batchStatus,
+        'batch_limit' => $batchLimit,
+        'selected' => $batchSelected,
+        'processed' => $batchSent,
+        'not_sent' => $batchSelected - $batchSent,
+    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
 } catch (Throwable $error) {
     // Fail closed without exposing recipient, SQL or bank secrets.
     error_log('UC019_NOTIFY_WORKER_FAILURE ' . get_class($error));
