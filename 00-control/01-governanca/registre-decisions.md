@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01 — Edició PACK/GRUP amb el disseny de CURS
+
+**ACORDADA expressament per la responsable:** la pantalla «Modificar dades fiscals» de PACK/GRUP només ha de mostrar els dos paràgrafs introductoris aprovats, els camps fiscals i el mateix avís legal que CURS. Retirades la selecció ordinària d'inscripcions, el selector visual de font fiscal i el bloc de pagador declarat. **La selecció de fraccions/receptors i l'import es conserven en un desplegable opcional** per no perdre funcionalitat. Es preserven pagador d'origen (GRUP `nif`, PACK `dni`, proposta SIF única quan escau), CSRF/nonce, un receptor per rebut, validació de saldo i idempotència. **Supersedeix només la presentació visual** de DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01; no canvia les regles fiscals de DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 ni el fraccionament. [Decisió, proves i límits](DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01.md). Codi preparat; les proves HTTP/PHP natives i el desplegament requereixen verificació separada.
+
+---
+
 ## 2026-11-17 · DEC-PAY-RETORN-RECEPTOR-CORREU-5MIN-2026-11-17-01 — Avís de correu al retorn confirmat PACK/GRUP
 
 **ACORDADA expressament per la responsable:** després de confirmar el cobrament, mostrar «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.», sense garantir cap màxim ni afirmar que el correu s'ha enviat. Retirar l'avís tècnic sobre PDF/SMTP i no extrapolar el saldo global a partir d'un sol rebut. No canvia SIF, Redsys, workers ni facturació. [Decisió, motiu i límits](DEC-PAY-RETORN-RECEPTOR-CORREU-5MIN-2026-11-17-01.md). **IMPLEMENTAT en branca**; verificació PHP/DOM real, HTTP/SMTP i FTP pendents.
