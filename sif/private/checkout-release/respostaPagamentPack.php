@@ -32,11 +32,11 @@ button{padding:12px 22px;background:#174b86;border:0;border-radius:6px;color:whi
 @media(max-width:750px){main{margin:14px;padding:18px}}
 </style></head><body><main>
 <section id="pay-pack-return-status" aria-live="polite" aria-atomic="true">
-<h1>Pagament pendent de confirmació</h1>
-<p>La resposta del banc no acredita que el cobrament s'hagi registrat al SIF. Consulta l'estat d'aquest rebut abans de tornar a pagar.</p>
+<h1>Estem confirmant el teu pagament</h1>
+<p>Estem comprovant que el pagament s'hagi registrat correctament. No cal que el tornis a fer.</p>
 </section>
 <p><button type="button" id="pay-pack-return-recheck">Tornar a comprovar l'estat</button></p>
 <?php if ($contact !== null): ?>
 <p><a href="<?= htmlspecialchars($contact, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Contactar amb secretaria</a></p>
 <?php endif; ?>
-</main><script defer src="/js1619773569/pay-pack-return.js?ver=1"></script></body></html>
+</main><script defer src="/js1619773569/pay-pack-return.js?ver=2"></script></body></html>

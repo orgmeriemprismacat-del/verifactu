@@ -12,20 +12,27 @@
     let stopped = false;
     // Abort is advisory: ignore late results from superseded state reads.
     let readVersion = 0;
+    const confirmedEmailNotice = 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.';
     const states = {
         PENDING: ['Pagament pendent de confirmació', 'Encara no hi ha confirmació d’aquest rebut. No tornis a pagar.'],
         PROCESSING: ['Cobrament en procés', 'El sistema està conciliant el rebut. Pots tornar a consultar sense repetir el pagament.'],
-        CONFIRMED: ['Cobrament del rebut PACK confirmat', 'Aquest rebut consta processat al SIF. Això no significa que tot el pack estigui pagat ni que el PDF estigui disponible.'],
+        CONFIRMED: ['El pagament s’ha registrat correctament', 'Hem rebut correctament el teu pagament.'],
         REJECTED: ['Cobrament rebutjat', 'Consulta secretaria abans d’iniciar cap altre intent.'],
         REVIEW: ['Pagament en revisió', 'El resultat necessita revisió administrativa. No repeteixis el pagament.'],
         CANCELLED: ['Intent cancel·lat', 'Aquest intent està cancel·lat. Consulta secretaria.']
     };
-    function show(title, description) {
+    function show(title, description, emailNotice = '') {
         const heading = root.document.createElement('h1');
         heading.textContent = title;
         const paragraph = root.document.createElement('p');
         paragraph.textContent = description;
-        panel.replaceChildren(heading, paragraph);
+        const children = [heading, paragraph];
+        if (emailNotice) {
+            const note = root.document.createElement('p');
+            note.textContent = emailNotice;
+            children.push(note);
+        }
+        panel.replaceChildren(...children);
     }
     function clearPending() {
         if (timer !== null) { root.clearTimeout(timer); timer = null; }
@@ -55,7 +62,8 @@
             const payment = data && data.ok === true ? data.payment : null;
             if (!payment || !Object.prototype.hasOwnProperty.call(states, payment.status)
                 || payment.document_status !== 'NOT_CHECKED') throw new Error('invalid response');
-            show(states[payment.status][0], states[payment.status][1]);
+            show(states[payment.status][0], states[payment.status][1],
+                payment.status === 'CONFIRMED' ? confirmedEmailNotice : '');
             if ((payment.status === 'PENDING' || payment.status === 'PROCESSING') && ++attempt <= 5) {
                 timer = root.setTimeout(function () { timer = null; read(); }, Math.min(1000 * Math.pow(2, attempt), 10000));
             }

@@ -259,7 +259,7 @@
     },
     {
       "path": "js1619773569/pay-pack-return.js",
-      "sha256": "51b001cb08ee9fbd5c2f7f40bf901cedc0e404a458286f12121b22636aafafa1"
+      "sha256": "34244035ace8154d1f34d575ad22a0f382fbe4e35d30a0702b1f9c0de59aaf70"
     },
     {
       "path": "js1619773569/prisma-group-confirmation-shell.js",
@@ -507,7 +507,7 @@
     },
     {
       "path": "respostaOkPagamentAutomatic.php",
-      "sha256": "b5f92f62960580a549a884282b841ee931c73501a3ed4697ee967d1463c46892"
+      "sha256": "bc161090af45dbb39a4f538ff4025b4958a52ed2c8d13d7d7177c135c2c79fd2"
     },
     {
       "path": "respostaOkPagamentRegal.php",
@@ -515,7 +515,7 @@
     },
     {
       "path": "respostaPagamentPack.php",
-      "sha256": "c04495ffb0d01c4330c215a6590ada2262fe92ce6682a3043d1821f8a793a841"
+      "sha256": "263388ef7cb5ffc47c52921924f0fae6b9e05907f856d2ef1c2e5914d584f0da"
     },
     {
       "path": "inc/SifLegacySummaryReader.php",
@@ -3803,7 +3803,7 @@
     },
     {
       "path": "js1619773569/pay-group-return.js",
-      "sha256": "79eb4527791f15bf033271bfc1bd4868ec4f123f99f4c60f44dfb6e746a6f042"
+      "sha256": "0bbd328ab02b791c87022d62c735e8d32b0f1e6a980b7f9b7fc3c7f39b48ac3f"
     },
     {
       "path": "js1619773569/pay-billing-confirmation-shell.js",

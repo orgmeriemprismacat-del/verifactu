@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01 — Confirmació de PACK i GRUP amb avís del correu
+
+**ACORDADA expressament per la responsable:** als retorns clàssics de PACK i GRUP amb cobrament `CONFIRMED`, mostrar «El pagament s’ha registrat correctament», «Hem rebut correctament el teu pagament.» i «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Retirar els avisos interns sobre SIF/PDF de la pantalla d'èxit i simplificar els textos inicials de comprovació. Només s'informa del rebut actual: no es garanteix ni el termini SMTP ni el saldo global. Complementa el canvi ja aplicat al retorn de receptor fiscal. **Codi i miralls PAY amb manifest en branca; QA real i desplegament pendents.** [Decisió](DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01.md).
+
+---
+
 ## 2026-11-17 · DEC-UC020B-CORREU-CURT-ASSUMPTE-TITOL-2026-11-17-01 — Assumpte neutre i títol llegible al correu curt
 
 **ACORDADA expressament:** Inscripcions conserva «Inscripció CODI MES + O», sense «revisió documental», i el títol del curs es mostra sense entitats HTML literals. Els tres avisos, l'outbox idempotent, l'avís de validació al cos, l'aïllament DEV i la barrera de pagament no canvien. [Decisió i proves](DEC-UC020B-CORREU-CURT-ASSUMPTE-TITOL-2026-11-17-01.md). **Implementada en branca; proves natives, HTTP/SMTP/FTP i desplegament pendents.**
