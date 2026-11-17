@@ -434,7 +434,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     <div class="billing-summary">
       <div>
 <?php if ($sourceType === 'PACK'): ?>
-        <span class="billing-summary-label">Inscripció · PACK</span>
+        <span class="billing-summary-label">Inscripció</span>
         <p class="billing-course billing-pack-title"><?= $escape(trim((string) ($scope['purchase_title'] ?? '')) !== '' ? $scope['purchase_title'] : 'Pack de cursos') ?></p>
         <ul class="billing-pack-courses" aria-label="Cursos inclosos al pack">
 <?php foreach ($scope['lines'] as $line): if ($confirmed && !in_array($line['id_insc'], $selectedIds, true)) continue; ?>
@@ -654,7 +654,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
           <button type="button" id="billing-back-to-previous" class="billing-back-link" hidden aria-label="Tornar a la pàgina anterior">← Tornar a la pàgina anterior</button>
 <?php endif; ?>
           <button class="boto-blau billing-icon-button billing-continue-button" type="submit">
-            Confirmar dades i revisar el rebut
+            <?= $sourceType === 'PACK' ? 'Continuar amb el pagament' : 'Confirmar dades i revisar el rebut' ?>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
           </button>
         </div>
