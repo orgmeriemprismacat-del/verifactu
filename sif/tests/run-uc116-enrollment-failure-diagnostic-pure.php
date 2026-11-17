@@ -36,6 +36,17 @@ $cases = [
     ['UC-116 validation is not pending for this internal subject and operation.', 409, 'UC116_CASE_NOT_PENDING'],
     ['UC-116 evidence binding changed during private storage.', 409, 'UC116_EVIDENCE_BINDING_CHANGED'],
     ['UC-116 evidence status changed during private storage.', 409, 'UC116_EVIDENCE_STATE_CHANGED'],
+    ['UC020b commercial operation must be staged exactly once.', 409, 'UC020B_OPERATION_NOT_UNIQUE'],
+    ['UC020b operation is not a pending unfiscalized enrollment.', 409, 'UC020B_OPERATION_NOT_PENDING'],
+    ['UC020b subject is not a declared beneficiary of this operation.', 409, 'UC020B_BENEFICIARY_ROLE_CONFLICT'],
+    ['UC020b idempotency key was reused for a different case or rule.', 409, 'UC020B_CASE_IDEMPOTENCY_CONFLICT'],
+    ['UC020b duplicate documentary case needs explicit reconciliation.', 409, 'UC020B_DUPLICATE_DOCUMENTARY_CASE'],
+    ['UC020b proof does not belong to the original enrollment.', 409, 'UC020B_WEB_RECEIPT_BINDING_CONFLICT'],
+    ['UC020b provisional WEB receipt commitment changed.', 409, 'UC020B_WEB_RECEIPT_COMMITMENT_MISMATCH'],
+    ['UC020b WEB enrollment type or course changed.', 409, 'UC020B_WEB_ENROLLMENT_CHANGED'],
+    ['UC020b SIF snapshot differs from pending WEB price.', 409, 'UC020B_WEB_PRICE_MISMATCH'],
+    ['UC020b payment not present.', 409, 'STATE_CONFLICT'],
+
 ];
 foreach ($cases as [$message, $status, $expected]) {
     $error = new RuntimeException($message, $status);
