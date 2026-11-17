@@ -17,6 +17,10 @@ $files = [
     'src/Domain/UuidGenerator.php',
     'scripts/process-usoc-secretary-notifications.php',
     'scripts/process-discount-evidence-notices.php',
+    'scripts/process-discount-evidence-notices-batch.php',
+    'scripts/process-usoc-secretary-notifications-batch.php',
+    'scripts/comvive-batch-discount-evidence-notices.php',
+    'scripts/comvive-batch-usoc-secretary-notifications.php',
     'scripts/comvive-usoc-secretary-notifications.php',
     'scripts/comvive-discount-evidence-notices.php',
 ];
@@ -66,6 +70,18 @@ final class OfflineDatabase extends \PDO {
         if ((str_starts_with($query, 'SELECT UUID_NOTIFICATION FROM notification_outbox ')
             && str_contains($query, "STATUS = 'PENDING'")) || str_starts_with($query,
                 "SELECT UUID_NOTIFICATION FROM notification_outbox WHERE STATUS='PENDING' ")) {
+            // Support USOC cron's one-due-row selector without a real DB.
+            if (str_contains($query, 'USOC_VALIDATION_')) {
+                if (($this->state['fixture_query_failure'] ?? false) === true) {
+                    return new OfflineStatement(false,'HY000');
+                }
+                foreach ($this->state['outbox'] as $row) {
+                    if ($row['STATUS'] === 'PENDING'
+                        && str_starts_with($row['TEMPLATE_CODE'], 'USOC_VALIDATION_')) {
+                        return new OfflineStatement($row['UUID_NOTIFICATION']);
+                    }
+                }
+            }
             return new OfflineStatement(false);
         }
         throw new \RuntimeException('Fixture rejects every nonqueue query and write');
@@ -101,8 +117,9 @@ final class QueueStatement extends \PDOStatement {
     public function errorCode():?string{return '00000';}
 }
 final class OfflineStatement extends \PDOStatement {
-    public function __construct(private string|false $result) {}
+    public function __construct(private string|false $result,private string $sqlState='00000') {}
     public function fetchColumn(int $column = 0): mixed { return $this->result; }
+    public function errorCode(): ?string { return $this->sqlState; }
 }
 PHP);
     // These boundaries are already tested independently with real source,
@@ -111,6 +128,22 @@ PHP);
     foreach([
         'DiscountSecretaryLegacySmtpProfile'=><<<'PHP'
 final class DiscountSecretaryLegacySmtpProfile { public function resolve(\PDO $web,string $env):array{return ['from_email'=>'secretary@example.test'];} }
+PHP,
+        'UsocSecretaryNoticeDeliverySource'=><<<'PHP'
+final class UsocSecretaryNoticeDeliverySource {
+ public function load(\PDO $sif,\PDO $web,string $uuid):array{
+   $row=$sif->state['outbox'][$uuid];
+   return ['payload'=>['id'=>$uuid],'notice'=>['RECIPIENT_HASH'=>$row['RECIPIENT_HASH']]];
+ }
+}
+PHP,
+        'UsocSecretaryNoticeMail'=><<<'PHP'
+final class UsocSecretaryNoticeMail {
+ public function compose(\PDO $web,array $validated,array $smtp):array{
+   return ['to'=>'qa@example.test','subject'=>'synthetic USOC','text'=>'synthetic',
+       'html'=>'synthetic','attachments'=>[]];
+ }
+}
 PHP,
         'DiscountEvidenceNoticeDeliverySource'=><<<'PHP'
 final class DiscountEvidenceNoticeDeliverySource {
@@ -242,6 +275,56 @@ PHP,
     $state=static fn()=>json_decode(file_get_contents($sandbox.'/queue-state.json'),true);
     $smtpCalls=static fn()=>is_file($sandbox.'/virtual-smtp.jsonl')?count(file($sandbox.'/virtual-smtp.jsonl')):0;
     $deliveryFlags=['SIF_NOTIFICATION_SMTP_ENABLED'=>'1','WEB_DEV_SMTP_MODE'=>'redirect','WEB_DEV_SMTP_TEST_RECIPIENT'=>'qa@example.test'];
+    // USOC decisions for student and secretary must both be sent by one cron.
+    // They remain two distinct outbox IDs and provider idempotency keys.
+    $usocState=['outbox'=>[],'attempts'=>[]];
+    foreach([
+        [$first,'USOC_VALIDATION_APPROVED_ALUMNE','ALUMNE'],
+        [$second,'USOC_VALIDATION_APPROVED_SECRETARIA','SECRETARIA'],
+    ] as [$uuid,$template,$recipient]){
+        $usocState['outbox'][$uuid]=[
+            'UUID_NOTIFICATION'=>$uuid,'IDEMPOTENCY_KEY'=>'UC019|DECISION|'.$uuid,
+            'RECIPIENT_TYPE'=>$recipient,'RECIPIENT_HASH'=>hash('sha256','qa@example.test'),
+            'TEMPLATE_CODE'=>$template,'TEMPLATE_VERSION'=>'v1',
+            'CORRELATION_ID'=>'USOC|fixture','PAYLOAD_JSON'=>'{}',
+            'UUID_PAYMENT'=>null,'UUID_FACTURA'=>null,
+            'STATUS'=>'PENDING','NEXT_ATTEMPT_AT'=>null,
+        ];
+    }
+    file_put_contents($sandbox.'/queue-state.json',json_encode($usocState));
+    @unlink($sandbox.'/virtual-smtp.jsonl');
+    $result=$run('comvive-batch-usoc-secretary-notifications.php',$deliveryFlags);
+    $current=$state();$report=$result['reports']['usoc-secretary-mail-last.json']??[];
+    $assert($result['exit']===0&&$smtpCalls()===2&&count($current['attempts'])===2
+        &&($current['outbox'][$first]['STATUS']??null)==='SENT'
+        &&($current['outbox'][$second]['STATUS']??null)==='SENT'
+        &&($report['worker_result']['processed']??null)===2,
+        'one USOC Comvive cron sends student and secretary with separate claims');
+    $run('comvive-batch-usoc-secretary-notifications.php',$deliveryFlags);
+    $assert($smtpCalls()===2&&count($state()['attempts'])===2,
+        'USOC replay never sends twice after both acknowledgements');
+    // SQLSTATE must be inspected: PDO false on a failed query is NOT IDLE.
+    $failedState=['outbox'=>[],'attempts'=>[],'fixture_query_failure'=>true];
+    file_put_contents($sandbox.'/queue-state.json',json_encode($failedState));
+    @unlink($sandbox.'/virtual-smtp.jsonl');
+    $result=$run('comvive-batch-usoc-secretary-notifications.php',$deliveryFlags);
+    $assert($result['exit']!==0&&$smtpCalls()===0
+        &&($result['reports']['usoc-secretary-mail-last.json']['worker_result']['status']??'')==='ERROR',
+        'silent USOC SQLSTATE failure is not reported as an empty queue');
+
+    // Malformed persistent identities must fail before source resolution and SMTP.
+    $malformed=str_repeat('-',36);
+    $invalidState=['outbox'=>[$malformed=>array_replace(
+        $usocState['outbox'][$first],['UUID_NOTIFICATION'=>$malformed,'STATUS'=>'PENDING'])],
+        'attempts'=>[]];
+    file_put_contents($sandbox.'/queue-state.json',json_encode($invalidState));
+    @unlink($sandbox.'/virtual-smtp.jsonl');
+    $result=$run('comvive-batch-usoc-secretary-notifications.php',$deliveryFlags);
+    $assert($result['exit']!==0&&$smtpCalls()===0
+        &&($result['reports']['usoc-secretary-mail-last.json']['worker_result']['status']??'')==='ERROR',
+        'malformed 36-character USOC UUID cannot be claimed or delivered');
+
+
     $queue([[$first,'stale','PENDING'],[$second,'','PENDING']]);
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--dry-run']);
     $assert($result['exit']===0&&$result['out']['status']==='READY'&&$smtpCalls()===0&&$state()['attempts']===[],
@@ -253,6 +336,25 @@ PHP,
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--send']);
     $assert($result['exit']===0&&$result['out']['status']==='IDLE'&&$smtpCalls()===1,
         'real worker never retries SENT or quarantined source');
+    // Three notices from the same documentary case must be delivered in one
+    // cron invocation, not one notice per minute. Their delivery attempts stay
+    // independent and no replay sends another SMTP message.
+    $third='33333333-3333-4333-8333-333333333333';
+    $queue([[$first,'','PENDING'],[$second,'','PENDING'],[$third,'','PENDING']]);
+    $result=$run('comvive-batch-discount-evidence-notices.php',$deliveryFlags);
+    $current=$state();$report=$result['reports']['discount-evidence-mail-last.json']??[];
+    $assert($result['exit']===0&&$smtpCalls()===3&&count($current['attempts'])===3
+        &&($current['outbox'][$first]['STATUS']??null)==='SENT'
+        &&($current['outbox'][$second]['STATUS']??null)==='SENT'
+        &&($current['outbox'][$third]['STATUS']??null)==='SENT'
+        &&($report['worker_result']['processed']??null)===3
+        &&($report['worker_result']['selected']??null)===3,
+        'one Comvive cron drains three documentary notices with three distinct ACKs');
+    $result=$run('comvive-batch-discount-evidence-notices.php',$deliveryFlags);
+    $assert($result['exit']===0&&$smtpCalls()===3&&count($state()['attempts'])===3
+        &&($result['reports']['discount-evidence-mail-last.json']['worker_result']['status']??null)==='IDLE',
+        'second cron cannot resend any of the three delivered notices');
+
     $queue([[$first,'','PENDING']]);
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags+['SIF_FIXTURE_SMTP_AMBIGUOUS'=>'1'],['--send']);
     $assert($result['exit']!==0&&$result['out']['status']==='SENDING'&&$state()['outbox'][$first]['STATUS']==='SENDING'&&$smtpCalls()===1,

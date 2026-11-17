@@ -2,6 +2,26 @@
 **Precisió de recompte (18/10/2026):** el runner actual té **32 escenaris explícits i 6 absències de taula generades dinàmicament: 38 casos PHP preparats**. Les xifres anteriors de 31 casos eren un recompte estàtic incomplet, **SUPERAT PER aquest inventari**. La correcció del nombre **no implica haver executat** la suite nativa del nou SHA; es conserven els PASS històrics només per als blobs corresponents.
 # Scripts operatius del SIF
 
+## Noms clars per als crons de Comvive (capa compatible)
+
+Per distingir els treballs programats dels diagnòstics, els llançadors amb noms descriptius estan a `sif/scripts/cron/` (destí FTP: `htdocs/scripts/cron/`). Vuit àlies deleguen directament als llançadors originals; quatre àlies (descomptes, USOC, docent novell i PDF) passen a llançadors i motors nous `*-batch.php`. Els processos antics segueixen iguals i es conserven byte per byte; nous i antics comparteixen la cua i les garanties d'idempotència. Mai programar les dues rutes per a la mateixa funció. Les rutes antigues **no es canvien ni s'eliminen**; al panell Comvive se substitueix la ruta d'una tasca existent, **mai s'afegeix un segon cron**. [Catàleg i instruccions](cron/README.md). Proposta preparada a la PR #1904, sense desplegament ni activació.
+
+
+
+## Lots idempotents als cron privats (17/11/2026)
+
+[Decisió aprovada](../../00-control/01-governanca/DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.md). Sense canviar el minut del cron Comvive, els **nous workers per lots** de **descomptes documentals**, **USOC** i **docent novell** processen fins a **20 notificacions vençudes per invocació**, amb un pressupost de 45 segons abans d'iniciar un nou correu. Els `--dry-run` i les consultes explícites per UUID continuen processant com a màxim una notificació. El **nou worker PDF de lots** processa fins a **10 jobs** immutables; l'antic en segueix processant 1 per execució. Igualment, els tres correus originals continuen en 1 per execució.
+
+Cada avís conserva el seu `UUID_NOTIFICATION`, `IDEMPOTENCY_KEY`, destinatari congelat, `claim` transaccional, revalidació just abans d'SMTP i `complete` confirmat. Només un `SENT` acreditat compta com a `processed`. Si SMTP ha pogut acceptar un missatge però no ha confirmat la resposta, queda en `SENDING` i **no** es torna a enviar automàticament, encara que hi hagi més avisos pendents. Un segon cron reprèn únicament els pendents elegibles; no fa cap reinici de `SENDING` ni `FAILED`.
+
+Recompte al JSON privat: `selected`, `processed`, `not_sent`, `status` i `batch_limit` (aquest últim a la sortida del procés). Cap canvi als flags de Comvive, BD, SMTP ni al cronometratge fiscal. **AEAT segueix serial**, perquè `FlowControlledTransport` exigeix mínim 60 segons entre enviaments; Redsys conserva lot 10.
+
+**Verificació recomanada abans de pujar per FTP:** `php -l` als quatre motors `*-batch.php` i als quatre llançadors nous, `php sif/tests/run-discount-notice-cron-offline.php`, `php sif/tests/run-uc111-secretary-pending-selector-offline.php`, `php sif/tests/run-uc111-secretary-mail-worker-disabled.php` i els controls de les cues documentals. Proves SMTP/MySQL/Comvive reals pendents.
+
+---
+
+
+
 
 > **UC-002 ordinària · recuperació postcommit 26/10, candidata #1331:** `recover-uc002-web-payment.php` conserva `--list` / consulta com a SELECT-only. Amb `UUID_FACTURA --apply`, després de confirmar la projecció WEB, fa una represa idempotent dels resums UC-047 i intents d'outbox UC-058 amb l'`UUID_PAYMENT` ORIGINAL, reutilitzant `Uc002OrdinaryManualReceiptPostcommitRuntime` i els flags privats OFF. No registra un altre CHARGE/F1 ni envia SMTP. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). No executat sobre MySQL/DEV (#1239), 503/410 intactes.
 
