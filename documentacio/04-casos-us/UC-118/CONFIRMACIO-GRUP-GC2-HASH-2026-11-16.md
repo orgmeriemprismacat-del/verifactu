@@ -40,3 +40,11 @@ La plantilla `missatgeTextManeresPagar.php` ja conté el botó «Pagar amb targe
 
 ## Limitacions verificables
 Cap prova local de fonts pot substituir la prova real amb MySQL8, navegador, servidor Apache, DEV i transports SMTP. No s'han alterat taules, cues ni dades de prova en aquest canvi.
+
+## 17/11/2026 · Correcció del mirall privat PAY de confirmació
+
+**Incidència diagnosticada:** a `main`, l'emissor i la pàgina canònica de `web/` de la PR #1891 ja entenien `gc2.HASH`, però `sif/private/checkout-release/pagina_confirmacio_inscripcio_grup.php` i el JavaScript privat encara forçaven `?view=` i mostraven l'HTML antic. El lector acadèmic privat només acceptava CBC V1, perquè tampoc no hi havia `inc/Uc118GroupConfirmationTokenV2.php`. La captura de PAY-DEV del 17/11 mostra la pàgina antiga amb tres inscripcions. La causa al repositori és la manca de sincronització de l'artefacte privat; cal contrastar també el desplegament FTP efectiu.
+
+**Correcció sense nou criteri funcional/fiscal:** sincronitzar bit a bit els quatre fitxers WEB/PAY: pàgina, JS, lector i classe HMAC `Uc118GroupConfirmationTokenV2`. Afegir la dependència a `sif/config/pay-domain-deployment.json` (webRuntimeFiles) i `sif/config/pay-web-dependencies.json`, i actualitzar els quatre SHA-256 a `sif/private/checkout-release/release-manifest.json`. Ruta existent de `PayWebRouter` sense canvis. Els tokens `gc2` nous queden al path de confirmació, i els `?view` ja emesos es continuen llegint com a compatibilitat, **sense reemetre el token acadèmic ni repetir cap alta**. No es modifiquen `/pagaments/HASH`, `gp2`, OTP, Redsys, SMTP, SIF ni AEAT.
+
+**Prova de regressió afegida:** `node sif/tests/run-pay-group-confirmation-mirror-no-db.cjs` (paritat de bytes, hashes de manifest, dependències, ruta, GET/POST, compatibilitat legacy, UI acadèmica). És una verificació de fonts, no una prova del servidor. Abans de desplegar: executar aquesta prova i les de UC118, publicar conjuntament els artefactes PAY i WEB i verificar a PAY-DEV una alta nova amb `/descompte-curs-grup/confirmacio/gc2.HASH`, recàrrega i dues pestanyes, i una inscripció V1 antiga amb `?view`. Confirmar que només es consulta el rebut acadèmic: cap POST de cobrament, cap factura i cap segon IDPAG. **HTTP/FTP, PHP/MySQL reals i navegador pendents fins a prova explícita.**

@@ -171,7 +171,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
-      "sha256": "9758ab4336ff501b0008a5f7e4025937fcb7180505d23fa654724e954598e440"
+      "sha256": "93c22379687f02b5dd86b1dee7b16528742fb104bf0eff04fdbe376eae218207"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
@@ -303,7 +303,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "2d2697bc270bbcbf76f94188bf5e17d8f36b4da63fc89f422dbfe6392834fc27"
+      "sha256": "cf750236aa51c294ab947bb0ea9800666836cbb34bd7e2d6dc20a4205f988a66"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
@@ -1451,7 +1451,11 @@
     },
     {
       "path": "inc/GroupEnrollmentConfirmation.php",
-      "sha256": "668c2cb32805f33cbb3cbdda14afef7bd3b458022ff9c461f054e09fcb07a9d2"
+      "sha256": "2901b6041319fc21e568d3842704d136ca78f65d7ec31c569769d5e5cdec0eb9"
+    },
+    {
+      "path": "inc/Uc118GroupConfirmationTokenV2.php",
+      "sha256": "60736f11ee949bd5d678721cc79deb62c2e101adb9f45bdbb036f81337c7c9b0"
     },
     {
       "path": "inc/JasomNovicePaymentGate.php",

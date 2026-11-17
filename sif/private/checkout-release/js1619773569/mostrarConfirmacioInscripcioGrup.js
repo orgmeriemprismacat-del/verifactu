@@ -6,7 +6,13 @@
         details.hidden = true;
         status.textContent = 'No s’ha pogut consultar la confirmació. Conserva l’enllaç original i consulta Secretaria abans de repetir la inscripció.';
     };
-    const view = new URLSearchParams(window.location.search).get('view');
+    // New gc2 confirmations keep the signed bearer in the address PATH.
+    // The page supplies only a harmless per-AJAX cookie selector. Historical
+    // ?view links remain readable in their original browser session.
+    const fromPage = document.body && document.body.getAttribute
+        ? document.body.getAttribute('data-group-confirmation-view') : null;
+    const fromUrl = new URLSearchParams(window.location.search).getAll('view');
+    const view = fromPage || (fromUrl.length === 1 ? fromUrl[0] : null);
     if (typeof view !== 'string' || !/^[a-f0-9]{16}$/.test(view)) {
         unavailable();
         return;
