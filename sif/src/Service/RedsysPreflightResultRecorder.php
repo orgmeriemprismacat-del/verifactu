@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/CronLogFileNamer.php';
+
 /**
  * Stores only a whitelisted, read-only summary of the UC-052 CLI preflight.
  * No raw output, credentials, bank payloads or filesystem error details.
@@ -47,7 +49,11 @@ final class RedsysPreflightResultRecorder
             return false;
         }
 
-        $target = $directory . '/redsys-preflight-last.json';
+        $name = CronLogFileNamer::forAlias(
+            $root, 'pagaments-redsys-processar-cua',
+            'redsys-preflight-last.json', 'preflight'
+        );
+        $target = $directory . '/' . $name;
         if (is_link($target)) {
             return false;
         }

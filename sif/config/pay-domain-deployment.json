@@ -636,6 +636,7 @@
     "src/Service/CoursePaymentLegacySmtpProfile.php",
     "src/Service/CoursePaymentFiscalMailAttachment.php",
     "src/Service/CoursePaymentPostcommitNoticeRecovery.php",
+    "src/Service/CronLogFileNamer.php",
     "src/Service/PostPaymentCronResultRecorder.php",
     "src/Service/PostPaymentPipelineInspector.php",
     "src/Service/CoursePaymentNotificationService.php",

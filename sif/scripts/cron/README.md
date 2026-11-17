@@ -1,6 +1,6 @@
 # Crons de Comvive amb noms clars
 
-Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s'han de desplegar a `htdocs/scripts/cron/` (privat, fora de `htdocs/public/`). Vuit àlies invoquen el llançador antic sense canvis. Quatre àlies (descomptes, USOC, docent novell i PDF) invoquen un **nou llançador `comvive-batch-*.php`**, que executa un **nou motor `*-batch.php`** sense tocar l'antic. Els flags, controls de CLI, idempotència i informes JSON privats es mantenen.
+Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s'han de desplegar a `htdocs/scripts/cron/` (privat, fora de `htdocs/public/`). Vuit àlies invoquen el llançador antic sense canvis. Quatre àlies (descomptes, USOC, docent novell i PDF) invoquen un **nou llançador `comvive-batch-*.php`**, que executa un **nou motor `*-batch.php`** sense tocar l'antic. Els flags, controls de CLI, idempotència i **format dels informes JSON** es mantenen; quan s'executa el nom llegible, el fitxer JSON també té aquest nom, sense sobreescriure el log antic.
 
 ## Catàleg de treballs
 
@@ -20,12 +20,34 @@ Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s
 | `correus-docent-novell.php` | Correus de promoció docent novell | `comvive-batch-novice-secretary-notifications.php` | DEV QA; fins a 20 |
 | `correus-incidencies-aeat.php` | Correus d'incidències i resolucions AEAT | `comvive-aeat-incident-mail.php` | DEV/PRE/PROD amb autorització; en lots |
 
+## JSON privat amb el nom del cron
+
+Quan Comvive executa `htdocs/scripts/cron/<nom>.php`, es grava `htdocs/private/logs/<nom>-last.json`, amb el mateix esquema, registre de fase i proteccions que tenia el llançador anterior. Si s'executa directament el fitxer antic `htdocs/scripts/comvive-*.php`, es continua utilitzant el seu JSON antic. No s'hi migra, esborra ni copia informació històrica. Aquest canvi no activa cap cron, SMTP, PDF ni enviament AEAT.
+
+| Cron amb nom llegible | JSON privat resultant |
+| --- | --- |
+| `factures-generar-pdf.php` | `factures-generar-pdf-last.json` |
+| `correus-descomptes-documentals.php` | `correus-descomptes-documentals-last.json` |
+| `correus-validacions-usoc.php` | `correus-validacions-usoc-last.json` |
+| `correus-docent-novell.php` | `correus-docent-novell-last.json` |
+| `factures-enviar-registres-aeat-lot20.php` | `factures-enviar-registres-aeat-lot20-last.json` |
+| `factures-enviar-registres-aeat.php` | `factures-enviar-registres-aeat-last.json` (DEV i TEST/PRE/PROD) |
+| `correus-confirmacio-pagament-curs.php` | `correus-confirmacio-pagament-curs-last.json` |
+| `correus-resguards-pack-grup.php` | `correus-resguards-pack-grup-last.json` |
+| `correus-pagaments-denegats.php` | `correus-pagaments-denegats-last.json` |
+| `avisos-interns-curs-preparar-cua.php` | `avisos-interns-curs-preparar-cua-last.json` |
+| `correus-avisos-interns-curs.php` | `correus-avisos-interns-curs-last.json` |
+| `correus-incidencies-aeat.php` | `correus-incidencies-aeat-last.json` |
+| `pagaments-redsys-processar-cua.php` | `pagaments-redsys-processar-cua-preflight-last.json` en mode PREFLIGHT o `pagaments-redsys-processar-cua-run-last.json` en mode RUN |
+
+Per Redsys es mantenen dos noms diferents, perquè PREFLIGHT és una inspecció sense cobrament i RUN és el processament real. No s'han de sobreescriure mútuament. El nom nou només s'activa si la tasca executa efectivament el fitxer exacte d'`scripts/cron/`. No s'accepten paths arbitraris ni àlies amb enllaços simbòlics per escollir el nom del fitxer; en qualsevol altre cas es conserva l'antic.
+
 ## Canviar el nom al panell Comvive, sense duplicar tasques
 
-1. Pujar per FTP la nova carpeta `cron/` a `htdocs/scripts/cron/` **i també** els quatre `comvive-batch-*.php` i quatre motors `*-batch.php` a `htdocs/scripts/`. Mantenir a `htdocs/scripts/` tots els fitxers antics originals sense sobreescriure'ls.
+1. Pujar per FTP la nova carpeta `cron/` a `htdocs/scripts/cron/` **i també** els quatre `comvive-batch-*.php` i quatre motors `*-batch.php` a `htdocs/scripts/`. Per obtenir els JSON amb noms llegibles, desplegar **junts** `src/Service/CronLogFileNamer.php` i les actualitzacions dels quatre registradors (`PostPaymentCronResultRecorder.php`, `AeatComviveWorkerResultRecorder.php`, `RedsysPreflightResultRecorder.php` i `RedsysQueueCronRunRecorder.php`), inclosos al manifest PAY. Mantenir a `htdocs/scripts/` tots els fitxers antics originals sense sobreescriure'ls.
 2. **Editar la mateixa tasca existent** a Comvive i substituir només el fitxer seleccionat, passant d'`htdocs/scripts/comvive-...php` a `htdocs/scripts/cron/<nom-nou>.php`. Mantenir la seva freqüència i configuració actual.
 3. No crear una segona tasca amb el nom nou si l'antiga ja està activa. Comprovar que queda **una única tasca per funció**. La idempotència ajuda a evitar duplicats, però no justifica executar dos crons per la mateixa cua.
-4. Revisar el mateix JSON privat de sempre; la ruta i el nom dels informes no canvien. Si un cron consta desactivat pels seus flags, el nom nou **no l'activa**.
+4. Consultar el **JSON nou amb el mateix nom base que el cron** a `htdocs/private/logs/`. El JSON històric no es renomena ni se sobreescriu en canviar a la ruta llegible. Si un cron consta desactivat pels seus flags, el nom nou **no l'activa**.
 
 **Si es vol tornar al funcionament antic**, tornar a seleccionar la ruta original `htdocs/scripts/comvive-*.php` en la mateixa tasca, sense reactivar-la en paral·lel. Les cues i els lliuraments ja confirmats no es reinicien; la idempotència és compartida.
 
