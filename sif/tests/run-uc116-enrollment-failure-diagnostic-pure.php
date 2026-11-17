@@ -45,7 +45,6 @@ $cases = [
     ['UC020b provisional WEB receipt commitment changed.', 409, 'UC020B_WEB_RECEIPT_COMMITMENT_MISMATCH'],
     ['UC020b WEB enrollment type or course changed.', 409, 'UC020B_WEB_ENROLLMENT_CHANGED'],
     ['UC020b SIF snapshot differs from pending WEB price.', 409, 'UC020B_WEB_PRICE_MISMATCH'],
-    ['UC020b payment not present.', 409, 'STATE_CONFLICT'],
 
 ];
 foreach ($cases as [$message, $status, $expected]) {
@@ -55,6 +54,7 @@ foreach ($cases as [$message, $status, $expected]) {
 $verify(Diagnostic::reason(new PDOException('SQLSTATE[42000]: SELECT sensitive data')) === 'DATABASE_FAILURE', 'no SQL leakage');
 $verify(Diagnostic::reason(new JsonException('private JSON values')) === 'JSON_CONFIGURATION_OR_PAYLOAD_INVALID', 'no JSON leakage');
 $verify(Diagnostic::reason(SifException::unauthorized('Unrecognized auth header')) === 'AUTHENTICATION_REJECTED', 'unlisted auth');
+$verify(Diagnostic::reason(SifException::conflict('UC020b unknown sensitive conflict')) === 'STATE_CONFLICT', 'unlisted conflict does not leak details');
 $verify(Diagnostic::reason(new RuntimeException('private-secret=abc user DNI')) === 'UNCLASSIFIED_FAILURE', 'no arbitrary log');
 $verify(Diagnostic::reason(new Error('private file paths')) === 'PHP_RUNTIME_FAILURE', 'no runtime details');
 $reference=Diagnostic::reference();
