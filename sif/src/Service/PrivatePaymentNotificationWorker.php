@@ -260,11 +260,18 @@ final class PrivatePaymentNotificationWorker
         }
         if ($prepared['ready'] !== true) {
             $holdReason = (string) ($prepared['reason'] ?? '');
-            // AEAT/PDF holds never claim SMTP. Schedule a fresh read instead
-            // of repeatedly selecting the first 20 blocked PACK receipts.
-            if ($sendReal && in_array(
-                $holdReason, ['WAIT_DOCUMENT', 'WAIT_AEAT', 'REVIEW_AEAT'], true
-            )) {
+            // AEAT holds are owned by PACK fiscal mail; preserve the existing
+            // behavior of other templates. Never claim SMTP on a hold.
+            $packFiscalMail = in_array((string) $row['TEMPLATE_CODE'], [
+                'PACK_PAYMENT_CONFIRMED',
+                'PACK_RECEIPT_CONFIRMED',
+                'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
+            ], true);
+            $postponable = $holdReason === 'WAIT_DOCUMENT'
+                || ($packFiscalMail && in_array(
+                    $holdReason, ['WAIT_AEAT', 'REVIEW_AEAT'], true
+                ));
+            if ($sendReal && $postponable) {
                 $postpone = $sif->prepare(
                     "UPDATE notification_outbox
                      SET NEXT_ATTEMPT_AT = ?
