@@ -61,3 +61,19 @@ Les fonts WEB i les còpies privades modificades són paritàries a la branca.
 El codi JS s'ha validat sintàcticament. Sense executar PHP CLI, tests offline,
 MySQL8 i proves HTTP/Redsys TEST, i sense construir i validar el paquet FTP
 canònic complet, aquest canvi continua NO-GO de desplegament i fusió.
+
+## Revisió estàtica feta el 17/11/2026
+- 35 comprovacions de contracte de font: 35/35 superades.
+- Sintaxi JavaScript dels 4 scripts modificats: correcte (validació de parsing).
+- 18/18 fitxers WEB modificats amb còpia privada PAY: Git blob SHA idèntic.
+- El manifest privat conté els SHA-256 actualitzats per aquests 18 fitxers;
+  cal un build canònic per validar els ~953 recursos del release complet.
+- Protecció GRUP reforçada expressament: no es pot concedir el salt del codi
+  per la sessió fresca; només CURS i PACK.
+- El contracte offline PHP per a HMAC i alteracions està afegit però NO executat.
+- El codi és OFF per defecte i no s'ha provat contra PHP/DB/HTTP/SMTP/Redsys reals.
+- La branca avança independentment de main, que incorpora nous commits.
+  Conciliar especialment el release-manifest quan s'obri una futura PR;
+  no fer merge automàtic.
+
+Estat: **NO-GO** de desplegament, integració o activació fins a validació real.
