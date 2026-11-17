@@ -749,7 +749,7 @@ function uc007RenderFacturaSif(res) {
 		html += '<dt>AEAT</dt><dd><span class="label label-warning">Divergència a revisar</span></dd>';
 	html += uc007Dl('E_FACT', invoice.e_fact);
 	html += uc007Dl('Receptor', billing.name);
-	html += uc007Dl('NIF/CIF', billing.nif);
+	html += uc007Dl('NIF', billing.nif);
 	html += uc007Dl('Email', billing.email);
 	html += uc007Dl('Total', totals.total);
 	html += '</dl>';

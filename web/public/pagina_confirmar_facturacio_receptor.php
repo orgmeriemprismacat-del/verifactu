@@ -609,7 +609,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
           <div class="billing-fields" id="recipient-billing-fields">
 <?php foreach ([
     'name'=>'Nom i cognoms o raó social',
-    'nif'=>'NIF/CIF o document fiscal',
+    'nif'=>'NIF',
     'email'=>'Correu per a la factura',
     'address'=>'Adreça fiscal',
     'cp'=>'Codi postal',

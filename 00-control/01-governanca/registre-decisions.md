@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UI-NIF-ETIQUETES-FISCALS-2026-11-17-01 — Etiqueta única «NIF» als formularis fiscals
+
+**ACORDADA expressament per la responsable:** unificar a «NIF» les etiquetes fiscals visibles «DNI/NIF» i «NIF/CIF» dels formularis de CURS, PACK, GRUP, receptor, REGAL i intranet, sense tocar identificadors interns, validacions ni el tractament dels documents estrangers. [Decisió i traçabilitat](DEC-UI-NIF-ETIQUETES-FISCALS-2026-11-17-01.md). **Codi proposat en aquesta PR; QA HTTP, tests natius i desplegament pendents.**
+
+---
+
 ## 2026-11-17 · DEC-AEAT-LOT20-2026-11-17-01 — un SOAP amb 20 registres fiscals, amb cadència AEAT
 
 **ACORDADA expressament:** «mentre en facis 20 cada minut ... que no siguin menys» → definir capacitat nominal de 20 registres per petició i per cron, sempre que n'hi hagi almenys 20 elegibles, el control de flux ho permeti i no hi hagi dependències bloquejades. No fabricar registres, ajornar els paquets inferiors a 20 ni superar l'espera AEAT. Candidat DEV/TEST independent, OFF i separat del worker fiscal existent; parser de resposta per factura, evidències per intent, FIFO i transacció de resultat conjunta. **No desplegat ni integrat; validació MySQL8/AEAT TEST pendent.** [Decisió completa](DEC-AEAT-LOT20-2026-11-17-01.md) · [Guia de prova](../../documentacio/07-operacio-i-desplegaments/AEAT-LOT20-DEV-2026-11-17.md).

@@ -31,7 +31,7 @@
         var submitButton = editForm.querySelector('.billing-actions button[type="submit"]');
         var namedFields = {
             'bill-name': ['el nom o la raó social', 2],
-            'bill-nif': ['el NIF o document fiscal', 1],
+            'bill-nif': ['el NIF', 1],
             'bill-email': ['el correu de facturació', 3],
             'bill-address': ["l'adreça fiscal", 3],
             'bill-cp': ['el codi postal', 2],
