@@ -66,6 +66,15 @@ final class OfflineDatabase extends \PDO {
         if ((str_starts_with($query, 'SELECT UUID_NOTIFICATION FROM notification_outbox ')
             && str_contains($query, "STATUS = 'PENDING'")) || str_starts_with($query,
                 "SELECT UUID_NOTIFICATION FROM notification_outbox WHERE STATUS='PENDING' ")) {
+            // Support USOC cron's one-due-row selector without a real DB.
+            if (str_contains($query, 'USOC_VALIDATION_')) {
+                foreach ($this->state['outbox'] as $row) {
+                    if ($row['STATUS'] === 'PENDING'
+                        && str_starts_with($row['TEMPLATE_CODE'], 'USOC_VALIDATION_')) {
+                        return new OfflineStatement($row['UUID_NOTIFICATION']);
+                    }
+                }
+            }
             return new OfflineStatement(false);
         }
         throw new \RuntimeException('Fixture rejects every nonqueue query and write');
@@ -111,6 +120,22 @@ PHP);
     foreach([
         'DiscountSecretaryLegacySmtpProfile'=><<<'PHP'
 final class DiscountSecretaryLegacySmtpProfile { public function resolve(\PDO $web,string $env):array{return ['from_email'=>'secretary@example.test'];} }
+PHP,
+        'UsocSecretaryNoticeDeliverySource'=><<<'PHP'
+final class UsocSecretaryNoticeDeliverySource {
+ public function load(\PDO $sif,\PDO $web,string $uuid):array{
+   $row=$sif->state['outbox'][$uuid];
+   return ['payload'=>['id'=>$uuid],'notice'=>['RECIPIENT_HASH'=>$row['RECIPIENT_HASH']]];
+ }
+}
+PHP,
+        'UsocSecretaryNoticeMail'=><<<'PHP'
+final class UsocSecretaryNoticeMail {
+ public function compose(\PDO $web,array $validated,array $smtp):array{
+   return ['to'=>'qa@example.test','subject'=>'synthetic USOC','text'=>'synthetic',
+       'html'=>'synthetic','attachments'=>[]];
+ }
+}
 PHP,
         'DiscountEvidenceNoticeDeliverySource'=><<<'PHP'
 final class DiscountEvidenceNoticeDeliverySource {
@@ -242,6 +267,35 @@ PHP,
     $state=static fn()=>json_decode(file_get_contents($sandbox.'/queue-state.json'),true);
     $smtpCalls=static fn()=>is_file($sandbox.'/virtual-smtp.jsonl')?count(file($sandbox.'/virtual-smtp.jsonl')):0;
     $deliveryFlags=['SIF_NOTIFICATION_SMTP_ENABLED'=>'1','WEB_DEV_SMTP_MODE'=>'redirect','WEB_DEV_SMTP_TEST_RECIPIENT'=>'qa@example.test'];
+    // USOC decisions for student and secretary must both be sent by one cron.
+    // They remain two distinct outbox IDs and provider idempotency keys.
+    $usocState=['outbox'=>[],'attempts'=>[]];
+    foreach([
+        [$first,'USOC_VALIDATION_APPROVED_ALUMNE','ALUMNE'],
+        [$second,'USOC_VALIDATION_APPROVED_SECRETARIA','SECRETARIA'],
+    ] as [$uuid,$template,$recipient]){
+        $usocState['outbox'][$uuid]=[
+            'UUID_NOTIFICATION'=>$uuid,'IDEMPOTENCY_KEY'=>'UC019|DECISION|'.$uuid,
+            'RECIPIENT_TYPE'=>$recipient,'RECIPIENT_HASH'=>hash('sha256','qa@example.test'),
+            'TEMPLATE_CODE'=>$template,'TEMPLATE_VERSION'=>'v1',
+            'CORRELATION_ID'=>'USOC|fixture','PAYLOAD_JSON'=>'{}',
+            'UUID_PAYMENT'=>null,'UUID_FACTURA'=>null,
+            'STATUS'=>'PENDING','NEXT_ATTEMPT_AT'=>null,
+        ];
+    }
+    file_put_contents($sandbox.'/queue-state.json',json_encode($usocState));
+    @unlink($sandbox.'/virtual-smtp.jsonl');
+    $result=$run('comvive-usoc-secretary-notifications.php',$deliveryFlags);
+    $current=$state();$report=$result['reports']['usoc-secretary-mail-last.json']??[];
+    $assert($result['exit']===0&&$smtpCalls()===2&&count($current['attempts'])===2
+        &&($current['outbox'][$first]['STATUS']??null)==='SENT'
+        &&($current['outbox'][$second]['STATUS']??null)==='SENT'
+        &&($report['worker_result']['processed']??null)===2,
+        'one USOC Comvive cron sends student and secretary with separate claims');
+    $run('comvive-usoc-secretary-notifications.php',$deliveryFlags);
+    $assert($smtpCalls()===2&&count($state()['attempts'])===2,
+        'USOC replay never sends twice after both acknowledgements');
+
     $queue([[$first,'stale','PENDING'],[$second,'','PENDING']]);
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--dry-run']);
     $assert($result['exit']===0&&$result['out']['status']==='READY'&&$smtpCalls()===0&&$state()['attempts']===[],
