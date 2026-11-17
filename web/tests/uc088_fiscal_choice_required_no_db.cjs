@@ -37,8 +37,19 @@ for (const required of [
   'RecipientScopedBillingConfirmation::confirm',
   "PrismaPayUrls::url('/pagamentReceptor/')",
   'pay-recipient-fiscal-choice.js',
-  'data-billing-proposal'
+  'data-billing-proposal',
+  'name="recipient_edit" value="1"',
+  'Tornar a les dades fiscals',
+  'RecipientScopedBillingConfirmation::editConfirmed'
 ]) check(billing.includes(required), 'Mandatory fiscal screen marker: ' + required);
+check(!billing.includes('La confirmació de les dades fiscals encara no ha efectuat cap cobrament.'),
+  'Redundant green review notice is removed');
+check(billing.includes('billing-actions billing-actions--split'),
+  'Final review offers accessible edit and continue actions');
+check(session.includes('public static function editConfirmed('),
+  'Unlaunched review has an authenticated edit path');
+check(session.includes("if (!empty($confirmed['attempted']))"),
+  'Editing remains forbidden after the bank launch');
 check(session.includes("if ($csrf === null && empty($confirmed['attempted']))"),
   'Unlaunched review cannot skip the mandatory fiscal screen');
 check(session.includes('RECIPIENT_FISCAL_CHOICE_REQUIRED'),
