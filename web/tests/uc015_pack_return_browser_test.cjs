@@ -23,8 +23,10 @@ async function run({search='?view='+ 'a'.repeat(32), result={ok:true,payment:{st
 }
 (async()=>{
   let x=await run();
-  assert.equal(x.nodes['pay-pack-return-status'].children[0].textContent,'Cobrament del rebut PACK confirmat');checks++;
-  assert.match(x.nodes['pay-pack-return-status'].children[1].textContent,/no significa que tot el pack/);checks++;
+  assert.equal(x.nodes['pay-pack-return-status'].children[0].textContent,'El pagament s’ha registrat correctament');checks++;
+  assert.equal(x.nodes['pay-pack-return-status'].children[1].textContent,'Hem rebut correctament el teu pagament.');checks++;
+  assert.equal(x.nodes['pay-pack-return-status'].children[2].textContent,'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.');checks++;
+  assert.equal(x.nodes['pay-pack-return-status'].children.length,3,'Only CONFIRMED receives an email notice');checks++;
   assert.equal(x.calls.length,1);checks++;
   assert.equal(x.calls[0].options.method,'GET');checks++;
   assert.equal(x.calls[0].options.credentials,'same-origin');checks++;
@@ -36,8 +38,10 @@ async function run({search='?view='+ 'a'.repeat(32), result={ok:true,payment:{st
   assert.match(x.nodes['pay-pack-return-status'].children[0].textContent,/No es pot consultar/);checks++;
   x=await run({search:'?view='+ 'a'.repeat(32), result:{ok:true,payment:{status:'REVIEW',document_status:'NOT_CHECKED'}}});
   assert.match(x.nodes['pay-pack-return-status'].children[0].textContent,/revisió/);checks++;
+  assert.equal(x.nodes['pay-pack-return-status'].children.length,2,'No email notice for REVIEW');checks++;
   x=await run({result:{ok:true,payment:{status:'PENDING',document_status:'NOT_CHECKED'}}});
   assert.match(x.nodes['pay-pack-return-status'].children[0].textContent,/pendent/);checks++;
+  assert.equal(x.nodes['pay-pack-return-status'].children.length,2,'No email notice while PENDING');checks++;
   x=await run({http:503});
   assert.match(x.nodes['pay-pack-return-status'].children[0].textContent,/No podem comprovar/);checks++;
   x=await run({result:{ok:true,payment:{status:'CONFIRMED',document_status:'READY'}}});

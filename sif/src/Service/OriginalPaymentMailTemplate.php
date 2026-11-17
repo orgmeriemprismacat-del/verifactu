@@ -478,12 +478,13 @@ final class OriginalPaymentMailTemplate
                     throw new \InvalidArgumentException('Untrusted continuation payment URL');
                 }
                 $campusHtml = '<p>Si tens imports pendents, pots continuar el '
-                    . 'pagament des de PrisMa:</p><p>'
+                    . 'pagament des de PrisMa:</p><p style="text-align:center;">'
                     . '<a href="' . self::esc($continueUrl)
                     . '" title="Pagament del curs ' . self::esc($course) . '"'
-                    . ' style="display:inline-block;background:#167449;color:#fff;'
-                    . 'text-decoration:none;padding:12px 20px;border-radius:6px;'
-                    . 'font-weight:bold;">Continuar el pagament amb targeta</a></p>'
+                    . ' style="display:inline-block;background-color:#285691;color:#ffffff;'
+                    . 'text-decoration:none;font-size:15px;font-weight:bold;'
+                    . 'padding:13px 50px;border:0;border-radius:6px;text-align:center;">'
+                    . 'Continuar el pagament amb targeta</a></p>'
                     . $campusHtml;
                 $campusText = 'Et recordem l’enllaç per fer els '
                     . 'pagaments posteriors: ' . $continueUrl

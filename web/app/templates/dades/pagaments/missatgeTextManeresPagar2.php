@@ -4,25 +4,25 @@
 $missatge = <<<'HTML'
 <table role='presentation' cellpadding='0' cellspacing='0' border='0' width='100%' style='width:100%;max-width:640px;border:1px solid #e0e6ec;border-radius:10px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#293747'>
   <tr>
-    <td style='padding:22px 22px 18px'>
+    <td align='center' style='padding:22px 22px 18px;text-align:center'>
       <p style='margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b'>Opció 1. Pagament amb targeta</p>
       <p style='margin:0 0 16px;font-size:14px;line-height:1.6'>Pots pagar de manera còmoda i segura a través de la pàgina de pagaments de PrisMa.</p>
-      <a href='[URL_PAGAMENT]' title='Pagament del [TYPE] [TITOL]' style='display:inline-block;background-color:#167449;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 22px;border-radius:6px'>Pagar amb targeta</a>
+      <a href='[URL_PAGAMENT]' title='Pagament del [TYPE] [TITOL]' style='display:inline-block;background-color:#285691;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 50px;border-radius:6px;text-align:center'>Pagar amb targeta</a>
       <!-- PAYMENT_URL_TEXT_FALLBACK -->
       <p style='margin:12px 0 0;font-size:12px;line-height:1.5;color:#667585'>Per autoritzar el pagament, és possible que el teu banc et demani una verificació addicional.</p>
     </td>
   </tr>
   <tr>
-    <td style='padding:22px;border-top:1px solid #e0e6ec'>
+    <td align='center' style='padding:22px;border-top:1px solid #e0e6ec;text-align:center'>
       <p style='margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b'>Opció 2. Transferència o ingrés bancari</p>
       <p style='margin:0 0 16px;font-size:14px;line-height:1.6'>Indica clarament el concepte <strong>«[CODI]+ el número del teu NIF/NIE/Passaport»</strong> i fes el pagament en qualsevol dels comptes següents:</p>
-      <table role='presentation' cellpadding='0' cellspacing='0' border='0' width='100%' style='background:#f3f6f8;border-radius:6px'>
-        <tr><td style='padding:14px 16px;border-bottom:1px solid #dfe6ea;font-size:13px;line-height:1.6'>
+      <table role='presentation' cellpadding='0' cellspacing='0' border='0' width='100%' style='background:#eff6fb;border-radius:6px'>
+        <tr><td align='center' style='padding:14px 16px;border-bottom:1px solid #d0e4ef;line-height:1.6;text-align:center'>
           <strong>CaixaBank (La Caixa)</strong><br>
           <strong>ES30 2100 4279 21 2200080678</strong><br>
           Beneficiari: ASSOC. PEL DESENVOLUPAMENT INFANTIL FAMILIAR PRISMA
         </td></tr>
-        <tr><td style='padding:14px 16px;font-size:13px;line-height:1.6'>
+        <tr><td align='center' style='padding:14px 16px;line-height:1.6;text-align:center'>
           <strong>BBVA</strong><br>
           <strong>ES04 0182 5117 00 0201534816</strong><br>
           Beneficiari: ASSOCIACIO PER AL DESENVOLOPAMENT INFANTIL I FAMILIAR PRISMA
@@ -32,5 +32,5 @@ $missatge = <<<'HTML'
     </td>
   </tr>
 </table>
-<p style='font-size:13px;line-height:1.6'>Un cop hagis realitzat el pagament, conserva el justificant bancari fins que rebis un correu electrònic que confirmi que hem rebut correctament el pagament.</p>
+<p style='line-height:1.6'>Un cop hagis realitzat el pagament, conserva el justificant bancari fins que rebis un correu electrònic que confirmi que hem rebut correctament el pagament.</p>
 HTML;
