@@ -486,6 +486,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         <input type="hidden" name="checkout_token" value="<?= $escape($token) ?>">
         <input type="hidden" name="recipient_billing_nonce" value="<?= $escape($nonce) ?>">
 <?php if (!$resumingBankAttempt): ?>
+        <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">
 <?php endif; ?>
         <div class="billing-actions billing-actions--split">
