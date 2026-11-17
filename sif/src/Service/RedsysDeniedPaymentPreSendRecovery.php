@@ -198,8 +198,24 @@ final class RedsysDeniedPaymentPreSendRecovery
         if (str_contains($message, 'PAY gp2 access codec missing')) {
             return 'PAY_PRIVATE_ACCESS_CODEC_MISSING';
         }
+        if (str_contains($message, 'WEB payment key missing or ambiguous')) {
+            return 'WEB_PAYMENT_KEY_MISSING_OR_MULTIPLE';
+        }
         if (str_contains($message, 'WEB payment key')) {
             return 'WEB_PAYMENT_KEY_UNAVAILABLE';
+        }
+        if (str_contains($message, 'requires verified web_dev')) {
+            return 'WEB_RUNTIME_DATABASE_MISMATCH';
+        }
+        if (str_contains($message, 'WEB payer enrollment unavailable')) {
+            return 'WEB_ENROLLMENT_LOOKUP_FAILED';
+        }
+        if (str_contains($message, 'Original course email cutoff not configured')) {
+            return 'DENIED_MAIL_CUTOFF_INVALID';
+        }
+        if (str_contains($message, 'Notification changed after claim')
+            || str_contains($message, 'Claimed notification changed before SMTP')) {
+            return 'POSTCLAIM_CONTENT_MISMATCH';
         }
         if (str_contains($message, 'payment source-block lookup unavailable')) {
             return 'SOURCE_GUARD_UNAVAILABLE';
