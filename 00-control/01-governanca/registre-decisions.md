@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01 — múltiples avisos SMTP per execució sense duplicar enviaments
+
+**ACORDADA expressament:** enviar en una mateixa execució els correus pendents d'un expedient (alumne/Secretaria i altres notificacions), sense esperar un minut entre registres i sense reintents automàtics de SMTP ambigu. Límits: 20 avisos per worker i 45 s abans d'iniciar un altre enviament; PDF fins a 10. Es conserva `PENDING → SENDING → SENT`, bloqueig transaccional, revalidació postclaim, claus d'idempotència i revisió de `SENDING/FAILED`. AEAT continua serial amb espera mínima de 60 s i Redsys conserva 10. **Candidat en branca; proves reals, fusió i desplegament pendents.** [Decisió](DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.md).
+
+---
+
 ## 2026-11-17 · DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01 — Estat d'avisos concís i enllaç de pagament al resultat
 
 **ACORDADA expressament per la responsable:** retirar les dues línies «Alumne/Secretaria: Avís registrat; enviament no consultat» que no es refresquen i traslladar el vincle «Obrir enllaç de pagament» de sota el botó a «Resultats i incidències» de la inscripció, només després d'obtenir-lo i validar-lo. Continua el resum de validació i d'incidències; no canvia el worker de correus, el circuit de pagament ni l'ACL. **SUPERA PARCIALMENT** el detall per destinatari de DEC-INTRA-DESCOMPTES-JUSTIFICANTS-RESOLTS-FEEDBACK-2026-11-16-01. [Decisió i límits](DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01.md). **IMPLEMENTAT A `main` via PR #1902 (squash `099d9272fdc392c053bb28a85ff43b55fa088ed9`); proves DOM/E2E i desplegament pendents.**
