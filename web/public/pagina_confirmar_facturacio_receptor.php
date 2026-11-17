@@ -213,10 +213,14 @@ if (!$terminalError && !$confirmed && !$noBalance && !($confirmationAttempt ?? f
         $billing = $billingProposals[0]['billing'];
     }
 }
-// A single SIF proposal means identical fiscal inscription data was deduplicated.
-// For distinct proposals, the buyer must use the explicit fiscal-choice editor.
-$packFiscalSummaryAvailable = $sourceType === 'PACK' && count($billingProposals) === 1;
-$packCollapsedByDefault = $packFiscalSummaryAvailable && !$terminalError
+// PACK: one deduplicated SIF proposal means matching inscription fiscal data.
+// GRUP: the sole authorized proposal is the responsible from respGrups;
+// participant documents must never prefill the fiscal recipient.
+// In both cases the buyer must still explicitly review and confirm the data.
+$recipientFiscalSummaryAvailable = count($billingProposals) === 1
+    && ($sourceType === 'PACK'
+        || ($sourceType === 'GRUP' && ($billingProposals[0]['choice'] ?? null) === 'responsible'));
+$recipientCollapsedByDefault = $recipientFiscalSummaryAvailable && !$terminalError
     && !$confirmed && !$noBalance && $errorMessage === null
     && !($confirmationAttempt ?? false) && !($editAttempt ?? false);
 $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -401,7 +405,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     }
   </style>
   <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116"></script>
-  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-pack-summary-20261117"></script>
+  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-responsable-grup-20261117"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta a la confirmació de facturació</a>
@@ -447,7 +451,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <?php endif; ?>
       </div>
       <div>
-        <span class="billing-summary-label"><?= $sourceType === 'PACK' || $confirmed ? 'Import a pagar ara' : 'Saldo pendent de la compra' ?></span>
+        <span class="billing-summary-label">Import a pagar ara</span>
         <div class="billing-price"><span id="recipient-header-amount"><?= $escape($confirmed || $sourceType === 'PACK' ? $amount : $scope['pending_before']) ?></span> €</div>
       </div>
     </div>
@@ -526,12 +530,12 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         </div>
       </form>
 <?php else: ?>
-      <form id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-pack-summary="<?= $packCollapsedByDefault ? '1' : '0' ?>">
+      <form id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-recipient-summary="<?= $recipientCollapsedByDefault ? '1' : '0' ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">
         <input type="hidden" name="recipient_confirm" value="1">
-<?php if ($packFiscalSummaryAvailable): ?>
+<?php if ($recipientFiscalSummaryAvailable): ?>
         <section id="recipient-billing-initial-summary" class="billing-initial-summary" hidden aria-labelledby="recipient-billing-summary-heading">
           <div class="billing-initial-summary-header">
             <h2 id="recipient-billing-summary-heading">Dades de facturació</h2>
@@ -541,7 +545,11 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
               Modificar dades fiscals
             </button>
           </div>
+<?php if ($sourceType === 'GRUP'): ?>
+          <p class="billing-fiscal-recipient-note">Aquestes són les dades del responsable del grup indicades a la inscripció. Comprova que són les dades fiscals correctes abans de continuar. Pots modificar-les si el destinatari real de la factura és un altre.</p>
+<?php else: ?>
           <p class="billing-fiscal-recipient-note">La factura pot anar a nom de l'alumne o d'una altra persona o entitat, segons qui sigui el destinatari real del servei. No cal que coincideixi amb el titular de la targeta.</p>
+<?php endif; ?>
           <dl class="billing-review-grid">
             <div><dt>Nom o raó social</dt><dd><?= $escape($billing['name'] ?? '') ?></dd></div>
             <div><dt>NIF o document fiscal</dt><dd><?= $escape($billing['nif'] ?? '') ?></dd></div>
@@ -649,12 +657,12 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
           </div>
         </section>
         <p class="billing-help billing-edit-message" id="recipient-billing-edit-message" role="status" hidden></p>
-        <div class="billing-actions<?= $sourceType === 'PACK' ? ' billing-actions--split' : '' ?>">
-<?php if ($sourceType === 'PACK' && $errorMessage === null): ?>
+        <div class="billing-actions billing-actions--split">
+<?php if ($errorMessage === null): ?>
           <button type="button" id="billing-back-to-previous" class="billing-back-link" hidden aria-label="Tornar a la pàgina anterior">← Tornar a la pàgina anterior</button>
 <?php endif; ?>
           <button class="boto-blau billing-icon-button billing-continue-button" type="submit">
-            <?= $sourceType === 'PACK' ? 'Continuar amb el pagament' : 'Confirmar dades i revisar el rebut' ?>
+            Continuar amb el pagament
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
           </button>
         </div>

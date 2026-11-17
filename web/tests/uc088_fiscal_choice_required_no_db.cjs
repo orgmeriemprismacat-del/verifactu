@@ -43,15 +43,25 @@ for (const required of [
   'RecipientScopedBillingConfirmation::editConfirmed'
 ]) check(billing.includes(required), 'Mandatory fiscal screen marker: ' + required);
 for (const marker of [
-  'data-pack-summary=', 'recipient-billing-initial-summary', 'recipient-billing-edit-toggle',
+  'data-recipient-summary=', 'recipient-billing-initial-summary', 'recipient-billing-edit-toggle',
   'recipient-billing-editable-fields', 'billing-pack-courses', 'purchase_title',
   'recipient-header-amount'
 ]) check(billing.includes(marker), 'PACK course-style fiscal summary: ' + marker);
-check(billing.includes('count($billingProposals) === 1'),
-  'PACK only collapses matching SIF inscription fiscal proposals');
+check(billing.includes('count($billingProposals) === 1')
+    && billing.includes("($billingProposals[0]['choice'] ?? null) === 'responsible'"),
+  'PACK uses deduplicated inscription proposals and GRUP uses its single responsible proposal');
+check(billing.includes('Aquestes són les dades del responsable del grup'),
+  'GROUP initial fiscal summary identifies its responsible, not participants');
+check(billing.includes('data-recipient-summary=')
+    && billing.includes('recipientFiscalSummaryAvailable'),
+  'PACK and GRUP share the same course-style default fiscal summary');
+check(!billing.includes('data-pack-summary='),
+  'Obsolete PACK-only presentation switch is retired');
 check(billing.includes('!($editAttempt ?? false)'),
   'Back from final review leaves editable fields open');
 const fiscalScript = read('web/public/js1619773569/pay-recipient-fiscal-choice.js');
+check(fiscalScript.includes("form.getAttribute('data-recipient-summary') === '1'"),
+  'Client fiscal summary works for either authorized source');
 check(fiscalScript.includes('form.noValidate = true')
     && fiscalScript.includes("form.addEventListener('submit'")
     && fiscalScript.includes('showEditor(false)'),
