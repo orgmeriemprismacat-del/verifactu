@@ -35,7 +35,7 @@
         currency: 'Moneda', mode: 'Mode', invoice_type: 'Tipus fiscal', original_total: 'Total original',
         target_total: 'Total resultant', difference: 'Efecte fiscal net sobre l’original', base: 'Base', tax_rate: 'Tipus impositiu', tax_amount: 'Quota',
         concept: 'Concepte proposat', quantity: 'Quantitat', unit_price: 'Preu unitari', discount_amount: 'Descompte',
-        billing_name: 'Receptor proposat', billing_nif: 'NIF/CIF proposat', billing_address: 'Adreça fiscal proposada',
+        billing_name: 'Receptor proposat', billing_nif: 'NIF proposat', billing_address: 'Adreça fiscal proposada',
         billing_cp: 'Codi postal proposat', billing_city: 'Població proposada', billing_province: 'Província proposada', billing_country: 'País proposat'};
 
     function mount(doc, options) {
@@ -122,7 +122,7 @@
         }
         function billing(parent) {
             var fields = {};
-            [['name', 'Nom fiscal', 120], ['nif', 'NIF/CIF', 9], ['address', 'Adreça', 180], ['cp', 'Codi postal', 10],
+            [['name', 'Nom fiscal', 120], ['nif', 'NIF', 9], ['address', 'Adreça', 180], ['cp', 'Codi postal', 10],
                 ['city', 'Població', 120], ['province', 'Província', 120], ['country', 'País (codi de dues lletres)', 2], ['email', 'Correu del receptor', 180]]
                 .forEach(function (spec) { fields[spec[0]] = field(parent, 'uc074-billing-' + spec[0], spec[1], 'text', spec[2]); });
             return fields;

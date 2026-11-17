@@ -157,7 +157,7 @@
 
         var fields = $('<div>').addClass('row g-2');
         fields.append(input('Raó social', 'uc013-billing-name', 'text', true));
-        fields.append(input('NIF/CIF', 'uc013-billing-nif', 'text', true));
+        fields.append(input('NIF', 'uc013-billing-nif', 'text', true));
         fields.append(input('Adreça', 'uc013-billing-address', 'text', true));
         fields.append(input('Codi postal', 'uc013-billing-postal-code', 'text', true));
         fields.append(input('Població', 'uc013-billing-city', 'text', true));
