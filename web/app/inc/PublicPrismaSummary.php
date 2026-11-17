@@ -232,8 +232,8 @@ final class PublicPrismaSummary
         }
         $stmt = $db->prepare(
             "SELECT i.ID, i.TITOL, COALESCE(i.SHORT_DESC,''), i.ID_VIDEO, a.URL," .
-            " COALESCE(NULLIF(imgLarge.URL,''), imgProfile.URL, '')," .
-            " COALESCE(NULLIF(imgLarge.ALT,''), imgProfile.ALT, '') " .
+            " COALESCE(imgLarge.URL,''), COALESCE(imgLarge.ALT,'')," .
+            " COALESCE(imgProfile.URL,''), COALESCE(imgProfile.ALT,'') " .
             "FROM informacio i INNER JOIN amigable a ON a.ID=i.ID_AMIGABLE " .
             "LEFT JOIN imatges imgLarge ON imgLarge.ID=i.ID_IMG_LARGE " .
             "LEFT JOIN imatges imgProfile ON imgProfile.ID=i.ID_IMG_PERFIL " .
@@ -251,15 +251,23 @@ final class PublicPrismaSummary
             $stmt->execute();
             $stmt->store_result();
             if ($stmt->num_rows !== 1) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
-            $stmt->bind_result($infoId, $title, $desc, $videoId, $url, $image, $alt);
+            $stmt->bind_result($infoId, $title, $desc, $videoId, $url,
+                $largeImage, $largeAlt, $profileImage, $profileAlt);
             if (!$stmt->fetch()) throw new RuntimeException('WEB_SUMMARY_NOT_FOUND', 404);
         } finally {
             $stmt->close();
         }
         $url = self::localLink((string) $url, 'course');
         if ($url === null) throw new RuntimeException('WEB_SUMMARY_LINK_UNAVAILABLE', 404);
+        // The original summary uses the LARGE course cover, not the small
+        // profile thumbnail. Only fall back when the large cover does not
+        // exist on this WEB host (partial FTP uploads are common in DEV).
+        [$image, $alt] = self::courseCover([
+            [(string) $largeImage, (string) $largeAlt],
+            [(string) $profileImage, (string) $profileAlt],
+        ]);
         $model = self::emptyModel('course', (string) $title, (string) $desc, $url,
-            (string) $image, (string) $alt);
+            $image, $alt);
         $model['code'] = $code;
         $model['videoId'] = self::readVideo($db, $videoId);
         if ($model['videoId'] !== '') {
@@ -303,6 +311,26 @@ final class PublicPrismaSummary
         $model['levels'] = self::readLevels($db, (int) $infoId);
         $model['profiles'] = self::readProfiles($db, $code, $current, $previous);
         return $model;
+    }
+
+    /**
+     * A DB URL alone does not prove that a WEB-DEV image was uploaded.
+     * Pick the exact original large cover first; use the profile image only
+     * when the large file is physically absent. Never point to WWW in DEV.
+     *
+     * @param array<array{0:string,1:string}> $candidates
+     * @return array{0:string,1:string}
+     */
+    private static function courseCover(array $candidates): array
+    {
+        foreach ($candidates as [$url, $alt]) {
+            $path = self::localImage($url);
+            if ($path === '') continue;
+            if (is_file(PrismaWebLayout::path(ltrim($path, '/')))) {
+                return [$path, $alt];
+            }
+        }
+        return ['', ''];
     }
 
     /** Packs use the same summary shape, but must have public constituent courses. */
@@ -710,7 +738,7 @@ CSS;
 
         $html = '<div class="veure-tastet prisma-summary-modal modal fade" id="veure_tastet_' .
             $id . '" data-summary-kind="' . $kind . '" data-summary-layout="original" ' .
-            'data-summary-build="20261116-parity" ' .
+            'data-summary-build="20261117-original-dom" ' .
             'tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="summary-heading-' . $id . '">' .
             '<style data-prisma-summary-critical="1">' . self::criticalLayoutCss() . '</style>' .
             '<div class="modal-dialog modal-dialog-centered" role="document">' .
@@ -727,7 +755,7 @@ CSS;
         if ($poster !== '') {
             $html .= '<img class="summary-poster w-100" src="' . self::escape($poster) .
                 '" alt="' . self::escape((string) (($model['alt'] ?? '') ?: 'Imatge del curs')) .
-                '" loading="lazy">';
+                '" loading="eager" decoding="async">';
         }
         if ($youtube !== '') {
             // Match Video::mostrarVideoTastet(): an original YouTube-style
@@ -745,8 +773,8 @@ CSS;
                 '</svg></button>';
         }
 
-        $html .= '</div><div class="d-flex flex-column flex-md-row summary-content">' .
-            '<div class="col-12 col-md-8 summary-primary">' .
+        $html .= '</div><div class="d-flex flex-row summary-content">' .
+            '<div class="col-md-8 summary-primary">' .
             '<div class="modal-titol-curs border-0 font-weight-bold" id="summary-heading-' .
             $id . '">';
         // The original course title uses the classic CDD label, while packs
@@ -755,8 +783,24 @@ CSS;
             $html .= '<div class="nou cdd text-white float-left" title="CDD ' .
                 self::escape((string) $model['cdd']) . '">CDD</div> ';
         }
-        $html .= $title . '</div><div class="modal-descripcio-curta summary-description">' .
-            self::safeDescription((string) ($model['descriptionHtml'] ?? '')) . '</div>';
+        $html .= $title . '</div>';
+        // crearTastet() used a real <p class="modal-descripcio-curta">.
+        // Preserve that element for simple descriptions so the ORIGINAL
+        // estructura.min.css selectors apply. Rich editorial HTML uses a
+        // div instead: nesting paragraphs inside <p> is invalid HTML.
+        $description = trim(self::safeDescription(
+            (string) ($model['descriptionHtml'] ?? '')
+        ));
+        if (preg_match('~^<p>(.*?)</p>$~sD', $description, $parts) === 1) {
+            $html .= '<p class="modal-descripcio-curta summary-description">' .
+                $parts[1] . '</p>';
+        } elseif (str_contains($description, '<')) {
+            $html .= '<div class="modal-descripcio-curta summary-description">' .
+                $description . '</div>';
+        } else {
+            $html .= '<p class="modal-descripcio-curta summary-description">' .
+                $description . '</p>';
+        }
 
         if ($kind === 'pack' && !empty($model['items'])) {
             $html .= '<section class="summary-included-courses"><h3>Cursos inclosos</h3><ul>';
@@ -770,7 +814,7 @@ CSS;
             $html .= '</ul></section>';
         }
 
-        $html .= '</div><div class="col-12 col-md-4 d-flex flex-column border-left my-2 summary-aside">' .
+        $html .= '</div><div class="col-md-4 d-flex flex-column border-left my-2 summary-aside">' .
             '<ul class="summary-facts">';
         $details = [
             ['far fa-clock', 'Durada', (string) ($model['hours'] ?? '')],
