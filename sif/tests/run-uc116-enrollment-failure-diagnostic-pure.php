@@ -36,6 +36,16 @@ $cases = [
     ['UC-116 validation is not pending for this internal subject and operation.', 409, 'UC116_CASE_NOT_PENDING'],
     ['UC-116 evidence binding changed during private storage.', 409, 'UC116_EVIDENCE_BINDING_CHANGED'],
     ['UC-116 evidence status changed during private storage.', 409, 'UC116_EVIDENCE_STATE_CHANGED'],
+    ['UC020b commercial operation must be staged exactly once.', 409, 'UC020B_OPERATION_NOT_UNIQUE'],
+    ['UC020b operation is not a pending unfiscalized enrollment.', 409, 'UC020B_OPERATION_NOT_PENDING'],
+    ['UC020b subject is not a declared beneficiary of this operation.', 409, 'UC020B_BENEFICIARY_ROLE_CONFLICT'],
+    ['UC020b idempotency key was reused for a different case or rule.', 409, 'UC020B_CASE_IDEMPOTENCY_CONFLICT'],
+    ['UC020b duplicate documentary case needs explicit reconciliation.', 409, 'UC020B_DUPLICATE_DOCUMENTARY_CASE'],
+    ['UC020b proof does not belong to the original enrollment.', 409, 'UC020B_WEB_RECEIPT_BINDING_CONFLICT'],
+    ['UC020b provisional WEB receipt commitment changed.', 409, 'UC020B_WEB_RECEIPT_COMMITMENT_MISMATCH'],
+    ['UC020b WEB enrollment type or course changed.', 409, 'UC020B_WEB_ENROLLMENT_CHANGED'],
+    ['UC020b SIF snapshot differs from pending WEB price.', 409, 'UC020B_WEB_PRICE_MISMATCH'],
+
 ];
 foreach ($cases as [$message, $status, $expected]) {
     $error = new RuntimeException($message, $status);
@@ -44,6 +54,7 @@ foreach ($cases as [$message, $status, $expected]) {
 $verify(Diagnostic::reason(new PDOException('SQLSTATE[42000]: SELECT sensitive data')) === 'DATABASE_FAILURE', 'no SQL leakage');
 $verify(Diagnostic::reason(new JsonException('private JSON values')) === 'JSON_CONFIGURATION_OR_PAYLOAD_INVALID', 'no JSON leakage');
 $verify(Diagnostic::reason(SifException::unauthorized('Unrecognized auth header')) === 'AUTHENTICATION_REJECTED', 'unlisted auth');
+$verify(Diagnostic::reason(SifException::conflict('UC020b unknown sensitive conflict')) === 'STATE_CONFLICT', 'unlisted conflict does not leak details');
 $verify(Diagnostic::reason(new RuntimeException('private-secret=abc user DNI')) === 'UNCLASSIFIED_FAILURE', 'no arbitrary log');
 $verify(Diagnostic::reason(new Error('private file paths')) === 'PHP_RUNTIME_FAILURE', 'no runtime details');
 $reference=Diagnostic::reference();
