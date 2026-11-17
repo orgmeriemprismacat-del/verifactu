@@ -618,6 +618,7 @@
     "src/Service/CourseLegacyNoticeComposer.php",
     "src/Service/RedsysDeniedPaymentNoticeComposer.php",
     "src/Service/RedsysDeniedPaymentNoticePlanner.php",
+    "src/Service/RedsysDeniedPaymentPreSendRecovery.php",
     "src/Service/RedsysDeniedPaymentNoticeEvidence.php",
     "src/Service/RedsysDeniedPaymentNoticePolicy.php",
     "src/Service/RedsysDeniedPaymentRetryLink.php",
