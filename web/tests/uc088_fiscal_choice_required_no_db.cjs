@@ -39,7 +39,12 @@ for (const required of [
   'RecipientScopedBillingConfirmation::confirm',
   "PrismaPayUrls::url('/pagamentReceptor/')",
   'pay-recipient-fiscal-choice.js',
-  'class="billing-payment-contract" hidden aria-hidden="true"',
+  'id="recipient-payment-options"',
+  'Necessites fraccionar o separar el pagament?',
+  'role="group" aria-label="Inscripcions per a aquest rebut"',
+  'name="billing_source_choice"',
+  'name="payer_name"',
+  'name="payer_document"',
   'Pots corregir les dades fiscals abans de revisar-les.',
   'name="recipient_edit" value="1"',
   'Tornar a les dades fiscals',
@@ -82,6 +87,13 @@ check(fiscalScript.includes('form.noValidate = true')
 check(fiscalScript.includes("editButton.addEventListener('click'")
     && fiscalScript.includes('form.noValidate = false'),
   'PACK editor always reopens on request');
+check(fiscalScript.includes('if (paymentOptions) paymentOptions.open = true')
+    && fiscalScript.includes("form.addEventListener('invalid'"),
+  'Split/partial options reopen on invalid selection or hidden invalid amount');
+check(billing.includes("$_POST['nif'] ?? $_POST['dni']")
+    && billing.includes("$_POST['dni'] ?? $_POST['nif']")
+    && billing.includes("count($trustedPayerProposals) === 1"),
+  'GROUP nif / PACK dni payer handoffs and unique trusted fallback preserved');
 check(service.includes("'purchase_title' => $purchaseTitle")
     && service.includes("$snapshot['pack']['TITOL']"),
   'The PACK name is derived only from the SIF commercial source');
