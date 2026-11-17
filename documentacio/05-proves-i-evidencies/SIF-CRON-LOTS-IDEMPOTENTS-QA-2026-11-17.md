@@ -1,7 +1,7 @@
 # Revisió prèvia d'execució — PR #1904, workers per lots idempotents (17/11/2026)
 
 **Referència:** [PR #1904](https://github.com/orgmeriemprismacat-del/verifactu/pull/1904), DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.  
-**Estat:** revisió de codi i proves locals sintètiques satisfactòries; **NO GO per desplegament o fusió final** fins validar suites reals de PHP, MySQL8, SMTP DEV i cron Comvive. No s'han tocat dades, bústies, cron reals, factures ni transport AEAT.
+**Estat:** revisió de codi i proves sintètiques amb els motors per lots; **fusió de codi autoritzada per preparar proves DEV**, però **NO GO per activar nous cron ni desplegar-los sense verificar les rutes, MySQL8, SMTP QA, custòdia PDF i Comvive**. No s'han tocat dades, bústies, cron reals, factures ni transport AEAT.
 
 ## Identitat exacta dels fitxers provats
 
@@ -51,5 +51,7 @@ En comprovar l'última PR s'han vist 21 workflows amb conclusió `failure`. Per 
 **Riscos a verificar al hosting:** temps d'execució real (45 s és un límit *abans de començar* l'últim treball, no un timeout de procés), possible superposició de crons, límits del servidor SMTP, connexions WEB/SIF correctes, latència, permisos de custòdia PDF, i comptadors del JSON privat.
 
 ## GO/NO-GO operatiu
+
+La fusió de la PR és una operació del repositori i **no és un GO de desplegament ni de transmissió**. Les tasques antigues continuen apuntant als seus fitxers originals; per provar la ruta de lots cal carregar els vuit fitxers nous i modificar explícitament la ruta d'una tasca, sense duplicar-la.
 
 **NO GO de desplegament** fins fer aquestes verificacions amb còpies de seguretat i correus QA: `php -l` al PHP real Comvive; `php sif/tests/run-discount-notice-cron-offline.php`; `php sif/tests/run-notification-cron-batch-contract-no-db.php`; regressions UC111 i PDF; prova MySQL8 real amb múltiples destins PENDING i `SENDING` prèviament existent; cron Comvive de prova amb 2–3 missatges per descompte i inspecció de `notification_outbox`, `notification_delivery_attempt` i JSON privat. Mai reobrir `SENDING`/FAILED automàticament per fer passar la prova.
