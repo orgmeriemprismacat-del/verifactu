@@ -527,11 +527,36 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
       </form>
 <?php else: ?>
       <p class="billing-section-intro">Selecciona les inscripcions que pagaràs ara i confirma un únic destinatari fiscal. Si necessites facturar a una altra persona o entitat, prepara un pagament separat per a les inscripcions corresponents.</p>
-      <form id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>">
+      <form id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-pack-summary="<?= $packCollapsedByDefault ? '1' : '0' ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">
         <input type="hidden" name="recipient_confirm" value="1">
+<?php if ($packFiscalSummaryAvailable): ?>
+        <section id="recipient-billing-initial-summary" class="billing-initial-summary" hidden aria-labelledby="recipient-billing-summary-heading">
+          <div class="billing-initial-summary-header">
+            <h2 id="recipient-billing-summary-heading">Dades de facturació</h2>
+            <button id="recipient-billing-edit-toggle" class="boto-blau billing-icon-button billing-edit-primary" type="button" hidden
+              aria-controls="recipient-billing-editable-fields" aria-expanded="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>
+              Modificar dades fiscals
+            </button>
+          </div>
+          <p class="billing-fiscal-recipient-note">La factura pot anar a nom de l'alumne o d'una altra persona o entitat, segons qui sigui el destinatari real del servei. No cal que coincideixi amb el titular de la targeta.</p>
+          <dl class="billing-review-grid">
+            <div><dt>Nom o raó social</dt><dd><?= $escape($billing['name'] ?? '') ?></dd></div>
+            <div><dt>NIF o document fiscal</dt><dd><?= $escape($billing['nif'] ?? '') ?></dd></div>
+            <div class="billing-review-wide"><dt>Adreça fiscal</dt><dd><?= $escape($billing['address'] ?? '') ?></dd></div>
+            <div><dt>Codi postal</dt><dd><?= $escape($billing['cp'] ?? '') ?></dd></div>
+            <div><dt>Població</dt><dd><?= $escape($billing['city'] ?? '') ?></dd></div>
+            <div><dt>Província o regió</dt><dd id="recipient-billing-summary-province"><?= trim((string) ($billing['province'] ?? '')) !== '' ? $escape($billing['province']) : 'Pendent de completar' ?></dd></div>
+            <div><dt>País del domicili</dt><dd><?= $escape($billing['country'] ?? '') ?></dd></div>
+            <div><dt>Correu de facturació</dt><dd><?= $escape($billing['email'] ?? '') ?></dd></div>
+            <div><dt>Tipus de document fiscal</dt><dd><?= $escape($billing['id_type'] ?? 'NIF') ?></dd></div>
+          </dl>
+        </section>
+<?php endif; ?>
+        <div id="recipient-billing-editable-fields">
         <section class="billing-review-section" aria-labelledby="billing-select-heading">
           <h2 id="billing-select-heading">Inscripcions d'aquest pagament</h2>
           <div class="billing-choices">
@@ -622,7 +647,12 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
               Quan legalment correspongui, es podrà tramitar una factura rectificativa, però no es pot canviar retroactivament la data de la factura original.</p>
           </div>
         </section>
-        <div class="billing-actions">
+        </div>
+        <p class="billing-help billing-edit-message" id="recipient-billing-edit-message" role="status" hidden></p>
+        <div class="billing-actions<?= $sourceType === 'PACK' ? ' billing-actions--split' : '' ?>">
+<?php if ($sourceType === 'PACK' && $errorMessage === null): ?>
+          <button type="button" id="billing-back-to-previous" class="billing-back-link" hidden aria-label="Tornar a la pàgina anterior">← Tornar a la pàgina anterior</button>
+<?php endif; ?>
           <button class="boto-blau billing-icon-button billing-continue-button" type="submit">
             Confirmar dades i revisar el rebut
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
