@@ -219,8 +219,11 @@ final class Uc020bEnrollmentEvidenceBridge
     ): void {
         if (!$web->inTransaction()) throw SifException::conflict('UC020b WEB read lock lost.');
         $columns = SensitiveDiscountPendingReceiptIntegrity::documentColumnSuffix($web);
+        // FRACCIONAT=1 is part of the immutable WEB quote fingerprint. Re-read
+        // it with the original enrollment; otherwise the verifier defaults to 0
+        // and incorrectly rejects legitimate documentary installments.
         $q = $web->prepare('SELECT ID,DNI,CURS,`ANY`,MES,IDPAG,TIPUS_DESC,VALID_DESC,
-            A_PAGAR,PAGAMENT' . $columns . ' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE');
+            A_PAGAR,PAGAMENT,FRACCIONAT' . $columns . ' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE');
         $q->execute([$id]);
         $rows = $q->fetchAll(\PDO::FETCH_ASSOC);
         $q = $web->prepare('SELECT REQUEST_HASH,ACADEMIC_KEY,ID_INSC,

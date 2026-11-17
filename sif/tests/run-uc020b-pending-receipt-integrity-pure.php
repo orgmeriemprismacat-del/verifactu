@@ -215,5 +215,17 @@ foreach(['prepare_false','execute_false','fetch_hy000','info_empty','close_false
     check($fault==='prepare_false'?$db->statement===null:$db->statement?->closes===1,
         'metadata failure closes any created cursor once');
 }
+// Regression for WEB->PAY UC116: the standalone fingerprint verifier already
+// handles FRACCIONAT=1, but the actual case-registration SELECT must fetch it.
+// Otherwise a real 1 from web_dev becomes a default 0 during re-verification.
+$bridgeSource=file_get_contents(__DIR__.'/../src/Service/Uc020bEnrollmentEvidenceBridge.php');
+check(is_string($bridgeSource)
+    && preg_match('/SELECT ID,DNI,CURS,`ANY`,MES,IDPAG,TIPUS_DESC,VALID_DESC,\\s*A_PAGAR,PAGAMENT,FRACCIONAT\\x27/s',
+        $bridgeSource)===1,
+    'UC116 re-reads FRACCIONAT from committed WEB row before fingerprint check');
+check(is_string($bridgeSource)
+    && str_contains($bridgeSource,'SensitiveDiscountPendingReceiptIntegrity::assertMatches('),
+    'UC116 uses the authoritative existing receipt verifier');
+
 echo "UC020b pending receipt integrity: $passed PASS / $failed FAIL\n";
 exit($failed ? 1 : 0);
