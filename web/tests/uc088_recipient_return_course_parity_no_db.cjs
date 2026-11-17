@@ -24,7 +24,7 @@ for (const file of ['respostaPagamentReceptor.php', 'js1619773569/pay-recipient-
 for (const literal of [
     'prisma-container container separacio-peu', 'prisma-course-return-spinner',
     'mostrarRespostaOkPagamentAutomatic.min.css', 'mostrarRespostaOkPagamentAutomatic.min.js',
-    'pay-recipient-return.js?ver=2', 'recipient-payment-refresh', 'recipient-payment-continue',
+    'pay-recipient-return.js?ver=3', 'recipient-payment-refresh', 'recipient-payment-continue',
     'recipient_previous_view', 'pack_checkout_token', 'group_checkout_token',
     'RecipientScopedReturnContext::resolve', 'RecipientScopedReturnContext::continuation',
     "form-action 'self'", "script-src 'self'", 'fontawesome-free-7.3.1.min.js'
@@ -116,8 +116,10 @@ async function run() {
     await settle();
     check(pending.title.textContent === 'El pagament s’ha registrat correctament', 'confirmed matches CURS heading');
     check(pending.panel.attributes['data-state'] === 'CONFIRMED', 'success state enables same checkmark');
-    check(!pending.documentNote.hidden && pending.documentNote.textContent.includes('PDF'),
-        'confirmation never attests PDF or email delivery');
+    check(!pending.documentNote.hidden && pending.documentNote.textContent === 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.',
+        'confirmed payment offers an approximate email-arrival estimate');
+    check(!pending.documentNote.textContent.includes('PDF') && !pending.documentNote.textContent.includes('no acredita'),
+        'success page never exposes internal SIF/PDF disclaimer');
     check(!pending.continuation.hidden, 'valid checkout offers remaining balance after confirmation');
     check(pending.calls.every(call => call.opts.method === 'GET' && call.opts.credentials === 'same-origin'),
         'all payment reads are same-origin GET');
@@ -131,6 +133,7 @@ async function run() {
     check(review.continuation.hidden === true && review.contact.hidden === false,
         'review blocks new payment and shows secretary');
     check(review.retry.hidden === false, 'review supports manual read-only recheck');
+    check(review.documentNote.hidden === true, 'review never promises an email confirmation');
     const cancelled = mock([{status: 'CANCELLED'}]);
     await settle();
     check(cancelled.continuation.hidden === true, 'cancelled never offers immediate new payment');
