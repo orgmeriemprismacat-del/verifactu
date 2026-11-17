@@ -69,8 +69,8 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		<script async>
 			$.getJSON("/json/packs.jsonld",function(data){$("<script/>",{"type":"application/ld+json",html:JSON.stringify(data)}).appendTo("head");});
 		</script>
-	<?php if (getenv('SIF_ENV') === 'development'
-    && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat'
+	<?php if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+    && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
     && getenv('WEB_CATALOG_READ_ONLY_ENABLED') === '1'): ?>
 <link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=6">
 <script defer src="/js1619773569/prisma-resum.js?ver=6"></script>

@@ -50,7 +50,8 @@ final class DiscountValidationOperationalPreflight
             'writer_privileges_verified' => false, 'case_grants_verified' => false,
             'http_roundtrip_verified' => false, 'validation_performed' => false,
         ];
-        if (($config['env'] ?? null) !== 'development' || $env('SIF_ENV') !== 'development') {
+        if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
+            || ($config['env'] ?? null) !== $env('SIF_ENV')) {
             $report['status'] = 'DEV_ONLY';
             return $report;
         }
@@ -97,7 +98,7 @@ final class DiscountValidationOperationalPreflight
             'WEB' => ConnectionFactory::makeLegacy($config),
             'INTRA' => ConnectionFactory::makeLegacyIntranet($config),
         };
-        foreach (['SIF'=>'sif_dev','WEB'=>'web_dev','INTRA'=>'intra_dev'] as $source=>$expected) {
+        foreach (['SIF'=>(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev'),'WEB'=>(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'),'INTRA'=>(getenv('SIF_ENV') === 'preproduction' ? 'intra_pre' : 'intra_dev')] as $source=>$expected) {
             try {
                 $db = $connect($source);
                 if (!$db instanceof PDO || $db->inTransaction()
@@ -112,7 +113,7 @@ final class DiscountValidationOperationalPreflight
                 $report['databases'][$source] = ['status'=>'TARGET_VERIFIED','tables'=>$schema];
                 $checks[$source.'_schema'] = !in_array(false,array_column($schema,'ready'),true);
                 if ($source === 'WEB') {
-                    $report['smtp_profile'] = (new DiscountSecretaryLegacySmtpProfile())->inspect($db,'development');
+                    $report['smtp_profile'] = (new DiscountSecretaryLegacySmtpProfile())->inspect($db,(string)getenv('SIF_ENV'));
                     $checks['smtp_profile'] = $report['smtp_profile']['ready'];
                 }
                 if ($source === 'SIF') {

@@ -147,7 +147,7 @@ final class UsocPaymentHandoffToken
     private static function context(): string
     {
         // Keep this initial cutover DEV-only, like the secretary/SMTP producer.
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
             throw new RuntimeException('USOC_HANDOFF_NOT_ENABLED', 503);
         }

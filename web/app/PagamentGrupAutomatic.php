@@ -351,7 +351,7 @@ class PagamentGrupAutomatic {
     */
    private static function packFractionUiEnabled(): bool {
       $env = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
-      return in_array($env, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)
+      return in_array($env, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING', 'PREPRODUCTION'], true)
          && getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1'
          && getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1'
          && getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1';
@@ -910,7 +910,7 @@ class PagamentGrupAutomatic {
          && ($this->tipusInsc !== 'P' || self::packFractionUiEnabled());
       $otpEnabled = getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1';
       if ($otpEnabled && (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
-         || getenv('SIF_ENV') !== 'development')) {
+         || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true))) {
          throw new RuntimeException('GROUPED_OTP_NOT_AVAILABLE_IN_THIS_ENVIRONMENT');
       }
       if ($otpEnabled && $this->tipusInsc === 'G'

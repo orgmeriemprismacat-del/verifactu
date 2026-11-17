@@ -37,8 +37,8 @@ final class PublicMeetingsReadOnlyPage
         if ($detail && !preg_match('~^/trobades-en-linia/[a-z0-9][a-z0-9-]{1,119}/?$~D', $uri)) {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_MEETINGS_READ_ONLY_ENABLED') !== '1') {
             self::fail(503, 'WEB_MEETINGS_NOT_READY');
         }

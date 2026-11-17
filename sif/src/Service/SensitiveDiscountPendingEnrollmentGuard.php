@@ -112,7 +112,7 @@ final class SensitiveDiscountPendingEnrollmentGuard
         $schema = $this->one(
             $this->webDb, 'SELECT DATABASE() AS schema_name', []
         );
-        if (($schema['schema_name'] ?? null) !== 'web_dev') {
+        if (($schema['schema_name'] ?? null) !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
             throw SifException::unavailable('UC020b intake WEB-DEV database binding not verified.');
         }
         $engines = $this->rows(

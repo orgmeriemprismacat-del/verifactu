@@ -27,9 +27,9 @@ final class LateDiscountExternalRefundAttestation
     {
         $keys = array_keys($values);
         if ($keys !== self::FIELDS || !function_exists('sodium_crypto_sign_verify_detached')
-            || ($settings['environment'] ?? null) !== 'development'
+            || ($settings['environment'] ?? null) !== (getenv('SIF_ENV') === 'preproduction' ? 'preproduction' : 'development')
             || ($values['version'] ?? null) !== self::VERSION
-            || ($values['environment'] ?? null) !== 'development'
+            || ($values['environment'] ?? null) !== (getenv('SIF_ENV') === 'preproduction' ? 'preproduction' : 'development')
             || !self::token($settings['key_id'] ?? null, 40)
             || !self::hex($settings['public_key_hex'] ?? null, 64)
             || !self::hex($signature, 128)
@@ -110,7 +110,7 @@ final class LateDiscountExternalRefundAttestation
             || ($row['CASE_ID']??null)!==$caseId
             || ($row['SETTLEMENT_REQUEST_ID']??null)!==$requestId
             || ($row['STATUS']??null)!=='CONFIRMED'
-            || ($row['ENVIRONMENT']??null)!=='development'
+            || ($row['ENVIRONMENT']??null)!== (getenv('SIF_ENV') === 'preproduction' ? 'preproduction' : 'development')
             || ($row['KEY_ID']??null)!==($settings['key_id']??null)
             || !self::hex($row['EVIDENCE_HASH']??null,64)
             || !hash_equals($row['EVIDENCE_HASH'],hash('sha256',"UC090\0EXTERNAL_REFUND\0".$json))) {

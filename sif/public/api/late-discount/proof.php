@@ -26,7 +26,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 $stage = null;
 try {
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC090_PROOF_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC090 proof processing is disabled.');
     }

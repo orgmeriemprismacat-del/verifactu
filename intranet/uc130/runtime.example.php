@@ -42,7 +42,8 @@ if(is_string($fence)&&$fence!=='')$settings['receipt_fence_code']=$fence;
 if(getenv('PRISMA_UC130_OWNER_CONFIGURED')==='1'){
     $environment=getenv('SIF_ENV');
     $payBase=getenv('SIF_UC130_PAY_BASE_URL');
-    $expectedPay=['development'=>'https://pay-dev.prisma.cat','test'=>'https://pay-test.prisma.cat'];
+    $expectedPay=['development'=>'https://pay-dev.prisma.cat','test'=>'https://pay-test.prisma.cat',
+        'preproduction'=>'https://pay-pre.prisma.cat'];
     $public=realpath((string)(getenv('PRISMA_UC130_DOCUMENT_ROOT')?:($_SERVER['DOCUMENT_ROOT']??'')));
     $autoload=realpath((string)getenv('PRISMA_UC130_OWNER_AUTOLOAD'));
     $secret=getenv('SIF_UC130_GRANT_SECRET');$terminal=getenv('SIF_UC130_TERMINAL');

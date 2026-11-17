@@ -1,3 +1,4 @@
+> **PRE (17/11/2026):** [paritat funcional DEV, BDs pròpies i correus als destinataris originals](07-operacio-i-desplegaments/PRE-PARITAT-DEV-CORREU-DESTINATARIS-2026-11-17.md). `SIF_ENV=preproduction`, `sif_pre`/`web_pre`/`intra_pre`, sense bústia QA; DEV conserva QA. Les exclusions històriques de PRE dels fluxos ampliats queden superades només en aquest abast. Gates particulars i transport bancari/AEAT de proves preservats. Codi candidat; hosting i desplegament pendents.
 
 > **UC-1764 · estat real revisat 16/11/2026:** OTP de CURS **integrat a `main`** (#1768/#1777/#1781/#1782), no certificació de DEV. La [revalidació actual](04-casos-us/UC-1764/03-revalidacio-main-esquema-i-auditoria-2026-11-16.md) documenta **7/7 miralls WEB/PAY concordants**, 46/46 columnes comparades amb el DDL i la prova de lectura sense mutació preparada. Els avisos històrics de 14/11 que diuen «en branca» són anteriors a la fusió. Cap accés MySQL/SMTP/FTP real en aquesta revisió.
 

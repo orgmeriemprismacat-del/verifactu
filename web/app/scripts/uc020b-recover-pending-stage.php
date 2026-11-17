@@ -52,7 +52,7 @@ $result = [
     'migrations_applied' => false,
 ];
 try {
-    if (getenv('SIF_ENV') !== 'development' || getenv('WEB_DB_NAME') !== 'web_dev') {
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
         throw new RuntimeException('UC020B_RECOVERY_DEV_ONLY', 503);
     }
     if ($after < 0 || $after > 2147483647 || $limit < 1 || $limit > 50) {
@@ -68,7 +68,7 @@ try {
     if ($execute) require_once PrismaWebLayout::path('inc/UC020bWebStageClient.php');
     $client = $execute ? UC020bWebStageClient::fromEnvironment() : null;
     $config = WebDatabaseConfig::read();
-    if ($config['name'] !== 'web_dev' || str_starts_with($config['host'], 'p:')) {
+    if ($config['name'] !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev') || str_starts_with($config['host'], 'p:')) {
         throw new RuntimeException('UC020B_RECOVERY_DB_CONFIG_UNSAFE', 503);
     }
     $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',

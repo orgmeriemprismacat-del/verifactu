@@ -37,8 +37,8 @@ final class PublicContactPage
         if ($uri !== '/contacte' && $uri !== '/contacte/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_CONTACT_READ_ONLY_ENABLED') !== '1') {
             self::fail(503, 'WEB_CONTACT_NOT_READY');
         }
@@ -101,7 +101,7 @@ final class PublicContactPage
                 'La consulta no és vàlida. Revisa els camps i torna-ho a provar.');
         }
         if (isset($_SERVER['HTTP_ORIGIN'])
-            && $_SERVER['HTTP_ORIGIN'] !== 'https://web-dev.prisma.cat') {
+            && $_SERVER['HTTP_ORIGIN'] !== (getenv('SIF_ENV') === 'preproduction' ? 'https://web-pre.prisma.cat' : 'https://web-dev.prisma.cat')) {
             self::postError($ajax, 403, 'WEB_CONTACT_ORIGIN_REJECTED',
                 'No s’ha pogut validar l’origen de la consulta. Actualitza la pàgina.');
         }
@@ -136,9 +136,11 @@ final class PublicContactPage
             unset($_SESSION['prisma_contact_csrf']);
             $_SESSION['prisma_contact_last_submit'] = time();
             $outcome = PublicContactSubmission::dispatch($data);
-            $message = $outcome === 'MOCK_NOT_SENT'
-                ? 'Validació de prova correcta. No s’ha enviat cap correu (mode mock).'
-                : 'Consulta acceptada pel transport de proves DEV. No s’ha enviat a destinataris reals.';
+            $message = match ($outcome) {
+                'MOCK_NOT_SENT' => 'Validació de prova correcta. No s’ha enviat cap correu (mode mock).',
+                'TRANSPORT_ACCEPTED' => 'Consulta enviada. Ens posarem en contacte amb tu.',
+                default => 'Consulta acceptada pel transport de proves DEV. No s’ha enviat a destinataris reals.',
+            };
 
             if ($ajax) {
                 // The form stays on screen, so provide its next one-use CSRF

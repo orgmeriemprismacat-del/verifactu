@@ -21,8 +21,8 @@ final class PublicPrismaSummary
             ? 'WEB_PROFILES_READ_ONLY_ENABLED'
             : ($scope === 'tastet' ? 'WEB_TASTETS_READ_ONLY_ENABLED'
                 : 'WEB_CATALOG_READ_ONLY_ENABLED');
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv($flag) !== '1') {
             throw new RuntimeException('WEB_SUMMARY_NOT_READY', 503);
         }
@@ -120,7 +120,7 @@ final class PublicPrismaSummary
             ? $e->getMessage() : 'WEB_SUMMARY_UNAVAILABLE';
         error_log('WEB_SUMMARY_READ_FAILED: ' . $reason . ' ' . get_class($e) . ' ' . $status);
         http_response_code($status);
-        if (strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+        if (strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')) {
             header('X-Prisma-Summary-Diagnostic: ' . $reason);
         }
         if ($status === 405) header('Allow: GET');

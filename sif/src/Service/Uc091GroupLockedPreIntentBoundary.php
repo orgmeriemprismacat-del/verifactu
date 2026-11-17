@@ -23,7 +23,7 @@ final class Uc091GroupLockedPreIntentBoundary
             return false;
         }
         $env = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
-        if (!in_array($env, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true)
+        if (!in_array($env, ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING', 'PREPRODUCTION'], true)
             || !(new SharedReceiptRuntimePolicy())->enabled()) {
             throw SifException::conflict('UC091 is restricted to DEV/TEST shared group checkout');
         }
@@ -61,7 +61,7 @@ final class Uc091GroupLockedPreIntentBoundary
             }
         }
         if (!is_string($webName)
-            || preg_match('/^web_(?:dev|test)(?:_[a-z0-9_]+)?$/D', $webName) !== 1) {
+            || !SharedReceiptRuntimePolicy::matchesDatabase($webName, 'web')) {
             throw new DomainException('UC091 requires authorized WEB DEV/TEST database');
         }
 

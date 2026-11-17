@@ -22,7 +22,7 @@ if(($_SERVER['REQUEST_METHOD']??'')!=='POST'){
 }
 try{
     require dirname(__DIR__,3).'/config/load-runtime-secrets.php';
-    if(getenv('SIF_ENV')!=='development'
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||getenv('SIF_UC090_FAMILY_CREDIT_SETTLEMENT_DEV_ENABLED')!=='1'){
         throw SifException::unavailable('UC090 family credit disabled.');
     }
@@ -30,10 +30,10 @@ try{
     if(!is_string($raw)||strlen($raw)>4096)
         throw SifException::validation('UC090 family credit request too large.');
     $config=require dirname(__DIR__,3).'/config/sif.php';
-    if(($config['env']??null)!=='development')throw SifException::unavailable('DEV only.');
+    if(!in_array(($config['env']??null), ['development', 'preproduction'], true))throw SifException::unavailable('DEV only.');
     $db=ConnectionFactory::make($config);
     if($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'){
+        ||$db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')){
         throw SifException::unavailable('UC090 family credit requires isolated SIF DEV.');
     }
     $staff=$config['internal_api']??[];

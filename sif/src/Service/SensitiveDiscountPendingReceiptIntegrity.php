@@ -45,7 +45,7 @@ final class SensitiveDiscountPendingReceiptIntegrity
             throw SifException::conflict('UC020b WEB receipt identity is not canonical.');
         }
         $academic = 'uc107:reg:' . substr(hash('sha256', json_encode(
-            ['web_dev', $dni, $course, (int)$year, $edition],
+            [(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'), $dni, $course, (int)$year, $edition],
             JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
         )), 0, 54);
         $quoteData = [

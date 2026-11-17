@@ -22,8 +22,8 @@ try {
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $config = require $root . '/config/sif.php';
     require_once $root . '/src/autoload.php';
-    if (($config['env'] ?? null) !== 'development'
-        || getenv('SIF_ENV') !== 'development') {
+    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
+        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
         throw new \RuntimeException('DENIED_MAIL_DEV_ONLY');
     }
     $cutoff = trim((string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: ''));
@@ -55,13 +55,13 @@ try {
     }
     $qa = trim((string) (getenv('SIF_DEV_SMTP_TEST_RECIPIENT') ?: ''));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || !filter_var($qa, FILTER_VALIDATE_EMAIL)
-        || strpbrk($qa, "\r\n\0") !== false
-        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+        || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n\0") !== false)
+        || (getenv('SIF_ENV') === 'development' && !\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
             getenv('WEB_DEV_SMTP_MODE'),
             getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
             $qa
-        )) {
+        ))) {
         $recorder::blocked($root, 'PAYMENT_DENIED_MAIL_QA', 'DENIED_SMTP_QA_UNAVAILABLE');
         exit(1);
     }
@@ -69,8 +69,8 @@ try {
     // payment profile. Never log or duplicate credentials in SIF settings.
     $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
     $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web, 'development');
-    $smtp['env'] = 'development';
+        ->resolve($web, (string)getenv('SIF_ENV'));
+    $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qa;
     $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
     $worker = new \Prisma\Sif\Service\PrivatePaymentNotificationWorker(

@@ -29,7 +29,7 @@ final class CourseLegacyNoticeOutboxPlanner
     /** @return array<string,int|bool|string> */
     public function run(\PDO $sif, string $startAt, bool $apply = false, int $limit = 20): array
     {
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || ($apply && getenv('SIF_COURSE_LEGACY_NOTICE_ENQUEUE_DEV_ENABLED') !== '1')
             || $sif->inTransaction()
             || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
@@ -38,7 +38,7 @@ final class CourseLegacyNoticeOutboxPlanner
             throw SifException::forbidden('Course legacy notices require a bounded DEV postcommit cutoff');
         }
         $schema = $sif->query('SELECT DATABASE()');
-        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== 'sif_dev') {
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
             throw SifException::forbidden('Legacy notice planner is restricted to sif_dev');
         }
         $counts = [
@@ -93,7 +93,7 @@ final class CourseLegacyNoticeOutboxPlanner
                            CONCAT('NOTIFY|COURSE_LEGACY|COURSE_TPV_RESGUARD|ORDER:', i.DS_ORDER)
                    )
                    OR (
-                       JSON_UNQUOTE(JSON_EXTRACT(i.SNAPSHOT_JSON, '$.inscription."INSC CURS"')) = 'M'
+                       JSON_UNQUOTE(JSON_EXTRACT(i.SNAPSHOT_JSON, '$.inscription.\"INSC CURS\"')) = 'M'
                        AND JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.payment_status')) = 'PAID'
                        AND JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON, '$.remaining_after')) = '0.00'
                        AND NOT EXISTS (

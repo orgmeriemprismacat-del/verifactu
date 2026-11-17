@@ -19,7 +19,7 @@ final class SifInternalLateDiscountFamilyClient
     ];
     public function __construct(private string $key,private string $secret)
     {
-        if(getenv('SIF_ENV')!=='development'||strlen($secret)<32||preg_match('/^[A-Za-z0-9._-]{1,64}$/D',$key)!==1)throw new RuntimeException('UC090_FAMILY_TRANSPORT_DISABLED',503);
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)||strlen($secret)<32||preg_match('/^[A-Za-z0-9._-]{1,64}$/D',$key)!==1)throw new RuntimeException('UC090_FAMILY_TRANSPORT_DISABLED',503);
     }
     public function prepare(string $route,string $actor,array $roles,array $payload):array
     {
@@ -43,7 +43,7 @@ final class SifInternalLateDiscountFamilyClient
     {
         $r=$this->prepare($route,$actor,$roles,$payload);
         if(!function_exists('curl_init'))throw new RuntimeException('UC090_FAMILY_HTTPS_UNAVAILABLE',503);
-        $curl=curl_init('https://pay-dev.prisma.cat'.$r['path']);
+        $curl=curl_init((getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat' : 'https://pay-dev.prisma.cat').$r['path']);
         if($curl===false)throw new RuntimeException('UC090_FAMILY_HTTPS_UNAVAILABLE',503);
         $answer='';
         try{

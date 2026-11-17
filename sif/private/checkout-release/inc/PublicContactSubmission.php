@@ -12,6 +12,10 @@ final class PublicContactSubmission
 {
     public static function available(): bool
     {
+        if (getenv('SIF_ENV') === 'preproduction') {
+            return strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-pre.prisma.cat'
+                && getenv('WEB_CONTACT_FORM_ENABLED') === '1';
+        }
         return getenv('SIF_ENV') === 'development'
             && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat'
             && getenv('WEB_CONTACT_FORM_ENABLED') === '1'
@@ -73,27 +77,31 @@ final class PublicContactSubmission
         if (!self::available()) {
             throw new RuntimeException('WEB_CONTACT_FORM_NOT_READY');
         }
-        $mode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+        $development = getenv('SIF_ENV') === 'development';
+        $mode = $development ? strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) : 'direct';
         if ($mode === 'mock') return 'MOCK_NOT_SENT';
 
         // Validation happens before the first mail object is created:
         // missing/invalid QA destination must never send to a real address.
         $qa = trim((string) getenv('WEB_DEV_SMTP_TEST_RECIPIENT'));
-        if (!self::safeEmail($qa)) {
+        if ($development && !self::safeEmail($qa)) {
             throw new RuntimeException('WEB_CONTACT_MAIL_CONFIGURATION_INVALID');
         }
 
         require_once PrismaWebLayout::path('Mail.php');
-        $ticket = 'DEV-' . gmdate('YmdHis') . '-' . bin2hex(random_bytes(4));
+        $ticket = ($development ? 'DEV-' : 'PRE-') . gmdate('YmdHis') . '-' . bin2hex(random_bytes(4));
         $messages = self::mailMessages($data, $ticket);
 
         foreach ($messages as $kind => $message) {
             $mail = new Mail();
-            $mail->addSubject('[DEV] ' . $message['subject']);
-            $mail->addHeaders($message['fromName'], $message['fromEmail'], $qa);
-            $mail->addTo($qa);
-            $qaNotice = '<p><strong>Prova WEB-DEV — destinatari previst:</strong> '
-                . self::esc($message['toEmail']) . '</p>';
+            $mail->addSubject(($development ? '[DEV] ' : '') . $message['subject']);
+            $mail->addHeaders($message['fromName'], $message['fromEmail'],
+                $development ? $qa : $message['replyEmail']);
+            $mail->addTo($development ? $qa : $message['toEmail']);
+            $qaNotice = $development
+                ? '<p><strong>Prova WEB-DEV — destinatari previst:</strong> '
+                    . self::esc($message['toEmail']) . '</p>'
+                : '';
             $mail->addMissatgeTiquet(
                 $qaNotice . $message['pre'],
                 $message['html'],
@@ -104,7 +112,7 @@ final class PublicContactSubmission
                     ? 'WEB_CONTACT_ACK_UNAVAILABLE' : 'WEB_CONTACT_MAIL_UNAVAILABLE');
             }
         }
-        return 'TEST_TRANSPORT_ACCEPTED';
+        return $development ? 'TEST_TRANSPORT_ACCEPTED' : 'TRANSPORT_ACCEPTED';
     }
 
     /**
@@ -126,7 +134,7 @@ final class PublicContactSubmission
             || preg_match('/\A.{1,120}\z/us', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/u', $name) !== 0
             || !self::safeEmail($data['email'])
-            || !preg_match('/^DEV-[0-9]{14}-[a-f0-9]{8}$/D', $ticket)) {
+            || !preg_match('/^(?:DEV|PRE)-[0-9]{14}-[a-f0-9]{8}$/D', $ticket)) {
             throw new InvalidArgumentException('WEB_CONTACT_INVALID_MAIL_DATA');
         }
 

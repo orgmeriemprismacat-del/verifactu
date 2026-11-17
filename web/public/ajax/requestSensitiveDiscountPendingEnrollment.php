@@ -21,10 +21,10 @@ try {
         throw new RuntimeException('UC020B_POST_REQUIRED',405);
     }
     $uc020bStage = 'DEV_GATE';
-    if (getenv('SIF_ENV') !== 'development'
-        || getenv('WEB_DB_NAME') !== 'web_dev'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+        || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
         || getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') !== '1'
-        || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat') {
+        || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')) {
         throw new RuntimeException('UC020B_PENDING_DISABLED',503);
     }
     $uc020bStage = 'REQUEST_SHAPE';
@@ -38,7 +38,7 @@ try {
     require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
     require_once PrismaWebLayout::path('inc/UC020bPendingEnrollmentWriter.php');
     $config = WebDatabaseConfig::read();
-    if ($config['name'] !== 'web_dev') {
+    if ($config['name'] !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
         throw new RuntimeException('UC020B_PENDING_DB_BINDING_INVALID',503);
     }
     $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',

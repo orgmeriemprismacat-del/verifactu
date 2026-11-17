@@ -16,7 +16,7 @@ final class Uc130CheckoutLaunch
     public function __construct(private readonly string $secret, private readonly string $payBaseUrl)
     {
         if (strlen($secret)<32 || !in_array($payBaseUrl,
-            ['https://pay-dev.prisma.cat','https://pay-test.prisma.cat'],true)) {
+            [(getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat' : 'https://pay-dev.prisma.cat'),'https://pay-test.prisma.cat'],true)) {
             throw new \InvalidArgumentException('UC130 checkout launch requires a private key and exact DEV/TEST PAY origin');
         }
     }
@@ -71,7 +71,7 @@ final class Uc130CheckoutLaunch
             }
             require_once $path;
         }
-        if(\PrismaPayUrls::base()!==$this->payBaseUrl || (string)getenv('SIF_ENV')!=='development') {
+        if(\PrismaPayUrls::base()!==$this->payBaseUrl || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
             throw SifException::unavailable('UC130 PAY origin does not match its environment');
         }
         $gateway=\CourseRedsysGatewayGuard::fromEnvironment();

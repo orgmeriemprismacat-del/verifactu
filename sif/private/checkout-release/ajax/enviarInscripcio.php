@@ -67,10 +67,10 @@ try {
 	// payment link, course seat or fiscal record. The feature
 	// remains disabled without an explicitly approved category/course policy.
 	if (in_array($submittedDiscountType, [5, 6, 7, 8], true)
-		&& getenv('SIF_ENV') === 'development'
-		&& getenv('WEB_DB_NAME') === 'web_dev'
+		&& in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+		&& getenv('WEB_DB_NAME') === (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
 		&& getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1'
-		&& strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+		&& strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')) {
 		require PrismaWebLayout::path('ajax/requestSensitiveDiscountPendingEnrollment.php');
 		return;
 	}
@@ -175,8 +175,8 @@ try {
 	// receipt or transaction. Never change GLOBAL or PRE/PROD MySQL settings.
 	// The promotion guard still verifies isolation and InnoDB before any write.
 	if (($promocioAplicada !== '' || $promocioATrobadaplicada !== '')
-		&& getenv('SIF_ENV') === 'development'
-		&& $connexio->nomBD === 'web_dev') {
+		&& in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+		&& $connexio->nomBD === (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
 		try {
 			if ($connexio->connexio->query(
 				'SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ'
