@@ -20,10 +20,10 @@ $assert = static function (bool $valid, string $label): void {
         throw new RuntimeException('FAIL ' . $label);
     }
 };
-$discount = $read('scripts/process-discount-evidence-notices.php');
-$usoc = $read('scripts/process-usoc-secretary-notifications.php');
-$novice = $read('scripts/process-uc111-secretary-outbox.php');
-$pdf = $read('scripts/run-document-worker.php');
+$discount = $read('scripts/process-discount-evidence-notices-batch.php');
+$usoc = $read('scripts/process-usoc-secretary-notifications-batch.php');
+$novice = $read('scripts/process-uc111-secretary-outbox-batch.php');
+$pdf = $read('scripts/run-document-worker-batch.php');
 $aeat = $read('scripts/run-aeat-worker.php');
 $flow = $read('src/Aeat/FlowControlledTransport.php');
 

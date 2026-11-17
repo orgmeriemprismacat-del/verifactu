@@ -17,6 +17,10 @@ $files = [
     'src/Domain/UuidGenerator.php',
     'scripts/process-usoc-secretary-notifications.php',
     'scripts/process-discount-evidence-notices.php',
+    'scripts/process-discount-evidence-notices-batch.php',
+    'scripts/process-usoc-secretary-notifications-batch.php',
+    'scripts/comvive-batch-discount-evidence-notices.php',
+    'scripts/comvive-batch-usoc-secretary-notifications.php',
     'scripts/comvive-usoc-secretary-notifications.php',
     'scripts/comvive-discount-evidence-notices.php',
 ];
@@ -289,21 +293,21 @@ PHP,
     }
     file_put_contents($sandbox.'/queue-state.json',json_encode($usocState));
     @unlink($sandbox.'/virtual-smtp.jsonl');
-    $result=$run('comvive-usoc-secretary-notifications.php',$deliveryFlags);
+    $result=$run('comvive-batch-usoc-secretary-notifications.php',$deliveryFlags);
     $current=$state();$report=$result['reports']['usoc-secretary-mail-last.json']??[];
     $assert($result['exit']===0&&$smtpCalls()===2&&count($current['attempts'])===2
         &&($current['outbox'][$first]['STATUS']??null)==='SENT'
         &&($current['outbox'][$second]['STATUS']??null)==='SENT'
         &&($report['worker_result']['processed']??null)===2,
         'one USOC Comvive cron sends student and secretary with separate claims');
-    $run('comvive-usoc-secretary-notifications.php',$deliveryFlags);
+    $run('comvive-batch-usoc-secretary-notifications.php',$deliveryFlags);
     $assert($smtpCalls()===2&&count($state()['attempts'])===2,
         'USOC replay never sends twice after both acknowledgements');
     // SQLSTATE must be inspected: PDO false on a failed query is NOT IDLE.
     $failedState=['outbox'=>[],'attempts'=>[],'fixture_query_failure'=>true];
     file_put_contents($sandbox.'/queue-state.json',json_encode($failedState));
     @unlink($sandbox.'/virtual-smtp.jsonl');
-    $result=$run('comvive-usoc-secretary-notifications.php',$deliveryFlags);
+    $result=$run('comvive-batch-usoc-secretary-notifications.php',$deliveryFlags);
     $assert($result['exit']!==0&&$smtpCalls()===0
         &&($result['reports']['usoc-secretary-mail-last.json']['worker_result']['status']??'')==='ERROR',
         'silent USOC SQLSTATE failure is not reported as an empty queue');
@@ -315,7 +319,7 @@ PHP,
         'attempts'=>[]];
     file_put_contents($sandbox.'/queue-state.json',json_encode($invalidState));
     @unlink($sandbox.'/virtual-smtp.jsonl');
-    $result=$run('comvive-usoc-secretary-notifications.php',$deliveryFlags);
+    $result=$run('comvive-batch-usoc-secretary-notifications.php',$deliveryFlags);
     $assert($result['exit']!==0&&$smtpCalls()===0
         &&($result['reports']['usoc-secretary-mail-last.json']['worker_result']['status']??'')==='ERROR',
         'malformed 36-character USOC UUID cannot be claimed or delivered');
@@ -337,7 +341,7 @@ PHP,
     // independent and no replay sends another SMTP message.
     $third='33333333-3333-4333-8333-333333333333';
     $queue([[$first,'','PENDING'],[$second,'','PENDING'],[$third,'','PENDING']]);
-    $result=$run('comvive-discount-evidence-notices.php',$deliveryFlags);
+    $result=$run('comvive-batch-discount-evidence-notices.php',$deliveryFlags);
     $current=$state();$report=$result['reports']['discount-evidence-mail-last.json']??[];
     $assert($result['exit']===0&&$smtpCalls()===3&&count($current['attempts'])===3
         &&($current['outbox'][$first]['STATUS']??null)==='SENT'
@@ -346,7 +350,7 @@ PHP,
         &&($report['worker_result']['processed']??null)===3
         &&($report['worker_result']['selected']??null)===3,
         'one Comvive cron drains three documentary notices with three distinct ACKs');
-    $result=$run('comvive-discount-evidence-notices.php',$deliveryFlags);
+    $result=$run('comvive-batch-discount-evidence-notices.php',$deliveryFlags);
     $assert($result['exit']===0&&$smtpCalls()===3&&count($state()['attempts'])===3
         &&($result['reports']['discount-evidence-mail-last.json']['worker_result']['status']??null)==='IDLE',
         'second cron cannot resend any of the three delivered notices');
