@@ -10,6 +10,7 @@ if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) exit(2);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Service\SignedDeniedCourseIntentProof;
+use Prisma\Sif\Service\CourseLegacyNoticePolicy;
 use Prisma\Sif\Exception\SifException;
 
 final class FinalDenialFakeDb extends \PDO
@@ -171,4 +172,15 @@ $check($db->writes === 0,
 $proof['BANK_EVIDENCE_SHA256'] = str_repeat('c', 64);
 $reject(static fn () => $verify->verifyRetired($db, $retired, $proof),
     'bank proof digest mutation is blocked after retirement');
+// A partially updated FTP release must not rely on the legacy mail class
+// to classify final signed bank refusals. The old entry point remains aligned.
+foreach (['0190','9915','9094','9671','9676','9677','9885','9998','0300','0909','9999','9000',''] as $response) {
+    $check(
+        SignedDeniedCourseIntentProof::isVerifiedFinalUnpaidResponseForRetry($response)
+            === CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry($response),
+        'retry proof and legacy compatibility predicate agree for ' . ($response ?: '(empty)')
+    );
+}
+$check(!SignedDeniedCourseIntentProof::isVerifiedFinalUnpaidResponseForRetry(190),
+    'integer or untrusted reply is not a bank refusal code');
 echo "UC014 signed final bank refusal: {$passed} checks PASS (no DB/SMTP)\n";
