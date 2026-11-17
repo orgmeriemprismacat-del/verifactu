@@ -121,13 +121,17 @@ try{
     ++$batchSent;
     $batchStatus='SENT';
     }
+    // An existing SENDING/FAILED/REVIEW state must never be reported as a
+    // successful cron run merely because we intentionally refused to resend.
+    $batchOk=in_array($batchStatus,['IDLE','SENT','PENDING'],true);
     echo json_encode([
-        'ok'=>$batchStatus!=='REVIEW_REQUIRED',
+        'ok'=>$batchOk,
         'status'=>$batchStatus==='IDLE' && $batchSent>0?'SENT':$batchStatus,
         'batch_limit'=>$batchLimit,'selected'=>$batchSelected,
         'processed'=>$batchSent,'blocked'=>$batchBlocked,
         'not_sent'=>$batchSelected-$batchSent,
     ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
+    exit($batchOk?0:2);
 }catch(Throwable $failure){
     // Fail closed. Before the claim, all errors leave PENDING untouched except
     // any explicitly quarantined older notice. After claim/SMTP, always review
