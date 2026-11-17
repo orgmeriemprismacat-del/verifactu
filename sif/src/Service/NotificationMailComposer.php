@@ -264,6 +264,20 @@ final class NotificationMailComposer
             throw new \RuntimeException('Too many invoice attachments for notification');
         }
 
+        // PACK uses the same AEAT registration condition as CURS, for every
+        // invoice in a confirmed receipt (including mixed/multi-invoice PACK).
+        // No fiscal PDF or SMTP is released while any invoice is unregistered.
+        if (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED'], true)) {
+            $registration = (new FiscalInvoiceMailAeatGate())->check($sif, $invoiceIds);
+            if ($registration['ready'] !== true) {
+                return [
+                    'ready' => false,
+                    'reason' => (string) $registration['reason'],
+                    'uuid_notification' => $row['UUID_NOTIFICATION'] ?? null,
+                ];
+            }
+        }
+
         // Validate EVERY frozen fiscal receiver before touching private PDF
         // bytes. Payment/inscription contact and outbox hash alone are not
         // authorization to transmit a different person's fiscal invoice.
