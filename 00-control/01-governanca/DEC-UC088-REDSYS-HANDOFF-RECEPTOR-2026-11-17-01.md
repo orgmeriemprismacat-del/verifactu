@@ -1,8 +1,8 @@
 # DEC-UC088-REDSYS-HANDOFF-RECEPTOR-2026-11-17-01 — Paritat de pantalla final PACK/GRUP amb CURS
 
 **Data de proposta:** 2026-11-17.  
-**Estat:** PENDENT DE DECISIÓ / NO APROVADA EXPRESSAMENT.  
-**Origen:** captura de `POST /pagamentReceptor/` i observació de la responsable «és diferent a la pàgina de `efectPagAuto`». Això confirma la discrepància, però no constitueix per si sol una autorització explícita per eliminar el segon clic.  
+**Estat:** APROVADA PER INTEGRAR A `main` el 17/11/2026, per petició expressa de la responsable (missatge «integra»). Validació funcional Redsys TEST/PRE/PROD pendent.  
+**Origen:** captura de `POST /pagamentReceptor/` i observació de la responsable «és diferent a la pàgina de `efectPagAuto`». La captura inicial no constituïa l'aprovació; l'autorització expressa posterior d'integrar la proposta revisada sí que aprova l'eliminació del segon clic per PACK/GRUP, sense eliminar la confirmació fiscal.  
 **Abast proposat:** UC-088, només transport bancari PACK i GRUP un cop la revisió fiscal s'ha confirmat.
 
 ## Diagnòstic sobre main
@@ -22,10 +22,10 @@
 
 ## Comprovacions i límits
 
-- **IMPLEMENTAT:** només a branca candidata; no fusionar fins a aprovació del canvi funcional.
+- **IMPLEMENTAT:** proposta revisada i autoritzada expressament per integrar a `main`; no és una autorització de desplegament PRE/PROD.
 - **COMPROVACIÓ ESTRUCTURAL:** contracte ampliat `node web/tests/uc088_recipient_redsys_handoff_parity_test.cjs` per exigir credencials SIF, estils/textos de CURS, absència del segon enllaç, retorn Redsys, miralls, CSP i SHA-256. És una comprovació estàtica: no substitueix proves reals amb PHP, Node, navegador i Redsys.
-- **NO VERIFICAT:** `php -l`, prova HTML/navegador, Redsys TEST, no-JavaScript, callbacks tardans, duplicats i sessió real.
-- **NO DESPLEGAT:** el merge a GitHub, si s'aprova, no publica fitxers a Comvive. La còpia privada de PAY és necessària.
+- **NO VERIFICAT:** `php -l`, execució real de Node, prova HTML/navegador, Redsys TEST, no-JavaScript, callbacks tardans, duplicats i sessió real. Els workflows associats indiquen `failure` sense logs útils; la integració a `main` no significa QA superat.
+- **NO DESPLEGAT:** la integració a GitHub no publica fitxers a Comvive. La còpia privada de PAY és necessària.
 - **No afecta PRE/PROD** fins a prova i aprovació específica.
 
 ## Relació amb altres decisions
