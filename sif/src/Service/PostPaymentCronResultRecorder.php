@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/CronLogFileNamer.php';
+
 /**
  * Private Comvive worker-result journal; whitelist only non-sensitive fields.
  * Recording is required before invoking a transport or document writer.
@@ -25,6 +27,23 @@ final class PostPaymentCronResultRecorder
         'DISCOUNT_EVIDENCE_SMTP_QA' => 'discount-evidence-mail-last.json',
         'NOVICE_SECRETARY_SMTP_QA' => 'novice-secretary-mail-last.json',
         'AEAT_INCIDENT_MAIL' => 'aeat-incident-mail-last.json',
+    ];
+
+    // New readable cron aliases receive separate reports; direct legacy launchers
+    // still write to ROLES without renaming or losing operational history.
+    private const ALIASES = [
+        'AEAT_TEST' => 'factures-enviar-registres-aeat',
+        'AEAT_BATCH20_DEV' => 'factures-enviar-registres-aeat-lot20',
+        'PDF' => 'factures-generar-pdf',
+        'COURSE_SMTP_QA' => 'correus-confirmacio-pagament-curs',
+        'RECEIPT_SMTP_QA' => 'correus-resguards-pack-grup',
+        'PAYMENT_DENIED_MAIL_QA' => 'correus-pagaments-denegats',
+        'COURSE_LEGACY_PLAN' => 'avisos-interns-curs-preparar-cua',
+        'COURSE_LEGACY_SMTP_QA' => 'correus-avisos-interns-curs',
+        'USOC_SECRETARY_SMTP_QA' => 'correus-validacions-usoc',
+        'DISCOUNT_EVIDENCE_SMTP_QA' => 'correus-descomptes-documentals',
+        'NOVICE_SECRETARY_SMTP_QA' => 'correus-docent-novell',
+        'AEAT_INCIDENT_MAIL' => 'correus-incidencies-aeat',
     ];
 
     public static function blocked(string $root, string $role, string $code): void
@@ -343,7 +362,10 @@ final class PostPaymentCronResultRecorder
     {
         $private = $root . '/private';
         $directory = $private . '/logs';
-        $target = $directory . '/' . self::ROLES[$role];
+        $name = CronLogFileNamer::forAlias(
+            $root, self::ALIASES[$role] ?? '', self::ROLES[$role]
+        );
+        $target = $directory . '/' . $name;
         if (!is_dir($private) || is_link($private)
             || realpath($private) !== $private) {
             return false;
