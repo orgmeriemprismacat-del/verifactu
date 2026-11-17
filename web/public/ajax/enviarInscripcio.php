@@ -1394,6 +1394,20 @@ try {
 			. ($devMailMode === 'mock' ? 'NOT_SENT' : 'TRANSPORT_ACCEPTED_NOT_DELIVERED'));
 		}
 	}
+    // Only this freshly committed enrollment may issue a short one-use
+    // session handoff. Never send it for UC107 replays or in payment mail.
+    try {
+        require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');
+        $freshTicket = FreshConfirmationTicket::issue(
+            'CURS', (int)$idPag, (int)$idInserit, (string)$hashIdInserit
+        );
+        if ($freshTicket !== null) {
+            header('X-Prisma-Fresh-Confirmation-Ticket: ' . $freshTicket);
+        }
+    } catch (Throwable $freshError) {
+        // Enrollment remains committed; fallback is the existing code gate.
+        error_log('FRESH_CONFIRMATION_CURSO_ISSUE_UNAVAILABLE');
+    }
 	echo $hashIdInserit;
 }
 catch(Throwable $e) {
