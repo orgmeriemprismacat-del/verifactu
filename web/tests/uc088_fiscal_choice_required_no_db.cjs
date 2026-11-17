@@ -46,6 +46,8 @@ check(!billing.includes('La confirmació de les dades fiscals encara no ha efect
   'Redundant green review notice is removed');
 check(billing.includes('billing-actions billing-actions--split'),
   'Final review offers accessible edit and continue actions');
+check(billing.includes('name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>"'),
+  'Back to fiscal entry posts the source-specific PACK/GRUP token, not the bank token name');
 check(session.includes('public static function editConfirmed('),
   'Unlaunched review has an authenticated edit path');
 check(session.includes("if (!empty($confirmed['attempted']))"),
