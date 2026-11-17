@@ -690,7 +690,7 @@ if (!$reviewScreen && $billingError === null) {
             <input class="form-control" required id="bill-name" maxlength="120" name="billing_name" value="<?= billingEscape($billing['name']) ?>">
           </div>
           <div class="billing-field">
-            <label for="bill-nif">NIF/CIF o document fiscal</label>
+            <label for="bill-nif">NIF</label>
             <input class="form-control" required id="bill-nif" maxlength="20" name="billing_nif" value="<?= billingEscape($billing['nif']) ?>">
           </div>
           <div class="billing-field">
