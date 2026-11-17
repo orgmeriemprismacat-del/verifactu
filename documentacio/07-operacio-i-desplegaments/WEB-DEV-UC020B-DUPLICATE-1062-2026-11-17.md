@@ -50,3 +50,10 @@ Si la clau és `uq_uc020b_pending_academic`, comprovar existència i coherència
 ## Guard addicional de lectura abans de reservar IDPAG
 
 La consulta acadèmica original només busca `inscripcions` amb `INSC CURS IN ('0','1')`; si una fila històrica té un estat diferent, podria no trobar-la malgrat l'existència del rebut UC020b amb `ACADEMIC_KEY` UNIQUE. Abans de fer `reserveIdPag()`, el writer nou consulta també `uc020b_pending_enrollment_request WHERE ACADEMIC_KEY=? FOR UPDATE` sota el mateix mutex, i envia un 409 de revisió sense cap nova escriptura si ja hi ha un rebut. **És una barrera conservadora**; no certifica que aquesta fos la causa del 1062 físic de l'incident. El FakePDO inclou la regressió d'un rebut acadèmic existent amb matrícula antiga no identificada pel filtre ordinari.
+
+## Revisió tècnica abans de la integració
+
+- **17/17 comprovacions estàtiques PASS** de cablejat de les dues insercions, normalització de PDO 1062, el nou guard per `ACADEMIC_KEY`, rollback, manteniment de `PENDING_SIF`, resposta pública neutra, i assercions FakePDO preparades.
+- **PHP CLI 8.4.24, prova aïllada del mètode classificador:** `php -l` PASS i **7/7 comportaments PASS** (PRIMARY, IDPAG, REQUEST_HASH, ACADEMIC_KEY, ID_INSC, OTHER_UNIQUE i error no-1062). No és un lint/executació completa del writer o de la suite FakePDO a GitHub.
+- **Precisió sobre IDPAG:** si el 1062 és al primer INSERT, l'allocator independent pot haver reservat un IDPAG abans del rollback de negoci. Això pot deixar un salt legítim de numeració. La correcció no torna a reservar un ID addicional durant la gestió de l'error, però tampoc reutilitza el reservat.
+- **No acredita la causa física:** el 1062 original pot ser un índex d'`inscripcions` o un dels tres del rebut; l'accés MySQL8 real, els logs postdesplegament i la conciliació continuen pendents.
