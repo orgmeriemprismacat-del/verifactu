@@ -297,10 +297,21 @@ final class NotificationMailComposer
                 $sif, $dsOrder, $source, $recipient, (string) $payment['IMPORT']
             );
             foreach (['payment_datetime', 'mail_payer_document', 'mail_contact_email',
-                'contract_total', 'paid_after', 'remaining_after', 'course_code'] as $key) {
+                'mail_contact_name', 'contract_total', 'paid_after', 'remaining_after', 'course_code'] as $key) {
                 if (array_key_exists($key, $trusted)) $renderPayload[$key] = $trusted[$key];
             }
-            if (empty($renderPayload['mail_details']) && !empty($trusted['mail_details'])) {
+            if ($source === 'PACK' && !empty($trusted['mail_details'])) {
+                // Outbox remains immutable: enrich only the in-memory render,
+                // after proving it describes the same frozen course editions.
+                if (!empty($renderPayload['mail_details'])
+                    && (!is_array($renderPayload['mail_details'])
+                        || !OriginalPaymentMailSnapshot::samePackAcademicScope(
+                            $renderPayload['mail_details'], $trusted['mail_details']
+                        ))) {
+                    throw new \RuntimeException('PACK mail academic details disagree with confirmed intent');
+                }
+                $renderPayload['mail_details'] = $trusted['mail_details'];
+            } elseif (empty($renderPayload['mail_details']) && !empty($trusted['mail_details'])) {
                 $renderPayload['mail_details'] = $trusted['mail_details'];
             }
             $renderPayload['mail_invoice_attached'] =

@@ -42,6 +42,57 @@ final class OriginalPaymentMailSnapshot
         return ['courses' => $courses];
     }
 
+    /**
+     * Presentation fields come only from the signed, immutable checkout
+     * snapshot. Do not add them to pack(): existing notification_outbox rows
+     * have an immutable v1 academic payload and must remain idempotent.
+     *
+     * @return array{courses:list<array<string,string>>}|array{}
+     */
+    public static function packPresentation(array $items): array
+    {
+        $academic = self::pack($items);
+        if ($academic === []) return [];
+        $index = 0;
+        foreach ($items as $item) {
+            $course = $item['course'];
+            $hours = self::hours($course['HORES'] ?? $course['hores'] ?? null);
+            if ($hours !== '') $academic['courses'][$index]['hours'] = $hours;
+            $path = self::safeCoursePath($course['COURSE_URL_PATH'] ?? null);
+            if ($path !== '') $academic['courses'][$index]['course_path'] = $path;
+            $enrollment = $item['inscription']['INSC CURS'] ?? null;
+            if (is_int($enrollment)) $enrollment = (string) $enrollment;
+            if (is_string($enrollment) && in_array($enrollment, ['0', '1', 'M'], true)) {
+                $academic['courses'][$index]['enrollment_state'] = $enrollment;
+            }
+            ++$index;
+        }
+        return $academic;
+    }
+
+    /**
+     * The stored v1 academic list may omit the presentation-only fields.
+     * Compare only the edition-identifying fields before enriching in memory.
+     */
+    public static function samePackAcademicScope(array $recorded, array $signed): bool
+    {
+        $left = $recorded['courses'] ?? null;
+        $right = $signed['courses'] ?? null;
+        if (!is_array($left) || !array_is_list($left)
+            || !is_array($right) || !array_is_list($right)
+            || count($left) !== count($right)) {
+            return false;
+        }
+        foreach ($left as $index => $course) {
+            $verified = $right[$index];
+            if (!is_array($course) || !is_array($verified)) return false;
+            foreach (['title', 'start_date', 'end_date'] as $field) {
+                if (($course[$field] ?? null) !== ($verified[$field] ?? null)) return false;
+            }
+        }
+        return true;
+    }
+
     /** @return array<string,string> */
     public static function group(array $items): array
     {
@@ -116,6 +167,25 @@ final class OriginalPaymentMailSnapshot
         }
         [$year, $month, $day] = array_map('intval', explode('-', $match[1]));
         return checkdate($month, $day, $year) ? $match[1] : '';
+    }
+
+    private static function hours(mixed $value): string
+    {
+        if (!is_string($value) && !is_int($value) && !is_float($value)) return '';
+        $hours = trim((string) $value);
+        return preg_match('/^[1-9][0-9]{0,3}(?:[.,][0-9]{1,2})?$/D', $hours) === 1
+            ? str_replace('.', ',', $hours) : '';
+    }
+
+    private static function safeCoursePath(mixed $value): string
+    {
+        if (!is_string($value)) return '';
+        $path = trim($value);
+        // Only a local WEB path may enter the email. Never trust arbitrary URLs.
+        return strlen($path) <= 800
+            && preg_match('~^/[A-Za-z0-9][A-Za-z0-9/._%+?=&,-]*$~D', $path) === 1
+            && !str_contains($path, '//') && !str_contains($path, '..')
+                ? $path : '';
     }
 
     private static function title(array $course): string

@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UC058-PACK-CORREU-PARITAT-2026-11-17-01 — Confirmació original de pagament PACK
+
+**ACORDADA expressament per la responsable:** recuperar el correu de confirmació de pagament PACK de PrisMa: salutació amb el nom real, noms dels cursos en blau PrisMa amb enllaç segur a la fitxa WEB de l'entorn, hores per curs i dates en negreta, requadre blau amb data i hora del pagament, indicacions d'accés al campus segons inici del primer curs i estat d'inscripció («rebreu», «heu rebut», «en menys de 24 hores laborables» quan escau), singular per a un únic PDF realment adjunt i plural per a més d'un, sense perdre el saldo fraccionat. No alterar els payloads idempotents, ni el circuit de PDF fiscal, ni Redsys/AEAT. [Decisió i límits](DEC-UC058-PACK-CORREU-PARITAT-2026-11-17-01.md). **IMPLEMENTACIÓ CANDIDATA EN BRANCA; PHP/MySQL/SMTP/DEV/PRE/FTP pendents; NO main/producció.**
+
+---
+
 ## 2026-11-17 · DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01 — Edició PACK/GRUP amb el disseny de CURS
 
 **ACORDADA expressament per la responsable:** la pantalla «Modificar dades fiscals» de PACK/GRUP només ha de mostrar els dos paràgrafs introductoris aprovats, els camps fiscals i el mateix avís legal que CURS. Retirades la selecció ordinària d'inscripcions, el selector visual de font fiscal i el bloc de pagador declarat. **La selecció de fraccions/receptors i l'import es conserven en un desplegable opcional** per no perdre funcionalitat. Es preserven pagador d'origen (GRUP `nif`, PACK `dni`, proposta SIF única quan escau), CSRF/nonce, un receptor per rebut, validació de saldo i idempotència. **Supersedeix només la presentació visual** de DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01; no canvia les regles fiscals de DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 ni el fraccionament. [Decisió, proves i límits](DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01.md). Codi preparat; les proves HTTP/PHP natives i el desplegament requereixen verificació separada.
