@@ -637,6 +637,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
             </div>
           </div>
         </section>
+        </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
           <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>
           <div class="billing-fiscal-advisory-copy">
@@ -647,7 +648,6 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
               Quan legalment correspongui, es podrà tramitar una factura rectificativa, però no es pot canviar retroactivament la data de la factura original.</p>
           </div>
         </section>
-        </div>
         <p class="billing-help billing-edit-message" id="recipient-billing-edit-message" role="status" hidden></p>
         <div class="billing-actions<?= $sourceType === 'PACK' ? ' billing-actions--split' : '' ?>">
 <?php if ($sourceType === 'PACK' && $errorMessage === null): ?>
