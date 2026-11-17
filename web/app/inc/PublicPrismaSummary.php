@@ -876,7 +876,7 @@ final class PublicPrismaSummary
 .prisma-summary-modal .summary-facts{margin:0;padding:0 5px;list-style:none}
 .prisma-summary-modal .summary-facts li{display:flex;align-items:center;gap:.25rem;line-height:30px;padding:3px 0 5px;border-bottom:1px solid var(--border-bottom-gray-extra-light,#eee);color:var(--text-gray,#6a6a6a)}
 .prisma-summary-modal .summary-facts li:last-child{border:0}
-.prisma-summary-modal .summary-facts li i{margin-right:5px;color:var(--text-blue-link,#496baa)}
+.prisma-summary-modal .summary-facts li i{margin-right:5px;color:var(--text-gray,#6a6a6a)}
 .prisma-summary-modal .summary-fact-label{flex:1 1 auto;min-width:0}
 .prisma-summary-modal .summary-fact-value{max-width:58%;text-align:right;overflow-wrap:anywhere;font-weight:500}
 .prisma-summary-modal .summary-included-courses ul{list-style:disc;padding-left:1.25rem}
