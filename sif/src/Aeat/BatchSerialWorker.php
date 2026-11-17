@@ -202,10 +202,28 @@ final class BatchSerialWorker
             return $this->holdBatch($batch, 'AEAT_BATCH_REMOTE_RESULT_INVALID');
         }
 
+        // Never write the full 20-invoice SOAP envelope into one invoice's
+        // factura_registres.XML_PAYLOAD. That column is invoice-scoped and
+        // may be consulted independently. Preserve only the corresponding
+        // single-record XML in each row; the exact sent multi-record SOAP
+        // remains in the per-attempt PRIVATE EvidenceStore request.xml.
+        try {
+            $individualXml = [];
+            $singleCodec = new XmlCodec();
+            foreach ($batch['items'] as $item) {
+                $individualXml[] = $singleCodec->request($item['aeat']);
+            }
+            if (count($individualXml) !== $count) {
+                throw new \RuntimeException('AEAT individual XML count mismatch.');
+            }
+        } catch (\Throwable) {
+            return $this->holdBatch($batch, 'AEAT_BATCH_INVOICE_XML_REVIEW');
+        }
+
         try {
             // All lines commit atomically, including attempts, fiscal state
             // and rejection incidents; no partial success is invented.
-            $tx->run(function (\PDO $db) use ($queue, $attemptRepo, $batch, $remote, $count): void {
+            $tx->run(function (\PDO $db) use ($queue, $attemptRepo, $batch, $remote, $count, $individualXml): void {
                 for ($i = 0; $i < $count; ++$i) {
                     $line = $remote['lines'][$i];
                     $response = $line['response'] ?? null;
@@ -225,7 +243,7 @@ final class BatchSerialWorker
                     );
                     $attemptRepo->complete($db, $attempt['uuid_attempt'], $status, $response);
                     $queue->complete($db, $batch['claims'][$i], $status, $response,
-                        $batch['xml']);
+                        $individualXml[$i]);
                 }
             });
         } catch (\Throwable) {
