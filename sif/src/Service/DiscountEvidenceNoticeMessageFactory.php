@@ -6,7 +6,7 @@ use Prisma\Sif\Exception\SifException;
 /** Load fresh original enrollment content and a gated CURS handoff at delivery time. */
 final class DiscountEvidenceNoticeMessageFactory
 {
-    public function build(\PDO $sif,\PDO $web,array $verified,array $smtp):array
+    public function build(\PDO $sif,\PDO $web,array $verified,array $smtp,?\Closure $onStage=null):array
     {
         $plan=$verified['plan']??[];$payload=$plan['payload']??[];
         $id=$payload['inscription_id']??$payload['id_insc']??null;
@@ -24,7 +24,9 @@ final class DiscountEvidenceNoticeMessageFactory
                 throw SifException::conflict('Historical documentary notice recipient changed.');
             return ['message'=>$message,'fingerprint'=>hash('sha256',json_encode([$review,$plan,$verified['email']],JSON_THROW_ON_ERROR))];
         }
+        $onStage?->__invoke('MAIL_ENROLLMENT_CONTEXT');
         $context=DiscountValidationEnrollmentMailContext::load($web,$id);
+        $onStage?->__invoke('MAIL_PAYMENT_ACCESS');
         $handoff=(new DiscountValidationPaymentAccess())->createForNotice($sif,$web,$id,$legacy,true);
         $access=$handoff['access'];$provenance=$handoff['documentary'];
         $event=['channel'=>'DOCUMENTARY','decision'=>$review['decision'],
@@ -37,12 +39,15 @@ final class DiscountEvidenceNoticeMessageFactory
                 throw SifException::conflict('Historical documentary tariff requires its verified administrative projection.');
             $event['legacy_documentary_projection']=true;
         }
+        $onStage?->__invoke('MAIL_COMPOSER');
         $message=DiscountValidationEnrollmentMailComposer::compose($context,$event);
+        $onStage?->__invoke('MAIL_RECIPIENT_CHECK');
         $to=strtolower(trim((string)($message['to']??'')));
         if($to!==$verified['email']||!hash_equals((string)$plan['recipient_hash'],hash('sha256',$to)))
             throw SifException::conflict('Documentary mail recipient differs from its outbox.');
         // Compare this fingerprint again after claim. Never persist contact data
         // or an expiring bearer in the outbox, logs, or delivery attempt.
+        $onStage?->__invoke('MAIL_FINGERPRINT');
         $fingerprint=hash('sha256',json_encode([$context,$review,$plan,$provenance,$access['available']??false,$smtp['from_email']??null],JSON_THROW_ON_ERROR));
         return ['message'=>$message,'fingerprint'=>$fingerprint];
     }
