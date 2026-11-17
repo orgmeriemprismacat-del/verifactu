@@ -21,7 +21,7 @@ final class Uc020bPendingWriterFakeDb extends PDO
     public array $courses=[['ID_PREU'=>10,'HORES'=>'20']];
     public array $prices=[['IMPORT'=>'100.00']];
     public array $discounts=[['PREU'=>'80.00']];
-    public array $enrollments=[],$receipts=[],$queries=[];
+    public array $enrollments=[],$receipts=[],$queries=[],$archivedReceipts=[];
     public int $commits=0,$rollbacks=0,$inserts=0,$lastId=0;
     public ?string $emptyReadSql=null,$prepareFailureSql=null,$executeFailureSql=null,$fetchFailureSql=null;
     public ?string $failCloseCursorSql=null;
@@ -98,6 +98,10 @@ final class Uc020bPendingWriterFakeStmt extends PDOStatement
             $this->rows=$this->db->prices;
         } elseif(str_contains($this->sql,'FROM descomptes')){
             $this->rows=$this->db->discounts;
+        } elseif(str_contains($this->sql,'FROM uc020b_orphan_receipt_quarantine')){
+            foreach($this->db->archivedReceipts as $archived){
+                if($archived['REQUEST_HASH']===$p[0])$this->rows[]=$archived;
+            }
         } elseif(str_contains($this->sql,'FROM uc020b_pending_enrollment_request')){
             foreach($this->db->receipts as $receipt){
                 if(str_contains($this->sql,'WHERE ACADEMIC_KEY=?')){
@@ -288,6 +292,25 @@ err(409,fn()=>writer($db)->submit($another),
 check(serialize($db->receipts)===$oldReceipts && $db->enrollments===[] && $db->inserts===2
     && !$db->active && !$db->locked,
     'existing academic receipt detected before IDPAG or INSERT; no write is made');
+
+// When a manual audit quarantines an orphan, old request hashes must remain
+// unclaimable even though the original receipt is no longer in the active table.
+$db=new Uc020bPendingWriterFakeDb();
+$db->engines[]=['TABLE_NAME'=>'uc020b_orphan_receipt_quarantine','ENGINE'=>'InnoDB'];
+$db->archivedReceipts=[['REQUEST_HASH'=>hash('sha256',post()['requestToken']),'ID_INSC'=>125400]];
+err(409,fn()=>writer($db)->submit(post()),
+    'archived original request token cannot create a new enrollment');
+check($db->enrollments===[] && $db->receipts===[] && $db->inserts===0
+    && !$db->active && !$db->locked,
+    'archived capability is denied before IDPAG allocation and INSERT');
+$another=post();$another['requestToken']=str_repeat('b',64);
+$newReceipt=writer($db)->submit($another);
+check($newReceipt['status']==='PENDING_SIF' && count($db->enrollments)===1,
+    'new capability may enroll after orphan quarantine without recycling original hash');
+$db=new Uc020bPendingWriterFakeDb();
+$db->engines[]=['TABLE_NAME'=>'uc020b_orphan_receipt_quarantine','ENGINE'=>'MyISAM'];
+err(503,fn()=>writer($db)->submit(post()),
+    'existing quarantine table must be transactional InnoDB');
 
 $db=new Uc020bPendingWriterFakeDb();$db->schema='gestio';err(503,fn()=>writer($db)->submit(post()),'production schema not accepted in DEV');
 $db=new Uc020bPendingWriterFakeDb();$db->engines[0]['ENGINE']='MyISAM';err(503,fn()=>writer($db)->submit(post()),'MyISAM enrollment blocked');

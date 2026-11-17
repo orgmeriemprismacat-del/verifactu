@@ -60,3 +60,7 @@ per la naturalesa DDL de MySQL; no canvia el registre actiu si els gates
 `@uc020b_sif_verified` i `@uc020b_operator` no s'habiliten.
 Una interrupció de la consulta pot deixar un snapshot d'auditoria sense
 retirar el rebut, però no hi ha supressió sense còpia.
+
+## Control d'idempotència postquarantena
+
+El writer `UC020bPendingEnrollmentWriter` consulta opcionalment la taula privada d'arxiu quan existeix, i **bloqueja la reutilització del `requestToken` original** (`UC020B_PENDING_ARCHIVED_REQUEST_CONFLICT`, 409). El codi funciona en instal·lacions anteriors sense taula d'arxiu; si existeix, exigeix InnoDB. Això evita que el mateix `REQUEST_HASH` de l'operació desapareguda passi a una matrícula diferent. Després d'una quarantena validada, cal una **petició nova controlada** i no reexecutar el POST anterior. No s'emeten pagaments ni factures en aquest control.

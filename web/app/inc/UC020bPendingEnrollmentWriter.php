@@ -25,6 +25,8 @@ final class UC020bPendingEnrollmentWriter
 {
     /** @var array<int,array<string,true>> */
     private array $approvedRequestableProducts = [];
+    // Optional private quarantine is absent until an operator has created it.
+    private bool $orphanQuarantineInstalled = false;
 
     /** @param array<string,list<string>> $approvedRequestableProducts */
     public function __construct(private PDO $db, array $approvedRequestableProducts, private ?Closure $reserveIdpag=null)
@@ -179,6 +181,18 @@ final class UC020bPendingEnrollmentWriter
                 // An unclassified request can recover only its original
                 // committed pending receipt, never create another enrollment.
                 if ($student===null)throw new RuntimeException('UC087_PENDING_DOCUMENT_FIELDS_REQUIRED',422);
+                // Never turn the original capability of a quarantined orphan
+                // into a different registration. Only a NEW request token
+                // may create a new WEB row after the operator's reconciliation.
+                if ($this->orphanQuarantineInstalled) {
+                    $archived=$this->all(
+                        'SELECT ID_INSC FROM uc020b_orphan_receipt_quarantine WHERE REQUEST_HASH=? LIMIT 2 FOR UPDATE',
+                        [$requestHash]
+                    );
+                    if ($archived!==[]) {
+                        throw new RuntimeException('UC020B_PENDING_ARCHIVED_REQUEST_CONFLICT',409);
+                    }
+                }
                 // The same academic lock is used by every normal UC-107 course writer.
                 $existing=$this->all("SELECT ID FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=? "
                     ."AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 2 FOR UPDATE",
@@ -399,12 +413,24 @@ final class UC020bPendingEnrollmentWriter
     private function assertTransactionalSchema(): void
     {
         $rows=$this->all("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES "
-            ."WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('inscripcions','uc020b_pending_enrollment_request')",[]);
-        $names=[];foreach($rows as $row)$names[$row['TABLE_NAME']??'']=strtoupper((string)($row['ENGINE']??''));
-        if (count($names)!==2 || ($names['inscripcions']??null)!=='INNODB'
-            || ($names['uc020b_pending_enrollment_request']??null)!=='INNODB') {
+            ."WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN "
+            ."('inscripcions','uc020b_pending_enrollment_request','uc020b_orphan_receipt_quarantine')",[]);
+        $names=[];
+        foreach($rows as $row) {
+            $table=$row['TABLE_NAME']??null;
+            if (!is_string($table) || isset($names[$table])) {
+                throw new RuntimeException('UC020B_PENDING_INNODB_NOT_READY',503);
+            }
+            $names[$table]=strtoupper((string)($row['ENGINE']??''));
+        }
+        if (!in_array(count($names),[2,3],true)
+            || ($names['inscripcions']??null)!=='INNODB'
+            || ($names['uc020b_pending_enrollment_request']??null)!=='INNODB'
+            || (isset($names['uc020b_orphan_receipt_quarantine'])
+                && $names['uc020b_orphan_receipt_quarantine']!=='INNODB')) {
             throw new RuntimeException('UC020B_PENDING_INNODB_NOT_READY',503);
         }
+        $this->orphanQuarantineInstalled=isset($names['uc020b_orphan_receipt_quarantine']);
     }
 
     private function assertNamedLock(string $lock): void
