@@ -3491,7 +3491,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "ab423eedaf6f13b3cc120b372db7649ad42b3bc46150aea219e7d174a476ead0"
+      "sha256": "a3e38f96a30952a3f41af2bda6a061e1ce31373e3a2d55fe1b35b82863373b55"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
@@ -3803,7 +3803,7 @@
     },
     {
       "path": "js1619773569/pay-recipient-fiscal-choice.js",
-      "sha256": "cfe3f7a3bccba637d6f0fd442620aac376dbce7e0b8e009d3a1239b8ef7b40e6"
+      "sha256": "adce659a321e74770607c95139d228c88b34844efc2ae04df3260fd22e4cc488"
     }
   ]
 }
