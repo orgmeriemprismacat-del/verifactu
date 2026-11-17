@@ -15,12 +15,16 @@ use Prisma\Sif\Service\InvoicePayloadValidator;
 
 $uuid = static fn (int $n): string => sprintf('00000000-0000-4000-8000-%012d', $n);
 $make = static function (array $prices) use ($uuid): array {
+    $cents = static function (string $value): int {
+        [$whole, $fraction] = explode('.', $value, 2);
+        return (int) $whole * 100 + (int) $fraction;
+    };
     $lines = [];
     $gross = $discount = $net = 0;
     foreach ($prices as $n => [$base, $rebate, $total]) {
-        $gross += (int) round(((float) $base) * 100);
-        $discount += (int) round(((float) $rebate) * 100);
-        $net += (int) round(((float) $total) * 100);
+        $gross += $cents($base);
+        $discount += $cents($rebate);
+        $net += $cents($total);
         $lines[] = [
             'concept' => 'Grup Curs sintetic - Participant ' . ($n + 1),
             'detail' => 'Matrícula de prova',
