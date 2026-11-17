@@ -988,26 +988,116 @@ CSS;
             $html .= '</ul></section>';
         }
 
-        $html .= '</div><div class="col-md-4 d-flex flex-column border-left my-2 summary-aside">' .
-            '<ul class="summary-facts">';
-        $details = [
-            ['far fa-clock', 'Durada', (string) ($model['hours'] ?? '')],
-            ['fas fa-signal', count($model['levels'] ?? []) === 1 ? 'Nivell' : 'Nivells',
-                implode(' | ', $model['levels'] ?? [])],
-            ['fas fa-tag', 'Perfils', implode(' | ', $model['profiles'] ?? [])],
-        ];
-        foreach ($details as [$icon, $label, $value]) {
-            if ($value === '') continue;
-            $html .= '<li class="d-flex flex-row align-items-center">' .
-                '<i class="' . $icon . '" aria-hidden="true"></i>' .
-                '<span class="text summary-fact-label">' . $label . '</span>' .
-                '<span class="negreta500 summary-fact-value">' . self::escape($value) .
-                '</span></li>';
+        $html .= '</div><div class="col-md-4 d-flex flex-column border-left my-2 summary-aside">';
+
+        if ($kind === 'course') {
+            $enrollment = self::courseAction($url, 'inscripcions');
+            $gift = self::courseAction($url, 'regal');
+            // These are only navigation links to current WEB pages. Both
+            // pages check edition availability, prices and eligibility anew.
+            // Never start a checkout or expose a payment token in the modal.
+            if (($model['enrollmentOpen'] ?? false) === true && $enrollment !== '') {
+                $html .= '<a class="inscripcio border-0 border-radius-2 text-white ' .
+                    'position-relative text-center negreta500 summary-enroll" href="' .
+                    self::escape($enrollment) . '" title="Inscriu-te al curs">' .
+                    '<i class="fas fa-edit" aria-hidden="true"></i> Inscripció</a>';
+            }
+            if (($model['enrollmentOpen'] ?? false) === true
+                && ($model['subsidized'] ?? false) !== true && $gift !== '') {
+                $html .= '<a class="regala border-radius-2 position-relative text-center ' .
+                    'negreta500 summary-gift" href="' . self::escape($gift) .
+                    '" title="Regala aquest curs">' .
+                    '<i class="fas fa-gift" aria-hidden="true"></i> Regala aquest curs</a>';
+            }
         }
-        // The historical enrollment/gift controls and price ranges relied
-        // on legacy financial assumptions. Do not recreate them until the
-        // verified WEB-PAY contract is implemented; retain the original
-        // position and style of the safe 'Més informació' footer.
+
+        $html .= '<ul class="summary-facts">';
+        $hours = trim((string) ($model['hours'] ?? ''));
+        if ($kind === 'course' && str_ends_with($hours, ' h')) {
+            $hours = substr($hours, 0, -2) . ' hores';
+        }
+        if ($hours !== '') {
+            $html .= '<li class="d-flex flex-row align-items-center">' .
+                '<i class="far fa-clock" aria-hidden="true"></i>' .
+                '<span class="text summary-fact-label">Durada</span>' .
+                '<span class="negreta500 summary-fact-value">' .
+                self::escape($hours) . '</span></li>';
+        }
+
+        $levels = array_values(array_filter($model['levels'] ?? [],
+            static fn(mixed $level): bool => is_string($level) && trim($level) !== ''));
+        if ($kind === 'course') {
+            $html .= '<li class="d-flex flex-row align-items-center summary-levels">' .
+                '<i class="fas fa-signal" aria-hidden="true"></i>' .
+                '<span class="text summary-fact-label">' .
+                (count($levels) === 1 ? 'Nivell' : 'Nivells') . '</span>';
+            if ($levels) {
+                $html .= '<div class="d-flex flex-column summary-level-values">';
+                foreach ($levels as $index => $level) {
+                    $html .= '<span class="niv-apartat negreta500' .
+                        ($index === 0 ? ' niv1' : '') . '">' .
+                        self::escape(trim($level)) . '</span>';
+                }
+                $html .= '</div>';
+            } else {
+                // The optional levels table may be missing on WEB-DEV.
+                // Retain the historical row without inventing a school level.
+                $html .= '<span class="negreta500 summary-fact-value">' .
+                    '<a href="' . self::escape($url) . '">Consulta nivells</a></span>';
+            }
+            $html .= '</li>';
+
+            $price = trim((string) ($model['priceLabel'] ?? ''));
+            $html .= '<li class="d-flex flex-row align-items-center">' .
+                '<i class="far fa-credit-card" aria-hidden="true"></i>' .
+                '<span class="text summary-fact-label">Preu</span>';
+            if ($price !== '') {
+                $html .= '<span class="negreta500 summary-fact-value" ' .
+                    'title="Preu orientatiu de la propera edició; ' .
+                    'l’import definitiu es confirma a la inscripció">' .
+                    self::escape($price) . '</span>';
+            } else {
+                $html .= '<a class="negreta500 summary-fact-value" href="' .
+                    self::escape($url) . '">Consulta preus</a>';
+            }
+            $html .= '</li>';
+
+            // The original did NOT show the names of profiles here. It
+            // showed one "Edicions amb perfil" line and a + info link.
+            if (!empty($model['profiles']) || !empty($model['pendingProfile'])) {
+                $profilePage = self::courseAction($url, 'perfils-professionals');
+                if ($profilePage !== '') {
+                    $html .= '<li class="d-flex flex-row align-items-center">' .
+                        '<i class="fas fa-tag" aria-hidden="true"></i>' .
+                        '<span class="text summary-fact-label">Edicions amb perfil</span>' .
+                        '<a class="mesinfo position-relative negreta500 summary-profile-link" ' .
+                        'href="' . self::escape($profilePage) . '" ' .
+                        'title="Totes les edicions que acrediten algun perfil del curs">' .
+                        '+ info</a></li>';
+                }
+            }
+        } else {
+            // Packs continue to reuse the single read-only renderer, without
+            // inheriting course-specific checkout or fiscal assumptions.
+            if ($levels) {
+                $html .= '<li class="d-flex flex-row align-items-center">' .
+                    '<i class="fas fa-signal" aria-hidden="true"></i>' .
+                    '<span class="text summary-fact-label">' .
+                    (count($levels) === 1 ? 'Nivell' : 'Nivells') . '</span>' .
+                    '<span class="negreta500 summary-fact-value">' .
+                    self::escape(implode(' | ', $levels)) . '</span></li>';
+            }
+            $profiles = array_values(array_filter($model['profiles'] ?? [],
+                static fn(mixed $profile): bool => is_string($profile) && trim($profile) !== ''));
+            if ($profiles) {
+                $html .= '<li class="d-flex flex-row align-items-center">' .
+                    '<i class="fas fa-tag" aria-hidden="true"></i>' .
+                    '<span class="text summary-fact-label">Perfils</span>' .
+                    '<span class="negreta500 summary-fact-value">' .
+                    self::escape(implode(' | ', $profiles)) . '</span></li>';
+            }
+        }
+
         return $html . '</ul></div></div><div class="clear-both"></div></div>' .
             '<div class="modal-footer border-0">' .
             '<a class="mesinformacio position-relative border-radius-2 text-center w-100 ' .
