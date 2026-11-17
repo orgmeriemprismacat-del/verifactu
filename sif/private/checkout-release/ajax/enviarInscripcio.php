@@ -289,7 +289,7 @@ try {
 	}
 
 
-	
+
     // Legacy input is recovery-only: no original receipt means no new claim.
     Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
     // Preserve the current numeric account mapping without overflow or a float.
@@ -690,7 +690,7 @@ try {
 			$preuDescompte = (float) $preuApServidor;
 		}
 	}
-	
+
 	$uc107Scope->assertOwned();
 	$uc107SqlStage = 'UC107_START_RECEIPT';
 	$uc107Attempt->start();
@@ -938,7 +938,7 @@ try {
 	$stmt=$connexio->prepare($cnsParam);
 	$stmt->bind_param("s", $tipusParam);
 
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
 	$uc107SqlStage = 'SMTP_CREDENTIALS_COPY';
 	$stmt->execute();
 	// mysqli prepared SELECTs are unbuffered by default. Drain the result
@@ -1383,6 +1383,31 @@ try {
 
 	$uc107SqlStage = 'CLOSE_AFTER_COMMIT';
 	$connexio->desconectarBD();
+	// Successful UC107 enrollment does not prove delivery to a mailbox.
+	// Show DEV's deliberately isolated delivery policy without any recipient,
+	// token, SMTP secret, or personal data in response headers.
+	if (strtolower(trim((string) getenv('SIF_ENV'))) === 'development') {
+		$devMailMode = strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE')));
+		if (in_array($devMailMode, ['mock', 'sink', 'redirect'], true)) {
+			header('X-Prisma-Enrollment-Mail-Mode: ' . strtoupper($devMailMode));
+			header('X-Prisma-Enrollment-Mail-Handoff: '
+			. ($devMailMode === 'mock' ? 'NOT_SENT' : 'TRANSPORT_ACCEPTED_NOT_DELIVERED'));
+		}
+	}
+    // Only this freshly committed enrollment may issue a short one-use
+    // session handoff. Never send it for UC107 replays or in payment mail.
+    try {
+        require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');
+        $freshTicket = FreshConfirmationTicket::issue(
+            'CURS', (int)$idPag, (int)$idInserit, (string)$hashIdInserit
+        );
+        if ($freshTicket !== null) {
+            header('X-Prisma-Fresh-Confirmation-Ticket: ' . $freshTicket);
+        }
+    } catch (Throwable $freshError) {
+        // Enrollment remains committed; fallback is the existing code gate.
+        error_log('FRESH_CONFIRMATION_CURS_ISSUE_UNAVAILABLE');
+    }
 	echo $hashIdInserit;
 }
 catch(Throwable $e) {
@@ -1480,5 +1505,3 @@ catch(Throwable $e) {
 }
 
 ?>
-
-
