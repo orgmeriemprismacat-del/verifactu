@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/CronLogFileNamer.php';
+
 /**
  * Private, bounded audit heartbeat for the permanent Comvive Redsys worker.
  *
@@ -174,7 +176,10 @@ final class RedsysQueueCronRunRecorder
         if (is_link($directory) || realpath($directory) !== $directory) {
             return false;
         }
-        $path = $directory . '/' . self::FILE;
+        $name = CronLogFileNamer::forAlias(
+            $realRoot, 'pagaments-redsys-processar-cua', self::FILE, 'run'
+        );
+        $path = $directory . '/' . $name;
         if (is_link($path)) {
             return false;
         }
