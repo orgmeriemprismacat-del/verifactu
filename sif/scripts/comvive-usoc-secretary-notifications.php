@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Private no-argument Comvive entry point. Consumes one due discount notice
- * through the canonical worker. DEV always redirects to the configured QA
+ * Private no-argument Comvive entry point. Drains up to 20 due USOC decision
+ * notices sequentially through the canonical worker. DEV always redirects to the configured QA
  * mailbox; no enrollment, case, price, invoice or payment is created here.
  */
 if (PHP_SAPI !== 'cli') {
