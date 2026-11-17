@@ -181,6 +181,11 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
             text-decoration:none;font-weight:600}
         .pgc-return:hover,.pgc-return:focus{background:var(--text-blue-active,#345b94);
             color:#fff!important;text-decoration:none}
+        .pgc-pay-button{display:inline-flex;align-items:center;justify-content:center;
+            min-height:46px;padding:13px 50px;border:0;border-radius:4px;
+            background:#285691;color:#fff;cursor:pointer;font:inherit;font-weight:600}
+        .pgc-pay-button:hover,.pgc-pay-button:focus{background:#1d4271}
+        .pgc-pay-form{margin:16px 0 8px}
         .prisma-group-confirmation-page .prisma-footer .panel{margin-bottom:0}
         @media(max-width:768px){
             #cnt-inscripcio.prisma-group-confirmation-main{padding-top:25px;padding-bottom:44px}
@@ -196,13 +201,14 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
             .pgc-section-title{font-size:1.25rem}
             .pgc-status{margin-bottom:23px}
             .pgc-return{width:100%}
+            .pgc-pay-button{width:100%;padding:13px 18px}
         }
     </style>
     <script defer src="/js1619773569/jquery-3.5.1.min.js"></script>
     <script defer src="/js1619773569/bootstrap-4.5.0.min.js"></script>
     <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
     <script defer src="/js1619773569/prisma-group-confirmation-shell.js?ver=20261117"></script>
-    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-prisma-original-layout-20261117"></script>
+    <script defer src="/js1619773569/mostrarConfirmacioInscripcioGrup.js?ver=uc118-payment-continuation-20261117"></script>
 </head>
 <body class="index prisma-group-confirmation-page" data-group-confirmation-view="<?= $esc($view) ?>">
     <header id="prisma-group-header">
@@ -223,7 +229,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     <main id="cnt-inscripcio" class="prisma-container container separacio-peu prisma-group-confirmation-main" role="main">
         <div class="pgc-content">
             <h1>Confirmació de la inscripció grupal</h1>
-            <p class="pgc-lead">Inscripció amb descompte per a grups i centres escolars.</p>
+            <p class="pgc-lead">Hem rebut la sol·licitud d'inscripció amb descompte per a grups i centres escolars.</p>
             <p id="group-confirmation-status" class="pgc-status" data-state="loading"
                role="status" aria-live="polite">Consultant la inscripció…</p>
 
@@ -235,16 +241,20 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
                         <dt>Any</dt><dd id="group-year"></dd>
                         <dt>Edició</dt><dd id="group-edition"></dd>
                         <dt>Participants inscrits</dt><dd id="group-participants"></dd>
+                        <dt id="group-dates-label" hidden>Dates del curs</dt><dd id="group-dates" hidden></dd>
+                        <dt id="group-contact-label" hidden>Correu de contacte</dt><dd id="group-contact" hidden></dd>
                     </dl>
                 </section>
                 <section class="pgc-next" aria-labelledby="group-payment-heading">
                     <h2 id="group-payment-heading" class="pgc-section-title">Per continuar amb el pagament</h2>
-                    <p>Consulta el correu de confirmació de la persona responsable del grup.
-                        Hi trobaràs l'enllaç per efectuar el pagament amb targeta i les instruccions
-                        per fer una transferència bancària.</p>
-                    <p class="pgc-muted">Aquest justificant no és una factura ni acredita
-                        que s'hagi realitzat un pagament. Les dades de facturació es confirmen
-                        durant el procés de pagament.</p>
+                    <p>Pots continuar directament amb el pagament amb targeta o consultar el correu de confirmació
+                        de la persona responsable del grup, on també trobaràs les instruccions de transferència.</p>
+                    <form class="pgc-pay-form" id="group-payment-form"
+                          action="/continuarPagamentGrup?view=<?= $esc($view) ?>" method="post">
+                        <button type="submit" class="pgc-pay-button">Continua amb el pagament</button>
+                    </form>
+                    <p class="pgc-muted">La inscripció està registrada, però el pagament encara no queda
+                        acreditat per aquesta confirmació. Les dades de facturació es revisen abans de pagar.</p>
                 </section>
             </div>
 

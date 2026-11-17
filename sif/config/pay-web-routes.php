@@ -18,6 +18,7 @@ return [
         'descompte-curs-grup/confirmacio' => 'pagina_confirmacio_inscripcio_grup.php',
     ],
     'post' => [
+        'continuarPagamentGrup' => 'pagina_continuar_pagament_grup.php',
         'confirmarFacturacioAuto' => 'pagina_confirmar_facturacio_automatic.php',
         'confirmarFacturacioGrup' => 'pagina_confirmar_facturacio_grup.php',
         'confirmarFacturacioPack' => 'pagina_confirmar_facturacio_pack.php',
