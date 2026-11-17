@@ -227,11 +227,11 @@
     },
     {
       "path": "js1619773569/mostrarPagamentAutomatic.min.js",
-      "sha256": "d1780290d709f4aacc3bb53cb7570e1b946f6024a94f0b45f4aff6de6c76e71f"
+      "sha256": "631a097f13f0b2aca097b6fb0341da1237f0a372b438c378016f0954fbccbd70"
     },
     {
       "path": "js1619773569/mostrarPagamentGrupAutomatic.min.js",
-      "sha256": "7c50195d3cd4347948f03776956eb45884152b01cc184cf0c4075a4f41bee629"
+      "sha256": "23764c447854637cbd704f046f2c90f3f16869a6d84997b99c67e12366d4e1f2"
     },
     {
       "path": "js1619773569/mostrarPagamentRegal.min.js",
@@ -427,11 +427,11 @@
     },
     {
       "path": "pagina_pagament_automatic.php",
-      "sha256": "319d805d9597a961aa9e281531154db7dac7579db08bd3e2d6b2590e07506c6d"
+      "sha256": "9dbaf344d071ca9ad995d62c56d84e36b7b0907a22814e9b5ed5ec8dd946c724"
     },
     {
       "path": "pagina_pagament_grup_automatic.php",
-      "sha256": "17f04faf33f69d81f8a78c62a21eb25b88e22e8c9e0a205be739e24782ad1cb4"
+      "sha256": "65e0eb3c609295829cfeaf373aabc1418ad2fff1326780db5e04d9a2e7ca1519"
     },
     {
       "path": "pagina_pagament_regal_automatic.php",

@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01 — Adreça emmascarada al codi d'accés de CURS, PACK i GRUP
+
+**ACORDADA expressament:** mostrar després de l'acceptació SMTP el correu de destinació real emmascarat amb tres caràcters inicials com a màxim, quatre asteriscs i el domini intacte. En DEV es mostra la bústia QA efectiva, no el contacte de matrícula. Sense retorn de l'adreça completa ni canvis a l'autorització o a Redsys. [Decisió i límits](DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01.md). **Implementació candidata; proves funcionals i desplegament pendents.**
+
+---
+
 ## 2026-11-17 · DEC-INTRA-DESCOMPTES-BOTO-OBTENIR-RESULTATS-2026-11-17-01 — També el botó «Obtenir» al bloc de resultats
 
 **ACORDADA expressament:** el botó «Obtenir enllaç de pagament» ha de baixar al bloc «Resultats i incidències» de cada inscripció, igual que el vincle activat a la PR #1902; no ha de quedar sota «APLICAT». El botó està ocult abans de resoldre la validació i visible en completar-la; el bloc ha de seguir visible per poder-lo clicar. **SUPERA PARCIALMENT** la ubicació del botó de DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01. [Decisió i límits](DEC-INTRA-DESCOMPTES-BOTO-OBTENIR-RESULTATS-2026-11-17-01.md). **IMPLEMENTAT a `main` per la PR #1903 (squash `fe5331ae24667f7a32abe729ff9b82d8784aa7cf`); proves DOM/HTTP i desplegament pendents.**
