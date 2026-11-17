@@ -526,8 +526,12 @@
       "sha256": "7a64acf6c6151c2911bbf3ebca29e8b5f5ef1eb85ef5841fcd4477ce630104e3"
     },
     {
+      "path": "js1619773569/pay-recipient-handoff.js",
+      "sha256": "f9b4406c50caa1cd483f95459e9b1aef81aa4d3bc2d9370012948b06c70629d6"
+    },
+    {
       "path": "pagina_pagament_receptor.php",
-      "sha256": "975cafb52bffd2567e1c1ee997744a9ccbfe56490cc56d72acb7784b6b49cb90"
+      "sha256": "d8b7d0c1a7bb7efa0ade7133823f4357995f2e46583deb546543c120620f416b"
     },
     {
       "path": "respostaPagamentReceptor.php",
