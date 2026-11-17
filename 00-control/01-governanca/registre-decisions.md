@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01 — Edició PACK/GRUP amb el disseny de CURS
+
+**ACORDADA expressament per la responsable:** la pantalla «Modificar dades fiscals» de PACK/GRUP només ha de mostrar els dos paràgrafs introductoris aprovats, els camps fiscals i el mateix avís legal que CURS. Retirades la selecció ordinària d'inscripcions, el selector visual de font fiscal i el bloc de pagador declarat. **La selecció de fraccions/receptors i l'import es conserven en un desplegable opcional** per no perdre funcionalitat. Es preserven pagador d'origen (GRUP `nif`, PACK `dni`, proposta SIF única quan escau), CSRF/nonce, un receptor per rebut, validació de saldo i idempotència. **Supersedeix només la presentació visual** de DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01; no canvia les regles fiscals de DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 ni el fraccionament. [Decisió, proves i límits](DEC-UC088-EDITOR-FISCAL-COM-CURS-2026-11-17-01.md). Codi preparat; les proves HTTP/PHP natives i el desplegament requereixen verificació separada.
+
+---
+
 ## 2026-11-17 · DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01 — Adreça emmascarada al codi d'accés de CURS, PACK i GRUP
 
 **ACORDADA expressament:** mostrar després de l'acceptació SMTP el correu de destinació real emmascarat amb tres caràcters inicials com a màxim, quatre asteriscs i el domini intacte. En DEV es mostra la bústia QA efectiva, no el contacte de matrícula. Sense retorn de l'adreça completa ni canvis a l'autorització o a Redsys. [Decisió i límits](DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01.md). **IMPLEMENTAT a `main` via PR #1908 (squash `75f6682d0dd42b710cdd3eeca1699101ec911366`); prova pura PHP i contrast estàtic WEB/PAY PASS; HTTP/SMTP DEV, CI i desplegament pendents.**
