@@ -78,6 +78,7 @@ function billingEscape(mixed $value): string
 
 $billingError = null;
 $posted = $_POST;
+$freshAuthorization = $_POST['fresh_authorization'] ?? null;
 $otpEnabled = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
 $db = null;
 $billingStage = 'AUTHORIZE_CHECKOUT';
@@ -215,7 +216,7 @@ try {
             // server-side session for this exact CURS checkout token.
             $verified = $GLOBALS['prisma_payment_verified_payer'] ?? null;
             if (!is_array($verified)
-                || ($verified['source'] ?? null) !== 'PAY_ACCESS_EMAIL_VERIFIED'
+                || !in_array(($verified['source'] ?? null), ['PAY_ACCESS_EMAIL_VERIFIED','PAY_ACCESS_FRESH_ENROLLMENT'], true)
                 || !is_string($verified['name'] ?? null)
                 || !in_array($verified['kind'] ?? '', ['ALUMNE', 'PAGADOR_AUTORITZAT'], true)) {
                 throw new RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED');
@@ -615,6 +616,9 @@ if (!$reviewScreen && $billingError === null) {
       <form id="billing-final-review-form" class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
         <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+        <input type="hidden" name="fresh_authorization" value="<?= billingEscape($freshAuthorization) ?>">
+<?php endif; ?>
         <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
         <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
         <input type="hidden" name="billing_review_nonce" value="<?= billingEscape($reviewNonce) ?>">
@@ -633,6 +637,9 @@ if (!$reviewScreen && $billingError === null) {
       <form id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" data-billing-error-field="<?= billingEscape($billingInvalidField ?? '') ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
         <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+        <input type="hidden" name="fresh_authorization" value="<?= billingEscape($freshAuthorization) ?>">
+<?php endif; ?>
         <input type="hidden" name="importPagare" value="<?= billingEscape($amount) ?>">
         <input type="hidden" name="billing_csrf" value="<?= billingEscape($csrf) ?>">
         <input type="hidden" name="billing_action" value="review">
