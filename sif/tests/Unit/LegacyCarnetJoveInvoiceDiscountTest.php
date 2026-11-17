@@ -58,11 +58,9 @@ final class LegacyCarnetJoveInvoiceDiscountTest
             Assert::same('-11.00', $invoice['lines'][1]['total']);
             Assert::same('29.00', $invoice['totals']['total']);
         }
-        Assert::same('58.00', $first['totals']['total']);
-        // Each of the two NET receipts is 29.00, not the original contract.
-        Assert::same(2200,
-            (int) round((float) $first['totals']['discount'] * 100)
-            + (int) round((float) $second['totals']['discount'] * 100));
+        // Each invoice represents only its own 29.00 receipt.
+        Assert::same('11.00', $first['totals']['discount']);
+        Assert::same('11.00', $second['totals']['discount']);
     }
 
     public function testHistoricalPriceDriftBlocksIssuance(): void
