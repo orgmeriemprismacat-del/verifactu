@@ -99,7 +99,11 @@ final class Uc020bPendingWriterFakeStmt extends PDOStatement
         } elseif(str_contains($this->sql,'FROM descomptes')){
             $this->rows=$this->db->discounts;
         } elseif(str_contains($this->sql,'FROM uc020b_pending_enrollment_request')){
-            foreach($this->db->receipts as $receipt)if($receipt['REQUEST_HASH']===$p[0])$this->rows[]=$receipt;
+            foreach($this->db->receipts as $receipt){
+                if(str_contains($this->sql,'WHERE ACADEMIC_KEY=?')){
+                    if($receipt['ACADEMIC_KEY']===$p[0])$this->rows[]=$receipt;
+                }elseif($receipt['REQUEST_HASH']===$p[0])$this->rows[]=$receipt;
+            }
         } elseif(str_contains($this->sql,'FROM inscripcions WHERE ID=?')){
             foreach($this->db->enrollments as $row)if($row['ID']===$p[0]){
                 // Model optional column projection. A legacy old-schema query
@@ -273,6 +277,18 @@ $bad=post();$bad['adreca']='Altra adreça 7';err(409,fn()=>writer($db)->submit($
 $bad=post();$bad['mailing']='no';err(409,fn()=>writer($db)->submit($bad),
     'replay with different consent rejected');
 $bad=post();$bad['requestToken']=str_repeat('b',64);err(409,fn()=>writer($db)->submit($bad),'different request for same academic key rejected');
+// The UNIQUE academic receipt must block a second enrollment even if the
+// original WEB academic row is missing/has a historical status not matched
+// by the ordinary inscripcions WHERE condition.
+$db=new Uc020bPendingWriterFakeDb();writer($db)->submit(post());
+$db->enrollments=[];$oldReceipts=serialize($db->receipts);
+$another=post();$another['requestToken']=str_repeat('b',64);
+err(409,fn()=>writer($db)->submit($another),
+    'different request token cannot bypass an existing academic receipt');
+check(serialize($db->receipts)===$oldReceipts && $db->enrollments===[] && $db->inserts===2
+    && !$db->active && !$db->locked,
+    'existing academic receipt detected before IDPAG or INSERT; no write is made');
+
 $db=new Uc020bPendingWriterFakeDb();$db->schema='gestio';err(503,fn()=>writer($db)->submit(post()),'production schema not accepted in DEV');
 $db=new Uc020bPendingWriterFakeDb();$db->engines[0]['ENGINE']='MyISAM';err(503,fn()=>writer($db)->submit(post()),'MyISAM enrollment blocked');
 $db=new Uc020bPendingWriterFakeDb();$db->engines=[];err(503,fn()=>writer($db)->submit(post()),'missing receipt DDL blocked');

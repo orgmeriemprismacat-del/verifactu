@@ -184,6 +184,18 @@ final class UC020bPendingEnrollmentWriter
                     ."AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 2 FOR UPDATE",
                     [$identity['dni'],$identity['curs'],$identity['any'],$identity['mes']]);
                 if ($existing!==[])throw new RuntimeException('UC020B_ENROLLMENT_ALREADY_EXISTS',409);
+                // The canonical academic receipt is independently UNIQUE.
+                // Old WEB rows can have historic status values outside 0/1;
+                // the ordinary enrollment SELECT alone cannot prove absence.
+                // Under the same named academic lock, inspect the immutable
+                // receipt BEFORE allocating a new IDPAG or inserting a row.
+                $academicReceipts=$this->all(
+                    'SELECT REQUEST_HASH FROM uc020b_pending_enrollment_request WHERE ACADEMIC_KEY=? LIMIT 2 FOR UPDATE',
+                    [$lock]
+                );
+                if ($academicReceipts!==[]) {
+                    throw new RuntimeException('UC020B_PENDING_ACADEMIC_RECEIPT_CONFLICT',409);
+                }
                 if ($this->reserveIdpag===null)throw new RuntimeException('UC020B_CANONICAL_IDPAG_ALLOCATOR_MISSING',503);
                 $idpag=($this->reserveIdpag)();
                 if (!is_int($idpag)||$idpag<1||$idpag>2147483647)throw new RuntimeException('UC020B_IDPAG_RESERVATION_INVALID',503);

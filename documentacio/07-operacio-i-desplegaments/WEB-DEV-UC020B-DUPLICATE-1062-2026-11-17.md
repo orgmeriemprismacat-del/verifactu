@@ -46,3 +46,7 @@ Si la clau és `uq_uc020b_pending_academic`, comprovar existència i coherència
 - Prova preparada a `web/tests/uc020b_pending_enrollment_writer_fakepdo.php`: inserts 1062 amb claus known/other, rebuig 409, rollback de les dues taules i manteniment del 503 per altres PDO; sense dades reals.
 - **No executat en MySQL8/HTTP/hosting.** Si es fusiona a main, cal pujar els fitxers WEB per FTP. No canvia PAY/SIF, taules, secrets ni flags.
 - Recuperació posterior: mantenir token original, comprovar rebut i estat. No crear un token nou, matrícula, IDPAG, paga/factura o enviar correus fins a resoldre la procedència.
+
+## Guard addicional de lectura abans de reservar IDPAG
+
+La consulta acadèmica original només busca `inscripcions` amb `INSC CURS IN ('0','1')`; si una fila històrica té un estat diferent, podria no trobar-la malgrat l'existència del rebut UC020b amb `ACADEMIC_KEY` UNIQUE. Abans de fer `reserveIdPag()`, el writer nou consulta també `uc020b_pending_enrollment_request WHERE ACADEMIC_KEY=? FOR UPDATE` sota el mateix mutex, i envia un 409 de revisió sense cap nova escriptura si ja hi ha un rebut. **És una barrera conservadora**; no certifica que aquesta fos la causa del 1062 físic de l'incident. El FakePDO inclou la regressió d'un rebut acadèmic existent amb matrícula antiga no identificada pel filtre ordinari.
