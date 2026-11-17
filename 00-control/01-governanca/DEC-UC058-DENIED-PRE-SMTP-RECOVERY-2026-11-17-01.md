@@ -40,3 +40,15 @@ El motor existent selecciona exclusivament PENDING i deixa FAILED per a revisió
 Complementa DEC-UC058-KO-ASSUMPTE-IBANS-REINTENT-2026-11-16-02 (URL real, plantilles i IBAN originals) i les regles d'idempotència SMTP, **sense superar** el bloqueig d'SMTP ambigu. No modifica #1928 sobre el reintent de checkout CURS.
 
 **Traçabilitat:** incidència 842212755186 → UC-058 → RedsysDeniedPaymentPreSendRecovery + cron/recorder → test no DB → PR de recuperació → validació QA/FTP pendent.
+
+
+## Diagnosi tècnica ampliada (18/11/2026)
+
+La revisió del codi confirma dos defectes de composició anteriors a SMTP:
+
+- RedsysDeniedPaymentRetryLink::paymentKey tenia una barrera de 8 bytes inconsistent amb CoursePaymentContinuationLink::url i LegacyPaymentToken, que admeten la clau antiga del WEB de CURS. S'elimina només aquesta barrera artificial en CURS (clau no buida, no blanca i màxim 512); PACK/GRUP mantenen el codec GP2 original amb mínim 32 bytes. No es canvia cap clau.
+- Gestió feia servir inútilment el generador d'URL i la plantilla privada de transferència encara que el seu missatge intern no les mostra. Ara GESTIO continua comprovant evidència i destinatari bancari però no depèn d'aquestes dues peces del comprador.
+
+La **longitud real de la clau a web_dev i la disponibilitat física de les plantilles PAY no s'han verificat**: el defecte de codi és cert, però encara no es pot atribuir de manera concloent la incidència al mateix sense el diagnòstic sobre la instal·lació. S'afegeix un CLI de lectura sense SMTP (scripts/diagnose-denied-payment-mail-preflight.php) per identificar errors classificats per plantilla sense exposar dades personals. La PR no reenvia RESGUARD/COMPRADOR si no es pot validar el destinatari o l'enllaç de pagament.
+
+L'aplicació de la PR no és un desplegament: tests PHP/Comvive/MySQL/SMTP QA continuen pendents.
