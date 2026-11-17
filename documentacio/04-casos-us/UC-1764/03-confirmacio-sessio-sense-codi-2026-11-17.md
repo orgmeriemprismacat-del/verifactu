@@ -30,12 +30,20 @@ Branca: feat/payment-confirmation-session-no-code-20261117
    Per CURS cal el flag existent SIF_PAYMENT_ACCESS_OTP_ENABLED=1;
    per PACK cal també SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED=1.
    El codi limita expressament la funcionalitat a SIF_ENV=development.
-4. Regenerar el checkout privat i manifest per FTP amb
-   node sif/scripts/build-web-pay-ftp.cjs, des d'un checkout complet de la branca.
-   Incloure els nous fitxers i revisar còpies exactes de WEB a sif/private/checkout-release/.
-   Els mirrors/manifest SHA-256 i l'inventari FTP encara NO s'han actualitzat.
-5. Executar php -l, test estàtic web/tests/fresh_confirmation_session_contract_no_db.cjs,
-   MySQL8, navegadors, HTTP, SMTP i Redsys TEST. No s'ha executat cap prova de servidor.
+4. Les còpies de WEB modificades a sif/private/checkout-release/ ja s'han
+   sincronitzat a la branca (18 fitxers) i s'han actualitzat els 18 SHA-256
+   corresponents al release-manifest.json, inclòs el fitxer nou.
+   ABANS DE DESPLEGAR, executar igualment el generador canònic
+   node sif/scripts/build-web-pay-ftp.cjs des d'un checkout complet de la branca
+   i validar tot el manifest, incloses les entrades històriques alienes al canvi.
+   S'ha detectat almenys una discrepància prèvia fora d'aquest abast:
+   PagamentRegalAutomatic.php; l'inventari íntegre no s'ha auditat.
+5. Executar php -l dels PHP nous/modificats i els tests offline
+   web/tests/fresh_confirmation_session_contract_no_db.cjs i
+   sif/tests/fresh_confirmation_session_policy_no_db.php.
+   També cal MySQL8 real, navegadors, HTTP, SMTP i Redsys TEST.
+   Les verificacions remotes realitzades només són lectura de codi,
+   comprovacions de contracte i sintaxi JavaScript; NO són QA E2E.
 
 ## QA
 - Alta CURS i PACK acabada: handoff únic, sessió i pagament sense codi.
@@ -49,5 +57,7 @@ Branca: feat/payment-confirmation-session-no-code-20261117
 - Dues pestanyes: només es conserva el darrer grant fresc de la sessió PAY. Si se n'obre una altra, la primera pot necessitar codi. Documentar aquest límit.
 - GRUP manté confirmació acadèmica separada i pagament amb codi.
 
-El codi JS s'ha validat sintàcticament. Sense PHP CLI/MySQL/HTTP real i sense
-regenerar el mirall privat, aquest canvi NO està preparat per desplegar ni fusionar.
+Les fonts WEB i les còpies privades modificades són paritàries a la branca.
+El codi JS s'ha validat sintàcticament. Sense executar PHP CLI, tests offline,
+MySQL8 i proves HTTP/Redsys TEST, i sense construir i validar el paquet FTP
+canònic complet, aquest canvi continua NO-GO de desplegament i fusió.
