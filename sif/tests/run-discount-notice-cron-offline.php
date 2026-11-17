@@ -253,6 +253,25 @@ PHP,
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--send']);
     $assert($result['exit']===0&&$result['out']['status']==='IDLE'&&$smtpCalls()===1,
         'real worker never retries SENT or quarantined source');
+    // Three notices from the same documentary case must be delivered in one
+    // cron invocation, not one notice per minute. Their delivery attempts stay
+    // independent and no replay sends another SMTP message.
+    $third='33333333-3333-4333-8333-333333333333';
+    $queue([[$first,'','PENDING'],[$second,'','PENDING'],[$third,'','PENDING']]);
+    $result=$run('comvive-discount-evidence-notices.php',$deliveryFlags);
+    $current=$state();$report=$result['reports']['discount-evidence-mail-last.json']??[];
+    $assert($result['exit']===0&&$smtpCalls()===3&&count($current['attempts'])===3
+        &&($current['outbox'][$first]['STATUS']??null)==='SENT'
+        &&($current['outbox'][$second]['STATUS']??null)==='SENT'
+        &&($current['outbox'][$third]['STATUS']??null)==='SENT'
+        &&($report['worker_result']['processed']??null)===3
+        &&($report['worker_result']['selected']??null)===3,
+        'one Comvive cron drains three documentary notices with three distinct ACKs');
+    $result=$run('comvive-discount-evidence-notices.php',$deliveryFlags);
+    $assert($result['exit']===0&&$smtpCalls()===3&&count($state()['attempts'])===3
+        &&($result['reports']['discount-evidence-mail-last.json']['worker_result']['status']??null)==='IDLE',
+        'second cron cannot resend any of the three delivered notices');
+
     $queue([[$first,'','PENDING']]);
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags+['SIF_FIXTURE_SMTP_AMBIGUOUS'=>'1'],['--send']);
     $assert($result['exit']!==0&&$result['out']['status']==='SENDING'&&$state()['outbox'][$first]['STATUS']==='SENDING'&&$smtpCalls()===1,
