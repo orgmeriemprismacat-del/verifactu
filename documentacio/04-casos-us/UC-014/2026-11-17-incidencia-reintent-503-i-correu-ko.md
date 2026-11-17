@@ -10,7 +10,7 @@
 ## Correcció de codi
 
 - La classificació de respostes bancàries definitives per a **reintents CURS signats** resideix ara a `SignedDeniedCourseIntentProof::isVerifiedFinalUnpaidResponseForRetry()`; el verificador ja no depèn d'un mètode nou de la política de correu legacy, que pot haver quedat antic durant una actualització FTP parcial.
-- `CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry()` queda com a delegador de compatibilitat. Conservar la llista exacta de denegacions i totes les altres barreres: `SIF_ENV=development`, `sif_dev`, prova Redsys signada única, import/identitat/terminal, cap CHARGE/factura/cua, transacció i locks. No es canvia classificació del worker SMTP ni `RedsysCallbackService`.
+- `CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry()` **es conserva sense cap modificació**, perquè un FTP escalonat en qualsevol ordre no introdueixi una nova dependència. Tests de paritat protegeixen els dos classificadors. Conservar la llista exacta de denegacions i totes les altres barreres: `SIF_ENV=development`, `sif_dev`, prova Redsys signada única, import/identitat/terminal, cap CHARGE/factura/cua, transacció i locks. No es canvia classificació del worker SMTP ni `RedsysCallbackService`.
 - Tests offline de paritat entre classificador nou i entrada antiga, i control estructural que la línia de validació no torna a invocar la política de correu. **No acreditar** prova HTTP/SMTP/MySQL8/FTP sense executar-la.
 
 ## Desplegament a PAY-DEV (no fet per aquesta PR)
