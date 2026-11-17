@@ -28,7 +28,7 @@ $reject = static function (callable $action, string $message) use ($check): void
 };
 try {
     $scope = [
-        'source_type' => 'PACK', 'idpag' => 940,
+        'source_type' => 'PACK', 'idpag' => 940, 'purchase_title' => 'Pack de dos cursos',
         'uuid_operation' => '33333333-3333-4333-8333-333333333333',
         'scope_sha256' => str_repeat('a', 64),
         'lines' => [
@@ -41,6 +41,11 @@ try {
     $scope = RecipientScopedCheckout::scope($scope, 'PACK', 940);
     $check($scope['total_amount'] === '110.00' && $scope['paid_before'] === '20.00'
         && $scope['pending_before'] === '90.00', 'Authoritative line cents reconcile totals');
+    $check($scope['purchase_title'] === 'Pack de dos cursos',
+        'Authenticated PACK title is retained for the fiscal preview');
+    $badTitle = $scope; $badTitle['purchase_title'] = ['untrusted'];
+    $reject(fn()=> RecipientScopedCheckout::scope($badTitle, 'PACK', 940),
+        'Non-text purchase title is refused at the PAY boundary');
     $check(array_column($scope['lines'], 'id_insc') === [701,702], 'Stable numerical enrollment order');
     $check(RecipientScopedCheckout::enabled(), 'Explicit development gate is available');
     putenv('SIF_ENV=production'); $check(!RecipientScopedCheckout::enabled(), 'Flag cannot enable production');
@@ -108,6 +113,7 @@ try {
     $confirmed = RecipientScopedBillingConfirmation::confirm($scope,$token,$csrf,['702'],'25.00',$billing,$payer, true, 'other');
     $request = RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']);
     $groupScope = $scope; $groupScope['source_type']='GRUP'; $groupScope['idpag']=941;
+    $groupScope['purchase_title']='';
     $groupToken = GroupCheckoutToken::issue(941);
     $groupCsrf = RecipientScopedBillingConfirmation::begin($groupScope,$groupToken);
     $groupReview = RecipientScopedBillingConfirmation::confirm($groupScope,$groupToken,$groupCsrf,['701'],'10.00',$billing,$payer, true, 'other');

@@ -213,6 +213,12 @@ if (!$terminalError && !$confirmed && !$noBalance && !($confirmationAttempt ?? f
         $billing = $billingProposals[0]['billing'];
     }
 }
+// A single SIF proposal means identical fiscal inscription data was deduplicated.
+// For distinct proposals, the buyer must use the explicit fiscal-choice editor.
+$packFiscalSummaryAvailable = $sourceType === 'PACK' && count($billingProposals) === 1;
+$packCollapsedByDefault = $packFiscalSummaryAvailable && !$terminalError
+    && !$confirmed && !$noBalance && $errorMessage === null
+    && !($confirmationAttempt ?? false) && !($editAttempt ?? false);
 $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 ?>
 
@@ -365,6 +371,11 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     .billing-line-list li{margin:0;padding:10px 0;border-top:1px solid #e1e7f0;line-height:1.5;overflow-wrap:anywhere}
     .billing-line-list li:first-child{border-top:0;padding-top:0}
     .billing-line-list li:last-child{padding-bottom:0}
+    .billing-pack-courses{list-style:none;margin:7px 0 0;padding:0;font-size:.93rem;line-height:1.5}
+    .billing-pack-courses li{margin:3px 0;color:#4d5c72;font-weight:400;overflow-wrap:anywhere}
+    .billing-pack-courses li::before{content:"•";color:#496baa;margin-right:8px}
+    .billing-pack-title{font-weight:700;line-height:1.45}
+    .billing-summary .billing-pack-title{max-width:660px}
     .billing-choices{display:grid;gap:12px}
     .billing-form .billing-choice{display:flex;align-items:flex-start;gap:13px;border:1px solid #e0e5ed;background:#fafbfd;border-radius:6px;padding:15px;margin:0;cursor:pointer}
     .billing-form .billing-choice input[type="checkbox"]{flex:0 0 19px;width:19px;height:19px;margin:3px 0 0;accent-color:#496baa}
@@ -390,7 +401,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     }
   </style>
   <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116"></script>
-  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-required-20261116"></script>
+  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-pack-summary-20261117"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta a la confirmació de facturació</a>
@@ -422,12 +433,22 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <?php if (!$terminalError): ?>
     <div class="billing-summary">
       <div>
+<?php if ($sourceType === 'PACK'): ?>
+        <span class="billing-summary-label">Inscripció</span>
+        <p class="billing-course billing-pack-title"><?= $escape(trim((string) ($scope['purchase_title'] ?? '')) !== '' ? $scope['purchase_title'] : 'Pack de cursos') ?></p>
+        <ul class="billing-pack-courses" aria-label="Cursos inclosos al pack">
+<?php foreach ($scope['lines'] as $line): if ($confirmed && !in_array($line['id_insc'], $selectedIds, true)) continue; ?>
+          <li><?= $escape($line['title']) ?></li>
+<?php endforeach; ?>
+        </ul>
+<?php else: ?>
         <span class="billing-summary-label">Inscripcions <?= $confirmed ? "d'aquest rebut" : 'de la compra' ?> (<?= $escape($label) ?>)</span>
         <p class="billing-course"><?= $confirmed ? count($selectedIds) : count($scope['lines']) ?> inscripcions</p>
+<?php endif; ?>
       </div>
       <div>
-        <span class="billing-summary-label"><?= $confirmed ? 'Import a pagar ara' : 'Saldo pendent de la compra' ?></span>
-        <div class="billing-price"><?= $escape($confirmed ? $amount : $scope['pending_before']) ?> €</div>
+        <span class="billing-summary-label"><?= $sourceType === 'PACK' || $confirmed ? 'Import a pagar ara' : 'Saldo pendent de la compra' ?></span>
+        <div class="billing-price"><span id="recipient-header-amount"><?= $escape($confirmed || $sourceType === 'PACK' ? $amount : $scope['pending_before']) ?></span> €</div>
       </div>
     </div>
 <?php endif; ?>
@@ -505,18 +526,43 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         </div>
       </form>
 <?php else: ?>
-      <p class="billing-section-intro">Selecciona les inscripcions que pagaràs ara i confirma un únic destinatari fiscal. Si necessites facturar a una altra persona o entitat, prepara un pagament separat per a les inscripcions corresponents.</p>
-      <form id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>">
+      <form id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-pack-summary="<?= $packCollapsedByDefault ? '1' : '0' ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">
         <input type="hidden" name="recipient_confirm" value="1">
+<?php if ($packFiscalSummaryAvailable): ?>
+        <section id="recipient-billing-initial-summary" class="billing-initial-summary" hidden aria-labelledby="recipient-billing-summary-heading">
+          <div class="billing-initial-summary-header">
+            <h2 id="recipient-billing-summary-heading">Dades de facturació</h2>
+            <button id="recipient-billing-edit-toggle" class="boto-blau billing-icon-button billing-edit-primary" type="button" hidden
+              aria-controls="recipient-billing-editable-fields" aria-expanded="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>
+              Modificar dades fiscals
+            </button>
+          </div>
+          <p class="billing-fiscal-recipient-note">La factura pot anar a nom de l'alumne o d'una altra persona o entitat, segons qui sigui el destinatari real del servei. No cal que coincideixi amb el titular de la targeta.</p>
+          <dl class="billing-review-grid">
+            <div><dt>Nom o raó social</dt><dd><?= $escape($billing['name'] ?? '') ?></dd></div>
+            <div><dt>NIF o document fiscal</dt><dd><?= $escape($billing['nif'] ?? '') ?></dd></div>
+            <div class="billing-review-wide"><dt>Adreça fiscal</dt><dd><?= $escape($billing['address'] ?? '') ?></dd></div>
+            <div><dt>Codi postal</dt><dd><?= $escape($billing['cp'] ?? '') ?></dd></div>
+            <div><dt>Població</dt><dd><?= $escape($billing['city'] ?? '') ?></dd></div>
+            <div><dt>Província o regió</dt><dd id="recipient-billing-summary-province"><?= trim((string) ($billing['province'] ?? '')) !== '' ? $escape($billing['province']) : 'Pendent de completar' ?></dd></div>
+            <div><dt>País del domicili</dt><dd><?= $escape($billing['country'] ?? '') ?></dd></div>
+            <div><dt>Correu de facturació</dt><dd><?= $escape($billing['email'] ?? '') ?></dd></div>
+            <div><dt>Tipus de document fiscal</dt><dd><?= $escape($billing['id_type'] ?? 'NIF') ?></dd></div>
+          </dl>
+        </section>
+<?php endif; ?>
+        <div id="recipient-billing-editable-fields">
+      <p class="billing-section-intro">Selecciona les inscripcions que pagaràs ara i confirma un únic destinatari fiscal. Si necessites facturar a una altra persona o entitat, prepara un pagament separat per a les inscripcions corresponents.</p>
         <section class="billing-review-section" aria-labelledby="billing-select-heading">
           <h2 id="billing-select-heading">Inscripcions d'aquest pagament</h2>
           <div class="billing-choices">
 <?php foreach ($scope['lines'] as $line): if (RedsysExactMoney::cents($line['pending_amount']) <= 0) continue; ?>
             <label class="billing-choice">
-              <input type="checkbox" name="selected_inscription_ids[]" value="<?= $escape($line['id_insc']) ?>" <?= in_array($line['id_insc'], $selectedIds, true) ? 'checked' : '' ?>>
+              <input type="checkbox" name="selected_inscription_ids[]" data-pending-amount="<?= $escape($line['pending_amount']) ?>" value="<?= $escape($line['id_insc']) ?>" <?= in_array($line['id_insc'], $selectedIds, true) ? 'checked' : '' ?>>
               <span class="billing-choice-text"><?= $escape($line['title']) ?><small>Pendent: <?= $escape($line['pending_amount']) ?> €</small></span>
             </label>
 <?php endforeach; ?>
@@ -591,6 +637,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
             </div>
           </div>
         </section>
+        </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
           <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>
           <div class="billing-fiscal-advisory-copy">
@@ -601,9 +648,13 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
               Quan legalment correspongui, es podrà tramitar una factura rectificativa, però no es pot canviar retroactivament la data de la factura original.</p>
           </div>
         </section>
-        <div class="billing-actions">
+        <p class="billing-help billing-edit-message" id="recipient-billing-edit-message" role="status" hidden></p>
+        <div class="billing-actions<?= $sourceType === 'PACK' ? ' billing-actions--split' : '' ?>">
+<?php if ($sourceType === 'PACK' && $errorMessage === null): ?>
+          <button type="button" id="billing-back-to-previous" class="billing-back-link" hidden aria-label="Tornar a la pàgina anterior">← Tornar a la pàgina anterior</button>
+<?php endif; ?>
           <button class="boto-blau billing-icon-button billing-continue-button" type="submit">
-            Confirmar dades i revisar el rebut
+            <?= $sourceType === 'PACK' ? 'Continuar amb el pagament' : 'Confirmar dades i revisar el rebut' ?>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
           </button>
         </div>

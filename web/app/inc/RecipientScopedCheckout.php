@@ -76,6 +76,12 @@ final class RecipientScopedCheckout
         // A fiscal proposal is only a prefill from the SIF's HMAC-authenticated
         // enrollment scope, never an authorised invoice identity. Exact payment
         // selection, receiver binding and fiscal validation still happen later.
+        $purchaseTitle = $input['purchase_title'] ?? '';
+        if (!is_string($purchaseTitle) || strlen($purchaseTitle) > 1000
+            || preg_match('//u', $purchaseTitle) !== 1
+            || ($sourceType === 'GRUP' && $purchaseTitle !== '')) {
+            throw new RuntimeException('RECIPIENT_CHECKOUT_TITLE_INVALID', 502);
+        }
         $proposals = $input['billing_proposals'] ?? [];
         if (!is_array($proposals) || !array_is_list($proposals) || count($proposals) > 500) {
             throw new RuntimeException('RECIPIENT_CHECKOUT_FISCAL_PROPOSALS_INVALID', 502);
@@ -112,7 +118,7 @@ final class RecipientScopedCheckout
             'idpag' => $idpag, 'scope_sha256' => $input['scope_sha256'],
             'total_amount' => self::money($total), 'paid_before' => self::money($total - $pending),
             'pending_before' => self::money($pending), 'lines' => $lines,
-            'billing_proposals' => $billingProposals,
+            'purchase_title' => $purchaseTitle, 'billing_proposals' => $billingProposals,
         ];
     }
 
