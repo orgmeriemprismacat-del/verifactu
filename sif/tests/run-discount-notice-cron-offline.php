@@ -68,6 +68,9 @@ final class OfflineDatabase extends \PDO {
                 "SELECT UUID_NOTIFICATION FROM notification_outbox WHERE STATUS='PENDING' ")) {
             // Support USOC cron's one-due-row selector without a real DB.
             if (str_contains($query, 'USOC_VALIDATION_')) {
+                if (($this->state['fixture_query_failure'] ?? false) === true) {
+                    return new OfflineStatement(false,'HY000');
+                }
                 foreach ($this->state['outbox'] as $row) {
                     if ($row['STATUS'] === 'PENDING'
                         && str_starts_with($row['TEMPLATE_CODE'], 'USOC_VALIDATION_')) {
@@ -110,8 +113,9 @@ final class QueueStatement extends \PDOStatement {
     public function errorCode():?string{return '00000';}
 }
 final class OfflineStatement extends \PDOStatement {
-    public function __construct(private string|false $result) {}
+    public function __construct(private string|false $result,private string $sqlState='00000') {}
     public function fetchColumn(int $column = 0): mixed { return $this->result; }
+    public function errorCode(): ?string { return $this->sqlState; }
 }
 PHP);
     // These boundaries are already tested independently with real source,
@@ -295,6 +299,15 @@ PHP,
     $run('comvive-usoc-secretary-notifications.php',$deliveryFlags);
     $assert($smtpCalls()===2&&count($state()['attempts'])===2,
         'USOC replay never sends twice after both acknowledgements');
+    // SQLSTATE must be inspected: PDO false on a failed query is NOT IDLE.
+    $failedState=['outbox'=>[],'attempts'=>[],'fixture_query_failure'=>true];
+    file_put_contents($sandbox.'/queue-state.json',json_encode($failedState));
+    @unlink($sandbox.'/virtual-smtp.jsonl');
+    $result=$run('comvive-usoc-secretary-notifications.php',$deliveryFlags);
+    $assert($result['exit']!==0&&$smtpCalls()===0
+        &&($result['reports']['usoc-secretary-mail-last.json']['worker_result']['status']??'')==='ERROR',
+        'silent USOC SQLSTATE failure is not reported as an empty queue');
+
 
     $queue([[$first,'stale','PENDING'],[$second,'','PENDING']]);
     $result=$run('process-discount-evidence-notices.php',$deliveryFlags,['--dry-run']);
