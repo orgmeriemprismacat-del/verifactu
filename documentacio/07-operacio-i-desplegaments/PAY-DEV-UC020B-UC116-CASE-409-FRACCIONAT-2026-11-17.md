@@ -27,11 +27,11 @@ Al servidor WEB / `web_dev`:
 ```sql
 SELECT i.ID AS ID_INSC, i.IDPAG, i.FRACCIONAT,
        i.TIPUS_DESC, i.VALID_DESC, i.PAGAMENT,
-       i.GENERAT, COUNT(r.ID_INSC) AS REBUTS_UC020B
+       i.GENERAT,
+       (SELECT COUNT(*) FROM uc020b_pending_enrollment_request r
+        WHERE r.ID_INSC=i.ID) AS REBUTS_UC020B
 FROM inscripcions i
-LEFT JOIN uc020b_pending_enrollment_request r ON r.ID_INSC=i.ID
-WHERE i.ID=125000
-GROUP BY i.ID,i.IDPAG,i.FRACCIONAT,i.TIPUS_DESC,i.VALID_DESC,i.PAGAMENT,i.GENERAT;
+WHERE i.ID=125000;
 ```
 
 Al servidor PAY / `sif_dev`:
@@ -39,13 +39,13 @@ Al servidor PAY / `sif_dev`:
 ```sql
 SELECT o.SOURCE_ID AS ID_INSC, o.STATUS AS ESTAT_OPERACIO,
        JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON, '$.fractionated')) AS FRACCIONAT_SIF,
-       COUNT(DISTINCT v.UUID_VALIDATION) AS TOTAL_EXPEDIENTS,
-       COUNT(DISTINCT e.UUID_VALIDATION) AS TOTAL_EVIDENCIES_READY_OR_OTHER
+       (SELECT COUNT(*) FROM discount_validation v
+        WHERE v.UUID_OPERATION=o.UUID_OPERATION) AS TOTAL_EXPEDIENTS,
+       (SELECT COUNT(*) FROM discount_evidence e
+        INNER JOIN discount_validation v ON v.UUID_VALIDATION=e.UUID_VALIDATION
+        WHERE v.UUID_OPERATION=o.UUID_OPERATION) AS TOTAL_EVIDENCIES
 FROM commercial_operation o
-LEFT JOIN discount_validation v ON v.UUID_OPERATION=o.UUID_OPERATION
-LEFT JOIN discount_evidence e ON e.UUID_VALIDATION=v.UUID_VALIDATION
-WHERE o.SOURCE_TYPE='INSCRIPCIO' AND o.SOURCE_ID='125000'
-GROUP BY o.UUID_OPERATION,o.SOURCE_ID,o.STATUS,o.PRICE_SNAPSHOT_JSON;
+WHERE o.SOURCE_TYPE='INSCRIPCIO' AND o.SOURCE_ID='125000';
 ```
 
 **Interpretació:** si `FRACCIONAT=1` i el snapshot SIF inclou `true`, la regressió de relectura és una causa coherent i el canvi de SELECT la corregeix. Si `FRACCIONAT=0` o hi ha expedients previs / estats canviats, investigar el nou codi privat de conflicte i reconciliar sense duplicar.
