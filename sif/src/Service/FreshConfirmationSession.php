@@ -56,7 +56,7 @@ final class FreshConfirmationSession
     {
         $key = self::secret();
         if (strlen($ticket) > 512 || !preg_match(
-            '/^fc1\.(CURS|PACK|GRUP)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([a-f0-9]{32})\.([a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/D',
+            '/^fc1\.(CURS|PACK)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([a-f0-9]{32})\.([a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/D',
             $ticket, $m
         )) {
             throw new RuntimeException('FRESH_CONFIRMATION_TICKET_INVALID', 403);
@@ -160,6 +160,9 @@ final class FreshConfirmationSession
     public function authorizeCheckout(string $token, string $proof, string $source): array
     {
         self::secret();
+        if (!in_array($source, ['CURS', 'PACK'], true)) {
+            throw new RuntimeException('FRESH_CONFIRMATION_SOURCE_UNSUPPORTED', 403);
+        }
         if (!preg_match('/^[a-f0-9]{64}$/D', $proof)) {
             throw new RuntimeException('FRESH_CONFIRMATION_PROOF_INVALID', 403);
         }
