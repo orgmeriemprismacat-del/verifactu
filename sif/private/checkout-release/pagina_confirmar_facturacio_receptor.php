@@ -172,8 +172,33 @@ try {
         $amount = $scope['pending_before'];
         $selectedIds = array_column(array_filter($scope['lines'],
             static fn(array $line): bool => RedsysExactMoney::cents($line['pending_amount']) > 0), 'id_insc');
-        if (is_string($_POST['nom-titular'] ?? null)) $payer['name'] = $_POST['nom-titular'];
-        if (is_string($_POST['dni'] ?? null)) $payer['document'] = $_POST['dni'];
+        // Preserve the legacy declared-payer handoff: GRUP posts its editable
+        // payer document as "nif", while PACK commonly posts it as "dni".
+        // The card holder is NOT inferred from the fiscal recipient.
+        $payerNameInput = $_POST['nom-titular'] ?? '';
+        $payerDocumentInput = $sourceType === 'GRUP'
+            ? ($_POST['nif'] ?? $_POST['dni'] ?? '')
+            : ($_POST['dni'] ?? $_POST['nif'] ?? '');
+        if (!is_string($payerNameInput) || strlen($payerNameInput) > 600
+            || !is_string($payerDocumentInput) || strlen($payerDocumentInput) > 30) {
+            throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID', 422);
+        }
+        $payer['name'] = trim($payerNameInput);
+        $payer['document'] = trim($payerDocumentInput);
+        // The original PACK/GRUP flow uses the authenticated inscription or
+        // responsible record as a suggested payer when WEB leaves the name blank.
+        // Never choose among several different SIF fiscal proposals.
+        $trustedPayerProposals = is_array($scope['billing_proposals'] ?? null)
+            ? $scope['billing_proposals'] : [];
+        if (count($trustedPayerProposals) === 1) {
+            $trustedPayerBilling = $trustedPayerProposals[0]['billing'] ?? [];
+            if ($payer['name'] === '' && is_string($trustedPayerBilling['name'] ?? null)) {
+                $payer['name'] = trim($trustedPayerBilling['name']);
+            }
+            if ($payer['document'] === '' && is_string($trustedPayerBilling['nif'] ?? null)) {
+                $payer['document'] = trim($trustedPayerBilling['nif']);
+            }
+        }
     }
     }
 } catch (Throwable $error) {
@@ -208,8 +233,10 @@ try {
 // handed to SIF/Redsys are frozen and may only be recovered, never edited.
 $billingProposals = is_array($scope['billing_proposals'] ?? null) ? $scope['billing_proposals'] : [];
 if (!$terminalError && !$confirmed && !$noBalance && !($confirmationAttempt ?? false) && !($editAttempt ?? false)) {
-    $fiscalChoice = $billingProposals[0]['choice'] ?? 'other';
-    if ($billingProposals !== []) {
+    // A single SIF-backed proposal may prefill the form. Several distinct
+    // proposals must never imply a silently chosen fiscal recipient.
+    $fiscalChoice = count($billingProposals) === 1 ? $billingProposals[0]['choice'] : 'other';
+    if (count($billingProposals) === 1) {
         $billing = $billingProposals[0]['billing'];
     }
 }
@@ -398,6 +425,10 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     .billing-receipt-hint{font-size:.9rem;color:#606a77;margin-top:14px}
     .billing-section-intro{font-size:.93rem;color:#606a77;margin:0 0 18px}
     .billing-form .billing-review-section{margin-top:22px}
+    .billing-payment-options{margin:20px 0 0;padding:12px 15px;border:1px solid #e0e5ed;border-radius:4px;background:#fafbfd}
+    .billing-payment-options summary{cursor:pointer;color:var(--text-blue-link,#496baa);font-weight:600}
+    .billing-payment-options[open] summary{margin-bottom:10px}
+    .billing-payment-options p{font-size:.9rem;color:#5d6979;margin:0 0 14px}
     .billing-compact-price{font-size:1.3rem}
     @media(max-width:575px){
       .billing-form .billing-choice{padding:12px}
@@ -405,7 +436,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     }
   </style>
   <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc088-recipient-shell-20261116"></script>
-  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-responsable-grup-20261117"></script>
+  <script defer src="/js1619773569/pay-recipient-fiscal-choice.js?ver=uc088-fiscal-editor-course-20261117"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta a la confirmació de facturació</a>
@@ -432,7 +463,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
   <section class="billing-card" aria-labelledby="billing-heading">
     <div class="billing-card-heading">
       <h1 id="billing-heading">Confirma les dades de facturació</h1>
-      <p class="billing-intro">Comprova les dades de la persona o entitat que rebrà la factura abans de continuar amb el pagament del <?= $escape($label) ?>.</p>
+      <p class="billing-intro">Comprova les dades de la persona o entitat que rebrà la factura abans de continuar.</p>
     </div>
 <?php if (!$terminalError): ?>
     <div class="billing-summary">
@@ -564,48 +595,17 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         </section>
 <?php endif; ?>
         <div id="recipient-billing-editable-fields">
-      <p class="billing-section-intro">Selecciona les inscripcions que pagaràs ara i confirma un únic destinatari fiscal. Si necessites facturar a una altra persona o entitat, prepara un pagament separat per a les inscripcions corresponents.</p>
-        <section class="billing-review-section" aria-labelledby="billing-select-heading">
-          <h2 id="billing-select-heading">Inscripcions d'aquest pagament</h2>
-          <div class="billing-choices">
-<?php foreach ($scope['lines'] as $line): if (RedsysExactMoney::cents($line['pending_amount']) <= 0) continue; ?>
-            <label class="billing-choice">
-              <input type="checkbox" name="selected_inscription_ids[]" data-pending-amount="<?= $escape($line['pending_amount']) ?>" value="<?= $escape($line['id_insc']) ?>" <?= in_array($line['id_insc'], $selectedIds, true) ? 'checked' : '' ?>>
-              <span class="billing-choice-text"><?= $escape($line['title']) ?><small>Pendent: <?= $escape($line['pending_amount']) ?> €</small></span>
-            </label>
-<?php endforeach; ?>
-          </div>
-          <div class="billing-fields" style="margin-top:22px">
-            <div class="billing-field">
-              <label for="recipient-amount">Import que pagaràs ara (€)</label>
-              <input class="form-control" id="recipient-amount" name="recipient_amount" required inputmode="decimal" maxlength="13" value="<?= $escape($amount) ?>">
-            </div>
-          </div>
-        </section>
-        <section class="billing-review-section" aria-labelledby="billing-recipient-heading">
-          <h2 id="billing-recipient-heading">Destinatari de la factura</h2>
-          <p class="billing-section-intro">La factura correspondrà a un únic destinatari fiscal per aquest pagament.</p>
-          <div class="billing-fiscal-source" role="group" aria-labelledby="billing-source-title">
-            <h3 id="billing-source-title">Quines dades fiscals vols utilitzar?</h3>
-            <p class="billing-section-intro">Aquest pas és obligatori en cada nou pagament: confirma les dades de la inscripció o introdueix les d'una altra persona o entitat. Les dades suggerides s'han de revisar i completar abans de continuar.</p>
-            <div class="billing-choices">
-<?php foreach ($billingProposals as $proposal): ?>
-              <label class="billing-choice">
-                <input type="radio" name="billing_source_choice" value="<?= $escape($proposal['choice']) ?>"
-                  data-billing-proposal="<?= $escape(json_encode($proposal['billing'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR)) ?>"
-                  <?= $fiscalChoice === $proposal['choice'] ? 'checked' : '' ?> required>
-                <span class="billing-choice-text">Confirmar <?= $escape($proposal['label']) ?><small>Utilitzar aquestes dades com a proposta; comprova-les i completa els camps que faltin.</small></span>
-              </label>
-<?php endforeach; ?>
-              <label class="billing-choice">
-                <input type="radio" name="billing_source_choice" value="other" <?= $fiscalChoice === 'other' ? 'checked' : '' ?> required>
-                <span class="billing-choice-text">Introduir altres dades fiscals<small>La factura pot tenir un destinatari diferent del titular de la targeta, sempre que correspongui al receptor real de la prestació.</small></span>
-              </label>
-            </div>
-<?php if ($billingProposals === []): ?>
-            <p class="billing-receipt-hint">No hi ha dades fiscals d'inscripció prou identificables per proposar-les automàticament. Per continuar, introdueix-les i confirma-les expressament.</p>
-<?php endif; ?>
-          </div>
+          <p class="billing-fiscal-recipient-note">Pots corregir les dades fiscals abans de revisar-les.</p>
+          <p class="billing-fiscal-recipient-note">La factura pot anar a nom de l'alumne o d'una altra persona o entitat, segons qui sigui el destinatari real del servei. No cal que coincideixi amb el titular de la targeta.</p>
+          <?php // These non-editable controls keep the authorised SIF receipt scope,
+          // initial amount and prior-step payer on the original POST. They do not
+          // infer the card holder or bypass server-side financial validation. ?>
+          <?php // Fiscal choice and payer remain private transport values;
+          // selection and amount stay user-editable only in an optional
+          // disclosure, not in the standard CURS-style fiscal form. ?>
+          <input type="radio" name="billing_source_choice" value="<?= $escape(in_array($fiscalChoice, array_merge(['other'], array_column($billingProposals, 'choice')), true) ? $fiscalChoice : 'other') ?>" checked required hidden>
+          <input type="hidden" name="payer_name" value="<?= $escape($payer['name']) ?>">
+          <input type="hidden" name="payer_document" value="<?= $escape($payer['document']) ?>">
           <div class="billing-fields" id="recipient-billing-fields">
 <?php foreach ([
     'name'=>'Nom i cognoms o raó social',
@@ -614,15 +614,18 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
     'address'=>'Adreça fiscal',
     'cp'=>'Codi postal',
     'city'=>'Població',
-    'province'=>'Província (obligatòria si el país és ES)',
+    'province'=>'Província (obligatòria si país ES)',
     'country'=>'País (ISO, 2 lletres)',
 ] as $field=>$labelText): ?>
             <div class="billing-field<?= in_array($field, ['name','address'], true) ? ' billing-field--wide' : '' ?>">
               <label for="billing-<?= $escape($field) ?>"><?= $escape($labelText) ?></label>
               <input class="form-control" id="billing-<?= $escape($field) ?>" name="billing_<?= $escape($field) ?>"
                 <?= $field !== 'province' ? 'required' : '' ?> type="<?= $field === 'email' ? 'email' : 'text' ?>"
-                maxlength="<?= $field === 'name' ? '120' : ($field === 'country' ? '2' : '180') ?>"
+                maxlength="<?= match ($field) { 'name' => '120', 'nif', 'cp' => '20', 'email' => '190', 'city', 'province' => '100', 'country' => '2', default => '180' } ?>"
                 value="<?= $escape($billing[$field] ?? '') ?>">
+<?php if ($field === 'province'): ?>
+              <p class="billing-province-hint" id="recipient-billing-province-hint">Si el país és Espanya, proposem la província segons el codi postal. Pots corregir-la.</p>
+<?php endif; ?>
             </div>
 <?php endforeach; ?>
           </div>
@@ -630,30 +633,35 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
             <summary>Document fiscal: informació addicional quan correspongui</summary>
             <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
           </details>
-        </section>
-        <section class="billing-review-section" aria-labelledby="billing-payer-heading">
-          <h2 id="billing-payer-heading">Pagador declarat</h2>
-          <p class="billing-section-intro">La persona que paga pot ser diferent del destinatari de la factura.</p>
-          <div class="billing-fields">
-            <div class="billing-field billing-field--wide">
-              <label for="payer-name">Nom i cognoms o raó social</label>
-              <input class="form-control" id="payer-name" name="payer_name" required maxlength="150" value="<?= $escape($payer['name']) ?>">
+          <details id="recipient-payment-options" class="billing-payment-options">
+            <summary>Necessites fraccionar o separar el pagament?</summary>
+            <p>Només si vols pagar una part o necessites facturar inscripcions a destinataris diferents, tria quines inclou aquest rebut i revisa l'import. Cada rebut continuarà tenint un únic destinatari fiscal.</p>
+            <div class="billing-choices" role="group" aria-label="Inscripcions per a aquest rebut">
+<?php foreach ($scope['lines'] as $line): if (RedsysExactMoney::cents($line['pending_amount']) <= 0) continue; ?>
+              <label class="billing-choice">
+                <input type="checkbox" name="selected_inscription_ids[]" data-pending-amount="<?= $escape($line['pending_amount']) ?>" value="<?= $escape($line['id_insc']) ?>" <?= in_array($line['id_insc'], $selectedIds, true) ? 'checked' : '' ?>>
+                <span class="billing-choice-text"><?= $escape($line['title']) ?><small>Pendent: <?= $escape($line['pending_amount']) ?> €</small></span>
+              </label>
+<?php endforeach; ?>
             </div>
-            <div class="billing-field">
-              <label for="payer-document">NIF/CIF o document del pagador declarat</label>
-              <input class="form-control" id="payer-document" name="payer_document" required maxlength="30" value="<?= $escape($payer['document']) ?>">
+            <div class="billing-fields" style="margin-top:16px">
+              <div class="billing-field">
+                <label for="recipient-amount">Import que pagaràs ara (€)</label>
+                <input class="form-control" type="text" id="recipient-amount" name="recipient_amount" required inputmode="decimal" maxlength="13" value="<?= $escape($amount) ?>">
+              </div>
             </div>
-          </div>
-        </section>
+          </details>
         </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
           <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>
           <div class="billing-fiscal-advisory-copy">
             <h2 id="billing-fiscal-advisory-heading">Important: revisa les dades de facturació abans de continuar</h2>
             <p><strong>Un cop emesa una factura, no es pot modificar directament ni canviar-ne la data, el número o el titular.</strong>
-              Comprova que les dades fiscals que has confirmat corresponen al destinatari real de la factura.</p>
-            <p>Si detectes un error després de l'emissió, contacta amb la <strong>Secretaria de PrisMa</strong>.
-              Quan legalment correspongui, es podrà tramitar una factura rectificativa, però no es pot canviar retroactivament la data de la factura original.</p>
+              Per aquest motiu, és important que comprovis que les dades fiscals introduïdes són correctes abans de confirmar-les.</p>
+            <p>Si necessites una factura a nom d'una empresa, entitat o una altra persona, assegura't d'indicar les dades fiscals corresponents abans de finalitzar el procés.</p>
+            <p>Si detectes un error després de l'emissió, hauràs de contactar amb la <strong>Secretaria de PrisMa</strong>.
+              Quan legalment correspongui, es podrà tramitar una factura rectificativa, que tindrà la seva pròpia data d'emissió i farà referència a la factura original.</p>
+            <p><strong>Tingues en compte que una rectificació no permet canviar retroactivament la data de compra ni la data d'emissió de la factura original.</strong></p>
           </div>
         </section>
         <p class="billing-help billing-edit-message" id="recipient-billing-edit-message" role="status" hidden></p>
