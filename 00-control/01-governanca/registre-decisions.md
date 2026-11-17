@@ -1,6 +1,6 @@
 ## 2026-11-17 · DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01 — Estat d'avisos concís i enllaç de pagament al resultat
 
-**ACORDADA expressament per la responsable:** retirar les dues línies «Alumne/Secretaria: Avís registrat; enviament no consultat» que no es refresquen i traslladar el vincle «Obrir enllaç de pagament» de sota el botó a «Resultats i incidències» de la inscripció, només després d'obtenir-lo i validar-lo. Continua el resum de validació i d'incidències; no canvia el worker de correus, el circuit de pagament ni l'ACL. **SUPERA PARCIALMENT** el detall per destinatari de DEC-INTRA-DESCOMPTES-JUSTIFICANTS-RESOLTS-FEEDBACK-2026-11-16-01. [Decisió i límits](DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01.md). **IMPLEMENTACIÓ CANDIDATA; proves E2E i desplegament pendents.**
+**ACORDADA expressament per la responsable:** retirar les dues línies «Alumne/Secretaria: Avís registrat; enviament no consultat» que no es refresquen i traslladar el vincle «Obrir enllaç de pagament» de sota el botó a «Resultats i incidències» de la inscripció, només després d'obtenir-lo i validar-lo. Continua el resum de validació i d'incidències; no canvia el worker de correus, el circuit de pagament ni l'ACL. **SUPERA PARCIALMENT** el detall per destinatari de DEC-INTRA-DESCOMPTES-JUSTIFICANTS-RESOLTS-FEEDBACK-2026-11-16-01. [Decisió i límits](DEC-INTRA-DESCOMPTES-FEEDBACK-ENLLAC-2026-11-17-01.md). **IMPLEMENTAT A `main` via PR #1902 (squash `099d9272fdc392c053bb28a85ff43b55fa088ed9`); proves DOM/E2E i desplegament pendents.**
 
 ---
 
