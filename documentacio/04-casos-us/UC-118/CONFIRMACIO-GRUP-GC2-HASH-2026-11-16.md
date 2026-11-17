@@ -28,5 +28,15 @@ Data: 2026-11-16. Canvi de codi en branca; no certifica el desplegament DEV/PRE/
    - `php web/tests/uc118_group_legacy_confirmation_encoder_pure.php`
 4. Proves HTTP DEV pendents: alta nova de 3 participants, URL final `/confirmacio/gc2.HASH` sense `?view`, recàrrega, dues pestanyes, comprovació del correu i del pagament amb codi (independents), llegenda acadèmica, CBC/selector antic i negativa de token manipulat. Contrastar una sola fila `group_enrollment_attempts`, un sol IDPAG i cap factura nova en recarregar.
 
+## 17/11/2026 · Regressió corregida: enllaç PAY de GRUP
+
+Una regressió posterior a la decisió **DEC-WEB-PAY-HASH-DIRECTE-2026-11-05-01** (ja documentada a `00-control/01-governanca/registre-decisions.md`) havia deixat l'enllaç que `DescompteGrup.php` col·loca al correu com `/pagaments/#TOKEN`. Això no respecta el contracte original de PrisMa ni la ruta directa que ja admet PAY.
+
+La URL emesa des de WEB torna a ser **`https://pay-<entorn>.prisma.cat/pagaments/HASH`** (a DEV: `https://pay-dev.prisma.cat/pagaments/HASH`), sense `#` ni `?view` visibles. El hash és el token d'accés PAY **propi del mateix IDPAG**: CBC V1 quan `SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED=0` i `gp2.` quan l'operació de cutover i el TTL estan configurats. Mai no s'hi escriu `gc2.` (confirmació acadèmica). Aquesta modificació **no** canvia els tokens ni la seva vigència, la verificació OTP, l'import, la informació fiscal ni les reserves/retorns Redsys.
+
+Amb V1, el token Base64 pot contenir `+`, `/` i `=`. El router `PayWebRouter` llegeix el sufix sencer; es conserva literalment, **sense codificar les barres com `%2F`**, perquè Apache pot bloquejar `AllowEncodedSlashes`. El gateway PAY copia el bearer a una cookie segura d'abast AJAX i deixa el path complet visible; el JavaScript només consulta la vista opaca.
+
+La plantilla `missatgeTextManeresPagar.php` ja conté el botó «Pagar amb targeta» amb l'URL real a `href`, i el bloc de transferència no es modifica. El canvi de `DescompteGrup.php` resta cobert per les proves de regressió `web/tests/uc118_group_confirmation_hash_contract_test.cjs` i `sif/tests/run-pay-original-hash-routes-no-db.php`. La prova HTTP a PAY-DEV amb V1 (`+`, `/`, `=`), gp2, navegador i correu rebut **continua pendent**. Les URL antigues amb `#` no es poden donar per invalidades: cal verificar-les sense reenviar altes o cobraments.
+
 ## Limitacions verificables
 Cap prova local de fonts pot substituir la prova real amb MySQL8, navegador, servidor Apache, DEV i transports SMTP. No s'han alterat taules, cues ni dades de prova en aquest canvi.
