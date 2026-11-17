@@ -96,7 +96,12 @@ final class RedsysDeniedPaymentRetryLink
         if (!is_array($rows) || count($rows) !== 1
             || !in_array($stmt->errorCode(), [null, '00000', '02000'], true)
             || !is_string($rows[0]['VALOR'] ?? null)
-            || strlen($rows[0]['VALOR']) < 8 || strlen($rows[0]['VALOR']) > 512) {
+            // CURS legacy reader accepts the existing WEB key even when it
+            // has fewer than 8 bytes. PACK/GRUP still enforce >=32 in issue().
+            // Do not silently rotate or transform the original key.
+            || $rows[0]['VALOR'] === ''
+            || trim($rows[0]['VALOR']) === ''
+            || strlen($rows[0]['VALOR']) > 512) {
             throw SifException::conflict('WEB payment key missing or ambiguous');
         }
         return $rows[0]['VALOR'];
