@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UC020B-CORREU-CURT-ASSUMPTE-TITOL-2026-11-17-01 — Assumpte neutre i títol llegible al correu curt
+
+**ACORDADA expressament:** Inscripcions conserva «Inscripció CODI MES + O», sense «revisió documental», i el títol del curs es mostra sense entitats HTML literals. Els tres avisos, l'outbox idempotent, l'avís de validació al cos, l'aïllament DEV i la barrera de pagament no canvien. [Decisió i proves](DEC-UC020B-CORREU-CURT-ASSUMPTE-TITOL-2026-11-17-01.md). **Implementada en branca; proves natives, HTTP/SMTP/FTP i desplegament pendents.**
+
+---
+
 ## 2026-11-17 · DEC-WEB-PRE-INSCRIPCIO-SALDO-OFF-2026-11-17-01 — ocultar el saldo a la inscripció de WEB-PRE
 
 **ACORDADA expressament:** a WEB-PRE no s'ha de veure el bloc «Utilitzar el meu saldo» ni la simulació, els imports, caselles o avisos associats. La política PHP força `off` si l'entorn, la BD o el host indiquen PRE, fins i tot amb `WEB_CREDIT_BALANCE_MODE=real`; DEV i PROD no canvien, ni tampoc el SIF, el preu ni Redsys. **SUPERADA PARCIALMENT** l'opció `real` teòrica a PRE de DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01. [Decisió i proves](DEC-WEB-PRE-INSCRIPCIO-SALDO-OFF-2026-11-17-01.md). **Implementat en branca; PHP/HTTP/FTP PRE i desplegament pendents de validar.**
