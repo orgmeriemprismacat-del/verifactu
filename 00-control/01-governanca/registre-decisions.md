@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UC020B-KEYENCRIPTAR-LEGACY-PARITAT-2026-11-17-01 — invitacions documentals compatibles amb la clau WEB existent
+
+**ACORDADA expressament per la responsable («ja es fa servir a per tot arreu la key d'encriptacio... arregla-ho»):** la generació de l'enllaç reutilitzable de correu UC020b/UC116 ha de fer servir exactament la `keyEncriptar` existent, igual que el lector PAY, sense imposar un mínim unilateral de 8 bytes que rebutja la clau legacy activa de 6. No es canvia `web_dev.params` ni el lector d'enllaços, no se salta l'OTP ni els guards SIF; els avisos 55–58 resten pendents fins a confirmar el desplegament. **RISC EXPLÍCIT:** clau legacy curta, migració a secrets forts versionats pendent de decisió i disseny, no afegir seguretat fictícia. [Decisió i límits](DEC-UC020B-KEYENCRIPTAR-LEGACY-PARITAT-2026-11-17-01.md) · [PR #1894](https://github.com/orgmeriemprismacat-del/verifactu/pull/1894). **Implementació candidata; PHP de parella AES/HMAC sintètic PASS; E2E/FTP/SMTP pendents.**
+
+---
+
 ## 2026-11-16 · DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01 — elecció de dades fiscals sempre visible en PACK/GRUP
 
 **ACORDADA expressament per la responsable:** cada nou pagament PACK/GRUP ha de passar obligatòriament per l'opció de **confirmar les dades fiscals de la inscripció o introduir-ne unes altres**, abans del resum final i abans de Redsys, fins i tot quan hi hagi una revisió anterior no llançada. La confirmació no és automàtica per tenir dades suggerides; el pagador i el receptor són figures diferents. Els intents bancaris ja iniciats continuen congelats i només es reprenen/consulten, sense recrear-los. [Decisió completa](DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01.md). **Implementació candidata en branca** `fix/uc088-required-fiscal-choice-pack-group-20261116`; proves i desplegament pendents.
