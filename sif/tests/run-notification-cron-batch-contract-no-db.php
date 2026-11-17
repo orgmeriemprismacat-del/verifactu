@@ -24,6 +24,30 @@ $discount = $read('scripts/process-discount-evidence-notices-batch.php');
 $usoc = $read('scripts/process-usoc-secretary-notifications-batch.php');
 $novice = $read('scripts/process-uc111-secretary-outbox-batch.php');
 $pdf = $read('scripts/run-document-worker-batch.php');
+$legacy = [
+    'scripts/process-discount-evidence-notices.php' => '4858e94cfd55e87540ff62e448e837f905779db9',
+    'scripts/process-usoc-secretary-notifications.php' => 'e14543387e76754ad6875be55dabd2889c3ce653',
+    'scripts/process-uc111-secretary-outbox.php' => 'c6a38b0f8b3428e18e185381a19ffc92c6a4c465',
+    'scripts/run-document-worker.php' => '1cde063625da89b6c8efb6d62fa8f3ce9ed5bf3d',
+    'scripts/comvive-discount-evidence-notices.php' => 'd9f1d7f01a8b9f6fb691dec204cc5869c232b00e',
+    'scripts/comvive-usoc-secretary-notifications.php' => '4886efaa6938b75c5a5fe001305ff2f8fee8aa22',
+    'scripts/comvive-novice-secretary-notifications.php' => 'c721cd9935f61cf04f2266173370dbf060763495',
+    'scripts/comvive-postpayment-pdf.php' => '72037982193b162b569611c83fc4feccd25d88b4',
+];
+foreach ($legacy as $file => $expectedBlob) {
+    $bytes = $read($file);
+    $blob = sha1('blob ' . strlen($bytes) . "\0" . $bytes);
+    $assert(hash_equals($expectedBlob, $blob), 'Legacy unchanged: ' . $file);
+}
+foreach ([
+    'discount-evidence-notices',
+    'usoc-secretary-notifications',
+    'novice-secretary-notifications',
+    'postpayment-pdf',
+] as $name) {
+    $wrapper = $read('scripts/comvive-batch-' . $name . '.php');
+    $assert(str_contains($wrapper, '-batch.php'), 'Dedicated batch launcher: ' . $name);
+}
 $aeat = $read('scripts/run-aeat-worker.php');
 $flow = $read('src/Aeat/FlowControlledTransport.php');
 

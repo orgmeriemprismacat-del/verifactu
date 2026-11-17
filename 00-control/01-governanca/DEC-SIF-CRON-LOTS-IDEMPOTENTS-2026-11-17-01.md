@@ -15,6 +15,14 @@ Un únic expedient de descompte pot encolar avisos diferents per a l'alumne i Se
 - Quan un item falla o un `claim` no és admissible, **s'atura el lot** (no s'itera sobre el mateix pendent, ni es salta un error ambigu). Les incompatibilitats documentals comprovades poden passar a quarantena per la via canònica ja existent abans del següent avís.
 - La sortida privada manté només indicadors agregats (`selected`, `processed`, etc.), codis d'estat segurs; mai emails, tokens, UUID de notificació, credencials o resposta SMTP.
 
+## Preservació explícita dels processos antics (acord posterior de la responsable)
+
+**Aprovació complementària (17/11/2026):** «podem deixar els antics processos com funcionaven antigament i amb el canvi de nou pengem els nous». Els quatre consumidors originals `process-discount-evidence-notices.php`, `process-usoc-secretary-notifications.php`, `process-uc111-secretary-outbox.php` i `run-document-worker.php`, i els seus quatre llançadors Comvive originals, es conserven **byte per byte respecte a `main`**. Continuen processant un sol registre per execució per als fluxos afectats.
+
+Els nous motors `*-batch.php` en `sif/scripts/` són còpies separades amb els canvis aprovats de lots (20 correus/10 PDF). Només els quatre nous noms descriptius dins `scripts/cron/` per descomptes, USOC, docent novell i PDF invoquen `comvive-batch-*.php`; els altres vuit noms descriptius es limiten a delegar en els llançadors antics sense canvis de lògica. No s'afegeixen crons automàtics, no es reprogramen els existents i no es modifica el registre SMTP/AEAT, PDF ni BD.
+
+**Migració gradual:** desplegar les dependències `*-batch.php` i els nous llançadors, verificar-les en DEV; per cada funció, canviar la ruta de **la mateixa tasca** Comvive, sense executar alhora el cron antic i el nou. Tornar a la ruta antiga és el rollback de codi, però no desfà correus o PDF ja lliurats i no implica reiniciar `SENDING`. Els flags i els informes JSON privats són els mateixos que abans.
+
 ## Cues relacionades (no modificar garanties legals)
 
 - PDF: fins a **10 treballs** de document immutable per invocació, amb el `claim`, fencing, hash, custòdia i reintents ja existents. Si un treball falla, no continuar el lot sobre l'error.
@@ -30,7 +38,7 @@ Un únic expedient de descompte pot encolar avisos diferents per a l'alumne i Se
 
 ## Traçabilitat i validació pendent
 
-**Fitxers:** `sif/scripts/process-discount-evidence-notices.php`, `process-usoc-secretary-notifications.php`, `process-uc111-secretary-outbox.php`, `run-document-worker.php`; wrappers Comvive existents sense rutes noves.  
+**Fitxers nous:** `sif/scripts/{process-discount-evidence-notices-batch.php,process-usoc-secretary-notifications-batch.php,process-uc111-secretary-outbox-batch.php,run-document-worker-batch.php}`; quatre nous llançadors `comvive-batch-*.php` i àlies a `sif/scripts/cron/`. Els vuit fitxers antics dels fluxos afectats mantenen el blob exacte previ.  
 **Proves candidates:** `sif/tests/run-discount-notice-cron-offline.php` (tres correus, ACKs individuals, segon cron IDLE, SMTP ambigu), regressions UC019/UC111 i cua documental.  
 **Pendent:** execució PHP lint/unit tests al SHA final, MySQL8 real, cron Comvive, SMTP TEST i observació JSON de DEV; no desplegat ni activat per aquesta PR. No DDL ni flags nous. Criteri fiscal no modificat.
 

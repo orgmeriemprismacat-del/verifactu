@@ -5,14 +5,14 @@
 
 ## Identitat exacta dels fitxers provats
 
-Les còpies locals es van contrastar amb el SHA-1 Git blob retornat per GitHub **després de la correcció addicional d'UC019**:
+Els quatre motors originals de la revisió anterior s'han traslladat **byte-idèntics** a fitxers nous amb sufix `-batch.php`. Aquests SHA-1 són dels motors de lots, no dels scripts antics. La separació dels llançadors i el canvi de rutes requereixen provar el contracte actualitzat abans del desplegament:
 
 | Fitxer | Git blob SHA-1 | Resultat PHP 8.4 CLI |
 | --- | --- | --- |
-| `sif/scripts/process-discount-evidence-notices.php` | `1abff9f28ac8b7f0dd6edb45b690764877ac55e8` | `php -l`: PASS |
-| `sif/scripts/process-usoc-secretary-notifications.php` | `ad49e3fa3a7c158d3f23862ae7ef12586ff7d502` | `php -l`: PASS |
-| `sif/scripts/process-uc111-secretary-outbox.php` | `25f152597c2455e2b0f14f534951244a6388623f` | `php -l`: PASS |
-| `sif/scripts/run-document-worker.php` | `bae06ad4e5186db3901f76f5ec9a005dddbf0a0e` | `php -l`: PASS |
+| `sif/scripts/process-discount-evidence-notices-batch.php` | `1abff9f28ac8b7f0dd6edb45b690764877ac55e8` | `php -l`: PASS |
+| `sif/scripts/process-usoc-secretary-notifications-batch.php` | `ad49e3fa3a7c158d3f23862ae7ef12586ff7d502` | `php -l`: PASS |
+| `sif/scripts/process-uc111-secretary-outbox-batch.php` | `25f152597c2455e2b0f14f534951244a6388623f` | `php -l`: PASS |
+| `sif/scripts/run-document-worker-batch.php` | `bae06ad4e5186db3901f76f5ec9a005dddbf0a0e` | `php -l`: PASS |
 
 ## Proves locals executades (sense DB/SMTP/fiscal real)
 
@@ -39,6 +39,10 @@ Les còpies locals es van contrastar amb el SHA-1 Git blob retornat per GitHub *
 2. `UC019`: una fallada silenciosa de `fetchColumn()` podia produir `IDLE`; ara es valida que el statement existeix i que `errorCode() === '00000'`.
 3. `UC019`: s'exigeix UUID amb format complet; ja no n'hi ha prou amb 36 caràcters. També es comprova explícitament `prepare()/execute()/fetch()` de la fila d'outbox per rebutjar errors PDO silenciosos abans de cap SMTP.
 4. S'han afegit asserts als contractes no-DB del projecte i proves de SQLSTATE silenciós i UUID malformat al test hermètic preexistent.
+
+## Protecció del camí antic i nou
+
+Els quatre motors i els quatre llançadors antics tornen als blobs originals de `main`; no s'han modificat per implementar lots. La capa nova consta de quatre motors `*-batch.php`, quatre llançadors `comvive-batch-*.php` i quatre àlies de nom llegible, a més de vuit àlies que segueixen el llançador antic. El manifest PAY declara tots els fitxers nous, sense eliminar els antics. **La prova de migració i de les noves rutes és diferent del smoke de la implementació original**, i la verificació del hosting real continua pendent.
 
 ## CI GitHub i límits de confiança
 

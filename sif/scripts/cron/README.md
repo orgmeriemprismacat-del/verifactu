@@ -1,30 +1,32 @@
 # Crons de Comvive amb noms clars
 
-Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s'han de desplegar a `htdocs/scripts/cron/` (privat, fora de `htdocs/public/`). Cada àlies es limita a invocar el seu llançador Comvive antic, que conserva els controls de CLI, entorn, habilitació, idempotència i informes JSON.
+Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s'han de desplegar a `htdocs/scripts/cron/` (privat, fora de `htdocs/public/`). Vuit àlies invoquen el llançador antic sense canvis. Quatre àlies (descomptes, USOC, docent novell i PDF) invoquen un **nou llançador `comvive-batch-*.php`**, que executa un **nou motor `*-batch.php`** sense tocar l'antic. Els flags, controls de CLI, idempotència i informes JSON privats es mantenen.
 
 ## Catàleg de treballs
 
-| Fitxer nou (dins de `cron/`) | Què fa | Llançador antic (dins de `scripts/`) | Abast i ritme |
+| Fitxer nou (dins de `cron/`) | Què fa | Llançador que executa (dins de `scripts/`) | Abast i ritme |
 | --- | --- | --- | --- |
 | `pagaments-redsys-processar-cua.php` | Processa cobraments Redsys confirmats i reintents vençuts | `comvive-redsys-queue-cron.php` | DEV; per defecte PREFLIGHT; 10 per execució |
 | `factures-enviar-registres-aeat.php` | Envia els registres fiscals a l'AEAT segons l'entorn | `comvive-postpayment-aeat-worker.php` | DEV/TEST/PRE/PROD amb autorització; 1 per crida |
-| `factures-generar-pdf.php` | Genera PDF de factures amb QR i custòdia immutable | `comvive-postpayment-pdf.php` | DEV; fins a 10 per execució |
+| `factures-generar-pdf.php` | Genera PDF de factures amb QR i custòdia immutable | `comvive-batch-postpayment-pdf.php` | DEV; fins a 10 per execució |
 | `correus-confirmacio-pagament-curs.php` | Confirmació fiscal de pagament CURS | `comvive-postpayment-course-mail.php` | DEV QA; fins a 20 |
 | `correus-resguards-pack-grup.php` | Resguards i avisos de PACK/GRUP | `comvive-postpayment-receipt-mail.php` | DEV QA; fins a 20 |
 | `correus-pagaments-denegats.php` | Prepara i envia avisos Redsys denegats | `comvive-postpayment-denied-mail.php` | DEV QA; fins a 20 |
 | `avisos-interns-curs-preparar-cua.php` | Prepara avisos interns CURS; no envia correus | `comvive-course-legacy-notice-plan.php` | DEV; INSPECT per defecte |
 | `correus-avisos-interns-curs.php` | Envia avisos interns CURS acceptats | `comvive-course-legacy-notice-mail.php` | DEV QA; fins a 20 |
-| `correus-descomptes-documentals.php` | Correus de validació i preus de descomptes documentals | `comvive-discount-evidence-notices.php` | DEV QA; fins a 20 |
-| `correus-validacions-usoc.php` | Correus de resolució USOC a alumne i Secretaria | `comvive-usoc-secretary-notifications.php` | DEV QA; fins a 20 |
-| `correus-docent-novell.php` | Correus de promoció docent novell | `comvive-novice-secretary-notifications.php` | DEV QA; fins a 20 |
+| `correus-descomptes-documentals.php` | Correus de validació i preus de descomptes documentals | `comvive-batch-discount-evidence-notices.php` | DEV QA; fins a 20 |
+| `correus-validacions-usoc.php` | Correus de resolució USOC a alumne i Secretaria | `comvive-batch-usoc-secretary-notifications.php` | DEV QA; fins a 20 |
+| `correus-docent-novell.php` | Correus de promoció docent novell | `comvive-batch-novice-secretary-notifications.php` | DEV QA; fins a 20 |
 | `correus-incidencies-aeat.php` | Correus d'incidències i resolucions AEAT | `comvive-aeat-incident-mail.php` | DEV/PRE/PROD amb autorització; en lots |
 
 ## Canviar el nom al panell Comvive, sense duplicar tasques
 
-1. Pujar per FTP la nova carpeta `cron/` a `htdocs/scripts/cron/`. Mantenir a `htdocs/scripts/` tots els llançadors antics i els motors `process-*.php`/`run-*.php` que utilitzen.
+1. Pujar per FTP la nova carpeta `cron/` a `htdocs/scripts/cron/` **i també** els quatre `comvive-batch-*.php` i quatre motors `*-batch.php` a `htdocs/scripts/`. Mantenir a `htdocs/scripts/` tots els fitxers antics originals sense sobreescriure'ls.
 2. **Editar la mateixa tasca existent** a Comvive i substituir només el fitxer seleccionat, passant d'`htdocs/scripts/comvive-...php` a `htdocs/scripts/cron/<nom-nou>.php`. Mantenir la seva freqüència i configuració actual.
 3. No crear una segona tasca amb el nom nou si l'antiga ja està activa. Comprovar que queda **una única tasca per funció**. La idempotència ajuda a evitar duplicats, però no justifica executar dos crons per la mateixa cua.
 4. Revisar el mateix JSON privat de sempre; la ruta i el nom dels informes no canvien. Si un cron consta desactivat pels seus flags, el nom nou **no l'activa**.
+
+**Si es vol tornar al funcionament antic**, tornar a seleccionar la ruta original `htdocs/scripts/comvive-*.php` en la mateixa tasca, sense reactivar-la en paral·lel. Les cues i els lliuraments ja confirmats no es reinicien; la idempotència és compartida.
 
 **Els fitxers nous no s'executen automàticament per existir al servidor.** La PR #1904 deixa els dos noms disponibles però no canvia cap tasca al panell, cap flag, cap dada de BD ni cap enviament SMTP/AEAT real.
 

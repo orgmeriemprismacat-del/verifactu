@@ -4,19 +4,19 @@
 
 ## Noms clars per als crons de Comvive (capa compatible)
 
-Per distingir els treballs programats dels diagnòstics, els llançadors amb noms descriptius estan a `sif/scripts/cron/` (destí FTP: `htdocs/scripts/cron/`). Cada àlies delega en el llançador original i conserva els mateixos flags, límits, locks i informes. Les rutes antigues **no es canvien ni s'eliminen**; al panell Comvive se substitueix la ruta d'una tasca existent, **mai s'afegeix un segon cron**. [Catàleg i instruccions](cron/README.md). Proposta preparada a la PR #1904, sense desplegament ni activació.
+Per distingir els treballs programats dels diagnòstics, els llançadors amb noms descriptius estan a `sif/scripts/cron/` (destí FTP: `htdocs/scripts/cron/`). Vuit àlies deleguen directament als llançadors originals; quatre àlies (descomptes, USOC, docent novell i PDF) passen a llançadors i motors nous `*-batch.php`. Els processos antics segueixen iguals i es conserven byte per byte; nous i antics comparteixen la cua i les garanties d'idempotència. Mai programar les dues rutes per a la mateixa funció. Les rutes antigues **no es canvien ni s'eliminen**; al panell Comvive se substitueix la ruta d'una tasca existent, **mai s'afegeix un segon cron**. [Catàleg i instruccions](cron/README.md). Proposta preparada a la PR #1904, sense desplegament ni activació.
 
 
 
 ## Lots idempotents als cron privats (17/11/2026)
 
-[Decisió aprovada](../../00-control/01-governanca/DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.md). Sense canviar el minut del cron Comvive, els workers de **descomptes documentals**, **USOC** i **docent novell** processen fins a **20 notificacions vençudes per invocació**, amb un pressupost de 45 segons abans d'iniciar un nou correu. Els `--dry-run` i les consultes explícites per UUID continuen processant com a màxim una notificació. El worker de PDF processa fins a **10 jobs** immutables.
+[Decisió aprovada](../../00-control/01-governanca/DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.md). Sense canviar el minut del cron Comvive, els **nous workers per lots** de **descomptes documentals**, **USOC** i **docent novell** processen fins a **20 notificacions vençudes per invocació**, amb un pressupost de 45 segons abans d'iniciar un nou correu. Els `--dry-run` i les consultes explícites per UUID continuen processant com a màxim una notificació. El **nou worker PDF de lots** processa fins a **10 jobs** immutables; l'antic en segueix processant 1 per execució. Igualment, els tres correus originals continuen en 1 per execució.
 
 Cada avís conserva el seu `UUID_NOTIFICATION`, `IDEMPOTENCY_KEY`, destinatari congelat, `claim` transaccional, revalidació just abans d'SMTP i `complete` confirmat. Només un `SENT` acreditat compta com a `processed`. Si SMTP ha pogut acceptar un missatge però no ha confirmat la resposta, queda en `SENDING` i **no** es torna a enviar automàticament, encara que hi hagi més avisos pendents. Un segon cron reprèn únicament els pendents elegibles; no fa cap reinici de `SENDING` ni `FAILED`.
 
 Recompte al JSON privat: `selected`, `processed`, `not_sent`, `status` i `batch_limit` (aquest últim a la sortida del procés). Cap canvi als flags de Comvive, BD, SMTP ni al cronometratge fiscal. **AEAT segueix serial**, perquè `FlowControlledTransport` exigeix mínim 60 segons entre enviaments; Redsys conserva lot 10.
 
-**Verificació recomanada abans de pujar per FTP:** `php -l` als quatre scripts actualitzats, `php sif/tests/run-discount-notice-cron-offline.php`, `php sif/tests/run-uc111-secretary-pending-selector-offline.php`, `php sif/tests/run-uc111-secretary-mail-worker-disabled.php` i els controls de les cues documentals. Proves SMTP/MySQL/Comvive reals pendents.
+**Verificació recomanada abans de pujar per FTP:** `php -l` als quatre motors `*-batch.php` i als quatre llançadors nous, `php sif/tests/run-discount-notice-cron-offline.php`, `php sif/tests/run-uc111-secretary-pending-selector-offline.php`, `php sif/tests/run-uc111-secretary-mail-worker-disabled.php` i els controls de les cues documentals. Proves SMTP/MySQL/Comvive reals pendents.
 
 ---
 
