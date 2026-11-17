@@ -169,3 +169,10 @@ ja era versionat però absent del manifest. Les dependències revisades no
 modifiquen regles de negoci. Es corregeix l’escapatge PHP del JSON path
 `"INSC CURS"` a `CourseLegacyNoticeOutboxPlanner`, que ja tenia un error de
 sintaxi a la base i impedia utilitzar el planificador.
+
+
+[Resultats per runner i referència del codi provat](../05-proves-i-evidencies/PRE-NATIVE-2026-11-17.json).
+Després de reconciliar l’últim `main`, s’han repetit els 119 runners sense
+fallades noves, el bootstrap PRE i els miralls. Les tres proves offline del
+nou lot AEAT també passen: política **20**, contracte **16**, XSD/resposta **14**.
+El cron opcional manté el seu gate propi; no s’habilita des d’aquesta candidata PRE.
