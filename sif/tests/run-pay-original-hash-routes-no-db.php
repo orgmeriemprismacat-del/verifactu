@@ -25,9 +25,9 @@ $check(is_string($groupProducer)
     && !str_contains($groupProducer, "PrismaPayUrls::url('/pagaments/') . '#'"),
     'GRUP email generates a direct /pagaments/HASH path, never a fragment');
 $check(is_string($groupProducer)
-    && str_contains($groupProducer, '\$paymentToken = \$legacyPaymentToken;')
+    && str_contains($groupProducer, '$paymentToken = $legacyPaymentToken;')
     && str_contains($groupProducer, 'GroupedPaymentAccessToken::encode(')
-    && str_contains($groupProducer, '\$hashIdPag = Uc118GroupConfirmationTokenV2::issue('),
+    && str_contains($groupProducer, '$hashIdPag = Uc118GroupConfirmationTokenV2::issue('),
     'GRUP payment stays V1/gp2 under policy and separate from academic gc2');
 
 $route = $router->resolve($paymentPath, 'GET');
