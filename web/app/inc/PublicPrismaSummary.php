@@ -687,7 +687,7 @@ final class PublicPrismaSummary
    course/pack/CDD/profile/tastet preview into a different-looking card. */
 .prisma-summary-modal .modal-dialog{max-width:750px;width:calc(100% - 2rem)}
 .prisma-summary-modal .modal-content{background:var(--bg-white,#fff);max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:hidden}
-.prisma-summary-modal .modal-body{display:flex;flex-direction:column;padding:0;overflow-y:auto;overscroll-behavior:contain}
+.prisma-summary-modal .modal-body{display:flex;flex-direction:column;padding:0;overflow-y:auto;overscroll-behavior:contain;min-height:0}
 .prisma-summary-modal .modal-close{top:.4rem;right:.45rem;z-index:90;width:36px;height:36px;border:0;cursor:pointer;background:var(--bg-button-close-modal,#212121);color:var(--text-button-close-modal,#f1f6ff);font-size:1.67rem;line-height:1}
 .prisma-summary-modal .summary-media{position:relative;width:100%;overflow:hidden;flex:0 0 auto}
 .prisma-summary-modal .summary-media.has-video{height:auto;padding:0;aspect-ratio:16/9;background:#212121}
@@ -701,6 +701,7 @@ final class PublicPrismaSummary
 .prisma-summary-modal .modal-titol-curs{font-size:1.2rem;line-height:27px;margin:10px 0 0 3px;color:var(--text-dark-gray,#505050)}
 .prisma-summary-modal .summary-description{margin:10px 8px 10px 3px;text-align:justify;line-height:1.55;overflow-wrap:break-word;color:var(--text-gray,#6a6a6a)}
 .prisma-summary-modal .summary-description p{margin:0 0 .65rem}
+.prisma-summary-modal p.modal-descripcio-curta{margin:10px 8px 10px 3px}
 .prisma-summary-modal .summary-aside{border-left:1px solid var(--borders,#e1e1e1);padding:0 10px;margin:10px 0}
 .prisma-summary-modal .summary-facts{margin:0;padding:0 5px;list-style:none}
 .prisma-summary-modal .summary-facts li{display:flex;align-items:center;gap:.25rem;line-height:30px;padding:3px 0 5px;border-bottom:1px solid var(--border-bottom-gray-extra-light,#eee);color:var(--text-gray,#6a6a6a)}
@@ -709,7 +710,7 @@ final class PublicPrismaSummary
 .prisma-summary-modal .summary-fact-label{flex:1 1 auto;min-width:0}
 .prisma-summary-modal .summary-fact-value{max-width:58%;text-align:right;overflow-wrap:anywhere;font-weight:500}
 .prisma-summary-modal .summary-included-courses ul{list-style:disc;padding-left:1.25rem}
-.prisma-summary-modal .modal-footer{padding:0}
+.prisma-summary-modal .modal-footer{padding:0;flex:0 0 auto}
 .prisma-summary-modal .summary-course-link{display:block;width:100%;padding:8px;background:var(--bg-mes-info,#e8ecf5);color:var(--text-mes-info,#4668a7);text-align:center;text-decoration:none;font-size:1.13rem;line-height:1.5}
 .prisma-summary-modal .summary-course-link:hover,.prisma-summary-modal .summary-course-link:focus{color:var(--text-mes-info-hover,#40619e)}
 @media(min-width:768px){.prisma-summary-modal .summary-primary{flex:0 0 66.666667%;max-width:66.666667%}.prisma-summary-modal .summary-aside{flex:0 0 33.333333%;max-width:33.333333%}.prisma-summary-modal .modal-body .summary-aside{border-left:1px solid var(--borders,#e1e1e1)!important}}
