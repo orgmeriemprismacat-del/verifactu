@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Private UC111 consumer. One notice per run; ambiguous SMTP is never retried. */
+/** Private UC111 consumer. Bounded due-notice batches; ambiguous SMTP is never retried. */
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit(1); }
 
 // A cron does not inherit PHP-FPM variables. Load private runtime before flags,
@@ -45,8 +45,16 @@ try {
         throw SifException::unavailable('UC111 secretary DEV QA policy unavailable.');
     }
     $db=ConnectionFactory::make($config);
+    // Explicit single-UUID requests remain single; the no-argument cron drains
+    // multiple committed, due notices with independent idempotent claims.
+    $batchLimit=$requested===''?20:1;
+    $batchStarted=microtime(true);
+    $batchSelected=0;$batchSent=0;$batchStatus='IDLE';
+    for($batchIndex=0;$batchIndex<$batchLimit
+        && ($batchIndex===0 || microtime(true)-$batchStarted<45.0);++$batchIndex){
     $uuid=$requested!==''?$requested:NoviceSecretaryPendingNotificationSelector::next($db);
-    if ($uuid==='') { echo json_encode(['ok'=>true,'status'=>'IDLE']),PHP_EOL;exit(0); }
+    if ($uuid==='') break;
+    ++$batchSelected;
     $row=uc111LoadNotification($db,$uuid);
     if ($row['STATUS']!=='PENDING') {
         echo json_encode(['ok'=>true,'status'=>$row['STATUS'],'reason'=>'TERMINAL_OR_AMBIGUOUS_REQUIRES_REVIEW','uuid_notification'=>$uuid]),PHP_EOL;
@@ -64,8 +72,9 @@ try {
     $delivery=new NotificationOutboxDeliveryService(new UuidGenerator());
     $claim=$delivery->claim($db,$uuid,'SMTP');
     if (($claim['should_send']??false)!==true) {
-        echo json_encode(['ok'=>true,'status'=>$claim['status']??'UNKNOWN','reason'=>$claim['reason']??'','uuid_notification'=>$uuid]),PHP_EOL;
-        exit(0);
+        // A race or deferred row is not an invitation to resend or spin.
+        $batchStatus=(string)($claim['status']??'REVIEW_REQUIRED');
+        break;
     }
     $attempt=(string)$claim['uuid_delivery_attempt'];
     try {
@@ -84,7 +93,16 @@ try {
         exit(2);
     }
     $result=$delivery->complete($db,$uuid,$attempt,true,$provider!==''?$provider:null);
-    echo json_encode(['ok'=>true,'status'=>$result['status'],'uuid_notification'=>$uuid]),PHP_EOL;
+    if(($result['status']??null)!=='SENT') throw SifException::conflict('UC111 SMTP ACK not confirmed.');
+    ++$batchSent;
+    $batchStatus='SENT';
+    }
+    echo json_encode([
+        'ok'=>true,
+        'status'=>$batchSent>0 && $batchStatus==='IDLE'?'SENT':$batchStatus,
+        'batch_limit'=>$batchLimit,'selected'=>$batchSelected,
+        'processed'=>$batchSent,'not_sent'=>$batchSelected-$batchSent,
+    ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
     exit(0);
 } catch (Throwable $error) {
     error_log('UC111_SECRETARY_WORKER_FAILED '.$error::class);
