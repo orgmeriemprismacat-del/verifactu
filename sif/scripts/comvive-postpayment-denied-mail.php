@@ -81,9 +81,14 @@ try {
         $transport,
         \Prisma\Sif\Service\RedsysDeniedPaymentNoticePolicy::codes()
     );
+    // Only definitive PRE_SEND_CONFLICT failures are eligible. Re-prepare
+    // every refused bank notice before requeue, then let the normal scoped
+    // worker perform the exclusive SMTP claim and its postclaim checks.
+    $recovery = (new \Prisma\Sif\Service\RedsysDeniedPaymentPreSendRecovery())
+        ->run($sif, $web, 20);
     $results = $worker->runBatch($sif, $web, '', 20, true);
     $sent = 0;
-    $review = (int) $plan['review'];
+    $review = (int) $plan['review'] + (int) $recovery['blocked'];
     $waiting = 0;
     foreach ($results as $result) {
         $status = (string) ($result['status'] ?? '');
@@ -105,6 +110,9 @@ try {
         'processed' => $sent,
         'not_sent' => $waiting,
         'review' => $review,
+        'pre_send_recovered' => (int) $recovery['recovered'],
+        'pre_send_blocked' => (int) $recovery['blocked'],
+        'reason' => (string) $recovery['reason'],
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit($review === 0 ? 0 : 1);
 } catch (\Throwable) {
