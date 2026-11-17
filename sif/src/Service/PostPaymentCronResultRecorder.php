@@ -72,9 +72,9 @@ final class PostPaymentCronResultRecorder
             $success = $isAeatReadiness
                 ? (($payload['ready_to_send'] ?? null) === true)
                 : (($payload['ok'] ?? null) === true);
-            if ($role === 'AEAT_INCIDENT_MAIL') {
+            if ($role === 'AEAT_INCIDENT_MAIL' || $role === 'AEAT_BATCH20_DEV') {
                 // A fatal after an apparent CLI success must not be recorded
-                // as a successfully completed SMTP run.
+                // as a successful fiscal/SMTP run.
                 $lastError = error_get_last();
                 if (is_array($lastError) && in_array(($lastError['type'] ?? null),
                     [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
