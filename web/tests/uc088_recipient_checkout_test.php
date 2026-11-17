@@ -110,7 +110,11 @@ try {
     $groupScope = $scope; $groupScope['source_type']='GRUP'; $groupScope['idpag']=941;
     $groupToken = GroupCheckoutToken::issue(941);
     $groupCsrf = RecipientScopedBillingConfirmation::begin($groupScope,$groupToken);
-    RecipientScopedBillingConfirmation::confirm($groupScope,$groupToken,$groupCsrf,['701'],'10.00',$billing,$payer, true, 'other');
+    $groupReview = RecipientScopedBillingConfirmation::confirm($groupScope,$groupToken,$groupCsrf,['701'],'10.00',$billing,$payer, true, 'other');
+    $groupEdit = RecipientScopedBillingConfirmation::editConfirmed('GRUP',941,$groupToken,$groupCsrf,$groupReview['nonce']);
+    $check($groupEdit['selected_inscription_ids'] === [701] && $groupEdit['requested_amount'] === '10.00',
+        'GRUP final review returns to its own fiscal entry with the same subset');
+    RecipientScopedBillingConfirmation::confirm($groupScope,$groupToken,$groupEdit['csrf'],['701'],'10.00',$billing,$payer, true, 'other');
     $check($request === RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Independent group tab does not overwrite pack consent');
     $boundScope=$scope; $boundScope['lines'][1]['recipient_key']='NIF:87654321X';
     $boundCsrf=RecipientScopedBillingConfirmation::begin($boundScope,$token);
@@ -119,6 +123,10 @@ try {
     $recoveryCsrf=RecipientScopedBillingConfirmation::begin($scope,$token);
     $recovery=RecipientScopedBillingConfirmation::confirm($scope,$token,$recoveryCsrf,['702'],'25.00',$billing,$payer, true, 'other');
     $attempted=RecipientScopedBillingConfirmation::forLaunch('PACK',940,$token,$recovery['nonce']);
+    $reject(fn()=>RecipientScopedBillingConfirmation::editConfirmed('PACK',940,$token,$recoveryCsrf,$recovery['nonce']),
+        'Back to fiscal data is denied after a bank request has been attempted');
+    $check(RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$recovery['nonce']) === $attempted,
+        'Rejected edit cannot change an attempted, immutable SIF request');
     $reject(fn()=>RecipientScopedBillingConfirmation::begin($scope,$token),'A fresh screen cannot discard an attempted request key');
     $reject(fn()=>RecipientScopedBillingConfirmation::confirm($scope,$token,$recoveryCsrf,['701'],'10.00',$billing,$payer, true, 'other'),'An attempted receipt cannot be edited into another payment');
     $resumed=RecipientScopedBillingConfirmation::resume('PACK',940,$token);
