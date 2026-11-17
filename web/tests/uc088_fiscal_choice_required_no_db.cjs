@@ -1,6 +1,6 @@
 'use strict';
 // No network, credentials, real fiscal records, TPV or database.
-// Structural regression for the mandatory fiscal step on each new PACK/GRUP
+// Structural regression for the mandatory, CURS-style fiscal step on PACK/GRUP
 // payment and the non-editability of a launched immutable SIF receipt.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -31,17 +31,30 @@ const service = read('sif/src/Service/SharedRecipientPaymentIntentService.php');
 const router = read('sif/config/pay-web-routes.php');
 for (const required of [
   'name="billing_source_choice"',
-  'Confirmar <?= $escape($proposal[\'label\']) ?>',
-  'Introduir altres dades fiscals',
+  'name="selected_inscription_ids[]"',
+  'name="recipient_amount"',
+  'name="payer_name"',
+  'name="payer_document"',
   'name="recipient_confirm"',
   'RecipientScopedBillingConfirmation::confirm',
   "PrismaPayUrls::url('/pagamentReceptor/')",
   'pay-recipient-fiscal-choice.js',
-  'data-billing-proposal',
+  'class="billing-payment-contract" hidden aria-hidden="true"',
+  'Pots corregir les dades fiscals abans de revisar-les.',
   'name="recipient_edit" value="1"',
   'Tornar a les dades fiscals',
   'RecipientScopedBillingConfirmation::editConfirmed'
 ]) check(billing.includes(required), 'Mandatory fiscal screen marker: ' + required);
+for (const removedCopy of [
+  "Inscripcions d'aquest pagament",
+  'Selecciona les inscripcions que pagaràs ara',
+  'Quines dades fiscals vols utilitzar?',
+  'Destinatari de la factura</h2>',
+  'Pagador declarat</h2>'
+]) check(!billing.includes(removedCopy), 'Legacy edit screen removed: ' + removedCopy);
+const coursePage = read('web/public/pagina_confirmar_facturacio_automatic.php');
+const notice = source => source.match(/<section class="billing-fiscal-advisory"[\s\S]*?<\/section>/)?.[0].replace(/\s+/g, ' ').trim();
+check(notice(billing) === notice(coursePage), 'PACK/GRUP billing warning matches CURS exactly');
 for (const marker of [
   'data-recipient-summary=', 'recipient-billing-initial-summary', 'recipient-billing-edit-toggle',
   'recipient-billing-editable-fields', 'billing-pack-courses', 'purchase_title',
@@ -87,15 +100,15 @@ check(session.includes("if (!empty($confirmed['attempted']))"),
 check(session.includes("if ($csrf === null && empty($confirmed['attempted']))"),
   'Unlaunched review cannot skip the mandatory fiscal screen');
 check(session.includes('RECIPIENT_FISCAL_CHOICE_REQUIRED'),
-  'Fiscal source is validated before creating a receipt');
+  'Fiscal source travels in the POST and is validated before creating a receipt');
 check(session.includes("if (!empty($entry['confirmed']['attempted']))"),
   'Launched bank intent remains immutable');
 check(scope.includes("billing_proposals") && service.includes("billingProposals($snapshot, $type)"),
-  'SIF-proven enrollment data is offered, not browser-supplied');
+  'SIF-proven enrollment data can prefill the form, not browser-supplied');
 check(service.includes("if ($type === 'GRUP')") && service.includes("$snapshot['responsible']"),
   'Group proposal comes from responsible, not member documents');
 check(router.includes("'pay-recipient-fiscal-choice.js'"),
   'PAY only serves its allowlisted local script');
 check(!billing.includes('billing_final_action"'),
   'Recipient-scoped route does not invent a course-specific final action');
-console.log('UC088 mandatory fiscal choice contract PASS ' + checked + '/' + checked);
+console.log('UC088 CURS-parity fiscal editor contract PASS ' + checked + '/' + checked);
