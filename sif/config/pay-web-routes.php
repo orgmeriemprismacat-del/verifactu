@@ -74,6 +74,7 @@ return [
         'mostrarPagamentAutomatic.min.js',
         'mostrarConfirmacioPagamentGrupAutomatic.min.js',
         'mostrarConfirmacioInscripcioGrup.js',
+        'prisma-group-confirmation-shell.js',
         'mostrarPagamentGrupAutomatic.min.js',
         'mostrarConfirmacioTallerAutomatic.min.js',
         'mostrarConfirmacioRegal.min.js', 'mostrarPagamentRegal.min.js',
