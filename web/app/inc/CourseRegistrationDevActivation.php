@@ -41,6 +41,25 @@ final class CourseRegistrationDevActivation
             && strtolower(trim($requestHost)) === 'web-dev.prisma.cat';
     }
 
+    /**
+     * PRE is an acceptance environment, not a balance presentation surface.
+     * Fail closed if ANY independent PRE marker is present, including a
+     * wrongly copied DEV/PROD runtime configuration. No impact on SIF credit.
+     */
+    private static function isPreproductionCreditUiContext(
+        string $environment,
+        string $dbName,
+        string $requestHost
+    ): bool {
+        $host = strtolower(trim($requestHost));
+        return $environment === 'preproduction'
+            || $dbName === 'web_pre'
+            || in_array($host, [
+                'web-pre.prisma.cat',
+                'web-pre.prisma.cat:443',
+            ], true);
+    }
+
     public static function simulatedCreditPreview(
         string $environment,
         string|false $flag,
@@ -72,6 +91,15 @@ final class CourseRegistrationDevActivation
         string $dbName = '',
         string $requestHost = ''
     ): string {
+        // The entire credit module stays hidden for WEB-PRE, even if the
+        // runtime erroneously requests "simulation" or the future "real" mode.
+        if (self::isPreproductionCreditUiContext(
+            $environment,
+            $dbName,
+            $requestHost
+        )) {
+            return 'off';
+        }
         if ($newMode !== false) {
             if ($newMode === 'off') {
                 return 'off';

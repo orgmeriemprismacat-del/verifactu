@@ -66,7 +66,17 @@ foreach ([
     ['development', 'web_dev', 'web-pre.prisma.cat', false, '1', 'off'],
     ['preproduction', 'web_pre', 'web-pre.prisma.cat', false, '1', 'off'],
     ['preproduction', 'web_pre', 'web-pre.prisma.cat', 'simulation', '1', 'off'],
-    ['preproduction', 'web_pre', 'web-pre.prisma.cat', 'real', '1', 'real'],
+    ['preproduction', 'web_pre', 'web-pre.prisma.cat', 'real', '1', 'off'],
+    // PRE must hide every balance variant, including a future real reader.
+    ['preproduction', 'web_pre', 'web-pre.prisma.cat', 'off', '1', 'off'],
+    ['preproduction', 'web_pre', 'web-pre.prisma.cat', 'simulation', '1', 'off'],
+    ['preproduction', 'web_pre', 'web-pre.prisma.cat', false, false, 'off'],
+    ['preproduction', 'gestio', 'www.prisma.cat', 'real', '1', 'off'],
+    ['development', 'web_pre', 'web-dev.prisma.cat', 'real', '1', 'off'],
+    ['development', 'web_dev', 'web-pre.prisma.cat', 'real', '1', 'off'],
+    ['development', 'web_dev', 'web-pre.prisma.cat:443', 'real', '1', 'off'],
+    ['production', 'gestio', 'web-pre.prisma.cat', 'real', '1', 'off'],
+    ['production', 'web_pre', 'www.prisma.cat', 'real', '1', 'off'],
     ['production', 'gestio', 'www.prisma.cat', false, '1', 'off'],
     ['production', 'gestio', 'www.prisma.cat', 'simulation', '1', 'off'],
     ['production', 'gestio', 'www.prisma.cat', 'real', '1', 'real'],
@@ -149,6 +159,17 @@ try {
     $_SERVER['HTTP_HOST'] = 'www.prisma.cat';
     if (CourseRegistrationDevActivation::previewFromEnvironment()) {
         throw new RuntimeException('Legacy preview must refuse production host');
+    }
+    $count++;
+    // Verify the real environment-reader path: PRE cannot display the
+    // balance even if its private flag has accidentally been enabled.
+    putenv('SIF_ENV=preproduction');
+    putenv('WEB_DB_NAME=web_pre');
+    putenv('WEB_CREDIT_BALANCE_MODE=real');
+    $_SERVER['HTTP_HOST'] = 'web-pre.prisma.cat';
+    if (CourseRegistrationDevActivation::creditBalanceModeFromEnvironment() !== 'off'
+        || CourseRegistrationDevActivation::previewFromEnvironment()) {
+        throw new RuntimeException('WEB-PRE must always hide the credit UI');
     }
     $count++;
 } finally {
