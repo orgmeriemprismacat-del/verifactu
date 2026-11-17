@@ -89,7 +89,10 @@ try {
     try {
         $provider=$transport->send($message,'UC111|'.$uuid);
     } catch (Throwable) {
-        echo json_encode(['ok'=>false,'status'=>'SENDING','reason'=>'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW','uuid_notification'=>$uuid]),PHP_EOL;
+        echo json_encode(['ok'=>false,'status'=>'SENDING',
+            'reason'=>'SMTP_OUTCOME_AMBIGUOUS_REQUIRES_REVIEW',
+            'selected'=>$batchSelected,'processed'=>$batchSent,
+            'not_sent'=>$batchSelected-$batchSent]),PHP_EOL;
         exit(2);
     }
     $result=$delivery->complete($db,$uuid,$attempt,true,$provider!==''?$provider:null);
@@ -106,7 +109,9 @@ try {
     exit(0);
 } catch (Throwable $error) {
     error_log('UC111_SECRETARY_WORKER_FAILED '.$error::class);
-    echo json_encode(['ok'=>false,'status'=>'ERROR','reason'=>'UC111_SECRETARY_WORKER_FAILED']),PHP_EOL;
+    echo json_encode(['ok'=>false,'status'=>'ERROR','reason'=>'UC111_SECRETARY_WORKER_FAILED',
+        'selected'=>$batchSelected??0,'processed'=>$batchSent??0,
+        'not_sent'=>($batchSelected??0)-($batchSent??0)]),PHP_EOL;
     exit(1);
 }
 
