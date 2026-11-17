@@ -69,7 +69,8 @@ $check(str_contains($src['bank'],"n.STATUS") || str_contains($src['bank'],"['STA
 $policy = (string) file_get_contents($root . '/src/Service/CourseLegacyNoticePolicy.php');
 $check(str_contains($src['bank'],'self::isVerifiedFinalUnpaidResponseForRetry')
     && str_contains($src['bank'],'function isVerifiedFinalUnpaidResponseForRetry')
-    && str_contains($policy,'return SignedDeniedCourseIntentProof::isVerifiedFinalUnpaidResponseForRetry($response);')
+    && str_contains($policy,'function isVerifiedFinalUnpaidResponseForRetry')
+    && str_contains($policy,'9676')
     && str_contains($src['bank'],'9676')
     && !str_contains($src['bank'], 'CourseLegacyNoticePolicy::isVerifiedFinalUnpaidResponseForRetry('),
     'retry refusal codes reside in the bank proof, safe against staggered FTP of legacy mail');
