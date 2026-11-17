@@ -259,16 +259,26 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED', 'sent' => false];
         }
         if ($prepared['ready'] !== true) {
-            if ($sendReal && ($prepared['reason'] ?? '') === 'WAIT_DOCUMENT') {
+            $holdReason = (string) ($prepared['reason'] ?? '');
+            // AEAT/PDF holds never claim SMTP. Schedule a fresh read instead
+            // of repeatedly selecting the first 20 blocked PACK receipts.
+            if ($sendReal && in_array(
+                $holdReason, ['WAIT_DOCUMENT', 'WAIT_AEAT', 'REVIEW_AEAT'], true
+            )) {
                 $postpone = $sif->prepare(
                     "UPDATE notification_outbox
                      SET NEXT_ATTEMPT_AT = ?
                      WHERE UUID_NOTIFICATION = ? AND STATUS = 'PENDING'"
                 );
+                $delay = match ($holdReason) {
+                    'WAIT_AEAT' => '+2 minutes',
+                    'REVIEW_AEAT' => '+5 minutes',
+                    default => '+1 minute',
+                };
                 $nextAttempt = (new \DateTimeImmutable(
                     'now', new \DateTimeZone('Europe/Madrid')
-                ))->modify('+1 minute')->format('Y-m-d H:i:s.u');
-                // A failed postpone is not a confirmed WAIT_DOCUMENT delay.
+                ))->modify($delay)->format('Y-m-d H:i:s.u');
+                // A failed postpone is not a confirmed fiscal/PDF delay.
                 // Keep this outside the SMTP claim, and alert the operator.
                 if (!$postpone instanceof \PDOStatement
                     || !$postpone->execute([$nextAttempt, $uuid])
@@ -276,7 +286,7 @@ final class PrivatePaymentNotificationWorker
                     // STATUS may have transitioned out of PENDING while the
                     // PDF was inspected. Do not claim a scheduled retry when
                     // the conditional UPDATE affected no row.
-                    throw new \RuntimeException('Notification document postponement failed');
+                    throw new \RuntimeException('Notification fiscal prerequisite postponement failed');
                 }
             }
             return ['uuid_notification' => $uuid, 'status' => (string) $prepared['reason'], 'sent' => false];
