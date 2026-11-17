@@ -27,6 +27,9 @@ final class RedsysDeniedPaymentPreSendRecovery
             || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
             || $sif->inTransaction() || $web->inTransaction()
             || $sif->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || !CourseLegacyNoticePolicy::validCutoff(
+                (string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: '')
+            )
             || $limit < 1 || $limit > 20) {
             throw new \LogicException('Denied pre-send recovery requires approved DEV SMTP worker');
         }
@@ -41,6 +44,7 @@ final class RedsysDeniedPaymentPreSendRecovery
         ));
         $sql = "SELECT o.* FROM notification_outbox o
                 WHERE o.STATUS = 'FAILED' AND o.TEMPLATE_CODE IN ($codes)
+                  AND o.CREATED_AT >= ?
                   AND (SELECT COUNT(*) FROM notification_delivery_attempt a
                        WHERE a.UUID_NOTIFICATION = o.UUID_NOTIFICATION)
                        BETWEEN 1 AND " . (self::MAX_ATTEMPTS - 1) . "
@@ -51,8 +55,9 @@ final class RedsysDeniedPaymentPreSendRecovery
                               OR a.ERROR_CODE <> 'PRE_SEND_CONFLICT'
                               OR a.ERROR_CODE IS NULL))
                 ORDER BY o.ID ASC LIMIT " . $limit;
-        $query = $sif->query($sql);
-        if (!$query instanceof \PDOStatement) {
+        $query = $sif->prepare($sql);
+        $cutoff = (string) getenv('SIF_COURSE_LEGACY_NOTICES_START_AT');
+        if (!$query instanceof \PDOStatement || !$query->execute([$cutoff])) {
             throw new \RuntimeException('Denied pre-send recovery scan failed');
         }
         $rows = $query->fetchAll(\PDO::FETCH_ASSOC);
