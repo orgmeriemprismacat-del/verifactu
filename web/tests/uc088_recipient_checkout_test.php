@@ -84,6 +84,19 @@ try {
     ], 'Exact receiver subset commitment');
     $check(!array_key_exists('ds_order',$request) && strlen($request['request_key']) === 64, 'SIF owns bank order; nonce provides stable request key');
     $check($request === RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Repeated launch reuses identical immutable request');
+    $reject(fn()=>RecipientScopedBillingConfirmation::editConfirmed('PACK',940,$token,str_repeat('b',64),$confirmed['nonce']), 'Forged review-edit CSRF does not revoke receipt');
+    $reject(fn()=>RecipientScopedBillingConfirmation::editConfirmed('PACK',940,$token,$csrf,str_repeat('0',64)), 'Forged review-edit nonce does not revoke receipt');
+    $check($request === RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Forged edits preserve original review');
+    $edit = RecipientScopedBillingConfirmation::editConfirmed('PACK',940,$token,$csrf,$confirmed['nonce']);
+    $check($edit['billing']['nif'] === $billing['nif'] && $edit['payer']['name'] === $payer['name']
+        && $edit['selected_inscription_ids'] === [702] && $edit['requested_amount'] === '25.00'
+        && $edit['fiscal_choice'] === 'other', 'Back from final review restores fiscal, payer and selection data');
+    $check($edit['csrf'] !== $csrf, 'Back from review rotates the CSRF');
+    $reject(fn()=>RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Back invalidates the old final review nonce');
+    $reject(fn()=>RecipientScopedBillingConfirmation::confirm($scope,$token,$csrf,['702'],'25.00',$billing,$payer,true,'other'), 'Old review CSRF cannot confirm another receipt');
+    $csrf = $edit['csrf'];
+    $confirmed = RecipientScopedBillingConfirmation::confirm($scope,$token,$csrf,['702'],'25.00',$billing,$payer,true,'other');
+    $request = RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']);
     $reject(fn() => RecipientScopedBillingConfirmation::confirm($scope,$token,str_repeat('c',64),['701'],'10.00',$billing,$payer, true, 'other'), 'Forged correction denied');
     $check($request === RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Forged correction does not revoke consent');
     $invalidBilling = $billing; $invalidBilling['province'] = '';
@@ -97,7 +110,11 @@ try {
     $groupScope = $scope; $groupScope['source_type']='GRUP'; $groupScope['idpag']=941;
     $groupToken = GroupCheckoutToken::issue(941);
     $groupCsrf = RecipientScopedBillingConfirmation::begin($groupScope,$groupToken);
-    RecipientScopedBillingConfirmation::confirm($groupScope,$groupToken,$groupCsrf,['701'],'10.00',$billing,$payer, true, 'other');
+    $groupReview = RecipientScopedBillingConfirmation::confirm($groupScope,$groupToken,$groupCsrf,['701'],'10.00',$billing,$payer, true, 'other');
+    $groupEdit = RecipientScopedBillingConfirmation::editConfirmed('GRUP',941,$groupToken,$groupCsrf,$groupReview['nonce']);
+    $check($groupEdit['selected_inscription_ids'] === [701] && $groupEdit['requested_amount'] === '10.00',
+        'GRUP final review returns to its own fiscal entry with the same subset');
+    RecipientScopedBillingConfirmation::confirm($groupScope,$groupToken,$groupEdit['csrf'],['701'],'10.00',$billing,$payer, true, 'other');
     $check($request === RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$confirmed['nonce']), 'Independent group tab does not overwrite pack consent');
     $boundScope=$scope; $boundScope['lines'][1]['recipient_key']='NIF:87654321X';
     $boundCsrf=RecipientScopedBillingConfirmation::begin($boundScope,$token);
@@ -106,6 +123,10 @@ try {
     $recoveryCsrf=RecipientScopedBillingConfirmation::begin($scope,$token);
     $recovery=RecipientScopedBillingConfirmation::confirm($scope,$token,$recoveryCsrf,['702'],'25.00',$billing,$payer, true, 'other');
     $attempted=RecipientScopedBillingConfirmation::forLaunch('PACK',940,$token,$recovery['nonce']);
+    $reject(fn()=>RecipientScopedBillingConfirmation::editConfirmed('PACK',940,$token,$recoveryCsrf,$recovery['nonce']),
+        'Back to fiscal data is denied after a bank request has been attempted');
+    $check(RecipientScopedBillingConfirmation::requireConfirmed('PACK',940,$token,$recovery['nonce']) === $attempted,
+        'Rejected edit cannot change an attempted, immutable SIF request');
     $reject(fn()=>RecipientScopedBillingConfirmation::begin($scope,$token),'A fresh screen cannot discard an attempted request key');
     $reject(fn()=>RecipientScopedBillingConfirmation::confirm($scope,$token,$recoveryCsrf,['701'],'10.00',$billing,$payer, true, 'other'),'An attempted receipt cannot be edited into another payment');
     $resumed=RecipientScopedBillingConfirmation::resume('PACK',940,$token);

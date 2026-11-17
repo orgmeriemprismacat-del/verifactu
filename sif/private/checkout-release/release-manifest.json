@@ -3467,7 +3467,7 @@
     },
     {
       "path": "inc/RecipientScopedBillingConfirmation.php",
-      "sha256": "4c476f6e87845e6eb625576dcfc6644604ef64530223e9f5419bc7445b78ca4a"
+      "sha256": "ec38e7ffcbfb1a42effadd05739e4e69c0454f92ffcd8840db228b1192c0aec0"
     },
     {
       "path": "inc/RecipientScopedCheckout.php",
@@ -3487,7 +3487,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "6030db889f4b1b636881e51a1f00333b60868e6abc0288bf76c4668c7971f4c8"
+      "sha256": "06fa8c337b5d004da1c4ae534d1900e608fc6fc6b5185e658c313cb798e72ad1"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",

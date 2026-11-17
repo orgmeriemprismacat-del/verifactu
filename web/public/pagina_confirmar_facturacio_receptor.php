@@ -60,8 +60,13 @@ try {
     $phase = $_POST['recipient_confirm'] ?? null;
     // A submitted challenge is a correction attempt even if its action marker
     // is missing or malformed. Never fall back to a fresh resume in that case.
-    $confirmationAttempt = array_key_exists('recipient_confirm', $_POST)
-        || array_key_exists('billing_csrf', $_POST);
+    $editAttempt = ($_POST['recipient_edit'] ?? null) === '1';
+    $confirmationAttempt = !$editAttempt && (array_key_exists('recipient_confirm', $_POST)
+        || array_key_exists('billing_csrf', $_POST));
+    if (array_key_exists('recipient_edit', $_POST)
+        && (!$editAttempt || array_key_exists('recipient_confirm', $_POST))) {
+        throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
+    }
     if (!is_string($token) || !is_string($rawIdpag)
         || !preg_match('/^[1-9][0-9]*$/D', $rawIdpag) || (string) (int) $rawIdpag !== $rawIdpag) {
         throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
@@ -72,7 +77,7 @@ try {
     $previousView = $_POST['recipient_previous_view'] ?? null;
     $settledRequestKey = null;
     if ($previousView !== null) {
-        if (!is_string($previousView) || $confirmationAttempt) {
+        if (!is_string($previousView) || $confirmationAttempt || $editAttempt) {
             throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
         }
         $previousIdentity = RecipientScopedReturnContext::resolve($previousView);
@@ -86,7 +91,17 @@ try {
         $settledRequestKey = $handoff['request_key'];
     }
     $resume = null;
-    if ($confirmationAttempt) {
+    if ($editAttempt) {
+        $editCsrf = $_POST['billing_csrf'] ?? null;
+        $editNonce = $_POST['recipient_billing_nonce'] ?? null;
+        if (!is_string($editCsrf) || !preg_match('/^[a-f0-9]{64}$/D', $editCsrf)
+            || !is_string($editNonce) || !preg_match('/^[a-f0-9]{64}$/D', $editNonce)) {
+            throw new RuntimeException('RECIPIENT_BILLING_CONFIRMATION_STALE', 409);
+        }
+        $edit = RecipientScopedBillingConfirmation::editConfirmed(
+            $sourceType, $idpag, $token, $editCsrf, $editNonce
+        );
+    } elseif ($confirmationAttempt) {
         $csrf = $_POST['billing_csrf'] ?? null;
         if (!is_string($csrf) || !preg_match('/^[a-f0-9]{64}$/D', $csrf)) {
             throw new RuntimeException('RECIPIENT_BILLING_CONFIRMATION_STALE', 409);
@@ -116,7 +131,17 @@ try {
     } elseif ($previousView === null) {
         $resume = RecipientScopedBillingConfirmation::resume($sourceType, $idpag, $token);
     }
-    if ($resume !== null) {
+    if ($editAttempt) {
+        // The old review nonce is revoked before returning to editable data.
+        // The SIF scope is checked again by confirm() before any new review.
+        $scope = $edit['scope'];
+        $csrf = $edit['csrf'];
+        $billing = $edit['billing'];
+        $payer = $edit['payer'];
+        $selectedIds = $edit['selected_inscription_ids'];
+        $amount = $edit['requested_amount'];
+        $fiscalChoice = $edit['fiscal_choice'];
+    } elseif ($resume !== null) {
         // A lost first response must not discard the only stable SIF request
         // key. No scope preview is attempted while this receipt is unresolved.
         $scope = $resume['scope']; $request = $resume['request']; $nonce = $resume['nonce'];
@@ -182,7 +207,7 @@ try {
 // Previous unlaunched reviews cannot silently bypass it. Attempts already
 // handed to SIF/Redsys are frozen and may only be recovered, never edited.
 $billingProposals = is_array($scope['billing_proposals'] ?? null) ? $scope['billing_proposals'] : [];
-if (!$terminalError && !$confirmed && !$noBalance && !($confirmationAttempt ?? false)) {
+if (!$terminalError && !$confirmed && !$noBalance && !($confirmationAttempt ?? false) && !($editAttempt ?? false)) {
     $fiscalChoice = $billingProposals[0]['choice'] ?? 'other';
     if ($billingProposals !== []) {
         $billing = $billingProposals[0]['billing'];
@@ -454,16 +479,25 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
             <div class="billing-review-wide"><dt>Pagador declarat d'aquest rebut</dt><dd><?= $escape($payer['name']) ?> · <?= $escape($payer['document']) ?></dd></div>
           </dl>
         </section>
-        <div class="billing-notice billing-confirmed">
-          <p>La confirmació de les dades fiscals encara no ha efectuat cap cobrament. El pagador declarat no és necessàriament el titular de la targeta.</p>
-        </div>
       </section>
       <form id="recipient-billing-final-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url('/pagamentReceptor/')) ?>">
         <input type="hidden" name="source_type" value="<?= $escape($sourceType) ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="checkout_token" value="<?= $escape($token) ?>">
         <input type="hidden" name="recipient_billing_nonce" value="<?= $escape($nonce) ?>">
-        <div class="billing-actions">
+<?php if (!$resumingBankAttempt): ?>
+        <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
+        <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">
+<?php endif; ?>
+        <div class="billing-actions billing-actions--split">
+<?php if (!$resumingBankAttempt): ?>
+          <button class="billing-secondary billing-icon-button" type="submit"
+            formaction="<?= $escape(PrismaPayUrls::url($formPath)) ?>"
+            name="recipient_edit" value="1" formnovalidate>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>
+            Tornar a les dades fiscals
+          </button>
+<?php endif; ?>
           <button class="boto-blau billing-icon-button" type="submit">
             <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
             <?= $resumingBankAttempt ? 'Reprendre o consultar el pagament anterior' : 'Continuar al pagament amb targeta' ?>
@@ -491,20 +525,6 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
             <div class="billing-field">
               <label for="recipient-amount">Import que pagaràs ara (€)</label>
               <input class="form-control" id="recipient-amount" name="recipient_amount" required inputmode="decimal" maxlength="13" value="<?= $escape($amount) ?>">
-            </div>
-          </div>
-        </section>
-        <section class="billing-review-section" aria-labelledby="billing-payer-heading">
-          <h2 id="billing-payer-heading">Pagador declarat</h2>
-          <p class="billing-section-intro">La persona que paga pot ser diferent del destinatari de la factura.</p>
-          <div class="billing-fields">
-            <div class="billing-field billing-field--wide">
-              <label for="payer-name">Nom i cognoms o raó social</label>
-              <input class="form-control" id="payer-name" name="payer_name" required maxlength="150" value="<?= $escape($payer['name']) ?>">
-            </div>
-            <div class="billing-field">
-              <label for="payer-document">NIF/CIF o document del pagador declarat</label>
-              <input class="form-control" id="payer-document" name="payer_document" required maxlength="30" value="<?= $escape($payer['document']) ?>">
             </div>
           </div>
         </section>
@@ -557,9 +577,30 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
             <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
           </details>
         </section>
-        <div class="billing-notice">
-          <p>Abans de continuar, comprova especialment les dades fiscals. Si cal rectificar una factura després de l'emissió, hauràs de contactar amb Secretaria; una rectificació no modifica retroactivament la data original.</p>
-        </div>
+        <section class="billing-review-section" aria-labelledby="billing-payer-heading">
+          <h2 id="billing-payer-heading">Pagador declarat</h2>
+          <p class="billing-section-intro">La persona que paga pot ser diferent del destinatari de la factura.</p>
+          <div class="billing-fields">
+            <div class="billing-field billing-field--wide">
+              <label for="payer-name">Nom i cognoms o raó social</label>
+              <input class="form-control" id="payer-name" name="payer_name" required maxlength="150" value="<?= $escape($payer['name']) ?>">
+            </div>
+            <div class="billing-field">
+              <label for="payer-document">NIF/CIF o document del pagador declarat</label>
+              <input class="form-control" id="payer-document" name="payer_document" required maxlength="30" value="<?= $escape($payer['document']) ?>">
+            </div>
+          </div>
+        </section>
+        <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
+          <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>
+          <div class="billing-fiscal-advisory-copy">
+            <h2 id="billing-fiscal-advisory-heading">Important: revisa les dades de facturació abans de continuar</h2>
+            <p><strong>Un cop emesa una factura, no es pot modificar directament ni canviar-ne la data, el número o el titular.</strong>
+              Comprova que les dades fiscals que has confirmat corresponen al destinatari real de la factura.</p>
+            <p>Si detectes un error després de l'emissió, contacta amb la <strong>Secretaria de PrisMa</strong>.
+              Quan legalment correspongui, es podrà tramitar una factura rectificativa, però no es pot canviar retroactivament la data de la factura original.</p>
+          </div>
+        </section>
         <div class="billing-actions">
           <button class="boto-blau billing-icon-button billing-continue-button" type="submit">
             Confirmar dades i revisar el rebut
