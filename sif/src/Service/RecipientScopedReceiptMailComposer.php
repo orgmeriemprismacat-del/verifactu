@@ -32,6 +32,26 @@ final class RecipientScopedReceiptMailComposer
         $scope = $evidence['scope'];
         $attachments = [];
         $invoices = $scope['invoice_allocations'];
+        // Recipient-scoped PACK receipts use the same AEAT gate as the
+        // standard PACK composer. GRUP receipts keep their existing policy.
+        if (($scope['source_type'] ?? null) === 'PACK') {
+            if (!is_array($invoices)) {
+                throw new \RuntimeException('PACK fiscal invoice allocations missing');
+            }
+            $invoiceUuids = array_map(
+                static fn (mixed $invoice): mixed =>
+                    is_array($invoice) ? ($invoice['uuid_factura'] ?? null) : null,
+                $invoices
+            );
+            $registration = (new FiscalInvoiceMailAeatGate())->check($sif, $invoiceUuids);
+            if ($registration['ready'] !== true) {
+                return [
+                    'ready' => false,
+                    'reason' => (string) $registration['reason'],
+                    'uuid_notification' => $row['UUID_NOTIFICATION'] ?? null,
+                ];
+            }
+        }
         // The original buyer/management emails never authorize fiscal
         // attachments. This composer serves ONLY the confirmed F1 recipient.
         // Preserve the existing guarded verified-PDF delivery gate.

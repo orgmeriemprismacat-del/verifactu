@@ -1,5 +1,10 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-015 / UC-058 · Correu de PACK amb registre AEAT (17/11/2026)
+
+- `php sif/tests/run-pack-mail-aeat-gate-no-db.php`: prova amb PDO sintètic els estats AEAT iguals que CURS, dues factures vinculades, duplicats idempotents, absència de factura, errors de lectura, i la connexió als dos compositors PACK i al worker SMTP.
+- La política aïllada s'ha comprovat localment amb PHP 8.4 (23 assercions); la suite de la branca completa, el MySQL8, la conciliació real AEAT TEST, el PDF i l'enviament SMTP QA **no estan acreditats**. [Decisió](../../00-control/01-governanca/DEC-SIF-PACK-MAIL-AEAT-GATE-2026-11-17-01.md).
+
 ## UC-014 · Continuïtat del destinatari fiscal entre fraccions (16/11/2026)
 
 - `php sif/tests/run-uc014-billing-continuity-no-db.php`: prova canvis de NIF/IDOtro, nom, domicili, adreça, CP i població entre fraccions d'una mateixa matrícula. Canvi només d'email no canvia el destinatari fiscal.
