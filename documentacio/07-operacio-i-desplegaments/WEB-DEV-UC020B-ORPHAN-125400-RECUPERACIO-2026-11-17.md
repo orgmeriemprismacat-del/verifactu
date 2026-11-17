@@ -20,6 +20,15 @@ El writer de `main` ja denega `UC020B_PENDING_ACADEMIC_RECEIPT_CONFLICT`
 abans de reservar un altre IDPAG. **Aquest 409 no elimina l'orfenesa**:
 és necessari un procediment d'operador separat de la matrícula pública.
 
+## Ordre de desplegament, per evitar reusar el token antic
+
+1. Revisar/mergir el canvi del writer i **desplegar per FTP només** `web/app/inc/UC020bPendingEnrollmentWriter.php` a WEB-DEV, respectant l'arrel real. Aquesta classe accepta que la taula d'arxiu encara no existeixi; quan s'hagi creat, impedirà reutilitzar el `REQUEST_HASH` quarantinat.
+2. Executar els dos preflights als hosts corresponents. Si SIF o altres ponts contenen cap fila de l'expedient 125400, **aturar** l'operació (no quarantena, no reintent).
+3. Amb els dos preflights nets i backup WEB, posar en quarantena 125400 via phpMyAdmin, amb proves del triple recompte 1/1/1, i conservar l'arxiu segons la retenció aplicable.
+4. Iniciar una **inscripció nova** des del formulari WEB (token de sol·licitud nou); si apareix 409 per altres motius, tornar al log opac i investigar, no provar diversos tokens en bucle.
+
+Cap d'aquests passos actualitza automàticament PAY, SIF o l'entorn FTP. No presentar la fusió a GitHub com a prova de desplegament.
+
 ## Reparació preparada, no executada
 1. Executar els dos preflights en **hosts diferents**:
    `web/database/maintenance/2026_11_17_uc020b_125400_web_preflight_readonly.sql`
