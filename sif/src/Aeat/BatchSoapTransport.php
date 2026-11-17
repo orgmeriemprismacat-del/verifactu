@@ -46,7 +46,7 @@ final class BatchSoapTransport
      * @param array<int, array{uuid_attempt:string,evidence_id:string}> $attempts
      * @return array{flow_wait_seconds:int,estado_envio:string,request_xml:string,lines:array<int,array>}
      */
-    public function send(array $items, array $attempts): array
+    public function send(array $items, array $attempts, ?string $expectedEnvelopeXml = null): array
     {
         (new BatchTwentyPolicy())->assertEnvelope($items);
         if (!array_is_list($attempts) || count($attempts) !== count($items)) {
@@ -74,6 +74,12 @@ final class BatchSoapTransport
                 $this->releaseGate->assertProductionAllowed(SoapTransport::PRODUCTION_ENDPOINT);
             }
             $request = (new BatchXmlCodec())->request($items);
+            if ($expectedEnvelopeXml === null
+                || !hash_equals(hash('sha256', $expectedEnvelopeXml), hash('sha256', $request))) {
+                // Do not transmit if a journaled attempt points to different
+                // envelope bytes from the exact batch being sent.
+                throw new \RuntimeException('AEAT batch envelope differs from durable attempt.');
+            }
             $certificateInfo = $this->certificate->inspect();
             if (!extension_loaded('curl')) {
                 throw new \RuntimeException('AEAT batch cURL unavailable.');
