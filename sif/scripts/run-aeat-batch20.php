@@ -40,6 +40,31 @@ try {
         throw new \RuntimeException('AEAT batch invoice type audit not ready.');
     }
 
+    // Explicit one-shot operator attestation reuses the SAME cron, without
+    // starting another AEAT transport or an automatically recurring recovery.
+    // Fail closed: bad/missing parameters cannot fall through to a new SOAP.
+    if (getenv('SIF_AEAT_BATCH20_RECOVERY_ENABLED') === '1') {
+        $stage = 'EVIDENCE_RECOVERY';
+        $queueRaw = getenv('SIF_AEAT_BATCH20_RECOVERY_QUEUE_ID') ?: '';
+        $queueId = filter_var($queueRaw, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1],
+        ]);
+        if (!is_int($queueId)) {
+            throw new \InvalidArgumentException('Manual AEAT batch recovery queue id is invalid.');
+        }
+        $result = (new \Prisma\Sif\Service\AeatBatch20RecoveryService(
+            $db, (string) ($aeat['evidence_directory'] ?? '')
+        ))->recover(
+            $queueId,
+            (string) (getenv('SIF_AEAT_BATCH20_RECOVERY_ATTEMPT_UUID') ?: ''),
+            (string) (getenv('SIF_AEAT_BATCH20_RECOVERY_RESPONSE_SHA256') ?: ''),
+            (string) (getenv('SIF_AEAT_BATCH20_RECOVERY_CSV') ?: ''),
+            (string) (getenv('SIF_AEAT_BATCH20_RECOVERY_ACTOR_ID') ?: '')
+        );
+        echo json_encode($result, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
+        exit(($result['ok'] ?? false) === true ? 0 : 1);
+    }
+
     $stage = 'TRANSPORT';
     $transport = new \Prisma\Sif\Aeat\BatchSoapTransport(
         new \Prisma\Sif\Aeat\ClientCertificate(
