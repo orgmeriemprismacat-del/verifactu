@@ -58,12 +58,13 @@
         });
     });
 
-    // The PACK has one shared fiscal proposal only when SIF deduplicated
-    // identical inscription data. Preserve a usable native editor without JS.
+    // PACK: SIF deduplicates identical inscription data; GRUP: SIF provides
+    // exactly the responsible's fiscal proposal, never participants' records.
+    // Preserve a usable native editor without JavaScript.
     var summary = doc.getElementById('recipient-billing-initial-summary');
     var editable = doc.getElementById('recipient-billing-editable-fields');
     var editButton = doc.getElementById('recipient-billing-edit-toggle');
-    if (form.getAttribute('data-pack-summary') === '1' && summary && editable && editButton) {
+    if (form.getAttribute('data-recipient-summary') === '1' && summary && editable && editButton) {
         var province = control('province');
         var postal = control('cp');
         var country = control('country');
