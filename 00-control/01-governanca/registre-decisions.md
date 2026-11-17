@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-UC058-DENIED-PRE-SMTP-RECOVERY-2026-11-17-01 — Recuperar avisos Redsys denegats després d'un error pre-SMTP
+
+**ACORDADA PER OBJECTIU:** la responsable vol que el worker de pagaments denegats enviï els avisos de comprador, Gestió i Resguard sense intervenció manual. La comanda 842212755186 té tres FAILED/PRE_SEND_CONFLICT, anteriors a qualsevol SMTP. El cron PAY-DEV recupera només avisos amb historial íntegrament FAILED/PRE_SEND_CONFLICT, com a màxim dues vegades, amb revalidació del banc signat, destinatari i enllaç abans de reencuar sota lock. **Mai** es reenvien automàticament SENDING, SENT o SMTP incert, ni se salten els guards fiscals o de cobrament. Registra motius d'error acotats i comptadors en els logs privats, amb destinació QA en DEV. [Decisió i límits](DEC-UC058-DENIED-PRE-SMTP-RECOVERY-2026-11-17-01.md) · [Runbook FTP/cron/QA](../../documentacio/07-operacio-i-desplegaments/PAY-DEV-UC058-DENEGATS-PRE-SMTP-2026-11-17.md). **Implementat en branca; MySQL8, PHP CLI, SMTP, Comvive i desplegament pendents de validar.**
+
+---
+
 ## 2026-11-17 · DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01 — Confirmació de PACK i GRUP amb avís del correu
 
 **ACORDADA expressament per la responsable:** als retorns clàssics de PACK i GRUP amb cobrament `CONFIRMED`, mostrar «El pagament s’ha registrat correctament», «Hem rebut correctament el teu pagament.» i «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Retirar els avisos interns sobre SIF/PDF de la pantalla d'èxit i simplificar els textos inicials de comprovació. Només s'informa del rebut actual: no es garanteix ni el termini SMTP ni el saldo global. Complementa el canvi ja aplicat al retorn de receptor fiscal. **Codi i miralls PAY amb manifest en branca; QA real i desplegament pendents.** [Decisió](DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01.md).
