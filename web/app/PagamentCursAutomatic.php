@@ -519,6 +519,10 @@ class PagamentCursAutomatic {
       $cutover = filter_var(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
       $drain = filter_var(getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
       $otpEnabled = getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
+      $freshProof = $vista === 2
+         ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
+      $useFresh = $otpEnabled && is_string($freshProof)
+         && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
       if ($otpEnabled && !$cutover) {
          throw new RuntimeException('PAYMENT_OTP_REQUIRES_CANONICAL_SIF_CHECKOUT');
       }
@@ -651,7 +655,7 @@ class PagamentCursAutomatic {
          $names_function   = array("DNI/NIE de l'alumne inscrit", 'nif', 'dni_erroni');
          $formDni = str_replace($names_template, $names_function, $inputDni);
 
-         if ($otpEnabled) {
+         if ($otpEnabled && !$useFresh) {
             // Keep course/price/installment UI unchanged and replace only the
             // pre-fiscal student identity fields with the email challenge.
             $otpPanel = '<section class="prisma-pay-otp" aria-labelledby="prisma-pay-access-heading">'
@@ -678,6 +682,13 @@ class PagamentCursAutomatic {
             $formDni = '';
          }
 
+         if ($useFresh) {
+            $textInputs .= "<input type='hidden' name='fresh_authorization' id='prisma-fresh-confirmation-authorization' value='"
+               . htmlspecialchars($freshProof, ENT_QUOTES, 'UTF-8') . "'>";
+            $formNom = '';
+            $formDni = '';
+         }
+
          $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "N", 1, $this->obtenirFraccionat() );
       	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
             "[URL_PAY]", "[FORM_NOM]", "[FORM_DNI]", "[INPUT_FRACC]", "[INPUTS_HIDDEN]");
@@ -692,7 +703,7 @@ class PagamentCursAutomatic {
                $mostrar
             );
          }
-         if ($otpEnabled) {
+         if ($otpEnabled && !$useFresh) {
             // The original CTA is an anchor. Render disabled semantics even
             // before JavaScript loads; server-side OTP remains authoritative.
             $mostrar = str_replace(
