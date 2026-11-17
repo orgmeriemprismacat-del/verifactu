@@ -182,7 +182,12 @@ final class CoursePaymentContinuationLink
             ['keyEncriptar']
         );
         $key = $row['VALOR'] ?? null;
-        return is_string($key) && strlen($key) >= 8 && strlen($key) <= 512
+        // Keep parity with WEB's already deployed LegacyPaymentToken reader.
+        // The shared keyEncriptar value is legacy; requiring >=8 bytes only
+        // in this producer made existing 6-byte WEB keys unusable for mail
+        // invitations even though the canonical payment reader accepts them.
+        // Never trim, rotate, substitute or derive a different key here.
+        return is_string($key) && $key !== '' && strlen($key) <= 512
             && trim($key) !== '' ? $key : null;
     }
 
@@ -193,7 +198,8 @@ final class CoursePaymentContinuationLink
      */
     public static function url(int $idpag, string $key, string $environment): string
     {
-        if ($idpag < 1 || strlen($key) < 8 || !isset(self::HOSTS[$environment])) {
+        if ($idpag < 1 || $key === '' || trim($key) === ''
+            || strlen($key) > 512 || !isset(self::HOSTS[$environment])) {
             throw new \InvalidArgumentException('Course payment continuation scope invalid');
         }
         $iv = random_bytes(16);
