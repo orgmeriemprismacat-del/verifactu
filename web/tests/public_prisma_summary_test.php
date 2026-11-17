@@ -51,7 +51,7 @@ summaryAssert(str_contains($html, 'data-prisma-summary-critical="1"'),
     'the shared summary carries resilient layout styles even without HTTP CSS');
 summaryAssert(str_contains($html, 'data-summary-layout="original"'),
     'the shared summary explicitly renders the original PrisMa layout');
-summaryAssert(str_contains($html, 'data-summary-build="20261116-parity"'),
+summaryAssert(str_contains($html, 'data-summary-build="20261117-original-dom"'),
     'AJAX response has the expected visual deployment revision');
 summaryAssert(str_contains($html, 'var(--bg-button-close-modal,#212121)') &&
     str_contains($html, 'var(--bg-mes-info,#e8ecf5)') &&
@@ -63,17 +63,34 @@ summaryAssert(str_contains($html, 'video-responsive video-tastet'),
 summaryAssert(str_contains($html, 'youtube-btn position-absolute summary-play'),
     'original YouTube play control is preserved without eager iframe');
 summaryAssert(str_contains($html, 'object-fit:contain') &&
-    str_contains($html, 'padding-bottom:52%'),
-    'video poster is contained in the original responsive media region');
-summaryAssert(str_contains($html, 'd-flex flex-column flex-md-row summary-content') &&
-    str_contains($html, 'col-12 col-md-8 summary-primary') &&
-    str_contains($html, 'col-12 col-md-4 d-flex flex-column border-left'),
+    str_contains($html, 'aspect-ratio:16/9'),
+    'video poster uses exactly the 16:9 original presentation region');
+summaryAssert(str_contains($html, 'd-flex flex-row summary-content') &&
+    str_contains($html, 'col-md-8 summary-primary') &&
+    str_contains($html, 'col-md-4 d-flex flex-column border-left'),
     'original 8/4 title-details layout is restored');
 summaryAssert(str_contains($html, 'modal-footer border-0') &&
     str_contains($html, 'Més informació'),
     'original footer action is restored instead of the blue side-column CTA');
 summaryAssert(str_contains($html, 'overflow-y:auto'),
     'long summary content remains scrollable within the viewport');
+summaryAssert(str_contains($html, 'loading="eager" decoding="async"'),
+    'AJAX-loaded original poster is not deferred beyond modal opening');
+summaryAssert(str_contains($html,
+    '<div class="modal-descripcio-curta summary-description">'),
+    'multi-paragraph editorial content is wrapped in valid block markup');
+$simpleCourse = $course;
+$simpleCourse['descriptionHtml'] = '<p>Text curt del curs</p>';
+$simpleHtml = PublicPrismaSummary::renderHtml($simpleCourse, 'simple');
+summaryAssert(str_contains($simpleHtml,
+    '<p class="modal-descripcio-curta summary-description">Text curt del curs</p>'),
+    'one simple paragraph has the exact legacy P element and classes');
+$twoParagraphs = $course;
+$twoParagraphs['descriptionHtml'] = '<p>Primer</p><p>Segon</p>';
+$twoHtml = PublicPrismaSummary::renderHtml($twoParagraphs, 'double');
+summaryAssert(str_contains($twoHtml,
+    '<div class="modal-descripcio-curta summary-description"><p>Primer</p><p>Segon</p></div>'),
+    'two paragraphs are never nested in an invalid P element');
 summaryAssert(!str_contains($html, 'CURS</span>'),
     'original title is not prefixed by the new synthetic CURS label');
 summaryAssert(substr_count($html, 'data-prisma-summary-critical="1"') === 1,
