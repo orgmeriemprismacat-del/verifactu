@@ -791,10 +791,13 @@ CSS;
         $description = trim(self::safeDescription(
             (string) ($model['descriptionHtml'] ?? '')
         ));
-        if (preg_match('~^<p>(.*?)</p>$~sD', $description, $parts) === 1) {
+        if (substr_count($description, '<p>') === 1
+            && substr_count($description, '</p>') === 1
+            && preg_match('~^<p>(.*?)</p>$~sD', $description, $parts) === 1) {
             $html .= '<p class="modal-descripcio-curta summary-description">' .
                 $parts[1] . '</p>';
-        } elseif (str_contains($description, '<')) {
+        } elseif (preg_match('~<(?:p|div|ul|ol|li|h[2-5]|blockquote)\\b~i',
+                $description) === 1) {
             $html .= '<div class="modal-descripcio-curta summary-description">' .
                 $description . '</div>';
         } else {
