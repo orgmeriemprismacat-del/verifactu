@@ -2,7 +2,7 @@
 
 **Data d'aprovació:** 17/11/2026  
 **Estat de decisió:** ACORDADA expressament per la responsable (contrast de la primera captura històrica amb el correu DEV de 17/11/2026).  
-**Estat tècnic:** IMPLEMENTAT EN BRANCA CANDIDATA, sense acceptació real, sense fusió a main ni desplegament.  
+**Estat tècnic:** IMPLEMENTAT A `main` via PR #1910 (squash `03aa0fe7a6938c6a18099be7d9aa4fc5ebb7afb3`). Revisió estàtica de sintaxi superficial i contractes PASS; tests PHP executables no realitzats per indisponibilitat dels runners GitHub Actions. Sense validació MySQL8, HTTP/SMTP DEV/PRE ni desplegament.  
 **Abast:** UC-058 i UC-015; presentació del correu de pagament confirmat de PACK, consumidors tradicionals i receptor fiscal segregat UC-088.
 
 ## Regles acordades
@@ -29,4 +29,4 @@ Fonts de contrast: `original/web/EdicioPack.php`, `original/web/realitzaPagament
 
 Proves afegides/actualitzades: `sif/tests/run-uc058-original-mail-details-no-db.php` i `sif/tests/run-uc058-positive-pack-group-original-mail-no-db.php`: nom, URL segura, 30 hores, dates, diferència de curs futur/començat, avís 24 hores, text singular/plural i confirmació que un PDF absent no figura com a adjunt.
 
-**Pendent:** executar tests natius PHP i integració MySQL8, confirmar un intent nou DEV amb la URL real del curs, SMTP a QA, inspeccionar el HTML a Gmail/altres clients, validar el text a PRE i obtenir autorització separada per al desplegament. El codi en branca no és evidència d'aquestes validacions.
+**Pendent:** executar tests natius PHP i integració MySQL8, confirmar un intent nou DEV amb la URL real del curs, SMTP a QA, inspeccionar el HTML a Gmail/altres clients, validar el text a PRE i obtenir autorització separada per al desplegament. La fusió de codi a `main` no equival a aquestes validacions ni a desplegament.
