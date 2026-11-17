@@ -268,6 +268,10 @@ final class SharedRecipientPaymentIntentService
             }
         }
         $billingProposals = self::billingProposals($snapshot, $type);
+        // The legacy pack snapshot is read by SIF from info_pack.TITOL.
+        // This label is display-only and is never accepted from the browser.
+        $purchaseTitle = $type === 'PACK' && is_string($snapshot['pack']['TITOL'] ?? null)
+            ? trim($snapshot['pack']['TITOL']) : '';
         $lines = []; $total = $paid = $pending = 0;
         foreach ($scope['lines'] as $line) {
             $net = self::cents($line['net_amount'] ?? $line['commercial_net_amount'] ?? null);
@@ -293,6 +297,7 @@ final class SharedRecipientPaymentIntentService
             'scope_sha256' => self::scopeHash($scope), 'snapshot_sha256' => self::scopeHash($scope),
             'total_amount' => self::money($total), 'paid_before' => self::money($paid),
             'pending_before' => self::money($pending), 'lines' => $lines,
+            'purchase_title' => $purchaseTitle,
             'billing_proposals' => $billingProposals,
         ];
     }
