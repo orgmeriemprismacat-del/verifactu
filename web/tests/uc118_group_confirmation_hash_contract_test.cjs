@@ -39,6 +39,14 @@ ok(issuer.includes('$legacyPaymentToken = Uc118GroupLegacyConfirmationEncoder::i
     && issuer.includes('$paymentToken = $legacyPaymentToken;')
     && issuer.includes('$paymentToken = GroupedPaymentAccessToken::encode('),
   'PAY payment invitation is independent of academic token in both modes');
+ok(issuer.includes("$urlIdPag = PrismaPayUrls::url('/pagaments/') . $paymentToken;")
+    && !issuer.includes("PrismaPayUrls::url('/pagaments/') . '#'")
+    && !issuer.includes("PrismaPayUrls::url('/pagaments/') . rawurlencode("),
+  'GRUP payment email keeps original bookmarkable /pagaments/HASH with no #fragment or encoded slash');
+ok(issuer.includes('$names_function   = array($urlIdPag, $titolCurs, $codiCurs, $edicio);')
+    && issuer.includes('getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar()'),
+  'group enrollment sends the direct PAY link to the existing payment instructions template');
+
 ok(reader.includes('Uc118GroupConfirmationTokenV2::validEnvelope($token)')
     && reader.includes('WHERE BINARY RETURN_TOKEN = BINARY ? LIMIT 2')
     && reader.includes('hash_equals($issuedToken, $token)'),

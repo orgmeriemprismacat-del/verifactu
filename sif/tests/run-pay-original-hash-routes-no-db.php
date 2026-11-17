@@ -16,6 +16,20 @@ $router = new PayWebRouter(require dirname(__DIR__) . '/config/pay-web-routes.ph
 
 $examplePaymentHash = 'Synthetic+base64/part==';
 $paymentPath = '/pagaments/' . $examplePaymentHash;
+
+// Regression: PAY already accepts the original full-path bearer; the WEB
+// GRUP mail producer must not turn it into #TOKEN, ?view or %2F.
+$groupProducer = file_get_contents(dirname(__DIR__, 2) . '/web/app/DescompteGrup.php');
+$check(is_string($groupProducer)
+    && str_contains($groupProducer, "\$urlIdPag = PrismaPayUrls::url('/pagaments/') . \$paymentToken;")
+    && !str_contains($groupProducer, "PrismaPayUrls::url('/pagaments/') . '#'"),
+    'GRUP email generates a direct /pagaments/HASH path, never a fragment');
+$check(is_string($groupProducer)
+    && str_contains($groupProducer, '$paymentToken = $legacyPaymentToken;')
+    && str_contains($groupProducer, 'GroupedPaymentAccessToken::encode(')
+    && str_contains($groupProducer, '$hashIdPag = Uc118GroupConfirmationTokenV2::issue('),
+    'GRUP payment stays V1/gp2 under policy and separate from academic gc2');
+
 $route = $router->resolve($paymentPath, 'GET');
 $check($route['status'] === 200 && $route['file'] === 'pagina_pagament_grup_automatic.php',
     'original payment page route');
