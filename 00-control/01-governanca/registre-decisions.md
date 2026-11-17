@@ -1,6 +1,6 @@
 ## 2026-11-17 · DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01 — Adreça emmascarada al codi d'accés de CURS, PACK i GRUP
 
-**ACORDADA expressament:** mostrar després de l'acceptació SMTP el correu de destinació real emmascarat amb tres caràcters inicials com a màxim, quatre asteriscs i el domini intacte. En DEV es mostra la bústia QA efectiva, no el contacte de matrícula. Sense retorn de l'adreça completa ni canvis a l'autorització o a Redsys. [Decisió i límits](DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01.md). **Implementació candidata; proves funcionals i desplegament pendents.**
+**ACORDADA expressament:** mostrar després de l'acceptació SMTP el correu de destinació real emmascarat amb tres caràcters inicials com a màxim, quatre asteriscs i el domini intacte. En DEV es mostra la bústia QA efectiva, no el contacte de matrícula. Sense retorn de l'adreça completa ni canvis a l'autorització o a Redsys. [Decisió i límits](DEC-UC1764-MASCARA-CORREU-OTP-2026-11-17-01.md). **IMPLEMENTAT a `main` via PR #1908 (squash `75f6682d0dd42b710cdd3eeca1699101ec911366`); prova pura PHP i contrast estàtic WEB/PAY PASS; HTTP/SMTP DEV, CI i desplegament pendents.**
 
 ---
 
