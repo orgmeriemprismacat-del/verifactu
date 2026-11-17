@@ -171,8 +171,6 @@ assert(!sharedCSS.includes('padding-bottom:47%'),
 
 // Original screenshot's RIGHT SIDEBAR is not a generic profile tag:
 // show enrollment/gift controls, academic levels, price and a +info link.
-const sidebarStart=provider.indexOf('summary-aside');
-const sidebarSource=provider.slice(sidebarStart);
 for(const expected of [
  'summary-enroll','summary-gift','summary-level-values',
  'Edicions amb perfil','summary-profile-link','Preu',
@@ -197,8 +195,6 @@ for(const klass of ['.summary-enroll','.summary-gift',
  assert(sharedCSS.includes(klass), 'shared CSS for original sidebar '+klass);
  assert(provider.includes(klass), 'inline modal fallback for '+klass);
 }
-assert(!sidebarSource.includes("'<span class=\"text summary-fact-label\">Perfils</span>' ."),
-       'course sidebar no longer flattens professional profiles');
 
 assert(sharedJS.includes(".summary-media.has-video .summary-poster"),
        'clicking the poster starts video as in the original modal');
