@@ -1,6 +1,7 @@
 # DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01
 
 **Data:** 16/11/2026
+**Estat posterior (17/11):** SUPERADA PARCIALMENT per [DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01](DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01.md), que substitueix la recuperació CSS incompleta per paritat real de DOM, imatges locals, 16:9 i prova de geometria; es conserva l'històric.
 **Estat de la decisió:** ACORDADA expressament en la conversa del 16/11/2026, amb captura de referència del modal original del curs «Trastorn de l'Espectre Autista: Intervenció Educativa».
 **Abast:** WEB-DEV, «Mostrar un resum» de curs, pack, CDD, perfils professionals i tastets, un sol component compartit.
 **Complementa:** [DEC-WEB-RESUM-COMPARTIT-2026-11-02-01](DEC-WEB-RESUM-COMPARTIT-2026-11-02-01.md) i la restauració parcial de la [PR #1583](https://github.com/orgmeriemprismacat-del/verifactu/pull/1583). No els supera.
