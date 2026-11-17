@@ -186,6 +186,7 @@ final class PostPaymentCronResultRecorder
                 'batch_limit', 'accepted', 'accepted_with_errors', 'rejected', 'reconciled',
                 'scanned_confirmed', 'scanned_denied', 'eligible_messages',
                 'enqueued', 'reused', 'review', 'archive_copies',
+                'pre_send_recovered', 'pre_send_blocked',
                 'pending', 'deferred', 'inflight', 'failed_existing'] as $key) {
                 if (isset($payload[$key]) && is_int($payload[$key])
                     && $payload[$key] >= 0) {
