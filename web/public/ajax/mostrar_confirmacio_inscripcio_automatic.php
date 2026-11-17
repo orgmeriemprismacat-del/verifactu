@@ -28,7 +28,8 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
-	$originalId = Uc107ConfirmationTokenV2::decode(PayBrowserAccess::token('mostrar_confirmacio_inscripcio_automatic.php'), (string) $keyEncr, 'COURSE');
+    $confirmationToken = PayBrowserAccess::token('mostrar_confirmacio_inscripcio_automatic.php');
+    $originalId = Uc107ConfirmationTokenV2::decode($confirmationToken, (string)$keyEncr, 'COURSE');
 
 	$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=? LIMIT 2";
 	$stmt=$connexio->prepare($cnsInsc);
@@ -39,6 +40,12 @@ try {
         throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
     }
 	$connexio->closeStmt();
+    // A bookmarked confirmation URL cannot create this grant; it must have
+    // arrived via the fresh enrollment POST and its PAY-host-only session.
+    $GLOBALS['prisma_fresh_confirmation_proof'] =
+        \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
+            'CURS', (int)$idPag, (int)$originalId, $confirmationToken
+        );
     $pagamentInscripcio= new PagamentCursAutomatic($idPag, $originalId);
     $mostrar = $pagamentInscripcio->mostrarPaginaConfirmacio();
 
