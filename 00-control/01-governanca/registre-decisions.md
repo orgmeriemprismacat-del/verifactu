@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-WEB-UC020B-ORFE-125400-2026-11-17-01 — quarantena segura d'un rebut sense matrícula
+
+**ACORDADA PER OBJECTIU («DONCS ARREGLAHO»):** reconciliar l'orfe WEB `ID_INSC=125400` sense esborrar traça ni tocar `idpag_sequence` (LAST_IDPAG 3000016 > MAX 3000013 és una reserva admissible). Les consultes prèvies WEB i SIF han de demostrar que el rebut no té matrícula, projecció, notificacions, rebuts comercials/UC107, intents UC106 ni SIF/UC116 relacionats. Només si els resultats són zero es pot posar el rebut en quarantena auditada i alliberar la seva `ACADEMIC_KEY`. **No s'ha executat la mutació, ni hi ha prova de SIF net; el SQL està apagat per defecte.** [Decisió](DEC-WEB-UC020B-ORFE-125400-2026-11-17-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-UC020B-ORPHAN-125400-RECUPERACIO-2026-11-17.md).
+
+---
+
 ## 2026-11-16 · DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01 — elecció de dades fiscals sempre visible en PACK/GRUP
 
 **ACORDADA expressament per la responsable:** cada nou pagament PACK/GRUP ha de passar obligatòriament per l'opció de **confirmar les dades fiscals de la inscripció o introduir-ne unes altres**, abans del resum final i abans de Redsys, fins i tot quan hi hagi una revisió anterior no llançada. La confirmació no és automàtica per tenir dades suggerides; el pagador i el receptor són figures diferents. Els intents bancaris ja iniciats continuen congelats i només es reprenen/consulten, sense recrear-los. [Decisió completa](DEC-UC088-PAS-FISCAL-OBLIGATORI-2026-11-16-01.md). **Implementació candidata en branca** `fix/uc088-required-fiscal-choice-pack-group-20261116`; proves i desplegament pendents.
