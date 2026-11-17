@@ -134,9 +134,15 @@ final class FreshConfirmationSession
         string $source, int $idpag, int $idInsc, string $receipt
     ): ?string {
         if (!self::enabled()) return null;
-        self::session();
-        $state = $_SESSION[self::KEY] ?? null;
-        session_write_close();
+        try {
+            self::session();
+            $state = $_SESSION[self::KEY] ?? null;
+            session_write_close();
+        } catch (\Throwable) {
+            // Optional fast access is fail-closed, but should not break
+            // the ordinary email-code confirmation when a cookie is lost.
+            return null;
+        }
         if (!is_array($state) || ($state['source'] ?? null) !== $source
             || ($state['idpag'] ?? null) !== $idpag
             || ($state['id_insc'] ?? null) !== $idInsc
