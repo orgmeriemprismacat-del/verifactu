@@ -111,16 +111,8 @@ final class RedsysDeniedPaymentPreSendRecovery
                     throw new \RuntimeException('Denied recovery attempt lock failed');
                 }
                 $attempts = $attemptQuery->fetchAll(\PDO::FETCH_ASSOC);
-                if (!is_array($attempts) || count($attempts) < 1
-                    || count($attempts) >= self::MAX_ATTEMPTS) {
-                    throw new \RuntimeException('Denied recovery attempt limit exceeded');
-                }
-                foreach ($attempts as $index => $attempt) {
-                    if ((int) ($attempt['ATTEMPT_NO'] ?? 0) !== $index + 1
-                        || ($attempt['STATUS'] ?? null) !== 'FAILED'
-                        || ($attempt['ERROR_CODE'] ?? null) !== 'PRE_SEND_CONFLICT') {
-                        throw new \RuntimeException('Denied recovery has ambiguous delivery evidence');
-                    }
+                if (!is_array($attempts) || !self::safePreSendHistory($attempts)) {
+                    throw new \RuntimeException('Denied recovery has ambiguous delivery evidence');
                 }
                 $update = $sif->prepare(
                     "UPDATE notification_outbox
@@ -139,6 +131,21 @@ final class RedsysDeniedPaymentPreSendRecovery
             }
         }
         return $result;
+    }
+
+    /** Safe only when every attempt ended before ANY transport call. */
+    public static function safePreSendHistory(array $attempts): bool
+    {
+        if ($attempts === [] || count($attempts) >= self::MAX_ATTEMPTS) return false;
+        foreach ($attempts as $index => $attempt) {
+            if (!is_array($attempt)
+                || (int) ($attempt['ATTEMPT_NO'] ?? 0) !== $index + 1
+                || ($attempt['STATUS'] ?? null) !== 'FAILED'
+                || ($attempt['ERROR_CODE'] ?? null) !== 'PRE_SEND_CONFLICT') {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static function sameIdentity(array $before, array $after): bool
