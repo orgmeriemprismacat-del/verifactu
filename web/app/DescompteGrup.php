@@ -2110,9 +2110,13 @@ class DescompteGrup {
 				$idPag, (string) $keyEncr, GroupedPaymentTokenPolicy::expiryFromEnvironment()
 			);
 		}
-		// Payment invitations remain fragment-only; academic gc2
-		// confirmation identity never enters a PAY payment URL.
-		$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $paymentToken;
+		// The agreed, bookmarkable payment link keeps its bearer in the
+		// PATH (/pagaments/HASH), never a #fragment or a ?view selector.
+		// The PAY gateway supports URL-safe gp2 and original V1 Base64
+		// (including +, / and =) as complete suffixes; do not rawurlencode
+		// V1 slashes into %2F without an Apache AllowEncodedSlashes review.
+		// This token is for payment access only, NOT academic gc2.
+		$urlIdPag = PrismaPayUrls::url('/pagaments/') . $paymentToken;
 
 		// El responsable es guarda atomicament amb els alumnes ABANS de qualsevol correu.
 
