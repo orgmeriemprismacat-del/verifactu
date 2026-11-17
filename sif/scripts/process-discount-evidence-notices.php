@@ -59,7 +59,10 @@ try{
             $stage='SOURCE_VERIFICATION';
             $sourceData=$source->load($sif,$web,$candidate);
             $stage='MESSAGE_RENDER';
-            return ['source'=>$sourceData,'built'=>$factory->build($sif,$web,$sourceData,$smtp)];
+            return ['source'=>$sourceData,'built'=>$factory->build(
+                $sif,$web,$sourceData,$smtp,
+                static function(string $substage)use(&$stage):void{$stage=$substage;}
+            )];
         },$quarantine);
     if($selected['status']!=='READY'){
         echo json_encode(['ok'=>true,'status'=>$selected['status'],'blocked'=>$selected['blocked']],JSON_THROW_ON_ERROR),PHP_EOL;exit(0);
@@ -110,6 +113,36 @@ try{
             503=>'DEPENDENCY_UNAVAILABLE',default=>'SOURCE_REJECTED'
           }
         : ($failure instanceof \PDOException?'DATABASE_ERROR':'UNEXPECTED_FAILURE');
+    // Known, code-owned dependency errors only. Do not output exception text.
+    if($failure instanceof \Prisma\Sif\Exception\SifException
+        && $failure->getCode()===503){
+        $reason=match($failure->getMessage()){
+            'Discount payment handoff requires the canonical SIF course checkout.'
+                =>'COURSE_CHECKOUT_CUTOVER_DISABLED',
+            'Private CURS payment handoff runtime unavailable.'
+                =>'PRIVATE_SHORT_TOKEN_ROOT_UNAVAILABLE',
+            'CURS payment handoff helper unavailable.'
+                =>'PRIVATE_SHORT_TOKEN_HELPER_UNAVAILABLE',
+            'Bookmarkable documentary payment invitation unavailable.'
+                =>'BOOKMARKABLE_KEY_UNAVAILABLE',
+            'Discount payment source unavailable.'
+                =>'ENROLLMENT_READ_UNAVAILABLE',
+            'Novice payment readiness unavailable.',
+            'Novice payment readiness result incomplete.'
+                =>'NOVICE_READ_UNAVAILABLE',
+            'UC020b payment fence lookup unavailable.'
+                =>'UC020B_FENCE_READ_UNAVAILABLE',
+            'UC020b checkout source lookup unavailable.'
+                =>'UC020B_PROVENANCE_READ_UNAVAILABLE',
+            'Enrollment mail read cannot start',
+            'Enrollment mail read cannot finish',
+            'Enrollment mail context cannot be read',
+            'Enrollment mail context query failed',
+            'Enrollment mail context result incomplete'
+                =>'MAIL_CONTEXT_READ_UNAVAILABLE',
+            default=>$reason
+        };
+    }
     echo json_encode([
         'ok'=>false,
         'status'=>$requiresReview?'REVIEW_REQUIRED':'ERROR',
