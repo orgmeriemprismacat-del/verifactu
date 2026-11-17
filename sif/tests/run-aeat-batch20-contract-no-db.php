@@ -34,7 +34,7 @@ $check(str_contains($policy, 'public const TARGET = 20')
     && str_contains($policy, 'strictly increasing')
     && str_contains($policy, 'duplicate invoice operation'), 'batch capacity/FIFO');
 $check(str_contains($xml, "validate(\$payload, 'SuministroLR.xsd')")
-    && str_contains($xml, 'XmlCodec())->request')
+    && str_contains($xml, '$codec->request(')
     && str_contains($xml, 'appendChild($payload->importNode'), 'immutable validated XML');
 $check(str_contains($parser, 'responseLines->length !== $contract')
     && str_contains($parser, 'isset($matched[$key])')
