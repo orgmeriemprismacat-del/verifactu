@@ -61,7 +61,10 @@ $check(str_contains($worker, 'assertImmutablePayload')
     && str_contains($worker, 'queue->complete'), 'fiscal journal and dependency guards');
 $check(str_contains($worker, 'holdForReview')
     && str_contains($worker, 'markStartedUncertain')
-    && str_contains($worker, 'BATCH20_RECONCILIATION_REQUIRED'), 'no automatic replay');
+    && str_contains($worker, 'FiscalQueueIncidentRepository')
+    && str_contains($worker, 'openDetailedWithJournal')
+    && str_contains($worker, 'BATCH20_RECONCILIATION_REQUIRED'),
+    'no automatic replay; every REVIEW has a durable incident');
 $check(str_contains($launcher, 'AeatOperationalReadinessInspector')
     && str_contains($launcher, 'full_chain_verified')
     && str_contains($launcher, 'AeatPreflight')
