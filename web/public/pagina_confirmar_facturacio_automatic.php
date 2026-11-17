@@ -227,7 +227,7 @@ try {
                 // An authorized centre has no declared NIF until fiscal review.
                 'document' => $verified['kind'] === 'ALUMNE'
                     ? (string) $verified['document'] : '',
-                'source' => 'PAY_ACCESS_EMAIL_VERIFIED',
+                'source' => (string) $verified['source'],
             ];
             $student = $verified['kind'] === 'ALUMNE'
                 ? ['name' => trim((string) $name . ' ' . (string) $surname),
