@@ -2,6 +2,12 @@
 **Precisió de recompte (18/10/2026):** el runner actual té **32 escenaris explícits i 6 absències de taula generades dinàmicament: 38 casos PHP preparats**. Les xifres anteriors de 31 casos eren un recompte estàtic incomplet, **SUPERAT PER aquest inventari**. La correcció del nombre **no implica haver executat** la suite nativa del nou SHA; es conserven els PASS històrics només per als blobs corresponents.
 # Scripts operatius del SIF
 
+## Noms clars per als crons de Comvive (capa compatible)
+
+Per distingir els treballs programats dels diagnòstics, els llançadors amb noms descriptius estan a `sif/scripts/cron/` (destí FTP: `htdocs/scripts/cron/`). Cada àlies delega en el llançador original i conserva els mateixos flags, límits, locks i informes. Les rutes antigues **no es canvien ni s'eliminen**; al panell Comvive se substitueix la ruta d'una tasca existent, **mai s'afegeix un segon cron**. [Catàleg i instruccions](cron/README.md). Proposta preparada a la PR #1904, sense desplegament ni activació.
+
+
+
 ## Lots idempotents als cron privats (17/11/2026)
 
 [Decisió aprovada](../../00-control/01-governanca/DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.md). Sense canviar el minut del cron Comvive, els workers de **descomptes documentals**, **USOC** i **docent novell** processen fins a **20 notificacions vençudes per invocació**, amb un pressupost de 45 segons abans d'iniciar un nou correu. Els `--dry-run` i les consultes explícites per UUID continuen processant com a màxim una notificació. El worker de PDF processa fins a **10 jobs** immutables.
