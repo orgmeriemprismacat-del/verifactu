@@ -4,6 +4,7 @@ namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\LegacyCarnetJovePriceSnapshotResolver;
 
 final class LegacyCourseSnapshotRepository
 {
@@ -69,6 +70,12 @@ final class LegacyCourseSnapshotRepository
         // invoice while the PAY/SIF reader is OFF. The unrelated historical
         // types continue through their existing pathways.
         $discountType = (int) ($inscription['TIPUS_DESC'] ?? 0);
+        if ($discountType === 2) {
+            // WEB has already verified Carnet Jove. Freeze the original course
+            // and the historical reduced tariff, never only its NET A_PAGAR.
+            $context['discount'] = (new LegacyCarnetJovePriceSnapshotResolver())
+                ->resolve($legacyDb, $context);
+        }
         $isTemporal = $discountType >= 11 && $discountType <= 99;
         $snapshotEnabled = getenv('SIF_COURSE_PROMOTIONAL_SNAPSHOT_READ_ENABLED') === '1';
         $temporalEnabled = getenv('SIF_COURSE_TEMPORAL_SNAPSHOT_READ_ENABLED') === '1';
@@ -80,6 +87,11 @@ final class LegacyCourseSnapshotRepository
                 ? $this->loadFrozenTemporalDiscount($legacyDb, $inscription, $course, $idpag)
                 : $this->loadFrozenPromotionalDiscount($legacyDb, $inscription, $idpag);
             if ($discount !== null) {
+                if ($discountType === 2) {
+                    // Carnet Jove plus a separate coupon needs an approved
+                    // composite snapshot; never silently replace its reduction.
+                    throw SifException::conflict('Carnet Jove cannot silently stack a separate promotion');
+                }
                 if ($discountType === 4) {
                     // No combination with either USOC model is approved.
                     throw SifException::conflict('USOC discount cannot silently stack with a promotion');
