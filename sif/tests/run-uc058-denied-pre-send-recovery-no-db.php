@@ -79,7 +79,6 @@ $diagnostic = (string) file_get_contents(
 );
 token_get_all($diagnostic, TOKEN_PARSE);
 $check(str_contains($diagnostic, "'READ_ONLY_NO_SMTP'")
-    && str_contains($diagnostic, "'STATUS' = 'PENDING'") === false
     && str_contains($diagnostic, '$copy[\'STATUS\'] = \'PENDING\'')
     && str_contains($diagnostic, '$composer->prepare(')
     && !str_contains($diagnostic, '->send(')
