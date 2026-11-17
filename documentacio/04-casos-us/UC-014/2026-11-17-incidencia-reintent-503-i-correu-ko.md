@@ -19,6 +19,12 @@
 2. Comprovar si hi ha una versió antiga a OPcache i, si cal, refrescar PHP-FPM des del hosting. No deshabilitar controls de signatura ni ajustar directament `redsys_payment_intent`, `commercial_operation` o `payment_transaction`.
 3. Repetir només **després de verificar** que el resultat anterior és bancàriament denegat i no hi ha un cobrament pendent o confirmat. El segon intent ha de generar un `DS_ORDER` nou, mantenir la prova de l'antic i no crear factura ni cobrament per la denegació.
 
+## Evidència disponible del cron negatiu (anterior a aquesta incidència)
+
+- `postpayment-denied-mail-last.json`, executat 15/11/2026 23:38:01 UTC, contenia `status=BLOCKED`, `error_code=DENIED_CUTOFF_REQUIRED`; en aquell moment faltava el cutoff vàlid.
+- `postpayment-denied-mail-last(20261116-232935).json`, executat 16/11/2026 23:29:01 UTC (= 17/11/2026 00:29:01 CET), contenia `status=SUCCEEDED`, `worker_result.status=BATCH_COMPLETED`, `scanned=0`, `enqueued=0`, `processed=0`, `review=0`. El bloqueig per cutoff ja no consta en aquell registre, però no s'havia escanejat cap denegació.
+- La denegació reportada el **17/11 a les 19:45 CET** és posterior a aquests fitxers; cal un JSON actualitzat i el ledger SIF. No afirmar que continuï bloquejat per cutoff ni que l'SMTP hagi fallat.
+
 ## Correu denegat: verificació independent
 
 - A Comvive, una sola tasca `htdocs/scripts/cron/correus-pagaments-denegats.php` (o el llançador antic `scripts/comvive-postpayment-denied-mail.php`, **mai els dos**). Recomanat cada minut; processa fins a 20 avisos per execució.
