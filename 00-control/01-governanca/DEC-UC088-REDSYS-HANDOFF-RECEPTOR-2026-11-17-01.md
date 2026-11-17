@@ -16,14 +16,14 @@
 
 1. Reutilitzar a `/pagamentReceptor/` la mateixa estructura visual de CURS: capçalera i peu de PrisMa, contingut central i botó `boto-blau`, amb fallback si WEB no proporciona assets.
 2. Després de `requireConfirmed`, `forLaunch`, les comprovacions de gateway, l'intent SIF, la congelació de context i la signatura bancària, enviar automàticament **el mateix POST signat** a Redsys des d'un JS local allowlisted; conservar el botó manual «Continuar al pagament segur» com a fallback.
-3. No reproduir a la pantalla de transport nom fiscal, pagador, import ni identificadors, ja revisats al pas anterior. Conservar l'enllaç opac «Consultar aquest rebut més endavant» si no es continua amb Redsys.
-4. No crear una intenció nova des de JavaScript; no alterar `DS_ORDER`, import, terminal, merchant, passarel·la, callbacks, retorn, idempotència, SIF, factures, fraccions ni disponibilitat de transferència.
+3. No reproduir a la pantalla de transport nom fiscal, pagador, import ni identificadors, ja revisats al pas anterior. Eliminar l'enllaç «Consultar aquest rebut més endavant», que CURS no mostra: el selector opac queda als retorns signats de Redsys, no a la pantalla intermèdia.
+4. No crear una intenció nova des de JavaScript; no alterar `DS_ORDER`, import, passarel·la, callbacks, retorn, idempotència, SIF, factures, fraccions ni disponibilitat de transferència. Alinear explícitament el codi de comerç (`SIF_REDSYS_MERCHANT_CODE`), el terminal (`SIF_REDSYS_TERMINAL`) i la clau (`SIF_REDSYS_MERCHANT_KEY`) per no combinar credencials WEB legacy amb la signatura SIF; fallar abans de reservar cap intent si falta la configuració.
 5. Restringir CSP a scripts propis de PAY i `form-action` a la URL Redsys autoritzada. Actualitzar **dues còpies** de PHP/JS, l'allowlist PAY i el manifest SHA-256.
 
 ## Comprovacions i límits
 
 - **IMPLEMENTAT:** només a branca candidata; no fusionar fins a aprovació del canvi funcional.
-- **COMPROVACIÓ ESTRUCTURAL:** 14 comprovacions directes de contingut, miralls, controls fiscals, SIF, signatura, CSP, botó i manifest satisfactòries; contracte reproduïble `node web/tests/uc088_recipient_redsys_handoff_parity_test.cjs` afegit però no executat amb Node en aquesta sessió.
+- **COMPROVACIÓ ESTRUCTURAL:** contracte ampliat `node web/tests/uc088_recipient_redsys_handoff_parity_test.cjs` per exigir credencials SIF, estils/textos de CURS, absència del segon enllaç, retorn Redsys, miralls, CSP i SHA-256. És una comprovació estàtica: no substitueix proves reals amb PHP, Node, navegador i Redsys.
 - **NO VERIFICAT:** `php -l`, prova HTML/navegador, Redsys TEST, no-JavaScript, callbacks tardans, duplicats i sessió real.
 - **NO DESPLEGAT:** el merge a GitHub, si s'aprova, no publica fitxers a Comvive. La còpia privada de PAY és necessària.
 - **No afecta PRE/PROD** fins a prova i aprovació específica.

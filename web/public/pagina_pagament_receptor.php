@@ -26,8 +26,8 @@ try {
     $request = RecipientScopedBillingConfirmation::requireConfirmed($sourceType, (int) $rawIdpag, $token, $nonce);
     // Preflight all gateway settings before the SIF can reserve a bank order.
     $gateway = CourseRedsysGatewayGuard::fromEnvironment();
-    $merchant = trim((string) getenv('REDSYS_MERCHANT_CODE'));
-    $terminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
+    $merchant = trim((string) getenv('SIF_REDSYS_MERCHANT_CODE'));
+    $terminal = trim((string) getenv('SIF_REDSYS_TERMINAL'));
     $key = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
     $callback = trim((string) (getenv('SIF_REDSYS_CALLBACK_URL') ?: PrismaPayUrls::url('/api/redsys/callback.php')));
     if (!preg_match('/^[0-9]{1,12}$/D', $merchant) || !preg_match('/^[0-9]{1,3}$/D', $terminal) || $key === '') {
@@ -105,8 +105,6 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 .prisma-handoff p{max-width:630px;margin:0 auto 24px;line-height:1.65}
 .prisma-handoff .boto-blau{display:inline-block;width:auto;min-height:46px;max-width:100%;padding:12px 22px;border:0;border-radius:2px;background:#496baa;color:#fff;font:inherit;font-weight:600;text-transform:uppercase;cursor:pointer}
 .prisma-handoff .boto-blau:focus-visible{outline:3px solid #234273;outline-offset:3px}
-.prisma-handoff .receipt-status-link{margin-top:24px;font-size:.9rem}
-.prisma-handoff .receipt-status-link a{color:#496baa;text-decoration:underline}
 .billing-fallback-footer{padding:23px 15px;text-align:center;background:#f7f8fa;color:#505c6c;font-size:.89rem}
 .billing-fallback-footer a{color:#496baa;text-decoration:underline}
 .prisma-footer .form-footer{display:none!important}
@@ -135,7 +133,6 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <input type="hidden" name="Ds_Signature" value="<?= $escape($signature) ?>">
 <button type="submit" class="boto-blau">Continuar al pagament segur</button>
 </form>
-<p class="receipt-status-link"><a href="<?= $escape($return) ?>">Consultar aquest rebut més endavant</a></p>
 </main>
 <footer id="prisma-checkout-footer" class="prisma-footer" aria-label="Peu de pàgina de PrisMa">
 <div class="billing-fallback-footer">PrisMa

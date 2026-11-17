@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 const page = read('web/public/pagina_pagament_receptor.php');
+const course = read('web/public/pagina_efectuar_pagament_automatic.php');
 const release = read('sif/private/checkout-release/pagina_pagament_receptor.php');
 const js = read('web/public/js1619773569/pay-recipient-handoff.js');
 const releaseJs = read('sif/private/checkout-release/js1619773569/pay-recipient-handoff.js');
@@ -28,6 +29,23 @@ for (const [filename, data] of [
     'release hash must match the source bytes');
 }
 
+assert.ok(page.includes("getenv('SIF_REDSYS_MERCHANT_CODE')"),
+  'recipient checkout must use the same SIF merchant identity as CURS and callback');
+assert.ok(page.includes("getenv('SIF_REDSYS_TERMINAL')"),
+  'recipient checkout must use the SIF terminal; no default terminal is allowed');
+assert.ok(page.includes("getenv('SIF_REDSYS_MERCHANT_KEY')"),
+  'recipient checkout must use the SIF signing key');
+assert.doesNotMatch(page, /getenv\('REDSYS_(?:MERCHANT_CODE|TERMINAL)'\)/,
+  'legacy WEB credentials cannot be combined with the SIF signing key');
+const courseCss = course.match(/<style>\s*([\s\S]*?)\s*<\/style>/)?.[1];
+assert.ok(courseCss, 'course must have reference shell CSS');
+for (const declaration of courseCss.split('\n').map(s => s.trim()).filter(Boolean)) {
+  assert.ok(page.includes(declaration),
+    'recipient must retain CURS visual declaration: ' + declaration);
+}
+assert.ok(page.includes('<h1>Connectant amb el TPV segur…</h1>') &&
+  page.includes("Estem obrint Redsys per completar el pagament."),
+  'handoff copy is the same as CURS');
 const preflight = page.indexOf('RecipientScopedBillingConfirmation::requireConfirmed(');
 const gateway = page.indexOf('CourseRedsysGatewayGuard::fromEnvironment()');
 const authorized = page.indexOf('RecipientScopedBillingConfirmation::forLaunch(');
@@ -67,11 +85,15 @@ for (const field of ['Ds_SignatureVersion', 'Ds_MerchantParameters', 'Ds_Signatu
 assert.match(html, /id="recipient-payment-gateway-form" method="post"/);
 assert.ok(html.includes('class="boto-blau">Continuar al pagament segur</button>'),
   'non-JS fallback reuses signed POST');
-assert.ok(html.includes('$escape($return)'), 'pending receipt remains consultable');
+assert.ok(page.includes("'DS_MERCHANT_URLOK' => $return") &&
+  page.includes("'DS_MERCHANT_URLKO' => $return"),
+  'opaque receipt selector stays in both signed Redsys return URLs');
+assert.doesNotMatch(html, /Consultar aquest rebut més endavant|receipt-status-link/,
+  'a second receipt action must not appear on the automatic transport screen');
 assert.doesNotMatch(html, /Confirmo el pagament amb targeta|Destinatari fiscal:|Pagador declarat:|recipient_billing_nonce/,
   'there is no redundant confirmation or fiscal PII on the transport page');
 assert.match(js, /document\.getElementById\('recipient-payment-gateway-form'\)/);
 assert.match(js, /form\.submit\(\)/);
 assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|localStorage|sessionStorage/,
   'automatic handoff may not create intents or store sensitive state');
-console.log('UC088 recipient Redsys parity: shell, auth order, signed POST, fallback, manifest and mirror PASS (static only)');
+console.log('UC088 recipient Redsys parity: CURS visual/behavior, SIF merchant+terminal+key, auth order, signed POST, fallback, no redundant receipt action, manifest and mirror PASS (static only)');
