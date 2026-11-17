@@ -9,6 +9,7 @@ use Prisma\Sif\Domain\FiscalInvoiceNumber;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\GroupInvoiceDiscountLineSplitter;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\SharedInstallmentFiscalLinkPolicy;
 
@@ -275,6 +276,22 @@ final class InvoiceRepository
             );
         }
 
+        // The legacy GRUP issuer uses one commercial line per enrollment.
+        // With separate visible discounts the linked amount MUST be that
+        // enrollment's NET, never its gross product row or the group's total.
+        // Shared installments already carry their own locked NET manifest.
+        $groupNetByIndex = null;
+        if ($sharedLinks === null && ($payload['source_type'] ?? null) === 'GRUP') {
+            foreach ($payload['lines'] as $candidate) {
+                if (is_array($candidate)
+                    && $this->exactCents((string) ($candidate['discount_amount'] ?? '0.00')) > 0) {
+                    $groupNetByIndex = (new GroupInvoiceDiscountLineSplitter())
+                        ->linkedNetByProductIndex($payload);
+                    break;
+                }
+            }
+        }
+
         foreach ($payload['lines'] as $index => $line) {
             $stmt->execute([
                 $uuid, $index + 1, $line['concept'], $line['detail'] ?? null,
@@ -312,18 +329,21 @@ final class InvoiceRepository
                 continue;
             }
             if ($uuidOperationLine !== '') {
+                $explicitGroupNet = $groupNetByIndex[$index] ?? null;
                 $this->assertOperationLineMaterialization(
                     $db,
                     $payload,
                     $line,
                     $uuidOperationLine,
-                    $courseInstallment
+                    $courseInstallment,
+                    $explicitGroupNet
                 );
-                // With separate discount rows, the commercial operation
-                // covers the NET invoice amount, not the positive price row.
-                $linkedAmount = $this->hasSeparatedDiscountRows($payload)
-                    ? (string) $payload['totals']['total']
-                    : (string) $line['total'];
+                // Each GRUP course row links only its own NET after discount.
+                // The existing one-product course discount rule is unchanged.
+                $linkedAmount = $explicitGroupNet
+                    ?? ($this->hasSeparatedDiscountRows($payload)
+                        ? (string) $payload['totals']['total']
+                        : (string) $line['total']);
                 $this->operationLineLinks->link(
                     $db,
                     $uuidOperationLine,
