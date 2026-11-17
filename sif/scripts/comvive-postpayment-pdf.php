@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Comvive no-argument wrapper for the existing immutable PDF worker.
- * Default OFF; processes all due PDF jobs, never creates invoices.
+ * Default OFF; processes up to 10 due PDF jobs per run, never creates invoices.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
