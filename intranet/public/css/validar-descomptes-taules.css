@@ -26,12 +26,17 @@
 #validar-descomptes .validation-feedback-heading { display:block; font-weight:650; margin-bottom:.15rem; overflow-wrap:anywhere; }
 #validar-descomptes .validation-feedback-panel .validation-row-status { display:block; max-width:none; margin-top:.2rem; }
 #validar-descomptes .validation-row-status:empty { display:none; }
-#validar-descomptes .validation-feedback-panel .validation-mail-status { margin-top:.35rem; }
 #validar-descomptes .validation-document-finalized { opacity:1!important; cursor:default!important; }
 
 #validar-descomptes .validation-availability-status { font-size:.875rem; line-height:1.45; margin:.4rem 0 0; color:#795319; }
-#validar-descomptes .validation-mail-status { font-size:.85rem; line-height:1.45; margin-top:.5rem; color:#536677; }
-#validar-descomptes .validation-mail-status p { margin:.2rem 0; }
+#validar-descomptes .validation-feedback-panel .validation-payment-link {
+    display:inline-flex; align-items:center; max-width:100%; margin-top:.45rem;
+    border:1px solid #b7c8e2; border-radius:4px; padding:.45rem .7rem;
+    color:var(--blauPrisma,#246597); background:#f7faff;
+    font-size:.9rem; font-weight:600; text-decoration:underline; overflow-wrap:anywhere;
+}
+#validar-descomptes .validation-payment-link:hover { background:#e8f0fb; color:var(--blauFosc1,#204f84); }
+#validar-descomptes .validation-payment-link:focus-visible { outline:3px solid #458bd4; outline-offset:3px; }
 #validar-descomptes .validation-error { color:#a11919; }
 #validar-descomptes .validation-queue-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; padding:0 .75rem; font-size:.9rem; }
 #validar-descomptes .validation-refresh, #validar-descomptes .validation-next { color:var(--blauPrisma,#246597); border:1px solid #b7c8e2; background:#f7faff; padding:.4rem .7rem; border-radius:4px; font:inherit; cursor:pointer; }

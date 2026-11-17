@@ -455,8 +455,9 @@ function control(row, action) { assert.ok(row, 'expected row exists'); return ro
         const count=accessServer.mutations().length;control(row,'payment').click();await settle();
         check(accessServer.calls.some(call=>call.url.endsWith(url)&&call.data.idInsc===String(id)
             &&(kind==='novices'||call.data.action==='payment-access')),'Payment access uses its authorized channel: '+kind);
-        check([...row.querySelectorAll('a')].some(link=>!link.hidden&&link.href.startsWith('https://pay-dev.prisma.cat/pagament/')),
-            'Verified payment access displayed for '+kind);
+        check(!row.querySelector('a') && [...feedbackFor(row).querySelectorAll('a')].some(link=>
+            !link.hidden && link.href.startsWith('https://pay-dev.prisma.cat/pagament/')),
+            'Verified payment access displayed only in the per-inscription results block for '+kind);
         equal(accessServer.mutations().length,count,'Payment access does not replay '+kind+' decision');
     }
     page.close();
