@@ -79,7 +79,7 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
                     <?php if ($continuation !== null): ?>
                     <form hidden id="recipient-payment-continue" method="post"
                           action="<?= $escape(PrismaPayUrls::url($continuation['source_type'] === 'PACK' ? '/confirmarFacturacioPack/' : '/confirmarFacturacioGrup/')) ?>">
-                        <p>Pots consultar el saldo restant de la compra i preparar un altre pagament si correspon.</p>
+                        <p>Si queda algun import pendent, el podràs consultar i preparar un altre pagament.</p>
                         <input type="hidden" name="idPag" value="<?= $escape($continuation['idpag']) ?>">
                         <input type="hidden" name="recipient_previous_view" value="<?= $escape($_GET['view']) ?>">
                         <input type="hidden" name="<?= $continuation['source_type'] === 'PACK' ? 'pack_checkout_token' : 'group_checkout_token' ?>" value="<?= $escape($continuation['checkout_token']) ?>">
@@ -94,6 +94,6 @@ $contact = $escape(PrismaPayUrls::webUrl('/contacte'));
     </div>
     <footer class="prisma-footer"></footer>
     <script defer src="/js1619773569/mostrarRespostaOkPagamentAutomatic.min.js?ver=pay-privacy-1-web-flow-20261030"></script>
-    <script defer src="/js1619773569/pay-recipient-return.js?ver=2"></script>
+    <script defer src="/js1619773569/pay-recipient-return.js?ver=3"></script>
 </body>
 </html>
