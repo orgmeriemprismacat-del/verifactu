@@ -236,6 +236,7 @@
     "src/Aeat/BatchSerialWorker.php",
     "scripts/run-aeat-batch20.php",
     "scripts/comvive-aeat-batch20.php",
+    "scripts/cron/factures-enviar-registres-aeat-lot20.php",
     "scripts/comvive-postpayment-course-mail.php",
     "scripts/comvive-postpayment-receipt-mail.php",
     "scripts/comvive-postpayment-pdf.php",

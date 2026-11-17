@@ -1,3 +1,9 @@
+## 2026-11-17 · DEC-AEAT-LOT20-2026-11-17-01 — un SOAP amb 20 registres fiscals, amb cadència AEAT
+
+**ACORDADA expressament:** «mentre en facis 20 cada minut ... que no siguin menys» → definir capacitat nominal de 20 registres per petició i per cron, sempre que n'hi hagi almenys 20 elegibles, el control de flux ho permeti i no hi hagi dependències bloquejades. No fabricar registres, ajornar els paquets inferiors a 20 ni superar l'espera AEAT. Candidat DEV/TEST independent, OFF i separat del worker fiscal existent; parser de resposta per factura, evidències per intent, FIFO i transacció de resultat conjunta. **No desplegat ni integrat; validació MySQL8/AEAT TEST pendent.** [Decisió completa](DEC-AEAT-LOT20-2026-11-17-01.md) · [Guia de prova](../../documentacio/07-operacio-i-desplegaments/AEAT-LOT20-DEV-2026-11-17.md).
+
+---
+
 ## 2026-11-17 · DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01 — múltiples avisos SMTP per execució sense duplicar enviaments
 
 **ACORDADA expressament:** enviar en una mateixa execució els correus pendents d'un expedient (alumne/Secretaria i altres notificacions), sense esperar un minut entre registres i sense reintents automàtics de SMTP ambigu. Límits: 20 avisos per worker i 45 s abans d'iniciar un altre enviament; PDF fins a 10. Es conserva `PENDING → SENDING → SENT`, bloqueig transaccional, revalidació postclaim, claus d'idempotència i revisió de `SENDING/FAILED`. AEAT continua serial amb espera mínima de 60 s i Redsys conserva 10. **Codi separat i preparat per integrar: els processos antics es mantenen byte-idèntics; proves MySQL/SMTP i desplegament pendents.** [Decisió](DEC-SIF-CRON-LOTS-IDEMPOTENTS-2026-11-17-01.md).
