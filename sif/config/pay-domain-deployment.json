@@ -616,6 +616,7 @@
     "src/Service/SignedDeniedCourseIntentRetirement.php",
     "src/Service/PaymentResguardCopyPolicy.php",
     "src/Service/PaymentAccessOtpService.php",
+    "src/Service/PaymentAccessEmailMask.php",
     "src/Service/GroupedPaymentAccessOtpService.php",
     "src/Service/GroupedPaymentAccessIdentity.php",
     "src/Service/OriginalPaymentMailTemplate.php",
