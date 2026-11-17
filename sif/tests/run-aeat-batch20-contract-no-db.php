@@ -61,7 +61,7 @@ $check(str_contains($worker, 'assertImmutablePayload')
     && str_contains($worker, 'queue->complete'), 'fiscal journal and dependency guards');
 $check(str_contains($worker, '$individualXml[] = $singleCodec->request(')
     && str_contains($worker, '$individualXml[$i]')
-    && !str_contains($worker, "$batch['xml']);")
+    && !str_contains($worker, "\$batch['xml']);")
     && str_contains($worker, 'per-attempt PRIVATE EvidenceStore'),
     'per-invoice XML in factura_registres; 20-record envelope only in protected evidence');
 $check(str_contains($worker, 'holdForReview')
