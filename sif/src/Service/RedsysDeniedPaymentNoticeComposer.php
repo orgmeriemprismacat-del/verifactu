@@ -68,7 +68,9 @@ final class RedsysDeniedPaymentNoticeComposer
             )) {
             throw SifException::conflict('Denied-payment original recipient hash mismatch');
         }
-        $retryUrl = $legacy !== null
+        // The management-only warning has no payment CTA and must not
+        // depend on a private buyer access-key or token generator.
+        $retryUrl = $recipient['type'] !== 'GESTIO' && $legacy !== null
             ? (new RedsysDeniedPaymentRetryLink())->issue(
                 $sif, $legacy, $bank, $snapshot,
                 (string) ($row['UUID_NOTIFICATION'] ?? '')
