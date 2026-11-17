@@ -278,6 +278,26 @@ final class BatchSerialWorker
                         $attempts->markStartedUncertain(
                             $db, $batch['attempts'][$index]['uuid_attempt'], $reason
                         );
+                        // The legacy fiscal worker opens an incident AND a
+                        // durable AEAT operational event when it enters REVIEW.
+                        // A batch must preserve the same incident visibility.
+                        (new \Prisma\Sif\Repository\FiscalQueueIncidentRepository())
+                            ->openDetailedWithJournal($db, [
+                                'uuid_factura' => (string) $claim['UUID_FACTURA'],
+                                'resource_type' => 'FISCAL_QUEUE',
+                                'resource_id' => (string) $claim['ID'],
+                                'source_type' => 'AEAT_WORKER',
+                                'source_id' => (string) $claim['ID'],
+                                'type' => $reason,
+                                'message' => 'Queue ID ' . $claim['ID'] . ': ' . $reason,
+                                'severity' => 'HIGH',
+                                'correlation_id' => 'FISCAL_QUEUE:' . $claim['ID'],
+                                'idempotency_key' => $reason . '|QUEUE:' . $claim['ID'],
+                                'reason_code' => $reason,
+                            ], [
+                                'actor_id' => 'sif-aeat-batch20-worker',
+                                'actor_role' => 'SYSTEM',
+                            ]);
                     }
                 }
             );
