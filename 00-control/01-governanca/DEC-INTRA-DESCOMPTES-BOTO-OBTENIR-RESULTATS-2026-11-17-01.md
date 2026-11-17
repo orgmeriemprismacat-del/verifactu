@@ -12,4 +12,4 @@ Quan la validació encara no està resolta, el botó «Obtenir enllaç de pagame
 
 No duplicar el botó a la fila i als resultats. No generar l'enllaç en aplicar la validació automàticament ni modificar els workers, els correus, la BD, els imports o el SIF. No convertir el resum d'avisos en un visor de l'estat SMTP.
 
-**Traçabilitat:** `intranet/public/js/validar-descomptes-taules.js`, `intranet/public/css/validar-descomptes-taules.css`; proves DOM de les dues vistes, documents, recuperació i taules. **IMPLEMENTAT en candidata; verificació sintàctica/invariants estàtics; execució DOM i verificació HTTP/FTP pendents.**
+**Traçabilitat:** `intranet/public/js/validar-descomptes-taules.js`, `intranet/public/css/validar-descomptes-taules.css`; proves DOM de les dues vistes, documents, recuperació i taules. **IMPLEMENTAT a `main` mitjançant la PR #1903 (squash `fe5331ae24667f7a32abe729ff9b82d8784aa7cf`); sintaxi JavaScript i invariants estàtics comprovats. Suites DOM amb jsdom no executades; verificació HTTP/FTP i desplegament pendents.**
