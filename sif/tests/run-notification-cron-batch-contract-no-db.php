@@ -57,7 +57,7 @@ $assert(str_contains($usoc, 'USOC delivery source changed after claim')
     && str_contains($usoc, "STATUS = 'PENDING'")
     && str_contains($usoc, 'NEXT_ATTEMPT_AT')
     && str_contains($usoc, "requestedUuid === '' ? 20 : 1")
-    && str_contains($usoc, "$stmt->errorCode() !== '00000'"),
+    && str_contains($usoc, "\$stmt->errorCode() !== '00000'"),
     'USOC due scope, strict SQLSTATE and single UUID');
 $assert(str_contains($novice, 'NoviceSecretarySmtpRecipientGuard')
     && str_contains($novice, 'NoviceSecretaryPendingNotificationSelector::next($db)')
