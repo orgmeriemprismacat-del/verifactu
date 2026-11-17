@@ -131,36 +131,8 @@ final class CourseLegacyNoticePolicy
      */
     public static function isVerifiedFinalUnpaidResponseForRetry(mixed $response): bool
     {
-        if (!is_string($response) || preg_match('/^[0-9]{1,4}$/D', $response) !== 1) {
-            return false;
-        }
-        if (self::isFinalPaymentDenialCode($response)) {
-            return true;
-        }
-        return in_array((int) $response, [
-            9064, // Invalid card digits: not authorized
-            9078, // Operation not permitted for this card
-            9093, // Card does not exist
-            9094, // International processor refused
-            9104, // Cardholder not enabled for secure authentication
-            9218, // Merchant does not accept secure operations on this entry
-            9253, // Card check-digit failed
-            9256, // Merchant cannot preauthorize
-            9257, // Card does not allow preauthorization
-            9261, // Operation stopped by Redsys restrictions
-            9600, // Issuer cannot authenticate (AReq N)
-            9601, // Issuer rejected authentication (AReq R)
-            9651, // Required SCA could not be performed
-            9653, // Authentication rejected
-            9671, // TRA Lynx denial
-            9672, // Authentication blocked after three attempts
-            9673, // Customer cancelled the operation
-            9675, // Payer rejected charge
-            9676, // Processor rejected operation
-            9677, // Insufficient balance
-            9680, // 3DS authentication failure without fallback
-            9885, // Operation rejected by anti-repeat controls
-        ], true);
+        // Compatibility entry point; core ownership stays in signed bank proof.
+        return SignedDeniedCourseIntentProof::isVerifiedFinalUnpaidResponseForRetry($response);
     }
 
     public static function forDenied(): array
