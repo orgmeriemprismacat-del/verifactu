@@ -72,7 +72,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 	<?php if (getenv('SIF_ENV') === 'development'
     && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat'
     && getenv('WEB_CATALOG_READ_ONLY_ENABLED') === '1'): ?>
-<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=6">
+<link rel="stylesheet" href="/css1619773569/prisma-resum.css?ver=7">
 <script defer src="/js1619773569/prisma-resum.js?ver=6"></script>
 <?php endif; ?>
 </head>

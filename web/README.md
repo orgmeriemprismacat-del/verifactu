@@ -1,3 +1,11 @@
+## WEB-DEV · Lateral del resum original complet (17/11/2026)
+
+Restaurada la **composició funcional** de l'original `Curs::crearTastet()`: botó «Inscripció» (navegació condicionada a una edició pública futura), «Regala aquest curs» (no subvencionat), «Durada», «Nivells» apilats, «Preu» (rang orientatiu llegit de tarifes vigents o «Consulta preus»), i «Edicions amb perfil» amb `+ info`. No es mostra l'antiga fila sintètica «Perfils: ...» en CURS; els packs conserven el seu model sense accions de CURS. CSS compartit `prisma-resum.css?ver=7` i marcador AJAX `20261117-original-sidebar`. Les pàgines de destí validen novament disponibilitat, imports i permisos: el resum no inicia cap cobrament.
+
+[Decisió i límits](../00-control/01-governanca/DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02.md) · [Proves i guia FTP](../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-LATERAL-ORIGINAL-2026-11-17.md). Mantenir separat «integrat a GitHub» de «comprovat al WEB-DEV».
+
+---
+
 ## WEB-DEV · Recuperació HTML fidel del resum original (17/11/2026)
 
 La correcció de paritat parcial de la PR #1868 s'ha ampliat al **DOM real de `crearTastet()`**: paràgraf original `p.modal-descripcio-curta` per a textos simples (sense invalidar contingut editorial amb múltiples blocs), columnes `d-flex flex-row` 8/4, portada gran existent al WEB amb fallback a imatge de perfil, player 16:9, separador visible també a 784px, tancament fosc i franja `Més informació` blau pàl·lid. L'únic CSS `prisma-resum.css?ver=6` és compartit per curs, pack, CDD, perfils i tastets. HTML d'AJAX identificable amb `data-summary-build="20261117-original-dom"`. No s'activen ni preus ni botons antics d'inscripció/regal.
