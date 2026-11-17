@@ -149,6 +149,24 @@ require_once $legacy;
 $fragment = rawurldecode(substr($courseUrl, strlen('https://pay-dev.prisma.cat/pagament/#')));
 $assert(\LegacyPaymentToken::decode($fragment, $web->key) === 123,
     'COURSE URL can be opened by current PAY decoder and recovers exact IDPAG');
+// Legacy CURS decoder and CoursePaymentContinuationLink already allow
+// existing short WEB keys. The negative-mail URL must use the SAME key,
+// rather than rejecting a valid checkout with an artificial >=8-byte gate.
+$web->key = 'abc123';
+$legacyCourseUrl = $issuer->issue($sif, $web, $bank, $course, $uuid);
+$legacyCourseToken = rawurldecode(substr(
+    $legacyCourseUrl, strlen('https://pay-dev.prisma.cat/pagament/#')
+));
+$assert(\LegacyPaymentToken::decode($legacyCourseToken, $web->key) === 123,
+    'CURS denied-mail URL accepts a legacy six-byte WEB key');
+$web->key = '   ';
+try {
+    $issuer->issue($sif, $web, $bank, $course, $uuid);
+    throw new RuntimeException('Blank WEB key accepted');
+} catch (\Prisma\Sif\Exception\SifException) {
+    $assert(true, 'blank WEB key remains forbidden');
+}
+$web->key = 'abcdefghijklmnopqrstuvwxzy123456';
 $web->members[0]['PAGAMENT'] = '90.00';
 try {
     $issuer->issue($sif, $web, $bank, $course, $uuid);
@@ -156,4 +174,4 @@ try {
 } catch (\Prisma\Sif\Exception\SifException) {
     $assert(true, 'settled or zero-balance enrollment cannot receive a retry URL');
 }
-echo "UC058 rejected-payment retry link: {$checks}/7 checks PASS, fake PDO and real codecs\n";
+echo "UC058 rejected-payment retry link: {$checks}/9 checks PASS, fake PDO and real codecs\n";
