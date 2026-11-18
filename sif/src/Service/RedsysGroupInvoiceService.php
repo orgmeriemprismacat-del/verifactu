@@ -49,7 +49,15 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $snapshot);
         }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
-        $this->assertFrozenGroupPriceEvidence($snapshot);
+        // Old signed intents predating UC091 may not have price custody.
+        // Preserve their existing fiscal behavior rather than stranding an
+        // already validated bank receipt. Updated intent creation always
+        // requires the accepted immutable quote for new group checkouts.
+        $hasFrozenPrice = array_key_exists('group_discount_quote_sha256', $snapshot)
+            || array_key_exists('uc091_accepted_quote_sha256', $snapshot);
+        if ($hasFrozenPrice) {
+            $this->assertFrozenGroupPriceEvidence($snapshot);
+        }
         // Fail before staging any commercial data. The shared fiscal worker
         // will revalidate this same signed receipt under its own locks.
         $this->assertFrozenReceiptBeforeStaging($notification, $snapshot);
@@ -60,7 +68,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $sifDb,
             $dsOrder,
             $notification,
-            $basePayload
+            $basePayload,
+            $hasFrozenPrice
         );
     }
 
@@ -90,7 +99,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             $sifDb,
             $dsOrder,
             $notification,
-            $basePayload
+            $basePayload,
+            true
         );
     }
 
@@ -98,7 +108,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         \PDO $sifDb,
         string $dsOrder,
         array $notification,
-        array $basePayload
+        array $basePayload,
+        bool $hasFrozenPrice
     ): array {
         $uuidOperation = trim((string) ($basePayload['uuid_operation'] ?? ''));
         if ($uuidOperation === '') {
@@ -154,7 +165,9 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         );
         // Staging needs exactly one NET line per participant. Expand only
         // after staging, before the final invoice is validated/persisted.
-        $payload = (new GroupInvoiceDiscountLineSplitter())->split($payload);
+        if ($hasFrozenPrice) {
+            $payload = (new GroupInvoiceDiscountLineSplitter())->split($payload);
+        }
         $result = $this->invoices->issueInvoice(
             $payload,
             function (\PDO $db, array $issued) use ($dsOrder, $uuidOperation, $basePayload): void {
