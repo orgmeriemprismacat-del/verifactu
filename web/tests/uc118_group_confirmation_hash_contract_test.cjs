@@ -67,12 +67,13 @@ ok(handler.includes('$legacyRedirect') && handler.includes("?view=' . $view"),
   'in-flight legacy ?view confirmation still works');
 ok(handler.includes('noindex, nofollow, noarchive')
     && handler.includes("header('Referrer-Policy: no-referrer')")
-    && handler.includes('confirmacioInscripcio.min.css')
+    && handler.includes('pagamentGrup.min.css')
     && handler.includes('/img/logo-prisma-light.png'),
   'private branded receipt with original PrisMa assets');
 ok(details.includes("getAttribute('data-group-confirmation-view')")
     && details.includes("getAll('view')")
-    && details.includes('textContent = academic.course')
+    && details.includes('details.hidden = false')
+    && !details.includes('textContent = academic.course')
     && !details.includes('innerHTML'),
   'same-origin read-only UI works for new path and legacy selectors; no XSS');
 ok(ajax.includes('GroupEnrollmentConfirmation::read(')
