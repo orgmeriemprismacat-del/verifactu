@@ -122,14 +122,14 @@ try {
 		$newsletterAction = htmlspecialchars(
 			PrismaPayUrls::webUrl('/ajax/mailingNou.php'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
 		);
-		$footerNewsletter = "<form id='prisma-pay-newsletter-form' class='prisma-pay-newsletter-form' "
+		$footerNewsletter = "<form id='prisma-pay-newsletter-form' class='prisma-pay-newsletter-form d-flex align-items-start w-100 border mt-2' "
 			. "method='post' accept-charset='utf-8' target='_blank' rel='noopener noreferrer' "
 			. "action='" . $newsletterAction . "'>"
 			. "<label class='sr-only' for='pay-newsletter-email'>Adreça electrònica</label>"
 			. "<input id='pay-newsletter-email' name='correu' type='email' class='form-control' "
 			. "placeholder='Adreça electrònica...' title='Adreça electrònica' "
 			. "maxlength='100' autocomplete='email' required>"
-			. "<button type='submit' class='prisma-pay-newsletter-submit' "
+			. "<button type='submit' class='prisma-pay-newsletter-submit news border-0 align-self-end' "
 			. "aria-label='Sol·licita la subscripció al butlletí electrònic'>"
 			. "<i class='fa fa-envelope' aria-hidden='true'></i></button>"
 			. "<label class='comprovaSpam d-none' for='pay-newsletter-spam'>No omplis aquest camp</label>"
