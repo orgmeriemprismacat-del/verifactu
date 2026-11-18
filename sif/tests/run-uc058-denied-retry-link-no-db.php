@@ -78,6 +78,7 @@ final class DeniedRetryStmt extends PDOStatement
 }
 putenv('SIF_ENV=development');
 putenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS=604800');
+putenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED=1');
 $sif = new DeniedRetrySifDb();
 $web = new DeniedRetryWebDb();
 $issuer = new RedsysDeniedPaymentRetryLink();
@@ -133,6 +134,39 @@ $assert(str_starts_with($groupUrl, 'https://pay-dev.prisma.cat/pagaments/#gp2.')
     && \GroupedPaymentAccessToken::decode(
         substr($groupUrl, strlen('https://pay-dev.prisma.cat/pagaments/#')), $web->key
     ) === 123, 'GRUP uses the same current codec without exposing participant identities');
+// Current checkout only issues GP2 with a strong key and explicit cutover.
+$web->key = 'abc123';
+try {
+    $issuer->issue($sif, $web, $bank, $pack, $uuid);
+    throw new RuntimeException('Unsafe GP2 short key accepted');
+} catch (\Prisma\Sif\Exception\SifException) {
+    $assert(true, 'enabled GP2 cutover still rejects the weak legacy key');
+}
+
+// Historical PACK/GRUP checkout emits a V1 AES/HMAC IDPAG invitation while
+// GP2 cutover is OFF. Denial emails must follow the same scheme; they must
+// not require 32-byte keyEncriptar merely to notify a bank refusal.
+putenv('SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED=0');
+$groupV1 = $issuer->issue($sif, $web, $bank, $pack, $uuid);
+require_once dirname(__DIR__) . '/private/checkout-release/inc/LegacyPaymentToken.php';
+$groupV1Code = rawurldecode(substr($groupV1, strlen('https://pay-dev.prisma.cat/pagaments/#')));
+$assert(str_starts_with($groupV1, 'https://pay-dev.prisma.cat/pagaments/#')
+    && !str_contains($groupV1, '#gp2.')
+    && \LegacyPaymentToken::decode($groupV1Code, $web->key) === 123,
+    'GRUP denied-mail V1 link round-trips with existing six-byte WEB key');
+$assert($issuer->issue($sif, $web, $bank, $pack, $uuid) === $groupV1,
+    'buyer and resguard share one stable V1 link within the cron batch');
+$web->members[0]['TIPUS_INSC'] = 'P';
+$web->members[1]['TIPUS_INSC'] = 'P';
+$bank['SOURCE_TYPE'] = 'PACK';
+$bank['SOURCE_ID'] = '4';
+$packV1 = $issuer->issue($sif, $web, $bank, $pack, $uuid);
+$packV1Code = rawurldecode(substr($packV1, strlen('https://pay-dev.prisma.cat/pagaments/#')));
+$assert(str_starts_with($packV1, 'https://pay-dev.prisma.cat/pagaments/#')
+    && !str_contains($packV1, '#gp2.')
+    && \LegacyPaymentToken::decode($packV1Code, $web->key) === 123,
+    'PACK denied-mail V1 link round-trips with existing six-byte WEB key');
+$web->key = 'abcdefghijklmnopqrstuvwxzy123456';
 $web->members = [
     ['ID' => '111', 'IDPAG' => '123', 'TIPUS_INSC' => 'I',
       'A_PAGAR' => '90.00', 'PAGAMENT' => '0.00',
@@ -174,4 +208,4 @@ try {
 } catch (\Prisma\Sif\Exception\SifException) {
     $assert(true, 'settled or zero-balance enrollment cannot receive a retry URL');
 }
-echo "UC058 rejected-payment retry link: {$checks}/9 checks PASS, fake PDO and real codecs\n";
+echo "UC058 rejected-payment retry link: {$checks}/13 checks PASS, fake PDO and real codecs\n";
