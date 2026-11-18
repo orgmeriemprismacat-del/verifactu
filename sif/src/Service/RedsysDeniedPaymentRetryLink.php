@@ -40,6 +40,18 @@ final class RedsysDeniedPaymentRetryLink
         }
         $this->assertPayable($sif, $web, $type, (int) $idpag, $sourceId, $snapshot);
         $key = $this->paymentKey($web);
+        $private = dirname(__DIR__, 2) . '/private/checkout-release/inc/';
+        $groupCutover = false;
+        if ($type !== 'CURS') {
+            // Reuse the SAME activation switch as WEB's PACK/GRUP producer
+            // and browser reader. V1 is still valid while GP2 cutover is OFF.
+            $policy = $private . 'GroupedPaymentTokenPolicy.php';
+            if (!is_file($policy) || is_link($policy)) {
+                throw SifException::unavailable('PAY grouped token policy missing');
+            }
+            require_once $policy;
+            $groupCutover = \GroupedPaymentTokenPolicy::cutoverEnabled();
+        }
         // A rotated WEB payment key must invalidate this worker-local
         // capability before the postclaim body equality check can pass.
         // The original emails to Resguard and buyer were copies of one
@@ -47,27 +59,26 @@ final class RedsysDeniedPaymentRetryLink
         // payment order, never per recipient. Postclaim render stays stable.
         $cacheKey = $type . '|' . $idpag
             . '|' . (string) ($bank['DS_ORDER'] ?? '')
+            . '|' . ($groupCutover ? 'GP2' : 'V1')
             . '|' . hash('sha256', $key);
         if (isset(self::$withinWorker[$cacheKey])) return self::$withinWorker[$cacheKey];
 
         if ($type === 'CURS') {
             // Existing browser accepts the original AES/HMAC IDPAG format.
             $url = CoursePaymentContinuationLink::url((int) $idpag, $key, 'development');
-        } else {
+        } elseif ($groupCutover) {
+            // GP2 is a new independent wire format. Do NOT weaken its 32-byte
+            // secret requirement or advertise a V1 link after cutover.
             if (strlen($key) < 32) {
                 throw SifException::conflict('Grouped PAY encryption key too short');
             }
-            // Use the actual mirrored WEB checkout codec and expiration rule.
-            $private = dirname(__DIR__, 2) . '/private/checkout-release/inc/';
-            foreach (['GroupedPaymentAccessToken.php', 'GroupedPaymentTokenPolicy.php'] as $file) {
-                if (!is_file($private . $file)) {
-                    throw SifException::unavailable('PAY gp2 access codec missing');
-                }
-                require_once $private . $file;
+            $codec = $private . 'GroupedPaymentAccessToken.php';
+            if (!is_file($codec) || is_link($codec)) {
+                throw SifException::unavailable('PAY gp2 access codec missing');
             }
-            // Denied-payment retry links get an explicit code-owned one-week
-            // lifetime when the checkout has no configured TTL. Respect the
-            // stricter existing operator setting when it is provided.
+            require_once $codec;
+            // Denied-payment gp2 links get an explicit one-week lifetime when
+            // checkout has no configured TTL. Honor a configured stricter TTL.
             $configuredTtl = getenv('SIF_GROUPED_PAYMENT_LINK_TTL_SECONDS');
             $expires = is_string($configuredTtl) && trim($configuredTtl) !== ''
                 ? \GroupedPaymentTokenPolicy::expiryFromEnvironment()
@@ -77,6 +88,23 @@ final class RedsysDeniedPaymentRetryLink
                 throw SifException::unavailable('PAY grouped token invalid');
             }
             $url = 'https://pay-dev.prisma.cat/pagaments/#' . $token;
+        } else {
+            // Before the GP2 cutover, WEB itself issues legacy IV/HMAC/AES
+            // tokens for PACK and GRUP. The active WEB keyEncriptar can be
+            // the original six-byte key; don't reject a working WEB format.
+            $encoder = $private . 'Uc118GroupLegacyConfirmationEncoder.php';
+            if (!is_file($encoder) || is_link($encoder)) {
+                throw SifException::unavailable('PAY legacy grouped token encoder missing');
+            }
+            require_once $encoder;
+            $token = \Uc118GroupLegacyConfirmationEncoder::issue(
+                (int) $idpag, $key, \Uc118GroupLegacyConfirmationEncoder::prepareIv()
+            );
+            if (!is_string($token) || strlen($token) < 32 || strlen($token) > 2048
+                || preg_match('~^[A-Za-z0-9+/]+={0,2}$~D', $token) !== 1) {
+                throw SifException::unavailable('PAY legacy grouped token invalid');
+            }
+            $url = 'https://pay-dev.prisma.cat/pagaments/#' . rawurlencode($token);
         }
         self::$withinWorker[$cacheKey] = $url;
         return $url;
@@ -96,7 +124,12 @@ final class RedsysDeniedPaymentRetryLink
         if (!is_array($rows) || count($rows) !== 1
             || !in_array($stmt->errorCode(), [null, '00000', '02000'], true)
             || !is_string($rows[0]['VALOR'] ?? null)
-            || strlen($rows[0]['VALOR']) < 8 || strlen($rows[0]['VALOR']) > 512) {
+            // The original WEB V1 consumer accepts a short legacy key for
+            // CURS and for PACK/GRUP before GP2 cutover. GP2 keeps >=32.
+            // Do not silently rotate or transform the original key.
+            || $rows[0]['VALOR'] === ''
+            || trim($rows[0]['VALOR']) === ''
+            || strlen($rows[0]['VALOR']) > 512) {
             throw SifException::conflict('WEB payment key missing or ambiguous');
         }
         return $rows[0]['VALOR'];

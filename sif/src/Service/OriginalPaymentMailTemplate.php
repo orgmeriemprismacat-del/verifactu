@@ -117,7 +117,10 @@ final class OriginalPaymentMailTemplate
         if (!preg_match('/^[1-9][0-9]*$/D', (string) $idpag)) {
             throw new \InvalidArgumentException('Invalid original transfer reference');
         }
-        $options = self::deniedOriginalPaymentOptions(
+        // The original management email never displays the payment options.
+        // Do not require PAY's private HTML checkout template for this
+        // independent internal negative-payment alert.
+        $options = $internal ? '' : self::deniedOriginalPaymentOptions(
             $sourceType, $context['title'], $courseCode,
             $edition, (string) $idpag, $retryUrl
         );

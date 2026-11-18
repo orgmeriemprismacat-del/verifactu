@@ -144,6 +144,24 @@ $check(str_contains($packLinked['html'], 'href=\'' . $packUrl . '\'')
     && str_contains($packLinked['text'], 'Enllaç de pagament: ' . $packUrl)
     && str_contains($packLinked['html'], '123+ el número'),
     'pack denied notice preserves IDPAG transfer concept and full URL only in text/plain');
+// While GP2 cutover is OFF, the actual grouped checkout still accepts
+// legacy V1 AES/HMAC bearer fragments. Email template must keep the complete
+// percent-encoded V1 URL, not require gp2 or drop the transfer instructions.
+$v1Url = 'https://pay-dev.prisma.cat/pagaments/#'
+    . rawurlencode(base64_encode(str_repeat('b', 64)));
+$v1Pack = Mail::denied('PACK', $pack, $order, '45.00', '0190',
+    'COMPRADOR', null, $v1Url);
+$check(str_contains($v1Pack['html'], 'href=\'' . htmlspecialchars($v1Url, ENT_QUOTES, 'UTF-8') . '\'')
+    && str_contains($v1Pack['html'], '>Pagar amb targeta</a>')
+    && str_contains($v1Pack['text'], 'Enllaç de pagament: ' . $v1Url),
+    'PACK original denial template accepts a valid legacy V1 payment fragment');
+$v1Group = Mail::denied('GRUP', $group, $order, '75.00', '0190',
+    'RESPONSABLE_GRUP', null, $v1Url);
+$check(str_contains($v1Group['html'], $v1Url)
+    && str_contains($v1Group['text'], $v1Url)
+    && str_contains($v1Group['html'], 'Opció 2. Transferència o ingrés bancari'),
+    'GRUP legacy V1 retry URL keeps the original complete payment alternatives');
+
 $check(!str_contains($person['html'], "href='[URL_PAGAMENT]'")
     && !str_contains($person['html'], 'href=\'Enllaç no disponible'),
     'preview without a verified URL cannot create a clickable payment link');

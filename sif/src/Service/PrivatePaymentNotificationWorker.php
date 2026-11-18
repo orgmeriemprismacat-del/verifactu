@@ -244,8 +244,9 @@ final class PrivatePaymentNotificationWorker
         try {
             $prepared = $this->composer->prepare($sif, $legacy, $row, $documentRoot);
         } catch (\Throwable $error) {
-            // Known PRE-SMTP preparation failure is safe to classify as FAILED;
-            // an operator can repair the source and explicitly requeue it.
+            // Known PRE-SMTP preparation failure is safe to classify as FAILED.
+            // Only the dedicated DEV denied-mail cron may recover it later,
+            // after source validation and strict failed-attempt history checks.
             if ($sendReal) {
                 $claim = $this->delivery->claim($sif, $uuid);
                 if ($claim['should_send'] === true) {
@@ -253,7 +254,12 @@ final class PrivatePaymentNotificationWorker
                         $sif, $uuid, (string) $claim['uuid_delivery_attempt'],
                         false, null, 'PRE_SEND_CONFLICT'
                     );
-                    return ['uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND', 'sent' => false];
+                    return [
+                        'uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND', 'sent' => false,
+                        'reason' => $this->deniedPaymentScope
+                            ? RedsysDeniedPaymentPreSendRecovery::failureCode($error)
+                            : 'PRE_SEND_CONFLICT',
+                    ];
                 }
             }
             return ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED', 'sent' => false];
@@ -354,10 +360,16 @@ final class PrivatePaymentNotificationWorker
                 throw new \RuntimeException('Notification changed after claim');
             }
         } catch (\Throwable $error) {
-            // Definitive PRE-TRANSPORT error: no SMTP send occurred. It may be
-            // manually reviewed and requeued, but is never retried on autopilot.
+            // Definitive PRE-TRANSPORT error: no SMTP send occurred.
+            // Dedicated DEV denied-mail recovery is bounded and revalidates the
+            // original source. All other scope failures still require review.
             $this->delivery->complete($sif, $uuid, $attempt, false, null, 'PRE_SEND_CONFLICT');
-            return ['uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND', 'sent' => false];
+            return [
+                'uuid_notification' => $uuid, 'status' => 'FAILED_PRE_SEND', 'sent' => false,
+                'reason' => $this->deniedPaymentScope
+                    ? RedsysDeniedPaymentPreSendRecovery::failureCode($error)
+                    : 'PRE_SEND_CONFLICT',
+            ];
         }
 
         try {

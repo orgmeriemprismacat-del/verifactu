@@ -1658,7 +1658,9 @@
     "src/Service/NoviceSecretaryJasomPreparation.php",
     "src/Service/NovicePromotionPaidContractGuard.php",
     "scripts/comvive-discount-validation-preflight.php",
-    "src/Service/DiscountValidationOperationalPreflight.php"
+    "src/Service/DiscountValidationOperationalPreflight.php",
+    "src/Service/RedsysDeniedPaymentPreSendRecovery.php",
+    "scripts/diagnose-denied-payment-mail-preflight.php"
   ],
   "webFiles": [
     ".htaccess",

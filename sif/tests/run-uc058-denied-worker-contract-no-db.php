@@ -121,8 +121,30 @@ $check(str_contains($original, 'missatgeTextManeresPagar.php')
     && str_contains($original, "'Pagament denegat - '")
     && !str_contains($original, '"C101"'),
     'original account templates, course source code and payment URL are restored without examples');
+$check(str_contains($sources['course_composer'], '$recipient[\'type\'] !== \'GESTIO\'')
+    && str_contains($sources['composer'], '$recipient[\'type\'] !== \'GESTIO\'')
+    && str_contains($original, "\$options = \$internal ? '' : self::deniedOriginalPaymentOptions("),
+    'Gestio denial cannot be blocked by buyer payment URL or the private transfer template');
+$retryLink = (string) file_get_contents($root . '/src/Service/RedsysDeniedPaymentRetryLink.php');
+$check(str_contains($retryLink, "trim(\$rows[0]['VALOR']) === ''")
+    && !str_contains($retryLink, "strlen(\$rows[0]['VALOR']) < 8")
+    && str_contains($retryLink, 'strlen($key) < 32'),
+    'legacy CURS key length follows browser while PACK/GRUP keep stronger GP2 requirement');
+$webGroupContinuation = (string) file_get_contents(
+    dirname($root) . '/web/public/pagina_continuar_pagament_grup.php'
+);
+$check(str_contains($retry, 'GroupedPaymentTokenPolicy::cutoverEnabled()')
+    && str_contains($retry, 'Uc118GroupLegacyConfirmationEncoder::issue(')
+    && str_contains($retry, 'rawurlencode($token)')
+    && str_contains($webGroupContinuation, 'if (GroupedPaymentTokenPolicy::cutoverEnabled())')
+    && str_contains($webGroupContinuation, 'Uc118GroupLegacyConfirmationEncoder::issue(')
+    && in_array('inc/Uc118GroupLegacyConfirmationEncoder.php',
+        $manifest['webRuntimeFiles'] ?? [], true)
+    && in_array('inc/GroupedPaymentTokenPolicy.php',
+        $manifest['webRuntimeFiles'] ?? [], true),
+    'PACK/GRUP denied mail follows the same V1/GP2 cutover as WEB, never imposes GP2 when OFF');
 $check(!str_contains($sources['composer'], 'addStringAttachment')
     && !str_contains($sources['composer'], 'InvoiceService')
     && !str_contains($sources['planner'], 'registerPayment('),
     'negative mail has no fiscal PDFs, invoicing or payment creation');
-echo "UC058 one denied-mail worker: {$checks}/15 structural checks PASS (no DB/SMTP)\n";
+echo "UC058 one denied-mail worker: {$checks}/18 structural checks PASS (no DB/SMTP)\n";
