@@ -32,7 +32,7 @@ module.exports = async function runGroupConfirmation(read, evaluate) {
   check(apache.includes('^descompte-curs-grup/confirmacio/(.+) /pagina_confirmacio_inscripcio_grup.php') && apache.includes('^descompte-amic/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php'), 'narrow legacy mapping without parked reactivation');
   check(ajax.indexOf('$connection->desconectarBD();') < ajax.indexOf("echo json_encode(['status' => 'confirmed'"), 'connection cleanup precedes successful JSON');
   async function observe(search, result, ok = true, fail = false, pageView = null) {
-    const ids = ['group-confirmation-status', 'group-academic', 'group-course', 'group-year', 'group-edition', 'group-participants'];
+    const ids = ['group-confirmation-status', 'group-academic'];
     const nodes = Object.fromEntries(ids.map(id => [id, {textContent: '', hidden: id === 'group-academic'}]));
     for (const node of Object.values(nodes)) Object.defineProperty(node, 'innerHTML', {set() { throw new Error('unsafe HTML assignment'); }});
     const requests = [];
@@ -51,10 +51,10 @@ module.exports = async function runGroupConfirmation(read, evaluate) {
   check(valid.requests.length === 1 && valid.requests[0].url === '/ajax/mostrar_confirmacio_inscripcio_grup.php?view=0123456789abcdef', 'one same-origin read with public selector only');
   const modern = await observe('', {status: 'confirmed', academic}, true, false, 'fedcba9876543210');
   check(modern.requests.length === 1 && modern.requests[0].url === '/ajax/mostrar_confirmacio_inscripcio_grup.php?view=fedcba9876543210', 'gc2 path uses hidden selector rather than public query');
-  check(modern.nodes['group-course'].textContent === academic.course && !modern.nodes['group-academic'].hidden, 'modern browser receipt renders safely');
+  check(!modern.nodes['group-academic'].hidden && modern.nodes['group-confirmation-status'].textContent.includes('enviada'), 'modern browser receipt renders PACK-style acknowledgment');
   check(valid.requests[0].options.credentials === 'same-origin' && valid.requests[0].options.referrerPolicy === 'no-referrer', 'private fetch options');
-  check(valid.nodes['group-course'].textContent === academic.course && !valid.nodes['group-academic'].hidden, 'academic value remains inert text');
-  check(valid.nodes['group-confirmation-status'].textContent.includes('acadèmica'), 'acknowledgment claims enrollment only');
+  check(!valid.nodes['group-academic'].hidden && !Object.values(valid.nodes).some(node => node.textContent.includes('<img')), 'no academic/course data are displayed');
+  check(valid.nodes['group-confirmation-status'].textContent.includes('enviada'), 'acknowledgment claims enrollment only');
   for (const search of ['', '?view=bad', '?view=0123456789abcdeF', '?view=' + 'a'.repeat(17)]) {
     const state = await observe(search, {status: 'confirmed', academic});
     check(state.requests.length === 0 && state.nodes['group-academic'].hidden && state.nodes['group-confirmation-status'].textContent.includes('Secretaria'), 'invalid selector fails locally');

@@ -24,3 +24,7 @@ Runtime: web/app/inc/GroupEnrollmentConfirmation.php; web/public/ajax/mostrar_co
 Tests: web/tests/uc118_group_payment_continuation_contract_test.cjs, regressions GC2 i ruta PAY, proves PHP -n simulades.
 DOCUMENTAT: en aquesta branca. IMPLEMENTAT: en branca. PROVAT: comprovacions estructurals de fonts, runners natius pendents. VERIFICAT al hosting: no. DESPLEGAT: no.
 NO-GO FTP/producció fins a PHP lint, proves offline, MySQL/HTTP PAY-DEV, OTP, 303, cookies, expiració, V1/gp2 i comprovació que cap càrrec es crea en fer clic.
+
+## 18/11/2026 · Rectificació de presentació
+
+**SUPERADA PER DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02**, només la visualització acadèmica de la regla número 1. La inscripció encara es comprova al journal; el token acadèmic gc2 mai no es transforma directament en credencial PAY i la navegació via POST validat continua igual. La nova pantalla adopta l'estil de PACK sense taula de dades.
