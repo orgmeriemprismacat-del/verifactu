@@ -108,3 +108,24 @@ El script només està preparat al repositori: no s'ha executat al servidor i no
 ## Límits
 
 Aquest canvi de GitHub no fa FTP ni activa el cron i no ha comprovat el hosting; encara cal prova amb MySQL8/PAY-DEV/SMTP QA. No afecta PRE ni PROD ni el reintent de checkout que es treballa a la PR #1928.
+
+
+## Auditoria de compatibilitat transversal keyEncriptar (18/11)
+
+La revisió del codi principal i dels miralls WEB/PAY ha distingit els usos de la clau legacy dels nous secrets:
+- CURS, PackConfirmationToken V2 i confirmació UC118 ja utilitzen keyEncriptar sense mínim de 8 bytes. La PR #1894 havia corregit CoursePaymentContinuationLink i l'accés documental per correu.
+- En RedsysDeniedPaymentRetryLink quedava l'exigència antiga de 8 bytes; eliminada per a les URLs del format que accepta el lector WEB.
+- PACK/GRUP: el worker negatiu **no pot generar gp2 incondicionalment** amb la clau legacy de 6 bytes si la web conserva el cutover OFF. Ara segueix GroupedPaymentTokenPolicy::cutoverEnabled(): OFF → token V1 via Uc118GroupLegacyConfirmationEncoder, ON → gp2 via GroupedPaymentAccessToken amb mínim de 32 bytes i expiració. Cap fallback V1 si gp2 és obligatori. No canviar el flag ni inventar una clau per fer que funcioni l'SMTP.
+- Els avisos de Gestió no generen URLs que no mostren. Els correus del comprador/Resguard han de contenir el mateix enllaç segur revalidat, amb les instruccions bancàries originals.
+- L'auditoria automatitzada sif/tests/run-uc058-key-encriptar-repository-audit-no-db.php analitza les fonts PHP actives de WEB, PAY, Intranet i portals, buscant prohibicions de 8 bytes aplicades a keyEncriptar i contrastant els codecs legacy/GP2. S'incorpora al gate offline UC058. No altera res.
+- Les restriccions de 16/32 bytes d'OTP, claus HMAC noves i GP2 quan el cutover és ON **no són la clau de pagament legacy V1** i no s'han d'eliminar.
+
+Per comprovar després de publicar al mateix servidor PAY-DEV:
+~~~text
+php htdocs/tests/run-uc058-denied-retry-link-no-db.php
+php htdocs/tests/run-uc058-key-encriptar-repository-audit-no-db.php
+php htdocs/scripts/diagnose-denied-payment-mail-preflight.php 842212755186
+~~~
+La segona prova necessita tenir les carpetes de codi WEB/PAY/Intranet presents en una mateixa còpia local de Git (no només el FTP selectiu PAY), perquè és una auditoria de fonts del repositori. No programar aquestes proves com a crons de producció. La tercera és diagnòstic **sense SMTP**, no certifica enviament. El worker Comvive real és només scripts/cron/correus-pagaments-denegats.php.
+
+La clau curta continua sent un deute de seguretat que requereix una migració versionada de secrets en el futur; no s'ha de rotar manualment sense compatibilitat de tots els enllaços vigents.
