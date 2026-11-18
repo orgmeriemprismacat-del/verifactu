@@ -67,7 +67,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_grup.php",
-      "sha256": "f7bf74ed81d35bc7c3520e8cb217943b9a36eab70bc302d4ae4483dc5e7d6ce2"
+      "sha256": "86cff69f2bf8641f7d6fd3f2ef0c0fcc0f45ee0bf9f9a504ba96f18a8ca08ff3"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_tastet_automatic.php",
@@ -171,7 +171,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
-      "sha256": "5b33ee298fb8eadf9217258a21bd1f14d194150574c80879ffa9114909ca0cd7"
+      "sha256": "c593829c264b30e6b7c092263b5975f3b1ae520bc490ff7a09b717d6ed50b8dd"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
@@ -307,7 +307,11 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "812b7fdb457dbee8058d29829deb5d70c0b3b5beb1213c0d25d369b365c0591b"
+      "sha256": "a6cf24d5e2660a7b15a06415c6c265f063e1518afe4c7359acfb1bb0a881e382"
+    },
+    {
+      "path": "pagina_continuar_pagament_grup.php",
+      "sha256": "64125e6c37bd49986c6672616740c29e153f2fb00aaad089b6660000d230d3ba"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
@@ -551,7 +555,7 @@
     },
     {
       "path": "ajax/mostrar_resum_dades_descompte_grup.php",
-      "sha256": "29b0e3da27676c9633cc9ee311b18bfe68bc345df5e7f58f8c4521cb0916da1f"
+      "sha256": "24b9010a524faccec2874e26416ef4ab1187f5cc13c756d27900166628e2f636"
     },
     {
       "path": "ajax/mostra_dades_curs_i_grup.php",
@@ -559,11 +563,11 @@
     },
     {
       "path": "js1619773569/mostrarDescompteGrup.min.js",
-      "sha256": "6a61c2581035ed75e4cdfd787afb8ec95fa670ed18cd1a596a68f0da675183ac"
+      "sha256": "d1ebacee34d8f9d53a58e09c9d6905aaee996a594c08d6cfb00e17bdd9c319bf"
     },
     {
       "path": "pagina_descompte_grup.php",
-      "sha256": "e8c6c921e78709f3fe272a15ddc49ff82129aae9620ac809e9e28fbe006290d4"
+      "sha256": "31e9ce47332fe6b593e3ece4d9b7c486c7aaf17fd69e33767d13c8acb99dfd46"
     },
     {
       "path": "ajax/mosrar_cursos_descompte_grup.php",
@@ -1459,7 +1463,7 @@
     },
     {
       "path": "inc/GroupEnrollmentConfirmation.php",
-      "sha256": "2901b6041319fc21e568d3842704d136ca78f65d7ec31c569769d5e5cdec0eb9"
+      "sha256": "0ac8ff9182fea52f62c463bbb851891fd762758020ffd4e940dde193392edb89"
     },
     {
       "path": "inc/Uc118GroupConfirmationTokenV2.php",
@@ -3751,7 +3755,7 @@
     },
     {
       "path": "inc/Uc118GroupFormTransport.php",
-      "sha256": "89f60bec1ecac917438b7cdf5d61667ce7d95e436f8bb673c05c6db13dee023f"
+      "sha256": "21622649ea1d73788fe1c473f6974539b32624decb8f44805b730ad598e0b078"
     },
     {
       "path": "inc/NewsletterSubmissionRequest.php",
