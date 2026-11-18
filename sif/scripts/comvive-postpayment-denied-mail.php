@@ -99,6 +99,7 @@ try {
         'ok' => $review === 0,
         'status' => $review === 0 ? 'BATCH_COMPLETED' : 'BATCH_REVIEW',
         'scanned' => $plan['scanned'],
+        'eligible_messages' => $plan['eligible_messages'],
         'enqueued' => $plan['enqueued'],
         'reused' => $plan['reused'],
         'selected' => count($results),
