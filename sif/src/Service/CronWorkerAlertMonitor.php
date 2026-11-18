@@ -159,23 +159,29 @@ final class CronWorkerAlertMonitor
             $modified = $exists ? @filemtime($path) : false;
             $failure = null;
             $at = '';
-            if (!$exists) {
+            if (is_link($path)) {
+                $failure = ['code' => 'UNSAFE_REPORT', 'status' => 'INVALID', 'detail' => ''];
+            } elseif (!$exists) {
                 if ($limit !== null) {
-                    $failure = ['code' => is_link($path) ? 'UNSAFE_REPORT'
-                        : 'MISSING_REPORT', 'status' => 'MISSING', 'detail' => ''];
+                    $failure = ['code' => 'MISSING_REPORT', 'status' => 'MISSING', 'detail' => ''];
                 }
             } elseif (!is_int($modified)) {
                 $failure = ['code' => 'UNREADABLE_REPORT', 'status' => 'UNKNOWN', 'detail' => ''];
             } elseif ($limit !== null && $modified < $now - $limit) {
                 $failure = ['code' => 'NO_RECENT_RUN', 'status' => 'STALE', 'detail' => ''];
-            } elseif ($modified >= $now - 86400 || $limit !== null) {
+            } else {
+                $recent = $modified >= $now - 86400 || $limit !== null;
                 $bytes = @file_get_contents($path, false, null, 0, 65537);
                 $report = is_string($bytes) && strlen($bytes) <= 65536
                     ? json_decode($bytes, true) : null;
                 if (!is_array($report) || array_is_list($report)) {
-                    $failure = ['code' => 'INVALID_REPORT', 'status' => 'INVALID', 'detail' => ''];
+                    if ($recent) {
+                        $failure = ['code' => 'INVALID_REPORT', 'status' => 'INVALID', 'detail' => ''];
+                    }
                 } else {
-                    $failure = self::classify($report, $now, $stalledSeconds);
+                    if ($recent || ($report['status'] ?? null) === 'STARTED') {
+                        $failure = self::classify($report, $now, $stalledSeconds);
+                    }
                     $candidate = (string) ($report['finished_at_utc']
                         ?? $report['checked_at_utc'] ?? $report['started_at_utc'] ?? '');
                     if (preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$/D', $candidate)) {
