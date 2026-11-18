@@ -24,6 +24,20 @@ try {
     $connection = new ConnexioBBDDSTMT();
     $connection->connectarBD();
     $academic = GroupEnrollmentConfirmation::read($connection->connexio, $token);
+    $view = $_GET['view'] ?? null; // Already validated by PayBrowserAccess
+    if (!is_string($view) || preg_match('/^[a-f0-9]{16}$/D', $view) !== 1) {
+        throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_VIEW_INVALID');
+    }
+    // After journal proof, issue an independent short-lived POST-only cookie.
+    // Keep legacy ?view confirmations working without exposing the bearer.
+    $postPath = '/continuarPagamentGrup';
+    $cookie = 'pay_access_' . substr(hash('sha256', $postPath), 0, 16) . '_' . $view;
+    if (!setcookie($cookie, $token, [
+        'expires' => time() + 900, 'path' => $postPath,
+        'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
+    ])) {
+        throw new RuntimeException('GROUP_PAYMENT_CONTINUATION_COOKIE_UNAVAILABLE');
+    }
     // Finish cleanup before committing a success body. A close failure cannot
     // append an exception to an already successful JSON response.
     $connection->desconectarBD();

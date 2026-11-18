@@ -78,7 +78,7 @@ ok(details.includes("getAttribute('data-group-confirmation-view')")
 ok(ajax.includes('GroupEnrollmentConfirmation::read(')
     && !/\b(?:registerPayment|issueInvoice|createIntent|INSERT INTO|UPDATE |DELETE FROM)\b/i.test(ajax),
   'receipt reader has no payment or fiscal write path');
-ok(handler.includes('Aquest justificant no és una factura ni acredita')
-    && handler.includes('Consulta el correu de confirmació'),
+ok(handler.includes('pagament encara no queda')
+    && handler.includes('el correu de confirmació'),
   'academic acknowledgment distinguishes registration from payment');
 console.log('UC118 GC2 group confirmation static contract PASS ' + checks + '/' + checks);

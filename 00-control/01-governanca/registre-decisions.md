@@ -4,6 +4,12 @@
 
 ---
 
+## 2026-11-17 · DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01 — Contrasenyes de dos comptes a INTRA DEV sense accedir al panell
+
+**ACORDADA expressament:** preparar la creació/restabliment segur de contrasenya dels comptes existents `45171998` i `40360802` a `intra_dev` mentre no és possible accedir al login. Eina HTML local sense xarxa, compatibilitat amb el format legacy vigent, SQL exactament acotat a `ID + USUARI`, inicialització només quan és buida per defecte i restabliment només amb selecció expressa. Login autoritzat posteriorment exclusivament si els dos ID reals s'han verificat a la BD i fixat al JSON privat V2; cap privilegi nou, cap endpoint públic, cap clau al repositori, ni cap canvi PRE/PROD. No resol altres errors 503 del hosting. [Decisió](DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01.md) · [Runbook](../../intranet/tools/dev-password-recovery/README.md). **Codi en PR; SQL real, FTP, validació HTTP i desplegament pendents.**
+
+---
+
 ## 2026-11-17 · DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01 — Confirmació de PACK i GRUP amb avís del correu
 
 **ACORDADA expressament per la responsable:** als retorns clàssics de PACK i GRUP amb cobrament `CONFIRMED`, mostrar «El pagament s’ha registrat correctament», «Hem rebut correctament el teu pagament.» i «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Retirar els avisos interns sobre SIF/PDF de la pantalla d'èxit i simplificar els textos inicials de comprovació. Només s'informa del rebut actual: no es garanteix ni el termini SMTP ni el saldo global. Complementa el canvi ja aplicat al retorn de receptor fiscal. **Codi i miralls PAY amb manifest en branca; QA real i desplegament pendents.** [Decisió](DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01.md).
@@ -4303,3 +4309,13 @@ Continuació tècnica expressament encomanada de DEC-UC014-POSTPAYMENT-PIPELINE-
 ## 2026-11-17 · DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02 — Restauració real del lateral de «Mostrar un resum»
 
 **ACORDADA EXPRESSAMENT («restaura»)** arran de dues captures on el lateral nou només contenia «Durada» i «Perfils», però l'original mostrava en aquest ordre **Inscripció, Regala aquest curs, Durada, Nivells, Preu i Edicions amb perfil + info**. Se supera parcialment la restauració de DOM anterior, que no recuperava les dades ni els controls. `PublicPrismaSummary` manté el model read-only: comprova la pròxima edició pública per oferir **enllaços de navegació locals** a WEB, llegeix tarifes vigents base i Alumne PrisMa com a **rang orientatiu** (sense promesa d'elegibilitat; checkout valida preu definitiu), conserva la supressió de regal subvencionat i mostra `+ info` només davant perfils registrats o pendents identificables. Cap alta, Redsys, pagament, factura ni canvi PRE/PROD. CSS v7, una sola plantilla compartida, proteccions i regressions CURS/PACK. [Decisió](DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-LATERAL-ORIGINAL-2026-11-17.md). **DOCUMENTAT/IMPLEMENTAT en branca; les proves reals PHP/MySQL/Chromium/WEB-DEV/FTP segueixen pendents fins a evidència.**
+
+## 2026-11-17 · DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01 — Continuació del pagament des del comprovant grupal
+
+**ACORDADA EXPRESSAMENT:** la confirmació de matrícula de grup recupera el títol real, convocatòria i contacte emmascarat; permet navegar al pagament amb un POST del mateix origen que valida de nou el journal acadèmic i genera una invitació PAY separada, V1 o gp2 segons la política existent. Es mantenen el hash directe a /pagaments/HASH, OTP, pagador, receptor fiscal, Redsys i SIF sense iniciar operacions econòmiques en el rebut. Modifica parcialment la restricció original de lectura estrictament acadèmica, sense convertir gc2 en un token de pagament.
+
+Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEMENTADA EN BRANCA, PENDENT proves HTTP/MySQL/PAY-DEV i desplegament.
+
+## 2026-11-18 · DEC-UC118-GRUP-CODI-CURS-MAJUSCULES-2026-11-18-01 — Codi acadèmic majúscul abans de la proposta signada
+
+**ACORDADA EXPRESSAMENT** (observació de la responsable sobre matrícules GRUP amb codi en minúscules): normalitzar `codi` a majúscules al primer POST acadèmic i al resum GET, no després de signar el pressupost UC118/UC091. El DOM del catàleg pot conservar l'ID en minúscules. Corregit el selector de targetes amb guions, les entrades per URL directa i la visualització dels codis històrics; no es reescriuen altes ja registrades ni el flux PAY/SIF. [Decisió](DEC-UC118-GRUP-CODI-CURS-MAJUSCULES-2026-11-18-01.md). **CODI EN PR #1936; proves natives i desplegament pendents.**

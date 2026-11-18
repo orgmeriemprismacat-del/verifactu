@@ -41,8 +41,8 @@ ok(page.includes("header('Location: ' . $route . $token, true, 303)")
   && page.includes('if ($legacyRedirect)'),
   'V2 path must be canonical and V1 selector must stay readable');
 ok(page.includes('confirmacioInscripcio.min.css')
-  && page.includes('Aquest justificant no és una factura ni acredita'),
-  'branded academic-only confirmation cannot claim payment');
+  && page.includes('pagament encara no queda'),
+  'branded academic confirmation cannot claim completed payment');
 ok(js.includes("getAttribute('data-group-confirmation-view')")
   && js.includes("getAll('view')")
   && js.includes('textContent = academic.course')

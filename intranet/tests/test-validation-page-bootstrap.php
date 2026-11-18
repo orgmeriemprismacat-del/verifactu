@@ -173,10 +173,15 @@ try {
         'SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED'=>'1'];
     $assertPage($run(['flags'=>$enabled]),false,true,false,'READ with documentary services ON');
     $assertPage($run(['write_acl'=>'2','flags'=>$enabled]),true,true,true,'WRITE with documentary services ON');
-    $assertPage($run(['alternative'=>true,'flags'=>$enabled]),false,true,false,
-        'alternative READ reuses documentary availability',true);
-    $assertPage($run(['alternative'=>true,'write_acl'=>'2','flags'=>$enabled]),true,true,true,
-        'alternative WRITE reuses documentary availability',true);
+    foreach (['GET'=>302,'POST'=>405] as $method=>$expected) {
+        $retired=$run(['alternative'=>true,'method'=>$method,'flags'=>$enabled]);
+        $trace=$retired['trace'];
+        $check($retired['status']===$expected&&$retired['html']===''
+            &&$trace['bootstraps']===0&&$trace['shell_calls']===0
+            &&$trace['acl_routes']===[]&&$trace['unexpected_data_reads']===0
+            &&count(array_filter($retired['tokens'],static fn($token): bool=>$token!==null))===0,
+            'retired alternative '.$method.' is redirect or denial without rendering private data');
+    }
     $enabled['SIF_UC020B_SECRETARIA_PROJECTION_DEV_ENABLED']='0';
     $assertPage($run(['write_acl'=>'2','flags'=>$enabled]),true,true,false,'projection OFF does not remove document READ');
     $assertPage($run(['write_acl'=>'2','environment'=>'production','flags'=>$enabled]),true,false,false,'documentary gates remain DEV only');

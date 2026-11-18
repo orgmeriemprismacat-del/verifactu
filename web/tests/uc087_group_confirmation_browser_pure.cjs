@@ -18,11 +18,11 @@ module.exports = async function runGroupConfirmation(read, evaluate) {
   check(reader.includes("FROM inscripcions WHERE IDPAG = ? ORDER BY ID"), 'all sibling products and states read');
   check(reader.includes('$members->fetch() !== null') && reader.includes('$stmt->fetch() !== null'), 'false EOF is not complete');
   check(['stmt', 'responsible', 'members'].every(name => reader.includes('$' + name + '->errno !== 0')), 'null EOF accompanied by errors cannot confirm');
-  check(reader.includes('SELECT IDPAG FROM respGrups WHERE IDPAG = ? LIMIT 2') && reader.includes('(string) $responsible->num_rows !== \'1\''), 'exact single academic GRUP linkage');
+  check(reader.includes('SELECT IDPAG, CORREU FROM respGrups WHERE IDPAG = ? LIMIT 2') && reader.includes('(string) $responsible->num_rows !== \'1\''), 'exact single academic GRUP linkage');
   check(page.indexOf("header('Location:") < page.indexOf('<!doctype html>'), 'handoff terminates before assets');
   check(page.includes("header('Location: ' . $route . $token") && page.includes('data-group-confirmation-view'), 'gc2 POST redirects to path hash, browser receives only a scoped selector');
   check(page.includes('confirmacioInscripcio.min.css') && page.includes('/img/logo-prisma-light.png'), 'GRUP uses PrisMa confirmation styling and logo');
-  check(page.includes('Aquest justificant no és una factura ni acredita'), 'academic acknowledgment makes no payment or invoice claim');
+  check(page.includes('pagament encara no queda'), 'academic acknowledgment makes no payment or invoice claim');
   check(page.includes("'secure' => true, 'httponly' => true, 'samesite' => 'Strict'") && !page.includes("'expires'"), 'private session cookie without business TTL');
   check(page.includes("$endpoint = '/ajax/mostrar_confirmacio_inscripcio_grup.php'") && ajax.includes("PayBrowserAccess::token('/ajax/mostrar_confirmacio_inscripcio_grup.php')"), 'same endpoint-specific cookie binding');
   check(routes.includes("'descompte-curs-grup/confirmacio' => 'pagina_confirmacio_inscripcio_grup.php'") && routes.includes("'descompte-amic/confirmacio' => 'pagina_confirmacio_descompte_grup.php'"), 'dedicated GRUP route; parked AMICS unchanged');

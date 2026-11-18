@@ -221,7 +221,6 @@
     "scripts/comvive-course-legacy-notice-plan.php",
     "scripts/comvive-course-legacy-notice-mail.php",
     "scripts/comvive-postpayment-denied-mail.php",
-    "scripts/diagnose-denied-payment-mail-preflight.php",
     "scripts/comvive-aeat-readiness-log-diagnostic.php",
     "scripts/comvive-postpayment-aeat-readiness.php",
     "scripts/comvive-aeat-cron-bootstrap-diagnose.php",
@@ -619,7 +618,6 @@
     "src/Service/CourseLegacyNoticeComposer.php",
     "src/Service/RedsysDeniedPaymentNoticeComposer.php",
     "src/Service/RedsysDeniedPaymentNoticePlanner.php",
-    "src/Service/RedsysDeniedPaymentPreSendRecovery.php",
     "src/Service/RedsysDeniedPaymentNoticeEvidence.php",
     "src/Service/RedsysDeniedPaymentNoticePolicy.php",
     "src/Service/RedsysDeniedPaymentRetryLink.php",
@@ -1660,7 +1658,9 @@
     "src/Service/NoviceSecretaryJasomPreparation.php",
     "src/Service/NovicePromotionPaidContractGuard.php",
     "scripts/comvive-discount-validation-preflight.php",
-    "src/Service/DiscountValidationOperationalPreflight.php"
+    "src/Service/DiscountValidationOperationalPreflight.php",
+    "src/Service/RedsysDeniedPaymentPreSendRecovery.php",
+    "scripts/diagnose-denied-payment-mail-preflight.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1742,6 +1742,7 @@
     "pagina_confirmacio_grup_automatic.php",
     "pagina_confirmacio_inscripcio_automatic.php",
     "pagina_confirmacio_inscripcio_grup.php",
+    "pagina_continuar_pagament_grup.php",
     "pagina_confirmacio_regal_automatic.php",
     "pagina_confirmacio_taller_automatic.php",
     "pagina_confirmacio_tastets_automatic.php",

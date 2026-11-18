@@ -26,7 +26,7 @@
     }).then(function (result) {
         const academic = result && result.academic;
         if (result.status !== 'confirmed' || !academic
-            || typeof academic.course !== 'string' || academic.course.length < 1 || academic.course.length > 100
+            || typeof academic.course !== 'string' || academic.course.length < 1 || academic.course.length > 250
             || typeof academic.year !== 'string' || !/^[0-9]{4}$/.test(academic.year)
             || typeof academic.edition !== 'string' || academic.edition.length < 1 || academic.edition.length > 50
             || !Number.isSafeInteger(academic.participants) || academic.participants < 1) {
@@ -36,6 +36,17 @@
         document.getElementById('group-year').textContent = academic.year;
         document.getElementById('group-edition').textContent = academic.edition;
         document.getElementById('group-participants').textContent = String(academic.participants);
+        if (typeof academic.dates === 'string' && academic.dates.length > 0 && academic.dates.length < 100) {
+            document.getElementById('group-dates').textContent = academic.dates;
+            document.getElementById('group-dates').hidden = false;
+            document.getElementById('group-dates-label').hidden = false;
+        }
+        if (typeof academic.contact_masked === 'string' && academic.contact_masked.includes('@')
+            && academic.contact_masked.length < 260) {
+            document.getElementById('group-contact').textContent = academic.contact_masked;
+            document.getElementById('group-contact').hidden = false;
+            document.getElementById('group-contact-label').hidden = false;
+        }
         details.hidden = false;
         status.textContent = 'La inscripció acadèmica del grup ha quedat registrada.';
         status.setAttribute?.('data-state', 'success');

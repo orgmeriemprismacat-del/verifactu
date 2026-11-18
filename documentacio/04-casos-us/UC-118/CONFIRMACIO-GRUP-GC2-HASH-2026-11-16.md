@@ -64,3 +64,11 @@ Cap prova local de fonts pot substituir la prova real amb MySQL8, navegador, ser
 - **PAY-DEV**: publicar simultàniament `sif/private/checkout-release/pagina_confirmacio_inscripcio_grup.php`, els dos scripts `sif/private/checkout-release/js1619773569/{mostrarConfirmacioInscripcioGrup.js,prisma-group-confirmation-shell.js}`, el `release-manifest.json` de 952 entrades i `sif/config/pay-web-routes.php` (servei de l'script nou). El servidor real llegeix `SIF_PAY_WEB_ROOT`, no necessàriament la còpia de WEB-DEV.
 - La comprovació estàtica `node web/tests/uc118_group_prisma_original_layout_contract.cjs` valida miralls, hashes i punts d'integració. Cal comprovar a navegador la capçalera completa, menú mòbil, footer, CSS WEB, cookies de consulta i dos reenviaments/recàrregues sense nova alta.
 - **No confondre GitHub amb FTP:** la integració a `main` no garanteix que s'hagi actualitzat Comvive. Proves PHP/HTTP/MySQL i comparació dels bytes del hosting pendents.
+
+## 17/11/2026 · Continuació de pagament des del comprovant (ampliació expressa)
+
+SUPERADA PARCIALMENT la prohibició anterior «no permet obrir un checkout». Ara un botó explícit pot provocar una acció POST protegida contra CSRF amb cookie HttpOnly efímera emesa només després de lectura vàlida del RETURN_TOKEN. El servidor revalida la matrícula i emet una invitació PAY diferent del gc2, i fa 303 cap a /pagaments/HASH. El checkout continua aplicant OTP quan correspon, situació del deute, validació fiscal, imports i Redsys; no s'emet CHARGE, F1 ni DS_ORDER en aquesta confirmació.
+
+La vista mostra el títol de informacio.TITOL quan és únic i vigent, o identifica honestament el codi del curs; afegeix dates d'edició verificades quan estan disponibles i correu de contacte parcialment ocult.
+
+Vegeu DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01 i el runbook PAY-DEV-UC118-CONFIRMACIO-CONTINUAR-PAGAMENT-2026-11-17.md.

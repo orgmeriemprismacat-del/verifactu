@@ -34,6 +34,13 @@ try {
             throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
         }
     }
+    // GET uses exactly the same case as the POST-created academic session.
+    require_once PrismaWebLayout::path('inc/Uc118GroupFormTransport.php');
+    try {
+        $canonicalCourse = Uc118GroupFormTransport::canonicalCourseCode($_GET['codi']);
+    } catch (InvalidArgumentException) {
+        throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
+    }
     $summaryStage = 'GROUP_SESSION';
     $descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', array('allowed_classes' => true));
     if (!($descompteGrup instanceof DescompteGrup)) {
@@ -52,7 +59,7 @@ try {
 
     $summaryStage = 'UC118_PRICE_AND_CONTACT';
     $mostrar = $descompteGrup->mostraResumDades(
-        $_GET['codi'], $_GET['numAlumnes'], $_GET['tipusInsc'], $_GET['dates'],
+        $canonicalCourse, $_GET['numAlumnes'], $_GET['tipusInsc'], $_GET['dates'],
         $_GET['any'], $_GET['edicio'], $_GET['conegut']
     );
     $summaryStage = 'COMMERCIAL_CONTEXT';
