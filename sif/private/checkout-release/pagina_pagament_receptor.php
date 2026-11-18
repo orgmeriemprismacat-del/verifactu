@@ -51,7 +51,7 @@ try {
         try { $checkoutWebBase = PrismaPayUrls::webBase(); } catch (Throwable) { $checkoutWebBase = ''; }
     }
     header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; "
-        . "form-action " . $gateway . "; style-src 'self' 'unsafe-inline' " . $checkoutWebBase . "; "
+        . "form-action " . $gateway . " " . $checkoutWebBase . "; style-src 'self' 'unsafe-inline' " . $checkoutWebBase . "; "
         . "img-src 'self' " . $checkoutWebBase . " data:; font-src 'self' " . $checkoutWebBase
         . " https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
         . "frame-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
