@@ -4343,3 +4343,7 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-11-18 · DEC-ENV-CODI-UNIC-MAIN-MULTIENTORN-2026-11-18-01 — Main únic per DEV, PRE i PROD
 
 **ACORDADA EXPRESSAMENT:** un mateix codi a `main` ha de reconèixer `SIF_ENV=development`, `preproduction` i `production` sense duplicar variants PHP. Les branques `preprod` i `prod` són canals de promoció del codi; els servidors defineixen l'entorn i les BD per configuració privada, mai per un valor fix a la branca. Es preserven gates de funcionalitats, SMTP, Redsys, AEAT i secrets propis. [Decisió](DEC-ENV-CODI-UNIC-MAIN-MULTIENTORN-2026-11-18-01.md). Implementació en integració; hosting/E2E pendents.
+
+## 2026-11-18 · DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02 — Presentació de GRUP igual a PACK
+
+**ACORDADA EXPRESSAMENT:** la responsable descarta la fitxa acadèmica de la pantalla grupal i demana reutilitzar la confirmació de PACK, amb títol i textos de confirmació, targeta i transferència, CSS pagamentGrup.min.css i botó «Vull pagar ara», sense dades del curs ni nova pàgina visual diferenciada. Es conserva la verificació gc2, el POST separat d'accés PAY i el control OTP. **SUPERADA PARCIALMENT** la presentació amb dades acadèmiques de DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01. [Decisió](DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02.md). Implementat en PR; verificació real i FTP pendents.

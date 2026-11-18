@@ -633,7 +633,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
             <summary>Document fiscal: informació addicional quan correspongui</summary>
             <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
           </details>
-          <details id="recipient-payment-options" class="billing-payment-options">
+          <details id="recipient-payment-options" class="billing-payment-options"<?= $sourceType === 'GRUP' ? ' hidden' : '' ?>>
             <summary>Necessites fraccionar o separar el pagament?</summary>
             <p>Només si vols pagar una part o necessites facturar inscripcions a destinataris diferents, tria quines inclou aquest rebut i revisa l'import. Cada rebut continuarà tenint un únic destinatari fiscal.</p>
             <div class="billing-choices" role="group" aria-label="Inscripcions per a aquest rebut">

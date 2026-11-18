@@ -29,3 +29,8 @@ Estat: implementat en branca, no provat nativament ni desplegat. NO-GO fins a pr
 - Repetir amb la ruta directa del curs i comprovar que no canvia la semàntica de la sessió ni els participants. Provar també un codi sintètic que contingui guió (`CURS-A`) sense truncament del sufix.
 - El comprovant anterior amb `CURS=tel` ha de mostrar codi `TEL` (i títol si hi ha un únic `informacio.TITOL`), però **no** fer cap UPDATE de matrícules, journal, factura ni cua AEAT.
 - Comprovar `php -n web/tests/uc118-group-form-transport-no-db.php` i `node web/tests/uc118_group_course_code_case_contract.cjs` juntament amb les proves originals. Cap execució HTTP/FTP queda acreditada per aquest document.
+
+## 18/11/2026 · QA visual que substitueix el primer pas anterior
+
+**SUPERATS** el pas de revisar les sis files acadèmiques i l'exigència de mostrar el codi al rebut. Amb un gc2.HASH existent, comprovar la confirmació amb la mateixa presentació que PACK: títol, text, instruccions de pagament, botó «Vull pagar ara», transferència, contacte i header/footer reals. No han d'aparèixer les dades de curs, any, edició, participants, dates ni correu.
+Els passos d'accés de pagament, 303, OTP, no duplicació de matrícula, tokens V1/gc2 i codis canònics segueixen igual. Executar els tests de contracte actualitzats i publicar conjuntament les dues vistes WEB/PAY i el release-manifest.json. Cap nova DDL ni config.

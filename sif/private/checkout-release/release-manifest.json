@@ -171,7 +171,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioGrup.js",
-      "sha256": "c593829c264b30e6b7c092263b5975f3b1ae520bc490ff7a09b717d6ed50b8dd"
+      "sha256": "ee9ac56063fe3add8c1691298d0ea75c1d967406edbe9e2d1d41bedc68b311cc"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioTastetAutomatic.min.js",
@@ -307,7 +307,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "97219e40fca2e1a0d30e78c2d5b385c743466927f45b53fc643e8b70a4c866e9"
+      "sha256": "9d90028ab7c1d62bb9cdf241f123c677f5724d7c57cabbc92fc43747cd748ac4"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
@@ -3499,7 +3499,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "9ae6977a65b2989e54f539071aa716755d34cfddd67fdf8a5bd2042b92110302"
+      "sha256": "3a790235f3e35eecb4e22058d9229c8c475e06f0be9fbf09822e1df3bbe7e007"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",

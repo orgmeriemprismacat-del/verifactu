@@ -31,7 +31,7 @@ check(deployment.webFiles.includes('pagina_continuar_pagament_grup.php')
     && routes.includes("'continuarPagamentGrup' => 'pagina_continuar_pagament_grup.php'"),
     'new POST entrypoint is packaged and routed');
 check(page.includes('action="/continuarPagamentGrup?view=') && page.includes('method="post"')
-    && page.includes('Continua amb el pagament') && !page.includes('name="idPag"'),
+    && page.includes('Vull pagar ara') && !page.includes('name="idPag"'),
     'button cannot submit arbitrary IDPAG');
 check(ajax.includes("GroupEnrollmentConfirmation::read(")
     && ajax.includes("'path' => $postPath")
@@ -53,6 +53,7 @@ check(server.includes("($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'")
     && !/\b(?:registerPayment|issueInvoice|createIntent|INSERT INTO|UPDATE |DELETE FROM)\b/i.test(server),
     'origin-guarded redirect with distinct PAY token and no fiscal writes');
 check(browser.includes('details.hidden = false')
-    && browser.includes('textContent = academic.course')
-    && !browser.includes('innerHTML'), 'academic receipt uses safe text and hides form on error');
+    && browser.includes("status.textContent = 'La teva sol·licitud ha estat enviada correctament.'")
+    && !browser.includes('textContent = academic.course')
+    && !browser.includes('innerHTML'), 'verified receipt shows payment without private academic details');
 console.log('UC118 group checkout continuation contract PASS ' + checks + '/' + checks);
