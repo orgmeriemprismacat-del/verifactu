@@ -19,7 +19,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // PAY's browser policy allows trusted same-environment WEB assets. Keep this
 // form-only page narrower: no inline JS, no remote scripts, no third-party
-// connections, and POST destinations exclusively on the PAY origin.
+// connections, and POST destinations limited to PAY checkout and paired WEB mailing.
 // PAY-TEST has no paired WEB-TEST host. Do not depend on WEB-DEV or WEB-PROD
 // assets in that environment; the self-contained fallback remains usable.
 $billingWebAssetsBase = (string) getenv('SIF_ENV') === 'test' ? '' : PrismaPayUrls::webBase();
