@@ -44,7 +44,7 @@ aplicar les adreces QA de DEV.
 ## Per què 0 denegacions no permet eliminar el filtre Redsys
 
 RedsysCallbackService només crea una feina redsys_callback_queue per a
-respostes VALiDATED (autoritzades); les respostes ERROR no són feines de
+respostes VALIDATED (autoritzades); les respostes ERROR no són feines de
 liquidació. La condició NOT EXISTS en el planificador de denegacions impedeix
 notificar automàticament un intent amb una feina de cobrament preexistent.
 Aquesta barrera és deliberada i es conserva. Si una ordre té una feina a la
