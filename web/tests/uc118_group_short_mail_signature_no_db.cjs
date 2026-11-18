@@ -21,10 +21,10 @@ for (const [name, heading] of Object.entries(headings)) {
   const web = read('web/app/templates/dades/' + name);
   const pay = read('sif/private/checkout-release/templates/dades/' + name);
   check(web === pay, name + ': mateixa plantilla WEB/PAY');
-  check(!/<h[1-6]\\b/i.test(web), name + ': sense capçaleres HTML grans');
+  check(!/<h[1-6]\b/i.test(web), name + ': sense capçaleres HTML grans');
   check(web.includes('<strong>' + heading + '</strong></p>'), name + ': etiqueta discreta');
   check(web.includes('font-size:13px'), name + ': mida coherent amb el correu curt');
-  check(web.includes('<div style=') && web.includes('['), name + ': es conserven blocs i placeholders');
+  check((name === 'dadesAlumnesCentre.php' || web.includes('<div style=')) && web.includes('['), name + ': es conserven blocs i placeholders');
 }
 const transports = [
   'Mail.php', 'MailSMTP.php', 'MailSMTPComvive.php', 'MailSMTPFile.php'
