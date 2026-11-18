@@ -81,6 +81,10 @@ final class CourseLegacyNoticeComposer
         }
         $amount=(string)$info['amount'];
         $role=(string)$recipient['type'];
+        $number=(string)$info['invoice'];
+        if ($number==='' || strlen($number)>80 || strpbrk($number,"\r\n\0")!==false) {
+            throw SifException::conflict('Fiscal receipt number invalid');
+        }
         // Gestió and Suport originally received the SAME complete TPV ticket.
         // Preserve that format for their distinct, idempotent recipients; the
         // role suffix makes the two DEV-redirected copies distinguishable.
@@ -113,10 +117,6 @@ final class CourseLegacyNoticeComposer
             ];
         }
         $subject = 'Pagament TPV · ' . $role . ' · PrisMa · ' . $order;
-        $number=(string)$info['invoice'];
-        if ($number==='' || strlen($number)>80 || strpbrk($number,"\r\n\0")!==false) {
-            throw SifException::conflict('Fiscal receipt number invalid');
-        }
         $summary=$info['payment_status']==='PAID' ? 'Pagament complet'
             : 'Pagament parcial';
         $text="Avís intern: {$role}.\nPagament TPV confirmat a PrisMa.\nComanda: {$order}\n"
