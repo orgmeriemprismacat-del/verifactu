@@ -3170,22 +3170,22 @@ class DescompteGrup {
 		$formNomCognoms = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<label for='nom' class='position-absolute mb-0'>
+					<label class='position-absolute mb-0'>
 						<span class='camp'>Nom</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
 					<input type='text' class='form-control' id='nom' name='nom' value=\"".$nom."\">
-					<span id='nom_cognom_erroni' class='uc118-inline-error' role='status' aria-live='polite'></span>
+					<span id='nom_cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<label for='cog'>
+					<label>
 						<span class='camp'>Cognoms</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
       			<input type='text' class='form-control' id='cog' name='cog' value=\"".$cognoms."\">
-					<span id='cognom_erroni' class='uc118-inline-error' role='status' aria-live='polite'></span>
+					<span id='cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 		</div>";
@@ -3229,29 +3229,29 @@ class DescompteGrup {
                     <label for='telf'>Telèfon de contacte <span class='req font-weight-bold'>*</span></label>
                     <input type='tel' class='form-control' id='telf' name='telf'
                         pattern='[6-9]{1}[0-9]{8}' maxlength='9' value=\"".$telefon."\">
-                    <span id='telf_erroni' class='uc118-inline-error' role='status' aria-live='polite'></span>
+                    <span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
                 </div>
             </div>
         </div>";
 		$formCorreus = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<label for='email' class='position-absolute mb-0'>
+					<label class='position-absolute mb-0'>
 						<span class='camp'>Correu electrònic</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
 					<input type='email' class='form-control' id='email' name='email'  value=\"".$email."\">
-					<span id='correu_erroni' class='uc118-inline-error' role='status' aria-live='polite'></span>
+					<span id='correu_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<label for='email_conf' class='position-absolute mb-0'>
+					<label class='position-absolute mb-0'>
 						<span class='camp'>Confirmaci&oacute del correu electrònic</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
 					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"".$email."\">
-					<span id='correu_conf_erroni' class='uc118-inline-error' role='status' aria-live='polite'></span>
+					<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 		</div>".$this->__modalCorreuValid();
@@ -3259,12 +3259,12 @@ class DescompteGrup {
 		$formAdreca = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<label for='adreca' class='position-absolute mb-0'>
+					<label class='position-absolute mb-0'>
 						<span class='camp'>Adreça (carrer, número,...)</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
 					<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150'  value=\"".$adreca."\">
-					<span id='adreca_erroni' class='uc118-inline-error' role='status' aria-live='polite'></span>
+					<span id='adreca_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 		</div>";
@@ -3272,29 +3272,29 @@ class DescompteGrup {
 		$formCpPoble = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 				<div class='cnt-cp form-group field-wrap position-relative' id='cp_box'>
-					<label for='cp' class='position-absolute mb-0'>
+					<label class='position-absolute mb-0'>
 						<span class='camp'>Codi postal</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
 					<input type='text' class='form-control' id='cp' name='cp' maxlength='5'  value=\"".$cp."\">
-					<span id='cp_erroni' class='uc118-inline-error' role='status' aria-live='polite'></span>
+					<span id='cp_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 			<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>
 				<div class='cnt-poble form-group field-wrap' id='poble_box'>
-					<label for='poble' class='position-absolute mb-0'>
+					<label class='position-absolute mb-0'>
 						<span class='camp'>Poblaci&oacute</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
 					<input type='text' class='form-control' id='poble' name='poble' maxlength='50' value=\"".$poblacio."\">
-					<span id='poble_erroni' class='uc118-inline-error' role='status' aria-live='polite'></span>
+					<span id='poble_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 					<ul id='llistat_poblacions' style='display: none'
 					class='select-list position-absolute' role='listbox'></ul>
 				</div>
 			</div>
 		</div>";
 
-		$dadesPersonals = "<div class='uc118-group-student-personal'><h3>Dades personals</h3>".$formNomCognoms.$formSelectDniTel.$formCorreus.$formAdreca.$formCpPoble."</div>";
+		$dadesPersonals = "<h3>Dades personals</h3>".$formNomCognoms.$formSelectDniTel.$formCorreus.$formAdreca.$formCpPoble;
 
 		$dadesCurriculars = "
 		<div class='form-dades'>
@@ -3316,7 +3316,7 @@ class DescompteGrup {
 						         <li class='border-bottom m-0' id='perfil-altres'><a href='#'>Altres</a></li>
 					         </ul><i class='fa triangle-inferior fa-angle-down position-absolute'></i>
 				         </div>
-							<span id='perfil_erroni' class='uc118-inline-error' role='status' aria-live='polite'></span>
+							<span id='perfil_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 						</div>
 					</div>
 					<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
@@ -3343,7 +3343,7 @@ class DescompteGrup {
 						         <li class='border-bottom m-0' id='titulacio-estudiant' class='estudiant'><a href='#'>Encara no tinc cap titulaci&oacute, s&oacutec estudiant de</a></li>
 					         </ul><i class='fa triangle-inferior fa-angle-down position-absolute'></i>
          				</div>
-							<span id='titulacio_erroni' class='uc118-inline-error' role='status' aria-live='polite' ></span>
+							<span id='titulacio_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white' ></span>
 						</div>
 					</div>
 				</div>

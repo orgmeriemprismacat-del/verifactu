@@ -1,8 +1,12 @@
 # DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01
 
+## Correcció posterior: SUPERADA
+
+La responsable ha aclarit que **només volia ajustar l'espai**, sense canviar el disseny del formulari ni la presentació dels errors. La modificació introduïda amb la PR #1947 no s'ajustava a la petició i ha provocat una regressió visual. Es reverteix el PHP original i les regles CSS noves en la decisió [DEC-WEB-GRUP-MODAL-ESPAI-DOCUMENT-2026-11-18-02](DEC-WEB-GRUP-MODAL-ESPAI-DOCUMENT-2026-11-18-02.md). Tot el contingut següent es manté com a **històric superat, no aplicable**.
+
 - **Data:** 18/11/2026.
 - **Origen i aprovació:** petició expressa de la responsable de corregir el formulari «Dades personals» de descompte per a grups, sobre una captura on l'avís «Camp obligatori» tapa els camps.
-- **Estat de decisió:** ACORDADA (reparació visual).
+- **Estat de decisió:** SUPERADA per DEC-WEB-GRUP-MODAL-ESPAI-DOCUMENT-2026-11-18-02 (la interpretació i la solució introduïdes no corresponien a la petició).
 - **Abast:** exclusivament el modal «Afegir alumne» de la inscripció GRUP al WEB.
 
 ## Incidència

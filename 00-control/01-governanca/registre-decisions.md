@@ -10,9 +10,15 @@
 
 ---
 
-## 2026-11-18 · DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01 — Formulari GRUP amb errors sota el camp
+## 2026-11-18 · DEC-WEB-GRUP-MODAL-ESPAI-DOCUMENT-2026-11-18-02 — Restaurar el formulari i corregir només l'espai
 
-**ACORDADA a petició de la responsable:** al modal «Afegir alumne» del descompte per a grups, deixar d'utilitzar la bafarada «Camp obligatori» superposada i mostrar errors accessibles sota cada camp, amb etiquetes personals uniformes a sobre. Preservar les validacions i els fluxos de matrícula/pagament. **Implementat en branca; QA visual/HTTP i desplegament pendents.** [Decisió i QA](DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01.md).
+**ACORDADA per aclariment exprés de la responsable:** recuperar el disseny previ a #1947 de tots els camps i dels errors del modal GRUP. L'únic canvi nou és reduir l'alçada buida de les etiquetes de document en pantalles amples (`2.5rem → 1.25rem`), amb l'espai per a text de dues línies conservat en resolucions estretes. **Codi candidat en branca; QA visual/HTTP i FTP pendents.** [Decisió](DEC-WEB-GRUP-MODAL-ESPAI-DOCUMENT-2026-11-18-02.md).
+
+---
+
+## 2026-11-18 · DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01 — Proposta errònia de redisseny GRUP (SUPERADA)
+
+**SUPERADA PER DEC-WEB-GRUP-MODAL-ESPAI-DOCUMENT-2026-11-18-02:** la PR #1947 va modificar etiquetes i errors sense que la responsable ho hagués demanat, i va generar una regressió visual. S'ha ordenat recuperar la versió anterior; es conserva només l'històric de la interpretació errònia. [Històric](DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01.md).
 
 ---
 
