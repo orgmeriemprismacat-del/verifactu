@@ -12,7 +12,7 @@ require_once PrismaWebLayout::path('inc/FiscalRecipientIdentification.php');
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
-header('Referrer-Policy: no-referrer'); header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin'); header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // Reuse the independent PrisMa shell from the course billing step. All
 // header/footer requests stay on PAY and carry no fiscal data or credentials.
