@@ -1,6 +1,6 @@
 <?php
 
-$mostrar = "<div id='butlleti-electronic' class='container text-centrat d-flex flex-column
+$mostrar = "<div class='container text-centrat d-flex flex-column
 align-items-center justify-content-center'>
 	<h2>Butlletí electrònic</h2>
 	<p>Estigues al dia dels nostres cursos i serveis!</p>
