@@ -83,7 +83,7 @@
     },
     {
       "path": "ajax/mostrar_footer_2.php",
-      "sha256": "dd451560c14c7f2625831ae3cf450f81e3cce784fb2f28fd648b23070af69c59"
+      "sha256": "f7f29c2679424660f3a980b0aef5935280e972938ce33f98290ec3394e05c84d"
     },
     {
       "path": "ajax/mostrar_header_2.php",
@@ -307,7 +307,7 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "a6cf24d5e2660a7b15a06415c6c265f063e1518afe4c7359acfb1bb0a881e382"
+      "sha256": "56bd8af33be5290745492f2e02bd8f77a5d393dba83db56ce4555b8e4d3a36c0"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
@@ -323,7 +323,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "29a654a16b07bf57abf8552eb54caf51d46a4bce56a0bc76509fd08e6f36cdd4"
+      "sha256": "dfb808d365691ca0c99c9b2c303f65b5dc39fa99cdefe02b84a96f1039240971"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
@@ -535,11 +535,11 @@
     },
     {
       "path": "pagina_pagament_receptor.php",
-      "sha256": "6325f32e125f0886a3a87b0f0284fa3c5d7b01710ac8581b0ff8b8f25a1178ac"
+      "sha256": "2c324ed4845b629f5cf942251865877dce70e2a73e48653ef449b5830034bf4b"
     },
     {
       "path": "respostaPagamentReceptor.php",
-      "sha256": "bdce1098147618d7b8bd02e1f19f57aa31d321eacabd0fe57da02c504d95972f"
+      "sha256": "b476ba1171ac25c997e333ff82c7ef5b16929bfe67fc561b989bfc8654cc065b"
     },
     {
       "path": "ajax/afegirAlumne_desompteGrup.php",
@@ -1271,7 +1271,7 @@
     },
     {
       "path": "css1619773569/footer.min.css",
-      "sha256": "5d591f731719cd0a8c6e50358d79b55e1371778f294dd36778ac85c5d0fc8b46"
+      "sha256": "f28b5ad13afa93999cd90b510a2c1d06ba5879a046640d3c63f64668f5238c0a"
     },
     {
       "path": "css1619773569/contacte.min.css",
@@ -3499,7 +3499,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "839523ac6de06c4aebf4e29077fa74451e0c056ea8af97fa1f16ac8dce544c21"
+      "sha256": "0664f8744e2acea0092ba9a8abd3c821010afb19d5fe40de2c510c46b923562a"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
