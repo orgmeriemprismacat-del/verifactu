@@ -52,6 +52,8 @@ $details = [
     ['WEB payer enrollment unavailable', 'WEB_ENROLLMENT_LOOKUP_FAILED'],
     ['Notification changed after claim', 'POSTCLAIM_CONTENT_MISMATCH'],
     ['PAY gp2 access codec missing', 'PAY_PRIVATE_ACCESS_CODEC_MISSING'],
+    ['PAY grouped token policy missing', 'PAY_PRIVATE_ACCESS_CODEC_MISSING'],
+    ['PAY legacy grouped token encoder missing', 'PAY_PRIVATE_ACCESS_CODEC_MISSING'],
     ['Call to undefined method SomeClass::foo()', 'PHP_RELEASE_MISMATCH'],
     ['Unexpected error at /private/secrets/example', 'PRE_SEND_CONFLICT_REVIEW'],
 ];
