@@ -1,5 +1,7 @@
 # Entorns SIF · DEV / TEST / PRE / PROD
 
+> **PRE · ampliació aprovada 17/11/2026:** [paritat funcional DEV amb BDs PRE i correus als destinataris originals](../../documentacio/07-operacio-i-desplegaments/PRE-PARITAT-DEV-CORREU-DESTINATARIS-2026-11-17.md). `SIF_ENV=preproduction`, `sif_pre`/`web_pre`/`intra_pre`, Redsys i AEAT de proves. **SUPERADES PARCIALMENT PER [DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01](../../00-control/01-governanca/DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md)** les exclusions PRE dels fluxos funcionals ampliats; PROD continua amb els seus gates. Les notes anteriors següents es conserven com a antecedent. Preparació en branca, hosting pendent de verificació.
+
 > **UC-1764 · política d'entorns (14/11/2026):** mòdul de codi temporal de pagament **només CURS/DEV** a la candidata. Requereix `SIF_PAYMENT_ACCESS_OTP_ENABLED=1` **i** `SIF_ENV=development` més secrets, SMTP a bústia QA, taules SIF i checkout canònic amb mirrors alineats. **No habilitar en TEST, PRE ni PROD** sense canvis aprovats de disseny, proves i release; la branca actual els bloqueja. **No hi ha taules noves WEB ni INTRANET.** [Runbook](../../documentacio/07-operacio-i-desplegaments/PAY-ACCESS-OTP-DEV-2026-11-14.md) · [config completa](README.md) · [API](../../documentacio/03-contractes-i-integracions/PAY-ACCESS-OTP-CONTRACTE-2026-11-14.md).
 
 

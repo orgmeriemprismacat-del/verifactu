@@ -41,7 +41,7 @@ final class WithdrawnDebtPaymentLinkService
             $publicBase = trim((string) getenv('SIF_WITHDRAWN_DEBT_PAY_PUBLIC_BASE_URL'));
             $expected = strtolower((string) parse_url($publicBase, PHP_URL_HOST));
             if (!str_starts_with($publicBase, 'https://')
-                || !in_array($expected, ['pay-dev.prisma.cat', 'pay-test.prisma.cat'], true)
+                || !in_array($expected, [(getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat'), 'pay-test.prisma.cat'], true)
                 || !in_array((string) parse_url($publicBase, PHP_URL_PATH), ['', '/'], true)
                 || parse_url($publicBase, PHP_URL_QUERY) !== null
                 || parse_url($publicBase, PHP_URL_FRAGMENT) !== null
@@ -471,8 +471,7 @@ final class WithdrawnDebtPaymentLinkService
     private function assertCancellationAllowed(\PDO $db): void
     {
         if (!in_array(strtolower((string) getenv('SIF_ENV')), [
-            'dev', 'development', 'test'
-        ], true)) {
+            'dev', 'development', 'test', 'preproduction'], true)) {
             throw SifException::conflict('Withdrawn-debt cancellation is restricted to DEV/TEST');
         }
         $databaseQuery = $db->query('SELECT DATABASE()');
@@ -480,7 +479,7 @@ final class WithdrawnDebtPaymentLinkService
             throw SifException::unavailable('SIF database identity unavailable');
         }
         $database = (string) $databaseQuery->fetchColumn();
-        if ($database !== 'sif_dev'
+        if ($database !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
             && preg_match('/^sif_test(?:_[a-z0-9]+)*$/D', $database) !== 1
         ) {
             throw SifException::conflict('Withdrawn-debt cancellation requires isolated SIF DEV/TEST');
@@ -493,12 +492,12 @@ final class WithdrawnDebtPaymentLinkService
             || getenv('SIF_WITHDRAWAL_DEBT_AUTHORIZATION_ENABLED') !== '1'
             || getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') !== '1'
             || getenv('SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED') !== '1'
-            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test'], true)
+            || !in_array(strtolower((string) getenv('SIF_ENV')), ['dev', 'development', 'test', 'preproduction'], true)
         ) {
             throw SifException::conflict('Withdrawn course payment links are disabled');
         }
         $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if ($database !== 'sif_dev'
+        if ($database !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
             && preg_match('/^sif_test(?:_[a-z0-9]+)*$/D', $database) !== 1
         ) {
             throw SifException::conflict('Withdrawn course payment links require isolated DEV/TEST');

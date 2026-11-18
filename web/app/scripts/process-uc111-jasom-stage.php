@@ -34,7 +34,7 @@ foreach (array_slice($argv, 1) as $argument) {
 
 $env = (string) getenv('SIF_ENV');
 if (!$execute
-    || !in_array($env, ['development', 'test'], true)
+    || !in_array($env, ['development', 'test', 'preproduction'], true)
     || getenv('UC111_STAGE_OUTBOX_DISPATCH_ENABLED') !== '1'
     || getenv('SIF_NOVICE_ENROLLMENT_STAGE_ENABLED') !== '1') {
     fwrite(STDERR, "UC111_STAGE_CLI_DISABLED\n");

@@ -20,7 +20,7 @@ final class RedsysDeniedPaymentRetryLink
         \PDO $sif, \PDO $web, array $bank, array $snapshot,
         string $notificationUuid
     ): string {
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || $sif->inTransaction() || $web->inTransaction()
             || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[a-f0-9]{12}$/Di', $notificationUuid) !== 1) {
             throw SifException::forbidden('Denied retry link requires committed DEV notification');
@@ -35,7 +35,7 @@ final class RedsysDeniedPaymentRetryLink
             throw SifException::conflict('Denied retry link original payer identity inconsistent');
         }
         $db = $web->query('SELECT DATABASE()');
-        if (!$db instanceof \PDOStatement || $db->fetchColumn() !== 'web_dev') {
+        if (!$db instanceof \PDOStatement || $db->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
             throw SifException::forbidden('Denied retry link requires verified web_dev');
         }
         $this->assertPayable($sif, $web, $type, (int) $idpag, $sourceId, $snapshot);
@@ -52,7 +52,7 @@ final class RedsysDeniedPaymentRetryLink
 
         if ($type === 'CURS') {
             // Existing browser accepts the original AES/HMAC IDPAG format.
-            $url = CoursePaymentContinuationLink::url((int) $idpag, $key, 'development');
+            $url = CoursePaymentContinuationLink::url((int) $idpag, $key,(string)getenv('SIF_ENV'));
         } else {
             if (strlen($key) < 32) {
                 throw SifException::conflict('Grouped PAY encryption key too short');
@@ -76,7 +76,7 @@ final class RedsysDeniedPaymentRetryLink
             if (!is_string($token) || preg_match('/^gp2\.[A-Za-z0-9_-]{20,2000}$/D', $token) !== 1) {
                 throw SifException::unavailable('PAY grouped token invalid');
             }
-            $url = 'https://pay-dev.prisma.cat/pagaments/#' . $token;
+            $url = (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat/pagaments/#' : 'https://pay-dev.prisma.cat/pagaments/#') . $token;
         }
         self::$withinWorker[$cacheKey] = $url;
         return $url;

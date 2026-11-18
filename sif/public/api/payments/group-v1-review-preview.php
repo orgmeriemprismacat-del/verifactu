@@ -25,9 +25,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 $host = strtolower(trim((string) ($_SERVER['HTTP_HOST'] ?? '')));
-if (getenv('SIF_ENV') !== 'development'
+if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
     || getenv('SIF_GROUP_V1_REVIEW_PREVIEW_ENABLED') !== '1'
-    || $host !== 'pay-dev.prisma.cat') {
+    || $host !== (getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')) {
     JsonResponse::send(['ok' => false, 'error' => 'Review unavailable'], 503);
     return;
 }

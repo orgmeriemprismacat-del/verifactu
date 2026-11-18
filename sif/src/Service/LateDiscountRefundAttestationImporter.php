@@ -18,9 +18,9 @@ final class LateDiscountRefundAttestationImporter
     public function import(\PDO $db, array $values, string $externalSignature,
         array $settings, string $importActor): array
     {
-        if (PHP_SAPI !== 'cli' || getenv('SIF_ENV') !== 'development'
+        if (PHP_SAPI !== 'cli' || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC090_REFUND_IMPORT_DEV_ENABLED') !== '1'
-            || ($settings['environment'] ?? null) !== 'development'
+            || ($settings['environment'] ?? null) !== (getenv('SIF_ENV') === 'preproduction' ? 'preproduction' : 'development')
             || !is_string($importActor)
             || preg_match('/^[A-Za-z0-9@._:-]{8,120}$/D', $importActor)!==1
             || $db->inTransaction()) {
@@ -28,7 +28,7 @@ final class LateDiscountRefundAttestationImporter
         }
         $database=$db->query('SELECT DATABASE()');
         if (!$database instanceof \PDOStatement
-            || $database->fetchColumn() !== 'sif_dev'
+            || $database->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
             || $db->getAttribute(\PDO::ATTR_ERRMODE)!==\PDO::ERRMODE_EXCEPTION) {
             throw new \LogicException('UC090 independent refund import requires isolated SIF DEV.');
         }
@@ -116,7 +116,7 @@ final class LateDiscountRefundAttestationImporter
                 . "VALUES (?,?,?,?,?,?,'CONFIRMED',?,?,?,?,?,?)");
             if (!$save instanceof \PDOStatement || !$save->execute([
                 $values['evidence_id'],$case,$values['settlement_request_id'],
-                $values['external_reference'],'development',$signed['key_id'],
+                $values['external_reference'],(string)getenv('SIF_ENV'),$signed['key_id'],
                 $signed['canonical_json'],$signed['hash'],$signed['signature'],
                 $values['bank_receipt_sha256'],$values['payer_account_proof_sha256'],
                 $importActor,

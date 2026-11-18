@@ -80,16 +80,16 @@ final class PrivatePaymentNotificationWorker
         // this boundary. A caller cannot bypass it by invoking processOne()
         // directly or passing an approved custom scope in another environment.
         if ($this->legacyCourseScope && $sendReal
-            && (getenv('SIF_ENV') !== 'development'
+            && (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
                 || getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED') !== '1'
                 || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-                || !filter_var(getenv('SIF_DEV_SMTP_TEST_RECIPIENT'), FILTER_VALIDATE_EMAIL)
+                || !CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
                 || !CourseLegacyNoticePolicy::validCutoff((string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: ''))
-                || !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+                || (getenv('SIF_ENV') === 'development' && !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
                     getenv('WEB_DEV_SMTP_MODE'),
                     getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
                     getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
-                ))) {
+                )))) {
             throw new \LogicException('Legacy CURS SMTP requires explicit DEV QA authorization');
         }
     }
@@ -97,18 +97,18 @@ final class PrivatePaymentNotificationWorker
     private function assertDeniedPaymentSmtpEnabled(bool $sendReal): void
     {
         if ($this->deniedPaymentScope && $sendReal
-            && (getenv('SIF_ENV') !== 'development'
+            && (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
                 || getenv('SIF_PAYMENT_DENIED_NOTICE_SMTP_DEV_ENABLED') !== '1'
                 || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-                || !filter_var(getenv('SIF_DEV_SMTP_TEST_RECIPIENT'), FILTER_VALIDATE_EMAIL)
+                || !CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
                 || !CourseLegacyNoticePolicy::validCutoff(
                     (string) (getenv('SIF_COURSE_LEGACY_NOTICES_START_AT') ?: '')
                 )
-                || !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+                || (getenv('SIF_ENV') === 'development' && !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
                     getenv('WEB_DEV_SMTP_MODE'),
                     getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
                     getenv('SIF_DEV_SMTP_TEST_RECIPIENT')
-                ))) {
+                )))) {
             throw new \LogicException('Denied-payment SMTP requires explicitly approved DEV QA');
         }
     }

@@ -90,10 +90,14 @@ try {
     }
 
     putenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED=1');
-    foreach (['preproduction', 'production'] as $environment) {
+    putenv('SIF_ENV=preproduction');
+    if (!$policy->enabled()) {
+        throw new RuntimeException('UC088 PRE flag was not accepted');
+    }
+    foreach (['production'] as $environment) {
         putenv('SIF_ENV=' . $environment);
         if ($policy->enabled()) {
-            throw new RuntimeException('UC088 enabled outside DEV/TEST');
+            throw new RuntimeException('UC088 enabled in production');
         }
     }
     putenv('SIF_ENV=development');

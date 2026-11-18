@@ -47,8 +47,8 @@ final class PublicCatalogReadOnlyPage
         if ($uri !== $path && $uri !== $path . '/') {
             self::fail(404, 'PAGE_NOT_FOUND');
         }
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_CATALOG_READ_ONLY_ENABLED') !== '1') {
             self::fail(503, 'WEB_CATALOG_NOT_READY');
         }
@@ -563,7 +563,7 @@ final class PublicCatalogReadOnlyPage
 
             $imagePath = $image;
             foreach (['https://www.prisma.cat', 'https://prisma.cat',
-                'https://web-dev.prisma.cat'] as $imageOrigin) {
+                (getenv('SIF_ENV') === 'preproduction' ? 'https://web-pre.prisma.cat' : 'https://web-dev.prisma.cat')] as $imageOrigin) {
                 if (str_starts_with($imagePath, $imageOrigin . '/')) {
                     $imagePath = substr($imagePath, strlen($imageOrigin));
                     break;

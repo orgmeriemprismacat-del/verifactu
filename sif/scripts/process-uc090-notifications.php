@@ -24,7 +24,7 @@ require dirname(__DIR__).'/src/autoload.php';
 
 try {
     require dirname(__DIR__).'/config/load-runtime-secrets.php';
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC090_NOTIFICATION_WORKER_DEV_ENABLED') !== '1') {
         throw new \LogicException('UC090 notification worker is not enabled.');
     }
@@ -59,18 +59,18 @@ try {
         $limit=0;
     }
     $config=require dirname(__DIR__).'/config/sif.php';
-    if (($config['env']??null)!=='development') {
+    if (!in_array(($config['env']??null), ['development', 'preproduction'], true)) {
         throw new \LogicException('UC090 notifications allowed in DEV SIF only.');
     }
     $db=ConnectionFactory::make($config);
     if ($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev') {
+        || $db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
         throw new \LogicException('UC090 requires the isolated DEV SIF database.');
     }
     $transport=null;
     if ($real) {
         $transport=new NotificationPhpMailerTransport([
-            'env'=>'development',
+            'env'=>(string)getenv('SIF_ENV'),
             'host'=>(string)(getenv('SIF_SMTP_HOST')?:''),
             'username'=>(string)(getenv('SIF_SMTP_USERNAME')?:''),
             'password'=>(string)(getenv('SIF_SMTP_PASSWORD')?:''),

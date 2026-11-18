@@ -30,9 +30,9 @@ final class LateDiscountFamilyRecordedFiscalSource
     {
         if ($this->db->inTransaction()
             || $caseId!==$this->approvalId
-            || getenv('SIF_ENV')!=='development'
+            || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC090_FAMILY_FISCAL_DEV_ENABLED')!=='1'
-            || $this->environment!=='development') {
+            || $this->environment!== (getenv('SIF_ENV') === 'preproduction' ? 'preproduction' : 'development')) {
             throw new \LogicException('UC090 family fiscal source requires separate enabled DEV command.');
         }
         $invoice=LateDiscountFamilyData::uuid($invoiceUuid);

@@ -39,7 +39,7 @@ final class CoursePaymentPostcommitNoticeRecovery
         // Even direct internal callers cannot write outside specifically
         // enabled DEV. No browser/HTTP action can invoke this service.
         if ($apply && (
-            getenv('SIF_ENV') !== 'development'
+            !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC058_COURSE_RECOVERY_DEV_ENABLED') !== '1'
         )) {
             throw SifException::forbidden('Course notice recovery write is disabled');

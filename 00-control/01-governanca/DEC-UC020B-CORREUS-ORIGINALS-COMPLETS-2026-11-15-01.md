@@ -1,5 +1,7 @@
 # DEC-UC020B-CORREUS-ORIGINALS-COMPLETS-2026-11-15-01 — Recuperar el contingut dels correus de matrícula amb descompte
 
+> **Àmbit PRE (17/11/2026): SUPERADA PARCIALMENT PER** [DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01](DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md) només l’exclusió de PRE i la seva redirecció QA. PRE conserva identitat i BDs pròpies, amb destinataris originals. Es mantenen els permisos, la idempotència, els requisits particulars i els pendents de validació funcional/fiscal o de contingut sensible. No acredita desplegament.
+
 **Data:** 15/11/2026. **Estat funcional:** ACORDADA expressament per la responsable: «sobre els correus que s'envieen d'inscripcions amb descompte s'han modificat respecte els que teniem orginalment. està bé afegir la referència interna perquè la necessitem però tot lo altre s'hauria de recuperar».
 
 **Lliurament (15/11/2026):** DOCUMENTAT i IMPLEMENTAT a `main` mitjançant la PR #1805, fusionada en el commit `cbe9e97ac24a701966b277302874d83d4465c784`. Revisió estructural de 22 placeholders i 29 comprovacions estàtiques conformes. **NO VERIFICAT** amb proves PHP/Node natives, MySQL8, HTTP ni SMTP a WEB-DEV; **NO DESPLEGAT** ni autoritzat a PRE/PROD o SMTP real.

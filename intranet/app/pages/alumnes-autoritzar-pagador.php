@@ -14,7 +14,7 @@ $root = dirname(__DIR__, 2);
 $user = null;
 try {
     if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
-        || getenv('SIF_ENV') !== 'development') {
+        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
         throw new RuntimeException('Gestió de pagadors desactivada', 503);
     }
     require_once $root . '/app/IntranetPaymentLinkAuthorization.php';

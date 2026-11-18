@@ -22,7 +22,12 @@ declare(strict_types=1);
         exit('El servei no està disponible temporalment.');
     };
     $host = is_string($_SERVER['HTTP_HOST'] ?? null) ? strtolower($_SERVER['HTTP_HOST']) : '';
-    if (!in_array($host, ['web-dev.prisma.cat', 'web-dev.prisma.cat:443'], true)
+    $hostEnvironments = [
+        'web-dev.prisma.cat' => 'development', 'web-dev.prisma.cat:443' => 'development',
+        'web-pre.prisma.cat' => 'preproduction', 'web-pre.prisma.cat:443' => 'preproduction',
+    ];
+    $expectedEnvironment = $hostEnvironments[$host] ?? null;
+    if ($expectedEnvironment === null
         || !is_string($_SERVER['REQUEST_METHOD'] ?? null)
         || !is_string($_SERVER['DOCUMENT_ROOT'] ?? null)) {
         $fail('HTTP_CONTEXT_INVALID');
@@ -78,7 +83,8 @@ declare(strict_types=1);
     } finally { fclose($handle); }
     if (!is_string($raw) || strlen($raw) > 131072 || str_contains($raw, "\0")) $fail('INI_INVALID');
     $required = ['SIF_ENV', 'WEB_DB_HOST', 'WEB_DB_PORT', 'WEB_DB_NAME',
-        'WEB_DB_USER', 'WEB_DB_PASSWORD', 'WEB_DEV_PREFLIGHT_TOKEN'];
+        'WEB_DB_USER', 'WEB_DB_PASSWORD'];
+    if ($expectedEnvironment === 'development') $required[] = 'WEB_DEV_PREFLIGHT_TOKEN';
     // Finite catalog from the 895 reviewed WEB release sources (117 keys).
     // No prefix imports and no new runtime dependency on the catalog tool.
     $types = [
@@ -94,6 +100,8 @@ declare(strict_types=1);
         'SIF_AEAT_MODE' => 'aeat_mode',
         'SIF_AEAT_PRODUCTION_ENABLED' => 'production_disabled',
         'SIF_ENV' => 'base',
+        'SIF_PAYMENT_ACCESS_OTP_ENABLED' => 'bool',
+        'SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED' => 'bool',
         'SIF_GIFT_CHECKOUT_URL' => 'gift_url',
         'SIF_GIFT_REDEMPTION_ACTOR_ID' => 'actor',
         'SIF_GIFT_REDEMPTION_ACTOR_ROLES' => 'roles',
@@ -172,6 +180,7 @@ declare(strict_types=1);
         'WEB_DB_PASSWORD' => 'base',
         'WEB_DB_PORT' => 'base',
         'WEB_DB_USER' => 'base',
+        'WEB_CONTACT_FORM_ENABLED' => 'bool',
         'WEB_DEV_PREFLIGHT_TOKEN' => 'base',
         'WEB_DEV_SMTP_MODE' => 'smtp_mode',
         'WEB_DEV_SMTP_TEST_RECIPIENT' => 'email',
@@ -229,7 +238,10 @@ declare(strict_types=1);
         }
         if (!is_string($effective[$key]) || str_contains($effective[$key], "\0")) $fail('CONFIGURATION_INVALID');
     }
-    if ($effective['SIF_ENV'] !== 'development' || $effective['WEB_DB_NAME'] !== 'web_dev') {
+    $expectedDatabase = $expectedEnvironment === 'preproduction' ? 'web_pre' : 'web_dev';
+    $expectedWebHost = $expectedEnvironment === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat';
+    $expectedPayHost = $expectedEnvironment === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat';
+    if ($effective['SIF_ENV'] !== $expectedEnvironment || $effective['WEB_DB_NAME'] !== $expectedDatabase) {
         $fail('ENVIRONMENT_INVALID');
     }
     foreach ($effective as $value) {
@@ -243,7 +255,8 @@ declare(strict_types=1);
         || trim($effective['WEB_DB_USER']) === '' || strlen($effective['WEB_DB_USER']) > 128
         || strpbrk($effective['WEB_DB_USER'], "\r\n") !== false
         || $effective['WEB_DB_PASSWORD'] === '' || strlen($effective['WEB_DB_PASSWORD']) > 4096
-        || preg_match('/^[\x21-\x7e]{32,256}$/D', $effective['WEB_DEV_PREFLIGHT_TOKEN']) !== 1) {
+        || ($expectedEnvironment === 'development'
+            && preg_match('/^[\x21-\x7e]{32,256}$/D', $effective['WEB_DEV_PREFLIGHT_TOKEN']) !== 1)) {
         $fail('CONFIGURATION_INVALID');
     }
     $urlParts = static function (string $value) use ($fail): array {
@@ -275,7 +288,9 @@ declare(strict_types=1);
                     && !in_array(strtolower($value), ['prod', 'production'], true);
                 break;
             case 'dev_alias':
-                $valid = in_array(strtolower($value), ['dev', 'development'], true);
+                $valid = $expectedEnvironment === 'preproduction'
+                    ? strtolower($value) === 'preproduction'
+                    : in_array(strtolower($value), ['dev', 'development'], true);
                 break;
             case 'hmac':
                 $valid = strlen($value) >= 32 && strlen($value) <= 4096 && trim($value) !== '';
@@ -378,12 +393,12 @@ declare(strict_types=1);
                 $valid = $value === 'https://sis-t.redsys.es:25443/sis/realizarPago';
                 break;
             case 'redsys_host': $valid = $value === 'sis-t.redsys.es'; break;
-            case 'pay_host': $valid = $value === 'pay-dev.prisma.cat'; break;
+            case 'pay_host': $valid = $value === $expectedPayHost; break;
             case 'callback_url':
-                $valid = $value === 'https://pay-dev.prisma.cat/api/redsys/callback.php';
+                $valid = $value === 'https://' . $expectedPayHost . '/api/redsys/callback.php';
                 break;
             case 'gift_url':
-                $valid = $value === 'https://pay-dev.prisma.cat/confirmarFacturacioRegal/';
+                $valid = $value === 'https://' . $expectedPayHost . '/confirmarFacturacioRegal/';
                 break;
             case 'pay_origin':
             case 'pay_url':
@@ -391,7 +406,7 @@ declare(strict_types=1);
             case 'web_origin':
             case 'campus_origin':
                 $parts = $urlParts($value);
-                $expected = $type === 'web_origin' ? 'web-dev.prisma.cat' : 'pay-dev.prisma.cat';
+                $expected = $type === 'web_origin' ? $expectedWebHost : $expectedPayHost;
                 $valid = strtolower($parts['host']) === $expected
                     && (!isset($parts['port']) || $parts['port'] === 443);
                 $path = $parts['path'] ?? '';
@@ -410,7 +425,7 @@ declare(strict_types=1);
             case 'origins':
                 $entries = array_values(array_filter(array_map('trim', preg_split('/[;,]/', $value) ?: [])));
                 $valid = $entries !== [];
-                $trusted = ['https://web-dev.prisma.cat', 'https://pay-dev.prisma.cat'];
+                $trusted = ['https://' . $expectedWebHost, 'https://' . $expectedPayHost];
                 if (($effective['PRISMA_CAMPUS_EXPECTED_ORIGIN'] ?? '') !== '') $trusted[] = $effective['PRISMA_CAMPUS_EXPECTED_ORIGIN'];
                 foreach ($entries as $entry) {
                     if (!in_array(rtrim($entry, '/'), $trusted, true)) $valid = false;

@@ -646,14 +646,14 @@ function assertConfirmedCourseReceipt(\PDO $db, array $row, array $payload): voi
 
 function buildMailer(array $config): PHPMailer
 {
-    if (($config['env'] ?? '') === 'development') {
+    if (in_array(($config['env'] ?? ''), ['development', 'preproduction'], true)) {
         // The original CURS payment email does not store SMTP credentials
         // in the runtime INI: WEB_DEV.params has the active, dated profile.
         // Fail closed on missing/overlapping credentials; no fallback to
         // mutable academic email, production WEB or untrusted request data.
         $web = ConnectionFactory::makeLegacy($config);
         $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-            ->resolve($web, 'development');
+            ->resolve($web, (string)getenv('SIF_ENV'));
         unset($web);
         $host = $smtp['host'];
         $port = $smtp['port'];

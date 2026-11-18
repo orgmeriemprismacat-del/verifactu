@@ -21,7 +21,7 @@ try {
     require_once $root.'/src/autoload.php';
     require_once $root.'/src/Service/PostPaymentCronResultRecorder.php';
     $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
-    if (($config['env']??null)!=='development' || getenv('SIF_ENV')!=='development') {
+    if (!in_array(($config['env']??null), ['development', 'preproduction'], true) || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
         throw new \RuntimeException('DEV_ONLY');
     }
     if (getenv('SIF_COURSE_LEGACY_NOTICE_SMTP_DEV_ENABLED')!=='1') {
@@ -30,19 +30,19 @@ try {
     }
     $qa=trim((string)getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED')!=='1'
-        || !filter_var($qa,FILTER_VALIDATE_EMAIL)
-        || strpbrk($qa,"\r\n")!==false) {
+        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+        || (getenv('SIF_ENV') === 'development' && strpbrk($qa,"\r\n")!==false)) {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','QA_RECIPIENT_UNAVAILABLE');
         exit(1);
     }
     // Mirror an already configured WEB runtime policy, without loading its
     // host-locked bootstrap, copying credentials, or changing SIF QA defaults.
     // WEB mock/sink must not accidentally trigger remote SMTP from this job.
-    if (!\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+    if ((getenv('SIF_ENV') === 'development' && !\Prisma\Sif\Service\CourseLegacyNoticePolicy::webRuntimeQaCompatible(
         getenv('WEB_DEV_SMTP_MODE'),
         getenv('WEB_DEV_SMTP_TEST_RECIPIENT'),
         $qa
-    )) {
+    ))) {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','WEB_RUNTIME_SMTP_MODE_CONFLICT');
         exit(1);
     }
@@ -54,12 +54,12 @@ try {
     try {
         $web=\Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
         $smtp=(new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-            ->resolve($web,'development');
+            ->resolve($web,(string)getenv('SIF_ENV'));
     } catch (\Throwable) {
         $recorder::blocked($root,'COURSE_LEGACY_SMTP_QA','SMTP_PROFILE_UNAVAILABLE');
         exit(1);
     }
-    $smtp['env']='development';
+    $smtp['env']=(string)getenv('SIF_ENV');
     $smtp['dev_test_recipient']=$qa;
     $transport=new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
 

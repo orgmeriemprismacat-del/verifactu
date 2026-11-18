@@ -32,7 +32,7 @@ final class LateDiscountFamilyNotificationContactService
         $actual=array_keys($p);sort($actual);sort($keys);
         if($keys!==$actual||!is_string($p['case_id']??null)
             ||preg_match('/^UC090\.FAMILY\.[a-f0-9]{64}$/D',$p['case_id'])!==1
-            ||getenv('SIF_ENV')!=='development'
+            ||!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             ||getenv('SIF_UC090_FAMILY_NOTIFICATION_CONTACT_DEV_ENABLED')!=='1'
             ||$this->db->inTransaction()){
             throw new \LogicException('UC090 family contact source disabled or malformed.');

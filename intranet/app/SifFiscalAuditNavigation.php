@@ -8,7 +8,7 @@ final class SifFiscalAuditNavigation
     public static function render(): bool
     {
         if (getenv('SIF_UC035_READ_ENABLED') !== '1'
-            || !in_array(strtolower(trim((string) getenv('SIF_ENV'))), ['development', 'test', 'dev'], true)
+            || !in_array(strtolower(trim((string) getenv('SIF_ENV'))), ['development', 'test', 'dev', 'preproduction'], true)
             || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
             return false;
         }
