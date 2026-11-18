@@ -97,7 +97,7 @@ try { $webBase = PrismaPayUrls::webBase(); }
 catch (Throwable) { $webBase = PrismaPayUrls::base(); }
 $asset = static fn(string $path): string => htmlspecialchars($webBase . $path, ENT_QUOTES, 'UTF-8');
 $esc = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
-header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' " . $webBase . " 'unsafe-inline'; img-src 'self' " . $webBase . " data:; font-src 'self' " . $webBase . " data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' " . $webBase . " 'unsafe-inline'; img-src 'self' " . $webBase . " data:; font-src 'self' " . $webBase . " data:; form-action 'self' " . $webBase . "; base-uri 'none'; frame-ancestors 'none'");
 ?>
 <!doctype html>
 <html lang="ca">
