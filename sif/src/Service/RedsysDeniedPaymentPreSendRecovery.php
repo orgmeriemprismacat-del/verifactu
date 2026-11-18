@@ -195,7 +195,9 @@ final class RedsysDeniedPaymentPreSendRecovery
         if (str_contains($message, 'Original PAY transfer template lacks')) {
             return 'PAY_PRIVATE_MAIL_TEMPLATE_STALE';
         }
-        if (str_contains($message, 'PAY gp2 access codec missing')) {
+        if (str_contains($message, 'PAY gp2 access codec missing')
+            || str_contains($message, 'PAY grouped token policy missing')
+            || str_contains($message, 'PAY legacy grouped token encoder missing')) {
             return 'PAY_PRIVATE_ACCESS_CODEC_MISSING';
         }
         if (str_contains($message, 'WEB payment key missing or ambiguous')) {
