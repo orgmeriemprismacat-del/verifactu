@@ -25,6 +25,21 @@ $check(Monitor::classify([
 $check(Monitor::classify([
     'status' => 'SUCCEEDED', 'worker_result' => ['ok' => true],
 ], $now) === null, 'success is not an incident');
+// The Redsys preflight recorder intentionally omits `status`.
+$healthyPreflight = [
+    'checked_at_utc' => gmdate('Y-m-d\\TH:i:s\\Z', $now),
+    'ok' => true, 'read_only' => true, 'environment' => 'development',
+    'checks' => ['credentials_present' => true], 'failed' => [], 'errors' => [],
+];
+$check(Monitor::classify($healthyPreflight, $now) === null,
+    'healthy Redsys preflight must not trigger a false alarm');
+$brokenPreflight = $healthyPreflight;
+$brokenPreflight['ok'] = false;
+$brokenPreflight['error'] = 'REDSYS_PREFLIGHT_OUTPUT_INVALID';
+$check((Monitor::classify($brokenPreflight, $now)['code'] ?? null)
+    === 'REDSYS_PREFLIGHT_OUTPUT_INVALID',
+    'failed Redsys preflight must still alert');
+
 $check((Monitor::classify([
     'status' => 'BLOCKED_OR_FAILED',
     'worker_result' => ['ok' => false, 'reason' => 'SMTP_PROFILE_UNAVAILABLE'],
