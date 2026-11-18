@@ -117,12 +117,28 @@ try {
 				<input id='butlletiSpam' name='comprovaSpam' class='comprovaSpam d-none' value=''>
 	       </div>";
 	if ($isPayBrowser) {
-		$signupUrl = htmlspecialchars(PrismaPayUrls::webBase() . '/#butlleti-electronic', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-		$footerNewsletter = "<div class='prisma-footer-newsletter-access mt-2'>"
-			. "<a class='btn boto-blau color-white font-weight-bold500' href='" . $signupUrl . "' "
-			. "target='_blank' rel='noopener noreferrer' aria-label='Obre el formulari de subscripció al butlletí a la web de PrisMa'>"
-			. "Subscriu-te</a></div>";
+		// PAY never writes mailing locally. This native form POSTs the email only
+		// to the WEB endpoint, in a new tab, preserving the payment page/session.
+		$newsletterAction = htmlspecialchars(
+			PrismaPayUrls::webUrl('/ajax/mailingNou.php'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
+		);
+		$footerNewsletter = "<form id='prisma-pay-newsletter-form' class='prisma-pay-newsletter-form' "
+			. "method='post' accept-charset='utf-8' target='_blank' rel='noopener noreferrer' "
+			. "action='" . $newsletterAction . "'>"
+			. "<label class='sr-only' for='pay-newsletter-email'>Adreça electrònica</label>"
+			. "<input id='pay-newsletter-email' name='correu' type='email' class='form-control' "
+			. "placeholder='Adreça electrònica...' title='Adreça electrònica' "
+			. "maxlength='100' autocomplete='email' required>"
+			. "<button type='submit' class='prisma-pay-newsletter-submit' "
+			. "aria-label='Sol·licita la subscripció al butlletí electrònic'>"
+			. "<i class='fa fa-envelope' aria-hidden='true'></i></button>"
+			. "<label class='comprovaSpam d-none' for='pay-newsletter-spam'>No omplis aquest camp</label>"
+			. "<input class='comprovaSpam d-none' id='pay-newsletter-spam' name='comprova' "
+			. "type='text' tabindex='-1' autocomplete='off' value=''>"
+			. "</form>"
+			. "<p class='prisma-pay-newsletter-hint'>T'enviarem un correu per confirmar la subscripció.</p>";
 	}
+
 	$mostrar .= "<div class='d-flex flex-row col-12 col-lg-6 flex-wrap p-0'>
 		<div id='calendari' class='peu-calendari col-12 col-sm-6 p-0'>
 			<div class='index-events'>
