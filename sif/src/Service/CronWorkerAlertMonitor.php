@@ -77,6 +77,24 @@ final class CronWorkerAlertMonitor
             ?? self::safeCode($result['status'] ?? null)
             ?? 'UNKNOWN';
 
+        // The Redsys PREFLIGHT journal uses a distinct read-only schema:
+        // it has ok/failed/errors, but deliberately has no status field.
+        // Never flag a passing preflight as UNKNOWN_STATUS.
+        if (($report['read_only'] ?? null) === true
+            && is_bool($report['ok'] ?? null)
+            && is_array($report['failed'] ?? null)
+            && is_array($report['errors'] ?? null)) {
+            if ($report['ok'] === true
+                && $report['failed'] === [] && $report['errors'] === []) {
+                return null;
+            }
+            return [
+                'code' => self::safeCode($report['error'] ?? null) ?? 'REDSYS_PREFLIGHT_FAILED',
+                'status' => 'FAILED',
+                'detail' => '',
+            ];
+        }
+
         // Disabled, dry-run and inspect-only are not worker failures.
         if (in_array($status, ['DISABLED', 'INSPECT_ONLY', 'DRY_RUN'], true)
             || ($status === 'BLOCKED' && (str_ends_with($reason, '_DISABLED')
