@@ -755,7 +755,7 @@ final class OriginalPaymentMailTemplate
         if ($paidAt !== null) $subject .= ' | ' . self::paymentDateForReader($paidAt);
         $invoiceMessage = $numbers === [] ? ''
             : (($payload['mail_invoice_attached'] ?? null) === true
-                ? 'T’adjuntem les factures corresponents al receptor fiscal confirmat.'
+                ? 'T’adjuntem la factura corresponent al receptor fiscal confirmat'
                 : 'Les factures es consulten pels canals fiscals autoritzats.');
         return self::build(
             $subject, $recipientName, $introHtml, $introText, $details,
