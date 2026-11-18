@@ -12,7 +12,7 @@ require_once PrismaWebLayout::path('inc/RecipientScopedGateway.php');
 require_once PrismaWebLayout::path('inc/apiRedsys.php');
 
 header('Content-Type: text/html; charset=utf-8');
-header('Cache-Control: private, no-store, max-age=0'); header('Referrer-Policy: no-referrer');
+header('Cache-Control: private, no-store, max-age=0'); header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff'); header('X-Robots-Tag: noindex, nofollow, noarchive');
 
 try {
