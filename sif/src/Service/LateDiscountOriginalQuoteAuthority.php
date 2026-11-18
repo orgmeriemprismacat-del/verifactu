@@ -28,7 +28,7 @@ final class LateDiscountOriginalQuoteAuthority
         }
         // The family DDL is additive and may be absent from old installs.
         // Once a case was captured, flag-off must NOT downgrade it to an F1.
-        if (getenv('SIF_ENV')!=='development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1') {
             self::rejectFrozenFamilyDowngrade($db,$request);
             return (new LateDiscountPostpaymentOriginalInvoiceQuoteReader())->inspect($db,$intake);
@@ -38,7 +38,7 @@ final class LateDiscountOriginalQuoteAuthority
             [$request],1);
         if ($rows!==[]) {
             if (($rows[0]['REQUEST_ID']??null)!==$request
-                || getenv('SIF_ENV')!=='development'
+                || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
                 || getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1') {
                 throw new \DomainException('UC090 frozen family source exists but is unavailable for review.');
             }

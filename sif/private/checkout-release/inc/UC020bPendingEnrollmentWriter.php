@@ -50,8 +50,8 @@ final class UC020bPendingEnrollmentWriter
 
     public static function fromEnvironment(PDO $db): self
     {
-        if (getenv('SIF_ENV') !== 'development'
-            || getenv('WEB_DB_NAME') !== 'web_dev'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             || getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') !== '1') {
             throw new RuntimeException('UC020B_PENDING_NOT_ENABLED',503);
         }
@@ -111,7 +111,7 @@ final class UC020bPendingEnrollmentWriter
         // and the pending INSERT. GET_LOCK belongs to this PDO connection.
         $identity=Uc107EnrollmentMutex::normalize(['dni'=>$dni,'curs'=>$course,'any'=>$year,'mes'=>$edition]);
         $schema=$this->one('SELECT DATABASE() AS schema_name',[]);
-        if (($schema['schema_name']??null)!=='web_dev')throw new RuntimeException('UC020B_WRONG_WEB_SCHEMA',503);
+        if (($schema['schema_name']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'))throw new RuntimeException('UC020B_WRONG_WEB_SCHEMA',503);
         if ($student!==null) {
             // Read-only deployment-order guard, before mutex/allocator/INSERT.
             // Historical proof-only replay uses the separate old0/new2 probe.
@@ -127,7 +127,7 @@ final class UC020bPendingEnrollmentWriter
             // are re-read and verified under the unchanged academic mutex.
             $documentColumns=$this->legacyDocumentColumnSuffix();
         }
-        $lock=Uc107EnrollmentMutex::lockName($identity,'web_dev');
+        $lock=Uc107EnrollmentMutex::lockName($identity,(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'));
         $locked=$this->one('SELECT GET_LOCK(?,5) AS acquired',[$lock]);
         if ((int)($locked['acquired']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_BUSY',409);
         $primary=null;

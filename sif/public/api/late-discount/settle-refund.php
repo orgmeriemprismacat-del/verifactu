@@ -28,7 +28,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 try {
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC090_REFUND_SETTLEMENT_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC090 external refund ledger registration disabled.');
     }
@@ -37,12 +37,12 @@ try {
         throw SifException::validation('UC090 external refund payload too large.');
     }
     $config=require dirname(__DIR__,3).'/config/sif.php';
-    if (($config['env']??null)!=='development') {
+    if (!in_array(($config['env']??null), ['development', 'preproduction'], true)) {
         throw SifException::unavailable('UC090 refund requires DEV fiscal environment.');
     }
     $db=ConnectionFactory::make($config);
     if ($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        || $db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev') {
+        || $db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
         throw SifException::unavailable('UC090 external refund requires isolated DEV database.');
     }
     $internal=$config['internal_api']??[];

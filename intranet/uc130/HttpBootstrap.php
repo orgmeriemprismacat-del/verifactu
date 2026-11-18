@@ -98,7 +98,7 @@ final class Uc130HttpBootstrap
     /** Runtime is trusted private deployment code, not a browser-supplied path. */
     public static function runtime(array $identity): array
     {
-        if (getenv('PRISMA_UC130_ENABLED') !== '1' || !in_array(getenv('SIF_ENV'), ['development','test'], true)) {
+        if (getenv('PRISMA_UC130_ENABLED') !== '1' || !in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)) {
             throw new RuntimeException('UC130_NOT_ACTIVATED', 503);
         }
         $configured = getenv('PRISMA_UC130_RUNTIME_FILE');
@@ -120,9 +120,11 @@ final class Uc130HttpBootstrap
             $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $db->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
             $database = $db->query('SELECT DATABASE()')->fetchColumn();
-            $allowed = getenv('SIF_ENV') === 'development'
-                ? ['intranet'=>'intra_dev','web'=>'web_dev','sif'=>'sif_dev']
-                : ['intranet'=>'uc130_test','web'=>'uc130_web_test','sif'=>'uc130_sif_test'];
+            $allowed = match (getenv('SIF_ENV')) {
+                'development' => ['intranet'=>'intra_dev','web'=>'web_dev','sif'=>'sif_dev'],
+                'preproduction' => ['intranet'=>'intra_pre','web'=>'web_pre','sif'=>'sif_pre'],
+                default => ['intranet'=>'uc130_test','web'=>'uc130_web_test','sif'=>'uc130_sif_test'],
+            };
             if ($database !== $allowed[$key]) throw new RuntimeException('UC130_DATABASE_BOUNDARY', 503);
         }
         require_once __DIR__ . '/CommercialRepository.php';
@@ -180,7 +182,11 @@ final class Uc130HttpBootstrap
                 ||!is_string($owner['grant_secret']??null)||strlen($owner['grant_secret'])<32
                 ||!is_string($owner['terminal']??null)||!preg_match('/^[0-9]{1,3}$/D',$owner['terminal'])
                 ||!is_string($owner['pay_base_url']??null)
-                ||$owner['pay_base_url']!==(getenv('SIF_ENV')==='development'?'https://pay-dev.prisma.cat':'https://pay-test.prisma.cat')
+                ||$owner['pay_base_url']!==match(getenv('SIF_ENV')) {
+                    'development'=>'https://pay-dev.prisma.cat',
+                    'preproduction'=>'https://pay-pre.prisma.cat',
+                    default=>'https://pay-test.prisma.cat'
+                }
                 ||!class_exists(\Prisma\Sif\Service\Uc130BillingConsentService::class)
                 ||!class_exists(\Prisma\Sif\Service\Uc130CheckoutLaunch::class)
                 ||!class_exists(\Prisma\Sif\Service\Uc130CourseCheckoutConsumer::class))throw new RuntimeException('UC130_OWNER_UNAVAILABLE',503);

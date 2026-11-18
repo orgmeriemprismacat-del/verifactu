@@ -53,8 +53,8 @@ final class PublicGenericContentPage
         }
 
         // Never enable these unfinished pages on WWW/PRE/PROD even if a flag is mis-set.
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_GENERIC_PAGES_ENABLED') !== '1') {
             self::fail(503, 'WEB_GENERIC_PAGE_NOT_READY');
         }
@@ -396,7 +396,7 @@ final class PublicGenericContentPage
         }
         $host = strtolower($parts['host']);
         if (in_array($host, ['www.prisma.cat', 'prisma.cat',
-            'web-dev.prisma.cat', 'web-pre.prisma.cat'], true)) {
+            (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat'), 'web-pre.prisma.cat'], true)) {
             if (isset($parts['port']) && !in_array($parts['port'], [80, 443], true)) return null;
             $path = $parts['path'] ?? '/';
             if (!str_starts_with($path, '/') || str_starts_with($path, '//')

@@ -27,7 +27,7 @@ final class ManualCourseReceiptDeliveryWorker
             throw SifException::validation('Invalid manual receipt notification UUID');
         }
         $uuidNotification = strtolower($uuidNotification);
-        if ($send && (strtolower(trim((string) getenv('SIF_ENV'))) !== 'development'
+        if ($send && (!in_array(strtolower(trim((string) getenv('SIF_ENV'))), ['development', 'preproduction'], true)
             || getenv('SIF_UC002_MANUAL_RECEIPT_NOTICE_ENABLED') !== '1'
             || getenv('SIF_UC002_MANUAL_RECEIPT_SMTP_ENABLED') !== '1'
             || $this->transport === null)) {

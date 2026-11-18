@@ -25,7 +25,7 @@ final class ConnectionFactory
      */
     public static function makeUsocSecretaryWriter(array $config): \PDO
     {
-        if (($config['env'] ?? null) !== 'development'
+        if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
             || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
             throw new \RuntimeException('UC-019 secretary writer unavailable');
         }

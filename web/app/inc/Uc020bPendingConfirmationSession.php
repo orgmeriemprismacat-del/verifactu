@@ -14,8 +14,8 @@ final class Uc020bPendingConfirmationSession
 
     private static function open(): void
     {
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || ($_SERVER['HTTPS'] ?? '') === 'off') {
             throw new RuntimeException('UC020B_CONFIRMATION_ENV_INVALID', 503);
         }

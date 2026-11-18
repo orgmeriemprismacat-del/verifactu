@@ -20,13 +20,13 @@ $result = [
     ],
 ];
 try {
-    if (getenv('SIF_ENV') !== 'development' || getenv('WEB_DB_NAME') !== 'web_dev') {
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
         throw new RuntimeException('UC020B_SCHEMA_DEV_ONLY');
     }
     require_once PrismaWebLayout::path('inc/WebDatabaseConfig.php');
     require_once PrismaWebLayout::path('inc/UC020bPendingSchemaReadiness.php');
     $config = WebDatabaseConfig::read();
-    if ($config['name'] !== 'web_dev' || str_starts_with($config['host'],'p:')) {
+    if ($config['name'] !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev') || str_starts_with($config['host'],'p:')) {
         throw new RuntimeException('UC020B_SCHEMA_DB_UNSAFE');
     }
     $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',

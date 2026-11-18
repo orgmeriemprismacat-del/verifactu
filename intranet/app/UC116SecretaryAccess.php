@@ -7,7 +7,7 @@ final class UC116SecretaryAccess
     {
         require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
         IntranetRuntimeEnvironment::load();
-        if(getenv('SIF_ENV')!=='development'||getenv('SIF_UC116_SECRETARY_DEV_ENABLED')!=='1'){
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)||getenv('SIF_UC116_SECRETARY_DEV_ENABLED')!=='1'){
             throw new RuntimeException('UC116_SECRETARY_DISABLED',503);
         }
     }

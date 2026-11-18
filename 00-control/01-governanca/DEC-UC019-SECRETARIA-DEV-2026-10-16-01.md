@@ -1,5 +1,7 @@
 # DEC-UC019-SECRETARIA-DEV-2026-10-16-01 · Circuit canònic segur de secretaria
 
+> **Àmbit PRE (17/11/2026): SUPERADA PARCIALMENT PER** [DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01](DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md) només l’exclusió de PRE i la seva redirecció QA. PRE conserva identitat i BDs pròpies, amb destinataris originals. Es mantenen els permisos, la idempotència, els requisits particulars i els pendents de validació funcional/fiscal o de contingut sensible. No acredita desplegament.
+
 > **SUPERADA PARCIALMENT PER [DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01](DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01.md)** la limitació històrica de denegació a VALID_DESC, sense preu/oferta/enllaç. És una regla original ratificada, no una decisió nova pendent. La resta de gates/traça/NO-GO continua vigent.
 
 **Data:** 16/10/2026  

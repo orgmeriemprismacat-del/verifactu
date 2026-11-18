@@ -63,8 +63,8 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		<?php
         // A WEB-DEV una fila head sense ID_OG no pot fer caure el formulari.
         // Fora de WEB-DEV es preserva el render de metadades existent.
-        if (getenv('SIF_ENV') === 'development'
-            && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+        if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            && strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')) {
             require_once PrismaWebLayout::path('inc/PublicTastetSignupMeta.php');
             echo PublicTastetSignupMeta::render((string) ($_SERVER['REQUEST_URI'] ?? ''));
         } else {

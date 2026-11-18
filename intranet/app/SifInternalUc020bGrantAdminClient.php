@@ -5,10 +5,13 @@ declare(strict_types=1);
 final class SifInternalUc020bGrantAdminClient
 {
     private const PATH='/api/discount-evidence/grants.php';
-    private const URL='https://pay-dev.prisma.cat/api/discount-evidence/grants.php';
+    private const URLS = [
+        'development' => 'https://pay-dev.prisma.cat/api/discount-evidence/grants.php',
+        'preproduction' => 'https://pay-pre.prisma.cat/api/discount-evidence/grants.php',
+    ];
     public function __construct(private string $keyId,private string $secret)
     {
-        if(getenv('SIF_ENV')!=='development'
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC020B_GRANT_ADMIN_WEB_DEV_ENABLED')!=='1'
             || preg_match('/^[A-Za-z0-9._-]{1,64}$/D',$keyId)!==1
             || strlen($secret)<32){
@@ -51,7 +54,8 @@ final class SifInternalUc020bGrantAdminClient
     {
         $request=$this->prepare($actor,$roles,$payload);
         if(!function_exists('curl_init'))throw new RuntimeException('UC020b owner transport unavailable.',503);
-        $ch=curl_init(self::URL);
+        $ch=curl_init(self::URLS[(string)getenv('SIF_ENV')]
+            ?? throw new RuntimeException('UC020b owner environment unavailable.',503));
         if($ch===false)throw new RuntimeException('UC020b owner transport unavailable.',503);
         $response='';
         try{

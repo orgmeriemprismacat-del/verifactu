@@ -23,7 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     return;
 }
 try {
-    if (getenv('SIF_ENV') !== 'development' || getenv('SIF_UC090_FISCAL_DEV_ENABLED') !== '1') {
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || getenv('SIF_UC090_FISCAL_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC090 fiscal bridge disabled.');
     }
     $raw = file_get_contents('php://input', false, null, 0, 32769);
@@ -48,7 +48,7 @@ try {
         explode(',', (string)(getenv('SIF_UC090_APPROVAL_ROLES') ?: ''))))));
     if ($roles === []) throw SifException::unavailable('UC090 case role policy missing.');
     $schema = $db->prepare('SELECT DATABASE()');
-    if (!$schema instanceof PDOStatement || !$schema->execute() || $schema->fetchColumn() !== 'sif_dev') {
+    if (!$schema instanceof PDOStatement || !$schema->execute() || $schema->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
         throw SifException::unavailable('UC090 fiscal bridge requires the isolated SIF DEV database.');
     }
     $workflow = LateDiscountFiscalRuntime::make($db, $config, $actor, $roles, $input);

@@ -13,7 +13,7 @@ final class LegacyPaymentRecoveryIntranetGate
     {
         $expected = strtolower(trim((string) getenv('INTRANET_LEGACY_RECOVERY_EXPECTED_HOST')));
         $host = strtolower(trim((string) ($server['HTTP_HOST'] ?? '')));
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('INTRANET_LEGACY_RECOVERY_PREVIEW_ENABLED') !== '1'
             || $expected === ''
             || !preg_match('/^[a-z0-9.-]+$/D', $expected)

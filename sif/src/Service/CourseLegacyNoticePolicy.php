@@ -221,6 +221,22 @@ final class CourseLegacyNoticePolicy
      * Empty WEB mode means there is no shared policy to reconcile; the
      * original strict SIF QA recipient guard remains mandatory.
      */
+    public static function smtpRecipientPolicyReady(): bool
+    {
+        if (getenv('SIF_ENV') === 'preproduction') {
+            // Historical flag name also covers real PRE recipients. It is
+            // private to this PRE runtime and never enables production AEAT.
+            return getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1';
+        }
+        if (getenv('SIF_ENV') !== 'development') return false;
+        $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
+        return filter_var($qa, FILTER_VALIDATE_EMAIL) !== false
+            && strpbrk($qa, "\r\n") === false
+            && self::webRuntimeQaCompatible(
+                getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT'), $qa
+            );
+    }
+
     public static function webRuntimeQaCompatible(
         mixed $webMode, mixed $webRecipient, mixed $sifRecipient
     ): bool {

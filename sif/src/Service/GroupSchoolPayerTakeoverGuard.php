@@ -158,7 +158,7 @@ final class GroupSchoolPayerTakeoverGuard
         } catch (\PDOException $exception) {
             throw SifException::unavailable('School payer database identity unavailable');
         }
-        if (preg_match('/^sif_(?:dev|test)(?:_[a-z0-9_]+)?$/D', $database) !== 1) {
+        if (!SharedReceiptRuntimePolicy::matchesDatabase($database)) {
             if ((string) getenv('SIF_GROUP_SCHOOL_TAKEOVER_COMMIT_ENABLED') === '1') {
                 throw SifException::conflict('School payer takeover cannot run outside isolated DEV/TEST');
             }

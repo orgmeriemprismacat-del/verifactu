@@ -23,7 +23,7 @@ final class UC020bPendingStageRecovery
             throw new RuntimeException('UC020B_RECOVERY_EXTERNAL_TRANSACTION', 409);
         }
         $session = $this->one('SELECT DATABASE() AS schema_name, @@autocommit AS autocommit_enabled');
-        if (($session['schema_name'] ?? null) !== 'web_dev'
+        if (($session['schema_name'] ?? null) !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             || (int) ($session['autocommit_enabled'] ?? -1) !== 1) {
             throw new RuntimeException('UC020B_RECOVERY_WEB_SESSION_UNSAFE', 503);
         }

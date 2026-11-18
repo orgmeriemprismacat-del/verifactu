@@ -90,7 +90,7 @@ final class LateDiscountFamilyFiscalAllocationJournal
         $roles=$actor['roles']??null;
         $who=$actor['actor_id']??null;
         if (!is_array($roles) || !array_is_list($roles) || !is_string($who)
-            || getenv('SIF_ENV')!=='development'
+            || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1') {
             throw new \DomainException('UC090 family fiscal planning is not authorized in this environment.');
         }

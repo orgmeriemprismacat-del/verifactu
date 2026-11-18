@@ -42,14 +42,14 @@ if ($uuid !== '' && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 try {
     $cfg = require dirname(__DIR__) . '/config/sif.php';
     // CLI cron must read private runtime secrets before feature gates.
-    if (($cfg['env'] ?? null) !== 'development' || getenv('SIF_ENV') !== 'development'
+    if (!in_array(($cfg['env'] ?? null), ['development', 'preproduction'], true) || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC019_SECRETARIA_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('USOC delivery is available only in activated DEV');
     }
     $sif = ConnectionFactory::make($cfg);
     $web = ConnectionFactory::makeLegacy($cfg);
-    if ((string) $sif->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev'
-        || (string) $web->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
+    if ((string) $sif->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
+        || (string) $web->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
         throw SifException::unavailable('USOC delivery database boundary does not match DEV');
     }
     // The selected notice is processed with the same claim/ACK journal as before.
@@ -135,14 +135,14 @@ try {
     }
     $qaEmail = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || filter_var($qaEmail, FILTER_VALIDATE_EMAIL) === false
-        || strpbrk($qaEmail, "\r\n") !== false
-        || !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
-            getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT'), $qaEmail)) {
+        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+        || (getenv('SIF_ENV') === 'development' && strpbrk($qaEmail, "\r\n") !== false)
+        || (getenv('SIF_ENV') === 'development' && !CourseLegacyNoticePolicy::webRuntimeQaCompatible(
+            getenv('WEB_DEV_SMTP_MODE'), getenv('WEB_DEV_SMTP_TEST_RECIPIENT'), $qaEmail))) {
         throw SifException::unavailable('UC-019 DEV SMTP recipient is not configured');
     }
-    $smtp = (new DiscountSecretaryLegacySmtpProfile())->resolve($web, 'development');
-    $smtp['env'] = 'development';
+    $smtp = (new DiscountSecretaryLegacySmtpProfile())->resolve($web, (string)getenv('SIF_ENV'));
+    $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qaEmail;
     $transport = new NotificationPhpMailerTransport($smtp);
 

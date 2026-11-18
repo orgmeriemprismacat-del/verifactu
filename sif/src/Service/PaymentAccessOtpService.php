@@ -30,12 +30,18 @@ final class PaymentAccessOtpService
         private PDO $sif,
         private PDO $legacy,
         private array $config
-    ) {}
+    ) {
+        if (getenv('SIF_ENV') === 'preproduction'
+            && ($sif->query('SELECT DATABASE()')->fetchColumn() !== 'sif_pre'
+                || $legacy->query('SELECT DATABASE()')->fetchColumn() !== 'web_pre')) {
+            throw new \RuntimeException('PAYMENT_OTP_PRE_DATABASE_MISMATCH', 503);
+        }
+    }
 
     public static function enabled(): bool
     {
         return getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
-            && getenv('SIF_ENV') === 'development';
+            && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true);
     }
 
     public static function assertEnabled(): void
@@ -198,15 +204,15 @@ final class PaymentAccessOtpService
         $this->diagnosticStage = 'SCHEMA';
         $this->sif->query('SELECT SMTP_DESTINATION_EMAIL FROM payment_access_challenge LIMIT 0');
         $this->diagnosticStage = 'SMTP_PROFILE';
-        $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, 'development');
-        $smtp['env'] = 'development';
+        $environment = (string) getenv('SIF_ENV');
+        $smtp = (new CoursePaymentLegacySmtpProfile())->resolve($this->legacy, $environment);
+        $smtp['env'] = $environment;
         $smtp['dev_test_recipient'] =
             strtolower(trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT')));
-        $actualDestination = $smtp['dev_test_recipient'];
         $this->diagnosticStage = 'QA_RECIPIENT';
-        if (filter_var($actualDestination, FILTER_VALIDATE_EMAIL) === false) {
-            throw new \RuntimeException('PAYMENT_OTP_DEV_QA_ADDRESS_UNAVAILABLE', 503);
-        }
+        $actualDestination = CoursePaymentLegacySmtpProfile::deliveryDestination(
+            $environment, $contact['email']
+        );
         $this->diagnosticStage = 'SMTP_TRANSPORT';
         $transport = new NotificationPhpMailerTransport($smtp);
         $this->diagnosticStage = 'SESSION';

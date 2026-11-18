@@ -36,7 +36,7 @@ final class LateDiscountPayerRuntime
     public static function make(\PDO $db,array $config,string $case,
         LateDiscountPayerIdentity $identity,DiscountEvidencePrivateStorage $storage):LateDiscountPayerChoiceApplication
     {
-        if (($config['env']??null)!=='development') {
+        if (!in_array(($config['env']??null), ['development', 'preproduction'], true)) {
             throw new \LogicException('UC090 payer channel enabled only in DEV.');
         }
         $context=(new LateDiscountPayerContext())->locate($db,$case);

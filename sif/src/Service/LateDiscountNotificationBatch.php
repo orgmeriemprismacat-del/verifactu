@@ -12,7 +12,7 @@ final class LateDiscountNotificationBatch
     public function run(int $limit, bool $sendReal = false): array
     {
         if ($limit < 1 || $limit > 100) throw new \InvalidArgumentException('UC090 notification batch limit 1..100.');
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC090_NOTIFICATION_WORKER_DEV_ENABLED') !== '1') {
             throw new \LogicException('UC090 notification batch is disabled.');
         }

@@ -27,7 +27,7 @@ final class LateDiscountFiscalRuntime
     public static function historical(
         \PDO $db, array $config, array $actor, array $roles, array $input
     ): LateDiscountFiscalWorkflow {
-        if (($config['env'] ?? null) !== 'development'
+        if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
             || !is_string($actor['actor_id'] ?? null)
             || !is_array($actor['roles'] ?? null)
             || $roles === [] || !array_is_list($roles)
@@ -62,7 +62,7 @@ final class LateDiscountFiscalRuntime
         $rectification = $config['rectification'] ?? [];
         $fiscal = $config['fiscal_correction'] ?? [];
         if (($rectification['enabled'] ?? null) !== true || ($fiscal['enabled'] ?? null) !== true
-            || ($config['env'] ?? null) !== 'development') {
+            || !in_array(($config['env'] ?? null), ['development', 'preproduction'], true)) {
             throw new \RuntimeException('UC090 canonical fiscal runtime is not explicitly enabled in DEV.');
         }
         $resolver = new FiscalCorrectionDecisionResolver(new FiscalCorrectionDecisionRepository(),

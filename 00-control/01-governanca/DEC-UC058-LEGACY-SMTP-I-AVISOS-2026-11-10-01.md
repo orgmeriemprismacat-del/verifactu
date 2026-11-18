@@ -1,5 +1,7 @@
 # DEC-UC058-LEGACY-SMTP-I-AVISOS-2026-11-10-01 — Autenticació DB de pagament i pluralitat d'avisos
 
+> **Àmbit PRE (17/11/2026): SUPERADA PARCIALMENT PER** [DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01](DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md) només l’exclusió de PRE i la seva redirecció QA. PRE conserva identitat i BDs pròpies, amb destinataris originals. Es mantenen els permisos, la idempotència, els requisits particulars i els pendents de validació funcional/fiscal o de contingut sensible. No acredita desplegament.
+
 **Data:** 10/11/2026
 **Estat de decisió:** ACORDADA expressament per la responsable, amb la petició de recuperar l'SMTP original de BD i, després d'aclarir que faltaven els avisos interns i de pagament denegat, l'ordre explícita «doncs fes». Manté vigents les polítiques de no enviament directe dins el callback, no reemissió fiscal i redirecció DEV obligatòria a QA. Els correus de depuració que enviaven DNI/identificadors abans del pagament s'exclouen per seguretat.
 **Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT EN BRANCA pel lector SMTP CURS DEV, la producció de múltiples avisos de pagament acceptat/denegat, el compositor i consumidor privat idempotents, el diagnòstic i les proves sintètiques. NO EXECUTADES les suites PHP/MySQL/SMTP; NO VALIDAT WEB_DEV.params real ni hosting, NO DESPLEGAT. Cap cron ni mode ENQUEUE/SMTP activat.

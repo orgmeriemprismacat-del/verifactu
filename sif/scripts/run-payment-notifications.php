@@ -101,7 +101,7 @@ try {
     // DEV delivery is redirected by the transport to the private test inbox.
     // Never turn explicit dry-run or a manual recovery action into SMTP.
     if (!$explicitSendReal && !$explicitDryRun
-        && ($config['env'] ?? null) === 'development'
+        && in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
         && $retryPreSend === null && $reconcileAccepted === null) {
         $sendReal = true;
     }

@@ -18,7 +18,7 @@ final class SignedDeniedCourseIntentRetirement
 {
     public function reconcile(\PDO $db, int $idpag, int $inscriptionId): bool
     {
-        if (getenv('SIF_ENV') !== 'development'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || $db->inTransaction() || $idpag <= 0 || $inscriptionId <= 0) {
             return false; // No new production or arbitrary internal mutation.
         }
@@ -26,7 +26,7 @@ final class SignedDeniedCourseIntentRetirement
         // Never authorize a bank-state mutation against production data
         // merely because an environment variable says development.
         $schema = $db->query('SELECT DATABASE()');
-        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== 'sif_dev') {
+        if (!$schema instanceof \PDOStatement || $schema->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')) {
             throw SifException::forbidden('Signed refusal recovery requires sif_dev');
         }
 

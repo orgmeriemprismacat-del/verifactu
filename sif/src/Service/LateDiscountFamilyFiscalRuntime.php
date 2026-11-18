@@ -26,7 +26,7 @@ final class LateDiscountFamilyFiscalRuntime
     {
         $rectification=$config['rectification']??[];
         $fiscal=$config['fiscal_correction']??[];
-        if (($config['env']??null)!=='development'
+        if (!in_array(($config['env']??null), ['development', 'preproduction'], true)
             || ($rectification['enabled']??null)!==true
             || ($fiscal['enabled']??null)!==true
             || getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1'
@@ -36,10 +36,10 @@ final class LateDiscountFamilyFiscalRuntime
         }
         $resolver=new FiscalCorrectionDecisionResolver(
             new FiscalCorrectionDecisionRepository(),new FiscalCorrectionDecisionGuard(),
-            null,(string)($fiscal['policy_version']??''),'development',true);
+            null,(string)($fiscal['policy_version']??''),(string)getenv('SIF_ENV'),true);
         $source=new LateDiscountFamilyRecordedFiscalSource(
             $db,$actor,$roles,$p['intake_request_id'],$p['approval_id'],
-            $p['classification_event_uuid'],$p['correction'],$resolver,'development');
+            $p['classification_event_uuid'],$p['correction'],$resolver,(string)getenv('SIF_ENV'));
         $invoices=new ManualPaymentInvoiceRepository();
         $fingerprints=new PayloadIdempotencyValidator();
         $issuer=new InvoiceService(
@@ -63,8 +63,7 @@ final class LateDiscountFamilyFiscalRuntime
             $db,$invoices,new ManualRectificationPayloadBuilder(),$manual,
             new FiscalCorrectionDecisionGuard(),$fingerprints,
             new SifAuditEventRepository(new UuidGenerator()),
-            new OperationalEventRepository(new UuidGenerator()),
-            'development',$mapper,null,'invoice-documents-v1',true);
+            new OperationalEventRepository(new UuidGenerator()),(string)getenv('SIF_ENV'),$mapper,null,'invoice-documents-v1',true);
         return new LateDiscountFiscalRectificationHandoff(
             $commands,
             new InternalRectificationScopeResolver((array)($rectification['write_roles']??[])),

@@ -10,11 +10,11 @@ final class SifInternalLateDiscountProofClient
 
     public function __construct(private string $keyId, private string $secret)
     {
-        if (getenv('SIF_ENV') !== 'development' || strlen($secret) < 32
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || strlen($secret) < 32
             || preg_match('/^[A-Za-z0-9._-]{1,64}$/D', $keyId) !== 1) {
             throw new RuntimeException('UC090 signed transport is disabled or unsafe.', 503);
         }
-        $this->url = 'https://pay-dev.prisma.cat' . self::PATH;
+        $this->url = (getenv('SIF_ENV') === 'preproduction' ? 'https://pay-pre.prisma.cat' : 'https://pay-dev.prisma.cat') . self::PATH;
     }
 
     /** @return array{body:string,headers:list<string>} */

@@ -26,7 +26,7 @@ final class LateDiscountFamilyNotificationReconciliationService
     {
         $p=self::parse($input);
         if($this->db->inTransaction()
-            ||getenv('SIF_ENV')!=='development'
+            ||!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             ||getenv('SIF_UC090_FAMILY_NOTIFICATION_RECONCILIATION_DEV_ENABLED')!=='1'){
             throw new \LogicException('UC090 family SMTP recovery unavailable.');
         }

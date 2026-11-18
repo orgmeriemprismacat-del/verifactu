@@ -39,13 +39,13 @@ final class DiscountValidationAvailability
             default => 'RUNTIME_UNAVAILABLE',
         };
         $documentaryReadReason = $documentaryRead ? null : match (true) {
-            $environment !== 'development' => 'ENVIRONMENT_UNAVAILABLE',
+            !in_array($environment, ['development', 'preproduction'], true) => 'ENVIRONMENT_UNAVAILABLE',
             !$lookupEnabled => 'DOCUMENTARY_LOOKUP_DISABLED',
             !$reviewEnabled => 'DOCUMENTARY_REVIEW_DISABLED',
             default => 'RUNTIME_UNAVAILABLE',
         };
         $usocReason = $usocEnabled ? null
-            : ($environment !== 'development' ? 'ENVIRONMENT_UNAVAILABLE' : 'USOC_DISABLED');
+            : (!in_array($environment, ['development', 'preproduction'], true) ? 'ENVIRONMENT_UNAVAILABLE' : 'USOC_DISABLED');
 
         return [
             'can_write' => $canWrite,
