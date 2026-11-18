@@ -979,7 +979,7 @@
     },
     {
       "path": "ajax/mostrar_butlleti_electronic_home.php",
-      "sha256": "cebd10c6765c504f8f0c9fbf65b4644e534ac01a2301e3bbf9ee539a52b0e2b8"
+      "sha256": "3d506fe8068ac255ee51019d5dbcf570ac7cb1f972a959f75dd3ad009950956c"
     },
     {
       "path": "ajax/mostrar_caroussel_fiss.php",
@@ -1787,7 +1787,7 @@
     },
     {
       "path": "index.php",
-      "sha256": "ac37f832644c9ecd06d0525f7f85f81044b6907a5c9a90a7a85f63e8644a1206"
+      "sha256": "6e354e6ac52243e550a94d8db802f77019a2a583965b940ab3099bb0a42c9706"
     },
     {
       "path": "manifest.json",
@@ -1819,7 +1819,7 @@
     },
     {
       "path": "js1619773569/mostrarHome.min.js",
-      "sha256": "7ac1079e58f795784fab8bddaceee4eaf47884d056915b1467b6b2f9a2196a87"
+      "sha256": "27385a4f23f014d42f5eacae03643623977b0395b59caddbd2d5104544ca93ba"
     },
     {
       "path": "js1619773569/mostrarHomePostLoad.min.js",
