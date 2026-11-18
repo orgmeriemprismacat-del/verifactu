@@ -72,3 +72,8 @@ SUPERADA PARCIALMENT la prohibició anterior «no permet obrir un checkout». Ar
 La vista mostra el títol de informacio.TITOL quan és únic i vigent, o identifica honestament el codi del curs; afegeix dates d'edició verificades quan estan disponibles i correu de contacte parcialment ocult.
 
 Vegeu DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01 i el runbook PAY-DEV-UC118-CONFIRMACIO-CONTINUAR-PAGAMENT-2026-11-17.md.
+
+## 18/11/2026 · Rectificació visual: confirmació de GRUP igual a PACK
+
+**SUPERADA PARCIALMENT** la solució que presentava títol, codi, any, edició, participants, dates i correu a la mateixa pantalla. La responsable vol la confirmació existent de PACK: mateix pagamentGrup.min.css, estructura de containers/rows i missatges de targeta/transferència, amb un sol botó «Vull pagar ara». Cap taula acadèmica ni segon botó de retorn. El shell real de capçalera/peu WEB continua compartit.
+El lector segueix verificant el RETURN_TOKEN i les dades al servidor però el navegador només mostra la confirmació; el POST de continuar pagament i OTP són independents i no es reintrodueix el formulari bancari a la vista acadèmica. Fonts WEB/PAY, proves i manifest actualitzats segons DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02.
