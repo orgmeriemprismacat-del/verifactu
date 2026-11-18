@@ -1,3 +1,9 @@
+## 2026-11-18 · DEC-UC020-AP-DOCUMENT-PREVIEW-2026-11-18-01 — Evitar «Alumne PrisMa» residual en canviar document
+
+**CORRECCIÓ DE PARITAT acordada arran de la incidència reportada:** el formulari invalida el càlcul, el tipus 1 i l'import visual anterior en començar a editar DNI/NIE/passaport, canviar-ne el tipus o deixar-lo buit/no vàlid; mostra només el preu base pendent de verificació i bloqueja la confirmació fins a una resposta nova del servidor. El codi original ja acceptava pagament, regal o `GENERAT=1`: no es modifica l'elegibilitat d'AP ni cap flux fiscal. **Implementat en branca; prova sintètica V8 limitada; MySQL/HTTP, verificació de la dada concreta, merge i desplegament pendents.** [Decisió i proves](DEC-UC020-AP-DOCUMENT-PREVIEW-2026-11-18-01.md).
+
+---
+
 ## 2026-11-18 · DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01 — Formulari GRUP amb errors sota el camp
 
 **ACORDADA a petició de la responsable:** al modal «Afegir alumne» del descompte per a grups, deixar d'utilitzar la bafarada «Camp obligatori» superposada i mostrar errors accessibles sota cada camp, amb etiquetes personals uniformes a sobre. Preservar les validacions i els fluxos de matrícula/pagament. **Implementat en branca; QA visual/HTTP i desplegament pendents.** [Decisió i QA](DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01.md).
