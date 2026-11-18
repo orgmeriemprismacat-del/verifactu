@@ -118,3 +118,70 @@
   color:var(--text-dark-gray,#333);pointer-events:auto;cursor:pointer
 }
 .prisma-container .uc118-contact-document-summary{margin:8px 0 16px}
+
+/* UC118 · Modal de participants del grup: etiquetes fora dels camps i
+   errors de validació inline. No altera els altres formularis de PrisMa. */
+#modalAfegirAlumne .uc118-group-student-personal .form-group > label,
+#modalAfegirAlumne .uc118-group-student-personal .form-group > label.active {
+  position:static!important;
+  top:auto!important;
+  left:auto!important;
+  display:block;
+  margin:0 0 6px!important;
+  padding:0!important;
+  -webkit-transform:none!important;
+  transform:none!important;
+  min-height:0;
+  color:var(--color-label-input,#586272);
+  background:transparent;
+  font-size:.87rem;
+  line-height:1.4;
+  pointer-events:auto
+}
+#modalAfegirAlumne .uc118-group-student-personal .form-group > label.active .req {
+  display:inline
+}
+#modalAfegirAlumne .uc118-group-student-personal .form-control {
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:40px
+}
+#modalAfegirAlumne .uc118-group-student-personal #poble_box {
+  height:auto;
+  background:transparent;
+  border:0
+}
+/* El JS legacy manté .erroni per a la lògica, però no la bafarada visual. */
+#modalAfegirAlumne .uc118-inline-error,
+#modalAfegirAlumne .uc118-inline-error.erroni {
+  display:block!important;
+  position:static!important;
+  top:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  left:auto!important;
+  width:100%;
+  height:auto!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  color:#b52c3e!important;
+  background:transparent!important;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  font-size:.84rem;
+  line-height:1.4;
+  text-align:left!important;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  z-index:auto
+}
+#modalAfegirAlumne .uc118-inline-error:not(:empty) {
+  margin-top:6px!important
+}
+#modalAfegirAlumne .uc118-inline-error::after {
+  content:none!important;
+  display:none!important
+}
