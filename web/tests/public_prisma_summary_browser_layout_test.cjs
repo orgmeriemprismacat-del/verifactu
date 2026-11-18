@@ -16,7 +16,7 @@ const root = path.resolve(__dirname, '..');
 const fixture = path.join(__dirname, 'fixtures/public_summary_original_visual.php');
 const html = execFileSync(process.env.PHP_BIN || 'php', [fixture],
   {encoding:'utf8', timeout:15000});
-assert(html.includes('data-summary-build="20261117-original-dom"'));
+assert(html.includes('data-summary-build="20261117-original-sidebar"'));
 assert(html.includes('<p class="modal-descripcio-curta summary-description">'));
 assert(!html.includes('<iframe'), 'video must load only on user interaction');
 const legacyCss = fs.readFileSync(
@@ -57,6 +57,14 @@ async function measure(browser, width, height) {
         descriptionTag:document.querySelector('.modal-descripcio-curta').tagName,
         close:rect('.modal-close'),
         play:rect('.summary-play'),
+        sidebarLinks:Array.from(document.querySelectorAll('.summary-aside > a'))
+          .map(a=>({text:a.textContent.trim(),href:a.getAttribute('href')})),
+        labels:Array.from(document.querySelectorAll('.summary-fact-label'))
+          .map(x=>x.textContent.trim()),
+        profileHref:document.querySelector('.summary-profile-link')?.getAttribute('href'),
+        price:document.querySelector('.summary-facts li:nth-child(3)')?.textContent.trim(),
+        levels:Array.from(document.querySelectorAll('.summary-level-values span'))
+          .map(x=>x.textContent.trim()),
       };
     });
   } finally {
@@ -82,6 +90,19 @@ function near(actual,expected,tolerance,message){
       'original pale-blue PrisMa footer');
     near(desktop.play.x+desktop.play.width/2,
       desktop.media.x+desktop.media.width/2,3,'centered video control');
+
+    assert.deepEqual(desktop.sidebarLinks,[
+      {text:'Inscripció',href:'/inscripcions/curs-exemple'},
+      {text:'Regala aquest curs',href:'/regal/curs-exemple'}
+    ],'original top-right actions point to current same-host WEB routes');
+    assert.deepEqual(desktop.labels,
+      ['Durada','Nivells','Preu','Edicions amb perfil'],
+      'the original four academic/price/profile rows are restored in order');
+    assert.deepEqual(desktop.levels,['Primària (CS)','Secundària'],
+      'original stacked educational levels');
+    assert.equal(desktop.profileHref,
+      '/perfils-professionals/curs-exemple','original +info destination');
+    assert(desktop.price.includes('80–90 €'),'verified fixture tariff range');
 
     // This viewport previously lost the right-hand divider via the legacy
     // media query (<=992px). It remains a two-column desktop layout.

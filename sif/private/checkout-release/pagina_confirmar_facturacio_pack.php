@@ -199,12 +199,12 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <p>Pot ser diferent del destinatari fiscal. Aquestes dades queden vinculades només a aquest rebut.</p>
 <label for="payer-name">Nom i cognoms o raó social del pagador declarat</label>
 <input id="payer-name" type="text" name="payer_name" required maxlength="150" value="<?= packBillingEscape($payer['name']) ?>">
-<label for="payer-document">NIF/CIF o document del pagador declarat</label>
+<label for="payer-document">NIF del pagador declarat</label>
 <input id="payer-document" type="text" name="payer_document" required maxlength="30" value="<?= packBillingEscape($payer['document']) ?>">
 <h2>Destinatari fiscal de la factura</h2>
 <?php
 $labels = [
-    'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF',
+    'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF',
     'address' => 'Adreça fiscal', 'cp' => 'Codi postal',
     'city' => 'Població', 'province' => 'Província (obligatòria si país ES)',
     'country' => 'País (ISO, dues lletres)', 'email' => 'Correu de facturació',

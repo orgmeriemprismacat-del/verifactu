@@ -14,7 +14,8 @@ $check = static function(bool $condition, string $label) use (&$checks): void {
     ++$checks;
 };
 $row = [
-    'ID'=>125316, 'CURS'=>'NEURO', 'NOM_CURS'=>'Neuroeducació i aprenentatge',
+    'ID'=>125316, 'CURS'=>'NEURO', 'MES'=>'12',
+    'NOM_CURS'=>'Neuroeducació i aprenentatge',
     'DATAI'=>'2026-11-11', 'DATAF'=>'2026-12-17',
     'NOM'=>'Fictici','COGNOMS'=>'Prova',
     'CORREU'=>'no-real@example.test','TIPUS_DESC'=>8,
@@ -22,6 +23,12 @@ $row = [
 $student = Uc020bDocumentReadyNotifier::message($row, 'STUDENT');
 $secretaria = Uc020bDocumentReadyNotifier::message($row, 'SECRETARIA');
 $inscripcions = Uc020bDocumentReadyNotifier::message($row, 'INSCRIPCIONS');
+
+$check(Uc020bDocumentReadyNotifier::subject($row, 'INSCRIPCIONS') === 'Inscripció NEURO 12 + O',
+    'short subject preserves + O with no documentary label');
+$check(Uc020bDocumentReadyNotifier::subject($row, 'STUDENT') ===
+    'Inscripció al curs Neuroeducació i aprenentatge',
+    'student subject retains original wording');
 
 $check(str_contains($student, 'Benvolgut/da Fictici,'), 'original personalized greeting');
 $check(str_contains($student, 'Neuroeducació i aprenentatge'), 'canonical course title');
@@ -104,6 +111,44 @@ $complete=$row+[
 $originalStudent=Uc020bDocumentReadyNotifier::message($complete,'STUDENT');
 $originalSecretaria=Uc020bDocumentReadyNotifier::message($complete,'SECRETARIA');
 $originalAdmin=Uc020bDocumentReadyNotifier::message($complete,'INSCRIPCIONS');
+// Course names can be stored as UTF-8 or as once/twice encoded entities.
+$encodedCourse=$complete;
+$encodedCourse['CURS']='ALBUM';
+$encodedCourse['MES']='12';
+$encodedCourse['NOM_CURS']='L&#039;Àlbum Il·lustrat i els Secrets de l&#039;Educació Literària';
+$rawTitle="L'Àlbum Il·lustrat i els Secrets de l'Educació Literària";
+$encodedAdmin=Uc020bDocumentReadyNotifier::message($encodedCourse,'INSCRIPCIONS');
+$encodedStudent=Uc020bDocumentReadyNotifier::message($encodedCourse,'STUDENT');
+$check(Uc020bDocumentReadyNotifier::subject($encodedCourse,'INSCRIPCIONS')
+    === 'Inscripció ALBUM 12 + O', 'ALBUM internal subject is neutral');
+$check(Uc020bDocumentReadyNotifier::subject($encodedCourse,'STUDENT')
+    === 'Inscripció al curs '.$rawTitle, 'legacy entities decoded in subject');
+$check(str_contains($encodedAdmin, 'Curs:</strong> L&#039;Àlbum')
+    && !str_contains($encodedAdmin, '&amp;#039;'),
+    'short email apostrophe is escaped only once');
+$check(str_contains($encodedStudent, 'L&#039;Àlbum')
+    && !str_contains($encodedStudent, '&amp;#039;'),
+    'student email apostrophe is escaped only once');
+$rawCourse=$encodedCourse;
+$rawCourse['NOM_CURS']=$rawTitle;
+$check(Uc020bDocumentReadyNotifier::message($rawCourse,'INSCRIPCIONS')===$encodedAdmin,
+    'raw and entity-encoded titles render identically');
+$doubleEncodedCourse=$encodedCourse;
+$doubleEncodedCourse['NOM_CURS']='L&amp;#039;Àlbum Il·lustrat i els Secrets de l&amp;#039;Educació Literària';
+$check(Uc020bDocumentReadyNotifier::message($doubleEncodedCourse,'INSCRIPCIONS')===$encodedAdmin,
+    'double-encoded titles render identically');
+$oldPending=$row;
+$oldPending['NOM_CURS']='L&#039;Àlbum';
+$check(str_contains(Uc020bDocumentReadyNotifier::message($oldPending,'INSCRIPCIONS'),
+    'Curs:</strong> L&#039;Àlbum.')
+    && !str_contains(Uc020bDocumentReadyNotifier::message($oldPending,'INSCRIPCIONS'),'&amp;#039;'),
+    'historical fallback mail also escapes once');
+$encodedAttack=$complete;
+$encodedAttack['NOM_CURS']='&lt;img src=x onerror=alert(1)&gt;Curs';
+$check(!str_contains(Uc020bDocumentReadyNotifier::message($encodedAttack,'INSCRIPCIONS'),'onerror')
+    && !str_contains(Uc020bDocumentReadyNotifier::subject($encodedAttack,'STUDENT'),'onerror'),
+    'decoded malicious tags cannot enter HTML or header');
+
 $jasomPending=$complete;
 $jasomPending['CURS']='JASOM';
 $jasomAdmin=Uc020bDocumentReadyNotifier::message($jasomPending,'INSCRIPCIONS');

@@ -145,7 +145,7 @@ p.info{padding:14px;background:#f2f4f7}
 <input type="hidden" name="billing_csrf" value="<?= giftBillingEscape($csrf) ?>">
 <input type="hidden" name="confirmar_facturacio_regal" value="1">
 <?php foreach ([
-    'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF fiscal',
+    'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF',
     'address' => 'Adreça fiscal', 'cp' => 'Codi postal',
     'city' => 'Població', 'province' => 'Província (obligatòria si país ES)',
     'country' => 'País (ISO, dues lletres)', 'email' => 'Correu de facturació',

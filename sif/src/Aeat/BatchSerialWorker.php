@@ -220,10 +220,11 @@ final class BatchSerialWorker
             return $this->holdBatch($batch, 'AEAT_BATCH_INVOICE_XML_REVIEW');
         }
 
+        $terminalStep = 'BEGIN_TRANSACTION';
         try {
             // All lines commit atomically, including attempts, fiscal state
             // and rejection incidents; no partial success is invented.
-            $tx->run(function (\PDO $db) use ($queue, $attemptRepo, $batch, $remote, $count, $individualXml): void {
+            $tx->run(function (\PDO $db) use ($queue, $attemptRepo, $batch, $remote, $count, $individualXml, &$terminalStep): void {
                 for ($i = 0; $i < $count; ++$i) {
                     $line = $remote['lines'][$i];
                     $response = $line['response'] ?? null;
@@ -234,6 +235,7 @@ final class BatchSerialWorker
                         throw new \RuntimeException('AEAT batch line/queue identity mismatch.');
                     }
                     $attempt = $batch['attempts'][$i];
+                    $terminalStep = 'EVIDENCE_ANCHOR';
                     $attemptRepo->anchorEvidenceResponse(
                         $db,
                         $attempt['uuid_attempt'],
@@ -241,13 +243,28 @@ final class BatchSerialWorker
                         (string) $response['response_sha256'],
                         (int) $response['evidence_http_status']
                     );
+                    $terminalStep = 'ATTEMPT_COMPLETE';
                     $attemptRepo->complete($db, $attempt['uuid_attempt'], $status, $response);
+                    $terminalStep = 'FISCAL_QUEUE_COMPLETE';
                     $queue->complete($db, $batch['claims'][$i], $status, $response,
                         $individualXml[$i]);
                 }
+                $terminalStep = 'SQL_COMMIT';
             });
-        } catch (\Throwable) {
-            return $this->holdBatch($batch, 'AEAT_BATCH_TERMINAL_COMMIT_REQUIRES_REVIEW');
+        } catch (\Throwable $error) {
+            // Keep the remote result in REVIEW, never silently replay it.
+            // The private JSON records only a bounded diagnostic category,
+            // never the exception message, SQL, personal data or SOAP.
+            $result = $this->holdBatch($batch, 'AEAT_BATCH_TERMINAL_COMMIT_REQUIRES_REVIEW');
+            $result['error_stage'] = $terminalStep;
+            if ($error instanceof \PDOException) {
+                $sqlstate = strtoupper(trim((string) $error->getCode()));
+                $result['database_error'] = preg_match('/^[A-Z0-9]{5}$/D', $sqlstate) === 1
+                    ? 'SQLSTATE_' . $sqlstate : 'SQL_EXCEPTION';
+            } else {
+                $result['database_error'] = 'PERSISTENCE_EXCEPTION';
+            }
+            return $result;
         }
         $accepted = $errors = $rejected = 0;
         foreach ($remote['lines'] as $line) {

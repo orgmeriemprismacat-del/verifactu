@@ -1,3 +1,33 @@
+## 2026-11-17 · DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01 — Contrasenyes de dos comptes a INTRA DEV sense accedir al panell
+
+**ACORDADA expressament:** preparar la creació/restabliment segur de contrasenya dels comptes existents `45171998` i `40360802` a `intra_dev` mentre no és possible accedir al login. Eina HTML local sense xarxa, compatibilitat amb el format legacy vigent, SQL exactament acotat a `ID + USUARI`, inicialització només quan és buida per defecte i restabliment només amb selecció expressa. Login autoritzat posteriorment exclusivament si els dos ID reals s'han verificat a la BD i fixat al JSON privat V2; cap privilegi nou, cap endpoint públic, cap clau al repositori, ni cap canvi PRE/PROD. No resol altres errors 503 del hosting. [Decisió](DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01.md) · [Runbook](../../intranet/tools/dev-password-recovery/README.md). **Codi en PR; SQL real, FTP, validació HTTP i desplegament pendents.**
+
+---
+
+## 2026-11-17 · DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01 — Confirmació de PACK i GRUP amb avís del correu
+
+**ACORDADA expressament per la responsable:** als retorns clàssics de PACK i GRUP amb cobrament `CONFIRMED`, mostrar «El pagament s’ha registrat correctament», «Hem rebut correctament el teu pagament.» i «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Retirar els avisos interns sobre SIF/PDF de la pantalla d'èxit i simplificar els textos inicials de comprovació. Només s'informa del rebut actual: no es garanteix ni el termini SMTP ni el saldo global. Complementa el canvi ja aplicat al retorn de receptor fiscal. **Codi i miralls PAY amb manifest en branca; QA real i desplegament pendents.** [Decisió](DEC-PAY-RETORNS-PACK-GRUP-CORREU-5MIN-2026-11-17-01.md).
+
+---
+
+## 2026-11-17 · DEC-UC020B-CORREU-CURT-ASSUMPTE-TITOL-2026-11-17-01 — Assumpte neutre i títol llegible al correu curt
+
+**ACORDADA expressament:** Inscripcions conserva «Inscripció CODI MES + O», sense «revisió documental», i el títol del curs es mostra sense entitats HTML literals. Els tres avisos, l'outbox idempotent, l'avís de validació al cos, l'aïllament DEV i la barrera de pagament no canvien. [Decisió i proves](DEC-UC020B-CORREU-CURT-ASSUMPTE-TITOL-2026-11-17-01.md). **Implementada en branca; proves natives, HTTP/SMTP/FTP i desplegament pendents.**
+
+---
+
+## 2026-11-17 · DEC-WEB-PRE-INSCRIPCIO-SALDO-OFF-2026-11-17-01 — ocultar el saldo a la inscripció de WEB-PRE
+
+**ACORDADA expressament:** a WEB-PRE no s'ha de veure el bloc «Utilitzar el meu saldo» ni la simulació, els imports, caselles o avisos associats. La política PHP força `off` si l'entorn, la BD o el host indiquen PRE, fins i tot amb `WEB_CREDIT_BALANCE_MODE=real`; DEV i PROD no canvien, ni tampoc el SIF, el preu ni Redsys. **SUPERADA PARCIALMENT** l'opció `real` teòrica a PRE de DEC-WEB-CREDIT-BALANCE-MODES-2026-11-03-01. [Decisió i proves](DEC-WEB-PRE-INSCRIPCIO-SALDO-OFF-2026-11-17-01.md). **Implementat en branca; PHP/HTTP/FTP PRE i desplegament pendents de validar.**
+
+---
+
+## 2026-11-17 · DEC-UI-NIF-ETIQUETES-FISCALS-2026-11-17-01 — Etiqueta única «NIF» als formularis fiscals
+
+**ACORDADA expressament per la responsable:** unificar a «NIF» les etiquetes fiscals visibles «DNI/NIF» i «NIF/CIF» dels formularis de CURS, PACK, GRUP, receptor, REGAL i intranet, sense tocar identificadors interns, validacions ni el tractament dels documents estrangers. [Decisió i traçabilitat](DEC-UI-NIF-ETIQUETES-FISCALS-2026-11-17-01.md). **Codi proposat en aquesta PR; QA HTTP, tests natius i desplegament pendents.**
+
+---
+
 ## 2026-11-17 · DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01 — PRE funcional amb dades pròpies i destinataris originals
 
 **ACORDADA expressament:** PRE ha de poder executar els fluxos desenvolupats com DEV, amb `SIF_ENV=preproduction`, `web_pre`/`sif_pre`/`intra_pre` i correus als destinataris corresponents, sense bústia QA. DEV conserva QA; PRE conserva banc i AEAT de proves, flags específiques i controls de negoci. **SUPERADES PARCIALMENT** les exclusions PRE d'OTP, avisos de pagament i Secretaria USOC en l'abast d'aquesta ampliació. [Decisió, aprovació, alternatives i estats](DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md). Preparació en branca; proves i hosting s'evidencien separadament, sense atribuir desplegament o correus enviats.
@@ -4272,3 +4302,10 @@ Continuació tècnica expressament encomanada de DEC-UC014-POSTPAYMENT-PIPELINE-
 ## 2026-11-17 · DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01 — Recuperació real del DOM «Mostrar un resum»
 
 **ACORDADA EXPRESSAMENT («FES»)** després de la constatació que la PR #1868, tot i estar integrada, no s'assemblava a la captura original. **SUPERADA PARCIALMENT** la interpretació visual de [DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01](DEC-WEB-RESUM-PARITAT-VISUAL-2026-11-16-01.md): el nou codi restaura el `p.modal-descripcio-curta` quan la descripció és un paràgraf, el DOM de columnes `d-flex flex-row` / `col-md-8` / `col-md-4`, selecciona imatges grans existents amb fallback a perfil, obliga 16:9 i impedeix que el breakpoint CSS antic oculti el separador dret. Reescriu un únic CSS compartit i el carrega en v6 a tots els consumidors; conserva la càrrega diferida de YouTube i els controls WEB-DEV sense activar pagaments ni inscripcions. Inclou test browser sintètic (1024/784/390px), proves estàtiques i runbook FTP. [Decisió detallada](DEC-WEB-RESUM-HTML-ORIGINAL-2026-11-17-01.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-HTML-ORIGINAL-2026-11-17.md). **IMPLEMENTAT EN BRANCA, QA HTTP/FTP WEB-DEV encara pendent.**
+
+
+---
+
+## 2026-11-17 · DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02 — Restauració real del lateral de «Mostrar un resum»
+
+**ACORDADA EXPRESSAMENT («restaura»)** arran de dues captures on el lateral nou només contenia «Durada» i «Perfils», però l'original mostrava en aquest ordre **Inscripció, Regala aquest curs, Durada, Nivells, Preu i Edicions amb perfil + info**. Se supera parcialment la restauració de DOM anterior, que no recuperava les dades ni els controls. `PublicPrismaSummary` manté el model read-only: comprova la pròxima edició pública per oferir **enllaços de navegació locals** a WEB, llegeix tarifes vigents base i Alumne PrisMa com a **rang orientatiu** (sense promesa d'elegibilitat; checkout valida preu definitiu), conserva la supressió de regal subvencionat i mostra `+ info` només davant perfils registrats o pendents identificables. Cap alta, Redsys, pagament, factura ni canvi PRE/PROD. CSS v7, una sola plantilla compartida, proteccions i regressions CURS/PACK. [Decisió](DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02.md) · [runbook](../../documentacio/07-operacio-i-desplegaments/WEB-DEV-RESUM-LATERAL-ORIGINAL-2026-11-17.md). **DOCUMENTAT/IMPLEMENTAT en branca; les proves reals PHP/MySQL/Chromium/WEB-DEV/FTP segueixen pendents fins a evidència.**

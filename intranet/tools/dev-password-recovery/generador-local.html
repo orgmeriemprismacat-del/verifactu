@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Generador local de contrasenyes · INTRA DEV · PrisMa</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#193955;background:#f4f8fb}
+body{max-width:920px;margin:30px auto;padding:0 16px}
+h1{color:#285691;font-size:1.7rem}h2{font-size:1.1rem;color:#285691}
+main,section{background:white;border:1px solid #d0e4ef;border-radius:12px;padding:20px;margin-bottom:16px}
+p,li{line-height:1.5}label{display:block;font-weight:600;margin:14px 0 8px}
+input,select,textarea{box-sizing:border-box;font:inherit;border:1px solid #89a9c1;border-radius:6px;padding:9px;width:100%;background:white;color:#18354c}
+input[type=checkbox]{width:auto;margin-right:8px}button{border:0;border-radius:6px;color:white;background:#285691;padding:12px 20px;font-weight:700;cursor:pointer;margin-top:12px}
+button.secondary{background:#526c81;font-weight:500;padding:9px 14px}
+.small{font-size:.9rem;color:#4e6574}.warn{padding:12px;background:#fff7e9;border-left:4px solid #bf7b19}
+.error{color:#a01818;font-weight:700}.good{color:#236c46}
+textarea{font-family:ui-monospace,Consolas,monospace;white-space:pre;min-height:240px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:650px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>Generador local de contrasenyes · INTRA DEV</h1>
+<p>Aquesta eina prepara el format <strong>legacy</strong> que ja accepta la intranet i genera ordres SQL per a <code>intra_dev.usuaris</code>. Funciona al teu navegador, sense enviar dades enlloc, ni utilitzar emmagatzematge local.</p>
+<p class="warn"><strong>Només DEV.</strong> Descarrega aquest HTML i obre'l com a fitxer local. <strong>No el pengis a cap servidor.</strong> No copiïs la clau <code>keyEncriptar</code> ni les contrasenyes a GitHub, a un xat o a incidències.</p>
+<label for="key">Valor exacte de <code>web_dev.params.VALOR</code> per a <code>keyEncriptar</code> vigent</label>
+<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Enganxa la clau, sense afegir espais">
+<p class="small">Cal una única fila vigent de <code>keyEncriptar</code>. El generador reprodueix AES-128-CBC amb clau truncada/emplenada a 16 bytes i HMAC-SHA256 amb la clau original, tal com fa el login actual. No és un nou esquema de seguretat.</p>
+</main>
+<section>
+<h2>Usuari 45171998</h2>
+<div class="row">
+<div><label for="id1">ID numèric real a <code>intra_dev.usuaris</code></label><input id="id1" inputmode="numeric" autocomplete="off" required placeholder="ID de la consulta SQL"></div>
+<div><label for="mode1">Operació</label><select id="mode1"><option value="create">Crear només si és buida</option><option value="reset">Restablir la contrasenya existent</option></select></div>
+</div>
+<label for="password1">Nova contrasenya (12–64 bytes UTF-8)</label>
+<input id="password1" type="password" autocomplete="new-password" spellcheck="false">
+<button class="secondary" data-random="password1" type="button">Genera una contrasenya aleatòria</button>
+</section>
+<section>
+<h2>Usuari 40360802</h2>
+<div class="row">
+<div><label for="id2">ID numèric real a <code>intra_dev.usuaris</code></label><input id="id2" inputmode="numeric" autocomplete="off" required placeholder="ID de la consulta SQL"></div>
+<div><label for="mode2">Operació</label><select id="mode2"><option value="create">Crear només si és buida</option><option value="reset">Restablir la contrasenya existent</option></select></div>
+</div>
+<label for="password2">Nova contrasenya (12–64 bytes UTF-8)</label>
+<input id="password2" type="password" autocomplete="new-password" spellcheck="false">
+<button class="secondary" data-random="password2" type="button">Genera una contrasenya aleatòria</button>
+</section>
+<section>
+<label><input id="show" type="checkbox">Mostra les contrasenyes mentre treballo</label>
+<button id="generate" type="button">Preparar les dues consultes SQL</button>
+<p id="state" role="status" aria-live="polite" class="small"></p>
+<label for="output">SQL per executar a phpMyAdmin, en <code>intra_dev</code></label>
+<textarea id="output" readonly spellcheck="false" placeholder="El SQL apareixerà aquí. Després de cada UPDATE verifica que files_modificades = 1."></textarea>
+<p class="small">El SQL està limitat a cadascun dels dos noms i als seus ID reals. En mode «Crear» no toca una contrasenya ja existent. En mode «Restablir» la substitueix expressament. Cadascuna de les dues operacions és independent. Un resultat <code>0</code> significa que no s'ha modificat aquell compte.</p>
+</section>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const utf8 = new TextEncoder();
+const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+function randomPassword() {
+  const bytes = new Uint8Array(28);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
+}
+function encodedBase64(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+async function legacyCredential(password, keyText) {
+  const keyBytes = utf8.encode(keyText);
+  const aesKeyBytes = new Uint8Array(16);
+  aesKeyBytes.set(keyBytes.subarray(0, 16));
+  const iv = crypto.getRandomValues(new Uint8Array(16));
+  const aesKey = await crypto.subtle.importKey('raw', aesKeyBytes, 'AES-CBC', false, ['encrypt']);
+  const ciphertext = new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC', iv}, aesKey, utf8.encode(password)));
+  const macKey = await crypto.subtle.importKey('raw', keyBytes, {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', macKey, ciphertext));
+  const combined = new Uint8Array(iv.length + mac.length + ciphertext.length);
+  combined.set(iv, 0); combined.set(mac, iv.length); combined.set(ciphertext, iv.length + mac.length);
+  return encodedBase64(combined);
+}
+function validId(text) {
+  return /^[1-9][0-9]{0,9}$/.test(text) && Number.isSafeInteger(Number(text)) && ![1, 17].includes(Number(text));
+}
+for (const button of document.querySelectorAll('[data-random]')) {
+  button.addEventListener('click', () => {
+    const input = byId(button.dataset.random);
+    input.value = randomPassword();
+    byId('state').textContent = 'Contrasenya aleatòria generada localment. Desa-la en un gestor segur.';
+  });
+}
+byId('show').addEventListener('change', () => {
+  for (const id of ['password1','password2']) byId(id).type = byId('show').checked ? 'text' : 'password';
+});
+byId('generate').addEventListener('click', async () => {
+  const state = byId('state'); const output = byId('output');
+  output.value = ''; state.className = 'small';
+  try {
+    if (!crypto.subtle || !crypto.getRandomValues) throw new Error('Aquest navegador no permet Web Crypto des d’aquest fitxer local.');
+    const key = byId('key').value;
+    if (!key || utf8.encode(key).length === 0) throw new Error('Cal la clau exacta keyEncriptar de WEB-DEV.');
+    const entries = [
+      {username:'45171998', id:byId('id1').value.trim(), password:byId('password1').value, mode:byId('mode1').value},
+      {username:'40360802', id:byId('id2').value.trim(), password:byId('password2').value, mode:byId('mode2').value}
+    ];
+    if (entries.some(e => !validId(e.id)) || entries[0].id === entries[1].id) {
+      throw new Error('Introdueix dos ID numèrics reals, diferents entre si i diferents dels comptes reservats.');
+    }
+    for (const entry of entries) {
+      const len = utf8.encode(entry.password).length;
+      if (len < 12 || len > 64 || entry.password.includes('\0')) {
+        throw new Error('La contrasenya de ' + entry.username + ' ha de tenir 12–64 bytes UTF-8.');
+      }
+      if (entry.mode === 'reset' && !window.confirm('Confirmes substituir la contrasenya actual de ' + entry.username + '?')) return;
+    }
+    const statements = [];
+    for (const entry of entries) {
+      const cipher = await legacyCredential(entry.password, key);
+      if (cipher.length > 200) throw new Error('El xifrat supera la mida màxima admissible.');
+      const condition = entry.mode === 'create' ? ' AND (`PASSWORD` IS NULL OR `PASSWORD` = \'\')' : '';
+      statements.push('-- ' + entry.username + ': ' + (entry.mode === 'create' ? 'CREAR SI BUIDA' : 'RESTABLIR EXPLÍCITAMENT') + '\n'
+        + 'START TRANSACTION;\n'
+        + 'UPDATE `intra_dev`.`usuaris` SET `PASSWORD` = \''
+        + cipher + '\' WHERE `ID` = ' + entry.id
+        + ' AND BINARY `USUARI` = BINARY \''
+        + entry.username + '\'' + condition + ';\n'
+        + 'SELECT ROW_COUNT() AS files_modificades_' + entry.username + ';\n'
+        + 'COMMIT;');
+    }
+    output.value = '-- GENERATED LOCALLY. NEVER COMMIT SQL OUTPUT OR PASSWORDS.\n'
+      + statements.join('\n\n') + '\n';
+    state.textContent = 'SQL preparat. Copia’l a phpMyAdmin i comprova cada files_modificades = 1.';
+    state.className = 'small good';
+  } catch (error) {
+    state.textContent = error instanceof Error ? error.message : 'No s’ha pogut generar el SQL.';
+    state.className = 'small error';
+  }
+});
+</script>
+</body>
+</html>

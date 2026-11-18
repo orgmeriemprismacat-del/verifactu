@@ -482,7 +482,7 @@
             detail(data, 'Estat AEAT de la factura', invoice.aeat_state);
             detail(data, 'Estat AEAT de l’últim registre (resum)', invoice.aeat_record_state);
             detail(data, 'Receptor', invoice.billing && invoice.billing.name);
-            detail(data, 'NIF/CIF', invoice.billing && invoice.billing.nif);
+            detail(data, 'NIF', invoice.billing && invoice.billing.nif);
             var totalLabel = invoice.total === null || invoice.total === undefined || String(invoice.total).trim() === ''
                 ? null : String(invoice.total).trim();
             var currency = invoice.currency === null || invoice.currency === undefined ? '' : String(invoice.currency).trim();

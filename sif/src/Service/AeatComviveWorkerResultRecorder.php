@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__ . '/CronLogFileNamer.php';
+
 /**
  * Non-DEV Comvive AEAT result journal. Never records XML, NIF, invoice data,
  * certificate paths, credentials, DS_ORDER, response bodies or release gates.
@@ -137,7 +139,10 @@ final class AeatComviveWorkerResultRecorder
     {
         $private = $root . '/private';
         $directory = $private . '/logs';
-        $target = $directory . '/' . self::FILE;
+        $name = CronLogFileNamer::forAlias(
+            $root, 'factures-enviar-registres-aeat', self::FILE
+        );
+        $target = $directory . '/' . $name;
         if (!is_dir($private) || is_link($private) || realpath($private) !== $private) {
             return false;
         }
