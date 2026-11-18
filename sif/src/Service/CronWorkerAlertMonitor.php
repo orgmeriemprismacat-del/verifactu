@@ -242,10 +242,12 @@ final class CronWorkerAlertMonitor
                 $raw = @file_get_contents($statePath, false, null, 0, 65537);
                 $parsed = is_string($raw) && strlen($raw) <= 65536
                     ? json_decode($raw, true) : null;
-                if (!is_array($parsed) || array_is_list($parsed)) {
+                if (!is_array($parsed) || !isset($parsed['reports'])
+                    || !is_array($parsed['reports']) || (array_is_list($parsed['reports'])
+                        && $parsed['reports'] !== [])) {
                     throw new \RuntimeException('WORKER_ALERT_STATE_INVALID');
                 }
-                $state = $parsed;
+                $state = $parsed['reports'];
             }
             $events = self::scan($logs, $now, $expected, $stalledSeconds);
             $active = [];
@@ -277,7 +279,7 @@ final class CronWorkerAlertMonitor
                     $deliveryStatus = 'SMTP_SEND_FAILED';
                 }
             }
-            self::atomicJson($statePath, $active);
+            self::atomicJson($statePath, ['reports' => $active]);
             self::atomicJson($logs . '/cron-worker-alert-last.json', [
                 'checked_at_utc' => gmdate('Y-m-d\TH:i:s\Z', $now),
                 'status' => $deliveryStatus,
