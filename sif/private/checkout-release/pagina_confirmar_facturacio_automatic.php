@@ -14,7 +14,7 @@ require_once PrismaWebLayout::path('inc/JasomNovicePaymentGate.php');
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // PAY's browser policy allows trusted same-environment WEB assets. Keep this
