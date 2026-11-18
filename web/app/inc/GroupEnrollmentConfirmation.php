@@ -106,7 +106,7 @@ final class GroupEnrollmentConfirmation
             $members->close();
         }
         // CURS holds a code, not the title shown in the course catalog.
-        $courseCode = $academic[0];
+        $courseCode = strtoupper($academic[0]);
         $courseTitle = 'Codi del curs: ' . $courseCode;
         $titleStmt = $db->prepare(
             'SELECT TITOL FROM informacio WHERE CODI_CURS = ? AND ESTAT = 1 LIMIT 2'
