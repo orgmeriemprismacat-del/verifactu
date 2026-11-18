@@ -12,7 +12,7 @@ require_once PrismaWebLayout::path('inc/FiscalRecipientIdentification.php');
 
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
-header('Referrer-Policy: no-referrer'); header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: strict-origin'); header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // Reuse the independent PrisMa shell from the course billing step. All
 // header/footer requests stay on PAY and carry no fiscal data or credentials.
@@ -31,7 +31,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     . "img-src 'self' " . $billingWebAssetsBase . " data:; "
     . "font-src 'self' " . $billingWebAssetsBase
     . " https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
-    . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+    . "form-action 'self' " . $billingWebAssetsBase . "; base-uri 'none'; frame-ancestors 'none'; "
     . "frame-src 'none'; object-src 'none'");
 
 $sourceType = $recipientCheckoutSource ?? null;
@@ -633,7 +633,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
             <summary>Document fiscal: informació addicional quan correspongui</summary>
             <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
           </details>
-          <details id="recipient-payment-options" class="billing-payment-options">
+          <details id="recipient-payment-options" class="billing-payment-options"<?= $sourceType === 'GRUP' ? ' hidden' : '' ?>>
             <summary>Necessites fraccionar o separar el pagament?</summary>
             <p>Només si vols pagar una part o necessites facturar inscripcions a destinataris diferents, tria quines inclou aquest rebut i revisa l'import. Cada rebut continuarà tenint un únic destinatari fiscal.</p>
             <div class="billing-choices" role="group" aria-label="Inscripcions per a aquest rebut">
