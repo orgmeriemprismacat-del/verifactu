@@ -1,3 +1,9 @@
+## 2026-11-18 · DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01 — Confirmació per receptor amb presentació de CURS i saldo real
+
+**ACORDADA per petició de paritat visual:** el retorn PACK/GRUP per receptor manté els missatges de CURS, avís de correu de ~5 minuts i lectura autoritativa de l'intent. La consulta de compra només es mostra com a saldo pendent si el SIF retorna pendent positiu; saldo zero l'oculta i error de lectura només permet una consulta neutra, sense afirmar un deute. No canvia cap cobrament, factura, Redsys, consentiment o emissió. **Codi candidat en branca; proves natives, HTTP, FTP i desplegament pendents.** [Decisió i proves](DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01.md).
+
+---
+
 ## 2026-11-17 · DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01 — Contrasenyes de dos comptes a INTRA DEV sense accedir al panell
 
 **ACORDADA expressament:** preparar la creació/restabliment segur de contrasenya dels comptes existents `45171998` i `40360802` a `intra_dev` mentre no és possible accedir al login. Eina HTML local sense xarxa, compatibilitat amb el format legacy vigent, SQL exactament acotat a `ID + USUARI`, inicialització només quan és buida per defecte i restabliment només amb selecció expressa. Login autoritzat posteriorment exclusivament si els dos ID reals s'han verificat a la BD i fixat al JSON privat V2; cap privilegi nou, cap endpoint públic, cap clau al repositori, ni cap canvi PRE/PROD. No resol altres errors 503 del hosting. [Decisió](DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01.md) · [Runbook](../../intranet/tools/dev-password-recovery/README.md). **Codi en PR; SQL real, FTP, validació HTTP i desplegament pendents.**
