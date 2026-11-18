@@ -137,7 +137,11 @@ $check(str_contains($retry, 'GroupedPaymentTokenPolicy::cutoverEnabled()')
     && str_contains($retry, 'Uc118GroupLegacyConfirmationEncoder::issue(')
     && str_contains($retry, 'rawurlencode($token)')
     && str_contains($webGroupContinuation, 'if (GroupedPaymentTokenPolicy::cutoverEnabled())')
-    && str_contains($webGroupContinuation, 'Uc118GroupLegacyConfirmationEncoder::issue('),
+    && str_contains($webGroupContinuation, 'Uc118GroupLegacyConfirmationEncoder::issue(')
+    && in_array('inc/Uc118GroupLegacyConfirmationEncoder.php',
+        $manifest['webRuntimeFiles'] ?? [], true)
+    && in_array('inc/GroupedPaymentTokenPolicy.php',
+        $manifest['webRuntimeFiles'] ?? [], true),
     'PACK/GRUP denied mail follows the same V1/GP2 cutover as WEB, never imposes GP2 when OFF');
 $check(!str_contains($sources['composer'], 'addStringAttachment')
     && !str_contains($sources['composer'], 'InvoiceService')
