@@ -1,3 +1,9 @@
+## 2026-11-18 · DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01 — Formulari GRUP amb errors sota el camp
+
+**ACORDADA a petició de la responsable:** al modal «Afegir alumne» del descompte per a grups, deixar d'utilitzar la bafarada «Camp obligatori» superposada i mostrar errors accessibles sota cada camp, amb etiquetes personals uniformes a sobre. Preservar les validacions i els fluxos de matrícula/pagament. **Implementat en branca; QA visual/HTTP i desplegament pendents.** [Decisió i QA](DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01.md).
+
+---
+
 ## 2026-11-18 · DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01 — Correus d'incidència dels crons Comvive
 
 **ACORDADA a petició de la responsable:** monitoritzar els informes privats dels 13 àlies /scripts/cron amb un supervisor OFF per defecte, alertes agrupades i deduplicades, detecció de fallades/revisió i heartbeat opcional dels crons realment programats. No tocar fluxos fiscals ni cobraments. **Implementat en branca; proves reals, SMTP, FTP i alta del cron pendents.** [Decisió](DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01.md).
