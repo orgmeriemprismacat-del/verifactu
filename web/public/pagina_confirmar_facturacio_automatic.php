@@ -30,7 +30,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     // Only icon font hosts already referenced by PrisMa's shared Font Awesome CSS.
     . "font-src 'self' " . $billingWebAssetsBase
     . " https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
-    . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+    . "form-action 'self' " . $billingWebAssetsBase . "; base-uri 'none'; frame-ancestors 'none'; "
     . "frame-src 'none'; object-src 'none'");
 header('Content-Type: text/html; charset=utf-8');
 // Operational revision marker: permits detecting a partially deployed PAY checkout.
