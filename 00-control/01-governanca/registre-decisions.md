@@ -1,3 +1,21 @@
+## 2026-11-18 · DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01 — Formulari GRUP amb errors sota el camp
+
+**ACORDADA a petició de la responsable:** al modal «Afegir alumne» del descompte per a grups, deixar d'utilitzar la bafarada «Camp obligatori» superposada i mostrar errors accessibles sota cada camp, amb etiquetes personals uniformes a sobre. Preservar les validacions i els fluxos de matrícula/pagament. **Implementat en branca; QA visual/HTTP i desplegament pendents.** [Decisió i QA](DEC-WEB-GRUP-MODAL-DADES-ERRORS-INLINE-2026-11-18-01.md).
+
+---
+
+## 2026-11-18 · DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01 — Correus d'incidència dels crons Comvive
+
+**ACORDADA a petició de la responsable:** monitoritzar els informes privats dels 13 àlies /scripts/cron amb un supervisor OFF per defecte, alertes agrupades i deduplicades, detecció de fallades/revisió i heartbeat opcional dels crons realment programats. No tocar fluxos fiscals ni cobraments. **Implementat en branca; proves reals, SMTP, FTP i alta del cron pendents.** [Decisió](DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01.md).
+
+---
+
+## 2026-11-18 · DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01 — Confirmació per receptor amb presentació de CURS i saldo real
+
+**ACORDADA per petició de paritat visual:** el retorn PACK/GRUP per receptor manté els missatges de CURS, avís de correu de ~5 minuts i lectura autoritativa de l'intent. La consulta de compra només es mostra com a saldo pendent si el SIF retorna pendent positiu; saldo zero l'oculta i error de lectura només permet una consulta neutra, sense afirmar un deute. No canvia cap cobrament, factura, Redsys, consentiment o emissió. **Codi candidat en branca; proves natives, HTTP, FTP i desplegament pendents.** [Decisió i proves](DEC-UC088-RETORN-RECEPTOR-PARITAT-CURS-2026-11-18-01.md).
+
+---
+
 ## 2026-11-17 · DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01 — Contrasenyes de dos comptes a INTRA DEV sense accedir al panell
 
 **ACORDADA expressament:** preparar la creació/restabliment segur de contrasenya dels comptes existents `45171998` i `40360802` a `intra_dev` mentre no és possible accedir al login. Eina HTML local sense xarxa, compatibilitat amb el format legacy vigent, SQL exactament acotat a `ID + USUARI`, inicialització només quan és buida per defecte i restabliment només amb selecció expressa. Login autoritzat posteriorment exclusivament si els dos ID reals s'han verificat a la BD i fixat al JSON privat V2; cap privilegi nou, cap endpoint públic, cap clau al repositori, ni cap canvi PRE/PROD. No resol altres errors 503 del hosting. [Decisió](DEC-INTRA-DEV-RECUPERACIO-CLAUS-2026-11-17-01.md) · [Runbook](../../intranet/tools/dev-password-recovery/README.md). **Codi en PR; SQL real, FTP, validació HTTP i desplegament pendents.**
