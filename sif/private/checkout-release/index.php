@@ -96,7 +96,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 		<link rel="preload" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,400i,500,500i,700,700i|Nunito+Sans&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
 		<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:100,100i,300,400,400i,500,500i,700,700i|Nunito+Sans&display=swap"></noscript>
 
-		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarHome.min.js?ver=20.7"></script>
+		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarHome.min.js?ver=20.8-newsletter-footer"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/mostrarHomePostLoad.min.js?ver=20.4-shared-summary-20261105"></script>
 		<script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
 		<script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
