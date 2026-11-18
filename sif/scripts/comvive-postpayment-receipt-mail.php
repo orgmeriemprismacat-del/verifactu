@@ -36,6 +36,9 @@ try {
         $recorder::blocked($root, 'RECEIPT_SMTP_QA', 'RECEIPT_SMTP_DEV_DISABLED');
         exit(0);
     }
+    // The QA recipient policy is a SIF class: register its autoloader first.
+    // Keep every SMTP/recipient gate and the no-arguments CLI fence intact.
+    require_once $root . '/src/autoload.php';
     $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
         || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
@@ -44,7 +47,6 @@ try {
         exit(1);
     }
 
-    require_once $root . '/src/autoload.php';
     $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
     // DB name, date range and uniqueness of original WEB params are verified
     // inside this server-owned resolver. No fallback to SIF_SMTP_* or PROD.
