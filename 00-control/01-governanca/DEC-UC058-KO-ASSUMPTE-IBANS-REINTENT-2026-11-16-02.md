@@ -22,7 +22,7 @@ Són les versions mirall dels originals `original/web/templates/dades/pagaments/
 
 Els IBAN tenen estructura formal vàlida; la seva **titularitat i vigència bancàries no s'han verificat** des d'aquesta revisió. La decisió expressa de la responsable és mantenir l'operativa bancària original, no inventar números nous.
 
-## Enllaç de reintent del checkout actual
+> **18/11/2026 — SUPERADA PARCIALMENT la regla GP2 incondicional:** el cutover PAY/WEB de PACK/GRUP encara emet tokens V1 quan SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED és OFF. Per coherència i compatibilitat amb la clau keyEncriptar original de 6 bytes, el correu denegat també utilitza V1 en aquest mode; només usa GP2 (mínim 32 bytes) amb cutover ON. Aquesta precisió s'aprova a [DEC-UC058-DENIED-PRE-SMTP-RECOVERY-2026-11-17-01](DEC-UC058-DENIED-PRE-SMTP-RECOVERY-2026-11-17-01.md) i no canvia l'assumpte ni els IBAN, la revalidació ni la idempotència.\n\n## Enllaç de reintent del checkout actual
 
 La URL es genera en el **worker privat després de revalidar el KO bancari** i abans d'enviar SMTP, a partir d'un `IDPAG` provinent exclusivament de `redsys_payment_intent`, `SNAPSHOT_JSON` i una lectura **acotada i actual** de `web_dev.inscripcions`. Cal comprovar el saldo pendent, titularitat, tipus d'inscripció, que no hi hagi participants diferents, codi de descompte bloquejat i les revocacions/takeover:
 - **CURS**: reusar `CoursePaymentContinuationLink::url()` amb `web_dev.params.keyEncriptar`, `https://pay-dev.prisma.cat/pagament/#<token>`; el consumidor actual `LegacyPaymentToken::decode` comprova HMAC i recupera IDPAG, i el checkout revalida permisos abans del TPV.
