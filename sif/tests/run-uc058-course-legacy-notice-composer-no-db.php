@@ -54,8 +54,10 @@ $payment='ffffffff-ffff-4aaa-8bbb-cccccccccccc';
 $origin='11111111-2222-4333-8444-555555555555';
 $snapshot=[
  'inscription'=>['ID'=>456,'IDPAG'=>123,'INSC CURS'=>'M','CORREU'=>'alumne@example.test',
-  'CURS'=>'CODI_CONGELAT_BD','MES'=>'11','NOM'=>'Anna'],
+  'CURS'=>'CODI_CONGELAT_BD','MES'=>'11','NOM'=>'Anna',
+  'COGNOMS'=>'Prova','DNI'=>'12345678Z'],
  'payment'=>['idpag'=>123,'amount'=>'100.00'],'course'=>['NOM_CURS'=>'Curs prova'],
+ 'declared_payer'=>['source'=>'PAY_CHECKOUT_DECLARED','document'=>'98765432A'],
  'confirmed_billing'=>['email'=>'factura@example.test','name'=>'Receptor Fiscal'],
 ];
 $original=[
@@ -64,6 +66,10 @@ $original=[
  'payment_status'=>'PAID','remaining_after'=>'0.00','num_visible'=>'A2026/100',
  'recipient_resolution'=>CoursePaymentBillingRecipient::RESOLUTION,
 ];
+$merchantParameters=base64_encode(json_encode([
+ 'Ds_Order'=>$order,'Ds_Date'=>'18/11/2026','Ds_Hour'=>'09:49'
+],JSON_THROW_ON_ERROR));
+$bankRaw=json_encode(['redsys'=>['merchant_parameters'=>$merchantParameters]],JSON_THROW_ON_ERROR);
 $db=new ScopedComposerFakeDb();
 $db->sources=[
  'source'=>[[
@@ -80,6 +86,8 @@ $db->sources=[
   'INTENT_CREATED_AT'=>'2026-11-11 00:00:02',
   'EXPECTED_AMOUNT'=>'100.00','BANK_STATUS'=>'VALIDATED',
   'SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0000','BANK_AMOUNT'=>'100.00',
+  'BANK_RAW'=>$bankRaw,'BANK_HASH'=>hash('sha256',$merchantParameters),
+  'CHARGE_AT'=>'2026-11-18 09:49:00',
   'LINK_INVOICE'=>$invoice,'LINK_PAYMENT'=>$payment,'CHARGE_STATUS'=>'CONFIRMED',
   'TIPUS_MOVIMENT'=>'CHARGE','CHARGE_AMOUNT'=>'100.00','CHARGE_ORDER'=>'123456789012','CHARGE_IDPAG'=>123,
   'ESTAT_FACTURA'=>'ISSUED','NUM_VISIBLE'=>'A2026/100',
@@ -122,8 +130,38 @@ $reject=static function(callable $run,string $name)use($check):void{
 };
 $prepared=$composer->prepare($db,$base);
 $check($prepared['ready']===true&&$prepared['to']==='gestio@prisma.cat'
- &&$prepared['attachments']===[]&&str_contains($prepared['text'],'Factura: A2026/100'),
- 'Staff gets confirmed receipt information without fiscal attachment');
+ &&$prepared['attachments']===[]&&str_contains($prepared['text'],'DNI: 12345678Z')
+ &&str_contains($prepared['text'],'Resultat: 0000')
+ &&str_contains($prepared['text'],'Data i hora: 18/11/2026 09:49:00')
+ &&str_contains($prepared['text'],'Concepte: 98765432A | Curs prova')
+ &&str_contains($prepared['html'],'background-color: #e8ecf5')
+ &&str_contains($prepared['html'],'Departament de Formació')
+ &&$prepared['subject']==='Pagament TPV: 12345678Z | CODI_CONGELAT_BD | '
+    .$order.' | 2026-11-18 · GESTIO · PrisMa',
+ 'Staff receives original WEB blue ticket with signed bank result and fiscal separation');
+$support=$base;
+$support['TEMPLATE_CODE']='COURSE_TPV_SUPORT';
+$support['RECIPIENT_TYPE']='SUPORT';
+$support['RECIPIENT_HASH']=hash('sha256','suport.informatic@prisma.cat');
+$support['IDEMPOTENCY_KEY']=Policy::key('COURSE_TPV_SUPORT',$order);
+$supportPayload=json_decode($support['PAYLOAD_JSON'],true);
+$supportPayload['recipient_role']='SUPORT';
+$support['PAYLOAD_JSON']=json_encode($supportPayload,JSON_THROW_ON_ERROR);
+$preparedSupport=$composer->prepare($db,$support);
+$check($preparedSupport['to']==='suport.informatic@prisma.cat'
+ &&$preparedSupport['text']===$prepared['text']
+ &&$preparedSupport['html']===$prepared['html']
+ &&$preparedSupport['subject']==='Pagament TPV: 12345678Z | CODI_CONGELAT_BD | '
+   .$order.' | 2026-11-18 · SUPORT · PrisMa',
+ 'Gestio and Suport receive separate, identical original tickets with correct role suffixes');
+$db->sources['receipt'][0]['BANK_HASH']=str_repeat('0',64);
+$reject(static fn()=>$composer->prepare($db,$base),
+ 'Signed bank payload hash mismatch blocks original ticket');
+$db->sources['receipt'][0]['BANK_HASH']=hash('sha256',$merchantParameters);
+$db->sources['receipt'][0]['CHARGE_AT']='2026-11-18 09:49:01';
+$reject(static fn()=>$composer->prepare($db,$base),
+ 'Confirmed CHARGE time must match signed bank time');
+$db->sources['receipt'][0]['CHARGE_AT']='2026-11-18 09:49:00';
 $bad=$base;$bad['RECIPIENT_HASH']=hash('sha256','other@example.test');
 $reject(static fn()=>$composer->prepare($db,$bad),'Staff recipient hash cannot be redirected');
 $db->sources['receipt'][0]['CHARGE_STATUS']='PENDING';
@@ -213,4 +251,4 @@ putenv('SIF_COURSE_LEGACY_NOTICES_START_AT');
 $reject(static fn()=>$composer->prepare($db,$base),
     'Missing cutoff blocks even an otherwise valid mail');
 putenv('SIF_COURSE_LEGACY_NOTICES_START_AT=2026-11-11 00:00:00');
-echo "UC058 scoped mail composer {$checks}/17 checks PASS, synthetic PDO\n";
+echo "UC058 scoped mail composer {$checks} checks PASS, synthetic PDO\n";
