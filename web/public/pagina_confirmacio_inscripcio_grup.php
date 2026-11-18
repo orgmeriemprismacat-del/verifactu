@@ -7,7 +7,7 @@ require_once PrismaWebLayout::path('inc/GroupEnrollmentConfirmation.php');
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
