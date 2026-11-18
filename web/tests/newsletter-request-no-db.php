@@ -59,7 +59,7 @@ $run = static function (array $case) use ($web, $temp): array {
     $public = $runtime.($flat ? '' : '/public');
     foreach ([$app.'/inc', $public.'/ajax'] as $dir) if (!is_dir($dir)) mkdir($dir, 0700, true);
     copy($web.'/app/PrismaWebLayout.php', $app.'/PrismaWebLayout.php');
-    foreach (['NewsletterSubmissionRequest.php','NewsletterConfirmationCapability.php','PrismaPayUrls.php','PublicWebMutationAuthorization.php'] as $file)
+    foreach (['NewsletterSubmissionRequest.php','NewsletterConfirmationCapability.php','PrismaPayUrls.php','PublicWebMutationAuthorization.php','NewsletterPayFooterSubmission.php'] as $file)
         copy($web.'/app/inc/'.$file, $app.'/inc/'.$file);
     copy($web.'/public/ajax/mailingNou.php', $public.'/ajax/mailingNou.php');
     file_put_contents($public.'/index.php', '<?php // Fixture public root.');
@@ -113,6 +113,12 @@ PHP);
     $server = ['REQUEST_METHOD'=>$case['method'] ?? 'POST', 'HTTP_HOST'=>$case['host'] ?? 'web-dev.prisma.cat',
         'HTTP_ORIGIN'=>$case['origin'] ?? 'https://web-dev.prisma.cat',
         'HTTP_X_REQUESTED_WITH'=>$case['requestedWith'] ?? 'XMLHttpRequest',
+        'HTTP_SEC_FETCH_SITE'=>$case['fetchSite'] ?? '',
+        'HTTP_SEC_FETCH_MODE'=>$case['fetchMode'] ?? '',
+        'HTTP_SEC_FETCH_DEST'=>$case['fetchDest'] ?? '',
+        'HTTP_REFERER'=>$case['referer'] ?? '',
+        'CONTENT_TYPE'=>$case['contentType'] ?? 'application/x-www-form-urlencoded',
+        'CONTENT_LENGTH'=>(string) ($case['contentLength'] ?? 80),
         'DOCUMENT_ROOT'=>($case['documentRootContainsPrivate']??false)?$runtime:'/unrelated/docroot', 'SCRIPT_FILENAME'=>'/unrelated/script.php'];
     $settings = ['server'=>$server, 'post'=>$case['post'] ?? ['correu'=>'newsletter+tag&unit@example.test','comprova'=>''],
         'get'=>$case['get'] ?? [], 'env'=>$case['env'] ?? 'development',
@@ -143,6 +149,22 @@ try {
         'get-never-mutates'=>[['method'=>'GET'],405],
         'head-never-mutates'=>[['method'=>'HEAD'],405],
         'cross-origin-never-mutates'=>[['origin'=>'https://attacker.invalid'],403],
+        'pay-wrong-environment-never-mutates'=>[['origin'=>'https://pay-pre.prisma.cat',
+            'requestedWith'=>''],403],
+        'pay-cross-site-forgery-never-mutates'=>[['origin'=>'https://pay-dev.prisma.cat',
+            'requestedWith'=>'','fetchSite'=>'cross-site','fetchMode'=>'navigate',
+            'fetchDest'=>'document'],403],
+        'pay-non-navigation-never-mutates'=>[['origin'=>'https://pay-dev.prisma.cat',
+            'requestedWith'=>'','fetchSite'=>'same-site','fetchMode'=>'cors'],403],
+        'pay-invalid-referer-never-mutates'=>[['origin'=>'https://pay-dev.prisma.cat',
+            'requestedWith'=>'','fetchSite'=>'same-site','fetchMode'=>'navigate',
+            'fetchDest'=>'document','referer'=>'https://attacker.invalid/'],403],
+        'pay-wrong-content-type-never-mutates'=>[['origin'=>'https://pay-dev.prisma.cat',
+            'requestedWith'=>'','fetchSite'=>'same-site','fetchMode'=>'navigate',
+            'fetchDest'=>'document','contentType'=>'text/plain'],403],
+        'pay-oversized-form-never-mutates'=>[['origin'=>'https://pay-dev.prisma.cat',
+            'requestedWith'=>'','fetchSite'=>'same-site','fetchMode'=>'navigate',
+            'fetchDest'=>'document','contentLength'=>8192],403],
         'nonajax-never-mutates'=>[['requestedWith'=>''],403],
         'environment-host-mismatch'=>[['env'=>'production'],403],
         'unknown-environment'=>[['env'=>'invalid'],503],
@@ -174,6 +196,32 @@ try {
             && !str_contains($mail['html']??'','?mail=')
             && str_contains($mail['html']??'', 'newsletter+tag&amp;unit@example.test')
             && ($mail['headers']??[])===["Atenció a l'usuari",'atencio.usuari@prisma.cat','atencio.usuari@prisma.cat']);
+    }
+    // PAY submits a native, user-initiated form to WEB. Only WEB writes
+    // subscriptors, sends the confirmation, and later activates mailing.
+    foreach ([
+        ['development','web-dev.prisma.cat','https://pay-dev.prisma.cat'],
+        ['preproduction','web-pre.prisma.cat','https://pay-pre.prisma.cat'],
+        ['production','www.prisma.cat','https://pay.prisma.cat'],
+    ] as [$environment,$host,$payOrigin]) {
+        $payRequest = ['handler'=>'present','env'=>$environment,'host'=>$host,
+            'origin'=>$payOrigin,'requestedWith'=>'','fetchSite'=>'same-site',
+            'fetchMode'=>'navigate','fetchDest'=>'document'];
+        $result = $run($payRequest);
+        $check($environment.'-pay-native-form-uses-web-writer',
+            $result['status']===200 && str_contains($result['body'],'Revisa el teu correu')
+            && str_contains($result['body'],'confirmar la subscripció')
+            && $result['sql']==='INSERT INTO subscriptors (CORREU, DATA) VALUES (?, CURRENT_DATE)'
+            && $result['binding']===['s',$email] && count($result['mailAttempts'])===2
+            && $result['exit']===0 && $result['stderr']==='');
+        $check($environment.'-pay-native-form-never-reflects-email',
+            !str_contains($result['body'],$email)
+            && !str_contains($result['body'],'?mail=')
+            && !str_contains($result['body'],'mailing('));
+        $unavailable = $run($payRequest+['handler'=>'']);
+        $check($environment.'-pay-form-fails-closed-without-confirmation',
+            $unavailable['status']===503 && $unavailable['trace']===[]
+            && $unavailable['mailAttempts']===[]);
     }
     $result=$run(['handler'=>'present','executeOk'=>false]);
     $check('request-write-failure-no-notification-or-success', $result['status']===503
