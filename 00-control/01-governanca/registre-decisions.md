@@ -4309,3 +4309,7 @@ Continuació tècnica expressament encomanada de DEC-UC014-POSTPAYMENT-PIPELINE-
 **ACORDADA EXPRESSAMENT:** la confirmació de matrícula de grup recupera el títol real, convocatòria i contacte emmascarat; permet navegar al pagament amb un POST del mateix origen que valida de nou el journal acadèmic i genera una invitació PAY separada, V1 o gp2 segons la política existent. Es mantenen el hash directe a /pagaments/HASH, OTP, pagador, receptor fiscal, Redsys i SIF sense iniciar operacions econòmiques en el rebut. Modifica parcialment la restricció original de lectura estrictament acadèmica, sense convertir gc2 en un token de pagament.
 
 Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEMENTADA EN BRANCA, PENDENT proves HTTP/MySQL/PAY-DEV i desplegament.
+
+## 2026-11-18 · DEC-UC118-GRUP-CODI-CURS-MAJUSCULES-2026-11-18-01 — Codi acadèmic majúscul abans de la proposta signada
+
+**ACORDADA EXPRESSAMENT** (observació de la responsable sobre matrícules GRUP amb codi en minúscules): normalitzar `codi` a majúscules al primer POST acadèmic i al resum GET, no després de signar el pressupost UC118/UC091. El DOM del catàleg pot conservar l'ID en minúscules. Corregit el selector de targetes amb guions, les entrades per URL directa i la visualització dels codis històrics; no es reescriuen altes ja registrades ni el flux PAY/SIF. [Decisió](DEC-UC118-GRUP-CODI-CURS-MAJUSCULES-2026-11-18-01.md). **CODI EN PR #1936; proves natives i desplegament pendents.**

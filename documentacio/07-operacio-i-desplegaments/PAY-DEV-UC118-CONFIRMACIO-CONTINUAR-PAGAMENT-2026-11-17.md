@@ -22,3 +22,10 @@ Validar PHP -l dels PHP tocats i el nou controlador, així com els tests:
 5. Tornar a obrir gc2 i comprovar noves cookies, separació entre pestanyes, compatibilitat amb el ?view antic quan hi ha cookie, i absència de duplicació d'inscripció.
 
 Estat: implementat en branca, no provat nativament ni desplegat. NO-GO fins a proves PHP/MySQL/HTTP/OTP i verificació FTP conjunta.
+
+## 18/11/2026 · Comprovació dels codis acadèmics
+
+- Provocar una alta de prova **nova** de GRUP escollint la targeta visual `descompte-grup-tel`: el camp acadèmic, el pressupost GET i el `course_code` del consentiment han de ser `TEL`, sense inconsistències de hash ni 409.
+- Repetir amb la ruta directa del curs i comprovar que no canvia la semàntica de la sessió ni els participants. Provar també un codi sintètic que contingui guió (`CURS-A`) sense truncament del sufix.
+- El comprovant anterior amb `CURS=tel` ha de mostrar codi `TEL` (i títol si hi ha un únic `informacio.TITOL`), però **no** fer cap UPDATE de matrícules, journal, factura ni cua AEAT.
+- Comprovar `php -n web/tests/uc118-group-form-transport-no-db.php` i `node web/tests/uc118_group_course_code_case_contract.cjs` juntament amb les proves originals. Cap execució HTTP/FTP queda acreditada per aquest document.

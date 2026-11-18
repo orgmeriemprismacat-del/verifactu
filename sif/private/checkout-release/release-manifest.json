@@ -555,7 +555,7 @@
     },
     {
       "path": "ajax/mostrar_resum_dades_descompte_grup.php",
-      "sha256": "29b0e3da27676c9633cc9ee311b18bfe68bc345df5e7f58f8c4521cb0916da1f"
+      "sha256": "24b9010a524faccec2874e26416ef4ab1187f5cc13c756d27900166628e2f636"
     },
     {
       "path": "ajax/mostra_dades_curs_i_grup.php",
@@ -563,11 +563,11 @@
     },
     {
       "path": "js1619773569/mostrarDescompteGrup.min.js",
-      "sha256": "6a61c2581035ed75e4cdfd787afb8ec95fa670ed18cd1a596a68f0da675183ac"
+      "sha256": "d1ebacee34d8f9d53a58e09c9d6905aaee996a594c08d6cfb00e17bdd9c319bf"
     },
     {
       "path": "pagina_descompte_grup.php",
-      "sha256": "e8c6c921e78709f3fe272a15ddc49ff82129aae9620ac809e9e28fbe006290d4"
+      "sha256": "31e9ce47332fe6b593e3ece4d9b7c486c7aaf17fd69e33767d13c8acb99dfd46"
     },
     {
       "path": "ajax/mosrar_cursos_descompte_grup.php",
@@ -1463,7 +1463,7 @@
     },
     {
       "path": "inc/GroupEnrollmentConfirmation.php",
-      "sha256": "eed2208bbc4b92b5d480ae8e34ed99ff4f7b08f2d5f0f2ed07b371985a62c295"
+      "sha256": "0ac8ff9182fea52f62c463bbb851891fd762758020ffd4e940dde193392edb89"
     },
     {
       "path": "inc/Uc118GroupConfirmationTokenV2.php",
@@ -3755,7 +3755,7 @@
     },
     {
       "path": "inc/Uc118GroupFormTransport.php",
-      "sha256": "89f60bec1ecac917438b7cdf5d61667ce7d95e436f8bb673c05c6db13dee023f"
+      "sha256": "21622649ea1d73788fe1c473f6974539b32624decb8f44805b730ad598e0b078"
     },
     {
       "path": "inc/NewsletterSubmissionRequest.php",
