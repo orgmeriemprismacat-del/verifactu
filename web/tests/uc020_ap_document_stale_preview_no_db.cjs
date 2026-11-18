@@ -17,6 +17,9 @@ const original = fs.readFileSync(
 const canonical = fs.readFileSync(
     sourcePath(path.join(root, 'inc/buscarAlumnePrisMa.php')), 'utf8'
 );
+const page = fs.readFileSync(
+    sourcePath(path.join(root, 'public/pagina_inscripcions.php')), 'utf8'
+);
 
 // This is the complete maintained browser script, not a reconstructed fragment.
 new vm.Script(js);
@@ -73,7 +76,8 @@ assert.match(js, /\.on\('input\.uc020identity', '#nif, #pass'/,
     'replaced identity fields use delegated input events');
 const typeChange = js.slice(js.indexOf('$(".form-dades #doc").on("click"'), 
     js.indexOf("$('.form-dades').on('change', '#telf'"));
-assert.ok(typeChange.indexOf('invalidarPreuDocumentUC020();') <
+assert.ok(typeChange.indexOf('invalidarPreuDocumentUC020();') >= 0
+    && typeChange.indexOf('invalidarPreuDocumentUC020();') <
     typeChange.indexOf('mostrarDocumentacio(id);'),
     'changing identity type invalidates the previous quote before replacing input');
 assert.ok(js.includes('finalitzarCalculPreuUC020(uc020RequestVersion, false);\n\t\t// Empty/invalid documents must not retain the last AP price.\n\t\tinvalidarPreuDocumentUC020();'),
@@ -90,4 +94,6 @@ for (const criterion of [
     assert.match(original, criterion, 'legacy AP criterion');
     assert.match(canonical, criterion, 'canonical AP criterion preserved');
 }
-console.log('UC-020 student document preview: synthetic JS state and original-history parity PASS (no DB/HTTP/E2E)');
+assert.match(page, /mostrarInscripcions\.min\.js\?ver=[^"']*-uc020-ap-doc-20261118-1/,
+    'versioned asset reference prevents using the previous browser-cached JS');
+console.log('UC-020 student document preview: synthetic JS state, original-history parity and asset-version PASS (no DB/HTTP/E2E)');
