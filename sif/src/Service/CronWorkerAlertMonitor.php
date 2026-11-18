@@ -262,12 +262,15 @@ final class CronWorkerAlertMonitor
                 $file = $event['file'];
                 $fingerprint = hash('sha256', $file . '|' . $event['code'] . '|' . $event['status']);
                 $previous = is_array($state[$file] ?? null) ? $state[$file] : [];
+                // A new error fingerprint has never been notified, even if a
+                // different error on the same worker was emailed moments ago.
+                $lastSent = ($previous['fingerprint'] ?? null) === $fingerprint
+                    ? (int) ($previous['last_sent'] ?? 0) : 0;
                 $active[$file] = [
                     'fingerprint' => $fingerprint,
-                    'last_sent' => (int) ($previous['last_sent'] ?? 0),
+                    'last_sent' => $lastSent,
                 ];
-                if (($previous['fingerprint'] ?? null) !== $fingerprint
-                    || $now - (int) ($previous['last_sent'] ?? 0) >= $cooldownSeconds) {
+                if ($lastSent === 0 || $now - $lastSent >= $cooldownSeconds) {
                     $toSend[] = $event;
                 }
             }
