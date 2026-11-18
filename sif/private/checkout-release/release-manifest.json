@@ -83,7 +83,7 @@
     },
     {
       "path": "ajax/mostrar_footer_2.php",
-      "sha256": "bc7f5988247a633ecbb2a712dc8d600d258dc5a3a81a9e307965aca88d35da09"
+      "sha256": "dd451560c14c7f2625831ae3cf450f81e3cce784fb2f28fd648b23070af69c59"
     },
     {
       "path": "ajax/mostrar_header_2.php",
@@ -979,7 +979,7 @@
     },
     {
       "path": "ajax/mostrar_butlleti_electronic_home.php",
-      "sha256": "3d506fe8068ac255ee51019d5dbcf570ac7cb1f972a959f75dd3ad009950956c"
+      "sha256": "cebd10c6765c504f8f0c9fbf65b4644e534ac01a2301e3bbf9ee539a52b0e2b8"
     },
     {
       "path": "ajax/mostrar_caroussel_fiss.php",
@@ -1819,7 +1819,7 @@
     },
     {
       "path": "js1619773569/mostrarHome.min.js",
-      "sha256": "27385a4f23f014d42f5eacae03643623977b0395b59caddbd2d5104544ca93ba"
+      "sha256": "7ac1079e58f795784fab8bddaceee4eaf47884d056915b1467b6b2f9a2196a87"
     },
     {
       "path": "js1619773569/mostrarHomePostLoad.min.js",
