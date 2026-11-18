@@ -17,13 +17,14 @@ El preu anterior queda visible en editar el DNI/NIE o passaport: la cerca només
 1. Quan es comença a editar `#nif` o `#pass`, o es canvia el tipus de document, invalidar la versió del càlcul anterior, esborrar `TIPUS=1` i l'import autoritzat del navegador, i ocultar el modal anterior.
 2. Mostrar el preu **base, només orientatiu**, amb el text «descompte pendent de verificar»; si no hi ha preu base, mostrar «pendent de verificació». La confirmació ha de seguir bloquejada perquè `uc020PriceCalculationValid=false`.
 3. Continuar verificant el nou document a `change/blur` mitjançant el mateix `calcularPreu.php`, amb preu i dret derivats del servidor. Un document buit o invàlid també ha de netejar l'estat antic.
-4. No alterar `original/`, `codi-drive/`, els serveis SIF/PAY, la BD ni els crons.
+4. Actualitzar la versió del recurs `mostrarInscripcions.min.js` a `web/public/pagina_inscripcions.php` perquè el navegador no serveixi l'antic JS després del desplegament.
+5. No alterar `original/`, `codi-drive/`, els serveis SIF/PAY, la BD ni els crons.
 
 ## Proves i límits
 
 **IMPLEMENTAT:** codi en branca `fix/uc020-ap-document-stale-preview-20261118`, PR pendent d'obrir.
 
-**COMPROVACIÓ SINTÈTICA EFECTUADA:** sintaxi del JS complet compilada en motor V8 i execució aïllada de la nova funció amb preu 120 i previ tipus 1: versió incrementada, import anterior `NaN`, tipus 0, càlcul invàlid, preu base renderitzat. El test versionat `web/tests/uc020_ap_document_stale_preview_no_db.cjs` és per executar al checkout real.
+**COMPROVACIÓ SINTÈTICA EFECTUADA:** sintaxi del JS complet compilada en motor V8 i execució aïllada de la nova funció amb preu 120 i previ tipus 1: versió incrementada, import anterior `NaN`, tipus 0, càlcul invàlid, preu base renderitzat. La lògica del test versionat `web/tests/uc020_ap_document_stale_preview_no_db.cjs` ha superat **28 assercions** en V8 amb substituts de les APIs de Node i fitxers del commit (sense `node` real). Execució nativa Node sobre checkout encara pendent.
 
 **PENDENT:** execució Node del test versionat sobre un checkout, MySQL 8 real, navegador (DNI A elegible → DNI B no elegible → buit / canvi NIE / passaport), fonts de dades i HTTP WEB-DEV, FTP/Comvive i verificació PRE. **No és prova que el DNI concret comunicat sigui realment no elegible**: si el servidor continua retornant `TIPUS=1` després d'un nou document complet, cal inspeccionar en mode lectura l'històric `inscripcions` del document corresponent i comprovar quin registre satisfà la política original. No registrar documents reals en logs ni a GitHub.
 
