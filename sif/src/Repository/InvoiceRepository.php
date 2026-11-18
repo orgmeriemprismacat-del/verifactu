@@ -284,7 +284,11 @@ final class InvoiceRepository
         if ($sharedLinks === null && ($payload['source_type'] ?? null) === 'GRUP') {
             foreach ($payload['lines'] as $candidate) {
                 if (is_array($candidate)
-                    && $this->exactCents((string) ($candidate['discount_amount'] ?? '0.00')) > 0) {
+                    && is_string($candidate['total'] ?? null)
+                    && str_starts_with($candidate['total'], '-')) {
+                    // The legacy/manual GRUP payload can legitimately carry
+                    // its discount inside each enrollment row. Apply the new
+                    // NET-link policy only to *separate negative fiscal rows*.
                     $groupNetByIndex = (new GroupInvoiceDiscountLineSplitter())
                         ->linkedNetByProductIndex($payload);
                     break;
