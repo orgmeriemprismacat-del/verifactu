@@ -44,7 +44,7 @@ final class NewsletterPayFooterSubmission
         $length = (string) ($server['CONTENT_LENGTH'] ?? '');
         if ($length !== '' && (!ctype_digit($length) || (int) $length > 1024)) return false;
 
-        // Some PAY returns deliberately set Referrer-Policy: no-referrer.
+        // Referer can be absent; trusted Origin and Fetch Metadata remain mandatory.
         $referer = trim((string) ($server['HTTP_REFERER'] ?? ''));
         if ($referer !== '') {
             $parts = parse_url($referer);
