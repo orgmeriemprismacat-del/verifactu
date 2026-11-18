@@ -210,7 +210,7 @@ try {
         $result = $run($payRequest);
         $check($environment.'-pay-native-form-uses-web-writer',
             $result['status']===200 && str_contains($result['body'],'Revisa el teu correu')
-            && str_contains($result['body'],'confirmar la subscripció')
+            && str_contains($result['body'],'confirma-la amb l’enllaç')
             && $result['sql']==='INSERT INTO subscriptors (CORREU, DATA) VALUES (?, CURRENT_DATE)'
             && $result['binding']===['s',$email] && count($result['mailAttempts'])===2
             && $result['exit']===0 && $result['stderr']==='');
@@ -218,7 +218,7 @@ try {
             !str_contains($result['body'],$email)
             && !str_contains($result['body'],'?mail=')
             && !str_contains($result['body'],'mailing('));
-        $unavailable = $run($payRequest+['handler'=>'']);
+        $unavailable = $run(array_merge($payRequest, ['handler'=>'']));
         $check($environment.'-pay-form-fails-closed-without-confirmation',
             $unavailable['status']===503 && $unavailable['trace']===[]
             && $unavailable['mailAttempts']===[]);
