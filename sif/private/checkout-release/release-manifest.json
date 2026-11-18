@@ -727,19 +727,19 @@
     },
     {
       "path": "Mail.php",
-      "sha256": "1b032e0830c685807b575f96cd5da1867e5714518633194a453dd337a7444097"
+      "sha256": "efd34b97db9e29b77314f69052ec642d51d85d758915af38006da93362f2404f"
     },
     {
       "path": "MailSMTP.php",
-      "sha256": "5cd1a9a6cf4a9b1146689537fd802bb54e4efc79354e668057a7e9c9a0a971ae"
+      "sha256": "8954d405868a7695920284341d413c8e778019484cad86b41e1f3f88279995d9"
     },
     {
       "path": "MailSMTPComvive.php",
-      "sha256": "b5c71a670bae3af8909672c7a6763161823f0130772949fbe244c232fdbd80af"
+      "sha256": "3e84c4d3f2bcb80165d37f50d981cdd918b9689ddd14882f4ae4b364d748c07d"
     },
     {
       "path": "MailSMTPFile.php",
-      "sha256": "642e7b7777b61d222c6acb328ffe1f5355b4bb1b69afd83c4fa3498dfbef349c"
+      "sha256": "00726481ee4aadd2b9a5c186a40b844618b88b14e096b9e3f92895a23f1d7878"
     },
     {
       "path": "Numero.php",
@@ -3275,19 +3275,19 @@
     },
     {
       "path": "templates/dades/dadesAlumneCentre.php",
-      "sha256": "425df97cd85e99db6d7f0b22679c7258951421cfebe21a279eaad5a09ac1c869"
+      "sha256": "578da09df7ade13cf0bb77ff4f125b4dd8043d3b0066070f583fcdbee24e1aa2"
     },
     {
       "path": "templates/dades/dadesAlumnesCentre.php",
-      "sha256": "499b9770b95ccb08785e0169ce23e54fcc4e164ab316af74b0d4390f55527e84"
+      "sha256": "a0ae57471134371f664b9c10eaa320a1c045eef1b4a7ee9c2ecb5f5adb31fc7f"
     },
     {
       "path": "templates/dades/dadesContacteCentre.php",
-      "sha256": "d6f41843db55b9e069d5c3e5c9cfaf3d59680bcf3b9f4ac828979c19f1ff914b"
+      "sha256": "cb3e18b474a97227f78adf1869f3c7c772554f6f8c446b8263ef78c193f69f68"
     },
     {
       "path": "templates/dades/dadesCursCentre.php",
-      "sha256": "d26973b8dcd5ab6ec3f0d4d22f0b35fd142d4798990ffff2358959c825c040b8"
+      "sha256": "4218d230437dfa3f930a535376c570e593467628bb9d989255d7e2c7243239f0"
     },
     {
       "path": "templates/dades/dadesNecesariesAlumnesDescompteGrup.php",
