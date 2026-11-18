@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Offline regression tests for Comvive worker failure monitoring.
+ * No database, SMTP, AEAT, Redsys or external credentials required.
+ *
+ * Run: php sif/tests/cron-worker-alert-monitor-no-db.php
+ */
+require dirname(__DIR__) . '/src/Service/CronWorkerAlertMonitor.php';
+
+use Prisma\Sif\Service\CronWorkerAlertMonitor as Monitor;
+
+$check = static function (bool $ok, string $why): void {
+    if (!$ok) {
+        throw new RuntimeException('FAILED: ' . $why);
+    }
+};
+
+$now = time();
+$check(Monitor::classify([
+    'status' => 'BLOCKED', 'error_code' => 'PDF_DEV_DISABLED',
+], $now) === null, 'disabled worker is not an incident');
+$check(Monitor::classify([
+    'status' => 'SUCCEEDED', 'worker_result' => ['ok' => true],
+], $now) === null, 'success is not an incident');
+$check((Monitor::classify([
+    'status' => 'BLOCKED_OR_FAILED',
+    'worker_result' => ['ok' => false, 'reason' => 'SMTP_PROFILE_UNAVAILABLE'],
+], $now)['code'] ?? null) === 'SMTP_PROFILE_UNAVAILABLE', 'worker error reason');
+$check((Monitor::classify([
+    'status' => 'SUCCEEDED',
+    'worker_result' => ['ok' => true, 'review' => 2],
+], $now)['code'] ?? null) === 'REVIEW_REQUIRED', 'review count');
+$check((Monitor::classify([
+    'status' => 'SUCCEEDED', 'ok' => true, 'counts' => ['incidents' => 1],
+], $now)['code'] ?? null) === 'REDSYS_INCIDENTS', 'Redsys incidents');
+$check((Monitor::classify([
+    'status' => 'STARTED', 'started_at_utc' => gmdate('Y-m-d\TH:i:s\Z', $now - 1800),
+], $now)['code'] ?? null) === 'STALLED', 'stalled execution');
+$check(Monitor::classify([
+    'status' => 'STARTED', 'started_at_utc' => gmdate('Y-m-d\TH:i:s\Z', $now - 60),
+], $now) === null, 'recent STARTED execution');
+
+$expected = Monitor::parseExpected('factures-generar-pdf:30,pagaments-redsys-processar-cua-run:10');
+$check(count($expected) === 2
+    && $expected['factures-generar-pdf-last.json'] === 1800, 'configured heartbeats');
+try {
+    Monitor::parseExpected('not-a-real-worker:5');
+    throw new RuntimeException('FAILED: unknown worker accepted');
+} catch (InvalidArgumentException) {
+    // Expected.
+}
+
+$root = sys_get_temp_dir() . '/prisma-worker-alert-' . bin2hex(random_bytes(7));
+$logs = $root . '/private/logs';
+if (!mkdir($logs, 0700, true)) {
+    throw new RuntimeException('Cannot create temporary test directory');
+}
+$filename = 'correus-pagaments-denegats-last.json';
+$path = $logs . '/' . $filename;
+$write = static function (array $payload, int $at) use ($path): void {
+    file_put_contents($path, json_encode($payload, JSON_THROW_ON_ERROR));
+    touch($path, $at);
+    clearstatcache(true, $path);
+};
+$sentBatches = [];
+$sender = static function (array $events) use (&$sentBatches): void {
+    $sentBatches[] = $events;
+};
+try {
+    $bad = ['status' => 'BLOCKED_OR_FAILED',
+        'worker_result' => ['ok' => false, 'reason' => 'SMTP_PROFILE_UNAVAILABLE']];
+    $write($bad, $now);
+    $one = Monitor::run($root, $now, $sender);
+    $check($one['status'] === 'SENT' && $one['sent'] === 1,
+        'first failure must send');
+    $two = Monitor::run($root, $now + 60, $sender);
+    $check($two['status'] === 'NO_NEW_ALERTS' && $two['sent'] === 0
+        && count($sentBatches) === 1, 'repeated identical failure suppressed');
+
+    $write(['status' => 'SUCCEEDED', 'worker_result' => ['ok' => true]], $now + 70);
+    $ok = Monitor::run($root, $now + 70, $sender);
+    $check($ok['detected'] === 0, 'recovery clears active alert');
+
+    $write($bad, $now + 80);
+    $again = Monitor::run($root, $now + 80, $sender);
+    $check($again['status'] === 'SENT' && count($sentBatches) === 2,
+        'reoccurrence after recovery must notify');
+
+    $write(['status' => 'BLOCKED_OR_FAILED',
+        'worker_result' => ['ok' => false, 'reason' => 'WEB_DATABASE_UNAVAILABLE']], $now + 90);
+    $fail = Monitor::run($root, $now + 90, static function (): void {
+        throw new RuntimeException('Simulated SMTP unavailable');
+    });
+    $check($fail['status'] === 'SMTP_SEND_FAILED' && $fail['sent'] === 0,
+        'SMTP errors must not mark alerts as delivered');
+    $retry = Monitor::run($root, $now + 100, $sender);
+    $check($retry['status'] === 'SENT' && count($sentBatches) === 3,
+        'failed SMTP must retry next run');
+
+    $staleExpected = Monitor::parseExpected('factures-generar-pdf:15');
+    $missing = Monitor::scan($logs, $now, $staleExpected);
+    $check(count(array_filter($missing,
+        static fn (array $event): bool => $event['code'] === 'MISSING_REPORT')) === 1,
+        'missing configured scheduled worker detected');
+
+    $check(is_file($logs . '/cron-worker-alert-state.json')
+        && is_file($logs . '/cron-worker-alert-last.json'), 'private result files exist');
+} finally {
+    foreach (glob($logs . '/*') ?: [] as $file) {
+        unlink($file);
+    }
+    rmdir($logs);
+    rmdir(dirname($logs));
+    rmdir($root);
+}
+echo "OK cron-worker-alert-monitor-no-db\n";
