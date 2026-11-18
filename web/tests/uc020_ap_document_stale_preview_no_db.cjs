@@ -82,6 +82,12 @@ assert.ok(typeChange.indexOf('invalidarPreuDocumentUC020();') >= 0
     'changing identity type invalidates the previous quote before replacing input');
 assert.ok(js.includes('finalitzarCalculPreuUC020(uc020RequestVersion, false);\n\t\t// Empty/invalid documents must not retain the last AP price.\n\t\tinvalidarPreuDocumentUC020();'),
     'empty/invalid documents clear the old price as well');
+const invalid = js.slice(js.indexOf('// An obsolete calculation must not wipe'),
+    js.indexOf('// Bootstrap 4 cannot safely show an error modal'));
+assert.match(invalid, /if \(!esCalculPreuVigentUC020\(uc020RequestVersion\)\) return;/,
+    'obsolete invalid-document quote must not erase a newer quotation');
+assert.match(invalid, /mostrarErrorCalculPreuUC020\(uc020PriceRequestVersion, null,/,
+    'Carnet Jove invalid-document warning uses the new reset version');
 
 // This patch is UI-only: it must not discard the original AP criteria.
 for (const criterion of [
