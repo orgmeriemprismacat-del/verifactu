@@ -14,12 +14,12 @@ require_once PrismaWebLayout::path('inc/JasomNovicePaymentGate.php');
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // PAY's browser policy allows trusted same-environment WEB assets. Keep this
 // form-only page narrower: no inline JS, no remote scripts, no third-party
-// connections, and POST destinations exclusively on the PAY origin.
+// connections, and POST destinations limited to PAY checkout and paired WEB mailing.
 // PAY-TEST has no paired WEB-TEST host. Do not depend on WEB-DEV or WEB-PROD
 // assets in that environment; the self-contained fallback remains usable.
 $billingWebAssetsBase = (string) getenv('SIF_ENV') === 'test' ? '' : PrismaPayUrls::webBase();
@@ -30,7 +30,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     // Only icon font hosts already referenced by PrisMa's shared Font Awesome CSS.
     . "font-src 'self' " . $billingWebAssetsBase
     . " https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
-    . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+    . "form-action 'self' " . $billingWebAssetsBase . "; base-uri 'none'; frame-ancestors 'none'; "
     . "frame-src 'none'; object-src 'none'");
 header('Content-Type: text/html; charset=utf-8');
 // Operational revision marker: permits detecting a partially deployed PAY checkout.

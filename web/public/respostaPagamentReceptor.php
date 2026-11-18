@@ -6,14 +6,14 @@ require_once PrismaWebLayout::path('inc/RecipientScopedReturnContext.php');
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
-header('Referrer-Policy: no-referrer');
+header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 // Same PrisMa shell as CURS. Only signed PAY/SIF reads can confirm the receipt.
 $webAssets = PrismaPayUrls::webBase();
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' " . $webAssets
     . "; img-src 'self' " . $webAssets . " data:; font-src 'self' " . $webAssets
-    . " data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+    . " data:; connect-src 'self'; form-action 'self' " . $webAssets . "; base-uri 'none'; frame-ancestors 'none'");
 try {
     if (!array_key_exists('view', $_GET)) throw new RuntimeException('INVALID_VIEW', 410);
     $query = (string) ($_SERVER['QUERY_STRING'] ?? '');

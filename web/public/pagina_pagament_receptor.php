@@ -12,7 +12,7 @@ require_once PrismaWebLayout::path('inc/RecipientScopedGateway.php');
 require_once PrismaWebLayout::path('inc/apiRedsys.php');
 
 header('Content-Type: text/html; charset=utf-8');
-header('Cache-Control: private, no-store, max-age=0'); header('Referrer-Policy: no-referrer');
+header('Cache-Control: private, no-store, max-age=0'); header('Referrer-Policy: strict-origin');
 header('X-Content-Type-Options: nosniff'); header('X-Robots-Tag: noindex, nofollow, noarchive');
 
 try {
@@ -51,7 +51,7 @@ try {
         try { $checkoutWebBase = PrismaPayUrls::webBase(); } catch (Throwable) { $checkoutWebBase = ''; }
     }
     header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; "
-        . "form-action " . $gateway . "; style-src 'self' 'unsafe-inline' " . $checkoutWebBase . "; "
+        . "form-action " . $gateway . " " . $checkoutWebBase . "; style-src 'self' 'unsafe-inline' " . $checkoutWebBase . "; "
         . "img-src 'self' " . $checkoutWebBase . " data:; font-src 'self' " . $checkoutWebBase
         . " https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
         . "frame-src 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
