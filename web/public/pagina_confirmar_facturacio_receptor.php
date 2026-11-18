@@ -31,7 +31,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
     . "img-src 'self' " . $billingWebAssetsBase . " data:; "
     . "font-src 'self' " . $billingWebAssetsBase
     . " https://cdnjs.cloudflare.com https://use.fontawesome.com data:; "
-    . "form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+    . "form-action 'self' " . $billingWebAssetsBase . "; base-uri 'none'; frame-ancestors 'none'; "
     . "frame-src 'none'; object-src 'none'");
 
 $sourceType = $recipientCheckoutSource ?? null;
