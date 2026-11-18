@@ -13,7 +13,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
 $webAssets = PrismaPayUrls::webBase();
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' " . $webAssets
     . "; img-src 'self' " . $webAssets . " data:; font-src 'self' " . $webAssets
-    . " data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+    . " data:; connect-src 'self'; form-action 'self' " . $webAssets . "; base-uri 'none'; frame-ancestors 'none'");
 try {
     if (!array_key_exists('view', $_GET)) throw new RuntimeException('INVALID_VIEW', 410);
     $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
