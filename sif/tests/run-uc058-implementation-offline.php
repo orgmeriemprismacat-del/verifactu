@@ -31,6 +31,7 @@ $files = [
     'run-uc058-denied-pre-send-recovery-no-db.php',
     'run-uc058-denied-original-mail-no-db.php',
     'run-uc058-denied-retry-link-no-db.php',
+    'run-uc058-key-encriptar-repository-audit-no-db.php',
     'run-uc014-signed-denial-retry-offline.php',
     'run-uc058-course-legacy-inspector-signed-denial-no-db.php',
     'run-uc058-course-legacy-smtp-gate-no-db.php',
