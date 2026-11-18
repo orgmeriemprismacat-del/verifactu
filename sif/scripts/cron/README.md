@@ -60,3 +60,28 @@ Els fitxers `*-preflight.php`, `*-inspect.php`, `*-diagnose.php`, `*-recovery.ph
 ### Nou enviament AEAT en lot de 20: NO ACTIVAR ENCARA
 
 La ruta antiga `cron/factures-enviar-registres-aeat.php` conserva el worker d'**una sola factura**. La nova ruta **diferent** `cron/factures-enviar-registres-aeat-lot20.php` executa `comvive-aeat-batch20.php` → `run-aeat-batch20.php`. La capacitat és 20 si existeixen 20 registres elegibles. Amb menys elegibles envia el paquet parcial quan l'AEAT ho permet; si la resposta exigeix un temps superior a 60 segons no es promet una petició cada minut. [Procediment de preparació](../../../documentacio/07-operacio-i-desplegaments/AEAT-LOT20-DEV-2026-11-17.md). **No programar encara els dos cron en paral·lel.**
+
+
+## Supervisor privat de fallades dels workers (candidat 18/11/2026)
+
+Nou fitxer **independent**: \`htdocs/scripts/cron/alertes-errors-workers.php\`. No substitueix cap dels 13 crons existents, no envia factures ni correus d'alumnes i no toca les cues. Llegeix els JSON sanitaris *-last.json de \`htdocs/private/logs/\` (només els àlies llegibles d'aquesta carpeta), detecta \`BLOCKED_OR_FAILED\`/\`FAILED\`/\`BATCH_REVIEW\`/\`REVIEW_REQUIRED\`, revisió i errors dins de resultats, incidències Redsys, sortides invàlides i \`STARTED\` que dura massa. Els flags \`*_DISABLED\`, els modes \`DRY_RUN\` i \`INSPECT_ONLY\` no són errors.
+
+Configuració privada a \`htdocs/private/config/runtime-secrets.ini\` (mai a GitHub):
+
+\`\`\`ini
+SIF_WORKER_ALERT_ENABLED=0
+SIF_WORKER_ALERT_TO=adreca-interna-de-qa@exemple.cat
+SIF_WORKER_ALERT_COOLDOWN_MINUTES=360
+SIF_WORKER_ALERT_STALE_MINUTES=20
+; Afegir NOMÉS els crons realment programats i el seu marge en minuts:
+; SIF_WORKER_ALERT_EXPECTED=factures-generar-pdf:30,correus-pagaments-denegats:30,pagaments-redsys-processar-cua-run:10
+\`\`\`
+
+- Primer pujar per FTP \`sif/src/Service/CronWorkerAlertMonitor.php\` i \`sif/scripts/cron/alertes-errors-workers.php\`. En un Comvive nou, programar **només** el supervisor amb el fitxer \`htdocs/scripts/cron/alertes-errors-workers.php\`, per exemple cada **5 minuts**. No duplicar els crons de negoci. Quan l'SMTP i la bústia estiguin preparats, canviar \`SIF_WORKER_ALERT_ENABLED=1\`.
+- El destinatari \`SIF_WORKER_ALERT_TO\` ha de ser una adreça interna de supervisió, no una adreça d'alumne. En DEV el transport només envia a aquesta bústia QA configurada privadament. Els missatges contenen **nom, moment, estat, codi i nom del JSON**, sense NIF, correus d'usuaris, DS_ORDER, XML AEAT, excepcions literals ni credencials.
+- Reutilitza \`SIF_SMTP_HOST/USERNAME/PASSWORD/FROM_EMAIL\` **quan tots quatre estan configurats**; alternativament, en DEV/PRE llegeix només el perfil Secretaria de \`web_dev/web_pre.params\` \`autentificacioSecretaria\`. En PROD cal SMTP privat \`SIF_SMTP_*\`. Si falten credencials o l'SMTP falla, no es marca l'avís com enviat; es torna a provar al cron següent. Si la mateixa connexió/BD SMTP cau, **cap correu pot sortir** fins a recuperar-la: veure \`cron-worker-alert-last.json\` i la consola de Comvive.
+- Els resultats privats són \`cron-worker-alert-last.json\`, \`cron-worker-alert-state.json\` i \`cron-worker-alert.lock\`. **Una única notificació agrupada** per execució, deduplicació per worker/codi i recordatori cada 6 hores mentre persisteixi. La recuperació neteja l'estat: si reapareix l'error, es torna a avisar. El missatge \`SENT\` significa acceptació SMTP, no lliurament final a la bústia.
+- \`SIF_WORKER_ALERT_EXPECTED\` és opcional i només pot citar noms dels reports del catàleg sense \`-last.json\`. Quan s'hi declara un cron (i només llavors), l'absència o antiguitat del seu informe també genera un avís. Per Redsys, triar el sufix \`-run\` o \`-preflight\` segons el mode real. **No** declarar alhora els dos emissoris AEAT si només n'hi ha un actiu.
+- Les fallades dels workers sense JSON actualitzat no es poden observar per defecte; per això cal configurar \`EXPECTED\` dels crons actius. El supervisor no pot avisar per correu si **ell mateix no s'executa** o no funciona l'SMTP: per aquest cas, calen els avisos externs de Comvive. Sense accés al panell, no queda cap tasca programada ni cap SMTP verificat.
+
+Prova offline sense BD ni SMTP: \`php sif/tests/cron-worker-alert-monitor-no-db.php\`. La presència de codi o proves no equival a desplegament/activació. Vegeu [decisió de supervisió](../../../00-control/01-governanca/DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01.md).
