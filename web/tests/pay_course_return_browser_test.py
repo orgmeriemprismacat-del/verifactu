@@ -93,8 +93,8 @@ try:
         (fixture/'state').write_text('CONFIRMED')
         page.wait_for_function("document.querySelector('#pay-course-return-status h1').textContent.includes('confirmat')",timeout=10000)
         assert 'Hem confirmat el cobrament d’aquest pagament' in page.locator('#pay-course-return-status').inner_text()
-        assert 'La factura i el correu de confirmació es gestionen per separat' in page.locator('#pay-course-return-status').inner_text()
-        assert 'no acredita que el PDF estigui disponible' in page.locator('#pay-course-return-status').inner_text()
+        assert 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.' in page.locator('#pay-course-return-status').inner_text()
+        assert 'La factura i el correu de confirmació es gestionen per separat' not in page.locator('#pay-course-return-status').inner_text()
         assert 'PII_CANARY' not in page.content()
         checks+=4
         count=len([r for r in requests if r[0]=='POST'])

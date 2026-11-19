@@ -1,3 +1,9 @@
+## 2026-11-19 · DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01 — CURS: avís del correu en uns 5 minuts
+
+**ACORDADA expressament per la responsable:** quan la confirmació de CURS té estat CONFIRMED, mantenir els textos de cobrament i fraccionament i substituir l'avís tècnic sobre PDF/SMTP per «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Només és una estimació, no una garantia de lliurament; estats pendents, revisió, cancel·lats o rebutjats no l'han de mostrar. **SUPERADA PARCIALMENT** la línia «Límit documental» de la decisió CURS del 12/11, sense tocar l'arquitectura ni els controls de cobrament. Codi WEB i miralls PAY, manifest i regressions actualitzats; **sense acreditació de QA d'entorn ni desplegament**. [Decisió i límits](DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01.md).
+
+---
+
 ## 2026-11-18 · DEC-WEB-GRUP-MAIL-CURT-FIRMA-FORMACIO-2026-11-18-01 — Títols discrets al correu curt GRUP i adreça de privacitat unificada
 
 **ACORDADA expressament per la responsable:** les capçaleres de les seccions del correu curt GRUP han de tenir la mateixa mida que el text, sense `h2`/`h3` sobredimensionats, i la signatura/avís de protecció de dades dels correus operatius revisats ha d'indicar `atencio.usuari@formacio.prisma.cat`. No canviar el From, Reply-To, destinataris, credencials SMTP, contingut comercial, matrícula, Redsys ni facturació. Inclou WEB, mirall privat PAY, Intranet i una plantilla SIF de descomptes; `original/` continua immutable. **Documentat i implementat en branca; prova estàtica de contracte; HTML real de clients, SMTP, FTP i desplegament pendents.** [Decisió i abast](DEC-WEB-GRUP-MAIL-CURT-FIRMA-FORMACIO-2026-11-18-01.md).

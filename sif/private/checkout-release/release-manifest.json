@@ -499,7 +499,7 @@
     },
     {
       "path": "respostaKoPagamentAutomatic.php",
-      "sha256": "008d9fe58ee32f97d389f3782a1bb2024bd216e1197557f1cf7401f2b2012266"
+      "sha256": "ba621ed47c5192d227104441b757def286a7c5ddb796592def4134664efc957b"
     },
     {
       "path": "respostaKoPagamentRegal.php",
@@ -507,7 +507,7 @@
     },
     {
       "path": "respostaOkPagamentAutomatic.php",
-      "sha256": "67dfcae2eff9796842b85be405171b356ae69c3e1d3a89bc2037f0bde44af7da"
+      "sha256": "7757de08f2a4590953f5db20d9a10ee38aa6881a6aae58021f5b46ccee4d5569"
     },
     {
       "path": "respostaOkPagamentRegal.php",
@@ -3787,7 +3787,7 @@
     },
     {
       "path": "js1619773569/pay-course-return.js",
-      "sha256": "bdf7652064a6c14cc1a40dbb1f60105eeef27c49e5ff555e3089808c876c6da0"
+      "sha256": "20601249e0b2ffd8da02b2785e6fc111a6b2c2eba6f3b16f8cb17129b7ebf3fd"
     },
     {
       "path": "inc/PayGroupReturnContext.php",
