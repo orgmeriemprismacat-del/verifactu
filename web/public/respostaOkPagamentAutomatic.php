@@ -85,7 +85,7 @@ header('X-Content-Type-Options: nosniff');
    <?php if (isset($_GET['groupview'])): ?>
    <script defer src="/js1619773569/pay-group-return.js?ver=2"></script>
    <?php else: ?>
-   <script defer src="/js1619773569/pay-course-return.js?ver=2"></script>
+   <script defer src="/js1619773569/pay-course-return.js?ver=3"></script>
    <?php endif; ?>
 </body>
 </html>

@@ -30,8 +30,10 @@ for (const file of files) {
 const php = fs.readFileSync(path.join(release, 'respostaOkPagamentAutomatic.php'), 'utf8');
 const script = fs.readFileSync(path.join(release, 'js1619773569/pay-course-return.js'), 'utf8');
 assert.match(php, /prisma-course-return-message/);
-assert.match(php, /pay-course-return\.js\?ver=2/);
+assert.match(php, /pay-course-return\.js\?ver=3/);
 assert.match(script, /render\('CONFIRMED', 'El pagament s’ha registrat correctament'/);
 assert.match(script, /document_status !== 'NOT_CHECKED'/);
 assert.doesNotMatch(script, /Cobrament d’aquest intent confirmat/);
+assert.match(script, /Pot trigar aproximadament 5 minuts/);
+assert.doesNotMatch(script, /La factura i el correu de confirmació es gestionen per separat/);
 console.log(JSON.stringify({ok: true, mirrored_files: files.length, checks: files.length * 3 + 5, db: false, network: false}));
