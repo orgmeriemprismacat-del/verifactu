@@ -54,3 +54,6 @@
 @media (max-width: 34rem) {
     #intra-pending-notice .intra-notice-filters { grid-template-columns: 1fr; }
 }
+
+/* The author stylesheet must not override the native hidden attribute. */
+#intra-pending-notice [hidden] { display: none !important; }
