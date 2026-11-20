@@ -20,6 +20,11 @@ $renderJson = static function (array $payload, int $status = 200): void {
 $fail = static function (int $status, string $message) use ($renderJson): void {
     $renderJson(['ok' => false, 'message' => $message], $status);
 };
+$hasExactFields = static function (array $input, array $expected): bool {
+    // Strict allowlist without depending on JSON object insertion order.
+    return count($input) === count($expected)
+        && array_diff(array_keys($input), $expected) === [];
+};
 $positiveId = static function (mixed $raw): int {
     if (!is_string($raw) || preg_match('/^[1-9][0-9]{0,9}$/D', $raw) !== 1
         || (int) $raw > 2147483647) throw new RuntimeException('Identificador invàlid', 422);
@@ -76,7 +81,7 @@ try {
     if ($write) {
         $input = $body();
         if ($action === 'add_note') {
-            if (array_keys($input) !== ['dni', 'observacio']) throw new RuntimeException('Camps no admesos', 422);
+            if (!$hasExactFields($input, ['dni', 'observacio'])) throw new RuntimeException('Camps no admesos', 422);
             $dni = $studentId($input['dni']);
             $note = $readString($input['observacio'], 1500);
             if ($note === '') throw new RuntimeException('Escriu una observació', 422);
@@ -100,8 +105,8 @@ try {
             return;
         }
         if ($action === 'hide_note') {
-            if (array_keys($input) !== ['id', 'dni']) throw new RuntimeException('Camps no admesos', 422);
-            $id = $positiveId((string) $input['id']);
+            if (!$hasExactFields($input, ['id', 'dni'])) throw new RuntimeException('Camps no admesos', 422);
+            $id = $positiveId($input['id']);
             $dni = $studentId($input['dni']);
             $db = new LegacyConnexioWeb();
             $db->connectarBD();
