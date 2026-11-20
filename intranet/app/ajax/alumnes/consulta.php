@@ -255,7 +255,9 @@ try {
                 $stmt->store_result();
                 if ($stmt->num_rows !== 1) throw new RuntimeException('Matrícula no trobada', 404);
                 $row = array_fill(0, 22, null);
-                $stmt->bind_result(...$row);
+                $refs = [];
+                foreach (array_keys($row) as $index) $refs[] = &$row[$index];
+                $stmt->bind_result(...$refs);
                 $stmt->fetch();
                 $db->closeStmt();
                 $names = ['ID', 'ANY', 'MES', 'CURS', 'GRUP', 'NOM', 'COGNOMS', 'DNI', 'CORREU',
