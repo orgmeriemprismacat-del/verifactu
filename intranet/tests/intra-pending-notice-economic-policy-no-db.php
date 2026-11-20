@@ -30,6 +30,7 @@ $cases = [
     ['too many decimals', enrollment(['PAGAMENT'=>'40.001']), 'REVIEW', 'REVIEW', null, false, false],
     ['shared IDPAG', enrollment(['idpag_shared'=>true]), 'REVIEW', 'REVIEW', null, false, false],
     ['shared IDPAG unresolved', enrollment(['idpag_shared'=>null]), 'REVIEW', 'REVIEW', null, false, false],
+    ['ordinary individual I', enrollment(['TIPUS_INSC'=>'I']), 'PENDING', 'PARTIAL', '60.00', true, true],
     ['pack', enrollment(['TIPUS_INSC'=>'PACK']), 'REVIEW', 'REVIEW', null, false, false],
     ['group', enrollment(['TIPUS_INSC'=>'GRUP']), 'REVIEW', 'REVIEW', null, false, false],
     ['withdrawn', enrollment(['INSC CURS'=>'D']), 'REVIEW', 'REVIEW', null, false, false],
