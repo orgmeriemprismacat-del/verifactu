@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/SifAuthenticatedActor.php';
+
+/** Canonical INTRA session and apartats READ policy for the staged notices page. */
+final class IntranetPendingNoticeAccess
+{
+    public const ROUTE = '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php';
+    private const HOSTS = ['intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443'];
+    private const CSRF_KEY = 'intra_pending_notice_preview_csrf';
+
+    public static function open(): Usuari
+    {
+        require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
+        IntranetRuntimeEnvironment::load();
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('INTRA_PENDING_NOTICE_PREVIEW_ENABLED') !== '1') {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_NOT_ENABLED', 503);
+        }
+        if (!in_array((string) ($_SERVER['HTTP_HOST'] ?? ''), self::HOSTS, true)) {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_HOST_DENIED', 404);
+        }
+
+        $root = dirname(__DIR__);
+        if (!@chdir($root)) throw new RuntimeException('INTRA_PENDING_NOTICE_ROOT_MISSING', 503);
+        $configOk = false;
+        $level = ob_get_level();
+        ob_start();
+        try {
+            require $root . '/app/inc/comprovarSessio.php';
+        } finally {
+            while (ob_get_level() > $level) ob_end_clean();
+        }
+        if ($configOk !== true || session_status() !== PHP_SESSION_ACTIVE) {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_AUTH_REQUIRED', 401);
+        }
+        $seen = $_SESSION['dev_seen_at'] ?? null;
+        if (!is_int($seen) || $seen > time() || time() - $seen > 1800) {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_SESSION_EXPIRED', 401);
+        }
+        $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
+        require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
+        LegacyInvoiceReadAuthorization::assertCanView($user, self::ROUTE);
+        $_SESSION['dev_seen_at'] = time();
+        return $user;
+    }
+
+    public static function token(): string
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_AUTH_REQUIRED', 401);
+        }
+        $token = $_SESSION[self::CSRF_KEY] ?? null;
+        if (!is_string($token) || preg_match('/^[a-f0-9]{64}$/D', $token) !== 1) {
+            $token = bin2hex(random_bytes(32));
+            $_SESSION[self::CSRF_KEY] = $token;
+        }
+        return $token;
+    }
+
+    public static function assertPost(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            header('Allow: POST');
+            throw new RuntimeException('INTRA_PENDING_NOTICE_POST_REQUIRED', 405);
+        }
+        if (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH)
+            !== '/ajax/avisos-cursos-pendents.php') {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_ROUTE_INVALID', 404);
+        }
+        if (strtolower(trim((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''))) !== 'xmlhttprequest') {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_XHR_REQUIRED', 403);
+        }
+        $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+        $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+        if ($origin === '' && $referer === '') {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_ORIGIN_REQUIRED', 403);
+        }
+        if ($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat') {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_ORIGIN_DENIED', 403);
+        }
+        if ($referer !== '') {
+            $parts = parse_url($referer);
+            if (!is_array($parts) || ($parts['scheme'] ?? null) !== 'https'
+                || ($parts['host'] ?? null) !== 'intranet-dev.prisma.cat'
+                || isset($parts['user']) || isset($parts['pass'])
+                || isset($parts['fragment'])
+                || (isset($parts['port']) && $parts['port'] !== 443)) {
+                throw new RuntimeException('INTRA_PENDING_NOTICE_REFERER_DENIED', 403);
+            }
+        }
+        $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+        $expected = $_SESSION[self::CSRF_KEY] ?? null;
+        if (!is_string($token) || !is_string($expected)
+            || preg_match('/^[a-f0-9]{64}$/D', $expected) !== 1
+            || !hash_equals($expected, $token)) {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_CSRF_REQUIRED', 403);
+        }
+    }
+
+    public static function input(): int
+    {
+        $type = strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0]));
+        if ($type !== 'application/json') throw new RuntimeException('INTRA_PENDING_NOTICE_JSON_REQUIRED', 415);
+        $raw = file_get_contents('php://input', false, null, 0, 1025);
+        if (!is_string($raw) || strlen($raw) > 1024) {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_BODY_TOO_LARGE', 413);
+        }
+        try { $data = json_decode($raw, true, 4, JSON_THROW_ON_ERROR); }
+        catch (JsonException) { throw new RuntimeException('INTRA_PENDING_NOTICE_INVALID_JSON', 400); }
+        if (!is_array($data) || array_keys($data) !== ['id_insc']) {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_INPUT_INVALID', 422);
+        }
+        $id = $data['id_insc'];
+        if ((!is_int($id) && !is_string($id))
+            || preg_match('/^[1-9][0-9]{0,9}$/D', (string) $id) !== 1
+            || (float) $id > 2147483647) {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_ID_INVALID', 422);
+        }
+        return (int) $id;
+    }
+}
