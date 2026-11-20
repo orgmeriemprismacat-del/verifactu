@@ -35,6 +35,13 @@ final class ManualWorkspaceIndependentIssueService
         $actor=(new InternalInvoiceIssueScopeResolver(
             (array)($config['invoice_issue']['write_roles']??[])
         ))->resolve($actor);
+        // factura.CREATED_BY is VARCHAR(80). Reject an oversized HMAC
+        // actor before any preview/issue/transaction; never let MySQL
+        // truncate the fiscal owner or break STATUS ownership.
+        if (!is_string($actor['actor_id']??null)
+            || strlen($actor['actor_id'])>80) {
+            throw SifException::forbidden('Manual invoice operator identity exceeds fiscal storage');
+        }
         if (!is_array($request) || array_is_list($request)
             || !is_string($request['action']??null)
             || !is_string($request['command_id']??null)
