@@ -59,14 +59,17 @@ final class IntranetPendingNoticeAccess
         return $token;
     }
 
-    public static function assertPost(): void
+    public static function assertPost(string $endpoint = 'avisos-cursos-pendents.php'): void
     {
+        if (!in_array($endpoint, ['avisos-cursos-pendents.php', 'avisos-cursos-pendents-llistat.php'], true)) {
+            throw new RuntimeException('INTRA_PENDING_NOTICE_ROUTE_INVALID', 404);
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
             header('Allow: POST');
             throw new RuntimeException('INTRA_PENDING_NOTICE_POST_REQUIRED', 405);
         }
         if (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH)
-            !== '/ajax/avisos-cursos-pendents.php') {
+            !== '/ajax/' . $endpoint) {
             throw new RuntimeException('INTRA_PENDING_NOTICE_ROUTE_INVALID', 404);
         }
         if (strtolower(trim((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''))) !== 'xmlhttprequest') {
