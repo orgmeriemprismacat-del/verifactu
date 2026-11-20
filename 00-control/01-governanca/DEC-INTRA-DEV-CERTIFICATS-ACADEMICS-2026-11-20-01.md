@@ -25,7 +25,7 @@ Aquesta cadena no respecta la frontera física pública/privada nova, permet nom
 - **Conservar el registre acadèmic**: un cop generat correctament el PDF, registrar a `OBS CERT` la data i el codi (D/P/A/I) amb bloqueig de fila i transacció WEB, comprovant de nou els permisos acadèmics. El sobre no modifica `OBS CERT`, com abans.
 - No copiar fitxers PDF al DocumentRoot, no utilitzar `unlink()` o noms de fitxer derivats de la matrícula per al lliurament. Dompdf només utilitza `private/cache/dompdf` per a fitxers temporals interns i el PDF final no és conservat com a fitxer públic.
 - Promoure selectivament la **mateixa versió Dompdf 3.1.0** que ja era font original de PrisMa, amb dependències `intranet/vendor/` fora del DocumentRoot, versió i llicència conservades. Restaurar el fons JPEG original a `public/img/` amb el mateix blob Git; el PDF el consumeix com a data URI local i la previsualització com a CSS local. Sense peticions de recursos de producció.
-- Conservació de la distinció de permisos: READ pot consultar, WRITE pot descarregar; els botons no disponibles per inscripció continuen bloquejats. Les dades econòmiques WEB que determinen disponibilitat són un filtre acadèmic històric, no una nova comptabilització SIF.
+- Conservació de la distinció de permisos: READ pot consultar els certificats finals; la previsualització d'INSCRIT exigeix també WRITE, com a l'original. Qualsevol descàrrega exigeix WRITE; els botons no disponibles per inscripció continuen bloquejats. Les dades econòmiques WEB que determinen disponibilitat són un filtre acadèmic històric, no una nova comptabilització SIF.
 
 ## Exclusions
 
