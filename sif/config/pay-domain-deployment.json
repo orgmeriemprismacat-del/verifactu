@@ -1481,6 +1481,7 @@
     "public/api/late-discount/request.php",
     "public/api/late-discount/settle-credit.php",
     "public/api/late-discount/settle-refund.php",
+    "public/api/factures/manual-workspace.php",
     "src/Service/LateDiscountAttestedRefundSettlementService.php",
     "src/Service/LateDiscountBankSettlementClock.php",
     "src/Service/LateDiscountCanonicalOutcomeJournal.php",
@@ -1601,6 +1602,7 @@
     "src/Service/LateDiscountWebSifEvidenceBridge.php",
     "src/Service/Uc010EvidenceSnapshotGuard.php",
     "config/pay-release-uc090-included.json",
+    "config/manual-invoice.runtime.example.ini",
     "scripts/comvive-discount-evidence-notices.php",
     "scripts/comvive-novice-secretary-notifications.php",
     "scripts/comvive-usoc-secretary-notifications.php",
@@ -1652,13 +1654,16 @@
     "database/migrations/2026_11_12_000117_documentary_administrative_denial.sql",
     "database/migrations/2026_11_14_0001764_payment_access_otp.sql",
     "database/migrations/2026_11_16_0001765_grouped_payment_access_otp.sql",
+    "database/migrations/2026_11_16_000201_manual_independent_invoice_bank_audit_dev.sql",
     "src/Service/NovicePromotionResolvedContract.php",
     "src/Service/NovicePromotionUsocPostcommit.php",
     "src/Service/NovicePromotionUsocResolvedContract.php",
     "src/Service/NoviceSecretaryJasomPreparation.php",
     "src/Service/NovicePromotionPaidContractGuard.php",
     "scripts/comvive-discount-validation-preflight.php",
-    "src/Service/DiscountValidationOperationalPreflight.php"
+    "src/Service/DiscountValidationOperationalPreflight.php",
+    "src/Service/ManualWorkspaceIndependentInvoiceBuilder.php",
+    "src/Service/ManualWorkspaceIndependentIssueService.php"
   ],
   "webFiles": [
     ".htaccess",
