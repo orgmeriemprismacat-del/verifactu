@@ -43,10 +43,9 @@ final class ManualIndependentPendingPaymentScope
         if (!$db->inTransaction()) {
             throw new \LogicException('Manual independent payment fence requires SIF transaction');
         }
-        if (($payload['source_channel']??null)!=='INTRANET'
-            || !in_array(($payload['method']??null),['MANUAL','TRANSFERENCIA'],true)) {
-            return;
-        }
+        // Do not skip an authenticated SIF_API/CLI/ADMIN_TOOL consumer:
+        // otherwise a caller could avoid the UC002 gate by changing its
+        // source_channel or method while targeting the same independent F1.
         $allocations=$payload['allocations']??null;
         if (!is_array($allocations) || !array_is_list($allocations)) {
             return; // PaymentPayloadValidator independently rejects malformed input.
@@ -81,6 +80,8 @@ final class ManualIndependentPendingPaymentScope
             if (($invoice['SOURCE_CHANNEL']??null)==='INTRANET'
                 && str_starts_with($key,'INTRANET|INDEPENDENT|')) {
                 if (!$ordinaryPilot || !$manualValidated
+                    || ($payload['source_channel']??null)!=='INTRANET'
+                    || ($payload['method']??null)!=='TRANSFERENCIA'
                     || count($targets)!==1 || count($allocations)!==1
                     || !self::isCandidate($invoice)) {
                     throw SifException::conflict(
