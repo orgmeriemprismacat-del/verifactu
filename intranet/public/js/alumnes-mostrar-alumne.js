@@ -230,6 +230,10 @@
         });
     }
     function openCertificate(id, kind) {
+        if (kind === 'INSCRIT' && !canEdit) {
+            notice('No tens permisos per consultar el certificat d’inscripció.', true);
+            return;
+        }
         var $modal = certificateModal();
         if (!$modal.length || !window.bootstrap || !window.bootstrap.Modal) {
             notice('La finestra del certificat no està disponible.', true);
