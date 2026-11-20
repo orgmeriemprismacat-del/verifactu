@@ -109,14 +109,28 @@ try {
                 if (!hash_equals((string) $originalDni, $values['dni'])) {
                     throw new RuntimeException('El canvi de document requereix una validació separada', 409);
                 }
+                // The original helper binds TELEFON as a double (d), which
+                // loses international prefixes/leading zeros. Keep its same
+                // contact fields but bind every text field as a string.
+                // No fiscal, payment, course or enrollment-state column is
+                // mutable through this administrative form.
+                $update = $db->prepare(
+                    'UPDATE inscripcions SET NOM=?, COGNOMS=?, CORREU=?, TELEFON=?, '
+                    . 'ADRECA=?, Codi_Postal=?, Poblacio=?, PERFIL=?, Titulacio=? '
+                    . 'WHERE ID=? AND DNI=?'
+                );
+                $update->bind_param(
+                    'sssssssssis',
+                    $values['nom'], $values['cognoms'], $values['email'],
+                    $values['telefon'], $values['adreca'], $values['cp'],
+                    $values['poblacio'], $values['perfil'], $values['titulacio'],
+                    $id, $values['dni']
+                );
+                $update->execute();
+                $db->closeStmt();
             } finally {
                 if ($db->connexio instanceof mysqli) $db->desconectarBD();
             }
-            $intranet->guardarDadesPersonals_resultatCerca(
-                $id, $values['nom'], $values['cognoms'], $values['email'], $values['dni'],
-                $values['adreca'], $values['cp'], $values['poblacio'], $values['perfil'],
-                $values['titulacio'], $values['telefon']
-            );
             $renderJson(['ok' => true, 'message' => 'Dades personals actualitzades a la matrícula WEB.']);
             return;
         }
