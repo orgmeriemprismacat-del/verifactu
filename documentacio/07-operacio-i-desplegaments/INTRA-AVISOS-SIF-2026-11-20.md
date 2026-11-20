@@ -1,3 +1,32 @@
+## Fase 3 · Cua d'avisos individuals en preparació, encara sense SMTP (20/11/2026)
+
+**Motiu:** el `MailSMTPComvive` original envia dins del constructor, sense resguard de resultat SMTP ni control d'idempotència. No reutilitzar-lo per reactivar els avisos.
+
+**Nova frontera de preparació:**
+- `intranet/database/migrations/2026_11_20_000001_pending_course_notice_outbox_dev.sql` defineix una taula a `intra_dev` amb clau única per matrícula/edició; **l'SQL no s'ha aplicat**. Les files tenen només identificadors i hash del destinatari, **mai** cos del missatge, token de pagament ni credencials SMTP.
+- `IntranetPendingNoticeOutboxPolicy` calcula la clau idempotent i només posa en `QUEUED` els avisos coberts/gratuïts sense instruccions de pagament. Si falta l'enllaç UC-106 d'una matrícula pendent, `HOLD_PAYMENT_LINK`; si hi ha incertesa econòmica, `HOLD_REVIEW`. No interpretar `QUEUED` com a enviat.
+- `IntranetPendingNoticeOutboxConnection` exigeix `SIF_ENV=development`, `INTRA_PENDING_NOTICE_QUEUE_ENABLED=1`, credencials `INTRA_PENDING_NOTICE_DB_DSN/USER/PASSWORD` dedicades a `intra_dev`, diferents dels comptes de lectura, amb SQL preparat i connexió PDO.
+- `IntranetPendingNoticeOutboxRepository::prepare()` insereix una vegada per clau i només reinterpreta un duplicat si matrícula, edició i hash del destinatari no han canviat. **Mai reemmarca un avís enviat, ni actualitza el flag al WEB, ni genera un nou idempotency_key després d'un error SMTP.**
+- `IntranetPendingNoticeAccess::assertMayPrepareSend()` requereix a més del permís READ de la pantalla un permís real de `apartats.ROLS_ENVIAR_MSG`, consultat de nou a `intra_dev`.
+- El POST `/ajax/avisos-cursos-pendents-preparar.php` comprova sessió, CSRF, origen, lot de màxim 30, edició exacta i rellegeix cada matrícula abans de registrar-la. Respon amb intents preparats/reutilitzats/retinguts i `emails_sent_by_request: 0`. La UI només exposa el botó **«Registrar a la cua (sense enviar correus)»** quan el flag i el permís real ho autoritzen.
+- `IntranetPendingNoticeDeliveryPolicy` modela els dos destinataris de forma separada: **ESTUDIANT** primer i **resguard de Secretaria** després de confirmar l'acceptació SMTP de l'estudiant. Un intent reclamat o d'acceptació incerta passa a revisió i **no es reenvia automàticament**. Només una acceptació de l'estudiant permet una futura projecció `correu_pendent_inici=1` al WEB.
+- **No hi ha cap worker d'email operatiu nou**, cap credencial SMTP nova, cap configuració d'enviament activada ni mutació WEB/SIF. Les taules i els flags són candidats, no un desplegament.
+
+### DBA i QA — passos obligatoris abans de cap activació
+
+1. Verificar que el codi de la PR és compatible amb el `main` vigent. Validar l'estructura real d'`intra_dev` i `web_dev`, els entorns, els rols de Secretariat i els botons de pantalla.
+2. Revisar, aprovar i executar expressament la migració SQL **només a intra_dev**, amb còpia prèvia i comprovació posterior de claus úniques/InnoDB.
+3. Crear a Comvive un compte **separat** amb `SELECT`, `INSERT` estrictament a `intra_pending_course_notice_outbox`. No donar al compte ni `UPDATE` del WEB ni `CREATE` fiscal.
+4. Configurar els tres secrets `INTRA_PENDING_NOTICE_DB_*` al fitxer privat, mai en públic ni a Git. Verificar que el flag `INTRA_PENDING_NOTICE_QUEUE_ENABLED` es manté `0` per defecte; habilitar només després d'aprovar el DDL, permís `ROLS_ENVIAR_MSG` i la QA.
+5. Executar `php intranet/tests/intra-pending-notice-outbox-policy-no-db.php`, `.../intra-pending-notice-delivery-policy-no-db.php`, `.../intra-pending-notice-outbox-connection-no-db.php` i `.../intra-pending-notice-static-contract-no-db.php`. Aquests tests són **preparats**, no considerats superats fins que es registri la sortida del PHP real.
+6. QA transaccional amb PDO/MySQL8: petició repetida, dues sol·licituds simultànies, canvis d'adreça entre cues, fracàs de la connexió i retorn 1062 de la clau única, revalidació d'actors sense permís SEND, intents no enviats i absència total de SMTP.
+7. **Fase posterior diferenciada:** adaptar un worker privat amb redirecció obligatòria a una bústia QA en DEV, registre d'acceptació, resguard de Secretaria, projecció `correu_pendent_inici` només després de l'acceptació de l'alumne i recuperació sense segon enviament en casos incerts. No connectar aquest worker a un cron sense proves de lliurament.
+8. Mantenir `correu_pendent_inici_gen` i els avisos de tutors com un altre flux (pendent), sense reutilitzar l'estat individual.
+
+**NO-GO en producció i en QA externa:** les funcionalitats implementades són preparació, no enviament d'avisos. La cua no és el SIF ni substitueix la facturació. Les credencials PDO no estan configurades aquí i el contenidor local de verificació no disposa del driver MySQL, per tant **no s'ha executat cap prova d'integració de DB**.
+
+---
+
 ## Revisió de paritat del codi original — 20/11/2026, fase 2
 
 **Confirmat per lectura de `codi-drive/intranet-actual/Intranet.php` i del JS original:**
