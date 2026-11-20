@@ -44,9 +44,24 @@ final class IntranetPendingNoticeQaMailTransport
         return $cfg;
     }
 
-    public static function send(array $draft, string $audience, string $idempotencyKey): void
+    /** Ensure the private mail library exists before claiming any durable job. */
+    public static function preflight(): array
     {
         $cfg = self::settings();
+        $autoload = dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
+        if (!is_file($autoload) || is_link($autoload)) {
+            throw new RuntimeException('INTRA_NOTICE_SMTP_QA_PRIVATE_MAILER_MISSING',503);
+        }
+        require_once $autoload;
+        if (!class_exists('PHPMailer')) {
+            throw new RuntimeException('INTRA_NOTICE_SMTP_QA_MAILER_UNAVAILABLE',503);
+        }
+        return $cfg;
+    }
+
+    public static function send(array $draft, string $audience, string $idempotencyKey): void
+    {
+        $cfg = self::preflight();
         if (!in_array($audience,['STUDENT','SECRETARIA'],true)
             || preg_match('/^[a-f0-9]{64}$/D',$idempotencyKey)!==1
             || ($draft['source'] ?? null)!=='LEGACY_PENDING_COURSE_WEB'
@@ -66,15 +81,6 @@ final class IntranetPendingNoticeQaMailTransport
             || strcasecmp($cfg['qa_to'],$intended)===0) {
             throw new RuntimeException('INTRA_NOTICE_SMTP_QA_RECIPIENT_NOT_ISOLATED',503);
         }
-        $autoload = dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
-        if (!is_file($autoload) || is_link($autoload)) {
-            throw new RuntimeException('INTRA_NOTICE_SMTP_QA_PRIVATE_MAILER_MISSING',503);
-        }
-        require_once $autoload;
-        if (!class_exists('PHPMailer')) {
-            throw new RuntimeException('INTRA_NOTICE_SMTP_QA_MAILER_UNAVAILABLE',503);
-        }
-
         $mail = new PHPMailer(true);
         $mail->isSMTP();
         $mail->Host = $cfg['smtp_host'];
