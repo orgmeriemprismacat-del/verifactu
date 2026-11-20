@@ -52,6 +52,34 @@ invalid(static fn()=>ManualInvoiceDraftPreview::build($futureDate),'future fisca
 $badDate=$payload;
 $badDate['draft']['operation']['date']='2026-02-30';
 invalid(static fn()=>ManualInvoiceDraftPreview::build($badDate),'invalid calendar date');
+$longConcept=$payload;
+$longConcept['draft']['lines'][0]['concept']=str_repeat('C',181);
+invalid(static fn()=>ManualInvoiceDraftPreview::build($longConcept),
+    'SIF CONCEPTE maximum 180 characters');
+$maxConcept=$payload;
+$maxConcept['draft']['lines'][0]['concept']=str_repeat('C',180);
+check(ManualInvoiceDraftPreview::build($maxConcept)['lines'][0]['concept']===
+    str_repeat('C',180),'CONCEPTE 180 accepted');
+$detailSeparate=$payload;
+$detailSeparate['draft']['lines'][0]['detail']=str_repeat('D',500);
+$p=ManualInvoiceDraftPreview::build($detailSeparate);
+check($p['lines'][0]['concept']==='Formació'
+    && $p['lines'][0]['detail']===str_repeat('D',500),
+    'DETALL persists separately, not joined into short concept');
+$unperformedWithDate=$payload;
+$unperformedWithDate['draft']['operation']['completed']=false;
+invalid(static fn()=>ManualInvoiceDraftPreview::build($unperformedWithDate),
+    'unperformed service cannot claim service operation date');
+$advancePreview=$payload;
+$advancePreview['draft']['operation']['completed']=false;
+$advancePreview['draft']['operation']['date']='';
+$advancePreview['draft']['receipt']=[
+    'mode'=>'BANK_DECLARED','bank'=>'BBVA',
+    'reference'=>'ADVANCE-2026-001','date'=>'2026-11-15',
+    'amount'=>'80.00',
+];
+check(ManualInvoiceDraftPreview::build($advancePreview)['receipt']['verified_by_sif']===false,
+    'advance declared bank date is not yet bank attestation');
 $missingReason=$payload;
 $missingReason['draft']['operation']['reference']='';
 invalid(static fn()=>ManualInvoiceDraftPreview::build($missingReason),'mandatory manual invoice reason');
