@@ -56,6 +56,10 @@ final class IntranetDevHome
             $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
             return is_file($file) && !is_link($file) ? self::PAYMENT_LINK_ADMIN_PATH : null;
         }
+        if ($a['URL'] === '/facturacio/factures/crear-factura-manual/') {
+            $file = dirname(__DIR__) . '/public/facturacio-crear-factura-manual.php';
+            return is_file($file) && !is_link($file) ? $a['URL'] : null;
+        }
         if ($a['URL'] === '/notificacions/') {
             // The name and visibility come from apartats; the request is dispatched
             // by the same index/IntranetDevHome route as the other clean URLs.
@@ -266,6 +270,7 @@ final class IntranetDevHome
             $content = $authorizedPage['content'] ?? null;
             $pageTitles = [
                 '/facturacio-sif-bloquejar-enllac.php' => 'Anul·lar enllaç de pagament',
+                '/facturacio/factures/crear-factura-manual/' => 'Crear factura manual',
                 '/alumnes/validar-descomptes/' => 'Validar descomptes',
                 '/alumnes/validar-descomptes-alternatiu/' => 'Validar descomptes · alternativa',
                 '/dades/historic/validacio-descomptes/' => 'Històric de validació de descomptes',

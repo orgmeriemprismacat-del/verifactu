@@ -68,6 +68,10 @@ final class IntranetRuntimeEnvironment
             'SIF_INTERNAL_SYNC_ACTOR',
             'SIF_INTERNAL_API_URL',
             'SIF_INTERNAL_API_SIGNED_PATH',
+            'INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED',
+            'INTRA_MANUAL_ENTITY_WRITE_DSN',
+            'INTRA_MANUAL_ENTITY_WRITE_USER',
+            'INTRA_MANUAL_ENTITY_WRITE_PASSWORD',
         ] as $name) $keys[] = $name;
         foreach ([
             'INTRANET_ACCESS_MANAGER_ENABLED',
