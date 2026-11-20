@@ -52,7 +52,7 @@ La generació/descàrrega està implementada en aquesta mateixa branca sense des
 - **Vista de certificat:** icona original del llistat → `#modalConsultaCertificat` → botons originals Digital/Paper/Sobre o Inscripció. El motor acadèmic també conserva `APROFITAMENT`; no apareix un botó nou a la UI.
 - **Previsualització:** `GET /ajax/alumnes/certificat.php?action=preview&id_insc=...&tipus=...`. Exigeix sessió DEV i ACL READ (i també WRITE en el tipus INSCRIT, igual que a l'original) per `/alumnes/mostrar-alumne/`, comprova l'estat de la matrícula i torna HTML de la plantilla original sanititzat; no escriu dades.
 - **Descarregar:** `POST /ajax/alumnes/certificat.php?action=download`, JSON amb `id_insc` (string decimal) i `tipus`. Exigeix ACL WRITE, `X-CSRF-Token` de sessió i origen DEV. PDF en memòria i lliurat amb `Content-Disposition: attachment`, nom `certificat-ID-tipus.pdf` sense DNI ni noms de persona.
-- **Traça acadèmica:** només després de renderitzar correctament el PDF, amb transacció i `FOR UPDATE`, s'afegeix la data i el codi D/P/A/I a `web_dev.inscripcions.\`OBS CERT\``; sobre (SOBRE) no fa anotació, com el sistema original. Sense `file_put_contents` o `unlink` de certificats.
+- **Traça acadèmica:** només després de renderitzar correctament el PDF, mitjançant un `UPDATE` atòmic amb comparació nul·la segura (`<=>`) i elegibilitat acadèmica comprovada al mateix SQL, s'afegeix la data i el codi D/P/A/I a `web_dev.inscripcions.\`OBS CERT\``. La comparació i els tres reintents són compatibles amb **MyISAM** (motor de l'esquema WEB d'origen), a diferència de `FOR UPDATE`; el camp és `VARCHAR(150)` i s'impedeix truncar-lo; sobre (SOBRE) no fa anotació, com el sistema original. Sense `file_put_contents` o `unlink` de certificats.
 - **Motor:** `intranet/app/Intranet.php` admet el quart argument opcional `$returnPrintHtmlOnly`; les crides anteriors de 3 arguments romanen compatibles dins del codi privat, però no es publiquen els endpoints antics. El nou servei `IntranetAcademicCertificateService.php` consumeix el mateix HTML final i Dompdf 3.1.0, que s'ha promogut del `original/intranet/lib/dompdf/vendor/` a `intranet/vendor/` (**367 fitxers, ~10 MB de fonts i dependències ja existents al repositori**); s'han preservat la llicència LGPL i la versió.
 - **Fons:** el JPEG original `fons_certificat_prisma_sense_adreca.jpg` s'ha promocionat amb el mateix Git blob `e87e1acfe4d6aeb9dd670897579817f99785feb7` a `public/img/`. La previsualització l'utilitza per CSS local i el PDF com a data URI; no cal consultar el host productiu.
 
@@ -60,7 +60,7 @@ La generació/descàrrega està implementada en aquesta mateixa branca sense des
 
 ```sh
 node intranet/tests/academic-certificate-dev-static.test.cjs
-php intranet/tests/test-academic-certificate-eligibility.php
+php intranet/tests/test-academic-certificate-eligibility.php  # inclou format de registre i límit real de 150 caràcters
 php -l intranet/app/IntranetAcademicCertificateService.php
 php -l intranet/app/ajax/alumnes/certificat.php
 php -l intranet/public/ajax/alumnes/certificat.php
