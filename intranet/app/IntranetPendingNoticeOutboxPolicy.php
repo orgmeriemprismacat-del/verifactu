@@ -82,8 +82,9 @@ final class IntranetPendingNoticeOutboxPolicy
     public static function recoveryState(string $status, int $attempts): string
     {
         if (self::mayAutoClaim($status, $attempts)) return 'QUEUED';
-        if ($status === 'CLAIMED' || $status === 'SENDING'
-            || $attempts > 0 && $status !== 'SENT') return 'REVIEW';
+        if ($status === 'QA_SENT' || $status === 'SENT') return $status;
+        if ($status === 'CLAIMED' || $status === 'QA_CLAIMED' || $status === 'SENDING'
+            || ($attempts > 0 && $status !== 'QA_SENT' && $status !== 'SENT')) return 'REVIEW';
         return $status;
     }
 }
