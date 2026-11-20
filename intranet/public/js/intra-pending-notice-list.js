@@ -247,6 +247,8 @@
             status.textContent = 'Selecciona una edició concreta (inclòs el mes) i almenys un alumne.';
             return;
         }
+        const draftSequence = sequence;
+        const draftIds = Array.from(selected.keys());
         previews.disabled = true;
         draftBox.hidden = false;
         draftBox.replaceChildren();
@@ -261,13 +263,12 @@
                 },
                 body: JSON.stringify({
                     action: 'preview', curs: filter.curs, any: filter.any,
-                    mes: filter.mes, ids: Array.from(selected.keys())
+                    mes: filter.mes, ids: draftIds
                 })
             });
             if (!response.ok) throw new Error('No es pot preparar el correu original (' + response.status + ').');
             const data = await response.json();
-            if (!filter || !form.elements.curs.value.trim()
-                || Array.from(selected.keys()).length === 0) return;
+            if (draftSequence !== sequence) return;
             if (!data || data.ok !== true || !Array.isArray(data.drafts)
                 || !Array.isArray(data.blocked) || data.email_sent !== false
                 || data.mutation_performed !== false) {
@@ -321,6 +322,7 @@
                 draftBox.appendChild(child('p', 'No hi ha alumnes seleccionats disponibles.'));
             }
         } catch (error) {
+            if (draftSequence !== sequence) return;
             draftBox.replaceChildren();
             draftBox.appendChild(child('p',
                 error.message || 'No es poden preparar els esborranys.'));
