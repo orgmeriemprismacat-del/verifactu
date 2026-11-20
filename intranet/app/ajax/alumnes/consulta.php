@@ -88,19 +88,29 @@ try {
             if (strpbrk($note, '<>') !== false) {
                 throw new RuntimeException('Caràcters no admesos en una observació', 422);
             }
+            // Same legacy fields and journal date, now one checked MyISAM-safe
+            // INSERT SELECT: do not report success if the student disappeared.
             $db = new LegacyConnexioWeb();
             $db->connectarBD();
             try {
-                $stmt = $db->prepare('SELECT ID FROM inscripcions WHERE DNI = ? LIMIT 1');
-                $stmt->bind_param('s', $dni);
-                $stmt->execute();
-                $stmt->store_result();
-                if ($stmt->num_rows === 0) throw new RuntimeException('Alumne no trobat', 404);
-                $db->closeStmt();
+                $stmt = $db->prepare(
+                    'INSERT INTO aobservacions (dni, observacio, data, qui) '
+                    . 'SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions '
+                    . 'WHERE BINARY DNI = BINARY ? LIMIT 1'
+                );
+                if (!$stmt instanceof mysqli_stmt) {
+                    throw new RuntimeException('No es pot preparar l’observació', 503);
+                }
+                try {
+                    $stmt->bind_param('sss', $note, $actor, $dni);
+                    if (!$stmt->execute()) throw new RuntimeException('No es pot afegir l’observació', 503);
+                    if ($stmt->affected_rows !== 1) throw new RuntimeException('Alumne no trobat', 404);
+                } finally {
+                    $stmt->close();
+                }
             } finally {
                 if ($db->connexio instanceof mysqli) $db->desconectarBD();
             }
-            $intranet->afegirObservacioGeneral_resultatCerca($note, $dni, $actor);
             $renderJson(['ok' => true]);
             return;
         }
@@ -108,22 +118,29 @@ try {
             if (!$hasExactFields($input, ['id', 'dni'])) throw new RuntimeException('Camps no admesos', 422);
             $id = $positiveId($input['id']);
             $dni = $studentId($input['dni']);
+            // Atomic conditional update on the old MyISAM table. The same
+            // SQL statement checks note ID, exact DNI and current visibility,
+            // preventing a stale authorization check from hiding another note.
             $db = new LegacyConnexioWeb();
             $db->connectarBD();
             try {
-                $stmt = $db->prepare('SELECT DNI FROM aobservacions WHERE ID = ? AND VISIBLE = 1 LIMIT 2');
-                $stmt->bind_param('i', $id);
-                $stmt->execute();
-                $stmt->store_result();
-                if ($stmt->num_rows !== 1) throw new RuntimeException('Observació no trobada', 404);
-                $stmt->bind_result($noteDni);
-                $stmt->fetch();
-                $db->closeStmt();
-                if (!hash_equals((string) $noteDni, $dni)) throw new RuntimeException('Observació d’un altre alumne', 403);
+                $stmt = $db->prepare(
+                    'UPDATE aobservacions SET VISIBLE = 0 '
+                    . 'WHERE ID = ? AND BINARY DNI = BINARY ? AND VISIBLE = 1'
+                );
+                if (!$stmt instanceof mysqli_stmt) {
+                    throw new RuntimeException('No es pot preparar l’ocultació', 503);
+                }
+                try {
+                    $stmt->bind_param('is', $id, $dni);
+                    if (!$stmt->execute()) throw new RuntimeException('No es pot ocultar l’observació', 503);
+                    if ($stmt->affected_rows !== 1) throw new RuntimeException('Observació no trobada', 404);
+                } finally {
+                    $stmt->close();
+                }
             } finally {
                 if ($db->connexio instanceof mysqli) $db->desconectarBD();
             }
-            $intranet->amagarObservacioGeneral_resultatCerca($id);
             $renderJson(['ok' => true]);
             return;
         }
