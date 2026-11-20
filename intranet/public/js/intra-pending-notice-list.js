@@ -242,41 +242,88 @@
         loadEditions();
     }
 
-    previews.addEventListener('click', function () {
+    previews.addEventListener('click', async function () {
+        if (busy || !filter || !filter.mes || selected.size === 0) {
+            status.textContent = 'Selecciona una edició concreta (inclòs el mes) i almenys un alumne.';
+            return;
+        }
+        previews.disabled = true;
+        draftBox.hidden = false;
         draftBox.replaceChildren();
-        draftBox.appendChild(child('h4', 'Previsualització per als alumnes seleccionats', 'h6'));
-        draftBox.appendChild(child('p',
-            'Aquesta és una comprovació preparatòria. No és el text complet del correu original i no s’ha enviat a ningú.',
-            'small text-muted'));
-        selected.forEach(function (entry) {
-            const article = child('article', null, 'intra-notice-draft');
-            const person = [entry.nom || '', entry.cognoms || ''].join(' ').trim();
-            article.appendChild(child('h5', person + ' · ' + entry.correu, 'h6'));
-            article.appendChild(child('p', 'Curs: ' + [entry.curs, entry.mes, entry.any].join(' / ')));
-            if (entry.payment_review_required === true || entry.status === 'REVIEW') {
-                article.appendChild(child('p',
-                    'REVISIÓ ECONÒMICA: l’avís acadèmic és independent del pagament. No afegir instruccions automàtiques; revisar pagador i SIF si és necessari.',
-                    'small text-muted'));
-            } else if (entry.payment_instructions_allowed === true && typeof entry.amount_due === 'string') {
-                article.appendChild(child('p',
-                    'APARTAT A AFEGIR · COM PAGAR: consta un import pendent de '
-                    + entry.amount_due + ' € segons el WEB. La versió definitiva ha d’incorporar les maneres de pagar de la plantilla habitual i l’enllaç individual validat.'));
-                if (entry.staff_payment_link_available === true) {
+        draftBox.appendChild(child('p', 'Preparant els correus originals amb dades actuals del WEB…'));
+        try {
+            const response = await fetch('/ajax/avisos-cursos-pendents-esborrany.php', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrf
+                },
+                body: JSON.stringify({
+                    action: 'preview', curs: filter.curs, any: filter.any,
+                    mes: filter.mes, ids: Array.from(selected.keys())
+                })
+            });
+            if (!response.ok) throw new Error('No es pot preparar el correu original (' + response.status + ').');
+            const data = await response.json();
+            if (!data || data.ok !== true || !Array.isArray(data.drafts)
+                || !Array.isArray(data.blocked) || data.email_sent !== false
+                || data.mutation_performed !== false) {
+                throw new Error('La previsualització no ha estat verificada.');
+            }
+            draftBox.replaceChildren();
+            draftBox.appendChild(child('h4', 'Esborrany del correu original per destinatari', 'h6'));
+            draftBox.appendChild(child('p',
+                'La composició s’ha recalculat al servidor; no s’ha enviat cap correu ni s’ha generat cap enllaç.',
+                'small text-muted'));
+            data.drafts.forEach(function (draft) {
+                if (!draft || !Number.isInteger(draft.id_insc)
+                    || typeof draft.body_text !== 'string' || draft.body_text.length > 12000
+                    || typeof draft.recipient !== 'string') return;
+                const article = child('article', null, 'intra-notice-draft');
+                article.appendChild(child('h5',
+                    'Matrícula ' + draft.id_insc + ' · ' + draft.recipient, 'h6'));
+                article.appendChild(child('p', 'Assumpte: ' + (draft.subject || '')));
+                article.appendChild(child('pre', draft.body_text, 'intra-notice-mail-text'));
+                const payment = draft.payment || {};
+                if (payment.requires_staff_review === true) {
                     article.appendChild(child('p',
-                        'La matrícula té IDPAG individual: cal obtenir l’enllaç segur mitjançant Secretaria abans d’enviar el correu.',
+                        'REVISIÓ: l’estat de pagament no permet incloure cap instrucció automàtica. '
+                        + 'Cal revisar les dades abans d’enviar.',
+                        'small text-muted'));
+                } else if (payment.append_payment_instructions === true) {
+                    article.appendChild(child('p',
+                        'BLOC ADDICIONAL PENDENT · Maneres de pagar. Import restant al WEB: '
+                        + (payment.amount_due || '—') + ' €. '
+                        + 'Cal obtenir un enllaç individual validat (UC-106) abans d’afegir la plantilla original.',
                         'small text-muted'));
                 } else {
                     article.appendChild(child('p',
-                        'No consta un IDPAG individual vàlid. Cal comprovar el canal de pagament abans de comunicar-lo.',
-                        'small text-muted'));
+                        'No cal afegir l’apartat de pagament segons el WEB.', 'small text-muted'));
                 }
-            } else {
                 article.appendChild(child('p',
-                    'APARTAT DE PAGAMENT: no cal afegir-lo. El WEB registra pagament complet o cap import a pagar.'));
+                    'Estat d’enviament: NO ENVIAT. Aquesta pantalla només previsualitza.',
+                    'small text-muted'));
+                draftBox.appendChild(article);
+            });
+            data.blocked.forEach(function (held) {
+                if (!held || !Number.isInteger(held.id_insc)) return;
+                const article = child('article', null, 'intra-notice-draft');
+                article.appendChild(child('h5', 'Matrícula ' + held.id_insc + ' · NO PREPARABLE', 'h6'));
+                article.appendChild(child('p', String(held.message || 'Cal revisió manual.')));
+                draftBox.appendChild(article);
+            });
+            status.textContent = data.drafts.length + ' correus previsualitzats; '
+                + data.blocked.length + ' matrícules retingudes per revisió. Cap correu enviat.';
+            if (data.drafts.length === 0 && data.blocked.length === 0) {
+                draftBox.appendChild(child('p', 'No hi ha alumnes seleccionats disponibles.'));
             }
-            draftBox.appendChild(article);
-        });
-        draftBox.hidden = false;
-        draftBox.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+        } catch (error) {
+            draftBox.replaceChildren();
+            draftBox.appendChild(child('p',
+                error.message || 'No es poden preparar els esborranys.'));
+        } finally {
+            previews.disabled = selected.size === 0;
+        }
     });
 }());
