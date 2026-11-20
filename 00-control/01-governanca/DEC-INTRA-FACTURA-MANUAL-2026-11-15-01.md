@@ -22,3 +22,14 @@ Runbook: ../../documentacio/04-casos-us/FACTURA-MANUAL/2026-11-15-primera-integr
 Issue pagaments posteriors: https://github.com/orgmeriemprismacat-del/verifactu/issues/1233
 
 **DOCUMENTAT:** sí. **IMPLEMENTAT:** parcial i en branca. **PROVAT:** només parser JS V8; suites natives pendents. **VERIFICAT/DESPLEGAT:** no.
+
+## Aclariment i continuació 20/11/2026
+
+**URL pública correcta:** PAY és `https://pay.prisma.cat/` a producció, `https://pay-pre.prisma.cat/` a PRE i `https://pay-dev.prisma.cat/` a DEV. La carpeta de repositori `sif/` no és un prefix HTTP. Amb `sif/public/` de DocumentRoot, l'API és `https://pay-dev.prisma.cat/api/factures/manual-workspace.php`, no `/sif/api/...`.
+
+**Continuació autoritzada:** recuperar la PR #1812 sobre el `main` del 19/11, sense importar versions antigues d'Intranet ni reactivar UC-002/004/023. Prioritzar l'origen INDEPENDENT per evitar un emissor equivocat. El motiu/referència de la factura és obligatori i forma part del fingerprint SIF i de l'auditoria de la revisió bancària. No substituir les dades fiscals per una referència introduïda al navegador.
+
+**Situació dels altres circuits:** `Passar pagaments` i `Factura abans de pagar` segueixen amb 503 a `main`. No es poden declarar implementats en aquesta pantalla ni eliminar els bloquejos sense integració/acceptació dels seus emissors canònics. El resguard automàtic i enviament opcional continuen pendents: l'emissió no s'activa sense aquestes peces i proves.
+
+**Codi reconciliat:** branca `feat/manual-invoice-main-reconcile-20261120`, amb manifest PAY revisat. Les proves d'entorn, DDL, SMTP i desplegament continuen independents.
+
