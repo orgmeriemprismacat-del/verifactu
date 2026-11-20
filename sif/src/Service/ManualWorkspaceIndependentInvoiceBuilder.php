@@ -187,6 +187,10 @@ final class ManualWorkspaceIndependentInvoiceBuilder
         $payload=[
             'idempotency_key'=>$key,'series'=>'A','type'=>'F1',
             'source_channel'=>'INTRANET','source_type'=>'MANUAL',
+            // AEAT DescripcionOperacion is limited to 500 characters.
+            // With 30 lines the generic line-join fallback can exceed it,
+            // so freeze the confirmed mandatory operation reason instead.
+            'operation_description'=>$operation['reference'],
             'billing'=>$billing,'totals'=>$totals,'lines'=>$lines,
             'relations'=>[],
         ];
