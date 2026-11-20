@@ -6,14 +6,16 @@
 
 ## Abast actual de la PR #1957 (candidata)
 
-La primera pantalla ofereix una **consulta comercial de l'estat de pagament d'una matrícula WEB**, a la mateixa ruta històrica de Secretaria `/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php` i dins del shell DEV.
+La pantalla recupera la **consulta individual i el llistat paginat d'alumnes per curs/any/mes**, amb selecció i previsualització dels annexos de pagament (mai enviament), a la mateixa ruta històrica de Secretaria `/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php` i dins del shell DEV.
 
 - Llegeix **`inscripcions.A_PAGAR`, `PAGAMENT`**, `IDPAG`, `TIPUS_INSC` i `INSC CURS` a `web_dev` mitjançant `ConnexioWeb` (SELECT-only).
 - Accepta només matrícula ordinària, amb ID exacte i no compartint IDPAG; calcula imports en cèntims, no amb floats.
 - Resultats: `UNPAID`, `PARTIAL`, `PAID`, `NO_PAYMENT_REQUIRED` i `REVIEW` per dades incoherents o casos especials.
 - Si hi ha pendent comercial, mostra l'import orientatiu. Només s'ofereix l'accés a la pàgina d'enllaç de Secretaria si consta IDPAG vàlid/no compartit.
 - **Sense factura SIF obligatòria:** un pagament inicial pendent pot no tenir factura. El WEB pot estar desactualitzat si la projecció de cobrament falla; les reclamacions formals, canvis, baixes, devolucions, rectificatives i incoherències han d'anar al SIF.
-- **Encara no envia correus**, no recupera la llista original de cursos ni afegeix el text de maneres de pagar a missatges reals. Els fitxers originals dels enviaments GET continuen inactius i no es restauren.
+- **Llistat incorporat:** `IntranetPendingNoticeCourseReader` consulta `CURS`, `ANY` i opcionalment `MES`, amb paginació per ID en blocs de 30 i detecció de pagadors compartits. Només presenta les dades necessàries a l'usuari autenticat i reutilitza la mateixa política WEB-first del detall.
+- **Selecció i esborrany:** el client pot seleccionar fins a 30 inscripcions de la mateixa consulta amb correu vàlid i estat determinable. Previsualitza per alumne si cal el **bloc addicional de com pagar**. L'esborrany encara no és el missatge original complet ni substitueix la seva plantilla: l'enllaç individual encara no està incorporat. **No es fa cap enviament, ni s'afegeix text a correus reals.**
+- Els controls originals d'observacions, enviaments individuals o massius i tutors continuen pendents. Els GET antics que enviaven correus no es restauren.
 
 ## Condicions tècniques
 
@@ -28,23 +30,26 @@ La primera pantalla ofereix una **consulta comercial de l'estat de pagament d'un
 
 1. `php -l` als PHP nous i editats.
 2. `php intranet/tests/intra-pending-notice-economic-policy-no-db.php` per a imports zero, parcials, complets, nul, import negatiu, matrícula especial, IDPAG compartit i lectura aliena.
-3. `php intranet/tests/intra-pending-notice-static-contract-no-db.php` per assegurar el lector WEB i absència de dependències SIF/SMTP/GET mutadors.
-4. Validar el `web_dev` físic: `inscripcions` amb columnes indicades; credencial de lectura, tipus reals i una fila per ID.
-5. HTTP DEV: sessió vàlida/expirada, rols, CSRF absent/correcte, origen aliè, GET/POST, ID absent/no vàlid, matrícula normal i especial; cap URL de PRODUCCIÓ hardcoded.
-6. Verificar una matrícula de pagament complet, parcial, pendent, gratuïta, un IDPAG compartit, una baixa i un cas amb pagament SIF confirmat però WEB encara no projectat.
-7. Verificar que no hi ha cap enviament SMTP, INSERT/UPDATE, emissió de factura, CHARGE, enllaç nou ni crides AEAT.
-8. Comparar els recursos desplegats a Comvive i registrar resultats abans d'habilitar el flag.
+3. `php intranet/tests/intra-pending-notice-course-list-no-db.php` per filtrar curs/any/mes, cursor, valors injectats i límits.
+4. `php intranet/tests/intra-pending-notice-static-contract-no-db.php` per comprovar els dos lectors WEB, CSRF, paginació i absència d'enviaments GET/SMTP.
+5. Validar el `web_dev` físic: `inscripcions` amb columnes indicades; credencial de lectura, tipus reals i una fila per ID.
+6. HTTP DEV: sessió vàlida/expirada, rols, CSRF absent/correcte, origen aliè, GET/POST, ID absent/no vàlid, matrícula normal i especial; cap URL de PRODUCCIÓ hardcoded.
+7. Verificar una matrícula de pagament complet, parcial, pendent, gratuïta, un IDPAG compartit, una baixa i un cas amb pagament SIF confirmat però WEB encara no projectat.
+8. Verificar que no hi ha cap enviament SMTP, INSERT/UPDATE, emissió de factura, CHARGE, enllaç nou ni crides AEAT.
+9. Comparar els recursos desplegats a Comvive i registrar resultats abans d'habilitar el flag.
 
 ## Fases pendents
 
 | Grup | Estat | Proper pas |
 |---|---|---|
-| Avís de cursos pendents individual | Consulta WEB en branca, no enviament | Restaurar llista/cerca i enviar correus per POST amb outbox, destinatari i plantilla |
+| Avís de cursos pendents individual | Consulta WEB + llistat per edició + selecció/previsualització en branca, no enviament | Completar el text original, dades d'edició i enviar per POST amb outbox, destinatari i plantilla |
 | Avís de cursos pendents (tots) / tutors | Sense migrar | Cua, destinatari i idempotència |
 | Comunicats de Secretaria | Sense migrar | Reutilitzar plantilles i AJAX autenticats, sense SIF si no hi ha obligació econòmica |
 | Inici de cursos (correus/campus/foto) | Sense migrar | Paritat WEB/Moodle |
 | Final de cursos, certificats i tutorització | Sense migrar | Mantenir separats els requisits acadèmics i econòmics |
 | Recordatoris, morositat i reclamacions formals | Sense migrar | Contrastar SIF i pagador abans de reclamar |
 | Passar pagaments, Factures, Consulta info, Canvi de curs | Fora d'abast | Fluxos propis |
+
+**Proves efectivament executades:** PHP 8.4.24 sobre els blobs exactes de `IntranetPendingNoticeCourseReader.php` (`70e43605aa9162c814f169083dbea13d522fe675`), `app/ajax/avisos-cursos-pendents-llistat.php` (`180f8c3fb9f48b87cfaf3db54e079a86bd295c3d`) i `tests/intra-pending-notice-course-list-no-db.php` (`0cb45a91dd8d82541befbc4ec68534340b28ffdc`): **17 comprovacions PASS**, lint PHP PASS, sense obrir cap BD. Els dos scripts JS de la pantalla s'han validat sintàcticament en V8, però **no** s'han executat en un navegador real. Les proves de la BD, sessió, ACL, DOM i correus reals són pendents.
 
 **Estat:** implementació parcial a PR #1957 DRAFT, sense activació, QA real a Comvive ni desplegament. Les dades WEB no substitueixen l'autoritat fiscal del SIF.
