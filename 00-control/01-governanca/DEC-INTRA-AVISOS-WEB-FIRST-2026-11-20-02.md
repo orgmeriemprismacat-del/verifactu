@@ -1,3 +1,5 @@
+> **Annex de paritat original, 20/11/2026:** els avisos de cursos pendents es basen en `curs.ESTAT=P` i `inscripcions.INSC CURS=0`, diferenciant `correu_pendent_inici` (individual) de `correu_pendent_inici_gen` (general). La fase nova conserva les llistes d'edicions i els esborranys individuals al servidor; el correu a l'alumne, el resguard de Secretaria i el canvi del flag **només després de lliurament confirmat** continuen pendents d'un outbox/worker validat. Els imports WEB només intervenen per decidir el bloc opcional de pagament. No es declaren enviaments ni activacions.
+
 > **AMPLIADA PER [DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03](DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03.md):** la preferència de lectura `A_PAGAR`/`PAGAMENT` del WEB no es limita als avisos: s'aplica a totes les consultes de pagament de la intranet on les dades siguin suficients. El SIF es consulta quan és necessari; no canvien les operacions econòmiques/fiscals canòniques.
 
 # DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02
