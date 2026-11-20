@@ -1,3 +1,6 @@
+## 20/11/2026 · Preflight Comvive de factures manuals
+**Preparat en PR #1954 DRAFT:** sif/scripts/cron/factures-manuals-preflight.php, CLI DEV sense arguments, inspecció de només lectura amb informe privat manual-invoice-preflight-last.json. Comprova taules, classes, manifest i flags SIF, i retorna safe_to_deploy=false sempre. No cobreix flags de la Intranet privada, no executa DDL, pagaments, SMTP, AEAT o PDF. Encara NO EXECUTAT a Comvive. [Runbook](../../documentacio/04-casos-us/FACTURA-MANUAL/2026-11-15-primera-integracio-intra-dev.md).
+
 ## 20/11/2026 · DEC-INTRA-FACTURA-MANUAL-2026-11-15-01 — cobrament posterior via UC002
 **Codi candidat en PR #1954 DRAFT:** l'únic PaymentService del SIF admet una excepció gated per a la F1 independent prèvia amb auditoria vàlida, pagament manual BBVA/Caixa verificat per l'operador, idempotència i assignació a la mateixa F1. Uc002ManualInvoiceScopeGuard comprova l'origen de veritat del SIF; un camp de navegador no atorga la identitat. El SIF no projecta WEB ni emails CURS d'aquesta operació. **SIF_MANUAL_INVOICE_PENDING_SETTLEMENT_DEV_ENABLED=0**, UC002 manté hard-503 i no s'han executat tests MySQL/HTTP ni desplegament. El circuit global UC002 continua pendent de QA. [Decisió](DEC-INTRA-FACTURA-MANUAL-2026-11-15-01.md).
 

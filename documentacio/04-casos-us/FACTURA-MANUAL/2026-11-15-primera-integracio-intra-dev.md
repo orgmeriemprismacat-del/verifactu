@@ -144,3 +144,14 @@ L'encàrrec de continuar les factures manuals inclou preparar la liquidació pos
 
 **Proves pendents en entorn real:** MySQL8/HTTP, concurrència de dos operadors, dues referències i una mateixa F1, col·lisió de referència, pagament fraccionat (imports inferiors al pendent), import excedit, replay, error de projecció, F1 rectificada, origen especial, actor sense permís, HMAC i UI. Cap DDL/FTP/cobrament real executat; proves de codi de la branca no són acceptació econòmica.
 
+
+## Preflight executable de només lectura a Comvive — 20/11/2026
+
+El llançador privat DEV sif/scripts/cron/factures-manuals-preflight.php és CLI-only, sense arguments i per execució manual. Reutilitza PostPaymentCronResultRecorder amb la nova identitat MANUAL_INVOICE_PREFLIGHT, que produeix un fitxer privat manual-invoice-preflight-last.json i un àlies llegible factures-manuals-preflight. L'script està inclòs al manifest de PAY, però no està programat ni executat al hosting.
+
+Comprova el runtime SIF DEV, la connexió SELECT a intra_dev, l'existència de classes/fitxers, la coherència del manifest, les taules InnoDB requerides, les columnes crítiques i l'estat dels flags SIF d'emissió/cobrament/SMTP. No modifica la base de dades, no crea F1 ni CHARGE i no dispara AEAT/PDF/correus. Safe_to_deploy és sempre false i un resultat READY_FOR_TEST_ONLY només indica que es poden preparar proves; falta l'acceptació MySQL8, PHP, HTTP i fiscal.
+
+Important: la configuració de la Intranet és privada i separada; el preflight PAY no afirma haver-ne verificat els flags actius. Aquest control s'ha de contrastar a Intranet DEV. Les migracions, el 503 d'UC002, els flag i els crons de correus no s'activen per la sola execució del preflight.
+
+Comprovacions de codi dirigides de la nova ruta UC002/preflight: 16+24 invariants estàtics PASS, sense execució de dades MySQL ni tests PHP natius; no representen GO.
+

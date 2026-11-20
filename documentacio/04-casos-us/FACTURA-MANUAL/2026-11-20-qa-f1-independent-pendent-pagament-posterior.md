@@ -24,3 +24,11 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
 NO-GO fins a proves reals en MySQL/HTTP/SMTP/PDF, verificació del camp bank_reviewed de l'actor i eliminació controlada del hard-503 UC002 només en una acceptació específica.
+
+
+## Preflight de Comvive (previ a QA real)
+
+Executable privat (sense arguments): sif/scripts/cron/factures-manuals-preflight.php. Resultat al fitxer privat manual-invoice-preflight-last.json, amb nom llegible factures-manuals-preflight-last.json quan el cron estigui correctament registrat. No és una migració ni una prova HTTP o SMTP. READY_FOR_TEST_ONLY no significa operativa habilitada; safe_to_deploy=false sempre. Intranet té runtime/flags independents, que el preflight PAY no pot validar.
+
+**Estat actual:** script versionat, encara NO executat. No programar-lo recurrentment sense necessitat; és una comprovació manual per preparar la QA. Cap DDL/flag/FTP enviat en aquest treball.
+
