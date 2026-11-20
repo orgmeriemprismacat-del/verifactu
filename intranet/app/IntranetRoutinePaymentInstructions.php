@@ -43,9 +43,9 @@ final class IntranetRoutinePaymentInstructions
         }
 
         self::assertVerifiedCheckoutHost($recipientCheckoutUrl);
-        if ($courseTitle === '' || mb_strlen($courseTitle, 'UTF-8') > 220
+        if ($courseTitle === '' || strlen($courseTitle) > 500
             || preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/D', $courseCode) !== 1
-            || $editionMonth === '' || mb_strlen($editionMonth, 'UTF-8') > 40) {
+            || $editionMonth === '' || strlen($editionMonth) > 80) {
             throw new RuntimeException('NOTICE_PAYMENT_COURSE_CONTEXT_INVALID', 422);
         }
 
