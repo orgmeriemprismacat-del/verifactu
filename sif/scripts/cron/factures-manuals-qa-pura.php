@@ -176,7 +176,8 @@ $checks=[
             'totals'=>['total'=>'80.00'],
             'lines'=>[['concept'=>'Servei realitzat','quantity'=>'1.00',
                 'unit_price'=>'80.00','base'=>'80.00','total'=>'80.00']],
-            'relations'=>[],'operation_date'=>'2000-01-01'];
+            'relations'=>[],'operation_date'=>'2000-01-01',
+            'operation_description'=>'Servei realitzat'];
         $actor=['actor_id'=>'qa-operator','request_id'=>$command,
             'roles'=>['ADMIN'],'invoice_issue_role'=>'ADMIN',
             'invoice_issue_scope'=>['issue'=>true],
@@ -193,6 +194,9 @@ $checks=[
         ));
         $expectRejected(static fn()=> $policy->prepare(
             $data,array_replace($actor,['invoice_issue_scope'=>['issue'=>false]]),$op
+        ));
+        $expectRejected(static fn()=> $policy->prepare(
+            array_replace($data,['operation_description'=>'Motiu alterat']),$actor,$op
         ));
     },
     static function() use($check,$invoice):void {

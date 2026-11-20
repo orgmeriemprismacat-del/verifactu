@@ -190,6 +190,7 @@ try {
             'unit_price'=>'80.00','base'=>'80.00','total'=>'80.00']],
         'totals'=>['total'=>'80.00'],
         'relations'=>[],
+        'operation_description'=>'Servei realitzat',
         'operation_date'=>'2026-11-15',
     ];
     $scopeActor=[
@@ -210,6 +211,7 @@ try {
         ['emesa_abans_cobrament'=>1],
         ['uc004_invoice_before_payment'=>1],
         ['source_type'=>'CURS'],
+        ['operation_description'=>'Motiu alterat'],
         ['relations'=>[['source_type'=>'INSCRIPCIO','source_id'=>123]]],
         ['idempotency_key'=>'INTRANET|FACTURA_ABANS_COBRAR|REF:123'],
     ];
