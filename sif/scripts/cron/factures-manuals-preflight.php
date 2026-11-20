@@ -33,6 +33,7 @@ try {
         \Prisma\Sif\Service\ManualWorkspaceIndependentIssueService::class,
         \Prisma\Sif\Service\ManualWorkspaceIndependentInvoiceBuilder::class,
         \Prisma\Sif\Service\ManualIndependentPendingPaymentScope::class,
+        \Prisma\Sif\Service\ManualIndependentPendingInvoiceIssuePolicy::class,
         \Prisma\Sif\Service\ManualIndependentInvoiceNotice::class,
         \Prisma\Sif\Service\ManualIndependentInvoiceResguardMailComposer::class,
         \Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard::class,
@@ -50,12 +51,14 @@ try {
         'src/Service/ManualWorkspaceIndependentIssueService.php',
         'src/Service/ManualWorkspaceIndependentInvoiceBuilder.php',
         'src/Service/ManualIndependentPendingPaymentScope.php',
+        'src/Service/ManualIndependentPendingInvoiceIssuePolicy.php',
         'src/Service/ManualIndependentInvoiceNotice.php',
         'src/Service/ManualIndependentInvoiceResguardMailComposer.php',
         'public/api/factures/manual-workspace.php',
         'scripts/comvive-manual-invoice-mail.php',
         'scripts/cron/correus-factures-manuals.php',
         'scripts/cron/factures-manuals-preflight.php',
+        'scripts/cron/factures-manuals-qa-pura.php',
     ];
     $declared=is_array($manifest['sifFiles']??null)?$manifest['sifFiles']:[];
     $missingManifest=array_values(array_diff($needed,$declared));
