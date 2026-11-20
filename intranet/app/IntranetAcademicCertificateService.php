@@ -264,7 +264,12 @@ final class IntranetAcademicCertificateService
     /** Preserve the original OBS CERT journal, only after successful PDF render. */
     public static function recordDownload(int $id, string $type): void
     {
-        if ($type === 'SOBRE') return; // Legacy envelope never changed OBS CERT.
+        if ($type === 'SOBRE') {
+            // Legacy envelope never wrote OBS CERT. Still recheck the
+            // enrollment before returning confidential recipient details.
+            self::assertEligible($id, $type);
+            return;
+        }
         $suffix = self::TYPES[$type] ?? null;
         if (!is_string($suffix) || $suffix === '') {
             throw new RuntimeException('Tipus de certificat invàlid', 422);
