@@ -94,7 +94,7 @@ final class IntranetStudentConsultationAccess
                 throw new RuntimeException('Sense permís per editar', 403);
             }
         } finally {
-            if ($db->connexio instanceof mysqli) $db->desconnectarBD();
+            if ($db->connexio instanceof mysqli) $db->desconectarBD();
         }
     }
 
