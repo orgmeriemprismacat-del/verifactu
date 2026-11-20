@@ -27,6 +27,9 @@ try {
     if ($method === 'GET') {
         $id = IntranetAcademicCertificateService::id($_GET['id_insc'] ?? null);
         $type = IntranetAcademicCertificateService::type($_GET['tipus'] ?? null);
+        if ($type === 'INSCRIT') {
+            IntranetStudentConsultationAccess::requireEditPermission($user);
+        }
     } else {
         $contentType = (string) ($_SERVER['CONTENT_TYPE'] ?? '');
         if (preg_match('~^application/json(?:\s*;\s*charset=utf-8)?$~iD', $contentType) !== 1) {
