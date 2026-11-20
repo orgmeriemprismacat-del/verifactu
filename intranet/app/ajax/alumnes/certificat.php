@@ -39,7 +39,10 @@ try {
         if (!is_string($raw) || strlen($raw) > 4096) throw new RuntimeException('Petició massa gran', 413);
         try { $data = json_decode($raw, true, 6, JSON_THROW_ON_ERROR); }
         catch (JsonException $error) { throw new RuntimeException('JSON invàlid', 422, $error); }
-        if (!is_array($data) || array_keys($data) !== ['id_insc', 'tipus']) {
+        // JSON object key order is not meaningful; require the two exact keys
+        // without accepting missing or additional fields.
+        if (!is_array($data) || array_is_list($data) || count($data) !== 2
+            || !array_key_exists('id_insc', $data) || !array_key_exists('tipus', $data)) {
             throw new RuntimeException('Camps de certificat invàlids', 422);
         }
         $id = IntranetAcademicCertificateService::id($data['id_insc']);
