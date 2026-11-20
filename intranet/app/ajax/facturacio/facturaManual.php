@@ -95,8 +95,8 @@ try {
                 'CURS, PACK i GRUP han de verificar cobertura i cobrament amb el circuit especialitzat SIF',409
             );
         }
-        if($local['receipt']['mode']!=='BANK_DECLARED') {
-            throw new RuntimeException('Aquest cas ha d’anar a Factura abans de pagar o Passar pagaments',409);
+        if (!in_array($local['receipt']['mode'],['BANK_DECLARED','NONE'],true)) {
+            throw new RuntimeException('Cal conciliar primer el cobrament SIF existent',409);
         }
         require_once $root.'/app/SifInternalApiClient.php';
         $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
@@ -125,6 +125,8 @@ try {
             'fingerprint'=>$result['fingerprint'],'total'=>$result['total'],
             'eligible_for_issue'=>$result['eligible_for_issue']===true,
             'already_issued'=>$result['already_issued']??false,
+            'receipt_mode'=>$result['receipt_mode']??null,
+            'requires_human_bank_check'=>$result['requires_human_bank_check']??null,
             'command_id'=>strtolower($input['command_id']),
             'fiscal_write_performed'=>false];
     } elseif ($action==='ISSUE') {
@@ -132,13 +134,14 @@ try {
                 'confirmed_fiscal_snapshot','bank_reviewed']
             || !is_string($input['command_id']) || !is_array($input['draft'])
             || ($input['confirmed_fiscal_snapshot']??null)!==true
-            || ($input['bank_reviewed']??null)!==true) {
-            throw new InvalidArgumentException('Cal confirmar factura i comprovació bancària',422);
+            || !is_bool($input['bank_reviewed']??null)) {
+            throw new InvalidArgumentException('Cal confirmar les dades fiscals i, si escau, el banc',422);
         }
         $local=ManualInvoiceDraftPreview::build(['action'=>'PREVIEW','draft'=>$input['draft']]);
         if($local['operation']['kind']!=='INDEPENDENT'
-            || $local['receipt']['mode']!=='BANK_DECLARED') {
-            throw new RuntimeException('Aquesta operació requereix el circuit fiscal de CURS/PACK/GRUP',409);
+            || !in_array($local['receipt']['mode'],['BANK_DECLARED','NONE'],true)
+            || $input['bank_reviewed']!==($local['receipt']['mode']==='BANK_DECLARED')) {
+            throw new RuntimeException('Modalitat de cobrament inconsistent amb la revisió',409);
         }
         $commandId=strtolower($input['command_id']);
         $draftHash=ManualInvoiceIssueSessionJournal::fingerprint($input['draft']);
@@ -154,14 +157,19 @@ try {
             (string)$identity['actor_id'],(array)$identity['roles'],
             ['action'=>'ISSUE','command_id'=>$commandId,'draft'=>$input['draft'],
              'expected_fingerprint'=>$fingerprint,
-             'confirmed_fiscal_snapshot'=>true,'bank_reviewed'=>true]
+             'confirmed_fiscal_snapshot'=>true,
+             'bank_reviewed'=>$input['bank_reviewed']]
         );
         if(($result['_http_status']??null)!==200
             || ($result['ok']??null)!==true
             || ($result['status']??null)!=='SIF_INDEPENDENT_MANUAL_INVOICE_ISSUED'
             || !is_string($result['uuid_factura']??null)
-            || !is_string($result['uuid_payment']??null)
-            || !is_string($result['num_visible']??null)) {
+            || !is_string($result['num_visible']??null)
+            || (($local['receipt']['mode']==='BANK_DECLARED'
+                    && !is_string($result['uuid_payment']??null))
+                || ($local['receipt']['mode']==='NONE'
+                    && ($result['uuid_payment']??null)!==null))
+            || ($result['receipt_mode']??null)!==$local['receipt']['mode']) {
             throw new RuntimeException('ACK fiscal incert: consultar el SIF amb la mateixa comanda',503);
         }
         // The session was explicitly released before HMAC dispatch.
@@ -180,7 +188,9 @@ try {
         $response=[
             'ok'=>true,'status'=>'SIF_MANUAL_INVOICE_ISSUED',
             'uuid_factura'=>$result['uuid_factura'],
-            'uuid_payment'=>$result['uuid_payment'],
+            'uuid_payment'=>$result['uuid_payment']??null,
+            'receipt_mode'=>$result['receipt_mode'],
+            'payment_status'=>$result['payment_status']??null,
             'num_visible'=>$result['num_visible'],
             'document_status'=>$result['document_status']??'PENDING',
             'aeat_status'=>$result['aeat_status']??'PENDING',
@@ -219,6 +229,8 @@ try {
             'uuid_factura'=>$result['uuid_factura']??null,
             'document_status'=>$result['document_status']??null,
             'resguard_status'=>$result['resguard_status']??null,
+            'receipt_mode'=>$result['receipt_mode']??null,
+            'payment_status'=>$result['payment_status']??null,
             'aeat_status'=>$result['fiscal_status']??null];
     } elseif ($action==='SEND_OPTIONAL') {
         if (array_keys($input)!==['action','command_id','destination']
