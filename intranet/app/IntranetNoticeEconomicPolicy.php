@@ -27,7 +27,7 @@ final class IntranetNoticeEconomicPolicy
 
         // Ordinary single-course enrollments only. A group, pack, withdrawal,
         // cancelled/changed course or shared payer requires its own workflow.
-        if (!in_array($row['TIPUS_INSC'], [null, ''], true)) {
+        if (!in_array($row['TIPUS_INSC'], [null, '', 'I'], true)) {
             return self::review('SPECIAL_ENROLLMENT_REVIEW_REQUIRED');
         }
         if (!in_array((string) $row['INSC CURS'], ['0', '1', 'M'], true)) {
