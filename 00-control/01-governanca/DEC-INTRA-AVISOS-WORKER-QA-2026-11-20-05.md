@@ -1,0 +1,34 @@
+# DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05
+
+**Data:** 20/11/2026.
+**Estat:** PROPOSTA TÈCNICA IMPLEMENTADA NOMÉS A LA BRANCA PR #1957. **NO-GO de fusió, activació, cron i enviament.**
+**Relació:** complement operatiu de [DEC-INTRA-AVISOS-CUA-INDIVIDUAL-2026-11-20-04](DEC-INTRA-AVISOS-CUA-INDIVIDUAL-2026-11-20-04.md), sense canviar el criteri WEB-first aprovat.
+
+## Objectiu
+
+Poder provar el recorregut SMTP de l'avís individual i el seu resguard de Secretaria amb un **únic destinatari real QA controlat** en DEV, sense afirmar que s'ha notificat cap alumne ni tocar el flag WEB.
+
+## Proposta de QA
+
+1. Només s'executa des del **CLI** i `SIF_ENV=development`. Requereix dos flags separats `INTRA_PENDING_NOTICE_QUEUE_ENABLED=1` (preparació) i `INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=1` (worker). **Tots OFF** per defecte.
+2. Única crida manual `php intranet/scripts/qa-pending-course-notice-worker.php --once`. Processa com a màxim **un destinatari QA per execució**. No hi ha cron configurat.
+3. El worker utilitza un compte MySQL **independent** amb `SELECT,UPDATE` sobre `intra_dev.intra_pending_course_notice_outbox`. Ni el compte de preparació `SELECT,INSERT`, ni lectors WEB/INTRA, ni permisos SIF s'han d'utilitzar.
+4. Abans de reclamar un registre, valida la configuració SMTP QA i l'existència de la llibreria PHPMailer privada. La reclamació `FOR UPDATE` canvia `QUEUED → CLAIMED` (alumne) o `QA_QUEUED → QA_CLAIMED` (resguard), incrementant el comptador a 1 i fent COMMIT **abans** de l'SMTP.
+5. Després de reclamar, rellegeix les dades actuals del WEB de la matrícula. Exigeix curs/edició/ID/recipient (hash) iguals a la intenció, avís acadèmic encara vigent, i estat econòmic `COVERED` que **no** necessita afegir instruccions de pagament. Qualsevol canvi es reté amb `REVIEW`. Els casos `HOLD_PAYMENT_LINK` no es poden enviar.
+6. Transport PHPMailer privat: només una crida `addAddress()` amb `INTRA_PENDING_NOTICE_SMTP_QA_TO`, prohibit si coincideix amb el destinatari original de la matrícula o `resguard.secretaria@prisma.cat`. No hi ha CC/BCC. Banner `SIMULACIÓ DEV` i indicació del destinatari que hauria rebut el missatge. La contrasenya i el compte SMTP provenen exclusivament de configuració privada, mai del navegador.
+7. Després d'una acceptació SMTP QA real, el registre passa a **`QA_SENT`**, mai `SENT`. Això habilita exclusivament el resguard de QA (`QA_QUEUED`), que segueix un altre `CLAIM` i un altre comprovant `QA_SENT` amb la mateixa bústia de proves. **Cap acceptació QA autoritza l'UPDATE WEB `correu_pendent_inici=1`.**
+8. Timeout, error SMTP o caiguda entre `CLAIM` i `ACK` → `REVIEW` o queda `CLAIMED`, sense reintents automàtics. Un Message-ID estable només ajuda a conciliar manualment; SMTP no promet deduplicació.
+
+## Artefactes de la fase
+
+- `IntranetPendingNoticeQaDeliveryPolicy`, `IntranetPendingNoticeQaWorkerConnection`, `IntranetPendingNoticeQaOutboxRepository`, `IntranetPendingNoticeQaMailTransport`, `IntranetPendingNoticeQaWorker`.
+- `intranet/scripts/qa-pending-course-notice-worker.php` (**CLI --once**, no cron).
+- Migració original de la cua candidata amb estats QA diferenciats `QA_SENT/QA_QUEUED/QA_CLAIMED`. **No executada**: cal que el DBA revisi aquests estats abans de qualsevol aplicació.
+- Proves pures i de configuració: `intra-pending-notice-qa-delivery-no-db.php`, `intra-pending-notice-qa-smtp-settings-no-db.php`, `intra-pending-notice-qa-worker-connection-no-db.php`. Sense MySQL/SMTP.
+
+## Fora de l'abast i estats reals
+
+- **No hi ha enviament real a alumnes ni a Secretaria; no hi ha cron, activació o DDL executat.**
+- L'enllaç individual UC-106, el bloqueig de pagadors especials, el flag `correu_pendent_inici` postacceptació real i el circuit general de tutors/editions queden pendents.
+- Aquesta proposta **no autoritza** habilitar un SMTP real a PROD; això exigeix la seva pròpia revisió funcional, permisos, traçabilitat i QA en PRE.
+- DOCUMENTAT i IMPLEMENTAT en branca. PROVES PHP/HTTP/DB/SMTP reals i DESPLEGAMENT: **PENDENTS**.
