@@ -221,8 +221,9 @@ final class IntranetStudentConsultationAccess
                     'aria-hidden', 'aria-expanded', 'aria-labelledby',
                 ], true) || str_starts_with($key, 'aria-');
                 if (str_starts_with($key, 'data-')) {
-                    $allowed = in_array($key, ['data-toggle', 'data-bs-toggle'], true)
-                        && in_array($value, ['tooltip', 'collapse'], true);
+                    $allowed = (in_array($key, ['data-toggle', 'data-bs-toggle'], true)
+                            && in_array($value, ['tooltip', 'collapse'], true))
+                        || ($key === 'data-bs-dismiss' && $value === 'modal');
                 }
                 if ($key === 'href') {
                     $allowed = (str_starts_with($value, '/') && !str_starts_with($value, '//')
