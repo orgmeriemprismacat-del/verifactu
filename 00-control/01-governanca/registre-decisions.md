@@ -1,3 +1,9 @@
+## 2026-11-20 · DEC-INTRA-AVISOS-CUA-INDIVIDUAL-2026-11-20-04 — Cua acadèmica individual idempotent, sense SMTP
+
+**PROPOSTA TÈCNICA IMPLEMENTADA EN BRANCA / NO-GO:** a partir de la decisió WEB-first aprovada, la PR #1957 incorpora un esquema candidat a `intra_dev` d'intencions d'avís individual amb una clau única per matrícula/edició, autorització `ROLS_ENVIAR_MSG` per preparar la cua i un registre sense adreces en clar ni tokens. Els avisos coberts queden `QUEUED` (encara no enviats); els que requereixen token UC-106 queden `HOLD_PAYMENT_LINK`, i els especials `HOLD_REVIEW`. Els estats alumne/Secretaria són independents i una acceptació SMTP incerta no es pot reintentar automàticament. **No s'ha executat el DDL, no hi ha SMTP ni worker nou, ni cap canvi a WEB/PAY; cap flag activat, proves MySQL/HTTP pendents.** [Decisió](DEC-INTRA-AVISOS-CUA-INDIVIDUAL-2026-11-20-04.md).
+
+---
+
 ## 2026-11-20 · DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03 — Preferència transversal WEB A_PAGAR/PAGAMENT, SIF només quan calgui
 
 **ACORDADA expressament per la responsable:** per recuperar les funcionalitats de consulta de pagaments de la intranet, prioritzar els camps `WEB.inscripcions.A_PAGAR` i `PAGAMENT` sempre que siguin suficients. Consultar el **SIF només quan no hi hagi altra via fiable**: desajustos, casos compartits/especials, moviments fiscals o determinació del cobrament/deute real. La preferència de lectura no autoritza modificar imports del WEB ni substituir `issueInvoice()`, `registerPayment()` o altres fluxos fiscals SIF. Amplia la decisió d'avisos `DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02`; conserva els quatre apartats exclosos de la recuperació. **DOCUMENTAT en branca; implementació parcial només a PR #1957; altres pantalles, QA/HTTP i desplegament pendents.** [Decisió](DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03.md).
