@@ -10,4 +10,4 @@ if (!is_dir($intranetRoot) || !is_file($privateFile)
     http_response_code(503);
     exit('INTRANET_RUNTIME_UNAVAILABLE');
 }
-require $privateFile;
+require $intranetRoot . '/app/ajax/alumnes/certificat.php';
