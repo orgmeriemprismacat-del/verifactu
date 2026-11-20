@@ -83,7 +83,40 @@ $invoice=['SOURCE_CHANNEL'=>'INTRANET','TIPUS_SERIE'=>'A',
     'TIPUS_FACTURA'=>'F1','EMESA_ABANS_COBRAMENT'=>1,
     'IDEMPOTENCY_KEY'=>'INTRANET|INDEPENDENT|'.$command,
 ];
+// Syntax-parse the deployed PHP itself (not the local test checkout).
+// TOKEN_PARSE invokes the native PHP parser, with no include/eval/side
+// effects. This catches syntax errors in the files that Comvive will run.
+$parsePaths=[
+    'src/Service/ManualWorkspaceIndependentInvoiceBuilder.php',
+    'src/Service/ManualWorkspaceIndependentIssueService.php',
+    'src/Service/ManualIndependentPendingInvoiceIssuePolicy.php',
+    'src/Service/ManualIndependentPendingPaymentScope.php',
+    'src/Service/ManualIndependentInvoiceNotice.php',
+    'src/Service/ManualIndependentInvoiceResguardMailComposer.php',
+    'src/Service/Uc002ManualInvoiceScopeGuard.php',
+    'public/api/factures/manual-workspace.php',
+    'public/api/payments/register.php',
+    'scripts/cron/factures-manuals-preflight.php',
+    'scripts/cron/factures-manuals-qa-pura.php',
+];
+$syntaxCheck=static function() use($root,$parsePaths,$check):void {
+    foreach($parsePaths as $relative){
+        $file=$root.'/'.$relative;
+        if (!is_file($file) || is_link($file) || !is_readable($file)) {
+            throw new \RuntimeException('QA PHP source missing');
+        }
+        $source=file_get_contents($file);
+        if (!is_string($source) || $source==='' || strlen($source)>300000
+            || !str_starts_with(ltrim($source),"<?php")) {
+            throw new \RuntimeException('QA PHP source unavailable');
+        }
+        // On PHP 8.4 this raises ParseError for malformed syntax.
+        $tokens=token_get_all($source,TOKEN_PARSE);
+        $check(is_array($tokens) && count($tokens)>1);
+    }
+};
 $checks=[
+    $syntaxCheck,
     static function() use($check,$command,$invoiceUuid):void {
         $notice=\Prisma\Sif\Service\ManualIndependentInvoiceNotice::message(
             ['uuid_factura'=>$invoiceUuid,'uuid_payment'=>null],
