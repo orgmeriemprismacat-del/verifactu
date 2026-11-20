@@ -35,7 +35,7 @@ final class IntranetAcademicCertificateService
         return $value;
     }
 
-    /** For read-only preview and for revalidation under a journal row lock. */
+    /** One fresh academic read; journal updates use MyISAM-safe compare-and-swap. */
     private static function enrollment(LegacyConnexioWeb $db, int $id): array
     {
         $sql = 'SELECT i.DNI, i.`INSC CURS`, i.CERTIFICAT, i.GENERAT, '
@@ -212,8 +212,17 @@ final class IntranetAcademicCertificateService
         $doc = new DOMDocument('1.0', 'UTF-8');
         $old = libxml_use_internal_errors(true);
         try {
-            if (!$doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+            // The legacy print HTML omits a charset meta tag. libxml otherwise
+            // guesses Latin-1 and mangles Catalan names and certificate text.
+            if (!$doc->loadHTML('<?xml encoding="UTF-8"?>' . $html,
+                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
                 throw new RuntimeException('HTML acadèmic invàlid', 503);
+            }
+            // Remove the encoding hint before passing sanitized HTML to Dompdf.
+            foreach (iterator_to_array($doc->childNodes) as $rootNode) {
+                if ($rootNode instanceof DOMProcessingInstruction) {
+                    $doc->removeChild($rootNode);
+                }
             }
             $xp = new DOMXPath($doc);
             foreach (iterator_to_array($xp->query('//script | //iframe | //object | //embed | //form | //link | //img')) as $node) {
