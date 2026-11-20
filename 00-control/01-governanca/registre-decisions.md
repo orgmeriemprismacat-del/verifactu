@@ -1,3 +1,9 @@
+## 2026-11-20 · DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01 — Reentrada manual del correu de confirmació
+
+**ACORDADA expressament per la responsable:** impedir enganxar en el camp de confirmació de correu a les inscripcions normal, PACK i GRUP i a la confirmació de facturació pública. A facturació, incorporar camp absent, reentrada obligatòria i comprovació de coincidència al servidor. GRUP no preomple el camp. El correu principal i els pagaments no canvien. **Implementada en branca; QA real, FTP i desplegament pendents.** [Decisió](DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01.md).
+
+---
+
 ## 2026-11-19 · DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01 — CURS: avís del correu en uns 5 minuts
 
 **ACORDADA expressament per la responsable:** quan la confirmació de CURS té estat CONFIRMED, mantenir els textos de cobrament i fraccionament i substituir l'avís tècnic sobre PDF/SMTP per «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Només és una estimació, no una garantia de lliurament; estats pendents, revisió, cancel·lats o rebutjats no l'han de mostrar. **SUPERADA PARCIALMENT** la línia «Límit documental» de la decisió CURS del 12/11, sense tocar l'arquitectura ni els controls de cobrament. Codi WEB i miralls PAY, manifest i regressions actualitzats; **sense acreditació de QA d'entorn ni desplegament**. [Decisió i límits](DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01.md).

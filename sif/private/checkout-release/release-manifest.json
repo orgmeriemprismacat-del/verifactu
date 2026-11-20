@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "3c18eed6f5b34d72a9b7c60d3885eef006b94a353a8af421f25b43fe97f1246e"
+      "sha256": "a7ec5b7dc7df70f9a729f02f98a20451813470dab98e3227dc5176834d3c09f5"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -323,15 +323,15 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "9ae0b15f80001a4c51f740a8ef00e7559ad0b4f9f342906023de5e814dc7d361"
+      "sha256": "8f02aefde1d3250f61d31b00aa64ff6b5870b5b7252fd1522286e5979042aea1"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
-      "sha256": "dde45e82f450d66c7b96e13915c92832b0fad5d1331504eb36dc1903fee92f49"
+      "sha256": "d6be2e9c16e2ce38a5fe44bd9472d076487848d22e86cf1426a5021d23d14774"
     },
     {
       "path": "pagina_confirmar_facturacio_pack.php",
-      "sha256": "e36c1b4c92f883751f70d1cc7c24ee25d0a9f617dced4e6ef6fcb2302b993402"
+      "sha256": "6876991222aa3cca6935ebd54c2b2addd1f1b0ad4d3c2d3b3abac71a384f02c8"
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
@@ -403,7 +403,7 @@
     },
     {
       "path": "pagina_inscripcio_pack.php",
-      "sha256": "459325a0eed55e5d1a17ef33a64df9181bf79e7fb4726927587aca50fad530ce"
+      "sha256": "bfca2fc29bbff35de2214f86625f7010f27c8be0de0200d405773c4436e1a9b7"
     },
     {
       "path": "pagina_inscripcio_taller.php",
@@ -411,7 +411,7 @@
     },
     {
       "path": "pagina_inscripcions.php",
-      "sha256": "dbf48f8290bad2162b8e48193c3773c8c62b419e6dba13b5fdd71fc8caaaf655"
+      "sha256": "ecfa3011a957cec544da14c0c9c163aa450bf284c743227ba6f0918fff620e77"
     },
     {
       "path": "pagina_inscripcions_tastets.php",
@@ -563,7 +563,7 @@
     },
     {
       "path": "pagina_descompte_grup.php",
-      "sha256": "31e9ce47332fe6b593e3ece4d9b7c486c7aaf17fd69e33767d13c8acb99dfd46"
+      "sha256": "242c9d8fa9b98a78510925d5c19c437d5392bcf3131ec3d269489786fe439265"
     },
     {
       "path": "ajax/mosrar_cursos_descompte_grup.php",
@@ -1371,7 +1371,7 @@
     },
     {
       "path": "inc/CourseBillingConfirmation.php",
-      "sha256": "b21993c546b77257116961ef97c316d1b1eebfd864c90e72b736c8c9cd62fe58"
+      "sha256": "f83fb5f9579b1e3c127a3c3e961fd6dd2670e61eeb432a89deeeac739ebfbd61"
     },
     {
       "path": "inc/CoursePromotionClaimFingerprint.php",
@@ -3499,7 +3499,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "3a790235f3e35eecb4e22058d9229c8c475e06f0be9fbf09822e1df3bbe7e007"
+      "sha256": "b7ec61b7bfbad94d68362911571e65dd9fe9e22f380febf65bdd6dee96b835bf"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
@@ -3836,6 +3836,10 @@
     {
       "path": "inc/FreshConfirmationTicket.php",
       "sha256": "d19e4584623d25479e8a217ea254f8170aedcd1db3cb5516261de15101c17867"
+    },
+    {
+      "path": "js1619773569/prisma-email-reentry.js",
+      "sha256": "8a31db6b5530b869102263c5e461935c646576a864360aac0605de89125d683e"
     }
   ]
 }
