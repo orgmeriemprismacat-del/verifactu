@@ -64,7 +64,8 @@ check(!source.endpoint.includes('afegirObservacioGeneral_resultatCerca(') &&
     !source.endpoint.includes('amagarObservacioGeneral_resultatCerca('), 'No unchecked legacy note writers from the new adapter');
 check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET'), 'Student personal edits unavailable server-side');
 check(source.endpoint.includes("($method === 'GET' && !in_array($action, $getActions, true))"), 'GET/POST separation');
-check(source.endpoint.includes("($method === 'POST' && !in_array($action, $postActions, true))"), 'POST/GET separation');
+check(source.endpoint.includes("($method === 'POST' && !in_array($action, array_merge($postReadActions, $postActions), true))"),
+    'POST/GET separation supports only approved read and write actions');
 check(source.endpoint.includes('searUserByParam($sqlKey, $value)'), 'Original search predicates reused');
 check(source.endpoint.includes('mostrarTaulaUsuaris_Alumnes'), 'Original student chooser reused');
 check(source.endpoint.includes('mostrarInformacioUsuari_Alumnes'), 'Original student view reused');
