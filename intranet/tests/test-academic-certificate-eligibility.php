@@ -58,4 +58,28 @@ try {
     $check($e->getMessage() !== 'accepted', 'reject invalid certificate type');
 }
 $check(IntranetAcademicCertificateService::filename(3000037, 'DIGITAL') === 'certificat-3000037-digital.pdf', 'generic no-PII filename');
+$day = new DateTimeImmutable('2026-11-20', new DateTimeZone('Europe/Madrid'));
+$check(IntranetAcademicCertificateService::appendJournal(null, 'DIGITAL', $day) ===
+    '20/11/2026 (D)', 'fresh academic download journal with null origin');
+$check(IntranetAcademicCertificateService::appendJournal('', 'PAPER', $day) ===
+    '20/11/2026 (P)', 'fresh paper journal with empty legacy origin');
+$check(IntranetAcademicCertificateService::appendJournal('19/11/2026 (D)', 'APROFITAMENT', $day) ===
+    '19/11/2026 (D) - 20/11/2026 (A)', 'append without losing original audit');
+$check(IntranetAcademicCertificateService::appendJournal(' 19/11/2026 (D) ', 'INSCRIT', $day) ===
+    '19/11/2026 (D) - 20/11/2026 (I)', 'trim legacy note before appending');
+$check(mb_strlen(IntranetAcademicCertificateService::appendJournal(
+    str_repeat('x', 133), 'PAPER', $day
+), 'UTF-8') === 150, 'allow exactly max 150 characters from the WEB schema');
+try {
+    IntranetAcademicCertificateService::appendJournal(str_repeat('x', 134), 'PAPER', $day);
+    throw new Exception('accepted too-long audit');
+} catch (RuntimeException $error) {
+    $check($error->getCode() === 409, 'block overflow rather than silently truncating varchar(150)');
+}
+try {
+    IntranetAcademicCertificateService::appendJournal(null, 'SOBRE', $day);
+    throw new Exception('envelope entered journal');
+} catch (RuntimeException $error) {
+    $check($error->getCode() === 422, 'no OBS CERT journal for envelope');
+}
 echo 'ACADEMIC CERTIFICATE PURE: ' . $checks . ' PASS / 0 FAIL (no BD, PDF, hosting)' . PHP_EOL;
