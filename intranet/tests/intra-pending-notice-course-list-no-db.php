@@ -41,6 +41,11 @@ $code = file_get_contents(dirname(__DIR__) . '/app/IntranetPendingNoticeCourseRe
 $gateway = file_get_contents(dirname(__DIR__) . '/app/ajax/avisos-cursos-pendents-llistat.php');
 if (!is_string($code) || !str_contains($code, 'LIMIT 31')
     || !str_contains($code, 'ORDER BY i.ID ASC')
+    || !str_contains($code, 'INNER JOIN curs c')
+    || !str_contains($code, "c.ESTAT='P'")
+    || !str_contains($code, "INSC CURS")
+    || !str_contains($code, 'correu_pendent_inici')
+    || !str_contains($code, 'pendingEditions()')
     || !str_contains($code, "bind_param('sii'")
     || !str_contains($code, "bind_param('siis'")
     || !str_contains($code, 'IntranetNoticeEconomicPolicy::assess')
