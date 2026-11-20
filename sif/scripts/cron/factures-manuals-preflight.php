@@ -59,6 +59,7 @@ try {
     ];
     $declared=is_array($manifest['sifFiles']??null)?$manifest['sifFiles']:[];
     $missingManifest=array_values(array_diff($needed,$declared));
+    $duplicateManifestCount=count($declared)-count(array_unique($declared));
     $missingFiles=array_values(array_filter($needed,
         static fn(string $p):bool=>!is_file($root.'/'.$p)
     ));
@@ -130,13 +131,12 @@ try {
         'SIF_MANUAL_INVOICE_PENDING_SETTLEMENT_DEV_ENABLED',
         'SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED',
         'SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED',
-        'INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED',
     ];
     $activeFlags=[];
     foreach($mutationFlags as $flag) {
         if (getenv($flag)==='1') $activeFlags[]=$flag;
     }
-    $ready=$missingClasses===[] && $missingManifest===[]
+    $ready=$missingClasses===[] && $missingManifest===[] && $duplicateManifestCount===0
         && $missingFiles===[] && $sifSchema['missing']===[] && $sifSchema['not_innodb']===[]
         && $intraSchema['missing']===[] && $intraSchema['not_innodb']===[]
         && $missingColumns===[] && $activeFlags===[];
@@ -146,6 +146,10 @@ try {
         'safe_to_deploy'=>false,
         'missing_class_count'=>count($missingClasses),
         'missing_manifest_count'=>count($missingManifest),
+        'duplicate_manifest_count'=>$duplicateManifestCount,
+        // Intranet is a different process with its own private runtime.
+        // This SIF-only job cannot audit its active feature flag.
+        'intranet_runtime_checked'=>false,
         'missing_file_count'=>count($missingFiles),
         'missing_table_count'=>count($sifSchema['missing'])+count($intraSchema['missing']),
         'non_innodb_count'=>count($sifSchema['not_innodb'])+count($intraSchema['not_innodb']),
