@@ -33,6 +33,38 @@ assertBoundary($notice['recipient_type']==='GESTIO_RESGUARD','no browser-selecte
 assertBoundary($notice['recipient_hash']===hash('sha256',\Prisma\Sif\Service\PaymentResguardCopyPolicy::RECIPIENT),'resguard fixed hash');
 assertBoundary(!array_key_exists('recipient_email',$notice['payload']),'no recipient PII stored');
 
+$optional=\Prisma\Sif\Service\ManualIndependentInvoiceNotice::optionalMessage([
+    'uuid_factura'=>'22222222-2222-4222-8222-222222222222',
+    'uuid_payment'=>'33333333-3333-4333-8333-333333333333',
+],$command,'Formació professional','CONTACT','facturacio@example.org');
+assertBoundary($optional['template_code']==='MANUAL_INDEPENDENT_F1_OPTIONAL','optional template');
+assertBoundary($optional['recipient_type']==='FISCAL_CONTACT','confirmed contact only');
+assertBoundary($optional['recipient_hash']===hash('sha256','facturacio@example.org'),'frozen recipient hash');
+assertBoundary(!array_key_exists('email',$optional['payload']),'no raw optional email in outbox');
+assertBoundary($optional['idempotency_key']==='MANUAL_INDEPENDENT_OPTIONAL|'.$command.'|CONTACT','optional idempotency');
+assertBoundary($optional['idempotency_key']===
+    \Prisma\Sif\Service\ManualIndependentInvoiceNotice::optionalMessage([
+        'uuid_factura'=>'22222222-2222-4222-8222-222222222222',
+        'uuid_payment'=>'33333333-3333-4333-8333-333333333333',
+    ],$command,'Formació professional','CONTACT','facturacio@example.org')['idempotency_key'],
+    'optional replay same key');
+foreach ([
+    ['ARBITRARY','facturacio@example.org'],
+    ['GESTIO','arbitrary@example.org'],
+    ['CONTACT','gestio@prisma.cat'],
+] as [$kind,$address]) {
+    try {
+        \Prisma\Sif\Service\ManualIndependentInvoiceNotice::optionalMessage([
+            'uuid_factura'=>'22222222-2222-4222-8222-222222222222',
+            'uuid_payment'=>'33333333-3333-4333-8333-333333333333',
+        ],$command,'Formació professional',$kind,$address);
+        throw new \RuntimeException('Unsafe manual mail destination not rejected');
+    } catch (\InvalidArgumentException) {
+        assertBoundary(true,'unsafe destination rejected');
+    }
+}
+
+
 $draft=[
     'billing'=>['name'=>'Escola prova','nif'=>'B12345678'],
     'contact'=>['name'=>'Responsable','email'=>'test@example.org'],
