@@ -33,3 +33,18 @@ Issue pagaments posteriors: https://github.com/orgmeriemprismacat-del/verifactu/
 
 **Codi reconciliat:** branca `feat/manual-invoice-main-reconcile-20261120`, amb manifest PAY revisat. Les proves d'entorn, DDL, SMTP i desplegament continuen independents.
 
+
+## Continuació aprovada 20/11/2026 — notificacions i recuperació de sessió
+
+La responsable ha encarregat resoldre els bloquejos de la creació manual sobre el main vigent. S'ha implementat EN BRANCA el subflux que ja té un contracte segur: **INDEPENDENT + transferència BBVA/Caixa revisada + import íntegre**.
+
+- Resguard obligatori: una notificació d'outbox amb destinatari fix resguard.gestio@formacio.prisma.cat s'encola dins el mateix COMMIT que F1+CHARGE i la revisió bancària. Una fallada de staging impedeix confirmar l'emissió. El worker UC058 existent envia només postcommit, després de trobar PDF READY/ARCHIVED i verificar el hash; una SMTP incerta NO es repeteix.
+- Correu opcional: acció SIF HMAC SEND_OPTIONAL per a la mateixa factura, actor emissor i CONTACT fiscal congelat o gestio@prisma.cat. Requereix PDF llest, no accepta correus lliures ni registra diners/factures. Idempotència separada per comanda+destinatari. El resultat QUEUED_OR_REUSED és un estat de cua, mai prova de recepció.
+- Recuperació: la comanda DISPATCHED o COMPLETED es pot recuperar des de la mateixa sessió/actor (TTL 2 h) mitjançant CURRENT_ISSUE i consultar STATUS, sense reemissió; es preserva la preferència d'enviament voluntari. Nova factura només des de pantalla reinicialitzada després d'ACK ISSUED.
+- Entorns: URL PAY en arrel; SIF/ és carpeta de Git, no una subruta pública. El codi de la candidata continua limitada a DEV; PRE/PROD no s'activen automàticament.
+- Configuració: SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED=0, SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED=0, INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED=0. SMTP generic del worker amb política de redirecció DEV existent. Els dos compositors/avisos nous són part del manifest PAY.
+
+**No superats per aquesta continuació:** UC-004 factura prèvia de matrícula, UC-002 Passar pagaments, UC-023 primer F1 manual CURS/PACK/GRUP, cas INDEPENDENT sense cobrar, règims IVA no qualificats, prova real de MySQL8/AEAT/PDF/SMTP i desplegament. L'emissor UC-004 exigeix origen INSCRIPCIO i continua amb 503; usar-lo per a una factura independent sense aquesta vinculació seria un bypass fiscal, no una solució. Cap modificació dels hard-503 ni dels writers legacy.
+
+**Proves incorporades, no executades en runtime:** sif/tests/manual-workspace-boundary-pure.php, intranet/tests/manual-invoice-entity-and-journal-pure.php i intranet/tests/manual-invoice-mail-workspace.test.cjs. Inspeccions estàtiques específiques i compilació JS V8 PASS (27+13 comprovacions); no són proves PHP CLI, MySQL ni E2E. PENDENT VALIDACIÓ FISCAL i autorització del desplegament.
+

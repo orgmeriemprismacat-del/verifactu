@@ -55,3 +55,40 @@ Aplicar únicament després de backup, preflight i comprovació que entitats/ent
 - L'abast cobert per la candidata continua essent **independent + transferència BBVA/Caixa verificada + total íntegre**, amb flags OFF. **NO cobreix** una F1 independent sense pagament, els CURS/PACK/GRUP, fraccions, enviar el resguard automàtic, ni l'opció UC049; no existeix GO fiscal/SMTP/FTP/PROD.
 - Abans de l'activació: comprovar PHP lints, tres runners purs, MySQL8/DDL/ACL i entitats, transacció F1+CHARGE, concurrència sobre la mateixa referència, perduda de l'ACK, API HMAC real, PDF/QR, AEAT, resguard i enviament opcional. Sense proves reals no activar `SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED`.
 
+
+## Fase de resolució de bloquejos — 20/11/2026
+
+**Branca:** feat/manual-invoice-main-reconcile-20261120 · **PR:** #1954 (Draft) · **base reconciliada:** main@1de151c57293680bd202117fe0958774ad020d6f.
+
+### Ja codificat (flags OFF)
+1. INDEPENDENT + transferència humana contrastada: F1/CHARGE/assignació, auditoria amb motiu obligatori i outbox de resguard en el mateix COMMIT. SMTP només al worker, mai durant l'emissió.
+2. SIF: PREVIEW, ISSUE, STATUS i SEND_OPTIONAL. L'última acció només admet CONTACT fiscal de la factura o gestio@prisma.cat, per l'actor original, amb PDF READY/ARCHIVED i idempotència. Resposta de cua, no confirmació de correu.
+3. Composer del worker UC058: resguard i voluntari revaliden factura, CHARGE, payment_allocation, motiu, adreça autoritzada, PDF privat i hash abans/després de claim. Esperen WAIT_DOCUMENT sense enviar cap document no llest. Les excepcions SMTP després de la petició continuen AMBIGUOUS/REVIEW.
+4. Intranet: recuperació de la mateixa comanda fiscal després de recàrrega dins de sessió i visualització d'estat de notificació real. Cap reenviament monetari en cas d'ACK incert.
+5. Manifest sif/config/pay-domain-deployment.json: classes noves declarades. No afegir cap segon worker de correu ni duplicar la còpia dels correus existents CURS/PACK/GRUP.
+
+### Proves per executar (NO executades)
+- php -l sif/src/Service/ManualWorkspaceIndependentIssueService.php
+- php -l sif/src/Service/ManualIndependentInvoiceNotice.php
+- php -l sif/src/Service/ManualIndependentInvoiceResguardMailComposer.php
+- php -l intranet/app/ManualInvoiceIssueSessionJournal.php
+- php sif/tests/manual-workspace-boundary-pure.php
+- php intranet/tests/manual-invoice-draft-preview-no-db.php
+- php intranet/tests/manual-invoice-entity-and-journal-pure.php
+- node --check intranet/public/js/facturacio-crear-factura-manual.js
+- node intranet/tests/manual-invoice-mail-workspace.test.cjs
+
+### Gates d'acceptació abans d'habilitar
+- Migracions intra_dev i sif_dev amb còpia de seguretat, motor InnoDB, índex de referència bancària únic i test de dos processos simultanis.
+- Credencials, ACL, HMAC, entitats/contacts i transaccions HTTP; provar timeout, ACK perdut, doble clic, email diferent, desplaçament de dades i dues sessions.
+- PDF/QR vàlid emès pel worker, AEAT, custòdia privada, resguard i opcional. En DEV els destinataris externs són redirigits a la bústia QA (no afirmar que rebin correu real).
+- Verificar programació del worker genèric UC058 / run-payment-notifications.php; un outbox PENDING sense worker no implica lliurament.
+- No activar l'emissor si la garantia d'encolat del resguard o la configuració real del worker no s'ha acreditat.
+- Fiscalitat d'altres serveis i PRE/PROD NO-GO fins a qualificació.
+
+### Pendents en UCs propietàries
+- UC004 abans de pagar: contracte actual exigeix relació INSCRIPCIO i endpoint HTTP retorna 503.
+- UC002 cobrament posterior: endpoint de Passar pagaments retorna 503; no generar una segona F1.
+- UC023 primer F1 amb CURS/PACK/GRUP: en branca/503 i requereix reconciliació de cobrament i titular.
+- INDEPENDENT sense cobrament: no admetre com si fos UC004 amb INSCRIPCIO fictícia; requereix subflux explícit de factura pendent i posterior assignació de cobrament.
+
