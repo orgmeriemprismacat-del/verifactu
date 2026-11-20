@@ -29,7 +29,7 @@ No exigir una factura SIF per enviar avisos rutinaris: hi ha inscripcions correc
 - `IntranetNoticeEconomicPolicy.php` ara interpreta **els imports WEB** en cèntims sense floats.
 - `IntranetPendingNoticeWebReader.php` consulta exactament una matrícula a `web_dev.inscripcions` amb el lector existent SELECT-only i detecta IDPAG compartits.
 - El controller d'avisos ja no exigeix `SIF_STUDENT_ECONOMIC_READ_ENABLED`, una factura o el model `FULL` de l'UC-042.
-- La pantalla de previsualització mostra pagament complet, parcial, sense pagament o revisió i inclou llistat per curs/edició amb selecció de matrícules i esborrany del text complementari. **Encara no envia correus** ni genera enllaços. El text complet original, la llista de tutors i les operacions d'enviament segueixen pendents.
+- La pantalla de previsualització mostra pagament complet, parcial, sense pagament o revisió i inclou llistat per curs/edició amb selecció de matrícules i esborrany del text complementari. El helper `IntranetRoutinePaymentInstructions` incorpora la plantilla original només si ja disposa d'un enllaç de pagament de destinatari vàlid per a l'entorn, sense consultar o inventar-ne un. **Encara no envia correus** ni genera enllaços. El text complet original, la llista de tutors i les operacions d'enviament segueixen pendents.
 - La ruta segueix bloquejada per `INTRA_PENDING_NOTICE_PREVIEW_ENABLED` OFF per defecte i els permisos de `apartats`.
 
 **Documentat i implementat en branca.** Proves PHP i HTTP reals, paritat amb Comvive i desplegament no acreditats fins a executar-les. La PR continua DRAFT / NO-GO d'activació.
