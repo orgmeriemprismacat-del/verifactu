@@ -78,7 +78,9 @@ final class ManualWorkspaceIndependentIssueService
                     'command_id'=>$commandId,
                     'fiscal_status'=>$existing['ESTAT_AEAT']??null,
                     'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA']),
-                    'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA'])];
+                    'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
+                    'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':'BANK_DECLARED',
+                    'payment_status'=>$existing['ESTAT_COBRAMENT']??null];
         }
         if (!is_array($request['draft']??null)) {
             throw SifException::validation('Manual invoice fiscal draft missing');
@@ -95,8 +97,9 @@ final class ManualWorkspaceIndependentIssueService
             && ($existing['CREATED_BY']??null)!==$actor['actor_id']) {
             throw SifException::forbidden('Manual invoice command belongs to a different operator');
         }
-        $receipt=$payload['payment'];
-        $review=$this->bankReviewRow($sif,$commandId,$receipt['reference']);
+        $receipt=$payload['payment']??null;
+        $paid=is_array($receipt);
+        $review=$paid ? $this->bankReviewRow($sif,$commandId,$receipt['reference']) : null;
         if ($review!==null
             && (!$this->sameReview($review,$commandId,$fingerprint,$actor,$receipt,$reason)
                 || ($existing!==null && $review['UUID_FACTURA']!==$existing['UUID_FACTURA']))) {
@@ -106,30 +109,49 @@ final class ManualWorkspaceIndependentIssueService
         if ($action==='PREVIEW') {
             // A preview is a read-only fiscal contract. An existing CHARGE on
             // this bank reference must never silently become a new invoice.
-            $payment=$this->existingBankPayment($sif,$receipt['reference']);
-            $blocked=$existing===null && $payment!==null;
+            $payment=$paid ? $this->existingBankPayment($sif,$receipt['reference']) : null;
+            $blocked=$paid && $existing===null && $payment!==null;
             return ['ok'=>true,'status'=>$blocked?'BANK_RECEIPT_ALREADY_RECORDED':'SIF_PREVIEW_VALID',
                 'command_id'=>$commandId,
                 'fingerprint'=>$fingerprint,
                 'total'=>$payload['totals']['total'],
                 'tax_regime'=>$payload['totals']['iva_regim'],
                 'recipient'=>$payload['billing']['name'],
-                'eligible_for_issue'=>!$blocked && getenv('SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED')==='1',
-                'requires_human_bank_check'=>true,
+                'eligible_for_issue'=>!$blocked && getenv(
+                    $paid?'SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED'
+                         :'SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED'
+                )==='1',
+                'requires_human_bank_check'=>$paid,
+                'receipt_mode'=>$paid?'BANK_DECLARED':'NONE',
                 'already_issued'=>$existing!==null,
                 'uuid_factura'=>$existing['UUID_FACTURA']??null,
                 'no_fiscal_write'=>true];
         }
 
-        if (getenv('SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED')!=='1'
+        if (getenv($paid?'SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED'
+                :'SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED')!=='1'
             || $request['confirmed_fiscal_snapshot']!==true
-            || $request['bank_reviewed']!==true
+            || $request['bank_reviewed']!==$paid
             || !is_string($request['expected_fingerprint'])
             || !hash_equals($fingerprint,$request['expected_fingerprint'])) {
             throw SifException::conflict('Manual invoice issue is disabled or fiscal/bank confirmation is stale');
         }
-        if ($existing===null && $this->existingBankPayment($sif,$receipt['reference'])!==null) {
+        if ($paid && $existing===null && $this->existingBankPayment($sif,$receipt['reference'])!==null) {
             throw SifException::conflict('Bank receipt is already registered: reconcile original SIF payment');
+        }
+
+        if (!$paid) {
+            // An independent F1 for a service already performed has NO
+            // payment at issuance. The generic UC004 INSCRIPCIO route is
+            // deliberately not reused and its hard-503 remains untouched.
+            $confirmation=$this->fiscalConfirmation(
+                $fiscal,$actor,$commandId,$fingerprint,$reason,
+                (int)$request['draft']['entity_id']
+            );
+            return $this->issuePending(
+                $sif,$fiscal,$actor,$confirmation,$commandId,$fingerprint,
+                $reason,(string)$payload['operation_date']
+            );
         }
 
         // This is a human bank-online attestation; do not present it as a bank
@@ -202,6 +224,7 @@ final class ManualWorkspaceIndependentIssueService
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
+            'receipt_mode'=>'BANK_DECLARED',
             'command_id'=>$commandId,
         ];
     }
@@ -376,7 +399,8 @@ final class ManualWorkspaceIndependentIssueService
     {
         $s=$db->prepare(
             'SELECT UUID_FACTURA,NUM_VISIBLE,CREATED_BY,ESTAT_AEAT,'
-            . ' TIPUS_SERIE,TIPUS_FACTURA,SOURCE_CHANNEL,BILLING_EMAIL,TOTAL '
+            . ' TIPUS_SERIE,TIPUS_FACTURA,SOURCE_CHANNEL,BILLING_EMAIL,TOTAL,'
+            . ' EMESA_ABANS_COBRAMENT,ESTAT_COBRAMENT '
             . 'FROM factura WHERE IDEMPOTENCY_KEY=? LIMIT 2'
         );
         $s->execute([$key]);$r=$s->fetchAll(PDO::FETCH_ASSOC);
@@ -436,7 +460,8 @@ final class ManualWorkspaceIndependentIssueService
             'billing'=>$payload['billing'],
             'lines'=>$payload['lines'],
             'totals'=>$payload['totals'],
-            'receipt'=>$payload['payment'],
+            'receipt'=>$payload['payment']??null,
+            'operation_date'=>$payload['operation_date']??null,
         ];
         return hash('sha256',json_encode($fields,
             JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
