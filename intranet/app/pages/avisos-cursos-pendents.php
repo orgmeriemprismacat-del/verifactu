@@ -24,7 +24,7 @@ try {
         . ' No envia correus, no modifica pagaments ni crea enllaços.</p>'
         . '<form id="intra-pending-notice-form" autocomplete="off">'
         . '<label for="pending-notice-id" class="form-label">ID de la matrícula WEB</label>'
-        . '<div class="d-flex flex-wrap gap-2"><input class="form-control" style="max-width:18rem"'
+        . '<div class="d-flex flex-wrap gap-2"><input class="form-control"'
         . ' type="number" min="1" max="2147483647" step="1" required inputmode="numeric" id="pending-notice-id" name="id_insc">'
         . '<button type="submit" class="btn btn-primary">Consultar el pendent al SIF</button></div></form>'
         . '<output id="intra-pending-notice-result" class="d-block mt-3" aria-live="polite" role="status"></output>'
