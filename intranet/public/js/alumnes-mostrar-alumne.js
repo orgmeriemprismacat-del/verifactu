@@ -58,6 +58,20 @@
             cache: false
         });
     }
+    function readList(ids, order, asc) {
+        // Large lists and personal identifiers must never be put in a GET URL
+        // or access log. This POST is READ-only but still requires session/CSRF.
+        return $.ajax({
+            url: api + '?action=list',
+            method: 'POST',
+            headers: { 'X-CSRF-Token': csrf },
+            contentType: 'application/json; charset=utf-8',
+            dataType: 'html',
+            data: JSON.stringify({
+                ids: ids, orderBy: order || 'cog', asc: asc === 0 ? 0 : 1
+            })
+        });
+    }
     function write(action, data) {
         return $.ajax({
             url: api + '?action=' + encodeURIComponent(action),
@@ -174,11 +188,7 @@
         currentIds = ids.slice();
         clearStudentView();
         clearSelectedHash();
-        viewRequest = request('list', {
-            ids: JSON.stringify(ids),
-            orderBy: order || 'cog',
-            asc: String(asc === 0 ? 0 : 1)
-        }).done(function (html) {
+        viewRequest = readList(ids, order, asc).done(function (html) {
             if (version !== navigationVersion) return;
             $('#resultats-cerca').html(html).show();
             notice(ids.length + ' alumnes trobats.', false);
