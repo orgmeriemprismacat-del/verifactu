@@ -261,6 +261,27 @@ final class IntranetAcademicCertificateService
     }
 
     /**
+     * Pure formatter for the original academic journal. Keep it testable
+     * without a DB or PDF engine, and constrain it to WEB VARCHAR(150).
+     */
+    public static function appendJournal(?string $original, string $type, DateTimeImmutable $date): string
+    {
+        $suffix = self::TYPES[$type] ?? null;
+        if (!is_string($suffix) || $suffix === '') {
+            throw new RuntimeException('Tipus de certificat invàlid', 422);
+        }
+        $note = $date->format('d/m/Y') . ' (' . $suffix . ')';
+        $before = trim((string) $original);
+        $after = $before === '' ? $note : $before . ' - ' . $note;
+        // web_dev.inscripcions.`OBS CERT` is VARCHAR(150)
+        // (web/database/bootstrap/web_dev_2026-10-10.sql).
+        if (mb_strlen($after, 'UTF-8') > 150) {
+            throw new RuntimeException('Històric de certificats complet; revisió necessària', 409);
+        }
+        return $after;
+    }
+
+    /**
      * Preserve the original OBS CERT journal, only after PDF render.
      * The source WEB bootstrap uses MyISAM for inscripcions and curs:
      * BEGIN / FOR UPDATE are not effective on these tables. Use one atomic
@@ -309,18 +330,9 @@ final class IntranetAcademicCertificateService
                 if (!self::eligible($row, $type)) {
                     throw new RuntimeException('El certificat ja no està disponible', 409);
                 }
-                $date = (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))
-                    ->format('d/m/Y');
-                $note = $date . ' (' . $suffix . ')';
                 $original = $row['observacio_certificat'];
-                $before = trim((string) $original);
-                $after = $before === '' ? $note : $before . ' - ' . $note;
-                // web_dev.inscripcions.`OBS CERT` is VARCHAR(150)
-                // (web/database/bootstrap/web_dev_2026-10-10.sql).
-                // Never let a non-strict MySQL connection truncate it.
-                if (mb_strlen($after, 'UTF-8') > 150) {
-                    throw new RuntimeException('Històric de certificats complet; revisió necessària', 409);
-                }
+                $date = new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid'));
+                $after = self::appendJournal($original, $type, $date);
                 $stmt = $db->prepare($updateSql);
                 if (!$stmt instanceof mysqli_stmt) {
                     throw new RuntimeException('No es pot registrar el certificat', 503);
