@@ -16,23 +16,67 @@ try {
     require_once $root . '/app/IntranetDevHome.php';
     require_once $root . '/app/IntranetDevAccess.php';
     $safeCsrf = htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $content = '<section class="card card-blau mt-4" id="intra-pending-notice" data-csrf="'
-        . $safeCsrf . '">'
-        . '<div class="card-header text-center"><h2 class="h5 mb-0">AVÍS DE CURSOS PENDENTS · ESTAT DE PAGAMENT</h2></div>'
-        . '<div class="card-body px-3 px-md-4">'
-        . '<p>Aquesta pantalla consulta A_PAGAR i PAGAMENT de la matrícula al WEB per preparar els avisos ordinaris.'
-        . ' No envia correus, no modifica pagaments ni crea enllaços.</p>'
-        . '<form id="intra-pending-notice-form" autocomplete="off">'
-        . '<label for="pending-notice-id" class="form-label">ID de la matrícula WEB</label>'
-        . '<div class="d-flex flex-wrap gap-2"><input class="form-control"'
-        . ' type="number" min="1" max="2147483647" step="1" required inputmode="numeric" id="pending-notice-id" name="id_insc">'
-        . '<button type="submit" class="btn btn-primary">Consultar el pagament al WEB</button></div></form>'
-        . '<output id="intra-pending-notice-result" class="d-block mt-3" aria-live="polite" role="status"></output>'
-        . '<div id="intra-pending-notice-link" class="mt-3" hidden></div>'
-        . '<p class="small text-muted mt-4">Una matrícula especial, compartida, anul·lada o amb dades incoherents'
-        . ' exigeix revisió econòmica separada, sense inferir un deute exigible.'
-        . ' Els valors WEB són orientatius per al comunicat i poden estar pendents de sincronització amb el SIF.</p>'
-        . '</div></section>';
+    // No business writes: recover the original per-edition review and selection
+    // without reusing the legacy GET-based email endpoints.
+    $content = <<<'HTML'
+<section class="card card-blau mt-4" id="intra-pending-notice" data-csrf="__CSRF__">
+  <div class="card-header text-center">
+    <h2 class="h5 mb-0">AVÍS DE CURSOS PENDENTS · ESTAT DE PAGAMENT</h2>
+  </div>
+  <div class="card-body px-3 px-md-4">
+    <p>Consulta <code>A_PAGAR</code> i <code>PAGAMENT</code> del WEB per decidir si un avís habitual ha d'incloure instruccions de pagament. Aquesta pantalla <strong>no envia correus</strong>.</p>
+    <section aria-labelledby="notice-course-list-title">
+      <h3 id="notice-course-list-title" class="h6 mb-3">Alumnes d'un curs i edició</h3>
+      <form id="intra-pending-notice-list-form" autocomplete="off">
+        <div class="intra-notice-filters">
+          <label for="pending-notice-course">Codi del curs
+            <input class="form-control" id="pending-notice-course" name="curs" type="text" minlength="1" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" required>
+          </label>
+          <label for="pending-notice-year">Any
+            <input class="form-control" id="pending-notice-year" name="any" type="number" min="2000" max="2099" step="1" value="__YEAR__" required>
+          </label>
+          <label for="pending-notice-month">Mes (opcional)
+            <input class="form-control" id="pending-notice-month" name="mes" type="text" maxlength="24" pattern="[A-Za-z0-9._-]*" placeholder="Ex. 11">
+          </label>
+          <button type="submit" class="btn btn-primary">Consultar matrícules</button>
+        </div>
+      </form>
+      <output id="intra-pending-notice-list-status" class="d-block mt-3" aria-live="polite" role="status"></output>
+      <div class="table-responsive mt-3" id="intra-pending-notice-table-wrap" hidden>
+        <table class="table table-striped table-hover align-middle">
+          <caption>Estat comercial de les matrícules del curs seleccionat. No acredita un deute fiscal.</caption>
+          <thead><tr><th scope="col">Avisar</th><th scope="col">Matrícula</th><th scope="col">Alumne</th><th scope="col">Correu</th><th scope="col">Edició</th><th scope="col">Estat WEB</th><th scope="col">Pendent</th><th scope="col">Acció</th></tr></thead>
+          <tbody id="intra-pending-notice-tbody"></tbody>
+        </table>
+      </div>
+      <div class="intra-notice-actions mt-3">
+        <button type="button" id="intra-pending-notice-next" class="btn btn-outline-secondary" hidden>Carregar més matrícules</button>
+        <button type="button" id="intra-pending-notice-drafts" class="btn btn-outline-primary" disabled>Previsualitzar avisos seleccionats</button>
+      </div>
+      <div id="intra-pending-notice-drafts-output" class="intra-notice-drafts mt-3" aria-live="polite" hidden></div>
+    </section>
+    <hr class="my-4">
+    <section aria-labelledby="notice-single-title">
+      <h3 id="notice-single-title" class="h6">Consulta d'una matrícula concreta</h3>
+      <form id="intra-pending-notice-form" autocomplete="off">
+        <label for="pending-notice-id" class="form-label">ID de la matrícula WEB</label>
+        <div class="intra-notice-single-fields">
+          <input class="form-control" type="number" min="1" max="2147483647" step="1" required inputmode="numeric" id="pending-notice-id" name="id_insc">
+          <button type="submit" class="btn btn-primary">Consultar el pagament al WEB</button>
+        </div>
+      </form>
+      <output id="intra-pending-notice-result" class="d-block mt-3" aria-live="polite" role="status"></output>
+      <div id="intra-pending-notice-link" class="mt-3" hidden></div>
+    </section>
+    <p class="small text-muted mt-4">Els imports del WEB serveixen per preparar comunicacions habituals i poden estar pendents de sincronització amb el SIF. Les reclamacions formals i els casos especials es revisen per separat. L'enviament real, els destinataris i les plantilles s'han de validar abans d'activar-los.</p>
+  </div>
+</section>
+HTML;
+    $content = str_replace(
+        ['__CSRF__', '__YEAR__'],
+        [$safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8')],
+        $content
+    );
     $logoutCsrf = $_SESSION['dev_csrf'] ?? null;
     if (!is_string($logoutCsrf) || preg_match('/^[a-f0-9]{64}$/D', $logoutCsrf) !== 1) {
         throw new RuntimeException('NOTICE_PAGE_SESSION_INVALID', 401);
