@@ -6,6 +6,7 @@ $root = dirname(__DIR__);
 $paths = [
     'app/IntranetNoticeEconomicPolicy.php',
     'app/IntranetPendingNoticeWebReader.php',
+    'app/IntranetRoutinePaymentInstructions.php',
     'app/IntranetPendingNoticeCourseReader.php',
     'app/IntranetPendingNoticeAccess.php',
     'app/ajax/avisos-cursos-pendents.php',
@@ -19,6 +20,8 @@ $paths = [
     'public/css/intra-pending-notice.css',
     'app/IntranetDevAccess.php',
     'tests/intra-pending-notice-course-list-no-db.php',
+    'tests/intra-routine-payment-instructions-no-db.php',
+    'templates/inscripcions/pagaments/missatgeTextManeresPagar.php',
     'app/IntranetDevHome.php',
     'app/IntranetRuntimeEnvironment.php',
     'app/ajax/menu.php',
@@ -61,6 +64,11 @@ $checks = [
     'staff preview no send action' => !str_contains($source['public/js/intra-pending-notice-list.js'], "action: 'send'"),
     'no HTML injection by rows' => str_contains($source['public/js/intra-pending-notice-list.js'], 'textContent = String(content)'),
     'course selection present' => str_contains($source['app/pages/avisos-cursos-pendents.php'], 'intra-pending-notice-list-form'),
+    'original payment template is used' => str_contains($source['app/IntranetRoutinePaymentInstructions.php'], 'missatgeTextManeresPagar.php'),
+    'payment annex refuses missing link' => str_contains($source['app/IntranetRoutinePaymentInstructions.php'], 'assertVerifiedCheckoutHost'),
+    'payment annex no mail send' => !preg_match('/MailSMTP|->send\\s*\\(/', $source['app/IntranetRoutinePaymentInstructions.php']),
+    'payment annex production host isolation' => str_contains($source['app/IntranetRoutinePaymentInstructions.php'], "'development' => 'pay-dev.prisma.cat'"),
+    'payment annex tests' => str_contains($source['tests/intra-routine-payment-instructions-no-db.php'], 'nineteen concrete rendering and denial checks'),
 ];
 foreach ($checks as $name => $ok) {
     if (!$ok) {
