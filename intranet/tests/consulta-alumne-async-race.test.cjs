@@ -1,0 +1,167 @@
+'use strict';
+// Synthetic AJAX ordering regression test; no session, HTTP, real DOM or DB.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const code = fs.readFileSync(
+    path.resolve(__dirname, '../public/js/alumnes-mostrar-alumne.js'),
+    'utf8'
+);
+const values = new Map();
+const handlers = new Map();
+const pending = [];
+const document = {};
+const window = { location: { hash: '' }, bootstrap: { Modal: {} } };
+const history = {
+    replaceState(_state, _title, hash) { window.location.hash = hash; }
+};
+
+class Deferred {
+    constructor(name) {
+        this.name = name;
+        this.readyState = 1;
+        this.success = [];
+        this.errors = [];
+        this.aborted = false;
+    }
+    done(fn) { this.success.push(fn); return this; }
+    fail(fn) { this.errors.push(fn); return this; }
+    resolve(payload) {
+        this.readyState = 4;
+        for (const fn of this.success) fn(payload);
+        return this;
+    }
+    abort() {
+        this.aborted = true;
+        this.readyState = 4;
+        for (const fn of this.errors) fn({}, 'abort');
+    }
+}
+function $(key) {
+    if (typeof key === 'function') { key(); return; }
+    if (typeof key === 'object' && key !== document) {
+        return {
+            attr(name) { return name === 'id' ? key.mockid : ''; },
+            hasClass() { return false; },
+            closest() { return $(key); },
+            text() { return ''; }
+        };
+    }
+    const name = key === document ? 'document' : String(key);
+    const element = {
+        length: 1,
+        on(event, selector, handler) {
+            if (typeof selector === 'function') { handler = selector; selector = ''; }
+            handlers.set(name + ':' + event + ':' + selector, handler);
+            return element;
+        },
+        html(value) {
+            if (value === undefined) return values.get(name + ':html') || '';
+            values.set(name + ':html', value);
+            return element;
+        },
+        val(value) {
+            if (value === undefined) return values.get(name + ':val') || '';
+            values.set(name + ':val', value);
+            return element;
+        },
+        text(value) {
+            if (value === undefined) return values.get(name + ':text') || '';
+            values.set(name + ':text', value);
+            return element;
+        },
+        is() { return false; },
+        empty() { values.set(name + ':html', ''); return element; },
+        hide() { return element; },
+        show() { return element; },
+        prepend() { return element; },
+        remove() { return element; },
+        toggle() { return element; },
+        toggleClass() { return element; },
+        addClass() { return element; },
+        removeClass() { return element; },
+        append() { return element; },
+        stop() { return element; },
+        find() { return element; },
+        filter() { return element; },
+        attr() { return element; },
+        trigger() { return element; },
+        first() { return element; }
+    };
+    return element;
+}
+$.extend = (a, b) => Object.assign(a, b);
+$.each = (object, fn) => {
+    for (const [key, value] of Object.entries(object)) fn(key, value);
+};
+$.ajax = options => {
+    if (options.url === '/ajax/menu.php') {
+        return { done(fn) { fn(''); return this; }, fail() { return this; } };
+    }
+    if (options.data?.action === 'page') {
+        return { done(fn) { fn('<div>PAGE</div>'); return this; }, fail() { return this; } };
+    }
+    const request = new Deferred(options.data?.action || options.url);
+    pending.push(request);
+    return request;
+};
+
+vm.runInNewContext(code, {jQuery: $, document, window, history});
+function click(selector, id) {
+    const handler = handlers.get('.mainpanel:click:' + selector);
+    assert.equal(typeof handler, 'function', 'event handler ' + selector);
+    handler.call({mockid: id || ''}, { preventDefault() {}, stopPropagation() {} });
+}
+const result = () => values.get('#resultats-cerca:html');
+
+values.set('#mostrar-alumne #dni:val', 'DNI-A');
+click('#cercar-alumne');
+const searchA = pending.at(-1);
+values.set('#mostrar-alumne #dni:val', 'DNI-B');
+click('#cercar-alumne');
+const searchB = pending.at(-1);
+assert.equal(searchA.aborted, true, 'new search aborts older search');
+searchB.resolve({ids: ['DNI-B']});
+const studentB = pending.at(-1);
+assert.equal(studentB.name, 'student');
+studentB.resolve('<div>B STUDENT</div>');
+assert.equal(result(), '<div>B STUDENT</div>');
+searchA.resolve({ids: ['DNI-A']});
+assert.equal(result(), '<div>B STUDENT</div>', 'late search may not show A');
+
+click('#resultats-cerca .seleccionar', 'DNI-A');
+const studentA = pending.at(-1);
+click('#resultats-cerca .seleccionar', 'DNI-C');
+const studentC = pending.at(-1);
+assert.equal(studentA.aborted, true, 'new student aborts old student read');
+studentC.resolve('<div>C STUDENT</div>');
+studentA.resolve('<div>A STUDENT</div>');
+assert.equal(result(), '<div>C STUDENT</div>', 'late student may not show A');
+
+// A completed POST for a former student must not update the current student's UI.
+values.set('#consulta-alumne-note-text:val', 'Observació de C');
+click('#consulta-alumne-note-save');
+const writeC = pending.at(-1);
+assert.match(writeC.name, /action=add_note/);
+click('#resultats-cerca .seleccionar', 'DNI-D');
+pending.at(-1).resolve('<div>D STUDENT</div>');
+const countBeforeOldPost = pending.length;
+writeC.resolve({ok: true});
+assert.equal(pending.length, countBeforeOldPost, 'old note POST must not refresh D');
+
+// A note GET started for D must be discarded after navigating to E.
+values.set('#consulta-alumne-note-text:val', 'Observació de D');
+click('#consulta-alumne-note-save');
+pending.at(-1).resolve({ok: true});
+const notesD = pending.at(-1);
+assert.equal(notesD.name, 'notes');
+click('#resultats-cerca .seleccionar', 'DNI-E');
+pending.at(-1).resolve('<div>E STUDENT</div>');
+assert.equal(notesD.aborted, true);
+notesD.resolve('<div>PRIVATE NOTES D</div>');
+assert.notEqual(values.get('#observacions-generals:html'), '<div>PRIVATE NOTES D</div>',
+    'late notes may not appear in another student view');
+assert.equal(result(), '<div>E STUDENT</div>');
+
+console.log('Consulta alumne async race fixture: PASS (stale search, student and notes)');
