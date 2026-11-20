@@ -73,6 +73,7 @@ try {
     $sifTables=[
         'factura','factura_linia','factura_registres','factura_documents',
         'payment_transaction','payment_allocation','payment_external_receipt_claim',
+        'payment_action_event',
         'manual_invoice_independent_bank_audit',
         'manual_invoice_independent_pending_audit','notification_outbox',
         'billing_profile_history','sif_audit_event',
@@ -131,6 +132,9 @@ try {
         'SIF_MANUAL_INVOICE_PENDING_SETTLEMENT_DEV_ENABLED',
         'SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED',
         'SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED',
+        // UC002 is a separate gate: its active state must not be hidden
+        // by a manual-invoice-only preflight report.
+        'SIF_UC002_ORDINARY_CORE_ENABLED',
     ];
     $activeFlags=[];
     foreach($mutationFlags as $flag) {
