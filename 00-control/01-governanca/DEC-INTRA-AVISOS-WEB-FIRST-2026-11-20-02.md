@@ -1,3 +1,5 @@
+> **AMPLIADA PER [DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03](DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03.md):** la preferència de lectura `A_PAGAR`/`PAGAMENT` del WEB no es limita als avisos: s'aplica a totes les consultes de pagament de la intranet on les dades siguin suficients. El SIF es consulta quan és necessari; no canvien les operacions econòmiques/fiscals canòniques.
+
 # DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02
 
 **Data:** 20/11/2026. **Estat:** ACORDADA per aclariment explícit de la responsable a ChatGPT el 20/11/2026 («exacte» en resposta a la proposta d'utilitzar A_PAGAR i PAGAMENT). **Substitueix parcialment** DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01: la consulta SIF ja no és obligatòria per a comunicacions rutinàries.
