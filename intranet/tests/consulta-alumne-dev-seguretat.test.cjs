@@ -41,6 +41,14 @@ check(source.endpoint.includes("'page', 'search', 'list', 'student', 'notes'"), 
 check(!source.endpoint.includes("if ($action === 'enrollment')") && !source.endpoint.includes('modalConsultaInformacio_resultatCerca('), 'Enrollment detail endpoint cannot be called');
 check(source.endpoint.includes("'add_note', 'hide_note'"), 'Bounded POST actions');
 check(source.endpoint.includes("$hasExactFields = static function") && source.endpoint.includes("array_diff(array_keys($input), $expected) === []"), 'JSON notes payload has exact keys in any order');
+check(source.endpoint.includes("'INSERT INTO aobservacions (dni, observacio, data, qui) '") &&
+    source.endpoint.includes("'SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions '") &&
+    source.endpoint.includes("'WHERE DNI = ? LIMIT 1'"), 'Observations insert is one checked query preserving legacy record source');
+check(source.endpoint.includes("'UPDATE aobservacions SET VISIBLE = 0 '") &&
+    source.endpoint.includes('CAST(DNI AS BINARY) = CAST(? AS BINARY) AND VISIBLE = 1'), 'Hide note atomically binds both ID and exact DNI');
+check((source.endpoint.match(/\$stmt->affected_rows !== 1/g) || []).length >= 2, 'Both note writes verify exactly one affected row');
+check(!source.endpoint.includes('afegirObservacioGeneral_resultatCerca(') &&
+    !source.endpoint.includes('amagarObservacioGeneral_resultatCerca('), 'No unchecked legacy note writers from the new adapter');
 check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET'), 'Student personal edits unavailable server-side');
 check(source.endpoint.includes("($method === 'GET' && !in_array($action, $getActions, true))"), 'GET/POST separation');
 check(source.endpoint.includes("($method === 'POST' && !in_array($action, $postActions, true))"), 'POST/GET separation');
