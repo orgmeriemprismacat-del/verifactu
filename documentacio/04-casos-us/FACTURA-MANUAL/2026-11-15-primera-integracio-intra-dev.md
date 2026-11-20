@@ -129,3 +129,18 @@ L'email de resguard i l'opcional reutilitzen el worker i els controls UC049. Per
 
 **Proves de font executades:** 82 assercions de contracte JS V8 amb fitxers GitHub actuals, incloses separació de paid/unpaid, mode sense CHARGE, saldo read-only i manifest. No equivalen a proves natives PHP/SQL ni acceptació operativa.
 
+
+## Continuació 20/11/2026 — cobrament posterior via UC002, sense escriptor nou
+
+L'encàrrec de continuar les factures manuals inclou preparar la liquidació posterior de la F1 independent original, sense emetre una altra factura ni duplicar un cobrament.
+
+- «Passar pagaments» incorpora la confirmació humana d'ingrés a BBVA/Caixa. Intranet signa el camp bank_reviewed=true amb HMAC i l'identificador de l'operador. És una comprovació de secretaria, no una signatura emesa pel banc.
+- El SIF central reutilitza api/payments/register.php, PaymentService::registerPaymentInTransaction i PaymentRepository. La nova classe ManualIndependentPendingPaymentScope, sota bloqueig de la F1 i l'auditoria, exigeix F1/A independent, data de servei comprovada, factura encara vàlida, absència de relacions acadèmiques i de rectificatives, transferència BBVA/CAIXA i referència estable, confirmació humana i exactament una allocation INVOICE_PAYMENT sobre la F1 original.
+- Uc002ManualInvoiceScopeGuard és qui distingeix la factura real a la BD; no accepta que un flow_variant proporcionat pel navegador concedeixi autorització. A l'entorn Intranet el text «Sense matrícula (pendent de validar al SIF)» evita afirmar incorrectament que sempre és un CURS.
+- Un cop validat, l'únic registre econòmic el fa PaymentService, amb els locks, l'outstanding i payment_external_receipt_claim ja existents. El terminal d'auditoria afegeix MANUAL_INDEPENDENT_PENDING_SETTLEMENT, la identificació humana, el banc i el SHA256 de la referència; no s'afirma verificació criptogràfica del banc.
+- Cap projecció acadèmica WEB ni correu original de CURS: una F1 independent no és una inscripció. El cobrament parcial o complet actualitza el mateix saldo SIF; no genera cap segona F1. L'ACK dubtós requereix conciliació.
+
+**NO-GO operatiu:** SIF_MANUAL_INVOICE_PENDING_SETTLEMENT_DEV_ENABLED=0 i també caldria el gate separat SIF_UC002_ORDINARY_CORE_ENABLED. Els hard-503 de la pàgina i el handler UC002 segueixen intactes fins que es validi i autoritzi el conjunt UC002, sense reactivar escriptures antigues. La part UC004 i CURS/PACK/GRUP manté titularitat pròpia.
+
+**Proves pendents en entorn real:** MySQL8/HTTP, concurrència de dos operadors, dues referències i una mateixa F1, col·lisió de referència, pagament fraccionat (imports inferiors al pendent), import excedit, replay, error de projecció, F1 rectificada, origen especial, actor sense permís, HMAC i UI. Cap DDL/FTP/cobrament real executat; proves de codi de la branca no són acceptació econòmica.
+
