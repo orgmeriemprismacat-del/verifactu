@@ -2,14 +2,11 @@
 declare(strict_types=1);
 
 /**
- * Pure PHP contract suite runner for Comvive (DEV, CLI, no arguments).
+ * Comvive DEV-only native-PHP pure QA, no test directory needed in PAY.
+ * No DB connection, DDL, fiscal number, payment, AEAT, PDF or SMTP.
+ * Each closure exercises classes shipped in the normal PAY manifest.
  *
- * This script deliberately DOES NOT open PDO, load credentials, issue an
- * invoice, stage notification mail, access AEAT or create a CHARGE. Every
- * included test defines its own fake/no-db source boundary.
- *
- * Result only in the standard private cron heartbeat and stdout. Neither
- * exceptions nor paths/PII are exposed to the cron public output.
+ * This only checks PHP/pure guards. A green result NEVER authorizes GO.
  */
 if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
     if (PHP_SAPI !== 'cli') http_response_code(404);
@@ -20,48 +17,169 @@ $root=dirname(__DIR__,2);
 require_once $root.'/src/Service/PostPaymentCronResultRecorder.php';
 $recorder=\Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
 $role='MANUAL_INVOICE_PURE_QA';
-if (getenv('SIF_ENV') !== 'development') {
+if (getenv('SIF_ENV')!=='development') {
     $recorder::blocked($root,$role,'PURE_QA_DEV_ONLY');
     exit(1);
 }
-$tests=[
-    'manual-workspace-boundary-pure.php',
-    'manual-independent-pending-payment-scope-no-db.php',
-    'manual-independent-pending-payment-bypass-no-db.php',
-];
-foreach ($tests as $file) {
-    $path=$root.'/tests/'.$file;
-    if (!is_file($path) || is_link($path) || !is_readable($path)) {
-        $recorder::blocked($root,$role,'PURE_QA_SOURCE_MISSING');
-        exit(1);
-    }
+if (!is_file($root.'/src/autoload.php') || is_link($root.'/src/autoload.php')) {
+    $recorder::blocked($root,$role,'PURE_QA_AUTOLOAD_MISSING');
+    exit(1);
 }
+require_once $root.'/src/autoload.php';
 if (!$recorder::arm($root,$role)) {
     fwrite(STDERR,"MANUAL_PURE_QA_PRIVATE_REPORT_UNAVAILABLE\n");
     exit(1);
 }
-$passed=0;$failed=0;
-$baseline=ob_get_level();
-foreach ($tests as $file) {
-    ob_start();
-    try {
-        require $root.'/tests/'.$file;
-        $passed++;
-    } catch (\Throwable) {
-        $failed++;
-    } finally {
-        while(ob_get_level()>$baseline) ob_end_clean();
+
+final class ManualInvoiceQaFakeStatement extends \PDOStatement
+{
+    private array $result=[];
+    public function __construct(
+        private ManualInvoiceQaFakeDb $db,
+        private string $sql
+    ) {}
+    public function execute(?array $params=null):bool
+    {
+        if (!str_contains($this->sql,'FROM factura WHERE UUID_FACTURA=? FOR UPDATE')) {
+            throw new \RuntimeException('Unexpected SQL for no-db QA');
+        }
+        $this->db->reads++;
+        $this->result=$this->db->invoices[(string)($params[0]??'')]??[];
+        return true;
+    }
+    public function fetch(
+        int $mode=\PDO::FETCH_DEFAULT,
+        int $cursorOrientation=\PDO::FETCH_ORI_NEXT,
+        int $cursorOffset=0
+    ):mixed {
+        return $mode===\PDO::FETCH_ASSOC
+            ? ($this->result===[] ? false : $this->result) : false;
     }
 }
+final class ManualInvoiceQaFakeDb extends \PDO
+{
+    public int $reads=0;
+    public function __construct(public array $invoices) {}
+    public function inTransaction():bool { return true; }
+    public function prepare(string $query,array $options=[]):\PDOStatement|false
+    {
+        return new ManualInvoiceQaFakeStatement($this,$query);
+    }
+}
+$check=static function(bool $ok):void {
+    if (!$ok) throw new \RuntimeException('Pure QA assertion failed');
+};
+$expectRejected=static function(callable $call) use($check):void {
+    try { $call(); }
+    catch(\Prisma\Sif\Exception\SifException $ex) {
+        $check(in_array($ex->getCode(),[403,409,422],true));
+        return;
+    }
+    throw new \RuntimeException('Pure QA expected refusal');
+};
+$command='11111111-1111-4111-8111-111111111111';
+$invoiceUuid='22222222-2222-4222-8222-222222222222';
+$invoice=['SOURCE_CHANNEL'=>'INTRANET','TIPUS_SERIE'=>'A',
+    'TIPUS_FACTURA'=>'F1','EMESA_ABANS_COBRAMENT'=>1,
+    'IDEMPOTENCY_KEY'=>'INTRANET|INDEPENDENT|'.$command,
+];
+$checks=[
+    static function() use($check,$command,$invoiceUuid):void {
+        $notice=\Prisma\Sif\Service\ManualIndependentInvoiceNotice::message(
+            ['uuid_factura'=>$invoiceUuid,'uuid_payment'=>null],
+            $command,'Servei realitzat'
+        );
+        $check($notice['uuid_payment']===null
+            && $notice['payload']['payment_uuid']===null
+            && $notice['recipient_hash']===hash('sha256',
+                \Prisma\Sif\Service\PaymentResguardCopyPolicy::RECIPIENT)
+            && $notice['template_code']==='MANUAL_INDEPENDENT_F1_RESGUARD');
+    },
+    static function() use($check,$expectRejected,$command,$invoiceUuid):void {
+        $message=\Prisma\Sif\Service\ManualIndependentInvoiceNotice::optionalMessage(
+            ['uuid_factura'=>$invoiceUuid,'uuid_payment'=>null],
+            $command,'Servei realitzat','GESTIO','gestio@prisma.cat'
+        );
+        $check($message['template_code']==='MANUAL_INDEPENDENT_F1_OPTIONAL'
+            && $message['recipient_type']==='GESTIO'
+            && $message['uuid_payment']===null);
+        try {
+            \Prisma\Sif\Service\ManualIndependentInvoiceNotice::optionalMessage(
+                ['uuid_factura'=>$invoiceUuid,'uuid_payment'=>null],
+                $command,'Servei realitzat','GESTIO','attacker@example.org'
+            );
+            throw new \RuntimeException('Unauthorized recipient accepted');
+        } catch (\InvalidArgumentException) { $check(true); }
+    },
+    static function() use($check,$expectRejected,$command):void {
+        $data=['idempotency_key'=>'INTRANET|INDEPENDENT|'.$command,
+            'series'=>'A','type'=>'F1','source_channel'=>'INTRANET',
+            'source_type'=>'MANUAL','billing'=>['name'=>'QA','nif'=>'B12345678'],
+            'totals'=>['total'=>'80.00'],
+            'lines'=>[['concept'=>'Servei realitzat','quantity'=>'1.00',
+                'unit_price'=>'80.00','base'=>'80.00','total'=>'80.00']],
+            'relations'=>[],'operation_date'=>'2000-01-01'];
+        $actor=['actor_id'=>'qa-operator','request_id'=>$command,
+            'roles'=>['ADMIN'],'invoice_issue_role'=>'ADMIN',
+            'invoice_issue_scope'=>['issue'=>true],
+            'invoice_issue_scope_source'=>'INTERNAL_ROLE'];
+        $op=['kind'=>'INDEPENDENT','reference'=>'Servei realitzat',
+            'date'=>'2000-01-01','completed'=>true];
+        $policy=new \Prisma\Sif\Service\ManualIndependentPendingInvoiceIssuePolicy();
+        $actual=$policy->prepare($data,$actor,$op);
+        $check(($actual['emesa_abans_cobrament']??null)===1
+            && !array_key_exists('payment',$actual)
+            && ($actual['created_by']??null)==='qa-operator');
+        $expectRejected(static fn()=> $policy->prepare(
+            $data+['payment'=>['amount'=>'80.00']],$actor,$op
+        ));
+        $expectRejected(static fn()=> $policy->prepare(
+            $data,array_replace($actor,['invoice_issue_scope'=>['issue'=>false]]),$op
+        ));
+    },
+    static function() use($check,$invoice):void {
+        $cls=\Prisma\Sif\Service\ManualIndependentPendingPaymentScope::class;
+        $check($cls::isCandidate($invoice));
+        $check(!$cls::isCandidate(array_replace($invoice,
+            ['TIPUS_SERIE'=>'R'])));
+        $check(!$cls::isCandidate(array_replace($invoice,
+            ['EMESA_ABANS_COBRAMENT'=>0])));
+    },
+    static function() use($check,$expectRejected,$invoice,$invoiceUuid):void {
+        $db=new ManualInvoiceQaFakeDb([$invoiceUuid=>$invoice]);
+        $payload=['source_channel'=>'INTRANET','method'=>'TRANSFERENCIA',
+            'movement_type'=>'CHARGE','allocations'=>[
+                ['uuid_factura'=>$invoiceUuid,
+                 'amount'=>'80.00','allocation_type'=>'INVOICE_PAYMENT'],
+            ]];
+        $guard=new \Prisma\Sif\Service\ManualIndependentPendingPaymentScope();
+        $expectRejected(static fn()=> $guard->assertNoBypass(
+            $db,$payload,false,false
+        ));
+        $expectRejected(static fn()=> $guard->assertNoBypass(
+            $db,array_replace($payload,['source_channel'=>'SIF_API']),true,true
+        ));
+        $guard->assertNoBypass($db,$payload,true,true);
+        $check($db->reads===3);
+    },
+];
+$done=0;$fail=0;
+$level=ob_get_level();
+foreach($checks as $test){
+    ob_start();
+    try { $test(); ++$done; }
+    catch(\Throwable) { ++$fail; }
+    finally { while(ob_get_level()>$level) ob_end_clean(); }
+}
 echo json_encode([
-    'ok'=>$failed===0,
-    'status'=>$failed===0?'BATCH_COMPLETED':'BATCH_REVIEW',
-    'selected'=>count($tests),
-    'processed'=>$passed,
-    'failed'=>$failed,
+    'ok'=>$fail===0,
+    'status'=>$fail===0?'BATCH_COMPLETED':'BATCH_REVIEW',
+    'selected'=>count($checks),
+    'processed'=>$done,
+    'failed'=>$fail,
     'not_sent'=>0,
     'safe_to_deploy'=>false,
     'no_database'=>true,
     'no_smtp'=>true,
 ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
-exit($failed===0?0:1);
+exit($fail===0?0:1);
