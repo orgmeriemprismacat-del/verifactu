@@ -11,6 +11,9 @@ try {
     $user = IntranetPendingNoticeAccess::open();
     IntranetPendingNoticeAccess::assertPost();
     $idInsc = IntranetPendingNoticeAccess::input();
+    if (getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED') !== '1') {
+        throw new RuntimeException('INTRA_PENDING_NOTICE_SIF_READ_DISABLED', 503);
+    }
     require_once $root . '/app/SifInternalApiClient.php';
     require_once $root . '/app/IntranetNoticeEconomicPolicy.php';
     [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
