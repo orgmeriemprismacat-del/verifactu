@@ -8,38 +8,36 @@ header('X-Frame-Options: DENY');
 $root = dirname(__DIR__, 2);
 try {
     require_once $root . '/app/IntranetPendingNoticeAccess.php';
-    $user = IntranetPendingNoticeAccess::open();
+    IntranetPendingNoticeAccess::open();
     IntranetPendingNoticeAccess::assertPost();
     $idInsc = IntranetPendingNoticeAccess::input();
-    if (getenv('SIF_STUDENT_ECONOMIC_READ_ENABLED') !== '1') {
-        throw new RuntimeException('INTRA_PENDING_NOTICE_SIF_READ_DISABLED', 503);
-    }
-    require_once $root . '/app/SifInternalApiClient.php';
+
+    // Ordinary communications consume the WEB commercial projection directly.
+    // They do not depend on a SIF invoice or a FULL SIF read grant.
+    require_once $root . '/app/IntranetPendingNoticeWebReader.php';
     require_once $root . '/app/IntranetNoticeEconomicPolicy.php';
-    [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
-    $result = (new SifInternalApiClient())->viewStudentEconomics($actor, $roles, $idInsc);
-    $status = (int) ($result['_http_status'] ?? 0);
-    if ($status !== 200 || ($result['ok'] ?? null) !== true) {
-        throw new RuntimeException('INTRA_PENDING_NOTICE_SIF_UNAVAILABLE', 503);
-    }
-    // Only an aggregated conclusion leaves this endpoint; not the person-wide
-    // SIF payload, invoices, documents, identities or recipient emails.
-    $decision = IntranetNoticeEconomicPolicy::assess($idInsc, $result);
+    $web = IntranetPendingNoticeWebReader::forEnrollment($idInsc);
+    $decision = IntranetNoticeEconomicPolicy::assess($idInsc, $web);
+
     http_response_code(200);
     echo json_encode([
         'ok' => true,
         'id_insc' => $idInsc,
+        'source' => $decision['source'],
         'status' => $decision['status'],
+        'payment_state' => $decision['payment_state'],
         'amount_due' => $decision['amount_due'],
+        'amount_applied' => $decision['amount_applied'],
         'reason' => $decision['reason'],
         'payment_instructions_allowed' => $decision['payment_instructions_allowed'],
-        'invoice_count' => $decision['invoice_count'],
-        'staff_payment_link_page' => $decision['payment_instructions_allowed']
+        'staff_payment_link_page' => $decision['staff_payment_link_available']
             ? '/enllac-pagament-curs.php?idInsc=' . $idInsc : null,
-        'message' => match ($decision['status']) {
-            'PENDING' => 'El SIF confirma un pendent en factures exclusives de la matrícula. Obtingues l’enllaç autoritzat abans de preparar l’avís.',
-            'COVERED' => 'Les factures exclusives de la matrícula no presenten import pendent. No adjuntis instruccions de pagament.',
-            default => 'No es pot confirmar de manera segura si aquesta matrícula té un pendent. Cal revisió manual.',
+        'message' => match ($decision['payment_state']) {
+            'NO_PAYMENT_REQUIRED' => 'La matrícula no té import a pagar.',
+            'PAID' => 'El WEB registra el pagament complet de la matrícula.',
+            'UNPAID' => 'El WEB no registra cap pagament per a aquesta matrícula.',
+            'PARTIAL' => 'El WEB registra un pagament parcial. Queda un import pendent.',
+            default => 'No es pot determinar un import pendent amb seguretat; cal revisar el cas.',
         },
         'email_sent' => false,
         'mutation_performed' => false,
