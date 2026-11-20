@@ -230,6 +230,128 @@ final class ManualWorkspaceIndependentIssueService
     }
 
     /**
+     * Dedicated F1 for an independent, already performed service. This is not
+     * the UC004 academic issuer: no INSCRIPCIO origin, no initial CHARGE.
+     */
+    private function issuePending(
+        PDO $sif,array $fiscal,array $actor,array $confirmation,
+        string $commandId,string $fingerprint,string $reason,string $operationDate
+    ):array {
+        if (getenv('SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED')!=='1'
+            || isset($fiscal['payment'])
+            || !is_string($fiscal['operation_date']??null)
+            || $operationDate!==$fiscal['operation_date']) {
+            throw SifException::conflict('Unpaid manual invoice not authorized');
+        }
+        // Server-only flag after the generic internal payload policy;
+        // the central repository stores the true unpaid-before-settlement
+        // classification instead of silently writing a false paid invoice.
+        $fiscal['emesa_abans_cobrament']=1;
+        $invoiceService=new InvoiceService(
+            new TransactionRunner($sif),
+            new InvoicePayloadValidator(),
+            new FiscalSequenceRepository(),
+            new InvoiceRepository(new UuidGenerator(),new HashCalculator())
+        );
+        $result=$invoiceService->issueInvoice(
+            $fiscal,
+            function(PDO $tx,array $issued) use(
+                $commandId,$fingerprint,$reason,$operationDate,$actor,$confirmation,$fiscal
+            ):void {
+                if (isset($issued['uuid_payment'])) {
+                    throw SifException::conflict('Unpaid F1 may not create initial payment');
+                }
+                $this->attestPending($tx,$issued,$commandId,$fingerprint,
+                    $reason,$operationDate,$actor,(string)$fiscal['totals']['total']);
+                $profile=new InvoiceBeforePaymentFiscalConfirmationRepository();
+                $profile->record($tx,$confirmation,$issued);
+                $profile->assertRecorded($tx,$issued,$confirmation['snapshot_hash']);
+                ManualIndependentInvoiceNotice::enqueue(
+                    $tx,$issued+['uuid_payment'=>null],$commandId,$reason
+                );
+            }
+        );
+        if (!is_string($result['uuid_factura']??null)
+            || !is_string($result['num_visible']??null)
+            || isset($result['uuid_payment'])) {
+            throw SifException::unavailable('Unpaid manual F1 ACK requires original-command reconciliation');
+        }
+        return [
+            'ok'=>true,'status'=>'SIF_INDEPENDENT_MANUAL_INVOICE_ISSUED',
+            'uuid_factura'=>$result['uuid_factura'],
+            'uuid_payment'=>null,
+            'num_visible'=>$result['num_visible'],
+            'idempotency_reused'=>(bool)($result['idempotency_reused']??false),
+            'aeat_status'=>$result['aeat_status']??'PENDING',
+            'document_status'=>$result['document_status']??'PENDING',
+            'pdf_status'=>$result['pdf_status']??'PENDING',
+            'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
+            'receipt_mode'=>'NONE',
+            'payment_status'=>'PENDING',
+            'command_id'=>$commandId,
+        ];
+    }
+
+    private function attestPending(
+        PDO $db,array $invoice,string $commandId,string $fingerprint,
+        string $reason,string $date,array $actor,string $total
+    ):void {
+        if (!$db->inTransaction() || !is_string($invoice['uuid_factura']??null)
+            || isset($invoice['uuid_payment'])) {
+            throw SifException::conflict('Unpaid manual audit requires invoice-only transaction');
+        }
+        $uuid=$invoice['uuid_factura'];
+        $bank=$db->prepare(
+            'SELECT COMMAND_ID FROM manual_invoice_independent_bank_audit'
+            . ' WHERE COMMAND_ID=? LIMIT 2 FOR UPDATE'
+        );
+        $bank->execute([$commandId]);
+        if ($bank->fetchColumn()!==false) {
+            throw SifException::conflict('Command already belongs to a bank-paid manual F1');
+        }
+        $stmt=$db->prepare(
+            'SELECT COMMAND_ID,UUID_FACTURA,OPERATION_REASON,OPERATION_DATE,TOTAL,'
+            . ' DRAFT_SHA256,ACTOR_ID,ATTESTATION_SOURCE'
+            . ' FROM manual_invoice_independent_pending_audit'
+            . ' WHERE COMMAND_ID=? OR UUID_FACTURA=? LIMIT 2 FOR UPDATE'
+        );
+        $stmt->execute([$commandId,$uuid]);
+        $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows)>1) {
+            throw SifException::conflict('Pending manual fiscal command is ambiguous');
+        }
+        if ($rows!==[]) {
+            $record=$rows[0];
+            if ($record['COMMAND_ID']!==$commandId
+                || $record['UUID_FACTURA']!==$uuid
+                || $record['OPERATION_REASON']!==$reason
+                || (string)$record['OPERATION_DATE']!==$date
+                || (string)$record['TOTAL']!==$total
+                || !hash_equals((string)$record['DRAFT_SHA256'],$fingerprint)
+                || $record['ACTOR_ID']!==(string)$actor['actor_id']
+                || $record['ATTESTATION_SOURCE']!=='HUMAN_SERVICE_COMPLETED') {
+                throw SifException::conflict('Pending manual F1 replay has changed');
+            }
+            return;
+        }
+        if (($invoice['idempotency_reused']??null)===true) {
+            throw SifException::conflict('Previous unpaid F1 has no audit evidence');
+        }
+        $insert=$db->prepare(
+            'INSERT INTO manual_invoice_independent_pending_audit'
+            . ' (COMMAND_ID,UUID_FACTURA,OPERATION_REASON,OPERATION_DATE,TOTAL,'
+            . ' DRAFT_SHA256,ACTOR_ID,ATTESTATION_SOURCE)'
+            . ' VALUES (?,?,?,?,?,?,?,?)'
+        );
+        if (!$insert->execute([
+            $commandId,$uuid,$reason,$date,$total,$fingerprint,
+            (string)$actor['actor_id'],'HUMAN_SERVICE_COMPLETED'
+        ]) || $insert->rowCount()!==1) {
+            throw SifException::unavailable('Pending manual F1 audit not committed');
+        }
+    }
+
+    /**
      * A confirmed fiscal PREVIEW is the only source for this UC069 evidence.
      * No retroactive consent is manufactured on replay or by an SMTP worker.
      */
