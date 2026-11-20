@@ -17,6 +17,16 @@
 - Els tests i els preflights que comprovaven el sistema de fitxers fan servir `public/` per als CSS/JS; les rutes dels controladors PHP es mantenen privades. Cal revisar els tests de navegador/HTTP i les URL que encara apunten a assets absents.
 - `scripts/intra_dev_asset_manifest_probe.php` i `scripts/INTRA_DEV_ASSET_PROBE_README.md` (incorporats a `main` via #1548) són eines CLI privades de només lectura; a la candidata també hi ha `scripts/intra_dev_asset_sha_probe.php` i `cli/preflight-dev-login-only.php`, amb la nova suite de 8 proves V2. Cap probe autoritza desplegament ni substitueix el manifest signat del hosting.
 
+## Certificats acadèmics · 20/11/2026 (PR #1956)
+
+El modal de certificats original de Consulta alumne torna a disposar de lectura i descàrrega a la **branca**, però no de desplegament validat. Només s'afegeix el gateway públic fix `/ajax/alumnes/certificat.php` → controlador privat `app/ajax/alumnes/certificat.php`; no s'exposen els antics `mostrarCertificat.php`, `eliminarArxiu.php` ni fitxers PDF temporals.
+
+El servei privat `app/IntranetAcademicCertificateService.php` fa les comprovacions acadèmiques, genera el PDF en memòria amb les mateixes plantilles de `Intranet.php` i registra `OBS CERT` en una descàrrega autoritzada (mai en la previsualització). El fons JPEG original és `public/img/fons_certificat_prisma_sense_adreca.jpg`. El motor Dompdf 3.1.0 i les dependències estan a `intranet/vendor/` (**fora** del DocumentRoot `public/`); s'han reutilitzat els blobs del codi original i conservat la llicència.
+
+Per al certificat d'inscripció, igual que a l'original, fins i tot la previsualització exigeix permís d'edició. El canvi de curs, la baixa, l'edició personal i el modal de detall de matrícula continuen bloquejats.
+
+**NO-GO de deploy** fins a executar PHP lint, provar PDF real i la traça acadèmica contra WEB-DEV, permisos i CSRF dels rols de Secretaria, entorn Comvive i actualització del manifest privat. Vegeu el [runbook](../../documentacio/07-operacio-i-desplegaments/INTRA-DEV-CONSULTA-ALUMNE-2026-11-20.md).
+
 ## Contractes i seguretat
 - El shell privat recuperat es basa en l'export parcial `public.zip`, NO en una captura de l'entorn actual.
 - El format `PRISMA_INTRA_DEV_ACCESS_V2` exigeix 48 hash pins de rutes relatives a `htdocs/`; falta **el manifest privat vigent** per validar i emetre el nou manifest. No s'ha eliminat ni relaxat el gate.
