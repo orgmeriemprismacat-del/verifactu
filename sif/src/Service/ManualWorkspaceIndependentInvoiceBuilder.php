@@ -50,13 +50,16 @@ final class ManualWorkspaceIndependentInvoiceBuilder
         $businessZone=new \DateTimeZone('Europe/Madrid');
         $today=new \DateTimeImmutable('today',$businessZone);
         $operationDate=$operation['date'];
+        $serviceDate=null;
+        if (is_string($operationDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/D',$operationDate)===1) {
+            $serviceDate=\DateTimeImmutable::createFromFormat('!Y-m-d',$operationDate,$businessZone);
+        }
         if (!is_string($operationDate) || !is_bool($operation['completed'])
             || ($operation['completed'] && $operationDate==='')
             || ($operationDate!=='' && (
-                !preg_match('/^\d{4}-\d{2}-\d{2}$/D',$operationDate)
-                || \DateTimeImmutable::createFromFormat('!Y-m-d',$operationDate,$businessZone)
-                    ?->format('Y-m-d')!==$operationDate
-                || $operationDate>$today->format('Y-m-d')
+                !$serviceDate instanceof \DateTimeImmutable
+                || $serviceDate->format('Y-m-d')!==$operationDate
+                || $serviceDate>$today
             ))) {
             throw SifException::validation('Invalid confirmed service date');
         }
