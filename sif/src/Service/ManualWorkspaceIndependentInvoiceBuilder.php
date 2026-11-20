@@ -32,7 +32,7 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             throw SifException::validation('Invalid manual invoice command ID');
         }
         $operation=$draft['operation'];
-        if (array_keys($operation)!==['kind','reference']) {
+        if (array_keys($operation)!==['kind','reference','date','completed']) {
             throw SifException::validation('Invalid manual invoice operation');
         }
         if ($operation['kind']!=='INDEPENDENT' || !is_string($operation['reference'])) {
@@ -43,23 +43,47 @@ final class ManualWorkspaceIndependentInvoiceBuilder
         }
         $receipt=$draft['receipt'];
         if (array_keys($receipt)!==['mode','bank','reference','date','amount']
-            || ($receipt['mode']??null)!=='BANK_DECLARED'
-            || !in_array($receipt['bank']??null,['BBVA','CAIXA'],true)
-            || !self::text($receipt['reference']??null,120)
-            || !is_string($receipt['date']??null)
-            || !is_string($receipt['amount']??null)) {
-            throw SifException::conflict('Independent manual invoice requires one bank-checked receipt');
+            || !in_array($receipt['mode']??null,['BANK_DECLARED','NONE'],true)) {
+            throw SifException::conflict('Independent manual invoice supports reviewed bank transfer or unpaid F1 only');
         }
-        $amount=self::cents($receipt['amount']);
-        if ($amount<1 || strlen($receipt['reference'])>120) {
-            throw SifException::validation('Invalid bank receipt amount or reference');
-        }
+        $paid=$receipt['mode']==='BANK_DECLARED';
         $businessZone=new \DateTimeZone('Europe/Madrid');
-        $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$receipt['date'],$businessZone);
-        if (!$date instanceof \DateTimeImmutable
-            || $date->format('Y-m-d')!==$receipt['date']
-            || $date > new \DateTimeImmutable('today',$businessZone)) {
-            throw SifException::validation('Invalid bank movement date');
+        $today=new \DateTimeImmutable('today',$businessZone);
+        $operationDate=$operation['date'];
+        if (!is_string($operationDate) || !is_bool($operation['completed'])
+            || ($operation['completed'] && $operationDate==='')
+            || ($operationDate!=='' && (
+                !preg_match('/^\d{4}-\d{2}-\d{2}$/D',$operationDate)
+                || \DateTimeImmutable::createFromFormat('!Y-m-d',$operationDate,$businessZone)
+                    ?->format('Y-m-d')!==$operationDate
+                || $operationDate>$today->format('Y-m-d')
+            ))) {
+            throw SifException::validation('Invalid confirmed service date');
+        }
+        $amount=null;
+        if ($paid) {
+            if (!in_array($receipt['bank']??null,['BBVA','CAIXA'],true)
+                || !self::text($receipt['reference']??null,120)
+                || !is_string($receipt['date']??null)
+                || !is_string($receipt['amount']??null)) {
+                throw SifException::conflict('Confirmed bank transfer metadata required');
+            }
+            $amount=self::cents($receipt['amount']);
+            $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$receipt['date'],$businessZone);
+            if ($amount<1
+                || !$date instanceof \DateTimeImmutable
+                || $date->format('Y-m-d')!==$receipt['date']
+                || $date>$today) {
+                throw SifException::validation('Invalid bank transfer date or amount');
+            }
+        } else {
+            if ($receipt['bank']!=='' || $receipt['reference']!==''
+                || $receipt['date']!=='' || $receipt['amount']!==''
+                || $operation['completed']!==true || $operationDate==='') {
+                throw SifException::conflict(
+                    'Unpaid independent F1 requires completed service date and no payment declaration'
+                );
+            }
         }
 
         $entityId=$draft['entity_id']??null;
@@ -122,7 +146,7 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             $regimes[$regime]=true;$rates[$rate]=true;
             $lines[]=$line;
         }
-        if ($amount!==$totalSum) {
+        if ($paid && $amount!==$totalSum) {
             throw SifException::conflict(
                 'Transfer receipt differs from invoice total; installments require their dedicated SIF coverage'
             );
@@ -154,7 +178,10 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             'source_channel'=>'INTRANET','source_type'=>'MANUAL',
             'billing'=>$billing,'totals'=>$totals,'lines'=>$lines,
             'relations'=>[],
-            'payment'=>[
+        ];
+        if ($operationDate!=='') $payload['operation_date']=$operationDate;
+        if ($paid) {
+            $payload['payment']=[
                 'idempotency_key'=>'PAYMENT|'.$key,
                 'movement_type'=>'CHARGE','method'=>'TRANSFERENCIA',
                 'source_channel'=>'INTRANET',
@@ -163,9 +190,12 @@ final class ManualWorkspaceIndependentInvoiceBuilder
                 'bank'=>$receipt['bank'],
                 'reference'=>$receipt['reference'],
                 'provider_ref'=>$receipt['reference'],
-                'allocation_type'=>'INVOICE_PAYMENT'
-            ],
-        ];
+                'allocation_type'=>'INVOICE_PAYMENT',
+            ];
+        }
+        // Independent unpaid F1 has no payment block and no academic
+        // INSCRIPCIO relation. Its separate SIF service will record
+        // emesa_abans_cobrament ONLY after the generic intake ACL check.
         // Validate exactly as the central issuer will, without any write.
         $payload=(new InvoicePayloadValidator())->validate($payload);
         return $payload;
