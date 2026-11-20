@@ -2,144 +2,83 @@
 declare(strict_types=1);
 
 /**
- * UC-NOTICES: conservative, read-only interpretation of the existing UC-042 SIF
- * response for staff communications. It is NOT a debtor ledger or a payment
- * command. Ambiguous invoices, allocations or payment actions fail closed.
+ * Read-only status for ordinary course communications from WEB.inscripcions.
+ * This is a commercial reminder, NOT a fiscal debt determination.
+ * SIF remains authoritative for confirmed receipts and special cases.
  */
 final class IntranetNoticeEconomicPolicy
 {
-    private const REVIEW = 'REVIEW';
-
-    public static function assess(int $idInsc, array $read): array
+    /**
+     * The reader must return exactly one WEB enrollment and an explicit
+     * shared-idpag result. Never accept an arbitrary browser-provided row.
+     */
+    public static function assess(int $idInsc, array $row): array
     {
-        if ($idInsc <= 0 || ($read['ok'] ?? null) !== true
-            || ($read['read_only'] ?? null) !== true
-            || ($read['projection'] ?? null) !== 'FULL'
-            || (int) ($read['person']['anchor_enrollment_id'] ?? 0) !== $idInsc) {
-            return self::review('SIF_READ_NOT_VERIFIED');
+        if ($idInsc <= 0
+            || (int) ($row['ID'] ?? 0) !== $idInsc
+            || !array_key_exists('A_PAGAR', $row)
+            || !array_key_exists('PAGAMENT', $row)
+            || !array_key_exists('TIPUS_INSC', $row)
+            || !array_key_exists('INSC CURS', $row)
+            || !array_key_exists('IDPAG', $row)
+            || !array_key_exists('idpag_shared', $row)) {
+            return self::review('WEB_ENROLLMENT_NOT_VERIFIED');
         }
 
-        $ids = $read['person']['enrollment_ids'] ?? null;
-        if (!is_array($ids) || !in_array($idInsc, array_map('intval', $ids), true)) {
-            return self::review('ENROLLMENT_SCOPE_NOT_VERIFIED');
+        // Ordinary single-course enrollments only. A group, pack, withdrawal,
+        // cancelled/changed course or shared payer requires its own workflow.
+        if (!in_array($row['TIPUS_INSC'], [null, ''], true)) {
+            return self::review('SPECIAL_ENROLLMENT_REVIEW_REQUIRED');
+        }
+        if (!in_array((string) $row['INSC CURS'], ['0', '1', 'M'], true)) {
+            return self::review('ENROLLMENT_STATUS_REVIEW_REQUIRED');
+        }
+        if (!is_bool($row['idpag_shared']) || $row['idpag_shared']) {
+            return self::review('SHARED_PAYMENT_SCOPE_REVIEW_REQUIRED');
         }
 
-        foreach (['invoice_outstanding', 'fact_rels', 'invoices', 'pending_review',
-            'invoice_rectifications', 'fund_movements', 'credit_balances',
-            'refunds', 'enrollment_transfers', 'fund_balances'] as $field) {
-            if (!isset($read[$field]) || !is_array($read[$field])) {
-                return self::review('READ_MODEL_INCOMPLETE');
-            }
-        }
-        foreach ($read['pending_review'] as $key => $items) {
-            if (!is_array($items) || $items !== []) {
-                return self::review('ECONOMIC_REVIEW_REQUIRED');
-            }
-        }
-        foreach (['invoice_rectifications', 'fund_movements', 'credit_balances',
-            'refunds', 'enrollment_transfers'] as $field) {
-            if ($read[$field] !== []) {
-                return self::review('COMPLEX_PAYMENT_SCOPE');
-            }
-        }
-        foreach ($read['fund_balances'] as $balance) {
-            if (!is_array($balance)
-                || ($balance['integrity_status'] ?? null) !== 'OK'
-                || self::cents($balance['available_amount'] ?? null) !== 0) {
-                return self::review('FUND_BALANCE_REVIEW_REQUIRED');
-            }
+        $due = self::parseCents($row['A_PAGAR']);
+        // The original WEB model represents a not-yet-paid enrollment with
+        // PAGAMENT = 0, NULL or empty; NEVER interpret a missing A_PAGAR as 0.
+        $paid = in_array($row['PAGAMENT'], [null, ''], true)
+            ? 0 : self::parseCents($row['PAGAMENT']);
+        if ($due === null || $paid === null || $paid > $due) {
+            return self::review('WEB_PAYMENT_VALUES_INCONSISTENT');
         }
 
-        // The SIF read is person-scoped. An invoice is safely attributable to
-        // this matrícula only when every SIF relation on it names that matrícula.
-        // Never infer a debt from the legacy A_PAGAR / PAGAMENT fields.
-        $relations = [];
-        foreach ($read['fact_rels'] as $relation) {
-            if (!is_array($relation)) return self::review('INVALID_RELATION');
-            $uuid = trim((string) ($relation['UUID_FACTURA'] ?? ''));
-            $type = strtoupper(trim((string) ($relation['SOURCE_TYPE'] ?? '')));
-            $source = (string) ($relation['SOURCE_ID'] ?? '');
-            if ($uuid === '' || !in_array($type, ['INSCRIPCIO', 'ENROLLMENT'], true)
-                || preg_match('/^[1-9][0-9]*$/D', $source) !== 1) {
-                return self::review('NON_EXCLUSIVE_INVOICE_RELATION');
-            }
-            $relations[$uuid][(int) $source] = true;
+        $rawIdpag = $row['IDPAG'];
+        if ($rawIdpag !== null && $rawIdpag !== ''
+            && (!is_string($rawIdpag) && !is_int($rawIdpag)
+                || preg_match('/^(0|[1-9][0-9]{0,9})$/D', (string) $rawIdpag) !== 1
+                || (float) $rawIdpag > 2147483647)) {
+            return self::review('WEB_IDPAG_INVALID');
         }
-
-        $visible = [];
-        foreach ($read['invoices'] as $view) {
-            $uuid = trim((string) ($view['invoice']['uuid_factura'] ?? ''));
-            if ($uuid === '' || isset($visible[$uuid])) return self::review('INVOICE_SCOPE_AMBIGUOUS');
-            // The SIF view can include the same person's other enrollments.
-            // Verify exclusivity against each invoice's own relationship,
-            // then report only the requested matrícula below.
-            $linked = array_keys($relations[$uuid] ?? []);
-            if (count($linked) !== 1) return self::review('SHARED_INVOICE_REVIEW_REQUIRED');
-            $expectedEnrollment = (int) $linked[0];
-            // One relation is insufficient: the invoice may contain PACK, GRUP,
-            // other enrollment or unclassified discount lines.
-            $lines = $view['lines'] ?? null;
-            if (!is_array($lines) || $lines === []) {
-                return self::review('INVOICE_LINES_NOT_VERIFIED');
-            }
-            foreach ($lines as $line) {
-                if (!is_array($line)
-                    || !in_array(strtoupper(trim((string) ($line['SOURCE_TYPE'] ?? ''))),
-                        ['INSCRIPCIO', 'ENROLLMENT'], true)
-                    || (string) ($line['SOURCE_ID'] ?? '') !== (string) $expectedEnrollment) {
-                    return self::review('INVOICE_LINE_SCOPE_AMBIGUOUS');
-                }
-            }
-            $visible[$uuid] = true;
-        }
-
-        $matched = 0;
-        $dueCents = 0;
-        $allocatedCents = 0;
-        $rows = [];
-        foreach ($read['invoice_outstanding'] as $invoice) {
-            if (!is_array($invoice)) return self::review('INVALID_INVOICE');
-            $uuid = trim((string) ($invoice['uuid_factura'] ?? ''));
-            if ($uuid === '' || !isset($visible[$uuid]) || !isset($relations[$uuid])) {
-                return self::review('INVOICE_LINK_NOT_VERIFIED');
-            }
-            $linked = array_keys($relations[$uuid]);
-            if (count($linked) !== 1) return self::review('SHARED_INVOICE_REVIEW_REQUIRED');
-            if ($linked[0] !== $idInsc) continue;
-            $total = self::cents($invoice['total'] ?? null);
-            $allocated = self::cents($invoice['net_allocated'] ?? null);
-            $outstanding = self::cents($invoice['outstanding'] ?? null);
-            if ($total === null || $allocated === null || $outstanding === null
-                || $total < 0 || $allocated < 0 || $allocated > $total
-                || $outstanding < 0 || $outstanding + $allocated !== $total) {
-                return self::review('INVOICE_AMOUNT_NOT_RECONCILED');
-            }
-            $matched++;
-            $dueCents += $outstanding;
-            $allocatedCents += $allocated;
-            if ($dueCents > 100000000000) return self::review('INVOICE_AMOUNT_LIMIT');
-            $rows[] = $uuid;
-        }
-        if (count($visible) !== count($read['invoice_outstanding'])
-            || $matched === 0) return self::review('NO_SCOPED_INVOICE');
+        $canOpenSecretaryLink = $rawIdpag !== null && $rawIdpag !== ''
+            && (int) $rawIdpag > 0;
+        $outstanding = $due - $paid;
+        $paymentState = $due === 0 ? 'NO_PAYMENT_REQUIRED'
+            : ($outstanding === 0 ? 'PAID' : ($paid === 0 ? 'UNPAID' : 'PARTIAL'));
 
         return [
-            'status' => $dueCents > 0 ? 'PENDING' : 'COVERED',
-            'amount_due' => self::money($dueCents),
-            'amount_applied' => self::money($allocatedCents),
-            'payment_instructions_allowed' => $dueCents > 0,
-            'reason' => $dueCents > 0 ? 'EXCLUSIVE_INVOICE_BALANCE' : 'EXCLUSIVE_INVOICE_COVERED',
-            'invoice_count' => $matched,
+            'status' => $outstanding > 0 ? 'PENDING' : 'COVERED',
+            'payment_state' => $paymentState,
+            'amount_due' => self::money($outstanding),
+            'amount_applied' => self::money($paid),
+            'payment_instructions_allowed' => $outstanding > 0,
+            'staff_payment_link_available' => $outstanding > 0 && $canOpenSecretaryLink,
+            'source' => 'WEB_INSCRIPCIONS',
+            'reason' => $outstanding > 0 ? 'WEB_COMMERCIAL_BALANCE_PENDING' : 'WEB_COMMERCIAL_BALANCE_COVERED',
         ];
     }
 
-    private static function cents(mixed $value): ?int
+    private static function parseCents(mixed $value): ?int
     {
-        if ((!is_string($value) && !is_int($value))
-            || preg_match('/^([0-9]{1,10})(?:\.([0-9]{1,2}))?$/D', (string) $value, $m) !== 1) {
+        if ((!is_int($value) && !is_string($value))
+            || preg_match('/^([0-9]{1,9})(?:\.([0-9]{1,2}))?$/D', (string) $value, $m) !== 1) {
             return null;
         }
-        return ((int) $m[1] * 100) + (int) str_pad($m[2] ?? '', 2, '0', STR_PAD_RIGHT);
+        return (int) $m[1] * 100
+            + (int) str_pad($m[2] ?? '', 2, '0', STR_PAD_RIGHT);
     }
 
     private static function money(int $cents): string
@@ -150,12 +89,14 @@ final class IntranetNoticeEconomicPolicy
     private static function review(string $reason): array
     {
         return [
-            'status' => self::REVIEW,
+            'status' => 'REVIEW',
+            'payment_state' => 'REVIEW',
             'amount_due' => null,
             'amount_applied' => null,
             'payment_instructions_allowed' => false,
+            'staff_payment_link_available' => false,
+            'source' => 'WEB_INSCRIPCIONS',
             'reason' => $reason,
-            'invoice_count' => 0,
         ];
     }
 }
