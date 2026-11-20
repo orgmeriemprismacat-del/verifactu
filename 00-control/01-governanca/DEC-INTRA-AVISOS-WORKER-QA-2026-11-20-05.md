@@ -1,3 +1,5 @@
+> **Evidència posterior a la proposta, 20/11/2026:** executades **22/22 comprovacions PHP 8.4** de política QA, flags de lliurament i coherència de matrícula/recipient/pagament, amb SHA GitHub comprovats amb `git hash-object`. Això no valida la BD, les connexions SMTP ni Comvive. El DDL i els dos flags segueixen sense activar.
+
 # DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05
 
 **Data:** 20/11/2026.
