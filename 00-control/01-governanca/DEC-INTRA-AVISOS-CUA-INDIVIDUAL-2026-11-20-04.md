@@ -1,3 +1,5 @@
+> **DESENVOLUPAMENT DE QA [DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05](DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05.md):** hi ha ara un worker CLI exclusiu per a SMTP dirigit a bústia QA DEV amb estats `QA_SENT` diferents de `SENT`. Encara **no** s'ha executat ni desplegat i no marca cap avís al WEB.
+
 # DEC-INTRA-AVISOS-CUA-INDIVIDUAL-2026-11-20-04
 
 **Data:** 20/11/2026.
