@@ -50,7 +50,7 @@ else {
         echo Uc002LegacyModalPageTag::render();
         ?>
 
-		<title>Consulta / Modifica alumne | Intranet</title>
+		<title>Consulta alumne | Intranet</title>
 
 		<!-- Bootstrap CSS -->
 		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
@@ -128,7 +128,7 @@ else {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.0"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/alumnes-mostrar-alumne.js?ver=2.2-dev-consulta-20261120"></script>
+		<script src="/js/alumnes-mostrar-alumne.js?ver=2.3-dev-consulta-20261120"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
