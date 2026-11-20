@@ -125,6 +125,7 @@ assert.equal(searchA.aborted, true, 'new search aborts older search');
 searchB.resolve({ids: ['DNI-B']});
 const studentB = pending.at(-1);
 assert.equal(studentB.name, 'student');
+assert.equal(result(), '', 'old student details hidden as soon as B is requested');
 studentB.resolve('<div>B STUDENT</div>');
 assert.equal(result(), '<div>B STUDENT</div>');
 searchA.resolve({ids: ['DNI-A']});
@@ -132,12 +133,15 @@ assert.equal(result(), '<div>B STUDENT</div>', 'late search may not show A');
 
 click('#resultats-cerca .seleccionar', 'DNI-A');
 const studentA = pending.at(-1);
+assert.equal(result(), '', 'old B data cannot remain actionable while A loads');
+assert.equal(window.location.hash, '', 'old DNI deep-link cleared during A loading');
 click('#resultats-cerca .seleccionar', 'DNI-C');
 const studentC = pending.at(-1);
 assert.equal(studentA.aborted, true, 'new student aborts old student read');
 studentC.resolve('<div>C STUDENT</div>');
 studentA.resolve('<div>A STUDENT</div>');
 assert.equal(result(), '<div>C STUDENT</div>', 'late student may not show A');
+assert.equal(window.location.hash, '#/DNI-C', 'deep-link only set for loaded student C');
 
 // A completed POST for a former student must not update the current student's UI.
 values.set('#consulta-alumne-note-text:val', 'Observació de C');
@@ -172,5 +176,30 @@ click('#eliminar-filtres');
 assert.equal(clearingSearch.aborted, true, 'clearing filters aborts pending search');
 clearingSearch.resolve({ids: ['DNI-F']});
 assert.equal(result(), '', 'cleared result stays empty after obsolete response');
+
+// An empty search must invalidate the previous response, too.
+values.set('#mostrar-alumne #dni:val', 'DNI-G');
+click('#cercar-alumne');
+const searchG = pending.at(-1);
+values.set('#mostrar-alumne #dni:val', '');
+const beforeEmptySearch = pending.length;
+click('#cercar-alumne');
+assert.equal(pending.length, beforeEmptySearch, 'empty search cannot call the server');
+assert.equal(searchG.aborted, true, 'empty search invalidates an earlier request');
+searchG.resolve({ids: ['DNI-G']});
+assert.equal(result(), '', 'obsolete empty-search result cannot reappear');
+
+// A multiple-result list must not keep the old student's URL hash.
+click('#resultats-cerca .seleccionar', 'DNI-Z');
+pending.at(-1).resolve('<div>Z STUDENT</div>');
+assert.equal(window.location.hash, '#/DNI-Z');
+values.set('#mostrar-alumne #dni:val', 'DNI-MULTI');
+click('#cercar-alumne');
+pending.at(-1).resolve({ids: ['DNI-X', 'DNI-Y']});
+const listPending = pending.at(-1);
+assert.equal(listPending.name, 'list');
+assert.equal(window.location.hash, '', 'multi-student list cannot retain prior DNI hash');
+listPending.resolve('<table>LIST</table>');
+assert.equal(result(), '<table>LIST</table>');
 
 console.log('Consulta alumne async race fixture: PASS (stale search, student and notes)');
