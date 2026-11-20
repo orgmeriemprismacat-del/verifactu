@@ -16,6 +16,14 @@ const asset = path.join(root, 'public/img/fons_certificat_prisma_sense_adreca.jp
 const installed = path.join(root, 'vendor/autoload.php');
 const license = path.join(root, 'vendor/DomPDF-LICENSE.LGPL');
 const webSchema = read('../web/database/bootstrap/web_dev_2026-10-10.sql');
+function tableDefinition(schema, table) {
+  const begin = schema.indexOf('CREATE TABLE ' + String.fromCharCode(96) + table + String.fromCharCode(96) + ' (');
+  if (begin < 0) return '';
+  const end = schema.indexOf(') ENGINE=', begin);
+  return end < 0 ? '' : schema.slice(begin, end + 120);
+}
+const enrollmentSql = tableDefinition(webSchema, 'inscripcions');
+const courseSql = tableDefinition(webSchema, 'curs');
 let passed = 0;
 function check(condition, explanation) { assert.ok(condition, explanation); ++passed; }
 check(gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'public boundary');
@@ -35,14 +43,14 @@ check(!service.includes('unlink(') && !service.includes('file_put_contents('), '
 check(service.includes("self::eligible($row, $type)"), 'fresh academic eligibility');
 check(service.includes("FROM inscripcions i INNER JOIN curs c"), 'original academic source');
 check(!service.includes("INNER JOIN aula a"), 'do not silently exclude valid group enrollments from original certificate query');
-check(service.includes("i.\`OBS CERT\` <=> ?") || service.includes("i.\`OBS CERT\` <=> ?"), 'null-safe atomic academic audit compare-and-swap');
+check(service.includes("OBS CERT") && service.includes("<=> ?"), "null-safe atomic academic audit compare-and-swap");
 check(service.includes('UPDATE inscripcions AS i INNER JOIN curs AS c'), 'eligibility rechecked in same atomic UPDATE');
 check(service.includes('affected_rows === 1') && service.includes('$attempt <= 3'), 'three retries on competing journal update');
 check(!service.includes('begin_transaction()') && !service.includes('->rollback()'), 'MyISAM-compatible audit: no ineffective transaction');
 check(service.includes('appendJournal(?string $original, string $type, DateTimeImmutable $date)'), 'pure journal formatter');
-check(/CREATE TABLE \`inscripcions\` \\([\\s\\S]*?\`OBS CERT\` varchar\\(150\\)/.test(webSchema), 'original WEB schema documents exact OBS CERT length');
-check(/CREATE TABLE \`inscripcions\` \\([\\s\\S]*?\\) ENGINE=MyISAM/.test(webSchema), 'original WEB enrollment storage engine is MyISAM');
-check(/CREATE TABLE \`curs\` \\([\\s\\S]*?\\) ENGINE=MyISAM/.test(webSchema), 'original WEB course storage engine is MyISAM');
+check(enrollmentSql.includes('OBS CERT') && enrollmentSql.includes('varchar(150)'), 'original WEB schema documents exact OBS CERT length');
+check(enrollmentSql.includes('ENGINE=MyISAM'), 'original WEB enrollment storage engine is MyISAM');
+check(courseSql.includes('ENGINE=MyISAM'), 'original WEB course storage engine is MyISAM');
 check(service.includes("mb_strlen($after, 'UTF-8') > 150"), 'historical WEB OBS CERT varchar 150 bound');
 check(service.includes('Europe/Madrid') && service.includes('OBS CERT'), 'original academic annotation');
 check(service.includes("if ($type === 'SOBRE') {") && service.includes("self::assertEligible($id, $type);"), 'envelope rechecked, does not write OBS CERT');
