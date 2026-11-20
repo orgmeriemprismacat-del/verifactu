@@ -174,7 +174,7 @@ final class IntranetDevAccess
             . ($accessManager ? '<script defer src="/js/gestionar-accessos.js?v=' . $managerJsVersion . '"></script>' : '')
             . ($paymentLinkAdmin ? '<link rel="stylesheet" href="/css/sif-payment-link-admin.css?v=' . $paymentCssVersion . '">' : '')
             . ($paymentLinkAdmin ? '<script defer src="/js/sif-payment-link-admin.js?v=' . $paymentJsVersion . '"></script>' : '')
-            . ($noticePage ? '<link rel="stylesheet" href="/css/intra-pending-notice.css"><script defer src="/js/intra-pending-notice.js"></script>' : '')
+            . ($noticePage ? '<link rel="stylesheet" href="/css/intra-pending-notice.css"><script defer src="/js/intra-pending-notice.js"></script><script defer src="/js/intra-pending-notice-list.js"></script>' : '')
             . ($discountPage !== null ? self::discountAssets($discountPage) : '')
             . '</head><body class="' . ($portal ? 'portal-page' : 'auth-page') . ' intra-theme--dev"'
             . ($discountPage !== null
