@@ -73,7 +73,19 @@ deniedBypass(static fn()=> $guard->assertNoBypass($db,$payload,false,false),
 deniedBypass(static fn()=> $guard->assertNoBypass($db,$payload,true,false),
     'manual invoice scope must be separately authorized');
 $guard->assertNoBypass($db,$payload,true,true);
-assertBypass($db->lockedInvoiceQueries===3,
+$other=$payload;
+$other['source_channel']='SIF_API';
+deniedBypass(static fn()=> $guard->assertNoBypass($db,$other,true,true),
+    'signed SIF_API source cannot bypass manual F1 restriction');
+$other=$payload;
+$other['source_channel']='ADMIN_TOOL';
+deniedBypass(static fn()=> $guard->assertNoBypass($db,$other,true,true),
+    'signed ADMIN_TOOL source cannot bypass manual F1 restriction');
+$other=$payload;
+$other['method']='MANUAL';
+deniedBypass(static fn()=> $guard->assertNoBypass($db,$other,true,true),
+    'generic MANUAL method cannot masquerade as reviewed transfer');
+assertBypass($db->lockedInvoiceQueries===6,
     'every internal transfer attempt locks the target invoice');
 
 $two=$payload;
@@ -92,6 +104,6 @@ $db->invoices[$uuid]=[
     'TIPUS_SERIE'=>'A','TIPUS_FACTURA'=>'F1','EMESA_ABANS_COBRAMENT'=>0,
 ];
 $guard->assertNoBypass($db,$payload,false,false);
-assertBypass($db->lockedInvoiceQueries>=6,'ordinary foreign source remains scoped elsewhere');
+assertBypass($db->lockedInvoiceQueries>=9,'ordinary foreign source remains scoped elsewhere');
 
 echo "Manual independent cross-route bypass guards: PASS\n";
