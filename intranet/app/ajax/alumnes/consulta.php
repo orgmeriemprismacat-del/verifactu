@@ -207,10 +207,34 @@ try {
             if ($value === '') continue;
             ++$count;
             if ($count > 20) throw new RuntimeException('Massa filtres', 422);
-            $values = array_values(array_unique(array_filter(
-                explode('|', $intranet->searUserByParam($sqlKey, $value)),
-                static fn (string $item): bool => $item !== ''
-            )));
+            if ($field === 'com-ha-pagat') {
+                // The original SQL uses exact "=" for this legacy invoice
+                // dimension, while the generic helper incorrectly wraps
+                // every search term in "%". Preserve the intended equality
+                // rather than silently returning no students.
+                $web = new LegacyConnexioWeb();
+                $web->connectarBD();
+                try {
+                    $stmt = $web->prepare(
+                        'SELECT DISTINCT i.DNI FROM inscripcions i '
+                        . 'INNER JOIN factures f ON i.FACTURA_RELACIONADA = f.factura_relacionada '
+                        . 'WHERE f.forma_pagament = ? LIMIT 2001'
+                    );
+                    $stmt->bind_param('s', $value);
+                    $stmt->execute();
+                    $stmt->bind_result($matchedDni);
+                    $values = [];
+                    while ($stmt->fetch()) $values[] = (string) $matchedDni;
+                    $web->closeStmt();
+                } finally {
+                    if ($web->connexio instanceof mysqli) $web->desconectarBD();
+                }
+            } else {
+                $values = array_values(array_unique(array_filter(
+                    explode('|', $intranet->searUserByParam($sqlKey, $value)),
+                    static fn (string $item): bool => $item !== ''
+                )));
+            }
             $ids = $ids === null ? $values : array_values(array_intersect($ids, $values));
             if ($ids === []) break;
         }
