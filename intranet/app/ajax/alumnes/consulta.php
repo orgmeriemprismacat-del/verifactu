@@ -96,7 +96,7 @@ try {
                 $stmt = $db->prepare(
                     'INSERT INTO aobservacions (dni, observacio, data, qui) '
                     . 'SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions '
-                    . 'WHERE BINARY DNI = BINARY ? LIMIT 1'
+                    . 'WHERE DNI = ? LIMIT 1'
                 );
                 if (!$stmt instanceof mysqli_stmt) {
                     throw new RuntimeException('No es pot preparar l’observació', 503);
@@ -126,7 +126,7 @@ try {
             try {
                 $stmt = $db->prepare(
                     'UPDATE aobservacions SET VISIBLE = 0 '
-                    . 'WHERE ID = ? AND BINARY DNI = BINARY ? AND VISIBLE = 1'
+                    . 'WHERE ID = ? AND CAST(DNI AS BINARY) = CAST(? AS BINARY) AND VISIBLE = 1'
                 );
                 if (!$stmt instanceof mysqli_stmt) {
                     throw new RuntimeException('No es pot preparar l’ocultació', 503);
