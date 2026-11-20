@@ -12,6 +12,8 @@
     const previews = document.getElementById('intra-pending-notice-drafts');
     const draftBox = document.getElementById('intra-pending-notice-drafts-output');
     const singleForm = document.getElementById('intra-pending-notice-form');
+    const editions = document.getElementById('pending-notice-edition');
+    const editionRefresh = document.getElementById('pending-notice-edition-refresh');
     const selected = new Map();
     let filter = null;
     let after = 0;
@@ -55,8 +57,8 @@
         }
     }
     function canSelect(entry) {
-        return entry && entry.status !== 'REVIEW' && entry.status !== 'UNAVAILABLE'
-            && ['UNPAID','PARTIAL','PAID','NO_PAYMENT_REQUIRED'].includes(entry.payment_state)
+        return entry && entry.notice_eligible === true
+            && ['UNPAID','PARTIAL','PAID','NO_PAYMENT_REQUIRED','REVIEW'].includes(entry.payment_state)
             && typeof entry.correu === 'string'
             && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(entry.correu)
             && entry.correu.length <= 254;
@@ -68,7 +70,9 @@
         check.type = 'checkbox';
         check.setAttribute('aria-label', 'Seleccionar matrícula ' + entry.id_insc);
         check.disabled = !canSelect(entry);
-        check.checked = selected.has(entry.id_insc);
+        check.checked = selected.has(entry.id_insc)
+            || (canSelect(entry) && entry.default_notice_selection === true && selected.size < 30);
+        if (check.checked) selected.set(entry.id_insc, entry);
         check.addEventListener('change', function () {
             if (check.checked) {
                 if (selected.size >= 30) {
@@ -87,6 +91,10 @@
         td(tr, [entry.nom || '', entry.cognoms || ''].join(' ').trim());
         td(tr, entry.correu || '—');
         td(tr, [entry.curs || '', entry.mes || '', entry.any || ''].filter(Boolean).join(' / '));
+        td(tr, entry.data_insc || '—');
+        td(tr, entry.observacions || '—');
+        td(tr, entry.notice_state === 'SENT' ? 'AVISAT/DA'
+            : (entry.notice_state === 'NOT_SENT' ? 'Pendent' : 'Revisar'));
         td(tr, presentState(entry));
         td(tr, entry.amount_due === null ? 'Revisar' : entry.amount_due + ' €');
         const action = td(tr, null);
@@ -98,9 +106,11 @@
         });
         action.appendChild(button);
         if (!canSelect(entry)) {
-            tr.title = entry.status === 'REVIEW'
-                ? 'Cal revisar aquesta inscripció abans de preparar el correu'
-                : 'Falta una adreça de correu electrònic vàlida';
+            tr.title = entry.already_notified === true
+                ? 'Avís ja enviat segons el WEB: no repetir'
+                : (entry.notice_state === 'REVIEW'
+                    ? 'Estat de notificació no reconegut'
+                    : 'Falta una adreça de correu electrònic vàlida');
         }
         return tr;
     }
@@ -129,6 +139,7 @@
             const data = await response.json();
             if (current !== sequence) return;
             if (!data || data.ok !== true || data.source !== 'WEB_INSCRIPCIONS'
+                || data.course_scope !== 'LEGACY_PENDING_COURSE'
                 || data.email_sent !== false || data.mutation_performed !== false
                 || !Array.isArray(data.entries) || data.entries.length > 30) {
                 throw new Error('Resposta del llistat no verificada.');
@@ -139,6 +150,7 @@
                 }
             });
             tableWrap.hidden = tbody.children.length === 0;
+            updateSelection();
             next.hidden = data.has_more !== true;
             after = Number.isInteger(data.next_after) ? data.next_after : 0;
             status.textContent = tbody.children.length + ' matrícules carregades. '
@@ -169,6 +181,67 @@
     });
     next.addEventListener('click', function () { load(true); });
 
+
+    async function loadEditions() {
+        if (!editions || !editionRefresh) return;
+        editionRefresh.disabled = true;
+        editions.replaceChildren();
+        editions.appendChild(new Option('Carregant cursos pendents…', ''));
+        try {
+            const response = await fetch('/ajax/avisos-cursos-pendents-llistat.php', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrf
+                },
+                body: JSON.stringify({action: 'editions'})
+            });
+            if (!response.ok) throw new Error('No es poden consultar els cursos pendents.');
+            const payload = await response.json();
+            if (!payload || payload.ok !== true || payload.email_sent !== false
+                || !Array.isArray(payload.editions) || payload.editions.length > 60) {
+                throw new Error('Llistat d’edicions no verificat.');
+            }
+            editions.replaceChildren();
+            editions.appendChild(new Option(
+                payload.editions.length ? 'Selecciona un curs pendent…' : 'No hi ha cursos pendents',
+                ''
+            ));
+            payload.editions.forEach(function (e) {
+                if (e && typeof e.curs === 'string' && typeof e.mes === 'string'
+                    && typeof e.any === 'string') {
+                    const option = new Option(
+                        e.curs + ' · ' + (e.title || '') + ' (' + e.mes + '/' + e.any + ')',
+                        e.curs + '|' + e.any + '|' + e.mes
+                    );
+                    option.dataset.curs = e.curs;
+                    option.dataset.any = e.any;
+                    option.dataset.mes = e.mes;
+                    editions.appendChild(option);
+                }
+            });
+        } catch (error) {
+            editions.replaceChildren();
+            editions.appendChild(new Option('Edicions no disponibles. Utilitza el filtre manual.', ''));
+            status.textContent = error.message || 'No es poden consultar els cursos pendents.';
+        } finally {
+            editionRefresh.disabled = false;
+        }
+    }
+    if (editions) {
+        editions.addEventListener('change', function () {
+            const option = editions.selectedOptions[0];
+            if (!option || !option.dataset.curs) return;
+            form.elements.curs.value = option.dataset.curs;
+            form.elements.any.value = option.dataset.any;
+            form.elements.mes.value = option.dataset.mes;
+            form.dispatchEvent(new Event('submit', {cancelable: true}));
+        });
+        editionRefresh.addEventListener('click', loadEditions);
+        loadEditions();
+    }
+
     previews.addEventListener('click', function () {
         draftBox.replaceChildren();
         draftBox.appendChild(child('h4', 'Previsualització per als alumnes seleccionats', 'h6'));
@@ -180,7 +253,11 @@
             const person = [entry.nom || '', entry.cognoms || ''].join(' ').trim();
             article.appendChild(child('h5', person + ' · ' + entry.correu, 'h6'));
             article.appendChild(child('p', 'Curs: ' + [entry.curs, entry.mes, entry.any].join(' / ')));
-            if (entry.payment_instructions_allowed === true && typeof entry.amount_due === 'string') {
+            if (entry.payment_review_required === true || entry.status === 'REVIEW') {
+                article.appendChild(child('p',
+                    'REVISIÓ ECONÒMICA: l’avís acadèmic és independent del pagament. No afegir instruccions automàtiques; revisar pagador i SIF si és necessari.',
+                    'small text-muted'));
+            } else if (entry.payment_instructions_allowed === true && typeof entry.amount_due === 'string') {
                 article.appendChild(child('p',
                     'APARTAT A AFEGIR · COM PAGAR: consta un import pendent de '
                     + entry.amount_due + ' € segons el WEB. La versió definitiva ha d’incorporar les maneres de pagar de la plantilla habitual i l’enllaç individual validat.'));
