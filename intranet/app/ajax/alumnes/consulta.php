@@ -45,12 +45,12 @@ $studentId = static function (mixed $value) use ($readString): string {
     }
     return $value;
 };
-$body = static function () use ($readString): array {
+$body = static function (int $maxBytes = 16384): array {
     if (stripos((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json') !== 0) {
         throw new RuntimeException('Cal JSON', 415);
     }
-    $raw = file_get_contents('php://input', false, null, 0, 16385);
-    if (!is_string($raw) || strlen($raw) > 16384) throw new RuntimeException('Petició massa gran', 413);
+    $raw = file_get_contents('php://input', false, null, 0, $maxBytes + 1);
+    if (!is_string($raw) || strlen($raw) > $maxBytes) throw new RuntimeException('Petició massa gran', 413);
     try { $data = json_decode($raw, true, 12, JSON_THROW_ON_ERROR); }
     catch (JsonException $error) { throw new RuntimeException('JSON invàlid', 422, $error); }
     if (!is_array($data) || array_is_list($data)) throw new RuntimeException('Objecte JSON requerit', 422);
@@ -60,18 +60,26 @@ $body = static function () use ($readString): array {
 try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $method === 'GET' ? ($_GET['action'] ?? null) : ($_GET['action'] ?? null);
-    $getActions = ['page', 'search', 'list', 'student', 'notes'];
+    $getActions = ['page', 'search', 'student', 'notes'];
+    $postReadActions = ['list'];
     $postActions = ['add_note', 'hide_note'];
-    if (!is_string($action) || !in_array($action, array_merge($getActions, $postActions), true)) {
+    if (!is_string($action) || !in_array(
+        $action, array_merge($getActions, $postReadActions, $postActions), true
+    )) {
         throw new RuntimeException('Operació desconeguda', 404);
     }
     if ($method !== 'GET' && $method !== 'POST') throw new RuntimeException('Mètode no permès', 405);
     if (($method === 'GET' && !in_array($action, $getActions, true))
-        || ($method === 'POST' && !in_array($action, $postActions, true))) {
+        || ($method === 'POST' && !in_array($action, array_merge($postReadActions, $postActions), true))) {
         throw new RuntimeException('Operació no admesa', 405);
     }
-    $write = $method === 'POST';
+    $write = $method === 'POST' && in_array($action, $postActions, true);
     [$user, $actor] = IntranetStudentConsultationAccess::open($write);
+    if ($method === 'POST' && $action === 'list') {
+        // Read-only POST: CSRF yes, but do NOT require WRITE authorization.
+        require_once $root . '/app/IntranetMutationCsrf.php';
+        IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
+    }
     require_once $root . '/app/Intranet.php';
     require_once $root . '/app/Date.php';
     require_once $root . '/app/ConnexioMoodle.php';
@@ -221,16 +229,27 @@ try {
         return;
     }
     if ($action === 'list') {
-        $input = $_GET['ids'] ?? null;
-        if (!is_string($input) || strlen($input) > 85000) throw new RuntimeException('Llistat massa gran', 413);
-        $ids = json_decode($input, true);
-        if (!is_array($ids) || count($ids) < 1 || count($ids) > 2000) throw new RuntimeException('Llistat invàlid', 422);
+        // Read-only POST avoids the Apache request-line limit for up to 2,000
+        // documents and keeps all searched DNI out of URL access logs.
+        $input = $body(85000);
+        if (!$hasExactFields($input, ['ids', 'orderBy', 'asc'])) {
+            throw new RuntimeException('Camps del llistat invàlids', 422);
+        }
+        $ids = $input['ids'];
+        if (!is_array($ids) || !array_is_list($ids)
+            || count($ids) < 1 || count($ids) > 2000) {
+            throw new RuntimeException('Llistat invàlid', 422);
+        }
         foreach ($ids as $dni) $studentId($dni);
-        $order = $_GET['orderBy'] ?? 'cog';
-        $asc = $_GET['asc'] ?? '1';
-        if (!in_array($order, ['cog', 'nom', 'dni'], true) || !in_array((string) $asc, ['0', '1'], true))
+        $order = $input['orderBy'];
+        $asc = $input['asc'];
+        if (!is_string($order) || !in_array($order, ['cog', 'nom', 'dni'], true)
+            || !is_int($asc) || !in_array($asc, [0, 1], true)) {
             throw new RuntimeException('Ordre invàlid', 422);
-        $html = $intranet->mostrarTaulaUsuaris_Alumnes(json_encode($ids), (string) $order, (int) $asc);
+        }
+        $html = $intranet->mostrarTaulaUsuaris_Alumnes(
+            json_encode($ids, JSON_THROW_ON_ERROR), $order, $asc
+        );
         echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'list');
         return;
     }
