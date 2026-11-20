@@ -1,0 +1,312 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Academic certificates from the original Intranet.php template.
+ * This service never calls the legacy disk writer or exposes a file path.
+ * It has no SIF/fiscal responsibility.
+ */
+final class IntranetAcademicCertificateService
+{
+    private const BACKGROUND_URL = 'https://intranet.prisma.cat/img/fons_certificat_prisma_sense_adreca.jpg';
+    private const BACKGROUND_FILE = 'fons_certificat_prisma_sense_adreca.jpg';
+    private const TYPES = [
+        'DIGITAL' => 'D',
+        'PAPER' => 'P',
+        'APROFITAMENT' => 'A',
+        'INSCRIT' => 'I',
+        'SOBRE' => '',
+    ];
+
+    public static function id(mixed $value): int
+    {
+        if (!is_string($value) || preg_match('/^[1-9][0-9]{0,9}$/D', $value) !== 1
+            || (int) $value > 2147483647) {
+            throw new RuntimeException('Matrícula invàlida', 422);
+        }
+        return (int) $value;
+    }
+
+    public static function type(mixed $value): string
+    {
+        if (!is_string($value) || !array_key_exists($value, self::TYPES)) {
+            throw new RuntimeException('Tipus de certificat desconegut', 422);
+        }
+        return $value;
+    }
+
+    /** For read-only preview and for revalidation under a journal row lock. */
+    private static function enrollment(LegacyConnexioWeb $db, int $id, bool $lock): array
+    {
+        $sql = 'SELECT i.DNI, i.`INSC CURS`, i.CERTIFICAT, i.GENERAT, '
+            . 'i.A_PAGAR, i.PAGAMENT, i.`OBS CERT`, c.ESTAT, '
+            . '(c.DATAI > CURRENT_DATE) AS futur, '
+            . '(c.DATAI <= CURRENT_DATE AND c.DATAF >= CURRENT_DATE) AS actiu, '
+            . '(c.DATAF <= CURRENT_DATE) AS acabat '
+            . 'FROM inscripcions i INNER JOIN curs c '
+            . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
+            . 'INNER JOIN aula a ON c.ID_AULA=a.ID_AULA AND i.Grup=a.AULA '
+            . 'WHERE i.ID=? LIMIT 2' . ($lock ? ' FOR UPDATE' : '');
+        $stmt = $db->prepare($sql);
+        if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
+        try {
+            $stmt->bind_param('i', $id);
+            if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1) {
+                throw new RuntimeException('Matrícula acadèmica no trobada o ambigua', 404);
+            }
+            $stmt->bind_result($dni, $inscrit, $certificat, $generat, $apagar, $pagament,
+                $obsCert, $estat, $futur, $actiu, $acabat);
+            if ($stmt->fetch() !== true) throw new RuntimeException('Lectura acadèmica incompleta', 503);
+            return [
+                'dni' => (string) $dni,
+                'inscrit' => (string) $inscrit,
+                'certificat' => trim((string) $certificat),
+                'generat' => (int) $generat,
+                'apagar' => (float) $apagar,
+                'pagament' => (float) $pagament,
+                'observacio_certificat' => (string) $obsCert,
+                'estat' => (string) $estat,
+                'futur' => (int) $futur === 1,
+                'actiu' => (int) $actiu === 1,
+                'acabat' => (int) $acabat === 1,
+            ];
+        } finally {
+            $stmt->close();
+        }
+    }
+
+    /**
+     * The same academic states behind the original student-list buttons:
+     * INSCRIT for an upcoming/active enrollment, completed certificates
+     * only after finishing, with an approved result and no open balance.
+     * No user-supplied status, payment amount or type can override this.
+     */
+    public static function eligible(array $row, string $type): bool
+    {
+        if (!isset(self::TYPES[$type]) || ($row['dni'] ?? '') === '') return false;
+        $inscrit = (string) ($row['inscrit'] ?? '');
+        $apagar = (float) ($row['apagar'] ?? 0);
+        $pagat = (float) ($row['pagament'] ?? 0);
+        if ($type === 'INSCRIT') {
+            return in_array($inscrit, ['0', '1'], true)
+                && (!empty($row['futur']) || !empty($row['actiu']))
+                && ($apagar - $pagat <= 0.00001 || $pagat > 0);
+        }
+        $resultat = mb_strtolower(trim((string) ($row['certificat'] ?? '')), 'UTF-8');
+        return $inscrit === '1' && !empty($row['acabat'])
+            && $resultat !== '' && $resultat !== 'no aprovat'
+            && (string) ($row['estat'] ?? '') !== 'P'
+            && ($apagar - $pagat <= 0.00001);
+    }
+
+    public static function assertEligible(int $id, string $type): array
+    {
+        $db = new LegacyConnexioWeb();
+        $db->connectarBD();
+        try {
+            $row = self::enrollment($db, $id, false);
+            if (!self::eligible($row, $type)) {
+                throw new RuntimeException('Aquest certificat no està disponible per a la matrícula', 403);
+            }
+            return $row;
+        } finally {
+            if ($db->connexio instanceof mysqli) $db->desconectarBD();
+        }
+    }
+
+    public static function preview(Intranet $intranet, int $id, string $type): string
+    {
+        self::assertEligible($id, $type);
+        // False preserves the legacy on-screen layout and causes no writes.
+        $html = $intranet->generaCertificat($id, $type, false);
+        if (!is_string($html) || trim($html) === '' || strlen($html) > 300000) {
+            throw new RuntimeException('Previsualització del certificat no disponible', 503);
+        }
+        require_once __DIR__ . '/IntranetStudentConsultationAccess.php';
+        return IntranetStudentConsultationAccess::readOnlyHtml($html, 'certificate');
+    }
+
+    /** @return non-empty-string */
+    private static function backgroundImage(): string
+    {
+        $path = dirname(__DIR__) . '/public/img/' . self::BACKGROUND_FILE;
+        if (!is_file($path) || is_link($path) || !is_readable($path)) {
+            throw new RuntimeException('Fons del certificat no disponible', 503);
+        }
+        $raw = file_get_contents($path);
+        if (!is_string($raw) || strlen($raw) < 1000 || strlen($raw) > 500000
+            || substr($raw, 0, 3) !== "\xFF\xD8\xFF") {
+            throw new RuntimeException('Fons del certificat invàlid', 503);
+        }
+        return 'data:image/jpeg;base64,' . base64_encode($raw);
+    }
+
+    /** Only approved private autoload paths; no request-selectable library. */
+    private static function requireDompdf(): void
+    {
+        if (class_exists(\Dompdf\Dompdf::class, false)
+            && class_exists(\Dompdf\Options::class, false)) return;
+        $root = dirname(__DIR__);
+        $public = realpath($root . '/public');
+        foreach ([
+            $root . '/private/vendor/dompdf/autoload.inc.php',
+            $root . '/private/vendor/autoload.php',
+            $root . '/lib/dompdf/autoload.inc.php',
+            $root . '/vendor/autoload.php',
+        ] as $candidate) {
+            $file = realpath($candidate);
+            if ($file === false || !is_file($file) || !is_readable($file)
+                || is_link($candidate)
+                || ($public !== false && str_starts_with($file, $public . DIRECTORY_SEPARATOR))) {
+                continue;
+            }
+            require_once $file;
+            if (class_exists(\Dompdf\Dompdf::class)
+                && class_exists(\Dompdf\Options::class)) return;
+        }
+        throw new RuntimeException('Dompdf privat no disponible a INTRA DEV', 503);
+    }
+
+    private static function privateCacheDirectory(): string
+    {
+        $root = dirname(__DIR__);
+        $private = realpath($root . '/private');
+        $public = realpath($root . '/public');
+        if ($private === false || $public === false || !is_dir($private)
+            || $private === $public || str_starts_with($private, $public . DIRECTORY_SEPARATOR)
+            || is_link($root . '/private')) {
+            throw new RuntimeException('Directori privat de certificats no disponible', 503);
+        }
+        $cache = $private . '/cache';
+        $target = $cache . '/dompdf';
+        foreach ([$cache, $target] as $folder) {
+            if (!is_dir($folder) && !@mkdir($folder, 0700)) {
+                throw new RuntimeException('No es pot preparar la memòria temporal privada', 503);
+            }
+            if (is_link($folder)) throw new RuntimeException('Directori temporal no segur', 503);
+            $real = realpath($folder);
+            if ($real === false || !str_starts_with($real, $private . DIRECTORY_SEPARATOR)
+                || !is_writable($real)) {
+                throw new RuntimeException('Directori temporal privat no disponible', 503);
+            }
+        }
+        return (string) realpath($target);
+    }
+
+    /** @return non-empty-string PDF bytes, without publicly stored documents. */
+    public static function pdf(Intranet $intranet, int $id, string $type): string
+    {
+        self::assertEligible($id, $type);
+        self::requireDompdf();
+        $cache = self::privateCacheDirectory();
+        // The optional fourth parameter preserves the original *print* HTML,
+        // and expressly avoids the original UPDATE and file_put_contents.
+        $html = $intranet->generaCertificat($id, $type, true, true);
+        if (!is_string($html) || strlen($html) < 100 || strlen($html) > 300000) {
+            throw new RuntimeException('Plantilla del certificat no disponible', 503);
+        }
+        if (str_contains($html, self::BACKGROUND_URL)) {
+            $html = str_replace(self::BACKGROUND_URL, self::backgroundImage(), $html);
+        }
+        // The original template has no dynamic scripts. Defend against HTML
+        // stored in historic student/course fields before PDF generation.
+        $doc = new DOMDocument('1.0', 'UTF-8');
+        $old = libxml_use_internal_errors(true);
+        try {
+            if (!$doc->loadHTML($html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) {
+                throw new RuntimeException('HTML acadèmic invàlid', 503);
+            }
+            $xp = new DOMXPath($doc);
+            foreach (iterator_to_array($xp->query('//script | //iframe | //object | //embed | //form | //link | //img')) as $node) {
+                $node->parentNode?->removeChild($node);
+            }
+            foreach (iterator_to_array($xp->query('//*[@*]')) as $node) {
+                foreach (iterator_to_array($node->attributes) as $attribute) {
+                    $name = strtolower($attribute->name);
+                    $value = $attribute->value;
+                    if (str_starts_with($name, 'on') || in_array($name, ['src', 'href', 'action'], true)
+                        || ($name === 'style' && (preg_match('/expression\s*\(|@import|javascript:|-moz-binding|behavior\s*:/i', $value)
+                            || (preg_match_all('/url\s*\(/i', $value) > 0
+                                && !str_contains($value, 'data:image/jpeg;base64,'))))) {
+                        $node->removeAttributeNode($attribute);
+                    }
+                }
+            }
+            $html = $doc->saveHTML() ?: '';
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($old);
+        }
+        if ($html === '') throw new RuntimeException('HTML del certificat buit', 503);
+        $options = new \Dompdf\Options();
+        $options->set('isRemoteEnabled', false);
+        $options->set('isPhpEnabled', false);
+        $options->set('isJavascriptEnabled', false);
+        $options->set('chroot', dirname(__DIR__) . '/public');
+        $options->set('tempDir', $cache);
+        $options->set('fontDir', $cache);
+        $options->set('fontCache', $cache);
+        $options->set('defaultFont', 'DejaVu Sans');
+        $pdf = new \Dompdf\Dompdf($options);
+        if ($type === 'SOBRE') $pdf->setPaper([0, 0, 311.75, 623.51], 'landscape');
+        else $pdf->setPaper('A4', 'portrait');
+        $pdf->loadHtml($html, 'UTF-8');
+        $pdf->render();
+        $bytes = $pdf->output();
+        if (!is_string($bytes) || !str_starts_with($bytes, '%PDF-')
+            || strlen($bytes) > 5 * 1024 * 1024) {
+            throw new RuntimeException('No s’ha generat un PDF vàlid', 503);
+        }
+        return $bytes;
+    }
+
+    /** Preserve the original OBS CERT journal, only after successful PDF render. */
+    public static function recordDownload(int $id, string $type): void
+    {
+        if ($type === 'SOBRE') return; // Legacy envelope never changed OBS CERT.
+        $suffix = self::TYPES[$type] ?? null;
+        if (!is_string($suffix) || $suffix === '') {
+            throw new RuntimeException('Tipus de certificat invàlid', 422);
+        }
+        $db = new LegacyConnexioWeb();
+        $db->connectarBD();
+        $transaction = false;
+        try {
+            $db->connexio->begin_transaction();
+            $transaction = true;
+            $row = self::enrollment($db, $id, true);
+            if (!self::eligible($row, $type)) {
+                throw new RuntimeException('El certificat ja no està disponible', 409);
+            }
+            $date = (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('d/m/Y');
+            $note = $date . ' (' . $suffix . ')';
+            $before = trim((string) $row['observacio_certificat']);
+            $after = $before === '' ? $note : $before . ' - ' . $note;
+            if (strlen($after) > 4096) {
+                throw new RuntimeException('Històric de certificats massa llarg', 409);
+            }
+            $stmt = $db->prepare('UPDATE inscripcions SET `OBS CERT` = ? WHERE ID = ?');
+            try {
+                $stmt->bind_param('si', $after, $id);
+                if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+                    throw new RuntimeException('No es pot registrar el certificat', 503);
+                }
+            } finally {
+                $stmt->close();
+            }
+            $db->connexio->commit();
+            $transaction = false;
+        } catch (Throwable $error) {
+            if ($transaction) $db->connexio->rollback();
+            throw $error;
+        } finally {
+            if ($db->connexio instanceof mysqli) $db->desconectarBD();
+        }
+    }
+
+    public static function filename(int $id, string $type): string
+    {
+        $type = self::type($type);
+        return 'certificat-' . $id . '-' . strtolower($type) . '.pdf';
+    }
+}
