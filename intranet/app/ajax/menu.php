@@ -162,6 +162,9 @@ try {
                 '/alumnes/mostrar-alumne/' => '/alumnes/mostrar-alumne/',
                 '/alumnes/factura/' => '/alumnes/factura/',
                 '/alumnes/pagaments/' => '/alumnes/pagaments/',
+                '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php' =>
+                    getenv('INTRA_PENDING_NOTICE_PREVIEW_ENABLED') === '1'
+                    ? '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php' : null,
                 '/alumnes/validar-descomptes/' => '/alumnes/validar-descomptes/',
                 '/dades/historic/validacio-descomptes/' => '/dades/historic/validacio-descomptes/',
             ];
