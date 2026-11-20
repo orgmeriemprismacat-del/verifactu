@@ -420,29 +420,34 @@ final class ManualWorkspaceIndependentIssueService
         if (!in_array($this->pdfStatus($db,$uuid),['READY','ARCHIVED'],true)) {
             return ['ok'=>true,'status'=>'WAIT_DOCUMENT','queued'=>false,'sent'=>false];
         }
-        $stmt=$db->prepare(
-            'SELECT UUID_FACTURA,UUID_PAYMENT,OPERATION_REASON'
-            . ' FROM manual_invoice_independent_bank_audit WHERE COMMAND_ID=? LIMIT 2'
+        $unpaid=(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1;
+        $stmt=$db->prepare($unpaid
+            ? 'SELECT UUID_FACTURA,OPERATION_REASON'
+                . ' FROM manual_invoice_independent_pending_audit'
+                . ' WHERE COMMAND_ID=? LIMIT 2'
+            : 'SELECT UUID_FACTURA,UUID_PAYMENT,OPERATION_REASON'
+                . ' FROM manual_invoice_independent_bank_audit'
+                . ' WHERE COMMAND_ID=? LIMIT 2'
         );
         if (!$stmt->execute([$commandId])) {
-            throw SifException::unavailable('Manual invoice receipt review is unavailable');
+            throw SifException::unavailable('Manual invoice fiscal review is unavailable');
         }
         $records=$stmt->fetchAll(PDO::FETCH_ASSOC);
         if (!is_array($records) || count($records)!==1
             || ($records[0]['UUID_FACTURA']??null)!==$uuid) {
-            throw SifException::conflict('Independent invoice bank evidence missing');
+            throw SifException::conflict('Independent invoice issue evidence missing');
         }
         $email=$destination==='GESTIO' ? 'gestio@prisma.cat'
             : strtolower(trim((string)($existing['BILLING_EMAIL']??'')));
         if ($destination==='CONTACT') {
-            // Apply UC049's existing invoice-bound ALTA / UC069 consent rules,
-            // not merely a saved contact/email or an operator checkbox.
+            // Existing UC049 frozen ALTA and invoice-specific UC069 approval.
             (new Uc049FiscalMailRecipientResolver())->revalidate(
                 $db,$uuid,hash('sha256',$email)
             );
         }
         $message=ManualIndependentInvoiceNotice::optionalMessage(
-            ['uuid_factura'=>$uuid,'uuid_payment'=>(string)$records[0]['UUID_PAYMENT']],
+            ['uuid_factura'=>$uuid,
+             'uuid_payment'=>$unpaid?null:(string)$records[0]['UUID_PAYMENT']],
             $commandId,(string)$records[0]['OPERATION_REASON'],$destination,$email
         );
         $queued=(new NotificationOutboxRepository(new UuidGenerator()))->enqueue($db,$message);
