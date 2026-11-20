@@ -5,9 +5,8 @@ require_once __DIR__ . '/ConnexioWeb.php';
 require_once __DIR__ . '/IntranetNoticeEconomicPolicy.php';
 
 /**
- * Paginated, SELECT-only edition list for the original course-reminder screen.
- * Only a specific course/year is readable; no unbounded user search.
- * The payment status is the same WEB-first policy as the one-enrollment preview.
+ * Exact legacy course-reminder audience: curs.ESTAT = 'P' and
+ * inscripcions.INSC CURS = '0'. Payment is a separate WEB-first appendix.
  */
 final class IntranetPendingNoticeCourseReader
 {
@@ -36,19 +35,55 @@ final class IntranetPendingNoticeCourseReader
         return ['curs' => $curs, 'any' => (int) $any, 'mes' => $mes, 'after' => (int) $after];
     }
 
+    /** Discover pending course editions just as the original screen did. */
+    public static function pendingEditions(): array
+    {
+        $db = new ConnexioWeb();
+        try {
+            $db->connectarBD();
+            $stmt = $db->prepare(
+                "SELECT CURS, NOM_CURS, `ANY`, MES, DATAI FROM curs
+                 WHERE ESTAT='P' AND CURS NOT LIKE '%0%'
+                 ORDER BY `ANY` DESC, MES DESC, CURS ASC LIMIT 61"
+            );
+            if (!$stmt->execute()) throw new RuntimeException('NOTICE_EDITION_READ_UNAVAILABLE', 503);
+            $stmt->bind_result($code, $title, $year, $month, $start);
+            $rows = [];
+            while ($stmt->fetch()) {
+                $rows[] = [
+                    'curs' => trim((string) $code),
+                    'title' => trim((string) $title),
+                    'any' => (string) $year,
+                    'mes' => (string) $month,
+                    'datai' => (string) $start,
+                ];
+                if (count($rows) > 60) {
+                    throw new RuntimeException('NOTICE_EDITION_LIMIT_REQUIRES_PAGINATION', 409);
+                }
+            }
+            return ['editions' => $rows];
+        } finally {
+            $db->desconectarBD();
+        }
+    }
+
     public static function listForEdition(array $filter): array
     {
         $db = new ConnexioWeb();
         try {
             $db->connectarBD();
-            // ID-based keyset pagination is stable across concurrent registrations.
-            // The correlated EXISTS rejects shared IDPAG without requesting a
-            // person-wide SIF read or performing N extra queries per page.
+            // Course state and registration state must both be eligible.
+            // Positive shared IDPAGs are a separate payment-warning scope.
             $sql = 'SELECT i.ID,i.NOM,i.COGNOMS,i.CORREU,i.CURS,i.`ANY`,i.MES,'
                 . 'i.A_PAGAR,i.PAGAMENT,i.IDPAG,i.TIPUS_INSC,i.`INSC CURS`,'
+                . 'i.ENTITAT,i.DATA_INSC,i.OBSERVACIONS,i.correu_pendent_inici,'
+                . 'c.NOM_CURS,c.DATAI,'
                 . 'EXISTS(SELECT 1 FROM inscripcions other_i '
                 . 'WHERE i.IDPAG > 0 AND other_i.IDPAG=i.IDPAG AND other_i.ID<>i.ID) AS idpag_shared '
-                . 'FROM inscripcions i WHERE i.CURS=? AND i.`ANY`=? AND i.ID>?';
+                . 'FROM inscripcions i INNER JOIN curs c '
+                . 'ON c.CURS=i.CURS AND c.`ANY`=i.`ANY` AND c.MES=i.MES '
+                . "WHERE c.ESTAT='P' AND c.CURS NOT LIKE '%0%' "
+                . "AND i.`INSC CURS`='0' AND i.CURS=? AND i.`ANY`=? AND i.ID>?";
             if ($filter['mes'] !== '') $sql .= ' AND i.MES=?';
             $sql .= ' ORDER BY i.ID ASC LIMIT 31';
 
@@ -61,10 +96,17 @@ final class IntranetPendingNoticeCourseReader
             else $stmt->bind_param('siis', $curs, $any, $after, $mes);
             if (!$stmt->execute()) throw new RuntimeException('NOTICE_LIST_WEB_UNAVAILABLE', 503);
             $stmt->bind_result($id, $name, $surname, $email, $course, $year,
-                $month, $amountDue, $paid, $idpag, $kind, $academic, $shared);
+                $month, $amountDue, $paid, $idpag, $kind, $academic,
+                $entity, $registrationDate, $observations, $notified,
+                $courseTitle, $startDate, $shared);
             $rows = [];
+            $seen = [];
             while ($stmt->fetch()) {
                 $id = (int) $id;
+                if ($id <= 0 || isset($seen[$id])) {
+                    throw new RuntimeException('NOTICE_LIST_ENROLLMENT_NOT_UNIQUE', 409);
+                }
+                $seen[$id] = true;
                 $economic = IntranetNoticeEconomicPolicy::assess($id, [
                     'ID' => $id,
                     'A_PAGAR' => $amountDue,
@@ -74,20 +116,33 @@ final class IntranetPendingNoticeCourseReader
                     'INSC CURS' => $academic,
                     'idpag_shared' => (bool) $shared,
                 ]);
+                $isNotified = (string) $notified === '1';
+                $requiresManualPaymentCheck = !in_array($entity, [null, ''], true)
+                    || !in_array($kind, [null, '', 'I'], true);
                 $rows[] = [
                     'id_insc' => $id,
                     'nom' => trim((string) $name),
                     'cognoms' => trim((string) $surname),
                     'correu' => trim((string) $email),
                     'curs' => trim((string) $course),
+                    'title' => trim((string) $courseTitle),
+                    'data_inici' => trim((string) $startDate),
+                    'data_insc' => trim((string) $registrationDate),
+                    'observacions' => trim((string) $observations),
                     'any' => (string) $year,
                     'mes' => (string) $month,
+                    'already_notified' => $isNotified,
+                    'notice_eligible' => !$isNotified,
                     'status' => $economic['status'],
                     'payment_state' => $economic['payment_state'],
                     'amount_due' => $economic['amount_due'],
-                    'payment_instructions_allowed' => $economic['payment_instructions_allowed'],
-                    'staff_payment_link_available' => $economic['staff_payment_link_available'],
-                    'reason' => $economic['reason'],
+                    'payment_instructions_allowed' => $economic['payment_instructions_allowed']
+                        && !$requiresManualPaymentCheck,
+                    'staff_payment_link_available' => $economic['staff_payment_link_available']
+                        && !$requiresManualPaymentCheck,
+                    'payment_review_required' => $economic['status'] === 'REVIEW'
+                        || $requiresManualPaymentCheck,
+                    'reason' => $requiresManualPaymentCheck ? 'PAYER_OR_ENROLLMENT_SPECIAL' : $economic['reason'],
                 ];
                 if (count($rows) > 30) break;
             }
@@ -97,8 +152,9 @@ final class IntranetPendingNoticeCourseReader
             return [
                 'entries' => $rows,
                 'has_more' => $hasMore,
-                'next_after' => $hasMore ? $rows[count($rows)-1]['id_insc'] : null,
+                'next_after' => $hasMore ? $rows[count($rows) - 1]['id_insc'] : null,
                 'source' => 'WEB_INSCRIPCIONS',
+                'course_scope' => 'LEGACY_PENDING_COURSE',
                 'email_sent' => false,
                 'mutation_performed' => false,
             ];
