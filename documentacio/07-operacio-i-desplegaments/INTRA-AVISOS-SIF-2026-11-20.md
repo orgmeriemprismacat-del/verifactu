@@ -1,3 +1,48 @@
+## Fase 4 · Worker SMTP QA exclusiu de DEV — NO ACTIVAT (20/11/2026)
+
+**Codi preparat** a PR #1957: `intranet/scripts/qa-pending-course-notice-worker.php` exigeix ser cridat a mà per CLI amb l'argument literal `--once`. No hi ha cron. Només tracta **1 destinatari QA per execució**, mai els alumnes ni l'adreça real de resguard de Secretaria.
+
+- `IntranetPendingNoticeQaMailTransport` utilitza el PHPMailer privat existent `intranet/private/vendor/PHPMailerAutoload.php`, SMTP autenticat/TLS amb configuració privada, i **només fa `addAddress()` per a la bústia QA autoritzada**. Preflight de llibreria i credencials **abans** de reclamar cap fila.
+- `IntranetPendingNoticeQaWorkerConnection`: compte MySQL separat del preparador i dels lectors WEB/INTRA, amb `SELECT,UPDATE` només a `intra_dev.intra_pending_course_notice_outbox`; identitat BD comprovada abans de treballar.
+- `IntranetPendingNoticeQaOutboxRepository`: `SELECT ... FOR UPDATE` + `UPDATE` en una transacció per reclamar el missatge, fent `COMMIT` abans d'SMTP. Un cop acceptat per QA, reconeixement en una **nova** transacció. Si el procés cau després de reclamar, la fila roman `CLAIMED` i no pot ser reclamada de nou.
+- El missatge de l'alumne es reconstrueix després de reclamar, consultant matrícula/curs WEB i verificant **id, curs, any, mes, hash destinatari i clau idempotent**. Només es permet `COVERED` sense instruccions de pagament. Per a `PENDING/HOLD_PAYMENT_LINK`, `REVIEW` o dades canviades, no s'envia ni a QA.
+- Un SMTP QA acceptat passa a `STUDENT_STATUS='QA_SENT'` i habilita el `SECRETARIA_STATUS='QA_QUEUED'` separat. La còpia és també un enviament a la mateixa bústia QA, mai a Secretaria real. L'ACK de còpia queda `QA_SENT`.
+- **`QA_SENT` NO és `SENT` real.** No canvia `web.inscripcions.correu_pendent_inici` (ni `correu_pendent_inici_gen`), no envia cap correu real a alumnes, no crea enllaços, no fa cobrament/factura.
+- Error SMTP o ACK incert: `REVIEW` o `CLAIMED`, **no reintentar automàticament**. El `Message-ID` estable és diagnòstic, no garantia de deduplicació del proveïdor.
+
+### Configuració privada candidata (no aplicar abans de preflight)
+
+Variables ja acceptades per l'allowlist del runtime de la intranet, per a `intra_dev` exclusivament:
+
+```ini
+INTRA_PENDING_NOTICE_QUEUE_ENABLED=0
+INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=0
+INTRA_PENDING_NOTICE_WORKER_DB_DSN=mysql:host=127.0.0.1;dbname=intra_dev;charset=utf8mb4
+INTRA_PENDING_NOTICE_WORKER_DB_USER=USUARI_DEDICAT_WORKER
+INTRA_PENDING_NOTICE_WORKER_DB_PASSWORD=VALOR_PRIVAT
+INTRA_PENDING_NOTICE_SMTP_HOST=SMTP_AUTORITZAT
+INTRA_PENDING_NOTICE_SMTP_USER=USUARI_SMTP
+INTRA_PENDING_NOTICE_SMTP_PASSWORD=VALOR_PRIVAT
+INTRA_PENDING_NOTICE_SMTP_FROM=REMETENT_AUTORITZAT
+INTRA_PENDING_NOTICE_SMTP_QA_TO=BUSTIA_QA_AUTORITZADA
+```
+
+Els valors majúsculs són marcadors, **no credencials reals**. No escriure secrets a GitHub. Mantenir els flags desactivats fins a aprovar el DDL, els permisos DBA i les proves.
+
+### QA pendent (ordre segur)
+
+1. Revisar l'esquema candidat amb els nous estats `QA_SENT`, `QA_QUEUED`, `QA_CLAIMED` i confirmar còpia/permís SEND del rol. Fer backup i aplicar DDL només a `intra_dev` si el DBA ho aprova.
+2. Crear credencials separades: preparador (`SELECT/INSERT`) i QA worker (`SELECT/UPDATE`) només de la taula. Confirmar absència de permisos sobre WEB/SIF i clients SMTP fora del CLI.
+3. Executar proves pures `php intranet/tests/intra-pending-notice-qa-delivery-no-db.php`, `.../intra-pending-notice-qa-smtp-settings-no-db.php`, `.../intra-pending-notice-qa-worker-connection-no-db.php` i la prova general d'arquitectura abans de fer cap SMTP.
+4. Validar PHPMailer existent a Comvive, SMTP i bústia QA; confirmar que aquesta no coincideix amb cap destinatari original. Habilitar temporalment els dos flags **només** en DEV.
+5. Preparar un cas `COVERED` no avisat; fer una única prova controlada `php intranet/scripts/qa-pending-course-notice-worker.php --once`; confirmar `QA_SENT` amb `correu_pendent_inici=0`, i una altra execució per al resguard QA. Els `HOLD_PAYMENT_LINK` no s'han d'enviar.
+6. Provocar interrupció després del CLAIM, fallada SMTP i ACK no disponible; confirmar que el registre es reté i no es reenvia. Documentar captures/consultes, sense dades personals innecessàries.
+7. Desactivar flags després del test. **No programar cap cron** ni implantar el sender real fins a proves de PRE, token UC-106 vàlid i registre de còpia i recuperació.
+
+**Estat actual verificable:** només codi a GitHub i proves noves preparades. **No s'ha executat PHP contra la BD real, el DDL, SMTP ni el worker.**
+
+---
+
 > **Control operatiu de la fase 3:** existeix `intranet/scripts/pending-course-notice-queue-inspect.php`, només CLI i només lectura. Mostra comptadors per `STUDENT_STATUS/SECRETARIA_STATUS`, no inclou correus/identificadors i no invoca SMTP. Per funcionar requereix primer DDL aprovat, compte d'outbox dedicat i l'activació explícita del flag de **preparació**, que no equival a habilitar enviament. No s'ha executat a Comvive ni programat a cap cron.
 
 ## Fase 3 · Cua d'avisos individuals en preparació, encara sense SMTP (20/11/2026)
