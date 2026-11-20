@@ -59,3 +59,12 @@ La responsable ha encarregat resoldre els bloquejos de la creació manual sobre 
 
 **Proves preparades, no executades:** sif/tests/manual-workspace-boundary-pure.php i intranet/tests/manual-invoice-mail-workspace.test.cjs, incloent guard de SMTP sense flag i scope de cron. Requereix MySQL8/HTTP, concurrència, PDF/QR, AEAT, SMTP QA i acceptació abans d'activació. UC002, UC004, UC023 i independent pendent mantenen fronteres actuals i hard-503.
 
+
+## Resolució candidata de la confirmació fiscal UC069 · 20/11/2026
+
+**SUPERADA PARCIALMENT EN CODI, NO EN EXECUCIÓ:** el ManualWorkspaceIndependentIssueService genera l'evidència UC069 de la previsualització fiscal SIF confirmada per l'actor autoritzat. Congela el destinatari, línies i totals verificats, la petjada de la previsualització, l'origen INDEPENDENT i el hash del motiu, sense inventar ID_INSCRIPCIO. InvoiceBeforePaymentFiscalConfirmationRepository::record crea el registre billing_profile_history FACTURA/1 i l'auditoria sif_audit_event de confirmació UC069 dins la mateixa transacció F1+CHARGE, amb assertRecorded abans del COMMIT. Només s'invoca després del control expected_fingerprint i confirmació expressa. El replay no fabrica acceptacions retroactives.
+
+L'enviament opcional CONTACT continua bloquejant-se si falta UC069 o si ALTA no coincideix, i revalida abans de SMTP. La còpia a Gestió i el resguard són fixos i separats. Una confirmació fiscal no acredita control de la bústia ni recepció de correu.
+
+**PENDENT PROVA REAL:** billing_profile_history, sif_audit_event, permisos INSERT, ALTA vs UC069, primera F1+CHARGE, replay, rollback del resguard, PDF READY, AEAT i SMTP QA. Sense execució MySQL/HTTP, no declarar la confirmació validada. Els 503 UC002/004/023 i el cas INDEPENDENT pendent continuen no resolts en aquesta PR.
+

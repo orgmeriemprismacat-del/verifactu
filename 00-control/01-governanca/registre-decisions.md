@@ -1,3 +1,6 @@
+## 20/11/2026 — UC069 confirmació fiscal en factura manual independent (PR #1954)
+**SUPERADA PARCIALMENT EN CODI** la mancança del productor UC069: la confirmació SIF PREVIEW/ISSUE genera billing_profile_history FACTURA i audit UC069 en el mateix COMMIT que F1+CHARGE, sense ID_INSCRIPCIO fictici ni consentiment retroactiu. Uc049FiscalMailRecipientResolver revalida abans d'encolar i abans de SMTP. **NO PROVAT** MySQL, PHP CLI, HMAC real ni PDF/AEAT/SMTP; flags OFF i no desplegat. [Decisió](DEC-INTRA-FACTURA-MANUAL-2026-11-15-01.md).
+
 ## 20/11/2026 — correu factura manual: cron privat i UC049
 **Implementat només en PR #1954 (DRAFT):** cron privat correus-factures-manuals amb el worker UC058 de scope tancat, heartbeat separat i SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED=0. No configurat a Comvive. El CONTACT opcional es comprova amb Uc049FiscalMailRecipientResolver, ALTA i confirmació UC069 específica; aquesta evidència no s'ha acreditat encara per a l'emissor independent. Sense aquesta evidència no s'envia. No s'han retirat els 503 ni s'ha executat SMTP/AEAT/PDF real. Traça a DEC-INTRA-FACTURA-MANUAL-2026-11-15-01 i al runbook FACTURA-MANUAL.
 
