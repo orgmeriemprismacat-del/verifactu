@@ -448,10 +448,15 @@
     }
     document.getElementById('manual-pdf-status').textContent=
       String(res.document_status||'Pendent del worker PDF');
+    const economicStatus=String(res.payment_status||'').toUpperCase();
     document.getElementById('manual-economic-status').textContent=
       res.receipt_mode==='NONE'
-        ? 'Factura emesa pendent de cobrament. Quan es confirmi un ingrés, s’haurà d’assignar a aquesta F1 sense tornar-la a emetre.'
-        : 'Factura emesa amb el cobrament bancari registrat al SIF.';
+        ? (economicStatus==='PAID'
+          ? 'Factura emesa abans de cobrar. Ara consta pagada al SIF: no s’ha generat una segona F1.'
+          : (economicStatus==='PARTIAL'
+            ? 'Factura emesa abans de cobrar. El SIF indica un cobrament parcial; la resta s’ha d’assignar a aquesta mateixa F1.'
+            : 'Factura independent pendent: el cobrament posterior s’haurà d’assignar a aquesta F1, sense tornar-la a emetre.'))
+        : 'Factura emesa amb un cobrament bancari inicial registrat al SIF.';
     document.getElementById('manual-aeat-status').textContent=
       String(res.aeat_status||'Pendent de tramesa');
     const archiveState=String(res.resguard_status||'').toUpperCase();

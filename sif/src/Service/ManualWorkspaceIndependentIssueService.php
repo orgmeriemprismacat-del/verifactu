@@ -287,7 +287,7 @@ final class ManualWorkspaceIndependentIssueService
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
             'receipt_mode'=>'NONE',
-            'payment_status'=>'PENDING',
+            'payment_status'=>$result['status']['payment']??'PENDING',
             'command_id'=>$commandId,
         ];
     }
