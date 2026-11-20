@@ -120,10 +120,8 @@
         return 'RESULTATS DE LA CERCA PER ' + parts.join(' i ');
     }
     function enableVisibleEditors() {
-        if (!canEdit) {
-            $('#dades-personals .editar-apartat').hide();
-            $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').hide();
-        }
+        $('#dades-personals .editar-apartat').toggle(canEdit);
+        $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
         // fields, even if its button looked like an innocuous profile editor.
         $('#modalConsultaInformacio #dades-inscripcio .editar-apartat, '
