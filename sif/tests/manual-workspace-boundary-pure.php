@@ -93,4 +93,33 @@ blocked(static fn()=> $builder->build($db,$data,$command),'no double payment');
 $data['receipt']['mode']='BANK_DECLARED';
 $data['receipt']['bank']='TPV';
 blocked(static fn()=> $builder->build($db,$data,$command),'no fake TPV payment');
+$currentSmtpFlag=getenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED');
+putenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED=0');
+try {
+    $worker=new \Prisma\Sif\Service\PrivatePaymentNotificationWorker(
+        new \Prisma\Sif\Service\NotificationOutboxDeliveryService(
+            new \Prisma\Sif\Domain\UuidGenerator()
+        ),
+        new \Prisma\Sif\Service\NotificationMailComposer(),
+        null,
+        \Prisma\Sif\Service\PrivatePaymentNotificationWorker::MANUAL_INVOICE_CODES
+    );
+    try {
+        $worker->runBatch($db,$db,'',1,true);
+        throw new RuntimeException('Manual real SMTP was allowed without flag');
+    } catch (\LogicException) {
+        assertBoundary(true,'manual SMTP blocked before SQL');
+    }
+    try {
+        $worker->processOne(
+            $db,$db,'22222222-2222-4222-8222-222222222222','',true
+        );
+        throw new RuntimeException('Manual single-mail SMTP allowed without flag');
+    } catch (\LogicException) {
+        assertBoundary(true,'manual single SMTP blocked before SQL');
+    }
+} finally {
+    if ($currentSmtpFlag===false) putenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED');
+    else putenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED='.$currentSmtpFlag);
+}
 echo "Manual workspace SIF source isolation: PASS\n";
