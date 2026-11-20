@@ -14,7 +14,10 @@ const pending = [];
 const document = {};
 const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '' }, bootstrap: { Modal: {} } };
 const history = {
-    replaceState(_state, _title, hash) { window.location.hash = hash; }
+    replaceState(_state, _title, url) {
+        // Real history.replaceState clears the hash when given a pathname.
+        window.location.hash = url.startsWith('#') ? url : (url.includes('#') ? url.slice(url.indexOf('#')) : '');
+    }
 };
 
 class Deferred {
