@@ -15,6 +15,7 @@ use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
+use Prisma\Sif\Domain\StrictMoneyCents;
 
 /**
  * SIF-only independent, bank-reviewed invoice issuer. CURS/PACK/GRUP and
@@ -80,7 +81,8 @@ final class ManualWorkspaceIndependentIssueService
                     'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA']),
                     'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA']),
                     'receipt_mode'=>(int)($existing['EMESA_ABANS_COBRAMENT']??0)===1?'NONE':'BANK_DECLARED',
-                    'payment_status'=>$existing['ESTAT_COBRAMENT']??null];
+                    'payment_status'=>$existing['ESTAT_COBRAMENT']??null,
+                    'economic_position'=>$this->economicPosition($sif,$existing)];
         }
         if (!is_array($request['draft']??null)) {
             throw SifException::validation('Manual invoice fiscal draft missing');
@@ -225,6 +227,9 @@ final class ManualWorkspaceIndependentIssueService
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
             'receipt_mode'=>'BANK_DECLARED',
+            'economic_position'=>$this->economicPosition(
+                $sif,$this->findInvoice($sif,'INTRANET|INDEPENDENT|'.$commandId)
+            ),
             'command_id'=>$commandId,
         ];
     }
@@ -288,6 +293,9 @@ final class ManualWorkspaceIndependentIssueService
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
             'receipt_mode'=>'NONE',
             'payment_status'=>$result['status']['payment']??'PENDING',
+            'economic_position'=>$this->economicPosition(
+                $sif,$this->findInvoice($sif,'INTRANET|INDEPENDENT|'.$commandId)
+            ),
             'command_id'=>$commandId,
         ];
     }
@@ -546,6 +554,47 @@ final class ManualWorkspaceIndependentIssueService
     }
 
     /** An outbox state is NOT proof the recipient's inbox received the email. */
+    /** Informational only: never authorize a new CHARGE from this read. */
+    private function economicPosition(PDO $db,?array $invoice):array
+    {
+        if (!is_array($invoice)
+            || !is_string($invoice['UUID_FACTURA']??null)
+            || !is_string($invoice['TOTAL']??null)) {
+            throw SifException::unavailable('Manual invoice balance source unavailable');
+        }
+        $q=$db->prepare(
+            "SELECT COALESCE(SUM(CASE"
+            . " WHEN pt.TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION')"
+            . " THEN pa.IMPORT_ASSIGNAT"
+            . " WHEN pt.TIPUS_MOVIMENT='REFUND' THEN -pa.IMPORT_ASSIGNAT"
+            . " ELSE 0 END),0) AS NET_AMOUNT"
+            . " FROM payment_allocation AS pa"
+            . " JOIN payment_transaction AS pt ON pt.UUID_PAYMENT=pa.UUID_PAYMENT"
+            . " WHERE pa.UUID_FACTURA=? AND pt.ESTAT='CONFIRMED'"
+        );
+        if (!$q->execute([$invoice['UUID_FACTURA']])) {
+            throw SifException::unavailable('Manual invoice allocations unavailable');
+        }
+        $sum=$q->fetchColumn();
+        if (!is_string($sum) && !is_int($sum)) {
+            throw SifException::unavailable('Manual invoice balance amount unavailable');
+        }
+        $total=StrictMoneyCents::parse($invoice['TOTAL']);
+        $net=StrictMoneyCents::parse((string)$sum);
+        if ($total<1 || $net<0 || $net>$total) {
+            throw SifException::conflict('Manual invoice monetary balance needs reconciliation');
+        }
+        $money=static fn(int $cents):string=>
+            intdiv($cents,100).'.'.str_pad((string)($cents%100),2,'0',STR_PAD_LEFT);
+        return [
+            'total'=>$money($total),
+            'paid_amount'=>$money($net),
+            'outstanding_amount'=>$money($total-$net),
+            'read_only'=>true,
+            'snapshot_consistent'=>false,
+        ];
+    }
+
     private function resguardStatus(PDO $db,string $commandId,string $invoice):?string
     {
         $q=$db->prepare('SELECT STATUS,TEMPLATE_CODE,UUID_FACTURA,RECIPIENT_TYPE'
