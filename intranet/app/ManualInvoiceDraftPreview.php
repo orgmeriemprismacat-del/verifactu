@@ -26,6 +26,12 @@ final class ManualInvoiceDraftPreview
         $operation = self::operation($draft['operation']);
         $receipt = self::receipt($draft['receipt']);
         $contact = self::contact($draft['contact']);
+        if ($operation['kind']==='INDEPENDENT' && $receipt['mode']==='NONE'
+            && (!$operation['completed'] || $operation['date']==='')) {
+            throw new InvalidArgumentException(
+                'Per emetre la factura pendent cal acreditar que el servei ja s’ha realitzat i la seva data',422
+            );
+        }
         $entityId = $draft['entity_id'] ?? null;
         if ($entityId !== null
             && (!is_int($entityId) || $entityId < 1 || $entityId > 2147483647)) {
@@ -163,7 +169,7 @@ final class ManualInvoiceDraftPreview
 
     private static function operation(array $raw): array
     {
-        if (array_diff(array_keys($raw), ['kind', 'reference']) !== []) {
+        if (array_diff(array_keys($raw), ['kind', 'reference', 'date', 'completed']) !== []) {
             throw new InvalidArgumentException('Operació no vàlida', 422);
         }
         $kind = $raw['kind'] ?? null;
@@ -171,7 +177,19 @@ final class ManualInvoiceDraftPreview
             throw new InvalidArgumentException('Origen de factura desconegut', 422);
         }
         $ref = self::field($raw, 'reference', 80);
-        return ['kind' => $kind, 'reference' => $ref];
+        $date=self::field($raw,'date',10,true);
+        if ($date!=='' && !self::validDate($date)) {
+            throw new InvalidArgumentException('Data d’operació invàlida',422);
+        }
+        $today=(new DateTimeImmutable('today',new DateTimeZone('Europe/Madrid')))->format('Y-m-d');
+        if ($date!=='' && $date>$today) {
+            throw new InvalidArgumentException('La data de servei no pot ser futura',422);
+        }
+        $completed=$raw['completed']??false;
+        if (!is_bool($completed)) {
+            throw new InvalidArgumentException('Confirmació del servei invàlida',422);
+        }
+        return ['kind'=>$kind,'reference'=>$ref,'date'=>$date,'completed'=>$completed];
     }
 
     private static function receipt(array $raw): array

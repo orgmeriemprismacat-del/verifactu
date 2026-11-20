@@ -75,6 +75,12 @@
         field('receipt_reference').focus();
         return false;
       }
+      if (mode === 'NONE' && value('operation_kind') === 'INDEPENDENT'
+          && (!value('operation_date') || !field('service_completed').checked)) {
+        alertMessage('Per generar una factura pendent cal confirmar que el servei s’ha realitzat i indicar la data.');
+        field('operation_date').focus();
+        return false;
+      }
       if (mode === 'BANK_DECLARED'
           && (!value('receipt_date') || !value('receipt_amount'))) {
         alertMessage('Cal indicar la data i l’import de la transferència.');
@@ -268,12 +274,17 @@
     });
     return {
       billing,contact,entity_id:selectedEntity,
-      operation:{kind:value('operation_kind'),reference:value('operation_reference')},
+      operation:{
+        kind:value('operation_kind'),reference:value('operation_reference'),
+        date:value('operation_date'),completed:field('service_completed').checked
+      },
       lines,
       receipt:{
-        mode:value('receipt_mode'), bank:value('bank'),
-        reference:value('receipt_reference'),date:value('receipt_date'),
-        amount:value('receipt_amount')
+        mode:value('receipt_mode'),
+        bank:value('receipt_mode')==='NONE' ? '' : value('bank'),
+        reference:value('receipt_mode')==='NONE' ? '' : value('receipt_reference'),
+        date:value('receipt_mode')==='NONE' ? '' : value('receipt_date'),
+        amount:value('receipt_mode')==='NONE' ? '' : value('receipt_amount')
       },
       send_preference: field('ask_mail').checked ? 'ASK_AFTER_READY' : 'NO_OPTIONAL_SEND'
     };
@@ -379,8 +390,12 @@
       availability.textContent='CURS, PACK i GRUP han de continuar pel seu circuit de cobrament i emissió SIF. No s’emetran com a factura independent.';
       return;
     }
-    if(mode!=='BANK_DECLARED') {
-      availability.textContent='Aquesta operació correspon a Factura abans de pagar o a Passar pagaments. No es pot generar un segon cobrament.';
+    if(mode==='SIF_EXISTING') {
+      availability.textContent='Un cobrament ja existent al SIF s’ha de conciliar. No es crearà cap segona factura ni cobrament.';
+      return;
+    }
+    if(mode==='NONE' && (!preview.operation.completed || !preview.operation.date)) {
+      availability.textContent='Cal confirmar la data del servei realitzat per emetre una F1 independent pendent.';
       return;
     }
     if(busy)return;
@@ -391,9 +406,12 @@
       if(res.total!==preview.totals.total)throw new Error('El total local no coincideix amb el SIF.');
       sifPreview=res;
       availability.textContent=res.eligible_for_issue
-        ? 'El SIF ha validat aquesta proposta. Confirma la comprovació bancària i les dades fiscals abans d’emetre.'
-        : 'El SIF ha validat la proposta però l’emissió no està activada en aquest entorn.';
+        ? (mode==='NONE'
+          ? 'Proposta fiscal de factura pendent validada. Confirma les dades i emet sense registrar cap cobrament.'
+          : 'El SIF ha validat aquesta proposta. Confirma la transferència bancària i les dades fiscals abans d’emetre.')
+        : 'El SIF ha validat la proposta però aquesta modalitat d’emissió no està activada en l’entorn.';
       document.getElementById('manual-bank-reviewed').checked=false;
+      document.getElementById('manual-bank-review-label').hidden=mode==='NONE';
       document.getElementById('manual-confirm-sif').checked=false;
       issueReady(res.eligible_for_issue && !res.already_issued);
       if(res.already_issued) {
@@ -464,7 +482,7 @@
   });
   issueButton.addEventListener('click',async()=>{
     if(busy||issueDispatched||!sifPreview||sifPreview.eligible_for_issue!==true)return;
-    if(!document.getElementById('manual-bank-reviewed').checked
+    if((preview?.receipt.mode==='BANK_DECLARED' && !document.getElementById('manual-bank-reviewed').checked)
         || !document.getElementById('manual-confirm-sif').checked){
       alertMessage('Confirma el banc i les dades fiscals abans d’emetre.');return;
     }
@@ -472,7 +490,8 @@
     try {
       const res=await callApi('ISSUE',{
         command_id:issueCommand,draft:collectDraft(),
-        confirmed_fiscal_snapshot:true,bank_reviewed:true
+        confirmed_fiscal_snapshot:true,
+        bank_reviewed:preview?.receipt.mode==='BANK_DECLARED'
       });
       if(res.status!=='SIF_MANUAL_INVOICE_ISSUED')throw new Error('Confirmació fiscal diferent de l’esperada.');
       showIssued(res);alertMessage('');

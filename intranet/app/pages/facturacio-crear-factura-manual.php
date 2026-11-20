@@ -100,8 +100,12 @@ try {
         <label>Motiu obligatori / referència de la factura
           <input name="operation_reference" maxlength="80" required placeholder="Ex.: Formació a centre docent, comanda interna 2026-15">
         </label>
+        <label>Data real del servei (obligatòria si està pendent)
+          <input name="operation_date" type="date">
+        </label>
       </div>
-      <p class="manual-note">Indica el motiu real de la factura. Per a CURS, PACK i GRUP, aquesta dada no substitueix la verificació de l’operació al seu emissor especialitzat.</p>
+      <label class="manual-check"><input name="service_completed" type="checkbox"> Confirmo que el servei o operació facturada ja s'ha realitzat, en la data indicada. No és una factura proforma.</label>
+      <p class="manual-note">Indica el motiu real de la factura. Les factures independents sense cobrament exigeixen servei realitzat i data d'operació, sense avançaments ficticis. CURS, PACK i GRUP continuen amb els seus emissors especialitzats.</p>
       <div class="manual-subsection">
         <div class="manual-inline manual-between"><h4>Línies de la factura</h4><button type="button" id="manual-add-line" class="manual-button manual-outline">Afegir concepte</button></div>
         <div id="manual-invoice-lines" class="manual-lines"></div>
@@ -114,7 +118,7 @@ try {
             <select name="receipt_mode">
               <option value="BANK_DECLARED">Transferència indicada (pendent verificació SIF)</option>
               <option value="SIF_EXISTING">Cobrament ja existent al SIF</option>
-              <option value="NONE">Sense cobrament (derivar a factura abans de pagar)</option>
+              <option value="NONE">Sense cobrament: factura independent pendent (només servei realitzat)</option>
             </select>
           </label>
           <label>Banc <select name="bank"><option value="BBVA">BBVA</option><option value="CAIXA">Caixa</option><option value="">Altres / no correspon</option></select></label>
@@ -145,7 +149,7 @@ try {
       </div>
       <p>El SIF genera i custodia la factura fiscal. L’enviament opcional a la persona responsable o a gestio@prisma.cat és posterior, i el resguard és obligatori segons el circuit de notificacions. Els missatges de CURS, PACK i GRUP no es modifiquen.</p>
       <div class="manual-review-confirmations">
-        <label class="manual-check"><input id="manual-bank-reviewed" type="checkbox"> He comprovat al banc en línia que la transferència indicada està rebuda per l’import i data declarats. És una comprovació humana, no una signatura del banc.</label>
+        <label class="manual-check" id="manual-bank-review-label"><input id="manual-bank-reviewed" type="checkbox"> He comprovat al banc en línia que la transferència indicada està rebuda per l’import i data declarats. És una comprovació humana, no una signatura del banc.</label>
         <label class="manual-check"><input id="manual-confirm-sif" type="checkbox"> Confirmo el destinatari fiscal, la classificació i els imports de la previsualització validada pel SIF.</label>
       </div>
       <div class="manual-inline">
