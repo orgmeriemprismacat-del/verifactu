@@ -83,6 +83,18 @@ $multiple['invoice_outstanding'][] = [
 ];
 $multiple['fact_rels'][] = ['UUID_FACTURA'=>'invoice-2','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>123];
 $cases[] = ['multiple exclusive installments', $multiple, 'PENDING', '80.00'];
+$otherCourse = $base;
+$otherCourse['person']['enrollment_ids'][] = 999;
+$otherCourse['invoices'][] = ['invoice'=>['uuid_factura'=>'invoice-2'], 'lines'=>[
+    ['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>999],
+]];
+$otherCourse['fact_rels'][] = ['UUID_FACTURA'=>'invoice-2','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>999];
+$otherCourse['invoice_outstanding'][] = [
+    'uuid_factura'=>'invoice-2','total'=>'99.00','net_allocated'=>'0.00','outstanding'=>'99.00'
+];
+$otherCourse['fund_balances'][] = ['id_insc'=>999,'available_amount'=>'0.00','integrity_status'=>'OK'];
+$cases[] = ['person has a separate second course', $otherCourse, 'PENDING', '60.00'];
+
 
 foreach ($cases as [$title,$read,$status,$amount]) {
     $actual = IntranetNoticeEconomicPolicy::assess(123, $read);
