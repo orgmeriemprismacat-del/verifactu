@@ -1,3 +1,14 @@
+### Fase 4 · Worker manual CLI només per a bústia QA DEV (preparat; no desplegat)
+
+- Afegit `intranet/scripts/qa-pending-course-notice-worker.php --once` (un únic destinatari per execució, **sense cron**). Exigeix `SIF_ENV=development`, els dos flags privats `INTRA_PENDING_NOTICE_QUEUE_ENABLED=1` i `INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=1` i credencials separades de BD i SMTP.
+- Transport `IntranetPendingNoticeQaMailTransport` amb PHPMailer de la instal·lació privada de la intranet, autenticació SMTP/TLS i **única destinació real** `INTRA_PENDING_NOTICE_SMTP_QA_TO`. Mai fa `addAddress()` per a alumnes ni resguard real; també prohibeix configurar com a QA el destinatari original de l'avís.
+- Abans del `CLAIM`, el CLI fa preflight de les credencials i de PHPMailer. `IntranetPendingNoticeQaOutboxRepository` reclama amb `SELECT ... FOR UPDATE`, comptador d'intents = 1 i COMMIT; després el worker rellegeix la matrícula WEB i valida la identitat, l'edició, el hash del destinatari i el saldo `COVERED`. **Els `HOLD_PAYMENT_LINK` no es poden enviar**.
+- Una acceptació SMTP **de QA** es registra només com `QA_SENT`, diferenciada de `SENT` real. El resguard de Secretaria queda `QA_QUEUED` i s'envia també a la **mateixa bústia de proves** amb un intent independent. No hi ha cap UPDATE de `correu_pendent_inici` / `correu_pendent_inici_gen` ni cap cobrament/factura.
+- Qualsevol lliurament SMTP dubtós o ACK fallit passa a `REVIEW` o conserva `CLAIMED`, **mai es reintenta automàticament**. La migració candidata encara NO executada inclou estats QA i un índex per a la cua de Secretaria.
+- **22/22 tests PHP 8.4 executats** sobre els blobs exactes de `IntranetPendingNoticeQaDeliveryPolicy` (`5249756ced3ad5a206efb3f41fa1e35972bdb45b`), `IntranetPendingNoticeOutboxPolicy` (`e1edc915cd85f971a46018b33794437b56e7a4c6`), `IntranetPendingNoticeQaWorker` (`8aaaddf6bc3011ae3a07627af4bf17d61bdcdded`) i el test `intra-pending-notice-qa-delivery-no-db.php` (`2e0bb47fe1d20f3a5e996ee2537acc31e9ca2d15`). Els fitxers es van comparar amb `git hash-object`; el test utilitza stubs **només** per a dependències de BD no exercitades.
+- **18/18 comprovacions estructurals** addicionals sobre fitxers recuperats de GitHub i comprovació de sintaxi del JS. Les suites de configuració SMTP/DSN estan creades però **encara no executades**.
+- **No hi ha proves de MySQL, connexió SMTP, navegador/HTTP o Comvive, ni cap enviament, desplegament o fusió a main**. Els flags continuen OFF.
+
 ## Fase 4 · Worker SMTP QA exclusiu de DEV — NO ACTIVAT (20/11/2026)
 
 **Codi preparat** a PR #1957: `intranet/scripts/qa-pending-course-notice-worker.php` exigeix ser cridat a mà per CLI amb l'argument literal `--once`. No hi ha cron. Només tracta **1 destinatari QA per execució**, mai els alumnes ni l'adreça real de resguard de Secretaria.
