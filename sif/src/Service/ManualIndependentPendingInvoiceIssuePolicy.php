@@ -48,6 +48,11 @@ final class ManualIndependentPendingInvoiceIssuePolicy
             || array_keys($operation)!==['kind','reference','date','completed']
             || ($operation['kind']??null)!=='INDEPENDENT'
             || ($operation['completed']??null)!==true
+            || !is_string($operation['reference']??null)
+            || ($operation['reference']??'')===''
+            || strlen($operation['reference'])>80
+            || preg_match('//u',$operation['reference'])!==1
+            || ($payload['operation_description']??null)!==$operation['reference']
             || !is_string($operation['date']??null)
             || ($payload['operation_date']??null)!==$operation['date']) {
             throw SifException::forbidden('Independent prior-F1 server authorization missing');
