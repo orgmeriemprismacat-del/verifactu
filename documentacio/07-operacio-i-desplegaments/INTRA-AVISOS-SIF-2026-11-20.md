@@ -1,3 +1,24 @@
+## Revisió de paritat del codi original — 20/11/2026, fase 2
+
+**Confirmat per lectura de `codi-drive/intranet-actual/Intranet.php` i del JS original:**
+- L'apartat **«Avís de cursos pendents» és acadèmic**, no una llista general de morosos: cursos de `curs` amb `ESTAT='P'` i `CURS NOT LIKE '%0%'`; matrícules amb `inscripcions.`INSC CURS`='0'`.
+- L'avís individual usa `correu_pendent_inici`; l'avís a tots usa **un altre indicador**, `correu_pendent_inici_gen`, i inclou avisos a tutors, data límit i observacions històriques des de fitxers CSV. No es poden fondre aquests dos fluxos en un sol indicador.
+- El codi original tramet un correu a l'alumne i un resguard a `resguard.secretaria@prisma.cat`, i després canvia l'indicador al WEB. Per al desplegament nou cal un **outbox idempotent amb resultat per destinatari, worker i gestió de lliurament incert**; els antics GET SMTP no són reutilitzables.
+- Els `A_PAGAR`/`PAGAMENT` només condicionen el **bloc addicional de com pagar**, sense convertir el comunicat acadèmic en una reclamació formal.
+- `getDataObertura()` obria l'aula quatre dies abans si el curs comença dilluns/dimarts, o dos dies abans en altres dies. El compositor de l'avís individual conserva aquest calendari i impedeix preparar un text que ja pressuposa una data d'obertura passada.
+
+**Nou codi candidat a la PR #1957:**
+- `IntranetPendingNoticeCourseReader::pendingEditions()` ofereix les edicions realment pendents, i `listForEdition()` mostra només alumnes d'aquells cursos amb `correu_pendent_inici`, estat de pagament, observacions i data d'inscripció; límit de 30 files per pàgina.
+- `IntranetPendingCourseMailComposer::composeIndividual()` prepara un text normalitzat del correu original amb noms, títols, dates i correus escapats. Elimina marques HTML defectuoses i fórmules relatives de data que podrien ser falses.
+- `IntranetPendingCourseNoticeDraftReader::draft()` torna a consultar matrícula i curs al WEB a cada petició i retorna el text i la decisió del bloc de pagament, sense confiar en noms/imports rebuts del navegador.
+- El POST nou `/ajax/avisos-cursos-pendents-esborrany.php` accepta fins a 30 ID de matrícula i comprova que pertanyen a **la mateixa edició exacta**. Els errors es retinguen individualment; el client mostra el text via `textContent`, mai executa HTML rebut.
+- `IntranetRoutinePaymentInstructions` és només un compositor per a **enllaços ja produïts i vinculats al destinatari pel circuit autoritzat**. La comprovació de domini que fa per si sola **no acredita la validesa del token**, per això el mailer futur ha d'obtenir-lo i revalidar-lo a UC-106 abans d'SMTP.
+- **Sense endpoint d'enviament, SMTP, còpia a Secretaria, mutacions del flag ni cron de correus nous.** La PR continua en esborrany i els enviaments segueixen desactivats.
+
+**QA pendent o executada diferenciadament:** s'ha comprovat sintàcticament el JavaScript amb V8 i s'han fet 19 comprovacions estructurals sobre els blobs nous del recorregut. El test PHP pur `intranet/tests/intra-pending-course-mail-composer-no-db.php` està preparat, **sense execució nativa acreditada en aquesta fase**, i cal executar-lo amb PHP 8.4. La consulta `curs`/WEB real, cursos amb dates caducades, flag individual `0/1`, adreces i permisos requereixen HTTP/MySQL a Comvive.
+
+---
+
 > **Criteri transversal vigent:** [DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03](../../00-control/01-governanca/DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03.md). Prioritzar `A_PAGAR`/`PAGAMENT` del WEB sempre que la funcionalitat només necessiti una lectura ordinària fiable; consultar el SIF només quan les dades no siguin suficients o el cas requereixi l'autoritat fiscal. No implica habilitar altres pantalles ni enviar correus.
 
 # INTRA DEV · Recuperació dels avisos de cursos pendents — WEB-first (20/11/2026)
