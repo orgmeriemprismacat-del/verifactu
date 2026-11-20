@@ -15,6 +15,7 @@ const css = read('public/css/alumnes-mostrar-alumne.css');
 const asset = path.join(root, 'public/img/fons_certificat_prisma_sense_adreca.jpg');
 const installed = path.join(root, 'vendor/autoload.php');
 const license = path.join(root, 'vendor/DomPDF-LICENSE.LGPL');
+const webSchema = read('../web/database/bootstrap/web_dev_2026-10-10.sql');
 let passed = 0;
 function check(condition, explanation) { assert.ok(condition, explanation); ++passed; }
 check(gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'public boundary');
@@ -39,6 +40,9 @@ check(service.includes('UPDATE inscripcions AS i INNER JOIN curs AS c'), 'eligib
 check(service.includes('affected_rows === 1') && service.includes('$attempt <= 3'), 'three retries on competing journal update');
 check(!service.includes('begin_transaction()') && !service.includes('->rollback()'), 'MyISAM-compatible audit: no ineffective transaction');
 check(service.includes('appendJournal(?string $original, string $type, DateTimeImmutable $date)'), 'pure journal formatter');
+check(/CREATE TABLE \`inscripcions\` \\([\\s\\S]*?\`OBS CERT\` varchar\\(150\\)/.test(webSchema), 'original WEB schema documents exact OBS CERT length');
+check(/CREATE TABLE \`inscripcions\` \\([\\s\\S]*?\\) ENGINE=MyISAM/.test(webSchema), 'original WEB enrollment storage engine is MyISAM');
+check(/CREATE TABLE \`curs\` \\([\\s\\S]*?\\) ENGINE=MyISAM/.test(webSchema), 'original WEB course storage engine is MyISAM');
 check(service.includes("mb_strlen($after, 'UTF-8') > 150"), 'historical WEB OBS CERT varchar 150 bound');
 check(service.includes('Europe/Madrid') && service.includes('OBS CERT'), 'original academic annotation');
 check(service.includes("if ($type === 'SOBRE') {") && service.includes("self::assertEligible($id, $type);"), 'envelope rechecked, does not write OBS CERT');
