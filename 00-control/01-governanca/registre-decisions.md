@@ -1,3 +1,9 @@
+## 2026-11-20 · DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02 — Avisos habituals consulten A_PAGAR/PAGAMENT del WEB
+
+**ACORDADA per la responsable:** els comunicats ordinaris de la Intranet consulten directament els imports de `WEB.inscripcions` i afegeixen les instruccions de pagament només si en resta import pendent; una matrícula sense factura no ha de quedar bloquejada. El SIF queda per a reclamacions formals, discrepàncies i casos econòmics especials. **SUPERADA PARCIALMENT** la regla SIF-only `DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01`; es mantenen permisos, prohibició de GET mutadors, drets de destinatari i els quatre apartats exclosos. **Implementació parcial a PR #1957 en branca; enviament de correu, QA/HTTP i desplegament pendents.** [Decisió](DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02.md).
+
+---
+
 ## 2026-11-20 · DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01 — Recuperació progressiva de les comunicacions amb consulta econòmica SIF
 
 **ACORDADA per la responsable:** recuperar pantalles de la intranet que només necessiten consultar si una matrícula té pendent i, quan pertoqui, adjuntar les instruccions de pagament, **excloent Passar pagaments, Factures, Consulta info i Canvi de curs**. La primera candidata només implementa una consulta de previsualització per matrícula a l'avís de cursos pendents (sense SMTP ni GET mutadors), amb SIF FULL, bloqueig dels casos ambigus, permisos d'`apartats`, POST i CSRF; la resta d'enviaments, llistats, plantilles i pantalles segueixen pendents de migració. **DOCUMENTAT / IMPLEMENTACIÓ PARCIAL A BRANCA; no es declaren proves reals, verificació HTTP ni desplegament.** [Decisió](DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/INTRA-AVISOS-SIF-2026-11-20.md).
