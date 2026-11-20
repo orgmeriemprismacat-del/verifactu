@@ -11,6 +11,9 @@ const sif=read('sif/src/Service/ManualWorkspaceIndependentIssueService.php');
 const note=read('sif/src/Service/ManualIndependentInvoiceNotice.php');
 const composer=read('sif/src/Service/ManualIndependentInvoiceResguardMailComposer.php');
 const worker=read('sif/src/Service/PrivatePaymentNotificationWorker.php');
+const cron=read('sif/scripts/comvive-manual-invoice-mail.php');
+const cronAlias=read('sif/scripts/cron/correus-factures-manuals.php');
+const cronRecorder=read('sif/src/Service/PostPaymentCronResultRecorder.php');
 const dispatch=read('sif/src/Service/NotificationMailComposer.php');
 const manifest=JSON.parse(read('sif/config/pay-domain-deployment.json'));
 const flags=read('sif/config/manual-invoice.runtime.example.ini');
@@ -36,16 +39,34 @@ assert.match(composer,/payment_allocation/);
 assert.match(composer,/WAIT_DOCUMENT/);
 assert.match(composer,/hash\('sha256', \$email\)/);
 assert.match(worker,/ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE/);
+assert.match(worker,/MANUAL_INVOICE_CODES/);
+assert.match(worker,/assertManualInvoiceSmtpEnabled/);
+assert.match(worker,/SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED/);
+assert.match(cron,/PHP_SAPI !== 'cli'/);
+assert.match(cron,/SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED/);
+assert.match(cron,/MANUAL_INVOICE_SMTP_QA/);
+assert.match(cron,/MANUAL_INVOICE_CODES/);
+assert.match(cronAlias,/comvive-manual-invoice-mail.php/);
+assert.match(cronRecorder,/correus-factures-manuals/);
+assert.match(cronRecorder,/manual-invoice-mail-last.json/);
+assert.doesNotMatch(read('sif/scripts/comvive-postpayment-receipt-mail.php'),/MANUAL_INVOICE_CODES/);
+assert.doesNotMatch(worker.split('private const APPROVED_CODES = [')[1].split('];')[0],
+  /ManualIndependentInvoiceNotice::/);
+assert.match(composer,/Uc049FiscalMailRecipientResolver/);
+assert.match(sif,/Uc049FiscalMailRecipientResolver/);
 assert.match(worker,/ManualIndependentInvoiceNotice::TEMPLATE/);
 assert.match(dispatch,/ManualIndependentInvoiceResguardMailComposer/);
 assert.match(flags,/SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED="0"/);
 assert.match(flags,/SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED="0"/);
+assert.match(flags,/SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED="0"/);
 for(const item of [
 'src/Service/ManualIndependentInvoiceNotice.php',
 'src/Service/ManualIndependentInvoiceResguardMailComposer.php',
 'src/Service/ManualWorkspaceIndependentInvoiceBuilder.php',
 'src/Service/ManualWorkspaceIndependentIssueService.php',
 'public/api/factures/manual-workspace.php',
+'scripts/comvive-manual-invoice-mail.php',
+'scripts/cron/correus-factures-manuals.php',
 ]) assert(manifest.sifFiles.includes(item),'PAY manifest missing '+item);
 for(const unsafe of [
 'intranet/app/ajax/alumnes/efectuarPagament.php',
