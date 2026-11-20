@@ -54,6 +54,14 @@ assert.doesNotMatch(worker.split('private const APPROVED_CODES = [')[1].split(']
   /ManualIndependentInvoiceNotice::/);
 assert.match(composer,/Uc049FiscalMailRecipientResolver/);
 assert.match(sif,/Uc049FiscalMailRecipientResolver/);
+assert.match(sif,/InvoiceBeforePaymentFiscalConfirmationRepository/);
+assert.match(sif,/\$profile->record\(\$tx,\$confirmation,\$result\)/);
+assert.match(sif,/\$profile->assertRecorded\(\$tx,\$result,/);
+assert(sif.indexOf('$profile->record($tx,$confirmation,$result)')<
+       sif.indexOf('ManualIndependentInvoiceNotice::enqueue($tx'),
+       'UC069 confirmation must be committed before outbox registration');
+assert.match(sif,/'inscription_ids'=>\[\]/);
+assert.match(sif,/'confirmed_preview_fingerprint'=>\$fingerprint/);
 assert.match(worker,/ManualIndependentInvoiceNotice::TEMPLATE/);
 assert.match(dispatch,/ManualIndependentInvoiceResguardMailComposer/);
 assert.match(flags,/SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED="0"/);
