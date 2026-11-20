@@ -122,4 +122,33 @@ try {
     if ($currentSmtpFlag===false) putenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED');
     else putenv('SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED='.$currentSmtpFlag);
 }
+$fiscalIssuer=new \Prisma\Sif\Service\ManualWorkspaceIndependentIssueService();
+$method=new \ReflectionMethod($fiscalIssuer,'fiscalConfirmation');
+$confirmation=$method->invoke(
+    $fiscalIssuer,
+    [
+        'billing'=>['name'=>'Centre sintètic','nif'=>'B12345678','email'=>'test@example.org'],
+        'lines'=>[['concept'=>'Formació','total'=>'80.00']],
+        'totals'=>['total'=>'80.00'],
+        'idempotency_key'=>'INTRANET|INDEPENDENT|'.$command,
+    ],
+    ['actor_id'=>'actor-prova','invoice_issue_role'=>'1'],
+    $command,hash('sha256','fiscal-preview-v1'),'Formació professional',123
+);
+assertBoundary(
+    $confirmation['snapshot']['billing']['email']==='test@example.org',
+    'UC069 confirmation includes the trusted fiscal email'
+);
+assertBoundary(
+    $confirmation['snapshot']['operation_kind']==='INDEPENDENT'
+    && $confirmation['entity_id']===123
+    && $confirmation['inscription_ids']===[],
+    'UC069 independent confirmation does not invent enrollment origins'
+);
+assertBoundary(
+    $confirmation['snapshot_hash']===
+    (new \Prisma\Sif\Service\PayloadIdempotencyValidator())
+        ->calculateHash($confirmation['snapshot']),
+    'UC069 immutable snapshot hash recomputes'
+);
 echo "Manual workspace SIF source isolation: PASS\n";
