@@ -45,7 +45,7 @@ final class IntranetPendingNoticeCourseReader
             $sql = 'SELECT i.ID,i.NOM,i.COGNOMS,i.CORREU,i.CURS,i.`ANY`,i.MES,'
                 . 'i.A_PAGAR,i.PAGAMENT,i.IDPAG,i.TIPUS_INSC,i.`INSC CURS`,'
                 . 'EXISTS(SELECT 1 FROM inscripcions other_i '
-                . 'WHERE other_i.IDPAG=i.IDPAG AND other_i.ID<>i.ID) AS idpag_shared '
+                . 'WHERE i.IDPAG > 0 AND other_i.IDPAG=i.IDPAG AND other_i.ID<>i.ID) AS idpag_shared '
                 . 'FROM inscripcions i WHERE i.CURS=? AND i.`ANY`=? AND i.ID>?';
             if ($filter['mes'] !== '') $sql .= ' AND i.MES=?';
             $sql .= ' ORDER BY i.ID ASC LIMIT 31';
