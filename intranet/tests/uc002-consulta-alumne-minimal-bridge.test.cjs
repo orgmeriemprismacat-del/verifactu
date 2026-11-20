@@ -143,7 +143,7 @@ class Element {
     assert.equal(status().textContent, '', 'obsolete response cannot overwrite current modal status');
     assert.equal(body.children.filter(x => x.id === 'uc002-legacy-modal-panel').length, 1);
 
-    assert.match(page, /src="\/js\/alumnes-mostrar-alumne\.js\?ver=2\.5-dev-consulta-segura-20261120"/);
+    assert.match(page, /src="\/js\/alumnes-mostrar-alumne\.js\?ver=2\.6-dev-llistats-post-20261120"/);
     assert.ok(page.indexOf('uc002-legacy-modal-guard.js') <
         page.indexOf('Uc002LegacyModalPageTag::render()'));
     assert.ok(endpoint.indexOf('http_response_code(503);') <
