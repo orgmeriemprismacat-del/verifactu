@@ -1,3 +1,9 @@
+## 2026-11-20 · DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01 — Recuperar certificats acadèmics amb descàrrega segura a INTRA DEV
+
+**ACORDADA expressament per la responsable:** recuperar la previsualització i descàrrega de certificats a Consulta alumne, conservant el generador i les plantilles originals, el control acadèmic i l'anotació `OBS CERT` després d'una descàrrega correcta. Nou endpoint privat GET de previsualització i POST de PDF amb sessió, ACL, CSRF i comprovació d'elegibilitat, PDF generat en memòria sense escriure ni esborrar fitxers públics. Dompdf 3.1.0 i fons acadèmic originals es promocionen al canal DEV, fora del DocumentRoot en el cas de les llibreries. **Implementat a la PR #1956, prova estàtica de contracte PASS; lint PHP, MySQL, PDF real, HTML visual i FTP pendents. No es fusiona ni desplega.** [Decisió detallada](DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01.md).
+
+---
+
 ## 2026-11-20 · DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01 — Ocultar detall i edició d’alumne pendents; reutilitzar generació de certificats
 
 **ACORDADA per la responsable:** a Consulta alumne DEV, mantenir cerca, llistat i dades personals de lectura, però ocultar la informació detallada de matrícula i l'edició personal fins a reconciliació. Retirar també les accions HTTP corresponents (`enrollment` i `contact`), no només els botons. Canvi de curs i baixa continuen deshabilitats; els camps econòmics no s'editen des d'aquí. El generador de certificats és acadèmic i reutilitzable: cal adaptar-ne només el lliurament i la gestió segura de temporals, no reescriure plantilles ni integrar-lo al SIF. **Implementat en branca, prova estàtica 34 PASS; PHP/HTTP/MySQL/FTP i desplegament pendents.** [Decisió i traçabilitat](DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01.md).
