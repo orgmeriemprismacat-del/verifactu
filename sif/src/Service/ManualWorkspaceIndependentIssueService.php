@@ -79,7 +79,8 @@ final class ManualWorkspaceIndependentIssueService
         $fiscal=(new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor);
         // A fresh request ID from HMAC is not part of the frozen commercial
         // identity. Replays must retain the original explicit command UUID.
-        $fingerprint=$this->fingerprint($payload,(string)$actor['actor_id'],$commandId);
+        $reason=(string)$request['draft']['operation']['reference'];
+        $fingerprint=$this->fingerprint($payload,(string)$actor['actor_id'],$commandId,$reason);
         $existing=$this->findInvoice($sif,$payload['idempotency_key']);
         if ($existing!==null
             && ($existing['CREATED_BY']??null)!==$actor['actor_id']) {
@@ -88,7 +89,7 @@ final class ManualWorkspaceIndependentIssueService
         $receipt=$payload['payment'];
         $review=$this->bankReviewRow($sif,$commandId,$receipt['reference']);
         if ($review!==null
-            && (!$this->sameReview($review,$commandId,$fingerprint,$actor,$receipt)
+            && (!$this->sameReview($review,$commandId,$fingerprint,$actor,$receipt,$reason)
                 || ($existing!==null && $review['UUID_FACTURA']!==$existing['UUID_FACTURA']))) {
             throw SifException::conflict('Bank reference belongs to a different manual invoice command');
         }
@@ -150,14 +151,14 @@ final class ManualWorkspaceIndependentIssueService
         $result=$paymentAction->runStartedWithCommitHook(
             $attempt,
             function (callable $complete) use (
-                $invoices,$fiscal,$fingerprint,$commandId,$actor,$receipt
+                $invoices,$fiscal,$fingerprint,$commandId,$actor,$receipt,$reason
             ):array {
                 return $invoices->issueInvoice(
                     $fiscal,
                     function(PDO $tx,array $result) use (
-                        $fingerprint,$commandId,$actor,$receipt,$complete
+                        $fingerprint,$commandId,$actor,$receipt,$reason,$complete
                     ):void {
-                        $this->attest($tx,$result,$fingerprint,$commandId,$actor,$receipt);
+                        $this->attest($tx,$result,$fingerprint,$commandId,$actor,$receipt,$reason);
                         $complete($tx,$result);
                     }
                 );
@@ -184,7 +185,7 @@ final class ManualWorkspaceIndependentIssueService
 
     private function attest(
         PDO $db,array $invoice,string $fingerprint,string $commandId,
-        array $actor,array $payment
+        array $actor,array $payment,string $reason
     ):void {
         if (!$db->inTransaction()) {
             throw SifException::conflict('Bank review must join the fiscal transaction');
@@ -196,7 +197,7 @@ final class ManualWorkspaceIndependentIssueService
         }
         $prior=$this->bankReviewRow($db,$commandId,$payment['reference'],true);
         if($prior!==null){
-            if (!$this->sameReview($prior,$commandId,$fingerprint,$actor,$payment)
+            if (!$this->sameReview($prior,$commandId,$fingerprint,$actor,$payment,$reason)
                 || $prior['UUID_FACTURA']!==$uuid
                 || $prior['UUID_PAYMENT']!==$uuidPayment) {
                 throw SifException::conflict('Conflicting manual bank review or replay');
@@ -205,12 +206,12 @@ final class ManualWorkspaceIndependentIssueService
         }
         $stmt=$db->prepare(
             'INSERT INTO manual_invoice_independent_bank_audit '
-            . '(COMMAND_ID,BANK_REFERENCE,BANK_NAME,AMOUNT,MOVEMENT_DATE,'
+            . '(COMMAND_ID,BANK_REFERENCE,BANK_NAME,OPERATION_REASON,AMOUNT,MOVEMENT_DATE,'
             . 'DRAFT_SHA256,ACTOR_ID,UUID_FACTURA,UUID_PAYMENT,ATTESTATION_SOURCE) '
-            . 'VALUES (?,?,?,?,?,?,?,?,?,?)'
+            . 'VALUES (?,?,?,?,?,?,?,?,?,?,?)'
         );
         $stmt->execute([
-            $commandId,$payment['reference'],$payment['bank'],
+            $commandId,$payment['reference'],$payment['bank'],$reason,
             $payment['amount'],$payment['movement_date'],
             $fingerprint,$actor['actor_id'],$uuid,$uuidPayment,
             'HUMAN_BANK_VIEWED'
@@ -219,13 +220,14 @@ final class ManualWorkspaceIndependentIssueService
     }
 
     private function sameReview(
-        array $review,string $commandId,string $fingerprint,array $actor,array $payment
+        array $review,string $commandId,string $fingerprint,array $actor,array $payment,string $reason
     ):bool {
         return $review['COMMAND_ID']===$commandId
             && hash_equals((string)$review['DRAFT_SHA256'],$fingerprint)
             && $review['ACTOR_ID']===$actor['actor_id']
             && $review['BANK_REFERENCE']===$payment['reference']
             && $review['BANK_NAME']===$payment['bank']
+            && $review['OPERATION_REASON']===$reason
             && (string)$review['AMOUNT']===$payment['amount']
             && (string)$review['MOVEMENT_DATE']===$payment['movement_date']
             && ($review['ATTESTATION_SOURCE']??null)==='HUMAN_BANK_VIEWED';
@@ -233,7 +235,7 @@ final class ManualWorkspaceIndependentIssueService
 
     private function bankReviewRow(PDO $db,string $commandId,string $reference,bool $lock=false):?array
     {
-        $sql='SELECT COMMAND_ID,BANK_REFERENCE,BANK_NAME,AMOUNT,MOVEMENT_DATE,'
+        $sql='SELECT COMMAND_ID,BANK_REFERENCE,BANK_NAME,OPERATION_REASON,AMOUNT,MOVEMENT_DATE,'
             . 'DRAFT_SHA256,ACTOR_ID,UUID_FACTURA,UUID_PAYMENT,ATTESTATION_SOURCE '
             . 'FROM manual_invoice_independent_bank_audit '
             . 'WHERE COMMAND_ID=? OR BANK_REFERENCE=? LIMIT 2';
@@ -275,12 +277,13 @@ final class ManualWorkspaceIndependentIssueService
         return $stmt->fetchColumn()?:null;
     }
 
-    private function fingerprint(array $payload,string $actor,string $commandId):string
+    private function fingerprint(array $payload,string $actor,string $commandId,string $reason):string
     {
         // Do not include volatile HMAC nonce/request id.
         $fields=[
             'command_id'=>$commandId,
             'actor'=>$actor,
+            'operation_reason'=>$reason,
             'billing'=>$payload['billing'],
             'lines'=>$payload['lines'],
             'totals'=>$payload['totals'],

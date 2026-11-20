@@ -170,7 +170,7 @@ final class ManualInvoiceDraftPreview
         if (!in_array($kind, ['CURS', 'PACK', 'GRUP', 'INDEPENDENT'], true)) {
             throw new InvalidArgumentException('Origen de factura desconegut', 422);
         }
-        $ref = self::field($raw, 'reference', 80, $kind === 'INDEPENDENT');
+        $ref = self::field($raw, 'reference', 80);
         return ['kind' => $kind, 'reference' => $ref];
     }
 

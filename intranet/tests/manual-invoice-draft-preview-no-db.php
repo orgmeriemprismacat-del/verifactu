@@ -22,7 +22,7 @@ $draft = [
     ],
     'contact'=>['name'=>'Prova','surname'=>'Contacte','email'=>'proves@example.org'],
     'entity_id'=>1,
-    'operation'=>['kind'=>'INDEPENDENT','reference'=>''],
+    'operation'=>['kind'=>'INDEPENDENT','reference'=>'Formació de centre docent'],
     'lines'=>[['concept'=>'Formació','detail'=>'',
         'quantity'=>'1.00','unit_price'=>'80.00','tax'=>'EXEMPT_E1']],
     'receipt'=>['mode'=>'NONE','bank'=>'','reference'=>'','date'=>'','amount'=>''],
@@ -38,6 +38,10 @@ check($p['can_issue_invoice']===false && $p['invoice_number']===null
 check($p['contact']['email']==='proves@example.org','contact separate');
 check(!ManualInvoiceWorkspaceAccess::hasRole(['3','5'],'1|2'),'denied ACL');
 check(ManualInvoiceWorkspaceAccess::hasRole(['3','5'],'2|5'),'granted ACL');
+
+$missingReason=$payload;
+$missingReason['draft']['operation']['reference']='';
+invalid(static fn()=>ManualInvoiceDraftPreview::build($missingReason),'mandatory manual invoice reason');
 
 $withVat=$payload;
 $withVat['draft']['lines'][]=[

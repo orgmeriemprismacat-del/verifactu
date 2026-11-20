@@ -92,15 +92,16 @@ try {
       <div class="manual-grid">
         <label>Origen de l'operació
           <select name="operation_kind">
-            <option value="CURS">CURS</option><option value="PACK">PACK</option>
-            <option value="GRUP">GRUP</option><option value="INDEPENDENT">Independent</option>
+            <option value="INDEPENDENT">Independent</option>
+            <option value="CURS">CURS (circuit especialitzat)</option><option value="PACK">PACK (circuit especialitzat)</option>
+            <option value="GRUP">GRUP (circuit especialitzat)</option>
           </select>
         </label>
-        <label>Referència de curs / pack / grup / inscripció
-          <input name="operation_reference" maxlength="80" placeholder="IDPAG o referència real">
+        <label>Motiu obligatori / referència de la factura
+          <input name="operation_reference" maxlength="80" required placeholder="Ex.: Formació a centre docent, comanda interna 2026-15">
         </label>
       </div>
-      <p class="manual-note">La referència només ajuda a identificar l'operació. El SIF haurà de verificar-la abans de registrar una factura o cobrament.</p>
+      <p class="manual-note">Indica el motiu real de la factura. Per a CURS, PACK i GRUP, aquesta dada no substitueix la verificació de l’operació al seu emissor especialitzat.</p>
       <div class="manual-subsection">
         <div class="manual-inline manual-between"><h4>Línies de la factura</h4><button type="button" id="manual-add-line" class="manual-button manual-outline">Afegir concepte</button></div>
         <div id="manual-invoice-lines" class="manual-lines"></div>

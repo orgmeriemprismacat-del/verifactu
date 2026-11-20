@@ -63,8 +63,8 @@
       }
     }
     if (step === 2) {
-      if (value('operation_kind') !== 'INDEPENDENT' && !value('operation_reference')) {
-        alertMessage('Cal identificar el curs, pack o grup al qual correspon l’operació.');
+      if (!value('operation_reference')) {
+        alertMessage('Cal indicar el motiu o la referència de l’operació abans de previsualitzar.');
         field('operation_reference').focus();
         return false;
       }

@@ -38,9 +38,7 @@ final class ManualWorkspaceIndependentInvoiceBuilder
         if ($operation['kind']!=='INDEPENDENT' || !is_string($operation['reference'])) {
             throw SifException::conflict('Course, PACK and GROUP require their dedicated fiscal issuer');
         }
-        if ($operation['reference']!=='' && (
-            strlen($operation['reference'])>80 || trim($operation['reference'])!==$operation['reference']
-        )) {
+        if (!self::text($operation['reference'],80)) {
             throw SifException::validation('Invalid independent operation reference');
         }
         $receipt=$draft['receipt'];
