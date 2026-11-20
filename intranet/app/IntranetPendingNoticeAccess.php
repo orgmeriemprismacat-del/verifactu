@@ -46,6 +46,61 @@ final class IntranetPendingNoticeAccess
         return $user;
     }
 
+    /**
+     * Preparing a durable send intent is more privileged than reading drafts.
+     * Preserve the existing, per-apartat ROLS_ENVIAR_MSG source of authority.
+     */
+    public static function assertMayPrepareSend(Usuari $user): void
+    {
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED') !== '1') {
+            throw new RuntimeException('NOTICE_PREPARE_NOT_ENABLED', 503);
+        }
+        $roles = $user->getRols();
+        if (!is_array($roles) || $roles === []) {
+            throw new RuntimeException('NOTICE_PREPARE_ROLES_MISSING', 403);
+        }
+        $current = [];
+        foreach ($roles as $value) {
+            $role = trim((string)$value);
+            if (preg_match('/^[1-9][0-9]{0,9}$/D', $role) === 1
+                && (float)$role <= 2147483647) {
+                $current[$role] = true;
+            }
+        }
+        if ($current === []) throw new RuntimeException('NOTICE_PREPARE_ROLES_INVALID', 403);
+
+        require_once __DIR__ . '/ConnexioIntranet.php';
+        $db = new ConnexioIntranet();
+        try {
+            $db->connectarBD();
+            $stmt = $db->prepare(
+                'SELECT ROLS_ENVIAR_MSG FROM apartats WHERE BINARY URL = BINARY ? LIMIT 2'
+            );
+            $route = self::ROUTE;
+            $stmt->bind_param('s', $route);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('NOTICE_PREPARE_ACL_MISSING', 403);
+            }
+            $stmt->bind_result($sendAcl);
+            if (!$stmt->fetch() || !is_string($sendAcl) || trim($sendAcl) === '') {
+                throw new RuntimeException('NOTICE_PREPARE_ACL_DENIED', 403);
+            }
+            foreach (explode('|', $sendAcl) as $role) {
+                $role = trim($role);
+                if ($role !== '' && preg_match('/^[1-9][0-9]{0,9}$/D', $role) === 1
+                    && (float)$role <= 2147483647 && isset($current[$role])) {
+                    return; // open() already rechecked the exact READ permission.
+                }
+            }
+            throw new RuntimeException('NOTICE_PREPARE_SEND_PERMISSION_DENIED', 403);
+        } finally {
+            $db->desconectarBD();
+        }
+    }
+
     public static function token(): string
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -61,7 +116,7 @@ final class IntranetPendingNoticeAccess
 
     public static function assertPost(string $endpoint = 'avisos-cursos-pendents.php'): void
     {
-        if (!in_array($endpoint, ['avisos-cursos-pendents.php', 'avisos-cursos-pendents-llistat.php', 'avisos-cursos-pendents-esborrany.php'], true)) {
+        if (!in_array($endpoint, ['avisos-cursos-pendents.php', 'avisos-cursos-pendents-llistat.php', 'avisos-cursos-pendents-esborrany.php', 'avisos-cursos-pendents-preparar.php'], true)) {
             throw new RuntimeException('INTRA_PENDING_NOTICE_ROUTE_INVALID', 404);
         }
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
