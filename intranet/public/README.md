@@ -11,7 +11,7 @@
 
 ## Conciliació de recursos pendents
 - Els tres CSS singulars de #1548 (`alumnes-genera-factura-abans-pagar.css`, `table-responsive.css`, `alumnes-mostrar-alumne.css`) són ara a `public/css/`, conciliats amb les fonts Git històriques. La paritat amb els bytes vigents de Comvive continua pendent.
-- Dels sis JS històrics investigats, quatre ja són a `public/js/`: `general.js`, `general_v5.js`, `alumnes-mostrar-alumne-economica-sif.js` i `alumnes-mostrar-alumne-uc111.js`. Els fluxos d'alumne de `alumnes-mostrar-alumne.js` i `alumnes-canvi-curs-sif.js` continuen privats com a candidats sota `tools/dev-shell-migration/candidates-js/`; no s'han d'activar sense reconciliació funcional (issue #1568).
+- La consulta d'alumne té a la branca de 20/11/2026 una implementació **nova i limitada**, `public/js/alumnes-mostrar-alumne.js` i `public/ajax/alumnes/consulta.php`, construïda a partir dels elements de lectura originals però **sense promocionar** el JS històric que crida GET mutadors. `alumnes-canvi-curs-sif.js` continua com a candidat privat, amb baixa i canvi de curs deshabilitats a la pàgina. Continua pendent QA autenticada, manifest V2 i HTTP Comvive; veure issue #1568 i el runbook de consulta.
 - Totes les fonts `codi-drive/intranet-actual/` i `original/` són comparacions històriques, no evidència de versió FTP, permisos, sessions ni HTTP.
 - `/assets/css/general_v5.min.css` coincideix exactament amb `codi-drive/intranet-actual/css/general_v5.min.css` (Git blob `25e81783a4be4c2fc0be4e9aadba0a80398d595b`). Per evitar un CSS duplicat, `alumnes-mostrar-alumne.php` i `sif-verifactu.php` ja l'enllacen des de `/assets/css/`. Aquesta identitat dels blobs no verifica la versió real del servidor. Verificar els recursos del servidor actual abans del desplegament.
 - Els tests i els preflights que comprovaven el sistema de fitxers fan servir `public/` per als CSS/JS; les rutes dels controladors PHP es mantenen privades. Cal revisar els tests de navegador/HTTP i les URL que encara apunten a assets absents.
@@ -50,7 +50,7 @@ aïllament de fitxers privats, sessions, manifest V2 i HTTP autenticat.
 Aquest canvi de codi no equival a un desplegament verificat.
 
 ## Recursos i ponts pendents
-Dos JS de fluxos d'alumne continuen ajornats a l'issue #1568 i no s'han de promocionar des de còpies històriques. Els quatre adaptadors públics existents no impliquen paritat amb el servidor ni validació HTTP; veure `RECONCILIACIO_LEGACY_JS_TEMPLATES_2026-11-05.md`.
+El JS antic de consulta i el de canvi de curs continuen **sense autorització de promoció**. La nova UI de consulta no és còpia dels consumidors històrics i té un controlador DEV propi amb llista tancada d'accions. El canvi de curs i la baixa romanen desactivats. No s'ha provat encara amb dades ni autenticació al servidor; veure `RECONCILIACIO_LEGACY_JS_TEMPLATES_2026-11-05.md` i el runbook de 20/11/2026.
 Els ponts PHP privats a l'arrel, `ajax/` i `inc/` es retiraran només
 quan les dependències de PHP, CLI i tests les deixin d'utilitzar.
 
