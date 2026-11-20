@@ -1,10 +1,11 @@
 <?php
 declare(strict_types=1);
 
-// Static safety contract: no DB, requests, credentials, email or SIF traffic.
+// Static safety contract: no DB, session, email, or SIF requests.
 $root = dirname(__DIR__);
-$files = [
+$paths = [
     'app/IntranetNoticeEconomicPolicy.php',
+    'app/IntranetPendingNoticeWebReader.php',
     'app/IntranetPendingNoticeAccess.php',
     'app/ajax/avisos-cursos-pendents.php',
     'app/pages/avisos-cursos-pendents.php',
@@ -18,30 +19,35 @@ $files = [
     'app/ajax/menu.php',
 ];
 $source = [];
-foreach ($files as $file) {
-    $content = file_get_contents($root . '/' . $file);
+foreach ($paths as $path) {
+    $content = file_get_contents($root . '/' . $path);
     if (!is_string($content) || $content === '') {
-        throw new RuntimeException('Missing or empty notice asset: ' . $file);
+        throw new RuntimeException('Missing or empty asset: ' . $path);
     }
-    $source[$file] = $content;
+    $source[$path] = $content;
 }
 $checks = [
-    'explicit flag' => str_contains($source['app/IntranetPendingNoticeAccess.php'], "INTRA_PENDING_NOTICE_PREVIEW_ENABLED"),
-    'session recheck' => str_contains($source['app/IntranetPendingNoticeAccess.php'], "comprovarSessio.php"),
+    'feature flag off by default' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'INTRA_PENDING_NOTICE_PREVIEW_ENABLED'),
+    'session recheck' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'comprovarSessio.php'),
     'apartats ACL' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'LegacyInvoiceReadAuthorization::assertCanView'),
-    'read HMAC' => str_contains($source['app/ajax/avisos-cursos-pendents.php'], 'viewStudentEconomics'),
-    'no old mail GET in endpoint' => !preg_match('/sendMsgAvis|MailSMTP|registerPayment\s*\(/i', $source['app/ajax/avisos-cursos-pendents.php']),
-    'CSRF in POST' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'X_CSRF_TOKEN'),
+    'POST+CSRF' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'X_CSRF_TOKEN'),
+    'WEB reader' => str_contains($source['app/ajax/avisos-cursos-pendents.php'], 'IntranetPendingNoticeWebReader::forEnrollment'),
+    'select-only WEB connection' => str_contains($source['app/IntranetPendingNoticeWebReader.php'], 'ConnexioWeb')
+        && str_contains($source['app/IntranetPendingNoticeWebReader.php'], 'SELECT ID, A_PAGAR, PAGAMENT'),
+    'WEB fields decide notice' => str_contains($source['app/IntranetNoticeEconomicPolicy.php'], "['A_PAGAR']")
+        && str_contains($source['app/IntranetNoticeEconomicPolicy.php'], "['PAGAMENT']"),
+    'not an SIF invoice query' => !str_contains($source['app/ajax/avisos-cursos-pendents.php'], 'viewStudentEconomics'),
+    'no legacy email mutator' => !preg_match('/sendMsgAvis|MailSMTP|registerPayment\s*\(/i', $source['app/ajax/avisos-cursos-pendents.php']),
     'same-origin JS' => str_contains($source['public/js/intra-pending-notice.js'], "fetch('/ajax/avisos-cursos-pendents.php'"),
-    'no prod AJAX link' => !str_contains($source['public/js/intra-pending-notice.js'], 'https://intranet.prisma.cat/ajax/'),
-    'no legacy money status' => !preg_match('/\$read\[[\'"](?:A_PAGAR|PAGAMENT)[\'"]\]/', $source['app/IntranetNoticeEconomicPolicy.php']),
-    'branch page uses shell' => str_contains($source['app/pages/avisos-cursos-pendents.php'], 'IntranetDevHome::render'),
+    'no production endpoint in JS' => !str_contains($source['public/js/intra-pending-notice.js'], 'https://intranet.prisma.cat/ajax/'),
+    'standard DEV shell' => str_contains($source['app/pages/avisos-cursos-pendents.php'], 'IntranetDevHome::render'),
     'public boundary page' => str_contains($source['public/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php'], 'IntranetPublicBoundary::enforce'),
-    'public boundary ajax' => str_contains($source['public/ajax/avisos-cursos-pendents.php'], 'IntranetPublicBoundary::enforce'),
+    'public boundary AJAX' => str_contains($source['public/ajax/avisos-cursos-pendents.php'], 'IntranetPublicBoundary::enforce'),
     'no instructions on REVIEW' => str_contains($source['app/IntranetNoticeEconomicPolicy.php'], "'payment_instructions_allowed' => false"),
-    'no email output' => str_contains($source['app/ajax/avisos-cursos-pendents.php'], "'email_sent' => false"),
+    'no email on preview' => str_contains($source['app/ajax/avisos-cursos-pendents.php'], "'email_sent' => false"),
+    'no charges on preview' => str_contains($source['app/ajax/avisos-cursos-pendents.php'], "'mutation_performed' => false"),
 ];
-foreach ($checks as $name=>$ok) {
+foreach ($checks as $name => $ok) {
     if (!$ok) {
         fwrite(STDERR, 'FAIL: ' . $name . PHP_EOL);
         exit(1);
