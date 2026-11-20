@@ -57,3 +57,30 @@
 
 /* The author stylesheet must not override the native hidden attribute. */
 #intra-pending-notice [hidden] { display: none !important; }
+
+#intra-pending-notice .intra-notice-editions {
+    display: flex;
+    align-items: flex-end;
+    gap: .85rem;
+    flex-wrap: wrap;
+}
+#intra-pending-notice .intra-notice-editions label {
+    display: grid;
+    gap: .4rem;
+    flex: 1 1 22rem;
+}
+#intra-pending-notice .intra-notice-editions select {
+    max-width: 50rem;
+}
+#intra-pending-notice .intra-notice-mail-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 28rem;
+    overflow-y: auto;
+    font: inherit;
+    line-height: 1.65;
+    background: var(--bs-light, #f5f7fa);
+    padding: 1rem;
+    border: 1px solid #d7dfe9;
+    border-radius: .3rem;
+}
