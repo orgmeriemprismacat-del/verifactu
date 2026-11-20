@@ -35,7 +35,7 @@ check(service.includes("FROM inscripcions i INNER JOIN curs c"), 'original acade
 check(service.includes('FOR UPDATE'), 'journal row lock');
 check(service.includes('begin_transaction()') && service.includes('rollback()'), 'audit transaction');
 check(service.includes('Europe/Madrid') && service.includes('OBS CERT'), 'original academic annotation');
-check(service.includes("if ($type === 'SOBRE') return;"), 'envelope does not write OBS CERT');
+check(service.includes("if ($type === 'SOBRE') {") && service.includes("self::assertEligible($id, $type);"), 'envelope rechecked, does not write OBS CERT');
 check(service.includes('isRemoteEnabled') && service.includes('false'), 'no remote PDF resources');
 check(service.includes('isPhpEnabled') && service.includes('isJavascriptEnabled'), 'PDF script disabling');
 check(service.includes('privateCacheDirectory()'), 'private temp');
