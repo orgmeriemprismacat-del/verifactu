@@ -217,6 +217,12 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::forbidden('Invoice is not owned by this operator and circuit');
         }
         $uuid=(string)$existing['UUID_FACTURA'];
+        // A voluntary fiscal email must never bypass the mandatory internal
+        // resguard record of the original F1; repair that workflow first.
+        $archive=$this->resguardStatus($db,$commandId,$uuid);
+        if (!in_array($archive,['PENDING','SENDING','SENT'],true)) {
+            throw SifException::conflict('Manual invoice resguard is not reliably queued');
+        }
         if (!in_array($this->pdfStatus($db,$uuid),['READY','ARCHIVED'],true)) {
             return ['ok'=>true,'status'=>'WAIT_DOCUMENT','queued'=>false,'sent'=>false];
         }
