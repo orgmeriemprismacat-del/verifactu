@@ -88,10 +88,12 @@ try {
         );
     }
     $uc002Pilot = false;
+    $manualIndependentSettlement = false;
     $result = (new PaymentActionGateway(
         $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
     ))->run($auditContext, static function (\PDO $txDb) use (
-        $db, $config, $actor, $payload, $roles, $allowedRoles, $auditMetadataError, &$uc002Pilot
+        $db, $config, $actor, $payload, $roles, $allowedRoles, $auditMetadataError,
+        &$uc002Pilot, &$manualIndependentSettlement
     ): array {
         if (!is_array($payload)) {
             throw SifException::validation('Invalid JSON');
@@ -178,7 +180,8 @@ try {
         // locked SIF rows; flow_variant/browser data alone is not authority.
         if ($uc002Pilot) {
             // Fiscal source and order are rechecked under the SIF writer lock.
-            (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($txDb, $payload);
+            $scope = (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($txDb, $payload);
+            $manualIndependentSettlement = $scope === 'MANUAL_INDEPENDENT';
             if (array_key_exists('derive_enrollment_order', $payload) && !is_bool($payload['derive_enrollment_order'])) {
                 throw SifException::validation('Invalid ordered enrollment attribution selector');
             }
@@ -222,7 +225,7 @@ try {
 
     // PaymentActionGateway has committed here. Never let a WEB outage turn
     // an acknowledged SIF receipt into a failed charge response.
-    if ($uc002Pilot) {
+    if ($uc002Pilot && !$manualIndependentSettlement) {
         // A WEB failure after COMMIT is an incident, never a failed SIF charge.
         try {
             $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())
@@ -248,6 +251,18 @@ try {
                 'code' => 'UC058_ORDINARY_POSTCOMMIT_REQUIRES_REVIEW',
             ];
         }
+    }
+    if ($manualIndependentSettlement) {
+        // The original F1/CHARGE and bank claim are already COMMITTED.
+        // An independent invoice has no WEB enrollment or original CURS
+        // receipt message: never project fictitious academia or claim SMTP.
+        $result['independent_manual_invoice'] = [
+            'status' => 'ALLOCATED_TO_EXISTING_F1',
+            'uuid_factura' => (string)($payload['allocations'][0]['uuid_factura'] ?? ''),
+            'no_new_invoice' => true,
+            'web_projection' => 'NOT_APPLICABLE',
+            'receipt_email' => 'NOT_QUEUED',
+        ];
     }
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
