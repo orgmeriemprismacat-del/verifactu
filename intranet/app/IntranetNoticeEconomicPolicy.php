@@ -70,6 +70,21 @@ final class IntranetNoticeEconomicPolicy
         foreach ($read['invoices'] as $view) {
             $uuid = trim((string) ($view['invoice']['uuid_factura'] ?? ''));
             if ($uuid === '' || isset($visible[$uuid])) return self::review('INVOICE_SCOPE_AMBIGUOUS');
+            // One relation is insufficient: the commercial invoice may contain
+            // lines for another matrícula, PACK, GRUP or an unclassified
+            // discount. Verify every line before attributing a single debt.
+            $lines = $view['lines'] ?? null;
+            if (!is_array($lines) || $lines === []) {
+                return self::review('INVOICE_LINES_NOT_VERIFIED');
+            }
+            foreach ($lines as $line) {
+                if (!is_array($line)
+                    || !in_array(strtoupper(trim((string) ($line['SOURCE_TYPE'] ?? ''))),
+                        ['INSCRIPCIO', 'ENROLLMENT'], true)
+                    || (string) ($line['SOURCE_ID'] ?? '') !== (string) $idInsc) {
+                    return self::review('INVOICE_LINE_SCOPE_AMBIGUOUS');
+                }
+            }
             $visible[$uuid] = true;
         }
 
