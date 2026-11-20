@@ -73,6 +73,20 @@ try {
         . '<h1>Certificat acadèmic · prova tècnica</h1>'
         . '<p>Àngels, Núria, Martí, Il·lustració, educació i formació.</p>'
         . '</div></body></html>';
+    // Match the adapter's libxml UTF-8 conversion, not just Dompdf input.
+    $document = new DOMDocument('1.0', 'UTF-8');
+    $parsed = $document->loadHTML('<?xml encoding="UTF-8"?>' . $html,
+        LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $check($parsed && str_contains((string) $document->textContent, 'Àngels, Núria, Martí, Il·lustració'),
+        'UTF8_DOM_TEXT');
+    ++$checks;
+    foreach (iterator_to_array($document->childNodes) as $node) {
+        if ($node instanceof DOMProcessingInstruction) $document->removeChild($node);
+    }
+    $html = $document->saveHTML() ?: '';
+    $check($html !== '' && !str_contains($html, '<?xml'), 'SANITIZED_HTML');
+    ++$checks;
+
     $options = new \Dompdf\Options();
     $options->set('isRemoteEnabled', false);
     $options->set('isPhpEnabled', false);
@@ -95,7 +109,9 @@ try {
         . ' local checks; synthetic PDF, no HTTP or WEB DB)' . PHP_EOL;
 } catch (Throwable $error) {
     // Do not print absolute paths, credentials or student data into cron mail.
-    echo 'ACADEMIC_CERTIFICATE_RUNTIME: FAIL [' .
-        preg_replace('/[^A-Z0-9_]/', '', $error->getMessage()) . ']' . PHP_EOL;
+    $label = preg_match('/^[A-Z0-9_]+$/D', $error->getMessage()) === 1
+        ? $error->getMessage()
+        : get_class($error);
+    echo 'ACADEMIC_CERTIFICATE_RUNTIME: FAIL [' . $label . ']' . PHP_EOL;
     exit(1);
 }
