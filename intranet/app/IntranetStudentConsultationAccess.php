@@ -108,14 +108,16 @@ final class IntranetStudentConsultationAccess
             );
             if (!$ok) throw new RuntimeException('No es pot mostrar el resultat', 503);
             $xpath = new DOMXPath($dom);
-            foreach (iterator_to_array($xpath->query('//*[@id="modalCanviCurs" or @id="modalConfirmacioCanvi" or @id="modalDonarBaixa"]')) as $node) {
+            foreach (iterator_to_array($xpath->query('//*[@id="modalCanviCurs" or @id="modalConfirmacioCanvi" or @id="modalDonarBaixa" or @id="modalConsultaInformacio"]')) as $node) {
                 $node->parentNode?->removeChild($node);
             }
             foreach (iterator_to_array($xpath->query('//*[@class]')) as $node) {
                 $classes = preg_split('/\s+/', $node->getAttribute('class')) ?: [];
                 if (array_filter($classes, static fn (string $class): bool =>
                     $class === 'canvi-curs' || str_starts_with($class, 'canvi-curs-')
-                    || $class === 'donar-baixa' || str_starts_with($class, 'donar-baixa-'))) {
+                    || $class === 'donar-baixa' || str_starts_with($class, 'donar-baixa-')
+                    || $class === 'cns-informacio' || $class === 'editar-apartat'
+                    || $class === 'save-result' || $class === 'cancelar-apartat')) {
                     $node->parentNode?->removeChild($node);
                 }
             }
