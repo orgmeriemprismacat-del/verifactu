@@ -21,9 +21,9 @@ final class SensitiveDiscountSecretaryPreparationService
             ||$sif->inTransaction()||$web->inTransaction()
             ||($this->authorizePreparation)($actor,$id)!==true)
             throw SifException::forbidden('Documentary preparation is not authorized.');
-        if(getenv('SIF_ENV')!=='development'
-            ||self::rows($sif,'SELECT DATABASE() AS schema_name',[])[0]['schema_name']!=='sif_dev'
-            ||self::rows($web,'SELECT DATABASE() AS schema_name',[])[0]['schema_name']!=='web_dev')
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            ||self::rows($sif,'SELECT DATABASE() AS schema_name',[])[0]['schema_name']!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
+            ||self::rows($web,'SELECT DATABASE() AS schema_name',[])[0]['schema_name']!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'))
             throw SifException::unavailable('Documentary preparation requires the DEV pair.');
         $cases=self::cases($sif,$id);
         if(count($cases)>1)throw SifException::conflict('Documentary preparation has ambiguous cases.');

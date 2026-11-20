@@ -11,7 +11,7 @@
     if (!title || !message || !root.fetch || !root.AbortController) return;
 
     var note = root.document.createElement('p');
-    note.textContent = 'Aquesta pantalla només consulta el cobrament actual del grup. No iniciïs un altre pagament des d’aquí.';
+    note.hidden = true;
     panel.appendChild(note);
     var retry = root.document.createElement('button');
     retry.type = 'button';
@@ -22,15 +22,18 @@
     var states = {
         PENDING: ['Pagament pendent de confirmació', 'El SIF encara no ha confirmat aquest rebut. No tornis a pagar.'],
         PROCESSING: ['Pagament en processament', 'La notificació i les assignacions del rebut encara s’estan comprovant.'],
-        CONFIRMED: ['Cobrament del grup confirmat', 'Aquest rebut té un cobrament confirmat i assignat al SIF. No vol dir que tot el grup estigui pagat ni que el document PDF estigui disponible.'],
+        CONFIRMED: ['El pagament s’ha registrat correctament', 'Hem rebut correctament el teu pagament.'],
         REJECTED: ['Intent de pagament rebutjat', 'El rebut no consta com a confirmat. Contacta amb secretaria abans d’iniciar un altre intent.'],
         REVIEW: ['Cobrament del grup en revisió', 'Cal comprovar aquest rebut amb secretaria. No iniciïs un segon cobrament.'],
         CANCELLED: ['Intent cancel·lat', 'Aquest intent no està disponible; contacta amb secretaria abans d’un altre pagament.']
     };
+    var confirmedEmailNotice = 'Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.';
     var active = null, timeout = null, serial = 0, stopped = false, attempts = 0;
     var endpoint = '/ajax/consultar_estat_pagament_grup.php?groupview=' + selectors[0];
 
     function unavailable(expired) {
+        note.hidden = true;
+        note.textContent = '';
         title.textContent = 'Estat del rebut de grup no disponible';
         message.textContent = expired
             ? 'La referència o sessió és invàlida o ha caducat. Contacta amb secretaria; no repeteixis el pagament.'
@@ -65,6 +68,9 @@
             }
             title.textContent = states[payment.status][0];
             message.textContent = states[payment.status][1];
+            var confirmed = payment.status === 'CONFIRMED';
+            note.textContent = confirmed ? confirmedEmailNotice : '';
+            note.hidden = !confirmed;
             if (payment.status === 'PENDING' || payment.status === 'PROCESSING') {
                 if (attempts < 6) {
                     timeout = root.setTimeout(function () {

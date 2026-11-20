@@ -14,7 +14,7 @@ require_once dirname(__DIR__, 3).'/app/UC020bSecretaryEvidenceGate.php';
 
 try {
     UC020bSecretaryEvidenceGate::assertEnabled();
-    if (getenv('SIF_ENV')!=='development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC020B_INTAKE_DEV_ENABLED')!=='1') {
         throw new \RuntimeException('UC020b case intake unavailable.',503);
     }

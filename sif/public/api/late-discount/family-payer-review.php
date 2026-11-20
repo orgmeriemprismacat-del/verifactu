@@ -21,7 +21,7 @@ if(($_SERVER['REQUEST_METHOD']??'')!=='POST'){
 }
 try{
     require dirname(__DIR__,3).'/config/load-runtime-secrets.php';
-    if(getenv('SIF_ENV')!=='development'
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1'
         ||getenv('SIF_UC090_FAMILY_FISCAL_DEV_ENABLED')!=='1'
         ||getenv('SIF_UC090_FAMILY_PAYER_REVIEW_DEV_ENABLED')!=='1'){
@@ -30,10 +30,10 @@ try{
     $raw=file_get_contents('php://input',false,null,0,2049);
     if(!is_string($raw)||strlen($raw)>2048)throw SifException::validation('UC090 family payer input too large.');
     $config=require dirname(__DIR__,3).'/config/sif.php';
-    if(($config['env']??null)!=='development')throw SifException::unavailable('UC090 family payer requires DEV.');
+    if(!in_array(($config['env']??null), ['development', 'preproduction'], true))throw SifException::unavailable('UC090 family payer requires DEV.');
     $db=ConnectionFactory::make($config);
     if($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'){
+        ||$db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')){
         throw SifException::unavailable('UC090 family payer requires isolated SIF DEV.');
     }
     $internal=$config['internal_api']??[];

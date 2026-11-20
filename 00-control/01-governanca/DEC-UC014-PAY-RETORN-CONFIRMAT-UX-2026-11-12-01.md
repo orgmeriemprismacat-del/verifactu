@@ -1,6 +1,6 @@
 # DEC-UC014-PAY-RETORN-CONFIRMAT-UX-2026-11-12-01 — Confirmació de pagament clara a PAY
 
-- **Estat de la decisió:** ACORDADA.
+- **Estat de la decisió:** ACORDADA (**SUPERADA PARCIALMENT** només quant al paràgraf públic de factura/correu, per [DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01](DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01.md); la resta de controls continuen vigents).
 - **Data d’aprovació:** 2026-11-12.
 - **Aprovació:** la responsable del projecte, que després de revisar la proposta de restaurar un missatge comprensible i prudent a la pantalla de cobrament, confirma «fem-ho».
 - **Àmbit:** UC-014 (compra de curs), retorn PAY CURS, projecció de lectura del SIF. Sense canvis fiscals ni monetaris.

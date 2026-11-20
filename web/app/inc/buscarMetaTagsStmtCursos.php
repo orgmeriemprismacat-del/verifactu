@@ -166,7 +166,6 @@ if ($stmHead->num_rows()>0) {
 	if ($stmCan->num_rows()>0) {
 		$stmCan->bind_result($canLink);
 		$stmCan->fetch();
-		$connexio->closeStmt();
 
 		$canonical = ("<link rel='canonical' href=\"" . PrismaPayUrls::webBase()).$canLink."\"/>";
 	}

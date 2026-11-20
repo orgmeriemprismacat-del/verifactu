@@ -10,10 +10,10 @@ final class SifInternalSensitiveDiscountIntakeClient
     public function __construct(private string $url,private string $keyId,private string $secret)
     {
         $p=parse_url($url);
-        if(getenv('SIF_ENV')!=='development'
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
             || getenv('SIF_UC020B_INTAKE_DEV_ENABLED')!=='1'
             || !is_array($p) || ($p['scheme']??'')!=='https'
-            || ($p['host']??'')!=='pay-dev.prisma.cat'
+            || ($p['host']??'')!==(getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')
             || ($p['path']??'')!==self::PATH
             || isset($p['user'])||isset($p['pass'])||isset($p['query'])||isset($p['fragment'])
             || (isset($p['port'])&&$p['port']!==443)

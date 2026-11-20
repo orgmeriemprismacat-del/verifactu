@@ -19,7 +19,7 @@ final class LateDiscountFamilyReservedLotFence
         // UC090 can capture and reserve funds only in isolated SIF DEV.
         // Preserve the unchanged normal/production UC028/029 path when
         // family-specific tables cannot legitimately exist in that runtime.
-        if (getenv('SIF_ENV') !== 'development') {
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
             return false;
         }
         // Turning the feature OFF must not release historic frozen funds.
@@ -34,7 +34,7 @@ final class LateDiscountFamilyReservedLotFence
             throw new \DomainException('UC090 reservation schema is ambiguous.');
         }
         if ($tables === []) {
-            if (getenv('SIF_ENV')==='development'
+            if (in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
                 && getenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED')==='1') {
                 throw new \LogicException('UC090 family custody enabled without its SQL table.');
             }

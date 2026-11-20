@@ -56,13 +56,13 @@ final class DiscountValidationEnrollmentMailComposer
         }
         $environment = $event['environment'] ?? getenv('SIF_ENV');
         $webOrigin = match ($environment) {
-            'development' => 'https://web-dev.prisma.cat',
+            'development' => (getenv('SIF_ENV') === 'preproduction' ? 'https://web-pre.prisma.cat' : 'https://web-dev.prisma.cat'),
             'preproduction' => 'https://web-pre.prisma.cat',
             'production' => 'https://www.prisma.cat',
             default => throw SifException::conflict('Enrollment validation notice environment invalid'),
         };
         $payHost = match ($environment) {
-            'development' => 'pay-dev.prisma.cat',
+            'development' => (getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat'),
             'preproduction' => 'pay-pre.prisma.cat',
             'production' => 'pay.prisma.cat',
         };

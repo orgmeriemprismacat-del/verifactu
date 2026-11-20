@@ -16,7 +16,7 @@ final class DiscountValidationPaymentAccess
     public function createForNotice(\PDO $sif,\PDO $web,int $id,bool $legacyDocumentaryNotice=false,bool $bookmarkableDocumentaryMail=false):array
     {
         if($sif->inTransaction()||$web->inTransaction())throw SifException::conflict('Discount payment access owns its read transaction.');
-        if($id<1||$id>2147483647||getenv('SIF_ENV')!=='development')
+        if($id<1||$id>2147483647||!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true))
             throw SifException::unavailable('Discount payment access is available only on configured DEV.');
         $rows=self::rows($web,'SELECT * FROM inscripcions WHERE ID=? LIMIT 2',[$id]);
         if(count($rows)!==1)throw SifException::conflict('Discount payment enrollment missing or ambiguous.');
@@ -70,7 +70,7 @@ final class DiscountValidationPaymentAccess
         if($bookmarkableDocumentaryMail){
             if(!in_array($documentary['provenance']??null,['UC020B_VERIFIED','UC116_VERIFIED'],true))
                 throw SifException::conflict('Documentary mail requires verified review provenance.');
-            $url=(new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$payer,'development');
+            $url=(new CoursePaymentContinuationLink())->bookmarkableInvitationUrl($web,$payer,(string)getenv('SIF_ENV'));
             if($url===null)throw SifException::unavailable('Bookmarkable documentary payment invitation unavailable.');
             $ttl=null;
         }else{

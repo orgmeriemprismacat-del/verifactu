@@ -41,14 +41,14 @@ final class Uc020bDocumentReadyNotifier
     /** @return array{status:string,notification_sent:bool} */
     public static function dispatch(PDO $db, int $idInsc, string $requestHash): array
     {
-        if (getenv('SIF_ENV') !== 'development'
-            || getenv('WEB_DB_NAME') !== 'web_dev'
-            || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || getenv('WEB_DB_NAME') !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
+            || strtolower((string)($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_UC020B_EVIDENCE_UPLOAD_DEV_ENABLED') !== '1'
             || $idInsc <= 0 || preg_match('/^[a-f0-9]{64}$/D', $requestHash) !== 1) {
             throw new RuntimeException('UC020B_NOTICE_CONTEXT_REJECTED', 503);
         }
-        if ($db->inTransaction() || $db->query('SELECT DATABASE()')->fetchColumn() !== 'web_dev') {
+        if ($db->inTransaction() || $db->query('SELECT DATABASE()')->fetchColumn() !== (getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')) {
             throw new RuntimeException('UC020B_NOTICE_WEB_DATABASE_REJECTED', 503);
         }
         $enrollment = self::verifiedEnrollment($db, $idInsc, $requestHash);
@@ -198,17 +198,7 @@ final class Uc020bDocumentReadyNotifier
             $to = $kind === 'STUDENT' ? (string)$enrollment['CORREU']
                 : ($kind === 'SECRETARIA' ? self::ADDRESS_SECRETARIA : self::ADDRESS_INSCRIPCIONS);
             $from = $kind === 'INSCRIPCIONS' ? self::ADDRESS_INSCRIPCIONS : 'secretaria@prisma.cat';
-            $courseTitle = self::courseTitle($enrollment);
-            $courseCode = self::safeHeaderText((string)($enrollment['CURS'] ?? ''), 30);
-            $edition = self::safeHeaderText((string)($enrollment['MES'] ?? ''), 10);
-            // Preserve the original student/Secretaria subject and mail signature.
-            // Internal registration keeps the "+ O" review marker without a DNI.
-            $subject = $kind === 'INSCRIPCIONS'
-                ? 'Inscripció ' . $courseCode . ' ' . $edition . ' - revisió documental + O'
-                : 'Inscripció al curs ' . $courseTitle;
-            if ($kind === 'SECRETARIA') {
-                $subject .= ' ' . self::registrationDate($enrollment);
-            }
+            $subject = self::subject($enrollment, $kind);
             $studentName = self::safeHeaderText(
                 trim((string)($enrollment['NOM'] ?? '') . ' ' . (string)($enrollment['COGNOMS'] ?? '')),
                 120
@@ -264,6 +254,29 @@ final class Uc020bDocumentReadyNotifier
     }
 
     /**
+     * Neutral subject for each recipient. The + O marker on the short
+     * internal message never exposes a document or the review reason.
+     *
+     * @param array<string,mixed> $enrollment
+     */
+    public static function subject(array $enrollment, string $kind): string
+    {
+        if (!in_array($kind, self::KINDS, true)) {
+            throw new InvalidArgumentException('UC020B_NOTICE_KIND_INVALID');
+        }
+        if ($kind === 'INSCRIPCIONS') {
+            $code = self::safeHeaderText((string)($enrollment['CURS'] ?? ''), 30);
+            $edition = self::safeHeaderText((string)($enrollment['MES'] ?? ''), 10);
+            return trim('Inscripció ' . $code . ' ' . $edition . ' + O');
+        }
+        $subject = 'Inscripció al curs ' . self::courseTitle($enrollment);
+        if ($kind === 'SECRETARIA') {
+            $subject .= ' ' . self::registrationDate($enrollment);
+        }
+        return $subject;
+    }
+
+    /**
      * Restore the original PrisMa documentary-discount email template and
      * its category-specific explanation for the intended learner and the
      * authorized Secretaria copy (owner's explicit instruction 11/11/2026).
@@ -281,15 +294,17 @@ final class Uc020bDocumentReadyNotifier
             throw new InvalidArgumentException('UC020B_NOTICE_KIND_INVALID');
         }
         $id = (int)($enrollment['ID'] ?? 0);
-        $course = htmlspecialchars(self::courseTitle($enrollment), ENT_QUOTES, 'UTF-8');
+        $courseTitle = self::courseTitle($enrollment);
 
         if ($kind === 'INSCRIPCIONS') {
             // Administrative receipt: reuses the original short registration
             // template where the original WEB fields are actually available.
             // Pending approval must NEVER include an IDPAG/payment URL.
-            return self::administrativeCopy($enrollment, $id, $course);
+            // The short template escapes each field once.
+            return self::administrativeCopy($enrollment, $id, $courseTitle);
         }
 
+        $course = htmlspecialchars($courseTitle, ENT_QUOTES, 'UTF-8');
         // Reuse the exact original student/Secretaria email template. Its
         // HTML footer/signature is still appended by MailSMTPComvive.
         require_once dirname(__DIR__) . '/PrismaWebLayout.php';
@@ -381,7 +396,8 @@ final class Uc020bDocumentReadyNotifier
         if (!self::hasOriginalFields($enrollment)) {
             return '<p><strong>Inscripció pendent de verificació documental.</strong></p>'
                 . '<p><strong>Referència interna:</strong> ' . $id . '.</p>'
-                . '<p><strong>Curs:</strong> ' . $course . '.</p>'
+                . '<p><strong>Curs:</strong> '
+                . htmlspecialchars($course, ENT_QUOTES, 'UTF-8') . '.</p>'
                 . '<p>Secretaria ha de revisar el cas per la via administrativa autoritzada. '
                 . 'No s’adjunta cap document ni s’autoritza cap pagament.</p>';
         }
@@ -465,6 +481,13 @@ final class Uc020bDocumentReadyNotifier
         $title = trim((string)($enrollment['NOM_CURS'] ?? ''));
         if ($title === '') {
             $title = trim((string)($enrollment['CURS'] ?? ''));
+        }
+        // Legacy WEB titles may have one or two HTML entity encoding layers.
+        // Normalize them to plain text, then strip tags before output.
+        for ($i = 0; $i < 2; ++$i) {
+            $decoded = html_entity_decode($title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($decoded === $title) break;
+            $title = $decoded;
         }
         return self::safeHeaderText($title === '' ? 'el curs' : $title, 190);
     }

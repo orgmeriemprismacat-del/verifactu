@@ -9,7 +9,7 @@ header('X-Frame-Options: DENY');
 header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 $error=null;$result=null;$values=[];$ready=false;
 try {
-    if (getenv('SIF_ENV')!=='development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1'
         || getenv('SIF_UC090_FAMILY_FISCAL_DEV_ENABLED')!=='1'
         || getenv('SIF_UC090_FAMILY_FISCAL_EXECUTE_DEV_ENABLED')!=='1') {

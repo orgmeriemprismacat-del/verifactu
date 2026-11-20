@@ -104,7 +104,7 @@
                 clearChildren(fields);
                 var display=[
                     ['Nom fiscal',result.billing.name],
-                    ['NIF/CIF',result.billing.nif],
+                    ['NIF',result.billing.nif],
                     ['Adreça',result.billing.address],
                     ['CP',result.billing.cp],
                     ['Població',result.billing.city],

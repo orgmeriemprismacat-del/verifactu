@@ -12,6 +12,9 @@ if (PHP_SAPI !== 'cli' || count($argv) !== 1
 }
 require dirname(__DIR__) . '/src/autoload.php';
 
+// Only DEV has an approved WEB catalogue host for this no-network fixture.
+putenv('SIF_ENV=development');
+
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\OriginalPaymentMailSnapshot;
@@ -87,12 +90,51 @@ $check(count($packDetails['courses'] ?? []) === 2
     && $packDetails['courses'][0]['title'] === 'Neuroeducació'
     && $packDetails['courses'][1]['end_date'] === '2027-03-15',
     'PACK freezes all item courses and their edition dates');
+$richPackItems = [
+    ['course' => [
+        'NOM_CURS' => 'Neuroeducació', 'DATAI' => '2026-11-02',
+        'DATAF' => '2026-12-20', 'HORES' => 30,
+        'COURSE_URL_PATH' => '/formacio/neuroeducacio/',
+    ], 'inscription' => ['INSC CURS' => '0']],
+    ['course' => [
+        'NOM_CURS' => 'Altes capacitats', 'DATAI' => '2027-01-10',
+        'DATAF' => '2027-03-15', 'HORES' => 30,
+        'COURSE_URL_PATH' => '/formacio/altes-capacitats/',
+    ], 'inscription' => ['INSC CURS' => '0']],
+];
+$richPack = OriginalPaymentMailSnapshot::packPresentation($richPackItems);
+$check(OriginalPaymentMailSnapshot::pack($richPackItems) === $packDetails
+    && OriginalPaymentMailSnapshot::samePackAcademicScope($packDetails, $richPack)
+    && ($richPack['courses'][0]['hours'] ?? null) === '30'
+    && ($richPack['courses'][0]['course_path'] ?? null) === '/formacio/neuroeducacio/'
+    && ($richPack['courses'][0]['enrollment_state'] ?? null) === '0',
+    'PACK presentation adds signed hours/link/state without mutating immutable outbox shape');
+$unsafePack = OriginalPaymentMailSnapshot::packPresentation([
+    ['course' => [
+        'NOM_CURS' => 'Seguretat', 'DATAI' => '2026-12-01',
+        'DATAF' => '2026-12-20', 'HORES' => '30',
+        'COURSE_URL_PATH' => 'javascript:alert(1)',
+    ]],
+]);
+$check(!isset($unsafePack['courses'][0]['course_path']),
+    'PACK presentation rejects a nonlocal course link');
+$check(!OriginalPaymentMailSnapshot::samePackAcademicScope(
+    $packDetails, ['courses' => [
+        ['title' => 'Altre curs', 'start_date' => '2026-11-02',
+            'end_date' => '2026-12-20'],
+        $richPack['courses'][1],
+    ]]
+), 'PACK refuses mismatched persisted editions during in-memory enrichment');
+
 $packMail = OriginalPaymentMailTemplate::pack([
     'pack_title' => 'Pack psicopedagògic',
     'ds_order' => '202600000002',
-    'mail_details' => $packDetails,
+    'mail_details' => $richPack,
 ], 'Júlia', '125.00', ['A2026/10']);
 $check(str_contains($packMail['html'], 'Neuroeducació')
+    && str_contains($packMail['html'], 'https://web-dev.prisma.cat/formacio/neuroeducacio/')
+    && str_contains($packMail['html'], '30 hores de durada')
+    && str_contains($packMail['html'], 'color:#496baa')
     && str_contains($packMail['html'], 'Altes capacitats')
     && str_contains($packMail['html'], '20 de desembre del 2026')
     && str_contains($packMail['html'], '10 de gener del 2027')
@@ -103,6 +145,81 @@ $check(OriginalPaymentMailSnapshot::pack([
     ['course' => ['NOM_CURS' => 'A', 'DATAI' => '2026-12-01', 'DATAF' => '2026-12-05']],
     ['course' => []],
 ]) === [], 'PACK never claims a partial list is the whole pack');
+
+$startedPack = OriginalPaymentMailTemplate::pack([
+    'pack_title' => 'Pack iniciat', 'ds_order' => '202600000120',
+    'payment_datetime' => '2026-11-17 09:49:00',
+    'mail_contact_name' => 'Carme', 'mail_invoice_attached' => true,
+    'mail_details' => ['courses' => [
+        ['title' => 'Curs començat', 'start_date' => '2026-11-02',
+         'end_date' => '2026-12-20', 'hours' => '30',
+         'enrollment_state' => '0'],
+    ]],
+], '', '135.00', ['A2026/2928']);
+$check(str_contains($startedPack['html'], 'Benvolgut/da Carme')
+    && str_contains($startedPack['html'], 'heu rebut un correu')
+    && str_contains($startedPack['html'], 'En menys de 24 hores laborables')
+    && !str_contains($startedPack['html'], 'Dos dies laborables abans')
+    && str_contains($startedPack['html'], 'T’adjuntem la factura corresponent')
+    && strpos($startedPack['html'], 'Resultat') < strpos($startedPack['html'], 'Data i hora'),
+    'PACK started first course restores 24h access and singular invoice attachment');
+$futurePack = OriginalPaymentMailTemplate::pack([
+    'pack_title' => 'Pack futur', 'ds_order' => '202600000121',
+    'payment_datetime' => '2026-11-17 09:49:00',
+    'mail_details' => ['courses' => [
+        ['title' => 'Curs futur', 'start_date' => '2026-12-01',
+         'end_date' => '2027-01-12', 'hours' => '30',
+         'enrollment_state' => '0'],
+    ]],
+], 'Carme', '135.00', []);
+$check(str_contains($futurePack['html'], 'rebreu un correu')
+    && str_contains($futurePack['html'], 'Dos dies laborables abans')
+    && !str_contains($futurePack['html'], 'En menys de 24 hores laborables'),
+    'PACK future first course uses future credentials and reading access');
+$multipleInvoices = OriginalPaymentMailTemplate::pack([
+    'pack_title' => 'Pack multifracció', 'ds_order' => '202600000122',
+    'payment_datetime' => '2026-11-17 09:49:00',
+    'mail_invoice_attached' => true,
+    'mail_details' => ['courses' => [
+        ['title' => 'Curs', 'start_date' => '2026-12-01', 'end_date' => '2027-01-12'],
+    ]],
+], 'Carme', '135.00', ['A2026/2928','A2026/2929']);
+$check(str_contains($multipleInvoices['html'], 'T’adjuntem les factures corresponents')
+    && !str_contains($multipleInvoices['html'], 'T’adjuntem la factura corresponent'),
+    'PACK multiple verified invoices retain plural wording');
+$noPdfClaim = OriginalPaymentMailTemplate::pack([
+    'pack_title' => 'Pack sense PDF', 'ds_order' => '202600000123',
+    'mail_invoice_attached' => false,
+], 'Carme', '135.00', ['A2026/2928']);
+$check(!str_contains($noPdfClaim['html'], 'T’adjuntem')
+    && str_contains($noPdfClaim['html'], 'La factura relacionada'),
+    'PACK never claims a missing PDF is attached');
+
+$unknownFirstCourse = OriginalPaymentMailTemplate::pack([
+    'pack_title' => 'Pack incomplet', 'ds_order' => '202600000124',
+    'payment_datetime' => '2026-11-17 09:49:00',
+    'mail_details' => ['courses' => [
+        ['title' => 'Curs sense calendari', 'enrollment_state' => '0'],
+        ['title' => 'Curs amb calendari', 'start_date' => '2026-12-01',
+         'end_date' => '2027-01-12', 'enrollment_state' => '0'],
+    ]],
+], 'Carme', '135.00', []);
+$check(!str_contains($unknownFirstCourse['html'], 'En menys de 24 hores laborables')
+    && !str_contains($unknownFirstCourse['html'], 'Dos dies laborables abans'),
+    'PACK does not invent access from an incomplete first-course calendar');
+
+putenv('SIF_ENV=test');
+$noTestHost = OriginalPaymentMailTemplate::pack([
+    'pack_title' => 'Pack test', 'ds_order' => '202600000125',
+    'mail_details' => ['courses' => [
+        ['title' => 'Curs test', 'start_date' => '2026-12-01',
+         'end_date' => '2027-01-12', 'course_path' => '/formacio/neuroeducacio/'],
+    ]],
+], 'Carme', '135.00', []);
+putenv('SIF_ENV=development');
+$check(!str_contains($noTestHost['html'], 'href="https://www.prisma.cat/formacio/')
+    && !str_contains($noTestHost['html'], 'href="https://web-dev.prisma.cat/formacio/'),
+    'PACK does not link a TEST notification to a different WEB environment');
 
 $groupItems = [
     ['course' => ['NOM_CURS' => 'Aprenentatge cooperatiu',

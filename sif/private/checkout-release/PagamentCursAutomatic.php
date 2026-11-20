@@ -454,6 +454,23 @@ class PagamentCursAutomatic {
       $correuVisible = $showConfirmedEmail ? $this->obtenirCorreu()->obtenirText() : 'l’adreça autoritzada';
       $names_function   = array($correuVisible, $preuAPagar, $titolPagina, $rebutConfirmacio);
    	$mostrar = str_replace($names_template, $names_function, $msg);
+      // Resum informatiu amb les mateixes magnituds que la pàgina de pagament.
+      if ($mostrarImport && $faltaPagarCents > 0) {
+         $percent = $preuAPagarCents > 0 ? (int) round(100 * min($preuAPagarCents, max(0, $preuPagatCents)) / $preuAPagarCents) : 100;
+         $percent = max(0, min(100, $percent));
+         $balancePercent = 100 - $percent;
+         $summary = "<section class='prisma-confirmation-payment-summary' aria-label='Estat del pagament'>"
+           . "<h2>Estat del pagament</h2><div class='prisma-installment-figures'>"
+           . "<div><span>Preu del curs</span><strong>" . htmlspecialchars($preuAPagar, ENT_QUOTES, 'UTF-8') . " €</strong></div>"
+           . "<div><span>Pagat</span><strong>" . htmlspecialchars($preuPagat, ENT_QUOTES, 'UTF-8') . " €</strong></div>"
+           . "<div><span>Pendent</span><strong>" . htmlspecialchars($faltaPagar, ENT_QUOTES, 'UTF-8') . " €</strong></div>"
+           . "</div><div class='prisma-installment-track' role='progressbar' aria-label='Percentatge abonat' aria-valuemin='0' aria-valuemax='100' aria-valuenow='" . $percent . "'>"
+           . "<span style='width:" . $percent . "%'></span></div>"
+           . "<div class='prisma-installment-caption'><span>" . $percent . "% abonat</span><span>" . $balancePercent . "% pendent</span></div></section>";
+         $oldAmount = "<p>L'import a pagar és de <span class='font-weight-bold'>" . $preuAPagar . "</span> euros.</p>";
+         if (str_contains($mostrar, $oldAmount)) $mostrar = str_replace($oldAmount, $summary, $mostrar);
+      }
+
 
       if ( $faltaPagarCents > 0 &&
          ( ( $this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 ) ||

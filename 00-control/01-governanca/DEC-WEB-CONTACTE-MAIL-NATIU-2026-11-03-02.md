@@ -1,5 +1,7 @@
 # DEC-WEB-CONTACTE-MAIL-NATIU-2026-11-03-02 — recuperar Mail.php a /contacte
 
+> **Àmbit PRE (17/11/2026): SUPERADA PARCIALMENT PER** [DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01](DEC-ENV-PRE-DEV-PARITY-NATURAL-MAIL-2026-11-17-01.md) només l’exclusió de PRE i la seva redirecció QA. PRE conserva identitat i BDs pròpies, amb destinataris originals. Es mantenen els permisos, la idempotència, els requisits particulars i els pendents de validació funcional/fiscal o de contingut sensible. No acredita desplegament.
+
 **Data:** 2026-11-03  
 **Estat:** ACORDADA expressament per la responsable («si aqui l'original anava nomes amb mail.php doncs fem aixo»).  
 **Àmbit:** exclusivament el formulari públic `/contacte` a WEB-DEV i el retorn de `Mail::sendMessage()`; no canvia el transport dels altres formularis, el SIF, els sistemes fiscals ni el campus.

@@ -828,7 +828,7 @@ $(function () {
         if (count !== 1) {
             sifShowError(
                 count === 0
-                    ? 'Has d’indicar DNI/NIF, codi regal o número de factura.'
+                    ? 'Has d’indicar NIF, codi regal o número de factura.'
                     : 'Només pots utilitzar un criteri de cerca alhora.'
             );
             return;

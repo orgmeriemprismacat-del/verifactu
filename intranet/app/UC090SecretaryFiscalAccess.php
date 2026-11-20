@@ -7,7 +7,7 @@ final class UC090SecretaryFiscalAccess
 {
     public static function assertEnabled(): void
     {
-        if (getenv('SIF_ENV') !== 'development' || getenv('SIF_UC090_FISCAL_DEV_ENABLED') !== '1') {
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true) || getenv('SIF_UC090_FISCAL_DEV_ENABLED') !== '1') {
             throw new RuntimeException('UC090_FISCAL_DISABLED', 503);
         }
     }

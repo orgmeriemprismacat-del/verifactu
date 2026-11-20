@@ -13,7 +13,7 @@ final class RecipientScopedPaymentRuntimePolicy
     {
         return getenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED') === '1'
             && in_array(strtoupper(trim((string) getenv('SIF_ENV'))),
-                ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING'], true);
+                ['DEV', 'DEVELOPMENT', 'TEST', 'TESTING', 'PREPRODUCTION'], true);
     }
 
     public function assertEnabled(): void
@@ -27,7 +27,7 @@ final class RecipientScopedPaymentRuntimePolicy
     {
         $this->assertEnabled();
         $name = $db->query('SELECT DATABASE()')->fetchColumn();
-        if (!is_string($name) || preg_match('/^sif_(?:dev|test)(?:_[a-z0-9_]+)?$/D', $name) !== 1) {
+        if (!is_string($name) || !SharedReceiptRuntimePolicy::matchesDatabase($name)) {
             throw SifException::conflict('Recipient-scoped checkout requires a development/test SIF database');
         }
     }

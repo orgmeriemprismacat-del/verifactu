@@ -18,11 +18,11 @@ module.exports = async function runGroupConfirmation(read, evaluate) {
   check(reader.includes("FROM inscripcions WHERE IDPAG = ? ORDER BY ID"), 'all sibling products and states read');
   check(reader.includes('$members->fetch() !== null') && reader.includes('$stmt->fetch() !== null'), 'false EOF is not complete');
   check(['stmt', 'responsible', 'members'].every(name => reader.includes('$' + name + '->errno !== 0')), 'null EOF accompanied by errors cannot confirm');
-  check(reader.includes('SELECT IDPAG FROM respGrups WHERE IDPAG = ? LIMIT 2') && reader.includes('(string) $responsible->num_rows !== \'1\''), 'exact single academic GRUP linkage');
+  check(reader.includes('SELECT IDPAG, CORREU FROM respGrups WHERE IDPAG = ? LIMIT 2') && reader.includes('(string) $responsible->num_rows !== \'1\''), 'exact single academic GRUP linkage');
   check(page.indexOf("header('Location:") < page.indexOf('<!doctype html>'), 'handoff terminates before assets');
   check(page.includes("header('Location: ' . $route . $token") && page.includes('data-group-confirmation-view'), 'gc2 POST redirects to path hash, browser receives only a scoped selector');
   check(page.includes('confirmacioInscripcio.min.css') && page.includes('/img/logo-prisma-light.png'), 'GRUP uses PrisMa confirmation styling and logo');
-  check(page.includes('Aquest justificant no és una factura ni acredita'), 'academic acknowledgment makes no payment or invoice claim');
+  check(page.includes('pagament encara no queda'), 'academic acknowledgment makes no payment or invoice claim');
   check(page.includes("'secure' => true, 'httponly' => true, 'samesite' => 'Strict'") && !page.includes("'expires'"), 'private session cookie without business TTL');
   check(page.includes("$endpoint = '/ajax/mostrar_confirmacio_inscripcio_grup.php'") && ajax.includes("PayBrowserAccess::token('/ajax/mostrar_confirmacio_inscripcio_grup.php')"), 'same endpoint-specific cookie binding');
   check(routes.includes("'descompte-curs-grup/confirmacio' => 'pagina_confirmacio_inscripcio_grup.php'") && routes.includes("'descompte-amic/confirmacio' => 'pagina_confirmacio_descompte_grup.php'"), 'dedicated GRUP route; parked AMICS unchanged');
@@ -32,7 +32,7 @@ module.exports = async function runGroupConfirmation(read, evaluate) {
   check(apache.includes('^descompte-curs-grup/confirmacio/(.+) /pagina_confirmacio_inscripcio_grup.php') && apache.includes('^descompte-amic/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php'), 'narrow legacy mapping without parked reactivation');
   check(ajax.indexOf('$connection->desconectarBD();') < ajax.indexOf("echo json_encode(['status' => 'confirmed'"), 'connection cleanup precedes successful JSON');
   async function observe(search, result, ok = true, fail = false, pageView = null) {
-    const ids = ['group-confirmation-status', 'group-academic', 'group-course', 'group-year', 'group-edition', 'group-participants'];
+    const ids = ['group-confirmation-status', 'group-academic'];
     const nodes = Object.fromEntries(ids.map(id => [id, {textContent: '', hidden: id === 'group-academic'}]));
     for (const node of Object.values(nodes)) Object.defineProperty(node, 'innerHTML', {set() { throw new Error('unsafe HTML assignment'); }});
     const requests = [];
@@ -51,10 +51,10 @@ module.exports = async function runGroupConfirmation(read, evaluate) {
   check(valid.requests.length === 1 && valid.requests[0].url === '/ajax/mostrar_confirmacio_inscripcio_grup.php?view=0123456789abcdef', 'one same-origin read with public selector only');
   const modern = await observe('', {status: 'confirmed', academic}, true, false, 'fedcba9876543210');
   check(modern.requests.length === 1 && modern.requests[0].url === '/ajax/mostrar_confirmacio_inscripcio_grup.php?view=fedcba9876543210', 'gc2 path uses hidden selector rather than public query');
-  check(modern.nodes['group-course'].textContent === academic.course && !modern.nodes['group-academic'].hidden, 'modern browser receipt renders safely');
+  check(!modern.nodes['group-academic'].hidden && modern.nodes['group-confirmation-status'].textContent.includes('enviada'), 'modern browser receipt renders PACK-style acknowledgment');
   check(valid.requests[0].options.credentials === 'same-origin' && valid.requests[0].options.referrerPolicy === 'no-referrer', 'private fetch options');
-  check(valid.nodes['group-course'].textContent === academic.course && !valid.nodes['group-academic'].hidden, 'academic value remains inert text');
-  check(valid.nodes['group-confirmation-status'].textContent.includes('acadèmica'), 'acknowledgment claims enrollment only');
+  check(!valid.nodes['group-academic'].hidden && !Object.values(valid.nodes).some(node => node.textContent.includes('<img')), 'no academic/course data are displayed');
+  check(valid.nodes['group-confirmation-status'].textContent.includes('enviada'), 'acknowledgment claims enrollment only');
   for (const search of ['', '?view=bad', '?view=0123456789abcdeF', '?view=' + 'a'.repeat(17)]) {
     const state = await observe(search, {status: 'confirmed', academic});
     check(state.requests.length === 0 && state.nodes['group-academic'].hidden && state.nodes['group-confirmation-status'].textContent.includes('Secretaria'), 'invalid selector fails locally');

@@ -14,7 +14,7 @@ final class RecipientScopedCheckout
     {
         return getenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED') === '1'
             && in_array(strtolower(trim((string) getenv('SIF_ENV'))),
-                ['dev', 'development', 'test', 'testing'], true);
+                ['dev', 'development', 'test', 'testing', 'preproduction'], true);
     }
 
     public static function token(string $sourceType, string $token, int $idpag): array

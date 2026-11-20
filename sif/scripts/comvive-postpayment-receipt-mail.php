@@ -28,29 +28,31 @@ try {
     require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
     $config = require $root . '/config/sif.php';
-    if (($config['env'] ?? null) !== 'development'
-        || getenv('SIF_ENV') !== 'development') {
+    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
+        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
         throw new \RuntimeException('DEV_ONLY');
     }
     if (getenv('SIF_POSTPAYMENT_RECEIPT_SMTP_DEV_ENABLED') !== '1') {
         $recorder::blocked($root, 'RECEIPT_SMTP_QA', 'RECEIPT_SMTP_DEV_DISABLED');
         exit(0);
     }
+    // The QA recipient policy is a SIF class: register its autoloader first.
+    // Keep every SMTP/recipient gate and the no-arguments CLI fence intact.
+    require_once $root . '/src/autoload.php';
     $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || filter_var($qa, FILTER_VALIDATE_EMAIL) === false
-        || strpbrk($qa, "\r\n\0") !== false) {
+        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
+        || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n\0") !== false)) {
         $recorder::blocked($root, 'RECEIPT_SMTP_QA', 'RECEIPT_SMTP_QA_NOT_READY');
         exit(1);
     }
 
-    require_once $root . '/src/autoload.php';
     $web = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
     // DB name, date range and uniqueness of original WEB params are verified
     // inside this server-owned resolver. No fallback to SIF_SMTP_* or PROD.
     $smtp = (new \Prisma\Sif\Service\CoursePaymentLegacySmtpProfile())
-        ->resolve($web, 'development');
-    $smtp['env'] = 'development';
+        ->resolve($web, (string)getenv('SIF_ENV'));
+    $smtp['env'] = (string)getenv('SIF_ENV');
     $smtp['dev_test_recipient'] = $qa;
     $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
 

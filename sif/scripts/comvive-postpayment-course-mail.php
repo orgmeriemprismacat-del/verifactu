@@ -16,17 +16,19 @@ try {
     $config = require $root . '/config/sif.php';
     require_once $root . '/src/Service/PostPaymentCronResultRecorder.php';
     $recorder = \Prisma\Sif\Service\PostPaymentCronResultRecorder::class;
-    if (($config['env'] ?? null) !== 'development'
-        || getenv('SIF_ENV') !== 'development') {
+    if (!in_array(($config['env'] ?? null), ['development', 'preproduction'], true)
+        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
         throw new \RuntimeException('DEV_ONLY');
     }
     if (getenv('SIF_POSTPAYMENT_COURSE_SMTP_DEV_ENABLED') !== '1') {
         $recorder::blocked($root, 'COURSE_SMTP_QA', 'SMTP_QA_DEV_DISABLED');
         exit(0);
     }
+    // The QA recipient policy is a SIF class: register its autoloader first.
+    require_once $root . '/src/autoload.php';
     $testInbox = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-        || filter_var($testInbox, FILTER_VALIDATE_EMAIL) === false) {
+        || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()) {
         $recorder::blocked($root, 'COURSE_SMTP_QA', 'SMTP_QA_RECIPIENT_NOT_READY');
         exit(1);
     }

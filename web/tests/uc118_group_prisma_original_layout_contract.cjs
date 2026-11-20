@@ -48,7 +48,7 @@ check(page.includes('id="prisma-group-header"') &&
       page.includes('id="cnt-inscripcio"'),
   'full original header/main/footer shell');
 check(page.includes('prisma-group-confirmation-shell.js?ver=20261117') &&
-      page.includes('mostrarConfirmacioInscripcioGrup.js?ver=uc118-prisma-original-layout-20261117'),
+      page.includes('mostrarConfirmacioInscripcioGrup.js?ver=uc118-pack-confirmation-layout-20261118'),
   'cache-busted scripts render the published version');
 check(shell.includes("'/ajax/mostrar_header_2.php'") &&
       shell.includes("'/ajax/mostrar_footer_2.php'") &&
@@ -67,14 +67,20 @@ check(shell.includes("'.navbar-toggle'") &&
       shell.includes("'#boto-tancar'") &&
       shell.includes("'.accordion-footer'"),
   'mobile site navigation and original footer toggles wired');
-check(page.includes('pgc-academic') &&
-      page.includes('Per continuar amb el pagament') &&
-      page.includes('Aquest justificant no és una factura ni acredita') &&
-      !page.includes('grup-confirmacio-dades'),
-  'compact Prisma-style academic summary, not detached fiscal cards');
+const packPage = read('web/public/pagina_confirmacio_grup_automatic.php');
+const packTemplate = read('web/app/templates/vistes/paginaPagamentVistaHeader.php');
+check(page.includes('pagamentGrup.min.css') && packPage.includes('pagamentGrup.min.css') &&
+      packTemplate.includes("<h1 class='mb-4'>[TITOL_PAGE]</h1>") &&
+      page.includes('<h1 class="mb-4">Confirmació de la inscripció</h1>') &&
+      page.includes('class="d-flex flex-column"') &&
+      page.includes('class="form-dades prisma-group-payment"') &&
+      page.includes('Vull pagar ara') &&
+      !page.includes('pgc-academic') && !page.includes('id="group-course"') &&
+      !page.includes('id="group-year"') && !page.includes('id="group-contact"'),
+  'GRUP reuses PACK confirmation style and structure, without enrollment detail rows');
 check(page.includes('data-group-confirmation-view') &&
       page.includes("header('Location: ' . $route . $token, true, 303)") &&
-      academic.includes('textContent = academic.course'),
+      academic.includes('details.hidden = false') && !academic.includes('textContent = academic.course'),
   'original hash-path/access journal and text-safe receipt stay intact');
 check(page.includes("header('Referrer-Policy: no-referrer')") &&
       page.includes('noindex, nofollow, noarchive') &&

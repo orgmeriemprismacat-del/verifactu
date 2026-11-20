@@ -1,6 +1,7 @@
 # DEC-WEB-RESUM-COMPARTIT-2026-11-02-01
 
 **Data:** 02/11/2026  
+**Precisió posterior (17/11/2026):** la restricció a preus orientatius i enllaços de navegació WEB queda **SUPERADA PARCIALMENT** per la confirmació expressa [DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02](DEC-WEB-RESUM-LATERAL-ORIGINAL-2026-11-17-02.md). El checkout, promocions personals i PAY/SIF continuen fora del resum.  
 **Estat:** ACORDADA en el principi de reutilització.  
 **Autorització expressa:** la responsable confirma que a l'original es reutilitzava el resum genèric i demana «ho pots aplicar? revisa també com es crea el resum».  
 **Àmbit:** resums públics de cursos, packs i CDD a WEB-DEV; pantalles inici, llistes, fitxes i taller. Fora de l'abast: PAY/SIF fiscal, intranets i desplegament de producció.

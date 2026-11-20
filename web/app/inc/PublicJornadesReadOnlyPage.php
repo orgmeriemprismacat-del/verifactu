@@ -33,8 +33,8 @@ final class PublicJornadesReadOnlyPage
         $uri = PublicReadOnlyRouteUri::path((string) ($_SERVER['REQUEST_URI'] ?? '')) ?? '';
         if ($detail && !preg_match(self::DETAIL, $uri)) self::fail(404, 'PAGE_NOT_FOUND');
         if (!$detail && $uri !== '/jornades' && $uri !== '/jornades/') self::fail(404, 'PAGE_NOT_FOUND');
-        if (getenv('SIF_ENV') !== 'development'
-            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== 'web-dev.prisma.cat'
+        if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            || strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
             || getenv('WEB_JORNADES_READ_ONLY_ENABLED') !== '1') {
             self::fail(503, 'WEB_JORNADES_NOT_READY');
         }

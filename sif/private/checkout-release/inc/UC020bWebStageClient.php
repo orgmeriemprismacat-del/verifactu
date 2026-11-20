@@ -13,11 +13,11 @@ final class UC020bWebStageClient
         private string $actor,private array $roles
     ){
         $p=parse_url($url);
-        if(getenv('SIF_ENV')!=='development'
-            ||getenv('WEB_DB_NAME')!=='web_dev'
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            ||getenv('WEB_DB_NAME')!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')
             ||getenv('WEB_UC020B_SIF_STAGE_DEV_ENABLED')!=='1'
             ||!is_array($p)||($p['scheme']??null)!=='https'
-            ||($p['host']??null)!=='pay-dev.prisma.cat'
+            ||($p['host']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'pay-pre.prisma.cat' : 'pay-dev.prisma.cat')
             ||($p['path']??null)!==self::PATH
             ||isset($p['user'])||isset($p['pass'])||isset($p['query'])||isset($p['fragment'])
             ||(isset($p['port'])&&$p['port']!==443)

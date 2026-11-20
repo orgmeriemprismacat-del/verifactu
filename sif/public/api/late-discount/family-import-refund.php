@@ -24,7 +24,7 @@ if(($_SERVER['REQUEST_METHOD']??'')!=='POST'){
 }
 try{
     require dirname(__DIR__,3).'/config/load-runtime-secrets.php';
-    if(getenv('SIF_ENV')!=='development'
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||getenv('SIF_UC090_FAMILY_REFUND_COLLECTOR_DEV_ENABLED')!=='1'){
         throw SifException::unavailable('UC090 independently signed bank collector disabled.');
     }
@@ -33,7 +33,7 @@ try{
         throw SifException::validation('UC090 signed bank envelope too large.');
     }
     $cfg=require dirname(__DIR__,3).'/config/sif.php';
-    if(($cfg['env']??null)!=='development'){
+    if(!in_array(($cfg['env']??null), ['development', 'preproduction'], true)){
         throw SifException::unavailable('UC090 bank collector is DEV-only.');
     }
     $key=(string)(getenv('SIF_UC090_BANK_COLLECTOR_HMAC_KEY_ID')?:'');
@@ -51,7 +51,7 @@ try{
     }
     $db=ConnectionFactory::make($cfg);
     if($db->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
-        ||$db->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'){
+        ||$db->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')){
         throw SifException::unavailable('UC090 signed bank collector requires isolated SIF DEV.');
     }
     $actor=(new InternalApiAuthenticator($db,new InternalApiRequestRepository(),

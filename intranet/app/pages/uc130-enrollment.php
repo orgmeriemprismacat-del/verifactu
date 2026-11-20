@@ -17,9 +17,9 @@ try {
     $target = getenv('PRISMA_UC130_WEB_UC107_URL');
     $parts = is_string($target) ? parse_url($target) : false;
     if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https'
-        || ($parts['host'] ?? '') !== 'web-dev.prisma.cat'
+        || ($parts['host'] ?? '') !== (getenv('SIF_ENV') === 'preproduction' ? 'web-pre.prisma.cat' : 'web-dev.prisma.cat')
         || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment']) || isset($parts['port'])
-        || getenv('SIF_ENV') !== 'development'
+        || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || preg_match('/[\x00-\x20\x7f\\\\]/', $target)) {
         throw new RuntimeException('UC130_UC107_UNAVAILABLE', 503);
     }

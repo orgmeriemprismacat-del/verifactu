@@ -7,7 +7,7 @@ final class Uc020bDeniedWebOfferGuard
     public static function find(mysqli $db,int $id,int $payer,int $type,mixed $amount):?array
     {
         if(!in_array($type,[0,1],true)||$id<1||$payer<1)return null;
-        if(getenv('SIF_ENV')!=='development'||getenv('SIF_UC020B_PROJECTION_DEV_ENABLED')!=='1')return null;
+        if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)||getenv('SIF_UC020B_PROJECTION_DEV_ENABLED')!=='1')return null;
         if(getenv('SIF_REDSYS_COURSE_CUTOVER_ENABLED')!=='1'||getenv('SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED')!=='1')
             throw new RuntimeException('UC020B_DENIAL_SIF_ONLY',409);
         $s=$db->prepare("SELECT i.ID,i.IDPAG,i.TIPUS_DESC,i.VALID_DESC,i.A_PAGAR,r.REQUEST_ID,r.UUID_VALIDATION,r.UUID_OPERATION,

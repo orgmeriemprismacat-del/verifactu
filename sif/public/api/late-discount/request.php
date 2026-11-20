@@ -23,7 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 try {
     // Disabled by default, including production: no implied release permission.
-    if (getenv('SIF_ENV') !== 'development'
+    if (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         || getenv('SIF_UC090_INTAKE_DEV_ENABLED') !== '1') {
         throw SifException::unavailable('UC090 intake is disabled.');
     }

@@ -172,7 +172,7 @@ Associació per al Desenvolupament Infantil i Familiar PrisMa<br>
 <p style="font-size:10px;text-align:justify">Aquest missatge es dirigeix exclusivament al seu destinatari; si no és així, et preguem que ens ho comuniquis i l’esborris.
 La informació tractada pot ser confidencial i no està permesa la seva comunicació, reproducció o distribució.
 De conformitat amb la normativa vigent en protecció de dades, les teves dades personals es tracten per dur a terme les gestions acadèmiques i administratives
-i mantenir el contacte amb tu per correu electrònic. Pots exercir els teus drets escrivint a atencio.usuari@prisma.cat.
+i mantenir el contacte amb tu per correu electrònic. Pots exercir els teus drets escrivint a atencio.usuari@formacio.prisma.cat.
 Consulta l’<a href="<?= $e($webOrigin . '/avis-legal') ?>">Avís legal</a> per a més informació.</p>
 </div>
 </div>

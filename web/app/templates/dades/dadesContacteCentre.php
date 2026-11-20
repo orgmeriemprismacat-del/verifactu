@@ -6,7 +6,7 @@ if ( $tipusInsc == 'centre-escolar' )
 /* ######################################################################### */
 /* ###################   Preparem el missatge a enviar   #################### */
 /* ######################################################################### */
-$missatge = "<h2><strong>Dades de contacte</strong></h2>
+$missatge = "<p style='margin:16px 0 8px;font-size:13px;line-height:1.5'><strong>Dades de contacte</strong></p>
 <div style='background-color:rgb(232,236,245);border:1px solid rgb(215,222,238);
 border-top-left-radius:2px;border-top-right-radius:2px;border-bottom-right-radius:2px;
 border-bottom-left-radius:2px;padding:25px'>

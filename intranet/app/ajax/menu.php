@@ -204,14 +204,6 @@ try {
                         . $glyph . '<span class="sidebar-normal">' . $esc($entry['name']) . '</span></span>';
                 }
                 $out .= '</li>';
-                if ($entry['url'] === '/alumnes/validar-descomptes/' && $children === '') {
-                    $alternative = '/alumnes/validar-descomptes-alternatiu/';
-                    $out .= '<li class="nav-item' . ($selected === $alternative ? ' active' : '')
-                        . '" data-nitem="' . $count++ . '"><a class="nav-link" href="' . $alternative . '"'
-                        . ($selected === $alternative ? ' aria-current="page"' : '')
-                        . '><i class="material-icons" aria-hidden="true">view_agenda</i>'
-                        . '<span class="sidebar-normal">Validar descomptes · alternativa</span></a></li>';
-                }
             }
             return $out;
         };

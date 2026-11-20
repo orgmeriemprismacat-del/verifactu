@@ -17,8 +17,8 @@ final class ManualSharedReceiptPreviewService
     {
         $env = strtolower(trim((string) (getenv('SIF_ENV') ?: '')));
         $database = (string) $db->query('SELECT DATABASE()')->fetchColumn();
-        if (!in_array($env, ['dev', 'development', 'test', 'testing'], true)
-            || ($database !== 'sif_dev'
+        if (!in_array($env, ['dev', 'development', 'test', 'testing', 'preproduction'], true)
+            || ($database !== (getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
                 && preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $database) !== 1)) {
             throw SifException::conflict('Shared receipt preview is restricted to DEV/TEST');
         }

@@ -10,14 +10,14 @@ if(count($argv)>2||isset($argv[1])&&!in_array($argv[1],['--apply','--dry-run'],t
     fwrite(STDERR,"Usage: php queue-discount-evidence-notices.php [--dry-run|--apply]\n");exit(64);
 }
 try {
-    if(getenv('SIF_ENV')!=='development'
+    if(!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
         ||($apply && getenv('SIF_UC116_NOTICES_ENABLED')!=='1')){
         throw new RuntimeException('UC116 notices not enabled.');
     }
     $config=require dirname(__DIR__).'/config/sif.php';
     $sif=ConnectionFactory::make($config);$web=ConnectionFactory::makeLegacy($config);
-    if((string)$sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
-        ||(string)$web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'){
+    if((string)$sif->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'sif_pre' : 'sif_dev')
+        ||(string)$web->query('SELECT DATABASE()')->fetchColumn()!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev')){
         throw new RuntimeException('UC116 notice schemas are not DEV.');
     }
     // Exclude cases that already have any durable notice (even SENT/SENDING/FAILED).

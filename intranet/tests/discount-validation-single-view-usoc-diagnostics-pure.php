@@ -26,6 +26,12 @@ $check(str_contains($html,'data-can-write="1"'), 'rendering does not revoke WRIT
 $redirect=file_get_contents(dirname(__DIR__).'/app/pages/alumnes-validar-descomptes-alternatiu.php');
 $check(is_string($redirect) && str_contains($redirect,"Location: /alumnes/validar-descomptes/")
     && !str_contains($redirect,'$discountValidationLayout'), 'bookmarked alternative redirects to canonical');
+$ajaxMenu=file_get_contents(dirname(__DIR__).'/app/ajax/menu.php');
+$check(is_string($ajaxMenu) && !str_contains($ajaxMenu,'Validar descomptes · alternativa'),
+    'legacy AJAX menu has no alternative entry');
+$homeMenu=file_get_contents(dirname(__DIR__).'/app/IntranetDevHome.php');
+$check(is_string($homeMenu) && !str_contains($homeMenu,'sidebar-normal">Validar descomptes · alternativa'),
+    'authenticated shared menu has no alternative entry');
 
 $css=file_get_contents(dirname(__DIR__).'/public/css/validar-descomptes-taules.css');
 $check(is_string($css)
