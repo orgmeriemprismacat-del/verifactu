@@ -358,9 +358,19 @@
             $('#mostra-cerca-avancada').show();
         });
         $('.mainpanel').on('click', '#eliminar-filtres', function () {
+            // Clearing a search also invalidates its in-flight responses and
+            // any selected student; never repopulate the cleared screen.
+            nextNavigation();
+            currentDni = '';
+            currentIds = [];
             $('#mostrar-alumne input').val('');
             $('#mostrar-alumne .select .element-selected').text('');
             $('#mostrar-alumne .element-cercat-marcat').removeClass('element-cercat-marcat');
+            $('#resultats-cerca').empty().hide();
+            notice('', false);
+            if (window.location.hash) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
         });
         $('.mainpanel').on('click', '#mostrar-alumne .select', function (event) {
             event.stopPropagation();
