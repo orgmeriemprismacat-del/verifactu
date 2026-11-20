@@ -25,6 +25,7 @@ use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
 use Prisma\Sif\Service\Uc002OrdinaryManualReceiptPostcommitRuntime;
 use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
+use Prisma\Sif\Service\ManualIndependentPendingPaymentScope;
 use Prisma\Sif\Service\Uc002OrdinaryPilotPolicy;
 use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
 
@@ -192,6 +193,17 @@ try {
                     new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
                 ))->derive($txDb, $payload);
             }
+        }
+        // Mandatory cross-route SIF fence: even an authenticated internal
+        // consumer outside the UC002 pilot cannot register CHARGE against
+        // a manual independent F1 by spoofing another flow_variant/key.
+        (new ManualIndependentPendingPaymentScope())->assertNoBypass(
+            $txDb,$payload,$uc002Pilot,$manualIndependentSettlement
+        );
+        if (!$manualIndependentSettlement) {
+            // Keep existing ordinary/legacy payload hashes unchanged when
+            // a UI checkbox is present but this is NOT an independent F1.
+            unset($payload['bank_reviewed']);
         }
         $funds->assertAttributionContract($payload, $txDb);
         $hasInstallment = false;
