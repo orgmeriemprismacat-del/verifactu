@@ -266,6 +266,8 @@
             });
             if (!response.ok) throw new Error('No es pot preparar el correu original (' + response.status + ').');
             const data = await response.json();
+            if (!filter || !form.elements.curs.value.trim()
+                || Array.from(selected.keys()).length === 0) return;
             if (!data || data.ok !== true || !Array.isArray(data.drafts)
                 || !Array.isArray(data.blocked) || data.email_sent !== false
                 || data.mutation_performed !== false) {
