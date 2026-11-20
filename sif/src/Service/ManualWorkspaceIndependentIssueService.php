@@ -14,6 +14,7 @@ use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
 
 /**
  * SIF-only independent, bank-reviewed invoice issuer. CURS/PACK/GRUP and
@@ -141,6 +142,13 @@ final class ManualWorkspaceIndependentIssueService
             'scope'=>'INDEPENDENT_MANUAL_INVOICE_BANK_CHECK',
             'execution_boundary'=>'ATOMIC'
         ];
+        // The actor explicitly confirmed the SIF fiscal preview before ISSUE.
+        // Freeze that approval as the UC069 invoice-bound snapshot in the
+        // SAME transaction as the original F1 and its bank receipt.
+        $confirmation=$this->fiscalConfirmation(
+            $fiscal,$actor,$commandId,$fingerprint,$reason,
+            (int)$request['draft']['entity_id']
+        );
         $paymentAction=new PaymentActionGateway(
             $sif,new TransactionRunner($sif),
             new PaymentActionEventRepository(new UuidGenerator())
@@ -159,14 +167,17 @@ final class ManualWorkspaceIndependentIssueService
         $result=$paymentAction->runStartedWithCommitHook(
             $attempt,
             function (callable $complete) use (
-                $invoices,$fiscal,$fingerprint,$commandId,$actor,$receipt,$reason
+                $invoices,$fiscal,$fingerprint,$commandId,$actor,$receipt,$reason,$confirmation
             ):array {
                 return $invoices->issueInvoice(
                     $fiscal,
                     function(PDO $tx,array $result) use (
-                        $fingerprint,$commandId,$actor,$receipt,$reason,$complete
+                        $fingerprint,$commandId,$actor,$receipt,$reason,$confirmation,$complete
                     ):void {
                         $this->attest($tx,$result,$fingerprint,$commandId,$actor,$receipt,$reason);
+                        $profile=new InvoiceBeforePaymentFiscalConfirmationRepository();
+                        $profile->record($tx,$confirmation,$result);
+                        $profile->assertRecorded($tx,$result,$confirmation['snapshot_hash']);
                         // No issued F1+CHARGE may commit without its durable
                         // resguard notice. SMTP happens only after COMMIT/PDF READY.
                         ManualIndependentInvoiceNotice::enqueue($tx,$result,$commandId,$reason);
@@ -192,6 +203,44 @@ final class ManualWorkspaceIndependentIssueService
             'pdf_status'=>$result['pdf_status']??'PENDING',
             'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
             'command_id'=>$commandId,
+        ];
+    }
+
+    /**
+     * A confirmed fiscal PREVIEW is the only source for this UC069 evidence.
+     * No retroactive consent is manufactured on replay or by an SMTP worker.
+     */
+    private function fiscalConfirmation(
+        array $invoice,array $actor,string $commandId,
+        string $fingerprint,string $reason,int $entityId
+    ):array {
+        $actorId=(string)($actor['actor_id']??'');
+        $actorRole=(string)($actor['invoice_issue_role']??'');
+        if ($actorId==='' || $actorRole==='' || $entityId<1
+            || !is_array($invoice['billing']??null)
+            || !is_array($invoice['lines']??null)
+            || !is_array($invoice['totals']??null)
+            || preg_match('/^[a-f0-9]{64}$/D',$fingerprint)!==1) {
+            throw SifException::forbidden('Manual invoice fiscal confirmation identity missing');
+        }
+        $snapshot=[
+            'billing'=>$invoice['billing'],
+            'lines'=>$invoice['lines'],
+            'totals'=>$invoice['totals'],
+            'operation_kind'=>'INDEPENDENT',
+            'operation_reason_sha256'=>hash('sha256',$reason),
+            'confirmed_preview_fingerprint'=>$fingerprint,
+        ];
+        return [
+            'snapshot'=>$snapshot,
+            'snapshot_hash'=>(new PayloadIdempotencyValidator())->calculateHash($snapshot),
+            'actor_id'=>$actorId,
+            'actor_role'=>$actorRole,
+            'entity_id'=>$entityId,
+            'inscription_ids'=>[],
+            'request_id'=>$commandId,
+            'correlation_id'=>'MANUAL_INDEPENDENT|'.$commandId,
+            'idempotency_key'=>(string)$invoice['idempotency_key'],
         ];
     }
 
