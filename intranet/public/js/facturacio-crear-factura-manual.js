@@ -367,6 +367,7 @@
   const optionalButton=document.getElementById('manual-send-optional');
   const optionalResult=document.getElementById('manual-optional-result');
   let pdfReadyForMail=false;
+  let restoringCommand=false;
   function issueReady(allowed) { issueButton.disabled=(!allowed || issueDispatched); }
 
   async function loadSifPreview() {
@@ -406,6 +407,7 @@
   }
   function showIssued(res) {
     issuedResult.hidden=false;
+    document.getElementById('manual-new-invoice').hidden=false;
     optionalSection.hidden=!field('ask_mail').checked;
     pdfReadyForMail=['READY','ARCHIVED'].includes(String(res.document_status||'').toUpperCase());
     optionalButton.disabled=!pdfReadyForMail || !optionalDestination.value || optionalSection.hidden;
@@ -490,6 +492,40 @@
     finally{busy=false;}
   });
 
+  document.getElementById('manual-new-invoice').addEventListener('click',()=>{
+    if(busy || issuedResult.hidden)return;
+    form.reset();
+    selectedEntity=null;selectedRevision=null;entityCommand=null;
+    preview=null;sifPreview=null;issueCommand=null;issueDispatched=false;
+    pdfReadyForMail=false;optionalSection.hidden=true;issuedResult.hidden=true;
+    document.getElementById('manual-new-invoice').hidden=true;
+    optionalResult.textContent='';
+    document.getElementById('manual-entity-state').textContent='Cap entitat seleccionada.';
+    resultBox.replaceChildren();
+    lineBox.replaceChildren();
+    addLine();
+    reconcileButton.hidden=true;issueReady(false);showStep(1);
+  });
+  async function restoreCurrentManualInvoice() {
+    if(restoringCommand)return;
+    restoringCommand=true;
+    try {
+      const current=await callApi('CURRENT_ISSUE',{});
+      if(current.status!=='CURRENT_ISSUE')return;
+      if(typeof current.command_id!=='string'
+          || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(current.command_id))return;
+      issueCommand=current.command_id;
+      issueDispatched=true;
+      field('ask_mail').checked=current.offer_optional_mail===true;
+      reconcileButton.hidden=false;
+      showStep(4);
+      const r=await callApi('ISSUE_STATUS',{command_id:issueCommand});
+      if(r.status==='ISSUED')showIssued(r);
+      else alertMessage('Hi ha una emissió prèvia de resultat incert. Concilia-la abans de començar una altra.');
+    } catch(error) {
+      if(issueDispatched)alertMessage('No s’ha pogut recuperar l’emissió anterior: '+error.message);
+    } finally { restoringCommand=false; }
+  }
   document.getElementById('manual-search-btn').addEventListener('click', searchEntity);
   document.getElementById('manual-search-term').addEventListener('keydown',e=>{
     if(e.key==='Enter') {e.preventDefault();searchEntity();}
@@ -508,4 +544,5 @@
   });
   addLine();
   showStep(1);
+  restoreCurrentManualInvoice();
 })();

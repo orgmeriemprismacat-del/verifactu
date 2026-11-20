@@ -39,7 +39,17 @@ try {
         throw new InvalidArgumentException('La petició ha de ser un objecte JSON',400);
     }
     $action=$input['action']??null;
-    if ($action==='SEARCH_ENTITY') {
+    if ($action==='CURRENT_ISSUE') {
+        if(array_keys($input)!==['action']) {
+            throw new InvalidArgumentException('Consulta de comanda no vàlida',422);
+        }
+        $current=ManualInvoiceIssueSessionJournal::current(
+            $_SESSION,(string)$identity['actor_id']
+        );
+        $response=$current===null
+            ? ['ok'=>true,'status'=>'NONE']
+            : ['ok'=>true,'status'=>'CURRENT_ISSUE']+$current;
+    } elseif ($action==='SEARCH_ENTITY') {
         if(array_keys($input)!==['action','term'])
             throw new InvalidArgumentException('Cerca d’entitat no vàlida',422);
         $db=new ConnexioIntranet();$db->connectarBD();
@@ -107,7 +117,8 @@ try {
                 $_SESSION,(string)$identity['actor_id'],
                 strtolower($input['command_id']),
                 ManualInvoiceIssueSessionJournal::fingerprint($input['draft']),
-                $result['fingerprint']
+                $result['fingerprint'],
+                ($local['send_preference']??null)==='ASK_AFTER_READY'
             );
         }
         $response=['ok'=>true,'status'=>'SIF_PREVIEW_VALID',

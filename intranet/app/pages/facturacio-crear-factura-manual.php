@@ -152,6 +152,7 @@ try {
         <button type="button" id="manual-issue" class="manual-button" disabled>Emetre factura amb el SIF</button>
         <button type="button" id="manual-reconcile" class="manual-button manual-outline" hidden>Comprovar resultat de l’emissió</button>
       </div>
+      <button type="button" id="manual-new-invoice" class="manual-button manual-outline" hidden>Preparar una altra factura</button>
       <section id="manual-invoice-issued-result" class="manual-subsection" hidden aria-live="polite">
         <h4>Factura emesa pel SIF</h4>
         <p id="manual-issued-number"></p>

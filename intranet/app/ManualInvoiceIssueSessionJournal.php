@@ -11,7 +11,8 @@ final class ManualInvoiceIssueSessionJournal
     private const TTL = 7200;
 
     public static function preview(
-        array &$session,string $actor,string $commandId,string $draftHash,string $fingerprint
+        array &$session,string $actor,string $commandId,string $draftHash,string $fingerprint,
+        bool $offerOptionalMail = false
     ):void {
         self::check($actor,$commandId,$draftHash);
         if (!preg_match('/^[a-f0-9]{64}$/D',$fingerprint)) {
@@ -27,7 +28,31 @@ final class ManualInvoiceIssueSessionJournal
         }
         $session[self::KEY]=[
             'actor'=>$actor,'command_id'=>$commandId,'draft_hash'=>$draftHash,
-            'fingerprint'=>$fingerprint,'at'=>time(),'state'=>'PREVIEWED'
+            'fingerprint'=>$fingerprint,'at'=>time(),'state'=>'PREVIEWED',
+            'offer_optional_mail'=>$offerOptionalMail
+        ];
+    }
+
+    /**
+     * Recover ONLY an already dispatched/confirmed command in the same actor
+     * session. Never expose a draft or invent a second idempotency key.
+     */
+    public static function current(array $session,string $actor):?array
+    {
+        $entry=$session[self::KEY]??null;
+        if (!is_array($entry)
+            || ($entry['actor']??null)!==$actor
+            || !in_array(($entry['state']??null),['DISPATCHED','COMPLETED'],true)
+            || !is_string($entry['command_id']??null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',$entry['command_id'])!==1
+            || !is_int($entry['at']??null)
+            || $entry['at']>time() || time()-$entry['at']>self::TTL) {
+            return null;
+        }
+        return [
+            'command_id'=>$entry['command_id'],
+            'state'=>$entry['state'],
+            'offer_optional_mail'=>($entry['offer_optional_mail']??false)===true,
         ];
     }
 
