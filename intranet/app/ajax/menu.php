@@ -155,6 +155,8 @@ try {
         }
         unset($entry);
         $href = static function (string $route) use ($intranetRoot): ?string {
+            if ($route === '/cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php'
+                && getenv('INTRA_PENDING_NOTICE_PREVIEW_ENABLED') !== '1') return null;
             $known = [
                 '/home/' => '/',
                 '/notificacions/' => '/notificacions/',
