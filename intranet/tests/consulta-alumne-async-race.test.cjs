@@ -12,7 +12,7 @@ const values = new Map();
 const handlers = new Map();
 const pending = [];
 const document = {};
-const window = { location: { hash: '' }, bootstrap: { Modal: {} } };
+const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '' }, bootstrap: { Modal: {} } };
 const history = {
     replaceState(_state, _title, hash) { window.location.hash = hash; }
 };
@@ -163,5 +163,14 @@ notesD.resolve('<div>PRIVATE NOTES D</div>');
 assert.notEqual(values.get('#observacions-generals:html'), '<div>PRIVATE NOTES D</div>',
     'late notes may not appear in another student view');
 assert.equal(result(), '<div>E STUDENT</div>');
+
+// Resetting filters must invalidate a pending search, not resurrect results.
+values.set('#mostrar-alumne #dni:val', 'DNI-F');
+click('#cercar-alumne');
+const clearingSearch = pending.at(-1);
+click('#eliminar-filtres');
+assert.equal(clearingSearch.aborted, true, 'clearing filters aborts pending search');
+clearingSearch.resolve({ids: ['DNI-F']});
+assert.equal(result(), '', 'cleared result stays empty after obsolete response');
 
 console.log('Consulta alumne async race fixture: PASS (stale search, student and notes)');
