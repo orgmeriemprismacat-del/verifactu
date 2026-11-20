@@ -74,7 +74,7 @@ assert.match(uc002Scope,/ManualIndependentPendingPaymentScope::isCandidate/);
 assert.match(uc002Scope,/return 'MANUAL_INDEPENDENT'/);
 assert.match(uc002Scope,/return 'ORDINARY'/);
 assert.match(uc002Api,/ManualIndependentSettlement|manualIndependentSettlement/);
-assert.match(uc002Api,/!$manualIndependentSettlement/);
+assert.match(uc002Api,/!\$manualIndependentSettlement/);
 assert.match(uc002Api,/receipt_email' => 'NOT_QUEUED'/);
 assert.match(uc002Workspace,/\$payload\['bank_reviewed'\] = true/);
 assert.match(uc002Ui,/sif-bank-reviewed/);
