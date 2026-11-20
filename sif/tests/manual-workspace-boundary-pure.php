@@ -175,4 +175,71 @@ assertBoundary(
         ->calculateHash($confirmation['snapshot']),
     'UC069 immutable snapshot hash recomputes'
 );
+
+$oldEnv=getenv('SIF_ENV');
+putenv('SIF_ENV=development');
+try {
+    $pendingPolicy=new \Prisma\Sif\Service\ManualIndependentPendingInvoiceIssuePolicy();
+    $issuedCommand='22222222-2222-4222-8222-222222222222';
+    $fiscalDraft=[
+        'idempotency_key'=>'INTRANET|INDEPENDENT|'.$issuedCommand,
+        'series'=>'A','type'=>'F1',
+        'source_channel'=>'INTRANET','source_type'=>'MANUAL',
+        'billing'=>['name'=>'Centre docent','nif'=>'B12345678'],
+        'lines'=>[['concept'=>'Servei realitzat','quantity'=>'1.00',
+            'unit_price'=>'80.00','base'=>'80.00','total'=>'80.00']],
+        'totals'=>['total'=>'80.00'],
+        'relations'=>[],
+        'operation_date'=>'2026-11-15',
+    ];
+    $scopeActor=[
+        'actor_id'=>'operator-qa','request_id'=>$issuedCommand,
+        'roles'=>['SUPERADMIN'],'invoice_issue_role'=>'SUPERADMIN',
+        'invoice_issue_scope'=>['issue'=>true],
+        'invoice_issue_scope_source'=>'INTERNAL_ROLE',
+    ];
+    $actualOperation=['kind'=>'INDEPENDENT','reference'=>'Servei realitzat',
+        'date'=>'2026-11-15','completed'=>true];
+    $approved=$pendingPolicy->prepare($fiscalDraft,$scopeActor,$actualOperation);
+    assertBoundary(($approved['emesa_abans_cobrament']??null)===1
+        && !array_key_exists('payment',$approved)
+        && ($approved['created_by']??null)==='operator-qa',
+        'dedicated pending policy freezes invoice-only actor command');
+    $unsafe=[
+        ['payment'=>['amount'=>'80.00']],
+        ['emesa_abans_cobrament'=>1],
+        ['uc004_invoice_before_payment'=>1],
+        ['source_type'=>'CURS'],
+        ['relations'=>[['source_type'=>'INSCRIPCIO','source_id'=>123]]],
+        ['idempotency_key'=>'INTRANET|FACTURA_ABANS_COBRAR|REF:123'],
+    ];
+    foreach($unsafe as $change){
+        try {
+            $pendingPolicy->prepare(array_replace($fiscalDraft,$change),
+                $scopeActor,$actualOperation);
+            throw new RuntimeException('Unsafe pending fiscal command accepted: '.array_key_first($change));
+        } catch(SifException $expected) {
+            assertBoundary(in_array($expected->getCode(),[403,409,422],true),
+                'dedicated pending policy rejected '.array_key_first($change));
+        }
+    }
+    foreach([
+        ['actor'=>array_replace($scopeActor,['invoice_issue_scope'=>['issue'=>false]])],
+        ['actor'=>array_replace($scopeActor,['invoice_issue_scope_source'=>'UNVERIFIED'])],
+        ['operation'=>array_replace($actualOperation,['completed'=>false])],
+        ['operation'=>array_replace($actualOperation,['date'=>'2099-01-01'])],
+    ] as $case){
+        try{
+            $pendingPolicy->prepare($fiscalDraft,
+                $case['actor']??$scopeActor,$case['operation']??$actualOperation);
+            throw new RuntimeException('Untrusted pending confirmation accepted');
+        } catch(SifException $expected){
+            assertBoundary(in_array($expected->getCode(),[403,409,422],true),
+                'untrusted prior F1 confirmation blocked');
+        }
+    }
+} finally {
+    if($oldEnv===false)putenv('SIF_ENV');
+    else putenv('SIF_ENV='.$oldEnv);
+}
 echo "Manual workspace SIF source isolation: PASS\n";
