@@ -112,3 +112,20 @@ L'enviament opcional CONTACT continua bloquejant-se si falta UC069 o si ALTA no 
 
 **PENDENT PROVA REAL:** billing_profile_history, sif_audit_event, permisos INSERT, ALTA vs UC069, primera F1+CHARGE, replay, rollback del resguard, PDF READY, AEAT i SMTP QA. Sense execució MySQL/HTTP, no declarar la confirmació validada. Els 503 UC002/004/023 i el cas INDEPENDENT pendent continuen no resolts en aquesta PR.
 
+
+## Continuació 20/11/2026 — F1 independent pendent i saldo de consulta
+
+**Interpretació de l'acord de "factura manual pagada o pendent":** queda codificat en branca un segon subflux independent, sense confondre'l amb la UC004 (reservada als orígens INSCRIPCIO). Només per a un servei **ja realitzat**, amb data d'operació real no futura i confirmació humana explícita. No s'emeten factures proforma ni avançaments de serveis futurs sense cobertura fiscal qualificada. **PENDENT VALIDACIÓ FISCAL** de l'aplicabilitat real a cada tipus de servei.
+
+La previsualització Intranet continua sense efectes fiscals. L'emissor SIF valida els mateixos conceptes, receptor i imports, confirma fingerprint i actor/rol i, per al mode NONE, emet una F1 amb EMESA_ABANS_COBRAMENT=1, ESTAT_COBRAMENT=PENDING i **cap bloc payment, UUID_PAYMENT, CHARGE o payment_allocation**. El callback de COMMIT registra la mateixa evidència fiscal UC069, una auditoria pròpia append-only a manual_invoice_independent_pending_audit (comanda, UUID F1, data, motiu, import, actor i hash) i una única notificació obligatòria de resguard. La sèrie, numeració, hash, PDF/QR i AEAT segueixen en InvoiceService central; l'endpoint UC004 no es toca.
+
+L'email de resguard i l'opcional reutilitzen el worker i els controls UC049. Per a F1 pendent comproven l'auditoria d'emissió i no exigeixen un cobrament que no existia en emetre; el text identifica l'estat **en el moment de l'emissió**, encara que més tard s'aboni la factura. Els correus continuen amb estat independent i PDF READY/hashing.
+
+**Consulta del saldo**: STATUS re-llegeix únicament les assignacions SIF confirmades i retorna total, cobrat i pendent exactes en cèntims; no autoritza ni executa cap cobrament. La UI distingeix PENDING, PARTIAL i PAID sense reemetre la F1. Per a factures independents no hi ha A_PAGAR/PAGAMENT de matrícula; les matrícules continuen aplicant la preferència legacy d'aquells camps quan es pugui.
+
+**Bloqueig pendent important:** el cobrament bancari posterior d'aquesta F1 s'ha de registrar com a CHARGE/assignació per la via única «Passar pagaments» (UC002/issue #1233), encara desactivada al main. No hem afegit un segon escriptor dins la pantalla de crear factura. Els fluxos CURS/PACK/GRUP, fraccions, UC002/UC004/UC023 i els hard-503 associats romanen separats.
+
+**Flags i migracions additius, tots OFF:** SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED=0, SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED=0, SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED=0; nova migració sif/database/migrations/2026_11_20_000202_manual_independent_pending_invoice_dev.sql, NO APLICADA. Cal verificar integració MySQL8, concurrència, UC069, factura fiscal real, cobrament posterior, PDF/AEAT/SMTP i auditoria. Les proves PHP natives i E2E no s'han executat.
+
+**Proves de font executades:** 82 assercions de contracte JS V8 amb fitxers GitHub actuals, incloses separació de paid/unpaid, mode sense CHARGE, saldo read-only i manifest. No equivalen a proves natives PHP/SQL ni acceptació operativa.
+

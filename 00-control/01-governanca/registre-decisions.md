@@ -1,3 +1,6 @@
+## 20/11/2026 · PR #1954 · Factura independent pendent sense escriptor nou de cobrament
+**Continuació explícita** de DEC-INTRA-FACTURA-MANUAL-2026-11-15-01. F1 independent sense cobrament, només servei ja efectuat amb data real/confirmació i flag SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED=0, auditoria específica i UC069/resguard al COMMIT; sense crear CHARGE/UUID_PAYMENT/INSCRIPCIO. STATUS calcula saldo informatiu des del SIF. La via de pagament posterior és UC002 Passar pagaments (503 incondicional encara vigent): NO s'ha declarat resolta. Cal validació fiscal dels supòsits i proves reals abans de GO. [Decisió](DEC-INTRA-FACTURA-MANUAL-2026-11-15-01.md) · [Runbook](../../documentacio/04-casos-us/FACTURA-MANUAL/2026-11-15-primera-integracio-intra-dev.md).
+
 ## 20/11/2026 — UC069 confirmació fiscal en factura manual independent (PR #1954)
 **SUPERADA PARCIALMENT EN CODI** la mancança del productor UC069: la confirmació SIF PREVIEW/ISSUE genera billing_profile_history FACTURA i audit UC069 en el mateix COMMIT que F1+CHARGE, sense ID_INSCRIPCIO fictici ni consentiment retroactiu. Uc049FiscalMailRecipientResolver revalida abans d'encolar i abans de SMTP. **NO PROVAT** MySQL, PHP CLI, HMAC real ni PDF/AEAT/SMTP; flags OFF i no desplegat. [Decisió](DEC-INTRA-FACTURA-MANUAL-2026-11-15-01.md).
 
