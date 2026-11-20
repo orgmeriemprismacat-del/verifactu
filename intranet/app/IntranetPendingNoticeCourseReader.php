@@ -116,9 +116,18 @@ final class IntranetPendingNoticeCourseReader
                     'INSC CURS' => $academic,
                     'idpag_shared' => (bool) $shared,
                 ]);
-                $isNotified = (string) $notified === '1';
+                $notificationState = in_array($notified, [null, '', 0, '0'], true)
+                    ? 'NOT_SENT' : ((string) $notified === '1' ? 'SENT' : 'REVIEW');
+                $isNotified = $notificationState === 'SENT';
+                $mayPrepare = $notificationState === 'NOT_SENT';
                 $requiresManualPaymentCheck = !in_array($entity, [null, ''], true)
                     || !in_array($kind, [null, '', 'I'], true);
+                // Match the original SÍ/NO starting selection: unpaid normal
+                // enrollment defaults SÍ, those with money already paid or
+                // a paying entity default NO; never auto-select REVIEW.
+                $defaultSelected = $mayPrepare && $economic['status'] !== 'REVIEW'
+                    && ($economic['payment_state'] !== 'PARTIAL' && $economic['payment_state'] !== 'PAID')
+                    && (in_array($entity, [null, ''], true) || (string) $kind === 'R');
                 $rows[] = [
                     'id_insc' => $id,
                     'nom' => trim((string) $name),
@@ -132,7 +141,9 @@ final class IntranetPendingNoticeCourseReader
                     'any' => (string) $year,
                     'mes' => (string) $month,
                     'already_notified' => $isNotified,
-                    'notice_eligible' => !$isNotified,
+                    'notice_state' => $notificationState,
+                    'notice_eligible' => $mayPrepare,
+                    'default_notice_selection' => $defaultSelected,
                     'status' => $economic['status'],
                     'payment_state' => $economic['payment_state'],
                     'amount_due' => $economic['amount_due'],
