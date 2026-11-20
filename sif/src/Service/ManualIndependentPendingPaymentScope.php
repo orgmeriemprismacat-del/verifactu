@@ -23,7 +23,7 @@ final class ManualIndependentPendingPaymentScope
             && (int)($invoice['EMESA_ABANS_COBRAMENT'] ?? 0) === 1
             && is_string($invoice['IDEMPOTENCY_KEY'] ?? null)
             && preg_match(
-                '/^INTRANET\|INDEPENDENT\|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D',
+                '/^INTRANET\|INDEPENDENT\|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
                 $invoice['IDEMPOTENCY_KEY']
             ) === 1;
     }
