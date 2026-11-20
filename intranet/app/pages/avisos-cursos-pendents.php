@@ -26,7 +26,13 @@ try {
   <div class="card-body px-3 px-md-4">
     <p>Consulta <code>A_PAGAR</code> i <code>PAGAMENT</code> del WEB per decidir si un avís habitual ha d'incloure instruccions de pagament. Aquesta pantalla <strong>no envia correus</strong>.</p>
     <section aria-labelledby="notice-course-list-title">
-      <h3 id="notice-course-list-title" class="h6 mb-3">Alumnes d'un curs i edició</h3>
+      <h3 id="notice-course-list-title" class="h6 mb-3">Cursos pendents de confirmar</h3>
+      <div class="intra-notice-editions mb-3">
+        <label for="pending-notice-edition">Edicions pendents segons el WEB
+          <select id="pending-notice-edition" class="form-control"><option value="">Carregant cursos pendents…</option></select>
+        </label>
+        <button type="button" id="pending-notice-edition-refresh" class="btn btn-outline-secondary">Actualitzar cursos pendents</button>
+      </div>
       <form id="intra-pending-notice-list-form" autocomplete="off">
         <div class="intra-notice-filters">
           <label for="pending-notice-course">Codi del curs
@@ -45,7 +51,7 @@ try {
       <div class="table-responsive mt-3" id="intra-pending-notice-table-wrap" hidden>
         <table class="table table-striped table-hover align-middle">
           <caption>Estat comercial de les matrícules del curs seleccionat. No acredita un deute fiscal.</caption>
-          <thead><tr><th scope="col">Avisar</th><th scope="col">Matrícula</th><th scope="col">Alumne</th><th scope="col">Correu</th><th scope="col">Edició</th><th scope="col">Estat WEB</th><th scope="col">Pendent</th><th scope="col">Acció</th></tr></thead>
+          <thead><tr><th scope="col">Avisar</th><th scope="col">Matrícula</th><th scope="col">Alumne</th><th scope="col">Correu</th><th scope="col">Edició</th><th scope="col">Inscripció</th><th scope="col">Observacions</th><th scope="col">Avís anterior</th><th scope="col">Estat WEB</th><th scope="col">Pendent</th><th scope="col">Acció</th></tr></thead>
           <tbody id="intra-pending-notice-tbody"></tbody>
         </table>
       </div>
