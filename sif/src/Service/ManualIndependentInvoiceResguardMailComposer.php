@@ -15,14 +15,14 @@ final class ManualIndependentInvoiceResguardMailComposer
 {
     public function prepare(PDO $sif, array $row, string $documentRoot): array
     {
-        $code = ManualIndependentInvoiceNotice::TEMPLATE;
-        $email = PaymentResguardCopyPolicy::RECIPIENT;
+        $isOptional = ($row['TEMPLATE_CODE'] ?? null) === ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE;
+        $code = $isOptional ? ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE : ManualIndependentInvoiceNotice::TEMPLATE;
         if (($row['TEMPLATE_CODE'] ?? null) !== $code
             || ($row['TEMPLATE_VERSION'] ?? null) !== ManualIndependentInvoiceNotice::VERSION
-            || ($row['RECIPIENT_TYPE'] ?? null) !== 'GESTIO_RESGUARD'
-            || ($row['RECIPIENT_HASH'] ?? null) !== hash('sha256', $email)
+            || !in_array($row['RECIPIENT_TYPE'] ?? null,
+                $isOptional ? ['FISCAL_CONTACT', 'GESTIO'] : ['GESTIO_RESGUARD'], true)
             || !in_array($row['STATUS'] ?? null, ['PENDING', 'SENDING'], true)) {
-            throw SifException::conflict('Untrusted manual invoice resguard notice');
+            throw SifException::conflict('Untrusted manual invoice mail notice');
         }
         try {
             $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true, 16, JSON_THROW_ON_ERROR);
@@ -30,6 +30,7 @@ final class ManualIndependentInvoiceResguardMailComposer
             throw SifException::conflict('Invalid manual invoice resguard payload');
         }
         $required = ['command_id','invoice_uuid','payment_uuid','reason_sha256'];
+        if ($isOptional) $required[] = 'destination';
         if (!is_array($payload) || array_is_list($payload)) {
             throw SifException::conflict('Invalid resguard identity object');
         }
@@ -46,15 +47,17 @@ final class ManualIndependentInvoiceResguardMailComposer
             || !is_string($invoiceId) || preg_match($uuid, $invoiceId) !== 1
             || !is_string($paymentId) || preg_match($uuid, $paymentId) !== 1
             || !is_string($reasonHash) || preg_match('/^[a-f0-9]{64}$/D', $reasonHash) !== 1
-            || ($row['IDEMPOTENCY_KEY'] ?? null) !== 'MANUAL_INDEPENDENT_RESGUARD|' . $command
-            || ($row['CORRELATION_ID'] ?? null) !== 'MANUAL_INDEPENDENT_RESGUARD|' . $command
+            || ($row['IDEMPOTENCY_KEY'] ?? null) !== ($isOptional
+                ? 'MANUAL_INDEPENDENT_OPTIONAL|' . $command . '|' . ($payload['destination'] ?? '')
+                : 'MANUAL_INDEPENDENT_RESGUARD|' . $command)
+            || ($row['CORRELATION_ID'] ?? null) !== ($row['IDEMPOTENCY_KEY'] ?? null)
             || ($row['UUID_FACTURA'] ?? null) !== $invoiceId
             || ($row['UUID_PAYMENT'] ?? null) !== $paymentId) {
             throw SifException::conflict('Manual resguard notice does not match committed identity');
         }
         $invoice = $this->one($sif,
             'SELECT UUID_FACTURA, IDEMPOTENCY_KEY, NUM_VISIBLE, TIPUS_SERIE, TIPUS_FACTURA,'
-            . ' SOURCE_CHANNEL, CREATED_BY, TOTAL FROM factura WHERE UUID_FACTURA = ? LIMIT 2',
+            . ' SOURCE_CHANNEL, CREATED_BY, TOTAL, BILLING_EMAIL FROM factura WHERE UUID_FACTURA = ? LIMIT 2',
             [$invoiceId]
         );
         if ($invoice === null
@@ -62,6 +65,25 @@ final class ManualIndependentInvoiceResguardMailComposer
             || $invoice['TIPUS_SERIE'] !== 'A' || $invoice['TIPUS_FACTURA'] !== 'F1'
             || $invoice['SOURCE_CHANNEL'] !== 'INTRANET') {
             throw SifException::conflict('Resguard requires committed independent F1');
+        }
+        $email = PaymentResguardCopyPolicy::RECIPIENT;
+        if ($isOptional) {
+            $destination = $payload['destination'] ?? null;
+            if (!in_array($destination, ['CONTACT','GESTIO'], true)
+                || ($row['RECIPIENT_TYPE'] ?? null) !==
+                    ($destination === 'CONTACT' ? 'FISCAL_CONTACT' : 'GESTIO')) {
+                throw SifException::conflict('Invalid manual invoice optional mail scope');
+            }
+            $email = $destination === 'CONTACT'
+                ? strtolower(trim((string)($invoice['BILLING_EMAIL'] ?? '')))
+                : 'gestio@prisma.cat';
+            if ($destination === 'CONTACT' && $email === 'gestio@prisma.cat') {
+                throw SifException::conflict('Duplicate manual invoice optional mail recipient');
+            }
+        }
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false
+            || ($row['RECIPIENT_HASH'] ?? null) !== hash('sha256', $email)) {
+            throw SifException::conflict('Manual invoice mail recipient differs from fiscal source');
         }
         $review = $this->one($sif,
             'SELECT COMMAND_ID, BANK_REFERENCE, BANK_NAME, OPERATION_REASON, AMOUNT,'
@@ -112,19 +134,21 @@ final class ManualIndependentInvoiceResguardMailComposer
         $bank = (string)$review['BANK_NAME'];
         $bankRef = (string)$review['BANK_REFERENCE'];
         $amount = (string)$invoice['TOTAL'];
-        $subject = 'Factura manual emesa · ' . $number . ' · PrisMa';
-        $text = "Factura manual emesa a PrisMa.\n"
+        $subject = ($isOptional ? 'Factura · ' : 'Factura manual emesa · ') . $number . ' · PrisMa';
+        $text = ($isOptional ? "T'adjuntem la factura corresponent.\n" : "Factura manual emesa a PrisMa.\n")
             . "Factura: " . $number . "\n"
             . "Motiu: " . $reason . "\n"
             . "Import: " . $amount . " EUR\n"
-            . "Transferència: " . $bank . " · " . $bankRef . "\n"
+            . ($isOptional ? '' : "Transferència: " . $bank . " · " . $bankRef . "\n")
             . "El document fiscal immutable s'adjunta a aquest missatge.";
         $html = '<!doctype html><html lang="ca"><body>'
-            . '<p>Factura manual emesa a PrisMa.</p>'
+            . ($isOptional ? '<p>T’adjuntem la factura corresponent.</p>'
+                : '<p>Factura manual emesa a PrisMa.</p>')
             . '<p><strong>Factura:</strong> ' . self::e($number) . '</p>'
             . '<p><strong>Motiu:</strong> ' . self::e($reason) . '</p>'
             . '<p><strong>Import:</strong> ' . self::e($amount) . ' €</p>'
-            . '<p><strong>Transferència:</strong> ' . self::e($bank) . ' · ' . self::e($bankRef) . '</p>'
+            . ($isOptional ? '' : '<p><strong>Transferència:</strong> '
+                . self::e($bank) . ' · ' . self::e($bankRef) . '</p>')
             . '<p>Adjunt: factura fiscal original.</p></body></html>';
         return [
             'ready'=>true, 'to'=>$email,

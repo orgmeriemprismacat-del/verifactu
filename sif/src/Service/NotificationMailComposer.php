@@ -22,7 +22,10 @@ final class NotificationMailComposer
         if (in_array($code, RedsysDeniedPaymentNoticePolicy::codes(), true)) {
             return (new RedsysDeniedPaymentNoticeComposer())->prepare($sif, $row, $legacy);
         }
-        if ($code === ManualIndependentInvoiceNotice::TEMPLATE) {
+        if (in_array($code, [
+            ManualIndependentInvoiceNotice::TEMPLATE,
+            ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE,
+        ], true)) {
             return (new ManualIndependentInvoiceResguardMailComposer())->prepare($sif, $row, $documentRoot);
         }
         if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())->prepare($sif, $row, $documentRoot);

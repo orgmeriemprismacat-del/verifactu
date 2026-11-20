@@ -29,6 +29,8 @@ final class PrivatePaymentNotificationWorker
         'UC049_FISCAL_INVOICE',
         // Internal resguard for an INDEPENDENT manual F1, queued atomically.
         ManualIndependentInvoiceNotice::TEMPLATE,
+        // Operator-triggered fiscal mail, no arbitrary recipient addresses.
+        ManualIndependentInvoiceNotice::OPTIONAL_TEMPLATE,
     ];
 
     /**

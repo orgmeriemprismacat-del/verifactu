@@ -16,6 +16,7 @@ final class ManualIndependentInvoiceNotice
 {
     public const TEMPLATE = 'MANUAL_INDEPENDENT_F1_RESGUARD';
     public const VERSION = 'v1';
+    public const OPTIONAL_TEMPLATE = 'MANUAL_INDEPENDENT_F1_OPTIONAL';
     private const PREFIX = 'MANUAL_INDEPENDENT_RESGUARD|';
 
     public static function message(array $issued, string $commandId, string $reason): array
@@ -49,6 +50,30 @@ final class ManualIndependentInvoiceNotice
             'uuid_payment' => strtolower($payment),
             'correlation_id' => $key,
         ];
+    }
+
+    /** Caller derives the recipient from frozen SIF fiscal identity, not HTTP. */
+    public static function optionalMessage(
+        array $issued, string $commandId, string $reason,
+        string $destination, string $email
+    ): array {
+        if (!in_array($destination, ['CONTACT', 'GESTIO'], true)
+            || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+            || strtolower(trim($email)) !== $email
+            || strpbrk($email, "\r\n\0") !== false
+            || ($destination === 'GESTIO' && $email !== 'gestio@prisma.cat')
+            || ($destination === 'CONTACT' && $email === 'gestio@prisma.cat')) {
+            throw new \InvalidArgumentException('Unverified manual invoice mail destination');
+        }
+        $notice = self::message($issued, $commandId, $reason);
+        $key = 'MANUAL_INDEPENDENT_OPTIONAL|' . strtolower($commandId) . '|' . $destination;
+        $notice['idempotency_key'] = $key;
+        $notice['correlation_id'] = $key;
+        $notice['template_code'] = self::OPTIONAL_TEMPLATE;
+        $notice['recipient_type'] = $destination === 'CONTACT' ? 'FISCAL_CONTACT' : 'GESTIO';
+        $notice['recipient_hash'] = hash('sha256', $email);
+        $notice['payload']['destination'] = $destination;
+        return $notice;
     }
 
     public static function enqueue(PDO $db, array $issued, string $commandId, string $reason): array
