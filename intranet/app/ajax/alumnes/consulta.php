@@ -55,8 +55,8 @@ $body = static function () use ($readString): array {
 try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $method === 'GET' ? ($_GET['action'] ?? null) : ($_GET['action'] ?? null);
-    $getActions = ['page', 'search', 'list', 'student', 'enrollment', 'notes'];
-    $postActions = ['contact', 'add_note', 'hide_note'];
+    $getActions = ['page', 'search', 'list', 'student', 'notes'];
+    $postActions = ['add_note', 'hide_note'];
     if (!is_string($action) || !in_array($action, array_merge($getActions, $postActions), true)) {
         throw new RuntimeException('Operació desconeguda', 404);
     }
@@ -75,65 +75,6 @@ try {
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if ($write) {
         $input = $body();
-        if ($action === 'contact') {
-            $expectedKeys = ['id_insc', 'nom', 'cognoms', 'dni', 'email', 'telefon',
-                'adreca', 'cp', 'poblacio', 'perfil', 'titulacio'];
-            $foundKeys = array_keys($input);
-            sort($expectedKeys);
-            sort($foundKeys);
-            if ($expectedKeys !== $foundKeys) throw new RuntimeException('Camps no admesos', 422);
-            $id = $positiveId((string) $input['id_insc']);
-            $values = [];
-            foreach (['nom', 'cognoms', 'dni', 'email', 'telefon', 'adreca', 'cp', 'poblacio', 'perfil', 'titulacio'] as $field) {
-                $values[$field] = $readString($input[$field], $field === 'adreca' ? 220 : 120);
-                if (strpbrk($values[$field], '<>') !== false) {
-                    throw new RuntimeException('Caràcters no admesos en dades personals', 422);
-                }
-            }
-            if (in_array('', [$values['nom'], $values['cognoms'], $values['dni'], $values['email']], true)
-                || !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
-                throw new RuntimeException('Dades personals incompletes', 422);
-            }
-            $values['dni'] = $studentId($values['dni']);
-            $db = new LegacyConnexioWeb();
-            $db->connectarBD();
-            try {
-                $stmt = $db->prepare('SELECT DNI FROM inscripcions WHERE ID = ? LIMIT 2');
-                $stmt->bind_param('i', $id);
-                $stmt->execute();
-                $stmt->store_result();
-                if ($stmt->num_rows !== 1) throw new RuntimeException('Matrícula no trobada', 404);
-                $stmt->bind_result($originalDni);
-                $stmt->fetch();
-                $db->closeStmt();
-                if (!hash_equals((string) $originalDni, $values['dni'])) {
-                    throw new RuntimeException('El canvi de document requereix una validació separada', 409);
-                }
-                // The original helper binds TELEFON as a double (d), which
-                // loses international prefixes/leading zeros. Keep its same
-                // contact fields but bind every text field as a string.
-                // No fiscal, payment, course or enrollment-state column is
-                // mutable through this administrative form.
-                $update = $db->prepare(
-                    'UPDATE inscripcions SET NOM=?, COGNOMS=?, CORREU=?, TELEFON=?, '
-                    . 'ADRECA=?, Codi_Postal=?, Poblacio=?, PERFIL=?, Titulacio=? '
-                    . 'WHERE ID=? AND DNI=?'
-                );
-                $update->bind_param(
-                    'sssssssssis',
-                    $values['nom'], $values['cognoms'], $values['email'],
-                    $values['telefon'], $values['adreca'], $values['cp'],
-                    $values['poblacio'], $values['perfil'], $values['titulacio'],
-                    $id, $values['dni']
-                );
-                $update->execute();
-                $db->closeStmt();
-            } finally {
-                if ($db->connexio instanceof mysqli) $db->desconectarBD();
-            }
-            $renderJson(['ok' => true, 'message' => 'Dades personals actualitzades a la matrícula WEB.']);
-            return;
-        }
         if ($action === 'add_note') {
             if (array_keys($input) !== ['dni', 'observacio']) throw new RuntimeException('Camps no admesos', 422);
             $dni = $studentId($input['dni']);
@@ -276,52 +217,6 @@ try {
         $label = $readString($_GET['cercaPer'] ?? 'RESULTATS DE LA CERCA', 400);
         $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
         echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
-        return;
-    }
-    if ($action === 'enrollment') {
-        $id = $positiveId((string) ($_GET['idInsc'] ?? ''));
-        try {
-            $html = $intranet->modalConsultaInformacio_resultatCerca($id);
-        } catch (Throwable $legacyError) {
-            // An unavailable Moodle connection must not block the WEB record.
-            error_log('INTRA_DEV_STUDENT_ENROLLMENT_LEGACY_FALLBACK class=' . get_class($legacyError));
-            $db = new LegacyConnexioWeb();
-            $db->connectarBD();
-            try {
-                $stmt = $db->prepare(
-                    'SELECT ID, ANY, MES, CURS, Grup, NOM, COGNOMS, DNI, CORREU, TELEFON, '
-                    . 'ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio, DATA_INSC, '
-                    . 'CERTIFICAT, OBSERVACIONS, COMENTARIS, A_PAGAR, PAGAMENT, IDPAG '
-                    . 'FROM inscripcions WHERE ID = ? LIMIT 2'
-                );
-                $stmt->bind_param('i', $id);
-                $stmt->execute();
-                $stmt->store_result();
-                if ($stmt->num_rows !== 1) throw new RuntimeException('Matrícula no trobada', 404);
-                $row = array_fill(0, 22, null);
-                $refs = [];
-                foreach (array_keys($row) as $index) $refs[] = &$row[$index];
-                $stmt->bind_result(...$refs);
-                $stmt->fetch();
-                $db->closeStmt();
-                $names = ['ID', 'ANY', 'MES', 'CURS', 'GRUP', 'NOM', 'COGNOMS', 'DNI', 'CORREU',
-                    'TELÈFON', 'ADREÇA', 'CP', 'POBLACIÓ', 'PERFIL', 'TITULACIÓ',
-                    'DATA INSCRIPCIÓ', 'CERTIFICAT', 'OBSERVACIONS', 'COMENTARIS',
-                    'A PAGAR (històric WEB)', 'PAGAMENT (històric WEB)', 'IDPAG'];
-                $html = '<section class="p-3"><p class="text-muted">Consulta acadèmica WEB (sense Moodle).</p>'
-                    . '<dl class="row">';
-                foreach ($names as $i => $name) {
-                    $html .= '<dt class="col-sm-5">'
-                        . htmlspecialchars($name, ENT_QUOTES, 'UTF-8') . '</dt><dd class="col-sm-7">'
-                        . htmlspecialchars((string) ($row[$i] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
-                        . '</dd>';
-                }
-                $html .= '</dl></section>';
-            } finally {
-                if ($db->connexio instanceof mysqli) $db->desconectarBD();
-            }
-        }
-        echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'enrollment');
         return;
     }
     if ($action === 'notes') {
