@@ -122,6 +122,10 @@ final class ManualIndependentPendingPaymentScope
             if (str_contains($sql, 'FROM fact_rels') && $types !== []) {
                 throw SifException::conflict('Independent F1 has forbidden fiscal relations');
             }
+            if (str_contains($sql, 'FROM factura_linia')
+                && (count($types) < 1 || count($types) > 30)) {
+                throw SifException::conflict('Independent F1 lines not fully qualified');
+            }
         }
         // PaymentService / PaymentRepository perform the definitive
         // monetary idempotency/external-reference/outstanding validation.
