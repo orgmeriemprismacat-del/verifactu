@@ -111,6 +111,7 @@ final class ManualIndependentInvoiceResguardMailComposer
             if ($review===null
                 || (int)($invoice['EMESA_ABANS_COBRAMENT']??0)!==1
                 || $review['UUID_FACTURA']!==$invoiceId
+                || ($review['ACTOR_ID']??null)!==($invoice['CREATED_BY']??null)
                 || (string)$review['TOTAL']!==(string)$invoice['TOTAL']
                 || substr((string)($invoice['DATA_OPERACIO']??''),0,10)
                     !==(string)$review['OPERATION_DATE']
@@ -124,11 +125,13 @@ final class ManualIndependentInvoiceResguardMailComposer
             }
             $review=$this->one($sif,
                 'SELECT COMMAND_ID, BANK_REFERENCE, BANK_NAME, OPERATION_REASON, AMOUNT,'
-                . ' UUID_FACTURA, UUID_PAYMENT FROM manual_invoice_independent_bank_audit'
+                . ' UUID_FACTURA, UUID_PAYMENT, ACTOR_ID'
+                . ' FROM manual_invoice_independent_bank_audit'
                 . ' WHERE COMMAND_ID = ? LIMIT 2',
                 [$command]
             );
             if ($review === null || $review['UUID_FACTURA'] !== $invoiceId
+                || ($review['ACTOR_ID']??null)!==($invoice['CREATED_BY']??null)
                 || $review['UUID_PAYMENT'] !== $paymentId
                 || hash('sha256', (string)$review['OPERATION_REASON']) !== $reasonHash
                 || (string)$review['AMOUNT'] !== (string)$invoice['TOTAL']) {
