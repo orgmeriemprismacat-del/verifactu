@@ -48,3 +48,14 @@ La responsable ha encarregat resoldre els bloquejos de la creació manual sobre 
 
 **Proves incorporades, no executades en runtime:** sif/tests/manual-workspace-boundary-pure.php, intranet/tests/manual-invoice-entity-and-journal-pure.php i intranet/tests/manual-invoice-mail-workspace.test.cjs. Inspeccions estàtiques específiques i compilació JS V8 PASS (27+13 comprovacions); no són proves PHP CLI, MySQL ni E2E. PENDENT VALIDACIÓ FISCAL i autorització del desplegament.
 
+
+## Completació del correu manual en branca · 20/11/2026
+
+**Codi:** un únic worker UC058 amb scope fix MANUAL_INVOICE_CODES, amb llançador privat sif/scripts/comvive-manual-invoice-mail.php i àlies de cron sif/scripts/cron/correus-factures-manuals.php. No s'utilitza el sender genèric com a segon consumidor competidor. El worker genera heartbeat propi MANUAL_INVOICE_SMTP_QA (manual-invoice-mail-last.json) amb estat i recomptes, sense dades personals.
+
+**Activació:** flag SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED=0 a la plantilla i verificació SMTP QA, només SIF_ENV=development. Cap crontab Comvive programat ni cap correu enviat. S'ha inclòs el runner en el manifest PAY. L'outbox admet només el resguard i correu opcional de factura manual; continua amb exclusió de CURS/PACK/GRUP i sense mutacions fiscals.
+
+**UC049:** contacte fiscal opcional revalidat abans d'encolar i abans de SMTP mitjançant Uc049FiscalMailRecipientResolver::revalidate. Exigeix ALTA congelada, destinatari immutable i evidència UC069_OPERATOR_SNAPSHOT_CONFIRMED. El checkbox de la pantalla no suposa automàticament aquesta evidència. **Cal integrar/provar aquest registre per a la factura independent; CONTACT queda bloquejat si manca.** La còpia interna opcional a gestio@prisma.cat conserva el destinatari fix.
+
+**Proves preparades, no executades:** sif/tests/manual-workspace-boundary-pure.php i intranet/tests/manual-invoice-mail-workspace.test.cjs, incloent guard de SMTP sense flag i scope de cron. Requereix MySQL8/HTTP, concurrència, PDF/QR, AEAT, SMTP QA i acceptació abans d'activació. UC002, UC004, UC023 i independent pendent mantenen fronteres actuals i hard-503.
+
