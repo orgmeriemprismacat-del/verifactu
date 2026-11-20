@@ -3,6 +3,7 @@
 -- no payment writes, no changes to WEB.inscripcions.
 -- DBA: verify environment, snapshot/backup, minimum grants and rollback.
 -- Unique notice_key enforces one student intent per enrollment+edition.
+-- Deliberately no IF NOT EXISTS: a repeat or pre-existing wrong schema must stop.
 USE intra_dev;
 
 SELECT DATABASE() AS target_db,
@@ -15,7 +16,7 @@ SELECT DATABASE() AS target_db,
 -- No INSERT into apartats: SEND permission remains governed by the existing
 -- URL /cursos-previ-inici-cursos-avisar-inici-cursos-pendents.php.
 -- Existing ROLS_ENVIAR_MSG must be reviewed by Secretariat before activation.
-CREATE TABLE IF NOT EXISTS intra_pending_course_notice_outbox (
+CREATE TABLE intra_pending_course_notice_outbox (
     ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     IDEMPOTENCY_KEY CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     ID_INSC INT UNSIGNED NOT NULL,
