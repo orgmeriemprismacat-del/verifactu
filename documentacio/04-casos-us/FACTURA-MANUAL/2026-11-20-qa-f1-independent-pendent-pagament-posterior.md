@@ -45,3 +45,16 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 
 **Evidència actual:** 20 invariants addicionals d'integritat i desplegament passats en JS V8, no són resultats natius PHP. El 503 d'UC002 i UC004 i tots els flags fiscals/SMTP continuen sense modificar.
 
+
+## 20/11/2026 · Continuació de control fiscal, auditoria de correus i QA realista
+
+**Motiu i descripció AEAT:** el motiu obligatori, limitat a 80 caràcters i contrastat al SIF, es congela també com a operation_description. Així, una factura amb 30 conceptes no genera una DescripcionOperacion AEAT concatenada que excedeixi el màxim de 500 caràcters. ManualIndependentPendingInvoiceIssuePolicy comprova que el motiu fiscal sigui exactament el que va confirmar l'operador; no s'accepta una descripció substituïda a posteriori.
+
+**Auditoria i destinataris:** el compositor del resguard verifica tant la vinculació entre la factura i l'auditoria d'emissió com la coincidència entre l'actor emisor guardat a factura.CREATED_BY i el camp ACTOR_ID de l'auditoria de la F1 pagada o pendent. L'actor HMAC no pot superar els 80 bytes abans de la previsualització fiscal, evitant truncaments a la columna CREATED_BY.
+
+**QA pura PHP sense dades econòmiques:** s'han afegit casos no-DB per construir el payload SIF complet amb una entitat/responsable simulats, 30 línies i detall separat, i verificar la descripció fiscal i l'avançament. El cron privat factures-manuals-qa-pura.php executa set grups de comprovacions, incloent TOKEN_PARSE de 11 fitxers PHP desplegats. Les fallades produeixen només un codi QA_* de l'etapa fallida al heartbeat privat; errors PHP fatals no es registren com a èxit en aquests crons. Els tests del directori sif/tests continuen per a checkout, mentre el cron és autocontingut per a Comvive.
+
+**Preflight de configuració:** la comprovació read-only verifica ara les columnes emprades en F1, factura_linia, notification_outbox, payment_transaction, claims, evidències UC069 i la custòdia privada del document PDF, a més de manifest/flags/entorns. Una configuració documental incorrecta retorna REVIEW_REQUIRED, mai un fals READY_FOR_TEST_ONLY. No comprova el runtime separat de la Intranet.
+
+**Provat només en inspecció de font**: 18 invariants de la versió actual PASS en motor V8, a més de verificació local de compatibilitat del doble PDOStatement amb PHP 8.4; no són execució dels fitxers PHP complets de GitHub. Encara cal executar cron QA i preflight al hosting o en checkout, proves MySQL8, HTTP, AEAT i SMTP. **No s'ha fet desplegament, migració, cap factura ni cobrament**. Els flags i els hard-503 segueixen OFF.
+
