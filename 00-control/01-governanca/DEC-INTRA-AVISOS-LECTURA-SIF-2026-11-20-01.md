@@ -1,3 +1,5 @@
+> **SUPERADA PARCIALMENT per [DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02](DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02.md):** per als avisos ordinaris la consulta base és ara WEB.inscripcions.A_PAGAR / PAGAMENT. El SIF no és requisit per als comunicats rutinaris; la resta de les condicions de seguretat i l'exclusió dels quatre apartats segueixen vigents. La regla SIF-only següent és històrica, no un criteri per activar la PR #1957.
+
 # DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01
 
 **Data:** 20/11/2026. **Origen:** petició de la responsable a ChatGPT el 20/11/2026: revisar i recuperar les funcionalitats d'Intranet que consulten si una matrícula s'ha pagat i, quan correspongui, adjuntar el text de com pagar, **excloent Passar pagaments, Factures, Consulta info i Canvi de curs**.
