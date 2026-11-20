@@ -33,6 +33,7 @@ check(!controller.includes('unlink(') && !controller.includes('file_put_contents
 check(!service.includes('unlink(') && !service.includes('file_put_contents('), 'service never stores PDF');
 check(service.includes("self::eligible($row, $type)"), 'fresh academic eligibility');
 check(service.includes("FROM inscripcions i INNER JOIN curs c"), 'original academic source');
+check(!service.includes("INNER JOIN aula a"), 'do not silently exclude valid group enrollments from original certificate query');
 check(service.includes('FOR UPDATE'), 'journal row lock');
 check(service.includes('begin_transaction()') && service.includes('rollback()'), 'audit transaction');
 check(service.includes('Europe/Madrid') && service.includes('OBS CERT'), 'original academic annotation');
@@ -47,6 +48,7 @@ check(service.includes('generaCertificat($id, $type, true, true)'), 'shared orig
 check(oldGenerator.includes('public function generaCertificat($idInsc, $tipus, $descarrega, $returnPrintHtmlOnly = false)'), 'backward-compatible renderer signature');
 check((oldGenerator.match(/if \( \$returnPrintHtmlOnly === true \)/g) || []).length === 2, 'print HTML short circuit for both templates');
 check(access.includes("if ($view === 'certificate')"), 'safe certificate HTML preview');
+check(access.includes("$key === 'data-bs-dismiss' && $value === 'modal'"), 'sanitized certificate modal preserves safe close button');
 check(css.includes('/img/fons_certificat_prisma_sense_adreca.jpg'), 'local preview image');
 check(fs.existsSync(asset) && fs.statSync(asset).size > 100000, 'original certificate background copied');
 check(fs.existsSync(installed) && fs.existsSync(license), 'private vendored Dompdf with license');
