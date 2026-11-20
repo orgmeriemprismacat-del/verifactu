@@ -70,9 +70,14 @@ final class IntranetNoticeEconomicPolicy
         foreach ($read['invoices'] as $view) {
             $uuid = trim((string) ($view['invoice']['uuid_factura'] ?? ''));
             if ($uuid === '' || isset($visible[$uuid])) return self::review('INVOICE_SCOPE_AMBIGUOUS');
-            // One relation is insufficient: the commercial invoice may contain
-            // lines for another matrícula, PACK, GRUP or an unclassified
-            // discount. Verify every line before attributing a single debt.
+            // The SIF view can include the same person's other enrollments.
+            // Verify exclusivity against each invoice's own relationship,
+            // then report only the requested matrícula below.
+            $linked = array_keys($relations[$uuid] ?? []);
+            if (count($linked) !== 1) return self::review('SHARED_INVOICE_REVIEW_REQUIRED');
+            $expectedEnrollment = (int) $linked[0];
+            // One relation is insufficient: the invoice may contain PACK, GRUP,
+            // other enrollment or unclassified discount lines.
             $lines = $view['lines'] ?? null;
             if (!is_array($lines) || $lines === []) {
                 return self::review('INVOICE_LINES_NOT_VERIFIED');
@@ -81,7 +86,7 @@ final class IntranetNoticeEconomicPolicy
                 if (!is_array($line)
                     || !in_array(strtoupper(trim((string) ($line['SOURCE_TYPE'] ?? ''))),
                         ['INSCRIPCIO', 'ENROLLMENT'], true)
-                    || (string) ($line['SOURCE_ID'] ?? '') !== (string) $idInsc) {
+                    || (string) ($line['SOURCE_ID'] ?? '') !== (string) $expectedEnrollment) {
                     return self::review('INVOICE_LINE_SCOPE_AMBIGUOUS');
                 }
             }
