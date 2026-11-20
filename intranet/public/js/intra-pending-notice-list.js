@@ -10,6 +10,9 @@
     const tbody = document.getElementById('intra-pending-notice-tbody');
     const next = document.getElementById('intra-pending-notice-next');
     const previews = document.getElementById('intra-pending-notice-drafts');
+    const prepare = document.getElementById('intra-pending-notice-prepare');
+    const queueStatus = document.getElementById('intra-pending-notice-queue-status');
+    const canPrepare = panel.getAttribute('data-can-prepare') === '1';
     const draftBox = document.getElementById('intra-pending-notice-drafts-output');
     const singleForm = document.getElementById('intra-pending-notice-form');
     const editions = document.getElementById('pending-notice-edition');
@@ -19,6 +22,7 @@
     let after = 0;
     let busy = false;
     let sequence = 0;
+    let approvedPreview = null;
 
     function child(tag, content, className) {
         const element = document.createElement(tag);
@@ -32,6 +36,9 @@
         return cell;
     }
     function reset() {
+        approvedPreview = null;
+        if (prepare) { prepare.hidden = true; prepare.disabled = true; }
+        if (queueStatus) queueStatus.textContent = '';
         selected.clear();
         tbody.replaceChildren();
         after = 0;
@@ -42,6 +49,9 @@
         previews.disabled = true;
     }
     function updateSelection() {
+        approvedPreview = null;
+        if (prepare) { prepare.disabled = true; prepare.hidden = true; }
+        if (queueStatus) queueStatus.textContent = '';
         previews.disabled = selected.size === 0;
         previews.textContent = 'Previsualitzar avisos seleccionats (' + selected.size + ')';
         draftBox.hidden = true;
@@ -242,6 +252,56 @@
         loadEditions();
     }
 
+    if (prepare) prepare.addEventListener('click', async function () {
+        const plan = approvedPreview;
+        if (!canPrepare || !plan || plan.sequence !== sequence || !Array.isArray(plan.ids)
+            || plan.ids.length === 0 || plan.ids.length > 30) return;
+        if (!window.confirm('Registrar una intenció d’avís per matrícula? No s’enviarà cap correu. '
+            + 'Els casos sense enllaç de pagament validat quedaran retinguts.')) return;
+        prepare.disabled = true;
+        if (queueStatus) queueStatus.textContent = 'Registrant les intencions a la cua…';
+        try {
+            const response = await fetch('/ajax/avisos-cursos-pendents-preparar.php', {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrf
+                },
+                body: JSON.stringify({
+                    action: 'prepare', curs: plan.curs, any: plan.any,
+                    mes: plan.mes, ids: plan.ids
+                })
+            });
+            if (!response.ok) throw new Error('No es pot registrar la cua (' + response.status + ').');
+            const result = await response.json();
+            if (plan.sequence !== sequence) return;
+            if (!result || result.ok !== true || !Array.isArray(result.prepared)
+                || !Array.isArray(result.held)
+                || result.emails_sent_by_request !== 0 || result.smtp_enabled !== false) {
+                throw new Error('La resposta de la cua no és vàlida.');
+            }
+            const heldPayments = result.prepared.filter(function (item) {
+                return item.status === 'HOLD_PAYMENT_LINK';
+            }).length;
+            const reused = result.prepared.filter(function (item) {
+                return item.idempotency_reused === true;
+            }).length;
+            if (queueStatus) queueStatus.textContent = result.prepared.length
+                + ' intencions registrades/consultades (' + reused + ' ja existien), '
+                + heldPayments + ' retingudes per enllaç de pagament i '
+                + result.held.length + ' per revisió. No s’ha enviat cap correu.';
+            approvedPreview = null;
+            prepare.hidden = true;
+        } catch (error) {
+            if (plan.sequence === sequence && queueStatus) {
+                queueStatus.textContent = error.message || 'La cua no està disponible.';
+            }
+        } finally {
+            prepare.disabled = true; // require another server preview before retry
+        }
+    });
+
     previews.addEventListener('click', async function () {
         if (busy || !filter || !filter.mes || selected.size === 0) {
             status.textContent = 'Selecciona una edició concreta (inclòs el mes) i almenys un alumne.';
@@ -316,6 +376,17 @@
                 article.appendChild(child('p', String(held.message || 'Cal revisió manual.')));
                 draftBox.appendChild(article);
             });
+            if (canPrepare && prepare && data.drafts.length > 0) {
+                approvedPreview = {
+                    sequence: draftSequence,
+                    curs: filter.curs, any: filter.any, mes: filter.mes,
+                    ids: data.drafts.filter(function (item) {
+                        return Number.isInteger(item.id_insc) && item.id_insc > 0;
+                    }).map(function (item) { return item.id_insc; })
+                };
+                prepare.hidden = approvedPreview.ids.length === 0;
+                prepare.disabled = approvedPreview.ids.length === 0;
+            }
             status.textContent = data.drafts.length + ' correus previsualitzats; '
                 + data.blocked.length + ' matrícules retingudes per revisió. Cap correu enviat.';
             if (data.drafts.length === 0 && data.blocked.length === 0) {
