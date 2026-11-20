@@ -101,19 +101,52 @@ try {
     };
     $sifSchema=$inspect($sif,'sif_dev',$sifTables);
     $intraSchema=$inspect($intra,'intra_dev',$intraTables);
+    // These names are consumed by the current SIF issuer, fiscal-confirmation
+    // repository, manual-mail worker and settled-payment guard. Check before
+    // enabling any DEV mutation flag to avoid irreversible partial writes.
     $neededColumns=[
-        'factura'=>['EMESA_ABANS_COBRAMENT','DATA_OPERACIO','IDEMPOTENCY_KEY','ESTAT_COBRAMENT'],
+        'factura'=>[
+            'UUID_FACTURA','IDEMPOTENCY_KEY','TIPUS_SERIE','TIPUS_FACTURA',
+            'SOURCE_CHANNEL','CREATED_BY','EMESA_ABANS_COBRAMENT',
+            'DATA_OPERACIO','ESTAT_FACTURA','ESTAT_COBRAMENT',
+            'TOTAL','BILLING_EMAIL',
+        ],
+        'factura_linia'=>[
+            'UUID_FACTURA','CONCEPTE','DETALL','TOTAL','SOURCE_TYPE','SOURCE_ID',
+        ],
+        'factura_documents'=>[
+            'UUID_FACTURA','TIPUS','PATH_FITXER','STORAGE_REF',
+            'HASH_FITXER','ESTAT',
+        ],
+        'payment_transaction'=>[
+            'UUID_PAYMENT','IDEMPOTENCY_KEY','TIPUS_MOVIMENT',
+            'METODE','BANK_NAME','REFERENCIA_BANCARIA','ESTAT',
+        ],
+        'payment_allocation'=>[
+            'UUID_PAYMENT','UUID_FACTURA','IMPORT_ASSIGNAT','TIPUS_ASSIGNACIO',
+        ],
+        'payment_external_receipt_claim'=>['RECEIPT_KEY','UUID_PAYMENT'],
         'manual_invoice_independent_pending_audit'=>[
             'COMMAND_ID','UUID_FACTURA','OPERATION_REASON','OPERATION_DATE',
             'TOTAL','DRAFT_SHA256','ACTOR_ID','ATTESTATION_SOURCE',
         ],
         'manual_invoice_independent_bank_audit'=>[
-            'COMMAND_ID','BANK_REFERENCE','OPERATION_REASON','UUID_FACTURA','UUID_PAYMENT',
+            'COMMAND_ID','BANK_REFERENCE','BANK_NAME','MOVEMENT_DATE',
+            'OPERATION_REASON','AMOUNT','DRAFT_SHA256','ACTOR_ID',
+            'UUID_FACTURA','UUID_PAYMENT','ATTESTATION_SOURCE',
         ],
         'notification_outbox'=>[
-            'UUID_NOTIFICATION','IDEMPOTENCY_KEY','UUID_FACTURA','UUID_PAYMENT','STATUS',
+            'UUID_NOTIFICATION','IDEMPOTENCY_KEY','TEMPLATE_CODE','TEMPLATE_VERSION',
+            'UUID_FACTURA','UUID_PAYMENT','RECIPIENT_TYPE','RECIPIENT_HASH',
+            'PAYLOAD_JSON','CORRELATION_ID','STATUS','NEXT_ATTEMPT_AT',
         ],
-        'billing_profile_history'=>['SUBJECT_TYPE','SUBJECT_ID','SNAPSHOT_HASH'],
+        'billing_profile_history'=>[
+            'SUBJECT_TYPE','SUBJECT_ID','VERSION_NO',
+            'BILLING_SNAPSHOT_JSON','SNAPSHOT_HASH',
+        ],
+        'sif_audit_event'=>[
+            'RESOURCE_TYPE','RESOURCE_ID','ACTION','RESULT','AFTER_HASH',
+        ],
     ];
     $q=$sif->prepare('SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=?');
     if (!$q->execute(['sif_dev'])) throw new RuntimeException('Columns inspection failed');
@@ -143,7 +176,14 @@ try {
     foreach($mutationFlags as $flag) {
         if (getenv($flag)==='1') $activeFlags[]=$flag;
     }
-    $ready=$missingClasses===[] && $missingManifest===[] && $duplicateManifestCount===0
+    // The PDF/QR worker must have a private readable document root
+    // before any manual F1 is enabled. Never print or store the path.
+    $documentRoot=(string)($config['documents']['root']??'');
+    $documentRootReady=$documentRoot!==''
+        && is_dir($documentRoot) && !is_link($documentRoot)
+        && realpath($documentRoot)!==false
+        && is_readable($documentRoot);
+    $ready=$documentRootReady && $missingClasses===[] && $missingManifest===[] && $duplicateManifestCount===0
         && $missingFiles===[] && $sifSchema['missing']===[] && $sifSchema['not_innodb']===[]
         && $intraSchema['missing']===[] && $intraSchema['not_innodb']===[]
         && $missingColumns===[] && $activeFlags===[];
@@ -162,6 +202,8 @@ try {
         'non_innodb_count'=>count($sifSchema['not_innodb'])+count($intraSchema['not_innodb']),
         'missing_column_count'=>count($missingColumns),
         'active_flag_count'=>count($activeFlags),
+        'document_root_ready'=>$documentRootReady,
+        'error_stage'=>!$documentRootReady?'DOCUMENT_ROOT_NOT_READY':null,
     ],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES),PHP_EOL;
     exit($ready?0:1);
 } catch(\Throwable) {
