@@ -440,6 +440,14 @@ function renderWorkspace($target, data) {
         '</div>' +
         '</div>' +
         '<div class="form-row">' +
+        '<div class="form-group col-md-12 form-check ml-1">' +
+        '<input type="checkbox" class="form-check-input sif-bank-reviewed" id="bank-reviewed-' + sifEscape(uuid) + '">' +
+        '<label class="form-check-label" for="bank-reviewed-' + sifEscape(uuid) + '">' +
+        'He comprovat al banc (BBVA o CAIXA) que la transferència ja s’ha rebut per l’import, la data i la referència indicats. ' +
+        'Aquesta comprovació és humana, no una signatura bancària.</label>' +
+        '</div>' +
+        '</div>' +
+        '<div class="form-row">' +
         '<div class="form-group col-md-6 sif-credit-group" style="display:none">' +
         '<label>UUID del saldo SIF</label>' +
         '<input type="text" class="form-control sif-credit" maxlength="36" ' +
@@ -637,6 +645,9 @@ function registerWorkspacePayment($form) {
         is_claim: $form.find('.sif-claim').is(':checked')
     };
 
+    if ($form.find('.sif-bank-reviewed').is(':checked')) {
+        payload.bank_reviewed = true;
+    }
     if (method === 'TRANSFERENCIA' && !payload.bank) {
         sifShowError('Cal indicar el banc de la transferència.');
         return $.Deferred().reject().promise();
