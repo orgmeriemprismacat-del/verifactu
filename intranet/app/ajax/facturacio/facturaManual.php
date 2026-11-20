@@ -207,14 +207,35 @@ try {
             'uuid_factura'=>$result['uuid_factura']??null,
             'document_status'=>$result['document_status']??null,
             'aeat_status'=>$result['fiscal_status']??null];
-    } elseif ($action==='SEND_MAIL') {
-        // Keep UC049 authorization + PDF/hash + SMTP outbox. No raw email
-        // destination may be supplied by an unchecked browser command.
-        http_response_code(503);
-        echo json_encode(['ok'=>false,'status'=>'MAIL_GATE_NOT_RELEASED','mail_sent'=>false,
-            'message'=>'L’enviament fiscal encara requereix validar el PDF i UC-049'],
-            JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-        return;
+    } elseif ($action==='SEND_OPTIONAL') {
+        if (array_keys($input)!==['action','command_id','destination']
+            || !is_string($input['command_id'])
+            || !is_string($input['destination'])
+            || !in_array($input['destination'],['CONTACT','GESTIO'],true)) {
+            throw new InvalidArgumentException('Destinatari opcional no autoritzat',422);
+        }
+        $commandId=strtolower($input['command_id']);
+        ManualInvoiceIssueSessionJournal::statusAllowed(
+            $_SESSION,(string)$identity['actor_id'],$commandId
+        );
+        require_once $root.'/app/SifInternalApiClient.php';
+        $result=(new SifInternalApiClient())->manualInvoiceWorkspace(
+            (string)$identity['actor_id'],(array)$identity['roles'],
+            ['action'=>'SEND_OPTIONAL','command_id'=>$commandId,
+             'destination'=>$input['destination']]
+        );
+        if (($result['_http_status']??null)!==200
+            || ($result['ok']??null)!==true
+            || !in_array($result['status']??null,['QUEUED_OR_REUSED','WAIT_DOCUMENT'],true)) {
+            throw new RuntimeException('La notificació fiscal requereix revisar el document o el permís',503);
+        }
+        $response=[
+            'ok'=>true,'status'=>$result['status'],
+            'mail_sent'=>false,
+            'mail_queued'=>($result['status']==='QUEUED_OR_REUSED'),
+            'destination'=>$input['destination'],
+            'delivery_status'=>$result['delivery_status']??null,
+        ];
     } else {
         throw new InvalidArgumentException('Acció de factura manual no admesa',422);
     }

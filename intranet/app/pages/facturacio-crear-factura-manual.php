@@ -157,6 +157,19 @@ try {
         <p id="manual-issued-number"></p>
         <p id="manual-issued-identity"></p>
         <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
+        <section id="manual-optional-mail" class="manual-subsection" hidden>
+          <h4>Enviar la factura per correu (opcional)</h4>
+          <label>Destinatari autoritzat
+            <select id="manual-optional-destination">
+              <option value="">No enviar cap correu addicional</option>
+              <option value="CONTACT">Responsable fiscal confirmat</option>
+              <option value="GESTIO">gestio@prisma.cat</option>
+            </select>
+          </label>
+          <p class="manual-note">Només es pot tramitar quan el PDF immutable estigui preparat. El SIF comprova el destinatari i impedeix l'enviament repetit.</p>
+          <button type="button" id="manual-send-optional" class="manual-button" disabled>Posar a la cua el correu</button>
+          <p id="manual-optional-result" class="manual-note" role="status"></p>
+        </section>
       </section>
       <p><a href="/alumnes/factura/">Consultar factures existents</a> · <a href="/alumnes/pagaments/">Passar pagaments</a> · <a href="/alumnes/genera-factura-abans-pagar/">Factura abans de pagar</a></p>
     </section>

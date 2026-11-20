@@ -362,6 +362,11 @@
   const reconcileButton=document.getElementById('manual-reconcile');
   const availability=document.getElementById('manual-sif-availability');
   const issuedResult=document.getElementById('manual-invoice-issued-result');
+  const optionalSection=document.getElementById('manual-optional-mail');
+  const optionalDestination=document.getElementById('manual-optional-destination');
+  const optionalButton=document.getElementById('manual-send-optional');
+  const optionalResult=document.getElementById('manual-optional-result');
+  let pdfReadyForMail=false;
   function issueReady(allowed) { issueButton.disabled=(!allowed || issueDispatched); }
 
   async function loadSifPreview() {
@@ -401,6 +406,9 @@
   }
   function showIssued(res) {
     issuedResult.hidden=false;
+    optionalSection.hidden=!field('ask_mail').checked;
+    pdfReadyForMail=['READY','ARCHIVED'].includes(String(res.document_status||'').toUpperCase());
+    optionalButton.disabled=!pdfReadyForMail || !optionalDestination.value || optionalSection.hidden;
     document.getElementById('manual-issued-number').textContent=
       'Número de factura: '+String(res.num_visible||'—');
     document.getElementById('manual-issued-identity').textContent=
@@ -410,6 +418,7 @@
     if(typeof res.uuid_factura==='string'
         && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(res.uuid_factura)){
       const container=document.getElementById('manual-issued-identity');
+      container.querySelectorAll('a.manual-invoice-read-link').forEach(a=>a.remove());
       const a=document.createElement('a');
       a.href='/alumnes/factura/?uuid_factura='+encodeURIComponent(res.uuid_factura);
       a.textContent='Obrir factura i PDF a Consulta de factures';
@@ -422,10 +431,29 @@
     document.getElementById('manual-aeat-status').textContent=
       String(res.aeat_status||'Pendent de tramesa');
     document.getElementById('manual-resguard-status').textContent=
-      'Encara no confirmat pel circuit de notificacions';
+      'Resguard fiscal a la cua del SIF (enviament pendent de confirmació del worker)';
     availability.textContent='Emissió registrada al SIF. No es tornarà a emetre.';
     issueReady(false);
   }
+  optionalDestination.addEventListener('change',()=>{
+    optionalButton.disabled=!pdfReadyForMail || !optionalDestination.value || optionalSection.hidden;
+    optionalResult.textContent='';
+  });
+  optionalButton.addEventListener('click',async()=>{
+    if(busy || !pdfReadyForMail || !issueCommand || !['CONTACT','GESTIO'].includes(optionalDestination.value))return;
+    busy=true; optionalButton.disabled=true;
+    try {
+      const res=await callApi('SEND_OPTIONAL',{
+        command_id:issueCommand,destination:optionalDestination.value
+      });
+      optionalResult.textContent=res.status==='QUEUED_OR_REUSED'
+        ? 'Correu posat a la cua o recuperat sense duplicats. Encara no consta enviat.'
+        : 'El PDF encara no està preparat. Actualitza l’estat abans de tornar-ho a provar.';
+    }catch(error){
+      optionalResult.textContent='Enviament no confirmat: '+error.message+
+        '. Revisa el mateix destinatari i la mateixa factura abans de repetir.';
+    }finally{busy=false;optionalButton.disabled=!pdfReadyForMail || !optionalDestination.value;}
+  });
   issueButton.addEventListener('click',async()=>{
     if(busy||issueDispatched||!sifPreview||sifPreview.eligible_for_issue!==true)return;
     if(!document.getElementById('manual-bank-reviewed').checked
