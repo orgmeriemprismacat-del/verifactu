@@ -185,6 +185,126 @@
         $('#observacions-generals').append($editor);
         $('#consulta-alumne-note-text').trigger('focus');
     }
+    // Original certificate modal and formats, with protected same-origin
+    // previews and an audited POST for downloadable academic PDFs.
+    var certificate = null;
+    var certificatePreviewVersion = 0;
+    var certificatePreviewRequest = null;
+    function certificateModal() {
+        return $('#modalConsultaCertificat');
+    }
+    function certificateStatus(message, error) {
+        certificateModal().find('#prisma-certificate-status')
+            .text(message || '').toggleClass('text-danger', !!error);
+    }
+    function certificateFormat(type) {
+        if (!certificate) return;
+        if (!['DIGITAL', 'PAPER', 'SOBRE', 'INSCRIT'].includes(type)) return;
+        if (certificate.kind === 'INSCRIT' && type !== 'INSCRIT') return;
+        if (certificate.kind !== 'INSCRIT' && type === 'INSCRIT') return;
+        certificate.type = type;
+        certificateModal().find('.boto-certificat')
+            .toggleClass('marcat', false)
+            .filter('[data-tipus="' + type + '"]').addClass('marcat');
+        certificatePreviewVersion += 1;
+        var current = certificatePreviewVersion;
+        if (certificatePreviewRequest && certificatePreviewRequest.readyState !== 4) {
+            certificatePreviewRequest.abort();
+        }
+        certificateModal().find('#prisma-certificate-preview').empty();
+        certificateStatus('Preparant la previsualització del certificat…', false);
+        certificatePreviewRequest = $.ajax({
+            url: '/ajax/alumnes/certificat.php',
+            method: 'GET',
+            data: {action: 'preview', id_insc: String(certificate.id), tipus: type},
+            dataType: 'html',
+            cache: false
+        }).done(function (html) {
+            if (current !== certificatePreviewVersion || !certificate ||
+                certificate.type !== type) return;
+            certificateModal().find('#prisma-certificate-preview').html(html);
+            certificateStatus('', false);
+        }).fail(function (xhr, state) {
+            if (current !== certificatePreviewVersion || state === 'abort') return;
+            certificateStatus(errorMessage(xhr, 'No s’ha pogut previsualitzar aquest certificat.'), true);
+        });
+    }
+    function openCertificate(id, kind) {
+        var $modal = certificateModal();
+        if (!$modal.length || !window.bootstrap || !window.bootstrap.Modal) {
+            notice('La finestra del certificat no està disponible.', true);
+            return;
+        }
+        certificate = {id: id, type: '', kind: kind};
+        var options = kind === 'INSCRIT'
+            ? [['INSCRIT', 'Cursant el curs']]
+            : [['DIGITAL', 'Digital'], ['PAPER', 'Paper'], ['SOBRE', 'Sobre']];
+        var $content = $('<div id="prisma-certificate-workspace" class="w-100"></div>');
+        var $header = $('<div class="d-flex flex-wrap justify-content-center gap-2 my-3"></div>');
+        $.each(options, function (_, entry) {
+            var $btn = $('<button type="button" class="boto-certificat"></button>');
+            $btn.attr('data-tipus', entry[0]).text(entry[1]);
+            $header.append($btn);
+        });
+        $content.append($header);
+        $content.append('<p id="prisma-certificate-status" class="small text-center" role="status" aria-live="polite"></p>');
+        $content.append('<div id="prisma-certificate-preview" aria-label="Previsualització del certificat acadèmic"></div>');
+        $modal.find('.modal-body').empty().append($content);
+        $modal.find('.download-certificat').toggle(canEdit);
+        window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
+        certificateFormat(options[0][0]);
+    }
+    function downloadCertificate() {
+        if (!certificate || !canEdit) {
+            certificateStatus('No tens permisos per descarregar el certificat.', true);
+            return;
+        }
+        var id = certificate.id;
+        var type = certificate.type;
+        if (!type) return;
+        var $link = certificateModal().find('.download-certificat');
+        $link.addClass('disabled').attr('aria-disabled', 'true');
+        certificateStatus('Generant el PDF i registrant la descàrrega…', false);
+        window.fetch('/ajax/alumnes/certificat.php?action=download', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            redirect: 'error',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-Token': csrf,
+                'Content-Type': 'application/json; charset=utf-8'
+            },
+            body: JSON.stringify({id_insc: String(id), tipus: type})
+        }).then(function (response) {
+            if (!response.ok || !String(response.headers.get('Content-Type') || '')
+                .toLowerCase().startsWith('application/pdf')) {
+                throw new Error(response.status === 403
+                    ? 'No tens permisos o el certificat no està disponible.'
+                    : 'No s’ha pogut generar o registrar la descàrrega del certificat.');
+            }
+            return response.blob();
+        }).then(function (blob) {
+            if (!blob || blob.size < 5 || blob.type !== 'application/pdf') {
+                throw new Error('La resposta no és un document PDF.');
+            }
+            var url = window.URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'certificat-' + id + '-' + type.toLowerCase() + '.pdf';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 15000);
+            certificateStatus('S’ha iniciat la descàrrega del certificat.', false);
+        }).catch(function (error) {
+            certificateStatus(error && error.message
+                ? error.message : 'No s’ha pogut descarregar el certificat.', true);
+        }).finally(function () {
+            $link.removeClass('disabled').removeAttr('aria-disabled');
+        });
+    }
+
     function installHandlers() {
         $('.mainpanel').on('click', '#mostra-cerca-avancada', function () {
             $('#mostrar-alumne .cerca-av').stop(true, true).show();
@@ -261,7 +381,32 @@
             window.location.assign('/alumnes/factura/');
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-certificat, #resultats-cerca .cns-certificat-inscrit', function () {
-            notice('La consulta del PDF de certificats requereix adaptar el generador original; no es generen documents des d’aquesta fitxa.', true);
+            // Disabled academic actions remain visibly disabled; direct URL
+            // calls must also pass the server's eligibility checks.
+            if ($(this).hasClass('no-disponible') || $(this).hasClass('cns-certificat-hide')
+                || $(this).hasClass('cns-certificat-inscrit-hide')) {
+                return;
+            }
+            var value = String($(this).attr('id') || '').replace(/^certificat-/, '');
+            if (!/^[1-9][0-9]{0,9}$/.test(value) || Number(value) > 2147483647) return;
+            openCertificate(Number(value),
+                $(this).hasClass('cns-certificat-inscrit') ? 'INSCRIT' : 'FINAL');
+        });
+        $('.mainpanel').on('click', '#modalConsultaCertificat .boto-certificat', function () {
+            certificateFormat(String($(this).attr('data-tipus') || ''));
+        });
+        $('.mainpanel').on('click', '#modalConsultaCertificat .download-certificat', function (event) {
+            event.preventDefault();
+            if ($(this).hasClass('disabled')) return;
+            downloadCertificate();
+        });
+        $('.mainpanel').on('hidden.bs.modal', '#modalConsultaCertificat', function () {
+            certificatePreviewVersion += 1;
+            if (certificatePreviewRequest && certificatePreviewRequest.readyState !== 4) {
+                certificatePreviewRequest.abort();
+            }
+            certificate = null;
+            $(this).find('.modal-body').empty();
         });
         $('.mainpanel').on('click', '#resultats-cerca .tipus', function () {
             notice('El detall de pagament d’aquest tipus d’inscripció es consulta al circuit SIF de pagaments.', false);
