@@ -8,7 +8,6 @@
 #modalConsultaCertificat .prisma-certificat-fons {
     background-repeat: no-repeat;
     background-image: url('/img/fons_certificat_prisma_sense_adreca.jpg');
-    background-size: contain;
 }
 
 /* ################## TAULA RESULTAT CERCA ################## */
