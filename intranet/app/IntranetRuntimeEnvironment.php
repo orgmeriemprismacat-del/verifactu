@@ -58,6 +58,17 @@ final class IntranetRuntimeEnvironment
             'INTRA_PENDING_NOTICE_DB_DSN',
             'INTRA_PENDING_NOTICE_DB_USER',
             'INTRA_PENDING_NOTICE_DB_PASSWORD',
+            // Manual, CLI-only QA SMTP worker. Distinct DB credentials and
+            // an explicitly configured test mailbox are mandatory.
+            'INTRA_PENDING_NOTICE_SMTP_QA_ENABLED',
+            'INTRA_PENDING_NOTICE_WORKER_DB_DSN',
+            'INTRA_PENDING_NOTICE_WORKER_DB_USER',
+            'INTRA_PENDING_NOTICE_WORKER_DB_PASSWORD',
+            'INTRA_PENDING_NOTICE_SMTP_HOST',
+            'INTRA_PENDING_NOTICE_SMTP_USER',
+            'INTRA_PENDING_NOTICE_SMTP_PASSWORD',
+            'INTRA_PENDING_NOTICE_SMTP_FROM',
+            'INTRA_PENDING_NOTICE_SMTP_QA_TO',
             'SIF_STUDENT_ECONOMIC_API_URL',
             'SIF_STUDENT_ECONOMIC_READ_ENABLED',
             'SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH',
