@@ -10,7 +10,7 @@
 La pàgina original de Consulta alumne ofereix certificats segons l'estat acadèmic de la matrícula, la finalització del curs i la situació de pagament històrica WEB. `Intranet::generaCertificat()` ja conté les plantilles DIGITAL, PAPER, APROFITAMENT, INSCRIT i SOBRE.
 
 L'antiga ruta `ajax/alumnes/mostrarCertificat.php` exposava per GET una generació de PDF que:
-1. actualitzava `inscripcions.`OBS CERT`` per als certificats (però no per als sobres);
+1. actualitzava `inscripcions.\`OBS CERT\`` per als certificats (però no per als sobres);
 2. renderitzava amb Dompdf i desava bytes amb `file_put_contents($filename, $pdf)` relatiu al directori de treball;
 3. retornava el nom del fitxer, que el navegador descarregava amb una segona URL, seguida d'un GET a `eliminarArxiu.php` que feia `unlink($filename)`.
 
@@ -22,7 +22,7 @@ Aquesta cadena no respecta la frontera física pública/privada nova, permet nom
 - Recuperar el modal original `#modalConsultaCertificat`, i els tipus visibles Digital/Paper/Sobre o Inscripció. `APROFITAMENT` resta suportat pel generador i l'API, sense afegir un botó nou que abans no existia.
 - `GET /ajax/alumnes/certificat.php?action=preview&id_insc=...&tipus=...`: HTML sanititzat i de només lectura, sessió i permís READ, cap `UPDATE`, cap PDF públic.
 - `POST /ajax/alumnes/certificat.php?action=download`: `id_insc` i `tipus` en JSON amb sessió, permís WRITE i CSRF de la Consulta. Comprovar elegibilitat **al servidor**; generar PDF en memòria i retornar `application/pdf` amb nom genèric sense DNI.
-- **Conservar el registre acadèmic**: un cop generat correctament el PDF, registrar a `OBS CERT` la data i el codi (D/P/A/I) amb bloqueig de fila i transacció WEB, comprovant de nou els permisos acadèmics. El sobre no modifica `OBS CERT`, com abans.
+- **Conservar el registre acadèmic**: un cop generat correctament el PDF, registrar a `OBS CERT` la data i el codi (D/P/A/I) amb una única actualització SQL condicional (`UPDATE ... JOIN curs ... WHERE OBS CERT <=> ?`), elegibilitat revalidada i fins a tres reintents si canvia l'històric. El bootstrap WEB defineix `inscripcions` i `curs` com a **MyISAM**, de manera que ni `BEGIN` ni `FOR UPDATE` en garanteixen la concurrència. El sobre no modifica `OBS CERT`, com abans. El camp és `VARCHAR(150)` i es rebutja la descàrrega abans d'escriure si l'anotació superaria el límit, per evitar truncaments.
 - No copiar fitxers PDF al DocumentRoot, no utilitzar `unlink()` o noms de fitxer derivats de la matrícula per al lliurament. Dompdf només utilitza `private/cache/dompdf` per a fitxers temporals interns i el PDF final no és conservat com a fitxer públic.
 - Promoure selectivament la **mateixa versió Dompdf 3.1.0** que ja era font original de PrisMa, amb dependències `intranet/vendor/` fora del DocumentRoot, versió i llicència conservades. Restaurar el fons JPEG original a `public/img/` amb el mateix blob Git; el PDF el consumeix com a data URI local i la previsualització com a CSS local. Sense peticions de recursos de producció.
 - Conservació de la distinció de permisos: READ pot consultar els certificats finals; la previsualització d'INSCRIT exigeix també WRITE, com a l'original. Qualsevol descàrrega exigeix WRITE; els botons no disponibles per inscripció continuen bloquejats. Les dades econòmiques WEB que determinen disponibilitat són un filtre acadèmic històric, no una nova comptabilització SIF.
