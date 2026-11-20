@@ -1,3 +1,9 @@
+## 2026-11-20 · DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03 — Preferència transversal WEB A_PAGAR/PAGAMENT, SIF només quan calgui
+
+**ACORDADA expressament per la responsable:** per recuperar les funcionalitats de consulta de pagaments de la intranet, prioritzar els camps `WEB.inscripcions.A_PAGAR` i `PAGAMENT` sempre que siguin suficients. Consultar el **SIF només quan no hi hagi altra via fiable**: desajustos, casos compartits/especials, moviments fiscals o determinació del cobrament/deute real. La preferència de lectura no autoritza modificar imports del WEB ni substituir `issueInvoice()`, `registerPayment()` o altres fluxos fiscals SIF. Amplia la decisió d'avisos `DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02`; conserva els quatre apartats exclosos de la recuperació. **DOCUMENTAT en branca; implementació parcial només a PR #1957; altres pantalles, QA/HTTP i desplegament pendents.** [Decisió](DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03.md).
+
+---
+
 ## 2026-11-20 · DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02 — Avisos habituals consulten A_PAGAR/PAGAMENT del WEB
 
 **ACORDADA per la responsable:** els comunicats ordinaris de la Intranet consulten directament els imports de `WEB.inscripcions` i afegeixen les instruccions de pagament només si en resta import pendent; una matrícula sense factura no ha de quedar bloquejada. El SIF queda per a reclamacions formals, discrepàncies i casos econòmics especials. **SUPERADA PARCIALMENT** la regla SIF-only `DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01`; es mantenen permisos, prohibició de GET mutadors, drets de destinatari i els quatre apartats exclosos. **Implementació parcial a PR #1957 en branca; enviament de correu, QA/HTTP i desplegament pendents.** [Decisió](DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02.md).
