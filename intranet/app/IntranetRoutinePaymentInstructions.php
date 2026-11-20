@@ -84,6 +84,11 @@ final class IntranetRoutinePaymentInstructions
             . $section;
     }
 
+    /**
+     * Only a host/scheme safety guard. NOT proof of token validity, enrollment,
+     * or recipient ownership: the future sender MUST obtain the URL directly
+     * from the trusted UC-106 producer and recheck it just before SMTP.
+     */
     private static function assertVerifiedCheckoutHost(?string $url): void
     {
         if (!is_string($url) || $url === '' || strlen($url) > 2048
