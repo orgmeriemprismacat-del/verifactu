@@ -34,8 +34,12 @@ check(!service.includes('unlink(') && !service.includes('file_put_contents('), '
 check(service.includes("self::eligible($row, $type)"), 'fresh academic eligibility');
 check(service.includes("FROM inscripcions i INNER JOIN curs c"), 'original academic source');
 check(!service.includes("INNER JOIN aula a"), 'do not silently exclude valid group enrollments from original certificate query');
-check(service.includes('FOR UPDATE'), 'journal row lock');
-check(service.includes('begin_transaction()') && service.includes('rollback()'), 'audit transaction');
+check(service.includes("i.\`OBS CERT\` <=> ?") || service.includes("i.\`OBS CERT\` <=> ?"), 'null-safe atomic academic audit compare-and-swap');
+check(service.includes('UPDATE inscripcions AS i INNER JOIN curs AS c'), 'eligibility rechecked in same atomic UPDATE');
+check(service.includes('affected_rows === 1') && service.includes('$attempt <= 3'), 'three retries on competing journal update');
+check(!service.includes('begin_transaction()') && !service.includes('->rollback()'), 'MyISAM-compatible audit: no ineffective transaction');
+check(service.includes('appendJournal(?string $original, string $type, DateTimeImmutable $date)'), 'pure journal formatter');
+check(service.includes("mb_strlen($after, 'UTF-8') > 150"), 'historical WEB OBS CERT varchar 150 bound');
 check(service.includes('Europe/Madrid') && service.includes('OBS CERT'), 'original academic annotation');
 check(service.includes("if ($type === 'SOBRE') {") && service.includes("self::assertEligible($id, $type);"), 'envelope rechecked, does not write OBS CERT');
 check(service.includes('isRemoteEnabled') && service.includes('false'), 'no remote PDF resources');
