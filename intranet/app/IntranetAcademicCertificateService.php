@@ -36,7 +36,7 @@ final class IntranetAcademicCertificateService
     }
 
     /** For read-only preview and for revalidation under a journal row lock. */
-    private static function enrollment(LegacyConnexioWeb $db, int $id, bool $lock): array
+    private static function enrollment(LegacyConnexioWeb $db, int $id): array
     {
         $sql = 'SELECT i.DNI, i.`INSC CURS`, i.CERTIFICAT, i.GENERAT, '
             . 'i.A_PAGAR, i.PAGAMENT, i.`OBS CERT`, c.ESTAT, '
@@ -45,7 +45,7 @@ final class IntranetAcademicCertificateService
             . '(c.DATAF <= CURRENT_DATE) AS acabat '
             . 'FROM inscripcions i INNER JOIN curs c '
             . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
-            . 'WHERE i.ID=? LIMIT 2' . ($lock ? ' FOR UPDATE' : '');
+            . 'WHERE i.ID=? LIMIT 2';
         $stmt = $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
         try {
@@ -63,7 +63,7 @@ final class IntranetAcademicCertificateService
                 'generat' => (int) $generat,
                 'apagar' => (float) $apagar,
                 'pagament' => (float) $pagament,
-                'observacio_certificat' => (string) $obsCert,
+                'observacio_certificat' => $obsCert === null ? null : (string) $obsCert,
                 'estat' => (string) $estat,
                 'futur' => (int) $futur === 1,
                 'actiu' => (int) $actiu === 1,
@@ -103,7 +103,7 @@ final class IntranetAcademicCertificateService
         $db = new LegacyConnexioWeb();
         $db->connectarBD();
         try {
-            $row = self::enrollment($db, $id, false);
+            $row = self::enrollment($db, $id);
             if (!self::eligible($row, $type)) {
                 throw new RuntimeException('Aquest certificat no està disponible per a la matrícula', 403);
             }
@@ -260,12 +260,17 @@ final class IntranetAcademicCertificateService
         return $bytes;
     }
 
-    /** Preserve the original OBS CERT journal, only after successful PDF render. */
+    /**
+     * Preserve the original OBS CERT journal, only after PDF render.
+     * The source WEB bootstrap uses MyISAM for inscripcions and curs:
+     * BEGIN / FOR UPDATE are not effective on these tables. Use one atomic
+     * compare-and-swap UPDATE with the academic eligibility predicate.
+     */
     public static function recordDownload(int $id, string $type): void
     {
         if ($type === 'SOBRE') {
-            // Legacy envelope never wrote OBS CERT. Still recheck the
-            // enrollment before returning confidential recipient details.
+            // Legacy envelope never writes OBS CERT; verify that its
+            // academic recipient remains eligible at delivery time.
             self::assertEligible($id, $type);
             return;
         }
@@ -273,40 +278,67 @@ final class IntranetAcademicCertificateService
         if (!is_string($suffix) || $suffix === '') {
             throw new RuntimeException('Tipus de certificat invàlid', 422);
         }
+
+        // The predicates below mirror eligible() and the original course
+        // statuses. Both are rechecked atomically in the UPDATE statement.
+        if ($type === 'INSCRIT') {
+            $eligibilitySql = "i.`INSC CURS` IN ('0','1') "
+                . "AND (c.DATAI > CURRENT_DATE "
+                . "OR (c.DATAI <= CURRENT_DATE AND c.DATAF >= CURRENT_DATE)) "
+                . "AND (i.A_PAGAR <= COALESCE(i.PAGAMENT,0) OR COALESCE(i.PAGAMENT,0) > 0)";
+        } else {
+            $eligibilitySql = "i.`INSC CURS` = '1' "
+                . "AND c.DATAF <= CURRENT_DATE "
+                . "AND TRIM(COALESCE(i.CERTIFICAT,'')) <> '' "
+                . "AND LOWER(TRIM(i.CERTIFICAT)) <> 'no aprovat' "
+                . "AND COALESCE(c.ESTAT,'') <> 'P' "
+                . "AND i.A_PAGAR <= COALESCE(i.PAGAMENT,0)";
+        }
+        $updateSql = 'UPDATE inscripcions AS i INNER JOIN curs AS c '
+            . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
+            . 'SET i.`OBS CERT` = ? '
+            . 'WHERE i.ID = ? AND (i.`OBS CERT` <=> ?) AND '
+            . $eligibilitySql;
         $db = new LegacyConnexioWeb();
         $db->connectarBD();
-        $transaction = false;
         try {
-            $db->connexio->begin_transaction();
-            $transaction = true;
-            $row = self::enrollment($db, $id, true);
-            if (!self::eligible($row, $type)) {
-                throw new RuntimeException('El certificat ja no està disponible', 409);
-            }
-            $date = (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))->format('d/m/Y');
-            $note = $date . ' (' . $suffix . ')';
-            $before = trim((string) $row['observacio_certificat']);
-            $after = $before === '' ? $note : $before . ' - ' . $note;
-            // web_dev.inscripcions.`OBS CERT` is VARCHAR(150) (legacy
-            // web/database/bootstrap/web_dev_2026-10-10.sql). Do not let
-            // MySQL silently truncate the original academic audit trail.
-            if (mb_strlen($after, 'UTF-8') > 150) {
-                throw new RuntimeException('Històric de certificats complet; revisió necessària', 409);
-            }
-            $stmt = $db->prepare('UPDATE inscripcions SET `OBS CERT` = ? WHERE ID = ?');
-            try {
-                $stmt->bind_param('si', $after, $id);
-                if (!$stmt->execute() || $stmt->affected_rows !== 1) {
+            // Three attempts permit an independent concurrent certificate
+            // download to append its journal entry without losing history.
+            for ($attempt = 1; $attempt <= 3; ++$attempt) {
+                $row = self::enrollment($db, $id);
+                if (!self::eligible($row, $type)) {
+                    throw new RuntimeException('El certificat ja no està disponible', 409);
+                }
+                $date = (new DateTimeImmutable('now', new DateTimeZone('Europe/Madrid')))
+                    ->format('d/m/Y');
+                $note = $date . ' (' . $suffix . ')';
+                $original = $row['observacio_certificat'];
+                $before = trim((string) $original);
+                $after = $before === '' ? $note : $before . ' - ' . $note;
+                // web_dev.inscripcions.`OBS CERT` is VARCHAR(150)
+                // (web/database/bootstrap/web_dev_2026-10-10.sql).
+                // Never let a non-strict MySQL connection truncate it.
+                if (mb_strlen($after, 'UTF-8') > 150) {
+                    throw new RuntimeException('Històric de certificats complet; revisió necessària', 409);
+                }
+                $stmt = $db->prepare($updateSql);
+                if (!$stmt instanceof mysqli_stmt) {
                     throw new RuntimeException('No es pot registrar el certificat', 503);
                 }
-            } finally {
-                $stmt->close();
+                try {
+                    // <=> compares NULL safely without losing legacy state.
+                    $stmt->bind_param('sis', $after, $id, $original);
+                    if (!$stmt->execute()) {
+                        throw new RuntimeException('No es pot registrar el certificat', 503);
+                    }
+                    if ($stmt->affected_rows === 1) {
+                        return;
+                    }
+                } finally {
+                    $stmt->close();
+                }
             }
-            $db->connexio->commit();
-            $transaction = false;
-        } catch (Throwable $error) {
-            if ($transaction) $db->connexio->rollback();
-            throw $error;
+            throw new RuntimeException('El registre del certificat ha canviat; torna a provar', 409);
         } finally {
             if ($db->connexio instanceof mysqli) $db->desconectarBD();
         }
