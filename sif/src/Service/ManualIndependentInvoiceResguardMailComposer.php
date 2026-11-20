@@ -85,6 +85,13 @@ final class ManualIndependentInvoiceResguardMailComposer
             || ($row['RECIPIENT_HASH'] ?? null) !== hash('sha256', $email)) {
             throw SifException::conflict('Manual invoice mail recipient differs from fiscal source');
         }
+        if ($isOptional && $destination === 'CONTACT') {
+            // Recheck the frozen ALTA and UC069 invoice-specific confirmation
+            // immediately before every preclaim and postclaim PDF access.
+            (new Uc049FiscalMailRecipientResolver())->revalidate(
+                $sif,$invoiceId,$row['RECIPIENT_HASH']
+            );
+        }
         $review = $this->one($sif,
             'SELECT COMMAND_ID, BANK_REFERENCE, BANK_NAME, OPERATION_REASON, AMOUNT,'
             . ' UUID_FACTURA, UUID_PAYMENT FROM manual_invoice_independent_bank_audit'

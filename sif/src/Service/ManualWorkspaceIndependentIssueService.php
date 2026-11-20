@@ -240,6 +240,13 @@ final class ManualWorkspaceIndependentIssueService
         }
         $email=$destination==='GESTIO' ? 'gestio@prisma.cat'
             : strtolower(trim((string)($existing['BILLING_EMAIL']??'')));
+        if ($destination==='CONTACT') {
+            // Apply UC049's existing invoice-bound ALTA / UC069 consent rules,
+            // not merely a saved contact/email or an operator checkbox.
+            (new Uc049FiscalMailRecipientResolver())->revalidate(
+                $db,$uuid,hash('sha256',$email)
+            );
+        }
         $message=ManualIndependentInvoiceNotice::optionalMessage(
             ['uuid_factura'=>$uuid,'uuid_payment'=>(string)$records[0]['UUID_PAYMENT']],
             $commandId,(string)$records[0]['OPERATION_REASON'],$destination,$email
