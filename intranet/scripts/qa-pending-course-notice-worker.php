@@ -19,7 +19,7 @@ try {
     require_once dirname(__DIR__) . '/app/IntranetPendingNoticeQaMailTransport.php';
     require_once dirname(__DIR__) . '/app/IntranetPendingNoticeQaWorker.php';
     // Validate transport and DB configuration BEFORE claiming a row.
-    IntranetPendingNoticeQaMailTransport::settings();
+    IntranetPendingNoticeQaMailTransport::preflight();
     $db = IntranetPendingNoticeQaWorkerConnection::connect();
     $result = IntranetPendingNoticeQaWorker::runOnce(
         $db,
