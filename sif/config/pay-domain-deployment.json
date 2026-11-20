@@ -1630,6 +1630,7 @@
     "scripts/cron/correus-incidencies-aeat.php",
     "scripts/cron/correus-factures-manuals.php",
     "scripts/cron/factures-manuals-preflight.php",
+    "scripts/cron/factures-manuals-qa-pura.php",
     "src/Service/DiscountEvidenceEnrollmentLookup.php",
     "src/Service/DiscountEvidenceNoticeMessageFactory.php",
     "src/Service/DiscountEvidenceNoticeQueue.php",
