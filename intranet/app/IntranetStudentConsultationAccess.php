@@ -113,7 +113,9 @@ final class IntranetStudentConsultationAccess
             }
             foreach (iterator_to_array($xpath->query('//*[@class]')) as $node) {
                 $classes = preg_split('/\s+/', $node->getAttribute('class')) ?: [];
-                if (array_intersect($classes, ['canvi-curs', 'donar-baixa'])) {
+                if (array_filter($classes, static fn (string $class): bool =>
+                    $class === 'canvi-curs' || str_starts_with($class, 'canvi-curs-')
+                    || $class === 'donar-baixa' || str_starts_with($class, 'donar-baixa-'))) {
                     $node->parentNode?->removeChild($node);
                 }
             }
