@@ -27,9 +27,9 @@ try {
         $n = (int)$row['N'];
         $total += $n;
         if ($n < 0 || !in_array($student, [
-            'QUEUED','HOLD_PAYMENT_LINK','HOLD_REVIEW','CLAIMED','SENT','REVIEW','CANCELLED'
+            'QUEUED','HOLD_PAYMENT_LINK','HOLD_REVIEW','CLAIMED','QA_SENT','SENT','REVIEW','CANCELLED'
         ], true) || !in_array($secretaria, [
-            'WAIT_STUDENT','QUEUED','CLAIMED','SENT','REVIEW','CANCELLED'
+            'WAIT_STUDENT','QUEUED','CLAIMED','QA_QUEUED','QA_CLAIMED','QA_SENT','SENT','REVIEW','CANCELLED'
         ], true)) {
             throw new RuntimeException('NOTICE_QUEUE_SCHEMA_OR_STATUS_INCONSISTENT', 503);
         }
