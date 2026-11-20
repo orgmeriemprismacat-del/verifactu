@@ -36,19 +36,6 @@
         'com-ha-pagat': '#mostrar-alumne #com-ha-pagat',
         perenne: '#mostrar-alumne #perenne'
     };
-    var contactFields = {
-        nom: 'nom-cercat',
-        cognoms: 'cognoms-cercat',
-        dni: 'dni-cercat',
-        email: 'email-cercat',
-        telefon: 'telefon-cercat',
-        adreca: 'adreca-cercat',
-        cp: 'codipostal-cercat',
-        poblacio: 'poblacio-cercat',
-        perfil: 'perfil-cercat',
-        titulacio: 'titulacio-cercat'
-    };
-
     function notice(message, isError) {
         var $status = $('#consulta-alumne-status');
         if (!$status.length) {
@@ -120,7 +107,8 @@
         return 'RESULTATS DE LA CERCA PER ' + parts.join(' i ');
     }
     function enableVisibleEditors() {
-        $('#dades-personals .editar-apartat').toggle(canEdit);
+        // Read-only until the student's full information flow is reconciled.
+        $('#dades-personals .editar-apartat').remove();
         $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
         // fields, even if its button looked like an innocuous profile editor.
@@ -178,21 +166,6 @@
             notice(errorMessage(xhr, 'No s’ha pogut completar la cerca.'), true);
         });
     }
-    function showEnrollment(id) {
-        notice('Carregant la matrícula…', false);
-        request('enrollment', { idInsc: String(id) }).done(function (html) {
-            var modal = document.getElementById('modalConsultaInformacio');
-            if (!modal || !window.bootstrap || !window.bootstrap.Modal) {
-                notice('No s’ha pogut obrir la finestra de la matrícula.', true);
-                return;
-            }
-            $(modal).find('.modal-body').html(html);
-            window.bootstrap.Modal.getOrCreateInstance(modal).show();
-            notice('', false);
-        }).fail(function (xhr) {
-            notice(errorMessage(xhr, 'No es pot consultar aquesta matrícula.'), true);
-        });
-    }
     function loadNotes() {
         if (!currentDni) return;
         request('notes', { dni: currentDni }).done(function (html) {
@@ -200,43 +173,6 @@
             enableVisibleEditors();
         }).fail(function (xhr) {
             notice(errorMessage(xhr, 'No s’han pogut actualitzar les observacions.'), true);
-        });
-    }
-    function startContactEdit() {
-        if (!canEdit || $('#dades-personals input[data-contact-edit]').length) return;
-        $.each(contactFields, function (field, id) {
-            if (field === 'dni') return; // Fiscal identity cannot change here.
-            var $original = $('#dades-personals #' + id + '.no-edit');
-            if (!$original.length) return;
-            var value = $original.text().trim();
-            var $input = $('<input type="text" class="form-control edit" data-contact-edit="1">');
-            $input.attr('id', id).attr('name', id).val(value);
-            $original.replaceWith($input);
-        });
-        $('#dades-personals .editar-apartat').removeClass('editar-apartat')
-            .addClass('save-contact').text('save');
-        $('#dades-personals .titol-apartat').append(
-            '<i class="material-icons ml-2 cancel-contact" title="Descarta els canvis" role="button" tabindex="0">cancel</i>'
-        );
-    }
-    function saveContact() {
-        if (!canEdit || !currentDni) return;
-        var id = $('#id-cercat').text().trim();
-        var data = { id_insc: id };
-        $.each(contactFields, function (field, fieldId) {
-            data[field] = field === 'dni' ? $('#dni-cercat').text().trim()
-                : $('#dades-personals #' + fieldId).val().trim();
-        });
-        if (!data.nom || !data.cognoms || !data.email) {
-            notice('Revisa els camps obligatoris de les dades personals.', true);
-            return;
-        }
-        notice('Desant dades personals…', false);
-        write('contact', data).done(function () {
-            showStudent(currentDni);
-            notice('Dades personals desades a la matrícula WEB.', false);
-        }).fail(function (xhr) {
-            notice(errorMessage(xhr, 'No s’han pogut desar les dades personals.'), true);
         });
     }
     function createNoteEditor() {
@@ -292,15 +228,6 @@
             var $all = $('#tots-cursos');
             $all.toggle();
             $(this).text($all.is(':visible') ? 'Oculta tots els registres' : 'Mostra tots els registres');
-        });
-        $('.mainpanel').on('click', '#resultats-cerca .cns-informacio', function () {
-            var id = String($(this).attr('id') || '').replace(/^info-/, '');
-            if (/^[1-9][0-9]{0,9}$/.test(id)) showEnrollment(id);
-        });
-        $('.mainpanel').on('click', '#dades-personals .editar-apartat', startContactEdit);
-        $('.mainpanel').on('click', '#dades-personals .save-contact', saveContact);
-        $('.mainpanel').on('click', '#dades-personals .cancel-contact', function () {
-            showStudent(currentDni);
         });
         $('.mainpanel').on('click', '#observacions-generals .afegir-observacio', createNoteEditor);
         $('.mainpanel').on('click', '#consulta-alumne-note-cancel', function () {
