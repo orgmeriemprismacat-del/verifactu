@@ -86,6 +86,9 @@ try {
             $values = [];
             foreach (['nom', 'cognoms', 'dni', 'email', 'telefon', 'adreca', 'cp', 'poblacio', 'perfil', 'titulacio'] as $field) {
                 $values[$field] = $readString($input[$field], $field === 'adreca' ? 220 : 120);
+                if (strpbrk($values[$field], '<>') !== false) {
+                    throw new RuntimeException('Caràcters no admesos en dades personals', 422);
+                }
             }
             if (in_array('', [$values['nom'], $values['cognoms'], $values['dni'], $values['email']], true)
                 || !filter_var($values['email'], FILTER_VALIDATE_EMAIL)) {
@@ -122,6 +125,9 @@ try {
             $dni = $studentId($input['dni']);
             $note = $readString($input['observacio'], 1500);
             if ($note === '') throw new RuntimeException('Escriu una observació', 422);
+            if (strpbrk($note, '<>') !== false) {
+                throw new RuntimeException('Caràcters no admesos en una observació', 422);
+            }
             $db = new LegacyConnexioWeb();
             $db->connectarBD();
             try {
