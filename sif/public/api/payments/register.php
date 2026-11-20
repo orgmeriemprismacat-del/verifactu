@@ -214,6 +214,25 @@ try {
             (new Uc023GenericInstallmentReplayGate())->assertReplayOnly($txDb, $payload);
         }
         $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
+        if ($manualIndependentSettlement) {
+            // UC086 terminal event in the SAME payment transaction records
+            // the authenticated operator's HUMAN bank review. Never claim
+            // the checkbox is a bank-issued cryptographic signature.
+            $priorChangeset = $paymentResult['payment_audit_changeset'] ?? [];
+            if (!is_array($priorChangeset)) {
+                throw SifException::conflict('Manual transfer audit changeset invalid');
+            }
+            $paymentResult['payment_audit_changeset'] = array_merge(
+                $priorChangeset,
+                ['manual_independent_review' => [
+                    'scope' => 'MANUAL_INDEPENDENT_PENDING_SETTLEMENT',
+                    'attestation_source' => 'HUMAN_BANK_VIEWED',
+                    'bank' => $payload['bank'],
+                    'reference_sha256' => hash('sha256', $payload['reference']),
+                    'uuid_factura' => (string) $payload['allocations'][0]['uuid_factura'],
+                ]]
+            );
+        }
         if ($hasExplicitPlan) {
             $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult, $uc002Pilot);
         }
