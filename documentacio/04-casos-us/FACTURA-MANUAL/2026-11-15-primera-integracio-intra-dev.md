@@ -43,3 +43,15 @@ Aplicar únicament després de backup, preflight i comprovació que entitats/ent
 - IVA no formatiu i règims mixtos amb flags propis OFF fins a validació fiscal.
 
 **NO-GO** a PRO/PRE, cap DDL aplicat, cap FTP, cap SMTP ni factura real emesa en aquest treball.
+
+
+## Revisió contra main 20/11/2026
+
+- Base revisada: `main@93b51506de531369aac45a6854db7190a7832718`. El port selectiu de la PR #1812 s'ha preparat a `feat/manual-invoice-main-reconcile-20261120`, sense fusionar cap arbre antic sobre fitxers recents.
+- Domini PAY: `https://pay-dev.prisma.cat/` (producció `https://pay.prisma.cat/`). `sif/public/` és el DocumentRoot; l'endpoint públic signat és `/api/factures/manual-workspace.php`, sense prefix HTTP `/sif`.
+- Formulari: INDEPENDENT és el valor inicial; motiu/referència obligatori, validació en Intranet i SIF i persistència append-only en `manual_invoice_independent_bank_audit.OPERATION_REASON` amb fingerprint de confirmació.
+- Paquet PAY: els cinc fitxers runtime addicionals s'han declarat a `sif/config/pay-domain-deployment.json`; la prova PHP no forma part del paquet de desplegament.
+- Bloquejos verificats: `intranet/app/ajax/alumnes/efectuarPagament.php`, `intranet/app/pages/alumnes-genera-factura-abans-pagar.php`, `intranet/app/ajax/alumnes/sifFacturaAbansPagar.php` i `sif/public/api/factures/before-payment.php` retornen 503 incondicional a `main`.
+- L'abast cobert per la candidata continua essent **independent + transferència BBVA/Caixa verificada + total íntegre**, amb flags OFF. **NO cobreix** una F1 independent sense pagament, els CURS/PACK/GRUP, fraccions, enviar el resguard automàtic, ni l'opció UC049; no existeix GO fiscal/SMTP/FTP/PROD.
+- Abans de l'activació: comprovar PHP lints, tres runners purs, MySQL8/DDL/ACL i entitats, transacció F1+CHARGE, concurrència sobre la mateixa referència, perduda de l'ACK, API HMAC real, PDF/QR, AEAT, resguard i enviament opcional. Sense proves reals no activar `SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED`.
+
