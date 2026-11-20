@@ -65,6 +65,7 @@ check(source.client.includes('csrf-token-alumne-consulta') && source.client.incl
 check(source.client.includes('$(document).trigger(\'prisma:alumne:loaded\''), 'Existing student-loaded integration hook retained');
 check(source.client.includes('var navigationVersion = 0;') && source.client.includes('nextNavigation()'), 'Navigation invalidates prior student/search AJAX responses');
 check(source.client.includes('cancelPending(searchRequest)') && source.client.includes('cancelPending(viewRequest)'), 'Older search and student XHR are aborted');
+check(source.client.includes("on('click', '#eliminar-filtres'") && source.client.includes("history.replaceState(null, '', window.location.pathname + window.location.search)"), 'Clearing filters invalidates navigation and URL selection');
 check(source.client.includes('cancelPending(notesRequest)') && source.client.includes('version !== navigationVersion || currentDni !== dni'), 'Old notes cannot render under a different student');
 check((source.client.match(/if \(currentDni !== dni\) return;/g) || []).length >= 4, 'Note write completions never refresh another student');
 check(source.client.includes('/alumnes/factura/'), 'Invoice links remain in SIF consultation route');
