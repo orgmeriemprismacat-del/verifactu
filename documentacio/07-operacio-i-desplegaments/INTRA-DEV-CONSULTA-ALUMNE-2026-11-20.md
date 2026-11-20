@@ -59,11 +59,11 @@ Les observacions acadèmiques generals continuen a `web_dev.aobservacions`, no a
 
 ## Protecció de respostes asíncrones (20/11/2026)
 
-La cerca, la selecció d'alumne, l'ordenació de resultats i la lectura d'observacions ara comparteixen un comptador de navegació. Les peticions AJAX obsoletes s'interrompen i, encara que tornin després, es descarten si no corresponen al DNI i a la navegació vigents. Els retorns d'`add_note` i `hide_note` conserven el DNI de la petició i **mai** refresquen la fitxa d'un alumne diferent. Sense noves rutes ni canvis en la font dels pagaments.
+La cerca, la selecció d'alumne, l'ordenació de resultats, la neteja de filtres i la lectura d'observacions ara comparteixen un comptador de navegació. Les peticions AJAX obsoletes s'interrompen i, encara que tornin després, es descarten si no corresponen al DNI i a la navegació vigents. Els retorns d'`add_note` i `hide_note` conserven el DNI de la petició i **mai** refresquen la fitxa d'un alumne diferent. Sense noves rutes ni canvis en la font dels pagaments.
 
 - Fitxer: `intranet/public/js/alumnes-mostrar-alumne.js`; versió pública `2.5-dev-consulta-segura-20261120`.
-- Prova sintètica nova: `node intranet/tests/consulta-alumne-async-race.test.cjs` (cerca A/B, selecció ràpida A/C, post d'observació en navegar i resposta d'observacions tardana).
-- Resultat de la simulació executada: **20 assercions correctes** amb un doble de jQuery/AJAX; això no substitueix la prova HTTP autenticada ni els permisos reals.
+- Prova sintètica nova: `node intranet/tests/consulta-alumne-async-race.test.cjs` (cerca A/B, selecció ràpida A/C, post d'observació en navegar, resposta d'observacions tardana i neteja de filtres durant una cerca pendent).
+- Resultat de la simulació executada: **24 assercions correctes** amb un doble de jQuery/AJAX; això no substitueix la prova HTTP autenticada ni els permisos reals.
 
 ## Certificats acadèmics — reparació del 20/11/2026
 
