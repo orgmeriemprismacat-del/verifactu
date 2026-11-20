@@ -61,7 +61,7 @@ final class IntranetPendingNoticeAccess
 
     public static function assertPost(string $endpoint = 'avisos-cursos-pendents.php'): void
     {
-        if (!in_array($endpoint, ['avisos-cursos-pendents.php', 'avisos-cursos-pendents-llistat.php'], true)) {
+        if (!in_array($endpoint, ['avisos-cursos-pendents.php', 'avisos-cursos-pendents-llistat.php', 'avisos-cursos-pendents-esborrany.php'], true)) {
             throw new RuntimeException('INTRA_PENDING_NOTICE_ROUTE_INVALID', 404);
         }
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
