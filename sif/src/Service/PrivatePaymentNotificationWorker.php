@@ -27,6 +27,8 @@ final class PrivatePaymentNotificationWorker
         'UC049_DEV_INVOICE_QA',
         // Fixed fiscal invoice notice to the confirmed invoice-bound contact.
         'UC049_FISCAL_INVOICE',
+        // Internal resguard for an INDEPENDENT manual F1, queued atomically.
+        ManualIndependentInvoiceNotice::TEMPLATE,
     ];
 
     /**

@@ -22,6 +22,9 @@ final class NotificationMailComposer
         if (in_array($code, RedsysDeniedPaymentNoticePolicy::codes(), true)) {
             return (new RedsysDeniedPaymentNoticeComposer())->prepare($sif, $row, $legacy);
         }
+        if ($code === ManualIndependentInvoiceNotice::TEMPLATE) {
+            return (new ManualIndependentInvoiceResguardMailComposer())->prepare($sif, $row, $documentRoot);
+        }
         if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'UC049_FISCAL_INVOICE') return (new Uc049DevQaInvoiceMailComposer(Uc049InvoiceMailScope::FISCAL))->prepare($sif, $row, $documentRoot);
         if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);

@@ -24,6 +24,15 @@ function blocked(callable $call,string $label):void
     throw new RuntimeException('FAIL not blocked '.$label);
 }
 $command='11111111-1111-4111-8111-111111111111';
+$notice = \Prisma\Sif\Service\ManualIndependentInvoiceNotice::message([
+    'uuid_factura'=>'22222222-2222-4222-8222-222222222222',
+    'uuid_payment'=>'33333333-3333-4333-8333-333333333333',
+],$command,'Formació professional');
+assertBoundary($notice['template_code']==='MANUAL_INDEPENDENT_F1_RESGUARD','fixed resguard template');
+assertBoundary($notice['recipient_type']==='GESTIO_RESGUARD','no browser-selected resguard');
+assertBoundary($notice['recipient_hash']===hash('sha256',\Prisma\Sif\Service\PaymentResguardCopyPolicy::RECIPIENT),'resguard fixed hash');
+assertBoundary(!array_key_exists('recipient_email',$notice['payload']),'no recipient PII stored');
+
 $draft=[
     'billing'=>['name'=>'Escola prova','nif'=>'B12345678'],
     'contact'=>['name'=>'Responsable','email'=>'test@example.org'],

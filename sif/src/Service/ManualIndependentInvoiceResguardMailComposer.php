@@ -94,7 +94,7 @@ final class ManualIndependentInvoiceResguardMailComposer
         $document = $this->one($sif,
             "SELECT STORAGE_REF, PATH_FITXER, HASH_FITXER FROM factura_documents"
             . " WHERE UUID_FACTURA = ? AND TIPUS = 'PDF'"
-            . " AND ESTAT IN ('READY', 'ARCHIVED') ORDER BY ID DESC LIMIT 2",
+            . " AND ESTAT IN ('READY', 'ARCHIVED') ORDER BY ID DESC LIMIT 1",
             [$invoiceId]
         );
         if ($document === null) {

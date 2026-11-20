@@ -1665,7 +1665,9 @@
     "scripts/comvive-discount-validation-preflight.php",
     "src/Service/DiscountValidationOperationalPreflight.php",
     "src/Service/ManualWorkspaceIndependentInvoiceBuilder.php",
-    "src/Service/ManualWorkspaceIndependentIssueService.php"
+    "src/Service/ManualWorkspaceIndependentIssueService.php",
+    "src/Service/ManualIndependentInvoiceNotice.php",
+    "src/Service/ManualIndependentInvoiceResguardMailComposer.php"
   ],
   "webFiles": [
     ".htaccess",

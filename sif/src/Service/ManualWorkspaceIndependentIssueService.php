@@ -159,6 +159,9 @@ final class ManualWorkspaceIndependentIssueService
                         $fingerprint,$commandId,$actor,$receipt,$reason,$complete
                     ):void {
                         $this->attest($tx,$result,$fingerprint,$commandId,$actor,$receipt,$reason);
+                        // No issued F1+CHARGE may commit without its durable
+                        // resguard notice. SMTP happens only after COMMIT/PDF READY.
+                        ManualIndependentInvoiceNotice::enqueue($tx,$result,$commandId,$reason);
                         $complete($tx,$result);
                     }
                 );
