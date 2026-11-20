@@ -157,7 +157,7 @@
     }
     form.addEventListener('submit', function (event) {
         event.preventDefault();
-        if (!form.reportValidity()) return;
+        if (busy || !form.reportValidity()) return;
         sequence++;
         filter = {
             curs: form.elements.curs.value.trim(),
