@@ -244,7 +244,8 @@ final class IntranetAcademicCertificateService
         $options->set('isJavascriptEnabled', false);
         $options->set('chroot', dirname(__DIR__) . '/public');
         $options->set('tempDir', $cache);
-        $options->set('fontDir', $cache);
+        // Keep Dompdf's bundled, licensed DejaVu font directory readable;
+        // put generated font metrics/cache only in private storage.
         $options->set('fontCache', $cache);
         $options->set('defaultFont', 'DejaVu Sans');
         $pdf = new \Dompdf\Dompdf($options);
