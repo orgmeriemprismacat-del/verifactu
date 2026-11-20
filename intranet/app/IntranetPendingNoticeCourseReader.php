@@ -13,7 +13,9 @@ final class IntranetPendingNoticeCourseReader
 {
     public static function filter(array $input): array
     {
-        if (array_keys($input) !== ['action', 'curs', 'any', 'mes', 'after']
+        $keys = array_keys($input);
+        sort($keys);
+        if ($keys !== ['action', 'after', 'any', 'curs', 'mes']
             || $input['action'] !== 'list') {
             throw new RuntimeException('NOTICE_LIST_FILTER_INVALID', 422);
         }
