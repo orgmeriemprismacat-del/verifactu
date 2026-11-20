@@ -50,41 +50,52 @@ final class IntranetStudentConsultationAccess
 
         $canEdit = false;
         if ($write) {
-            if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
-                require_once __DIR__ . '/IntranetRbacAuthorization.php';
-                IntranetRbacAuthorization::withConnection(
-                    static function (IntranetRbacAuthorization $reader) use ($actor): void {
-                        $reader->assertUsernameRoute($actor, self::ROUTE, 'WRITE');
-                    }
-                );
-            } else {
-                $db = new ConnexioIntranet();
-                $db->connectarBD();
-                try {
-                    $stmt = $db->prepare('SELECT ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2');
-                    $route = self::ROUTE;
-                    $stmt->bind_param('s', $route);
-                    $stmt->execute();
-                    $stmt->store_result();
-                    if ($stmt->num_rows !== 1) {
-                        throw new RuntimeException('Política d’edició absent', 403);
-                    }
-                    $stmt->bind_result($editRoles);
-                    $stmt->fetch();
-                    $db->closeStmt();
-                    if (trim((string) $editRoles) === ''
-                        || !$user->tePermisVisualitzacio((string) $editRoles)) {
-                        throw new RuntimeException('Sense permís per editar', 403);
-                    }
-                } finally {
-                    if ($db->connexio instanceof mysqli) $db->desconectarBD();
-                }
-            }
+            self::requireEditPermission($user);
             require_once __DIR__ . '/IntranetMutationCsrf.php';
             IntranetMutationCsrf::assertValid(self::CSRF_SCOPE, $_SERVER);
             $canEdit = true;
         }
         return [$user, $actor, $canEdit];
+    }
+
+    /**
+     * Check the same current permission for academic INSCRIT previews,
+     * which the original UI exposed only to editors. No CSRF is required
+     * for a strictly read-only preview; PDF downloads separately use POST.
+     */
+    public static function requireEditPermission(Usuari $user): void
+    {
+        [$actor] = SifAuthenticatedActor::fromUser($user);
+        if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
+            require_once __DIR__ . '/IntranetRbacAuthorization.php';
+            IntranetRbacAuthorization::withConnection(
+                static function (IntranetRbacAuthorization $reader) use ($actor): void {
+                    $reader->assertUsernameRoute($actor, self::ROUTE, 'WRITE');
+                }
+            );
+            return;
+        }
+        $db = new ConnexioIntranet();
+        $db->connectarBD();
+        try {
+            $stmt = $db->prepare('SELECT ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2');
+            $route = self::ROUTE;
+            $stmt->bind_param('s', $route);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows !== 1) {
+                throw new RuntimeException('Política d’edició absent', 403);
+            }
+            $stmt->bind_result($editRoles);
+            $stmt->fetch();
+            $db->closeStmt();
+            if (trim((string) $editRoles) === ''
+                || !$user->tePermisVisualitzacio((string) $editRoles)) {
+                throw new RuntimeException('Sense permís per editar', 403);
+            }
+        } finally {
+            if ($db->connexio instanceof mysqli) $db->desconnectarBD();
+        }
     }
 
     /**
