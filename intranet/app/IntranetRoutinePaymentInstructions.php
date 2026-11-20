@@ -102,7 +102,7 @@ final class IntranetRoutinePaymentInstructions
             || ($parts['host'] ?? null) !== $expected
             || !is_string($parts['path'] ?? null)
             || !str_starts_with($parts['path'], '/')
-            || isset($parts['user'], $parts['pass'])
+            || isset($parts['user']) || isset($parts['pass'])
             || isset($parts['port']) || isset($parts['fragment'])) {
             throw new RuntimeException('NOTICE_PAYMENT_CHECKOUT_URL_UNTRUSTED', 409);
         }
