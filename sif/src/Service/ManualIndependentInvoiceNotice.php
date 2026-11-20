@@ -9,7 +9,8 @@ use Prisma\Sif\Repository\NotificationOutboxRepository;
 
 /**
  * One durable, fixed-recipient internal resguard for an independent manual F1.
- * This only stages an outbox row inside the SAME invoice+CHARGE transaction.
+ * This only stages an outbox row inside the SAME F1 transaction.
+ * A pending F1 has UUID_PAYMENT=null and must never create a CHARGE.
  * SMTP is exclusively owned by the existing UC058 postcommit worker.
  */
 final class ManualIndependentInvoiceNotice
@@ -22,11 +23,11 @@ final class ManualIndependentInvoiceNotice
     public static function message(array $issued, string $commandId, string $reason): array
     {
         $invoice = (string) ($issued['uuid_factura'] ?? '');
-        $payment = (string) ($issued['uuid_payment'] ?? '');
+        $payment = $issued['uuid_payment'] ?? null;
         $uuid = '/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/Di';
         if (preg_match($uuid, $commandId) !== 1
             || preg_match($uuid, $invoice) !== 1
-            || preg_match($uuid, $payment) !== 1
+            || ($payment !== null && (!is_string($payment) || preg_match($uuid, $payment) !== 1))
             || $reason === '' || strlen($reason) > 80
             || trim($reason) !== $reason
             || preg_match('//u', $reason) !== 1
@@ -43,11 +44,11 @@ final class ManualIndependentInvoiceNotice
             'payload' => [
                 'command_id' => strtolower($commandId),
                 'invoice_uuid' => strtolower($invoice),
-                'payment_uuid' => strtolower($payment),
+                'payment_uuid' => $payment === null ? null : strtolower($payment),
                 'reason_sha256' => hash('sha256', $reason),
             ],
             'uuid_factura' => strtolower($invoice),
-            'uuid_payment' => strtolower($payment),
+            'uuid_payment' => $payment === null ? null : strtolower($payment),
             'correlation_id' => $key,
         ];
     }
