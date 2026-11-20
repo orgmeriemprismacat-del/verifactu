@@ -76,7 +76,8 @@ final class ManualWorkspaceIndependentIssueService
                     'num_visible'=>$existing['NUM_VISIBLE'],
                     'command_id'=>$commandId,
                     'fiscal_status'=>$existing['ESTAT_AEAT']??null,
-                    'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA'])];
+                    'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA']),
+                    'resguard_status'=>$this->resguardStatus($sif,$commandId,$existing['UUID_FACTURA'])];
         }
         if (!is_array($request['draft']??null)) {
             throw SifException::validation('Manual invoice fiscal draft missing');
@@ -189,6 +190,7 @@ final class ManualWorkspaceIndependentIssueService
             'aeat_status'=>$result['aeat_status']??'PENDING',
             'document_status'=>$result['document_status']??'PENDING',
             'pdf_status'=>$result['pdf_status']??'PENDING',
+            'resguard_status'=>$this->resguardStatus($sif,$commandId,$result['uuid_factura']),
             'command_id'=>$commandId,
         ];
     }
@@ -328,6 +330,28 @@ final class ManualWorkspaceIndependentIssueService
         return (new PaymentRepository(
             new UuidGenerator(), new PaymentStatusCalculator()
         ))->findByExternalReceipt($db,['reference'=>$reference],false);
+    }
+
+    /** An outbox state is NOT proof the recipient's inbox received the email. */
+    private function resguardStatus(PDO $db,string $commandId,string $invoice):?string
+    {
+        $q=$db->prepare('SELECT STATUS,TEMPLATE_CODE,UUID_FACTURA,RECIPIENT_TYPE'
+            . ' FROM notification_outbox WHERE IDEMPOTENCY_KEY=? LIMIT 2');
+        if (!$q->execute(['MANUAL_INDEPENDENT_RESGUARD|'.$commandId])) {
+            throw SifException::unavailable('Manual resguard status unavailable');
+        }
+        $rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows)>1) {
+            throw SifException::conflict('Manual resguard outbox ambiguous');
+        }
+        if ($rows===[]) return null;
+        $row=$rows[0];
+        if (($row['UUID_FACTURA']??null)!==$invoice
+            || ($row['TEMPLATE_CODE']??null)!==ManualIndependentInvoiceNotice::TEMPLATE
+            || ($row['RECIPIENT_TYPE']??null)!=='GESTIO_RESGUARD') {
+            throw SifException::conflict('Resguard belongs to another invoice');
+        }
+        return (string)$row['STATUS'];
     }
 
     private function pdfStatus(PDO $db,string $invoice):?string

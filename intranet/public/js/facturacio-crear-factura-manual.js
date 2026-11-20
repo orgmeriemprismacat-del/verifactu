@@ -430,8 +430,14 @@
       String(res.document_status||'Pendent del worker PDF');
     document.getElementById('manual-aeat-status').textContent=
       String(res.aeat_status||'Pendent de tramesa');
-    document.getElementById('manual-resguard-status').textContent=
-      'Resguard fiscal a la cua del SIF (enviament pendent de confirmació del worker)';
+    const archiveState=String(res.resguard_status||'').toUpperCase();
+    document.getElementById('manual-resguard-status').textContent={
+      PENDING:'A la cua del SIF',
+      SENDING:'Enviament en curs o pendent de conciliació',
+      SENT:'Acceptat pel servidor de correu (recepció no confirmada)',
+      FAILED:'Incidència: cal revisar el correu',
+      CANCELLED:'Enviament cancel·lat',
+    }[archiveState]||'Estat del resguard no acreditat';
     availability.textContent='Emissió registrada al SIF. No es tornarà a emetre.';
     issueReady(false);
   }

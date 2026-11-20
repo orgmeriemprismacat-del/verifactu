@@ -174,6 +174,7 @@ try {
             'document_status'=>$result['document_status']??'PENDING',
             'aeat_status'=>$result['aeat_status']??'PENDING',
             'idempotency_reused'=>$result['idempotency_reused']??false,
+            'resguard_status'=>$result['resguard_status']??null,
             'mail_sent'=>false,'pdf_attached_to_mail'=>false,
             'command_id'=>$commandId
         ];
@@ -206,6 +207,7 @@ try {
             'num_visible'=>$result['num_visible']??null,
             'uuid_factura'=>$result['uuid_factura']??null,
             'document_status'=>$result['document_status']??null,
+            'resguard_status'=>$result['resguard_status']??null,
             'aeat_status'=>$result['fiscal_status']??null];
     } elseif ($action==='SEND_OPTIONAL') {
         if (array_keys($input)!==['action','command_id','destination']
