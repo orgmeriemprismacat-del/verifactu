@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\FiscalSequenceRepository;
 use Prisma\Sif\Repository\InvoiceRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 
 /**
  * SIF-only independent, bank-reviewed invoice issuer. CURS/PACK/GRUP and
@@ -35,7 +36,7 @@ final class ManualWorkspaceIndependentIssueService
         if (!is_array($request) || array_is_list($request)
             || !is_string($request['action']??null)
             || !is_string($request['command_id']??null)
-            || !in_array($request['action'],['PREVIEW','ISSUE','STATUS'],true)) {
+            || !in_array($request['action'],['PREVIEW','ISSUE','STATUS','SEND_OPTIONAL'],true)) {
             throw SifException::validation('Invalid SIF manual invoice command');
         }
         $action=$request['action'];
@@ -44,6 +45,7 @@ final class ManualWorkspaceIndependentIssueService
             'ISSUE'=>['action','command_id','draft','expected_fingerprint',
                 'confirmed_fiscal_snapshot','bank_reviewed'],
             'STATUS'=>['action','command_id'],
+            'SEND_OPTIONAL'=>['action','command_id','destination'],
         };
         if (array_keys($request)!==$keys
             || preg_match(
@@ -53,6 +55,11 @@ final class ManualWorkspaceIndependentIssueService
             throw SifException::validation('Manual invoice command has missing or extra fields');
         }
         $commandId=strtolower($request['command_id']);
+        if ($action==='SEND_OPTIONAL') {
+            return $this->queueOptionalEmail(
+                $sif,$commandId,(string)$actor['actor_id'],(string)$request['destination']
+            );
+        }
         if ($action==='STATUS') {
             // Reconciliation uses a durable SIF key; NEVER reconstruct
             // current entity, lines or bank details after possible COMMIT.
@@ -186,6 +193,58 @@ final class ManualWorkspaceIndependentIssueService
         ];
     }
 
+    /**
+     * Operator-triggered optional copy of a committed F1. A browser cannot
+     * nominate an email or invoke a second fiscal/payment operation.
+     */
+    private function queueOptionalEmail(PDO $db,string $commandId,string $actor,string $destination):array
+    {
+        if (getenv('SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED') !== '1') {
+            throw SifException::forbidden('Manual optional invoice mail is disabled');
+        }
+        if (!in_array($destination,['CONTACT','GESTIO'],true)) {
+            throw SifException::validation('Unsupported manual invoice email destination');
+        }
+        $existing=$this->findInvoice($db,'INTRANET|INDEPENDENT|'.$commandId);
+        if ($existing===null) {
+            throw SifException::notFound('Manual invoice not yet issued');
+        }
+        if (($existing['CREATED_BY']??null)!==$actor
+            || $existing['TIPUS_SERIE']!=='A' || $existing['TIPUS_FACTURA']!=='F1'
+            || $existing['SOURCE_CHANNEL']!=='INTRANET') {
+            throw SifException::forbidden('Invoice is not owned by this operator and circuit');
+        }
+        $uuid=(string)$existing['UUID_FACTURA'];
+        if (!in_array($this->pdfStatus($db,$uuid),['READY','ARCHIVED'],true)) {
+            return ['ok'=>true,'status'=>'WAIT_DOCUMENT','queued'=>false,'sent'=>false];
+        }
+        $stmt=$db->prepare(
+            'SELECT UUID_FACTURA,UUID_PAYMENT,OPERATION_REASON'
+            . ' FROM manual_invoice_independent_bank_audit WHERE COMMAND_ID=? LIMIT 2'
+        );
+        if (!$stmt->execute([$commandId])) {
+            throw SifException::unavailable('Manual invoice receipt review is unavailable');
+        }
+        $records=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($records) || count($records)!==1
+            || ($records[0]['UUID_FACTURA']??null)!==$uuid) {
+            throw SifException::conflict('Independent invoice bank evidence missing');
+        }
+        $email=$destination==='GESTIO' ? 'gestio@prisma.cat'
+            : strtolower(trim((string)($existing['BILLING_EMAIL']??'')));
+        $message=ManualIndependentInvoiceNotice::optionalMessage(
+            ['uuid_factura'=>$uuid,'uuid_payment'=>(string)$records[0]['UUID_PAYMENT']],
+            $commandId,(string)$records[0]['OPERATION_REASON'],$destination,$email
+        );
+        $queued=(new NotificationOutboxRepository(new UuidGenerator()))->enqueue($db,$message);
+        return [
+            'ok'=>true,'status'=>'QUEUED_OR_REUSED','queued'=>true,
+            'sent'=>false,'delivery_status'=>$queued['status'],
+            'uuid_notification'=>$queued['uuid_notification'],
+            'idempotency_reused'=>$queued['idempotency_reused'],
+        ];
+    }
+
     private function attest(
         PDO $db,array $invoice,string $fingerprint,string $commandId,
         array $actor,array $payment,string $reason
@@ -252,7 +311,8 @@ final class ManualWorkspaceIndependentIssueService
     private function findInvoice(PDO $db,string $key):?array
     {
         $s=$db->prepare(
-            'SELECT UUID_FACTURA,NUM_VISIBLE,CREATED_BY,ESTAT_AEAT '
+            'SELECT UUID_FACTURA,NUM_VISIBLE,CREATED_BY,ESTAT_AEAT,'
+            . ' TIPUS_SERIE,TIPUS_FACTURA,SOURCE_CHANNEL,BILLING_EMAIL,TOTAL '
             . 'FROM factura WHERE IDEMPOTENCY_KEY=? LIMIT 2'
         );
         $s->execute([$key]);$r=$s->fetchAll(PDO::FETCH_ASSOC);
