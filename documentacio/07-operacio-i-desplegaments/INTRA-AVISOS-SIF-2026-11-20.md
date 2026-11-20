@@ -1,3 +1,5 @@
+> **Control operatiu de la fase 3:** existeix `intranet/scripts/pending-course-notice-queue-inspect.php`, només CLI i només lectura. Mostra comptadors per `STUDENT_STATUS/SECRETARIA_STATUS`, no inclou correus/identificadors i no invoca SMTP. Per funcionar requereix primer DDL aprovat, compte d'outbox dedicat i l'activació explícita del flag de **preparació**, que no equival a habilitar enviament. No s'ha executat a Comvive ni programat a cap cron.
+
 ## Fase 3 · Cua d'avisos individuals en preparació, encara sense SMTP (20/11/2026)
 
 **Motiu:** el `MailSMTPComvive` original envia dins del constructor, sense resguard de resultat SMTP ni control d'idempotència. No reutilitzar-lo per reactivar els avisos.
