@@ -255,13 +255,23 @@ $checks=[
         $check($db->reads===3);
     },
 ];
-$done=0;$fail=0;
+$done=0;$fail=0;$firstFailed=null;
+$names=[
+    'QA_PHP_SYNTAX','QA_RESGUARD','QA_OPTIONAL_MAIL',
+    'QA_PENDING_POLICY','QA_PENDING_CLASSIFICATION',
+    'QA_FISCAL_BUILDER','QA_PAYMENT_SCOPE',
+];
+if (count($checks)!==count($names)) {
+    throw new \LogicException('Pure QA case roster changed without stable error codes');
+}
 $level=ob_get_level();
-foreach($checks as $test){
+foreach($checks as $i=>$test){
     ob_start();
     try { $test(); ++$done; }
-    catch(\Throwable) { ++$fail; }
-    finally { while(ob_get_level()>$level) ob_end_clean(); }
+    catch(\Throwable) {
+        ++$fail;
+        $firstFailed ??= $names[$i];
+    } finally { while(ob_get_level()>$level) ob_end_clean(); }
 }
 echo json_encode([
     'ok'=>$fail===0,
@@ -269,6 +279,8 @@ echo json_encode([
     'selected'=>count($checks),
     'processed'=>$done,
     'failed'=>$fail,
+    // Stable non-sensitive code, available in the private Cron recorder.
+    'error_stage'=>$firstFailed,
     'not_sent'=>0,
     'safe_to_deploy'=>false,
     'no_database'=>true,
