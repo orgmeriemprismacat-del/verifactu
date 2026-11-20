@@ -42,6 +42,9 @@ foreach(['PACK','GRUP'] as $family){
     blocked(static fn()=> $builder->build($db,$data,$command),'reject '.$family.' generic F1');
 }
 $data=$draft;$data['operation']['kind']='INDEPENDENT';
+$data['operation']['reference']='';
+blocked(static fn()=> $builder->build($db,$data,$command),'reject independent invoice without reason');
+$data['operation']['reference']='Motiu verificat';
 $data['receipt']['mode']='NONE';
 blocked(static fn()=> $builder->build($db,$data,$command),'no unpaid invoice via paid issuer');
 $data['receipt']['mode']='SIF_EXISTING';
