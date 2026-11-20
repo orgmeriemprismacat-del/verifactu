@@ -13,13 +13,22 @@ try {
     require_once $root . '/app/IntranetPendingNoticeAccess.php';
     $user = IntranetPendingNoticeAccess::open();
     $csrf = IntranetPendingNoticeAccess::token();
+    $canPrepare = false;
+    if (getenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED') === '1') {
+        try {
+            IntranetPendingNoticeAccess::assertMayPrepareSend($user);
+            $canPrepare = true;
+        } catch (Throwable) {
+            // A viewing role does not acquire send privileges from the UI.
+        }
+    }
     require_once $root . '/app/IntranetDevHome.php';
     require_once $root . '/app/IntranetDevAccess.php';
     $safeCsrf = htmlspecialchars($csrf, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     // No business writes: recover the original per-edition review and selection
     // without reusing the legacy GET-based email endpoints.
     $content = <<<'HTML'
-<section class="card card-blau mt-4" id="intra-pending-notice" data-csrf="__CSRF__">
+<section class="card card-blau mt-4" id="intra-pending-notice" data-csrf="__CSRF__" data-can-prepare="__CAN_PREPARE__">
   <div class="card-header text-center">
     <h2 class="h5 mb-0">AVÍS DE CURSOS PENDENTS · ESTAT DE PAGAMENT</h2>
   </div>
@@ -58,7 +67,9 @@ try {
       <div class="intra-notice-actions mt-3">
         <button type="button" id="intra-pending-notice-next" class="btn btn-outline-secondary" hidden>Carregar més matrícules</button>
         <button type="button" id="intra-pending-notice-drafts" class="btn btn-outline-primary" disabled>Previsualitzar avisos seleccionats</button>
+        <button type="button" id="intra-pending-notice-prepare" class="btn btn-outline-secondary" disabled hidden>Registrar a la cua (sense enviar correus)</button>
       </div>
+      <output id="intra-pending-notice-queue-status" class="d-block mt-3" role="status" aria-live="polite"></output>
       <div id="intra-pending-notice-drafts-output" class="intra-notice-drafts mt-3" aria-live="polite" hidden></div>
     </section>
     <hr class="my-4">
@@ -79,8 +90,8 @@ try {
 </section>
 HTML;
     $content = str_replace(
-        ['__CSRF__', '__YEAR__'],
-        [$safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8')],
+        ['__CSRF__', '__YEAR__', '__CAN_PREPARE__'],
+        [$safeCsrf, htmlspecialchars(date('Y'), ENT_QUOTES, 'UTF-8'), $canPrepare ? '1' : '0'],
         $content
     );
     $logoutCsrf = $_SESSION['dev_csrf'] ?? null;
