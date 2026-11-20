@@ -10432,7 +10432,7 @@ class Intranet
 	* Si $tipus = SOBRE, retorna un sobre amb les dades de l'alumne
 	* Si $descarrega = true, significa que s'ha de descarregar
 	*/
-	public function generaCertificat($idInsc, $tipus, $descarrega) {
+	public function generaCertificat($idInsc, $tipus, $descarrega, $returnPrintHtmlOnly = false) {
 		$mostrar = "";
 		$objTipus = new Text($tipus);
 		$objTipus->setMaj();
@@ -10689,6 +10689,14 @@ class Intranet
 
 			if ( $descarrega ) {
 				$mostrar .= "</body></html>";
+				// Academic certificate adapter: preserve the legacy print template
+				// without mutating OBS CERT or writing a file to the CWD.
+				// The authenticated controller renders and audits the download.
+				if ( $returnPrintHtmlOnly === true ) {
+					$conWeb2->desconectarBD();
+					$conWeb->desconectarBD();
+					return $mostrar;
+				}
 
 				$fecha = new DateTime();
 				$tmp = $fecha->getTimestamp();
@@ -10778,6 +10786,14 @@ class Intranet
 
 			if ( $descarrega ) {
 				$mostrar .= "</body></html>";
+				// Academic certificate adapter: preserve the legacy print template
+				// without mutating OBS CERT or writing a file to the CWD.
+				// The authenticated controller renders and audits the download.
+				if ( $returnPrintHtmlOnly === true ) {
+					$conWeb2->desconectarBD();
+					$conWeb->desconectarBD();
+					return $mostrar;
+				}
 
 				$fecha = new DateTime();
 				$tmp = $fecha->getTimestamp();
