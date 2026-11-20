@@ -3250,7 +3250,7 @@ class DescompteGrup {
 						<span class='camp'>Confirmaci&oacute del correu electrònic</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"".$email."\">
+					<input type='email' class='form-control' id='email_conf' name='email_conf'  value=\"\">
 					<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>

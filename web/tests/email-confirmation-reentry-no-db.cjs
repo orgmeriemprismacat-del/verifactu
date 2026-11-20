@@ -8,8 +8,9 @@ for(const p of billing)for(const base of ['web/public/',mirror]){
  assert.match(content,/\['email_confirmation'\]\s*=\s*(?:\$posted|\$_POST)\['billing_email_confirmation'\]/,p);
 }
 for(const base of ['web/app/',mirror]){
- const line=read(base+'DescompteGrup.php').split('\n').find(x=>x.includes("id='email_conf' name='email_conf'"));
- assert.ok(line);assert.match(line,/value=\\"\\"/);
+ const lines=read(base+'DescompteGrup.php').split('\n').filter(x=>x.includes("id='email_conf' name='email_conf'"));
+ assert.equal(lines.length,2,'GRUP has contact and student confirmation inputs');
+ for(const line of lines)assert.match(line,/value=\\"\\"/,'both GRUP confirmations must be blank');
 }
 for(const base of ['web/app/inc/',mirror+'inc/'])assert.match(read(base+'CourseBillingConfirmation.php'),/BILLING_EMAIL_CONFIRMATION_MISMATCH/);
 const handlers={};vm.runInNewContext(read('web/public/js1619773569/prisma-email-reentry.js'),{document:{addEventListener(name,handler){handlers[name]=handler;}}});
