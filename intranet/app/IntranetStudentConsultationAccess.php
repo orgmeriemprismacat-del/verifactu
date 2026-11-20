@@ -128,7 +128,7 @@ final class IntranetStudentConsultationAccess
                     }
                 }
             }
-            $root = $dom->getElementById('prisma-consulta-safe-fragment');
+            $root = $xpath->query('//*[@id="prisma-consulta-safe-fragment"]')->item(0);
             if (!$root instanceof DOMElement) throw new RuntimeException('HTML de consulta invàlid', 503);
             self::sanitizeNode($root);
             if ($view === 'enrollment') {
