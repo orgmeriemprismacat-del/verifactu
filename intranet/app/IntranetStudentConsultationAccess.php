@@ -1,0 +1,207 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Consulta/Modifica alumne in DEV: one authenticated entrypoint for the
+ * original student read model. No fiscal writer or lifecycle mutator here.
+ */
+final class IntranetStudentConsultationAccess
+{
+    public const ROUTE = '/alumnes/mostrar-alumne/';
+    public const CSRF_SCOPE = 'alumne_consulta';
+
+    /** @return array{0:Usuari,1:string,2:bool} */
+    public static function open(bool $write): array
+    {
+        if (!in_array((string) ($_SERVER['HTTP_HOST'] ?? ''), [
+            'intranet-dev.prisma.cat', 'intranet-dev.prisma.cat:443',
+        ], true)) {
+            throw new RuntimeException('Canal no disponible', 404);
+        }
+        if ((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'XMLHttpRequest') {
+            throw new RuntimeException('Cal una petició AJAX', 403);
+        }
+        $site = strtolower((string) ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? ''));
+        if ($site !== '' && !in_array($site, ['same-origin', 'none'], true)) {
+            throw new RuntimeException('Origen no permès', 403);
+        }
+        $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+        $referer = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        if ($origin !== '' && $origin !== 'https://intranet-dev.prisma.cat') {
+            throw new RuntimeException('Origen no permès', 403);
+        }
+        if ($referer !== '' && preg_match('~^https://intranet-dev\.prisma\.cat/[^#]*$~D', $referer) !== 1) {
+            throw new RuntimeException('Origen no permès', 403);
+        }
+        require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
+        IntranetRuntimeEnvironment::load();
+        if ((string) getenv('SIF_ENV') !== 'development') {
+            throw new RuntimeException('Només disponible a DEV', 503);
+        }
+        require __DIR__ . '/inc/comprovarSessio.php';
+        if (!($configOk ?? false)) {
+            throw new RuntimeException('Sessió no autoritzada', 401);
+        }
+        require_once __DIR__ . '/SifAuthenticatedActor.php';
+        require_once __DIR__ . '/LegacyInvoiceReadAuthorization.php';
+        $user = SifAuthenticatedActor::fromSerializedSession($_SESSION['usuari'] ?? null);
+        [$actor] = SifAuthenticatedActor::fromUser($user);
+        LegacyInvoiceReadAuthorization::assertCanView($user, self::ROUTE);
+
+        $canEdit = false;
+        if ($write) {
+            if (getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED')) {
+                require_once __DIR__ . '/IntranetRbacAuthorization.php';
+                IntranetRbacAuthorization::withConnection(
+                    static function (IntranetRbacAuthorization $reader) use ($actor): void {
+                        $reader->assertUsernameRoute($actor, self::ROUTE, 'WRITE');
+                    }
+                );
+            } else {
+                $db = new ConnexioIntranet();
+                $db->connectarBD();
+                try {
+                    $stmt = $db->prepare('SELECT ROLS_EDITAR FROM apartats WHERE URL = ? LIMIT 2');
+                    $route = self::ROUTE;
+                    $stmt->bind_param('s', $route);
+                    $stmt->execute();
+                    $stmt->store_result();
+                    if ($stmt->num_rows !== 1) {
+                        throw new RuntimeException('Política d’edició absent', 403);
+                    }
+                    $stmt->bind_result($editRoles);
+                    $stmt->fetch();
+                    $db->closeStmt();
+                    if (trim((string) $editRoles) === ''
+                        || !$user->tePermisVisualitzacio((string) $editRoles)) {
+                        throw new RuntimeException('Sense permís per editar', 403);
+                    }
+                } finally {
+                    if ($db->connexio instanceof mysqli) $db->desconectarBD();
+                }
+            }
+            require_once __DIR__ . '/IntranetMutationCsrf.php';
+            IntranetMutationCsrf::assertValid(self::CSRF_SCOPE, $_SERVER);
+            $canEdit = true;
+        }
+        return [$user, $actor, $canEdit];
+    }
+
+    /**
+     * The legacy renderer mixes values from the academic WEB database with
+     * HTML. Sanitize that HTML before injecting it into the live document.
+     * Also strip unsupported course-change/cancellation and economic writes.
+     */
+    public static function readOnlyHtml(string $html, string $view): string
+    {
+        if (strlen($html) > 2500000 || !class_exists(DOMDocument::class)) {
+            throw new RuntimeException('Resposta de consulta no disponible', 503);
+        }
+        $dom = new DOMDocument('1.0', 'UTF-8');
+        $prior = libxml_use_internal_errors(true);
+        try {
+            $ok = $dom->loadHTML(
+                '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>'
+                . '<div id="prisma-consulta-safe-fragment">' . $html . '</div>'
+                . '</body></html>',
+                LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING
+            );
+            if (!$ok) throw new RuntimeException('No es pot mostrar el resultat', 503);
+            $xpath = new DOMXPath($dom);
+            foreach (iterator_to_array($xpath->query('//*[@id="modalCanviCurs" or @id="modalConfirmacioCanvi" or @id="modalDonarBaixa"]')) as $node) {
+                $node->parentNode?->removeChild($node);
+            }
+            foreach (iterator_to_array($xpath->query('//*[@class]')) as $node) {
+                $classes = preg_split('/\s+/', $node->getAttribute('class')) ?: [];
+                if (array_intersect($classes, ['canvi-curs', 'donar-baixa'])) {
+                    $node->parentNode?->removeChild($node);
+                }
+            }
+            if ($view === 'enrollment' || $view === 'student') {
+                foreach (iterator_to_array($xpath->query('//*[@id="dades-pagament"]//*[@class or @id] | //*[@id="dades-inscripcio"]//*[@class]')) as $node) {
+                    $classes = preg_split('/\s+/', $node->getAttribute('class')) ?: [];
+                    if (array_intersect($classes, ['editar-apartat', 'save-result', 'send-result', 'cancelar-apartat'])
+                        || $node->getAttribute('id') === 'recordatoriPagament-insc') {
+                        $node->parentNode?->removeChild($node);
+                    }
+                }
+            }
+            $root = $dom->getElementById('prisma-consulta-safe-fragment');
+            if (!$root instanceof DOMElement) throw new RuntimeException('HTML de consulta invàlid', 503);
+            self::sanitizeNode($root);
+            if ($view === 'enrollment') {
+                $box = $dom->createElement('p');
+                $box->setAttribute('class', 'small text-muted mt-2');
+                $box->appendChild($dom->createTextNode(
+                    'Imports i estat de pagament: dades històriques WEB de consulta. '
+                    . 'No es poden modificar aquí; les factures i cobraments es consulten al circuit SIF.'
+                ));
+                $root->appendChild($box);
+            }
+            $result = '';
+            foreach ($root->childNodes as $child) {
+                $result .= (string) $dom->saveHTML($child);
+            }
+            return $result;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($prior);
+        }
+    }
+
+    private static function sanitizeNode(DOMNode $node): void
+    {
+        $allowedTags = [
+            'div', 'span', 'p', 'a', 'i', 'b', 'strong', 'em', 'small',
+            'button', 'label', 'table', 'thead', 'tbody', 'tfoot', 'tr',
+            'td', 'th', 'ul', 'li', 'ol', 'input', 'br', 'hr', 'section',
+            'article', 'nav', 'output', 'h1', 'h2', 'h3', 'h4', 'h5',
+            'h6', 'select', 'option', 'textarea', 'sup', 'sub',
+        ];
+        foreach (iterator_to_array($node->childNodes) as $child) {
+            if (!$child instanceof DOMElement) {
+                if ($child instanceof DOMComment || $child instanceof DOMProcessingInstruction) {
+                    $node->removeChild($child);
+                }
+                continue;
+            }
+            $tag = strtolower($child->tagName);
+            if (!in_array($tag, $allowedTags, true)) {
+                $node->removeChild($child);
+                continue;
+            }
+            foreach (iterator_to_array($child->attributes) as $attribute) {
+                $key = strtolower($attribute->name);
+                $value = (string) $attribute->value;
+                $allowed = in_array($key, [
+                    'class', 'id', 'title', 'role', 'style', 'href', 'target',
+                    'rel', 'type', 'value', 'name', 'placeholder', 'disabled',
+                    'readonly', 'selected', 'tabindex', 'for', 'colspan',
+                    'rowspan', 'width', 'height', 'scope', 'aria-label',
+                    'aria-hidden', 'aria-expanded', 'aria-labelledby',
+                ], true) || str_starts_with($key, 'aria-');
+                if (str_starts_with($key, 'data-')) {
+                    $allowed = in_array($key, ['data-toggle', 'data-bs-toggle'], true)
+                        && in_array($value, ['tooltip', 'collapse'], true);
+                }
+                if ($key === 'href') {
+                    $allowed = (str_starts_with($value, '/') && !str_starts_with($value, '//')
+                            && !str_contains($value, '\\'))
+                        || preg_match('~^https://([a-z0-9-]+\.)*prisma\.cat(?::443)?(?:/|$)~iD', $value) === 1
+                        || preg_match('~^mailto:[^\s<>]+$~iD', $value) === 1;
+                }
+                if ($key === 'style' && preg_match('/url\s*\(|expression\s*\(|@|behavior\s*:|-moz-binding|[<>]/i', $value)) {
+                    $allowed = false;
+                }
+                if ($key === 'target' && $value !== '_blank' && $value !== '_self') {
+                    $allowed = false;
+                }
+                if (!$allowed || strlen($value) > 1024) $child->removeAttributeNode($attribute);
+            }
+            if ($tag === 'a' && $child->getAttribute('target') === '_blank') {
+                $child->setAttribute('rel', 'noopener noreferrer');
+            }
+            self::sanitizeNode($child);
+        }
+    }
+}
