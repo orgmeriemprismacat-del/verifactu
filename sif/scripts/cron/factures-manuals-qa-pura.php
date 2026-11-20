@@ -34,18 +34,43 @@ if (!$recorder::arm($root,$role)) {
 final class ManualInvoiceQaFakeStatement extends \PDOStatement
 {
     private array $result=[];
+    private array $list=[];
     public function __construct(
         private ManualInvoiceQaFakeDb $db,
         private string $sql
     ) {}
     public function execute(?array $params=null):bool
     {
+        if (str_contains($this->sql,'FROM entitats e LEFT JOIN')) {
+            if (($params[0]??null)!==42)throw new \RuntimeException('QA entity mismatch');
+            $this->list=[[
+                'RAO'=>'Centre de prova','CIF'=>'B12345678',
+                'ADRECA'=>'Carrer de prova, 1','CP'=>'08001',
+                'POBLACIO'=>'Barcelona','ID_RESP'=>42,
+                'PROVINCIA'=>'Barcelona','PAIS'=>'ES',
+                'IDENT_TIPUS'=>'NIF','IDENT_PAIS'=>'',
+            ]];
+            return true;
+        }
+        if (str_contains($this->sql,'FROM entitats_resp')) {
+            if (($params[0]??null)!==42)throw new \RuntimeException('QA contact mismatch');
+            $this->list=[[
+                'NOM'=>'Responsable','COGNOMS'=>'Prova',
+                'CORREU'=>'test@example.org',
+            ]];
+            return true;
+        }
         if (!str_contains($this->sql,'FROM factura WHERE UUID_FACTURA=? FOR UPDATE')) {
             throw new \RuntimeException('Unexpected SQL for no-db QA');
         }
         $this->db->reads++;
         $this->result=$this->db->invoices[(string)($params[0]??'')]??[];
         return true;
+    }
+    public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,mixed ...$args):array
+    {
+        if ($mode!==\PDO::FETCH_ASSOC)throw new \RuntimeException('QA unsupported fetch mode');
+        return $this->list;
     }
     public function fetch(
         int $mode=\PDO::FETCH_DEFAULT,
@@ -177,6 +202,36 @@ $checks=[
             ['TIPUS_SERIE'=>'R'])));
         $check(!$cls::isCandidate(array_replace($invoice,
             ['EMESA_ABANS_COBRAMENT'=>0])));
+    },
+    static function() use($check,$expectRejected,$command):void {
+        $db=new ManualInvoiceQaFakeDb([]);
+        $line=['concept'=>str_repeat('C',180),'detail'=>'Detall separat',
+            'quantity'=>'1.00','unit_price'=>'1.00','tax'=>'EXEMPT_E1'];
+        $draft=[
+            'billing'=>['name'=>'Centre de prova','nif'=>'B12345678',
+                'address'=>'Carrer de prova, 1','cp'=>'08001','city'=>'Barcelona',
+                'province'=>'Barcelona','country'=>'ES',
+                'id_type'=>'NIF','id_country'=>''],
+            'contact'=>['name'=>'Responsable','surname'=>'Prova',
+                'email'=>'test@example.org'],
+            'entity_id'=>42,
+            'operation'=>['kind'=>'INDEPENDENT',
+                'reference'=>'Servei docent realitzat',
+                'date'=>'2026-11-15','completed'=>true],
+            'lines'=>array_fill(0,30,$line),
+            'receipt'=>['mode'=>'NONE','bank'=>'','reference'=>'',
+                'date'=>'','amount'=>''],
+            'send_preference'=>'ASK_AFTER_READY',
+        ];
+        $builder=new \Prisma\Sif\Service\ManualWorkspaceIndependentInvoiceBuilder();
+        $invoice=$builder->build($db,$draft,$command);
+        $check(($invoice['operation_description']??null)==='Servei docent realitzat'
+            && ($invoice['totals']['total']??null)==='30.00'
+            && !array_key_exists('payment',$invoice)
+            && count($invoice['lines']??[])===30
+            && ($invoice['lines'][0]['detail']??null)==='Detall separat');
+        $draft['lines'][0]['concept']=str_repeat('C',181);
+        $expectRejected(static fn()=> $builder->build($db,$draft,$command));
     },
     static function() use($check,$expectRejected,$invoice,$invoiceUuid):void {
         $db=new ManualInvoiceQaFakeDb([$invoiceUuid=>$invoice]);
