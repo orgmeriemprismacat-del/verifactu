@@ -59,7 +59,7 @@ try {
       <div class="manual-grid">
         <label>Raó social / nom fiscal <input name="name" maxlength="160" required></label>
         <label>CIF/NIF <input name="nif" maxlength="32" required></label>
-        <label>Adreça <input name="address" maxlength="200" required></label>
+        <label>Adreça <input name="address" maxlength="150" required></label>
         <label>Codi postal <input name="cp" maxlength="20" required></label>
         <label>Població <input name="city" maxlength="100" required></label>
         <label>Província <input name="province" maxlength="100" required></label>

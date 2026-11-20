@@ -238,8 +238,12 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             'id_type'=>(string)($e['IDENT_TIPUS']??'NIF'),
             'id_country'=>(string)($e['IDENT_PAIS']??''),
         ];
+        // The final fiscal graph freezes BILLING_ADRECA into a
+        // VARCHAR(180) field. Do not discover an overlong legacy address
+        // after allocating the fiscal sequence or generating an AEAT record.
         if ($expected['province']==='' || $expected['name']===''
-            || $expected['nif']==='' || $submitted!==$expected) {
+            || $expected['nif']==='' || strlen($expected['address'])>180
+            || $submitted!==$expected) {
             throw SifException::conflict('Invoice fiscal identity differs from confirmed saved entity');
         }
         $group=(int)$e['ID_RESP'];

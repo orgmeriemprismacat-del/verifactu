@@ -142,7 +142,7 @@ final class ManualInvoiceDraftPreview
             throw new InvalidArgumentException('Camp fiscal no admès', 422);
         }
         $out = [];
-        foreach (['name'=>160,'nif'=>32,'address'=>200,'cp'=>20,
+        foreach (['name'=>160,'nif'=>32,'address'=>150,'cp'=>20,
                   'city'=>100,'province'=>100,'country'=>2,'id_type'=>4,'id_country'=>2] as $key=>$max) {
             $out[$key] = self::field($raw, $key, $max,
                 in_array($key, ['id_country'], true));
