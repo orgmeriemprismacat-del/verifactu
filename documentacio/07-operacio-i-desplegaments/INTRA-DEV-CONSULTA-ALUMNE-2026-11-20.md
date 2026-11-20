@@ -21,13 +21,14 @@ La referència comparada és `original/intranet/`, `codi-drive/intranet-actual/`
 - Fitxa detallada **Informació** per matrícula i edició de dades personals (enllaç/UI i rutes server-side tancades fins a la revisió).
 - Canvi de curs, baixa, rectificació/devolució, modificació de PAGAMENT/A_PAGAR/IDPAG/FRACCIO/factures i nous cobraments.
 - GET històrics `guardarDadesPagament_ConsultaInformacio.php`, `guardarEnviarDadesPagament_ConsultaInformacio.php`, ni els altres mutadors de cicle de matrícula.
-- Certificats PDF: el generador acadèmic original **es pot reutilitzar** i **no és un flux fiscal SIF**. Ara mateix el botó de certificat no genera ni descarrega res, perquè el consumidor antic fa GET a `mostrarCertificat.php`, escriu PDF amb `file_put_contents($filename, $pdf)` a ruta relativa i fa `unlink($filename)` des de `eliminarArxiu.php` amb paràmetre GET. Cal només adaptar el lliurament/temporal a una ruta privada segura amb sessió/ACL i eliminar l'esborrat arbitrari; no refent plantilles ni contingut si superen la revisió.
+- Certificats acadèmics: **la previsualització i descàrrega segures ja estan implementades a la branca**, sense reactivar els GET antics ni registrar res al SIF. Vegeu l'apartat «Certificats acadèmics» més avall. **Pendent de validar amb PHP, Dompdf i navegador real a INTRA DEV** abans de desplegar o integrar a `main`.
 - El modal econòmic UC002 i les seves rutes 503 mantenen el bloqueig existent; no es desactiven altres proteccions del SIF.
 
 ## Comprovacions
 
 ```sh
 node intranet/tests/consulta-alumne-dev-seguretat.test.cjs
+node intranet/tests/consulta-alumne-async-race.test.cjs
 php -l intranet/app/IntranetStudentConsultationAccess.php
 php -l intranet/app/ajax/alumnes/consulta.php
 php -l intranet/public/ajax/alumnes/consulta.php
@@ -44,6 +45,14 @@ No s'ha comprovat des d'aquest treball el contingut real del servidor Comvive, c
 
 Referència: [issue #1568](https://github.com/orgmeriemprismacat-del/verifactu/issues/1568) (JS original de consulta pendent de reconciliació).
 
+
+## Protecció de respostes asíncrones (20/11/2026)
+
+La cerca, la selecció d'alumne, l'ordenació de resultats i la lectura d'observacions ara comparteixen un comptador de navegació. Les peticions AJAX obsoletes s'interrompen i, encara que tornin després, es descarten si no corresponen al DNI i a la navegació vigents. Els retorns d'`add_note` i `hide_note` conserven el DNI de la petició i **mai** refresquen la fitxa d'un alumne diferent. Sense noves rutes ni canvis en la font dels pagaments.
+
+- Fitxer: `intranet/public/js/alumnes-mostrar-alumne.js`; versió pública `2.5-dev-consulta-segura-20261120`.
+- Prova sintètica nova: `node intranet/tests/consulta-alumne-async-race.test.cjs` (cerca A/B, selecció ràpida A/C, post d'observació en navegar i resposta d'observacions tardana).
+- Resultat de la simulació executada: **20 assercions correctes** amb un doble de jQuery/AJAX; això no substitueix la prova HTTP autenticada ni els permisos reals.
 
 ## Certificats acadèmics — reparació del 20/11/2026
 
