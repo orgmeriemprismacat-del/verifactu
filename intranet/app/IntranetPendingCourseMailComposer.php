@@ -79,6 +79,9 @@ final class IntranetPendingCourseMailComposer
         $nameSafe = $esc($name);
         $titleSafe = $esc($title);
         $mailSafe = $esc($recipient);
+        // Composed from original sendMsgAvisCursosPendents() language; malformed
+        // historical HTML and relative "demà" wording are normalized so that
+        // the prepared draft cannot promise an already-passed opening date.
         $message = '<p>Benvolgut/da ' . $nameSafe . ',</p>'
             . '<p>Aquest ' . $weekdayOpen
             . ' tenim previst obrir l’apartat general dels cursos que comencen el '
