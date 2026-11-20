@@ -1672,7 +1672,8 @@
     "src/Service/ManualWorkspaceIndependentIssueService.php",
     "src/Service/ManualIndependentInvoiceNotice.php",
     "src/Service/ManualIndependentInvoiceResguardMailComposer.php",
-    "src/Service/ManualIndependentPendingPaymentScope.php"
+    "src/Service/ManualIndependentPendingPaymentScope.php",
+    "src/Service/ManualIndependentPendingInvoiceIssuePolicy.php"
   ],
   "webFiles": [
     ".htaccess",

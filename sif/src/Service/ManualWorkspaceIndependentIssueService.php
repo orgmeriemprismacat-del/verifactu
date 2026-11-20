@@ -89,7 +89,11 @@ final class ManualWorkspaceIndependentIssueService
         }
         $builder=new ManualWorkspaceIndependentInvoiceBuilder();
         $payload=$builder->build($intranet,$request['draft'],$commandId);
-        $fiscal=(new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor);
+        $fiscal=isset($payload['payment'])
+            ? (new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor)
+            : (new ManualIndependentPendingInvoiceIssuePolicy())->prepare(
+                $payload,$actor,$request['draft']['operation']
+            );
         // A fresh request ID from HMAC is not part of the frozen commercial
         // identity. Replays must retain the original explicit command UUID.
         $reason=(string)$request['draft']['operation']['reference'];
@@ -244,14 +248,13 @@ final class ManualWorkspaceIndependentIssueService
     ):array {
         if (getenv('SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED')!=='1'
             || isset($fiscal['payment'])
+            || ($fiscal['emesa_abans_cobrament']??null)!==1
             || !is_string($fiscal['operation_date']??null)
             || $operationDate!==$fiscal['operation_date']) {
             throw SifException::conflict('Unpaid manual invoice not authorized');
         }
-        // Server-only flag after the generic internal payload policy;
-        // the central repository stores the true unpaid-before-settlement
-        // classification instead of silently writing a false paid invoice.
-        $fiscal['emesa_abans_cobrament']=1;
+        // The dedicated policy already authorized the pending flag on
+        // the signed, server-revalidated SIF draft. Do not set it here.
         $invoiceService=new InvoiceService(
             new TransactionRunner($sif),
             new InvoicePayloadValidator(),
