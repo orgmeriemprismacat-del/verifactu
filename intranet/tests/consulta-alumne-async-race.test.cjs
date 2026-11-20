@@ -88,7 +88,11 @@ function $(key) {
         stop() { return element; },
         find() { return element; },
         filter() { return element; },
-        attr() { return element; },
+        attr(attribute) {
+            if (name === 'meta[name="csrf-token-alumne-consulta"]' && attribute === 'content')
+                return 'a'.repeat(64);
+            return element;
+        },
         trigger() { return element; },
         first() { return element; }
     };
@@ -105,7 +109,10 @@ $.ajax = options => {
     if (options.data?.action === 'page') {
         return { done(fn) { fn('<div>PAGE</div>'); return this; }, fail() { return this; } };
     }
-    const request = new Deferred(options.data?.action || options.url);
+    const action = options.data?.action
+        || (options.url.includes('?action=list') ? 'list' : options.url);
+    const request = new Deferred(action);
+    request.options = options;
     pending.push(request);
     return request;
 };
@@ -201,6 +208,14 @@ click('#cercar-alumne');
 pending.at(-1).resolve({ids: ['DNI-X', 'DNI-Y']});
 const listPending = pending.at(-1);
 assert.equal(listPending.name, 'list');
+assert.equal(listPending.options.method, 'POST', 'list must be a read-only POST');
+assert.equal(listPending.options.url, '/ajax/alumnes/consulta.php?action=list',
+    'no document IDs in the URL');
+assert.equal(listPending.options.headers['X-CSRF-Token'], 'a'.repeat(64),
+    'list POST includes the scoped session CSRF');
+assert.deepEqual(JSON.parse(listPending.options.data), {
+    ids: ['DNI-X', 'DNI-Y'], orderBy: 'cog', asc: 1
+}, 'the list payload carries identifiers in JSON request body');
 assert.equal(window.location.hash, '', 'multi-student list cannot retain prior DNI hash');
 listPending.resolve('<table>LIST</table>');
 assert.equal(result(), '<table>LIST</table>');
