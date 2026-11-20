@@ -10,6 +10,11 @@ $paths = [
     'app/IntranetPendingNoticeOutboxConnection.php',
     'app/IntranetPendingNoticeOutboxRepository.php',
     'app/IntranetPendingNoticeDeliveryPolicy.php',
+    'app/IntranetPendingNoticeQaDeliveryPolicy.php',
+    'app/IntranetPendingNoticeQaWorkerConnection.php',
+    'app/IntranetPendingNoticeQaOutboxRepository.php',
+    'app/IntranetPendingNoticeQaMailTransport.php',
+    'app/IntranetPendingNoticeQaWorker.php',
     'app/IntranetRoutinePaymentInstructions.php',
     'app/IntranetPendingNoticeCourseReader.php',
     'app/IntranetPendingCourseNoticeDraftReader.php',
@@ -33,6 +38,10 @@ $paths = [
     'tests/intra-pending-notice-outbox-policy-no-db.php',
     'tests/intra-pending-notice-delivery-policy-no-db.php',
     'tests/intra-pending-notice-outbox-connection-no-db.php',
+    'tests/intra-pending-notice-qa-delivery-no-db.php',
+    'tests/intra-pending-notice-qa-smtp-settings-no-db.php',
+    'tests/intra-pending-notice-qa-worker-connection-no-db.php',
+    'scripts/qa-pending-course-notice-worker.php',
     'database/migrations/2026_11_20_000001_pending_course_notice_outbox_dev.sql',
     'tests/intra-routine-payment-instructions-no-db.php',
     'templates/inscripcions/pagaments/missatgeTextManeresPagar.php',
@@ -107,6 +116,24 @@ $checks = [
     'queue UI explicit non-send' => str_contains($source['app/pages/avisos-cursos-pendents.php'], 'Registrar a la cua (sense enviar correus)'),
     'delivery ambiguity no auto-retry' => str_contains($source['app/IntranetPendingNoticeDeliveryPolicy.php'], 'REVIEW'),
     'configuration allowlist' => str_contains($source['app/IntranetRuntimeEnvironment.php'], 'INTRA_PENDING_NOTICE_DB_DSN'),
+    'QA requires separate flag' => str_contains($source['app/IntranetPendingNoticeQaWorkerConnection.php'], 'INTRA_PENDING_NOTICE_SMTP_QA_ENABLED'),
+    'QA DB pinned to intra_dev' => str_contains($source['app/IntranetPendingNoticeQaWorkerConnection.php'], "'intra_dev'"),
+    'QA worker account distinct from preparer' => str_contains($source['app/IntranetPendingNoticeQaWorkerConnection.php'], 'INTRA_PENDING_NOTICE_DB_USER'),
+    'QA SQL claim before SMTP' => str_contains($source['app/IntranetPendingNoticeQaOutboxRepository.php'], 'FOR UPDATE')
+        && str_contains($source['app/IntranetPendingNoticeQaOutboxRepository.php'], 'STUDENT_ATTEMPTS=1'),
+    'QA SMTP destination only configured test mailbox' => str_contains($source['app/IntranetPendingNoticeQaMailTransport.php'], "addAddress($cfg['qa_to']"),
+    'QA never addresses student' => !str_contains($source['app/IntranetPendingNoticeQaMailTransport.php'], 'addAddress($intended'),
+    'QA preflights PHPMailer' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], 'IntranetPendingNoticeQaMailTransport::preflight()'),
+    'QA manual CLI only' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], "PHP_SAPI !== 'cli'")
+        && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "'--once'"),
+    'QA receipts distinct from real' => str_contains($source['app/IntranetPendingNoticeQaDeliveryPolicy.php'], "'QA_SENT'"),
+    'QA receipts cannot mark WEB' => str_contains($source['app/IntranetPendingNoticeQaDeliveryPolicy.php'], 'return false;'),
+    'QA worker rechecks WEB and intended recipient' => str_contains($source['app/IntranetPendingNoticeQaWorker.php'], 'assertCurrentDraft')
+        && str_contains($source['app/IntranetPendingNoticeQaWorker.php'], 'RECIPIENT_SHA256'),
+    'QA worker does not change WEB fields' => !str_contains($source['app/IntranetPendingNoticeQaWorker.php'], 'UPDATE inscripcions'),
+    'SQL QA states' => str_contains($source['database/migrations/2026_11_20_000001_pending_course_notice_outbox_dev.sql'], "'QA_CLAIMED'"),
+    'QA tests included' => str_contains($source['tests/intra-pending-notice-qa-delivery-no-db.php'], 'QA lifecycle checks PASS'),
+
 
 ];
 foreach ($checks as $name => $ok) {
