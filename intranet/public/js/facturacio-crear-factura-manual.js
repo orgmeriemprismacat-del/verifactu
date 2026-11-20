@@ -448,6 +448,10 @@
     }
     document.getElementById('manual-pdf-status').textContent=
       String(res.document_status||'Pendent del worker PDF');
+    document.getElementById('manual-economic-status').textContent=
+      res.receipt_mode==='NONE'
+        ? 'Factura emesa pendent de cobrament. Quan es confirmi un ingrés, s’haurà d’assignar a aquesta F1 sense tornar-la a emetre.'
+        : 'Factura emesa amb el cobrament bancari registrat al SIF.';
     document.getElementById('manual-aeat-status').textContent=
       String(res.aeat_status||'Pendent de tramesa');
     const archiveState=String(res.resguard_status||'').toUpperCase();

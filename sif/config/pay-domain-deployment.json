@@ -1658,6 +1658,7 @@
     "database/migrations/2026_11_16_0001765_grouped_payment_access_otp.sql",
     "database/migrations/2026_11_17_0001850_fresh_confirmation_session.sql",
     "database/migrations/2026_11_16_000201_manual_independent_invoice_bank_audit_dev.sql",
+    "database/migrations/2026_11_20_000202_manual_independent_pending_invoice_dev.sql",
     "src/Service/NovicePromotionResolvedContract.php",
     "src/Service/NovicePromotionUsocPostcommit.php",
     "src/Service/NovicePromotionUsocResolvedContract.php",

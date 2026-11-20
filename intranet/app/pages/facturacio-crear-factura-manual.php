@@ -161,6 +161,7 @@ try {
         <h4>Factura emesa pel SIF</h4>
         <p id="manual-issued-number"></p>
         <p id="manual-issued-identity"></p>
+        <p id="manual-economic-status" class="manual-note"></p>
         <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
         <section id="manual-optional-mail" class="manual-subsection" hidden>
           <h4>Enviar la factura per correu (opcional)</h4>
