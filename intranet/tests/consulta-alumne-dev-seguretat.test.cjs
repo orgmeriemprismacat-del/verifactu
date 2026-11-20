@@ -40,6 +40,7 @@ check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips ge
 check(source.endpoint.includes("'page', 'search', 'list', 'student', 'notes'"), 'Bounded GET actions');
 check(!source.endpoint.includes("if ($action === 'enrollment')") && !source.endpoint.includes('modalConsultaInformacio_resultatCerca('), 'Enrollment detail endpoint cannot be called');
 check(source.endpoint.includes("'add_note', 'hide_note'"), 'Bounded POST actions');
+check(source.endpoint.includes("$hasExactFields = static function") && source.endpoint.includes("array_diff(array_keys($input), $expected) === []"), 'JSON notes payload has exact keys in any order');
 check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET'), 'Student personal edits unavailable server-side');
 check(source.endpoint.includes("($method === 'GET' && !in_array($action, $getActions, true))"), 'GET/POST separation');
 check(source.endpoint.includes("($method === 'POST' && !in_array($action, $postActions, true))"), 'POST/GET separation');
