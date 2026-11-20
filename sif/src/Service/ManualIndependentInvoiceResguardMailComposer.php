@@ -40,12 +40,13 @@ final class ManualIndependentInvoiceResguardMailComposer
         $command = $payload['command_id'] ?? null;
         $invoiceId = $payload['invoice_uuid'] ?? null;
         $paymentId = $payload['payment_uuid'] ?? null;
+        $pending=$paymentId===null;
         $reasonHash = $payload['reason_sha256'] ?? null;
         $uuid = '/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D';
         if ($keys !== $required
             || !is_string($command) || preg_match($uuid, $command) !== 1
             || !is_string($invoiceId) || preg_match($uuid, $invoiceId) !== 1
-            || !is_string($paymentId) || preg_match($uuid, $paymentId) !== 1
+            || (!$pending && (!is_string($paymentId) || preg_match($uuid, $paymentId) !== 1))
             || !is_string($reasonHash) || preg_match('/^[a-f0-9]{64}$/D', $reasonHash) !== 1
             || ($row['IDEMPOTENCY_KEY'] ?? null) !== ($isOptional
                 ? 'MANUAL_INDEPENDENT_OPTIONAL|' . $command . '|' . ($payload['destination'] ?? '')
@@ -57,7 +58,8 @@ final class ManualIndependentInvoiceResguardMailComposer
         }
         $invoice = $this->one($sif,
             'SELECT UUID_FACTURA, IDEMPOTENCY_KEY, NUM_VISIBLE, TIPUS_SERIE, TIPUS_FACTURA,'
-            . ' SOURCE_CHANNEL, CREATED_BY, TOTAL, BILLING_EMAIL FROM factura WHERE UUID_FACTURA = ? LIMIT 2',
+            . ' SOURCE_CHANNEL, CREATED_BY, TOTAL, BILLING_EMAIL, EMESA_ABANS_COBRAMENT,'
+            . ' DATA_OPERACIO, ESTAT_FACTURA FROM factura WHERE UUID_FACTURA = ? LIMIT 2',
             [$invoiceId]
         );
         if ($invoice === null
@@ -92,33 +94,64 @@ final class ManualIndependentInvoiceResguardMailComposer
                 $sif,$invoiceId,$row['RECIPIENT_HASH']
             );
         }
-        $review = $this->one($sif,
-            'SELECT COMMAND_ID, BANK_REFERENCE, BANK_NAME, OPERATION_REASON, AMOUNT,'
-            . ' UUID_FACTURA, UUID_PAYMENT FROM manual_invoice_independent_bank_audit'
-            . ' WHERE COMMAND_ID = ? LIMIT 2',
-            [$command]
-        );
-        if ($review === null || $review['UUID_FACTURA'] !== $invoiceId
-            || $review['UUID_PAYMENT'] !== $paymentId
-            || hash('sha256', (string)$review['OPERATION_REASON']) !== $reasonHash
-            || (string)$review['AMOUNT'] !== (string)$invoice['TOTAL']) {
-            throw SifException::conflict('Manual invoice resguard audit was changed');
+        if (strtoupper((string)($invoice['ESTAT_FACTURA']??''))!=='ISSUED') {
+            throw SifException::conflict('Manual invoice is not an active issued F1');
         }
-        $payment = $this->one($sif,
-            'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, IMPORT FROM payment_transaction'
-            . ' WHERE UUID_PAYMENT = ? LIMIT 2',
-            [$paymentId]
-        );
-        $allocation = $this->one($sif,
-            'SELECT IMPORT_ASSIGNAT FROM payment_allocation'
-            . ' WHERE UUID_PAYMENT = ? AND UUID_FACTURA = ? LIMIT 2',
-            [$paymentId,$invoiceId]
-        );
-        if ($payment === null || $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
-            || (string)$payment['IMPORT'] !== (string)$review['AMOUNT']
-            || $allocation === null
-            || (string)$allocation['IMPORT_ASSIGNAT'] !== (string)$payment['IMPORT']) {
-            throw SifException::conflict('Resguard payment and allocation not reconciled');
+        if ($pending) {
+            // No bank movement may be synthesized for a prior F1. This audit
+            // proves that the service had completed when the invoice was
+            // issued; later payments must be allocated to the SAME F1.
+            $review=$this->one($sif,
+                'SELECT COMMAND_ID, UUID_FACTURA, OPERATION_REASON, OPERATION_DATE,'
+                . ' TOTAL, DRAFT_SHA256, ACTOR_ID'
+                . ' FROM manual_invoice_independent_pending_audit'
+                . ' WHERE COMMAND_ID = ? LIMIT 2',
+                [$command]
+            );
+            if ($review===null
+                || (int)($invoice['EMESA_ABANS_COBRAMENT']??0)!==1
+                || $review['UUID_FACTURA']!==$invoiceId
+                || (string)$review['TOTAL']!==(string)$invoice['TOTAL']
+                || substr((string)($invoice['DATA_OPERACIO']??''),0,10)
+                    !==(string)$review['OPERATION_DATE']
+                || hash('sha256',(string)$review['OPERATION_REASON'])!==$reasonHash) {
+                throw SifException::conflict('Pending independent F1 audit invalid');
+            }
+            $bank='';$bankRef='';
+        } else {
+            if ((int)($invoice['EMESA_ABANS_COBRAMENT']??0)!==0) {
+                throw SifException::conflict('Bank-paid manual F1 has an unexpected pending flag');
+            }
+            $review=$this->one($sif,
+                'SELECT COMMAND_ID, BANK_REFERENCE, BANK_NAME, OPERATION_REASON, AMOUNT,'
+                . ' UUID_FACTURA, UUID_PAYMENT FROM manual_invoice_independent_bank_audit'
+                . ' WHERE COMMAND_ID = ? LIMIT 2',
+                [$command]
+            );
+            if ($review === null || $review['UUID_FACTURA'] !== $invoiceId
+                || $review['UUID_PAYMENT'] !== $paymentId
+                || hash('sha256', (string)$review['OPERATION_REASON']) !== $reasonHash
+                || (string)$review['AMOUNT'] !== (string)$invoice['TOTAL']) {
+                throw SifException::conflict('Manual invoice bank audit was changed');
+            }
+            $payment = $this->one($sif,
+                'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, IMPORT FROM payment_transaction'
+                . ' WHERE UUID_PAYMENT = ? LIMIT 2',
+                [$paymentId]
+            );
+            $allocation = $this->one($sif,
+                'SELECT IMPORT_ASSIGNAT FROM payment_allocation'
+                . ' WHERE UUID_PAYMENT = ? AND UUID_FACTURA = ? LIMIT 2',
+                [$paymentId,$invoiceId]
+            );
+            if ($payment === null || $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
+                || (string)$payment['IMPORT'] !== (string)$review['AMOUNT']
+                || $allocation === null
+                || (string)$allocation['IMPORT_ASSIGNAT'] !== (string)$payment['IMPORT']) {
+                throw SifException::conflict('Resguard payment and allocation not reconciled');
+            }
+            $bank = (string)$review['BANK_NAME'];
+            $bankRef = (string)$review['BANK_REFERENCE'];
         }
         $document = $this->one($sif,
             "SELECT STORAGE_REF, PATH_FITXER, HASH_FITXER FROM factura_documents"
@@ -138,15 +171,15 @@ final class ManualIndependentInvoiceResguardMailComposer
         $bytes = (new PrivateDocumentStore($documentRoot))->readVerified($reference, $hash);
         $number = (string)$invoice['NUM_VISIBLE'];
         $reason = (string)$review['OPERATION_REASON'];
-        $bank = (string)$review['BANK_NAME'];
-        $bankRef = (string)$review['BANK_REFERENCE'];
         $amount = (string)$invoice['TOTAL'];
-        $subject = ($isOptional ? 'Factura · ' : 'Factura manual emesa · ') . $number . ' · PrisMa';
+        $subject = ($isOptional ? 'Factura · ' : 'Factura manual emesa · ')
+            . $number . ($pending ? ' · Pendent de cobrament' : '') . ' · PrisMa';
         $text = ($isOptional ? "T'adjuntem la factura corresponent.\n" : "Factura manual emesa a PrisMa.\n")
             . "Factura: " . $number . "\n"
             . "Motiu: " . $reason . "\n"
             . "Import: " . $amount . " EUR\n"
-            . ($isOptional ? '' : "Transferència: " . $bank . " · " . $bankRef . "\n")
+            . ($pending ? "Estat en emetre: pendent de cobrament.\n" : '')
+            . ($isOptional || $pending ? '' : "Transferència: " . $bank . " · " . $bankRef . "\n")
             . "El document fiscal immutable s'adjunta a aquest missatge.";
         $html = '<!doctype html><html lang="ca"><body>'
             . ($isOptional ? '<p>T’adjuntem la factura corresponent.</p>'
@@ -154,7 +187,8 @@ final class ManualIndependentInvoiceResguardMailComposer
             . '<p><strong>Factura:</strong> ' . self::e($number) . '</p>'
             . '<p><strong>Motiu:</strong> ' . self::e($reason) . '</p>'
             . '<p><strong>Import:</strong> ' . self::e($amount) . ' €</p>'
-            . ($isOptional ? '' : '<p><strong>Transferència:</strong> '
+            . ($pending ? '<p><strong>En emetre:</strong> pendent de cobrament</p>' : '')
+            . ($isOptional || $pending ? '' : '<p><strong>Transferència:</strong> '
                 . self::e($bank) . ' · ' . self::e($bankRef) . '</p>')
             . '<p>Adjunt: factura fiscal original.</p></body></html>';
         return [
