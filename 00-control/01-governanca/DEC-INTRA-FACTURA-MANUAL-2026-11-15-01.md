@@ -111,3 +111,16 @@ Important: la configuració de la Intranet és privada i separada; el preflight 
 
 Comprovacions de codi dirigides de la nova ruta UC002/preflight: 16+24 invariants estàtics PASS, sense execució de dades MySQL ni tests PHP natius; no representen GO.
 
+
+## Enduriment de contractes fiscals i QA PHP pura — 20/11/2026
+
+S'han revisat els camps contra l'esquema del SIF, no només la previsualització HTML: la taula factura_linia té CONCEPTE VARCHAR(180) i DETALL TEXT. L'emissor independent ara valida el concepte màxim de 180 i persisteix el detall a la columna separada; les UI/preview segueixen el mateix límit. El formulari de dades fiscals limita l'adreça a 150, com la classe de manteniment d'entitats; el builder SIF també impedeix gravar en factura una adreça legacy de més de 180 caràcters. Aquesta validació s'executa abans del número fiscal.
+
+Data fiscal d'una F1 independent: si el servei ja s'ha prestat, la seva data real confirmada; si encara no s'ha prestat però existeix una transferència declarada, s'utilitza el dia del moviment bancari declarat per a la previsualització d'avançament, **que només pot emetre's després de comprovació humana del rebut**. La previsualització no acredita que el banc l'hagi confirmat. No s'accepta una data de servei prestada quan la casella de servei realitzat és falsa, ni una F1 pendent sense servei realitzat. Els règims fiscals no educatius segueixen amb flags OFF i PENDENT VALIDACIÓ FISCAL.
+
+La política del SIF per a F1 independent pendent és ManualIndependentPendingInvoiceIssuePolicy. Comprova el rol HMAC, l'origen INDEPENDENT, servei prestat, data, cap INSCRIPCIO i cap bloc payment **abans** de preparar el flag server-owned emesa_abans_cobrament. La política genèrica InternalInvoiceIssuePayloadPolicy conserva la barrera d'UC004 per a dades del client; no s'ha eliminat ni rebaixat.
+
+**QA pura en hosting:** s'ha afegit sif/scripts/cron/factures-manuals-qa-pura.php al manifest PAY. Es llança manualment sense arguments en SIF_ENV=development i executa cinc grups d'assercions PHP amb classes SIF reals i PDO fals. No requereix sif/tests/ en el desplegament, no obre connexió SQL ni envia SMTP, ni emet factures. Report privat: MANUAL_INVOICE_PURE_QA / manual-invoice-pure-qa-last.json. El resultat correcte només acredita aquests contractes purs; safe_to_deploy sempre false. No s'ha executat al hosting ni s'ha programat com a cron recurrent. Proves natives d'Intranet i SQL/HTTP/PDF/AEAT/SMTP encara obligatòries.
+
+**Evidència actual:** 20 invariants addicionals d'integritat i desplegament passats en JS V8, no són resultats natius PHP. El 503 d'UC002 i UC004 i tots els flags fiscals/SMTP continuen sense modificar.
+

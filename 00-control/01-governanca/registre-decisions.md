@@ -1,3 +1,6 @@
+## 20/11/2026 · Enduriment d'F1 manual i QA pura a Comvive
+PR #1954 DRAFT: límit fiscal CONCEPTE de 180, DETALL independent, adreça alineada amb la fitxa d'entitat, data de servei real vs data d'avançament bancari declarat (revisió humana obligatòria), i política SIF expressa per F1 independent pendent. Preparat el cron DEV sif/scripts/cron/factures-manuals-qa-pura.php, autocontingut i sense PDO real/SMTP, amb heartbeat privat MANUAL_INVOICE_PURE_QA; NO EXECUTAT. Continuen pendents proves PHP/DB/HTTP reals i l'acceptació fiscal, flags OFF, cap 503 eliminat. [Decisió](DEC-INTRA-FACTURA-MANUAL-2026-11-15-01.md).
+
 ## 20/11/2026 · Preflight Comvive de factures manuals
 **Preparat en PR #1954 DRAFT:** sif/scripts/cron/factures-manuals-preflight.php, CLI DEV sense arguments, inspecció de només lectura amb informe privat manual-invoice-preflight-last.json. Comprova taules, classes, manifest i flags SIF, i retorna safe_to_deploy=false sempre. No cobreix flags de la Intranet privada, no executa DDL, pagaments, SMTP, AEAT o PDF. Encara NO EXECUTAT a Comvive. [Runbook](../../documentacio/04-casos-us/FACTURA-MANUAL/2026-11-15-primera-integracio-intra-dev.md).
 
