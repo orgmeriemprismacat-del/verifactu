@@ -189,7 +189,7 @@ final class CourseBillingConfirmation
         // The email code establishes access, not a declared fiscal NIF.
         // The actual NIF is supplied and reviewed in this fiscal form.
         $confirmedPayer = self::payer($entry['payer']);
-        if ($confirmedPayer['source'] === 'PAY_ACCESS_EMAIL_VERIFIED') {
+        if (in_array($confirmedPayer['source'], ['PAY_ACCESS_EMAIL_VERIFIED','PAY_ACCESS_FRESH_ENROLLMENT'], true)) {
             $document = $confirmedPayer['document'] !== ''
                 ? $confirmedPayer['document'] // Student: verified academic payer.
                 : $canonical['nif']; // Centre: declared after fiscal review.
@@ -396,7 +396,7 @@ final class CourseBillingConfirmation
         $name = trim($data['name']);
         $document = strtoupper(trim($data['document']));
         $source = (string) ($data['source'] ?? 'PAY_CHECKOUT_DECLARED');
-        $verifiedEmailDraft = $source === 'PAY_ACCESS_EMAIL_VERIFIED';
+        $verifiedEmailDraft = in_array($source, ['PAY_ACCESS_EMAIL_VERIFIED','PAY_ACCESS_FRESH_ENROLLMENT'], true);
         if (!$verifiedEmailDraft && $source !== 'PAY_CHECKOUT_DECLARED') {
             throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
         }
