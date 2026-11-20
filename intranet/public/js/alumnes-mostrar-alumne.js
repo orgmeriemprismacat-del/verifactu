@@ -115,32 +115,60 @@
         $('#modalConsultaInformacio #dades-inscripcio .editar-apartat, '
             + '#modalConsultaInformacio #dades-pagament .editar-apartat').remove();
     }
-    function showStudent(dni) {
-        currentDni = String(dni || '').trim();
-        if (!currentDni) return;
-        notice('Carregant la informació de l’alumne…', false);
-        request('student', { dni: currentDni, cercaPer: searchLabel }).done(function (html) {
-            $('#resultats-cerca').html(html).show();
-            notice('', false);
-            enableVisibleEditors();
-            $(document).trigger('prisma:alumne:loaded', [currentDni]);
-            if (window.location.hash !== '#/' + encodeURIComponent(currentDni)) {
-                history.replaceState(null, '', '#/' + encodeURIComponent(currentDni));
-            }
-        }).fail(function (xhr) {
-            notice(errorMessage(xhr, 'No es pot carregar la fitxa de l’alumne.'), true);
-        });
+    // Discard obsolete responses when a user changes search, student or order.
+    // Student information and notes must never be rendered under another DNI.
+    var navigationVersion = 0;
+    var searchRequest = null;
+    var viewRequest = null;
+    var notesRequest = null;
+    function cancelPending(pending) {
+        if (pending && pending.readyState !== 4) pending.abort();
     }
-    function showList(ids, order, asc) {
-        currentIds = ids;
-        request('list', {
+    function nextNavigation() {
+        navigationVersion += 1;
+        cancelPending(searchRequest);
+        cancelPending(viewRequest);
+        cancelPending(notesRequest);
+        return navigationVersion;
+    }
+    function showStudent(dni, expectedVersion) {
+        var selectedDni = String(dni || '').trim();
+        if (!selectedDni) return;
+        var version = expectedVersion === undefined ? nextNavigation() : expectedVersion;
+        if (version !== navigationVersion) return;
+        currentDni = selectedDni;
+        cancelPending(notesRequest);
+        notice('Carregant la informació de l’alumne…', false);
+        viewRequest = request('student', { dni: selectedDni, cercaPer: searchLabel })
+            .done(function (html) {
+                if (version !== navigationVersion || currentDni !== selectedDni) return;
+                $('#resultats-cerca').html(html).show();
+                notice('', false);
+                enableVisibleEditors();
+                $(document).trigger('prisma:alumne:loaded', [selectedDni]);
+                if (window.location.hash !== '#/' + encodeURIComponent(selectedDni)) {
+                    history.replaceState(null, '', '#/' + encodeURIComponent(selectedDni));
+                }
+            }).fail(function (xhr, status) {
+                if (status === 'abort' || version !== navigationVersion) return;
+                notice(errorMessage(xhr, 'No es pot carregar la fitxa de l’alumne.'), true);
+            });
+    }
+    function showList(ids, order, asc, expectedVersion) {
+        var version = expectedVersion === undefined ? nextNavigation() : expectedVersion;
+        if (version !== navigationVersion) return;
+        currentDni = '';
+        currentIds = ids.slice();
+        viewRequest = request('list', {
             ids: JSON.stringify(ids),
             orderBy: order || 'cog',
             asc: String(asc === 0 ? 0 : 1)
         }).done(function (html) {
+            if (version !== navigationVersion) return;
             $('#resultats-cerca').html(html).show();
             notice(ids.length + ' alumnes trobats.', false);
-        }).fail(function (xhr) {
+        }).fail(function (xhr, status) {
+            if (status === 'abort' || version !== navigationVersion) return;
             notice(errorMessage(xhr, 'No s’ha pogut carregar la llista.'), true);
         });
     }
@@ -150,28 +178,39 @@
             notice('Omple almenys un camp per fer la cerca.', true);
             return;
         }
+        var version = nextNavigation();
+        currentDni = '';
+        currentIds = [];
+        $('#resultats-cerca').empty().hide();
         searchLabel = searchedText(filters);
         notice('Cercant alumnes…', false);
-        request('search', { filters: JSON.stringify(filters) }).done(function (response) {
-            var ids = Array.isArray(response.ids) ? response.ids : [];
-            if (!ids.length) {
-                $('#resultats-cerca').empty().hide();
-                notice('No s’han trobat resultats.', false);
-            } else if (ids.length === 1) {
-                showStudent(ids[0]);
-            } else {
-                showList(ids, 'cog', 1);
-            }
-        }).fail(function (xhr) {
-            notice(errorMessage(xhr, 'No s’ha pogut completar la cerca.'), true);
-        });
+        searchRequest = request('search', { filters: JSON.stringify(filters) })
+            .done(function (response) {
+                if (version !== navigationVersion) return;
+                var ids = Array.isArray(response.ids) ? response.ids : [];
+                if (!ids.length) {
+                    notice('No s’han trobat resultats.', false);
+                } else if (ids.length === 1) {
+                    showStudent(ids[0], version);
+                } else {
+                    showList(ids, 'cog', 1, version);
+                }
+            }).fail(function (xhr, status) {
+                if (status === 'abort' || version !== navigationVersion) return;
+                notice(errorMessage(xhr, 'No s’ha pogut completar la cerca.'), true);
+            });
     }
     function loadNotes() {
-        if (!currentDni) return;
-        request('notes', { dni: currentDni }).done(function (html) {
+        var dni = currentDni;
+        if (!dni) return;
+        var version = navigationVersion;
+        cancelPending(notesRequest);
+        notesRequest = request('notes', { dni: dni }).done(function (html) {
+            if (version !== navigationVersion || currentDni !== dni) return;
             $('#observacions-generals').html(html);
             enableVisibleEditors();
-        }).fail(function (xhr) {
+        }).fail(function (xhr, status) {
+            if (status === 'abort' || version !== navigationVersion) return;
             notice(errorMessage(xhr, 'No s’han pogut actualitzar les observacions.'), true);
         });
     }
@@ -363,10 +402,14 @@
                 notice('Escriu el text de l’observació.', true);
                 return;
             }
-            write('add_note', { dni: currentDni, observacio: note }).done(function () {
+            var dni = currentDni;
+            if (!dni) return;
+            write('add_note', { dni: dni, observacio: note }).done(function () {
+                if (currentDni !== dni) return;
                 loadNotes();
                 notice('Observació afegida.', false);
             }).fail(function (xhr) {
+                if (currentDni !== dni) return;
                 notice(errorMessage(xhr, 'No s’ha pogut afegir l’observació.'), true);
             });
         });
@@ -374,10 +417,14 @@
             if (!canEdit) return;
             var id = String($(this).attr('id') || '').replace(/^amagar-/, '');
             if (!/^[1-9][0-9]{0,9}$/.test(id) || !window.confirm('Vols ocultar aquesta observació?')) return;
-            write('hide_note', { id: id, dni: currentDni }).done(function () {
+            var dni = currentDni;
+            if (!dni) return;
+            write('hide_note', { id: id, dni: dni }).done(function () {
+                if (currentDni !== dni) return;
                 loadNotes();
                 notice('Observació ocultada.', false);
             }).fail(function (xhr) {
+                if (currentDni !== dni) return;
                 notice(errorMessage(xhr, 'No s’ha pogut ocultar l’observació.'), true);
             });
         });
