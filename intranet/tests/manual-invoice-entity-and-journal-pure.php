@@ -47,13 +47,19 @@ $session=[];
 $actor='operator';
 $id='11111111-1111-4111-8111-111111111111';
 $hash=hash('sha256','draft-v1');$fingerprint=hash('sha256','sif-v1');
-ManualInvoiceIssueSessionJournal::preview($session,$actor,$id,$hash,$fingerprint);
+ManualInvoiceIssueSessionJournal::preview($session,$actor,$id,$hash,$fingerprint,true);
+assertManual(ManualInvoiceIssueSessionJournal::current($session,$actor)===null,
+    'preview not disclosed as historical invoice');
 assertManual(ManualInvoiceIssueSessionJournal::ready($session,$actor,$id,$hash)===$fingerprint,
     'preview fingerprint');
 expectReject(static fn()=>ManualInvoiceIssueSessionJournal::ready(
     $session,$actor,$id,hash('sha256','draft-v2')),'reject changed draft');
 assertManual(ManualInvoiceIssueSessionJournal::reserve($session,$actor,$id,$hash)===$fingerprint,
     'reserve once');
+assertManual(ManualInvoiceIssueSessionJournal::current($session,$actor)['state']==='DISPATCHED',
+    'dispatched command recoverable');
+assertManual(ManualInvoiceIssueSessionJournal::current($session,$actor)['offer_optional_mail']===true,
+    'mail preference preserved');
 expectReject(static function()use(&$session,$actor,$id,$hash){
     ManualInvoiceIssueSessionJournal::reserve($session,$actor,$id,$hash);
 },'reject duplicate ISSUE');
@@ -62,6 +68,10 @@ expectReject(static function()use(&$session,$actor,$id,$hash,$fingerprint){
 },'reject re-arming after dispatch');
 ManualInvoiceIssueSessionJournal::statusAllowed($session,$actor,$id);
 ManualInvoiceIssueSessionJournal::markCompleted($session,$actor,$id);
+assertManual(ManualInvoiceIssueSessionJournal::current($session,$actor)['state']==='COMPLETED',
+    'completed command recoverable');
+assertManual(ManualInvoiceIssueSessionJournal::current($session,'another')===null,
+    'other actor cannot recover');
 expectReject(static fn()=>ManualInvoiceIssueSessionJournal::ready(
     $session,$actor,$id,$hash),'completed cannot be replayed');
 expectReject(static fn()=>ManualInvoiceIssueSessionJournal::statusAllowed(
