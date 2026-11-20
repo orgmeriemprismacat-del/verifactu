@@ -25,7 +25,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.4-dev-certificats-20261120"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.5-dev-consulta-segura-20261120"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -54,6 +54,10 @@ check(!/guardarDadesPagament_|guardarEnviarDadesPagament_|confirmacioBaixa|regis
 check(!/\.on\(['"]click['"],\s*['"][^'"]*(?:canvi-curs|donar-baixa)/.test(source.client), 'Client never handles lifecycle actions');
 check(source.client.includes('csrf-token-alumne-consulta') && source.client.includes("'X-CSRF-Token': csrf"), 'Client note mutation token');
 check(source.client.includes('$(document).trigger(\'prisma:alumne:loaded\''), 'Existing student-loaded integration hook retained');
+check(source.client.includes('var navigationVersion = 0;') && source.client.includes('nextNavigation()'), 'Navigation invalidates prior student/search AJAX responses');
+check(source.client.includes('cancelPending(searchRequest)') && source.client.includes('cancelPending(viewRequest)'), 'Older search and student XHR are aborted');
+check(source.client.includes('cancelPending(notesRequest)') && source.client.includes('version !== navigationVersion || currentDni !== dni'), 'Old notes cannot render under a different student');
+check((source.client.match(/if \(currentDni !== dni\) return;/g) || []).length >= 4, 'Note write completions never refresh another student');
 check(source.client.includes('/alumnes/factura/'), 'Invoice links remain in SIF consultation route');
 new Function(source.client); // syntax only; does not run the code
 console.log('Consulta alumne DEV static contract: ' + count + ' PASS / 0 FAIL (sense HTTP/BD/Comvive)');
