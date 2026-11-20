@@ -131,6 +131,17 @@
         cancelPending(notesRequest);
         return navigationVersion;
     }
+    function clearSelectedHash() {
+        // Prevent a stale /#/DNI deep-link from restoring another student after refresh.
+        if (window.location.hash) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+    }
+    function clearStudentView() {
+        // Never leave the previous student's actionable DOM visible while
+        // the current identity has already changed.
+        $('#resultats-cerca').empty().hide();
+    }
     function showStudent(dni, expectedVersion) {
         var selectedDni = String(dni || '').trim();
         if (!selectedDni) return;
@@ -138,6 +149,8 @@
         if (version !== navigationVersion) return;
         currentDni = selectedDni;
         cancelPending(notesRequest);
+        clearStudentView();
+        clearSelectedHash();
         notice('Carregant la informació de l’alumne…', false);
         viewRequest = request('student', { dni: selectedDni, cercaPer: searchLabel })
             .done(function (html) {
@@ -159,6 +172,8 @@
         if (version !== navigationVersion) return;
         currentDni = '';
         currentIds = ids.slice();
+        clearStudentView();
+        clearSelectedHash();
         viewRequest = request('list', {
             ids: JSON.stringify(ids),
             orderBy: order || 'cog',
@@ -175,13 +190,19 @@
     function search() {
         var filters = collectFilters();
         if (!Object.keys(filters).length) {
+            nextNavigation();
+            currentDni = '';
+            currentIds = [];
+            clearStudentView();
+            clearSelectedHash();
             notice('Omple almenys un camp per fer la cerca.', true);
             return;
         }
         var version = nextNavigation();
         currentDni = '';
         currentIds = [];
-        $('#resultats-cerca').empty().hide();
+        clearStudentView();
+        clearSelectedHash();
         searchLabel = searchedText(filters);
         notice('Cercant alumnes…', false);
         searchRequest = request('search', { filters: JSON.stringify(filters) })
@@ -366,11 +387,9 @@
             $('#mostrar-alumne input').val('');
             $('#mostrar-alumne .select .element-selected').text('');
             $('#mostrar-alumne .element-cercat-marcat').removeClass('element-cercat-marcat');
-            $('#resultats-cerca').empty().hide();
+            clearStudentView();
             notice('', false);
-            if (window.location.hash) {
-                history.replaceState(null, '', window.location.pathname + window.location.search);
-            }
+            clearSelectedHash();
         });
         $('.mainpanel').on('click', '#mostrar-alumne .select', function (event) {
             event.stopPropagation();
