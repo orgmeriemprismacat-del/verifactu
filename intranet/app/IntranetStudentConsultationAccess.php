@@ -156,7 +156,7 @@ final class IntranetStudentConsultationAccess
         $allowedTags = [
             'div', 'span', 'p', 'a', 'i', 'b', 'strong', 'em', 'small',
             'button', 'label', 'table', 'thead', 'tbody', 'tfoot', 'tr',
-            'td', 'th', 'ul', 'li', 'ol', 'input', 'br', 'hr', 'section',
+            'td', 'th', 'ul', 'li', 'ol', 'dl', 'dt', 'dd', 'input', 'br', 'hr', 'section',
             'article', 'nav', 'output', 'h1', 'h2', 'h3', 'h4', 'h5',
             'h6', 'select', 'option', 'textarea', 'sup', 'sub',
         ];
