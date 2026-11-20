@@ -287,8 +287,11 @@ final class IntranetAcademicCertificateService
             $note = $date . ' (' . $suffix . ')';
             $before = trim((string) $row['observacio_certificat']);
             $after = $before === '' ? $note : $before . ' - ' . $note;
-            if (strlen($after) > 4096) {
-                throw new RuntimeException('Històric de certificats massa llarg', 409);
+            // web_dev.inscripcions.`OBS CERT` is VARCHAR(150) (legacy
+            // web/database/bootstrap/web_dev_2026-10-10.sql). Do not let
+            // MySQL silently truncate the original academic audit trail.
+            if (mb_strlen($after, 'UTF-8') > 150) {
+                throw new RuntimeException('Històric de certificats complet; revisió necessària', 409);
             }
             $stmt = $db->prepare('UPDATE inscripcions SET `OBS CERT` = ? WHERE ID = ?');
             try {
