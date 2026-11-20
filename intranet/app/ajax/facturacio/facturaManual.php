@@ -191,6 +191,7 @@ try {
             'uuid_payment'=>$result['uuid_payment']??null,
             'receipt_mode'=>$result['receipt_mode'],
             'payment_status'=>$result['payment_status']??null,
+            'economic_position'=>$result['economic_position']??null,
             'num_visible'=>$result['num_visible'],
             'document_status'=>$result['document_status']??'PENDING',
             'aeat_status'=>$result['aeat_status']??'PENDING',
@@ -231,6 +232,7 @@ try {
             'resguard_status'=>$result['resguard_status']??null,
             'receipt_mode'=>$result['receipt_mode']??null,
             'payment_status'=>$result['payment_status']??null,
+            'economic_position'=>$result['economic_position']??null,
             'aeat_status'=>$result['fiscal_status']??null];
     } elseif ($action==='SEND_OPTIONAL') {
         if (array_keys($input)!==['action','command_id','destination']

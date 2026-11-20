@@ -449,6 +449,9 @@
     document.getElementById('manual-pdf-status').textContent=
       String(res.document_status||'Pendent del worker PDF');
     const economicStatus=String(res.payment_status||'').toUpperCase();
+    const balance=res.economic_position;
+    const outstanding=balance && balance.read_only===true
+      ? String(balance.outstanding_amount||'') : '';
     document.getElementById('manual-economic-status').textContent=
       res.receipt_mode==='NONE'
         ? (economicStatus==='PAID'
@@ -457,6 +460,10 @@
             ? 'Factura emesa abans de cobrar. El SIF indica un cobrament parcial; la resta s’ha d’assignar a aquesta mateixa F1.'
             : 'Factura independent pendent: el cobrament posterior s’haurà d’assignar a aquesta F1, sense tornar-la a emetre.'))
         : 'Factura emesa amb un cobrament bancari inicial registrat al SIF.';
+    if(outstanding && /^\d{1,12}\.\d{2}$/.test(outstanding)) {
+      document.getElementById('manual-economic-status').textContent+=
+        ' Saldo pendent al SIF: '+outstanding+' € (consulta informativa).';
+    }
     document.getElementById('manual-aeat-status').textContent=
       String(res.aeat_status||'Pendent de tramesa');
     const archiveState=String(res.resguard_status||'').toUpperCase();
