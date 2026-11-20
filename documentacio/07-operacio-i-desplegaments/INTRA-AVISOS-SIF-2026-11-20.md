@@ -1,3 +1,5 @@
+> **Criteri transversal vigent:** [DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03](../../00-control/01-governanca/DEC-INTRA-CONSULTES-PAGAMENTS-WEB-FIRST-2026-11-20-03.md). Prioritzar `A_PAGAR`/`PAGAMENT` del WEB sempre que la funcionalitat només necessiti una lectura ordinària fiable; consultar el SIF només quan les dades no siguin suficients o el cas requereixi l'autoritat fiscal. No implica habilitar altres pantalles ni enviar correus.
+
 # INTRA DEV · Recuperació dels avisos de cursos pendents — WEB-first (20/11/2026)
 
 **Decisió vigent:** [DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02](../../00-control/01-governanca/DEC-INTRA-AVISOS-WEB-FIRST-2026-11-20-02.md). La proposta inicial de lectura obligatòria SIF ha quedat parcialment superada.
