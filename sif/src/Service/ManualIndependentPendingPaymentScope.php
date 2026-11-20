@@ -28,6 +28,69 @@ final class ManualIndependentPendingPaymentScope
             ) === 1;
     }
 
+    /**
+     * Cross-route fence: a signed internal caller must not evade the new
+     * independent-F1 eligibility guard by changing command idempotency,
+     * flow_variant or disabling the ordinary UC002 pilot.
+     *
+     * Locks every target invoice in stable UUID order before the shared
+     * PaymentService can record money. Existing course and shared payment
+     * contracts are not reclassified.
+     */
+    public function assertNoBypass(
+        PDO $db,array $payload,bool $ordinaryPilot,bool $manualValidated
+    ):void {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('Manual independent payment fence requires SIF transaction');
+        }
+        if (($payload['source_channel']??null)!=='INTRANET'
+            || !in_array(($payload['method']??null),['MANUAL','TRANSFERENCIA'],true)) {
+            return;
+        }
+        $allocations=$payload['allocations']??null;
+        if (!is_array($allocations) || !array_is_list($allocations)) {
+            return; // PaymentPayloadValidator independently rejects malformed input.
+        }
+        $targets=[];
+        foreach($allocations as $allocation) {
+            if (!is_array($allocation))continue;
+            $uuid=$allocation['uuid_factura']??null;
+            if (is_string($uuid)
+                && preg_match(
+                    '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/Di',
+                    $uuid
+                )===1) {
+                $targets[strtolower($uuid)]=true;
+            }
+        }
+        ksort($targets,SORT_STRING);
+        foreach(array_keys($targets) as $invoiceUuid) {
+            $q=$db->prepare(
+                'SELECT SOURCE_CHANNEL, IDEMPOTENCY_KEY, TIPUS_FACTURA,'
+                . ' TIPUS_SERIE, EMESA_ABANS_COBRAMENT'
+                . ' FROM factura WHERE UUID_FACTURA=? FOR UPDATE'
+            );
+            if (!$q instanceof \PDOStatement || !$q->execute([$invoiceUuid])) {
+                throw SifException::unavailable('Cannot check original invoice source');
+            }
+            $invoice=$q->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($invoice)) {
+                continue; // The ordinary payment validator rejects absent invoices.
+            }
+            $key=(string)($invoice['IDEMPOTENCY_KEY']??'');
+            if (($invoice['SOURCE_CHANNEL']??null)==='INTRANET'
+                && str_starts_with($key,'INTRANET|INDEPENDENT|')) {
+                if (!$ordinaryPilot || !$manualValidated
+                    || count($targets)!==1 || count($allocations)!==1
+                    || !self::isCandidate($invoice)) {
+                    throw SifException::conflict(
+                        'Independent manual invoice may only settle through the approved UC002 branch'
+                    );
+                }
+            }
+        }
+    }
+
     public function assertEligible(PDO $db, array $payload, array $invoice, string $invoiceUuid): void
     {
         if (!$db->inTransaction()
