@@ -1,0 +1,257 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Aeat\FiscalMapper;
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Server-owned input boundary for a manually reviewed *independent* receipt.
+ * Courses/PACK/GRUP must NEVER call this generic F1 builder; they retain their
+ * UC023 and other commercial fiscal coverage services.
+ */
+final class ManualWorkspaceIndependentInvoiceBuilder
+{
+    public function build(PDO $intra, array $draft, string $commandId): array
+    {
+        if (!is_array($draft) || array_is_list($draft)
+            || array_diff(array_keys($draft),[
+                'billing','contact','entity_id','operation','lines','receipt','send_preference'
+            ]) !== []
+            || !is_array($draft['billing']??null)
+            || !is_array($draft['contact']??null)
+            || !is_array($draft['operation']??null)
+            || !is_array($draft['receipt']??null)) {
+            throw SifException::validation('Malformed manual invoice draft');
+        }
+        if (!is_string($commandId) || preg_match(
+            '/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$commandId
+        ) !== 1) {
+            throw SifException::validation('Invalid manual invoice command ID');
+        }
+        $operation=$draft['operation'];
+        if (array_keys($operation)!==['kind','reference']) {
+            throw SifException::validation('Invalid manual invoice operation');
+        }
+        if ($operation['kind']!=='INDEPENDENT' || !is_string($operation['reference'])) {
+            throw SifException::conflict('Course, PACK and GROUP require their dedicated fiscal issuer');
+        }
+        if ($operation['reference']!=='' && (
+            strlen($operation['reference'])>80 || trim($operation['reference'])!==$operation['reference']
+        )) {
+            throw SifException::validation('Invalid independent operation reference');
+        }
+        $receipt=$draft['receipt'];
+        if (array_keys($receipt)!==['mode','bank','reference','date','amount']
+            || ($receipt['mode']??null)!=='BANK_DECLARED'
+            || !in_array($receipt['bank']??null,['BBVA','CAIXA'],true)
+            || !self::text($receipt['reference']??null,120)
+            || !is_string($receipt['date']??null)
+            || !is_string($receipt['amount']??null)) {
+            throw SifException::conflict('Independent manual invoice requires one bank-checked receipt');
+        }
+        $amount=self::cents($receipt['amount']);
+        if ($amount<1 || strlen($receipt['reference'])>120) {
+            throw SifException::validation('Invalid bank receipt amount or reference');
+        }
+        $businessZone=new \DateTimeZone('Europe/Madrid');
+        $date=\DateTimeImmutable::createFromFormat('!Y-m-d',$receipt['date'],$businessZone);
+        if (!$date instanceof \DateTimeImmutable
+            || $date->format('Y-m-d')!==$receipt['date']
+            || $date > new \DateTimeImmutable('today',$businessZone)) {
+            throw SifException::validation('Invalid bank movement date');
+        }
+
+        $entityId=$draft['entity_id']??null;
+        if (!is_int($entityId) || $entityId<1 || $entityId>2147483647) {
+            throw SifException::conflict('Save the entity in Intranet before issuing its invoice');
+        }
+        $billing=$this->trustedRecipient($intra,$entityId,$draft['billing'],$draft['contact']);
+        if (!is_array($draft['lines']??null)
+            || !array_is_list($draft['lines'])
+            || count($draft['lines'])<1 || count($draft['lines'])>30) {
+            throw SifException::validation('Invalid manual invoice lines');
+        }
+        $lines=[];$baseSum=0;$taxSum=0;$totalSum=0;$regimes=[];$rates=[];
+        foreach ($draft['lines'] as $item) {
+            if (!is_array($item) || array_is_list($item)
+                || array_keys($item)!==['concept','detail','quantity','unit_price','tax']) {
+                throw SifException::validation('Malformed manual invoice line');
+            }
+            if (!self::text($item['concept'],200) || !is_string($item['detail'])
+                || strlen($item['detail'])>500
+                || strpbrk($item['detail'],"\r\n\0<>")!==false) {
+                throw SifException::validation('Manual invoice concept is unsafe');
+            }
+            $qty=self::quantity($item['quantity']);
+            $unit=self::cents($item['unit_price']);
+            if ($unit<1 || $qty>intdiv(PHP_INT_MAX,$unit)) {
+                throw SifException::validation('Manual invoice amount overflow');
+            }
+            $product=$qty*$unit;
+            if ($product%100!==0) {
+                throw SifException::validation('Manual invoice subcent line is not admissible');
+            }
+            $base=intdiv($product,100);
+            $code=$item['tax'];
+            $rate=match($code){
+                'EXEMPT_E1'=>0,'IVA_4'=>4,'IVA_10'=>10,'IVA_21'=>21,
+                default=>throw SifException::validation('Unknown tax classification'),
+            };
+            $quota=intdiv($base*$rate+50,100);
+            $regime=$rate===0?'EXEMPT':'TAXABLE';
+            $line=[
+                'concept'=>trim($item['concept'])
+                    . ($item['detail']!==''?' · '.trim($item['detail']):''),
+                'quantity'=>self::money($qty),
+                'unit_price'=>self::money($unit),
+                'base'=>self::money($base),
+                'import_base'=>self::money($base),
+                'discount_amount'=>'0.00',
+                'taxable_base'=>self::money($base),
+                'iva_regim'=>$regime,
+                'exemption_reason'=>$rate===0?'E1':'',
+                'iva_pct'=>self::money($rate*100),
+                'iva_import'=>self::money($quota),
+                'total'=>self::money($base+$quota),
+            ];
+            if ($regime==='TAXABLE') $line['tax_qualification']='S1';
+            $baseSum+=$base;$taxSum+=$quota;$totalSum+=$base+$quota;
+            if($baseSum>999999999999 || $totalSum>999999999999)
+                throw SifException::validation('Manual invoice total exceeds safe limit');
+            $regimes[$regime]=true;$rates[$rate]=true;
+            $lines[]=$line;
+        }
+        if ($amount!==$totalSum) {
+            throw SifException::conflict(
+                'Transfer receipt differs from invoice total; installments require their dedicated SIF coverage'
+            );
+        }
+        $regime=count($regimes)===1?array_key_first($regimes):'MIXED';
+        $rate=count($rates)===1?(int)array_key_first($rates):0;
+        $totals=[
+            'import_base'=>self::money($baseSum),
+            'discount'=>'0.00',
+            'taxable_base'=>self::money($baseSum),
+            'iva_regim'=>$regime,
+            'exemption_reason'=>$regime==='EXEMPT'?'E1':'',
+            'iva_pct'=>self::money($rate*100),
+            'iva_import'=>self::money($taxSum),
+            'total'=>self::money($totalSum),
+        ];
+        if ($regime==='MIXED' && getenv('SIF_MANUAL_INVOICE_MIXED_TAX_DEV_ENABLED')!=='1') {
+            throw SifException::conflict('Mixed tax regimes require separate fiscal qualification');
+        }
+        (new FiscalMapper())->assertQualifiedInvoiceLines($lines,$totals);
+        if (count($regimes)!==1 || $regime==='TAXABLE') {
+            if (getenv('SIF_MANUAL_INVOICE_NONEDUCATIONAL_TAX_DEV_ENABLED')!=='1') {
+                throw SifException::conflict('Non-educational tax requires separate fiscal qualification');
+            }
+        }
+        $key='INTRANET|INDEPENDENT|'.strtolower($commandId);
+        $payload=[
+            'idempotency_key'=>$key,'series'=>'A','type'=>'F1',
+            'source_channel'=>'INTRANET','source_type'=>'MANUAL',
+            'billing'=>$billing,'totals'=>$totals,'lines'=>$lines,
+            'relations'=>[],
+            'payment'=>[
+                'idempotency_key'=>'PAYMENT|'.$key,
+                'movement_type'=>'CHARGE','method'=>'TRANSFERENCIA',
+                'source_channel'=>'INTRANET',
+                'amount'=>self::money($amount),
+                'movement_date'=>$receipt['date'],
+                'bank'=>$receipt['bank'],
+                'reference'=>$receipt['reference'],
+                'provider_ref'=>$receipt['reference'],
+                'allocation_type'=>'INVOICE_PAYMENT'
+            ],
+        ];
+        // Validate exactly as the central issuer will, without any write.
+        $payload=(new InvoicePayloadValidator())->validate($payload);
+        return $payload;
+    }
+
+    private function trustedRecipient(PDO $db,int $id,array $submitted,array $contact): array
+    {
+        $s=$db->prepare('SELECT e.RAO,e.CIF,e.ADRECA,e.CP,e.POBLACIO,e.ID_RESP,'
+            .'f.PROVINCIA,f.PAIS,f.IDENT_TIPUS,f.IDENT_PAIS '
+            .'FROM entitats e LEFT JOIN intra_manual_invoice_entity_fiscal f '
+            .'ON f.ID_ENTITAT=e.ID WHERE e.ID=? LIMIT 2');
+        $s->execute([$id]);$rows=$s->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)!==1)throw SifException::conflict('Entity absent or ambiguous in Intranet');
+        $e=$rows[0];
+        $expected=[
+            'name'=>(string)$e['RAO'],'nif'=>(string)$e['CIF'],
+            'address'=>(string)$e['ADRECA'],'cp'=>(string)$e['CP'],
+            'city'=>(string)$e['POBLACIO'],
+            'province'=>(string)$e['PROVINCIA'],
+            'country'=>(string)($e['PAIS']??'ES'),
+            'id_type'=>(string)($e['IDENT_TIPUS']??'NIF'),
+            'id_country'=>(string)($e['IDENT_PAIS']??''),
+        ];
+        if ($expected['province']==='' || $expected['name']===''
+            || $expected['nif']==='' || $submitted!==$expected) {
+            throw SifException::conflict('Invoice fiscal identity differs from confirmed saved entity');
+        }
+        $group=(int)$e['ID_RESP'];
+        if($group<=0)throw SifException::conflict('Entity has no responsible contact group');
+        $q=$db->prepare('SELECT NOM,COGNOMS,CORREU FROM entitats_resp '
+            .'WHERE ID_RESP=? AND DATAI<=CURRENT_TIMESTAMP '
+            .'AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2');
+        $q->execute([$group]);$contacts=$q->fetchAll(PDO::FETCH_ASSOC);
+        if(count($contacts)!==1)throw SifException::conflict('Entity contact is absent or ambiguous');
+        $c=$contacts[0];
+        $trusted=[
+            'name'=>(string)$c['NOM'],'surname'=>(string)$c['COGNOMS'],
+            'email'=>strtolower((string)$c['CORREU'])
+        ];
+        if ($trusted!==$contact
+            || filter_var($trusted['email'],FILTER_VALIDATE_EMAIL)===false) {
+            throw SifException::conflict('Invoice contact changed since confirmed preview');
+        }
+        if($expected['id_type']!=='NIF' || $expected['country']!=='ES') {
+            throw SifException::conflict('Foreign ID needs dedicated UC087 fiscal issuance');
+        }
+        return [
+            'name'=>$expected['name'],'nif'=>$expected['nif'],
+            'address'=>$expected['address'],'cp'=>$expected['cp'],
+            'city'=>$expected['city'],'province'=>$expected['province'],
+            'country'=>$expected['country'],'id_type'=>'NIF',
+            'email'=>$trusted['email']
+        ];
+    }
+
+    private static function text(mixed $text,int $max): bool
+    {
+        return is_string($text) && trim($text)!=='' && strlen($text)<=$max
+            && trim($text)===$text && preg_match('//u',$text)===1
+            && preg_match('/[\x00-\x1f\x7f<>]/',$text)!==1;
+    }
+
+    private static function cents(mixed $raw): int
+    {
+        if (!is_string($raw)
+            || preg_match('/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$/D',$raw)!==1) {
+            throw SifException::validation('Money needs exact cents, not floats');
+        }
+        [$whole,$fraction]=array_pad(explode('.',$raw,2),2,'');
+        return (int)$whole*100 + (int)str_pad($fraction,2,'0');
+    }
+
+    private static function quantity(mixed $raw): int
+    {
+        if (!is_string($raw)
+            || preg_match('/^[1-9][0-9]{0,3}(?:\.[0-9]{1,2})?$/D',$raw)!==1) {
+            throw SifException::validation('Invalid manual invoice quantity');
+        }
+        [$whole,$fraction]=array_pad(explode('.',$raw,2),2,'');
+        return (int)$whole*100+(int)str_pad($fraction,2,'0');
+    }
+
+    private static function money(int $cents): string
+    {
+        return intdiv($cents,100).'.'.str_pad((string)($cents%100),2,'0',STR_PAD_LEFT);
+    }
+}

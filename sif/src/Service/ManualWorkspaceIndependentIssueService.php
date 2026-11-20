@@ -1,0 +1,292 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\HashCalculator;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\FiscalSequenceRepository;
+use Prisma\Sif\Repository\InvoiceRepository;
+use Prisma\Sif\Repository\PaymentRepository;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+
+/**
+ * SIF-only independent, bank-reviewed invoice issuer. CURS/PACK/GRUP and
+ * UC004 invoices cannot reach this service. All fiscal work goes through
+ * InvoiceService. HMAC, role checks and DEV-only gates are required.
+ */
+final class ManualWorkspaceIndependentIssueService
+{
+    public function handle(PDO $sif, PDO $intranet, array $config, array $actor, array $request): array
+    {
+        $env=(string)(getenv('SIF_ENV')?:'');
+        if ($env!=='development' || ($config['env']??null)!=='development'
+            || $sif->query('SELECT DATABASE()')->fetchColumn()!=='sif_dev'
+            || $intranet->query('SELECT DATABASE()')->fetchColumn()!=='intra_dev') {
+            throw SifException::unavailable('Manual invoice workspace is DEV-only');
+        }
+        $actor=(new InternalInvoiceIssueScopeResolver(
+            (array)($config['invoice_issue']['write_roles']??[])
+        ))->resolve($actor);
+        if (!is_array($request) || array_is_list($request)
+            || !is_string($request['action']??null)
+            || !is_string($request['command_id']??null)
+            || !in_array($request['action'],['PREVIEW','ISSUE','STATUS'],true)) {
+            throw SifException::validation('Invalid SIF manual invoice command');
+        }
+        $action=$request['action'];
+        $keys=match($action) {
+            'PREVIEW'=>['action','command_id','draft'],
+            'ISSUE'=>['action','command_id','draft','expected_fingerprint',
+                'confirmed_fiscal_snapshot','bank_reviewed'],
+            'STATUS'=>['action','command_id'],
+        };
+        if (array_keys($request)!==$keys
+            || preg_match(
+                '/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',
+                $request['command_id']
+            )!==1) {
+            throw SifException::validation('Manual invoice command has missing or extra fields');
+        }
+        $commandId=strtolower($request['command_id']);
+        if ($action==='STATUS') {
+            // Reconciliation uses a durable SIF key; NEVER reconstruct
+            // current entity, lines or bank details after possible COMMIT.
+            $existing=$this->findInvoice($sif,'INTRANET|INDEPENDENT|'.$commandId);
+            if ($existing!==null
+                && ($existing['CREATED_BY']??null)!==$actor['actor_id']) {
+                throw SifException::forbidden('Manual invoice belongs to another operator');
+            }
+            return $existing===null
+                ? ['ok'=>true,'status'=>'NOT_ISSUED','can_repeat_issue'=>false,
+                    'command_id'=>$commandId]
+                : ['ok'=>true,'status'=>'ISSUED','can_repeat_issue'=>false,
+                    'uuid_factura'=>$existing['UUID_FACTURA'],
+                    'num_visible'=>$existing['NUM_VISIBLE'],
+                    'command_id'=>$commandId,
+                    'fiscal_status'=>$existing['ESTAT_AEAT']??null,
+                    'document_status'=>$this->pdfStatus($sif,$existing['UUID_FACTURA'])];
+        }
+        if (!is_array($request['draft']??null)) {
+            throw SifException::validation('Manual invoice fiscal draft missing');
+        }
+        $builder=new ManualWorkspaceIndependentInvoiceBuilder();
+        $payload=$builder->build($intranet,$request['draft'],$commandId);
+        $fiscal=(new InternalInvoiceIssuePayloadPolicy())->prepare($payload,$actor);
+        // A fresh request ID from HMAC is not part of the frozen commercial
+        // identity. Replays must retain the original explicit command UUID.
+        $fingerprint=$this->fingerprint($payload,(string)$actor['actor_id'],$commandId);
+        $existing=$this->findInvoice($sif,$payload['idempotency_key']);
+        if ($existing!==null
+            && ($existing['CREATED_BY']??null)!==$actor['actor_id']) {
+            throw SifException::forbidden('Manual invoice command belongs to a different operator');
+        }
+        $receipt=$payload['payment'];
+        $review=$this->bankReviewRow($sif,$commandId,$receipt['reference']);
+        if ($review!==null
+            && (!$this->sameReview($review,$commandId,$fingerprint,$actor,$receipt)
+                || ($existing!==null && $review['UUID_FACTURA']!==$existing['UUID_FACTURA']))) {
+            throw SifException::conflict('Bank reference belongs to a different manual invoice command');
+        }
+
+        if ($action==='PREVIEW') {
+            // A preview is a read-only fiscal contract. An existing CHARGE on
+            // this bank reference must never silently become a new invoice.
+            $payment=$this->existingBankPayment($sif,$receipt['reference']);
+            $blocked=$existing===null && $payment!==null;
+            return ['ok'=>true,'status'=>$blocked?'BANK_RECEIPT_ALREADY_RECORDED':'SIF_PREVIEW_VALID',
+                'command_id'=>$commandId,
+                'fingerprint'=>$fingerprint,
+                'total'=>$payload['totals']['total'],
+                'tax_regime'=>$payload['totals']['iva_regim'],
+                'recipient'=>$payload['billing']['name'],
+                'eligible_for_issue'=>!$blocked && getenv('SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED')==='1',
+                'requires_human_bank_check'=>true,
+                'already_issued'=>$existing!==null,
+                'uuid_factura'=>$existing['UUID_FACTURA']??null,
+                'no_fiscal_write'=>true];
+        }
+
+        if (getenv('SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED')!=='1'
+            || $request['confirmed_fiscal_snapshot']!==true
+            || $request['bank_reviewed']!==true
+            || !is_string($request['expected_fingerprint'])
+            || !hash_equals($fingerprint,$request['expected_fingerprint'])) {
+            throw SifException::conflict('Manual invoice issue is disabled or fiscal/bank confirmation is stale');
+        }
+        if ($existing===null && $this->existingBankPayment($sif,$receipt['reference'])!==null) {
+            throw SifException::conflict('Bank receipt is already registered: reconcile original SIF payment');
+        }
+
+        // This is a human bank-online attestation; do not present it as a bank
+        // signature or a connector confirmation. Persistent in same F1+CHARGE
+        // transaction and unique by bank reference.
+        $auditContext=(new PaymentAuditContextFactory())->build(
+            $config,$actor,[],'CREATE','SIF_API','UC086_INVOICE_WITH_PAYMENT'
+        );
+        $auditContext['changeset']=[
+            'scope'=>'INDEPENDENT_MANUAL_INVOICE_BANK_CHECK',
+            'execution_boundary'=>'ATOMIC'
+        ];
+        $paymentAction=new PaymentActionGateway(
+            $sif,new TransactionRunner($sif),
+            new PaymentActionEventRepository(new UuidGenerator())
+        );
+        $attempt=$paymentAction->begin($auditContext);
+        $invoices=new InvoiceService(
+            new TransactionRunner($sif),
+            new InvoicePayloadValidator(),
+            new FiscalSequenceRepository(),
+            new InvoiceRepository(new UuidGenerator(),new HashCalculator()),
+            new PaymentPayloadValidator(),
+            new PaymentRepository(new UuidGenerator(),new PaymentStatusCalculator())
+        );
+        // PaymentActionGateway owns fail/complete; never wrap with a second
+        // failure transition after a timeout (COMMIT might have succeeded).
+        $result=$paymentAction->runStartedWithCommitHook(
+            $attempt,
+            function (callable $complete) use (
+                $invoices,$fiscal,$fingerprint,$commandId,$actor,$receipt
+            ):array {
+                return $invoices->issueInvoice(
+                    $fiscal,
+                    function(PDO $tx,array $result) use (
+                        $fingerprint,$commandId,$actor,$receipt,$complete
+                    ):void {
+                        $this->attest($tx,$result,$fingerprint,$commandId,$actor,$receipt);
+                        $complete($tx,$result);
+                    }
+                );
+            }
+        );
+        if (!is_array($result)
+            || !is_string($result['uuid_factura']??null)
+            || !is_string($result['uuid_payment']??null)
+            || !is_string($result['num_visible']??null)) {
+            throw SifException::unavailable('Manual issue ACK is uncertain; inspect original command');
+        }
+        return [
+            'ok'=>true,'status'=>'SIF_INDEPENDENT_MANUAL_INVOICE_ISSUED',
+            'uuid_factura'=>$result['uuid_factura'],
+            'uuid_payment'=>$result['uuid_payment'],
+            'num_visible'=>$result['num_visible'],
+            'idempotency_reused'=>(bool)($result['idempotency_reused']??false),
+            'aeat_status'=>$result['aeat_status']??'PENDING',
+            'document_status'=>$result['document_status']??'PENDING',
+            'pdf_status'=>$result['pdf_status']??'PENDING',
+            'command_id'=>$commandId,
+        ];
+    }
+
+    private function attest(
+        PDO $db,array $invoice,string $fingerprint,string $commandId,
+        array $actor,array $payment
+    ):void {
+        if (!$db->inTransaction()) {
+            throw SifException::conflict('Bank review must join the fiscal transaction');
+        }
+        $uuid=$invoice['uuid_factura']??null;
+        $uuidPayment=$invoice['uuid_payment']??null;
+        if (!is_string($uuid) || !is_string($uuidPayment)) {
+            throw SifException::conflict('Manual bank review lacks fiscal and payment identity');
+        }
+        $prior=$this->bankReviewRow($db,$commandId,$payment['reference'],true);
+        if($prior!==null){
+            if (!$this->sameReview($prior,$commandId,$fingerprint,$actor,$payment)
+                || $prior['UUID_FACTURA']!==$uuid
+                || $prior['UUID_PAYMENT']!==$uuidPayment) {
+                throw SifException::conflict('Conflicting manual bank review or replay');
+            }
+            return;
+        }
+        $stmt=$db->prepare(
+            'INSERT INTO manual_invoice_independent_bank_audit '
+            . '(COMMAND_ID,BANK_REFERENCE,BANK_NAME,AMOUNT,MOVEMENT_DATE,'
+            . 'DRAFT_SHA256,ACTOR_ID,UUID_FACTURA,UUID_PAYMENT,ATTESTATION_SOURCE) '
+            . 'VALUES (?,?,?,?,?,?,?,?,?,?)'
+        );
+        $stmt->execute([
+            $commandId,$payment['reference'],$payment['bank'],
+            $payment['amount'],$payment['movement_date'],
+            $fingerprint,$actor['actor_id'],$uuid,$uuidPayment,
+            'HUMAN_BANK_VIEWED'
+        ]);
+        if($stmt->rowCount()!==1)throw SifException::unavailable('Bank review was not committed');
+    }
+
+    private function sameReview(
+        array $review,string $commandId,string $fingerprint,array $actor,array $payment
+    ):bool {
+        return $review['COMMAND_ID']===$commandId
+            && hash_equals((string)$review['DRAFT_SHA256'],$fingerprint)
+            && $review['ACTOR_ID']===$actor['actor_id']
+            && $review['BANK_REFERENCE']===$payment['reference']
+            && $review['BANK_NAME']===$payment['bank']
+            && (string)$review['AMOUNT']===$payment['amount']
+            && (string)$review['MOVEMENT_DATE']===$payment['movement_date']
+            && ($review['ATTESTATION_SOURCE']??null)==='HUMAN_BANK_VIEWED';
+    }
+
+    private function bankReviewRow(PDO $db,string $commandId,string $reference,bool $lock=false):?array
+    {
+        $sql='SELECT COMMAND_ID,BANK_REFERENCE,BANK_NAME,AMOUNT,MOVEMENT_DATE,'
+            . 'DRAFT_SHA256,ACTOR_ID,UUID_FACTURA,UUID_PAYMENT,ATTESTATION_SOURCE '
+            . 'FROM manual_invoice_independent_bank_audit '
+            . 'WHERE COMMAND_ID=? OR BANK_REFERENCE=? LIMIT 2';
+        if($lock)$sql.=' FOR UPDATE';
+        $stmt=$db->prepare($sql);$stmt->execute([$commandId,$reference]);
+        $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        if(count($rows)>1)throw SifException::conflict('Bank review identity is ambiguous');
+        return $rows[0]??null;
+    }
+
+    private function findInvoice(PDO $db,string $key):?array
+    {
+        $s=$db->prepare(
+            'SELECT UUID_FACTURA,NUM_VISIBLE,CREATED_BY,ESTAT_AEAT '
+            . 'FROM factura WHERE IDEMPOTENCY_KEY=? LIMIT 2'
+        );
+        $s->execute([$key]);$r=$s->fetchAll(PDO::FETCH_ASSOC);
+        if(count($r)>1)throw SifException::conflict('Manual invoice key has multiple F1');
+        return $r[0]??null;
+    }
+
+    private function existingBankPayment(PDO $db,string $reference):?array
+    {
+        // Reuse the canonical external-receipt claim resolver: it checks
+        // both the durable aliases and the payment table, not just a
+        // possibly-empty REFERENCIA_BANCARIA column.
+        return (new PaymentRepository(
+            new UuidGenerator(), new PaymentStatusCalculator()
+        ))->findByExternalReceipt($db,['reference'=>$reference],false);
+    }
+
+    private function pdfStatus(PDO $db,string $invoice):?string
+    {
+        $stmt=$db->prepare(
+            "SELECT ESTAT FROM factura_documents WHERE UUID_FACTURA=? "
+            . "AND TIPUS='PDF' ORDER BY ID DESC LIMIT 1"
+        );
+        $stmt->execute([$invoice]);
+        return $stmt->fetchColumn()?:null;
+    }
+
+    private function fingerprint(array $payload,string $actor,string $commandId):string
+    {
+        // Do not include volatile HMAC nonce/request id.
+        $fields=[
+            'command_id'=>$commandId,
+            'actor'=>$actor,
+            'billing'=>$payload['billing'],
+            'lines'=>$payload['lines'],
+            'totals'=>$payload['totals'],
+            'receipt'=>$payload['payment'],
+        ];
+        return hash('sha256',json_encode($fields,
+            JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
+    }
+}

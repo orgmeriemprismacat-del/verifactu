@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__,3) . '/src/autoload.php';
+
+use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Http\JsonResponse;
+use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\ManualWorkspaceIndependentIssueService;
+
+// Fixed, signed, DEV-only backoffice boundary. No browser CORS or PHP CLI.
+// Courses, PACK, GROUP and invoices-before-payment are never dispatched
+// through this invoice family.
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+
+if (strtoupper((string)($_SERVER['REQUEST_METHOD']??''))!=='POST') {
+    JsonResponse::send(['ok'=>false,'status'=>'METHOD_NOT_ALLOWED'],405);
+    return;
+}
+$raw=file_get_contents('php://input',false,null,0,200001);
+if (!is_string($raw) || strlen($raw)>200000
+    || strtolower(trim(explode(';',(string)($_SERVER['CONTENT_TYPE']??''),2)[0]))
+        !== 'application/json') {
+    JsonResponse::send(['ok'=>false,'status'=>'INVALID_BODY'],400);
+    return;
+}
+try {
+    $config=require dirname(__DIR__,3).'/config/sif.php';
+    if (getenv('SIF_ENV')!=='development'
+        || ($config['env']??null)!=='development') {
+        throw SifException::unavailable('Manual invoice workspace is DEV only');
+    }
+    $sif=ConnectionFactory::make($config);
+    $api=$config['internal_api']??[];
+    $actor=(new InternalApiAuthenticator(
+        $sif,new InternalApiRequestRepository(),
+        (string)($api['key_id']??''),(string)($api['secret']??''),
+        (int)($api['max_clock_skew_seconds']??300)
+    ))->authenticate(
+        $_SERVER,$raw,'POST','/api/factures/manual-workspace.php'
+    );
+    $payload=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+    if (!is_array($payload) || array_is_list($payload)) {
+        throw SifException::validation('Expected JSON command object');
+    }
+    // The legacy INTRA connection has read privileges only. Neither it nor
+    // this HTTP route may write the entity record.
+    $intra=ConnectionFactory::makeLegacyIntranet($config);
+    $result=(new ManualWorkspaceIndependentIssueService())
+        ->handle($sif,$intra,$config,$actor,$payload);
+    JsonResponse::send($result,200);
+} catch (SifException $error) {
+    JsonResponse::fromThrowable($error);
+} catch (\Throwable $error) {
+    // Never expose DB/table names, credentials, private paths or native
+    // exception messages from a financial API, even to signed callers.
+    error_log('SIF_MANUAL_WORKSPACE_ERROR ' . get_class($error));
+    JsonResponse::send(['ok'=>false,'error'=>'Manual invoice service unavailable'],500);
+}
