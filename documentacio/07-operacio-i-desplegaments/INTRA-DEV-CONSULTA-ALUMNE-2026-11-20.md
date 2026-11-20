@@ -46,6 +46,17 @@ No s'ha comprovat des d'aquest treball el contingut real del servidor Comvive, c
 Referència: [issue #1568](https://github.com/orgmeriemprismacat-del/verifactu/issues/1568) (JS original de consulta pendent de reconciliació).
 
 
+## Observacions generals — escriptures comprovades (20/11/2026)
+
+Les observacions acadèmiques generals continuen a `web_dev.aobservacions`, no al SIF. Els POST mantenen sessió, permisos d'edició, CSRF, comprovació d'origen i els mateixos camps de l'esquema original:
+
+- `add_note`: `INSERT INTO aobservacions ... SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions WHERE DNI=? LIMIT 1`. Verifica que existeix almenys una matrícula de l'alumne al mateix SQL i que s'insereix exactament una observació, abans de respondre `ok`.
+- `hide_note`: `UPDATE aobservacions SET VISIBLE=0 WHERE ID=? AND CAST(DNI AS BINARY)=CAST(? AS BINARY) AND VISIBLE=1`. DNI, ID i visibilitat es validen **en la mateixa escriptura**, sense un SELECT previ susceptible de quedar desfasat. Verifica `affected_rows=1`; si no, respon 404.
+- `add_note`, `hide_note` i `download` de certificat accepten claus d'objectes JSON en qualsevol ordre, sense acceptar claus addicionals.
+- Com que les taules WEB originals són MyISAM, no es pressuposa que hi hagi transaccions ni bloquejos `FOR UPDATE`.
+
+**QA mínim:** amb un rol autoritzat, afegir una observació i comprovar que apareix una sola vegada; ocultar-la i comprovar que desapareix; provar una segona ocultació, una ID inexistent, una observació d'un altre DNI i un CSRF invàlid (han de ser rebutjats sense modificar res). Amb rol només lectura, provar tots dos POST (403). Provar JSON amb camps reordenats i extres (reordenats admesos, extres rebutjats).
+
 ## Protecció de respostes asíncrones (20/11/2026)
 
 La cerca, la selecció d'alumne, l'ordenació de resultats i la lectura d'observacions ara comparteixen un comptador de navegació. Les peticions AJAX obsoletes s'interrompen i, encara que tornin després, es descarten si no corresponen al DNI i a la navegació vigents. Els retorns d'`add_note` i `hide_note` conserven el DNI de la petició i **mai** refresquen la fitxa d'un alumne diferent. Sense noves rutes ni canvis en la font dels pagaments.
@@ -71,6 +82,7 @@ La generació/descàrrega està implementada en aquesta mateixa branca sense des
 ```sh
 node intranet/tests/academic-certificate-dev-static.test.cjs
 php intranet/tests/test-academic-certificate-eligibility.php  # inclou format de registre i límit real de 150 caràcters
+php intranet/tests/test-academic-certificate-runtime.php     # NOMÉS després del desplegament de la branca a INTRA DEV, executat per CLI/cron privat; sense alumnes ni SIF
 php -l intranet/app/IntranetAcademicCertificateService.php
 php -l intranet/app/ajax/alumnes/certificat.php
 php -l intranet/public/ajax/alumnes/certificat.php
@@ -86,3 +98,10 @@ node intranet/tests/consulta-alumne-dev-seguretat.test.cjs
 **Rollback:** revertir PR i, al servidor, retirar els dos gateways i el codi de certificat nou si s'ha desplegat; l'única escriptura de negoci possible és l'anotació en `OBS CERT` després de la descàrrega autoritzada, que no es reverteix automàticament. No eliminar fitxers PDF de l'usuari ni tocar `original/`.
 
 [Decisió aprovada i traçabilitat](../../00-control/01-governanca/DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01.md).
+
+### Preflight de runtime del PDF, sense dades personals
+
+`intranet/tests/test-academic-certificate-runtime.php` és només CLI (`PHP_SAPI=cli`). En un entorn INTRA DEV on s'hagi instal·lat la branca completa, es pot executar des del cron privat de Comvive amb la ruta absoluta a aquest fitxer. Verifica extensions DOM/mbstring/GD/mysqli, dependències privades de Dompdf, JPEG local, directori privat de cache i renderitza **en memòria** un PDF sintètic amb caràcters catalans després del pas per libxml UTF-8. Retorna només `PASS`/codi genèric `FAIL` (sense DNI ni credencials).
+
+**No s'ha executat a Comvive**: el script no valida connexió a MySQL WEB, el generador de certificats amb una matrícula real, registres `OBS CERT`, permisos HTTP ni el resultat visual exacte. El PDF sintètic valida el motor i la codificació; cal igualment obrir visualment un certificat digital/paper/sobre real a DEV abans de considerar el desplegament acceptat.
+
