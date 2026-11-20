@@ -45,7 +45,6 @@ final class IntranetAcademicCertificateService
             . '(c.DATAF <= CURRENT_DATE) AS acabat '
             . 'FROM inscripcions i INNER JOIN curs c '
             . 'ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS '
-            . 'INNER JOIN aula a ON c.ID_AULA=a.ID_AULA AND i.Grup=a.AULA '
             . 'WHERE i.ID=? LIMIT 2' . ($lock ? ' FOR UPDATE' : '');
         $stmt = $db->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Lectura acadèmica no disponible', 503);
