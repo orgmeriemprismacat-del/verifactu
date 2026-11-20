@@ -1,3 +1,9 @@
+## 2026-11-20 · DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01 — Recuperació progressiva de les comunicacions amb consulta econòmica SIF
+
+**ACORDADA per la responsable:** recuperar pantalles de la intranet que només necessiten consultar si una matrícula té pendent i, quan pertoqui, adjuntar les instruccions de pagament, **excloent Passar pagaments, Factures, Consulta info i Canvi de curs**. La primera candidata només implementa una consulta de previsualització per matrícula a l'avís de cursos pendents (sense SMTP ni GET mutadors), amb SIF FULL, bloqueig dels casos ambigus, permisos d'`apartats`, POST i CSRF; la resta d'enviaments, llistats, plantilles i pantalles segueixen pendents de migració. **DOCUMENTAT / IMPLEMENTACIÓ PARCIAL A BRANCA; no es declaren proves reals, verificació HTTP ni desplegament.** [Decisió](DEC-INTRA-AVISOS-LECTURA-SIF-2026-11-20-01.md) · [Runbook](../../documentacio/07-operacio-i-desplegaments/INTRA-AVISOS-SIF-2026-11-20.md).
+
+---
+
 ## 2026-11-19 · DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01 — CURS: avís del correu en uns 5 minuts
 
 **ACORDADA expressament per la responsable:** quan la confirmació de CURS té estat CONFIRMED, mantenir els textos de cobrament i fraccionament i substituir l'avís tècnic sobre PDF/SMTP per «Rebràs un correu de confirmació del pagament. Pot trigar aproximadament 5 minuts a arribar.». Només és una estimació, no una garantia de lliurament; estats pendents, revisió, cancel·lats o rebutjats no l'han de mostrar. **SUPERADA PARCIALMENT** la línia «Límit documental» de la decisió CURS del 12/11, sense tocar l'arquitectura ni els controls de cobrament. Codi WEB i miralls PAY, manifest i regressions actualitzats; **sense acreditació de QA d'entorn ni desplegament**. [Decisió i límits](DEC-UC014-PAY-RETORN-CURS-CORREU-5MIN-2026-11-19-01.md).
