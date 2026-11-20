@@ -38,6 +38,7 @@ check(controller.includes("Content-Type: application/pdf"), 'PDF MIME');
 check(controller.includes('Content-Disposition: attachment'), 'PDF attachment');
 check(controller.includes("Content-Length: "), 'PDF response length');
 check(controller.includes("application/json") && controller.includes("action !== 'download'"), 'structured POST only');
+check(controller.includes("array_is_list($data)") && controller.includes("array_key_exists('id_insc', $data)") && controller.includes("array_key_exists('tipus', $data)"), 'JSON certificate payload keys validated independently of order');
 check(!controller.includes('unlink(') && !controller.includes('file_put_contents('), 'no legacy temp writer');
 check(!service.includes('unlink(') && !service.includes('file_put_contents('), 'service never stores PDF');
 check(service.includes("self::eligible($row, $type)"), 'fresh academic eligibility');
