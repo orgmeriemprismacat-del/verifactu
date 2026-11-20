@@ -1,0 +1,154 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Exception\SifException;
+
+/**
+ * Rebuilds the internal resguard from committed SIF identities, never from
+ * a browser-supplied address, PDF path, invoice total or recipient.
+ * The existing worker rechecks the prepared message after SMTP claim.
+ */
+final class ManualIndependentInvoiceResguardMailComposer
+{
+    public function prepare(PDO $sif, array $row, string $documentRoot): array
+    {
+        $code = ManualIndependentInvoiceNotice::TEMPLATE;
+        $email = PaymentResguardCopyPolicy::RECIPIENT;
+        if (($row['TEMPLATE_CODE'] ?? null) !== $code
+            || ($row['TEMPLATE_VERSION'] ?? null) !== ManualIndependentInvoiceNotice::VERSION
+            || ($row['RECIPIENT_TYPE'] ?? null) !== 'GESTIO_RESGUARD'
+            || ($row['RECIPIENT_HASH'] ?? null) !== hash('sha256', $email)
+            || !in_array($row['STATUS'] ?? null, ['PENDING', 'SENDING'], true)) {
+            throw SifException::conflict('Untrusted manual invoice resguard notice');
+        }
+        try {
+            $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true, 16, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('Invalid manual invoice resguard payload');
+        }
+        $required = ['command_id','invoice_uuid','payment_uuid','reason_sha256'];
+        if (!is_array($payload) || array_is_list($payload)) {
+            throw SifException::conflict('Invalid resguard identity object');
+        }
+        $keys = array_keys($payload);
+        sort($keys);
+        sort($required);
+        $command = $payload['command_id'] ?? null;
+        $invoiceId = $payload['invoice_uuid'] ?? null;
+        $paymentId = $payload['payment_uuid'] ?? null;
+        $reasonHash = $payload['reason_sha256'] ?? null;
+        $uuid = '/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D';
+        if ($keys !== $required
+            || !is_string($command) || preg_match($uuid, $command) !== 1
+            || !is_string($invoiceId) || preg_match($uuid, $invoiceId) !== 1
+            || !is_string($paymentId) || preg_match($uuid, $paymentId) !== 1
+            || !is_string($reasonHash) || preg_match('/^[a-f0-9]{64}$/D', $reasonHash) !== 1
+            || ($row['IDEMPOTENCY_KEY'] ?? null) !== 'MANUAL_INDEPENDENT_RESGUARD|' . $command
+            || ($row['CORRELATION_ID'] ?? null) !== 'MANUAL_INDEPENDENT_RESGUARD|' . $command
+            || ($row['UUID_FACTURA'] ?? null) !== $invoiceId
+            || ($row['UUID_PAYMENT'] ?? null) !== $paymentId) {
+            throw SifException::conflict('Manual resguard notice does not match committed identity');
+        }
+        $invoice = $this->one($sif,
+            'SELECT UUID_FACTURA, IDEMPOTENCY_KEY, NUM_VISIBLE, TIPUS_SERIE, TIPUS_FACTURA,'
+            . ' SOURCE_CHANNEL, CREATED_BY, TOTAL FROM factura WHERE UUID_FACTURA = ? LIMIT 2',
+            [$invoiceId]
+        );
+        if ($invoice === null
+            || $invoice['IDEMPOTENCY_KEY'] !== 'INTRANET|INDEPENDENT|' . $command
+            || $invoice['TIPUS_SERIE'] !== 'A' || $invoice['TIPUS_FACTURA'] !== 'F1'
+            || $invoice['SOURCE_CHANNEL'] !== 'INTRANET') {
+            throw SifException::conflict('Resguard requires committed independent F1');
+        }
+        $review = $this->one($sif,
+            'SELECT COMMAND_ID, BANK_REFERENCE, BANK_NAME, OPERATION_REASON, AMOUNT,'
+            . ' UUID_FACTURA, UUID_PAYMENT FROM manual_invoice_independent_bank_audit'
+            . ' WHERE COMMAND_ID = ? LIMIT 2',
+            [$command]
+        );
+        if ($review === null || $review['UUID_FACTURA'] !== $invoiceId
+            || $review['UUID_PAYMENT'] !== $paymentId
+            || hash('sha256', (string)$review['OPERATION_REASON']) !== $reasonHash
+            || (string)$review['AMOUNT'] !== (string)$invoice['TOTAL']) {
+            throw SifException::conflict('Manual invoice resguard audit was changed');
+        }
+        $payment = $this->one($sif,
+            'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, IMPORT FROM payment_transaction'
+            . ' WHERE UUID_PAYMENT = ? LIMIT 2',
+            [$paymentId]
+        );
+        $allocation = $this->one($sif,
+            'SELECT IMPORT_ASSIGNAT FROM payment_allocation'
+            . ' WHERE UUID_PAYMENT = ? AND UUID_FACTURA = ? LIMIT 2',
+            [$paymentId,$invoiceId]
+        );
+        if ($payment === null || $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
+            || (string)$payment['IMPORT'] !== (string)$review['AMOUNT']
+            || $allocation === null
+            || (string)$allocation['IMPORT_ASSIGNAT'] !== (string)$payment['IMPORT']) {
+            throw SifException::conflict('Resguard payment and allocation not reconciled');
+        }
+        $document = $this->one($sif,
+            "SELECT STORAGE_REF, PATH_FITXER, HASH_FITXER FROM factura_documents"
+            . " WHERE UUID_FACTURA = ? AND TIPUS = 'PDF'"
+            . " AND ESTAT IN ('READY', 'ARCHIVED') ORDER BY ID DESC LIMIT 2",
+            [$invoiceId]
+        );
+        if ($document === null) {
+            return ['ready'=>false,'reason'=>'WAIT_DOCUMENT'];
+        }
+        $reference = trim((string)($document['STORAGE_REF'] ?? ''));
+        if ($reference === '') $reference = trim((string)($document['PATH_FITXER'] ?? ''));
+        $hash = (string)($document['HASH_FITXER'] ?? '');
+        if ($reference === '' || preg_match('/^[a-f0-9]{64}$/Di', $hash) !== 1) {
+            throw SifException::conflict('Missing immutable fiscal PDF identity');
+        }
+        $bytes = (new PrivateDocumentStore($documentRoot))->readVerified($reference, $hash);
+        $number = (string)$invoice['NUM_VISIBLE'];
+        $reason = (string)$review['OPERATION_REASON'];
+        $bank = (string)$review['BANK_NAME'];
+        $bankRef = (string)$review['BANK_REFERENCE'];
+        $amount = (string)$invoice['TOTAL'];
+        $subject = 'Factura manual emesa · ' . $number . ' · PrisMa';
+        $text = "Factura manual emesa a PrisMa.\n"
+            . "Factura: " . $number . "\n"
+            . "Motiu: " . $reason . "\n"
+            . "Import: " . $amount . " EUR\n"
+            . "Transferència: " . $bank . " · " . $bankRef . "\n"
+            . "El document fiscal immutable s'adjunta a aquest missatge.";
+        $html = '<!doctype html><html lang="ca"><body>'
+            . '<p>Factura manual emesa a PrisMa.</p>'
+            . '<p><strong>Factura:</strong> ' . self::e($number) . '</p>'
+            . '<p><strong>Motiu:</strong> ' . self::e($reason) . '</p>'
+            . '<p><strong>Import:</strong> ' . self::e($amount) . ' €</p>'
+            . '<p><strong>Transferència:</strong> ' . self::e($bank) . ' · ' . self::e($bankRef) . '</p>'
+            . '<p>Adjunt: factura fiscal original.</p></body></html>';
+        return [
+            'ready'=>true, 'to'=>$email,
+            'subject'=>$subject, 'text'=>$text, 'html'=>$html,
+            'attachments'=>[['name'=>'factura-' . $invoiceId . '.pdf', 'bytes'=>$bytes]],
+            'archive_payment_copy'=>false,
+        ];
+    }
+
+    private function one(PDO $db, string $sql, array $args): ?array
+    {
+        $q = $db->prepare($sql);
+        if (!$q instanceof \PDOStatement || !$q->execute($args)) {
+            throw SifException::unavailable('Manual resguard source lookup unavailable');
+        }
+        $rows = $q->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows) > 1) {
+            throw SifException::conflict('Manual resguard fiscal identity ambiguous');
+        }
+        return $rows[0] ?? null;
+    }
+
+    private static function e(string $v): string
+    {
+        return htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+}
