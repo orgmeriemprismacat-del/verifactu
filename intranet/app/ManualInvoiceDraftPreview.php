@@ -186,8 +186,12 @@ final class ManualInvoiceDraftPreview
             throw new InvalidArgumentException('La data de servei no pot ser futura',422);
         }
         $completed=$raw['completed']??false;
-        if (!is_bool($completed)) {
-            throw new InvalidArgumentException('Confirmació del servei invàlida',422);
+        if (!is_bool($completed)
+            || ($completed===true && $date==='')
+            || ($kind==='INDEPENDENT' && !$completed && $date!=='')) {
+            throw new InvalidArgumentException(
+                'La data ha de correspondre a un servei realment prestat',422
+            );
         }
         return ['kind'=>$kind,'reference'=>$ref,'date'=>$date,'completed'=>$completed];
     }

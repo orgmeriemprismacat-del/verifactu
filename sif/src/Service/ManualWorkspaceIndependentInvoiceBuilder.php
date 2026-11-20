@@ -63,6 +63,11 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             ))) {
             throw SifException::validation('Invalid confirmed service date');
         }
+        if ($operation['completed']===false && $operationDate!=='') {
+            throw SifException::validation(
+                'Unperformed service cannot have a completed-service operation date'
+            );
+        }
         $amount=null;
         if ($paid) {
             if (!in_array($receipt['bank']??null,['BBVA','CAIXA'],true)
@@ -185,7 +190,15 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             'billing'=>$billing,'totals'=>$totals,'lines'=>$lines,
             'relations'=>[],
         ];
-        if ($operationDate!=='') $payload['operation_date']=$operationDate;
+        // Service already delivered: use its confirmed date.
+        // Human-reviewed advance (not yet delivered): freeze the declared
+        // bank movement date as advance-operation date. ISSUE requires the
+        // operator to confirm that transfer and date before fiscal COMMIT.
+        if ($operationDate!=='') {
+            $payload['operation_date']=$operationDate;
+        } elseif ($paid) {
+            $payload['operation_date']=$receipt['date'];
+        }
         if ($paid) {
             $payload['payment']=[
                 'idempotency_key'=>'PAYMENT|'.$key,
