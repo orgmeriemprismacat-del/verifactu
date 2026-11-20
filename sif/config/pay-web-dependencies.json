@@ -13,6 +13,7 @@
   "inc/buscarMetaTags.php",
   "inc/buscarPaginaStmt.php",
   "inc/CourseBillingConfirmation.php",
+  "inc/FreshConfirmationTicket.php",
   "inc/FiscalRecipientIdentification.php",
   "inc/uc087/AeatRecipientCountryCatalog.php",
   "inc/uc087/FiscalRecipientIdentificationBoundary.php",

@@ -45,6 +45,7 @@ function packBillingEscape(mixed $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 $billingError = null;
+$freshAuthorization = $_POST['fresh_authorization'] ?? null;
 try {
     // Reject PHP array-valued form keys before casts, HMAC, DB or session.
     $token = $_POST['pack_checkout_token'] ?? null;
@@ -183,6 +184,9 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
 <input type="hidden" name="dni" value="<?= packBillingEscape($sourceDni) ?>">
 <input type="hidden" name="pack_checkout_token" value="<?= packBillingEscape($token) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+<input type="hidden" name="fresh_authorization" value="<?= packBillingEscape($freshAuthorization) ?>">
+<?php endif; ?>
 <input type="hidden" name="importPagare" value="<?= packBillingEscape($amount) ?>">
 <input type="hidden" name="pack_billing_nonce" value="<?= packBillingEscape($nonce) ?>">
 <button type="submit">Continuar a efectuar el pagament</button>
@@ -192,6 +196,9 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
 <input type="hidden" name="dni" value="<?= packBillingEscape($sourceDni) ?>">
 <input type="hidden" name="pack_checkout_token" value="<?= packBillingEscape($token) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+<input type="hidden" name="fresh_authorization" value="<?= packBillingEscape($freshAuthorization) ?>">
+<?php endif; ?>
 <input type="hidden" name="importPagare" value="<?= packBillingEscape($amount) ?>">
 <input type="hidden" name="billing_csrf" value="<?= packBillingEscape($csrf) ?>">
 <input type="hidden" name="confirmar_facturacio_pack" value="1">
