@@ -227,7 +227,7 @@
       input.type=type;
       input.dataset.lineField=name;
       input.placeholder=placeholder;
-      input.maxLength=name==='concept'?200:name==='detail'?500:20;
+      input.maxLength=name==='concept'?180:name==='detail'?500:20;
       input.value=initial;
       input.autocomplete='off';
       if (name!=='detail') input.required=true;

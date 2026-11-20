@@ -55,7 +55,7 @@ final class ManualInvoiceDraftPreview
                 || array_diff(array_keys($line), ['concept', 'detail', 'quantity', 'unit_price', 'tax']) !== []) {
                 throw new InvalidArgumentException('Línia de factura invàlida', 422);
             }
-            $concept = self::field($line, 'concept', 200);
+            $concept = self::field($line, 'concept', 180);
             $detail = self::field($line, 'detail', 500, true);
             $quantity = self::quantity($line['quantity'] ?? null);
             $unit = self::money($line['unit_price'] ?? null, false);

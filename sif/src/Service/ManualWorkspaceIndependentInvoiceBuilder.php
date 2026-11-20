@@ -105,7 +105,7 @@ final class ManualWorkspaceIndependentInvoiceBuilder
                 || array_keys($item)!==['concept','detail','quantity','unit_price','tax']) {
                 throw SifException::validation('Malformed manual invoice line');
             }
-            if (!self::text($item['concept'],200) || !is_string($item['detail'])
+            if (!self::text($item['concept'],180) || !is_string($item['detail'])
                 || strlen($item['detail'])>500
                 || strpbrk($item['detail'],"\r\n\0<>")!==false) {
                 throw SifException::validation('Manual invoice concept is unsafe');
@@ -128,8 +128,11 @@ final class ManualWorkspaceIndependentInvoiceBuilder
             $quota=intdiv($base*$rate+50,100);
             $regime=$rate===0?'EXEMPT':'TAXABLE';
             $line=[
-                'concept'=>trim($item['concept'])
-                    . ($item['detail']!==''?' · '.trim($item['detail']):''),
+                // factura_linia.CONCEPTE is VARCHAR(180), while DETALL
+                // is a distinct TEXT column. Never concatenate detail
+                // into concept and cause SQL truncation after fiscal locks.
+                'concept'=>trim($item['concept']),
+                'detail'=>trim($item['detail']),
                 'quantity'=>self::money($qty),
                 'unit_price'=>self::money($unit),
                 'base'=>self::money($base),
