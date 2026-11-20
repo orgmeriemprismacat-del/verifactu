@@ -21,6 +21,7 @@ check(gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'public bou
 check(gateway.includes("require $intranetRoot . '/app/ajax/alumnes/certificat.php';"), 'fixed private routing');
 check(controller.includes("IntranetStudentConsultationAccess::open($method === 'POST')"), 'per request role verification');
 check(controller.includes("IntranetAcademicCertificateService::preview("), 'GET preview');
+check(controller.includes("IntranetStudentConsultationAccess::requireEditPermission($user)"), 'INSCRIT preview also requires editor permission');
 check(controller.includes("IntranetAcademicCertificateService::pdf("), 'POST PDF');
 check(controller.includes("IntranetAcademicCertificateService::recordDownload("), 'journal after PDF');
 check(controller.indexOf('::pdf(') < controller.indexOf('::recordDownload('), 'PDF before journal');
