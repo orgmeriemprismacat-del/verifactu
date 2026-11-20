@@ -52,6 +52,14 @@ invalid(static fn()=>ManualInvoiceDraftPreview::build($futureDate),'future fisca
 $badDate=$payload;
 $badDate['draft']['operation']['date']='2026-02-30';
 invalid(static fn()=>ManualInvoiceDraftPreview::build($badDate),'invalid calendar date');
+$longAddress=$payload;
+$longAddress['draft']['billing']['address']=str_repeat('A',151);
+invalid(static fn()=>ManualInvoiceDraftPreview::build($longAddress),
+    'manual entity address limit before fiscal issuance');
+$maxAddress=$payload;
+$maxAddress['draft']['billing']['address']=str_repeat('A',150);
+check(ManualInvoiceDraftPreview::build($maxAddress)['billing']['address']===
+    str_repeat('A',150),'billing address 150 accepted');
 $longConcept=$payload;
 $longConcept['draft']['lines'][0]['concept']=str_repeat('C',181);
 invalid(static fn()=>ManualInvoiceDraftPreview::build($longConcept),
