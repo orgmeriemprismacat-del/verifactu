@@ -43,3 +43,36 @@ Requisit PHP al servidor: extensió **DOM**, necessària per netejar el HTML de 
 No s'ha comprovat des d'aquest treball el contingut real del servidor Comvive, connexió Moodle, integritat de l'entorn PHP o el `PRISMA_INTRA_DEV_ACCESS_V2`; **cap deploy o declaració PASS funcional** fins a executar aquests punts.
 
 Referència: [issue #1568](https://github.com/orgmeriemprismacat-del/verifactu/issues/1568) (JS original de consulta pendent de reconciliació).
+
+
+## Certificats acadèmics — reparació del 20/11/2026
+
+La generació/descàrrega està implementada en aquesta mateixa branca sense desblocar el detall d'inscripció, l'edició personal, el canvi de curs ni les baixes:
+
+- **Vista de certificat:** icona original del llistat → `#modalConsultaCertificat` → botons originals Digital/Paper/Sobre o Inscripció. El motor acadèmic també conserva `APROFITAMENT`; no apareix un botó nou a la UI.
+- **Previsualització:** `GET /ajax/alumnes/certificat.php?action=preview&id_insc=...&tipus=...`. Exigeix sessió DEV i ACL READ per `/alumnes/mostrar-alumne/`, comprova l'estat de la matrícula i torna HTML de la plantilla original sanititzat; no escriu dades.
+- **Descarregar:** `POST /ajax/alumnes/certificat.php?action=download`, JSON amb `id_insc` (string decimal) i `tipus`. Exigeix ACL WRITE, `X-CSRF-Token` de sessió i origen DEV. PDF en memòria i lliurat amb `Content-Disposition: attachment`, nom `certificat-ID-tipus.pdf` sense DNI ni noms de persona.
+- **Traça acadèmica:** només després de renderitzar correctament el PDF, amb transacció i `FOR UPDATE`, s'afegeix la data i el codi D/P/A/I a `web_dev.inscripcions.\`OBS CERT\``; sobre (SOBRE) no fa anotació, com el sistema original. Sense `file_put_contents` o `unlink` de certificats.
+- **Motor:** `intranet/app/Intranet.php` admet el quart argument opcional `$returnPrintHtmlOnly`; les crides anteriors de 3 arguments romanen compatibles dins del codi privat, però no es publiquen els endpoints antics. El nou servei `IntranetAcademicCertificateService.php` consumeix el mateix HTML final i Dompdf 3.1.0, que s'ha promogut del `original/intranet/lib/dompdf/vendor/` a `intranet/vendor/` (**367 fitxers, ~10 MB de fonts i dependències ja existents al repositori**); s'han preservat la llicència LGPL i la versió.
+- **Fons:** el JPEG original `fons_certificat_prisma_sense_adreca.jpg` s'ha promocionat amb el mateix Git blob `e87e1acfe4d6aeb9dd670897579817f99785feb7` a `public/img/`. La previsualització l'utilitza per CSS local i el PDF com a data URI; no cal consultar el host productiu.
+
+### Preflight de codi i QA
+
+```sh
+node intranet/tests/academic-certificate-dev-static.test.cjs
+php intranet/tests/test-academic-certificate-eligibility.php
+php -l intranet/app/IntranetAcademicCertificateService.php
+php -l intranet/app/ajax/alumnes/certificat.php
+php -l intranet/public/ajax/alumnes/certificat.php
+php -l intranet/app/Intranet.php
+php intranet/tests/test-direct-public-ajax-gateways.php
+node intranet/tests/consulta-alumne-dev-seguretat.test.cjs
+```
+
+**Validar amb dades de QA a INTRA DEV**: lectura de certificat d'inscripció pendent/en curs, lectura digital/paper/sobre d'un curs superat i cobrat, contingut/imatge comparats visualment amb original, selecció de tipus i reobertura, rol amb READ però sense WRITE, rol amb WRITE i CSRF correcte, CSRF absent/erroni, matrícula canviada/de baixa/morosa, resultat «no aprovat» i pendent de pagament, PDF descarregat amb capçalera MIME correcta, canvi d'`OBS CERT` només després de descàrrega i no després de previsualitzar, comprovació que no existeix cap PDF generat al `public/`.
+
+**Dependència d'entorn:** PHP 8.4 amb mbstring, DOM i requeriments de Dompdf 3.1.0; directori `htdocs/private/` fora del DocumentRoot amb capacitat de crear-hi `cache/dompdf` (permissions 0700). `intranet/vendor/` ha d'estar complet a la instal·lació per FTP. Verificar que l'Apache no serveix `vendor/` ni `private/`, que DocumentRoot és `htdocs/public/` i que els rols de `apartats` són els vigents; cap activació cega de flags. L'API no s'ha provat encara amb dades reals, i una prova estàtica positiva no és un GO de desplegament.
+
+**Rollback:** revertir PR i, al servidor, retirar els dos gateways i el codi de certificat nou si s'ha desplegat; l'única escriptura de negoci possible és l'anotació en `OBS CERT` després de la descàrrega autoritzada, que no es reverteix automàticament. No eliminar fitxers PDF de l'usuari ni tocar `original/`.
+
+[Decisió aprovada i traçabilitat](../../00-control/01-governanca/DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01.md).
