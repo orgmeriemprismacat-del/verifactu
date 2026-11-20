@@ -9,6 +9,8 @@ const html=read('intranet/app/pages/facturacio-crear-factura-manual.php');
 const intra=read('intranet/app/ajax/facturacio/facturaManual.php');
 const sif=read('sif/src/Service/ManualWorkspaceIndependentIssueService.php');
 const note=read('sif/src/Service/ManualIndependentInvoiceNotice.php');
+const builder=read('sif/src/Service/ManualWorkspaceIndependentInvoiceBuilder.php');
+const pendingSql=read('sif/database/migrations/2026_11_20_000202_manual_independent_pending_invoice_dev.sql');
 const composer=read('sif/src/Service/ManualIndependentInvoiceResguardMailComposer.php');
 const worker=read('sif/src/Service/PrivatePaymentNotificationWorker.php');
 const cron=read('sif/scripts/comvive-manual-invoice-mail.php');
@@ -25,6 +27,20 @@ assert.match(js,/restoreCurrentManualInvoice/);
 assert.match(intra,/CURRENT_ISSUE/);
 assert.match(html,/manual-new-invoice/);
 assert.match(js,/pdfReadyForMail/);
+assert.match(html,/name="service_completed"/);
+assert.match(html,/name="operation_date"/);
+assert.match(js,/receipt_mode'\)==='NONE'/);
+assert.match(sif,/private function issuePending/);
+assert.match(sif,/private function attestPending/);
+assert.match(sif,/emesa_abans_cobrament/);
+assert.match(sif,/SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED/);
+assert.match(builder,/Independent manual invoice supports reviewed bank transfer or unpaid F1/);
+assert.match(builder,/if \(\$paid\)/);
+assert.match(builder,/if \(\$operationDate!==''\)/);
+assert.match(note,/'payment_uuid' => \$payment === null \? null/);
+assert.match(composer,/manual_invoice_independent_pending_audit/);
+assert.match(composer,/pendent de cobrament/);
+assert.match(pendingSql,/HUMAN_SERVICE_COMPLETED/);
 assert.match(intra,/ManualInvoiceIssueSessionJournal::statusAllowed/);
 assert.match(intra,/\['CONTACT','GESTIO'\]/);
 assert.match(sif,/queueOptionalEmail/);
@@ -65,6 +81,7 @@ assert.match(sif,/'confirmed_preview_fingerprint'=>\$fingerprint/);
 assert.match(worker,/ManualIndependentInvoiceNotice::TEMPLATE/);
 assert.match(dispatch,/ManualIndependentInvoiceResguardMailComposer/);
 assert.match(flags,/SIF_MANUAL_INVOICE_INDEPENDENT_DEV_ENABLED="0"/);
+assert.match(flags,/SIF_MANUAL_INVOICE_UNPAID_DEV_ENABLED="0"/);
 assert.match(flags,/SIF_MANUAL_INVOICE_OPTIONAL_MAIL_DEV_ENABLED="0"/);
 assert.match(flags,/SIF_MANUAL_INVOICE_MAIL_SMTP_DEV_ENABLED="0"/);
 for(const item of [
@@ -75,6 +92,7 @@ for(const item of [
 'public/api/factures/manual-workspace.php',
 'scripts/comvive-manual-invoice-mail.php',
 'scripts/cron/correus-factures-manuals.php',
+'database/migrations/2026_11_20_000202_manual_independent_pending_invoice_dev.sql',
 ]) assert(manifest.sifFiles.includes(item),'PAY manifest missing '+item);
 for(const unsafe of [
 'intranet/app/ajax/alumnes/efectuarPagament.php',

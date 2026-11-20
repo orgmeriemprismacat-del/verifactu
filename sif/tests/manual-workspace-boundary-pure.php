@@ -65,11 +65,24 @@ foreach ([
 }
 
 
+$unpaidNotice=\Prisma\Sif\Service\ManualIndependentInvoiceNotice::message([
+    'uuid_factura'=>'22222222-2222-4222-8222-222222222222',
+    'uuid_payment'=>null,
+],$command,'Formació professional');
+assertBoundary($unpaidNotice['payload']['payment_uuid']===null
+    && $unpaidNotice['uuid_payment']===null,'unpaid F1 never invents payment');
+assertBoundary(
+    \Prisma\Sif\Service\ManualIndependentInvoiceNotice::optionalMessage([
+        'uuid_factura'=>'22222222-2222-4222-8222-222222222222',
+        'uuid_payment'=>null,
+    ],$command,'Formació professional','GESTIO','gestio@prisma.cat')['uuid_payment']===null,
+    'optional notice for unpaid F1 has no payment identity'
+);
 $draft=[
     'billing'=>['name'=>'Escola prova','nif'=>'B12345678'],
     'contact'=>['name'=>'Responsable','email'=>'test@example.org'],
     'entity_id'=>123,
-    'operation'=>['kind'=>'CURS','reference'=>'IDPAG-17'],
+    'operation'=>['kind'=>'CURS','reference'=>'IDPAG-17','date'=>'','completed'=>false],
     'lines'=>[],
     'receipt'=>['mode'=>'BANK_DECLARED','bank'=>'BBVA',
         'reference'=>'BANK-001','date'=>'2026-11-15','amount'=>'20.00'],
@@ -87,7 +100,18 @@ $data['operation']['reference']='';
 blocked(static fn()=> $builder->build($db,$data,$command),'reject independent invoice without reason');
 $data['operation']['reference']='Motiu verificat';
 $data['receipt']['mode']='NONE';
-blocked(static fn()=> $builder->build($db,$data,$command),'no unpaid invoice via paid issuer');
+blocked(static fn()=> $builder->build($db,$data,$command),'unpaid without completed service rejected');
+$unpaid=$data;
+$unpaid['receipt']=['mode'=>'NONE','bank'=>'','reference'=>'','date'=>'','amount'=>''];
+$unpaid['operation']['date']='2026-11-15';
+$unpaid['operation']['completed']=false;
+blocked(static fn()=> $builder->build($db,$unpaid,$command),'no unperformed service invoiced as pending');
+$unpaid['operation']['completed']=true;
+$unpaid['operation']['date']='2099-01-01';
+blocked(static fn()=> $builder->build($db,$unpaid,$command),'future service date blocked SIF');
+$unpaid['operation']['date']='2026-11-15';
+$unpaid['receipt']['bank']='BBVA';
+blocked(static fn()=> $builder->build($db,$unpaid,$command),'no stale bank data for unpaid F1');
 $data['receipt']['mode']='SIF_EXISTING';
 blocked(static fn()=> $builder->build($db,$data,$command),'no double payment');
 $data['receipt']['mode']='BANK_DECLARED';

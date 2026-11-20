@@ -22,7 +22,8 @@ $draft = [
     ],
     'contact'=>['name'=>'Prova','surname'=>'Contacte','email'=>'proves@example.org'],
     'entity_id'=>1,
-    'operation'=>['kind'=>'INDEPENDENT','reference'=>'Formació de centre docent'],
+    'operation'=>['kind'=>'INDEPENDENT','reference'=>'Formació de centre docent',
+        'date'=>'2026-11-15','completed'=>true],
     'lines'=>[['concept'=>'Formació','detail'=>'',
         'quantity'=>'1.00','unit_price'=>'80.00','tax'=>'EXEMPT_E1']],
     'receipt'=>['mode'=>'NONE','bank'=>'','reference'=>'','date'=>'','amount'=>''],
@@ -39,6 +40,18 @@ check($p['contact']['email']==='proves@example.org','contact separate');
 check(!ManualInvoiceWorkspaceAccess::hasRole(['3','5'],'1|2'),'denied ACL');
 check(ManualInvoiceWorkspaceAccess::hasRole(['3','5'],'2|5'),'granted ACL');
 
+$noService=$payload;
+$noService['draft']['operation']['completed']=false;
+invalid(static fn()=>ManualInvoiceDraftPreview::build($noService),'unpaid service not completed');
+$noDate=$payload;
+$noDate['draft']['operation']['date']='';
+invalid(static fn()=>ManualInvoiceDraftPreview::build($noDate),'unpaid operation date mandatory');
+$futureDate=$payload;
+$futureDate['draft']['operation']['date']='2099-01-01';
+invalid(static fn()=>ManualInvoiceDraftPreview::build($futureDate),'future fiscal operation date');
+$badDate=$payload;
+$badDate['draft']['operation']['date']='2026-02-30';
+invalid(static fn()=>ManualInvoiceDraftPreview::build($badDate),'invalid calendar date');
 $missingReason=$payload;
 $missingReason['draft']['operation']['reference']='';
 invalid(static fn()=>ManualInvoiceDraftPreview::build($missingReason),'mandatory manual invoice reason');
