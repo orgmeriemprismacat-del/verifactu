@@ -58,6 +58,7 @@ check(service.includes('isRemoteEnabled') && service.includes('false'), 'no remo
 check(service.includes('isPhpEnabled') && service.includes('isJavascriptEnabled'), 'PDF script disabling');
 check(service.includes('privateCacheDirectory()'), 'private temp');
 check(service.includes("data:image/jpeg;base64,") && service.includes('base64_encode($raw)'), 'embedded local background');
+check(service.includes('loadHTML(\'<?xml encoding="UTF-8"?>\' . $html') && service.includes('DOMProcessingInstruction'), 'Preserve UTF-8 Catalan text during PDF DOM sanitization');
 check(service.includes("setPaper([0, 0, 311.75, 623.51], 'landscape')"), 'original envelope paper');
 check(service.includes("setPaper('A4', 'portrait')"), 'original certificate paper');
 check(service.includes('generaCertificat($id, $type, true, true)'), 'shared original print HTML without writers');
