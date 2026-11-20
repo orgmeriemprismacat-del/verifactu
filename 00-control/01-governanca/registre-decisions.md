@@ -1,3 +1,9 @@
+## 2026-11-20 · DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05 — Worker SMTP només a bústia QA DEV
+
+**PROPOSTA TÈCNICA, IMPLEMENTADA EN BRANCA / NO-GO:** la PR #1957 inclou un worker CLI manual `--once` amb PHPMailer privat que envia **únicament** a la bústia QA configurada en DEV, amb compte MySQL independent (`SELECT,UPDATE` sobre l'outbox), verificació WEB immediata, reclamació transaccional prèvia i ACK posterior, sense cap reintent automàtic. Els resultats `QA_SENT` i `QA_QUEUED` **no equivalen** a notificacions reals `SENT` i **mai** permeten marcar `correu_pendent_inici=1`. La còpia de Secretaria també es prova a QA i separadament. **DDL no executat, flags OFF, cap SMTP fet, cap cron, integració i QA pendents.** [Decisió](DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05.md).
+
+---
+
 ## 2026-11-20 · DEC-INTRA-AVISOS-CUA-INDIVIDUAL-2026-11-20-04 — Cua acadèmica individual idempotent, sense SMTP
 
 **PROPOSTA TÈCNICA IMPLEMENTADA EN BRANCA / NO-GO:** a partir de la decisió WEB-first aprovada, la PR #1957 incorpora un esquema candidat a `intra_dev` d'intencions d'avís individual amb una clau única per matrícula/edició, autorització `ROLS_ENVIAR_MSG` per preparar la cua i un registre sense adreces en clar ni tokens. Els avisos coberts queden `QUEUED` (encara no enviats); els que requereixen token UC-106 queden `HOLD_PAYMENT_LINK`, i els especials `HOLD_REVIEW`. Els estats alumne/Secretaria són independents i una acceptació SMTP incerta no es pot reintentar automàticament. **No s'ha executat el DDL, no hi ha SMTP ni worker nou, ni cap canvi a WEB/PAY; cap flag activat, proves MySQL/HTTP pendents.** [Decisió](DEC-INTRA-AVISOS-CUA-INDIVIDUAL-2026-11-20-04.md).
