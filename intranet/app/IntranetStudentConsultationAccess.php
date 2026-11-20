@@ -132,6 +132,31 @@ final class IntranetStudentConsultationAccess
             }
             $root = $xpath->query('//*[@id="prisma-consulta-safe-fragment"]')->item(0);
             if (!$root instanceof DOMElement) throw new RuntimeException('HTML de consulta invàlid', 503);
+            if ($view === 'certificate') {
+                // The original certificate background pointed to PROD. Keep
+                // its appearance with a fixed local CSS class, not an
+                // untrusted url(...) in a database-backed style attribute.
+                $legacyBackground = "url('https://intranet.prisma.cat/img/fons_certificat_prisma_sense_adreca.jpg')";
+                foreach (iterator_to_array($xpath->query('//*[@style]')) as $element) {
+                    if (!$element instanceof DOMElement) continue;
+                    $style = $element->getAttribute('style');
+                    if (!str_contains($style, $legacyBackground)) continue;
+                    $element->setAttribute('style', str_replace(
+                        ['background-image:', $legacyBackground],
+                        ['background-image:', "url('/img/fons_certificat_prisma_sense_adreca.jpg')"],
+                        $style
+                    ));
+                    // The sanitizer drops the inline url(), and a fixed CSS
+                    // class supplies the same reviewed image from DEV.
+                    $element->setAttribute('class',
+                        trim($element->getAttribute('class') . ' prisma-certificat-fons'));
+                    $element->setAttribute('style', preg_replace(
+                        "~background-image:\\s*url\\([^)]*\\)\\s*;?~i",
+                        '',
+                        $element->getAttribute('style')
+                    ) ?? '');
+                }
+            }
             self::sanitizeNode($root);
             if ($view === 'enrollment') {
                 $box = $dom->createElement('p');
