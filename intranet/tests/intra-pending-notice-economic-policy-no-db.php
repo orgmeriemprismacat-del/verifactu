@@ -8,7 +8,9 @@ function readFixture(int $id = 123): array
     return [
         'ok'=>true, 'read_only'=>true, 'projection'=>'FULL',
         'person'=>['anchor_enrollment_id'=>$id, 'enrollment_ids'=>[$id]],
-        'invoices'=>[['invoice'=>['uuid_factura'=>'invoice-1']]],
+        'invoices'=>[['invoice'=>['uuid_factura'=>'invoice-1'], 'lines'=>[
+            ['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>$id],
+        ]]],
         'fact_rels'=>[['UUID_FACTURA'=>'invoice-1','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>$id]],
         'invoice_outstanding'=>[[
             'uuid_factura'=>'invoice-1', 'total'=>'100.00',
@@ -35,6 +37,15 @@ $cases[] = ['other enrollment', $other, 'REVIEW', null];
 $shared = $base;
 $shared['fact_rels'][] = ['UUID_FACTURA'=>'invoice-1','SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>999];
 $cases[] = ['shared invoice', $shared, 'REVIEW', null];
+$sharedLines = $base;
+$sharedLines['invoices'][0]['lines'][] = ['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>999];
+$cases[] = ['another enrollment line', $sharedLines, 'REVIEW', null];
+$unknownLine = $base;
+$unknownLine['invoices'][0]['lines'][] = ['SOURCE_TYPE'=>'DESCOMPTE','SOURCE_ID'=>123];
+$cases[] = ['ambiguous discount line', $unknownLine, 'REVIEW', null];
+$missingLines = $base;
+unset($missingLines['invoices'][0]['lines']);
+$cases[] = ['missing invoice lines', $missingLines, 'REVIEW', null];
 $ambiguous = $base; $ambiguous['fact_rels'][0]['SOURCE_TYPE'] = 'GRUP';
 $cases[] = ['non enrollment relation', $ambiguous, 'REVIEW', null];
 $pending = $base; $pending['pending_review']['payment_actions'] = [['type'=>'PENDING']];
@@ -64,7 +75,9 @@ $cases[] = ['upstream unavailable', $notOk, 'REVIEW', null];
 $empty = $base; unset($empty['pending_review']);
 $cases[] = ['missing safety metadata', $empty, 'REVIEW', null];
 $multiple = $base;
-$multiple['invoices'][] = ['invoice'=>['uuid_factura'=>'invoice-2']];
+$multiple['invoices'][] = ['invoice'=>['uuid_factura'=>'invoice-2'],'lines'=>[
+    ['SOURCE_TYPE'=>'INSCRIPCIO','SOURCE_ID'=>123],
+]];
 $multiple['invoice_outstanding'][] = [
     'uuid_factura'=>'invoice-2','total'=>'20.00','net_allocated'=>'0.00','outstanding'=>'20.00'
 ];
