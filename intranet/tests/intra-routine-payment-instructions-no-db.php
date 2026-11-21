@@ -20,7 +20,8 @@ $assert=static function(bool $v,string $label)use(&$count):void{
     $count++;echo 'PASS: '.$label.PHP_EOL;
 };
 $refuse=static function(array $economic,?string $url,string $expected,
-    string $body=$original)use($assert):void{
+    ?string $body=null)use($assert,$original):void{
+    $body ??= $original;
     try{IntranetRoutinePaymentInstructions::append(
         $body,$economic,$url,'Formació psicopedagògica','ABC','11'
     );}
