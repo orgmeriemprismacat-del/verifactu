@@ -20,6 +20,8 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 | FM-12 | CURS/PACK/GRUP, TPV o compensació | Circuit especialitzat, sense writer manual independent |
 | FM-13 | Dos operadors, una mateixa referència simultània | Una única referència atribuïda i segona operació bloquejada |
 | FM-14 | Pèrdua de connexió després de COMMIT | Comanda en conciliació, cap segon CHARGE |
+| FM-15 | Dos SEND_OPTIONAL simultanis, CONTACT contra GESTIO, quan PDF READY | Una única elecció opcional per factura, segona rebutjada, resguard obligatori intacte |
+| FM-16 | Reintent SEND_OPTIONAL després de perdre l'ACK, mateix destinatari | Mateix missatge de l'outbox reutilitzat, cap duplicat SMTP |
 
 Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
