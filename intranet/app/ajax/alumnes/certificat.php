@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** Authenticated academic-certificate adapter: preview GET, PDF download POST. */
+/** Authenticated academic-certificate adapter: read-only preview POST, PDF download POST. */
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('Referrer-Policy: no-referrer');
@@ -14,24 +14,21 @@ require_once $root . '/app/IntranetAcademicCertificateService.php';
 try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
-    if ($method !== 'GET' && $method !== 'POST') {
-        header('Allow: GET, POST');
+    if ($method !== 'POST') {
+        header('Allow: POST');
         throw new RuntimeException('Mètode no permès', 405);
     }
-    if (!is_string($action) || ($method === 'GET' && $action !== 'preview')
-        || ($method === 'POST' && $action !== 'download')) {
+    if (!is_string($action) || !in_array($action, ['preview', 'download'], true)) {
         throw new RuntimeException('Operació de certificat no admesa', 405);
     }
-    // Session, same-origin, current DB role and POST CSRF are checked on every request.
-    [$user] = IntranetStudentConsultationAccess::open($method === 'POST');
-    if ($method === 'GET') {
-        $id = IntranetAcademicCertificateService::id($_GET['id_insc'] ?? null);
-        $type = IntranetAcademicCertificateService::type($_GET['tipus'] ?? null);
-        if ($type === 'INSCRIT') {
-            IntranetStudentConsultationAccess::requireEditPermission($user);
-        }
-    } else {
-        $contentType = (string) ($_SERVER['CONTENT_TYPE'] ?? '');
+    // Both actions require a session and CSRF. Only a download mutates the
+    // academic journal, so normal previews must work for READ-only roles.
+    [$user] = IntranetStudentConsultationAccess::open($action === 'download');
+    if ($action === 'preview') {
+        require_once $root . '/app/IntranetMutationCsrf.php';
+        IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
+    }
+    $contentType = (string) ($_SERVER['CONTENT_TYPE'] ?? '');
         if (preg_match('~^application/json(?:\s*;\s*charset=utf-8)?$~iD', $contentType) !== 1) {
             throw new RuntimeException('Cal enviar JSON', 415);
         }
@@ -47,6 +44,8 @@ try {
         }
         $id = IntranetAcademicCertificateService::id($data['id_insc']);
         $type = IntranetAcademicCertificateService::type($data['tipus']);
+    if ($action === 'preview' && $type === 'INSCRIT') {
+        IntranetStudentConsultationAccess::requireEditPermission($user);
     }
 
     require_once $root . '/app/Intranet.php';
@@ -55,7 +54,7 @@ try {
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 
-    if ($method === 'GET') {
+    if ($action === 'preview') {
         $html = IntranetAcademicCertificateService::preview($intranet, $id, $type);
         header('Content-Type: text/html; charset=utf-8');
         echo $html;
