@@ -139,6 +139,7 @@ try {
 ?>
 <!doctype html>
 <html lang="ca"><head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Confirmació de facturació del grup · PrisMa</title>
 <style>
@@ -168,7 +169,7 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
   <p>Província / regió: <?= groupBillingEscape($billing['province']) ?></p>
 <?php endif; ?>
 <p><?= groupBillingEscape($billing['email']) ?></p>
-<form method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
+<form autocomplete="off" method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
 <input type="hidden" name="idPag" value="<?= groupBillingEscape($idpag) ?>">
 <input type="hidden" name="group_checkout_token" value="<?= groupBillingEscape($token) ?>">
 <input type="hidden" name="importPagare" value="<?= groupBillingEscape($amount) ?>">
@@ -176,7 +177,7 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <button type="submit">Continuar a efectuar el pagament</button>
 </form>
 <?php else: ?>
-<form method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/confirmarFacturacioGrup/')) ?>">
+<form autocomplete="off" method="post" action="<?= groupBillingEscape(PrismaPayUrls::url('/confirmarFacturacioGrup/')) ?>">
 <input type="hidden" name="idPag" value="<?= groupBillingEscape($idpag) ?>">
 <input type="hidden" name="group_checkout_token" value="<?= groupBillingEscape($token) ?>">
 <input type="hidden" name="importPagare" value="<?= groupBillingEscape($amount) ?>">

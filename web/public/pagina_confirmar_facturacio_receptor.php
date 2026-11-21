@@ -256,6 +256,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
 <!doctype html>
 <html lang="ca">
 <head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
@@ -536,7 +537,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
           </dl>
         </section>
       </section>
-      <form id="recipient-billing-final-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url('/pagamentReceptor/')) ?>">
+      <form autocomplete="off" id="recipient-billing-final-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url('/pagamentReceptor/')) ?>">
         <input type="hidden" name="source_type" value="<?= $escape($sourceType) ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="checkout_token" value="<?= $escape($token) ?>">
@@ -561,7 +562,7 @@ $escape = static fn(mixed $value): string => htmlspecialchars((string) $value, E
         </div>
       </form>
 <?php else: ?>
-      <form id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-recipient-summary="<?= $recipientCollapsedByDefault ? '1' : '0' ?>">
+      <form autocomplete="off" id="recipient-billing-entry-form" class="billing-form" method="post" action="<?= $escape(PrismaPayUrls::url($formPath)) ?>" data-recipient-summary="<?= $recipientCollapsedByDefault ? '1' : '0' ?>">
         <input type="hidden" name="idPag" value="<?= $escape($idpag) ?>">
         <input type="hidden" name="<?= $escape($tokenField) ?>" value="<?= $escape($token) ?>">
         <input type="hidden" name="billing_csrf" value="<?= $escape($csrf) ?>">

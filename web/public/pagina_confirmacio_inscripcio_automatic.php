@@ -12,6 +12,7 @@ $prismaPayBrowserView = is_string($prismaPayBrowserView)
 <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# video: http://ogp.me/ns/video#">
 	<head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
 <script>window.prismaPayBrowserView = <?= json_encode($prismaPayBrowserView, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_HEX_APOS) ?>;</script>
 <script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
