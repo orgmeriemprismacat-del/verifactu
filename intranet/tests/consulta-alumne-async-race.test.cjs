@@ -169,7 +169,8 @@ assert.equal(window.location.hash, '#/DNI-C', 'deep-link only set for loaded stu
 values.set('#consulta-alumne-note-text:val', 'Observació de C');
 click('#consulta-alumne-note-save');
 const writeC = pending.at(-1);
-assert.match(writeC.name, /action=add_note/);
+assert.equal(writeC.name, 'add_note');
+assert.equal(writeC.options.url, '/ajax/alumnes/consulta.php?action=add_note');
 click('#resultats-cerca .seleccionar', 'DNI-D');
 pending.at(-1).resolve('<div>D STUDENT</div>');
 const countBeforeOldPost = pending.length;
