@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 
 /**
@@ -75,6 +76,31 @@ final class ManualIndependentInvoiceNotice
         $notice['recipient_hash'] = hash('sha256', $email);
         $notice['payload']['destination'] = $destination;
         return $notice;
+    }
+
+    /**
+     * The operator chooses CONTACT, GESTIO or nobody once per manual F1.
+     * Reject a second optional recipient even if it uses a different
+     * idempotency key. The caller holds the invoice FOR UPDATE lock.
+     */
+    public static function assertSingleOptionalDestination(
+        array $rows, string $commandId, string $destination, string $invoiceUuid
+    ): void {
+        if (!in_array($destination, ['CONTACT', 'GESTIO'], true)
+            || count($rows) > 1) {
+            throw SifException::conflict('Manual invoice optional recipient is ambiguous');
+        }
+        $key = 'MANUAL_INDEPENDENT_OPTIONAL|' . strtolower($commandId) . '|' . $destination;
+        $recipient = $destination === 'CONTACT' ? 'FISCAL_CONTACT' : 'GESTIO';
+        foreach ($rows as $row) {
+            if (!is_array($row)
+                || ($row['IDEMPOTENCY_KEY'] ?? null) !== $key
+                || ($row['UUID_FACTURA'] ?? null) !== strtolower($invoiceUuid)
+                || ($row['TEMPLATE_CODE'] ?? null) !== self::OPTIONAL_TEMPLATE
+                || ($row['RECIPIENT_TYPE'] ?? null) !== $recipient) {
+                throw SifException::conflict('Manual invoice already has another optional recipient');
+            }
+        }
     }
 
     public static function enqueue(PDO $db, array $issued, string $commandId, string $reason): array

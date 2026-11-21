@@ -419,7 +419,10 @@ final class ManualWorkspaceIndependentIssueService
         if (!in_array($destination,['CONTACT','GESTIO'],true)) {
             throw SifException::validation('Unsupported manual invoice email destination');
         }
-        $existing=$this->findInvoice($db,'INTRANET|INDEPENDENT|'.$commandId);
+        // Serialize the one optional choice on the immutable invoice row.
+        // Different recipient keys must not race to create two copies.
+        return (new TransactionRunner($db))->run(function(PDO $db) use ($commandId,$actor,$destination):array {
+        $existing=$this->findInvoice($db,'INTRANET|INDEPENDENT|'.$commandId,true);
         if ($existing===null) {
             throw SifException::notFound('Manual invoice not yet issued');
         }
@@ -463,6 +466,22 @@ final class ManualWorkspaceIndependentIssueService
                 $db,$uuid,hash('sha256',$email)
             );
         }
+        $selection=$db->prepare(
+            'SELECT IDEMPOTENCY_KEY,UUID_FACTURA,TEMPLATE_CODE,RECIPIENT_TYPE'
+            . ' FROM notification_outbox WHERE UUID_FACTURA=?'
+            . " AND TEMPLATE_CODE='MANUAL_INDEPENDENT_F1_OPTIONAL'"
+            . ' LIMIT 2 FOR UPDATE'
+        );
+        if (!$selection instanceof \PDOStatement || !$selection->execute([$uuid])) {
+            throw SifException::unavailable('Cannot verify manual optional mail selection');
+        }
+        $rows=$selection->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows)) {
+            throw SifException::unavailable('Manual optional mail selection is unavailable');
+        }
+        ManualIndependentInvoiceNotice::assertSingleOptionalDestination(
+            $rows,$commandId,$destination,$uuid
+        );
         $message=ManualIndependentInvoiceNotice::optionalMessage(
             ['uuid_factura'=>$uuid,
              'uuid_payment'=>$unpaid?null:(string)$records[0]['UUID_PAYMENT']],
@@ -475,6 +494,7 @@ final class ManualWorkspaceIndependentIssueService
             'uuid_notification'=>$queued['uuid_notification'],
             'idempotency_reused'=>$queued['idempotency_reused'],
         ];
+        });
     }
 
     private function attest(
@@ -540,14 +560,14 @@ final class ManualWorkspaceIndependentIssueService
         return $rows[0]??null;
     }
 
-    private function findInvoice(PDO $db,string $key):?array
+    private function findInvoice(PDO $db,string $key,bool $lock=false):?array
     {
-        $s=$db->prepare(
-            'SELECT UUID_FACTURA,NUM_VISIBLE,CREATED_BY,ESTAT_AEAT,'
+        $sql='SELECT UUID_FACTURA,NUM_VISIBLE,CREATED_BY,ESTAT_AEAT,'
             . ' TIPUS_SERIE,TIPUS_FACTURA,SOURCE_CHANNEL,BILLING_EMAIL,TOTAL,'
             . ' EMESA_ABANS_COBRAMENT,ESTAT_COBRAMENT '
-            . 'FROM factura WHERE IDEMPOTENCY_KEY=? LIMIT 2'
-        );
+            . 'FROM factura WHERE IDEMPOTENCY_KEY=? LIMIT 2';
+        if ($lock) $sql.=' FOR UPDATE';
+        $s=$db->prepare($sql);
         $s->execute([$key]);$r=$s->fetchAll(PDO::FETCH_ASSOC);
         if(count($r)>1)throw SifException::conflict('Manual invoice key has multiple F1');
         return $r[0]??null;

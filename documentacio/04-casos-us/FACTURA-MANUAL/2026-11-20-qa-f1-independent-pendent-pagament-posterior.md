@@ -58,3 +58,9 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 
 **Provat només en inspecció de font**: 18 invariants de la versió actual PASS en motor V8, a més de verificació local de compatibilitat del doble PDOStatement amb PHP 8.4; no són execució dels fitxers PHP complets de GitHub. Encara cal executar cron QA i preflight al hosting o en checkout, proves MySQL8, HTTP, AEAT i SMTP. **No s'ha fet desplegament, migració, cap factura ni cobrament**. Els flags i els hard-503 segueixen OFF.
 
+
+## 21/11/2026 · Selecció exclusiva del correu addicional
+
+- La decisió posterior a la F1 és una sola elecció: responsable fiscal (CONTACT), gestio@prisma.cat (GESTIO) o cap còpia addicional. El resguard obligatori a resguard.gestio@formacio.prisma.cat no canvia.
+- L'API SIF serialitza les peticions SEND_OPTIONAL amb bloqueig FOR UPDATE sobre la F1, comprova qualsevol elecció ja encolada i impedeix canviar el destinatari amb una altra clau d'idempotència. El mateix destinatari conserva la reutilització idempotent existent; una altra selecció dóna conflicte, sense duplicar correus.
+- QA pura versionada: acceptació sense selecció prèvia, reús de GESTIO i rebutjos de destí diferent o files duplicades. Proves natives PHP, MySQL8 i concurrència encara NO EXECUTADES. Flags OFF, 503 i NO-GO vigents.

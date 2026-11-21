@@ -168,6 +168,21 @@ $checks=[
             );
             throw new \RuntimeException('Unauthorized recipient accepted');
         } catch (\InvalidArgumentException) { $check(true); }
+        // One fiscal F1 may have only one optional destination, regardless
+        // of two distinct idempotency keys arriving concurrently.
+        $row=['IDEMPOTENCY_KEY'=>'MANUAL_INDEPENDENT_OPTIONAL|'.$command.'|GESTIO',
+            'UUID_FACTURA'=>$invoiceUuid,
+            'TEMPLATE_CODE'=>'MANUAL_INDEPENDENT_F1_OPTIONAL',
+            'RECIPIENT_TYPE'=>'GESTIO'];
+        $choice=\Prisma\Sif\Service\ManualIndependentInvoiceNotice::class;
+        $choice::assertSingleOptionalDestination([], $command,'GESTIO',$invoiceUuid);
+        $choice::assertSingleOptionalDestination([$row],$command,'GESTIO',$invoiceUuid);
+        $expectRejected(static fn()=> $choice::assertSingleOptionalDestination(
+            [$row],$command,'CONTACT',$invoiceUuid
+        ));
+        $expectRejected(static fn()=> $choice::assertSingleOptionalDestination(
+            [$row,$row],$command,'GESTIO',$invoiceUuid
+        ));
     },
     static function() use($check,$expectRejected,$command):void {
         $data=['idempotency_key'=>'INTRANET|INDEPENDENT|'.$command,
