@@ -62,7 +62,7 @@ final class IntranetPendingNoticePaymentLinkPolicy
     }
 
     /** No approved durable, access-code-protected course reminder URL exists yet. */
-    public static function assertEmailSafe(?string $url): never
+    public static function assertEmailSafe(?string $url): void
     {
         $classification = self::inspect($url);
         throw new RuntimeException(
