@@ -1,3 +1,17 @@
+### Preflight disponible per a l'operació amb FTP/Cron de Comvive (21/11/2026)
+
+Com que no es disposa de SSH, la primera comprovació s'ha de poder llançar **com una tasca PHP CLI puntual des del panell Cron de Comvive** (només si el hosting admet executar PHP amb arguments), sense activar cap enviament:
+
+```bash
+php /ruta/privada/intranet/scripts/qa-pending-course-notice-worker.php --check
+```
+
+La ruta és orientativa, no una ruta validada del servidor. Aquest mode exigeix les configuracions privades del worker QA (els flags no s'activen amb el codi), comprova `pdo_mysql`, `mysqli`, PHPMailer, connexió i taula a `intra_dev`, i executa només consultes `SELECT COUNT(*)` sense PII. Resultat esperat: `INTRA_NOTICE_QA_PREFLIGHT_OK`, comptadors `QUEUED_STUDENT_NOTICES`/`QUEUED_QA_SECRETARIA_COPIES`, `SMTP_NOT_CALLED`, `DB_NOT_MUTATED`, `WEB_FLAG_UPDATED NO`. Si el panell Cron no admet PHP CLI amb arguments, aquest mode no és executable mitjançant una URL HTTP i cal resoldre el mètode de QA, sense obrir un endpoint d'enviament públic.
+
+**No programar execució periòdica:** revisar resultat i desactivar la tasca puntual després de la prova. Només després de revisió manual, DBA i autorització de QA, una altra tasca puntual pot fer `--once`, que sí executaria un enviament real **només a la bústia QA**. No s'ha executat cap dels dos modes a Comvive. El script i la seva sintaxi PHP 8.4.24 han estat verificats localment contra SHA GitHub `034d474ce8a70de7720719aa796b3c1a6bcfd4f5`.
+
+---
+
 ## Fase 5 · Contracte de pagament per correu i rebase de main — 21/11/2026
 
 La branca `feat/intra-dev-notices-economic-preview-20261120` de la PR #1957 s'ha actualitzat amb el `main` del 21/11/2026 mitjançant un **merge de dos pares** (SHA `50d7e7054f5eff36286d3a83448a70cd4fd2d52e`), després de confirmar **zero fitxers coincidents** entre els canvis de cada branca. Verificació: `compare main...branch` va retornar `behind=0` immediatament després. No s'ha alterat main.
