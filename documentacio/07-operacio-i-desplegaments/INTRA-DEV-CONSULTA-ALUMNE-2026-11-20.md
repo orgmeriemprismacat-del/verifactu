@@ -10,9 +10,9 @@ La referència comparada és `original/intranet/`, `codi-drive/intranet-actual/`
 
 ## Implementació a la branca
 
-- `intranet/app/pages/alumnes-mostrar-alumne.php`: token CSRF propi només per gestionar observacions generals autoritzades, càrrega de nou JS de consulta, sense incloure scripts de canvi de curs ni baixa. Es mantenen els consumidors UC007/UC116 i els guards UC002 existents.
+- `intranet/app/pages/alumnes-mostrar-alumne.php`: token CSRF de consulta per a les peticions de lectura amb dades personals i per a les observacions generals autoritzades, càrrega de nou JS de consulta, sense incloure scripts de canvi de curs ni baixa. Es mantenen els consumidors UC007/UC116 i els guards UC002 existents.
 - `intranet/public/js/alumnes-mostrar-alumne.js`: adaptació de la UX de cerca original; sense GET escriptors; botó de factura dirigit a `/alumnes/factura/`; conserva l'esdeveniment `prisma:alumne:loaded` per als consumidors independents autoritzats.
-- `intranet/public/ajax/alumnes/consulta.php` i `intranet/app/ajax/alumnes/consulta.php`: gateway fix i endpoint només amb GET `page`, `search`, `student`, `notes`; POST **de només lectura** `list` amb CSRF; POST d'edició `add_note`, `hide_note`. Les accions anteriors `enrollment` i `contact` no existeixen en la llista d'operacions disponibles. No es reinstal·la `mostrarMain_v5.php` ni un dispatcher arbitrari.
+- `intranet/public/ajax/alumnes/consulta.php` i `intranet/app/ajax/alumnes/consulta.php`: gateway fix i endpoint amb GET únicament `page`; POST **de només lectura** `search`, `list`, `student`, `notes` amb CSRF; POST d'edició `add_note`, `hide_note`. Les accions anteriors `enrollment` i `contact` no existeixen en la llista d'operacions disponibles. No es reinstal·la `mostrarMain_v5.php` ni un dispatcher arbitrari.
 - `intranet/app/IntranetStudentConsultationAccess.php`: host i SIF_ENV DEV, sessió recertificada, permisos READ/WRITE per `intra_dev.apartats` o RBAC normalitzat, CSRF per POST; sanitització dels HTML antics i retirada al servidor del botó **Informació** del detall de matrícula, del modal antic, de l'edició personal i de les accions de canvi de curs, baixa i edició d'import/fracció/factura.
 - **Sense escriptures personals** ni canvi de DNI; les dades identificatives només es mostren. Les observacions generals continuen amb control de permisos i POST. Els estats/imports a les llistes són **històrics WEB**, no una lectura comptable SIF completa.
 
@@ -65,13 +65,21 @@ La mida del cos JSON es limita a **85.000 bytes**; el backend rebutja mètodes, 
 
 **QA HTTP important**: rol amb READ però sense WRITE ha de poder veure i ordenar llistats; POST sense CSRF/amb CSRF erroni ha de donar 403; `GET?action=list&ids=...` ha de donar 405; un POST amb `action=add_note` ha de continuar requerint WRITE. Provar llistat curt, 300 alumnes i llistat proper al límit de 2.000 (amb dades de QA, sense exposar DNI en logs); verificar el temps de resposta de la implementació original, que fa consultes per fila. No s'ha validat a Apache ni a la BD real.
 
+## Lectura privada sense dades personals als URLs (21/11/2026)
+
+Per coherència amb el llistat, també `search`, `student` i `notes` s'han traslladat de GET a **POST de només lectura**. El `GET` conserva exclusivament `action=page` per descarregar l'estructura del cercador. Les cerques per DNI, correu i nom, el DNI de la fitxa i el DNI per carregar observacions es transmeten en el **cos JSON**, mai com a paràmetres de la URL del nou adaptador.
+
+El controlador continua comprovant sessió, host/origen, permís READ i token CSRF per a tots els POST de lectura; el permís WRITE només s'exigeix en `add_note` i `hide_note`. La cerca accepta un objecte JSON `{"filters":{...}}` de màxim 6.000 bytes, `student` només `{"dni":"...","cercaPer":"..."}` (3.000 bytes) i `notes` només `{"dni":"..."}` (1.000 bytes). Per als llistats es manté el límit de 85.000 bytes. S'aplica una llista tancada de camps i tipus i es denega `GET?action=search|student|notes|list` amb 405.
+
+**QA a INTRA DEV:** verificar les quatre operacions amb rol READ sense WRITE, sessió i CSRF vàlids; absència de DNI i filtre de correu als registres d'URL; CSRF absent/erroni 403, `GET` antic 405, JSON amb camps sobrants o tipus inesperats 422, i compatibilitat amb la navegació i observacions del navegador. El hash `#/DNI` de la pàgina segueix sent una funció de navegació local (no s'envia en les peticions HTTP), però pot aparèixer a l'historial del navegador; evitar compartir URL personals. **No s'han fet les proves amb navegador autenticat ni la BD real**.
+
 ## Protecció de respostes asíncrones (20/11/2026)
 
 La cerca, la selecció d'alumne, l'ordenació de resultats, la neteja de filtres i la lectura d'observacions ara comparteixen un comptador de navegació. La fitxa anterior s'elimina immediatament en canviar de DNI, de manera que no hi ha botons d'un alumne anterior actius mentre arriba la resposta nova; els canvis de cerca i els llistats també eliminen el deep-link amb DNI anterior. Les peticions AJAX obsoletes s'interrompen i, encara que tornin després, es descarten si no corresponen al DNI i a la navegació vigents. Els retorns d'`add_note` i `hide_note` conserven el DNI de la petició i **mai** refresquen la fitxa d'un alumne diferent. Sense noves rutes ni canvis en la font dels pagaments.
 
-- Fitxer: `intranet/public/js/alumnes-mostrar-alumne.js`; versió pública `2.5-dev-consulta-segura-20261120`.
+- Fitxer: `intranet/public/js/alumnes-mostrar-alumne.js`; versió pública `2.7-dev-consulta-privada-post-20261121`.
 - Prova sintètica nova: `node intranet/tests/consulta-alumne-async-race.test.cjs` (cerca A/B, selecció ràpida A/C, post d'observació en navegar, resposta d'observacions tardana i neteja de filtres durant una cerca pendent).
-- Resultat de la simulació executada: **43 assercions correctes** amb un doble de jQuery/AJAX; això no substitueix la prova HTTP autenticada ni els permisos reals.
+- Resultat de la simulació executada: **57 assercions correctes** amb un doble de jQuery/AJAX; això no substitueix la prova HTTP autenticada ni els permisos reals.
 
 ## Certificats acadèmics — reparació del 20/11/2026
 
