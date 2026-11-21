@@ -1,3 +1,5 @@
+> **Ampliació tècnica 21/11/2026 (sense canviar l'estat NO-GO):** afegit `--check` al worker QA per a un preflight `SELECT` només, amb comptadors, abans de fer `--once` des d'una execució PHP CLI puntual del Cron de Comvive; `--check` no reclama cap registre ni envia SMTP. La cua QA prioritza un resguard de Secretaria pendent abans de reclamar la matrícula següent. `php -l` correcte contra el blob exacte del script. Ni cron ni flags habilitats.
+
 > **Evidència posterior a la proposta, 20/11/2026:** executades **22/22 comprovacions PHP 8.4** de política QA, flags de lliurament i coherència de matrícula/recipient/pagament, amb SHA GitHub comprovats amb `git hash-object`. Això no valida la BD, les connexions SMTP ni Comvive. El DDL i els dos flags segueixen sense activar.
 
 # DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05
