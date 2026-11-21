@@ -29,21 +29,21 @@ try {
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
     }
     $contentType = (string) ($_SERVER['CONTENT_TYPE'] ?? '');
-        if (preg_match('~^application/json(?:\s*;\s*charset=utf-8)?$~iD', $contentType) !== 1) {
-            throw new RuntimeException('Cal enviar JSON', 415);
-        }
-        $raw = file_get_contents('php://input', false, null, 0, 4097);
-        if (!is_string($raw) || strlen($raw) > 4096) throw new RuntimeException('Petició massa gran', 413);
-        try { $data = json_decode($raw, true, 6, JSON_THROW_ON_ERROR); }
-        catch (JsonException $error) { throw new RuntimeException('JSON invàlid', 422, $error); }
-        // JSON object key order is not meaningful; require the two exact keys
-        // without accepting missing or additional fields.
-        if (!is_array($data) || array_is_list($data) || count($data) !== 2
-            || !array_key_exists('id_insc', $data) || !array_key_exists('tipus', $data)) {
-            throw new RuntimeException('Camps de certificat invàlids', 422);
-        }
-        $id = IntranetAcademicCertificateService::id($data['id_insc']);
-        $type = IntranetAcademicCertificateService::type($data['tipus']);
+    if (preg_match('~^application/json(?:\s*;\s*charset=utf-8)?$~iD', $contentType) !== 1) {
+        throw new RuntimeException('Cal enviar JSON', 415);
+    }
+    $raw = file_get_contents('php://input', false, null, 0, 4097);
+    if (!is_string($raw) || strlen($raw) > 4096) throw new RuntimeException('Petició massa gran', 413);
+    try { $data = json_decode($raw, true, 6, JSON_THROW_ON_ERROR); }
+    catch (JsonException $error) { throw new RuntimeException('JSON invàlid', 422, $error); }
+    // JSON object key order is not meaningful; require the two exact keys
+    // without accepting missing or additional fields.
+    if (!is_array($data) || array_is_list($data) || count($data) !== 2
+        || !array_key_exists('id_insc', $data) || !array_key_exists('tipus', $data)) {
+        throw new RuntimeException('Camps de certificat invàlids', 422);
+    }
+    $id = IntranetAcademicCertificateService::id($data['id_insc']);
+    $type = IntranetAcademicCertificateService::type($data['tipus']);
     if ($action === 'preview' && $type === 'INSCRIT') {
         IntranetStudentConsultationAccess::requireEditPermission($user);
     }
