@@ -1,3 +1,9 @@
+## 2026-11-21 · DEC-INTRA-AVISOS-ENLLAC-PAGAMENT-CORREU-2026-11-21-06 — UC106 té 30 minuts; accés durador per als avisos pendent
+
+**INCIDÈNCIA TÈCNICA CONFIRMADA / PENDENT DE RESOLUCIÓ:** `CourseCheckoutToken::TTL_SECONDS=1800` i `ExistingCoursePaymentAccess::secretaryLink()` produeixen una URL de pagament amb fragment que caduca als 30 minuts, inadequada per a correus oberts més tard. UC107 V2 requereix verificació explícita del titular i no autoritza enviar automàticament l'enllaç de confirmació. La PR #1957 incorpora una política que rebutja ambdós formats en annexos de correu i conserva `HOLD_PAYMENT_LINK` fins que hi hagi un contracte validat d'enllaç durador amb codi d'accés. **33/33 + 14/14 proves PHP 8.4.24 PASS sobre blobs exactes de la branca, cap DDL/SMTP ni desplegament.** [Diagnòstic i condició de desbloqueig](DEC-INTRA-AVISOS-ENLLAC-PAGAMENT-CORREU-2026-11-21-06.md).
+
+---
+
 ## 2026-11-20 · DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05 — Worker SMTP només a bústia QA DEV
 
 **PROPOSTA TÈCNICA, IMPLEMENTADA EN BRANCA / NO-GO:** la PR #1957 inclou un worker CLI manual `--once` amb PHPMailer privat que envia **únicament** a la bústia QA configurada en DEV, amb compte MySQL independent (`SELECT,UPDATE` sobre l'outbox), verificació WEB immediata, reclamació transaccional prèvia i ACK posterior, sense cap reintent automàtic. Els resultats `QA_SENT` i `QA_QUEUED` **no equivalen** a notificacions reals `SENT` i **mai** permeten marcar `correu_pendent_inici=1`. La còpia de Secretaria també es prova a QA i separadament. **DDL no executat, flags OFF, cap SMTP fet, cap cron, integració i QA pendents.** [Decisió](DEC-INTRA-AVISOS-WORKER-QA-2026-11-20-05.md).
