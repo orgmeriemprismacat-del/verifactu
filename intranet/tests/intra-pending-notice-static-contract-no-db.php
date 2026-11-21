@@ -46,6 +46,7 @@ $paths = [
     'database/migrations/2026_11_20_000001_pending_course_notice_outbox_dev.sql',
     'tests/intra-routine-payment-instructions-no-db.php',
     'tests/intra-pending-notice-payment-link-policy-no-db.php',
+    'tests/intra-pending-notice-web-checkout-contract-no-db.php',
     'templates/inscripcions/pagaments/missatgeTextManeresPagar.php',
     'app/IntranetDevHome.php',
     'app/IntranetRuntimeEnvironment.php',
@@ -108,6 +109,9 @@ $checks = [
     'UC106 URL not email safe' => str_contains($source['app/IntranetPendingNoticePaymentLinkPolicy.php'], 'NOTICE_PAYMENT_UC106_TOKEN_TOO_SHORT_FOR_EMAIL'),
     'UC107 manual verification required' => str_contains($source['app/IntranetPendingNoticePaymentLinkPolicy.php'], 'NOTICE_PAYMENT_UC107_NEEDS_VERIFIED_HOLDER'),
     'new payment URL policy PHP tests' => str_contains($source['tests/intra-pending-notice-payment-link-policy-no-db.php'], 'payment link policy checks PASS'),
+    'WEB checkout real token tests' => str_contains($source['tests/intra-pending-notice-web-checkout-contract-no-db.php'], 'CourseCheckoutToken::issue')
+        && str_contains($source['tests/intra-pending-notice-web-checkout-contract-no-db.php'], 'Uc107ConfirmationTokenV2::issue'),
+
 
     'queue enabled only with separate flag' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'INTRA_PENDING_NOTICE_QUEUE_ENABLED'),
     'queue needs apartats send right' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'ROLS_ENVIAR_MSG'),
