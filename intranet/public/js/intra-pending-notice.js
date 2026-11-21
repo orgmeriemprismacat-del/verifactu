@@ -53,12 +53,12 @@
                     && /^\/enllac-pagament-curs\.php\?idInsc=[1-9][0-9]*$/.test(data.staff_payment_link_page)) {
                     var a = document.createElement('a');
                     a.href = data.staff_payment_link_page;
-                    a.textContent = 'Obtenir l’enllaç de pagament autoritzat a Secretaria';
+                    a.textContent = 'Obtenir l’enllaç temporal de Secretaria (30 minuts, no per enviar per correu)';
                     a.rel = 'nofollow noreferrer';
                     linkBox.appendChild(a);
                 } else {
                     var warning = document.createElement('p');
-                    warning.textContent = 'No hi ha un enllaç de pagament disponible. Verifica l’IDPAG abans de preparar el correu.';
+                    warning.textContent = 'No consta un enllaç temporal disponible. Per als correus cal un accés durador i verificat, no un token de 30 minuts.';
                     linkBox.appendChild(warning);
                 }
                 var msg = document.createElement('p');
