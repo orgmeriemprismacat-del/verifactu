@@ -135,7 +135,7 @@ try {
             try {
                 $stmt = $db->prepare(
                     'UPDATE aobservacions SET VISIBLE = 0 '
-                    . 'WHERE ID = ? AND CAST(DNI AS BINARY) = CAST(? AS BINARY) AND VISIBLE = 1'
+                    . 'WHERE ID = ? AND DNI = ? AND VISIBLE = 1'
                 );
                 if (!$stmt instanceof mysqli_stmt) {
                     throw new RuntimeException('No es pot preparar l’ocultació', 503);
