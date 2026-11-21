@@ -13,7 +13,10 @@ final class IntranetPendingNoticeQaOutboxRepository
     public static function claimOne(PDO $db): ?array
     {
         if ($db->inTransaction()) throw new RuntimeException('INTRA_QA_TX_NOT_OWNED',503);
-        foreach (['STUDENT','SECRETARIA'] as $audience) {
+        // Prefer a waiting Secretariat QA copy over claiming the next
+        // student's message: one manually repeated --once run can complete
+        // the two-recipient cycle before advancing to another enrollment.
+        foreach (['SECRETARIA','STUDENT'] as $audience) {
             $db->beginTransaction();
             try {
                 $where = $audience === 'STUDENT'
