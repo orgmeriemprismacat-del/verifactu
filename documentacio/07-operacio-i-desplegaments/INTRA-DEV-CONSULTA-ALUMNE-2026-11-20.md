@@ -77,16 +77,22 @@ El controlador continua comprovant sessió, host/origen, permís READ i token CS
 
 La cerca, la selecció d'alumne, l'ordenació de resultats, la neteja de filtres i la lectura d'observacions ara comparteixen un comptador de navegació. La fitxa anterior s'elimina immediatament en canviar de DNI, de manera que no hi ha botons d'un alumne anterior actius mentre arriba la resposta nova; els canvis de cerca i els llistats també eliminen el deep-link amb DNI anterior. Les peticions AJAX obsoletes s'interrompen i, encara que tornin després, es descarten si no corresponen al DNI i a la navegació vigents. Els retorns d'`add_note` i `hide_note` conserven el DNI de la petició i **mai** refresquen la fitxa d'un alumne diferent. Sense noves rutes ni canvis en la font dels pagaments.
 
-- Fitxer: `intranet/public/js/alumnes-mostrar-alumne.js`; versió pública `2.7-dev-consulta-privada-post-20261121`.
+- Fitxer: `intranet/public/js/alumnes-mostrar-alumne.js`; versió pública `2.8-dev-cert-privat-post-20261121`.
 - Prova sintètica nova: `node intranet/tests/consulta-alumne-async-race.test.cjs` (cerca A/B, selecció ràpida A/C, post d'observació en navegar, resposta d'observacions tardana i neteja de filtres durant una cerca pendent).
-- Resultat de la simulació executada: **57 assercions correctes** amb un doble de jQuery/AJAX; això no substitueix la prova HTTP autenticada ni els permisos reals.
+- Resultat de la simulació executada: **72 assercions correctes** amb un doble de jQuery/AJAX; això no substitueix la prova HTTP autenticada ni els permisos reals.
+
+## Previsualització de certificats amb POST privat (21/11/2026)
+
+S'ha tancat també la darrera lectura amb identificador de matrícula a la URL dins del nou adaptador. El modal original de certificats envia ara la previsualització per `POST?action=preview`, amb `id_insc` i `tipus` en JSON, `X-CSRF-Token` i origen de la intranet. El backend exigeix READ i CSRF per a DIGITAL/PAPER/SOBRE/APROFITAMENT; el tipus INSCRIT continua exigint WRITE, igual que abans. `POST?action=download` manté WRITE, generació de PDF en memòria i anotació atòmica `OBS CERT`. `GET?action=preview` ara es rebutja amb 405.
+
+A la simulació del client també s'ha comprovat que triar PAPER mentre es carrega DIGITAL cancel·la la previsualització anterior; les peticions són POST autenticades i els identificadors no apareixen a la URL. **Prova estàtica i de navegació, no prova funcional del PDF ni del rol en servidor real.**
 
 ## Certificats acadèmics — reparació del 20/11/2026
 
 La generació/descàrrega està implementada en aquesta mateixa branca sense desblocar el detall d'inscripció, l'edició personal, el canvi de curs ni les baixes:
 
 - **Vista de certificat:** icona original del llistat → `#modalConsultaCertificat` → botons originals Digital/Paper/Sobre o Inscripció. El motor acadèmic també conserva `APROFITAMENT`; no apareix un botó nou a la UI.
-- **Previsualització:** `GET /ajax/alumnes/certificat.php?action=preview&id_insc=...&tipus=...`. Exigeix sessió DEV i ACL READ (i també WRITE en el tipus INSCRIT, igual que a l'original) per `/alumnes/mostrar-alumne/`, comprova l'estat de la matrícula i torna HTML de la plantilla original sanititzat; no escriu dades.
+- **Previsualització:** `POST /ajax/alumnes/certificat.php?action=preview`, amb JSON `{ "id_insc": "...", "tipus": "..." }`. Exigeix sessió DEV, CSRF i ACL READ (i també WRITE en el tipus INSCRIT, igual que a l'original) per `/alumnes/mostrar-alumne/`, comprova l'estat de la matrícula i torna HTML de la plantilla original sanititzat; no escriu dades.
 - **Descarregar:** `POST /ajax/alumnes/certificat.php?action=download`, JSON amb `id_insc` (string decimal) i `tipus`. Exigeix ACL WRITE, `X-CSRF-Token` de sessió i origen DEV. PDF en memòria i lliurat amb `Content-Disposition: attachment`, nom `certificat-ID-tipus.pdf` sense DNI ni noms de persona.
 - **Traça acadèmica:** només després de renderitzar correctament el PDF, mitjançant un `UPDATE` atòmic amb comparació nul·la segura (`<=>`) i elegibilitat acadèmica comprovada al mateix SQL, s'afegeix la data i el codi D/P/A/I a `web_dev.inscripcions.\`OBS CERT\``. La comparació i els tres reintents són compatibles amb **MyISAM** (motor de l'esquema WEB d'origen), a diferència de `FOR UPDATE`; el camp és `VARCHAR(150)` i s'impedeix truncar-lo; sobre (SOBRE) no fa anotació, com el sistema original. Sense `file_put_contents` o `unlink` de certificats.
 - **Motor:** `intranet/app/Intranet.php` admet el quart argument opcional `$returnPrintHtmlOnly`; les crides anteriors de 3 arguments romanen compatibles dins del codi privat, però no es publiquen els endpoints antics. El nou servei `IntranetAcademicCertificateService.php` consumeix el mateix HTML final i Dompdf 3.1.0, que s'ha promogut del `original/intranet/lib/dompdf/vendor/` a `intranet/vendor/` (**367 fitxers, ~10 MB de fonts i dependències ja existents al repositori**); s'han preservat la llicència LGPL i la versió.
