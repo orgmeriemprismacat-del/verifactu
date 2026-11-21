@@ -58,18 +58,21 @@
             cache: false
         });
     }
-    function readList(ids, order, asc) {
-        // Large lists and personal identifiers must never be put in a GET URL
-        // or access log. This POST is READ-only but still requires session/CSRF.
+    function read(action, data) {
+        // Read-only POST keeps student identifiers and search terms out of
+        // access-log URLs. The backend checks READ, session and scoped CSRF.
         return $.ajax({
-            url: api + '?action=list',
+            url: api + '?action=' + encodeURIComponent(action),
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: 'html',
-            data: JSON.stringify({
-                ids: ids, orderBy: order || 'cog', asc: asc === 0 ? 0 : 1
-            })
+            dataType: action === 'search' ? 'json' : 'html',
+            data: JSON.stringify(data)
+        });
+    }
+    function readList(ids, order, asc) {
+        return read('list', {
+            ids: ids, orderBy: order || 'cog', asc: asc === 0 ? 0 : 1
         });
     }
     function write(action, data) {
@@ -166,7 +169,7 @@
         clearStudentView();
         clearSelectedHash();
         notice('Carregant la informació de l’alumne…', false);
-        viewRequest = request('student', { dni: selectedDni, cercaPer: searchLabel })
+        viewRequest = read('student', { dni: selectedDni, cercaPer: searchLabel })
             .done(function (html) {
                 if (version !== navigationVersion || currentDni !== selectedDni) return;
                 $('#resultats-cerca').html(html).show();
@@ -215,7 +218,7 @@
         clearSelectedHash();
         searchLabel = searchedText(filters);
         notice('Cercant alumnes…', false);
-        searchRequest = request('search', { filters: JSON.stringify(filters) })
+        searchRequest = read('search', { filters: filters })
             .done(function (response) {
                 if (version !== navigationVersion) return;
                 var ids = Array.isArray(response.ids) ? response.ids : [];
@@ -236,7 +239,7 @@
         if (!dni) return;
         var version = navigationVersion;
         cancelPending(notesRequest);
-        notesRequest = request('notes', { dni: dni }).done(function (html) {
+        notesRequest = read('notes', { dni: dni }).done(function (html) {
             if (version !== navigationVersion || currentDni !== dni) return;
             $('#observacions-generals').html(html);
             enableVisibleEditors();
