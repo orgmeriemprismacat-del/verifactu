@@ -49,7 +49,7 @@ final class IntranetPendingNoticeCourseReader
             if (!$stmt->execute()) throw new RuntimeException('NOTICE_EDITION_READ_UNAVAILABLE', 503);
             $stmt->bind_result($code, $title, $year, $month, $start);
             $rows = [];
-            while ($stmt->fetch()) {
+            while (($fetched = $stmt->fetch()) === true) {
                 $rows[] = [
                     'curs' => trim((string) $code),
                     'title' => trim((string) $title),
@@ -60,6 +60,9 @@ final class IntranetPendingNoticeCourseReader
                 if (count($rows) > 60) {
                     throw new RuntimeException('NOTICE_EDITION_LIMIT_REQUIRES_PAGINATION', 409);
                 }
+            }
+            if ($fetched === false) {
+                throw new RuntimeException('NOTICE_EDITION_RESULT_READ_FAILED', 503);
             }
             return ['editions' => $rows];
         } finally {
@@ -101,7 +104,7 @@ final class IntranetPendingNoticeCourseReader
                 $courseTitle, $startDate, $shared);
             $rows = [];
             $seen = [];
-            while ($stmt->fetch()) {
+            while (($fetched = $stmt->fetch()) === true) {
                 $id = (int) $id;
                 if ($id <= 0 || isset($seen[$id])) {
                     throw new RuntimeException('NOTICE_LIST_ENROLLMENT_NOT_UNIQUE', 409);
@@ -156,6 +159,9 @@ final class IntranetPendingNoticeCourseReader
                     'reason' => $requiresManualPaymentCheck ? 'PAYER_OR_ENROLLMENT_SPECIAL' : $economic['reason'],
                 ];
                 if (count($rows) > 30) break;
+            }
+            if ($fetched === false) {
+                throw new RuntimeException('NOTICE_LIST_RESULT_READ_FAILED', 503);
             }
             $db->closeStmt();
             $hasMore = count($rows) > 30;
