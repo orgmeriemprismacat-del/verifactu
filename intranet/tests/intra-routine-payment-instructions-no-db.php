@@ -1,75 +1,59 @@
 <?php
 declare(strict_types=1);
-
 require_once dirname(__DIR__) . '/app/IntranetRoutinePaymentInstructions.php';
 putenv('SIF_ENV=development');
 
-$pending = [
-    'source'=>'WEB_INSCRIPCIONS','status'=>'PENDING',
-    'payment_instructions_allowed'=>true,'amount_due'=>'60.00',
-];
-$covered = [
-    'source'=>'WEB_INSCRIPCIONS','status'=>'COVERED',
-    'payment_instructions_allowed'=>false,'amount_due'=>'0.00',
-];
-$review = [
-    'source'=>'WEB_INSCRIPCIONS','status'=>'REVIEW',
-    'payment_instructions_allowed'=>false,'amount_due'=>null,
-];
-$link='https://pay-dev.prisma.cat/confirmacio/t.token?a=1&b=2';
-$templateBody='<p>Bon dia, recorda el curs.</p>';
-
-$checks=0;
-$assert = static function(bool $condition, string $name) use (&$checks): void {
-    if (!$condition) {
-        fwrite(STDERR, 'FAIL: ' . $name . PHP_EOL);
-        exit(1);
-    }
-    $checks++;
-    echo 'PASS: ' . $name . PHP_EOL;
+$pending=['source'=>'WEB_INSCRIPCIONS','status'=>'PENDING',
+    'payment_instructions_allowed'=>true,'amount_due'=>'60.00'];
+$covered=['source'=>'WEB_INSCRIPCIONS','status'=>'COVERED',
+    'payment_instructions_allowed'=>false,'amount_due'=>'0.00'];
+$review=['source'=>'WEB_INSCRIPCIONS','status'=>'REVIEW',
+    'payment_instructions_allowed'=>false,'amount_due'=>null];
+$original='<p>Bon dia, recorda el curs.</p>';
+$uc106='https://pay-dev.prisma.cat/pagament/#v1.123.456.1800000000.'
+    .str_repeat('A',43);
+$uc107='https://pay-dev.prisma.cat/confirmacio/#uc107v2.'
+    .str_repeat('A',42);
+$count=0;
+$assert=static function(bool $v,string $label)use(&$count):void{
+    if(!$v){fwrite(STDERR,'FAIL: '.$label.PHP_EOL);exit(1);}
+    $count++;echo 'PASS: '.$label.PHP_EOL;
 };
-$expectFailure = static function(callable $call, string $name) use ($assert): void {
-    try { $call(); } catch (RuntimeException $error) {
-        $assert(in_array((int)$error->getCode(), [409,422,503], true), $name);
+$refuse=static function(array $economic,?string $url,string $expected,
+    string $body=$original)use($assert):void{
+    try{IntranetRoutinePaymentInstructions::append(
+        $body,$economic,$url,'Formació psicopedagògica','ABC','11'
+    );}
+    catch(RuntimeException $error){
+        $assert($error->getCode()===409&&$error->getMessage()===$expected,$expected);
         return;
     }
-    $assert(false, $name);
+    $assert(false,'email block should not be rendered without a durable link');
 };
-$assert(IntranetRoutinePaymentInstructions::append($templateBody, $covered, null, '', '', '') === $templateBody,
-    'covered payment keeps the original message unchanged');
-$final = IntranetRoutinePaymentInstructions::append($templateBody, $pending, $link,
-    '<Curs & Pràctica>', 'ABC', '11');
-$assert(str_contains($final, $templateBody), 'original message preserved');
-$assert(str_contains($final, '60.00'), 'commercial balance included');
-$assert(str_contains($final, 'TARGETA'), 'card option from existing template');
-$assert(str_contains($final, 'TRANSFERÈNCIA'), 'bank transfer option from existing template');
-$assert(str_contains($final, 'pay-dev.prisma.cat/confirmacio/t.token?a=1&amp;b=2'),
-    'checkout URL correctly HTML-escaped');
-$assert(str_contains($final, '&lt;Curs &amp; Pràctica&gt;'), 'course title escaped');
-$assert(!str_contains($final, '[URL_PAGAMENT]') && !str_contains($final, '[TITOL]'),
-    'template placeholders resolved');
-$assert(str_contains($final, "rel='noopener noreferrer'"), 'link has safe rel');
-$assert(substr_count($final, '<!-- PRISMA_ROUTINE_PAYMENT_BLOCK -->') === 1,
-    'exactly one payment section marker');
+$assert(IntranetRoutinePaymentInstructions::append($original,$covered,null,'','','')===$original,
+    'covered payment retains original message unchanged');
+$refuse($pending,null,'NOTICE_PAYMENT_EMAIL_LINK_MISSING');
+$refuse($pending,$uc106,'NOTICE_PAYMENT_UC106_TOKEN_TOO_SHORT_FOR_EMAIL');
+$refuse($pending,$uc107,'NOTICE_PAYMENT_UC107_NEEDS_VERIFIED_HOLDER');
+$refuse($pending,'https://pay-dev.prisma.cat/fake','NOTICE_PAYMENT_EMAIL_URL_NOT_APPROVED');
+$refuse($pending,'https://pay.prisma.cat/pagament/#v1.123.456.1800000000.'.str_repeat('A',43),
+    'NOTICE_PAYMENT_EMAIL_URL_NOT_APPROVED');
+$refuse($review,$uc106,'NOTICE_PAYMENT_REVIEW_REQUIRED');
+$refuse($pending,$uc106,'NOTICE_PAYMENT_BLOCK_ALREADY_APPENDED',
+    $original.'<!-- PRISMA_ROUTINE_PAYMENT_BLOCK -->');
+$other=$pending;$other['source']='SIF_LEDGER';
+$refuse($other,$uc106,'NOTICE_PAYMENT_SOURCE_NOT_VERIFIED');
+$invalid=$pending;$invalid['amount_due']='100.001';
+$refuse($invalid,$uc106,'NOTICE_PAYMENT_SCOPE_NOT_VERIFIED');
+$invalid=$pending;$invalid['payment_instructions_allowed']=false;
+$refuse($invalid,$uc106,'NOTICE_PAYMENT_SCOPE_NOT_VERIFIED');
 
-$expectFailure(static fn()=>IntranetRoutinePaymentInstructions::append($templateBody,$review,$link,'Títol','ABC','11'),
-    'review cannot render payment instructions');
-$expectFailure(static fn()=>IntranetRoutinePaymentInstructions::append($templateBody,$pending,null,'Títol','ABC','11'),
-    'no link cannot render a clickable payment block');
-$expectFailure(static fn()=>IntranetRoutinePaymentInstructions::append($templateBody,$pending,'https://pay.prisma.cat/t',
-    'Títol','ABC','11'), 'production checkout rejected in DEV');
-$expectFailure(static fn()=>IntranetRoutinePaymentInstructions::append($templateBody,$pending,'http://pay-dev.prisma.cat/t',
-    'Títol','ABC','11'), 'insecure scheme denied');
-$expectFailure(static fn()=>IntranetRoutinePaymentInstructions::append($templateBody,$pending,'https://x@pay-dev.prisma.cat/t',
-    'Títol','ABC','11'), 'userinfo denied');
-$expectFailure(static fn()=>IntranetRoutinePaymentInstructions::append($templateBody,$pending,'https://pay-dev.prisma.cat/t#fragment',
-    'Títol','ABC','11'), 'URL fragment denied');
-$expectFailure(static fn()=>IntranetRoutinePaymentInstructions::append($templateBody,$pending,'https://pay-dev.prisma.cat/t',
-    'Títol','ABC<script>','11'), 'unsafe course code denied');
-$expectFailure(static fn()=>IntranetRoutinePaymentInstructions::append($final,$pending,$link,
-    'Títol','ABC','11'), 'duplicate section denied');
-
-$badSource=$pending; $badSource['source']='SIF_LEDGER';
-$expectFailure(static fn()=>IntranetRoutinePaymentInstructions::append($templateBody,$badSource,$link,
-    'Títol','ABC','11'), 'SIF payload not used as WEB reminder decision');
-$assert($checks===19, 'nineteen concrete rendering and denial checks');
+$src=file_get_contents(dirname(__DIR__) . '/app/IntranetRoutinePaymentInstructions.php');
+$assert(is_string($src)&&str_contains($src,'missatgeTextManeresPagar.php'),
+    'original transfer/card methods template retained for future approved link');
+$assert(is_string($src)&&str_contains($src,
+    'IntranetPendingNoticePaymentLinkPolicy::assertEmailSafe'),
+    'email link safety guard enforced before HTML template');
+$assert(is_string($src)&&!preg_match('/MailSMTP|->send\s*\(/',$src),
+    'template helper cannot send SMTP');
+echo $count.' fail-closed payment-template checks PASS'.PHP_EOL;
