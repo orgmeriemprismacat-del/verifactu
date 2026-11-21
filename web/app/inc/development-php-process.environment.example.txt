@@ -53,4 +53,9 @@ GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT=0
 # the WEB principal connection to web_dev. If PAY needs a separate read-only
 # user to that same web_dev database, set SIF_LEGACY_DB_USER/PASSWORD there;
 # never infer it from WEB_DB_PASSWORD or SIF_DB_PASSWORD.
+# Fresh confirmation only: DEV-only, OFF until one-time SIF migration, shared
+# private key, PAY rollout and end-to-end authorization tests are complete.
+SIF_FRESH_CONFIRMATION_SESSION_ENABLED=0
+# SIF_FRESH_CONFIRMATION_SESSION_SECRET=<unique-random-private-value-at-least-32-bytes>
+# PAY-DEV must have exactly the same secret in private runtime settings.
 # PRE/PROD also use their own private values, independent from DEV.
