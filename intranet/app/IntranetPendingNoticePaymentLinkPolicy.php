@@ -18,7 +18,7 @@ final class IntranetPendingNoticePaymentLinkPolicy
         if ($url === null || $url === '') {
             return ['kind'=>'MISSING','safe_for_reminder_email'=>false];
         }
-        if (strlen($url) > 2048 || preg_match('/[\x00-\x20\x7f\\]/', $url) === 1) {
+        if (strlen($url) > 2048 || preg_match('/[\x00-\x20\x7f]/', $url) === 1 || str_contains($url, chr(92))) {
             return self::invalid();
         }
         $hosts = [
