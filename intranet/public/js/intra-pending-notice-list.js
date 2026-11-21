@@ -360,7 +360,7 @@
                     article.appendChild(child('p',
                         'BLOC ADDICIONAL PENDENT · Maneres de pagar. Import restant al WEB: '
                         + (payment.amount_due || '—') + ' €. '
-                        + 'Cal obtenir un enllaç individual validat (UC-106) abans d’afegir la plantilla original.',
+                        + 'Cal un enllaç durador amb codi d’accés. UC-106 genera un token de només 30 minuts i no s’ha d’adjuntar al correu.',
                         'small text-muted'));
                 } else {
                     article.appendChild(child('p',
