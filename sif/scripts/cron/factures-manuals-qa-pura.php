@@ -177,6 +177,11 @@ $checks=[
         $choice=\Prisma\Sif\Service\ManualIndependentInvoiceNotice::class;
         $choice::assertSingleOptionalDestination([], $command,'GESTIO',$invoiceUuid);
         $choice::assertSingleOptionalDestination([$row],$command,'GESTIO',$invoiceUuid);
+        $check($choice::optionalDeliveryOutcome('PENDING')==='QUEUED_OR_REUSED');
+        $check($choice::optionalDeliveryOutcome('SENDING')==='DELIVERY_UNCERTAIN');
+        $check($choice::optionalDeliveryOutcome('SENT')==='ACCEPTED_BY_SMTP');
+        $check($choice::optionalDeliveryOutcome('FAILED')==='DELIVERY_REQUIRES_REVIEW');
+        $check($choice::optionalDeliveryOutcome('CANCELLED')==='DELIVERY_REQUIRES_REVIEW');
         $expectRejected(static fn()=> $choice::assertSingleOptionalDestination(
             [$row],$command,'CONTACT',$invoiceUuid
         ));

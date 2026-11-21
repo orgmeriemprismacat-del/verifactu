@@ -253,7 +253,10 @@ try {
         );
         if (($result['_http_status']??null)!==200
             || ($result['ok']??null)!==true
-            || !in_array($result['status']??null,['QUEUED_OR_REUSED','WAIT_DOCUMENT'],true)) {
+            || !in_array($result['status']??null,[
+                'QUEUED_OR_REUSED','WAIT_DOCUMENT','DELIVERY_UNCERTAIN',
+                'ACCEPTED_BY_SMTP','DELIVERY_REQUIRES_REVIEW'
+            ],true)) {
             throw new RuntimeException('La notificació fiscal requereix revisar el document o el permís',503);
         }
         $response=[

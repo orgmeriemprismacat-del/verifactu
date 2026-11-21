@@ -488,8 +488,11 @@ final class ManualWorkspaceIndependentIssueService
             $commandId,(string)$records[0]['OPERATION_REASON'],$destination,$email
         );
         $queued=(new NotificationOutboxRepository(new UuidGenerator()))->enqueue($db,$message);
+        $outcome=ManualIndependentInvoiceNotice::optionalDeliveryOutcome(
+            (string)$queued['status']
+        );
         return [
-            'ok'=>true,'status'=>'QUEUED_OR_REUSED','queued'=>true,
+            'ok'=>true,'status'=>$outcome,'queued'=>$outcome==='QUEUED_OR_REUSED',
             'sent'=>false,'delivery_status'=>$queued['status'],
             'uuid_notification'=>$queued['uuid_notification'],
             'idempotency_reused'=>$queued['idempotency_reused'],

@@ -488,9 +488,14 @@
       const res=await callApi('SEND_OPTIONAL',{
         command_id:issueCommand,destination:optionalDestination.value
       });
-      optionalResult.textContent=res.status==='QUEUED_OR_REUSED'
-        ? 'Correu posat a la cua o recuperat sense duplicats. Encara no consta enviat.'
-        : 'El PDF encara no està preparat. Actualitza l’estat abans de tornar-ho a provar.';
+      const deliveryMessages={
+        QUEUED_OR_REUSED:'Correu pendent a la cua del SIF. No se n’ha creat cap duplicat.',
+        DELIVERY_UNCERTAIN:'El correu consta en procés o pendent de conciliació. No el reintentis automàticament.',
+        ACCEPTED_BY_SMTP:'El servidor de correu ja ha acceptat aquest missatge. No se n’ha creat cap altre; la recepció no està confirmada.',
+        DELIVERY_REQUIRES_REVIEW:'Hi ha una incidència o un estat no recuperable automàticament. Cal revisar la notificació del SIF.',
+        WAIT_DOCUMENT:'El PDF encara no està preparat. Actualitza l’estat abans de tornar-ho a provar.'
+      };
+      optionalResult.textContent=deliveryMessages[res.status]||'Estat de correu opcional desconegut: cal revisió.';
     }catch(error){
       optionalResult.textContent='Enviament no confirmat: '+error.message+
         '. Revisa el mateix destinatari i la mateixa factura abans de repetir.';

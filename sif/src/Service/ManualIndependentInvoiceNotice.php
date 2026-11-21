@@ -79,6 +79,20 @@ final class ManualIndependentInvoiceNotice
     }
 
     /**
+     * An outbox row is not a delivery guarantee. Never claim a failed
+     * or in-flight SMTP notification was newly queued on a replay.
+     */
+    public static function optionalDeliveryOutcome(string $status): string
+    {
+        return match ($status) {
+            'PENDING' => 'QUEUED_OR_REUSED',
+            'SENDING' => 'DELIVERY_UNCERTAIN',
+            'SENT' => 'ACCEPTED_BY_SMTP',
+            default => 'DELIVERY_REQUIRES_REVIEW',
+        };
+    }
+
+    /**
      * The operator chooses CONTACT, GESTIO or nobody once per manual F1.
      * Reject a second optional recipient even if it uses a different
      * idempotency key. The caller holds the invoice FOR UPDATE lock.

@@ -22,6 +22,7 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 | FM-14 | Pèrdua de connexió després de COMMIT | Comanda en conciliació, cap segon CHARGE |
 | FM-15 | Dos SEND_OPTIONAL simultanis, CONTACT contra GESTIO, quan PDF READY | Una única elecció opcional per factura, segona rebutjada, resguard obligatori intacte |
 | FM-16 | Reintent SEND_OPTIONAL després de perdre l'ACK, mateix destinatari | Mateix missatge de l'outbox reutilitzat, cap duplicat SMTP |
+| FM-17 | Reintent amb outbox PENDING/SENDING/SENT/FAILED/CANCELLED | Estat diferenciat, sense presentar SENDING o FAILED com a nou correu encolat; cap SMTP duplicat |
 
 Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
@@ -66,3 +67,8 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 - La decisió posterior a la F1 és una sola elecció: responsable fiscal (CONTACT), gestio@prisma.cat (GESTIO) o cap còpia addicional. El resguard obligatori a resguard.gestio@formacio.prisma.cat no canvia.
 - L'API SIF serialitza les peticions SEND_OPTIONAL amb bloqueig FOR UPDATE sobre la F1, comprova qualsevol elecció ja encolada i impedeix canviar el destinatari amb una altra clau d'idempotència. El mateix destinatari conserva la reutilització idempotent existent; una altra selecció dóna conflicte, sense duplicar correus.
 - QA pura versionada: acceptació sense selecció prèvia, reús de GESTIO i rebutjos de destí diferent o files duplicades. Proves natives PHP, MySQL8 i concurrència encara NO EXECUTADES. Flags OFF, 503 i NO-GO vigents.
+
+## 21/11/2026 · Resultat real del correu opcional
+
+- SEND_OPTIONAL conserva idempotència i retorna QUEUED_OR_REUSED només quan el registre és PENDING; SENDING es comunica com DELIVERY_UNCERTAIN, SENT com ACCEPTED_BY_SMTP (acceptació del servidor, no prova de lliurament) i FAILED/CANCELLED o estats desconeguts com DELIVERY_REQUIRES_REVIEW.
+- Intranet mostra aquests resultats separats sense reencolar automàticament ni afirmar que l'alumne o el responsable hagi rebut el missatge. QA pura comprova el mapping, però els tests natius/SMTP i l'escenari de pèrdua d'ACK queden pendents de DEV.
