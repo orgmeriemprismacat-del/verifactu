@@ -63,7 +63,9 @@ $pending=IntranetPendingNoticeOutboxPolicy::plan(fixture([
         'append_payment_instructions'=>true,
     ]
 ]));
-$yes($pending['student_status']==='HOLD_PAYMENT_LINK','unpaid held pending UC106 link');
+$yes($pending['student_status']==='HOLD_PAYMENT_LINK','unpaid held pending durable access-code link');
+$yes($pending['reason_code']==='DURABLE_EMAIL_PAYMENT_ACCESS_NOT_APPROVED',
+    'expired UC106 checkout does not release unpaid reminders');
 $yes($pending['has_payment_link']===false,'no invented checkout token');
 $yes($pending['secretaria_status']==='WAIT_STUDENT','resguard not before student');
 $review=IntranetPendingNoticeOutboxPolicy::plan(fixture([
@@ -84,6 +86,8 @@ $yes(IntranetPendingNoticeOutboxPolicy::recoveryState('QUEUED',1)==='REVIEW',
     'attempt already started requires review');
 $yes(IntranetPendingNoticeOutboxPolicy::recoveryState('SENT',1)==='SENT',
     'confirmed acceptance retained');
+$yes(IntranetPendingNoticeOutboxPolicy::recoveryState('QA_SENT',1)==='QA_SENT',
+    'QA acceptance retained without claiming real delivery');
 
 $fail(fixture(['id_insc'=>0]),'invalid enrollment');
 $fail(fixture(['recipient'=>"maria@example.org\r\nBcc:other@example.org"]),'header injection');
