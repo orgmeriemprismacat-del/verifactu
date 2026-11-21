@@ -128,7 +128,7 @@ else {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.1-certificat"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/alumnes-mostrar-alumne.js?ver=2.6-dev-llistats-post-20261120"></script>
+		<script src="/js/alumnes-mostrar-alumne.js?ver=2.7-dev-consulta-privada-post-20261121"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
