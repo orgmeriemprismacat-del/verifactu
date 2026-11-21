@@ -46,7 +46,8 @@ $studentId = static function (mixed $value) use ($readString): string {
     return $value;
 };
 $body = static function (int $maxBytes = 16384): array {
-    if (stripos((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json') !== 0) {
+    if (preg_match('~^application/json(?:\\s*;\\s*charset=utf-8)?$~iD',
+        (string) ($_SERVER['CONTENT_TYPE'] ?? '')) !== 1) {
         throw new RuntimeException('Cal JSON', 415);
     }
     $raw = file_get_contents('php://input', false, null, 0, $maxBytes + 1);
@@ -59,9 +60,9 @@ $body = static function (int $maxBytes = 16384): array {
 
 try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
-    $action = $method === 'GET' ? ($_GET['action'] ?? null) : ($_GET['action'] ?? null);
-    $getActions = ['page', 'search', 'student', 'notes'];
-    $postReadActions = ['list'];
+    $action = $_GET['action'] ?? null;
+    $getActions = ['page'];
+    $postReadActions = ['search', 'list', 'student', 'notes'];
     $postActions = ['add_note', 'hide_note'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -75,7 +76,7 @@ try {
     }
     $write = $method === 'POST' && in_array($action, $postActions, true);
     [$user, $actor] = IntranetStudentConsultationAccess::open($write);
-    if ($method === 'POST' && $action === 'list') {
+    if ($method === 'POST' && in_array($action, $postReadActions, true)) {
         // Read-only POST: CSRF yes, but do NOT require WRITE authorization.
         require_once $root . '/app/IntranetMutationCsrf.php';
         IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
@@ -162,11 +163,14 @@ try {
     }
     if ($action === 'search') {
         header('Content-Type: application/json; charset=utf-8');
-        $raw = $_GET['filters'] ?? null;
-        if (!is_string($raw) || strlen($raw) > 6000) throw new RuntimeException('Filtres invàlids', 422);
-        try { $filters = json_decode($raw, true, 10, JSON_THROW_ON_ERROR); }
-        catch (JsonException $e) { throw new RuntimeException('Filtres invàlids', 422, $e); }
-        if (!is_array($filters) || array_is_list($filters)) throw new RuntimeException('Filtres invàlids', 422);
+        $input = $body(6000);
+        if (!$hasExactFields($input, ['filters'])) {
+            throw new RuntimeException('Filtres invàlids', 422);
+        }
+        $filters = $input['filters'];
+        if (!is_array($filters) || array_is_list($filters)) {
+            throw new RuntimeException('Filtres invàlids', 422);
+        }
         // The original search predicates and their AND/intersection semantics.
         // No new student-search SQL and no invoices or payment mutations.
         $originalFilters = [
@@ -254,14 +258,22 @@ try {
         return;
     }
     if ($action === 'student') {
-        $dni = $studentId($_GET['dni'] ?? null);
-        $label = $readString($_GET['cercaPer'] ?? 'RESULTATS DE LA CERCA', 400);
+        $input = $body(3000);
+        if (!$hasExactFields($input, ['dni', 'cercaPer'])) {
+            throw new RuntimeException('Camps de consulta d’alumne invàlids', 422);
+        }
+        $dni = $studentId($input['dni']);
+        $label = $readString($input['cercaPer'], 400);
         $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
         echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
         return;
     }
     if ($action === 'notes') {
-        $dni = $studentId($_GET['dni'] ?? null);
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['dni'])) {
+            throw new RuntimeException('Camps de consulta d’observacions invàlids', 422);
+        }
+        $dni = $studentId($input['dni']);
         echo IntranetStudentConsultationAccess::readOnlyHtml(
             $intranet->mostrarObservacionsGenerals_resultatCerca($dni), 'notes'
         );
