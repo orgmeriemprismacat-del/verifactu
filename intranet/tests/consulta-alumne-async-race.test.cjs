@@ -110,7 +110,7 @@ $.ajax = options => {
         return { done(fn) { fn('<div>PAGE</div>'); return this; }, fail() { return this; } };
     }
     const action = options.data?.action
-        || (options.url.includes('?action=list') ? 'list' : options.url);
+        || (/\?action=([a-z_]+)/.exec(options.url)?.[1] || options.url);
     const request = new Deferred(action);
     request.options = options;
     pending.push(request);
@@ -131,10 +131,22 @@ const searchA = pending.at(-1);
 values.set('#mostrar-alumne #dni:val', 'DNI-B');
 click('#cercar-alumne');
 const searchB = pending.at(-1);
+assert.equal(searchB.name, 'search');
+assert.equal(searchB.options.url, '/ajax/alumnes/consulta.php?action=search');
+assert.equal(searchB.options.method, 'POST', 'search criteria must not be in URL');
+assert.equal(searchB.options.headers['X-CSRF-Token'], 'a'.repeat(64));
+assert.deepEqual(JSON.parse(searchB.options.data), {filters: {dni: 'DNI-B'}},
+    'search filters are carried in JSON body only');
 assert.equal(searchA.aborted, true, 'new search aborts older search');
 searchB.resolve({ids: ['DNI-B']});
 const studentB = pending.at(-1);
 assert.equal(studentB.name, 'student');
+assert.equal(studentB.options.url, '/ajax/alumnes/consulta.php?action=student');
+assert.equal(studentB.options.method, 'POST');
+assert.equal(studentB.options.headers['X-CSRF-Token'], 'a'.repeat(64));
+assert.deepEqual(JSON.parse(studentB.options.data),
+    {dni: 'DNI-B', cercaPer: 'RESULTATS DE LA CERCA PER DNI «DNI-B»'},
+    'student DNI and query label are in the body, not the URL');
 assert.equal(result(), '', 'old student details hidden as soon as B is requested');
 studentB.resolve('<div>B STUDENT</div>');
 assert.equal(result(), '<div>B STUDENT</div>');
@@ -170,6 +182,11 @@ click('#consulta-alumne-note-save');
 pending.at(-1).resolve({ok: true});
 const notesD = pending.at(-1);
 assert.equal(notesD.name, 'notes');
+assert.equal(notesD.options.method, 'POST', 'notes read uses protected POST');
+assert.equal(notesD.options.url, '/ajax/alumnes/consulta.php?action=notes');
+assert.equal(notesD.options.headers['X-CSRF-Token'], 'a'.repeat(64));
+assert.deepEqual(JSON.parse(notesD.options.data), {dni: 'DNI-D'},
+    'notes DNI must be in the body, not the URL');
 click('#resultats-cerca .seleccionar', 'DNI-E');
 pending.at(-1).resolve('<div>E STUDENT</div>');
 assert.equal(notesD.aborted, true);
