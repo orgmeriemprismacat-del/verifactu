@@ -71,7 +71,7 @@ check(source.endpoint.includes("'INSERT INTO aobservacions (dni, observacio, dat
     source.endpoint.includes("'SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions '") &&
     source.endpoint.includes("'WHERE DNI = ? LIMIT 1'"), 'Observations insert is one checked query preserving legacy record source');
 check(source.endpoint.includes("'UPDATE aobservacions SET VISIBLE = 0 '") &&
-    source.endpoint.includes('CAST(DNI AS BINARY) = CAST(? AS BINARY) AND VISIBLE = 1'), 'Hide note atomically binds both ID and exact DNI');
+    source.endpoint.includes('WHERE ID = ? AND DNI = ? AND VISIBLE = 1'), 'Hide note atomically binds both ID and exact DNI');
 check((source.endpoint.match(/\$stmt->affected_rows !== 1/g) || []).length >= 2, 'Both note writes verify exactly one affected row');
 check(!source.endpoint.includes('afegirObservacioGeneral_resultatCerca(') &&
     !source.endpoint.includes('amagarObservacioGeneral_resultatCerca('), 'No unchecked legacy note writers from the new adapter');
