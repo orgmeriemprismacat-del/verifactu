@@ -49,10 +49,11 @@ final class IntranetPendingNoticeOutboxPolicy
             && ($payment['status'] ?? null) === 'PENDING'
             && $payment['append_payment_instructions'] === true
             && $draft['mail_ready'] === false) {
-            // A host-matching string is not proof of a recipient-bound UC-106
-            // token. Never auto-queue an unpaid student without such proof.
+            // UC-106 only issues a 30-minute checkout token, unsuitable
+            // for a reminder email. No durable, access-code-protected
+            // recipient-bound email link has been approved here yet.
             $status = 'HOLD_PAYMENT_LINK';
-            $reason = 'RECIPIENT_BOUND_UC106_LINK_MISSING';
+            $reason = 'DURABLE_EMAIL_PAYMENT_ACCESS_NOT_APPROVED';
         }
 
         $key = hash('sha256', 'PRISMA_INTRA|PENDING_COURSE|INDIVIDUAL|'
