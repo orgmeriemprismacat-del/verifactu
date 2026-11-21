@@ -28,8 +28,8 @@ let passed = 0;
 function check(condition, explanation) { assert.ok(condition, explanation); ++passed; }
 check(gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'public boundary');
 check(gateway.includes("require $intranetRoot . '/app/ajax/alumnes/certificat.php';"), 'fixed private routing');
-check(controller.includes("IntranetStudentConsultationAccess::open($method === 'POST')"), 'per request role verification');
-check(controller.includes("IntranetAcademicCertificateService::preview("), 'GET preview');
+check(controller.includes("IntranetStudentConsultationAccess::open($action === 'download')"), 'READ preview and WRITE download permissions distinguished');
+check(controller.includes("IntranetAcademicCertificateService::preview(") && controller.includes("if ($action === 'preview')"), 'READ-only preview POST');
 check(controller.includes("IntranetStudentConsultationAccess::requireEditPermission($user)"), 'INSCRIT preview also requires editor permission');
 check(controller.includes("IntranetAcademicCertificateService::pdf("), 'POST PDF');
 check(controller.includes("IntranetAcademicCertificateService::recordDownload("), 'journal after PDF');
@@ -37,7 +37,11 @@ check(controller.indexOf('::pdf(') < controller.indexOf('::recordDownload('), 'P
 check(controller.includes("Content-Type: application/pdf"), 'PDF MIME');
 check(controller.includes('Content-Disposition: attachment'), 'PDF attachment');
 check(controller.includes("Content-Length: "), 'PDF response length');
-check(controller.includes("application/json") && controller.includes("action !== 'download'"), 'structured POST only');
+check(controller.includes("application/json") && controller.includes("['preview', 'download']"), 'Both certificate operations require structured POST');
+check(controller.includes("if ($method !== 'POST')") && controller.includes("header('Allow: POST')"), 'Legacy GET certificate preview denied');
+check(controller.includes("IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE"), 'Read-only preview also requires CSRF');
+check(controller.includes("if ($action === 'preview' && $type === 'INSCRIT')"), 'Enrollment letter preview retains WRITE permission');
+check(!controller.includes("$_GET['id_insc']") && !controller.includes("$_GET['tipus']"), 'No enrollment identifier in certificate URL');
 check(controller.includes("array_is_list($data)") && controller.includes("array_key_exists('id_insc', $data)") && controller.includes("array_key_exists('tipus', $data)"), 'JSON certificate payload keys validated independently of order');
 check(!controller.includes('unlink(') && !controller.includes('file_put_contents('), 'no legacy temp writer');
 check(!service.includes('unlink(') && !service.includes('file_put_contents('), 'service never stores PDF');
@@ -72,10 +76,13 @@ check(fs.existsSync(asset) && fs.statSync(asset).size > 100000, 'original certif
 check(fs.existsSync(installed) && fs.existsSync(license), 'private vendored Dompdf with license');
 check(js.includes("certificateFormat('") || js.includes('certificateFormat(options[0][0])'), 'format selection');
 check(js.includes('window.fetch') && js.includes("'X-CSRF-Token': csrf"), 'CSRF POST download');
+check(js.includes("url: '/ajax/alumnes/certificat.php?action=preview'") &&
+    js.includes("data: JSON.stringify({id_insc: String(certificate.id), tipus: type})"),
+    'CSRF read-only certificate preview carries enrollment ID in POST body');
 check(js.includes("id_insc: String(id), tipus: type"), 'only validated enrollment/type inputs');
 check(js.includes("URL.createObjectURL(blob)") && js.includes("URL.revokeObjectURL(url)"), 'memory only browser download');
 check(js.includes("modalConsultaCertificat") && !js.includes("mostrarCertificat.php"), 'original modal, not old GET writer');
-check(page.includes('ver=2.7-dev-consulta-privada-post-20261121'), 'cache-busted JS');
+check(page.includes('ver=2.8-dev-cert-privat-post-20261121'), 'cache-busted JS');
 check(!controller.includes('SIF_INTERNAL') && !service.includes('SIF_INTERNAL'), 'academic only, no fiscal writes');
 new Function(js);
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');
