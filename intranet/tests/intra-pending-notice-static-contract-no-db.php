@@ -133,6 +133,9 @@ $checks = [
     'QA preflights PHPMailer' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], 'IntranetPendingNoticeQaMailTransport::preflight()'),
     'QA manual CLI only' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], "PHP_SAPI !== 'cli'")
         && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "'--once'"),
+    'QA safe preflight mode available' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], "if ($mode === '--check')")
+        && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "SMTP_NOT_CALLED")
+        && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "DB_NOT_MUTATED"),
     'QA receipts distinct from real' => str_contains($source['app/IntranetPendingNoticeQaDeliveryPolicy.php'], "'QA_SENT'"),
     'QA receipts cannot mark WEB' => str_contains($source['app/IntranetPendingNoticeQaDeliveryPolicy.php'], 'return false;'),
     'QA worker rechecks WEB and intended recipient' => str_contains($source['app/IntranetPendingNoticeQaWorker.php'], 'assertCurrentDraft')
