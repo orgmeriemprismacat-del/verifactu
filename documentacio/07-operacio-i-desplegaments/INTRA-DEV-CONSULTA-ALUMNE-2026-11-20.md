@@ -51,7 +51,7 @@ Referència: [issue #1568](https://github.com/orgmeriemprismacat-del/verifactu/i
 Les observacions acadèmiques generals continuen a `web_dev.aobservacions`, no al SIF. Els POST mantenen sessió, permisos d'edició, CSRF, comprovació d'origen i els mateixos camps de l'esquema original:
 
 - `add_note`: `INSERT INTO aobservacions ... SELECT DNI, ?, CURRENT_DATE, ? FROM inscripcions WHERE DNI=? LIMIT 1`. Verifica que existeix almenys una matrícula de l'alumne al mateix SQL i que s'insereix exactament una observació, abans de respondre `ok`.
-- `hide_note`: `UPDATE aobservacions SET VISIBLE=0 WHERE ID=? AND CAST(DNI AS BINARY)=CAST(? AS BINARY) AND VISIBLE=1`. DNI, ID i visibilitat es validen **en la mateixa escriptura**, sense un SELECT previ susceptible de quedar desfasat. Verifica `affected_rows=1`; si no, respon 404.
+- `hide_note`: `UPDATE aobservacions SET VISIBLE=0 WHERE ID=? AND DNI=? AND VISIBLE=1`. DNI, ID i visibilitat es validen **en la mateixa escriptura**, amb la mateixa comparació de DNI sense distinció de majúscules/minúscules que aplica l'esquema WEB original (`latin1_spanish_ci`), sense un SELECT previ susceptible de quedar desfasat. Verifica `affected_rows=1`; si no, respon 404.
 - `add_note`, `hide_note` i `download` de certificat accepten claus d'objectes JSON en qualsevol ordre, sense acceptar claus addicionals.
 - Com que les taules WEB originals són MyISAM, no es pressuposa que hi hagi transaccions ni bloquejos `FOR UPDATE`.
 
