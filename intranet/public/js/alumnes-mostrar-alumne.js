@@ -287,9 +287,11 @@
         certificateModal().find('#prisma-certificate-preview').empty();
         certificateStatus('Preparant la previsualització del certificat…', false);
         certificatePreviewRequest = $.ajax({
-            url: '/ajax/alumnes/certificat.php',
-            method: 'GET',
-            data: {action: 'preview', id_insc: String(certificate.id), tipus: type},
+            url: '/ajax/alumnes/certificat.php?action=preview',
+            method: 'POST',
+            headers: { 'X-CSRF-Token': csrf },
+            contentType: 'application/json; charset=utf-8',
+            data: JSON.stringify({id_insc: String(certificate.id), tipus: type}),
             dataType: 'html',
             cache: false
         }).done(function (html) {
