@@ -1,3 +1,20 @@
+## Fase 5 · Contracte de pagament per correu i rebase de main — 21/11/2026
+
+La branca `feat/intra-dev-notices-economic-preview-20261120` de la PR #1957 s'ha actualitzat amb el `main` del 21/11/2026 mitjançant un **merge de dos pares** (SHA `50d7e7054f5eff36286d3a83448a70cd4fd2d52e`), després de confirmar **zero fitxers coincidents** entre els canvis de cada branca. Verificació: `compare main...branch` va retornar `behind=0` immediatament després. No s'ha alterat main.
+
+**Bloqueig nou confirmat al WEB:** el productor `ExistingCoursePaymentAccess::secretaryLink()` d'UC106 genera el format `https://pay-<entorn>.prisma.cat/pagament/#v1...` amb `CourseCheckoutToken::TTL_SECONDS=1800` (30 minuts). És un enllaç útil per a Secretaria en ús immediat però no un enllaç apte per a un correu que es llegirà més tard. UC107 confirmació V2 no porta aquest TTL però exigeix **verificació explícita de la identitat** en el seu circuit de Secretaria. No s'ha d'emetre automàticament a partir d'un registre de cua.
+
+- Nova classe `IntranetPendingNoticePaymentLinkPolicy`: distingeix l'URL UC106 temporal, UC107 V2 subjecte a comprovació del titular, i una URL desconeguda. No valida criptogràficament tokens ni aprova cap d'aquests formats per correu.
+- `IntranetRoutinePaymentInstructions::append()` torna intacte el missatge quan no cal pagar, i per a pagament pendent bloqueja qualsevol URL fins que existeixi un contracte explícitament aprovat de **pagament per correu amb codi d'accés**, vinculat a matrícula i destinatari i amb una caducitat adequada.
+- `IntranetPendingNoticeOutboxPolicy`: `HOLD_PAYMENT_LINK` ara justifica `DURABLE_EMAIL_PAYMENT_ACCESS_NOT_APPROVED`; no pot tornar a `QUEUED` per un token UC106 de 30 minuts.
+- El llistat de Secretaria ha d'identificar els enllaços UC106 com a temporals, no com a contingut del correu.
+- **PHP 8.4.24, tests executats localment:** `intranet/tests/intra-pending-notice-payment-link-policy-no-db.php` **33/33 PASS** i `intranet/tests/intra-routine-payment-instructions-no-db.php` **14/14 PASS**, contrastant cada blob amb la referència GitHub mitjançant `git hash-object`. S'ha corregit una errada de sintaxi detectada al test de plantilla.
+- Les proves DB/HTTP/SMTP, migració SQL, comptes Comvive, flags i cron segueixen **sense executar ni habilitar**. La branca continua DRAFT, no integrada.
+
+**Per desbloquejar els correus pendents de pagament:** aprovar i verificar un enllaç durador del mateix entorn que demani codi d'accés i revalidi al servidor la inscripció, el destinatari i l'import WEB; provar també revocacions, pagaments confirmats i enviaments endarrerits. [Decisió pendent](../../00-control/01-governanca/DEC-INTRA-AVISOS-ENLLAC-PAGAMENT-CORREU-2026-11-21-06.md).
+
+---
+
 ### Fase 4 · Worker manual CLI només per a bústia QA DEV (preparat; no desplegat)
 
 - Afegit `intranet/scripts/qa-pending-course-notice-worker.php --once` (un únic destinatari per execució, **sense cron**). Exigeix `SIF_ENV=development`, els dos flags privats `INTRA_PENDING_NOTICE_QUEUE_ENABLED=1` i `INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=1` i credencials separades de BD i SMTP.
