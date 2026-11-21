@@ -75,7 +75,7 @@ check(js.includes('window.fetch') && js.includes("'X-CSRF-Token': csrf"), 'CSRF 
 check(js.includes("id_insc: String(id), tipus: type"), 'only validated enrollment/type inputs');
 check(js.includes("URL.createObjectURL(blob)") && js.includes("URL.revokeObjectURL(url)"), 'memory only browser download');
 check(js.includes("modalConsultaCertificat") && !js.includes("mostrarCertificat.php"), 'original modal, not old GET writer');
-check(page.includes('ver=2.6-dev-llistats-post-20261120'), 'cache-busted JS');
+check(page.includes('ver=2.7-dev-consulta-privada-post-20261121'), 'cache-busted JS');
 check(!controller.includes('SIF_INTERNAL') && !service.includes('SIF_INTERNAL'), 'academic only, no fiscal writes');
 new Function(js);
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');
