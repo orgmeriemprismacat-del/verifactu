@@ -25,7 +25,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.6-dev-llistats-post-20261120"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.7-dev-consulta-privada-post-20261121"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -37,20 +37,33 @@ check(source.boundary.includes("'canvi-curs'") && source.boundary.includes("'don
 check(source.boundary.includes('DOMDocument') && source.boundary.includes('sanitizeNode('), 'Source HTML sanitized');
 check(source.boundary.includes('cns-informacio') && source.boundary.includes('modalConsultaInformacio'), 'Server hides the pending detail modal and information button');
 check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips general personal-edit buttons');
-check(source.endpoint.includes("'page', 'search', 'student', 'notes'"), 'GET actions are limited to read-only short queries');
-check(source.endpoint.includes("$postReadActions = ['list']"), 'Large list is a distinct read-only POST');
+check(source.endpoint.includes("$getActions = ['page']"), 'Only the public skeleton is loaded by GET');
+check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes']"), 'Personal-data searches, lists, students and notes are READ-only POST');
 check(source.endpoint.includes("$write = $method === 'POST' && in_array($action, $postActions, true)"),
     'List read-only POST does not require WRITE ACL');
-check(source.endpoint.includes("IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE"),
-    'List POST separately enforces CSRF');
+check(source.endpoint.includes("in_array($action, $postReadActions, true)") &&
+    source.endpoint.includes("IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE"),
+    'All read-only POST actions enforce CSRF without WRITE');
+check(source.endpoint.includes("$input = $body(6000)") &&
+    source.endpoint.includes("$hasExactFields($input, ['filters'])"),
+    'Search POST validates bounded filter object');
+check(source.endpoint.includes("$input = $body(3000)") &&
+    source.endpoint.includes("$hasExactFields($input, ['dni', 'cercaPer'])"),
+    'Student POST validates bounded document and label');
+check(source.endpoint.includes("$input = $body(1000)") &&
+    source.endpoint.includes("$hasExactFields($input, ['dni'])"),
+    'Notes POST validates one document only');
 check(source.endpoint.includes("$input = $body(85000)") &&
     source.endpoint.includes("$hasExactFields($input, ['ids', 'orderBy', 'asc'])"),
     'List POST validates bounded JSON input');
-check(source.client.includes("url: api + '?action=list'") &&
+check(source.client.includes("function read(action, data)") &&
+    source.client.includes("url: api + '?action=' + encodeURIComponent(action)") &&
     source.client.includes("method: 'POST'") &&
-    source.client.includes("data: JSON.stringify({"),
-    'Client transports list IDs in POST JSON body, not GET query');
-check(!source.client.includes("request('list', {"), 'Client no longer transports long DNI lists through GET');
+    source.client.includes("data: JSON.stringify(data)"),
+    'Client transports private search, list, student and note data in POST JSON body');
+check(!/request\('(search|list|student|notes)'/.test(source.client) &&
+    !source.endpoint.includes("$_GET['dni']") && !source.endpoint.includes("$_GET['filters']"),
+    'Sensitive identifiers and search fields are not passed as URL queries');
 check(!source.endpoint.includes("if ($action === 'enrollment')") && !source.endpoint.includes('modalConsultaInformacio_resultatCerca('), 'Enrollment detail endpoint cannot be called');
 check(source.endpoint.includes("'add_note', 'hide_note'"), 'Bounded POST actions');
 check(source.endpoint.includes("$hasExactFields = static function") && source.endpoint.includes("array_diff(array_keys($input), $expected) === []"), 'JSON notes payload has exact keys in any order');
