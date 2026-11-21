@@ -12,7 +12,7 @@ const values = new Map();
 const handlers = new Map();
 const pending = [];
 const document = {};
-const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '' }, bootstrap: { Modal: {} } };
+const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '' }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {} })} } };
 const history = {
     replaceState(_state, _title, url) {
         // Real history.replaceState clears the hash when given a pathname.
@@ -45,7 +45,7 @@ function $(key) {
     if (typeof key === 'function') { key(); return; }
     if (typeof key === 'object' && key !== document) {
         return {
-            attr(name) { return name === 'id' ? key.mockid : ''; },
+            attr(name) { return name === 'id' ? key.mockid : (name === 'data-tipus' ? key.dataTipus : ''); },
             hasClass() { return false; },
             closest() { return $(key); },
             text() { return ''; }
@@ -121,7 +121,8 @@ vm.runInNewContext(code, {jQuery: $, document, window, history});
 function click(selector, id) {
     const handler = handlers.get('.mainpanel:click:' + selector);
     assert.equal(typeof handler, 'function', 'event handler ' + selector);
-    handler.call({mockid: id || ''}, { preventDefault() {}, stopPropagation() {} });
+    handler.call(typeof id === 'object' ? id : {mockid: id || ''},
+        { preventDefault() {}, stopPropagation() {} });
 }
 const result = () => values.get('#resultats-cerca:html');
 
@@ -237,5 +238,32 @@ assert.deepEqual(JSON.parse(listPending.options.data), {
 assert.equal(window.location.hash, '', 'multi-student list cannot retain prior DNI hash');
 listPending.resolve('<table>LIST</table>');
 assert.equal(result(), '<table>LIST</table>');
+
+// The certificate modal must also use private read-only POST and ignore
+// previews from an earlier format selection.
+const certSelector = '#resultats-cerca .cns-certificat, #resultats-cerca .cns-certificat-inscrit';
+const beforeCertificate = pending.length;
+click(certSelector, 'certificat-3000037');
+const digitalPreview = pending.at(-1);
+assert.equal(pending.length, beforeCertificate + 1);
+assert.equal(digitalPreview.name, 'preview');
+assert.equal(digitalPreview.options.url, '/ajax/alumnes/certificat.php?action=preview');
+assert.equal(digitalPreview.options.method, 'POST');
+assert.equal(digitalPreview.options.headers['X-CSRF-Token'], 'a'.repeat(64));
+assert.deepEqual(JSON.parse(digitalPreview.options.data),
+    {id_insc: '3000037', tipus: 'DIGITAL'});
+click('#modalConsultaCertificat .boto-certificat', {dataTipus: 'PAPER'});
+const paperPreview = pending.at(-1);
+assert.equal(digitalPreview.aborted, true, 'switching format aborts old preview');
+assert.equal(paperPreview.options.url, '/ajax/alumnes/certificat.php?action=preview');
+assert.deepEqual(JSON.parse(paperPreview.options.data),
+    {id_insc: '3000037', tipus: 'PAPER'});
+paperPreview.resolve('<div>PAPER PREVIEW</div>');
+const beforeInscrit = pending.length;
+click(certSelector, 'certificat-3000040');
+assert.equal(pending.at(-1).name, 'preview');
+click('#resultats-cerca .cns-certificat, #resultats-cerca .cns-certificat-inscrit',
+    'certificat-3000037');
+assert.equal(beforeInscrit + 2, pending.length);
 
 console.log('Consulta alumne async race fixture: PASS (stale search, student and notes)');
