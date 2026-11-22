@@ -132,6 +132,7 @@ try {
             $input[$key] = $posted['billing_' . $key] ?? null;
             $billingInputRecoverable = $billingInputRecoverable && is_string($input[$key]);
         }
+        $input['email_confirmation'] = $posted['billing_email_confirmation'] ?? null;
         foreach (['id_type', 'id_country'] as $field) {
             if (array_key_exists('billing_' . $field, $posted)) {
                 $input[$field] = $posted['billing_' . $field];
@@ -523,7 +524,8 @@ if (!$reviewScreen && $billingError === null) {
       .billing-progress li{gap:4px}
     }
   </style>
-  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109"></script>
+  <script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
+<script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109"></script>
 </head>
 <body class="index billing-checkout" data-prisma-shell="<?= $billingWebAssetsBase !== '' ? 'enabled' : 'fallback' ?>">
 <a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
@@ -730,6 +732,12 @@ if (!$reviewScreen && $billingError === null) {
           <summary>Document fiscal: informació addicional quan correspongui</summary>
           <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
         </details>
+        </div>
+        <div class="billing-fields">
+          <div class="billing-field">
+            <label for="bill-email-confirmation">Confirmació del correu de facturació (escriu-lo de nou)</label>
+            <input class="form-control" required type="email" id="bill-email-confirmation" name="billing_email_confirmation" maxlength="190" autocomplete="off" value="">
+          </div>
         </div>
         <section class="billing-fiscal-advisory" aria-labelledby="billing-fiscal-advisory-heading">
           <span class="billing-fiscal-advisory-icon" aria-hidden="true">i</span>
