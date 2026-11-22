@@ -42,6 +42,11 @@ assert.match(html,/id="manual-check-entity"/);
 assert.match(js,/async function recoverEntityFromAudit\(\)/);
 assert.match(js,/callApi\('CURRENT_ENTITY',\{\}\)/);
 assert.match(js,/entityRecoveryPending=!entityPendingRequest/);
+const auditRecoveryBlock=js.split('async function recoverEntityFromAudit()')[1]
+    .split('async function restoreCurrentManualInvoice()')[0];
+assert.match(auditRecoveryBlock,/catch\(error\)\s*\{[\s\S]*?entityRecoveryPending=true;/);
+assert.match(auditRecoveryBlock,/button.hidden=false;/);
+assert.match(js,/if \(entityRecoveryPending && !entityPendingRequest\)/);
 assert.match(js,/if \(entityPendingRequest \|\| entityRecoveryPending\)/);
 assert.match(intra,/ManualInvoiceEntitySessionJournal::reserve/);
 assert.match(intra,/ManualInvoiceEntitySessionJournal::complete/);
