@@ -87,6 +87,7 @@ try {
             $input[$field] = $_POST['billing_' . $field] ?? null;
             $billingInputRecoverable = $billingInputRecoverable && is_string($input[$field]);
         }
+        $input['email_confirmation'] = $_POST['billing_email_confirmation'] ?? null;
         foreach (['id_type', 'id_country'] as $identityField) {
             if (array_key_exists('billing_' . $identityField, $_POST)) {
                 $input[$identityField] = $_POST['billing_' . $identityField];
@@ -150,7 +151,8 @@ label{display:block;margin:12px 0 4px;font-weight:bold}
 button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:white;font:inherit;cursor:pointer}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:600px){.row{display:block}main{padding:18px}}
-</style></head><body><main>
+</style><script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
+</head><body><main>
 <h1>Confirma la facturació del grup</h1>
 <p><?= count($approved['group_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= groupBillingEscape($amount) ?> €</strong>.</p>
 <p>Revisa les dades de la factura. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
@@ -206,6 +208,8 @@ foreach ($labels as $field => $label):
 maxlength="<?= $field === 'country' ? '2' : ($field === 'name' ? '120' : '180') ?>"
 value="<?= groupBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
+<label for="billing-email-confirmation">Confirmació del correu de facturació (escriu-lo de nou)</label>
+<input id="billing-email-confirmation" name="billing_email_confirmation" type="email" required maxlength="190" autocomplete="off" value="">
 <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
 <p><button type="submit">Confirmar dades de facturació</button></p>
 </form>

@@ -29,4 +29,6 @@ S'ha descartat limitar el canvi als camps de confirmació del correu: la respons
 - Prova unitària/contracte sense BD: `web/tests/prisma_autocomplete_off_no_db.cjs`.
 - Estat: DOCUMENTAT i IMPLEMENTAT EN BRANCA; validació navegadors reals, E2E/HTTP, merge i desplegament PENDENTS. INTRANET queda fora de la PR.
 
+La distribució del mateix codi WEB al checkout PAY es conserva com a mirall a `sif/private/checkout-release/`, amb l'actiu JS i el `release-manifest.json` sincronitzats. Això no és un canvi del nucli fiscal ni de cap funcionalitat d'INTRANET.
+
 No s'alteren cap flux fiscal, base de dades, camps obligatoris, Redsys o gestió d'identitats.

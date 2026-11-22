@@ -7,7 +7,7 @@
     },
     {
       "path": "DescompteGrup.php",
-      "sha256": "3c18eed6f5b34d72a9b7c60d3885eef006b94a353a8af421f25b43fe97f1246e"
+      "sha256": "70191a5013ecab9b52090250da64d0fa24bf04a4adb1429665a26e3eb4302807"
     },
     {
       "path": "PagamentCursAutomatic.php",
@@ -295,7 +295,7 @@
     },
     {
       "path": "pagina_confirmacio_descompte_grup.php",
-      "sha256": "abc0009e2593ea52c92e4decc7f63b256126dd48bbb00b1a25a8282f6a78c65e"
+      "sha256": "7f6eb50ff94d6db9d52fe5a4dcff76a2826f723ee8940d7afd4e634eae40caff"
     },
     {
       "path": "pagina_confirmacio_grup_automatic.php",
@@ -303,11 +303,11 @@
     },
     {
       "path": "pagina_confirmacio_inscripcio_automatic.php",
-      "sha256": "e254059162f63b85e99428fe9c0d71657a0619cc5b993bfb754063dc123914d0"
+      "sha256": "78110a4a5697240b7ff8e1ba5f35f7c685198c1310ac93f975b58e44c5554c11"
     },
     {
       "path": "pagina_confirmacio_inscripcio_grup.php",
-      "sha256": "9d90028ab7c1d62bb9cdf241f123c677f5724d7c57cabbc92fc43747cd748ac4"
+      "sha256": "b9d53fa910bebd231d931bd73a13874fa846d0ef08b1853c685a79d7dff7f91b"
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
@@ -323,15 +323,15 @@
     },
     {
       "path": "pagina_confirmar_facturacio_automatic.php",
-      "sha256": "9ae0b15f80001a4c51f740a8ef00e7559ad0b4f9f342906023de5e814dc7d361"
+      "sha256": "c686569f5f0e5f0ad88a9f9597b6c9c5786e1fcb1ebc162ce2e887f15ef8ae4f"
     },
     {
       "path": "pagina_confirmar_facturacio_grup.php",
-      "sha256": "dde45e82f450d66c7b96e13915c92832b0fad5d1331504eb36dc1903fee92f49"
+      "sha256": "e0592b3fed0de08b1e51ef1a32ea523b7af8d90a24ce0d2a23d88210f6105986"
     },
     {
       "path": "pagina_confirmar_facturacio_pack.php",
-      "sha256": "e36c1b4c92f883751f70d1cc7c24ee25d0a9f617dced4e6ef6fcb2302b993402"
+      "sha256": "7fedebd23bf241d5c9552d3c4ec15f989b5c37f9088bd047f079b0ec2ae1fa0f"
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
@@ -403,7 +403,7 @@
     },
     {
       "path": "pagina_inscripcio_pack.php",
-      "sha256": "459325a0eed55e5d1a17ef33a64df9181bf79e7fb4726927587aca50fad530ce"
+      "sha256": "51a8b9263f6f649fed0a6a13aa9a6deabff9939b81de8025a8e24cc9464b6866"
     },
     {
       "path": "pagina_inscripcio_taller.php",
@@ -411,7 +411,7 @@
     },
     {
       "path": "pagina_inscripcions.php",
-      "sha256": "dbf48f8290bad2162b8e48193c3773c8c62b419e6dba13b5fdd71fc8caaaf655"
+      "sha256": "09d49f03000b5de8de8cda1e2ea7eb2a71b9547e7e74bc7c064df842e05e2214"
     },
     {
       "path": "pagina_inscripcions_tastets.php",
@@ -563,7 +563,7 @@
     },
     {
       "path": "pagina_descompte_grup.php",
-      "sha256": "31e9ce47332fe6b593e3ece4d9b7c486c7aaf17fd69e33767d13c8acb99dfd46"
+      "sha256": "d13e3c22cbf0c15298158db9b1dfe02432635adbca99ada5a2cc6c42c02c150b"
     },
     {
       "path": "ajax/mosrar_cursos_descompte_grup.php",
@@ -1371,7 +1371,7 @@
     },
     {
       "path": "inc/CourseBillingConfirmation.php",
-      "sha256": "b21993c546b77257116961ef97c316d1b1eebfd864c90e72b736c8c9cd62fe58"
+      "sha256": "f83fb5f9579b1e3c127a3c3e961fd6dd2670e61eeb432a89deeeac739ebfbd61"
     },
     {
       "path": "inc/CoursePromotionClaimFingerprint.php",
@@ -3499,7 +3499,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_receptor.php",
-      "sha256": "3a790235f3e35eecb4e22058d9229c8c475e06f0be9fbf09822e1df3bbe7e007"
+      "sha256": "49d0b44bb47fc72683a4b6601652d02cc58c0b112cfbd4ffb79fc895a06bdc9b"
     },
     {
       "path": "ajax/requestSensitiveDiscountPendingEnrollment.php",
@@ -3836,6 +3836,14 @@
     {
       "path": "inc/FreshConfirmationTicket.php",
       "sha256": "d19e4584623d25479e8a217ea254f8170aedcd1db3cb5516261de15101c17867"
+    },
+    {
+      "path": "js1619773569/prisma-email-reentry.js",
+      "sha256": "8a31db6b5530b869102263c5e461935c646576a864360aac0605de89125d683e"
+    },
+    {
+      "path": "js1619773569/prisma-autocomplete-off.js",
+      "sha256": "5a396dc778774105916b0635931b221f1be732d123f548dae68aeb371b6f16f5"
     }
   ]
 }

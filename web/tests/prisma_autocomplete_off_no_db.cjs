@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const crypto = require('node:crypto');
 const { test } = require('node:test');
 const root = path.resolve(__dirname, '..', '..');
 const webAsset = path.join(root, 'web/public/js1619773569/prisma-autocomplete-off.js');
@@ -64,5 +65,18 @@ test('tots els punts WEB acordats carreguen el script', () => {
     for (const page of pages) {
         const content = fs.readFileSync(path.join(root, page), 'utf8');
         assert.match(content, /prisma-autocomplete-off\.js\?ver=20261121/, page);
+        const mirrored = fs.readFileSync(path.join(root, 'sif/private/checkout-release', path.basename(page)), 'utf8');
+        assert.match(mirrored, /prisma-autocomplete-off\.js\?ver=20261121/, page + ' PAY mirror');
     }
+    const mirroredScript = fs.readFileSync(path.join(root, 'sif/private/checkout-release/js1619773569/prisma-autocomplete-off.js'), 'utf8');
+    assert.equal(mirroredScript, fs.readFileSync(webAsset, 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'sif/private/checkout-release/release-manifest.json'), 'utf8'));
+    const hashes = new Map(manifest.files.map(item => [item.path, item.sha256]));
+    for (const page of pages) {
+        const name = path.basename(page);
+        const mirrored = fs.readFileSync(path.join(root, 'sif/private/checkout-release', name));
+        assert.equal(hashes.get(name), crypto.createHash('sha256').update(mirrored).digest('hex'), name + ' PAY manifest');
+    }
+    assert.equal(hashes.get('js1619773569/prisma-autocomplete-off.js'),
+        crypto.createHash('sha256').update(mirroredScript).digest('hex'));
 });
