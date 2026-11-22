@@ -155,8 +155,12 @@
         }
     }
     function clearStudentView() {
-        // Never leave the previous student's actionable DOM visible while
-        // the current identity has already changed.
+        // Never leave the previous student's actionable DOM or certificate
+        // preview active after switching to another student.
+        certificateInstanceVersion += 1;
+        certificatePreviewVersion += 1;
+        cancelPending(certificatePreviewRequest);
+        certificate = null;
         $('#resultats-cerca').empty().hide();
     }
     function showStudent(dni, expectedVersion) {
@@ -263,6 +267,8 @@
     var certificate = null;
     var certificatePreviewVersion = 0;
     var certificatePreviewRequest = null;
+    var certificateInstanceVersion = 0;
+    var certificateDownloadInFlight = false;
     function certificateModal() {
         return $('#modalConsultaCertificat');
     }
@@ -314,6 +320,7 @@
             notice('La finestra del certificat no està disponible.', true);
             return;
         }
+        certificateInstanceVersion += 1;
         certificate = {id: id, type: '', kind: kind};
         var options = kind === 'INSCRIT'
             ? [['INSCRIT', 'Cursant el curs']]
@@ -329,32 +336,47 @@
         $content.append('<p id="prisma-certificate-status" class="small text-center" role="status" aria-live="polite"></p>');
         $content.append('<div id="prisma-certificate-preview" aria-label="Previsualització del certificat acadèmic"></div>');
         $modal.find('.modal-body').empty().append($content);
-        $modal.find('.download-certificat').toggle(canEdit);
+        $modal.find('.download-certificat').toggle(canEdit)
+            .toggleClass('disabled', certificateDownloadInFlight)
+            .attr('aria-disabled', certificateDownloadInFlight ? 'true' : 'false');
         window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
         certificateFormat(options[0][0]);
     }
     function downloadCertificate() {
+        // The browser can re-open the modal while an earlier PDF request is
+        // unresolved. Never issue overlapping POSTs from this client.
+        if (certificateDownloadInFlight) return;
         if (!certificate || !canEdit) {
             certificateStatus('No tens permisos per descarregar el certificat.', true);
             return;
         }
-        var id = certificate.id;
-        var type = certificate.type;
+        var context = certificate;
+        var version = certificateInstanceVersion;
+        var id = context.id;
+        var type = context.type;
         if (!type) return;
+        certificateDownloadInFlight = true;
         var $link = certificateModal().find('.download-certificat');
         $link.addClass('disabled').attr('aria-disabled', 'true');
-        certificateStatus('Generant el PDF i registrant la descàrrega…', false);
-        window.fetch('/ajax/alumnes/certificat.php?action=download', {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            redirect: 'error',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-Token': csrf,
-                'Content-Type': 'application/json; charset=utf-8'
-            },
-            body: JSON.stringify({id_insc: String(id), tipus: type})
+        function updateCurrentCertificateStatus(message, error) {
+            // Never show A's download status in B's certificate modal.
+            if (version === certificateInstanceVersion && certificate === context
+                && certificate.type === type) certificateStatus(message, error);
+        }
+        updateCurrentCertificateStatus('Generant el PDF i registrant la descàrrega…', false);
+        Promise.resolve().then(function () {
+            return window.fetch('/ajax/alumnes/certificat.php?action=download', {
+                method: 'POST',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                redirect: 'error',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-Token': csrf,
+                    'Content-Type': 'application/json; charset=utf-8'
+                },
+                body: JSON.stringify({id_insc: String(id), tipus: type})
+            });
         }).then(function (response) {
             if (!response.ok || !String(response.headers.get('Content-Type') || '')
                 .toLowerCase().startsWith('application/pdf')) {
@@ -375,12 +397,16 @@
             a.click();
             a.remove();
             window.setTimeout(function () { window.URL.revokeObjectURL(url); }, 15000);
-            certificateStatus('S’ha iniciat la descàrrega del certificat.', false);
+            updateCurrentCertificateStatus('S’ha iniciat la descàrrega del certificat.', false);
         }).catch(function (error) {
-            certificateStatus(error && error.message
+            updateCurrentCertificateStatus(error && error.message
                 ? error.message : 'No s’ha pogut descarregar el certificat.', true);
         }).finally(function () {
-            $link.removeClass('disabled').removeAttr('aria-disabled');
+            certificateDownloadInFlight = false;
+            // Re-enable the currently shown modal, which may not be the one
+            // that started this request. Never re-enable a removed element.
+            certificateModal().find('.download-certificat')
+                .removeClass('disabled').removeAttr('aria-disabled');
         });
     }
 
@@ -496,6 +522,7 @@
             downloadCertificate();
         });
         $('.mainpanel').on('hidden.bs.modal', '#modalConsultaCertificat', function () {
+            certificateInstanceVersion += 1;
             certificatePreviewVersion += 1;
             if (certificatePreviewRequest && certificatePreviewRequest.readyState !== 4) {
                 certificatePreviewRequest.abort();
