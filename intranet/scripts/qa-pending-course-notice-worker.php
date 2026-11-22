@@ -24,12 +24,15 @@ try {
     require_once dirname(__DIR__) . '/app/IntranetPendingNoticeQaWorkerConnection.php';
     require_once dirname(__DIR__) . '/app/IntranetPendingNoticeQaMailTransport.php';
     require_once dirname(__DIR__) . '/app/IntranetPendingNoticeQaWorker.php';
-    // Validate transport and DB configuration BEFORE claiming a row.
-    IntranetPendingNoticeQaMailTransport::preflight();
+    // --check never needs to enable either send flag. It only validates the
+    // private configuration and opens a read-only inspection of the outbox.
+    // --once still requires both flags and performs a claimed SMTP attempt.
+    $dryRun = $mode === '--check';
+    IntranetPendingNoticeQaMailTransport::preflight($dryRun);
     if (!extension_loaded('pdo_mysql') || !extension_loaded('mysqli')) {
         throw new RuntimeException('INTRA_QA_REQUIRED_PHP_DRIVERS_MISSING',503);
     }
-    $db = IntranetPendingNoticeQaWorkerConnection::connect();
+    $db = IntranetPendingNoticeQaWorkerConnection::connect($dryRun);
     if ($mode === '--check') {
         // Read-only: no SELECT FOR UPDATE, SMTP, UPDATE or claim; safe first
         // step from a one-time Comvive CLI cron task without shell access.
@@ -46,6 +49,7 @@ try {
         echo "QUEUED_STUDENT_NOTICES " . $queued . "\n";
         echo "QUEUED_QA_SECRETARIA_COPIES " . $copies . "\n";
         echo "SMTP_NOT_CALLED\nDB_NOT_MUTATED\nWEB_FLAG_UPDATED NO\n";
+        echo "DELIVERY_FLAGS_CAN_REMAIN_DISABLED YES\n";
         exit(0);
     }
     $result = IntranetPendingNoticeQaWorker::runOnce(
