@@ -32,6 +32,8 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 | FM-24 | L'entitat ha canviat després de la revisió guardada en auditoria | Rebuig i revisió humana; no sobreescriu ni genera una nova F1 |
 | FM-25 | Alta d'entitat en estat DISPATCHED després de més de 2 hores | La sessió autenticada continua permetent conciliar la comanda original, sense convertir l'absència temporal d'ACK en una nova alta |
 | FM-26 | Emissió de F1 en estat DISPATCHED després de més de 2 hores | CURRENT_ISSUE conserva la referència per consultar STATUS; no emet una altra F1 per caducitat |
+| FM-27 | CURRENT_ENTITY inicial retorna error HTTP o revisió conflictiva | Pantalla bloquejada, sense nova alta ni PREVIEW_SIF fins a conciliar |
+| FM-28 | Clic a Continuar mentre CURRENT_ENTITY inicial encara està en curs | No avança cap a l'emissió abans d'obtenir NONE o un resultat verificat de l'auditoria |
 
 Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, php intranet/tests/manual-invoice-entity-session-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
@@ -104,3 +106,10 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 - Verificació local reproduïble: s'han copiat la classe `ManualInvoiceEntitySessionJournal.php` i el seu test pur exactament des dels objectes GitHub (hash Git idèntic a `bb7ed6af...` i `ca205557...`), i s'ha executat `php -l` en tots dos i el test natiu amb **PHP 8.4.24: PASS**. Aquest PASS només cobreix la sessió pura, sense BD ni HTTP; les altres suites i el cron Comvive segueixen sense executar-se.
 - El nou test de la sessió fiscal `ManualInvoiceIssueSessionJournal` per emissió incerta > TTL està versionat però pendent de prova PHP nativa.
 - La matriu d'acceptació té 26 casos. Cap flag, DDL, FTP, cron o sistema d'emissió real no s'ha activat.
+
+## 22/11/2026 · Bloqueig conservador en iniciar el formulari
+
+- L'estat de recuperació d'entitats comença bloquejat fins que `CURRENT_ENTITY` retorna `NONE` sense incidència o una entitat comprovada contra la seva revisió. Una fallada de xarxa, un 409 o un resultat de lectura conflictiu mantenen el bloqueig i mostren el botó de conciliació.
+- La resposta `NONE` només allibera el bloqueig inicial si encara no s'ha observat cap operació incerta en aquella pàgina; no s'utilitza com a prova posterior per descartar una comanda prèviament pendent.
+- Test PHP natiu local addicional amb el fitxer fiscal exacte de GitHub `ManualInvoiceIssueSessionJournal.php` (Git SHA `1814dcc0...`): `php -l` correcte i comprovació de `DISPATCHED` de més de dues hores, `statusAllowed` i `markCompleted`: **PASS amb PHP 8.4.24**. No implica funcionament HTTP/SIF real ni autoritza desplegament.
+- Matriu ara de 28 casos. Flags i barreres 503 inalterats; tests de MySQL8, PHP de serveis complets, PDF/AEAT/SMTP, concurrència i recuperació remota encara pendents.
