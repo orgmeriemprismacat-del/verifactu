@@ -21,16 +21,25 @@ final class ManualInvoiceEntitySessionJournal
         $id = strtolower($request['command_id']);
         $hash = self::digest($request);
         $prior = self::current($session, $actor);
-        if ($prior !== null && $prior['state'] === 'DISPATCHED') {
+        if ($prior !== null) {
             $stored = $session[self::KEY];
-            if ($stored['command_id'] !== $id
-                || !hash_equals($stored['request_sha256'], $hash)) {
+            if ($prior['state'] === 'DISPATCHED') {
+                if ($stored['command_id'] !== $id
+                    || !hash_equals($stored['request_sha256'], $hash)) {
+                    throw new RuntimeException(
+                        'Cal conciliar la comanda d’entitat original abans de començar-ne una altra',
+                        409
+                    );
+                }
+                return; // Idempotent replay of exactly the same command.
+            }
+            // A completed command cannot be redefined under its previous UUID.
+            if ($stored['command_id'] === $id
+                && !hash_equals($stored['request_sha256'], $hash)) {
                 throw new RuntimeException(
-                    'Cal conciliar la comanda d’entitat original abans de començar-ne una altra',
-                    409
+                    'Identificador d’entitat completat reutilitzat amb dades diferents',409
                 );
             }
-            return; // Idempotent replay of exactly the same command.
         }
         $session[self::KEY] = [
             'actor' => $actor, 'command_id' => $id,
@@ -75,7 +84,10 @@ final class ManualInvoiceEntitySessionJournal
             || preg_match('/^[0-9a-f]{64}$/D', $entry['request_sha256']) !== 1
             || !is_int($entry['at'] ?? null)
             || $entry['at'] > time()
-            || time() - $entry['at'] > self::TTL) {
+            // A lost ACK is NOT resolved by elapsed time. Keep DISPATCHED
+            // recoverable throughout the authenticated PHP session.
+            || ($entry['state'] !== 'DISPATCHED'
+                && time() - $entry['at'] > self::TTL)) {
             return null;
         }
         $out = ['command_id' => $entry['command_id'], 'state' => $entry['state']];
@@ -101,6 +113,7 @@ final class ManualInvoiceEntitySessionJournal
         $session[self::KEY]['entity_id'] = $result['entity_id'];
         $session[self::KEY]['revision'] = $result['revision'];
         $session[self::KEY]['state'] = 'COMPLETED';
+        $session[self::KEY]['at'] = time();
     }
 
     private static function checkActor(string $actor): void

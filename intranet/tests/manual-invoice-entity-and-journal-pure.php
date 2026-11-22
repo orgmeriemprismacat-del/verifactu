@@ -66,6 +66,10 @@ assertManual(ManualInvoiceIssueSessionJournal::reserve($session,$actor,$id,$hash
     'reserve once');
 assertManual(ManualInvoiceIssueSessionJournal::current($session,$actor)['state']==='DISPATCHED',
     'dispatched command recoverable');
+$invoiceSessionKey=array_key_first($session);
+$session[$invoiceSessionKey]['at']=time()-10000;
+assertManual(ManualInvoiceIssueSessionJournal::current($session,$actor)['state']==='DISPATCHED',
+    'uncertain fiscal ISSUE remains recoverable after TTL');
 assertManual(ManualInvoiceIssueSessionJournal::current($session,$actor)['offer_optional_mail']===true,
     'mail preference preserved');
 expectReject(static function()use(&$session,$actor,$id,$hash){

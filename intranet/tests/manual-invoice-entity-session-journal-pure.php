@@ -21,6 +21,10 @@ $request=['action'=>'CREATE_ENTITY','command_id'=>$id,'entity_id'=>null,
 ManualInvoiceEntitySessionJournal::reserve($session,'operator',$request);
 $current=ManualInvoiceEntitySessionJournal::current($session,'operator');
 entityJournalCheck($current['state']==='DISPATCHED','pending visible');
+$journalKey=array_key_first($session);
+$session[$journalKey]['at']=time()-10000;
+entityJournalCheck(ManualInvoiceEntitySessionJournal::current($session,'operator')['state']
+    ==='DISPATCHED','pending remains recoverable after TTL');
 entityJournalCheck(!array_key_exists('billing',$current),'no PII in status');
 entityJournalCheck(!str_contains(json_encode($session),'B12345678'),'no fiscal PII in PHP session');
 entityJournalCheck(ManualInvoiceEntitySessionJournal::current($session,'other')===null,
@@ -42,6 +46,11 @@ $current=ManualInvoiceEntitySessionJournal::current($session,'operator');
 entityJournalCheck($current['state']==='COMPLETED' && $current['entity_id']===42,
     'audited result recoverable');
 entityJournalCheck($current['revision']===$result['revision'],'revision preserved');
+$modified=$request;
+$modified['billing']['name']='Tampered completed command';
+entityJournalReject(static function() use (&$session,$modified) {
+    ManualInvoiceEntitySessionJournal::reserve($session,'operator',$modified);
+},'completed UUID cannot be redefined');
 ManualInvoiceEntitySessionJournal::reserve($session,'operator',$other);
 entityJournalCheck(ManualInvoiceEntitySessionJournal::current($session,'operator')['state']
     ==='DISPATCHED','new command allowed after completion');
@@ -51,4 +60,7 @@ entityJournalReject(static function() use (&$session,$request,$result) {
 ManualInvoiceEntitySessionJournal::complete($session,'operator',$other,$result);
 entityJournalCheck(ManualInvoiceEntitySessionJournal::current($session,'operator')['state']
     ==='COMPLETED','current save completed');
+$session[$journalKey]['at']=time()-10000;
+entityJournalCheck(ManualInvoiceEntitySessionJournal::current($session,'operator')===null,
+    'completed recovery expires but uncertain one does not');
 echo "Manual invoice entity session journal: PASS\n";

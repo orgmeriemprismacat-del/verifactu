@@ -46,7 +46,9 @@ final class ManualInvoiceIssueSessionJournal
             || !is_string($entry['command_id']??null)
             || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',$entry['command_id'])!==1
             || !is_int($entry['at']??null)
-            || $entry['at']>time() || time()-$entry['at']>self::TTL) {
+            || $entry['at']>time()
+            || (($entry['state']??null)!=='DISPATCHED'
+                && time()-$entry['at']>self::TTL)) {
             return null;
         }
         return [
@@ -99,6 +101,7 @@ final class ManualInvoiceIssueSessionJournal
             throw new RuntimeException('No es pot completar una comanda no enviada',409);
         }
         $session[self::KEY]['state']='COMPLETED';
+        $session[self::KEY]['at']=time();
     }
 
     public static function statusAllowed(array $session,string $actor,string $commandId): void
