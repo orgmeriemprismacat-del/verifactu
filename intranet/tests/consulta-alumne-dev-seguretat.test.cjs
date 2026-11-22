@@ -25,7 +25,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.8-dev-cert-privat-post-20261121"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.9-dev-cert-race-20261122"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -94,6 +94,13 @@ check(source.client.includes('var navigationVersion = 0;') && source.client.incl
 check(source.client.includes('cancelPending(searchRequest)') && source.client.includes('cancelPending(viewRequest)'), 'Older search and student XHR are aborted');
 check(source.client.includes("on('click', '#eliminar-filtres'") && source.client.includes("history.replaceState(null, '', window.location.pathname + window.location.search)"), 'Clearing filters invalidates navigation and URL selection');
 check(source.client.includes('cancelPending(notesRequest)') && source.client.includes('version !== navigationVersion || currentDni !== dni'), 'Old notes cannot render under a different student');
+check(source.client.includes('var noteMutationInFlight = false;') &&
+    source.client.includes('if (noteMutationInFlight || !canEdit) return;') &&
+    source.client.includes('if (!canEdit || noteMutationInFlight) return;'),
+    'Observation add and hide share a single in-flight mutation guard');
+check((source.client.match(/noteMutationInFlight = false;/g) || []).length >= 3 &&
+    (source.client.match(/\.always\(function \(\)/g) || []).length >= 2,
+    'Observation locks released when AJAX settles');
 check((source.client.match(/if \(currentDni !== dni\) return;/g) || []).length >= 4, 'Note write completions never refresh another student');
 check(source.client.includes('/alumnes/factura/'), 'Invoice links remain in SIF consultation route');
 new Function(source.client); // syntax only; does not run the code
