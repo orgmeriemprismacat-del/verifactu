@@ -29,6 +29,7 @@ La referència comparada és `original/intranet/`, `codi-drive/intranet-actual/`
 ```sh
 node intranet/tests/consulta-alumne-dev-seguretat.test.cjs
 node intranet/tests/consulta-alumne-async-race.test.cjs
+php intranet/tests/test-intra-dev-consulta-syntax.php  # PHP CLI privat a l'entorn preparat; token_get_all TOKEN_PARSE
 php -l intranet/app/IntranetStudentConsultationAccess.php
 php -l intranet/app/ajax/alumnes/consulta.php
 php -l intranet/public/ajax/alumnes/consulta.php
@@ -59,9 +60,9 @@ Les observacions acadèmiques generals continuen a `web_dev.aobservacions`, no a
 
 ## Llistats de consulta per POST segur (20/11/2026)
 
-Per a una cerca que retorna molts alumnes, el navegador ja **no** envia `ids=...` amb tots els DNI a `GET /ajax/alumnes/consulta.php`. L'URL podia superar el límit de línia d'Apache i filtrar DNI a logs d'accés. Ara el llistat i les reordenacions fan `POST /ajax/alumnes/consulta.php?action=list` amb JSON: `ids` (1-2000 valors), `orderBy` (`cog`, `nom`, `dni`) i `asc` (0/1). La petició exigeix sessió, origen de la mateixa intranet i token CSRF de la pàgina, **sense requerir el permís WRITE**, ja que no escriu res a WEB/SIF. Els DNI no apareixen a la URL; les altres consultes de cerca, fitxa i notes conserven els seus GET protegits.
+Per a una cerca que retorna molts alumnes, el navegador ja **no** envia `ids=...` amb tots els DNI a `GET /ajax/alumnes/consulta.php`. L'URL podia superar el límit de línia d'Apache i filtrar DNI a logs d'accés. Ara el llistat i les reordenacions fan `POST /ajax/alumnes/consulta.php?action=list` amb JSON: `ids` (1-2000 valors), `orderBy` (`cog`, `nom`, `dni`) i `asc` (0/1). La petició exigeix sessió, origen de la mateixa intranet i token CSRF de la pàgina, **sense requerir el permís WRITE**, ja que no escriu res a WEB/SIF. Els DNI no apareixen a la URL; les altres consultes de cerca, fitxa i notes també utilitzen POST de només lectura amb CSRF (vegeu l'apartat següent).
 
-La mida del cos JSON es limita a **85.000 bytes**; el backend rebutja mètodes, camps o tipus no admesos, manté el límit de 2.000 identificadors i reutilitza el renderer de lectura original. La memòria cau de la pàgina s'ha incrementat a `2.6-dev-llistats-post-20261120`.
+La mida del cos JSON es limita a **85.000 bytes**; el backend rebutja mètodes, camps o tipus no admesos, manté el límit de 2.000 identificadors i reutilitza el renderer de lectura original. La versió vigent del JavaScript és `2.9-dev-cert-race-20261122`.
 
 **QA HTTP important**: rol amb READ però sense WRITE ha de poder veure i ordenar llistats; POST sense CSRF/amb CSRF erroni ha de donar 403; `GET?action=list&ids=...` ha de donar 405; un POST amb `action=add_note` ha de continuar requerint WRITE. Provar llistat curt, 300 alumnes i llistat proper al límit de 2.000 (amb dades de QA, sense exposar DNI en logs); verificar el temps de resposta de la implementació original, que fa consultes per fila. No s'ha validat a Apache ni a la BD real.
 
@@ -77,15 +78,25 @@ El controlador continua comprovant sessió, host/origen, permís READ i token CS
 
 La cerca, la selecció d'alumne, l'ordenació de resultats, la neteja de filtres i la lectura d'observacions ara comparteixen un comptador de navegació. La fitxa anterior s'elimina immediatament en canviar de DNI, de manera que no hi ha botons d'un alumne anterior actius mentre arriba la resposta nova; els canvis de cerca i els llistats també eliminen el deep-link amb DNI anterior. Les peticions AJAX obsoletes s'interrompen i, encara que tornin després, es descarten si no corresponen al DNI i a la navegació vigents. Els retorns d'`add_note` i `hide_note` conserven el DNI de la petició i **mai** refresquen la fitxa d'un alumne diferent. Sense noves rutes ni canvis en la font dels pagaments.
 
-- Fitxer: `intranet/public/js/alumnes-mostrar-alumne.js`; versió pública `2.8-dev-cert-privat-post-20261121`.
+- Fitxer: `intranet/public/js/alumnes-mostrar-alumne.js`; versió pública `2.9-dev-cert-race-20261122`.
 - Prova sintètica nova: `node intranet/tests/consulta-alumne-async-race.test.cjs` (cerca A/B, selecció ràpida A/C, post d'observació en navegar, resposta d'observacions tardana i neteja de filtres durant una cerca pendent).
-- Resultat de la simulació executada: **72 assercions correctes** amb un doble de jQuery/AJAX; això no substitueix la prova HTTP autenticada ni els permisos reals.
+- Resultat de la simulació executada: **107 assercions correctes** amb un doble de jQuery/AJAX; això no substitueix la prova HTTP autenticada ni els permisos reals.
 
 ## Previsualització de certificats amb POST privat (21/11/2026)
 
 S'ha tancat també la darrera lectura amb identificador de matrícula a la URL dins del nou adaptador. El modal original de certificats envia ara la previsualització per `POST?action=preview`, amb `id_insc` i `tipus` en JSON, `X-CSRF-Token` i origen de la intranet. El backend exigeix READ i CSRF per a DIGITAL/PAPER/SOBRE/APROFITAMENT; el tipus INSCRIT continua exigint WRITE, igual que abans. `POST?action=download` manté WRITE, generació de PDF en memòria i anotació atòmica `OBS CERT`. `GET?action=preview` ara es rebutja amb 405.
 
-A la simulació del client també s'ha comprovat que triar PAPER mentre es carrega DIGITAL cancel·la la previsualització anterior; les peticions són POST autenticades i els identificadors no apareixen a la URL. **Prova estàtica i de navegació, no prova funcional del PDF ni del rol en servidor real.**
+A la simulació del client també s'ha comprovat que triar PAPER mentre es carrega DIGITAL cancel·la la previsualització anterior; les peticions són POST autenticades i els identificadors no apareixen a la URL. El bloqueig de descàrrega impedeix dos POST PDF simultanis; els errors de descàrregues antigues no alteren el modal actual, fins i tot canviant DIGITAL → PAPER → DIGITAL. **Prova estàtica i de navegació, no prova funcional del PDF ni del rol en servidor real.**
+
+## Bloqueig de peticions duplicades i preflight PHP (22/11/2026)
+
+A la pantalla `Consulta alumne`, les operacions `add_note` i `hide_note` comparteixen un bloqueig mentre hi ha una mutació AJAX pendent. Això evita dobles clics que podrien duplicar observacions a WEB/MyISAM o generar ocultacions redundants. És una **protecció del client**, no un mecanisme d'idempotència del servidor contra peticions independents o reintents de xarxa.
+
+Per als certificats, `certificateDownloadInFlight` bloqueja descàrregues PDF simultànies en el mateix navegador. El retorn conserva el certificat, el format i la versió de previsualització de la petició original; no mostra un error ni reactiva incorrectament el modal d'un altre certificat. La navegació entre alumnes invalida la previsualització acadèmica antiga, fins i tot si s'ha eliminat el modal del DOM sense emetre l'esdeveniment de tancament. **No es cancel·la un PDF després d'haver-se iniciat al servidor:** pot existir anotació acadèmica i s'ha de lliurar el fitxer corresponent.
+
+Nova comprovació privada, apte per a cron PHP CLI sense SSH ni `exec()`: `php intranet/tests/test-intra-dev-consulta-syntax.php`. Usa `token_get_all(..., TOKEN_PARSE)` per validar la sintaxi de **10 fitxers PHP** del canal de consulta/certificats, sense connectar cap BD ni obrir expedients. No substitueix el lint separat de l'arxiu gran `Intranet.php`, ni les proves HTTP autenticades o la prova visual del PDF.
+
+Resultat local de regressió simulada amb els fitxers vigents: **107 assercions PASS** de navegació, notes i certificats; contractes estàtics **55 PASS** de consulta i **59 PASS** acadèmics (mida JPEG simulada). Les proves de codi PHP i el runtime Comvive **encara no s'han executat**.
 
 ## Certificats acadèmics — reparació del 20/11/2026
 
