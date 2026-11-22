@@ -76,13 +76,23 @@ check(fs.existsSync(asset) && fs.statSync(asset).size > 100000, 'original certif
 check(fs.existsSync(installed) && fs.existsSync(license), 'private vendored Dompdf with license');
 check(js.includes("certificateFormat('") || js.includes('certificateFormat(options[0][0])'), 'format selection');
 check(js.includes('window.fetch') && js.includes("'X-CSRF-Token': csrf"), 'CSRF POST download');
+check(js.includes('var certificateDownloadInFlight = false;') &&
+    js.includes('if (certificateDownloadInFlight) return;') &&
+    js.includes('certificateDownloadInFlight = false;'),
+    'Certificate download in-flight lock prevents duplicate PDF requests');
+check(js.includes('var formatVersion = certificatePreviewVersion;') &&
+    js.includes('formatVersion === certificatePreviewVersion') &&
+    js.includes('version === certificateInstanceVersion'),
+    'Pending download cannot update a switched format or a different certificate');
+check(js.includes('cancelPending(certificatePreviewRequest)') &&
+    js.includes('certificate = null;'), 'Navigation invalidates stale academic previews');
 check(js.includes("url: '/ajax/alumnes/certificat.php?action=preview'") &&
     js.includes("data: JSON.stringify({id_insc: String(certificate.id), tipus: type})"),
     'CSRF read-only certificate preview carries enrollment ID in POST body');
 check(js.includes("id_insc: String(id), tipus: type"), 'only validated enrollment/type inputs');
 check(js.includes("URL.createObjectURL(blob)") && js.includes("URL.revokeObjectURL(url)"), 'memory only browser download');
 check(js.includes("modalConsultaCertificat") && !js.includes("mostrarCertificat.php"), 'original modal, not old GET writer');
-check(page.includes('ver=2.8-dev-cert-privat-post-20261121'), 'cache-busted JS');
+check(page.includes('ver=2.9-dev-cert-race-20261122'), 'cache-busted JS');
 check(!controller.includes('SIF_INTERNAL') && !service.includes('SIF_INTERNAL'), 'academic only, no fiscal writes');
 new Function(js);
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');
