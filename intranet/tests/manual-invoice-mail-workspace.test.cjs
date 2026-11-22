@@ -7,6 +7,8 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const js=read('intranet/public/js/facturacio-crear-factura-manual.js');
 const html=read('intranet/app/pages/facturacio-crear-factura-manual.php');
 const intra=read('intranet/app/ajax/facturacio/facturaManual.php');
+const entityJournal=read('intranet/app/ManualInvoiceEntitySessionJournal.php');
+const entityWriter=read('intranet/app/ManualInvoiceEntityWriter.php');
 const sif=read('sif/src/Service/ManualWorkspaceIndependentIssueService.php');
 const note=read('sif/src/Service/ManualIndependentInvoiceNotice.php');
 const builder=read('sif/src/Service/ManualWorkspaceIndependentInvoiceBuilder.php');
@@ -34,6 +36,25 @@ assert.match(html,/id="manual-optional-mail"/);
 assert.match(html,/id="manual-send-optional"/);
 assert.match(js,/callApi\('SEND_OPTIONAL'/);
 assert.match(js,/restoreCurrentManualInvoice/);
+// Reload of an uncertain Intranet entity command must be resolved from the
+// original actor-bound audit, not from a newly minted browser command.
+assert.match(html,/id="manual-check-entity"/);
+assert.match(js,/async function recoverEntityFromAudit\(\)/);
+assert.match(js,/callApi\('CURRENT_ENTITY',\{\}\)/);
+assert.match(js,/entityRecoveryPending=!entityPendingRequest/);
+assert.match(js,/if \(entityPendingRequest \|\| entityRecoveryPending\)/);
+assert.match(intra,/ManualInvoiceEntitySessionJournal::reserve/);
+assert.match(intra,/ManualInvoiceEntitySessionJournal::complete/);
+assert.match(intra,/ManualInvoiceEntitySessionJournal::reconcile/);
+assert.match(intra,/CURRENT_ENTITY/);
+assert.match(intra,/ENTITY_OUTCOME_UNCERTAIN/);
+assert.match(intra,/ENTITY_RECOVERED/);
+assert.match(entityJournal,/private const KEY = '_intra_manual_entity_command'/);
+assert.match(entityJournal,/request_sha256/);
+assert.doesNotMatch(entityJournal,/\$session\[self::KEY\]\s*=\s*\$request/);
+assert.match(entityWriter,/public function confirmedCommand/);
+assert.match(entityWriter,/RESULT_SHA256,ACTOR_ID FROM intra_manual_invoice_entity_audit/);
+assert.match(entityWriter,/hash_equals\(\$revision,\(string\)\$state\['revision'\]\)/);
 // The entity writer canonicalizes NIF/email: after its COMMIT an exact
 // read-back and revision equality are mandatory before fiscal preview.
 assert.match(js,/function applySavedEntity\(p\)/);
