@@ -26,8 +26,12 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 | FM-18 | Alta o edició d'entitat amb NIF minúscul/separadors i correu en majúscules | Després de desar, recarrega DETAIL_ENTITY i mostra exactament les dades fiscals canòniques abans de PREVIEW_SIF |
 | FM-19 | COMMIT d'entitat amb ACK o recàrrega perduts | Reintent de la mateixa comanda i payload immutable, recuperació sense crear una altra entitat |
 | FM-20 | Intent de canviar d'entitat amb alta/edició incerta | Bloquejat fins a conciliar la comanda pendent, sense substituir l'identificador original |
+| FM-21 | Recàrrega després de COMMIT d'entitat, resposta perduda | CURRENT_ENTITY consulta l'auditoria de l'operador, recupera exactament l'ID i revisió originals |
+| FM-22 | Recàrrega després de DISPATCHED sense auditoria acreditada | Bloqueig de nova alta i d'emissió; només consulta d'estat, sense repetició d'una comanda de payload perdut |
+| FM-23 | Sessió d'un altre operador intenta recuperar l'operació | No retorna la comanda ni dades de la fitxa; no autoritza cap escriptura |
+| FM-24 | L'entitat ha canviat després de la revisió guardada en auditoria | Rebuig i revisió humana; no sobreescriu ni genera una nova F1 |
 
-Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
+Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, php intranet/tests/manual-invoice-entity-session-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
 NO-GO fins a proves reals en MySQL/HTTP/SMTP/PDF, verificació del camp bank_reviewed de l'actor i eliminació controlada del hard-503 UC002 només en una acceptació específica.
 
@@ -81,3 +85,12 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 - El formulari de la Intranet recarrega `DETAIL_ENTITY` després de `CREATE_ENTITY` o `UPDATE_ENTITY` i compara `entity_id` i `revision` amb l'ACK de desament. Només llavors actualitza tots els camps (incloent NIF i contacte normalitzats) i retira la reserva de comanda.
 - El payload de desament queda congelat fins a confirmar-ne el reread; un timeout o error de lectura conserva el mateix `command_id` i les dades originals per a un reintent idempotent. Es bloqueja començar una altra entitat mentre hi hagi una operació incerta.
 - QA PHP pura ampliada amb exemples de NIF i correu normalitzats; QA Node afegeix invariants de l'ordre reintent→relectura→neteja. Les proves HTTP/MySQL i de concurrència real continuen pendents; no s'ha fet cap alta, factura ni cobrament en entorns reals.
+
+## 22/11/2026 · Recuperació de l'alta d'entitat després de recarregar
+
+- La sessió privada de la Intranet conserva només `command_id`, `actor`, SHA-256 del payload original, estat i, un cop confirmat, ID/revisió. No desa DNI/NIF, adreces ni correus; no s'afegeix informació fiscal a `localStorage` ni `sessionStorage`.
+- Abans de `CREATE_ENTITY`/`UPDATE_ENTITY`, el servidor reserva la comanda contra la sessió; al COMMIT confirmat marca el resultat. Una petició `CURRENT_ENTITY` comprova sota l'actor autoritzat l'auditoria immutable a `intra_manual_invoice_entity_audit` i l'estat actual de la fitxa. No fa cap escriptura ni repeteix una alta.
+- Si l'auditoria no existeix o no es pot verificar, es comunica `ENTITY_OUTCOME_UNCERTAIN`; no s'interpreta com a «no s'ha creat» i no s'emet una comanda nova. La UI mostra «Comprovar l'última alta/edició», bloqueja el pas cap al SIF i la substitució d'entitat fins a la conciliació.
+- El mateix navegador, mentre conserva el payload original en memòria, pot reintentar la **mateixa** comanda idempotent. Després de recarregar, no recrea el payload a partir dels camps; només pot recuperar l'auditoria o requerir intervenció humana.
+- Tests de PHP pur versionats a `intranet/tests/manual-invoice-entity-session-journal-pure.php`; invariants Node afegits per comprovar les fronteres. **No executats encara contra el checkout ni Comvive**. QA HTTP/MySQL8 i proves de pèrdua d'ACK continuen pendents.
+- **NO-GO**: cap activació de flags, cap migració, cap desplegament ni integració a `main`.
