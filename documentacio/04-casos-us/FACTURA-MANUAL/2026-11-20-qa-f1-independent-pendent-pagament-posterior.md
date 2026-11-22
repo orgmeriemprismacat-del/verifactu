@@ -30,6 +30,8 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 | FM-22 | Recàrrega després de DISPATCHED sense auditoria acreditada | Bloqueig de nova alta i d'emissió; només consulta d'estat, sense repetició d'una comanda de payload perdut |
 | FM-23 | Sessió d'un altre operador intenta recuperar l'operació | No retorna la comanda ni dades de la fitxa; no autoritza cap escriptura |
 | FM-24 | L'entitat ha canviat després de la revisió guardada en auditoria | Rebuig i revisió humana; no sobreescriu ni genera una nova F1 |
+| FM-25 | Alta d'entitat en estat DISPATCHED després de més de 2 hores | La sessió autenticada continua permetent conciliar la comanda original, sense convertir l'absència temporal d'ACK en una nova alta |
+| FM-26 | Emissió de F1 en estat DISPATCHED després de més de 2 hores | CURRENT_ISSUE conserva la referència per consultar STATUS; no emet una altra F1 per caducitat |
 
 Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, php intranet/tests/manual-invoice-entity-session-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
@@ -94,3 +96,11 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 - El mateix navegador, mentre conserva el payload original en memòria, pot reintentar la **mateixa** comanda idempotent. Després de recarregar, no recrea el payload a partir dels camps; només pot recuperar l'auditoria o requerir intervenció humana.
 - Tests de PHP pur versionats a `intranet/tests/manual-invoice-entity-session-journal-pure.php`; invariants Node afegits per comprovar les fronteres. **No executats encara contra el checkout ni Comvive**. QA HTTP/MySQL8 i proves de pèrdua d'ACK continuen pendents.
 - **NO-GO**: cap activació de flags, cap migració, cap desplegament ni integració a `main`.
+
+## 22/11/2026 · Conservació dels resultats incerts més enllà del TTL
+
+- S'ha ajustat la sessió de factures i entitats perquè una comanda **DISPATCHED** no es consideri resolta ni desaparegui del procés de conciliació únicament per haver superat les dues hores. La sessió i l'ACL de la Intranet segueixen sent obligatòries, i cap nova comanda s'autoritza si l'anterior és incerta.
+- Les comandes **COMPLETED** sí que actualitzen l'instant de resolució i poden deixar de mostrar-se després del TTL ordinari. No s'eliminen registres fiscals ni d'auditoria en cap cas.
+- Verificació local reproduïble: s'han copiat la classe `ManualInvoiceEntitySessionJournal.php` i el seu test pur exactament des dels objectes GitHub (hash Git idèntic a `bb7ed6af...` i `ca205557...`), i s'ha executat `php -l` en tots dos i el test natiu amb **PHP 8.4.24: PASS**. Aquest PASS només cobreix la sessió pura, sense BD ni HTTP; les altres suites i el cron Comvive segueixen sense executar-se.
+- El nou test de la sessió fiscal `ManualInvoiceIssueSessionJournal` per emissió incerta > TTL està versionat però pendent de prova PHP nativa.
+- La matriu d'acceptació té 26 casos. Cap flag, DDL, FTP, cron o sistema d'emissió real no s'ha activat.
