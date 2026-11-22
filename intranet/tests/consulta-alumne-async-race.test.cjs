@@ -86,7 +86,7 @@ function $(key) {
         removeClass() { return element; },
         append() { return element; },
         stop() { return element; },
-        find() { return element; },
+        find(selector) { return $(name + ' ' + selector); },
         filter() { return element; },
         attr(attribute) {
             if (name === 'meta[name="csrf-token-alumne-consulta"]' && attribute === 'content')
@@ -266,4 +266,65 @@ click('#resultats-cerca .cns-certificat, #resultats-cerca .cns-certificat-inscri
     'certificat-3000037');
 assert.equal(beforeInscrit + 2, pending.length);
 
-console.log('Consulta alumne async race fixture: PASS (stale search, student and notes)');
+// Regression: a delayed download must not unlock overlapping writes or
+// show its error in a different certificate modal.
+(async () => {
+    const downloads = [];
+    const getStatus = () => values.get('#modalConsultaCertificat #prisma-certificate-status:text') || '';
+    window.fetch = (url, options) => new Promise((resolve, reject) => {
+        downloads.push({url, options, resolve, reject});
+    });
+    const downloadButton = '#modalConsultaCertificat .download-certificat';
+    click(downloadButton);
+    click(downloadButton);
+    await Promise.resolve();
+    assert.equal(downloads.length, 1, 'duplicate click cannot start a second PDF POST');
+    assert.equal(downloads[0].url, '/ajax/alumnes/certificat.php?action=download');
+    assert.equal(downloads[0].options.method, 'POST');
+    assert.equal(downloads[0].options.headers['X-CSRF-Token'], 'a'.repeat(64));
+    assert.deepEqual(JSON.parse(downloads[0].options.body),
+        {id_insc: '3000037', tipus: 'DIGITAL'});
+
+    click('#modalConsultaCertificat .boto-certificat', {dataTipus: 'PAPER'});
+    pending.at(-1).resolve('<div>PAPER</div>');
+    assert.equal(getStatus(), '', 'new format preview status is reset');
+    click(downloadButton);
+    await Promise.resolve();
+    assert.equal(downloads.length, 1, 'changing format cannot overlap PDF downloads');
+
+    downloads[0].reject(new Error('Old digital request failed'));
+    for (let i = 0; i < 12; ++i) await Promise.resolve();
+    assert.equal(getStatus(), '', 'obsolete PDF error cannot overwrite PAPER preview');
+
+    click(downloadButton);
+    await Promise.resolve();
+    assert.equal(downloads.length, 2, 'PDF button re-enabled after previous request finishes');
+    assert.deepEqual(JSON.parse(downloads[1].options.body),
+        {id_insc: '3000037', tipus: 'PAPER'});
+
+    click(certSelector, 'certificat-3000042');
+    pending.at(-1).resolve('<div>NEW CERTIFICATE</div>');
+    assert.equal(getStatus(), '', 'new certificate has no old status');
+    downloads[1].reject(new Error('Old paper request failed'));
+    for (let i = 0; i < 12; ++i) await Promise.resolve();
+    assert.equal(getStatus(), '', 'old PDF error cannot leak into another certificate');
+
+    // A search/navigation invalidates an old preview even when no hidden.bs
+    // modal event was triggered before the student DOM was replaced.
+    const obsoletePreview = pending.at(-1);
+    click('#eliminar-filtres');
+    assert.equal(obsoletePreview.aborted, false, 'already completed previews are not aborted');
+    click(certSelector, 'certificat-3000043');
+    const activePreview = pending.at(-1);
+    values.set('#mostrar-alumne #dni:val', 'DNI-NEW');
+    click('#cercar-alumne');
+    assert.equal(activePreview.aborted, true, 'student navigation cancels old certificate preview');
+    activePreview.resolve('<div>OLD CERTIFICATE</div>');
+    assert.notEqual(values.get('#modalConsultaCertificat #prisma-certificate-preview:html'),
+        '<div>OLD CERTIFICATE</div>', 'obsolete certificate HTML must not be rendered');
+
+    console.log('Consulta alumne async race fixture: PASS (navigation, notes, preview and download locking)');
+})().catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});
