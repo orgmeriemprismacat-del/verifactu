@@ -10,6 +10,7 @@ $paths = [
     'app/IntranetPendingNoticeOutboxConnection.php',
     'app/IntranetPendingNoticeOutboxRepository.php',
     'app/IntranetPendingNoticeOutboxSchemaGuard.php',
+    'app/IntranetPendingNoticeQaPreflight.php',
     'app/IntranetPendingNoticeDeliveryPolicy.php',
     'app/IntranetPendingNoticeQaDeliveryPolicy.php',
     'app/IntranetPendingNoticeQaWorkerConnection.php',
@@ -39,6 +40,8 @@ $paths = [
     'tests/intra-pending-notice-course-list-no-db.php',
     'tests/intra-pending-notice-outbox-policy-no-db.php',
     'tests/intra-pending-notice-outbox-schema-guard-no-db.php',
+    'tests/intra-pending-notice-qa-preflight-no-db.php',
+    'scripts/qa-pending-course-notice-check.php',
     'tests/intra-pending-notice-delivery-policy-no-db.php',
     'tests/intra-pending-notice-outbox-connection-no-db.php',
     'tests/intra-pending-notice-qa-delivery-no-db.php',
@@ -148,10 +151,18 @@ $checks = [
     'QA safe preflight mode available' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], "if ($mode === '--check')")
         && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "SMTP_NOT_CALLED")
         && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "DB_NOT_MUTATED"),
-    'QA preflight without enabling SMTP' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], 'preflight($dryRun)')
-        && str_contains($source['scripts/qa-pending-course-notice-worker.php'], 'connect($dryRun)')
+    'QA preflight without enabling SMTP' => str_contains($source['app/IntranetPendingNoticeQaPreflight.php'], 'preflight(true)')
+        && str_contains($source['app/IntranetPendingNoticeQaPreflight.php'], 'connect(true)')
         && str_contains($source['app/IntranetPendingNoticeQaMailTransport.php'], '!$readOnlyPreflight')
         && str_contains($source['app/IntranetPendingNoticeQaWorkerConnection.php'], '!$readOnlyPreflight'),
+    'standalone no-arguments QA preflight CLI' => str_contains($source['scripts/qa-pending-course-notice-check.php'], "PHP_SAPI !== 'cli'")
+        && str_contains($source['scripts/qa-pending-course-notice-check.php'], 'IntranetPendingNoticeQaPreflight::inspect'),
+    'standalone preflight does not claim or send' => !preg_match('/::claimOne\\s*\\(|::send\\s*\\(|->send\\s*\\(/',
+        $source['scripts/qa-pending-course-notice-check.php'] . $source['app/IntranetPendingNoticeQaPreflight.php']),
+    'old --check routes through safe shared preflight' => str_contains($source['scripts/qa-pending-course-notice-worker.php'],
+        'IntranetPendingNoticeQaPreflight::render'),
+    'preflight pure PHP tests' => str_contains($source['tests/intra-pending-notice-qa-preflight-no-db.php'],
+        'preflight output checks PASS'),
     'QA receipts distinct from real' => str_contains($source['app/IntranetPendingNoticeQaDeliveryPolicy.php'], "'QA_SENT'"),
     'QA receipts cannot mark WEB' => str_contains($source['app/IntranetPendingNoticeQaDeliveryPolicy.php'], 'return false;'),
     'QA worker rechecks WEB and intended recipient' => str_contains($source['app/IntranetPendingNoticeQaWorker.php'], 'assertCurrentDraft')
