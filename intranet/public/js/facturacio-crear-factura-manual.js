@@ -18,7 +18,8 @@
   let entityPendingRequest = null;
   // After a reload only the opaque server-side command survives: no browser
   // tax data or mutable form fields can be used for an automatic replay.
-  let entityRecoveryPending = false;
+  // No new entity/issue action may start before the initial audit check.
+  let entityRecoveryPending = true;
   let recoveringEntity = false;
   let preview = null;
   let busy = false;
@@ -607,9 +608,12 @@
     try {
       const result=await callApi('CURRENT_ENTITY',{});
       if(result.status==='NONE') {
-        if (entityPendingRequest || entityRecoveryPending) {
+        // NONE clears the startup gate only if there has been no earlier
+        // uncertain command on this page (the recovery button stays hidden).
+        if (entityPendingRequest || !button.hidden) {
           throw new Error('La sessió no acredita el resultat de l’alta. Cal revisió abans de repetir-la.');
         }
+        entityRecoveryPending=false;
         return;
       }
       if(result.status==='ENTITY_OUTCOME_UNCERTAIN') {
