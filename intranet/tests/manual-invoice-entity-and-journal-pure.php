@@ -28,6 +28,14 @@ $input=[
 $normalized=ManualInvoiceEntitySnapshot::input($input);
 assertManual($normalized['billing']['nif']==='B12345678','normalized NIF');
 assertManual($normalized['contact']['email']==='responsable@example.org','confirmed contact');
+$needsNormalization=$input;
+$needsNormalization['billing']['nif']='b-12345678';
+$needsNormalization['contact']['email']='RESPONSABLE@EXAMPLE.ORG';
+$normalizedFromForm=ManualInvoiceEntitySnapshot::input($needsNormalization);
+assertManual($normalizedFromForm['billing']['nif']==='B12345678',
+    'saved NIF is canonical, not the submitted browser value');
+assertManual($normalizedFromForm['contact']['email']==='responsable@example.org',
+    'saved contact email is lowercase, not the submitted browser value');
 $sha=ManualInvoiceEntitySnapshot::revision(3,7,40,'2026-11-16 08:05:00',
     $normalized['billing'],$normalized['contact']);
 assertManual(preg_match('/^[a-f0-9]{64}$/D',$sha)===1,'revision sha256');

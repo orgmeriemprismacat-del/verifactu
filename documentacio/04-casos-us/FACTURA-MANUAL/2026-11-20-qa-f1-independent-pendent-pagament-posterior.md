@@ -23,6 +23,9 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 | FM-15 | Dos SEND_OPTIONAL simultanis, CONTACT contra GESTIO, quan PDF READY | Una única elecció opcional per factura, segona rebutjada, resguard obligatori intacte |
 | FM-16 | Reintent SEND_OPTIONAL després de perdre l'ACK, mateix destinatari | Mateix missatge de l'outbox reutilitzat, cap duplicat SMTP |
 | FM-17 | Reintent amb outbox PENDING/SENDING/SENT/FAILED/CANCELLED | Estat diferenciat, sense presentar SENDING o FAILED com a nou correu encolat; cap SMTP duplicat |
+| FM-18 | Alta o edició d'entitat amb NIF minúscul/separadors i correu en majúscules | Després de desar, recarrega DETAIL_ENTITY i mostra exactament les dades fiscals canòniques abans de PREVIEW_SIF |
+| FM-19 | COMMIT d'entitat amb ACK o recàrrega perduts | Reintent de la mateixa comanda i payload immutable, recuperació sense crear una altra entitat |
+| FM-20 | Intent de canviar d'entitat amb alta/edició incerta | Bloquejat fins a conciliar la comanda pendent, sense substituir l'identificador original |
 
 Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
@@ -72,3 +75,9 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 
 - SEND_OPTIONAL conserva idempotència i retorna QUEUED_OR_REUSED només quan el registre és PENDING; SENDING es comunica com DELIVERY_UNCERTAIN, SENT com ACCEPTED_BY_SMTP (acceptació del servidor, no prova de lliurament) i FAILED/CANCELLED o estats desconeguts com DELIVERY_REQUIRES_REVIEW.
 - Intranet mostra aquests resultats separats sense reencolar automàticament ni afirmar que l'alumne o el responsable hagi rebut el missatge. QA pura comprova el mapping, però els tests natius/SMTP i l'escenari de pèrdua d'ACK queden pendents de DEV.
+
+## 22/11/2026 · Relectura canònica d'entitats i recuperació d'ACK
+
+- El formulari de la Intranet recarrega `DETAIL_ENTITY` després de `CREATE_ENTITY` o `UPDATE_ENTITY` i compara `entity_id` i `revision` amb l'ACK de desament. Només llavors actualitza tots els camps (incloent NIF i contacte normalitzats) i retira la reserva de comanda.
+- El payload de desament queda congelat fins a confirmar-ne el reread; un timeout o error de lectura conserva el mateix `command_id` i les dades originals per a un reintent idempotent. Es bloqueja començar una altra entitat mentre hi hagi una operació incerta.
+- QA PHP pura ampliada amb exemples de NIF i correu normalitzats; QA Node afegeix invariants de l'ordre reintent→relectura→neteja. Les proves HTTP/MySQL i de concurrència real continuen pendents; no s'ha fet cap alta, factura ni cobrament en entorns reals.

@@ -34,6 +34,20 @@ assert.match(html,/id="manual-optional-mail"/);
 assert.match(html,/id="manual-send-optional"/);
 assert.match(js,/callApi\('SEND_OPTIONAL'/);
 assert.match(js,/restoreCurrentManualInvoice/);
+// The entity writer canonicalizes NIF/email: after its COMMIT an exact
+// read-back and revision equality are mandatory before fiscal preview.
+assert.match(js,/function applySavedEntity\(p\)/);
+assert.match(js,/entityPendingRequest=\{/);
+assert.match(js,/const refreshed=await callApi\('DETAIL_ENTITY',\{entity_id:response.entity_id\}\)/);
+assert.match(js,/refreshed.proposal\?\.revision!==response.revision/);
+assert.match(js,/entityPendingRequest=null;\s*entityCommand=null;/);
+const saveBlock=js.split('async function saveEntity()')[1].split('function addLine()')[0];
+assert(saveBlock.indexOf('const {action,...originalPayload}=entityPendingRequest') <
+       saveBlock.indexOf("const refreshed=await callApi('DETAIL_ENTITY'"),
+       'replay must reuse original payload before verifying canonical entity');
+assert(saveBlock.indexOf('applySavedEntity(refreshed.proposal)') <
+       saveBlock.indexOf('entityPendingRequest=null;'),
+       'do not retire an ambiguous entity command before read-back');
 assert.match(intra,/CURRENT_ISSUE/);
 assert.match(html,/manual-new-invoice/);
 assert.match(js,/pdfReadyForMail/);

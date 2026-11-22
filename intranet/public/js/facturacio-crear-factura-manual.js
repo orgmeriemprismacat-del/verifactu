@@ -14,6 +14,8 @@
   let selectedEntity = null;
   let selectedRevision = null;
   let entityCommand = null;
+  // Retain the ORIGINAL save payload when an ACK or the confirming reread is lost.
+  let entityPendingRequest = null;
   let preview = null;
   let busy = false;
   let issueCommand = null;
@@ -113,6 +115,10 @@
     if (el) el.value = supplied === null || supplied === undefined ? '' : String(supplied);
   }
   function newEntity() {
+    if (entityPendingRequest) {
+      alertMessage('Hi ha una alta o edició d’entitat pendent de conciliació. Reintenta la mateixa comanda abans de començar una fitxa nova.');
+      return;
+    }
     selectedEntity = null;
     selectedRevision = null;
     entityCommand = null;
@@ -124,25 +130,37 @@
       'Entitat nova en preparació. Les dades encara no es desaran a la fitxa.';
     resultBox.replaceChildren();
   }
+  function applySavedEntity(p) {
+    if (!p || !Number.isInteger(p.entity_id) || p.entity_id < 1
+        || typeof p.revision !== 'string' || !/^[a-f0-9]{64}$/.test(p.revision)
+        || !p.billing || typeof p.billing !== 'object') {
+      throw new Error('La resposta de la fitxa fiscal desada no és vàlida.');
+    }
+    selectedEntity = p.entity_id;
+    selectedRevision = p.revision;
+    for (const key of ['name','nif','address','cp','city','province','country','id_type','id_country']) {
+      setForm(key, p.billing[key]);
+    }
+    // Always show the canonical NIF and contact as read from Intranet,
+    // not the unnormalized values that were submitted before the COMMIT.
+    setForm('contact_name',p.contact?.name || '');
+    setForm('contact_surname',p.contact?.surname || '');
+    setForm('contact_email',p.contact?.email || '');
+    document.getElementById('manual-entity-state').textContent =
+      'Entitat #' + selectedEntity + ' seleccionada. Revisa i confirma la província, el país i el NIF.';
+    resultBox.replaceChildren();
+  }
   async function loadEntity(id) {
     if (busy) return;
+    if (entityPendingRequest) {
+      alertMessage('Cal conciliar primer l’alta o edició anterior abans de seleccionar una altra entitat.');
+      return;
+    }
     busy = true;
     try {
       const res = await callApi('DETAIL_ENTITY', {entity_id:id});
-      const p = res.proposal;
-      selectedEntity = p.entity_id;
-      selectedRevision = p.revision;
+      applySavedEntity(res.proposal);
       entityCommand = null;
-      for (const key of ['name','nif','address','cp','city','province','country','id_type','id_country']) {
-        setForm(key, p.billing[key]);
-      }
-      // The read model returns the saved fiscal identification type if present.
-      setForm('contact_name',p.contact?.name || '');
-      setForm('contact_surname',p.contact?.surname || '');
-      setForm('contact_email',p.contact?.email || '');
-      document.getElementById('manual-entity-state').textContent =
-        'Entitat #' + selectedEntity + ' seleccionada. Revisa i confirma la província, el país i el NIF.';
-      resultBox.replaceChildren();
     } catch (error) { alertMessage(error.message); }
     finally { busy = false; }
   }
@@ -171,42 +189,57 @@
 
   async function saveEntity() {
     if (busy || root.dataset.entityWriteEnabled !== '1') return;
-    for (const required of ['name','nif','address','cp','city','province','country']) {
-      const input=field(required);
-      if(!input.checkValidity()){input.reportValidity();return;}
-    }
-    for (const required of ['contact_name','contact_surname','contact_email']) {
-      if(!value(required)){alertMessage('Per desar l’entitat, completa el contacte responsable.');return;}
-    }
-    const data=collectDraft();
-    const action=selectedEntity===null?'CREATE_ENTITY':'UPDATE_ENTITY';
-    if(!entityCommand) {
-      if(!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function'){
-        alertMessage('No es pot generar un identificador segur d’operació.');return;
+    if (!entityPendingRequest) {
+      for (const required of ['name','nif','address','cp','city','province','country']) {
+        const input=field(required);
+        if(!input.checkValidity()){input.reportValidity();return;}
       }
-      entityCommand=globalThis.crypto.randomUUID();
+      for (const required of ['contact_name','contact_surname','contact_email']) {
+        if(!value(required)){alertMessage('Per desar l’entitat, completa el contacte responsable.');return;}
+      }
+      const data=collectDraft();
+      const action=selectedEntity===null?'CREATE_ENTITY':'UPDATE_ENTITY';
+      if(!entityCommand) {
+        if(!globalThis.crypto || typeof globalThis.crypto.randomUUID !== 'function'){
+          alertMessage('No es pot generar un identificador segur d’operació.');return;
+        }
+        entityCommand=globalThis.crypto.randomUUID();
+      }
+      // Freeze ALL original inputs before sending. Replays after an
+      // uncertain ACK must not create another entity or change the command.
+      entityPendingRequest={
+        action,command_id:entityCommand,entity_id:selectedEntity,
+        expected_revision:selectedRevision,billing:data.billing,contact:data.contact
+      };
     }
     busy=true;
     const button=document.getElementById('manual-save-entity');
     button.disabled=true;
     try {
-      const response=await callApi(action, {
-        command_id:entityCommand,
-        entity_id:selectedEntity,
-        expected_revision:selectedRevision,
-        billing:data.billing,
-        contact:data.contact
-      });
-      selectedEntity=response.entity_id;
-      selectedRevision=response.revision;
-      document.getElementById('manual-entity-state').textContent=
-        'Fitxa d’entitat #'+selectedEntity+' desada al registre de la Intranet.';
+      const {action,...originalPayload}=entityPendingRequest;
+      const response=await callApi(action,originalPayload);
+      if (!Number.isInteger(response.entity_id)
+          || typeof response.revision !== 'string'
+          || !/^[a-f0-9]{64}$/.test(response.revision)) {
+        throw new Error('No s’ha pogut verificar la identitat de la fitxa fiscal.');
+      }
+      // CREATE/UPDATE normalizes NIF/contact. Re-read the committed fiscal
+      // state before continuing to SIF; never use the pre-save form values.
+      const refreshed=await callApi('DETAIL_ENTITY',{entity_id:response.entity_id});
+      if (refreshed.status!=='READ_ONLY'
+          || refreshed.proposal?.entity_id!==response.entity_id
+          || refreshed.proposal?.revision!==response.revision) {
+        throw new Error('La fitxa desada no coincideix amb la revisió confirmada. Cal conciliar la comanda original.');
+      }
+      applySavedEntity(refreshed.proposal);
       document.getElementById('manual-save-entity-status').textContent=
-        response.idempotency_reused?'Operació recuperada sense duplicar dades.':'Alta/edició confirmada al registre de la Intranet.';
+        response.idempotency_reused?'Operació recuperada sense duplicar dades.':'Alta/edició confirmada i dades fiscals recarregades.';
+      entityPendingRequest=null;
       entityCommand=null;
+      preview=null;sifPreview=null;issueCommand=null;
       alertMessage('');
     } catch(error) {
-      alertMessage(error.message+' Conserva les dades i no generis una nova comanda si l’estat és incert.');
+      alertMessage(error.message+' No generis una altra comanda: «Desar dades» reintentarà exactament l’operació original, fins que es pugui verificar la fitxa.');
     } finally {
       busy=false;button.disabled=false;
     }
@@ -574,7 +607,14 @@
   document.getElementById('manual-save-entity').addEventListener('click',saveEntity);
   for (const name of ['name','nif','address','cp','city','province','country',
       'id_type','id_country','contact_name','contact_surname','contact_email']) {
-    field(name).addEventListener('input',()=>{entityCommand=null;});
+    field(name).addEventListener('input',()=>{
+      if (entityPendingRequest) {
+        document.getElementById('manual-save-entity-status').textContent=
+          'Comanda anterior pendent de conciliació. Les modificacions noves no s’enviaran fins que es recuperi la fitxa.';
+      } else {
+        entityCommand=null;
+      }
+    });
   }
   document.getElementById('manual-add-line').addEventListener('click',addLine);
   form.addEventListener('submit',e=>e.preventDefault());
