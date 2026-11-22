@@ -104,7 +104,8 @@ $.each = (object, fn) => {
 };
 $.ajax = options => {
     if (options.url === '/ajax/menu.php') {
-        return { done(fn) { fn(''); return this; }, fail() { return this; } };
+        // Exercise the writable certificate path with a synthetic authorized role.
+        return { done(fn) { fn('2'); return this; }, fail() { return this; } };
     }
     if (options.data?.action === 'page') {
         return { done(fn) { fn('<div>PAGE</div>'); return this; }, fail() { return this; } };
