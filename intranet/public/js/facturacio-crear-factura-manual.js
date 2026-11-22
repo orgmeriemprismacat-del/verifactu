@@ -646,10 +646,12 @@
       button.hidden=true;
       if (!issueDispatched) alertMessage('');
     } catch(error) {
-      if (entityPendingRequest || entityRecoveryPending || !button.hidden) {
-        button.hidden=false;
-        alertMessage('Recuperació de l’alta/edició no confirmada: '+error.message);
-      }
+      // A failed initial audit read is NOT proof that there was no prior
+      // COMMIT. Even after reload (no original browser payload), fail closed.
+      entityRecoveryPending=true;
+      button.hidden=false;
+      alertMessage('Recuperació de l’alta/edició no confirmada: '+error.message+
+        '. Comprova la mateixa comanda abans de continuar.');
     } finally {
       button.disabled=false;
       recoveringEntity=false;
