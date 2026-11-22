@@ -8,13 +8,15 @@ declare(strict_types=1);
  */
 final class IntranetPendingNoticeQaWorkerConnection
 {
-    public static function settings(): array
+    public static function settings(bool $readOnlyPreflight = false): array
     {
         require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
         IntranetRuntimeEnvironment::load();
         if (PHP_SAPI !== 'cli' || getenv('SIF_ENV') !== 'development'
-            || getenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED') !== '1'
-            || getenv('INTRA_PENDING_NOTICE_SMTP_QA_ENABLED') !== '1') {
+            || (!$readOnlyPreflight && (
+                getenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED') !== '1'
+                || getenv('INTRA_PENDING_NOTICE_SMTP_QA_ENABLED') !== '1'
+            ))) {
             throw new RuntimeException('INTRA_NOTICE_QA_WORKER_DISABLED', 503);
         }
         $dsn = getenv('INTRA_PENDING_NOTICE_WORKER_DB_DSN');
@@ -55,9 +57,13 @@ final class IntranetPendingNoticeQaWorkerConnection
         return ['dsn'=>$dsn,'user'=>$user,'password'=>$password];
     }
 
-    public static function connect(): PDO
+    /**
+     * Read-only preflight mode permits credentials to be checked while
+     * SMTP and the queue remain disabled. It never calls claimOne().
+     */
+    public static function connect(bool $readOnlyPreflight = false): PDO
     {
-        $settings = self::settings();
+        $settings = self::settings($readOnlyPreflight);
         try {
             $db = new PDO($settings['dsn'],$settings['user'],$settings['password'],[
                 PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,
