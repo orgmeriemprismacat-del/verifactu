@@ -207,6 +207,9 @@ assert.notEqual(values.get('#observacions-generals:html'), '<div>PRIVATE NOTES D
     'late notes may not appear in another student view');
 assert.equal(result(), '<div>E STUDENT</div>');
 
+click('#resultats-cerca .seleccionar', 'DNI-Q');
+pending.at(-1).resolve('<div>Q STUDENT</div>');
+
 // A second hide click while the first mutation is in flight must not
 // issue a second UPDATE. Completion unlocks the next legitimate action.
 click('#observacions-generals .amagar-observacio', 'amagar-101');
