@@ -352,6 +352,7 @@
         }
         var context = certificate;
         var version = certificateInstanceVersion;
+        var formatVersion = certificatePreviewVersion;
         var id = context.id;
         var type = context.type;
         if (!type) return;
@@ -361,6 +362,7 @@
         function updateCurrentCertificateStatus(message, error) {
             // Never show A's download status in B's certificate modal.
             if (version === certificateInstanceVersion && certificate === context
+                && formatVersion === certificatePreviewVersion
                 && certificate.type === type) certificateStatus(message, error);
         }
         updateCurrentCertificateStatus('Generant el PDF i registrant la descàrrega…', false);
