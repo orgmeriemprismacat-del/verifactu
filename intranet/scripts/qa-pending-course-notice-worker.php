@@ -21,37 +21,24 @@ if (!is_array($args) || count($args) !== 2
 }
 $mode = $args[1];
 try {
+    if ($mode === '--check') {
+        // Identical safe inspection to qa-pending-course-notice-check.php,
+        // with no SMTP worker class loaded and both send flags allowed OFF.
+        require_once dirname(__DIR__) . '/app/IntranetPendingNoticeQaPreflight.php';
+        echo IntranetPendingNoticeQaPreflight::render(
+            IntranetPendingNoticeQaPreflight::inspect()
+        );
+        exit(0);
+    }
     require_once dirname(__DIR__) . '/app/IntranetPendingNoticeQaWorkerConnection.php';
     require_once dirname(__DIR__) . '/app/IntranetPendingNoticeQaMailTransport.php';
     require_once dirname(__DIR__) . '/app/IntranetPendingNoticeQaWorker.php';
-    // --check never needs to enable either send flag. It only validates the
-    // private configuration and opens a read-only inspection of the outbox.
-    // --once still requires both flags and performs a claimed SMTP attempt.
-    $dryRun = $mode === '--check';
-    IntranetPendingNoticeQaMailTransport::preflight($dryRun);
+    // Only --once can reach a claim and SMTP. Do not pass a bypass value.
+    IntranetPendingNoticeQaMailTransport::preflight();
     if (!extension_loaded('pdo_mysql') || !extension_loaded('mysqli')) {
         throw new RuntimeException('INTRA_QA_REQUIRED_PHP_DRIVERS_MISSING',503);
     }
-    $db = IntranetPendingNoticeQaWorkerConnection::connect($dryRun);
-    if ($mode === '--check') {
-        // Read-only: no SELECT FOR UPDATE, SMTP, UPDATE or claim; safe first
-        // step from a one-time Comvive CLI cron task without shell access.
-        $queued = (int)$db->query(
-            "SELECT COUNT(*) FROM intra_pending_course_notice_outbox
-             WHERE STUDENT_STATUS='QUEUED' AND STUDENT_ATTEMPTS=0"
-        )->fetchColumn();
-        $copies = (int)$db->query(
-            "SELECT COUNT(*) FROM intra_pending_course_notice_outbox
-             WHERE STUDENT_STATUS='QA_SENT'
-               AND SECRETARIA_STATUS='QA_QUEUED' AND SECRETARIA_ATTEMPTS=0"
-        )->fetchColumn();
-        echo "INTRA_NOTICE_QA_PREFLIGHT_OK\n";
-        echo "QUEUED_STUDENT_NOTICES " . $queued . "\n";
-        echo "QUEUED_QA_SECRETARIA_COPIES " . $copies . "\n";
-        echo "SMTP_NOT_CALLED\nDB_NOT_MUTATED\nWEB_FLAG_UPDATED NO\n";
-        echo "DELIVERY_FLAGS_CAN_REMAIN_DISABLED YES\n";
-        exit(0);
-    }
+    $db = IntranetPendingNoticeQaWorkerConnection::connect();
     $result = IntranetPendingNoticeQaWorker::runOnce(
         $db,
         static function (array $draft,string $audience,string $key): bool {
