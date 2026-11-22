@@ -24,6 +24,8 @@ putenv('INTRA_PENDING_NOTICE_WORKER_DB_PASSWORD=offline-placeholder');
 $test(IntranetPendingNoticeQaWorkerConnection::settings()['user']==='qa_worker',
     'dedicated QA worker allowed in DEV');
 putenv('INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=0');
+$test(IntranetPendingNoticeQaWorkerConnection::settings(true)['user']==='qa_worker',
+    'read-only DB preflight allowed with SMTP disabled');
 $deny('QA worker cannot run when SMTP QA disabled');
 putenv('INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=1');
 putenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED=0');
