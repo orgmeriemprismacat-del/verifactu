@@ -54,6 +54,15 @@ final class IntranetPendingNoticeOutboxSchemaGuard
             }
         }
         foreach ([
+            'IDEMPOTENCY_KEY'=>'char(64)',
+            'RECIPIENT_SHA256'=>'char(64)',
+            'COURSE_CODE'=>'varchar(32)',
+        ] as $name => $expectedType) {
+            if (strtolower((string) ($map[$name]['COLUMN_TYPE'] ?? '')) !== $expectedType) {
+                throw new RuntimeException('INTRA_NOTICE_OUTBOX_COLUMN_LENGTH_UNSAFE',503);
+            }
+        }
+        foreach ([
             'IDEMPOTENCY_KEY' => 'ascii_bin',
             'RECIPIENT_SHA256' => 'ascii_bin',
             'COURSE_CODE' => 'utf8mb4_bin',
@@ -88,8 +97,12 @@ final class IntranetPendingNoticeOutboxSchemaGuard
             $column = (string) ($index['COLUMN_NAME'] ?? '');
             $position = (int) ($index['SEQ_IN_INDEX'] ?? 0);
             $nonUnique = (int) ($index['NON_UNIQUE'] ?? -1);
-            if ($name === 'PRIMARY' && $column === 'ID'
-                && $position === 1 && $nonUnique === 0) $foundPrimary++;
+            if ($name === 'PRIMARY') {
+                if ($column !== 'ID' || $position !== 1 || $nonUnique !== 0) {
+                    throw new RuntimeException('INTRA_NOTICE_OUTBOX_PRIMARY_KEY_WEAK',503);
+                }
+                $foundPrimary++;
+            }
             if ($name === 'UQ_INTRA_COURSE_NOTICE_KEY'
                 && $column === 'IDEMPOTENCY_KEY'
                 && $position === 1 && $nonUnique === 0) $foundUnique++;
