@@ -61,17 +61,8 @@ final class IntranetPendingNoticeOutboxConnection
                 PDO::ATTR_EMULATE_PREPARES=>false,
                 PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
             ]);
-            if ((string)$db->query('SELECT DATABASE()')->fetchColumn() !== 'intra_dev') {
-                throw new RuntimeException('NOTICE_OUTBOX_DB_IDENTITY_MISMATCH', 503);
-            }
-            $engine = $db->query(
-                "SELECT ENGINE FROM information_schema.TABLES
-                 WHERE TABLE_SCHEMA=DATABASE()
-                   AND TABLE_NAME='intra_pending_course_notice_outbox'"
-            )->fetchAll(PDO::FETCH_COLUMN);
-            if ($engine !== ['InnoDB']) {
-                throw new RuntimeException('NOTICE_OUTBOX_INNODB_SCHEMA_REQUIRED', 503);
-            }
+            require_once __DIR__ . '/IntranetPendingNoticeOutboxSchemaGuard.php';
+            IntranetPendingNoticeOutboxSchemaGuard::assertReady($db);
             return $db;
         } catch (PDOException $error) {
             throw new RuntimeException('NOTICE_OUTBOX_CONNECTION_FAILED', 503, $error);
