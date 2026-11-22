@@ -1,17 +1,18 @@
-# Desactivar l'autocompletat als camps d'inscripció i facturació
+# Desactivar l'autocompletat als camps d'inscripció i facturació de la WEB
 
 **ID:** DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01  
 **Aprovació:** 2026-11-21, responsable del projecte, en confirmar «a tots els camps» a la proposta d'aplicar autocomplete="off".  
-**Estat de decisió:** ACORDADA.  
-**Abast:** WEB (inscripcions CURS, PACK, GRUP, confirmacions i facturació CURS/PACK/GRUP/receptor); INTRANET (pantalla de factura manual abans de pagar, encara deshabilitada).
+**Aclariment aprovat:** 2026-11-22, la responsable exclou expressament INTRANET: «lo que seria de la intranet no ho facis. allà omplim nosaltres i pot estar habilitat».  
+**Estat de decisió:** ACORDADA AMB ACLARIMENT D'ABAST.  
+**Abast definitiu:** únicament WEB (inscripcions CURS, PACK, GRUP, confirmacions i facturació CURS/PACK/GRUP/receptor). **INTRANET exclosa:** no modificar-ne cap formulari, ni desactivar-ne l'autocompletat.
 
 ## Regla
 
 - Indicar `autocomplete="off"` als formularis i a tots els controls emplenables `input` (excepte ocults i botons), `select` i `textarea` de les pantalles incloses en l'abast.
-- Cobrir també els camps injectats per AJAX o creats dinàmicament amb JavaScript; per això s'instal·la un script compartit als canals, sense canviar lògica de negoci.
+- Cobrir també els camps injectats per AJAX o creats dinàmicament amb JavaScript; per això s'instal·la un script únicament a WEB, sense canviar lògica de negoci.
 - No esborrar valors ja escrits ni dades fiscals preemplenades deliberadament des del servidor. No interferir en validacions, estats, enviament o pagaments.
 - No s'estén a tots els formularis del web (p. ex. cercadors, contacte, inici de sessió o l'àrea d'alumne). Aquesta aprovació respon a la pregunta sobre els formularis d'inscripció i facturació.
-- La prohibició de copiar/enganxar al camp de confirmació del correu és una tasca separada; no s'implementa aquí.
+- La prohibició de copiar/enganxar al camp de confirmació del correu és una tasca separada; no s'implementa aquí. A INTRANET es conserva el comportament original: l'autocompletat pot continuar habilitat.
 
 ## Límit tècnic
 
@@ -24,8 +25,8 @@ S'ha descartat limitar el canvi als camps de confirmació del correu: la respons
 ## Traçabilitat
 
 - Branca: `fix/ui-autocomplete-off-inscripcions-facturacio-20261121`.
-- Codi: `web/public/js1619773569/prisma-autocomplete-off.js`, pàgines WEB implicades; `intranet/public/js/prisma-autocomplete-off.js`, `intranet/app/pages/alumnes-genera-factura-abans-pagar.php`.
+- Codi: `web/public/js1619773569/prisma-autocomplete-off.js` i les pàgines WEB implicades. **Cap fitxer INTRANET es modifica en la PR final**.
 - Prova unitària/contracte sense BD: `web/tests/prisma_autocomplete_off_no_db.cjs`.
-- Estat: DOCUMENTAT i IMPLEMENTAT EN BRANCA; validació navegadors reals, E2E/HTTP, merge i desplegament PENDENTS. La pantalla manual d'INTRANET continua retornant 503 i no és testable funcionalment.
+- Estat: DOCUMENTAT i IMPLEMENTAT EN BRANCA; validació navegadors reals, E2E/HTTP, merge i desplegament PENDENTS. INTRANET queda fora de la PR.
 
 No s'alteren cap flux fiscal, base de dades, camps obligatoris, Redsys o gestió d'identitats.
