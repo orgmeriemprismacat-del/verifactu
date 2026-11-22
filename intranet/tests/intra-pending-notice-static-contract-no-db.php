@@ -9,6 +9,7 @@ $paths = [
     'app/IntranetPendingNoticeOutboxPolicy.php',
     'app/IntranetPendingNoticeOutboxConnection.php',
     'app/IntranetPendingNoticeOutboxRepository.php',
+    'app/IntranetPendingNoticeOutboxSchemaGuard.php',
     'app/IntranetPendingNoticeDeliveryPolicy.php',
     'app/IntranetPendingNoticeQaDeliveryPolicy.php',
     'app/IntranetPendingNoticeQaWorkerConnection.php',
@@ -37,6 +38,7 @@ $paths = [
     'app/IntranetDevAccess.php',
     'tests/intra-pending-notice-course-list-no-db.php',
     'tests/intra-pending-notice-outbox-policy-no-db.php',
+    'tests/intra-pending-notice-outbox-schema-guard-no-db.php',
     'tests/intra-pending-notice-delivery-policy-no-db.php',
     'tests/intra-pending-notice-outbox-connection-no-db.php',
     'tests/intra-pending-notice-qa-delivery-no-db.php',
@@ -117,6 +119,12 @@ $checks = [
     'queue needs apartats send right' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'ROLS_ENVIAR_MSG'),
     'queue uses dedicated DB credentials' => str_contains($source['app/IntranetPendingNoticeOutboxConnection.php'], 'INTRA_PENDING_NOTICE_DB_USER'),
     'queue SQL uniqueness' => str_contains($source['database/migrations/2026_11_20_000001_pending_course_notice_outbox_dev.sql'], 'UNIQUE KEY UQ_INTRA_COURSE_NOTICE_KEY'),
+    'schema metadata guard checked before DB use' => str_contains($source['app/IntranetPendingNoticeOutboxConnection.php'], 'IntranetPendingNoticeOutboxSchemaGuard::assertReady')
+        && str_contains($source['app/IntranetPendingNoticeQaWorkerConnection.php'], 'IntranetPendingNoticeOutboxSchemaGuard::assertReady'),
+    'schema guard requires exact unique hash identity' => str_contains($source['app/IntranetPendingNoticeOutboxSchemaGuard.php'], 'UQ_INTRA_COURSE_NOTICE_KEY')
+        && str_contains($source['app/IntranetPendingNoticeOutboxSchemaGuard.php'], 'ascii_bin'),
+    'schema guard detects unexpected triggers visible to worker' => str_contains($source['app/IntranetPendingNoticeOutboxSchemaGuard.php'], 'INTRA_NOTICE_OUTBOX_TRIGGERS_UNREVIEWED'),
+    'schema guard PHP tests' => str_contains($source['tests/intra-pending-notice-outbox-schema-guard-no-db.php'], 'schema metadata checks PASS'),
     'queue DB cannot be WEB' => str_contains($source['app/IntranetPendingNoticeOutboxConnection.php'], "'intra_dev'"),
     'queue reuses no fiscal outbox' => !str_contains($source['app/IntranetPendingNoticeOutboxRepository.php'], 'notification_outbox'),
     'queue stores no email address' => !str_contains($source['app/IntranetPendingNoticeOutboxRepository.php'], 'recipient@example'),
@@ -140,6 +148,10 @@ $checks = [
     'QA safe preflight mode available' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], "if ($mode === '--check')")
         && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "SMTP_NOT_CALLED")
         && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "DB_NOT_MUTATED"),
+    'QA preflight without enabling SMTP' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], 'preflight($dryRun)')
+        && str_contains($source['scripts/qa-pending-course-notice-worker.php'], 'connect($dryRun)')
+        && str_contains($source['app/IntranetPendingNoticeQaMailTransport.php'], '!$readOnlyPreflight')
+        && str_contains($source['app/IntranetPendingNoticeQaWorkerConnection.php'], '!$readOnlyPreflight'),
     'QA receipts distinct from real' => str_contains($source['app/IntranetPendingNoticeQaDeliveryPolicy.php'], "'QA_SENT'"),
     'QA receipts cannot mark WEB' => str_contains($source['app/IntranetPendingNoticeQaDeliveryPolicy.php'], 'return false;'),
     'QA worker rechecks WEB and intended recipient' => str_contains($source['app/IntranetPendingNoticeQaWorker.php'], 'assertCurrentDraft')
