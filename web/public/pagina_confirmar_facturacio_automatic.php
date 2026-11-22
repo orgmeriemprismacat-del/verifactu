@@ -383,6 +383,7 @@ if (!$reviewScreen && $billingError === null) {
 <!doctype html>
 <html lang="ca">
 <head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow,noarchive">
@@ -615,7 +616,7 @@ if (!$reviewScreen && $billingError === null) {
           </dl>
         </section>
       </section>
-      <form id="billing-final-review-form" class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
+      <form autocomplete="off" id="billing-final-review-form" class="billing-form" action="<?= billingEscape(PrismaPayUrls::url('/efectPagAuto/')) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
         <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
 <?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
@@ -636,7 +637,7 @@ if (!$reviewScreen && $billingError === null) {
         </div>
       </form>
 <?php else: ?>
-      <form id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" data-billing-error-field="<?= billingEscape($billingInvalidField ?? '') ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
+      <form autocomplete="off" id="billing-edit-form" class="billing-form" data-billing-input-error="<?= $billingError !== null ? '1' : '0' ?>" data-billing-error-field="<?= billingEscape($billingInvalidField ?? '') ?>" action="<?= billingEscape(PrismaPayUrls::url('/confirmarFacturacioAuto/')) ?>" method="post">
         <input type="hidden" name="idPag" value="<?= billingEscape($idPag) ?>">
         <input type="hidden" name="checkout_token" value="<?= billingEscape($checkoutToken) ?>">
 <?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
