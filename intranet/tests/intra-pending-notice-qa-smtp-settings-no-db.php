@@ -24,6 +24,8 @@ $settings=IntranetPendingNoticeQaMailTransport::settings();
 $test($settings['qa_to']==='qa@example.org','explicit QA mailbox accepted');
 $test($settings['smtp_host']==='smtp.example.org','explicit SMTP host');
 putenv('INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=0');
+$test(IntranetPendingNoticeQaMailTransport::settings(true)['qa_to']==='qa@example.org',
+    'dry-run config check allowed while SMTP disabled');
 $denied('SMTP QA disabled by default');
 putenv('INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=1');
 putenv('SIF_ENV=preproduction');
