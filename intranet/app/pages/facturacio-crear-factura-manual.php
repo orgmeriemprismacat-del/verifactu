@@ -83,6 +83,7 @@ try {
         </div>
         <p class="manual-note">Pots confirmar les dades exclusivament per a aquesta factura, o desar l'alta/edició permanent de la fitxa quan el manteniment d'entitats està autoritzat.</p>
         <button type="button" id="manual-save-entity" class="manual-button manual-outline" <?= getenv('INTRA_MANUAL_ENTITY_WRITE_DEV_ENABLED') === '1' ? '' : 'disabled' ?>>Desar dades a la fitxa d'entitat</button>
+        <button type="button" id="manual-check-entity" class="manual-button manual-outline" hidden>Comprovar l'última alta/edició</button>
         <p id="manual-save-entity-status" class="manual-note" role="status"></p>
       </div>
     </section>
