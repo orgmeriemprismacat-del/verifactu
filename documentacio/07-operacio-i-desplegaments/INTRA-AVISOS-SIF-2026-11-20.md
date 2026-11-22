@@ -1,3 +1,23 @@
+## Preflight sense arguments per a Comvive — 22/11/2026
+
+**Entrada preferent per al panell Cron de Comvive (PHP CLI, fitxer sense arguments):**
+
+```text
+intranet/scripts/qa-pending-course-notice-check.php
+```
+
+Aquesta ruta és **del repositori**, no és una ruta absoluta ja validada al servidor. El fitxer no és una URL pública, no accepta GET, no crea ni reclama intents ni envia missatges. El mode manual anterior `qa-pending-course-notice-worker.php --check` continua existint per a operadors amb CLI i reutilitza exactament el mateix preflight.
+
+`IntranetPendingNoticeQaPreflight` comprova `SIF_ENV=development`, configuració privada/PHPMailer, `pdo_mysql`, `mysqli`, compte MySQL dedicat, identitat `intra_dev`, taula i contracte estructural, i compta només els alumnes i resguards QA preparats. **Els flags `INTRA_PENDING_NOTICE_QUEUE_ENABLED` i `INTRA_PENDING_NOTICE_SMTP_QA_ENABLED` poden continuar tots dos a `0`**. No estableix connexió SMTP; comprova que hi hagi la llibreria, no l'acceptació SMTP per part del servidor.
+
+Si el DDL no està aplicat, el preflight **falla tancat**; no se n'ha d'utilitzar la fallada com a motiu per activar flags, pujar migracions sense còpia prèvia o intentar `--once`. L'operador ha de validar les claus i els permisos DBA abans.
+
+La primera prova de només lectura s'ha d'executar una sola vegada i revisar-ne el resultat. El mode d'enviament QA `--once` és una altra acció, amb els dos flags explícitament actius, un destinatari QA autoritzat i un operador que ha revisat el resultat de `--check`. **No s'ha configurat ni executat cap cron ni cap SMTP.**
+
+**Proves natives addicionals:** `intra-pending-notice-qa-preflight-no-db.php`: **15/15 PASS**, hash GitHub guardat `ae239f28b61d1571ce7e127249bf07ad8bd15783` (test) i `f8b5ff51998151437d446c8997fe209ddf0d5c83` (classe), verificats amb `git hash-object` abans d'executar PHP 8.4.24. L'assaig no obre MySQL ni SMTP. Prova amb el Cron Comvive encara pendent.
+
+---
+
 ## Revisió de seguretat de la cua — 22/11/2026
 
 **Correcció del mode d'inspecció:** `qa-pending-course-notice-worker.php --check` es pot executar en PHP **CLI**, amb `SIF_ENV=development`, la configuració privada SMTP i PDO i **els dos flags `INTRA_PENDING_NOTICE_QUEUE_ENABLED=0` i `INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=0`**. El mode de consulta passa `readOnlyPreflight=true` exclusivament a la comprovació del transport i a la connexió, sense reclamar files ni invocar `send()`. El mode `--once` segueix exigint **ambdós flags a 1**, recupera el worker i només envia a QA. La configuració privada ha d'existir també per a `--check`; aquest mode no comprova connectivitat SMTP, només credencials ben formades i PHPMailer disponible.
