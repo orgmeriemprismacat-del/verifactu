@@ -1,3 +1,9 @@
+### Diagnòstic SQL previ al DDL — 22/11/2026
+
+Abans de pujar/aplicar cap taula, hi ha una consulta **només SELECT**, sense modificació de dades, en `intranet/database/diagnostics/PENDING_COURSE_NOTICE_PREFLIGHT_READ_ONLY_20261122.sql`. Des de phpMyAdmin o el client DBA sobre `intra_dev`, inspecciona la identitat de BD, l'existència i motor InnoDB de les taules requerides, el permís `ROLS_ENVIAR_MSG` de la ruta de l'apartat, l'existència de l'outbox, columnes, índexs i triggers. El DBA ha d'executar la consulta de triggers amb visibilitat suficient. **No s'ha executat a Comvive**; no crea ni migra taules. La creació de la cua segueix en la migració candidata separada i requereix aprovació, còpia i comprovacions.
+
+---
+
 ## Preflight sense arguments per a Comvive — 22/11/2026
 
 **Entrada preferent per al panell Cron de Comvive (PHP CLI, fitxer sense arguments):**
