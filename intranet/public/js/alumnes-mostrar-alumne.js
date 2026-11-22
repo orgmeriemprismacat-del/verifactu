@@ -138,6 +138,7 @@
     var searchRequest = null;
     var viewRequest = null;
     var notesRequest = null;
+    var noteMutationInFlight = false;
     function cancelPending(pending) {
         if (pending && pending.readyState !== 4) pending.abort();
     }
@@ -469,6 +470,7 @@
             $('#consulta-alumne-note-editor').remove();
         });
         $('.mainpanel').on('click', '#consulta-alumne-note-save', function () {
+            if (noteMutationInFlight || !canEdit) return;
             var note = $('#consulta-alumne-note-text').val().trim();
             if (!note) {
                 notice('Escriu el text de l’observació.', true);
@@ -476,6 +478,8 @@
             }
             var dni = currentDni;
             if (!dni) return;
+            noteMutationInFlight = true;
+            var $save = $(this).prop('disabled', true);
             write('add_note', { dni: dni, observacio: note }).done(function () {
                 if (currentDni !== dni) return;
                 loadNotes();
@@ -483,14 +487,18 @@
             }).fail(function (xhr) {
                 if (currentDni !== dni) return;
                 notice(errorMessage(xhr, 'No s’ha pogut afegir l’observació.'), true);
+            }).always(function () {
+                noteMutationInFlight = false;
+                $save.prop('disabled', false);
             });
         });
         $('.mainpanel').on('click', '#observacions-generals .amagar-observacio', function () {
-            if (!canEdit) return;
+            if (!canEdit || noteMutationInFlight) return;
             var id = String($(this).attr('id') || '').replace(/^amagar-/, '');
             if (!/^[1-9][0-9]{0,9}$/.test(id) || !window.confirm('Vols ocultar aquesta observació?')) return;
             var dni = currentDni;
             if (!dni) return;
+            noteMutationInFlight = true;
             write('hide_note', { id: id, dni: dni }).done(function () {
                 if (currentDni !== dni) return;
                 loadNotes();
@@ -498,6 +506,8 @@
             }).fail(function (xhr) {
                 if (currentDni !== dni) return;
                 notice(errorMessage(xhr, 'No s’ha pogut ocultar l’observació.'), true);
+            }).always(function () {
+                noteMutationInFlight = false;
             });
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-factura', function () {
