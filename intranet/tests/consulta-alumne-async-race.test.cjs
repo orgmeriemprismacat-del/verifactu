@@ -12,7 +12,7 @@ const values = new Map();
 const handlers = new Map();
 const pending = [];
 const document = {};
-const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '' }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {} })} } };
+const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '' }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {} })} }, confirm: () => true };
 const history = {
     replaceState(_state, _title, url) {
         // Real history.replaceState clears the hash when given a pathname.
@@ -26,19 +26,23 @@ class Deferred {
         this.readyState = 1;
         this.success = [];
         this.errors = [];
+        this.finalizers = [];
         this.aborted = false;
     }
     done(fn) { this.success.push(fn); return this; }
     fail(fn) { this.errors.push(fn); return this; }
+    always(fn) { this.finalizers.push(fn); return this; }
     resolve(payload) {
         this.readyState = 4;
         for (const fn of this.success) fn(payload);
+        for (const fn of this.finalizers) fn();
         return this;
     }
     abort() {
         this.aborted = true;
         this.readyState = 4;
         for (const fn of this.errors) fn({}, 'abort');
+        for (const fn of this.finalizers) fn();
     }
 }
 function $(key) {
@@ -47,6 +51,7 @@ function $(key) {
         return {
             attr(name) { return name === 'id' ? key.mockid : (name === 'data-tipus' ? key.dataTipus : ''); },
             hasClass() { return false; },
+            prop() { return this; },
             closest() { return $(key); },
             text() { return ''; }
         };
@@ -88,6 +93,7 @@ function $(key) {
         stop() { return element; },
         find(selector) { return $(name + ' ' + selector); },
         filter() { return element; },
+        prop() { return element; },
         attr(attribute) {
             if (name === 'meta[name="csrf-token-alumne-consulta"]' && attribute === 'content')
                 return 'a'.repeat(64);
@@ -173,6 +179,9 @@ click('#consulta-alumne-note-save');
 const writeC = pending.at(-1);
 assert.equal(writeC.name, 'add_note');
 assert.equal(writeC.options.url, '/ajax/alumnes/consulta.php?action=add_note');
+const pendingBeforeRepeatNote = pending.length;
+click('#consulta-alumne-note-save');
+assert.equal(pending.length, pendingBeforeRepeatNote, 'double-click cannot duplicate an observation INSERT');
 click('#resultats-cerca .seleccionar', 'DNI-D');
 pending.at(-1).resolve('<div>D STUDENT</div>');
 const countBeforeOldPost = pending.length;
@@ -197,6 +206,20 @@ notesD.resolve('<div>PRIVATE NOTES D</div>');
 assert.notEqual(values.get('#observacions-generals:html'), '<div>PRIVATE NOTES D</div>',
     'late notes may not appear in another student view');
 assert.equal(result(), '<div>E STUDENT</div>');
+
+// A second hide click while the first mutation is in flight must not
+// issue a second UPDATE. Completion unlocks the next legitimate action.
+click('#observacions-generals .amagar-observacio', 'amagar-101');
+const hideFirst = pending.at(-1);
+assert.equal(hideFirst.name, 'hide_note');
+const hidePendingCount = pending.length;
+click('#observacions-generals .amagar-observacio', 'amagar-101');
+assert.equal(pending.length, hidePendingCount, 'double-click cannot duplicate a hide request');
+hideFirst.resolve({ok: true});
+click('#observacions-generals .amagar-observacio', 'amagar-102');
+assert.equal(pending.length, hidePendingCount + 2,
+    'after first hide, a new hide request and a notes refresh can proceed');
+pending.at(-1).resolve({ok: true});
 
 // Resetting filters must invalidate a pending search, not resurrect results.
 values.set('#mostrar-alumne #dni:val', 'DNI-F');
