@@ -14,6 +14,7 @@ require_once $root.'/app/IntranetMutationCsrf.php';
 require_once $root.'/app/ManualInvoiceEntityReadModel.php';
 require_once $root.'/app/ManualInvoiceDraftPreview.php';
 require_once $root.'/app/ManualInvoiceIssueSessionJournal.php';
+require_once $root.'/app/ManualInvoiceEntitySessionJournal.php';
 
 $db=null;
 $dispatchStarted=false;
@@ -49,6 +50,38 @@ try {
         $response=$current===null
             ? ['ok'=>true,'status'=>'NONE']
             : ['ok'=>true,'status'=>'CURRENT_ISSUE']+$current;
+    } elseif ($action==='CURRENT_ENTITY') {
+        if(array_keys($input)!==['action']) {
+            throw new InvalidArgumentException('Consulta de comanda d’entitat no vàlida',422);
+        }
+        $actorId=(string)$identity['actor_id'];
+        $current=ManualInvoiceEntitySessionJournal::current($_SESSION,$actorId);
+        if($current===null) {
+            $response=['ok'=>true,'status'=>'NONE'];
+        } else {
+            // Read the actor-bound durable audit; never infer non-commit from
+            // an absent record, an HTTP timeout or a browser reload.
+            require_once $root.'/app/ManualInvoiceEntityWriterConnection.php';
+            require_once $root.'/app/ManualInvoiceEntityWriter.php';
+            $writerDb=ManualInvoiceEntityWriterConnection::open();
+            $saved=(new ManualInvoiceEntityWriter())->confirmedCommand(
+                $writerDb,(string)$current['command_id'],$actorId
+            );
+            if ($saved===null) {
+                $response=['ok'=>true,'status'=>'ENTITY_OUTCOME_UNCERTAIN',
+                    'command_id'=>$current['command_id'],
+                    'can_repeat_without_original_payload'=>false];
+            } else {
+                ManualInvoiceEntitySessionJournal::reconcile(
+                    $_SESSION,$actorId,(string)$current['command_id'],$saved
+                );
+                $response=['ok'=>true,'status'=>'ENTITY_RECOVERED',
+                    'command_id'=>$current['command_id'],
+                    'entity_id'=>$saved['entity_id'],
+                    'revision'=>$saved['revision'],
+                    'can_create_duplicate'=>false];
+            }
+        }
     } elseif ($action==='SEARCH_ENTITY') {
         if(array_keys($input)!==['action','term'])
             throw new InvalidArgumentException('Cerca d’entitat no vàlida',422);
@@ -80,9 +113,11 @@ try {
         require_once $root.'/app/ManualInvoiceEntityWriterConnection.php';
         require_once $root.'/app/ManualInvoiceEntityWriter.php';
         $writerDb=ManualInvoiceEntityWriterConnection::open();
-        $response=['ok'=>true]+(new ManualInvoiceEntityWriter())->save(
-            $writerDb,$input,(string)$identity['actor_id']
-        );
+        $actorId=(string)$identity['actor_id'];
+        ManualInvoiceEntitySessionJournal::reserve($_SESSION,$actorId,$input);
+        $saved=(new ManualInvoiceEntityWriter())->save($writerDb,$input,$actorId);
+        ManualInvoiceEntitySessionJournal::complete($_SESSION,$actorId,$input,$saved);
+        $response=['ok'=>true]+$saved;
     } elseif ($action==='PREVIEW_SIF') {
         if(array_keys($input)!==['action','command_id','draft']
             || !is_string($input['command_id'])
