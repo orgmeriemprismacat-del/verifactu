@@ -8,13 +8,15 @@ declare(strict_types=1);
  */
 final class IntranetPendingNoticeQaMailTransport
 {
-    public static function settings(): array
+    public static function settings(bool $readOnlyPreflight = false): array
     {
         require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
         IntranetRuntimeEnvironment::load();
         if (PHP_SAPI !== 'cli' || getenv('SIF_ENV') !== 'development'
-            || getenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED') !== '1'
-            || getenv('INTRA_PENDING_NOTICE_SMTP_QA_ENABLED') !== '1') {
+            || (!$readOnlyPreflight && (
+                getenv('INTRA_PENDING_NOTICE_QUEUE_ENABLED') !== '1'
+                || getenv('INTRA_PENDING_NOTICE_SMTP_QA_ENABLED') !== '1'
+            ))) {
             throw new RuntimeException('INTRA_NOTICE_SMTP_QA_DISABLED',503);
         }
         $keys = [
@@ -45,9 +47,14 @@ final class IntranetPendingNoticeQaMailTransport
     }
 
     /** Ensure the private mail library exists before claiming any durable job. */
-    public static function preflight(): array
+    /**
+     * Preflight is NOT an SMTP connection. In explicit dry run it can check
+     * private config and installed PHPMailer while both send flags stay OFF.
+     * The send() entrypoint always calls preflight() without this bypass.
+     */
+    public static function preflight(bool $readOnlyPreflight = false): array
     {
-        $cfg = self::settings();
+        $cfg = self::settings($readOnlyPreflight);
         $autoload = dirname(__DIR__) . '/private/vendor/PHPMailerAutoload.php';
         if (!is_file($autoload) || is_link($autoload)) {
             throw new RuntimeException('INTRA_NOTICE_SMTP_QA_PRIVATE_MAILER_MISSING',503);
