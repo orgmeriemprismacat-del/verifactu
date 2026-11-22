@@ -289,19 +289,22 @@ assert.equal(beforeInscrit + 2, pending.length);
     click('#modalConsultaCertificat .boto-certificat', {dataTipus: 'PAPER'});
     pending.at(-1).resolve('<div>PAPER</div>');
     assert.equal(getStatus(), '', 'new format preview status is reset');
+    click('#modalConsultaCertificat .boto-certificat', {dataTipus: 'DIGITAL'});
+    pending.at(-1).resolve('<div>NEW DIGITAL PREVIEW</div>');
+    assert.equal(getStatus(), '', 'format changed back before old download finishes');
     click(downloadButton);
     await Promise.resolve();
     assert.equal(downloads.length, 1, 'changing format cannot overlap PDF downloads');
 
     downloads[0].reject(new Error('Old digital request failed'));
     for (let i = 0; i < 12; ++i) await Promise.resolve();
-    assert.equal(getStatus(), '', 'obsolete PDF error cannot overwrite PAPER preview');
+    assert.equal(getStatus(), '', 'old PDF error cannot overwrite a newly selected same-type preview');
 
     click(downloadButton);
     await Promise.resolve();
     assert.equal(downloads.length, 2, 'PDF button re-enabled after previous request finishes');
     assert.deepEqual(JSON.parse(downloads[1].options.body),
-        {id_insc: '3000037', tipus: 'PAPER'});
+        {id_insc: '3000037', tipus: 'DIGITAL'});
 
     click(certSelector, 'certificat-3000042');
     pending.at(-1).resolve('<div>NEW CERTIFICATE</div>');
