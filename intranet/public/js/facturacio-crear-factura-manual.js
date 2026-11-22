@@ -16,6 +16,10 @@
   let entityCommand = null;
   // Retain the ORIGINAL save payload when an ACK or the confirming reread is lost.
   let entityPendingRequest = null;
+  // After a reload only the opaque server-side command survives: no browser
+  // tax data or mutable form fields can be used for an automatic replay.
+  let entityRecoveryPending = false;
+  let recoveringEntity = false;
   let preview = null;
   let busy = false;
   let issueCommand = null;
@@ -115,8 +119,8 @@
     if (el) el.value = supplied === null || supplied === undefined ? '' : String(supplied);
   }
   function newEntity() {
-    if (entityPendingRequest) {
-      alertMessage('Hi ha una alta o edició d’entitat pendent de conciliació. Reintenta la mateixa comanda abans de començar una fitxa nova.');
+    if (entityPendingRequest || entityRecoveryPending) {
+      alertMessage('Hi ha una alta o edició d’entitat pendent de conciliació. Recupera la mateixa comanda abans de començar una fitxa nova.');
       return;
     }
     selectedEntity = null;
@@ -152,7 +156,7 @@
   }
   async function loadEntity(id) {
     if (busy) return;
-    if (entityPendingRequest) {
+    if (entityPendingRequest || entityRecoveryPending) {
       alertMessage('Cal conciliar primer l’alta o edició anterior abans de seleccionar una altra entitat.');
       return;
     }
@@ -189,6 +193,10 @@
 
   async function saveEntity() {
     if (busy || root.dataset.entityWriteEnabled !== '1') return;
+    if (entityRecoveryPending && !entityPendingRequest) {
+      alertMessage('Després de la recàrrega només queda l’identificador opac al servidor: consulta l’auditoria, no generis una altra alta.');
+      return;
+    }
     if (!entityPendingRequest) {
       for (const required of ['name','nif','address','cp','city','province','country']) {
         const input=field(required);
@@ -236,10 +244,13 @@
         response.idempotency_reused?'Operació recuperada sense duplicar dades.':'Alta/edició confirmada i dades fiscals recarregades.';
       entityPendingRequest=null;
       entityCommand=null;
+      entityRecoveryPending=false;
+      document.getElementById('manual-check-entity').hidden=true;
       preview=null;sifPreview=null;issueCommand=null;
       alertMessage('');
     } catch(error) {
-      alertMessage(error.message+' No generis una altra comanda: «Desar dades» reintentarà exactament l’operació original, fins que es pugui verificar la fitxa.');
+      document.getElementById('manual-check-entity').hidden=false;
+      alertMessage(error.message+' No generis una altra comanda: comprova l’auditoria o utilitza «Desar dades» per reintentar exactament l’operació original.');
     } finally {
       busy=false;button.disabled=false;
     }
@@ -377,6 +388,10 @@
   }
 
   next.addEventListener('click', async () => {
+    if (entityPendingRequest || entityRecoveryPending) {
+      alertMessage('Cal confirmar o conciliar l’alta/edició de l’entitat abans de continuar cap al SIF.');
+      return;
+    }
     if(busy || !validateCurrentStep()) return;
     if(step === 1) return showStep(2);
     if(step === 2) {
@@ -416,6 +431,10 @@
 
   async function loadSifPreview() {
     issueReady(false);sifPreview=null;
+    if (entityPendingRequest || entityRecoveryPending) {
+      availability.textContent='La fitxa fiscal està pendent de conciliació i no es pot previsualitzar al SIF.';
+      return;
+    }
     if(!preview)return;
     const kind=preview.operation.kind;
     const mode=preview.receipt.mode;
@@ -535,7 +554,8 @@
     }finally{busy=false;optionalButton.disabled=!pdfReadyForMail || !optionalDestination.value;}
   });
   issueButton.addEventListener('click',async()=>{
-    if(busy||issueDispatched||!sifPreview||sifPreview.eligible_for_issue!==true)return;
+    if(busy||issueDispatched||entityPendingRequest||entityRecoveryPending
+        ||!sifPreview||sifPreview.eligible_for_issue!==true)return;
     if((preview?.receipt.mode==='BANK_DECLARED' && !document.getElementById('manual-bank-reviewed').checked)
         || !document.getElementById('manual-confirm-sif').checked){
       alertMessage('Confirma el banc i les dades fiscals abans d’emetre.');return;
@@ -566,7 +586,7 @@
   });
 
   document.getElementById('manual-new-invoice').addEventListener('click',()=>{
-    if(busy || issuedResult.hidden)return;
+    if(busy || issuedResult.hidden || entityPendingRequest || entityRecoveryPending)return;
     form.reset();
     selectedEntity=null;selectedRevision=null;entityCommand=null;
     preview=null;sifPreview=null;issueCommand=null;issueDispatched=false;
@@ -579,6 +599,62 @@
     addLine();
     reconcileButton.hidden=true;issueReady(false);showStep(1);
   });
+  async function recoverEntityFromAudit() {
+    if (recoveringEntity || busy) return;
+    recoveringEntity=true;
+    const button=document.getElementById('manual-check-entity');
+    button.disabled=true;
+    try {
+      const result=await callApi('CURRENT_ENTITY',{});
+      if(result.status==='NONE') {
+        if (entityPendingRequest || entityRecoveryPending) {
+          throw new Error('La sessió no acredita el resultat de l’alta. Cal revisió abans de repetir-la.');
+        }
+        return;
+      }
+      if(result.status==='ENTITY_OUTCOME_UNCERTAIN') {
+        // The original payload is available only until this page reloads.
+        // After a reload, never regenerate a different command using the
+        // possibly stale form: only the immutable Intranet audit can resolve it.
+        entityRecoveryPending=!entityPendingRequest;
+        button.hidden=false;
+        if (!issueDispatched) showStep(1);
+        alertMessage('No hi ha resultat acreditat de l’alta/edició. Comprova de nou l’auditoria; no generis una altra alta.');
+        return;
+      }
+      if(result.status!=='ENTITY_RECOVERED'
+          || !Number.isInteger(result.entity_id)
+          || !/^[a-f0-9]{64}$/.test(String(result.revision||''))) {
+        throw new Error('La recuperació de l’entitat no ha retornat una identitat fiscal verificable.');
+      }
+      const detail=await callApi('DETAIL_ENTITY',{entity_id:result.entity_id});
+      if (detail.status!=='READ_ONLY'
+          || detail.proposal?.entity_id!==result.entity_id
+          || detail.proposal?.revision!==result.revision) {
+        throw new Error('La revisió actual de l’entitat és diferent de la registrada a l’auditoria.');
+      }
+      if (!issueDispatched) {
+        applySavedEntity(detail.proposal);
+        showStep(1);
+        document.getElementById('manual-save-entity-status').textContent=
+          'Alta/edició original recuperada a partir de l’auditoria, sense duplicar cap entitat.';
+      }
+      entityPendingRequest=null;
+      entityCommand=null;
+      entityRecoveryPending=false;
+      preview=null;sifPreview=null;
+      button.hidden=true;
+      if (!issueDispatched) alertMessage('');
+    } catch(error) {
+      if (entityPendingRequest || entityRecoveryPending || !button.hidden) {
+        button.hidden=false;
+        alertMessage('Recuperació de l’alta/edició no confirmada: '+error.message);
+      }
+    } finally {
+      button.disabled=false;
+      recoveringEntity=false;
+    }
+  }
   async function restoreCurrentManualInvoice() {
     if(restoringCommand)return;
     restoringCommand=true;
@@ -605,6 +681,7 @@
   });
   document.getElementById('manual-new-entity').addEventListener('click',newEntity);
   document.getElementById('manual-save-entity').addEventListener('click',saveEntity);
+  document.getElementById('manual-check-entity').addEventListener('click',recoverEntityFromAudit);
   for (const name of ['name','nif','address','cp','city','province','country',
       'id_type','id_country','contact_name','contact_surname','contact_email']) {
     field(name).addEventListener('input',()=>{
@@ -625,4 +702,5 @@
   addLine();
   showStep(1);
   restoreCurrentManualInvoice();
+  recoverEntityFromAudit();
 })();
