@@ -178,6 +178,50 @@ final class ManualInvoiceEntityWriter
         }
     }
 
+    /**
+     * Read-only recovery of a previously committed command, never a second
+     * CREATE/UPDATE. The actor is compared to the durable audit, and the
+     * current revision must still equal the immutable result revision.
+     */
+    public function confirmedCommand(PDO $db,string $commandId,string $actorId): ?array
+    {
+        if (!preg_match(
+            '/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',
+            $commandId
+        ) || $actorId==='' || strlen($actorId)>120) {
+            throw new InvalidArgumentException('Referència d’entitat invàlida',422);
+        }
+        $stmt=$db->prepare(
+            'SELECT ENTITY_ID,RESULT_SHA256,ACTOR_ID FROM intra_manual_invoice_entity_audit'
+            . ' WHERE COMMAND_ID=? LIMIT 2'
+        );
+        if (!$stmt instanceof PDOStatement || !$stmt->execute([strtolower($commandId)])) {
+            throw new RuntimeException('Auditoria d’entitat indisponible',503);
+        }
+        $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows)>1) {
+            throw new RuntimeException('Comanda d’entitat ambigua',409);
+        }
+        if ($rows===[]) return null; // Absence is not proof of non-commit.
+        $row=$rows[0];
+        if (($row['ACTOR_ID']??null)!==$actorId) {
+            throw new RuntimeException('Comanda d’un altre operador',403);
+        }
+        $entityId=(int)($row['ENTITY_ID']??0);
+        $revision=$row['RESULT_SHA256']??null;
+        if ($entityId<1 || !is_string($revision)
+            || preg_match('/^[a-f0-9]{64}$/D',$revision)!==1) {
+            throw new RuntimeException('Resultat d’auditoria d’entitat incomplet',409);
+        }
+        $state=$this->readState($db,$entityId);
+        if (!is_array($state) || !hash_equals($revision,(string)$state['revision'])) {
+            throw new RuntimeException(
+                'La fitxa ha canviat després de la comanda; cal revisió humana',409
+            );
+        }
+        return ['entity_id'=>$entityId,'revision'=>$revision];
+    }
+
     public function readState(PDO $db,int $id,bool $lock=false): ?array
     {
         $stmt=$db->prepare(
