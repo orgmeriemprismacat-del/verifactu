@@ -1,3 +1,15 @@
+## Revisió de seguretat de la cua — 22/11/2026
+
+**Correcció del mode d'inspecció:** `qa-pending-course-notice-worker.php --check` es pot executar en PHP **CLI**, amb `SIF_ENV=development`, la configuració privada SMTP i PDO i **els dos flags `INTRA_PENDING_NOTICE_QUEUE_ENABLED=0` i `INTRA_PENDING_NOTICE_SMTP_QA_ENABLED=0`**. El mode de consulta passa `readOnlyPreflight=true` exclusivament a la comprovació del transport i a la connexió, sense reclamar files ni invocar `send()`. El mode `--once` segueix exigint **ambdós flags a 1**, recupera el worker i només envia a QA. La configuració privada ha d'existir també per a `--check`; aquest mode no comprova connectivitat SMTP, només credencials ben formades i PHPMailer disponible.
+
+**Nou control estructural obligatori:** `IntranetPendingNoticeOutboxSchemaGuard::assertReady()` s'invoca tant al preparador com al worker. Verifica que la BD és `intra_dev`, InnoDB, els camps/ENUM esperats, `ascii_bin`/longitud de 64 per als hashes, `utf8mb4_bin` per al curs, `PRIMARY(ID)`, índex UNIQUE d'una sola columna sobre `IDEMPOTENCY_KEY`, i rebutja qualsevol trigger **visible** a `information_schema.TRIGGERS`. Aquest control és de només lectura i falla tancat, però la visibilitat de triggers depèn dels permisos MySQL; el **DBA ha de verificar independentment que no n'hi ha cap**, així com les columnes, els índexs i els GRANTS. No pressuposa que el DDL s'hagi executat.
+
+**Prova PHP nativa:** `intranet/tests/intra-pending-notice-outbox-schema-guard-no-db.php`, executada amb PHP 8.4.24 amb **18/18 PASS**, amb blobs verificats de GitHub (`IntranetPendingNoticeOutboxSchemaGuard.php` SHA `3774733db551ad95060c7086aec7846d396d1abf`; test SHA `874fa95cfa4d06d59ccd13383b5ce37a18051a0e`). Cap connexió a base de dades ni SMTP. Les suites de configuració `--check` ampliades estan escrites però encara no hi ha prova amb Comvive.
+
+**Continuem en NO-GO:** sense migració executada, flags activats, cron configurat ni correus enviats. Abans de qualsevol `--once`, cal validar `--check`, els permisos d'accés de l'usuari, el destinatari QA i les proves d'integració MySQL + SMTP.
+
+---
+
 ### Preflight disponible per a l'operació amb FTP/Cron de Comvive (21/11/2026)
 
 Com que no es disposa de SSH, la primera comprovació s'ha de poder llançar **com una tasca PHP CLI puntual des del panell Cron de Comvive** (només si el hosting admet executar PHP amb arguments), sense activar cap enviament:
