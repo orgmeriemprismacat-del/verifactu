@@ -201,27 +201,6 @@ final class IntranetAcademicCertificateService
     private static function sanitizePdfHtml(
         string $html, string $type, ?string $trustedBackgroundUri
     ): string {
-        $html = self::sanitizePdfHtml($html, $type, $trustedBackgroundUri);
-        return $html;
-    }
-
-    /** @return non-empty-string PDF bytes, without publicly stored documents. */
-    public static function pdf(Intranet $intranet, int $id, string $type): string
-    {
-        self::assertEligible($id, $type);
-        self::requireDompdf();
-        $cache = self::privateCacheDirectory();
-        // The optional fourth parameter preserves the original *print* HTML,
-        // and expressly avoids the original UPDATE and file_put_contents.
-        $html = $intranet->generaCertificat($id, $type, true, true);
-        if (!is_string($html) || strlen($html) < 100 || strlen($html) > 300000) {
-            throw new RuntimeException('Plantilla del certificat no disponible', 503);
-        }
-        $trustedBackgroundUri = null;
-        if (str_contains($html, self::BACKGROUND_URL)) {
-            $trustedBackgroundUri = self::backgroundImage();
-            $html = str_replace(self::BACKGROUND_URL, $trustedBackgroundUri, $html);
-        }
         // The original template has no dynamic scripts. Defend against HTML
         // stored in historic student/course fields before PDF generation.
         $doc = new DOMDocument('1.0', 'UTF-8');
@@ -292,6 +271,27 @@ final class IntranetAcademicCertificateService
             libxml_use_internal_errors($old);
         }
         if ($html === '') throw new RuntimeException('HTML del certificat buit', 503);
+        return $html;
+    }
+
+    /** @return non-empty-string PDF bytes, without publicly stored documents. */
+    public static function pdf(Intranet $intranet, int $id, string $type): string
+    {
+        self::assertEligible($id, $type);
+        self::requireDompdf();
+        $cache = self::privateCacheDirectory();
+        // The optional fourth parameter preserves the original *print* HTML,
+        // and expressly avoids the original UPDATE and file_put_contents.
+        $html = $intranet->generaCertificat($id, $type, true, true);
+        if (!is_string($html) || strlen($html) < 100 || strlen($html) > 300000) {
+            throw new RuntimeException('Plantilla del certificat no disponible', 503);
+        }
+        $trustedBackgroundUri = null;
+        if (str_contains($html, self::BACKGROUND_URL)) {
+            $trustedBackgroundUri = self::backgroundImage();
+            $html = str_replace(self::BACKGROUND_URL, $trustedBackgroundUri, $html);
+        }
+        $html = self::sanitizePdfHtml($html, $type, $trustedBackgroundUri);
         $options = new \Dompdf\Options();
         $options->set('isRemoteEnabled', false);
         $options->set('isPhpEnabled', false);
