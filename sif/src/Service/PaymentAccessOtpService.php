@@ -108,16 +108,31 @@ final class PaymentAccessOtpService
     /** @return array{uuid:string,kind:string,name:string,email:string,email_hash:string,document:string} */
     private function contact(array $claims): array
     {
-        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
-            $blocked = $this->sif->prepare(
-                "SELECT ID FROM payment_link_source_block
-                 WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=? AND IDPAG=? LIMIT 1"
+        if (($claims['source'] ?? null) === 'REGAL') {
+            $q = $this->legacy->prepare(
+                'SELECT ID,NOMC,NIFC,MAILC,IMPORT,FACT_REL FROM regal WHERE ID=? LIMIT 2'
             );
-            $blocked->execute([(string) $claims['id_insc'], $claims['idpag']]);
-            if ($blocked->fetchColumn() !== false) {
-                throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED', 403);
+            $q->execute([$claims['idpag']]);
+            $rows = $q->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows) !== 1 || (int)$rows[0]['ID'] !== $claims['id_insc']
+                || (int)($rows[0]['FACT_REL'] ?? 0) > 0
+                || !is_numeric($rows[0]['IMPORT'] ?? null)
+                || (float)$rows[0]['IMPORT'] <= 0) {
+                throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
             }
+            $row = $rows[0];
+            $email = strtolower(trim((string)$row['MAILC']));
+            $name = trim((string)$row['NOMC']);
+            $document = trim((string)$row['NIFC']);
+            if ($name === '' || $document === '' ||
+                !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new \RuntimeException('PAYMENT_OTP_RECIPIENT_UNAVAILABLE', 409);
+            }
+            return ['source'=>'REGAL','uuid'=>'','kind'=>'REGAL_COMPRADOR',
+                'name'=>$name,'document'=>$document,'email'=>$email,
+                'email_hash'=>hash('sha256',$email)];
         }
+
         $read = $this->legacy->prepare(
             "SELECT ID, IDPAG, NOM, COGNOMS, DNI, CORREU, `INSC CURS`, TIPUS_INSC, A_PAGAR, PAGAMENT
              FROM inscripcions WHERE ID = ? AND IDPAG = ? LIMIT 2"
