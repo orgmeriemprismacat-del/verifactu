@@ -214,8 +214,8 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
                 $config
             );
             if (array_key_exists('fresh_authorization', $_POST)) {
-                // Only freshly registered PACK confirmation may omit the
-                // email code. Group payments always keep the code gate.
+                // Only a fresh, server-bound PACK or GRUP confirmation may
+                // skip the second email code. Ordinary payment links never do.
                 if (!str_starts_with($token, 'p1.') && !str_starts_with($token, 'g1.')) {
                     throw new RuntimeException('FRESH_GROUP_PAYMENT_NOT_ALLOWED', 403);
                 }
