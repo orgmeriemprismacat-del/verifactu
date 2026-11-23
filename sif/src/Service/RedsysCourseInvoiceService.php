@@ -78,6 +78,22 @@ final class RedsysCourseInvoiceService implements RedsysCourseReceiptIssuer
                 throw SifException::conflict('Confirmed advance requires signed provider date and time');
             }
             $payload['operation_date'] = InvoiceOperationDate::fromConfirmedAdvance($signedReceiptDate);
+        } elseif (in_array(
+            ($snapshot['payment']['fiscal_treatment'] ?? ''),
+            ['FULL_PAYMENT_INVOICE', 'INSTALLMENT_INVOICE'],
+            true
+        )) {
+            // A late receipt cannot move the operation of a completed
+            // single-service course into a later tax period.
+            $notification = $this->notifications->findByDsOrder($sifDb, $dsOrder);
+            if (!is_array($notification)) {
+                throw SifException::conflict('Completed course invoice requires Redsys evidence');
+            }
+            $signedReceiptDate = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
+            $payload['operation_date'] = InvoiceOperationDate::fromCompletedCourse(
+                $snapshot['course']['DATAF'] ?? null,
+                $signedReceiptDate
+            );
         }
 
         // An uncovered fraction with a frozen commercial course contract
