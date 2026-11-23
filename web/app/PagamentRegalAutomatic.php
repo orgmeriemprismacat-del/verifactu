@@ -277,6 +277,11 @@ class PagamentRegal {
          getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
          FILTER_VALIDATE_BOOLEAN
       );
+      // A protected REGAL checkout cannot fall back to the legacy charge:
+      // otherwise the verified signed gift token would lose its scope.
+      if ($accessCode && !$giftCutoverEnabled) {
+         throw new RuntimeException('GIFT_ACCESS_CODE_REQUIRES_SIF_CUTOVER', 503);
+      }
       if ($giftCutoverEnabled) {
          if (!filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
             throw new RuntimeException('SIF_GIFT_LEGACY_DRAIN_INCOMPLETE', 503);
