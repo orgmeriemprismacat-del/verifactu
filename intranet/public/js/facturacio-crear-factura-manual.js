@@ -274,7 +274,7 @@
       input.placeholder=placeholder;
       input.maxLength=name==='concept'?180:name==='detail'?500:20;
       input.value=initial;
-      input.autocomplete='off';
+      // INTRANET: staff may use browser autocomplete (WEB-only ban does not apply).
       if (name!=='detail') input.required=true;
       label.appendChild(input);
       wrap.appendChild(label);

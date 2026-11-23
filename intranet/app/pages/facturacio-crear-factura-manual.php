@@ -42,7 +42,7 @@ try {
     <span data-step-label="3">3 · Revisió</span>
     <span data-step-label="4">4 · Emissió</span>
   </nav>
-  <form id="manual-invoice-form" novalidate autocomplete="off">
+  <form id="manual-invoice-form" novalidate>
     <section class="manual-panel" data-step="1">
       <h3>Destinatari fiscal</h3>
       <p>El destinatari de la factura és l'entitat. La persona responsable és únicament el contacte per a les comunicacions.</p>

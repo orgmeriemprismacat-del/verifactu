@@ -33,6 +33,9 @@ const manifest=JSON.parse(read('sif/config/pay-domain-deployment.json'));
 const flags=read('sif/config/manual-invoice.runtime.example.ini');
 new Function(js);
 assert.match(html,/id="manual-optional-mail"/);
+// WEB form autocomplete restrictions must not leak into the Intranet editor.
+assert.doesNotMatch(html,/<form[^>]*id="manual-invoice-form"[^>]*autocomplete=["']off["']/i);
+assert.doesNotMatch(js,/\.autocomplete\s*=\s*['"]off['"]/i);
 assert.match(html,/id="manual-send-optional"/);
 assert.match(js,/callApi\('SEND_OPTIONAL'/);
 assert.match(js,/restoreCurrentManualInvoice/);
