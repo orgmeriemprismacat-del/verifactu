@@ -8,7 +8,7 @@ header('X-Frame-Options: DENY');
 $root = dirname(__DIR__, 2);
 try {
     require_once $root . '/app/IntranetPendingNoticeAccess.php';
-    IntranetPendingNoticeAccess::open();
+    $user = IntranetPendingNoticeAccess::open();
     IntranetPendingNoticeAccess::assertPost();
     $idInsc = IntranetPendingNoticeAccess::input();
 
@@ -18,6 +18,20 @@ try {
     require_once $root . '/app/IntranetNoticeEconomicPolicy.php';
     $web = IntranetPendingNoticeWebReader::forEnrollment($idInsc);
     $decision = IntranetNoticeEconomicPolicy::assess($idInsc, $web);
+    // The temporary link is opened through a DIFFERENT staff route, which
+    // rechecks /alumnes/mostrar-alumne/ READ. Do not advertise a navigation
+    // action that this exact signed-in user cannot open.
+    $canOpenSecretaryLink = false;
+    if ($decision['staff_payment_link_available'] === true) {
+        try {
+            require_once $root . '/app/LegacyInvoiceReadAuthorization.php';
+            LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/mostrar-alumne/');
+            $canOpenSecretaryLink = true;
+        } catch (Throwable) {
+            // On missing/ambiguous ACL or backend error, hide the optional link.
+            // The WEB financial status is still safe to display read-only.
+        }
+    }
 
     http_response_code(200);
     echo json_encode([
@@ -30,7 +44,7 @@ try {
         'amount_applied' => $decision['amount_applied'],
         'reason' => $decision['reason'],
         'payment_instructions_allowed' => $decision['payment_instructions_allowed'],
-        'staff_payment_link_page' => $decision['staff_payment_link_available']
+        'staff_payment_link_page' => $canOpenSecretaryLink
             ? '/enllac-pagament-curs.php?idInsc=' . $idInsc : null,
         'message' => match ($decision['payment_state']) {
             'NO_PAYMENT_REQUIRED' => 'La matrícula no té import a pagar.',
