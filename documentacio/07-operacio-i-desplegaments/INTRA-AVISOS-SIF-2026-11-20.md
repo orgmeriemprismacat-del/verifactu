@@ -1,3 +1,17 @@
+## Fase 6 · Protecció del destinatari a la frontera SMTP i resguard (23/11/2026)
+
+S'ha comprovat el comportament **original** de `sendMsgAvisCursosPendents()` al mirall `codi-drive/intranet-actual/Intranet.php`: el correu individual acadèmic i el resguard de Secretaria utilitzen el **mateix cos i assumpte**; els headers canvien d'un destinatari a l'altre. En el resguard el Reply-To és el correu de l'alumne; per a l'alumne és el compte SMTP de Secretaria recuperat per `getAuthSMTP_Secretaria()`, que s'ha de verificar al hosting. **La bústia `resguard.secretaria@prisma.cat` no és el Reply-To de l'alumne**.
+
+El `IntranetPendingNoticeQaMailTransport` ja no forma per si mateix el missatge; passa per `IntranetPendingNoticeQaEnvelope`, que confirma `idempotency_key`, estat `COVERED`, absència d'annex de pagament i `RECIPIENT_SHA256` exactament igual al guardat a l'outbox. L'outbox inclou aquest hash precisament perquè la clau d'idempotència **no canvia** quan l'alumne modifica l'adreça. El worker transporta els dos valors des del CLAIM fins al transport, evitant que una crida directa al sender es pugui saltar la comprovació del destinatari.
+
+Ambdós headers SMTP reals de les simulacions (To i Reply-To) són **només la bústia QA**, mentre que al cos de prova s'indica de manera escapada qui hauria estat el destinatari. La còpia de Secretaria es marca com a `Resguard intern` però manté el mateix text acadèmic. No es fa cap còpia per BCC ni es posa l'alumne al Reply-To real de QA. El remitent SMTP real de Secretaria encara s'ha de verificar en el futur cutover; no s'ha d'inventar.
+
+**Evidència local sobre fitxers exactes de GitHub:** `php -l` correcte i **28/28 tests PHP 8.4.24 PASS** de `intranet/tests/intra-pending-notice-qa-envelope-no-db.php`, amb els blobs comprovats (`Envelope`: `fb679fda4c4d0748f96125682118ac0c33523843`; `OutboxPolicy`: `b4fc9083aefddacfe092934a3e9a6664c3e5e0b0`; test: `161d54871d967d6844f26e2d2271670dbc7f50cc`). L'assaig de PHP no obre MySQL, no connecta SMTP i no envia cap missatge. El canvi de callback worker → transport és revisat estructuralment però **pendent de la prova real integrada** a Comvive.
+
+**NO-GO continua:** esquema i credencials encara no aplicats, flags OFF, cap cron, cap SMTP, ni actualització de `correu_pendent_inici`.
+
+---
+
 ### Diagnòstic SQL previ al DDL — 22/11/2026
 
 Abans de pujar/aplicar cap taula, hi ha una consulta **només SELECT**, sense modificació de dades, en `intranet/database/diagnostics/PENDING_COURSE_NOTICE_PREFLIGHT_READ_ONLY_20261122.sql`. Des de phpMyAdmin o el client DBA sobre `intra_dev`, inspecciona la identitat de BD, l'existència i motor InnoDB de les taules requerides, el permís `ROLS_ENVIAR_MSG` de la ruta de l'apartat, l'existència de l'outbox, columnes, índexs i triggers. El DBA ha d'executar la consulta de triggers amb visibilitat suficient. **No s'ha executat a Comvive**; no crea ni migra taules. La creació de la cua segueix en la migració candidata separada i requereix aprovació, còpia i comprovacions.
