@@ -10619,9 +10619,9 @@ class Intranet
 					$textDatesIniciFi = $this->__mostrarDatesIniciFi($datai, $dataf);
 
 					$textSuperat = "<p style='margin-top: 15px;'>Que en/na <strong>
-					".$nom." ".$cognoms."</strong>, amb DNI <strong>".$dni."</strong>,
-					".$superat." curs <strong>".$nomCurs."</strong> de
-					<strong>".$hores." hores</strong> de durada".$apte.",
+					".$this->__escapeHtmlValue($nom)." ".$this->__escapeHtmlValue($cognoms)."</strong>, amb DNI <strong>".$this->__escapeHtmlValue($dni)."</strong>,
+					".$superat." curs <strong>".$this->__escapeHtmlValue($nomCurs)."</strong> de
+					<strong>".$this->__escapeHtmlValue($hores)." hores</strong> de durada".$apte.",
 					organitzat per l'<strong>Associació per al Desenvolupament Infantil i
 					Familiar PrisMa</strong>, que ".$haRealitzat." virtualment, ".$textDatesIniciFi.".</p>";
 
@@ -10636,7 +10636,7 @@ class Intranet
 					if ( $fiss != null && $fiss != '' ) {
 						$textCertFISS = "<p style='font-weight:bold; margin-top: 15px'>
 						Aquesta activitat ha rebut el reconeixement de formació d'interès
-						en serveis socials (codi FISS / ".$fiss.") que concedeix el
+						en serveis socials (codi FISS / ".$this->__escapeHtmlValue($fiss).") que concedeix el
 						Departament de Drets Socials i Inclusió de la Generalitat de Catalunya.</p>";
 					}
 					$textCertificat = $textCertFISS;
@@ -10650,9 +10650,9 @@ class Intranet
 							$cursEsc = $vectCursEscolar[0]."-".$vectCursEscolar[1];
 
 							$textCertGTAF = "<p style='font-weight:bold; margin-top: 15px'>
-							Aquesta activitat de formació (codi GTAF ".$gtaf." / ".$cursEsc.")
+							Aquesta activitat de formació (codi GTAF ".$this->__escapeHtmlValue($gtaf)." / ".$this->__escapeHtmlValue($cursEsc).")
 							ha estat reconeguda com a Formació Permanent del Professorat per
-							la resolució de ".$dataLlargaRes." del director general de
+							la resolució de ".$this->__escapeHtmlValue($dataLlargaRes)." del director general de
 							l'Educació Bàsica i el Batxillerat del Departament d'Educació
 							de la Generalitat de Catalunya.</p>";
 						}
@@ -10687,7 +10687,7 @@ class Intranet
 						".$segonTitolCertificat."
 						<hr style='border-color: #505050'>
 						<p style='text-align: center; margin: 15px 0; font-size: 1.3rem;
-						font-weight: bold; line-height:1.5 !important'>".$objNomCurs->get()."</p>
+						font-weight: bold; line-height:1.5 !important'>".$this->__escapeHtmlValue($objNomCurs->get())."</p>
 						<hr style='border-color: #505050'>
 						".$textFirma."
 						".$textSuperat."
@@ -10789,9 +10789,9 @@ class Intranet
 
 					$mostrar .= "<div style=\"".$widthPantalla." font-family:Calibri,
 					Arial, Helvetica, sans-serif; \">
-						<p style='margin: 0'><strong>".$nomCognoms."</strong><br/>
-						".$adreca."<br/>
-						".$cp." ".$poblacio."</p>
+						<p style='margin: 0'><strong>".$this->__escapeHtmlValue($nomCognoms)."</strong><br/>
+						".$this->__escapeHtmlValue($adreca)."<br/>
+						".$this->__escapeHtmlValue($cp)." ".$this->__escapeHtmlValue($poblacio)."</p>
 					</div>";
 
 				}
