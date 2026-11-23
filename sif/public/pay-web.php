@@ -320,8 +320,10 @@ if (getenv('SIF_ENV') === 'development'
         'pagina_efectuar_pagament_regal_sif.php'
     ], true)) {
     try {
-        if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') {
-            throw new RuntimeException('GIFT_ACCESS_CODE_PARENT_DISABLED', 503);
+        if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1'
+            || !filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+            || !filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+            throw new RuntimeException('GIFT_ACCESS_CODE_REQUIRES_SIF_CUTOVER', 503);
         }
         $token = $_POST['giftToken'] ?? null;
         if (!is_string($token) || strlen($token) > 256) {
