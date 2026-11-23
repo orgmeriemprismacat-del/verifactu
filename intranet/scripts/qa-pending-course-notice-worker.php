@@ -41,8 +41,12 @@ try {
     $db = IntranetPendingNoticeQaWorkerConnection::connect();
     $result = IntranetPendingNoticeQaWorker::runOnce(
         $db,
-        static function (array $draft,string $audience,string $key): bool {
-            IntranetPendingNoticeQaMailTransport::send($draft,$audience,$key);
+        static function (
+            array $draft,string $audience,string $key,string $recipientSha256
+        ): bool {
+            IntranetPendingNoticeQaMailTransport::send(
+                $draft,$audience,$key,$recipientSha256
+            );
             return true;
         }
     );
