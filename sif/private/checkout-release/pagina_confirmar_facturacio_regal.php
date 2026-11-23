@@ -39,6 +39,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
 }
 
 $billingError = null;
+$freshAuthorization = $_POST['fresh_authorization'] ?? null;
 try {
     $token = (string) ($_POST['giftToken'] ?? '');
     $giftId = GiftCheckoutToken::verify($token);
@@ -136,12 +137,18 @@ p.info{padding:14px;background:#f2f4f7}
 <p><?= giftBillingEscape($billing['email']) ?></p>
 <form method="post" action="<?= giftBillingEscape(PrismaPayUrls::url('/regal/efectuarPagamentSif/')) ?>">
 <input type="hidden" name="giftToken" value="<?= giftBillingEscape($token) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+<input type="hidden" name="fresh_authorization" value="<?= giftBillingEscape($freshAuthorization) ?>">
+<?php endif; ?>
 <input type="hidden" name="gift_billing_nonce" value="<?= giftBillingEscape($nonce) ?>">
 <button type="submit">Continuar a efectuar el pagament</button>
 </form>
 <?php else: ?>
 <form method="post" action="<?= giftBillingEscape(PrismaPayUrls::url('/confirmarFacturacioRegal/')) ?>">
 <input type="hidden" name="giftToken" value="<?= giftBillingEscape($token) ?>">
+<?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
+<input type="hidden" name="fresh_authorization" value="<?= giftBillingEscape($freshAuthorization) ?>">
+<?php endif; ?>
 <input type="hidden" name="billing_csrf" value="<?= giftBillingEscape($csrf) ?>">
 <input type="hidden" name="confirmar_facturacio_regal" value="1">
 <?php foreach ([

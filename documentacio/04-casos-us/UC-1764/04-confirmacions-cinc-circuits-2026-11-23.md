@@ -1,0 +1,64 @@
+# UC-1764 — Confirmació de la inscripció sense segon codi: cinc circuits
+
+Estat: **CODI PREPARAT PER FUSIÓ AMB FLAGS OFF / NO-GO D'ACTIVACIÓ**. No s'ha activat a DEV/PRE/PROD, executat cap migració, desplegat cap paquet ni efectuat cap compra real.
+
+Branca: `feat/fresh-confirmation-group-taller-gift-20261123`
+
+## Criteri funcional acordat
+
+- **Només la inscripció acabada de completar** dóna una autorització breu de sessió per continuar des de la **pàgina de confirmació de la inscripció** sense introduir un segon codi.
+- **CURS, PACK, GRUP, TALLER i REGAL** són els cinc circuits afectats.
+- **TASTETS queda fora**: no es paga. No afegir codi ni passarel·la.
+- En tornar més tard pels **enllaços de pagament** de correu, la identitat s'ha de verificar amb codi d'accés del correu. La simple possessió d'un enllaç no és prova d'identitat.
+- No tocar les pàgines posteriors a la resposta de Redsys, la numeració fiscal, els hashes SIF, l'AEAT ni les factures.
+
+## Estat d'implementació al codi
+
+| Circuit | Confirmació WEB→PAY | Codi al pagament posterior | Observació |
+|---|---|---|---|
+| CURS | Ja integrat a main | Ja existia | No modificar |
+| PACK | Ja integrat a main | Ja existia | No modificar |
+| GRUP | Preparat en aquesta branca | Ja existia | Confirmació acadèmica GC2 separada |
+| TALLER | Preparat en aquesta branca | Extensió de servei prevista en aquesta branca | Circuits de pagament llegats; revisar camps / imports |
+| REGAL | Preparat en aquesta branca | Extensió de servei prevista en aquesta branca | No exposar codi de regal ni destinatari fiscal abans de verificar |
+| TASTETS | Exclòs | No aplica | Sense pagament |
+
+Els tickets d'inici són HMAC-SHA256 amb nonce i expiració curtíssima; es transmeten de WEB a PAY per POST, no per localStorage/sessionStorage/URL de pagament. PAY comprova la sessió host-only HttpOnly, matrícula/receptor, fiscalitat i revocacions. Els POST de TALLER i REGAL tenen validació al servidor; JS no és autoritat d'accés.
+
+## Activació (NO FER ENCARA)
+
+1. Aplicar **només a sif_dev** i registrar a l'inventari de migracions `2026_11_23_0001851_workshop_gift_payment_access_code.sql` després de comprovar les migracions prèvies 1764/1765/1850. Comprovar constraints MySQL8 i esquema físic.
+2. Revisar els secrets i perfils SMTP d'entorn DEV: el secret de ticket WEB/PAY ha de coincidir i els missatges de codi s'han d'enviar exclusivament a la safata de proves configurada.
+3. Flags exclusius DEV, tots inicialment **0**:
+   - `SIF_FRESH_CONFIRMATION_SESSION_ENABLED`
+   - `SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED`
+   - `SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED`
+   El codi d'accés pare `SIF_PAYMENT_ACCESS_OTP_ENABLED` i els flags PACK/GRUP existents també han d'estar correctament configurats.
+4. Les 25 còpies privades dels fitxers WEB afectats s'han reconciliat a la branca i els seus SHA-256 consten al `release-manifest.json`. Les 4 còpies amb diferències històriques han preservat aquests canvis. **Abans del desplegament**, reconstruir el checkout privat amb el generador canònic de PAY, validar la integritat de tot el manifest (no només les 25 entrades) i contrastar l'inventari FTP.
+5. Executar `php -l` de tots els PHP afectats, el test de contracte estàtic, MySQL8, navegadors, correu de prova, Redsys TEST i el recorregut fiscal. No afirmar desplegament correcte només per validació sintàctica JavaScript.
+
+## QA d'acceptació imprescindible
+
+- Cada circuit: inscripció nova→confirmació→botó de pagament→revisió fiscal (quan pertoqui)→Redsys TEST, **sense segon codi**.
+- Cada circuit: enllaç de pagament original del correu, obert en un altre navegador: **exigeix codi**, i no mostra dades personals, fiscals ni codis de regal abans d'una autorització.
+- Un URL de confirmació reenviat/reobert sense el POST inicial: **no salta el codi**.
+- Ticket repetit, forjat, caducat, amb origen no permès, amb matrícula diferent, amb pagador canviat o pagament revocat: **403** i cap cobrament.
+- Font diferent: un codi CURS no serveix per TALLER ni REGAL; cap ticket de GRUP serveix per una altra composició.
+- REGAL: comprador, receptor fiscal, destinatari del regal i codi de regal correctament separats; no filtrar el codi de bescanvi.
+- GRUP: responsable autoritzat i tots els membres dins l'IDPAG; revisar la maquetació de la pàgina de continuació per conservar l'estil PrisMa.
+- TALLER: importar i document correcte per pagaments complets/fraccionats; sense saltar-se limitacions del backend.
+- SIF: import, intenció de pagament, idempotència, notificacions, factura PDF/QR AEAT i workers sense regressions.
+- TASTETS: cap modificació ni codi d'accés.
+
+**Pendents de verificació real**: `php -l` i execució PHP, BD/migració, PAY-DEV, SMTP/Redsys, fiscalitat i desplegament FTP. L'autorització per fusionar el codi amb tots els flags nous desactivats no implica autorització d'activar-lo ni de desplegar-lo sense evidències.
+
+## Evidència de revisió estàtica abans de la fusió
+
+- Sintaxi JavaScript dels 10 scripts afectats: comprovada.
+- 16 PHP crítics: comprovació lèxica d'equilibri de delimitadors i quotes sense anomalies; **no és `php -l`**.
+- WEB→PAY: 25/25 còpies de fitxers incloses al manifest amb SHA-256 actualitzat.
+- Quatre diferències històriques del checkout privat preservades, sense solapament amb el canvi.
+- TASTETS: cap fitxer modificat.
+- Flags nous `SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED` i `SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED` OFF per defecte.
+- `SIF_FRESH_CONFIRMATION_SESSION_ENABLED` continua limitat a desenvolupament.
+- Integració del codi ≠ funcionalitat activada ni validació E2E.

@@ -6,6 +6,11 @@ require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 * @brief Conté tota la informació relacionada amb una InscripcioCurs.
 */
 class RegalCurs{
+   private ?int $freshGiftReservationId = null;
+
+   public function freshGiftReservationId(): ?int {
+      return $this->freshGiftReservationId;
+   }
    private $curs; /** Curs Curs del regal marcat */
 
    private $url; /** URL L'enllaç del regal marcat. Si no n'hi ha, valdrà null  */
@@ -949,6 +954,7 @@ class RegalCurs{
    *        de la confirmació de regal i es crea la targeta regal
    */
    public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria) {
+      $this->freshGiftReservationId = null;
       require_once PrismaWebLayout::path('Text.php');
       require_once PrismaWebLayout::path('Numero.php');
 
@@ -1219,6 +1225,7 @@ class RegalCurs{
                throw new RuntimeException('GIFT_RESERVATION_INSERT_FAILED');
             }
             $reservationCreated = true;
+            $this->freshGiftReservationId = (int) $idInserit;
          }
       }
       finally {
@@ -1754,6 +1761,20 @@ class RegalCurs{
          'confirmation'
       );
 
+      // No ticket is minted when the reservation existed already.
+      if ($reservationCreated && $this->freshGiftReservationId === (int)$idInserit) {
+         try {
+            require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');
+            $handoff = FreshConfirmationTicket::issue(
+               'REGAL', (int)$idInserit, (int)$idInserit, (string)$hashIdInserit
+            );
+            if (is_string($handoff)) {
+               header('X-Prisma-Fresh-Confirmation-Ticket: ' . $handoff);
+            }
+         } catch (Throwable $ignored) {
+            error_log('FRESH_CONFIRMATION_GIFT_ISSUE_UNAVAILABLE');
+         }
+      }
       echo $hashIdInserit;
    }
 

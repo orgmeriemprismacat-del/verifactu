@@ -149,6 +149,21 @@ try {
         throw new RuntimeException('Token del grup no valid');
     }
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
+    // Never mint a new confirmation session for a committed replay.
+    $fresh = $descompteGrup->freshGroupEnrollment();
+    if (is_array($fresh)) {
+        try {
+            require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');
+            $handoff = FreshConfirmationTicket::issue('GRUP',
+                (int)$fresh['idpag'], (int)$fresh['id_insc'], $token);
+            if (is_string($handoff)) {
+                header('X-Prisma-Fresh-Confirmation-Ticket: ' . $handoff);
+            }
+        } catch (Throwable $ignored) {
+            // Existing academic confirmation remains valid without this option.
+            error_log('FRESH_CONFIRMATION_GROUP_ISSUE_UNAVAILABLE');
+        }
+    }
     echo $token;
 } catch (Throwable $error) {
     // Nomes el llindar verificat ABANS d'obrir BD pot retornar 422 amb seguretat.
