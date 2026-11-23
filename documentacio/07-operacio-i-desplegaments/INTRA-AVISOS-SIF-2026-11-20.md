@@ -1,3 +1,5 @@
+> **Sincronització 23/11/2026:** incorporats els dos commits nous de `main` a la branca de la PR #1957 mitjançant merge `6a95fec23643e327d4c1aa83d2904b9ce9116ca8`. L'únic fitxer solapat era `00-control/01-governanca/registre-decisions.md`: ambdós costats només havien prependat entrades, i s'han conservat explícitament les entrades dels dos orígens sense modificar l'històric anterior. Verificat `compare main...branch` amb `behind=0`. La PR continua DRAFT/NO-GO, sense alterar `main`.
+
 ## Fase 6 · Protecció del destinatari a la frontera SMTP i resguard (23/11/2026)
 
 S'ha comprovat el comportament **original** de `sendMsgAvisCursosPendents()` al mirall `codi-drive/intranet-actual/Intranet.php`: el correu individual acadèmic i el resguard de Secretaria utilitzen el **mateix cos i assumpte**; els headers canvien d'un destinatari a l'altre. En el resguard el Reply-To és el correu de l'alumne; per a l'alumne és el compte SMTP de Secretaria recuperat per `getAuthSMTP_Secretaria()`, que s'ha de verificar al hosting. **La bústia `resguard.secretaria@prisma.cat` no és el Reply-To de l'alumne**.
