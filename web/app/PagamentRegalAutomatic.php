@@ -215,7 +215,12 @@ class PagamentRegal {
       $titol = $this->obtenirTitol()->obtenirText();
       $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
       $factura = $this->obtenirFactura();
-      $correu = $this->obtenirCorreu()->obtenirText();
+      $freshProof = $GLOBALS['prisma_fresh_confirmation_proof'] ?? null;
+       $maskEmail = getenv('SIF_ENV') === 'development'
+           && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+           && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+           && (!is_string($freshProof) || preg_match('/^[a-f0-9]{64}$/D', $freshProof) !== 1);
+       $correu = $maskEmail ? 'l’adreça autoritzada' : $this->obtenirCorreu()->obtenirText();
 
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
