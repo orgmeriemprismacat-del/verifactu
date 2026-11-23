@@ -56,7 +56,7 @@ final class FreshConfirmationSession
     {
         $key = self::secret();
         if (strlen($ticket) > 512 || !preg_match(
-            '/^fc1\.(CURS|PACK)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([a-f0-9]{32})\.([a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/D',
+            '/^fc1\.(CURS|PACK|GRUP|TALLER|REGAL)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([1-9][0-9]*)\.([a-f0-9]{32})\.([a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/D',
             $ticket, $m
         )) {
             throw new RuntimeException('FRESH_CONFIRMATION_TICKET_INVALID', 403);
@@ -66,7 +66,7 @@ final class FreshConfirmationSession
                 throw new RuntimeException('FRESH_CONFIRMATION_TICKET_INVALID', 403);
             }
         }
-        $prefix = ['CURS'=>'uc107v2.','PACK'=>'v2.','GRUP'=>'gc2.'][$m[1]];
+        $prefix = ['CURS'=>'uc107v2.','PACK'=>'v2.','GRUP'=>'gc2.','TALLER'=>'uc107v2.','REGAL'=>'v2.'][$m[1]];
         $issued = (int)$m[4];
         if (!str_starts_with($receipt, $prefix) || strlen($receipt) > 2048
             || !hash_equals($m[6], hash('sha256', $receipt))
@@ -126,6 +126,8 @@ final class FreshConfirmationSession
             'CURS' => '/confirmacio/' . rawurlencode($receipt),
             'PACK' => '/packs/confirmacio/' . rawurlencode($receipt),
             'GRUP' => '/descompte-curs-grup/confirmacio/' . rawurlencode($receipt),
+            'TALLER' => '/tallers/confirmacio/#' . rawurlencode($receipt),
+            'REGAL' => '/regal/confirmacio/' . rawurlencode($receipt),
         };
     }
 
@@ -160,7 +162,7 @@ final class FreshConfirmationSession
     public function authorizeCheckout(string $token, string $proof, string $source): array
     {
         self::secret();
-        if (!in_array($source, ['CURS', 'PACK'], true)) {
+        if (!in_array($source, ['CURS', 'PACK', 'GRUP', 'TALLER', 'REGAL'], true)) {
             throw new RuntimeException('FRESH_CONFIRMATION_SOURCE_UNSUPPORTED', 403);
         }
         if (!preg_match('/^[a-f0-9]{64}$/D', $proof)) {
