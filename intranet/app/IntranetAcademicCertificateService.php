@@ -204,8 +204,10 @@ final class IntranetAcademicCertificateService
         if (!is_string($html) || strlen($html) < 100 || strlen($html) > 300000) {
             throw new RuntimeException('Plantilla del certificat no disponible', 503);
         }
+        $trustedBackgroundUri = null;
         if (str_contains($html, self::BACKGROUND_URL)) {
-            $html = str_replace(self::BACKGROUND_URL, self::backgroundImage(), $html);
+            $trustedBackgroundUri = self::backgroundImage();
+            $html = str_replace(self::BACKGROUND_URL, $trustedBackgroundUri, $html);
         }
         // The original template has no dynamic scripts. Defend against HTML
         // stored in historic student/course fields before PDF generation.
@@ -225,17 +227,48 @@ final class IntranetAcademicCertificateService
                 }
             }
             $xp = new DOMXPath($doc);
-            foreach (iterator_to_array($xp->query('//script | //iframe | //object | //embed | //form | //link | //img')) as $node) {
+            // Historic names/course labels may contain HTML. Never allow
+            // embedded CSS, SVG, media or interactive markup from those fields
+            // to become executable/style-bearing PDF document content.
+            foreach (iterator_to_array($xp->query(
+                '//script | //iframe | //object | //embed | //form | //link | //img '
+                . '| //svg | //math | //base | //meta | //video | //audio '
+                . '| //source | //picture | //template | //input | //textarea '
+                . '| //select | //button | //frame | //frameset'
+            )) as $node) {
                 $node->parentNode?->removeChild($node);
+            }
+            // The original generator has exactly one fixed CSS style in HEAD.
+            // Preserve only its known A4/envelope margins; drop injected style
+            // elements even if HTML parsing moved them into HEAD.
+            $expectedCss = $type === 'SOBRE'
+                ? 'html{margin:0;}body{margin:60mm8mm0mm120mm;}'
+                : 'html{margin:0;}body{margin:07mm;}';
+            $head = $doc->getElementsByTagName('head')->item(0);
+            foreach (iterator_to_array($xp->query('//style')) as $styleNode) {
+                $compactCss = preg_replace('/\\s+/', '', strtolower($styleNode->textContent));
+                if ($styleNode->parentNode !== $head || $compactCss !== $expectedCss) {
+                    $styleNode->parentNode?->removeChild($styleNode);
+                }
             }
             foreach (iterator_to_array($xp->query('//*[@*]')) as $node) {
                 foreach (iterator_to_array($node->attributes) as $attribute) {
                     $name = strtolower($attribute->name);
                     $value = $attribute->value;
-                    if (str_starts_with($name, 'on') || in_array($name, ['src', 'href', 'action'], true)
-                        || ($name === 'style' && (preg_match('/expression\s*\(|@import|javascript:|-moz-binding|behavior\s*:/i', $value)
-                            || (preg_match_all('/url\s*\(/i', $value) > 0
-                                && !str_contains($value, 'data:image/jpeg;base64,'))))) {
+                    $styleWithoutTrustedImage = $value;
+                    if ($name === 'style' && is_string($trustedBackgroundUri)) {
+                        $styleWithoutTrustedImage = str_replace([
+                            "url('" . $trustedBackgroundUri . "')",
+                            'url("' . $trustedBackgroundUri . '")',
+                            'url(' . $trustedBackgroundUri . ')',
+                        ], '', $value);
+                    }
+                    if (str_starts_with($name, 'on')
+                        || in_array($name, ['src', 'href', 'action'], true)
+                        || ($name === 'style' && preg_match(
+                            '/url\\s*\\(|expression\\s*\\(|@import|javascript:|-moz-binding|behavior\\s*:|[<>]/i',
+                            $styleWithoutTrustedImage
+                        ) === 1)) {
                         $node->removeAttributeNode($attribute);
                     }
                 }
