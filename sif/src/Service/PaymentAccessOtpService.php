@@ -65,12 +65,12 @@ final class PaymentAccessOtpService
                 || getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') !== '1'
                 || (string)(int)$gift[1] !== $gift[1]
                 || (string)(int)$gift[2] !== $gift[2]) {
-                throw new \\RuntimeException('PAYMENT_OTP_GIFT_NOT_AVAILABLE', 403);
+                throw new \RuntimeException('PAYMENT_OTP_GIFT_NOT_AVAILABLE', 403);
             }
             $secret = (string)getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');
             if ($secret === '') $secret = (string)getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
             if (strlen($secret) < 32) {
-                throw new \\RuntimeException('PAYMENT_OTP_SECRET_MISSING', 503);
+                throw new \RuntimeException('PAYMENT_OTP_SECRET_MISSING', 503);
             }
             $payload = $gift[1] . '.' . $gift[2];
             $expected = rtrim(strtr(base64_encode(
@@ -78,7 +78,7 @@ final class PaymentAccessOtpService
             ), '+/', '-_'), '=');
             if (!hash_equals($expected, $gift[3])
                 || (int)$gift[2] <= time() || (int)$gift[2] > time() + 1860) {
-                throw new \\RuntimeException('PAYMENT_OTP_CHECKOUT_TOKEN_INVALID', 403);
+                throw new \RuntimeException('PAYMENT_OTP_CHECKOUT_TOKEN_INVALID', 403);
             }
             return ['idpag'=>(int)$gift[1], 'id_insc'=>(int)$gift[1],
                 'expires_at'=>(int)$gift[2], 'source'=>'REGAL'];
