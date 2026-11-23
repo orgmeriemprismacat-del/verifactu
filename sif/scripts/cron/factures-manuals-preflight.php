@@ -32,6 +32,9 @@ try {
     $requiredClasses=[
         \Prisma\Sif\Service\ManualWorkspaceIndependentIssueService::class,
         \Prisma\Sif\Service\ManualWorkspaceIndependentInvoiceBuilder::class,
+        \Prisma\Sif\Service\InvoiceService::class,
+        \Prisma\Sif\Service\PaymentPayloadValidator::class,
+        \Prisma\Sif\Repository\PaymentRepository::class,
         \Prisma\Sif\Service\ManualIndependentPendingPaymentScope::class,
         \Prisma\Sif\Service\ManualIndependentPendingInvoiceIssuePolicy::class,
         \Prisma\Sif\Service\ManualIndependentInvoiceNotice::class,
@@ -49,6 +52,9 @@ try {
         ? json_decode((string)file_get_contents($manifestPath),true,64) : null;
     $needed=[
         'src/Service/ManualWorkspaceIndependentIssueService.php',
+        'src/Service/InvoiceService.php',
+        'src/Service/PaymentPayloadValidator.php',
+        'src/Repository/PaymentRepository.php',
         'src/Service/ManualWorkspaceIndependentInvoiceBuilder.php',
         'src/Service/ManualIndependentPendingPaymentScope.php',
         'src/Service/ManualIndependentPendingInvoiceIssuePolicy.php',

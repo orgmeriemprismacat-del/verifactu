@@ -114,6 +114,8 @@ $invoice=['SOURCE_CHANNEL'=>'INTRANET','TIPUS_SERIE'=>'A',
 $parsePaths=[
     'src/Service/ManualWorkspaceIndependentInvoiceBuilder.php',
     'src/Service/ManualWorkspaceIndependentIssueService.php',
+    'src/Service/InvoiceService.php',
+    'src/Service/PaymentPayloadValidator.php',
     'src/Service/ManualIndependentPendingInvoiceIssuePolicy.php',
     'src/Service/ManualIndependentPendingPaymentScope.php',
     'src/Service/ManualIndependentInvoiceNotice.php',
