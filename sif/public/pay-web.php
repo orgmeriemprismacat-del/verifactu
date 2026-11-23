@@ -308,6 +308,77 @@ if (getenv('SIF_ENV') === 'development'
     }
 }
 
+// REGAL buyer access: both canonical fiscal confirmation and the legacy
+// bank form require the email code on resumed links. Only the just-created
+// confirmation can provide fresh_authorization. Buyer/gift values are
+// reloaded from WEB, never accepted from hidden browser form fields.
+if (getenv('SIF_ENV') === 'development'
+    && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+    && in_array($route['file'] ?? '', [
+        'pagina_confirmar_facturacio_regal.php',
+        'pagina_efectuar_pagament_regal_automatic.php',
+        'pagina_efectuar_pagament_regal_sif.php'
+    ], true)) {
+    try {
+        if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') {
+            throw new RuntimeException('GIFT_ACCESS_CODE_PARENT_DISABLED', 503);
+        }
+        $token = $_POST['giftToken'] ?? null;
+        if (!is_string($token) || strlen($token) > 256) {
+            throw new RuntimeException('GIFT_CHECKOUT_TOKEN_REQUIRED', 403);
+        }
+        $config = require dirname(__DIR__) . '/config/sif.php';
+        $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        if (array_key_exists('fresh_authorization', $_POST)) {
+            $verified = (new \Prisma\Sif\Service\FreshConfirmationSession(
+                $sifDb, $webDb
+            ))->authorizeCheckout(
+                $token,
+                is_string($_POST['fresh_authorization']) ? $_POST['fresh_authorization'] : '',
+                'REGAL'
+            );
+        } else {
+            $verified = (new \Prisma\Sif\Service\PaymentAccessOtpService(
+                $sifDb, $webDb, $config
+            ))->verifiedPayer($token);
+        }
+        if (($verified['source_type'] ?? null) !== 'REGAL'
+            || !in_array(($verified['kind'] ?? null), ['GIFT_BUYER','REGAL_COMPRADOR'], true)
+            || !is_string($verified['name'] ?? null)
+            || !is_string($verified['document'] ?? null)
+            || !is_string($verified['email'] ?? null)
+            || $verified['name'] === '' || $verified['document'] === '') {
+            throw new RuntimeException('GIFT_ACCESS_SCOPE_INVALID', 403);
+        }
+        $giftId = (int)explode('.', $token, 2)[0];
+        $q = $webDb->prepare(
+            'SELECT ID,CODI,CCURS,NOM_CURS,MAILC,IMPORT,FACT_REL
+             FROM regal WHERE ID=? LIMIT 2'
+        );
+        $q->execute([$giftId]);
+        $rows = $q->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows) !== 1 || (int)$rows[0]['ID'] !== $giftId
+            || (int)($rows[0]['FACT_REL'] ?? 0) > 0
+            || !is_numeric($rows[0]['IMPORT'] ?? null)
+            || (float)$rows[0]['IMPORT'] <= 0) {
+            throw new RuntimeException('GIFT_NOT_PAYABLE', 403);
+        }
+        $_POST['nom-titular'] = $verified['name'];
+        $_POST['dni'] = $verified['document'];
+        $_POST['nif'] = $verified['document'];
+        $_POST['email'] = $verified['email'];
+        $_POST['codiRegal'] = (string)$rows[0]['CODI'];
+        $_POST['codiCurs'] = (string)$rows[0]['CCURS'];
+        $_POST['titol'] = (string)$rows[0]['NOM_CURS'];
+        $GLOBALS['prisma_payment_verified_payer'] = $verified;
+    } catch (Throwable $error) {
+        error_log('GIFT_ACCESS_DENIED class=' . get_class($error));
+        http_response_code(403);
+        exit('Cal verificar el codi d’accés abans de continuar al pagament.');
+    }
+}
+
 // If a release accidentally enables the OTP flag outside DEV, stop the
 // affected CURS path instead of silently falling back to name/DNI identity.
 if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
