@@ -5755,16 +5755,24 @@ class Intranet
 			$asc = 1;
 
 		$vectDni = json_decode($dnies);
+		$resultats = [];
 
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
 		for ($i = 0; $i<count($vectDni); $i++) {
+			// A missing enrollment must never inherit the previous student's
+			// name or surname from mysqli_stmt bound output variables.
+			$nom = '';
+			$cog = '';
 			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscaNomCogInscOrd"] ) ) {
 				$stmt->bind_param("s", $vectDni[$i]);
 				$stmt->execute();
 				$stmt->bind_result($nom, $cog);
-				$stmt->fetch();
+				if ($stmt->fetch() !== true) {
+					$nom = '';
+					$cog = '';
+				}
 				$conWeb->closeStmt();
 			}
 			else {
