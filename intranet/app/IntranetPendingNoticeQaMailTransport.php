@@ -66,12 +66,17 @@ final class IntranetPendingNoticeQaMailTransport
         return $cfg;
     }
 
-    public static function send(array $draft, string $audience, string $idempotencyKey): void
-    {
+    public static function send(
+        array $draft,
+        string $audience,
+        string $idempotencyKey,
+        string $expectedRecipientSha256
+    ): void {
         $cfg = self::preflight();
         require_once __DIR__ . '/IntranetPendingNoticeQaEnvelope.php';
         $envelope = IntranetPendingNoticeQaEnvelope::build(
-            $draft, $audience, $idempotencyKey, $cfg['qa_to']
+            $draft, $audience, $idempotencyKey, $cfg['qa_to'],
+            $expectedRecipientSha256
         );
         if ($envelope['to'] !== $cfg['qa_to']
             || $envelope['reply_to'] !== $cfg['qa_to']
