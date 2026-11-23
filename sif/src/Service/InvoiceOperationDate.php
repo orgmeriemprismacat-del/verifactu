@@ -58,6 +58,33 @@ final class InvoiceOperationDate
     }
 
     /**
+     * For an ordinary single-service course already completed, the fiscal
+     * operation date is its verified completion date, not a later collection.
+     * A frozen academic DATAF is only eligible when it reflects actual service
+     * completion. Callers must first classify the receipt against the signed
+     * provider movement date.
+     */
+    public static function fromCompletedCourse(mixed $completionDate, mixed $verifiedReceiptDate): string
+    {
+        if (!is_string($completionDate)
+            || preg_match('/^(\d{4}-\d{2}-\d{2})(?:\s.*)?$/D', $completionDate, $matches) !== 1
+            || !is_string($verifiedReceiptDate)
+            || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $verifiedReceiptDate) !== 1
+        ) {
+            throw SifException::validation('Completed course requires a valid frozen end day and signed receipt timestamp');
+        }
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $matches[1], new DateTimeZone('Europe/Madrid'));
+        $receipt = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $verifiedReceiptDate, new DateTimeZone('Europe/Madrid'));
+        if ($date === false || $date->format('Y-m-d') !== $matches[1]
+            || $receipt === false || $receipt->format('Y-m-d H:i:s') !== $verifiedReceiptDate
+            || $matches[1] > substr($verifiedReceiptDate, 0, 10)
+        ) {
+            throw SifException::validation('Course completion must be a real day no later than the signed receipt');
+        }
+        return $matches[1];
+    }
+
+    /**
      * Only call for a confirmed ADVANCE, using payment.movement_date derived
      * from the signature-validated Redsys DS_DATE/DS_HOUR envelope.
      */
