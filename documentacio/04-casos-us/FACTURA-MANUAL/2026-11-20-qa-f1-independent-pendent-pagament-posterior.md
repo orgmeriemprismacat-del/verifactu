@@ -35,6 +35,8 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 | FM-27 | CURRENT_ENTITY inicial retorna error HTTP o revisió conflictiva | Pantalla bloquejada, sense nova alta ni PREVIEW_SIF fins a conciliar |
 | FM-28 | Clic a Continuar mentre CURRENT_ENTITY inicial encara està en curs | No avança cap a l'emissió abans d'obtenir NONE o un resultat verificat de l'auditoria |
 | FM-29 | Cobrament signat cap a F1 manual independent amb allocations com a objecte JSON associatiu | El guard SIF inspecciona la factura sota FOR UPDATE i rebutja el bypass encara que el validador genèric accepti l'estructura |
+| FM-30 | Factura independent pagada amb referència BBVA/Caixa de 120 caràcters | Referència bancària única vàlida, sense inventar provider_ref PSP de 80 caràcters; PaymentPayloadValidator accepta CHARGE |
+| FM-31 | Emissió F1 independent pagada amb banc BBVA/Caixa | payment_transaction.BANK_NAME conserva banc revisat i mateixa referència que auditoria; altres famílies mantenen hash inicial intacte |
 
 Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, php intranet/tests/manual-invoice-entity-session-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
@@ -121,3 +123,9 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 - La barrera SIF ara inspecciona les factures objectiu encara que l'array sigui associatiu i, si es tracta de la família manual independent, en rebutja l'estructura fins i tot amb els altres flags del pilot autoritzats. Manté el comportament del validador genèric per a altres fluxos, sense canviar els seus hashes ni donar accés al cobrament.
 - Regressió afegida a `sif/tests/manual-independent-pending-payment-bypass-no-db.php` i al llançador Comvive de QA pura. **Aquests tests estan versionats però encara no executats en un checkout SIF complet ni a Comvive; cal evidència de concurrència real i MySQL8.**
 - Tots els flags continuen OFF i UC002 manté el 503; no hi ha nous cobraments, DDL o deploy.
+
+## 23/11/2026 · Contracte del rebut inicial d'una F1 independent pagada
+
+- L'emissor independent deixava duplicada la referència bancària de 120 caràcters com a `provider_ref`, camp de proveïdor PSP limitat a 80. S'elimina l'alias incorrecte: el `PaymentRepository` ja disposa de claim idempotent `BANK_REFERENCE` (i `BANK_REF` històric) per la referència real.
+- `InvoiceService::buildInitialPaymentPayload` trasllada ara el banc BBVA/Caixa al camp `bank` **només** per la nova família inequívoca `INTRANET|INDEPENDENT|UUID` amb origen `MANUAL`; així s'enregistra `BANK_NAME` en el CHARGE inicial. Els contractes de CURS/PACK/GRUP i els seus hashes no es modifiquen.
+- Nova prova PHP pura, sense BD, sobre constructor, referència de 120 caràcters, `PaymentPayloadValidator` i derivació d'InvoiceService via reflexió. Versionada i pendent d'execució en un checkout complet, MySQL8 i HTTP; no s'han creat cobraments.

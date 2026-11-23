@@ -212,7 +212,9 @@ final class ManualWorkspaceIndependentInvoiceBuilder
                 'movement_date'=>$receipt['date'],
                 'bank'=>$receipt['bank'],
                 'reference'=>$receipt['reference'],
-                'provider_ref'=>$receipt['reference'],
+                // A bank reference is NOT a PSP provider_ref (80-char
+                // limit). PaymentRepository claims BANK_REFERENCE/BANK_REF
+                // from this single canonical reference up to 120 chars.
                 'allocation_type'=>'INVOICE_PAYMENT',
             ];
         }

@@ -991,6 +991,24 @@ final class InvoiceService
         if (isset($payload['course_receipt_existing_allocations'])) {
             $result['inscription_id'] = (int) ($firstRelation['source_id'] ?? 0);
         }
+        // Independent manual F1 is a NEW gated invoice family. Retain the
+        // human-reviewed bank name in payment_transaction.BANK_NAME without
+        // changing payload hashes for existing CURS/PACK/GRUP or historic
+        // InvoiceService callers that do not belong to this family.
+        $manualKey=$payload['idempotency_key']??null;
+        if (($payload['source_channel']??null)==='INTRANET'
+            && ($payload['source_type']??null)==='MANUAL'
+            && is_string($manualKey)
+            && preg_match(
+                '/^INTRANET\\|INDEPENDENT\\|[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+                $manualKey
+            )===1) {
+            $bank=$payment['bank']??null;
+            if (!in_array($bank,['BBVA','CAIXA'],true)) {
+                throw SifException::validation('Independent bank receipt lacks reviewed bank identity');
+            }
+            $result['bank']=$bank;
+        }
         return $result;
     }
 

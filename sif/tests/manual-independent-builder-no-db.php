@@ -126,4 +126,35 @@ $changed['receipt']['amount']='29.99';
 builderBlocked(static fn()=> $builder->build($db,$changed,$command),
     'bank amount differs from exact invoice total');
 
+// Long bank transfer references remain valid (max 120), without being
+// misclassified as the 80-character PSP provider_ref.
+$longBank=$advance;
+$longBank['receipt']['reference']=str_repeat('R',120);
+$longPayload=$builder->build($db,$longBank,$command);
+proveBuilder(($longPayload['payment']['reference']??null)===str_repeat('R',120)
+    && !array_key_exists('provider_ref',$longPayload['payment']),
+    '120-character bank reference does not create a provider alias');
+
+// Exercise the canonical issuer's private *pure* payment payload mapping
+// without constructor/DB: it must retain BANK_NAME for this new family.
+$reflector=new ReflectionClass(\Prisma\Sif\Service\InvoiceService::class);
+$issuer=$reflector->newInstanceWithoutConstructor();
+$initial=(new ReflectionMethod(\Prisma\Sif\Service\InvoiceService::class,
+    'buildInitialPaymentPayload'))->invoke(
+    $issuer,$longPayload,'22222222-2222-4222-8222-222222222222'
+);
+$validated=(new \Prisma\Sif\Service\PaymentPayloadValidator())->validate($initial);
+proveBuilder(($validated['bank']??null)==='BBVA'
+    && ($validated['reference']??null)===str_repeat('R',120)
+    && ($validated['provider_ref']??null)===null,
+    'initial independent CHARGE preserves bank name and 120-char reference');
+$course=$longPayload;
+$course['idempotency_key']='INTRANET|CURS|TEST';
+$courseInitial=(new ReflectionMethod(\Prisma\Sif\Service\InvoiceService::class,
+    'buildInitialPaymentPayload'))->invoke(
+    $issuer,$course,'22222222-2222-4222-8222-222222222222'
+);
+proveBuilder(!array_key_exists('bank',$courseInitial),
+    'other invoice families preserve their existing payment payload hash');
+
 echo "Independent F1 builder with fake recipient SQL: PASS\n";
