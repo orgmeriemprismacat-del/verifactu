@@ -41,6 +41,12 @@ final class IntranetPendingNoticeQaEnvelope
         $original = $draft['recipient'];
         $secretariaAddress = 'resguard.secretaria@prisma.cat';
         $intended = $audience === 'STUDENT' ? $original : $secretariaAddress;
+        // The legacy student's Reply-To was the actual Secretaria SMTP
+        // account returned by getAuthSMTP_Secretaria(), NOT the resguard
+        // mailbox. That sender address has not been verified in DEV yet.
+        $intendedReply = $audience === 'SECRETARIA'
+            ? $original
+            : 'compte de Secretaria (pendent de verificar)';
         // Never accept a QA mailbox identical to either original recipient.
         if (strcasecmp($qaMailbox, $original) === 0
             || strcasecmp($qaMailbox, $secretariaAddress) === 0) {
@@ -66,9 +72,7 @@ final class IntranetPendingNoticeQaEnvelope
             : '';
         $banner = '<p><strong>SIMULACIÓ DEV. NO ENVIAT ALS DESTINATARIS ORIGINALS.</strong></p>'
             . '<p>Destinatari previst: ' . $esc($intended) . '</p>'
-            . '<p>Resposta original prevista: ' . $esc(
-                $audience === 'SECRETARIA' ? $original : $secretariaAddress
-            ) . '</p>';
+            . '<p>Resposta original prevista: ' . $esc($intendedReply) . '</p>';
 
         return [
             'to'=>$qaMailbox,
@@ -77,7 +81,7 @@ final class IntranetPendingNoticeQaEnvelope
             'html'=>$banner . $copyNote . $html,
             'text'=>"SIMULACIÓ DEV. DESTINATARI ORIGINAL: " . $intended
                 . "\nRESPOSTA ORIGINAL PREVISTA: "
-                . ($audience === 'SECRETARIA' ? $original : $secretariaAddress)
+                . $intendedReply
                 . "\n" . $copyText . "\n" . $plain,
             'message_id'=>'<' . hash('sha256',
                 'INTRA|COURSE_PENDING_QA|' . $idempotencyKey . '|' . $audience)
