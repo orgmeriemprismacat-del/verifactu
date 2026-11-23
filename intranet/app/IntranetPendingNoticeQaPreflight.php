@@ -9,7 +9,14 @@ final class IntranetPendingNoticeQaPreflight
 {
     public static function inspect(): array
     {
-        if (PHP_SAPI !== 'cli' || getenv('SIF_ENV') !== 'development') {
+        // Reject HTTP before touching private configuration. CLI cron jobs may
+        // not inherit SIF_ENV: load the private INI before checking the mode.
+        if (PHP_SAPI !== 'cli') {
+            throw new RuntimeException('INTRA_NOTICE_PREFLIGHT_CLI_DEV_REQUIRED',503);
+        }
+        require_once __DIR__ . '/IntranetRuntimeEnvironment.php';
+        IntranetRuntimeEnvironment::load();
+        if (getenv('SIF_ENV') !== 'development') {
             throw new RuntimeException('INTRA_NOTICE_PREFLIGHT_CLI_DEV_REQUIRED',503);
         }
         require_once __DIR__ . '/IntranetPendingNoticeQaMailTransport.php';
