@@ -14,6 +14,9 @@
 
 **ACORDADA expressament per la responsable:** recuperar la previsualització i descàrrega de certificats a Consulta alumne, conservant el generador i les plantilles originals, el control acadèmic i l'anotació `OBS CERT` després d'una descàrrega correcta. Nou endpoint privat GET de previsualització i POST de PDF amb sessió, ACL, CSRF i comprovació d'elegibilitat, PDF generat en memòria sense escriure ni esborrar fitxers públics. Dompdf 3.1.0 i fons acadèmic originals es promocionen al canal DEV, fora del DocumentRoot en el cas de les llibreries. **Implementat a la PR #1956, prova estàtica de contracte PASS; lint PHP, MySQL, PDF real, HTML visual i FTP pendents. No es fusiona ni desplega.** [Decisió detallada](DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01.md).
 
+
+**Actualització d'implementació (23/11/2026):** la previsualització GET esmentada a l'acord històric s'ha substituït per **POST de només lectura amb sessió, permís READ, origen i CSRF**, per no incloure l'ID de matrícula a la URL. La descàrrega és POST amb permís WRITE i l'anotació `OBS CERT` es manté després de renderitzar el PDF. El llistat d'alumnes evita reutilitzar noms de files anteriors en DNI inexistents. PR #1956 encara **Draft, sense QA PHP/HTTP/MySQL/PDF real ni desplegament**.
+
 ---
 
 ## 2026-11-20 · DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01 — Ocultar detall i edició d’alumne pendents; reutilitzar generació de certificats
