@@ -258,6 +258,12 @@ class PagamentRegal {
       $codiRegal = $this->obtenirCodiRegal()->obtenirText();
       $titol = $this->obtenirTitol()->obtenirText();
       $correu = $this->obtenirCorreu()->obtenirText();
+      $accessCode = getenv('SIF_ENV') === 'development'
+          && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+          && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1';
+      $freshProof = $tipus === 2 ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
+      $freshAccess = $accessCode && is_string($freshProof)
+          && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
 
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
@@ -292,7 +298,7 @@ class PagamentRegal {
       $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
       $formDni = str_replace($names_template, $names_function, $inputDni);
 
-      if ($giftCutoverEnabled) {
+      if ($giftCutoverEnabled || $accessCode) {
          require_once PrismaWebLayout::path('GiftCheckoutToken.php');
          $giftCheckoutToken = GiftCheckoutToken::issue($this->idRegal);
          $textInputs = "<input type='hidden' id='giftToken' name='giftToken' value='".
@@ -310,12 +316,40 @@ class PagamentRegal {
                htmlspecialchars((string) $correu, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."'>";
       }
 
+      if ($accessCode) {
+          $formNom = '';
+          $formDni = '';
+          // Keep the gift's redemption code and buyer email out of ordinary
+          // browser payment links until the email code is verified.
+          $codiRegal = $freshAccess ? $codiRegal : '';
+          $correu = $freshAccess ? $correu : 'l’adreça autoritzada';
+          if ($freshAccess) {
+              $textInputs .= "<input type='hidden' name='fresh_authorization' id='prisma-fresh-confirmation-authorization' value='"
+                  . htmlspecialchars($freshProof, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
+          } else {
+              $textInputs .= "<section class='prisma-pay-otp' aria-label='Verificació de l accés'>"
+                  . "<h3>Verificació de l'accés</h3>"
+                  . "<p>Sol·licita un codi d'accés al correu de qui compra el regal.</p>"
+                  . "<button type='button' id='prisma-pay-request-code'>Sol·licita codi d'accés</button>"
+                  . "<div id='prisma-pay-code-step' hidden>"
+                  . "<label for='prisma-pay-code'>Codi de sis xifres</label>"
+                  . "<input type='text' id='prisma-pay-code' maxlength='6' inputmode='numeric' autocomplete='one-time-code'>"
+                  . "<button type='button' id='prisma-pay-verify-code'>Verifica el codi</button></div>"
+                  . "<p id='prisma-pay-code-status' role='status'></p>"
+                  . "<input type='hidden' id='prisma-pay-otp-verified' value='0'></section>";
+          }
+      }
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $tipus, "R", 0, 0);
    	$names_template = array("[CODI_CURS]", "[CODI_REGAL]", "[TITOL]", "[CORREU]",
          "[PAY_ORIG]", "[PAY_FALTA]", "[URL_PAY]", "[FORM_NOM]", "[FORM_DNI]", "[INPUTS_HIDDEN]");
    	$names_function   = array($codiCurs, $codiRegal, $titol, $correu,
          $aPagar, $aPagar, $urlEfectPagament, $formNom, $formDni, $textInputs);
    	$mostrar = str_replace($names_template, $names_function, $msg);
+      if ($accessCode && !$freshAccess) {
+          $mostrar = str_replace("id='form_enviar_dades' role='button'",
+              "id='form_enviar_dades' role='button' aria-disabled='true' tabindex='-1' data-otp-locked='1'",
+              $mostrar);
+      }
 
    	return $mostrar;
    }
