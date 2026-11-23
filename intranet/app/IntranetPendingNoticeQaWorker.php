@@ -31,8 +31,9 @@ final class IntranetPendingNoticeQaWorker
     }
 
     /**
-     * $sendQa callback must return true only after explicit SMTP acceptance
-     * by a DEV-only QA mailbox. The CLI entrypoint supplies the fixed adapter.
+     * $sendQa callback takes (draft, audience, idempotency_key, recipient_sha256)
+     * and must return true only after explicit SMTP acceptance by the DEV-only
+     * QA mailbox. The CLI entrypoint supplies the fixed adapter.
      */
     public static function runOnce(PDO $db, callable $sendQa): array
     {
@@ -53,7 +54,8 @@ final class IntranetPendingNoticeQaWorker
             $draft = IntranetPendingCourseNoticeDraftReader::draft((int)$job['ID_INSC']);
             self::assertCurrentDraft($job,$draft);
             $smtpAttempted = true; // Any exception after this point may be ambiguous.
-            $receipt = $sendQa($draft,$audience,(string)$job['IDEMPOTENCY_KEY']);
+            $receipt = $sendQa($draft,$audience,(string)$job['IDEMPOTENCY_KEY'],
+                (string)$job['RECIPIENT_SHA256']);
             if ($receipt !== true) {
                 throw new RuntimeException('INTRA_QA_SMTP_ACCEPTANCE_NOT_CONFIRMED',503);
             }
