@@ -1,3 +1,9 @@
+## 2026-11-23 · DEC-UC017-UC018-REPRESA-2026-11-23-01 — Represa de Regala i bescanvia només en branca
+
+**ACORDADA expressament per la responsable:** reprendre el desenvolupament de compra REGAL (UC-017) i bescanvi (UC-018). **SUPERADA PARCIALMENT** la pausa de priorització registrada a #1916; cap autorització de merge, desplegament, DDL o activació. Recuperar selectivament #837/#160/#1128 sobre `main` sense copiar branches obsoletes; mantenir comprador, PAYER fiscal i bescanviador separats, compra amb 1 factura/1 CHARGE/1 dret i bescanvi amb 1 inscripció/1 consum/0 nous cobraments i factures. **PENDENT VALIDACIÓ FISCAL** restitució, valor residual i canvis de política; proves WEB/PAY/SIF i entorn pendents. [Decisió, gates i abast](DEC-UC017-UC018-REPRESA-2026-11-23-01.md).
+
+---
+
 ## 2026-11-21 (abast aclarit el 2026-11-22) · DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01 — Desactivar l'autocompletat només als formularis WEB d'inscripció i facturació
 
 **ACORDADA AMB ACLARIMENT EXPRESSAMENT APROVAT PER LA RESPONSABLE (22/11/2026):** aplicar `autocomplete="off"` a tots els camps editables dels formularis WEB de CURS, PACK, GRUP i facturació, inclosos els carregats per AJAX. **INTRANET QUEDA EXCLOSA**: hi emplena les dades l'equip i es manté el seu comportament d'autocompletat sense canvis. No esborra preemplenament del servidor ni impedeix tècnicament tots els autocompletats del navegador; no toca copiar/enganxar, Redsys ni regles fiscals. **Codi WEB en branca; validació navegadors/HTTP, merge i desplegament pendents.** [Decisió i prova](DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01.md).
