@@ -257,6 +257,42 @@ $checks=[
         $draft['lines'][0]['concept']=str_repeat('C',181);
         $expectRejected(static fn()=> $builder->build($db,$draft,$command));
     },
+    static function() use($check,$command,$invoiceUuid):void {
+        // Native PHP, no DB: prove a long BBVA/Caixa transfer reference is
+        // claimed only as BANK_REFERENCE and retains BANK_NAME in the
+        // central InvoiceService -> PaymentPayloadValidator handoff.
+        $db=new ManualInvoiceQaFakeDb([]);
+        $draft=[
+            'billing'=>['name'=>'Centre de prova','nif'=>'B12345678',
+                'address'=>'Carrer de prova, 1','cp'=>'08001','city'=>'Barcelona',
+                'province'=>'Barcelona','country'=>'ES','id_type'=>'NIF','id_country'=>''],
+            'contact'=>['name'=>'Responsable','surname'=>'Prova',
+                'email'=>'test@example.org'],
+            'entity_id'=>42,
+            'operation'=>['kind'=>'INDEPENDENT',
+                'reference'=>'Servei docent realitzat',
+                'date'=>'2026-11-15','completed'=>true],
+            'lines'=>[['concept'=>'Servei','detail'=>'',
+                'quantity'=>'1.00','unit_price'=>'30.00','tax'=>'EXEMPT_E1']],
+            'receipt'=>['mode'=>'BANK_DECLARED','bank'=>'BBVA',
+                'reference'=>str_repeat('R',120),'date'=>'2026-11-15',
+                'amount'=>'30.00'],
+            'send_preference'=>'NO_OPTIONAL_SEND',
+        ];
+        $invoice=(new \Prisma\Sif\Service\ManualWorkspaceIndependentInvoiceBuilder())
+            ->build($db,$draft,$command);
+        $check(!array_key_exists('provider_ref',$invoice['payment'])
+            && $invoice['payment']['reference']===str_repeat('R',120));
+        $class=\Prisma\Sif\Service\InvoiceService::class;
+        $issuer=(new \ReflectionClass($class))->newInstanceWithoutConstructor();
+        $initial=(new \ReflectionMethod($class,'buildInitialPaymentPayload'))
+            ->invoke($issuer,$invoice,$invoiceUuid);
+        $normalized=(new \Prisma\Sif\Service\PaymentPayloadValidator())
+            ->validate($initial);
+        $check(($normalized['bank']??null)==='BBVA'
+            && ($normalized['reference']??null)===str_repeat('R',120)
+            && ($normalized['provider_ref']??null)===null);
+    },
     static function() use($check,$expectRejected,$invoice,$invoiceUuid):void {
         $db=new ManualInvoiceQaFakeDb([$invoiceUuid=>$invoice]);
         $payload=['source_channel'=>'INTRANET','method'=>'TRANSFERENCIA',
@@ -287,7 +323,7 @@ $done=0;$fail=0;$firstFailed=null;
 $names=[
     'QA_PHP_SYNTAX','QA_RESGUARD','QA_OPTIONAL_MAIL',
     'QA_PENDING_POLICY','QA_PENDING_CLASSIFICATION',
-    'QA_FISCAL_BUILDER','QA_PAYMENT_SCOPE',
+    'QA_FISCAL_BUILDER','QA_INITIAL_BANK_PAYMENT','QA_PAYMENT_SCOPE',
 ];
 if (count($checks)!==count($names)) {
     throw new \LogicException('Pure QA case roster changed without stable error codes');
