@@ -241,8 +241,8 @@ final class PaymentAccessOtpService
         $sql = 'INSERT INTO payment_access_audit
             (EVENT_CODE, SOURCE_TYPE, ID_INSC, IDPAG, UUID_AUTHORIZATION,
              UUID_CHALLENGE, ACTOR_TYPE, RECIPIENT_SHA256)
-             VALUES (?, \'CURS\', ?, ?, ?, ?, ?, ?)';
-        $db->prepare($sql)->execute([$event, $claims['id_insc'], $claims['idpag'],
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
+        $db->prepare($sql)->execute([$event, $claims['source'], $claims['id_insc'], $claims['idpag'],
             $authorization, $challenge, $actorType, $hash]);
     }
 
@@ -252,6 +252,7 @@ final class PaymentAccessOtpService
         $claims = self::claims($token);
         $this->diagnosticStage = 'CONTACT';
         $contact = $this->contact($claims);
+        $claims['source'] = $contact['source'];
         // Validate prerequisites BEFORE persisting a challenge. Missing
         // SMTP credentials, PHPMailer, QA inbox or a recently added column
         // must not consume the user's hourly OTP allowance.
@@ -290,11 +291,12 @@ final class PaymentAccessOtpService
         $_SESSION[self::SESSION_KEY] = [
             'binding' => $binding, 'challenge' => $uuid,
             'idpag' => $claims['idpag'], 'id_insc' => $claims['id_insc'],
+            'source' => $claims['source'],
         ];
         session_write_close();
         $this->diagnosticStage = 'RATE_AND_CHALLENGE';
         // Serialize one request per enrollment, including retries from multiple browsers.
-        $lockName = 'prisma:payment-otp:' . $claims['id_insc'];
+        $lockName = 'prisma:payment-otp:' . $claims['source'] . ':' . $claims['id_insc'];
         $lockStmt = $this->sif->prepare('SELECT GET_LOCK(?, 3)');
         $lockStmt->execute([$lockName]);
         if ((int) $lockStmt->fetchColumn() !== 1) {
@@ -306,10 +308,10 @@ final class PaymentAccessOtpService
             try {
                 $rate = $this->sif->prepare(
                     "SELECT CREATED_AT FROM payment_access_challenge
-                     WHERE SOURCE_TYPE = 'CURS' AND ID_INSC = ?
+                     WHERE SOURCE_TYPE = ? AND ID_INSC = ?
                        AND CREATED_AT >= ? ORDER BY CREATED_AT DESC LIMIT 4"
                 );
-                $rate->execute([$claims['id_insc'], self::timestamp($now - 3600)]);
+                $rate->execute([$claims['source'], $claims['id_insc'], self::timestamp($now - 3600)]);
                 $recent = $rate->fetchAll(PDO::FETCH_COLUMN);
                 if (count($recent) >= 4
                     || ($recent !== [] && strtotime((string) $recent[0] . ' UTC') > $now - 60)) {
@@ -322,8 +324,8 @@ final class PaymentAccessOtpService
                 }
                 $this->sif->prepare(
                     "UPDATE payment_access_challenge SET STATUS='INVALIDATED', INVALIDATED_AT=?
-                     WHERE SOURCE_TYPE='CURS' AND ID_INSC=? AND STATUS IN ('PREPARING','SENDING','SENT')"
-                )->execute([self::timestamp($now), $claims['id_insc']]);
+                     WHERE SOURCE_TYPE=? AND ID_INSC=? AND STATUS IN ('PREPARING','SENDING','SENT')"
+                )->execute([self::timestamp($now), $claims['source'], $claims['id_insc']]);
                 $insert = $this->sif->prepare(
                     "INSERT INTO payment_access_challenge
                      (UUID_CHALLENGE,SOURCE_TYPE,ID_INSC,IDPAG,UUID_AUTHORIZATION,
