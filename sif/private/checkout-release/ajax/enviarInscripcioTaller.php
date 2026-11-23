@@ -637,8 +637,21 @@ try {
 										$subject, $missatge);
 	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailAlumne);
 
-	$connexio->desconectarBD();
-	echo $hashIdInserit;
+    $connexio->desconectarBD();
+    // Only a newly committed workshop enrollment can obtain the one-use
+    // confirmation session. An idempotent UC107 replay exits earlier.
+    try {
+        require_once PrismaWebLayout::path('inc/FreshConfirmationTicket.php');
+        $freshTicket = FreshConfirmationTicket::issue(
+            'TALLER', (int)$idPag, (int)$idInserit, (string)$hashIdInserit
+        );
+        if (is_string($freshTicket)) {
+            header('X-Prisma-Fresh-Confirmation-Ticket: ' . $freshTicket);
+        }
+    } catch (Throwable $ignored) {
+        error_log('FRESH_CONFIRMATION_WORKSHOP_ISSUE_UNAVAILABLE');
+    }
+    echo $hashIdInserit;
 
 }
 catch(Throwable $e) {
