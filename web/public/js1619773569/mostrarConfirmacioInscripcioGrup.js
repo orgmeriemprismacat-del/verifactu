@@ -36,6 +36,20 @@
             throw new Error('unavailable');
         }
 
+        // The proof is issued only by the server for the newly committed
+        // enrollment session, never merely for possession of the URL.
+        const proof = result && result.fresh_authorization;
+        if (typeof proof === 'string' && /^[a-f0-9]{64}$/.test(proof)) {
+            const form = document.getElementById('group-payment-form');
+            if (form) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'fresh_authorization';
+                input.value = proof;
+                form.appendChild(input);
+            }
+        }
+
         // The same brief receipt as PACK, without showing academic/person data.
         // Authorization remains in the server's signed-journal and OTP checks.
         details.hidden = false;

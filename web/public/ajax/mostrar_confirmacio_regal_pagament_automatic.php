@@ -64,6 +64,11 @@ try {
     $stmt->fetch();
     $connexio->closeStmt();
 
+    $GLOBALS['prisma_fresh_confirmation_proof'] =
+        class_exists(\Prisma\Sif\Service\FreshConfirmationSession::class)
+            ? \Prisma\Sif\Service\FreshConfirmationSession::confirmationProof(
+                'REGAL', (int)$idRegal, (int)$idRegal, $encr
+            ) : null;
     $pagamentRegal = new PagamentRegal((int) $idRegal);
     echo $pagamentRegal->mostrarPaginaConfirmacio();
 } catch (Throwable $e) {
