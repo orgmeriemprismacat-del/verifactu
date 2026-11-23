@@ -109,6 +109,18 @@ final class PaymentAccessOtpService
     private function contact(array $claims): array
     {
         if (($claims['source'] ?? null) === 'REGAL') {
+            // The REGAL schema accepts Secretary contact assignments, but
+            // this checkout has no independent delegated buyer/fiscal identity.
+            // Never fall back to the original buyer after ANY assignment or
+            // revocation. A dedicated verified gift-payer flow is required.
+            $history = $this->sif->prepare(
+                "SELECT 1 FROM payment_access_contact
+                 WHERE SOURCE_TYPE='REGAL' AND IDPAG=? LIMIT 1"
+            );
+            $history->execute([$claims['idpag']]);
+            if ($history->fetchColumn() !== false) {
+                throw new \RuntimeException('PAYMENT_OTP_GIFT_PAYER_CHANGED', 403);
+            }
             $q = $this->legacy->prepare(
                 'SELECT ID,NOMC,NIFC,MAILC,IMPORT,FACT_REL FROM regal WHERE ID=? LIMIT 2'
             );
@@ -178,6 +190,19 @@ final class PaymentAccessOtpService
         $overrides = $contact->fetchAll(PDO::FETCH_ASSOC);
         if (count($overrides) > 1) {
             throw new \RuntimeException('PAYMENT_OTP_CONTACT_AMBIGUOUS', 409);
+        }
+        if ($overrides === []) {
+            // A revoked/moved Secretary authorization must not silently
+            // restore the academic email. Check ALL previous contacts for
+            // this source/IDPAG, even if their ID_INSC is inconsistent.
+            $history = $this->sif->prepare(
+                'SELECT 1 FROM payment_access_contact
+                 WHERE SOURCE_TYPE=? AND IDPAG=? LIMIT 1'
+            );
+            $history->execute([$source, $claims['idpag']]);
+            if ($history->fetchColumn() !== false) {
+                throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
+            }
         }
         $kind = 'ALUMNE';
         $uuid = '';

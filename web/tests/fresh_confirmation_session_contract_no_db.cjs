@@ -76,6 +76,24 @@ assert.match(workshopPage, /prisma-pay-otp-verified/);
 assert.match(giftPage, /prisma-pay-otp-verified/);
 assert.match(emailCode, /SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED/);
 assert.match(emailCode, /SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED/);
+// Secretary-revoked contacts must never fall back to the old email:
+// CURS/TALLER check contact history if no active authorization exists;
+// REGAL denies all reassigned buyer history until a fiscal payer flow exists.
+const otpContact = emailCode.slice(
+    emailCode.indexOf('private function contact(array $claims)'),
+    emailCode.indexOf('private static function openSession()')
+);
+const giftContact = otpContact.slice(
+    otpContact.indexOf("if (($claims['source'] ?? null) === 'REGAL')"),
+    otpContact.indexOf('        $read =')
+);
+assert.match(giftContact, /payment_access_contact/);
+assert.match(giftContact, /SOURCE_TYPE='REGAL' AND IDPAG=\?/);
+assert.match(giftContact, /PAYMENT_OTP_GIFT_PAYER_CHANGED/);
+const academicContact = otpContact.slice(otpContact.indexOf('        $contact ='));
+assert.match(academicContact, /if \(\$overrides === \[\]\)/);
+assert.match(academicContact, /WHERE SOURCE_TYPE=\? AND IDPAG=\? LIMIT 1/);
+assert.match(academicContact, /PAYMENT_OTP_CONTACT_REVOKED/);
 assert.match(otpMigration, /'TALLER','REGAL'/);
 assert.doesNotMatch(read('sif/config/pay-web-routes.php'), /tastets\/efectuarPagament/i);
 console.log('Fresh confirmation contract: PASS (static only; no DB/HTTP)');
