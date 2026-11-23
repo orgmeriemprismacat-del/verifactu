@@ -88,6 +88,17 @@ deniedBypass(static fn()=> $guard->assertNoBypass($db,$other,true,true),
 assertBypass($db->lockedInvoiceQueries===6,
     'every internal transfer attempt locks the target invoice');
 
+// The generic PaymentPayloadValidator accepts an associative array here.
+// Do not let a JSON object with named allocation keys bypass the SIF fence.
+$associative=$payload;
+$associative['allocations']=['forged'=>$payload['allocations'][0]];
+deniedBypass(static fn()=> $guard->assertNoBypass($db,$associative,false,false),
+    'associative allocations cannot bypass disabled manual pilot');
+deniedBypass(static fn()=> $guard->assertNoBypass($db,$associative,true,true),
+    'associative allocations cannot borrow approved manual status');
+assertBypass($db->lockedInvoiceQueries===8,
+    'associative allocations still lock original independent F1');
+
 $two=$payload;
 $two['allocations'][]=[
     'uuid_factura'=>'33333333-3333-4333-8333-333333333333',
@@ -104,6 +115,6 @@ $db->invoices[$uuid]=[
     'TIPUS_SERIE'=>'A','TIPUS_FACTURA'=>'F1','EMESA_ABANS_COBRAMENT'=>0,
 ];
 $guard->assertNoBypass($db,$payload,false,false);
-assertBypass($db->lockedInvoiceQueries>=9,'ordinary foreign source remains scoped elsewhere');
+assertBypass($db->lockedInvoiceQueries>=11,'ordinary foreign source remains scoped elsewhere');
 
 echo "Manual independent cross-route bypass guards: PASS\n";

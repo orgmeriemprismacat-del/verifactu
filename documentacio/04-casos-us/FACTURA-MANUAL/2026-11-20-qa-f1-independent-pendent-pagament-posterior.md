@@ -34,6 +34,7 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 | FM-26 | Emissió de F1 en estat DISPATCHED després de més de 2 hores | CURRENT_ISSUE conserva la referència per consultar STATUS; no emet una altra F1 per caducitat |
 | FM-27 | CURRENT_ENTITY inicial retorna error HTTP o revisió conflictiva | Pantalla bloquejada, sense nova alta ni PREVIEW_SIF fins a conciliar |
 | FM-28 | Clic a Continuar mentre CURRENT_ENTITY inicial encara està en curs | No avança cap a l'emissió abans d'obtenir NONE o un resultat verificat de l'auditoria |
+| FM-29 | Cobrament signat cap a F1 manual independent amb allocations com a objecte JSON associatiu | El guard SIF inspecciona la factura sota FOR UPDATE i rebutja el bypass encara que el validador genèric accepti l'estructura |
 
 Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, php intranet/tests/manual-invoice-entity-session-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
@@ -113,3 +114,10 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 - La resposta `NONE` només allibera el bloqueig inicial si encara no s'ha observat cap operació incerta en aquella pàgina; no s'utilitza com a prova posterior per descartar una comanda prèviament pendent.
 - Test PHP natiu local addicional amb el fitxer fiscal exacte de GitHub `ManualInvoiceIssueSessionJournal.php` (Git SHA `1814dcc0...`): `php -l` correcte i comprovació de `DISPATCHED` de més de dues hores, `statusAllowed` i `markCompleted`: **PASS amb PHP 8.4.24**. No implica funcionament HTTP/SIF real ni autoritza desplegament.
 - Matriu ara de 28 casos. Flags i barreres 503 inalterats; tests de MySQL8, PHP de serveis complets, PDF/AEAT/SMTP, concurrència i recuperació remota encara pendents.
+
+## 23/11/2026 · Enduriment de la barrera de cobrament per arrays associatius
+
+- S'ha detectat una divergència de contracte: `PaymentPayloadValidator` admet `allocations` associatiu, mentre `ManualIndependentPendingPaymentScope::assertNoBypass` retornava sense comprovar cap factura si el valor no complia `array_is_list()`. Un consumidor intern HMAC podia enviar l'objecte JSON amb una factura independent i ometre la barrera específica.
+- La barrera SIF ara inspecciona les factures objectiu encara que l'array sigui associatiu i, si es tracta de la família manual independent, en rebutja l'estructura fins i tot amb els altres flags del pilot autoritzats. Manté el comportament del validador genèric per a altres fluxos, sense canviar els seus hashes ni donar accés al cobrament.
+- Regressió afegida a `sif/tests/manual-independent-pending-payment-bypass-no-db.php` i al llançador Comvive de QA pura. **Aquests tests estan versionats però encara no executats en un checkout SIF complet ni a Comvive; cal evidència de concurrència real i MySQL8.**
+- Tots els flags continuen OFF i UC002 manté el 503; no hi ha nous cobraments, DDL o deploy.

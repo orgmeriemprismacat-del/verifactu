@@ -47,9 +47,14 @@ final class ManualIndependentPendingPaymentScope
         // otherwise a caller could avoid the UC002 gate by changing its
         // source_channel or method while targeting the same independent F1.
         $allocations=$payload['allocations']??null;
-        if (!is_array($allocations) || !array_is_list($allocations)) {
-            return; // PaymentPayloadValidator independently rejects malformed input.
+        if (!is_array($allocations)) {
+            return; // PaymentPayloadValidator rejects missing/non-array allocations.
         }
+        // PaymentPayloadValidator currently accepts associative allocation
+        // arrays. Scan their invoice targets too: skipping this fence would
+        // allow an authenticated alternate channel to reach an independent
+        // manual F1 with a non-list JSON object.
+        $listShape=array_is_list($allocations);
         $targets=[];
         foreach($allocations as $allocation) {
             if (!is_array($allocation))continue;
@@ -82,6 +87,7 @@ final class ManualIndependentPendingPaymentScope
                 if (!$ordinaryPilot || !$manualValidated
                     || ($payload['source_channel']??null)!=='INTRANET'
                     || ($payload['method']??null)!=='TRANSFERENCIA'
+                    || !$listShape
                     || count($targets)!==1 || count($allocations)!==1
                     || !self::isCandidate($invoice)) {
                     throw SifException::conflict(

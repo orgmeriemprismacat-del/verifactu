@@ -272,7 +272,15 @@ $checks=[
             $db,array_replace($payload,['source_channel'=>'SIF_API']),true,true
         ));
         $guard->assertNoBypass($db,$payload,true,true);
-        $check($db->reads===3);
+        $associative=$payload;
+        $associative['allocations']=['forged'=>$payload['allocations'][0]];
+        $expectRejected(static fn()=> $guard->assertNoBypass(
+            $db,$associative,false,false
+        ));
+        $expectRejected(static fn()=> $guard->assertNoBypass(
+            $db,$associative,true,true
+        ));
+        $check($db->reads===5);
     },
 ];
 $done=0;$fail=0;$firstFailed=null;
