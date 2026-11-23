@@ -38,6 +38,26 @@ assert.match(html,/id="manual-optional-mail"/);
 assert.doesNotMatch(html,/<form[^>]*id="manual-invoice-form"[^>]*autocomplete=["']off["']/i);
 assert.doesNotMatch(js,/\.autocomplete\s*=\s*['"]off['"]/i);
 assert.match(html,/id="manual-send-optional"/);
+assert.doesNotMatch(html,/name="ask_mail"/);
+assert.doesNotMatch(js,/field\('ask_mail'\)/);
+assert.match(js,/send_preference:'ASK_AFTER_READY'/);
+assert.match(html,/id="manual-receipt-details"/);
+assert.match(html,/id="manual-service-date-field"/);
+assert.match(html,/id="manual-preview-warnings-outside"/);
+assert.match(html,/id="manual-issue-preview"/);
+assert.match(html,/id="manual-optional-mail-pending"/);
+assert.match(html,/id="manual-optional-preview"/);
+assert.match(html,/value="NONE">No enviar cap correu addicional/);
+assert.match(js,/function syncReceiptFields\(clear=false\)/);
+assert.match(js,/document\.getElementById\('manual-receipt-details'\)\.hidden=mode==='NONE'/);
+assert.match(js,/function syncServiceDate\(\)/);
+assert.match(js,/function renderOptionalSample\(\)/);
+assert.match(js,/optionalSection\.hidden=!pdfReadyForMail/);
+assert.match(js,/bank:value\('receipt_mode'\)==='BANK_DECLARED'/);
+assert.match(js,/date:value\('receipt_mode'\)==='BANK_DECLARED'/);
+assert.match(js,/amount:value\('receipt_mode'\)==='BANK_DECLARED'/);
+assert.match(js,/manual-pdf-qr/);
+
 assert.match(js,/callApi\('SEND_OPTIONAL'/);
 assert.match(js,/restoreCurrentManualInvoice/);
 // Reload of an uncertain Intranet entity command must be resolved from the
