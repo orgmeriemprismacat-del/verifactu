@@ -102,6 +102,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
 <!doctype html>
 <html lang="ca">
 <head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow,noarchive">
@@ -212,7 +213,7 @@ header("Content-Security-Policy: default-src 'none'; script-src 'self'; connect-
                 <p>Per tal de poder realitzar el <strong>pagament amb targeta</strong>,
                    cal que tinguis activat el codi de compra segura facilitat
                    per la teva entitat bancària.</p>
-                <form id="group-payment-form"
+                <form autocomplete="off" id="group-payment-form"
                       action="/continuarPagamentGrup?view=<?= $esc($view) ?>" method="post">
                     <div class="d-flex cnt_enviar_dades border-0 justify-content-center">
                         <button type="submit"
