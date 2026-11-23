@@ -28,6 +28,8 @@ final class IntranetPendingNoticeOutboxSchemaGuard
         'STUDENT_ACCEPTED_AT'=>'datetime',
         'SECRETARIA_CLAIMED_AT'=>'datetime',
         'SECRETARIA_ACCEPTED_AT'=>'datetime',
+        // QA acknowledgement writes this column on both success and failure.
+        'LAST_ERROR_CODE'=>'varchar',
         'CREATED_AT'=>'datetime',
         'UPDATED_AT'=>'datetime',
     ];
@@ -57,6 +59,7 @@ final class IntranetPendingNoticeOutboxSchemaGuard
             'IDEMPOTENCY_KEY'=>'char(64)',
             'RECIPIENT_SHA256'=>'char(64)',
             'COURSE_CODE'=>'varchar(32)',
+            'LAST_ERROR_CODE'=>'varchar(80)',
         ] as $name => $expectedType) {
             if (strtolower((string) ($map[$name]['COLUMN_TYPE'] ?? '')) !== $expectedType) {
                 throw new RuntimeException('INTRA_NOTICE_OUTBOX_COLUMN_LENGTH_UNSAFE',503);
@@ -89,6 +92,11 @@ final class IntranetPendingNoticeOutboxSchemaGuard
             if (strtoupper((string) ($map[$name]['IS_NULLABLE'] ?? '')) !== 'NO') {
                 throw new RuntimeException('INTRA_NOTICE_OUTBOX_NOT_NULL_REQUIRED',503);
             }
+        }
+        // The QA worker acknowledges successful delivery by setting this
+        // optional error code to NULL; a NOT NULL schema can strand CLAIMED.
+        if (strtoupper((string) ($map['LAST_ERROR_CODE']['IS_NULLABLE'] ?? '')) !== 'YES') {
+            throw new RuntimeException('INTRA_NOTICE_OUTBOX_ERROR_CODE_MUST_BE_NULLABLE',503);
         }
         $foundPrimary = 0;
         $foundUnique = 0;
