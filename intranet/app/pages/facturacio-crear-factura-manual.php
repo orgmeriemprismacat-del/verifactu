@@ -129,7 +129,7 @@ try {
           <label id="manual-date-field">Data del cobrament <input name="receipt_date" type="date"></label>
           <label id="manual-amount-field">Import cobrat (€) <input name="receipt_amount" inputmode="decimal" value="0.00"></label>
         </div>
-        <p class="manual-note">Les transferències s’han de comprovar al banc abans d’emetre la factura.</p>
+        <p class="manual-note" id="manual-receipt-help">Les transferències s’han de comprovar al banc abans d’emetre la factura.</p>
       </div>
     </section>
 
