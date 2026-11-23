@@ -29,7 +29,8 @@ La referència comparada és `original/intranet/`, `codi-drive/intranet-actual/`
 ```sh
 node intranet/tests/consulta-alumne-dev-seguretat.test.cjs
 node intranet/tests/consulta-alumne-async-race.test.cjs
-php intranet/tests/test-intra-dev-consulta-syntax.php  # PHP CLI privat a l'entorn preparat; token_get_all TOKEN_PARSE
+php intranet/tests/test-intra-dev-consulta-syntax.php  # PHP CLI privat; 12 fitxers amb TOKEN_PARSE
+php intranet/tests/test-academic-certificate-html-sanitization.php  # DOM real, HTML acadèmic sintètic
 php -l intranet/app/IntranetStudentConsultationAccess.php
 php -l intranet/app/ajax/alumnes/consulta.php
 php -l intranet/public/ajax/alumnes/consulta.php
@@ -46,6 +47,20 @@ No s'ha comprovat des d'aquest treball el contingut real del servidor Comvive, c
 
 Referència: [issue #1568](https://github.com/orgmeriemprismacat-del/verifactu/issues/1568) (JS original de consulta pendent de reconciliació).
 
+
+## Actualització del 23/11/2026 — fonts acadèmiques HTML i nous commits MAIN
+
+La PR incorpora els 61 commits posteriors de `main` al merge `e4fccfe35a407e9d78f2d83a64cb67cf178151c2`, sobre 63 fitxers de WEB/PAY sense solapaments amb la PR. `main` queda intacte.
+
+S'han corregit dos riscos de representació de dades d'alumnes/certificats:
+
+- `Intranet::mostrarInformacioUsuari_Alumnes()` comprova ara que la consulta del DNI retorna exactament una fila i que `fetch()` funciona; sinó, retorna 404 o 503 sense construir la fitxa. S'ha afegit un contracte de regressió.
+- El generador original `generaCertificat()` escapa amb `__escapeHtmlValue()` els camps dinàmics que s'imprimeixen a DIGITAL/PAPER/INSCRIT/APROFITAMENT i al SOBRE: identitat, curs, hores, adreça i codis acadèmics. S'escapen en inserir-los a HTML, no abans de les consultes ni de formar textos. Això impedeix interpretar com a marques HTML les dades històriques de l'alumnat.
+- El servei de Dompdf delega en el mètode pur privat `sanitizePdfHtml()`. Manté el CSS del `<head>` només si coincideix exactament amb els marges originals de certificat A4 o SOBRE, elimina `<style>` afegits a les dades i rebutja URL CSS alienes al JPEG local validat, a més d'etiquetes SVG i actives. No activa recursos remots.
+- Nou test privat `intranet/tests/test-academic-certificate-html-sanitization.php`: **PHP CLI + extensió DOM** amb noms catalans i continguts de prova, CSS/marges originals, JPEG fictici autoritzat, estils injectats i URLs remotes; no requereix Dompdf, BD, certificat real ni dades personals. **Pendent d'executar a Comvive**.
+- El preflight de sintaxi `intranet/tests/test-intra-dev-consulta-syntax.php` inclou també aquest test: **12 fitxers PHP** (amb `Intranet.php`).
+
+El test estàtic acadèmic ha passat **63/63** i el de consulta **57/57** en simulació V8 sobre els fitxers vigents; la prova d'AJAX de navegació i modal es manté en **107/107**. El JPEG original no s'ha verificat físicament en aquest entorn, la mida/existència es simula al contracte estàtic. **No són proves de sintaxi PHP nativa, Dompdf real o MySQL.** Cal comprovar visualment que l'HTML escapat conserva el format dels certificats i sobres amb accents i noms amb apòstrof abans del GO.
 
 ## Actualització de branca i control de noms del llistat (23/11/2026)
 
@@ -100,7 +115,7 @@ A la pantalla `Consulta alumne`, les operacions `add_note` i `hide_note` compart
 
 Per als certificats, `certificateDownloadInFlight` bloqueja descàrregues PDF simultànies en el mateix navegador. El retorn conserva el certificat, el format i la versió de previsualització de la petició original; no mostra un error ni reactiva incorrectament el modal d'un altre certificat. La navegació entre alumnes invalida la previsualització acadèmica antiga, fins i tot si s'ha eliminat el modal del DOM sense emetre l'esdeveniment de tancament. **No es cancel·la un PDF després d'haver-se iniciat al servidor:** pot existir anotació acadèmica i s'ha de lliurar el fitxer corresponent.
 
-Nova comprovació privada, apte per a cron PHP CLI sense SSH ni `exec()`: `php intranet/tests/test-intra-dev-consulta-syntax.php`. Usa `token_get_all(..., TOKEN_PARSE)` per validar la sintaxi d'**11 fitxers PHP**, inclòs el generador històric `intranet/app/Intranet.php` (~1,5 MB). El resultat indica el fitxer relatiu i la línia en cas d'error de parseig, sense exposar credencials. No substitueix les proves HTTP autenticades, MySQL, permisos ni la prova visual del PDF. **No s'ha executat encara al PHP de Comvive.**
+Nova comprovació privada, apte per a cron PHP CLI sense SSH ni `exec()`: `php intranet/tests/test-intra-dev-consulta-syntax.php`. Usa `token_get_all(..., TOKEN_PARSE)` per validar la sintaxi d'**12 fitxers PHP**, inclòs el generador històric `intranet/app/Intranet.php` (~1,5 MB). El resultat indica el fitxer relatiu i la línia en cas d'error de parseig, sense exposar credencials. No substitueix les proves HTTP autenticades, MySQL, permisos ni la prova visual del PDF. **No s'ha executat encara al PHP de Comvive.**
 
 Resultat local de regressió simulada amb els fitxers vigents: **107 assercions PASS** de navegació, notes i certificats; contractes estàtics **56 PASS** de consulta i **59 PASS** acadèmics (mida JPEG simulada). Les proves de codi PHP i el runtime Comvive **encara no s'han executat**.
 
