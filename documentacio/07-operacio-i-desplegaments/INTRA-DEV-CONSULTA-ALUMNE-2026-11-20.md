@@ -47,6 +47,12 @@ No s'ha comprovat des d'aquest treball el contingut real del servidor Comvive, c
 Referència: [issue #1568](https://github.com/orgmeriemprismacat-del/verifactu/issues/1568) (JS original de consulta pendent de reconciliació).
 
 
+## Actualització de branca i control de noms del llistat (23/11/2026)
+
+La PR incorpora els dos commits nous de `main` sobre formularis WEB i les decisions aprovades del 20–22/11, amb fusió de `00-control/01-governanca/registre-decisions.md` que **preserva els dos blocs de decisions**. Commit de merge: `efbd52131e5a20998a08423067c9331576e13a29`; `main` no s'ha modificat.
+
+S'ha corregit `Intranet::mostrarTaulaUsuaris_Alumnes()`: reinicialitza `NOM` i `COGNOMS` en cada DNI i comprova `mysqli_stmt::fetch()`. Això impedeix que un identificador sense matrícula existent mostri per error el nom/cognoms de la fila anterior. Es conserva el SELECT original (`ORDER BY DATA_INSC LIMIT 1`), l'ordenació i el HTML retornat. Prova contractual estàtica afegida a `consulta-alumne-dev-seguretat.test.cjs`. **No s'ha executat una BD MySQL real**; les cerques de 300/2.000 identificadors encara requereixen una prova de rendiment per les consultes per fila.
+
 ## Observacions generals — escriptures comprovades (20/11/2026)
 
 Les observacions acadèmiques generals continuen a `web_dev.aobservacions`, no al SIF. Els POST mantenen sessió, permisos d'edició, CSRF, comprovació d'origen i els mateixos camps de l'esquema original:
@@ -94,9 +100,9 @@ A la pantalla `Consulta alumne`, les operacions `add_note` i `hide_note` compart
 
 Per als certificats, `certificateDownloadInFlight` bloqueja descàrregues PDF simultànies en el mateix navegador. El retorn conserva el certificat, el format i la versió de previsualització de la petició original; no mostra un error ni reactiva incorrectament el modal d'un altre certificat. La navegació entre alumnes invalida la previsualització acadèmica antiga, fins i tot si s'ha eliminat el modal del DOM sense emetre l'esdeveniment de tancament. **No es cancel·la un PDF després d'haver-se iniciat al servidor:** pot existir anotació acadèmica i s'ha de lliurar el fitxer corresponent.
 
-Nova comprovació privada, apte per a cron PHP CLI sense SSH ni `exec()`: `php intranet/tests/test-intra-dev-consulta-syntax.php`. Usa `token_get_all(..., TOKEN_PARSE)` per validar la sintaxi de **10 fitxers PHP** del canal de consulta/certificats, sense connectar cap BD ni obrir expedients. No substitueix el lint separat de l'arxiu gran `Intranet.php`, ni les proves HTTP autenticades o la prova visual del PDF.
+Nova comprovació privada, apte per a cron PHP CLI sense SSH ni `exec()`: `php intranet/tests/test-intra-dev-consulta-syntax.php`. Usa `token_get_all(..., TOKEN_PARSE)` per validar la sintaxi d'**11 fitxers PHP**, inclòs el generador històric `intranet/app/Intranet.php` (~1,5 MB). El resultat indica el fitxer relatiu i la línia en cas d'error de parseig, sense exposar credencials. No substitueix les proves HTTP autenticades, MySQL, permisos ni la prova visual del PDF. **No s'ha executat encara al PHP de Comvive.**
 
-Resultat local de regressió simulada amb els fitxers vigents: **107 assercions PASS** de navegació, notes i certificats; contractes estàtics **55 PASS** de consulta i **59 PASS** acadèmics (mida JPEG simulada). Les proves de codi PHP i el runtime Comvive **encara no s'han executat**.
+Resultat local de regressió simulada amb els fitxers vigents: **107 assercions PASS** de navegació, notes i certificats; contractes estàtics **56 PASS** de consulta i **59 PASS** acadèmics (mida JPEG simulada). Les proves de codi PHP i el runtime Comvive **encara no s'han executat**.
 
 ## Certificats acadèmics — reparació del 20/11/2026
 
