@@ -13,6 +13,7 @@ if (PHP_SAPI !== 'cli') {
 
 $root = dirname(__DIR__);
 $targets = [
+    'app/Intranet.php', // 1.5 MB legacy academic renderer, modified by this PR
     'app/IntranetAcademicCertificateService.php',
     'app/IntranetStudentConsultationAccess.php',
     'app/IntranetMutationCsrf.php',
@@ -29,8 +30,9 @@ $checked = 0;
 foreach ($targets as $relative) {
     $file = $root . '/' . $relative;
     $size = @filesize($file);
+    $maxBytes = $relative === 'app/Intranet.php' ? 2500000 : 250000;
     if (!is_file($file) || is_link($file)
-        || !is_int($size) || $size < 10 || $size > 250000) {
+        || !is_int($size) || $size < 10 || $size > $maxBytes) {
         echo 'INTRA_DEV_CONSULTA_SYNTAX: FAIL [FILE_UNAVAILABLE]' . PHP_EOL;
         exit(1);
     }
@@ -45,8 +47,10 @@ foreach ($targets as $relative) {
         // This asks the PHP engine to validate grammar without requiring,
         // executing or loading any source file. No mutations are possible.
         token_get_all($source, TOKEN_PARSE);
-    } catch (ParseError $ignored) {
-        echo 'INTRA_DEV_CONSULTA_SYNTAX: FAIL [PHP_PARSE]' . PHP_EOL;
+    } catch (ParseError $error) {
+        // Relative path and line are safe to print in private cron output.
+        echo 'INTRA_DEV_CONSULTA_SYNTAX: FAIL [PHP_PARSE] '
+            . $relative . ':' . $error->getLine() . PHP_EOL;
         exit(1);
     } catch (Throwable $ignored) {
         echo 'INTRA_DEV_CONSULTA_SYNTAX: FAIL [PHP_RUNTIME]' . PHP_EOL;
