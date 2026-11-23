@@ -98,15 +98,15 @@ try {
             <option value="GRUP">GRUP (circuit especialitzat)</option>
           </select>
         </label>
-        <label>Motiu obligatori / referència de la factura
-          <input name="operation_reference" maxlength="80" required placeholder="Ex.: Formació a centre docent, comanda interna 2026-15">
+        <label>Descripció de l'operació facturada
+          <input name="operation_reference" maxlength="80" required placeholder="Ex.: Formació al professorat del centre">
         </label>
-        <label>Data real del servei (obligatòria si està pendent)
+        <label id="manual-service-date-field" hidden>Data en què s'ha prestat el servei
           <input name="operation_date" type="date">
         </label>
       </div>
-      <label class="manual-check"><input name="service_completed" type="checkbox"> Confirmo que el servei o operació facturada ja s'ha realitzat, en la data indicada. No és una factura proforma.</label>
-      <p class="manual-note">Indica el motiu real de la factura. Les factures independents sense cobrament exigeixen servei realitzat i data d'operació, sense avançaments ficticis. CURS, PACK i GRUP continuen amb els seus emissors especialitzats.</p>
+      <label class="manual-check"><input name="service_completed" type="checkbox"> El servei ja s'ha realitzat</label>
+      <p class="manual-note">Si la factura és pendent de cobrament, cal que el servei ja s'hagi realitzat i indicar-ne la data.</p>
       <div class="manual-subsection">
         <div class="manual-inline manual-between"><h4>Línies de la factura</h4><button type="button" id="manual-add-line" class="manual-button manual-outline">Afegir concepte</button></div>
         <div id="manual-invoice-lines" class="manual-lines"></div>
@@ -115,40 +115,44 @@ try {
       <div class="manual-subsection">
         <h4>Situació del cobrament</h4>
         <div class="manual-grid">
-          <label>Estat
+          <label>Estat del cobrament
             <select name="receipt_mode">
-              <option value="BANK_DECLARED">Transferència indicada (pendent verificació SIF)</option>
-              <option value="SIF_EXISTING">Cobrament ja existent al SIF</option>
-              <option value="NONE">Sense cobrament: factura independent pendent (només servei realitzat)</option>
+              <option value="BANK_DECLARED">Transferència bancària rebuda (pendent de verificar)</option>
+              <option value="SIF_EXISTING">Cobrament ja existent al SIF (cal conciliar)</option>
+              <option value="NONE">Sense cobrar · factura pendent</option>
             </select>
           </label>
-          <label>Banc <select name="bank"><option value="BBVA">BBVA</option><option value="CAIXA">Caixa</option><option value="">Altres / no correspon</option></select></label>
-          <label>Referència bancària / UUID_PAYMENT <input name="receipt_reference" maxlength="120"></label>
-          <label>Data del cobrament <input name="receipt_date" type="date"></label>
-          <label>Import cobrat (€) <input name="receipt_amount" inputmode="decimal" value="0.00" placeholder="80.00"></label>
         </div>
-        <p class="manual-note">La comprovació humana del banc no genera per si sola un CHARGE; un cobrament existent tampoc no es registra de nou.</p>
+        <div class="manual-grid manual-conditional-fields" id="manual-receipt-details">
+          <label id="manual-bank-field">Banc <select name="bank"><option value="BBVA">BBVA</option><option value="CAIXA">Caixa</option></select></label>
+          <label id="manual-reference-field"><span id="manual-reference-label">Referència de la transferència</span><input name="receipt_reference" maxlength="120"></label>
+          <label id="manual-date-field">Data del cobrament <input name="receipt_date" type="date"></label>
+          <label id="manual-amount-field">Import cobrat (€) <input name="receipt_amount" inputmode="decimal" value="0.00"></label>
+        </div>
+        <p class="manual-note">Les transferències s’han de comprovar al banc abans d’emetre la factura.</p>
       </div>
-      <label class="manual-check"><input type="checkbox" name="ask_mail" checked> Després de generar el PDF, preguntar si es vol enviar al responsable o a gestio@prisma.cat</label>
     </section>
 
     <section class="manual-panel" data-step="3" hidden>
       <h3>Previsualització abans d'emetre</h3>
       <div id="manual-preview-status" role="status" class="manual-note">Revisa els conceptes i confirma les dades.</div>
-      <article id="manual-preview" class="manual-paper" aria-label="Proposta de factura sense número fiscal"></article>
-      <p class="manual-note">Aquesta previsualització no reserva numeració, no genera el document definitiu i no registra cap operació a l'AEAT.</p>
+      <article id="manual-preview" class="manual-paper" aria-label="Mostra del PDF sense número fiscal"></article>
+      <div id="manual-preview-warnings-outside" class="manual-preview-warnings" role="note"></div>
+      <p class="manual-note">Vista orientativa de la plantilla del PDF. El número fiscal, el QR real i el document definitiu només es generen després de l'emissió.</p>
       <label class="manual-check"><input id="manual-confirm-draft" type="checkbox" required> He revisat expressament el destinatari fiscal, les línies i la classificació proposada. Aquesta confirmació no autoritza encara l'emissió SIF.</label>
     </section>
 
     <section class="manual-panel" data-step="4" hidden>
-      <h3>Emissió i seguiment</h3>
+      <h3>Emissió de la factura</h3>
+      <p class="manual-note">Confirma les dades i genera la factura. El SIF processarà el PDF i el registre AEAT, cadascun amb el seu estat.</p>
+      <details class="manual-issue-sample"><summary>Veure de nou la mostra de la factura</summary><div id="manual-issue-preview" class="manual-paper manual-issue-preview"></div></details>
       <p id="manual-sif-availability" class="manual-alert"><strong>Emissió condicionada:</strong> el SIF ha de confirmar l’entitat, el cobrament i l’absència de duplicats. CURS, PACK i GRUP conserven el seu circuit fiscal especialitzat.</p>
       <div class="manual-final-grid">
         <div><strong>Factura i PDF</strong><span id="manual-pdf-status">No generats</span></div>
         <div><strong>Registre AEAT</strong><span id="manual-aeat-status">No encolat</span></div>
         <div><strong>Correu de resguard</strong><span id="manual-resguard-status">No enviat</span></div>
       </div>
-      <p>El SIF genera i custodia la factura fiscal. L’enviament opcional a la persona responsable o a gestio@prisma.cat és posterior, i el resguard és obligatori segons el circuit de notificacions. Els missatges de CURS, PACK i GRUP no es modifiquen.</p>
+      <p>El SIF custodia el PDF definitiu. El correu intern de resguard és obligatori; quan el PDF estigui preparat, podràs decidir si se n'envia una còpia addicional.</p>
       <div class="manual-review-confirmations">
         <label class="manual-check" id="manual-bank-review-label"><input id="manual-bank-reviewed" type="checkbox"> He comprovat al banc en línia que la transferència indicada està rebuda per l’import i data declarats. És una comprovació humana, no una signatura del banc.</label>
         <label class="manual-check"><input id="manual-confirm-sif" type="checkbox"> Confirmo el destinatari fiscal, la classificació i els imports de la previsualització validada pel SIF.</label>
@@ -164,17 +168,20 @@ try {
         <p id="manual-issued-identity"></p>
         <p id="manual-economic-status" class="manual-note"></p>
         <p>Consulta la factura i el PDF immutable a «Consulta de factures». El PDF, l’AEAT i el correu tenen estats independents que actualitzen els workers corresponents.</p>
+        <p id="manual-optional-mail-pending" class="manual-note" hidden>Quan el PDF estigui preparat, podràs decidir si vols enviar una còpia addicional. Actualitza l'estat amb el botó de comprovació.</p>
         <section id="manual-optional-mail" class="manual-subsection" hidden>
-          <h4>Enviar la factura per correu (opcional)</h4>
+          <h4>Vols enviar una còpia de la factura?</h4>
           <label>Destinatari autoritzat
             <select id="manual-optional-destination">
-              <option value="">No enviar cap correu addicional</option>
+              <option value="">Selecciona una opció</option>
+              <option value="NONE">No enviar cap correu addicional</option>
               <option value="CONTACT">Responsable fiscal confirmat</option>
               <option value="GESTIO">gestio@prisma.cat</option>
             </select>
           </label>
-          <p class="manual-note">Només es pot tramitar quan el PDF immutable estigui preparat. El SIF comprova el destinatari i impedeix l'enviament repetit.</p>
-          <button type="button" id="manual-send-optional" class="manual-button" disabled>Posar a la cua el correu</button>
+          <div id="manual-optional-preview" class="manual-email-preview" hidden aria-label="Mostra orientativa del correu"></div>
+          <p class="manual-note">La còpia addicional adjuntarà el PDF definitiu i només pot anar a un destinatari autoritzat. El resguard intern s'envia per separat.</p>
+          <button type="button" id="manual-send-optional" class="manual-button" disabled>Confirmar opció de correu</button>
           <p id="manual-optional-result" class="manual-note" role="status"></p>
         </section>
       </section>
