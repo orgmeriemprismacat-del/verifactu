@@ -78,6 +78,21 @@ foreach ([
     $check($reason(new RuntimeException('UC019_UPSTREAM_HTTP_503', 503), $remote) === $expected,
         'safe upstream 503 classification '.$expected);
 }
+// INTRA reports HTTP 503 to the browser for an upstream HTTP 500.
+foreach ([
+    [500, 'UC-019 WEB writer DSN not configured', 'USOC_UPSTREAM_500_WEB_WRITER_DSN_MISSING'],
+    [500, 'Legacy DB DSN not configured', 'USOC_UPSTREAM_500_WEB_READER_DSN_MISSING'],
+    [500, 'SQLSTATE secret connection details', 'USOC_UPSTREAM_HTTP_500_UNCLASSIFIED'],
+    [500, null, 'USOC_UPSTREAM_HTTP_500_UNCLASSIFIED'],
+    [503, 'UC-019 WEB writer DSN not configured', 'USOC_UPSTREAM_HTTP_503_UNCLASSIFIED'],
+    [502, null, 'USOC_UPSTREAM_HTTP_502'],
+    [504, null, 'USOC_UPSTREAM_HTTP_504'],
+    [0, null, 'USOC_UPSTREAM_HTTP_OTHER'],
+] as [$upstreamHttp, $upstreamError, $expected]) {
+    $check($reason(new RuntimeException('UC019_UPSTREAM_HTTP_503', 503), $upstreamError, $upstreamHttp)
+        === $expected, 'upstream actual HTTP status is preserved safely: '.$expected);
+}
+
 $check($reason(new RuntimeException('UC019_UPSTREAM_HTTP_409', 409), 'UC-019 secretary validation is not enabled')
     === 'USOC_UPSTREAM_HTTP_409', 'other upstream status is not reclassified');
 $check($reason(new RuntimeException('UC019_UPSTREAM_HTTP_503', 503), str_repeat('A', 513))
@@ -90,7 +105,9 @@ $check(is_string($controller)
     && str_contains($controller,'$usocDiagnosticPhase = \'CSRF\';')
     && str_contains($controller,'UC019_UPSTREAM_HTTP_')
     && str_contains($controller,'$requestId')
-    && str_contains($controller, "\$usocDiagnosticUpstreamError = \$upstreamStatus === 503 ? (\$result['error'] ?? null) : null;"),
+    && str_contains($controller, '$usocDiagnosticUpstreamHttp = $upstreamStatus;')
+    && str_contains($controller, '$upstreamStatus >= 500 && $upstreamStatus <= 599')
+    && str_contains($controller, '$usocDiagnosticUpstreamError, $usocDiagnosticUpstreamHttp'),
     'USOC preserves retry identity and passes only the private error to its classifier');
 
 echo 'INTRA discounts single view + USOC diagnostics: '.$checks." PASS / 0 FAIL (offline).\n";

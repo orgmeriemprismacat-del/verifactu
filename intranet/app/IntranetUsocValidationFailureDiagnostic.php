@@ -8,7 +8,9 @@ declare(strict_types=1);
  */
 final class IntranetUsocValidationFailureDiagnostic
 {
-    public static function reason(\Throwable $error, mixed $upstreamError = null): string
+    public static function reason(
+        \Throwable $error, mixed $upstreamError = null, ?int $upstreamHttp = null
+    ): string
     {
         $known = [
             'INTRA_DISCOUNTS_SESSION_REQUIRED' => 'SESSION_UNVERIFIED',
@@ -25,7 +27,7 @@ final class IntranetUsocValidationFailureDiagnostic
         }
         if (preg_match('/^UC019_UPSTREAM_HTTP_(401|403|409|422|503)$/D', $error->getMessage(), $m) === 1) {
             return $m[1] === '503'
-                ? self::upstream503Reason($upstreamError)
+                ? self::upstreamServerReason($upstreamError, $upstreamHttp)
                 : 'USOC_UPSTREAM_HTTP_' . $m[1];
         }
         return match (true) {
@@ -37,6 +39,34 @@ final class IntranetUsocValidationFailureDiagnostic
             $error->getCode() === 409 => 'STATE_CONFLICT',
             $error->getCode() === 422 => 'INPUT_INVALID',
             default => 'SERVICE_UNAVAILABLE',
+        };
+    }
+
+    /**
+     * The INTRA response may be HTTP 503 even when PAY returned HTTP 500.
+     * Retain that distinction in private logs without exposing upstream text.
+     */
+    private static function upstreamServerReason(mixed $upstreamError, ?int $upstreamHttp): string
+    {
+        if ($upstreamHttp === null || $upstreamHttp === 503) {
+            return self::upstream503Reason($upstreamError);
+        }
+        if ($upstreamHttp === 500) {
+            if (!is_string($upstreamError) || strlen($upstreamError) > 512) {
+                return 'USOC_UPSTREAM_HTTP_500_UNCLASSIFIED';
+            }
+            return match ($upstreamError) {
+                'UC-019 WEB writer DSN not configured'
+                    => 'USOC_UPSTREAM_500_WEB_WRITER_DSN_MISSING',
+                'Legacy DB DSN not configured'
+                    => 'USOC_UPSTREAM_500_WEB_READER_DSN_MISSING',
+                default => 'USOC_UPSTREAM_HTTP_500_UNCLASSIFIED',
+            };
+        }
+        return match ($upstreamHttp) {
+            502 => 'USOC_UPSTREAM_HTTP_502',
+            504 => 'USOC_UPSTREAM_HTTP_504',
+            default => 'USOC_UPSTREAM_HTTP_OTHER',
         };
     }
 
@@ -70,7 +100,7 @@ final class IntranetUsocValidationFailureDiagnostic
 
     public static function report(
         mixed $action, string $phase, \Throwable $error, int $http,
-        mixed $upstreamError = null
+        mixed $upstreamError = null, ?int $upstreamHttp = null
     ): void
     {
         $actions = ['list', 'preview', 'decide', 'payment-access'];
@@ -80,8 +110,11 @@ final class IntranetUsocValidationFailureDiagnostic
         $phase = in_array($phase,$phases,true) ? $phase : 'UNKNOWN';
         $ref = bin2hex(random_bytes(8));
         header('X-Prisma-Intra-Usoc-Reference: '.$ref);
+        $safeUpstreamHttp = $upstreamHttp !== null && $upstreamHttp >= 100 && $upstreamHttp <= 599
+            ? $upstreamHttp : 0;
         error_log('INTRA_USOC_VALIDATION_FAILURE ref='.$ref
             .' action='.$action.' phase='.$phase
-            .' reason='.self::reason($error, $upstreamError).' http='.$http);
+            .' reason='.self::reason($error, $upstreamError, $upstreamHttp)
+            .' http='.$http.' upstream_http='.$safeUpstreamHttp);
     }
 }
