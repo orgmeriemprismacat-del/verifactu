@@ -15,6 +15,7 @@ $root = dirname(__DIR__);
 $targets = [
     'app/Intranet.php', // 1.5 MB legacy academic renderer, modified by this PR
     'app/IntranetAcademicCertificateService.php',
+    'tests/test-academic-certificate-html-sanitization.php',
     'app/IntranetStudentConsultationAccess.php',
     'app/IntranetMutationCsrf.php',
     'app/IntranetPublicBoundary.php',
