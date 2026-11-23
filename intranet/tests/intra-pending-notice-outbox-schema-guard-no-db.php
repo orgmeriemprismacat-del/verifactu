@@ -23,6 +23,7 @@ $cols = [
     'STUDENT_ACCEPTED_AT'=>['datetime','datetime(6)'],
     'SECRETARIA_CLAIMED_AT'=>['datetime','datetime(6)'],
     'SECRETARIA_ACCEPTED_AT'=>['datetime','datetime(6)'],
+    'LAST_ERROR_CODE'=>['varchar','varchar(80)'],
     'CREATED_AT'=>['datetime','datetime(6)'],
     'UPDATED_AT'=>['datetime','datetime(6)'],
 ];
@@ -35,6 +36,7 @@ foreach ($cols as $name=>$fields) {
         'IS_NULLABLE'=>in_array($name,[
             'STUDENT_CLAIMED_AT','STUDENT_ACCEPTED_AT',
             'SECRETARIA_CLAIMED_AT','SECRETARIA_ACCEPTED_AT',
+            'LAST_ERROR_CODE',
         ],true) ? 'YES' : 'NO',
     ];
 }
@@ -98,5 +100,29 @@ $invalid=$indexes;$invalid[]=[
 $reject($columns,$invalid,[],'composite primary key rejected');
 $reject($columns,$indexes,[['TRIGGER_NAME'=>'write_elsewhere']],
     'unreviewed trigger rejected');
-$ok($count===17,'all metadata contracts checked');
+// The worker writes LAST_ERROR_CODE to a code or NULL after its SMTP claim;
+// omitting or constraining it must fail BEFORE any message can be claimed.
+$invalid=array_values(array_filter($columns,static fn(array $col):bool =>
+    $col['COLUMN_NAME']!=='LAST_ERROR_CODE'
+));
+$reject($invalid,$indexes,[],'missing QA acknowledgement error column denied');
+$invalid=$columns;
+foreach($invalid as &$column) {
+    if($column['COLUMN_NAME']==='LAST_ERROR_CODE') {
+        $column['COLUMN_TYPE']='varchar(12)';
+        break;
+    }
+}
+unset($column);
+$reject($invalid,$indexes,[],'shortened acknowledgement error code rejected');
+$invalid=$columns;
+foreach($invalid as &$column) {
+    if($column['COLUMN_NAME']==='LAST_ERROR_CODE') {
+        $column['IS_NULLABLE']='NO';
+        break;
+    }
+}
+unset($column);
+$reject($invalid,$indexes,[],'nonnullable QA acknowledgement error code rejected');
+$ok($count===20,'all metadata contracts checked');
 echo $count.' schema metadata checks PASS; no database opened'.PHP_EOL;
