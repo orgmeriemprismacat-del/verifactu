@@ -141,7 +141,7 @@ final class PaymentAccessOtpService
         $rows = $read->fetchAll(PDO::FETCH_ASSOC);
         if (count($rows) !== 1
             || !in_array((string) $rows[0]['INSC CURS'], ['0', '1', 'M'], true)
-            || (($rows[0]['TIPUS_INSC'] ?? null) === 'T')) {
+            || in_array((string)($rows[0]['TIPUS_INSC'] ?? ''), ['P','G'], true)) {
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
         }
         // IDPAG may not ambiguously identify two CURS/PACK/GRUP enrollments.
@@ -151,15 +151,30 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_SCOPE_AMBIGUOUS', 409);
         }
         $insc = $rows[0];
+        $source = ($insc['TIPUS_INSC'] ?? null) === 'T' ? 'TALLER' : 'CURS';
+        if ($source === 'TALLER' && (getenv('SIF_ENV') !== 'development'
+            || getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') !== '1')) {
+            throw new \RuntimeException('PAYMENT_OTP_TALLER_NOT_AVAILABLE', 403);
+        }
+        if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
+            $blocked = $this->sif->prepare(
+                'SELECT ID FROM payment_link_source_block
+                 WHERE SOURCE_TYPE=? AND SOURCE_ID=? AND IDPAG=? LIMIT 1'
+            );
+            $blocked->execute([$source,(string)$claims['id_insc'],$claims['idpag']]);
+            if ($blocked->fetchColumn() !== false) {
+                throw new \RuntimeException('PAYMENT_OTP_LINK_REVOKED', 403);
+            }
+        }
         $name = trim((string) $insc['NOM'] . ' ' . (string) ($insc['COGNOMS'] ?? ''));
         $email = strtolower(trim((string) ($insc['CORREU'] ?? '')));
         $document = trim((string) ($insc['DNI'] ?? ''));
         $contact = $this->sif->prepare(
             "SELECT UUID_AUTHORIZATION, PAYER_NAME, PAYER_EMAIL, EMAIL_SHA256
              FROM payment_access_contact
-             WHERE SOURCE_TYPE = 'CURS' AND ID_INSC = ? AND IDPAG = ? AND STATUS = 'ACTIVE' LIMIT 2"
+             WHERE SOURCE_TYPE = ? AND ID_INSC = ? AND IDPAG = ? AND STATUS = 'ACTIVE' LIMIT 2"
         );
-        $contact->execute([$claims['id_insc'], $claims['idpag']]);
+        $contact->execute([$source, $claims['id_insc'], $claims['idpag']]);
         $overrides = $contact->fetchAll(PDO::FETCH_ASSOC);
         if (count($overrides) > 1) {
             throw new \RuntimeException('PAYMENT_OTP_CONTACT_AMBIGUOUS', 409);
@@ -184,7 +199,7 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_RECIPIENT_UNAVAILABLE', 409);
         }
         return [
-            'uuid' => $uuid, 'kind' => $kind, 'name' => $name,
+            'source' => $source, 'uuid' => $uuid, 'kind' => $kind, 'name' => $name,
             'email' => $email, 'email_hash' => hash('sha256', $email),
             'document' => $document,
         ];
