@@ -85,6 +85,8 @@
   "inc/PayGroupStatusClient.php",
   "ajax/consultar_estat_pagament_grup.php",
   "js1619773569/pay-group-return.js",
+  "js1619773569/fresh-group-confirmation.js",
+  "js1619773569/fresh-paid-access-code.js",
   "inc/PayPackReturnContext.php",
   "inc/PayPackStatusClient.php",
   "ajax/consultar_estat_pagament_pack.php",
