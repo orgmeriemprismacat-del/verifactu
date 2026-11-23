@@ -37,6 +37,7 @@ Abans de fer proves: backup i preflight read-only de SIF/intra_dev; verificació
 | FM-29 | Cobrament signat cap a F1 manual independent amb allocations com a objecte JSON associatiu | El guard SIF inspecciona la factura sota FOR UPDATE i rebutja el bypass encara que el validador genèric accepti l'estructura |
 | FM-30 | Factura independent pagada amb referència BBVA/Caixa de 120 caràcters | Referència bancària única vàlida, sense inventar provider_ref PSP de 80 caràcters; PaymentPayloadValidator accepta CHARGE |
 | FM-31 | Emissió F1 independent pagada amb banc BBVA/Caixa | payment_transaction.BANK_NAME conserva banc revisat i mateixa referència que auditoria; altres famílies mantenen hash inicial intacte |
+| FM-32 | Resguard d'una F1 pagada amb banc, referència o estat del CHARGE diferents de l'auditoria | Worker rebutja el correu i exigeix revisió; mai presenta com a transferència confirmada un moviment discrepant |
 
 Executar en un checkout verificat: php -l dels fitxers nous, php sif/tests/manual-workspace-boundary-pure.php, php sif/tests/manual-independent-pending-payment-scope-no-db.php, php intranet/tests/manual-invoice-draft-preview-no-db.php, php intranet/tests/manual-invoice-entity-and-journal-pure.php, php intranet/tests/manual-invoice-entity-session-journal-pure.php, node intranet/tests/manual-invoice-mail-workspace.test.cjs.
 
@@ -129,3 +130,8 @@ La política del SIF per a F1 independent pendent és ManualIndependentPendingIn
 - L'emissor independent deixava duplicada la referència bancària de 120 caràcters com a `provider_ref`, camp de proveïdor PSP limitat a 80. S'elimina l'alias incorrecte: el `PaymentRepository` ja disposa de claim idempotent `BANK_REFERENCE` (i `BANK_REF` històric) per la referència real.
 - `InvoiceService::buildInitialPaymentPayload` trasllada ara el banc BBVA/Caixa al camp `bank` **només** per la nova família inequívoca `INTRANET|INDEPENDENT|UUID` amb origen `MANUAL`; així s'enregistra `BANK_NAME` en el CHARGE inicial. Els contractes de CURS/PACK/GRUP i els seus hashes no es modifiquen.
 - Nova prova PHP pura, sense BD, sobre constructor, referència de 120 caràcters, `PaymentPayloadValidator` i derivació d'InvoiceService via reflexió. Versionada i pendent d'execució en un checkout complet, MySQL8 i HTTP; no s'han creat cobraments.
+
+## 23/11/2026 · Reconciliació del resguard contra el CHARGE bancari
+
+- El compositor del resguard de F1 manual pagada compara ara `payment_transaction.BANK_NAME` i `REFERENCIA_BANCARIA` amb la declaració humana immutable de `manual_invoice_independent_bank_audit`, a més d'exigir CHARGE de tipus TRANSFERENCIA, origen INTRANET, estat CONFIRMED, import i assignació coincidents. Abans només comprovava import i assignació.
+- El preflight read-only confirma també la columna `SOURCE_CHANNEL` del moviment. Es prepara la regressió estàtica i el cas FM-32; la verificació amb MySQL/worker SMTP real continua pendent.

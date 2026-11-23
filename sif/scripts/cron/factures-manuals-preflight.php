@@ -126,7 +126,7 @@ try {
         ],
         'payment_transaction'=>[
             'UUID_PAYMENT','IDEMPOTENCY_KEY','TIPUS_MOVIMENT',
-            'METODE','BANK_NAME','REFERENCIA_BANCARIA','ESTAT',
+            'METODE','SOURCE_CHANNEL','BANK_NAME','REFERENCIA_BANCARIA','ESTAT',
         ],
         'payment_allocation'=>[
             'UUID_PAYMENT','UUID_FACTURA','IMPORT_ASSIGNAT','TIPUS_ASSIGNACIO',

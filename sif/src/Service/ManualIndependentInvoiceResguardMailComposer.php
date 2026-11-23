@@ -138,7 +138,8 @@ final class ManualIndependentInvoiceResguardMailComposer
                 throw SifException::conflict('Manual invoice bank audit was changed');
             }
             $payment = $this->one($sif,
-                'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, IMPORT FROM payment_transaction'
+                'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, IMPORT, METODE, SOURCE_CHANNEL,'
+                . ' ESTAT, BANK_NAME, REFERENCIA_BANCARIA FROM payment_transaction'
                 . ' WHERE UUID_PAYMENT = ? LIMIT 2',
                 [$paymentId]
             );
@@ -148,6 +149,11 @@ final class ManualIndependentInvoiceResguardMailComposer
                 [$paymentId,$invoiceId]
             );
             if ($payment === null || $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
+                || ($payment['METODE']??null)!=='TRANSFERENCIA'
+                || ($payment['SOURCE_CHANNEL']??null)!=='INTRANET'
+                || ($payment['ESTAT']??null)!=='CONFIRMED'
+                || ($payment['BANK_NAME']??null)!==$review['BANK_NAME']
+                || ($payment['REFERENCIA_BANCARIA']??null)!==$review['BANK_REFERENCE']
                 || (string)$payment['IMPORT'] !== (string)$review['AMOUNT']
                 || $allocation === null
                 || (string)$allocation['IMPORT_ASSIGNAT'] !== (string)$payment['IMPORT']) {
