@@ -91,6 +91,14 @@ check(originalListStart >= 0 && originalListEnd > originalListStart
     && originalList.includes("if ($stmt->fetch() !== true)"),
     'Unknown DNI in original list cannot inherit previous student name');
 check(source.endpoint.includes('mostrarInformacioUsuari_Alumnes'), 'Original student view reused');
+const studentStart = source.legacy.indexOf('public function mostrarInformacioUsuari_Alumnes(');
+const studentEnd = source.legacy.indexOf('private function __mostrarDadesPersonals_resultatCerca(', studentStart);
+const studentRenderer = source.legacy.slice(studentStart, studentEnd);
+check(studentStart !== -1 && studentEnd > studentStart
+    && studentRenderer.includes('if ($stmt->num_rows() !== 1)')
+    && studentRenderer.includes("throw new RuntimeException('Alumne no trobat', 404)")
+    && studentRenderer.includes('if ($stmt->fetch() !== true)'),
+    'Student details reject unknown DNI before rendering any personal data');
 check(!source.client.includes('showEnrollment(') && !source.client.includes("#resultats-cerca .cns-informacio"), 'Client cannot open pending enrollment detail');
 check(source.endpoint.includes('mostrarObservacionsGenerals_resultatCerca'), 'Original observations reused');
 check(!source.client.includes("write('contact'") && !source.client.includes('startContactEdit('), 'Client cannot edit student personal details');
