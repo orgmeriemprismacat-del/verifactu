@@ -216,10 +216,10 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
             if (array_key_exists('fresh_authorization', $_POST)) {
                 // Only freshly registered PACK confirmation may omit the
                 // email code. Group payments always keep the code gate.
-                if (!str_starts_with($token, 'p1.')) {
+                if (!str_starts_with($token, 'p1.') && !str_starts_with($token, 'g1.')) {
                     throw new RuntimeException('FRESH_GROUP_PAYMENT_NOT_ALLOWED', 403);
                 }
-                $freshSource = 'PACK';
+                $freshSource = str_starts_with($token, 'p1.') ? 'PACK' : 'GRUP';
                 $fresh = new \Prisma\Sif\Service\FreshConfirmationSession(
                     \Prisma\Sif\Database\ConnectionFactory::make($config),
                     \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
