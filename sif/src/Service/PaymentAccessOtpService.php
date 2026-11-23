@@ -423,7 +423,7 @@ final class PaymentAccessOtpService
             || !is_string($current['challenge'] ?? null)
             || ($current['idpag'] ?? null) !== $claims['idpag']
             || ($current['id_insc'] ?? null) !== $claims['id_insc']
-            || ($current['source'] ?? null) !== $claims['source']) {
+            || ($current['source'] ?? 'CURS') !== $claims['source']) {
             session_write_close();
             throw new \RuntimeException('PAYMENT_OTP_SESSION_REQUIRED', 403);
         }
@@ -521,7 +521,7 @@ final class PaymentAccessOtpService
             && $state['verified_until'] > time()
             && ($state['idpag'] ?? null) === $claims['idpag']
             && ($state['id_insc'] ?? null) === $claims['id_insc']
-            && ($state['source'] ?? null) === $claims['source']
+            && ($state['source'] ?? 'CURS') === $claims['source']
             && is_string($state['contact_uuid'] ?? null)
             && hash_equals($state['contact_uuid'], $contact['uuid'])
             && is_string($state['email_hash'] ?? null)
