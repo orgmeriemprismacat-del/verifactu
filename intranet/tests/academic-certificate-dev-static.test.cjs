@@ -67,6 +67,20 @@ check(service.includes('loadHTML(\'<?xml encoding="UTF-8"?>\' . $html') && servi
 check(service.includes("setPaper([0, 0, 311.75, 623.51], 'landscape')"), 'original envelope paper');
 check(service.includes("setPaper('A4', 'portrait')"), 'original certificate paper');
 check(service.includes('generaCertificat($id, $type, true, true)'), 'shared original print HTML without writers');
+check(service.includes('private static function sanitizePdfHtml(') &&
+    service.includes('$html = self::sanitizePdfHtml($html, $type, $trustedBackgroundUri)'), 'Pure sanitizer invoked by the PDF service');
+check(service.includes("html{margin:0;}body{margin:07mm;}") &&
+    service.includes("html{margin:0;}body{margin:60mm8mm0mm120mm;}") &&
+    service.includes("styleNode->parentNode !== $head"), 'Only fixed original certificate/envelope CSS may survive');
+check(service.includes("styleWithoutTrustedImage") &&
+    service.includes("is_string($trustedBackgroundUri)") &&
+    service.includes("//svg | //math | //base | //meta"), 'Reject injected CSS URLs, SVG and active markup');
+const certStart = oldGenerator.indexOf('public function generaCertificat(');
+const certEnd = oldGenerator.indexOf('/* ########################   INTRANET D\'ALUMNES', certStart);
+const certHtml = oldGenerator.slice(certStart, certEnd);
+check(certStart !== -1 && certEnd > certStart
+    && (certHtml.match(/__escapeHtmlValue\(/g) || []).length >= 11,
+    'Legacy certificate and envelope escape academic identity, course and recognition fields');
 check(oldGenerator.includes('public function generaCertificat($idInsc, $tipus, $descarrega, $returnPrintHtmlOnly = false)'), 'backward-compatible renderer signature');
 check((oldGenerator.match(/if \( \$returnPrintHtmlOnly === true \)/g) || []).length === 2, 'print HTML short circuit for both templates');
 check(access.includes("if ($view === 'certificate')"), 'safe certificate HTML preview');
