@@ -16,6 +16,7 @@ $paths = [
     'app/IntranetPendingNoticeQaWorkerConnection.php',
     'app/IntranetPendingNoticeQaOutboxRepository.php',
     'app/IntranetPendingNoticeQaMailTransport.php',
+    'app/IntranetPendingNoticeQaEnvelope.php',
     'app/IntranetPendingNoticeQaWorker.php',
     'app/IntranetRoutinePaymentInstructions.php',
     'app/IntranetPendingNoticePaymentLinkPolicy.php',
@@ -46,6 +47,7 @@ $paths = [
     'tests/intra-pending-notice-outbox-connection-no-db.php',
     'tests/intra-pending-notice-qa-delivery-no-db.php',
     'tests/intra-pending-notice-qa-smtp-settings-no-db.php',
+    'tests/intra-pending-notice-qa-envelope-no-db.php',
     'tests/intra-pending-notice-qa-worker-connection-no-db.php',
     'scripts/qa-pending-course-notice-worker.php',
     'database/migrations/2026_11_20_000001_pending_course_notice_outbox_dev.sql',
@@ -144,13 +146,23 @@ $checks = [
     'QA SQL claim before SMTP' => str_contains($source['app/IntranetPendingNoticeQaOutboxRepository.php'], 'FOR UPDATE')
         && str_contains($source['app/IntranetPendingNoticeQaOutboxRepository.php'], 'STUDENT_ATTEMPTS=1'),
     'QA SMTP destination only configured test mailbox' => str_contains($source['app/IntranetPendingNoticeQaMailTransport.php'], "addAddress($cfg['qa_to']"),
+    'QA envelope checks persisted recipient hash' => str_contains($source['app/IntranetPendingNoticeQaEnvelope.php'], 'hash_equals($expectedRecipientSha256')
+        && str_contains($source['app/IntranetPendingNoticeQaEnvelope.php'], "plan['recipient_sha256']"),
+    'QA transport forwards saved hash to envelope' => str_contains($source['app/IntranetPendingNoticeQaMailTransport.php'], '$expectedRecipientSha256')
+        && str_contains($source['app/IntranetPendingNoticeQaMailTransport.php'], 'IntranetPendingNoticeQaEnvelope::build'),
+    'QA worker passes saved hash to SMTP callback' => str_contains($source['app/IntranetPendingNoticeQaWorker.php'], "(string)$job['RECIPIENT_SHA256']")
+        && str_contains($source['scripts/qa-pending-course-notice-worker.php'], '$recipientSha256'),
+    'QA resguard preserves original academic body' => str_contains($source['app/IntranetPendingNoticeQaEnvelope.php'], '$copyNote . $html')
+        && str_contains($source['app/IntranetPendingNoticeQaEnvelope.php'], 'Resguard intern: còpia'),
+    'QA envelope test cases' => str_contains($source['tests/intra-pending-notice-qa-envelope-no-db.php'], 'recipient change rejected against stored hash'),
     'QA never addresses student' => !str_contains($source['app/IntranetPendingNoticeQaMailTransport.php'], 'addAddress($intended'),
     'QA preflights PHPMailer' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], 'IntranetPendingNoticeQaMailTransport::preflight()'),
     'QA manual CLI only' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], "PHP_SAPI !== 'cli'")
         && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "'--once'"),
     'QA safe preflight mode available' => str_contains($source['scripts/qa-pending-course-notice-worker.php'], "if ($mode === '--check')")
-        && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "SMTP_NOT_CALLED")
-        && str_contains($source['scripts/qa-pending-course-notice-worker.php'], "DB_NOT_MUTATED"),
+        && str_contains($source['scripts/qa-pending-course-notice-worker.php'], 'IntranetPendingNoticeQaPreflight::render')
+        && str_contains($source['app/IntranetPendingNoticeQaPreflight.php'], "SMTP_NOT_CALLED")
+        && str_contains($source['app/IntranetPendingNoticeQaPreflight.php'], "DB_NOT_MUTATED"),
     'QA preflight without enabling SMTP' => str_contains($source['app/IntranetPendingNoticeQaPreflight.php'], 'preflight(true)')
         && str_contains($source['app/IntranetPendingNoticeQaPreflight.php'], 'connect(true)')
         && str_contains($source['app/IntranetPendingNoticeQaMailTransport.php'], '!$readOnlyPreflight')
