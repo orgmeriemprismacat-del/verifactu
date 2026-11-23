@@ -365,12 +365,19 @@ class PagamentTallerAutomatic {
         $connexio->desconectarBD();
       }
 
+      $freshProof = $GLOBALS['prisma_fresh_confirmation_proof'] ?? null;
+      $maskEmail = getenv('SIF_ENV') === 'development'
+          && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+          && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1'
+          && (!is_string($freshProof) || preg_match('/^[a-f0-9]{64}$/D', $freshProof) !== 1);
+      $correuVisible = $maskEmail ? 'l’adreça autoritzada'
+          : $this->obtenirCorreu()->obtenirText();
       $mostrar="<div class='d-flex flex-column'>";
       $mostrar .= "<div class='container'><div class='row'>";
       $mostrar .= "<h1 class='mb-4 w-100'>Confirmació de la inscripció</h1>";
       $mostrar .= "<p>La teva sol·licitud ha estat enviada. </p><p>Consulta la safata
                   d'entrada o el correu brossa (<em>spam</em>) de l'adreça
-                  <span class='font-weight-bold email'>".self::tallerEscape($this->obtenirCorreu()->obtenirText())."</span>
+                  <span class='font-weight-bold email'>".self::tallerEscape($correuVisible)."</span>
                   per comprovar que has rebut el missatge de confirmació de la inscripció.</p>";
       if ( ($this->validDesc == 1 && $faltaPagar > 0) || ($this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 ) ) {
         $mostrar .= "<p>L'import a pagar és de <span class='font-weight-bold'>".$preuAPagar."</span> euros.</p>";
