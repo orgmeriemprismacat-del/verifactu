@@ -38,8 +38,13 @@ try {
     }
     $view = $_GET['view'] ?? null;
     $rawQuery = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY) ?? '');
+    $freshProof = $_POST['fresh_authorization'] ?? null;
+    $freshPostValid = $_POST === [] || (
+        count($_POST) === 1 && is_string($freshProof)
+        && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1
+    );
     if (!is_string($view) || preg_match('/^[a-f0-9]{16}$/D', $view) !== 1
-        || $rawQuery !== 'view=' . $view || $_POST !== []) {
+        || $rawQuery !== 'view=' . $view || !$freshPostValid) {
         http_response_code(400);
         exit('L’accés al pagament no és vàlid. Torna a obrir la confirmació.');
     }
@@ -82,6 +87,24 @@ try {
             $idPag, $keyEncr, Uc118GroupLegacyConfirmationEncoder::prepareIv()
         );
     }
+    // Fresh code-free checkout is only reachable from the actual signed
+    // enrollment session. An academic bearer/old bookmark is not enough.
+    $freshAuthorized = false;
+    if (is_string($freshProof)
+        && \Prisma\Sif\Service\FreshConfirmationSession::enabled()
+        && getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
+        && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+        && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+        require_once PrismaWebLayout::path('GroupCheckoutToken.php');
+        // The private checkout is deployed at PAY/htdocs/private/checkout-release.
+        $config = require dirname(__DIR__, 2) . '/config/sif.php';
+        $freshService = new \Prisma\Sif\Service\FreshConfirmationSession(
+            \Prisma\Sif\Database\ConnectionFactory::make($config),
+            \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config)
+        );
+        $freshService->authorizeCheckout(GroupCheckoutToken::issue($idPag), $freshProof, 'GRUP');
+        $freshAuthorized = true;
+    }
     unset($academicToken, $keyEncr);
     $target = PrismaPayUrls::url('/pagaments/') . $paymentToken;
     PrismaPayUrls::assertPayUrl($target);
@@ -91,6 +114,30 @@ try {
         'expires' => time() - 3600, 'path' => $path,
         'secure' => true, 'httponly' => true, 'samesite' => 'Strict',
     ]);
+    if ($freshAuthorized) {
+        // Render the SAME guarded group checkout form from the confirmation
+        // path, without visiting an ordinary /pagaments/ email-link URL.
+        require_once PrismaWebLayout::path('PagamentGrupAutomatic.php');
+        $GLOBALS['prisma_fresh_confirmation_proof'] = $freshProof;
+        $payment = new PagamentGrupAutomatic($idPag);
+        $formHtml = $payment->mostrarPaginaConfirmacio();
+        $webBase = htmlspecialchars(PrismaPayUrls::webBase(), ENT_QUOTES, 'UTF-8');
+        header('Content-Type: text/html; charset=utf-8');
+        echo '<!doctype html><html lang="ca"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<meta name="robots" content="noindex,nofollow,noarchive">'
+            . '<meta name="referrer" content="no-referrer">'
+            . '<title>Continuar el pagament del grup · PrisMa</title>'
+            . '<link rel="stylesheet" href="' . $webBase . '/css1619773569/estructura.min.css?ver=5.0">'
+            . '<link rel="stylesheet" href="' . $webBase . '/css1619773569/pagamentGrup.min.css?ver=5.3">'
+            . '<link rel="stylesheet" href="' . $webBase . '/css1619773569/header.min.css?ver=5.2">'
+            . '<link rel="stylesheet" href="' . $webBase . '/css1619773569/footer.min.css?ver=6.2">'
+            . '<script defer src="/js1619773569/fresh-group-confirmation.js"></script>'
+            . '</head><body class="index"><main class="prisma-container container separacio-peu">'
+            . $formHtml . '</main></body></html>';
+        exit;
+    }
+    // Opening /pagaments/ later always uses the existing email-code gate.
     header('Location: ' . $target, true, 303);
     exit;
 } catch (Throwable $error) {
