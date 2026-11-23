@@ -67,8 +67,12 @@ $pass(!str_contains($student['html'],'Resguard intern: còpia'),
     'student draft never labelled as staff copy');
 $pass(str_contains($secretaria['html'],'Resposta original prevista: alumne@example.org'),
     'staff original Reply-To shown in QA-only body');
-$pass(str_contains($student['html'],'Resposta original prevista: resguard.secretaria@prisma.cat'),
-    'student original Reply-To shown in QA-only body');
+$pass(str_contains($student['html'],
+    'Resposta original prevista: compte de Secretaria (pendent de verificar)'),
+    'student Reply-To identifies unverified Secretaria SMTP account');
+$pass(!str_contains($student['html'],
+    'Resposta original prevista: resguard.secretaria@prisma.cat'),
+    'staff archive mailbox never misreported as student Reply-To');
 $pass($student['message_id']!==$secretaria['message_id'],
     'student and staff QA attempts use different stable Message-ID');
 $pass($student['message_id']===IntranetPendingNoticeQaEnvelope::build(
