@@ -1,6 +1,6 @@
 # UC-1764 — Confirmació de la inscripció sense segon codi: cinc circuits
 
-Estat: **CODI PREPARAT PER FUSIÓ AMB FLAGS OFF / NO-GO D'ACTIVACIÓ**. No s'ha activat a DEV/PRE/PROD, executat cap migració, desplegat cap paquet ni efectuat cap compra real.
+Estat: **PR #1961 FUSIONADA A `main` AMB FLAGS OFF / NO-GO D'ACTIVACIÓ** (23/11/2026). La fusió del repositori no acredita desplegament ni execució de migracions o compres reals; verificar-ho a l'entorn abans d'activar.
 
 Branca: `feat/fresh-confirmation-group-taller-gift-20261123`
 
@@ -62,3 +62,20 @@ Els tickets d'inici són HMAC-SHA256 amb nonce i expiració curtíssima; es tran
 - Flags nous `SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED` i `SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED` OFF per defecte.
 - `SIF_FRESH_CONFIRMATION_SESSION_ENABLED` continua limitat a desenvolupament.
 - Integració del codi ≠ funcionalitat activada ni validació E2E.
+
+## Seguiment de seguretat després de la fusió — contactes autoritzats
+
+La revisió estàtica posterior al merge ha detectat que `PaymentAccessOtpService::contact()` podia restablir el correu original de CURS/TALLER si una autorització de Secretaria havia estat **revocada** (cap fila ACTIVE). Per a REGAL el servei inicialment no consultava cap fila de `payment_access_contact`, malgrat que la migració 1851 admet aquest SOURCE_TYPE.
+
+**Correcció proposada a** `fix/uc1764-revoked-contact-fail-closed-20261123` (sense activar flags):
+- CURS/TALLER: mantenir el correu autoritzat quan hi ha exactament una autorització ACTIVE vàlida; si no hi ha cap ACTIVE però existeix qualsevol antecedent per al mateix SOURCE_TYPE/IDPAG, denegar el codi amb 403. Mai recuperar el correu acadèmic automàticament després de la revocació.
+- REGAL: si existeix qualsevol historial de contacte per al regal, denegar temporalment amb 403. La taula de contacte només conté nom i correu, **no** documentació fiscal; no és segur reinterpretar-ne una autorització com un canvi de comprador fiscal. Cal dissenyar el procés de delegació abans d'habilitar-lo.
+- La revalidació a `verify()` i `verifiedPayer()` torna a cridar `contact()` i revoca així la continuació d'un accés antic quan es detecta el canvi. La comprovació de contacte no garanteix evitar una cursa de revocació entre lectura i enviament SMTP; s'ha de cobrir amb QA/concurrència.
+
+**Proves obligatòries abans d'activar a DEV:**
+1. CURS/TALLER sense historial: codi al correu original; amb autorització ACTIVE: codi només al correu autoritzat; revocada: 403, cap enviament i cap reutilització del grant anterior.
+2. REGAL sense historial: comprador original; amb contacte ACTIVE o REVOKED: 403 i no enviar cap correu. El canvi de comprador fiscal continua **no implementat**.
+3. Un codi enviat abans de la revocació no es pot verificar després; una sessió verificada tampoc pot crear un cobrament després de la revocació.
+4. Executar `node web/tests/fresh_confirmation_session_contract_no_db.cjs` (només estàtic), `php -l`, proves MySQL8, SMTP QA, HTTP entre navegadors i Redsys TEST amb el desplegament privat verificat.
+
+No autoritzar PRE/PROD, migracions ni activació a partir d'aquesta revisió estàtica.
