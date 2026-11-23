@@ -1,6 +1,6 @@
 # UC-1764 — Confirmació de la inscripció sense segon codi: cinc circuits
 
-Estat: **BRANCA DE TREBALL / NO-GO**. No s'ha fusionat a main, activat a DEV/PRE/PROD, executat cap migració ni fet cap pagament real.
+Estat: **CODI PREPARAT PER FUSIÓ AMB FLAGS OFF / NO-GO D'ACTIVACIÓ**. No s'ha activat a DEV/PRE/PROD, executat cap migració, desplegat cap paquet ni efectuat cap compra real.
 
 Branca: `feat/fresh-confirmation-group-taller-gift-20261123`
 
@@ -34,7 +34,7 @@ Els tickets d'inici són HMAC-SHA256 amb nonce i expiració curtíssima; es tran
    - `SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED`
    - `SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED`
    El codi d'accés pare `SIF_PAYMENT_ACCESS_OTP_ENABLED` i els flags PACK/GRUP existents també han d'estar correctament configurats.
-4. Reconstruir el checkout privat amb el generador canònic de l'entorn PAY, regenerar `sif/private/checkout-release` i `release-manifest.json`, comprovar SHA-256, dependències i inventari FTP.
+4. Les 25 còpies privades dels fitxers WEB afectats s'han reconciliat a la branca i els seus SHA-256 consten al `release-manifest.json`. Les 4 còpies amb diferències històriques han preservat aquests canvis. **Abans del desplegament**, reconstruir el checkout privat amb el generador canònic de PAY, validar la integritat de tot el manifest (no només les 25 entrades) i contrastar l'inventari FTP.
 5. Executar `php -l` de tots els PHP afectats, el test de contracte estàtic, MySQL8, navegadors, correu de prova, Redsys TEST i el recorregut fiscal. No afirmar desplegament correcte només per validació sintàctica JavaScript.
 
 ## QA d'acceptació imprescindible
@@ -50,4 +50,15 @@ Els tickets d'inici són HMAC-SHA256 amb nonce i expiració curtíssima; es tran
 - SIF: import, intenció de pagament, idempotència, notificacions, factura PDF/QR AEAT i workers sense regressions.
 - TASTETS: cap modificació ni codi d'accés.
 
-**Pendents de verificació real**: PHP lint/execució, BD/migració, PAY-DEV, SMTP/Redsys i paritat FTP. No integrar la branca fins que les proves tinguin evidències.
+**Pendents de verificació real**: `php -l` i execució PHP, BD/migració, PAY-DEV, SMTP/Redsys, fiscalitat i desplegament FTP. L'autorització per fusionar el codi amb tots els flags nous desactivats no implica autorització d'activar-lo ni de desplegar-lo sense evidències.
+
+## Evidència de revisió estàtica abans de la fusió
+
+- Sintaxi JavaScript dels 10 scripts afectats: comprovada.
+- 16 PHP crítics: comprovació lèxica d'equilibri de delimitadors i quotes sense anomalies; **no és `php -l`**.
+- WEB→PAY: 25/25 còpies de fitxers incloses al manifest amb SHA-256 actualitzat.
+- Quatre diferències històriques del checkout privat preservades, sense solapament amb el canvi.
+- TASTETS: cap fitxer modificat.
+- Flags nous `SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED` i `SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED` OFF per defecte.
+- `SIF_FRESH_CONFIRMATION_SESSION_ENABLED` continua limitat a desenvolupament.
+- Integració del codi ≠ funcionalitat activada ni validació E2E.
