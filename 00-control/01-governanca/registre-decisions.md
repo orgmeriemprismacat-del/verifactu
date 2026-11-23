@@ -1,3 +1,15 @@
+## 2026-11-21 (abast aclarit el 2026-11-22) · DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01 — Desactivar l'autocompletat només als formularis WEB d'inscripció i facturació
+
+**ACORDADA AMB ACLARIMENT EXPRESSAMENT APROVAT PER LA RESPONSABLE (22/11/2026):** aplicar `autocomplete="off"` a tots els camps editables dels formularis WEB de CURS, PACK, GRUP i facturació, inclosos els carregats per AJAX. **INTRANET QUEDA EXCLOSA**: hi emplena les dades l'equip i es manté el seu comportament d'autocompletat sense canvis. No esborra preemplenament del servidor ni impedeix tècnicament tots els autocompletats del navegador; no toca copiar/enganxar, Redsys ni regles fiscals. **Codi WEB en branca; validació navegadors/HTTP, merge i desplegament pendents.** [Decisió i prova](DEC-UI-FORM-AUTOCOMPLETE-OFF-2026-11-21-01.md).
+
+---
+
+## 2026-11-20 · DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01 — Reentrada manual del correu de confirmació
+
+**ACORDADA expressament per la responsable:** impedir enganxar en el camp de confirmació de correu a les inscripcions normal, PACK i GRUP i a la confirmació de facturació pública. A facturació, incorporar camp absent, reentrada obligatòria i comprovació de coincidència al servidor. GRUP no preomple el camp. El correu principal i els pagaments no canvien. **INTRANET exclosa expressament, inclosa la facturació manual: sense bloqueig d'enganxar, ni ara ni en formularis futurs.** **Implementada en branca; QA real, FTP i desplegament pendents.** [Decisió](DEC-WEB-CONFIRMACIO-CORREU-SENSE-ENGANXAR-2026-11-20-01.md).
+
+---
+
 ## 20/11/2026 · PR #1954 · Motiu AEAT, auditoria d'actor i preparació QA PHP
 **Ampliació de DEC-INTRA-FACTURA-MANUAL-2026-11-15-01 en branca DRAFT:** operation_description deriva del motiu fiscal humà i no de la concatenació de 30 conceptes; el guard de F1 pendent el compara amb l'operació original; l'emissor limita l'actor HMAC a factura.CREATED_BY (80). El resguard exigeix que ACTOR_ID de l'auditoria pagada/pendent coincideixi amb l'actor fiscal. QA pura PAY preparada amb 7 controls PHP, TOKEN_PARSE d'11 fitxers i resultats limitats a codis QA_* privats. Preflight comprova també l'esquema crític i la custòdia PDF, sense DDL/SMTP/AEAT. **PROVES NATIVES NO EXECUTADES; NO-GO** de desplegament i hard-503. [Decisió](DEC-INTRA-FACTURA-MANUAL-2026-11-15-01.md).
 

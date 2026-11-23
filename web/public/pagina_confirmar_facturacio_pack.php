@@ -95,6 +95,7 @@ try {
             $input[$field] = $_POST['billing_' . $field] ?? null;
             $billingInputRecoverable = $billingInputRecoverable && is_string($input[$field]);
         }
+        $input['email_confirmation'] = $_POST['billing_email_confirmation'] ?? null;
         foreach (['id_type', 'id_country'] as $identityField) {
             if (array_key_exists('billing_' . $identityField, $_POST)) {
                 $input[$identityField] = $_POST['billing_' . $identityField];
@@ -151,6 +152,7 @@ try {
 ?>
 <!doctype html>
 <html lang="ca"><head>
+    <script defer src="/js1619773569/prisma-autocomplete-off.js?ver=20261121"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Confirmació de facturació del pack · PrisMa</title>
 <style>
@@ -161,7 +163,8 @@ label{display:block;margin:12px 0 4px;font-weight:bold}
 button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:white;font:inherit;cursor:pointer}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:600px){.row{display:block}main{padding:18px}}
-</style></head><body><main>
+</style><script defer src="/js1619773569/prisma-email-reentry.js?ver=20261120"></script>
+</head><body><main>
 <h1>Confirma la facturació del pack</h1>
 <p><?= count($verifiedScope['pack_scope']['inscription_ids']) ?> inscripcions · Import a pagar ara: <strong><?= packBillingEscape($amount) ?> €</strong>.</p>
 <p>Revisa les dades de la factura del PACK. Si les inscripcions exigeixen receptors fiscals diferents, cal fer pagaments separats per receptor. Aquest cobrament conjunt queda bloquejat fins que es puguin preparar les fraccions corresponents. El destinatari fiscal no és necessàriament la persona que paga. Aquesta confirmació no genera factura ni efectua un cobrament.</p>
@@ -180,7 +183,7 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
   <p>Província / regió: <?= packBillingEscape($billing['province']) ?></p>
 <?php endif; ?>
 <p><?= packBillingEscape($billing['email']) ?></p>
-<form method="post" action="<?= packBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
+<form autocomplete="off" method="post" action="<?= packBillingEscape(PrismaPayUrls::url('/efectPagGrupsAuto/')) ?>">
 <input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
 <input type="hidden" name="dni" value="<?= packBillingEscape($sourceDni) ?>">
 <input type="hidden" name="pack_checkout_token" value="<?= packBillingEscape($token) ?>">
@@ -192,7 +195,7 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <button type="submit">Continuar a efectuar el pagament</button>
 </form>
 <?php else: ?>
-<form method="post" action="<?= packBillingEscape(PrismaPayUrls::url('/confirmarFacturacioPack/')) ?>">
+<form autocomplete="off" method="post" action="<?= packBillingEscape(PrismaPayUrls::url('/confirmarFacturacioPack/')) ?>">
 <input type="hidden" name="idPag" value="<?= packBillingEscape($idpag) ?>">
 <input type="hidden" name="dni" value="<?= packBillingEscape($sourceDni) ?>">
 <input type="hidden" name="pack_checkout_token" value="<?= packBillingEscape($token) ?>">
@@ -225,6 +228,8 @@ foreach ($labels as $field => $label):
 maxlength="<?= $field === 'country' ? '2' : ($field === 'name' ? '120' : '180') ?>"
 value="<?= packBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
+<label for="billing-email-confirmation">Confirmació del correu de facturació (escriu-lo de nou)</label>
+<input id="billing-email-confirmation" name="billing_email_confirmation" type="email" required maxlength="190" autocomplete="off" value="">
 <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
 <p><button type="submit">Confirmar dades de facturació</button></p>
 </form>
