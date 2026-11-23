@@ -6004,8 +6004,17 @@ class Intranet
 			$stmt->bind_param("s", $dni);
 			$stmt->execute();
 			$stmt->store_result();
+			if ($stmt->num_rows() !== 1) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new RuntimeException('Alumne no trobat', 404);
+			}
 			$stmt->bind_result($idInsc, $nom, $cognoms, $correu, $dni, $adreca, $cp, $poblacio, $perfil, $titulacio, $telefon, $any, $mes, $curs, $inscrit, $apagar, $idPag );
-			$stmt->fetch();
+			if ($stmt->fetch() !== true) {
+				$conWeb->closeStmt();
+				$conWeb->desconectarBD();
+				throw new RuntimeException('No es pot recuperar la fitxa de l’alumne', 503);
+			}
 			$conWeb->closeStmt();
 		}
 		else {
