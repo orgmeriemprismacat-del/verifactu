@@ -91,6 +91,19 @@ final class FreshConfirmationSession
     {
         $claims = self::claims($ticket, $receipt);
         $this->assertCurrentEnrollment($claims);
+        if ($claims['source'] === 'GRUP') {
+            // A group academic URL is not a payment capability. Verify the
+            // exact immutable journal receipt before honoring fresh signup.
+            $journal = $this->legacy->prepare(
+                'SELECT IDPAG FROM group_enrollment_attempts
+                 WHERE BINARY RETURN_TOKEN = BINARY ? LIMIT 2'
+            );
+            $journal->execute([$receipt]);
+            $ids = $journal->fetchAll(PDO::FETCH_COLUMN);
+            if (count($ids) !== 1 || (int)$ids[0] !== $claims['idpag']) {
+                throw new RuntimeException('FRESH_GROUP_JOURNAL_MISMATCH', 403);
+            }
+        }
         $payer = $this->payer($claims['source'], $claims['idpag'], $claims['id_insc']);
         $this->sif->prepare(
             'INSERT INTO payment_confirmation_session_redeem
@@ -168,9 +181,33 @@ final class FreshConfirmationSession
         if (!preg_match('/^[a-f0-9]{64}$/D', $proof)) {
             throw new RuntimeException('FRESH_CONFIRMATION_PROOF_INVALID', 403);
         }
-        if ($source === 'CURS') {
+        if ($source === 'CURS' || $source === 'TALLER') {
             $claims = PaymentAccessOtpService::claims($token);
             $idpag = $claims['idpag']; $idInsc = $claims['id_insc'];
+        } elseif ($source === 'REGAL') {
+            // Existing 30-minute gift checkout token is independently signed.
+            // The payment subject is the gift ID, not an academic IDPAG.
+            $parts = explode('.', $token);
+            if (count($parts) !== 3
+                || !preg_match('/^[1-9][0-9]*$/D', $parts[0])
+                || !preg_match('/^[1-9][0-9]*$/D', $parts[1])
+                || !preg_match('/^[A-Za-z0-9_-]{43}$/D', $parts[2])) {
+                throw new RuntimeException('FRESH_GIFT_CHECKOUT_INVALID', 403);
+            }
+            $secret = (string)getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');
+            if (strlen($secret) < 32) {
+                throw new RuntimeException('FRESH_GIFT_CHECKOUT_SECRET_MISSING', 503);
+            }
+            $payload = $parts[0] . '.' . $parts[1];
+            $expected = rtrim(strtr(base64_encode(
+                hash_hmac('sha256', $payload, $secret, true)
+            ), '+/', '-_'), '=');
+            if (!hash_equals($expected, $parts[2])
+                || (int)$parts[1] <= time() || (int)$parts[1] > time()+1860) {
+                throw new RuntimeException('FRESH_GIFT_CHECKOUT_INVALID', 403);
+            }
+            $idpag = (int)$parts[0];
+            $idInsc = $idpag;
         } else {
             $claims = GroupedPaymentAccessIdentity::claims($token);
             if ($claims['source'] !== $source) {
@@ -207,13 +244,30 @@ final class FreshConfirmationSession
 
     private function assertCurrentEnrollment(array $claims): void
     {
+        if ($claims['source'] === 'REGAL') {
+            if ($claims['idpag'] !== $claims['id_insc']) {
+                throw new RuntimeException('FRESH_GIFT_SCOPE_INVALID', 403);
+            }
+            $stmt = $this->legacy->prepare(
+                'SELECT ID, FACT_REL, IMPORT FROM regal WHERE ID=? LIMIT 2'
+            );
+            $stmt->execute([$claims['idpag']]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows) !== 1 || (int)$rows[0]['ID'] !== $claims['idpag']
+                || (int)($rows[0]['FACT_REL'] ?? 0) > 0
+                || !is_numeric($rows[0]['IMPORT'] ?? null)
+                || (float)$rows[0]['IMPORT'] <= 0) {
+                throw new RuntimeException('FRESH_GIFT_NOT_PAYABLE', 403);
+            }
+            return;
+        }
         $stmt = $this->legacy->prepare(
             "SELECT IDPAG,TIPUS_INSC,`INSC CURS`
              FROM inscripcions WHERE ID=? AND IDPAG=? LIMIT 2"
         );
         $stmt->execute([$claims['id_insc'], $claims['idpag']]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $type = ['PACK'=>'P','GRUP'=>'G'][$claims['source']] ?? null;
+        $type = ['PACK'=>'P','GRUP'=>'G','TALLER'=>'T'][$claims['source']] ?? null;
         if (count($rows) !== 1
             || ($type !== null && (string)$rows[0]['TIPUS_INSC'] !== $type)
             || ($type === null && in_array((string)$rows[0]['TIPUS_INSC'], ['P','G','T'], true))
@@ -233,7 +287,34 @@ final class FreshConfirmationSession
         if ((int)$history->fetchColumn() !== 0) {
             throw new RuntimeException('FRESH_CONFIRMATION_PAYER_CHANGED', 403);
         }
-        if ($source !== 'CURS') {
+        if ($source === 'REGAL') {
+            $stmt = $this->legacy->prepare(
+                'SELECT ID,NOMC,NIFC,MAILC,IMPORT,FACT_REL
+                 FROM regal WHERE ID=? LIMIT 2'
+            );
+            $stmt->execute([$idpag]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (count($rows) !== 1 || (int)$rows[0]['ID'] !== $idInsc
+                || (int)($rows[0]['FACT_REL'] ?? 0) > 0) {
+                throw new RuntimeException('FRESH_GIFT_PAYER_NOT_FOUND', 403);
+            }
+            $r = $rows[0];
+            $name = trim((string)$r['NOMC']);
+            $document = trim((string)$r['NIFC']);
+            $email = strtolower(trim((string)$r['MAILC']));
+            if ($name === '' || $document === ''
+                || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new RuntimeException('FRESH_GIFT_PAYER_NOT_FOUND', 403);
+            }
+            return [
+                'name'=>$name,'document'=>$document,'email'=>$email,
+                'kind'=>'GIFT_BUYER',
+                'scope_hash'=>hash('sha256', implode('|',[
+                    'REGAL',$idpag,$name,$document,$email,(string)$r['IMPORT']
+                ])),
+            ];
+        }
+        if (in_array($source, ['PACK','GRUP'], true)) {
             $contact = GroupedPaymentAccessIdentity::contact(
                 $this->sif, $this->legacy, ['source'=>$source,'idpag'=>$idpag]
             );
