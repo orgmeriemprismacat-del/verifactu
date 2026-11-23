@@ -194,8 +194,10 @@ final class FreshConfirmationSession
                 || !preg_match('/^[A-Za-z0-9_-]{43}$/D', $parts[2])) {
                 throw new RuntimeException('FRESH_GIFT_CHECKOUT_INVALID', 403);
             }
-            $secret = (string)getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');
-            if (strlen($secret) < 32) {
+            $secret = trim((string)getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'));
+            if ($secret === '') $secret = (string)getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
+            if (strlen($secret) < 32 || str_contains($secret, '<')
+                || str_contains($secret, '>')) {
                 throw new RuntimeException('FRESH_GIFT_CHECKOUT_SECRET_MISSING', 503);
             }
             $payload = $parts[0] . '.' . $parts[1];
