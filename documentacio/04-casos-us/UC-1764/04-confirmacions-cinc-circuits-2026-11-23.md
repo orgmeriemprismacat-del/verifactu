@@ -67,7 +67,7 @@ Els tickets d'inici són HMAC-SHA256 amb nonce i expiració curtíssima; es tran
 
 La revisió estàtica posterior al merge ha detectat que `PaymentAccessOtpService::contact()` podia restablir el correu original de CURS/TALLER si una autorització de Secretaria havia estat **revocada** (cap fila ACTIVE). Per a REGAL el servei inicialment no consultava cap fila de `payment_access_contact`, malgrat que la migració 1851 admet aquest SOURCE_TYPE.
 
-**Correcció proposada a** `fix/uc1764-revoked-contact-fail-closed-20261123` (sense activar flags):
+**Correcció implementada a la PR #1963**, branca `fix/uc1764-revoked-contact-fail-closed-20261123` (integració del codi amb flags OFF, activació pendent de QA):
 - CURS/TALLER: mantenir el correu autoritzat quan hi ha exactament una autorització ACTIVE vàlida; si no hi ha cap ACTIVE però existeix qualsevol antecedent per al mateix SOURCE_TYPE/IDPAG, denegar el codi amb 403. Mai recuperar el correu acadèmic automàticament després de la revocació.
 - REGAL: si existeix qualsevol historial de contacte per al regal, denegar temporalment amb 403. La taula de contacte només conté nom i correu, **no** documentació fiscal; no és segur reinterpretar-ne una autorització com un canvi de comprador fiscal. Cal dissenyar el procés de delegació abans d'habilitar-lo.
 - La revalidació a `verify()` i `verifiedPayer()` torna a cridar `contact()` i revoca així la continuació d'un accés antic quan es detecta el canvi. La comprovació de contacte no garanteix evitar una cursa de revocació entre lectura i enviament SMTP; s'ha de cobrir amb QA/concurrència.
