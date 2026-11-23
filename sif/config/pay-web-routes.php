@@ -68,6 +68,7 @@ return [
         'pay-pack-return.js',
         'pay-recipient-return.js',
         'pay-recipient-handoff.js',
+        'fresh-group-confirmation.js',
         'pay-recipient-fiscal-choice.js',
         'fontawesome-free-7.3.1.min.js',
         'pay-browser-privacy.js', 'jquery-3.5.1.min.js', 'bootstrap-4.5.0.min.js',
