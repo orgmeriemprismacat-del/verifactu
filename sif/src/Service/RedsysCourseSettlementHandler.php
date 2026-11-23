@@ -184,7 +184,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         $allocations = $plan['invoice_allocations'];
         $newAmount = $plan['new_invoice_amount'];
         $classification = $newAmount === null ? 'INVOICE_COLLECTION'
-            : ($this->receivedBeforeCourseStart($snapshot, $notification) ? 'ADVANCE'
+            : ($this->receivedBeforeCourseCompletion($snapshot, $notification) ? 'ADVANCE'
                 : (($amountCents === $contractCents && !$priorAdvance && $allocations === [])
                     ? 'FULL_PAYMENT_INVOICE' : 'INSTALLMENT_INVOICE'));
         $completed = null;
@@ -451,27 +451,29 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
     }
 
     /**
-     * Use only a frozen server-side course start (YYYY-MM-DD) and the confirmed
-     * notification receipt day. If the date is not trustworthy/available, do
-     * not falsely declare an advance.
+     * Ordinary courses are a single service: a receipt before the effective
+     * completion day is an advance even when teaching has already begun.
+     * The frozen DATAF must represent actual completion of this service.
+     * If it cannot be proven, do not guess from DATAI or from the payment.
      */
-    private function receivedBeforeCourseStart(array $snapshot, array $notification): bool
+    private function receivedBeforeCourseCompletion(array $snapshot, array $notification): bool
     {
-        $rawStart = trim((string) ($snapshot['course']['DATAI'] ?? ''));
+        $rawCompletion = trim((string) ($snapshot['course']['DATAF'] ?? ''));
         $rawReceipt = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
         if ($rawReceipt === null) {
             throw SifException::conflict('Signed provider transaction date is required before course invoice issuance');
         }
-        if (preg_match('/^(\d{4}-\d{2}-\d{2})(?:\s|$)/D', $rawStart, $match) !== 1
+        if (preg_match('/^(\d{4}-\d{2}-\d{2})(?:\s|$)/D', $rawCompletion, $match) !== 1
             || preg_match('/^\d{4}-\d{2}-\d{2}(?:\s|$)/D', $rawReceipt) !== 1
         ) {
-            throw SifException::conflict('Reliable frozen course start date is required for receipt timing');
+            throw SifException::conflict('Reliable frozen course completion date is required for receipt timing');
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $match[1]);
         if ($date === false || $date->format('Y-m-d') !== $match[1]) {
-            throw SifException::conflict('Invalid frozen course start date');
+            throw SifException::conflict('Invalid frozen course completion date');
         }
-
+        // Same-day completion and payment cannot be ordered reliably from
+        // a DATE-only academic schedule: classify as service, not an advance.
         return substr($rawReceipt, 0, 10) < $match[1];
     }
 
@@ -504,7 +506,7 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             if ($notification === null) {
                 throw SifException::conflict('Missing notification for invoice replay');
             }
-            if ($this->receivedBeforeCourseStart($snapshot, $notification)) {
+            if ($this->receivedBeforeCourseCompletion($snapshot, $notification)) {
                 return 'ADVANCE';
             }
             return $amountCents === $contractCents
