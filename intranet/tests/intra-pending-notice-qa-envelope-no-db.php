@@ -25,14 +25,17 @@ function validQaDraft(array $changes=[]): array
     ], $changes);
 }
 $checks=0;
+$expectedRecipientSha256='';
 $pass=static function(bool $condition,string $label)use(&$checks):void {
     if (!$condition) {fwrite(STDERR,'FAIL '.$label.PHP_EOL);exit(1);}
     $checks++;echo 'PASS '.$label.PHP_EOL;
 };
 $denied=static function(
     array $draft,string $audience,string $key,string $qa,string $label
-)use($pass):void {
-    try {IntranetPendingNoticeQaEnvelope::build($draft,$audience,$key,$qa);}
+)use($pass,&$expectedRecipientSha256):void {
+    try {IntranetPendingNoticeQaEnvelope::build(
+        $draft,$audience,$key,$qa,$expectedRecipientSha256
+    );}
     catch (RuntimeException $e) {
         $pass(in_array((int)$e->getCode(),[409,422,503],true),$label);
         return;
@@ -40,10 +43,12 @@ $denied=static function(
     $pass(false,$label);
 };
 $draft=validQaDraft();
-$key=IntranetPendingNoticeOutboxPolicy::plan($draft)['idempotency_key'];
+$plan=IntranetPendingNoticeOutboxPolicy::plan($draft);
+$key=$plan['idempotency_key'];
+$expectedRecipientSha256=$plan['recipient_sha256'];
 $qa='qa@example.org';
-$student=IntranetPendingNoticeQaEnvelope::build($draft,'STUDENT',$key,$qa);
-$secretaria=IntranetPendingNoticeQaEnvelope::build($draft,'SECRETARIA',$key,$qa);
+$student=IntranetPendingNoticeQaEnvelope::build($draft,'STUDENT',$key,$qa,$expectedRecipientSha256);
+$secretaria=IntranetPendingNoticeQaEnvelope::build($draft,'SECRETARIA',$key,$qa,$expectedRecipientSha256);
 
 $pass($student['to']===$qa && $student['reply_to']===$qa,'student QA headers isolated');
 $pass($secretaria['to']===$qa && $secretaria['reply_to']===$qa,'Secretaria QA headers isolated');
@@ -67,7 +72,7 @@ $pass(str_contains($student['html'],'Resposta original prevista: resguard.secret
 $pass($student['message_id']!==$secretaria['message_id'],
     'student and staff QA attempts use different stable Message-ID');
 $pass($student['message_id']===IntranetPendingNoticeQaEnvelope::build(
-    $draft,'STUDENT',$key,$qa)['message_id'],'same intent keeps stable Message-ID');
+    $draft,'STUDENT',$key,$qa,$expectedRecipientSha256)['message_id'],'same intent keeps stable Message-ID');
 $pass(!str_contains($student['html'],'[URL_PAGAMENT]'),
     'QA student body has no payment credential');
 $pass(str_contains($student['text'],'SIMULACIÓ DEV'),
@@ -75,6 +80,14 @@ $pass(str_contains($student['text'],'SIMULACIÓ DEV'),
 
 $denied($draft,'BOTH',$key,$qa,'unknown audience rejected');
 $denied($draft,'STUDENT',str_repeat('a',64),$qa,'wrong idempotency key rejected');
+try {
+    IntranetPendingNoticeQaEnvelope::build(
+        $draft,'STUDENT',$key,$qa,str_repeat('a',64)
+    );
+    $pass(false,'persisted recipient hash mismatch rejected');
+} catch (RuntimeException $e) {
+    $pass($e->getCode()===409,'persisted recipient hash mismatch rejected');
+}
 $denied($draft,'STUDENT',$key,'alumne@example.org','real student as QA mailbox denied');
 $denied($draft,'SECRETARIA',$key,'resguard.secretaria@prisma.cat',
     'real Secretaria as QA mailbox denied');
@@ -84,7 +97,7 @@ $denied($draft,'STUDENT',$key,"qa@example.org\r\nBcc:other@example.org",
 $denied(validQaDraft(['email_sent'=>true]),'STUDENT',$key,$qa,
     'already-sent intent rejected');
 $denied(validQaDraft(['recipient'=>'other@example.org']),'STUDENT',$key,$qa,
-    'recipient change invalidates idempotency key');
+    'recipient change rejected against stored hash');
 $denied(validQaDraft(['mail_ready'=>false,'payment'=>[
     'status'=>'PENDING','append_payment_instructions'=>true
 ]]),'STUDENT',$key,$qa,'unpaid enrollment bypass rejected at transport');
