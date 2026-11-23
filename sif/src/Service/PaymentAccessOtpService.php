@@ -331,9 +331,9 @@ final class PaymentAccessOtpService
                      (UUID_CHALLENGE,SOURCE_TYPE,ID_INSC,IDPAG,UUID_AUTHORIZATION,
                       RECIPIENT_NAME,RECIPIENT_EMAIL_SNAPSHOT,RECIPIENT_SHA256,
                       SESSION_BINDING_HASH,OTP_HASH,STATUS,CREATED_AT,EXPIRES_AT)
-                     VALUES (?, 'CURS', ?, ?, ?, ?, ?, ?, ?, ?, 'PREPARING', ?, ?)"
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PREPARING', ?, ?)"
                 );
-                $insert->execute([$uuid, $claims['id_insc'], $claims['idpag'],
+                $insert->execute([$uuid, $claims['source'], $claims['id_insc'], $claims['idpag'],
                     $contact['uuid'] ?: null, $contact['name'], $contact['email'],
                     $contact['email_hash'], $bindingHash, $otpHash,
                     self::timestamp($now), self::timestamp($now + self::OTP_TTL)]);
@@ -412,6 +412,8 @@ final class PaymentAccessOtpService
     public function verify(string $token, string $code): array
     {
         $claims = self::claims($token);
+        $contact = $this->contact($claims);
+        $claims['source'] = $contact['source'];
         if (!preg_match('/^[0-9]{6}$/D', $code)) {
             throw new \RuntimeException('PAYMENT_OTP_CODE_INVALID', 422);
         }
@@ -420,7 +422,8 @@ final class PaymentAccessOtpService
         if (!is_array($current) || !is_string($current['binding'] ?? null)
             || !is_string($current['challenge'] ?? null)
             || ($current['idpag'] ?? null) !== $claims['idpag']
-            || ($current['id_insc'] ?? null) !== $claims['id_insc']) {
+            || ($current['id_insc'] ?? null) !== $claims['id_insc']
+            || ($current['source'] ?? null) !== $claims['source']) {
             session_write_close();
             throw new \RuntimeException('PAYMENT_OTP_SESSION_REQUIRED', 403);
         }
@@ -435,7 +438,8 @@ final class PaymentAccessOtpService
             $validScope = is_array($row) && $row['STATUS'] === 'SENT'
                 && (string) $row['SESSION_BINDING_HASH'] === $bindingHash
                 && (int) $row['IDPAG'] === $claims['idpag']
-                && (int) $row['ID_INSC'] === $claims['id_insc'];
+                && (int) $row['ID_INSC'] === $claims['id_insc']
+                && (string) $row['SOURCE_TYPE'] === $claims['source'];
             if (!$validScope || (int) $row['FAILED_ATTEMPTS'] >= 5) {
                 throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
             }
@@ -453,6 +457,9 @@ final class PaymentAccessOtpService
                 throw new \RuntimeException('PAYMENT_OTP_CODE_EXPIRED', 403);
             }
             $contact = $this->contact($claims);
+            if ($contact['source'] !== $claims['source']) {
+                throw new \RuntimeException('PAYMENT_OTP_SCOPE_CHANGED', 403);
+            }
             if ((string) ($row['UUID_AUTHORIZATION'] ?? '') !== $contact['uuid']
                 || (string) $row['RECIPIENT_SHA256'] !== $contact['email_hash']) {
                 throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
@@ -494,6 +501,7 @@ final class PaymentAccessOtpService
                 'binding' => $current['binding'],
                 'idpag' => $claims['idpag'],
                 'id_insc' => $claims['id_insc'],
+                'source' => $claims['source'],
                 'contact_uuid' => $contact['uuid'],
                 'email_hash' => $contact['email_hash'],
                 'verified_until' => min(time() + self::GRANT_TTL, $claims['expires_at']),
@@ -513,6 +521,7 @@ final class PaymentAccessOtpService
             && $state['verified_until'] > time()
             && ($state['idpag'] ?? null) === $claims['idpag']
             && ($state['id_insc'] ?? null) === $claims['id_insc']
+            && ($state['source'] ?? null) === $claims['source']
             && is_string($state['contact_uuid'] ?? null)
             && hash_equals($state['contact_uuid'], $contact['uuid'])
             && is_string($state['email_hash'] ?? null)
@@ -523,16 +532,18 @@ final class PaymentAccessOtpService
     public function verifiedPayer(string $token): array
     {
         $claims = self::claims($token);
+        $contact = $this->contact($claims);
+        $claims['source'] = $contact['source'];
         self::openSession();
         $state = $_SESSION[self::SESSION_KEY] ?? null;
         session_write_close();
-        $contact = $this->contact($claims);
         if (!is_array($state) || !$this->grantMatches($state, $claims, $contact)) {
             throw new \RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED', 403);
         }
         return [
             'name' => $contact['name'], 'document' => $contact['document'],
             'email' => $contact['email'], 'kind' => $contact['kind'],
+            'source_type' => $claims['source'],
             'source' => 'PAY_ACCESS_EMAIL_VERIFIED',
         ];
     }
