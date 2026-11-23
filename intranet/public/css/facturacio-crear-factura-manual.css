@@ -65,3 +65,44 @@
   .manual-line { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .manual-panel { padding:17px; }
 }
+
+/* Manual invoice review: visually aligned with the immutable PrisMa PDF v2.
+   Never render a fake scannable AEAT QR or a provisional fiscal number. */
+.manual-conditional-fields { margin-top: 14px; }
+.manual-issue-sample { margin: 12px 0 18px; border: 1px solid #dbe3f3; border-radius: 8px; }
+.manual-issue-sample summary { color: #36548e; font-weight: 700; padding: 12px 15px; cursor: pointer; }
+.manual-issue-preview { margin: 8px auto 18px !important; }
+.manual-paper { width: 100%; max-width: 790px; margin: 0 auto; min-height: 670px; }
+.manual-pdf-header { margin: -24px -24px 24px; padding: 24px; background: #f8fafd; border-bottom: 2px solid #496baa; display: grid; grid-template-columns: 1fr 1.25fr .68fr; min-height: 168px; gap: 18px; align-items: center; }
+.manual-pdf-brand strong { font-size: 33px; color: #496baa; font-weight: 800; letter-spacing: -.025em; }
+.manual-pdf-brand small { display: block; margin-top: 7px; color: #7989a3; font-size: 10px; }
+.manual-pdf-fiscal { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 7px; color: #526485; font-size: 12px; }
+.manual-pdf-fiscal .manual-pdf-pill { background: #e1eaf7; border-radius: 7px; padding: 8px 14px; color: #496baa; font-size: 15px; letter-spacing: .06em; }
+.manual-pdf-number { color: #2a3b52; font-weight: 800; font-size: 20px; }
+.manual-pdf-qr { justify-self: end; display: flex; flex-direction: column; justify-content: center; align-items: center; width: 113px; height: 113px; border: 1px dashed #97a9c6; background: repeating-linear-gradient(45deg,#f0f4fa,#f0f4fa 5px,#fafcff 5px,#fafcff 11px); color: #526485; text-align: center; padding: 8px; border-radius: 4px; }
+.manual-pdf-qr strong { color: #36548e; font-size: 13px; }
+.manual-pdf-qr small { font-size: 10px; margin-top: 9px; }
+.manual-pdf-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-bottom: 26px; }
+.manual-pdf-card { border: 1px solid #dfe6f0; border-radius: 8px; padding: 18px 17px; background: #fff; min-height: 126px; font-size: 12px; }
+.manual-pdf-card h4 { color: #496baa; font-size: 12px; letter-spacing: .065em; margin: 0 0 12px; }
+.manual-pdf-card p { margin: 4px 0; line-height: 1.45; }
+.manual-pdf-card small { color: #7c899b; }
+.manual-pdf-section { margin: 9px 0 12px; }
+.manual-pdf-section strong { color: #36548e; font-size: 13px; }
+.manual-pdf-section p { font-size: 12px; color: #667795; margin: 8px 0; }
+.manual-pdf-totals { max-width: 320px; background: #f0f4fb; border: 1px solid #dce5f3; border-radius: 8px; padding: 18px; margin: 22px 0 22px auto; font-size: 13px; }
+.manual-pdf-totals dt:last-of-type, .manual-pdf-totals dd:last-of-type { border-top: 1px solid #cad6e8; padding-top: 12px; color: #36548e; font-size: 17px; font-weight: 800; }
+.manual-pdf-legal { clear: both; margin-top: 22px !important; color: #60759a; font-size: 11px; line-height: 1.4; }
+.manual-pdf-footer { border-top: 1px solid #e5ebf3; margin-top: 85px !important; padding-top: 12px; color: #9ba5b6; font-size: 10px; text-align: center; }
+#manual-preview-warnings-outside { max-width: 790px; margin: 18px auto; }
+#manual-preview-warnings-outside ul { margin: 0; padding-left: 19px; }
+.manual-email-preview { margin: 14px 0; padding: 16px 18px; border-radius: 8px; border: 1px solid #dce5f3; background: #f8faff; }
+.manual-email-preview strong { color: #36548e; }
+.manual-email-preview p { font-size: 13px; margin: 8px 0; font-weight: normal; }
+@media(max-width:700px) {
+  .manual-pdf-header { grid-template-columns: 1fr 1fr; }
+  .manual-pdf-fiscal { align-items: flex-start; text-align: left; }
+  .manual-pdf-qr { grid-column: 1/-1; justify-self: start; width: 100px; height: 100px; }
+  .manual-pdf-cards { grid-template-columns: 1fr; }
+  .manual-paper { min-height: 500px; }
+}
