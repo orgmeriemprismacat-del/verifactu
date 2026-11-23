@@ -69,25 +69,16 @@ final class IntranetPendingNoticeQaMailTransport
     public static function send(array $draft, string $audience, string $idempotencyKey): void
     {
         $cfg = self::preflight();
-        if (!in_array($audience,['STUDENT','SECRETARIA'],true)
-            || preg_match('/^[a-f0-9]{64}$/D',$idempotencyKey)!==1
-            || ($draft['source'] ?? null)!=='LEGACY_PENDING_COURSE_WEB'
-            || ($draft['email_sent'] ?? null)!==false
-            || !is_string($draft['body_html'] ?? null)
-            || !is_string($draft['body_text'] ?? null)
-            || !is_string($draft['subject'] ?? null)
-            || !is_string($draft['recipient'] ?? null)
-            || strpbrk($draft['subject'], "\r\n\0")!==false
-            || strlen($draft['body_html'])>30000
-            || strlen($draft['subject'])>490) {
-            throw new RuntimeException('INTRA_NOTICE_SMTP_QA_MESSAGE_INVALID',422);
+        require_once __DIR__ . '/IntranetPendingNoticeQaEnvelope.php';
+        $envelope = IntranetPendingNoticeQaEnvelope::build(
+            $draft, $audience, $idempotencyKey, $cfg['qa_to']
+        );
+        if ($envelope['to'] !== $cfg['qa_to']
+            || $envelope['reply_to'] !== $cfg['qa_to']
+            || $envelope['is_real_delivery'] !== false) {
+            throw new RuntimeException('INTRA_NOTICE_SMTP_QA_ENVELOPE_UNTRUSTED',503);
         }
-        $intended = $audience==='STUDENT' ? $draft['recipient']
-            : 'resguard.secretaria@prisma.cat';
-        if (!filter_var($intended,FILTER_VALIDATE_EMAIL)
-            || strcasecmp($cfg['qa_to'],$intended)===0) {
-            throw new RuntimeException('INTRA_NOTICE_SMTP_QA_RECIPIENT_NOT_ISOLATED',503);
-        }
+
         $mail = new PHPMailer(true);
         $mail->isSMTP();
         $mail->Host = $cfg['smtp_host'];
@@ -100,25 +91,20 @@ final class IntranetPendingNoticeQaMailTransport
         $mail->CharSet = 'UTF-8';
         $mail->Username = $cfg['smtp_user'];
         $mail->Password = $cfg['smtp_password'];
-        $mail->setFrom($cfg['from'],'PrisMa · QA Intranet');
-        // This is the ONLY addAddress call; no CC, BCC or real recipient.
-        $mail->addAddress($cfg['qa_to'],'QA PrisMa');
-        $mail->addReplyTo($cfg['qa_to'],'QA PrisMa');
-        $mail->Subject = '[INTRA DEV QA · ' . $audience . '] ' . $draft['subject'];
-        $esc = static fn(string $value):string =>
-            htmlspecialchars($value,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8');
-        $banner = '<p><strong>SIMULACIÓ DEV, NO ENVIAT AL DESTINATARI ORIGINAL</strong></p>'
-            . '<p>Destinatari previst: ' . $esc($intended) . '</p>';
+        $mail->setFrom($cfg['from'], 'PrisMa · QA Intranet');
+        // Both addAddress and addReplyTo deliberately use ONLY the approved
+        // QA mailbox; original addresses appear in the QA body, not headers.
+        $mail->addAddress($cfg['qa_to'], 'QA PrisMa');
+        $mail->addReplyTo($cfg['qa_to'], 'QA PrisMa');
+        $mail->Subject = $envelope['subject'];
+        $mail->Body = $envelope['html'];
+        $mail->AltBody = $envelope['text'];
         $mail->isHTML(true);
-        $mail->Body = $banner . $draft['body_html'];
-        $mail->AltBody = "SIMULACIÓ DEV; destinatari previst: " . $intended
-            . "\n\n" . $draft['body_text'];
-        // Useful for manual SMTP recovery, NOT a provider deduplication guarantee.
-        $mail->MessageID = '<' . hash('sha256',
-            'INTRA|COURSE_PENDING_QA|' . $idempotencyKey . '|' . $audience)
-            . '@prisma.cat>';
-        if ($mail->send()!==true) {
+        // Stable ID helps manual reconciliation; SMTP does not deduplicate.
+        $mail->MessageID = $envelope['message_id'];
+        if ($mail->send() !== true) {
             throw new RuntimeException('INTRA_NOTICE_SMTP_QA_ACCEPTANCE_UNKNOWN',503);
         }
     }
+
 }
