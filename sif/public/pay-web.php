@@ -261,6 +261,53 @@ if (getenv('SIF_PAYMENT_GROUPED_ACCESS_OTP_ENABLED') === '1'
     }
 }
 
+// TALLER legacy bank endpoint: access must be proved before private PHP
+// reads identity or creates a Redsys order. A normal payment URL never
+// contains a fresh proof; it uses the email code.
+if (getenv('SIF_ENV') === 'development'
+    && getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') === '1'
+    && ($route['file'] ?? '') === 'pagina_efectuar_pagament_taller_automatic.php') {
+    try {
+        if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1') {
+            throw new RuntimeException('TALLER_ACCESS_CODE_PARENT_DISABLED', 503);
+        }
+        $token = $_POST['checkout_token'] ?? null;
+        if (!is_string($token) || strlen($token) > 256) {
+            throw new RuntimeException('TALLER_CHECKOUT_TOKEN_REQUIRED', 403);
+        }
+        $config = require dirname(__DIR__) . '/config/sif.php';
+        $sifDb = \Prisma\Sif\Database\ConnectionFactory::make($config);
+        $webDb = \Prisma\Sif\Database\ConnectionFactory::makeLegacy($config);
+        if (array_key_exists('fresh_authorization', $_POST)) {
+            $verified = (new \Prisma\Sif\Service\FreshConfirmationSession(
+                $sifDb, $webDb
+            ))->authorizeCheckout($token,
+                is_string($_POST['fresh_authorization']) ? $_POST['fresh_authorization'] : '',
+                'TALLER');
+        } else {
+            $verified = (new \Prisma\Sif\Service\PaymentAccessOtpService(
+                $sifDb, $webDb, $config
+            ))->verifiedPayer($token);
+        }
+        if (($verified['source_type'] ?? null) !== 'TALLER'
+            || ($verified['kind'] ?? null) !== 'ALUMNE'
+            || !is_string($verified['name'] ?? null)
+            || !is_string($verified['document'] ?? null)
+            || !is_string($verified['email'] ?? null)
+            || $verified['document'] === '') {
+            throw new RuntimeException('TALLER_ACCESS_SCOPE_REJECTED', 403);
+        }
+        $_POST['nom-titular'] = $verified['name'];
+        $_POST['dni'] = $verified['document'];
+        $_POST['email'] = $verified['email'];
+        $GLOBALS['prisma_payment_verified_payer'] = $verified;
+    } catch (Throwable $error) {
+        error_log('TALLER_ACCESS_DENIED class=' . get_class($error));
+        http_response_code(403);
+        exit('Cal verificar el codi d’accés abans de continuar al pagament.');
+    }
+}
+
 // If a release accidentally enables the OTP flag outside DEV, stop the
 // affected CURS path instead of silently falling back to name/DNI identity.
 if (getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
