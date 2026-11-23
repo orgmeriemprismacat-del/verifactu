@@ -14,10 +14,12 @@ final class IntranetPendingNoticeQaEnvelope
         array $draft,
         string $audience,
         string $idempotencyKey,
-        string $qaMailbox
+        string $qaMailbox,
+        string $expectedRecipientSha256
     ): array {
         if (!in_array($audience, ['STUDENT','SECRETARIA'], true)
             || preg_match('/^[a-f0-9]{64}$/D', $idempotencyKey) !== 1
+            || preg_match('/^[a-f0-9]{64}$/D', $expectedRecipientSha256) !== 1
             || !filter_var($qaMailbox, FILTER_VALIDATE_EMAIL)
             || $qaMailbox !== trim($qaMailbox)
             || strpbrk($qaMailbox, "\r\n\0") !== false) {
@@ -28,6 +30,7 @@ final class IntranetPendingNoticeQaEnvelope
         // payment and recipient decision from the read-only WEB projection.
         $plan = IntranetPendingNoticeOutboxPolicy::plan($draft);
         if (!hash_equals($idempotencyKey, $plan['idempotency_key'])
+            || !hash_equals($expectedRecipientSha256, $plan['recipient_sha256'])
             || $plan['student_status'] !== 'QUEUED'
             || ($draft['mail_ready'] ?? null) !== true
             || ($draft['payment']['status'] ?? null) !== 'COVERED'
