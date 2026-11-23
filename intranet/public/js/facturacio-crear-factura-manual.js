@@ -73,6 +73,12 @@
     document.getElementById('manual-reference-field').hidden=mode==='NONE';
     document.getElementById('manual-reference-label').textContent=
       existing?'UUID del cobrament ja registrat al SIF':'Referència de la transferència';
+    const info=document.getElementById('manual-receipt-help');
+    if(info) info.textContent=mode==='NONE'
+      ? 'No s’introdueix cap cobrament. La factura quedarà pendent fins que es registri un pagament real.'
+      : existing
+        ? 'Aquest cobrament ja consta al SIF: cal conciliar-lo, sense registrar-lo de nou.'
+        : 'Cal comprovar la transferència al banc abans d’emetre la factura.';
     field('receipt_reference').maxLength=existing?36:120;
     field('receipt_reference').placeholder=existing?'UUID_PAYMENT del SIF':'Referència bancària';
     if(clear || mode==='NONE') {
@@ -110,8 +116,14 @@
         return false;
       }
       if (mode === 'NONE' && value('operation_kind') === 'INDEPENDENT'
-          && (!value('operation_date') || !field('service_completed').checked)) {
-        alertMessage('Per generar una factura pendent cal confirmar que el servei s’ha realitzat i indicar la data.');
+          && !field('service_completed').checked) {
+        alertMessage('Per generar una factura pendent cal confirmar que el servei ja s’ha realitzat.');
+        field('service_completed').focus();
+        return false;
+      }
+      if (mode === 'NONE' && value('operation_kind') === 'INDEPENDENT'
+          && !value('operation_date')) {
+        alertMessage('Indica la data en què s’ha prestat el servei.');
         field('operation_date').focus();
         return false;
       }
