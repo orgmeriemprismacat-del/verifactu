@@ -346,9 +346,9 @@ final class FreshConfirmationSession
         if (getenv('SIF_PAYMENT_LINK_REVOCATION_ENABLED') === '1') {
             $revoked=$this->sif->prepare(
                 "SELECT ID FROM payment_link_source_block
-                 WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=? AND IDPAG=? LIMIT 1"
+                 WHERE SOURCE_TYPE=? AND SOURCE_ID=? AND IDPAG=? LIMIT 1"
             );
-            $revoked->execute([(string)$idInsc,$idpag]);
+            $revoked->execute([$source,(string)$idInsc,$idpag]);
             if ($revoked->fetchColumn() !== false) {
                 throw new RuntimeException('FRESH_CONFIRMATION_LINK_REVOKED',403);
             }
