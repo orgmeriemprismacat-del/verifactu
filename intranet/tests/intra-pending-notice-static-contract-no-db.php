@@ -72,6 +72,11 @@ $checks = [
     'session recheck' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'comprovarSessio.php'),
     'apartats ACL' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'LegacyInvoiceReadAuthorization::assertCanView'),
     'POST+CSRF' => str_contains($source['app/IntranetPendingNoticeAccess.php'], 'X_CSRF_TOKEN'),
+    'temporary staff link uses its own route READ permission' =>
+        str_contains($source['app/ajax/avisos-cursos-pendents.php'],
+            "LegacyInvoiceReadAuthorization::assertCanView(\$user, '/alumnes/mostrar-alumne/')")
+        && str_contains($source['app/ajax/avisos-cursos-pendents.php'],
+            "'staff_payment_link_page' => \$canOpenSecretaryLink"),
     'WEB reader' => str_contains($source['app/ajax/avisos-cursos-pendents.php'], 'IntranetPendingNoticeWebReader::forEnrollment'),
     'select-only WEB connection' => str_contains($source['app/IntranetPendingNoticeWebReader.php'], 'ConnexioWeb')
         && str_contains($source['app/IntranetPendingNoticeWebReader.php'], 'SELECT ID, A_PAGAR, PAGAMENT'),
