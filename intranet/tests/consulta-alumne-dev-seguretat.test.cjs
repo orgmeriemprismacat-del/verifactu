@@ -15,6 +15,7 @@ const source = {
   endpoint: read('app/ajax/alumnes/consulta.php'),
   gateway: read('public/ajax/alumnes/consulta.php'),
   client: read('public/js/alumnes-mostrar-alumne.js'),
+  legacy: read('app/Intranet.php'),
 };
 let count = 0;
 function check(value, why) {
@@ -81,6 +82,14 @@ check(source.endpoint.includes("($method === 'POST' && !in_array($action, array_
     'POST/GET separation supports only approved read and write actions');
 check(source.endpoint.includes('searUserByParam($sqlKey, $value)'), 'Original search predicates reused');
 check(source.endpoint.includes('mostrarTaulaUsuaris_Alumnes'), 'Original student chooser reused');
+const originalListStart = source.legacy.indexOf('public function mostrarTaulaUsuaris_Alumnes(');
+const originalListEnd = source.legacy.indexOf('public function mostrarTaulaUsuaris2_Alumnes(', originalListStart);
+const originalList = source.legacy.slice(originalListStart, originalListEnd);
+check(originalListStart >= 0 && originalListEnd > originalListStart
+    && originalList.includes("$nom = '';")
+    && originalList.includes("$cog = '';")
+    && originalList.includes("if ($stmt->fetch() !== true)"),
+    'Unknown DNI in original list cannot inherit previous student name');
 check(source.endpoint.includes('mostrarInformacioUsuari_Alumnes'), 'Original student view reused');
 check(!source.client.includes('showEnrollment(') && !source.client.includes("#resultats-cerca .cns-informacio"), 'Client cannot open pending enrollment detail');
 check(source.endpoint.includes('mostrarObservacionsGenerals_resultatCerca'), 'Original observations reused');
