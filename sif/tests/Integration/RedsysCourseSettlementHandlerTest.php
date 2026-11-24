@@ -186,6 +186,20 @@ final class RedsysCourseSettlementHandlerTest
         Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
+    public function testPaymentDuringCourseBeforeCompletionIsAdvance(): void
+    {
+        $db = TestDatabase::fresh();
+        $handler = $this->handler($db);
+        // Provider receipt: 10 October 2026; course: 1 October to 1 November.
+        $this->notify($db, 'MIDCOURSE00001', '50.00', '0.00', '2026-10-01');
+        $result = $handler->issueFromIntentSnapshot(
+            $db, 'MIDCOURSE00001', $this->snapshot('50.00', '0.00', '2026-10-01')
+        );
+        Assert::same('ADVANCE', $result['fiscal_payment_type']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testPostStartFractionsRemainSeparateInstallmentInvoices(): void
     {
         $db = TestDatabase::fresh();
@@ -294,7 +308,10 @@ final class RedsysCourseSettlementHandlerTest
     ): array {
         return [
             'inscription' => ['ID' => 410, 'A_PAGAR' => '120.00'],
-            'course' => ['DATAI' => $courseStart],
+            'course' => [
+                'DATAI' => $courseStart,
+                'DATAF' => (new \DateTimeImmutable($courseStart))->modify('+1 month')->format('Y-m-d'),
+            ],
             'payment' => [
                 'idpag' => 700, 'amount' => $amount,
                 'contract_total' => '120.00', 'paid_before' => $paidBefore,
