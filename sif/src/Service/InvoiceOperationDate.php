@@ -110,8 +110,9 @@ final class InvoiceOperationDate
     }
 
     /**
-     * Only call for a confirmed ADVANCE, using payment.movement_date derived
-     * from the signature-validated Redsys DS_DATE/DS_HOUR envelope.
+     * Obtain the signed provider receipt day (advance or post-service).
+     * The caller must have validated DS_ORDER / signature / callback status;
+     * never use callback arrival time as an authenticated receipt timestamp.
      */
     public static function fromConfirmedAdvance(mixed $movementDate): string
     {
