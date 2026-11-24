@@ -44,3 +44,14 @@ No inferir l'entorn amb JavaScript, `HTTP_HOST` sense validació ni una configur
 Alternatives descartades: tintar només la imatge de PROD sense substituir-la; canviar variables cromàtiques globals; introduir etiqueta permanent; reutilitzar l'aplicació DEV a PRE/PROD sense separar hosts i control d'accés.
 
 **Risc:** els fons generats són il·lustracions SVG en lloc de fotografies; cal revisió visual de la responsable abans de considerar el disseny definitiu.
+
+## Ampliació proposada del 15/11/2026 — icones de la capçalera
+
+**Estat: PROPOSADA, pendent de revisió visual.** La responsable observa que el botó circular de menú i la icona de tancar sessió encara són blaus malgrat el tema violeta de DEV i suggereix alinear-ne el color amb l'entorn. La proposta candidata afecta només els estils de color, hover i focus visible dels controls existents de la capçalera:
+- DEV: violeta `#65529a`, hover `#4c397a`.
+- PRE: terracota `#a56738`, hover `#864b29`, preparat però no activat.
+- PROD: estils originals intactes.
+
+No es modifiquen les icones pròpiament dites, el HTML/PHP del shell, el login, ni la paleta dels formularis de gestió. La responsable comenta que el fons actual del login li sembla coherent però no la convenç del tot; **no se substitueix** sense una alternativa visual escollida.
+
+La primera fase es va fusionar a `main` a la PR #1799 (SHA `b5b219233db8eecce79c8a9f111d4007f8b8378f`). Aquesta ampliació és candidata independent sense desplegament ni proves HTTP.

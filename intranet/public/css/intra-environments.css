@@ -45,6 +45,37 @@ body.portal-page.intra-theme--dev .sidebar-background::after {
     opacity: 1;
 }
 
+/*
+ * Capçalera de navegació: el botó del menú i la sortida segueixen el color
+ * del mateix entorn que la barra lateral. No es modifiquen icones del menú,
+ * botons dels formularis, variables PrisMa ni el DOM de navegació.
+ */
+body.portal-page.intra-theme--dev .page-heading #dev-menu-toggle {
+    background: #65529a;
+    border: 1px solid #493675;
+    color: #fff;
+}
+
+body.portal-page.intra-theme--dev .page-heading #dev-menu-toggle:is(:hover, :focus-visible) {
+    background: #4c397a;
+}
+
+body.portal-page.intra-theme--dev .page-heading .logout-button,
+body.portal-page.intra-theme--dev .page-heading .logout-button .material-icons {
+    color: #65529a;
+}
+
+body.portal-page.intra-theme--dev .page-heading .logout-button:is(:hover, :focus-visible),
+body.portal-page.intra-theme--dev .page-heading .logout-button:is(:hover, :focus-visible) .material-icons {
+    color: #4c397a;
+}
+
+body.portal-page.intra-theme--dev .page-heading #dev-menu-toggle:focus-visible,
+body.portal-page.intra-theme--dev .page-heading .logout-button:focus-visible {
+    outline: 3px solid #b9a5e0;
+    outline-offset: 2px;
+}
+
 body.auth-page.intra-theme--pre {
     background-color: #c18b6e;
     background-image: url("/assets/img/bg-login-pre.svg");
@@ -78,4 +109,31 @@ body.portal-page.intra-theme--pre .sidebar-background {
 body.portal-page.intra-theme--pre .sidebar-background::after {
     background: rgba(113, 60, 39, .77);
     opacity: 1;
+}
+
+/* PRE: selectors preparats per al shell PRE; no s'activa a DEV ni PROD. */
+body.portal-page.intra-theme--pre .page-heading #dev-menu-toggle {
+    background: #a56738;
+    border: 1px solid #864b29;
+    color: #fff;
+}
+
+body.portal-page.intra-theme--pre .page-heading #dev-menu-toggle:is(:hover, :focus-visible) {
+    background: #864b29;
+}
+
+body.portal-page.intra-theme--pre .page-heading .logout-button,
+body.portal-page.intra-theme--pre .page-heading .logout-button .material-icons {
+    color: #a56738;
+}
+
+body.portal-page.intra-theme--pre .page-heading .logout-button:is(:hover, :focus-visible),
+body.portal-page.intra-theme--pre .page-heading .logout-button:is(:hover, :focus-visible) .material-icons {
+    color: #864b29;
+}
+
+body.portal-page.intra-theme--pre .page-heading #dev-menu-toggle:focus-visible,
+body.portal-page.intra-theme--pre .page-heading .logout-button:focus-visible {
+    outline: 3px solid #e4b78d;
+    outline-offset: 2px;
 }
