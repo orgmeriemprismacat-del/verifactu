@@ -11,8 +11,9 @@ const code = fs.readFileSync(
 const values = new Map();
 const handlers = new Map();
 const pending = [];
+const navigations = [];
 const document = {};
-const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '' }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {} })} }, confirm: () => true };
+const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '', assign: url => navigations.push(url) }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {} })} }, confirm: () => true };
 const history = {
     replaceState(_state, _title, url) {
         // Real history.replaceState clears the hash when given a pathname.
@@ -50,7 +51,7 @@ function $(key) {
     if (typeof key === 'object' && key !== document) {
         return {
             attr(name) { return name === 'id' ? key.mockid : (name === 'data-tipus' ? key.dataTipus : ''); },
-            hasClass() { return false; },
+            hasClass(name) { return (key.classes || []).includes(name); },
             prop() { return this; },
             closest() { return $(key); },
             text() { return ''; }
@@ -58,7 +59,7 @@ function $(key) {
     }
     const name = key === document ? 'document' : String(key);
     const element = {
-        length: 1,
+        length: values.get(name + ':length') ?? 1,
         on(event, selector, handler) {
             if (typeof selector === 'function') { handler = selector; selector = ''; }
             handlers.set(name + ':' + event + ':' + selector, handler);
@@ -79,7 +80,7 @@ function $(key) {
             values.set(name + ':text', value);
             return element;
         },
-        is() { return false; },
+        is() { return values.get(name + ':visible') === true; },
         empty() { values.set(name + ':html', ''); return element; },
         hide() { return element; },
         show() { return element; },
@@ -265,6 +266,39 @@ assert.deepEqual(JSON.parse(listPending.options.data), {
 assert.equal(window.location.hash, '', 'multi-student list cannot retain prior DNI hash');
 listPending.resolve('<table>LIST</table>');
 assert.equal(result(), '<table>LIST</table>');
+
+// A valid combined search may have a longer human-readable label than the
+// endpoint allows. Never truncate the real search filters.
+values.set('#amaga-cerca-avancada:visible', true);
+const longValue = 'à'.repeat(100);
+for (const field of ['dni', 'email', 'nom', 'cog', 'obs']) {
+    values.set('#mostrar-alumne #' + field + ':val', longValue);
+}
+click('#cercar-alumne');
+const longSearch = pending.at(-1);
+assert.deepEqual(JSON.parse(longSearch.options.data).filters,
+    {dni: longValue, email: longValue, nom: longValue, cog: longValue, obs: longValue});
+longSearch.resolve({ids: ['DNI-Z']});
+const longStudent = JSON.parse(pending.at(-1).options.data);
+assert.equal(Array.from(longStudent.cercaPer).length, 400);
+assert.equal(longStudent.cercaPer.endsWith('…'), true);
+pending.at(-1).resolve('<div>Z STUDENT</div>');
+for (const field of ['dni', 'email', 'nom', 'cog', 'obs']) {
+    values.set('#mostrar-alumne #' + field + ':val', '');
+}
+values.set('#amaga-cerca-avancada:visible', false);
+
+// UC007 uses a fragment, not a GET query containing enrollment information.
+const invoiceSelector = '#resultats-cerca .cns-factura';
+click(invoiceSelector, 'factura-3000037');
+assert.deepEqual(navigations, ['/alumnes/factura/#/enrollment/3000037']);
+click(invoiceSelector, 'factura-2147483648');
+click(invoiceSelector, 'factura-1/2');
+click(invoiceSelector, {mockid: 'factura-123', classes: ['no-disponible']});
+values.set('#uc007-invoice-entry:length', 0);
+click(invoiceSelector, 'factura-3000042');
+assert.equal(navigations.length, 1, 'invalid IDs, disabled controls and disabled UC007 never navigate');
+values.delete('#uc007-invoice-entry:length');
 
 // The certificate modal must also use private read-only POST and ignore
 // previews from an earlier format selection.

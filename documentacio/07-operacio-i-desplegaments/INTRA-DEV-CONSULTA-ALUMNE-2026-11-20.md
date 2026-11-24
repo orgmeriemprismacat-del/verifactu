@@ -159,3 +159,13 @@ node intranet/tests/consulta-alumne-dev-seguretat.test.cjs
 
 **No s'ha executat a Comvive**: el script no valida connexió a MySQL WEB, el generador de certificats amb una matrícula real, registres `OBS CERT`, permisos HTTP ni el resultat visual exacte. El PDF sintètic valida el motor i la codificació; cal igualment obrir visualment un certificat digital/paper/sobre real a DEV abans de considerar el desplegament acceptat.
 
+
+## Revisió del 24/11/2026 — equivalència funcional i filtres
+
+Contrastats els JS de `original/intranet/js/`, `codi-drive/intranet-actual/js/`, candidat de migració i JS públic de la branca. Es manté el bloqueig de detall de matrícula, edició personal, canvi de curs, baixa i mutadors econòmics.
+
+- El botó de factura d'una fila conserva l'ID de matrícula WEB (`factura-<ID>`) i navega a la ruta **ja existent** UC007 `/alumnes/factura/#/enrollment/<ID>`, només quan la seva secció habilitada és present. ID validat, cap escriptura, ACL de destinació intacta. Cal validar els casos de factura exclusivament SIF perquè el renderer heretat encara decideix la disponibilitat de la icona a partir de FACTURA_RELACIONADA.
+- El filtre històric «Com ha pagat» conserva la igualtat de forma de pagament i la intersecció AND original. El límit 2001 només s'aplica abans de la intersecció si és l'únic filtre; quan es combina, es limita el resultat final a 2000. Es validen tots els filtres abans de consultar-los. Això no converteix el filtre en una cerca de pagaments nous SIF: les opcions i la consulta encara depenen de WEB.factures. Revisar la projecció WEB i, si no n'hi ha, el lector SIF autoritzat abans d'afirmar cobertura de pagaments nous.
+- La fitxa ja no falla amb un resum de cerca de més de 400 punts de codi: es retalla només l'etiqueta visual, no els filtres. Versió JS `2.10-dev-consulta-revisio-20261124`.
+- El clic original en el tipus de matrícula (I/R/P/G) obria el modal amb informació de la compra, responsable o participants; a la branca només mostra un avís. Queda pendent recuperar una vista estrictament de consulta i limitar-ne les dades i dependències per circuit. No s'ha reactivat el GET antic.
+- Rendiment de 300/2000 alumnes, factura nova sense referència llegat, permisos de lectura, forma de pagament històrica i SIF, notes i PDF real: pendents de QA HTTP/MySQL/Comvive. Sense deploy ni merge a main. El codi de Comvive vigent no s'ha contrastat directament.

@@ -121,7 +121,11 @@
         $.each(filters, function (field, value) {
             parts.push((labels[field] || field) + ' «' + value + '»');
         });
-        return 'RESULTATS DE LA CERCA PER ' + parts.join(' i ');
+        // The display-only label has a 400-code-point server limit.
+        // Keep all actual filters intact in the search request.
+        var label = 'RESULTATS DE LA CERCA PER ' + parts.join(' i ');
+        var chars = Array.from(label);
+        return chars.length > 400 ? chars.slice(0, 399).join('') + '…' : label;
     }
     function enableVisibleEditors() {
         // Read-only until the student's full information flow is reconciled.
@@ -511,7 +515,19 @@
             });
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-factura', function () {
-            window.location.assign('/alumnes/factura/');
+            if ($(this).hasClass('no-disponible') || $(this).hasClass('cns-factura-hide')) return;
+            // The legacy row id contains the enrollment ID, not a fiscal number.
+            // UC007 already supports this fragment and enforces its own ACL/POST.
+            var match = /^factura-([1-9][0-9]{0,9})$/.exec(String($(this).attr('id') || ''));
+            if (!match || Number(match[1]) > 2147483647) {
+                notice('Identificador de matrícula invàlid.', true);
+                return;
+            }
+            if (!$('#uc007-invoice-entry').length) {
+                notice('La consulta directa de factures de la matrícula no està habilitada.', true);
+                return;
+            }
+            window.location.assign('/alumnes/factura/#/enrollment/' + match[1]);
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-certificat, #resultats-cerca .cns-certificat-inscrit', function () {
             // Disabled academic actions remain visibly disabled; direct URL

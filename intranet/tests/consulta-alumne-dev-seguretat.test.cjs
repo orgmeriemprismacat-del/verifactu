@@ -26,7 +26,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.9-dev-cert-race-20261122"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.10-dev-consulta-revisio-20261124"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -119,6 +119,14 @@ check((source.client.match(/noteMutationInFlight = false;/g) || []).length >= 3 
     (source.client.match(/\.always\(function \(\)/g) || []).length >= 2,
     'Observation locks released when AJAX settles');
 check((source.client.match(/if \(currentDni !== dni\) return;/g) || []).length >= 4, 'Note write completions never refresh another student');
-check(source.client.includes('/alumnes/factura/'), 'Invoice links remain in SIF consultation route');
+check(source.client.includes('/alumnes/factura/#/enrollment/') &&
+    source.client.includes("$('#uc007-invoice-entry').length"),
+    'Invoice links preserve enrollment context only when UC007 is enabled');
+check(source.client.includes('chars.slice(0, 399)') && source.client.includes('chars.length > 400'),
+    'Search display label respects the backend Unicode length without truncating filters');
+check(source.endpoint.includes("$limit = count($activeFilters) === 1 ? ' LIMIT 2001' : '';") &&
+    source.endpoint.includes("'WHERE f.forma_pagament = ?' . $limit") &&
+    source.endpoint.includes('count($ids ?? []) > 2000'),
+    'Historical payment method is limited early only for standalone searches; final AND result is bounded');
 new Function(source.client); // syntax only; does not run the code
 console.log('Consulta alumne DEV static contract: ' + count + ' PASS / 0 FAIL (sense HTTP/BD/Comvive)');
