@@ -169,3 +169,5 @@ Contrastats els JS de `original/intranet/js/`, `codi-drive/intranet-actual/js/`,
 - La fitxa ja no falla amb un resum de cerca de més de 400 punts de codi: es retalla només l'etiqueta visual, no els filtres. Versió JS `2.10-dev-consulta-revisio-20261124`.
 - El clic original en el tipus de matrícula (I/R/P/G) obria el modal amb informació de la compra, responsable o participants; a la branca només mostra un avís. Queda pendent recuperar una vista estrictament de consulta i limitar-ne les dades i dependències per circuit. No s'ha reactivat el GET antic.
 - Rendiment de 300/2000 alumnes, factura nova sense referència llegat, permisos de lectura, forma de pagament històrica i SIF, notes i PDF real: pendents de QA HTTP/MySQL/Comvive. Sense deploy ni merge a main. El codi de Comvive vigent no s'ha contrastat directament.
+
+**Regressió del 24/11:** consulta 59/59, navegació 118/118, certificat 63/63 i pont UC002 33/33 en simulació V8 amb dobles de Node, inclosos existència/mida del JPEG i dependències al contracte acadèmic. Actualitzades les referències de versió JS dels contractes acadèmic i UC002. No són proves Node/PHP/HTTP/MySQL natives ni del servidor Comvive.
