@@ -22,8 +22,10 @@ foreach ($iter as $file) {
         $problems[] = $rel;
     } else { ++$ok; }
 }
-if ($problems || $ok !== 87) {
+// Main currently contains 91 public AJAX entrypoints. A newly added one must
+// be included in this audit and the expected count reviewed explicitly.
+if ($problems || $ok !== 91) {
     fwrite(STDERR, 'GATEWAY_AUDIT_FAILED ' . json_encode(['passed' => $ok, 'bad' => $problems]) . "\n");
     exit(2);
 }
-echo "PASS 87 direct public AJAX gateways -> app/ajax\n";
+echo "PASS 91 direct public AJAX gateways -> app/ajax\n";
