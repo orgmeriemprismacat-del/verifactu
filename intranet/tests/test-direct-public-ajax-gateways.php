@@ -13,8 +13,17 @@ foreach ($iter as $file) {
     $rel = str_replace('\\', '/', substr($file->getPathname(), strlen($public) + 1));
     $name = 'app/ajax/' . $rel;
     $source = file_get_contents($file->getPathname());
+    // Accept two equivalent fixed, verified private includes:
+    // require $intranetRoot . '/app/ajax/...'; or
+    // $privateFile = $intranetRoot . '/app/ajax/...'; require $privateFile;
+    // The latter MUST bind the exact expected file path, not any input.
+    $directRequire = is_string($source)
+        && str_contains($source, "require " . '$intranetRoot' . " . '/" . $name . "';");
+    $guardedVariableRequire = is_string($source)
+        && str_contains($source, '$privateFile = $intranetRoot' . " . '/" . $name . "';")
+        && str_contains($source, 'require $privateFile;');
     if (!is_file($root . '/' . $name) || !is_string($source)
-        || !str_contains($source, "require " . '$intranetRoot' . " . '/" . $name . "';")
+        || !($directRequire || $guardedVariableRequire)
         || !str_contains($source, 'is_link($privateFile)')
         || !str_contains($source, "require_once \$intranetRoot . '/app/IntranetPublicBoundary.php';")
         || !str_contains($source, 'IntranetPublicBoundary::enforce(__FILE__);')
