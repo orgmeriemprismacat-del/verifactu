@@ -54,6 +54,7 @@ Un curs amb preu total, data d'inici i data efectiva de finalització és una pr
 - Les factures pendents que siguin obligatòries **en acabar el servei** no es creen automàticament per aquesta PR. Les factures emeses quan paga després podrien estar fora de termini. Cal circuit de tancament amb regla de destinatari.
 - El mètode històric `RedsysCourseInvoiceService::issueFromValidatedNotification()` no passa per la nova classificació; el worker ordinari `process-redsys-callback-queue.php` sí que compon `RedsysCourseSettlementHandler`. Verificar que no quedi cap via antiga operativa al desplegament.
 - No canvia UC023 manual, PR #1954 independent, PACK/GRUP, ni les factures històriques segellades.
+- **Verificat a main:** `ManualFirstFractionFiscalPayloadAssembler::assemble()` fixa `operation_date` només quan `fiscal_classification=ADVANCE`; per `POST_SERVICE` la deixa sense assignar per manca de prova de data de servei. UC023 necessita una ampliació independent basada en la finalització efectiva acreditada, no en data bancària.
 - La PR ha quedat endarrerida respecte de `main` per altres commits; reconciliar i tornar a executar totes les proves abans de fusionar.
 
 ### Evidència i estat
