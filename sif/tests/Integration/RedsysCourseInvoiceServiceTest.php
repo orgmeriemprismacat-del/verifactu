@@ -61,6 +61,28 @@ final class RedsysCourseInvoiceServiceTest
         )->fetchColumn());
     }
 
+    public function testIssuerRejectsAdvanceLabelForAlreadyCompletedCourse(): void
+    {
+        $db = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $this->signedNotification($notifications, $db, 'MISMATCH400');
+        $snapshot = [
+            'inscription' => $this->legacyInscription(),
+            'course' => $this->legacyCourse(),
+            'payment' => [
+                'idpag' => 400, 'amount' => '95.50',
+                'contract_total' => '95.50', 'fiscal_treatment' => 'ADVANCE',
+            ],
+        ];
+        Assert::throws(SifException::class, function () use ($db, $notifications, $snapshot): void {
+            $this->service($notifications, $db)->issueReceiptSettlement(
+                $db, 'MISMATCH400', $snapshot, '95.50', [],
+                static function (): void {}
+            );
+        }, 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+    }
+
     private function signedNotification(
         RedsysNotificationRepository $notifications, \PDO $db, string $dsOrder
     ): void {
