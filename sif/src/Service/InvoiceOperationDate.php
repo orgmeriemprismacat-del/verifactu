@@ -58,30 +58,55 @@ final class InvoiceOperationDate
     }
 
     /**
-     * For an ordinary single-service course already completed, the fiscal
-     * operation date is its verified completion date, not a later collection.
-     * A frozen academic DATAF is only eligible when it reflects actual service
-     * completion. Callers must first classify the receipt against the signed
-     * provider movement date.
+     * A course is one completed service unless a separate fiscal contract
+     * establishes periodic performances. Calling code must verify that
+     * frozen DATAF represents the actual end of the service.
+     *
+     * The authenticated Redsys timestamp may be on either side of DATAI:
+     * the advance boundary is DATAF (completion), not course start.
      */
+    public static function classifyCourseReceipt(
+        mixed $courseStart, mixed $completionDate, mixed $verifiedReceiptDate
+    ): string {
+        $start = self::courseDay($courseStart, 'course start');
+        $end = self::courseDay($completionDate, 'course completion');
+        $paid = self::signedReceiptDay($verifiedReceiptDate);
+        if ($start > $end) {
+            throw SifException::conflict('Course end day precedes its start day');
+        }
+        return $paid < $end ? 'ADVANCE' : 'POST_SERVICE';
+    }
+
+    /** A later payment never changes the operation date of a completed course. */
     public static function fromCompletedCourse(mixed $completionDate, mixed $verifiedReceiptDate): string
     {
-        if (!is_string($completionDate)
-            || preg_match('/^(\d{4}-\d{2}-\d{2})(?:\s.*)?$/D', $completionDate, $matches) !== 1
-            || !is_string($verifiedReceiptDate)
-            || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $verifiedReceiptDate) !== 1
-        ) {
-            throw SifException::validation('Completed course requires a valid frozen end day and signed receipt timestamp');
+        $end = self::courseDay($completionDate, 'course completion');
+        $paid = self::signedReceiptDay($verifiedReceiptDate);
+        if ($end > $paid) {
+            throw SifException::validation('Course cannot be completed after the signed receipt date');
         }
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $matches[1], new DateTimeZone('Europe/Madrid'));
-        $receipt = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $verifiedReceiptDate, new DateTimeZone('Europe/Madrid'));
-        if ($date === false || $date->format('Y-m-d') !== $matches[1]
-            || $receipt === false || $receipt->format('Y-m-d H:i:s') !== $verifiedReceiptDate
-            || $matches[1] > substr($verifiedReceiptDate, 0, 10)
+        return $end;
+    }
+
+    /** Strictly accept MySQL DATE / DATETIME; never trust a date prefix followed by arbitrary text. */
+    private static function courseDay(mixed $raw, string $label): string
+    {
+        if (!is_string($raw)
+            || preg_match('/^(\d{4}-\d{2}-\d{2})(?: (\d{2}:\d{2}:\d{2}))?$/D', $raw, $match) !== 1
         ) {
-            throw SifException::validation('Course completion must be a real day no later than the signed receipt');
+            throw SifException::validation('Missing or invalid ' . $label . ' date');
         }
-        return $matches[1];
+        $format = isset($match[2]) ? 'Y-m-d H:i:s' : 'Y-m-d';
+        $date = DateTimeImmutable::createFromFormat('!' . $format, $raw, new DateTimeZone('Europe/Madrid'));
+        if ($date === false || $date->format($format) !== $raw) {
+            throw SifException::validation('Invalid ' . $label . ' calendar date');
+        }
+        return $match[1];
+    }
+
+    private static function signedReceiptDay(mixed $raw): string
+    {
+        return self::fromConfirmedAdvance($raw);
     }
 
     /**
