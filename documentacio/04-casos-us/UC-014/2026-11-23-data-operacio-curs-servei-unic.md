@@ -38,3 +38,26 @@ Un curs amb preu total, data d'inici i data efectiva de finalització és una pr
 - Consulta DGT V0542-09, 23/03/2009: pagaments a compte durant cursos i accions formatives.
 
 **Estat:** política codificada en branca. No aprovada per a producció ni contrastada amb dades reals. No equival a implementació de tancament automàtic d'edicions.
+
+## Revisió de codi del 24/11/2026
+
+### Correccions dins la PR #1964
+- El classificador de cobraments passa per `InvoiceOperationDate::classifyCourseReceipt()`, que comprova les dues dates acadèmiques i el dia del rebut signat, i falla tancat si falta `DATAI` o `DATAF`, si són impossibles o si finalització < inici.
+- L'emissor `RedsysCourseInvoiceService` recalcula la mateixa classificació amb el rebut validat, per impedir que una etiqueta `ADVANCE` incoherent entri a l'ALTA fiscal.
+- Els fixtures de `RedsysCourseSettlementHandlerTest` ara inclouen `DATAF`, sense la qual la PR original trencava les proves. S'afegeix prova explícita de cobrament durant el curs, anterior a la finalització.
+- Les proves d'`RedsysCourseInvoiceServiceTest` cobreixen bestreta en curs, cobrament després de finalitzar i rebuig d'etiqueta fiscal contradictòria; incorporades a la suite selectiva de CURS les proves de `RedsysCourseSettlementHandlerTest`.
+- La prova pura `run-uc014-course-completion-operation-date-pure.php` cobreix cinc escenaris i set rebutjos (17 assercions). En una còpia local de les classes revisades amb PHP 8.4 s'ha verificat `php -l` i 17/17 PASS. **No equival a executar la suite MySQL del repositori**.
+
+### Riscs pendents d'acceptació
+- No hi ha prova automàtica que `curs.DATAF` sigui la **finalització efectiva** del servei contractat: cursos prorrogats, modalitats d'accés/tutories posteriors o esdeveniments reprogramats requereixen dada acadèmica auditada. Sense aquesta garantia, no activar el canvi.
+- Per als cobraments del mateix dia `DATAF`, la classificació pren `POST_SERVICE` perquè només tenim el dia; la data d'operació és la mateixa per avançament i prestació completada, però la qualificació documental exacta pot requerir una hora o validació administrativa.
+- Les factures pendents que siguin obligatòries **en acabar el servei** no es creen automàticament per aquesta PR. Les factures emeses quan paga després podrien estar fora de termini. Cal circuit de tancament amb regla de destinatari.
+- El mètode històric `RedsysCourseInvoiceService::issueFromValidatedNotification()` no passa per la nova classificació; el worker ordinari `process-redsys-callback-queue.php` sí que compon `RedsysCourseSettlementHandler`. Verificar que no quedi cap via antiga operativa al desplegament.
+- No canvia UC023 manual, PR #1954 independent, PACK/GRUP, ni les factures històriques segellades.
+- La PR ha quedat endarrerida respecte de `main` per altres commits; reconciliar i tornar a executar totes les proves abans de fusionar.
+
+### Evidència i estat
+- **Documentat i codificat en branca:** sí.
+- **PHP local sobre el component de dates:** 17/17 assercions, `php -l` dels components copiats: PASS.
+- **PHP complet del checkout + MySQL + Redsys worker/concurrència + AEAT/PDF/QR:** NO EXECUTAT. No declarar GO.
+- **Integrat a main / desplegat:** no.
