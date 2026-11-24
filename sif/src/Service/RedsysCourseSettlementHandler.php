@@ -451,32 +451,22 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
     }
 
     /**
-     * Ordinary courses are a single service: a receipt before the effective
-     * completion day is an advance even when teaching has already begun.
-     * The frozen DATAF must represent actual completion of this service.
-     * If it cannot be proven, do not guess from DATAI or from the payment.
+     * Signed payment timing is evaluated against the frozen course edition.
+     * A missing or inconsistent effective completion date fails closed.
      */
     private function receivedBeforeCourseCompletion(array $snapshot, array $notification): bool
     {
-        $rawCompletion = trim((string) ($snapshot['course']['DATAF'] ?? ''));
-        $rawReceipt = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
-        if ($rawReceipt === null) {
-            throw SifException::conflict('Signed provider transaction date is required before course invoice issuance');
+        $signedReceipt = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
+        $course = $snapshot['course'] ?? [];
+        if (!is_array($course)) {
+            throw SifException::conflict('Course fiscal timing requires frozen course data');
         }
-        if (preg_match('/^(\d{4}-\d{2}-\d{2})(?:\s|$)/D', $rawCompletion, $match) !== 1
-            || preg_match('/^\d{4}-\d{2}-\d{2}(?:\s|$)/D', $rawReceipt) !== 1
-        ) {
-            throw SifException::conflict('Reliable frozen course completion date is required for receipt timing');
-        }
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $match[1]);
-        if ($date === false || $date->format('Y-m-d') !== $match[1]) {
-            throw SifException::conflict('Invalid frozen course completion date');
-        }
-        // Same-day completion and payment cannot be ordered reliably from
-        // a DATE-only academic schedule: classify as service, not an advance.
-        return substr($rawReceipt, 0, 10) < $match[1];
+        return InvoiceOperationDate::classifyCourseReceipt(
+            $course['DATAI'] ?? null,
+            $course['DATAF'] ?? null,
+            $signedReceipt
+        ) === 'ADVANCE';
     }
-
     private function classifyInvoice(
         \PDO $db, array $snapshot, string $dsOrder, int $idpag,
         array $receipt, int $amountCents, int $contractCents
