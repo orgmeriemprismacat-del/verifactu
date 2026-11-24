@@ -19,9 +19,12 @@ foreach ($iter as $file) {
     // The latter MUST bind the exact expected file path, not any input.
     $directRequire = is_string($source)
         && str_contains($source, "require " . '$intranetRoot' . " . '/" . $name . "';");
+    $checkedAt = is_string($source) ? strpos($source, 'is_link($privateFile)') : false;
+    $requiredAt = is_string($source) ? strpos($source, 'require $privateFile;') : false;
     $guardedVariableRequire = is_string($source)
         && str_contains($source, '$privateFile = $intranetRoot' . " . '/" . $name . "';")
-        && str_contains($source, 'require $privateFile;');
+        && $checkedAt !== false && $requiredAt !== false
+        && $checkedAt < $requiredAt;
     if (!is_file($root . '/' . $name) || !is_string($source)
         || !($directRequire || $guardedVariableRequire)
         || !str_contains($source, 'is_link($privateFile)')
