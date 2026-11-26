@@ -96,7 +96,7 @@ final class IntranetDevHome
                 // new submenu is attached, preserve that existing action as
                 // a child instead of silently turning a calendar link into a
                 // dropdown-only label.
-                if (strtolower(trim((string)$a['NOM'])) === 'developer'
+                if (empty($a['structural_only']) && strtolower(trim((string)$a['NOM'])) === 'developer'
                     && isset(self::CALENDARS[(string)$a['URL']])) {
                     $developerCalendar = self::link($a);
                     if ($developerCalendar !== null) {
