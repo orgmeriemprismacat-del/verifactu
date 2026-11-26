@@ -21,6 +21,7 @@ RewriteRule ^notificacions/?$ index.php?vista=notificacions [END,QSA]
 # SUPERADMIN té URL neta, però manté un controlador PHP fix i privat.
 # Subapartat dins de Developer; la ruta anterior continua com a àlies temporal.
 RewriteRule ^developer/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
+RewriteRule ^developer/assignar-factura-inscripcions/?$ developer-assignar-factura-inscripcions.php [END]
 RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
 RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]
 RewriteRule ^alumnes/factura/?$ alumnes-factura.php [END,QSA]
