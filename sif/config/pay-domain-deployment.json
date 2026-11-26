@@ -1329,6 +1329,7 @@
     "src/Service/FiscalRecordExecutionObserver.php",
     "src/Service/FiscalSubsanationExecutionAudit.php",
     "src/Service/FiscalSubsanationAeatState.php",
+    "src/Service/FiscalRecipientNonCensado07Correction.php",
     "src/Service/FiscalSubsanationFrozenInvoiceSource.php",
     "src/Service/FiscalSubsanationWorkflow.php",
     "src/Contract/FiscalCorrectionCaseExecutorInterface.php",

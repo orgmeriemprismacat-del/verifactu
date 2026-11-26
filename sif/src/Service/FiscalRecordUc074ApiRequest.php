@@ -135,7 +135,8 @@ final class FiscalRecordUc074ApiRequest
             $keys[] = 'input';
             $input = $payload['input'] ?? null;
             if (!is_array($input) || array_is_list($input)
-                || array_diff(array_keys($input), ['reason', 'subsanation_kind', 'reference', 'detail', 'correction_summary']) !== []) {
+                || array_diff(array_keys($input), ['reason', 'subsanation_kind', 'reference', 'detail', 'correction_summary',
+                    'recipient_identity_review', 'census_review_result', 'census_review_reference', 'census_review_date']) !== []) {
                 throw SifException::validation('Subsanation input may contain business fields only');
             }
             if (!is_string($input['reason'] ?? null) || preg_match('/^[A-Z0-9_.:-]{1,80}$/D', $input['reason']) !== 1
@@ -151,10 +152,25 @@ final class FiscalRecordUc074ApiRequest
                 }
             }
             foreach ($input as $value) {
-                if (preg_match('//u', $value) !== 1 || str_contains($value, "\0")) {
+                if (!is_string($value) || preg_match('//u', $value) !== 1 || str_contains($value, "\0")) {
                     throw SifException::validation('Invalid subsanation business text encoding');
                 }
             }
+            $reviewKeys = ['recipient_identity_review', 'census_review_result',
+                'census_review_reference', 'census_review_date'];
+            if ($input['reason'] === FiscalRecipientNonCensado07Correction::REASON) {
+                FiscalRecipientNonCensado07Correction::assertReview($input);
+                if ($input['subsanation_kind'] !== 'SIN_REGISTRO_PREVIO') {
+                    throw SifException::validation('IDType 07 requires SIN_REGISTRO_PREVIO');
+                }
+            } else {
+                foreach ($reviewKeys as $reviewKey) {
+                    if (array_key_exists($reviewKey, $input)) {
+                        throw SifException::validation('IDType 07 review fields require its explicit reason');
+                    }
+                }
+            }
+
             $result = ['action' => $action, 'uuid_factura' => $uuid, 'record_type' => 'SUBSANACIO', 'input' => $input];
             if ($action === 'approve_record') {
                 array_push($keys, 'approval_request_id', 'approval_evidence', 'expected_proposal_fingerprint');

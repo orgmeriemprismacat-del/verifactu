@@ -55,6 +55,28 @@ $recipient = $standard['aeat_fields']['Destinatarios']['IDDestinatario'][0];
 uc087MapPass('ES NIF unchanged', $recipient === ['NombreRazon' => 'Client Exemple', 'NIF' => '12345678Z']);
 uc087MapPass('monetary precision preserved', $standard['aeat_fields']['ImporteTotal'] === '120.00');
 
+// Rejected Spanish NIF is never edited in place. New UC076 correction must
+// preserve the invoice identity and pass the bundled official AEAT XSD.
+$original07 = (new RecordFactory())->freeze('RegistroAlta', $standard['aeat_header'],
+    $standard['aeat_fields'], null, new DateTimeImmutable('2026-10-04T18:00:00+02:00'));
+$original07Copy = $original07;
+$corrected07Fields = $standard['aeat_fields'];
+$corrected07Fields['Destinatarios']['IDDestinatario'][0] = [
+    'NombreRazon' => 'Client Exemple',
+    ...\Prisma\Sif\Service\FiscalRecipientIdentificationBoundary::toAeatNonCensado07Identifier('12345678Z'),
+];
+$corrected07Record = (new RecordFactory())->correct($original07, $corrected07Fields, $original07,
+    'SIN_REGISTRO_PREVIO', new DateTimeImmutable('2026-10-05T10:00:00+02:00'));
+$corrected07Xml = (new XmlCodec())->request($corrected07Record);
+uc087MapPass('ES 07 correction is official XSD-valid without mutating original',
+    $original07 === $original07Copy
+    && ($corrected07Record['record']['IDFactura'] ?? null) === ($original07['record']['IDFactura'] ?? null)
+    && str_contains($corrected07Xml, '<sf:CodigoPais>ES</sf:CodigoPais>')
+    && str_contains($corrected07Xml, '<sf:IDType>07</sf:IDType>')
+    && str_contains($corrected07Xml, '<sf:ID>12345678Z</sf:ID>')
+    && str_contains($corrected07Xml, '<sf:Subsanacion>S</sf:Subsanacion>'));
+
+
 $snapshot['invoice']['billing'] = ['name' => 'Client amb NIF espanyol', 'nif' => '12345678Z',
     'country' => 'FR', 'id_type' => 'NIF'];
 $abroad = $mapper->map($snapshot);

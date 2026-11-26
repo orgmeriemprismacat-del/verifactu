@@ -100,6 +100,27 @@ final class FiscalRecipientIdentificationBoundary
     }
 
     /**
+     * IDType=07 is an exceptional Spanish recipient identification, NOT an
+     * ordinary checkout choice or a synonym for error 1239. Only the approved
+     * server-side UC076 correction policy may call this method.
+     *
+     * The mathematical NIF check is NOT a check of AEAT census enrolment.
+     */
+    public static function toAeatNonCensado07Identifier(string $nif): array
+    {
+        if (preg_match('/^[A-Z0-9]{9}$/D', $nif) !== 1
+            || (SpanishNifControlDiagnostic::inspect($nif)['control'] ?? null) !== 'MATCH') {
+            throw SifException::validation('IDType 07 requires a canonically valid Spanish NIF');
+        }
+
+        return ['IDOtro' => [
+            'CodigoPais' => 'ES',
+            'IDType' => '07',
+            'ID' => $nif,
+        ]];
+    }
+
+    /**
      * Runtime fail-closed gate. Mapping alone never authorizes fiscal issuance.
      * The flag defaults OFF until classification and AEAT validation are approved.
      */

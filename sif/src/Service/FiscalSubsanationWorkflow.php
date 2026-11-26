@@ -81,7 +81,7 @@ final class FiscalSubsanationWorkflow
                 $delivery = $records->queueStateForRecord($db, $request['uuid_factura'], (int) $previous['FISCAL_ORDER'], true);
                 $previous['QUEUE_STATUS'] = $delivery['status'] ?? null;
                 $previous['QUEUE_ATTEMPTS'] = $delivery['attempts'] ?? null;
-                $input = $request['input'] + $source->resolve($db, $invoice, $previous);
+                $input = $request['input'] + $source->resolve($db, $invoice, $previous, $request['input']);
                 $payload = $payloads->subsanation($invoice, $previous, $input);
                 (new FiscalRecordUc074AeatOriginGuard())->assertOfficial($payload, $invoice);
                 (new FiscalRecordTransitionValidator())->validate($invoice, $previous, $payload);
@@ -133,7 +133,8 @@ final class FiscalSubsanationWorkflow
         }
         $approved = $this->approval($request + ['classification_event_uuid' => (string) $uuid]);
         $input = $approved['input'];
-        $business = array_intersect_key($input, array_flip(['reason', 'subsanation_kind', 'reference', 'detail', 'correction_summary']));
+        $business = array_intersect_key($input, array_flip(['reason', 'subsanation_kind', 'reference', 'detail', 'correction_summary',
+            'recipient_identity_review', 'census_review_result', 'census_review_reference', 'census_review_date']));
         $event = $approved['event'];
         $data = json_decode($event['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR);
         $hashes = new PayloadIdempotencyValidator();
