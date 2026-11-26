@@ -79,6 +79,13 @@ final class DeveloperInvoiceAssignmentAccess
         return [$user, $actor, $roles];
     }
 
+    /** Exact PAY DEV endpoints. Do not send signed actor or fiscal data to PROD. */
+    public static function assertReadEndpoint(mixed $url, mixed $signedPath, string $expectedPath): void
+    {
+        if (!is_string($url) || $url !== 'https://pay-dev.prisma.cat'.$expectedPath
+            || $signedPath !== $expectedPath) throw new RuntimeException('Ruta SIF DEV no verificada',503);
+    }
+
     public static function assertPost(array $server, array $post, string $token): void
     {
         if (($server['REQUEST_METHOD'] ?? '') !== 'POST'
