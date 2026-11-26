@@ -15,6 +15,30 @@ function assignmentRequireResponse(array $r): array {
         throw new RuntimeException('Consulta SIF no disponible o no autoritzada',503);
     return $r;
 }
+function assignmentFindEnrollments(string $field, string $term): array {
+    require_once dirname(__DIR__).'/ConnexioWeb.php';
+    $where = match($field) {
+        'id' => 'ID = ?',
+        'dni' => 'UPPER(TRIM(DNI)) = UPPER(?)',
+        'email' => 'LOWER(TRIM(CORREU)) = LOWER(?)',
+        'name' => "UPPER(TRIM(CONCAT_WS(' ',NOM,COGNOMS))) = UPPER(?)",
+        default => throw new InvalidArgumentException('Criteri d’inscripció invàlid',422),
+    };
+    if ($field==='id' && (!preg_match('/^[1-9][0-9]{0,9}$/D',$term) || (int)$term>2147483647))
+        throw new InvalidArgumentException('ID invàlid',422);
+    $reader=new ConnexioWeb();
+    try {
+        $reader->connectarBD();
+        if ($reader->connexio->query('SELECT DATABASE()')->fetch_row()!==['web_dev'])
+            throw new RuntimeException('Base WEB DEV no verificada',503);
+        $stmt=$reader->prepare('SELECT ID,NOM,COGNOMS FROM inscripcions WHERE '.$where.' ORDER BY ID LIMIT 26');
+        $stmt->bind_param('s',$term); $stmt->execute(); $stmt->store_result();
+        $stmt->bind_result($id,$name,$surname);
+        $rows=[];
+        while($stmt->fetch()) $rows[]=['id'=>(int)$id,'name'=>trim((string)$name.' '.(string)$surname)];
+        return $rows;
+    } finally { $reader->desconectarBD(); }
+}
 function assignmentInvoiceFields(array $i): string {
     return assignmentEsc($i['num_visible'] ?? '') . ' · ' . assignmentEsc($i['billing']['name'] ?? '')
         . ' · ' . assignmentEsc($i['totals']['total'] ?? '') . ' € · ' . assignmentEsc($i['estat_cobrament'] ?? '');
@@ -30,12 +54,16 @@ try {
     if (!is_string($logout) || $logout==='') throw new RuntimeException('Sessió incompleta',401);
     $method=$_SERVER['REQUEST_METHOD'] ?? '';
     if (!in_array($method,['GET','POST'],true) || $_GET!==[]) throw new RuntimeException('Petició invàlida',405);
-    $results=[]; $invoice=null; $detail=[]; $observations=[]; $totals=null; $message=''; $reason=''; $rows=[];
+    $results=[]; $invoice=null; $detail=[]; $observations=[]; $totals=null; $message=''; $reason=''; $rows=[]; $enrollmentMatches=[];
     if ($method==='POST') {
         DeveloperInvoiceAssignmentAccess::assertPost($_SERVER,$_POST,$csrf);
         $action=$_POST['action'] ?? '';
-        if (!in_array($action,['search','select','preview'],true)) throw new RuntimeException('Operació no disponible',403);
+        if (!in_array($action,['search','select','enrollments','preview'],true)) throw new RuntimeException('Operació no disponible',403);
         try {
+            DeveloperInvoiceAssignmentAccess::assertReadEndpoint(getenv('SIF_INTERNAL_API_URL'),
+                getenv('SIF_INTERNAL_API_SIGNED_PATH') ?: '/api/factures/query.php','/api/factures/query.php');
+            DeveloperInvoiceAssignmentAccess::assertReadEndpoint(getenv('SIF_STUDENT_ECONOMIC_API_URL'),
+                getenv('SIF_INTERNAL_STUDENT_ECONOMICS_SIGNED_PATH') ?: '/api/students/economics.php','/api/students/economics.php');
             $client=new SifInternalApiClient();
             if ($action==='search') {
                 $field=$_POST['field'] ?? '';
@@ -56,6 +84,15 @@ try {
                 if (!is_array($invoice) || strtolower((string)($invoice['uuid_factura'] ?? ''))!==$uuid
                     || !is_array($invoice['totals'] ?? null) || !is_array($invoice['billing'] ?? null))
                     throw new RuntimeException('Factura no disponible',503);
+                if ($action==='enrollments') {
+                    $field=$_POST['enrollment_field'] ?? '';
+                    $term=$_POST['enrollment_term'] ?? '';
+                    if (!is_string($field) || !is_string($term) || trim($term)==='' || strlen($term)>190)
+                        throw new InvalidArgumentException('Cerca d’inscripció invàlida',422);
+                    $enrollmentMatches=assignmentFindEnrollments($field,trim($term));
+                    if (count($enrollmentMatches)>25) { array_pop($enrollmentMatches); $message='Més de 25 coincidències: concreta la cerca.'; }
+                    elseif ($enrollmentMatches===[]) $message='No s’han trobat inscripcions.';
+                }
                 if ($action==='preview') {
                     $reason=$_POST['reason'] ?? '';
                     if (!is_string($reason) || strlen(trim($reason))<5 || strlen($reason)>500)
@@ -124,6 +161,25 @@ try {
           <p><?=assignmentEsc($line['CONCEPTE'] ?? '')?> · <?=assignmentEsc($line['TOTAL'] ?? '')?> €</p>
         <?php endforeach; ?>
         <h3>3. Inscripcions i imports proposats</h3>
+        <form method="post" class="border rounded p-2 mb-3" action="<?=DeveloperInvoiceAssignmentAccess::ROUTE?>">
+          <input type="hidden" name="csrf" value="<?=assignmentEsc($csrf)?>">
+          <input type="hidden" name="action" value="enrollments">
+          <input type="hidden" name="uuid" value="<?=assignmentEsc($invoice['uuid_factura'])?>">
+          <label for="enrollment-field">Cercar inscripcions (identificació, no elegibilitat)</label>
+          <select class="form-select" id="enrollment-field" name="enrollment_field">
+            <option value="id">ID inscripció</option><option value="dni">DNI</option>
+            <option value="email">Correu</option><option value="name">Nom i cognoms exactes</option>
+          </select>
+          <label for="enrollment-term">Valor exacte</label>
+          <input class="form-control" id="enrollment-term" name="enrollment_term" required maxlength="190">
+          <button type="submit" class="btn btn-outline-primary mt-2">Cercar inscripcions</button>
+        </form>
+        <?php if ($enrollmentMatches!==[]): ?>
+        <table class="table"><thead><tr><th>ID</th><th>Alumne</th></tr></thead><tbody>
+          <?php foreach($enrollmentMatches as $m): ?><tr><td><?=assignmentEsc($m['id'])?></td><td><?=assignmentEsc($m['name'])?></td></tr><?php endforeach; ?>
+        </tbody></table>
+        <p>Introdueix només els IDs que vols revisar a la taula següent.</p>
+        <?php endif; ?>
         <form method="post" action="<?=DeveloperInvoiceAssignmentAccess::ROUTE?>">
           <input type="hidden" name="csrf" value="<?=assignmentEsc($csrf)?>">
           <input type="hidden" name="action" value="preview">
