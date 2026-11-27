@@ -212,42 +212,47 @@ class PagamentRegal {
    * @return Mostra la pàgina de confirmació d'una inscripció
    */
    public function mostrarPaginaConfirmacio() {
-      $titol = $this->obtenirTitol()->obtenirText();
-      $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
-      $factura = $this->obtenirFactura();
+      $preuAPagar = number_format((float) $this->obtenirPreuAPagar()->obtenirNumero(), 2, ',', '.');
       $freshProof = $GLOBALS['prisma_fresh_confirmation_proof'] ?? null;
-       $maskEmail = getenv('SIF_ENV') === 'development'
-           && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
-           && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
-           && (!is_string($freshProof) || preg_match('/^[a-f0-9]{64}$/D', $freshProof) !== 1);
-       $correu = $maskEmail ? 'l’adreça autoritzada' : $this->obtenirCorreu()->obtenirText();
+      $maskEmail = getenv('SIF_ENV') === 'development'
+          && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+          && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+          && (!is_string($freshProof) || preg_match('/^[a-f0-9]{64}$/D', $freshProof) !== 1);
+      $correu = $maskEmail ? 'l’adreça autoritzada' : $this->obtenirCorreu()->obtenirText();
+      $correu = htmlspecialchars((string) $correu, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $titol = htmlspecialchars((string) $this->obtenirTitol()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
       require_once PrismaWebLayout::path('Template.php');
       $templates = new Template();
+      $avis = $this->avisEstatSif();
+      $pagat = $avis === null && $this->estaPagat();
 
-      $titolPagina = "Confirmació del regal";
-      $rebutConfirmacio = "el missatge de confirmació del regal";
-
-      $msg = $templates->getTemplate_Pagament_VistaPagHeader();
-   	$names_template = array("[EMAIL]", "[PAY]", "[TITOL_PAGE]", "[REBUT_CONF]");
-   	$names_function   = array($correu, $preuAPagar, $titolPagina, $rebutConfirmacio);
-   	$mostrar = str_replace($names_template, $names_function, $msg);
-
-      if ($this->avisEstatSif() !== null) {
-         $mostrar .= $this->avisEstatSif();
+      $mostrar = "<div class='d-flex flex-column'><div class='container'><h1 class='mb-4'>Confirmació del regal</h1>"
+         . "<p>La teva sol·licitud de compra ha estat enviada. Consulta la safata d'entrada o el correu brossa (<em>spam</em>) de l'adreça <span class='font-weight-bold email'>"
+         . $correu . "</span> per comprovar que has rebut el missatge de confirmació del regal.</p></div></div>";
+      $mostrar .= "<section class='prisma-confirmation-payment-summary' aria-label='Estat del pagament del regal'>"
+         . "<h2>Resum del regal</h2><p>" . $titol . "</p><div class='prisma-installment-figures'>"
+         . "<div><span>Import total del regal</span><strong>" . $preuAPagar . " €</strong></div></div>";
+      if ($avis !== null) {
+         $mostrar .= "<div class='prisma-gift-payment-state' role='status'>" . $avis . "</div>";
+      } elseif ($pagat) {
+         $mostrar .= "<p class='prisma-gift-payment-state' role='status'>L'import del regal està pagat.</p>";
+      } else {
+         $mostrar .= "<p class='prisma-gift-payment-state'>Pendent de pagament</p>";
       }
-      elseif (!$this->estaPagat()) {
+      $mostrar .= "</section>";
+
+      if ($avis === null && !$pagat) {
          $mostrar .= $this->__mostrarPagamentTargeta(2);
          $mostrar .= $this->__modalError();
          $mostrar .= $this->__mostrarPagamentTransferencia(2);
-         $mostrar .= $templates->getTemplate_Pagament_VistaPagFooter();
       }
-      else {
-         $mostrar .= "<p>L'import del regal està pagat.</p>";
-      }
-
+      $mostrar .= "<div class='mb-5'>" . str_replace(
+         "Si la inscripció no s'ha realitzat correctament",
+         "Si tens alguna incidència amb la compra del regal",
+         $templates->getTemplate_Pagament_VistaPagFooter()
+      ) . "</div>";
       $mostrar .= $this->__modalLoading();
-
       return $mostrar;
    }
 
@@ -339,13 +344,13 @@ class PagamentRegal {
           } else {
               $textInputs .= "<section class='prisma-pay-otp' aria-label='Verificació de l accés'>"
                   . "<h3>Verificació de l'accés</h3>"
-                  . "<p>Sol·licita un codi d'accés al correu de qui compra el regal.</p>"
-                  . "<button type='button' id='prisma-pay-request-code'>Sol·licita codi d'accés</button>"
-                  . "<div id='prisma-pay-code-step' hidden>"
+                  . "<p class='prisma-pay-otp-description'>Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat de qui compra el regal.</p>"
+                  . "<div class='prisma-pay-otp-actions'><button type='button' class='prisma-pay-otp-request' id='prisma-pay-request-code'>Sol·licita codi d'accés</button></div>"
+                  . "<div id='prisma-pay-code-step' class='prisma-pay-otp-code-step' hidden>"
                   . "<label for='prisma-pay-code'>Codi de sis xifres</label>"
-                  . "<input type='text' id='prisma-pay-code' maxlength='6' inputmode='numeric' autocomplete='one-time-code'>"
-                  . "<button type='button' id='prisma-pay-verify-code'>Verifica el codi</button></div>"
-                  . "<p id='prisma-pay-code-status' role='status'></p>"
+                  . "<div class='prisma-pay-otp-code-fields'><input type='text' id='prisma-pay-code' maxlength='6' inputmode='numeric' autocomplete='one-time-code'>"
+                  . "<button type='button' class='prisma-pay-otp-confirm' id='prisma-pay-verify-code'>Verifica el codi</button></div></div>"
+                  . "<p id='prisma-pay-code-status' class='prisma-pay-otp-status' role='status'></p>"
                   . "<input type='hidden' id='prisma-pay-otp-verified' value='0'></section>";
           }
       }
