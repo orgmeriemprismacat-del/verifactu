@@ -16,6 +16,7 @@ const source = {
   gateway: read('public/ajax/alumnes/consulta.php'),
   client: read('public/js/alumnes-mostrar-alumne.js'),
   legacy: read('app/Intranet.php'),
+  listReader: read('app/IntranetStudentListReader.php'),
 };
 let count = 0;
 function check(value, why) {
@@ -86,10 +87,21 @@ const originalListStart = source.legacy.indexOf('public function mostrarTaulaUsu
 const originalListEnd = source.legacy.indexOf('public function mostrarTaulaUsuaris2_Alumnes(', originalListStart);
 const originalList = source.legacy.slice(originalListStart, originalListEnd);
 check(originalListStart >= 0 && originalListEnd > originalListStart
-    && originalList.includes("$nom = '';")
-    && originalList.includes("$cog = '';")
-    && originalList.includes("if ($stmt->fetch() !== true)"),
-    'Unknown DNI in original list cannot inherit previous student name');
+    && originalList.includes('IntranetStudentListReader::read($vectDni)')
+    && !originalList.includes('buscaNomCogInscOrd'),
+    'Original list delegates only its DB read to the batch adapter');
+check(source.listReader.includes('BATCH_SIZE = 200') &&
+    source.listReader.includes('array_chunk($ids, self::BATCH_SIZE)') &&
+    source.listReader.includes("str_repeat('s', count($batch)), ...$batch"),
+    'Bound document identifiers fetched in bounded batches');
+check(source.listReader.includes('LEFT JOIN inscripcions') &&
+    source.listReader.includes('ORDER BY e.DATA_INSC ASC, e.ID ASC LIMIT 1') &&
+    source.listReader.includes("(string) ($nom ?? ''), (string) ($cog ?? '')"),
+    'Original earliest enrollment, stable tie and blank names for a missing DNI');
+check(source.listReader.includes('COLLATE latin1_spanish_ci') &&
+    source.listReader.includes('$seen !== count($batch)') &&
+    source.listReader.includes('(int) $position !== $seen'),
+    'DNI collation and ordinal validation protect correct identity mapping');
 check(source.endpoint.includes('mostrarInformacioUsuari_Alumnes'), 'Original student view reused');
 const studentStart = source.legacy.indexOf('public function mostrarInformacioUsuari_Alumnes(');
 const studentEnd = source.legacy.indexOf('private function __mostrarDadesPersonals_resultatCerca(', studentStart);

@@ -5755,34 +5755,11 @@ class Intranet
 			$asc = 1;
 
 		$vectDni = json_decode($dnies);
-		$resultats = [];
-
-		$conWeb = new LegacyConnexioWeb();
-		$conWeb->connectarBD();
-
-		for ($i = 0; $i<count($vectDni); $i++) {
-			// A missing enrollment must never inherit the previous student's
-			// name or surname from mysqli_stmt bound output variables.
-			$nom = '';
-			$cog = '';
-			if ( $stmt=$conWeb->prepare( $this->consultesBD_Web["buscaNomCogInscOrd"] ) ) {
-				$stmt->bind_param("s", $vectDni[$i]);
-				$stmt->execute();
-				$stmt->bind_result($nom, $cog);
-				if ($stmt->fetch() !== true) {
-					$nom = '';
-					$cog = '';
-				}
-				$conWeb->closeStmt();
-			}
-			else {
-				throw new Exception('', 4012);
-			}
-
-			$resultats[$i][0] = $vectDni[$i];
-			$resultats[$i][1] = $nom;
-			$resultats[$i][2] = $cog;
+		if (!is_array($vectDni)) {
+			throw new RuntimeException('Llistat invàlid', 422);
 		}
+		require_once __DIR__ . '/IntranetStudentListReader.php';
+		$resultats = IntranetStudentListReader::read($vectDni);
 
 		function cmpDni($a, $b) {
 		    if ($a[0] == $b[0]) {
@@ -5808,8 +5785,6 @@ class Intranet
 		if ($orderby == 'cog') usort($resultats, "cmpCog");
 		else if ($orderby == 'nom') usort($resultats, "cmpNom");
 		else if ($orderby == 'dni') usort($resultats, "cmpDni");
-
-		$conWeb->desconectarBD();
 
 		$classCog = '';
 		$classNom = '';

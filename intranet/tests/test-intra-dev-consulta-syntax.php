@@ -17,6 +17,8 @@ $targets = [
     'app/IntranetAcademicCertificateService.php',
     'tests/test-academic-certificate-html-sanitization.php',
     'app/IntranetStudentConsultationAccess.php',
+    'app/IntranetStudentListReader.php',
+    'tests/test-student-list-batch-query.php',
     'app/IntranetMutationCsrf.php',
     'app/IntranetPublicBoundary.php',
     'app/LegacyConnexioWeb.php',
