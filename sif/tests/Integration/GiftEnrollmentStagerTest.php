@@ -76,6 +76,29 @@ final class GiftEnrollmentStagerTest
         Assert::same(false, str_contains((string) $party['SNAPSHOT_JSON'], $code));
     }
 
+    public function testExpiredGiftDoesNotClaimOrReserveBeforeRedeem(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $db->exec("UPDATE commercial_entitlement
+                   SET EXPIRES_AT='2020-01-01 00:00:00'
+                   WHERE ENTITLEMENT_TYPE='GIFT'");
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->stager()->stage($db, $db, 501, $code, $holder, $this->price());
+        }, 409);
+        Assert::same(
+            'ACTIVE',
+            (string) $db->query('SELECT STATUS FROM commercial_entitlement')->fetchColumn()
+        );
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event
+             WHERE ACTION IN ('CLAIM', 'RESERVE')"
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'"
+        )->fetchColumn());
+    }
+
     public function testGenericHoursGiftStagesChosenCourseWhenEditionHoursMatch(): void
     {
         [$db, $code, $holder] = $this->fixture();
