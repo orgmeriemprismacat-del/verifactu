@@ -19,7 +19,7 @@
     },
     {
       "path": "PagamentRegalAutomatic.php",
-      "sha256": "8d9573514fdc63114a3b18ff9016be3b82132ba6b00992922f78757a9bba16d7"
+      "sha256": "ef46350215602a96c1df2aea9332412ed383535c643bbd2b33e0d2c4a6b50f79"
     },
     {
       "path": "PagamentTallerAutomatic.php",
@@ -235,7 +235,7 @@
     },
     {
       "path": "js1619773569/mostrarPagamentRegal.min.js",
-      "sha256": "c8aa512991aeca99d62894a1b5111ad070a178650054f171f4efc596c36afcfa"
+      "sha256": "f5802cda26619ac62c97c2b12a8eb7e306928b189879e773da7facda6aaf3a16"
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
@@ -439,7 +439,7 @@
     },
     {
       "path": "pagina_pagament_regal_automatic.php",
-      "sha256": "f316fd044bb5d1036463d2ddcf4d9ea701900daf3b760e9b98907d8e067bdf87"
+      "sha256": "967acd36b518c96e8763b138b7b9018ab5640a3cb47ccbd7331823e46fb0e445"
     },
     {
       "path": "pagina_perfil.php",
