@@ -13,7 +13,7 @@ const handlers = new Map();
 const pending = [];
 const navigations = [];
 const document = {};
-const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '', assign: url => navigations.push(url) }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {} })} }, confirm: () => true };
+const window = { location: { hash: '', pathname: '/alumnes/mostrar-alumne/', search: '', assign: url => navigations.push(url) }, bootstrap: { Modal: {getOrCreateInstance: () => ({ show() {}, hide() {} })} }, confirm: () => true };
 const history = {
     replaceState(_state, _title, url) {
         // Real history.replaceState clears the hash when given a pathname.
@@ -174,6 +174,35 @@ studentA.resolve('<div>A STUDENT</div>');
 assert.equal(result(), '<div>C STUDENT</div>', 'late student may not show A');
 assert.equal(window.location.hash, '#/DNI-C', 'deep-link only set for loaded student C');
 
+// Academic modal uses a distinct READ-only POST, with student membership.
+click('#resultats-cerca .cns-academic-enrollment', 'info-academic-17');
+const detail17 = pending.at(-1);
+assert.equal(detail17.name, 'enrollment_academic');
+assert.equal(detail17.options.method, 'POST');
+assert.equal(detail17.options.url, '/ajax/alumnes/consulta.php?action=enrollment_academic');
+assert.equal(detail17.options.headers['X-CSRF-Token'], 'a'.repeat(64));
+assert.deepEqual(JSON.parse(detail17.options.data), {id: '17', dni: 'DNI-C'});
+click('#resultats-cerca .cns-academic-enrollment', 'info-academic-18');
+const detail18 = pending.at(-1);
+assert.equal(detail17.aborted, true, 'opening another enrollment aborts older detail');
+detail18.resolve('<div>ACADEMIC 18</div>');
+detail17.resolve('<div>STALE ACADEMIC 17</div>');
+const academicBody = '#prisma-modal-academic-enrollment .modal-body:html';
+assert.equal(values.get(academicBody), '<div>ACADEMIC 18</div>', 'late detail cannot replace current enrollment');
+click('#resultats-cerca .cns-academic-enrollment', 'info-academic-19');
+const detail19 = pending.at(-1);
+const hideAcademic = handlers.get('document:hide.bs.modal:#prisma-modal-academic-enrollment');
+assert.equal(typeof hideAcademic, 'function');
+hideAcademic();
+assert.equal(detail19.aborted, true, 'closing modal aborts detail');
+detail19.resolve('<div>CLOSED ACADEMIC 19</div>');
+assert.equal(values.get(academicBody), '', 'closed modal never receives late data');
+click('#resultats-cerca .cns-academic-enrollment', 'info-academic-2147483648');
+assert.equal(pending.at(-1), detail19, 'invalid ID does not trigger read');
+click('#resultats-cerca .cns-academic-enrollment', 'info-academic-20');
+const detail20 = pending.at(-1);
+// The note-mutation test below navigates from C to D; detail20 must be invalidated.
+
 // A completed POST for a former student must not update the current student's UI.
 values.set('#consulta-alumne-note-text:val', 'Observació de C');
 click('#consulta-alumne-note-save');
@@ -185,6 +214,9 @@ click('#consulta-alumne-note-save');
 assert.equal(pending.length, pendingBeforeRepeatNote, 'double-click cannot duplicate an observation INSERT');
 click('#resultats-cerca .seleccionar', 'DNI-D');
 pending.at(-1).resolve('<div>D STUDENT</div>');
+assert.equal(detail20.aborted, true, 'student navigation aborts academic detail');
+detail20.resolve('<div>C ACADEMIC STALE</div>');
+assert.equal(values.get(academicBody), '', 'previous student detail cannot appear on D');
 const countBeforeOldPost = pending.length;
 writeC.resolve({ok: true});
 assert.equal(pending.length, countBeforeOldPost, 'old note POST must not refresh D');

@@ -62,7 +62,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic'];
     $postActions = ['add_note', 'hide_note'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -281,6 +281,17 @@ try {
         $label = $readString($input['cercaPer'], 400);
         $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
         echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
+        return;
+    }
+    if ($action === 'enrollment_academic') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id', 'dni'])) {
+            throw new RuntimeException('Camps de matrícula invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
+        echo IntranetEnrollmentAcademicReader::read($id, $dni);
         return;
     }
     if ($action === 'notes') {

@@ -18,6 +18,8 @@ $targets = [
     'tests/test-academic-certificate-html-sanitization.php',
     'app/IntranetStudentConsultationAccess.php',
     'app/IntranetStudentListReader.php',
+    'app/IntranetEnrollmentAcademicReader.php',
+    'tests/test-enrollment-academic-read.php',
     'tests/test-student-list-batch-query.php',
     'app/IntranetMutationCsrf.php',
     'app/IntranetPublicBoundary.php',

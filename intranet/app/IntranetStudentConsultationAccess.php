@@ -124,6 +124,22 @@ final class IntranetStudentConsultationAccess
             }
             foreach (iterator_to_array($xpath->query('//*[@class]')) as $node) {
                 $classes = preg_split('/\s+/', $node->getAttribute('class')) ?: [];
+                // Replace, rather than enable, the legacy icon: other UC002
+                // and UC106 scripts must never see the original modal/control.
+                if ($view === 'student' && $node instanceof DOMElement
+                    && strtolower($node->tagName) === 'i'
+                    && in_array('cns-informacio', $classes, true)
+                    && preg_match('/^info-([1-9][0-9]{0,9})$/D', $node->getAttribute('id'), $match) === 1
+                    && (int) $match[1] <= 2147483647) {
+                    $button = $dom->createElement('button', 'info');
+                    $button->setAttribute('type', 'button');
+                    $button->setAttribute('class', 'material-icons btn p-0 border-0 cns-academic-enrollment');
+                    $button->setAttribute('id', 'info-academic-' . $match[1]);
+                    $button->setAttribute('title', 'Consulta la informació');
+                    $button->setAttribute('aria-label', 'Consulta la informació de la matrícula');
+                    $node->parentNode?->replaceChild($button, $node);
+                    continue;
+                }
                 if (array_filter($classes, static fn (string $class): bool =>
                     $class === 'canvi-curs' || str_starts_with($class, 'canvi-curs-')
                     || $class === 'donar-baixa' || str_starts_with($class, 'donar-baixa-')

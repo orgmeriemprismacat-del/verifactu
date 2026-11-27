@@ -143,6 +143,53 @@
     var viewRequest = null;
     var notesRequest = null;
     var noteMutationInFlight = false;
+    var academicDetailVersion = 0;
+    var academicDetailRequest = null;
+    var academicDetailActive = false;
+    function academicModal() {
+        return $('#prisma-modal-academic-enrollment');
+    }
+    function invalidateAcademicDetail() {
+        academicDetailVersion += 1;
+        cancelPending(academicDetailRequest);
+        academicDetailRequest = null;
+        academicModal().find('.modal-body').empty();
+    }
+    function closeAcademicDetail() {
+        invalidateAcademicDetail();
+        if (!academicDetailActive) return;
+        academicDetailActive = false;
+        var $modal = academicModal();
+        if ($modal.length && window.bootstrap && window.bootstrap.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
+        }
+    }
+    function openAcademicDetail(id) {
+        if (!currentDni) return;
+        var $modal = academicModal();
+        if (!$modal.length || !window.bootstrap || !window.bootstrap.Modal) {
+            notice('La finestra d’informació no està disponible.', true);
+            return;
+        }
+        invalidateAcademicDetail();
+        var version = academicDetailVersion;
+        var navigation = navigationVersion;
+        var dni = currentDni;
+        var $body = $modal.find('.modal-body');
+        $body.text('Carregant la informació de la matrícula…');
+        academicDetailActive = true;
+        window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
+        academicDetailRequest = read('enrollment_academic', { id: id, dni: dni })
+            .done(function (html) {
+                if (!academicDetailActive || version !== academicDetailVersion ||
+                    navigation !== navigationVersion || currentDni !== dni) return;
+                $body.html(html);
+            }).fail(function (xhr, status) {
+                if (status === 'abort' || !academicDetailActive || version !== academicDetailVersion ||
+                    navigation !== navigationVersion || currentDni !== dni) return;
+                $body.text(errorMessage(xhr, 'No s’ha pogut carregar la informació de la matrícula.'));
+            });
+    }
     function cancelPending(pending) {
         if (pending && pending.readyState !== 4) pending.abort();
     }
@@ -162,6 +209,7 @@
     function clearStudentView() {
         // Never leave the previous student's actionable DOM or certificate
         // preview active after switching to another student.
+        closeAcademicDetail();
         certificateInstanceVersion += 1;
         certificatePreviewVersion += 1;
         cancelPending(certificatePreviewRequest);
@@ -513,6 +561,18 @@
             }).always(function () {
                 noteMutationInFlight = false;
             });
+        });
+        $('.mainpanel').on('click', '#resultats-cerca .cns-academic-enrollment', function () {
+            var match = /^info-academic-([1-9][0-9]{0,9})$/.exec(String($(this).attr('id') || ''));
+            if (!match || Number(match[1]) > 2147483647) {
+                notice('Identificador de matrícula invàlid.', true);
+                return;
+            }
+            openAcademicDetail(match[1]);
+        });
+        $(document).on('hide.bs.modal', '#prisma-modal-academic-enrollment', function () {
+            academicDetailActive = false;
+            invalidateAcademicDetail();
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-factura', function () {
             if ($(this).hasClass('no-disponible') || $(this).hasClass('cns-factura-hide')) return;

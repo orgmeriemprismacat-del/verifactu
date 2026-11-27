@@ -1,0 +1,156 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Academic-only part of the original enrollment information modal.
+ * Does not call the legacy renderer (which also generates payment links).
+ */
+final class IntranetEnrollmentAcademicReader
+{
+    /** SQL columns and predicates follow the original enrollment information. */
+    public const ENROLLMENT_SQL = 'SELECT ANY, MES, CURS, Grup, NOM, COGNOMS, DNI, CORREU,
+        TELEFON, ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio, DATA_INSC,
+        `INSC CURS` AS INSCRIT, PERENNE, INSC_MAILING, CERTIFICAT,
+        `OBS CERT` AS OBS_CERT, GENERAT, OBSERVACIONS, COMENTARIS, DATA_BAIXA,
+        MOTIU_BAIXA, QUI_BAIXA FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+
+    private const COURSE_SQL = 'SELECT c.NOM_CURS AS TITOL, c.HORES, c.DATAI, c.DATAF,
+        a.GTAF_AULA AS GTAF, c.CURS_ESCOLAR, p.NOM AS TUTOR_NOM, p.COGNOMS AS TUTOR_COG
+        FROM curs c INNER JOIN aula a ON c.ID_AULA = a.ID_AULA
+        INNER JOIN rel_cuho r ON a.ID_CUHO = r.id_cuho
+        INNER JOIN honoraris h ON h.ID = r.id_hono INNER JOIN personal p ON h.DNI_TUTOR = p.DNI
+        WHERE c.ID_CURS = ? AND a.AULA = ? AND h.PERFIL = \'tutor\'';
+    private const JOURNAL_SQL = 'SELECT TITOL, HORES, DATAI, DATAF, GTAF, CURS_ESCOLAR
+        FROM jornades WHERE ANY = ? AND MES = ? AND CODI_CURS = ? AND ESTAT = 1';
+    private const PROFILE_SQL = 'SELECT NCURT FROM perfils p INNER JOIN perfils_list l ON p.ID_PERFIL = l.ID
+        WHERE codi = ? AND curs_escolar = ? AND codi_gtaf = ?';
+    private const COUNT_SQL = 'SELECT COUNT(*) AS TOTAL FROM inscripcions
+        WHERE (`INSC CURS` = \'0\' OR `INSC CURS` = \'1\')
+        AND ANY = ? AND MES = ? AND CURS = ? AND Grup = ?';
+
+    /** Prepared read, compatible with mysqli without mysqlnd/get_result. */
+    private static function rows(LegacyConnexioWeb $web, string $sql, string $types, array $params): array
+    {
+        $stmt = $web->prepare($sql);
+        if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta acadèmica no disponible', 503);
+        try {
+            if (!$stmt->bind_param($types, ...$params) || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('Consulta acadèmica no disponible', 503);
+            }
+            $metadata = $stmt->result_metadata();
+            if ($metadata === false) throw new RuntimeException('Consulta acadèmica no disponible', 503);
+            $row = [];
+            $bindings = [];
+            try {
+                foreach ($metadata->fetch_fields() as $field) {
+                    $row[$field->name] = null;
+                    $bindings[] = &$row[$field->name];
+                }
+            } finally {
+                $metadata->free();
+            }
+            if (!$stmt->bind_result(...$bindings)) throw new RuntimeException('Consulta acadèmica no disponible', 503);
+            $rows = [];
+            while (($fetched = $stmt->fetch()) === true) {
+                $copy = [];
+                foreach ($row as $key => $value) $copy[$key] = $value;
+                $rows[] = $copy;
+            }
+            if ($fetched === false || count($rows) !== $stmt->num_rows) {
+                throw new RuntimeException('Consulta acadèmica incompleta', 503);
+            }
+            return $rows;
+        } finally {
+            $stmt->close();
+        }
+    }
+
+    public static function read(int $id, string $dni): string
+    {
+        $web = new LegacyConnexioWeb();
+        $web->connectarBD();
+        try {
+            $enrollments = self::rows($web, self::ENROLLMENT_SQL, 'is', [$id, $dni]);
+            if (count($enrollments) !== 1) throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
+            $e = $enrollments[0];
+            $code = $e['ANY'] . $e['CURS'] . $e['MES'];
+            $courses = self::rows($web, self::COURSE_SQL, 'ss', [$code, $e['Grup']]);
+            if ($courses === []) {
+                $courses = self::rows($web, self::JOURNAL_SQL, 'iss', [(int) $e['ANY'], $e['MES'], $e['CURS']]);
+            }
+            // Never fabricate a title if a historical course has no matching record.
+            $course = $courses[0] ?? [];
+            $profiles = $course === [] ? [] : self::rows($web, self::PROFILE_SQL, 'sss',
+                [$e['CURS'], $course['CURS_ESCOLAR'], $course['GTAF']]);
+            $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int) $e['ANY'], $e['MES'], $e['CURS'], $e['Grup']]);
+            return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null);
+        } finally {
+            if ($web->connexio instanceof mysqli) $web->desconectarBD();
+        }
+    }
+
+    private static function escape(mixed $value): string
+    {
+        return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    private static function date(mixed $value): string
+    {
+        $raw = (string) ($value ?? '');
+        if ($raw === '' || $raw === '0000-00-00' || $raw === '0000-00-00 00:00:00') return '';
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(.*)$/D', $raw, $m) !== 1) return $raw;
+        return $m[3] . '/' . $m[2] . '/' . $m[1] . $m[4];
+    }
+
+    /** Original sections and labels, without edit controls or live links. */
+    public static function render(array $e, array $course, array $profiles, mixed $count): string
+    {
+        $title = $course['TITOL'] ?? 'Informació del curs no disponible';
+        $code = ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? '');
+        $profile = implode(' | ', array_map(static fn (array $p): string => (string) ($p['NCURT'] ?? ''), $profiles));
+        $gtaf = implode(' · ', array_filter([(string) ($course['GTAF'] ?? ''),
+            (string) ($course['CURS_ESCOLAR'] ?? ''), $profile], static fn ($v) => $v !== ''));
+        $html = self::section('prisma-academic-course', 'Dades del curs «' . $title . '»', [
+            'CODI CURS' => $code, 'HORES' => $course['HORES'] ?? '',
+            'DATES' => trim(self::date($course['DATAI'] ?? '') . ' - ' . self::date($course['DATAF'] ?? ''), ' -'),
+            'GTAF' => $gtaf, 'TUTOR' => trim(($course['TUTOR_NOM'] ?? '') . ' ' . ($course['TUTOR_COG'] ?? '')),
+            'INSCRIPCIONS' => $count,
+        ]);
+        $fields = [
+            'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS', 'DNI' => 'DNI', 'E-MAIL' => 'CORREU',
+            'TELÈFON' => 'TELEFON', 'ADREÇA' => 'ADRECA', 'CODI POSTAL' => 'Codi_Postal',
+            'POBLACIÓ' => 'Poblacio', 'TREBALLA A' => 'PERFIL', 'TITULACIÓ' => 'Titulacio',
+            'DATA INSC' => 'DATA_INSC', 'INSCRIPCIÓ' => 'INSCRIT', 'AULA OBERTA' => 'PERENNE',
+            'INSC MAILING' => 'INSC_MAILING', 'CERTIFICAT' => 'CERTIFICAT',
+            'OBS. CERTIFICAT' => 'OBS_CERT', 'GENERAT' => 'GENERAT', 'OBSERVACIONS' => 'OBSERVACIONS',
+            'COMENTARIS' => 'COMENTARIS', 'BAIXA [DATA]' => 'DATA_BAIXA', 'BAIXA [MOTIU]' => 'MOTIU_BAIXA',
+            'BAIXA [QUI]' => 'QUI_BAIXA',
+        ];
+        $values = [];
+        foreach ($fields as $label => $key) {
+            $values[$label] = in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
+                ? self::date($e[$key] ?? '') : ($e[$key] ?? '');
+        }
+        $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values);
+        return $html . '<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
+            . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>';
+    }
+
+    private static function section(string $id, string $title, array $fields): string
+    {
+        $html = '<section id="' . $id . '" class="d-flex flex-column align-items-center my-2">'
+            . '<p class="titol-apartat">' . self::escape($title) . '</p>'
+            . '<div class="apartat row w-100 text-start">';
+        $n = (int) ceil(count($fields) / 2);
+        foreach (array_chunk($fields, $n, true) as $column) {
+            $html .= '<div class="col-12 col-md-6">';
+            foreach ($column as $label => $value) {
+                $html .= '<div class="form-group field-wrap mb-2 p-1 w-100"><p class="small text-muted mb-0">'
+                    . self::escape($label) . '</p><p class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
+                    . self::escape($value) . '</p></div>';
+            }
+            $html .= '</div>';
+        }
+        return $html . '</div></section>';
+    }
+}

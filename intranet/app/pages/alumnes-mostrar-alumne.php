@@ -121,6 +121,22 @@ else {
 			<div class="sidebar h-100 position-fixed bg-white"></div>
 			<div class="mainpanel h-100 position-relative float-end ps"></div>
 		</div>
+        <!-- Separate read-only modal: no legacy UC002/UC106 payment hooks. -->
+        <div class="modal modal-info" id="prisma-modal-academic-enrollment" tabindex="-1"
+             aria-labelledby="prisma-academic-title" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+                <div class="modal-content p-3">
+                    <div class="modal-header border-0">
+                        <h2 class="modal-title h5" id="prisma-academic-title">Informació de la matrícula</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tanca"></button>
+                    </div>
+                    <div class="modal-body" aria-live="polite"></div>
+                    <div class="modal-footer border-0 justify-content-center">
+                        <button type="button" class="btn btn-info" data-bs-dismiss="modal">Tanca</button>
+                    </div>
+                </div>
+            </div>
+        </div>
 		<link rel="stylesheet" href="/css/forms.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/table.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/table-responsive.css?ver=1.0"/>
@@ -128,7 +144,7 @@ else {
 		<link rel="stylesheet" href="/css/modals.min.css?ver=1.0"/>
 		<link rel="stylesheet" href="/css/alumnes-mostrar-alumne.css?ver=1.1-certificat"/>
 		<script src="/js/general_v5.js?ver=1.0"></script>
-		<script src="/js/alumnes-mostrar-alumne.js?ver=2.10-dev-consulta-revisio-20261124"></script>
+		<script src="/js/alumnes-mostrar-alumne.js?ver=2.11-dev-consulta-academica-20261127"></script>
 
 <?php if (getenv('SIF_UC042_ECONOMIC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-economica-sif.js?ver=1.1"></script>
