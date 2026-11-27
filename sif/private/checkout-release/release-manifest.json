@@ -59,7 +59,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_bescanvia.php",
-      "sha256": "d949d95687cef26185ee05a0437934dc278dcdad573d310c3ba55445ddb07478"
+      "sha256": "2e7890e9533dc517299aa8f7e95c0c6034e4dbf5f4df7b8f222fe70bdf4a88b7"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_automatic.php",
@@ -159,11 +159,11 @@
     },
     {
       "path": "js1619773569/mostrarBescanvia.min.js",
-      "sha256": "1b5234e6785c1de6576a27866db83cc264814e95e0b7c60d39b9cfd4bdcbe8db"
+      "sha256": "2c8c4d1a15e007ed812f281e5dc2accea8160add95d9048b2d1dcfa3870242a5"
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
-      "sha256": "6ddbada9077211d1283bfc4be997c71a08c387af66a279feb0fdb9a3b509e133"
+      "sha256": "4eb3c728d4c1e9c63c524d874c659cbfb7741d622888354fbaf7142fe4cd14a5"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
@@ -283,7 +283,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "ab0035cf7befeef016be108a1b30fb30d79dc4908f617a5d4b34cc42d1502f24"
+      "sha256": "57a0736142ec66d05231c517bc44dffdfbc44fa27634e830e9918890349fecdd"
     },
     {
       "path": "pagina_cdd.php",
@@ -291,7 +291,7 @@
     },
     {
       "path": "pagina_confirmacio_bescanvia.php",
-      "sha256": "e83d12ad28f41f577b847cfa4adc2973e39f210cd33b12d5f934f06919fc5f5f"
+      "sha256": "75c870bf5e27070c1a734eb592b15f7a2c567aee7de361a49ac2e38e20e9a413"
     },
     {
       "path": "pagina_confirmacio_descompte_grup.php",
@@ -907,7 +907,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "fc697e57d95af4b8c5874836daf1e5cc8ebb82b1b9264bfb4d4cfd0e7a720ec5"
+      "sha256": "49011ac9fff86fc63b08d4736ba19447d2cedaf49f1aff951a06b1592f7044f2"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -3852,6 +3852,10 @@
     {
       "path": "js1619773569/fresh-paid-access-code.js",
       "sha256": "614e8a5ef7599e90a8e75efa8773911d75f7539ae0d0167d4c82f1aa390202fb"
+    },
+    {
+      "path": "inc/GiftRedemptionConfirmationToken.php",
+      "sha256": "812613012e7906a777f443622f2a70404918f7798c09961bf8b91c990b387fb7"
     }
   ]
 }
