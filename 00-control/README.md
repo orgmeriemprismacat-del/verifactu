@@ -9,7 +9,7 @@ No és el lloc on es demostra que una funcionalitat està implementada: aquesta 
 
 ## Documents vius
 
-- [Inventari viu de funcionalitats de la intranet de gestió](03-inventaris/inventari-funcional-intranet.md): paritat amb l'original, noves funcionalitats, estat de desenvolupament, gates, QA i DEV/PRE/PROD; actualització proposada amb cada PR funcional.
+- [Inventari viu de funcionalitats de la intranet de gestió](03-inventaris/inventari-funcional-intranet.md): paritat amb l'original, noves funcionalitats, estat de desenvolupament, gates, QA i DEV/PRE/PROD; actualització obligatòria amb cada PR funcional segons [la decisió](01-governanca/DEC-INTRA-INVENTARI-2026-11-27-01.md).
 
 - [Registre viu de casos aparcats, descartats i sense implementació activa](02-planificacio/registre-casos-aparcats-i-descartats.md): decisions d'abast, PR preservades sense merge, controls legacy i criteris de represa. **UC-014a TALLER aparcat el 14/10/2026; no confondre amb una exclusió comercial permanent.**
 
