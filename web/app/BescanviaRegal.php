@@ -213,16 +213,24 @@ class BescanviaRegal {
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
 
-		$cns = "SELECT FACT_REL, USAT, OBSERVACIONS FROM regal WHERE CODI = ?";
+		$cns = "SELECT ID, USAT FROM regal WHERE CODI = ?";
 		$stmt = $connexio->prepare($cns);
 		$stmt->bind_param("s", $codiRegal);
 		$stmt->execute();
 		$stmt->store_result();
 		if ($stmt->num_rows() > 0) {
-			$stmt->bind_result($factura, $usat, $observacions);
+			$stmt->bind_result($giftId, $usat);
 			$stmt->fetch();
-			$sifPaid = preg_match('/(?:^|\R)SIF\s+\S+\s+PAID\s+[0-9a-f-]{36}/i', (string) $observacions) === 1;
-			$bescanviable = ((int) $factura > 0 || $sifPaid) && (int) $usat === 0;
+			if ((int) $usat === 0) {
+				try {
+					require_once PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
+					$bescanviable = (new SifGiftRedemptionClient())
+						->isAvailableForNewRedemption((string) $codiRegal, (int) $giftId);
+				} catch (\Throwable $exception) {
+					// Fail closed; do not disclose the code, identity or internal SIF error.
+					$bescanviable = false;
+				}
+			}
 		}
 
 		if (!$bescanviable) {

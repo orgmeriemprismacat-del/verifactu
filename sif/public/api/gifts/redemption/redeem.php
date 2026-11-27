@@ -66,18 +66,29 @@ try {
         (array) (($config['gift_redemption'] ?? [])['manage_roles'] ?? [])
     );
 
-    $enrollmentId = positiveGiftEnrollmentId($payload['enrollment_id'] ?? null);
     $giftCode = requiredGiftString($payload['gift_code'] ?? null, 'gift_code', 200);
-
-    $legacyDb = ConnectionFactory::makeLegacy($config);
+    $action = $payload['action'] ?? 'redeem';
     $entitlements = new CommercialEntitlementRepository(new UuidGenerator());
+    $redemptionService = new GiftRedemptionService(
+        $entitlements,
+        new EnrollmentFundMovementRepository(new UuidGenerator())
+    );
+    if ($action === 'preview') {
+        $giftId = positiveGiftEnrollmentId($payload['gift_id'] ?? null);
+        $redemptionService->assertAvailableForNewRedemption($db, $giftCode, $giftId);
+        JsonResponse::send(['ok' => true, 'available' => true]);
+        return;
+    }
+    if ($action !== 'redeem') {
+        throw SifException::validation('Unknown gift redemption action');
+    }
+
+    $enrollmentId = positiveGiftEnrollmentId($payload['enrollment_id'] ?? null);
+    $legacyDb = ConnectionFactory::makeLegacy($config);
     $execution = (new GiftRedemptionOrchestrator(
         new GiftRedemptionTrustedContextResolver($entitlements),
         new GiftEnrollmentStager(new UuidGenerator(), $entitlements),
-        new GiftRedemptionService(
-            $entitlements,
-            new EnrollmentFundMovementRepository(new UuidGenerator())
-        ),
+        $redemptionService,
         new LegacyGiftUsageReconciler()
     ))->execute(
         $db,
