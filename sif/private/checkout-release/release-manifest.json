@@ -335,7 +335,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
-      "sha256": "4d3fc18d8c81c742dc1650fce09489fac666048fc593e63f5742d6415c590a0d"
+      "sha256": "36d50f78dec97ece812ac9dc471586665f8b295335530869fc11c0bde13f487c"
     },
     {
       "path": "pagina_contacte.php",
@@ -1443,7 +1443,7 @@
     },
     {
       "path": "inc/GiftBillingConfirmation.php",
-      "sha256": "422943a7a955f406e4b61be5d8256d036561f73e65ab4005f8aa106be4f58032"
+      "sha256": "dd10fffa8d7e3986ec82539dfef763cb664a4db6039ffc1094763f5c36c551f6"
     },
     {
       "path": "inc/GiftBillingScopeReader.php",
