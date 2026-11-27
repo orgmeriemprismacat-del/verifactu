@@ -61,6 +61,24 @@ final class SifGiftRedemptionClient
         $this->assertSecureBaseUrl($this->baseUrl);
     }
 
+    /** Read-only, authenticated eligibility check. Never claims or consumes a code. */
+    public function isAvailableForNewRedemption(string $giftCode, int $giftId): bool
+    {
+        $giftCode = trim($giftCode);
+        if ($giftCode === '' || strlen($giftCode) > 200 || $giftId <= 0) {
+            return false;
+        }
+        $decoded = $this->postSigned($this->signedPath, [
+            'action' => 'preview',
+            'gift_code' => $giftCode,
+            'gift_id' => $giftId,
+        ], true);
+        if (!is_bool($decoded['available'] ?? null)) {
+            throw new RuntimeException('Incomplete SIF gift availability response');
+        }
+        return $decoded['available'];
+    }
+
     public function redeemCommittedEnrollment(array $trustedPayload): array
     {
         $this->validatePayload($trustedPayload);
@@ -127,7 +145,7 @@ final class SifGiftRedemptionClient
         return $decoded['delivery'];
     }
 
-    private function postSigned(string $signedPath, array $payload): array
+    private function postSigned(string $signedPath, array $payload, bool $allowUnavailable = false): array
     {
         $body = json_encode(
             $payload,
@@ -171,6 +189,12 @@ final class SifGiftRedemptionClient
         $decoded = json_decode($response, true);
         if (!is_array($decoded)) {
             throw new RuntimeException('Invalid SIF gift response');
+        }
+
+        if ($allowUnavailable && in_array($status, [404, 409], true)
+            && ($decoded['ok'] ?? null) === false
+        ) {
+            return ['available' => false];
         }
 
         if ($status < 200

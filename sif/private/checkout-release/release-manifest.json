@@ -611,7 +611,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "c7cb630b011bc6dd3f0f3ff7462c5297b8648251e36bc8903562081b23e8a0ad"
+      "sha256": "da8e4e9871af68eaec1d422a4b8e232744bc3c0f4e70b70bcaeb051a4ef2a81c"
     },
     {
       "path": "Caroussel.php",
@@ -907,7 +907,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "691ca84789c48290e0482e6f3c2b32e5b3010a1ed40757e05ba3c477371e71a5"
+      "sha256": "fc697e57d95af4b8c5874836daf1e5cc8ebb82b1b9264bfb4d4cfd0e7a720ec5"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -1611,7 +1611,7 @@
     },
     {
       "path": "inc/SifGiftRedemptionClient.php",
-      "sha256": "cd9d23b2afa4b25c5ab8960524bea66b2a75579f09dba41178c946addf5566c5"
+      "sha256": "87f322d1f0c3fd4af92b94db20ab602aea211f9f1ed0bbdd8474624922a4aaa2"
     },
     {
       "path": "inc/SifGiftReservationNotificationClient.php",
