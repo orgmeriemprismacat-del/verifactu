@@ -158,6 +158,14 @@ final class GiftEnrollmentStager
                 );
             }
 
+            // Do not claim or reserve an expired GIFT after a stale preview.
+            // An already consumed entitlement may replay its original destination.
+            if ($entitlementStatus !== 'CONSUMED'
+                && $this->entitlements->isExpired($entitlement)
+            ) {
+                throw SifException::conflict('Gift entitlement has expired before staging.');
+            }
+
             $origin = $this->one(
                 $sifDb,
                 'SELECT UUID_OPERATION, STATUS, CURRENCY, NET_AMOUNT,
