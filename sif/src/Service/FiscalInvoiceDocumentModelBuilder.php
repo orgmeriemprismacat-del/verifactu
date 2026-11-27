@@ -39,12 +39,15 @@ final class FiscalInvoiceDocumentModelBuilder
             throw SifException::conflict('Fiscal document invoice has no fiscal record');
         }
 
-        $qr = $this->qr->build(
+        $qrEnabled = FiscalRuntimeFlags::qrForFrozenPayload(
+            $this->invoices->firstAltaPayload($db, $uuidFactura)
+        );
+        $qr = $qrEnabled ? $this->qr->build(
             $this->issuerNif,
             (string) $invoice['NUM_VISIBLE'],
             (string) $invoice['DATA_EMISSIO'],
             (string) $invoice['TOTAL']
-        );
+        ) : null;
 
         return [
             'snapshot_source' => 'SIF_PERSISTED_INVOICE',
@@ -112,6 +115,7 @@ final class FiscalInvoiceDocumentModelBuilder
                 'created_at' => (string) $record['DATE_CREATED'],
                 'sent_at' => $record['DATE_SENT'] ?? null,
             ],
+            'fiscal_qr_enabled' => $qrEnabled,
             'qr' => $qr,
         ];
     }
