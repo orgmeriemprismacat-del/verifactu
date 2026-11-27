@@ -12,6 +12,7 @@ require_once PrismaWebLayout::path('inc/GiftBillingScopeReader.php');
 require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
 require_once PrismaWebLayout::path('SifRedsysGiftIntentClient.php');
 require_once PrismaWebLayout::path('inc/apiRedsys.php');
+require_once PrismaWebLayout::path('inc/PayGiftReturnContext.php');
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -90,6 +91,7 @@ try {
         throw new RuntimeException('GIFT_SIF_ORDER_INVALID');
     }
 
+    $giftReturnView = PayGiftReturnContext::remember($intent, $giftId);
     $api = new RedsysAPI();
     $api->setParameter('DS_MERCHANT_AMOUNT', $amountCents);
     $api->setParameter('DS_MERCHANT_ORDER', $order);
@@ -100,7 +102,7 @@ try {
     $api->setParameter('DS_MERCHANT_TRANSACTIONTYPE', '0');
     $api->setParameter('DS_MERCHANT_TERMINAL', $terminal);
     $api->setParameter('DS_MERCHANT_MERCHANTURL', $callback);
-    $api->setParameter('DS_MERCHANT_URLOK', PrismaPayUrls::url('/respostaOkPagamentRegal.php'));
+    $api->setParameter('DS_MERCHANT_URLOK', PrismaPayUrls::url('/respostaOkPagamentRegal.php') . '?view=' . $giftReturnView);
     $api->setParameter('DS_MERCHANT_URLKO', PrismaPayUrls::url('/respostaKoPagamentRegal.php'));
     $version = 'HMAC_SHA512_V2';
     $params = $api->createMerchantParametersV2();

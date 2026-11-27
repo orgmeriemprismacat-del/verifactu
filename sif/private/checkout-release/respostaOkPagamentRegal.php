@@ -4,13 +4,14 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
-header('Referrer-Policy: strict-origin');
+header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
 ?>
 <!DOCTYPE HTML PUBLIC "-/W3C/DTD HTML 4.01/EN" "http:/www.w3.org/TR/html4/strict.dtd">
 <html lang="ca" prefix="og: http:/ogp.me/ns# fb: http:/ogp.me/ns/fb# video: http:/ogp.me/ns/video#">
 <head>
-<script src="/js1619773569/pay-browser-privacy.js?ver=1"></script>
+<script src="/js1619773569/pay-browser-privacy.js?ver=2"></script>
 <script defer src="/js1619773569/fontawesome-free-7.3.1.min.js"></script>
 <script src="/js1619773569/prisma-pay.js?ver=2"></script>
 
@@ -26,6 +27,8 @@ header('X-Content-Type-Options: nosniff');
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=5.0' />
    <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
 
+   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.0"/>
+   <script defer src="/js1619773569/pay-gift-return.js?ver=1"></script>
 </head>
 <body class="index">
    <header></header>
@@ -33,12 +36,18 @@ header('X-Content-Type-Options: nosniff');
 
 
    $mostrar = "<div id='contingut' class='prisma-container container separacio-peu' role='main'>
-      <div class='container' id='notfound'>
+      <div class='container'>
          <div class='col-md-12'>
-            <div class='page-error-content text-center'>
-               <h1>Pagament pendent de confirmació</h1>
-               <p class='mb-4'>El retorn del TPV no confirma per si sol que el cobrament s'hagi registrat. No repeteixis el pagament mentre no tinguis la confirmació del sistema o de secretaria.</p>
-               <p><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
+            <div id='pay-gift-return-status' class='page-error-content prisma-course-return text-center' role='status' aria-live='polite' aria-atomic='false' data-state='PROCESSING'>
+               <span class='prisma-course-return-spinner' aria-hidden='true'></span>
+               <h1>Estem confirmant el teu pagament</h1>
+               <p class='prisma-course-return-message'>Estem comprovant que el pagament del regal s’hagi registrat correctament. Aquest procés pot trigar uns instants.</p>
+               <p class='prisma-course-return-advice'>No cal que facis res ni que tornis a pagar.</p>
+               <p class='prisma-course-return-document-note' hidden></p>
+               <p class='prisma-course-return-progress'>Actualitzant l’estat automàticament…</p>
+               <button id='pay-gift-return-retry' class='prisma-course-return-retry' type='button' hidden>Torna a consultar l’estat</button>
+               <p class='prisma-course-return-contact'><a href='" . PrismaPayUrls::webUrl('/contacte') . "'>Contacta amb secretaria</a></p>
+               <noscript><p>La consulta automàtica requereix JavaScript. Contacta amb secretaria per comprovar el pagament. No tornis a pagar.</p></noscript>
             </div>
          </div>
       </div>

@@ -86,11 +86,13 @@ final class RedsysGiftPaymentStatusServiceTest
 
         $db->prepare(
             "UPDATE redsys_callback_queue
-             SET STATUS = 'PROCESSED', UUID_FACTURA = ?, UUID_PAYMENT = ?, PROCESSED_AT = NOW()
+             SET STATUS = 'PROCESSED', UUID_FACTURA = ?, UUID_PAYMENT = ?, RESULT_JSON = ?, PROCESSED_AT = NOW()
              WHERE ID = ?"
         )->execute([
             '11111111-1111-4111-8111-111111111111',
             '22222222-2222-4222-8222-222222222222',
+            json_encode(['ok' => true, 'uuid_factura' => '11111111-1111-4111-8111-111111111111',
+                'uuid_payment' => '22222222-2222-4222-8222-222222222222'], JSON_THROW_ON_ERROR),
             $job['ID'],
         ]);
 
@@ -99,6 +101,8 @@ final class RedsysGiftPaymentStatusServiceTest
         Assert::same('PROCESSED', $confirmed['queue_status']);
         Assert::same('11111111-1111-4111-8111-111111111111', $confirmed['uuid_factura']);
         Assert::same('22222222-2222-4222-8222-222222222222', $confirmed['uuid_payment']);
+        $db->exec("UPDATE redsys_callback_queue SET RESULT_JSON = NULL WHERE ID = " . (int) $job['ID']);
+        Assert::same('REVIEW', $this->service()->status($db, '063000000604')['status']);
     }
 
     public function testProcessedWithoutFiscalIdentifiersRequiresReview(): void

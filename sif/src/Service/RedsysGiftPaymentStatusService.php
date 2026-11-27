@@ -18,13 +18,12 @@ final class RedsysGiftPaymentStatusService
 
     public function status(\PDO $db, string $dsOrder): array
     {
-        $dsOrder = trim($dsOrder);
-        if ($dsOrder === '' || strlen($dsOrder) > 40) {
+        if (preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1) {
             throw SifException::validation('Invalid Redsys gift payment status input');
         }
 
         $intent = $this->intents->findByDsOrder($db, $dsOrder);
-        if ($intent === null || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'REGAL') {
+        if ($intent === null || ($intent['DS_ORDER'] ?? null) !== $dsOrder || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'REGAL') {
             throw SifException::notFound('Gift payment status not found');
         }
 
@@ -34,6 +33,14 @@ final class RedsysGiftPaymentStatusService
         }
 
         $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        if ($notification !== null && (($notification['DS_ORDER'] ?? null) !== $dsOrder
+            || !in_array($notification['SIGNATURE_VALID'] ?? null, [1, '1', true], true))) {
+            return $this->result($dsOrder, $giftId, 'REVIEW', null, null, null);
+        }
+        if (in_array($intent['STATUS'] ?? null, ['REVIEW', 'CANCELLED'], true)
+            || ($notification['STATUS'] ?? null) === 'REVIEW') {
+            return $this->result($dsOrder, $giftId, 'REVIEW', null, null, null);
+        }
         if ($notification === null) {
             if ($this->intentExpired($intent)) {
                 return $this->result($dsOrder, $giftId, 'REVIEW', 'INTENT_EXPIRED', null, null);
@@ -56,11 +63,20 @@ final class RedsysGiftPaymentStatusService
             return $this->result($dsOrder, $giftId, 'PROCESSING', null, null, null);
         }
 
+        if (!is_string($intent['UUID_INTENT'] ?? null)
+            || ($job['UUID_INTENT'] ?? null) !== $intent['UUID_INTENT']
+            || (string) ($job['NOTIFICATION_ID'] ?? '') !== (string) $notification['ID']) {
+            return $this->result($dsOrder, $giftId, 'REVIEW', null, null, null);
+        }
         $queueStatus = strtoupper((string) ($job['STATUS'] ?? ''));
         if ($queueStatus === 'PROCESSED') {
             $uuidFactura = $this->nullableString($job['UUID_FACTURA'] ?? null);
             $uuidPayment = $this->nullableString($job['UUID_PAYMENT'] ?? null);
-            if ($uuidFactura === null || $uuidPayment === null) {
+            $worker = json_decode((string) ($job['RESULT_JSON'] ?? ''), true);
+            if ($uuidFactura === null || $uuidPayment === null
+                || !is_array($worker) || ($worker['ok'] ?? null) !== true
+                || ($worker['uuid_factura'] ?? null) !== $uuidFactura
+                || ($worker['uuid_payment'] ?? null) !== $uuidPayment) {
                 return $this->result($dsOrder, $giftId, 'REVIEW', $queueStatus, null, null);
             }
 
