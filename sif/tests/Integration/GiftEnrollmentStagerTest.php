@@ -145,6 +145,146 @@ final class GiftEnrollmentStagerTest
         )->fetchColumn());
     }
 
+    public function testConcreteGiftCanStageAlternateCourseWithSameStableHours(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['ORIGINAL-COURSE', 2025, '09', 30],
+            ['ORIGINAL-COURSE', 2026, '08', 30],
+            ['COURSE-TEST', 2026, '09', 30],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        $result = $this->stager()->stage(
+            $db,
+            $db,
+            501,
+            $code,
+            $holder,
+            $this->price()
+        );
+
+        Assert::same('RESERVED', $result['status']);
+    }
+
+
+    public function testConcreteGiftRejectsAlternateCourseWithDifferentHours(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['ORIGINAL-COURSE', 2025, '09', 30],
+            ['ORIGINAL-COURSE', 2026, '08', 30],
+            ['COURSE-TEST', 2026, '09', 40],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->stager()->stage(
+                $db,
+                $db,
+                501,
+                $code,
+                $holder,
+                $this->price()
+            );
+        }, 409);
+    }
+
+
+    public function testRejectsLegacyGiftTargetMutatedAfterImmutablePurchaseSnapshot(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $db->exec("UPDATE regal SET CCURS='OTHER-COURSE'");
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->stager()->stage(
+                $db,
+                $db,
+                501,
+                $code,
+                $holder,
+                $this->price()
+            );
+        }, 409);
+
+        Assert::same(0, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_operation WHERE SOURCE_TYPE='INSCRIPCIO'"
+        )->fetchColumn());
+    }
+
+
+    public function testConcreteGiftRejectsAmbiguousOriginalCourseHours(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['ORIGINAL-COURSE', 2025, '09', 30],
+            ['ORIGINAL-COURSE', 2026, '08', 40],
+            ['COURSE-TEST', 2026, '09', 30],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->stager()->stage(
+                $db,
+                $db,
+                501,
+                $code,
+                $holder,
+                $this->price()
+            );
+        }, 409);
+    }
+
+
+    public function testConcreteGiftRejectsMissingOriginalCourseHours(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['COURSE-TEST', 2026, '09', 30],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->stager()->stage(
+                $db,
+                $db,
+                501,
+                $code,
+                $holder,
+                $this->price()
+            );
+        }, 409);
+    }
+
+
+    public function testConcreteGiftRejectsMissingDestinationEdition(): void
+    {
+        [$db, $code, $holder] = $this->fixture();
+        $this->createLegacyCourseMatrix($db, [
+            ['ORIGINAL-COURSE', 2025, '09', 30],
+            ['ORIGINAL-COURSE', 2026, '08', 30],
+            ['COURSE-TEST', 2026, '10', 30],
+        ]);
+        $db->exec("UPDATE regal SET CCURS='ORIGINAL-COURSE'");
+        $this->setImmutableGiftTarget($db, 'ORIGINAL-COURSE');
+
+        Assert::throws(SifException::class, function () use ($db, $code, $holder): void {
+            $this->stager()->stage(
+                $db,
+                $db,
+                501,
+                $code,
+                $holder,
+                $this->price()
+            );
+        }, 409);
+    }
+
+
     public function testSecondEnrollmentCannotStageSameReservedGift(): void
     {
         [$db, $code, $holder] = $this->fixture();
@@ -496,6 +636,25 @@ final class GiftEnrollmentStagerTest
             ],
         ];
     }
+
+    private function createLegacyCourseMatrix(\PDO $db, array $rows): void
+    {
+        $db->exec(
+            'CREATE TEMPORARY TABLE curs (
+                CURS VARCHAR(80) NOT NULL,
+                ANY INT NOT NULL,
+                MES VARCHAR(12) NOT NULL,
+                HORES INT NOT NULL
+            )'
+        );
+        $statement = $db->prepare(
+            'INSERT INTO curs (CURS, ANY, MES, HORES) VALUES (?, ?, ?, ?)'
+        );
+        foreach ($rows as $row) {
+            $statement->execute($row);
+        }
+    }
+
 
     private function setImmutableGiftTarget(\PDO $db, string $target): void
     {
