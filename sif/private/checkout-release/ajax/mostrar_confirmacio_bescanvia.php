@@ -22,22 +22,12 @@ try {
 	$mostrar = '';
 	$original_id = GiftRedemptionConfirmationToken::parse($encr);
 	if ($original_id > 0) {
-		$cnsInsc = "SELECT 1 FROM regal WHERE USAT=?";
+		$cnsInsc = "SELECT 1 FROM regal r INNER JOIN inscripcions i ON i.ID=r.USAT WHERE r.USAT=?";
 		$stmt=$connexio->prepare($cnsInsc);
 		$stmt->bind_param("s", $original_id);
 		$stmt->execute();
 		$stmt->store_result();
 		if ( $stmt->num_rows() > 0 ) {
-			$stmt->bind_result($giftExists);
-			$stmt->fetch();
-			$connexio->closeStmt();
-			$cnsInsc = "SELECT CORREU FROM inscripcions WHERE ID=?";
-			$stmt=$connexio->prepare($cnsInsc);
-			$stmt->bind_param("s", $original_id);
-			$stmt->execute();
-			$stmt->store_result();
-			$stmt->bind_result($email);
-			$stmt->fetch();
 			$mostrar .= ("
 			<h1 class='mb-4'>Confirmació de la inscripció</h1>
 			<div class='info-banner mb-4 pt-3'>
@@ -57,7 +47,7 @@ try {
 				</picture>
 			</div>
 			<p>
-				Acabes de bescanviar el teu regal.") . ("
+				Acabes de bescanviar el teu regal.
 			</p>
 			<p>
 				Consulta la <span class='font-weight-bold'>safata d'entrada o el
