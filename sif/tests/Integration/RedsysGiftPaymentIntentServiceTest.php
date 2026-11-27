@@ -507,6 +507,53 @@ final class RedsysGiftPaymentIntentServiceTest
         }
     }
 
+    public function testGiftStagerReplaysHistoricalBuyerKeyOnlyForSameFrozenDeclaredPayer(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $stager = new GiftPurchaseCommercialStager(new UuidGenerator());
+        $gift = $this->giftRow();
+        $payer = [
+            'source' => 'PAY_CHECKOUT_DECLARED',
+            'name' => 'Persona Pagadora',
+            'document' => '12345678Z',
+        ];
+        $sifDb->beginTransaction();
+        try {
+            $first = $stager->stage($sifDb, $gift, 'gift-test', $payer);
+            // Reproduce the pre-fix persisted key and the corresponding line.
+            // Synthetic test DB only; production never rewrites these fields.
+            $oldKey = 'legacy-nif-sha256:' . hash('sha256', $gift['NIFC']);
+            $sifDb->prepare("UPDATE commercial_operation_line SET PARTICIPANT_PARTY_KEY = ?
+                WHERE UUID_OPERATION = ?")->execute([$oldKey, $first['uuid_operation']]);
+            $sifDb->prepare("UPDATE commercial_operation_party SET PARTY_KEY = ?
+                WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER'")
+                ->execute([$oldKey, $first['uuid_operation']]);
+            $replay = $stager->stage($sifDb, $gift, 'gift-test', $payer);
+            Assert::same($first['uuid_operation'], $replay['uuid_operation']);
+            Assert::same($first['uuid_operation_line'], $replay['uuid_operation_line']);
+            Assert::same($oldKey, $sifDb->query(
+                "SELECT PARTY_KEY FROM commercial_operation_party WHERE PARTY_ROLE='PAYER'"
+            )->fetchColumn());
+            $different = $payer;
+            $different['document'] = '99999999R';
+            Assert::throws(SifException::class, static function () use (
+                $stager, $sifDb, $gift, $different
+            ): void {
+                $stager->stage($sifDb, $gift, 'gift-test', $different);
+            }, 409);
+            Assert::same(1, (int) $sifDb->query(
+                "SELECT COUNT(*) FROM commercial_operation_party WHERE PARTY_ROLE='PAYER'"
+            )->fetchColumn());
+            Assert::same(1, (int) $sifDb->query(
+                'SELECT COUNT(*) FROM commercial_operation_line'
+            )->fetchColumn());
+        } finally {
+            if ($sifDb->inTransaction()) {
+                $sifDb->rollBack();
+            }
+        }
+    }
+
     private function validFiscalConfirmation(): array
     {
         return [
