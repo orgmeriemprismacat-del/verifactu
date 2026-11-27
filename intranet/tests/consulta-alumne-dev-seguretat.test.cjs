@@ -18,6 +18,7 @@ const source = {
   legacy: read('app/Intranet.php'),
   listReader: read('app/IntranetStudentListReader.php'),
   academicReader: read('app/IntranetEnrollmentAcademicReader.php'),
+  courseNavigation: read('app/IntranetEnrollmentCourseNavigation.php'),
 };
 let count = 0;
 function check(value, why) {
@@ -81,8 +82,25 @@ check(source.academicReader.includes('WHERE ID = ? AND DNI = ? LIMIT 2') &&
     source.academicReader.includes("self::ENROLLMENT_SQL, 'is', [$id, $dni]") &&
     source.academicReader.includes('count($enrollments) !== 1'),
     'Academic query requires exact student enrollment membership');
-check(!/A_PAGAR|IDPAG|FACTURA_RELACIONADA|openssl_encrypt|keyEncriptar|SifInternalApiClient|ConnexioMoodle|\b(?:INSERT INTO|UPDATE inscripcions|DELETE FROM)\b/.test(source.academicReader),
+check(!/A_PAGAR|IDPAG|FACTURA_RELACIONADA|openssl_encrypt|keyEncriptar|SifInternalApiClient|ConnexioMoodleAntic|\b(?:INSERT INTO|UPDATE inscripcions|DELETE FROM)\b/.test(source.academicReader),
     'Academic detail has no economic fields, mutations or payment links');
+check(source.academicReader.includes("SELECT id FROM mdl_course WHERE shortname = ? LIMIT 2") &&
+    source.academicReader.includes("SELECT id FROM mdl_user WHERE username = ? AND deleted = 0 LIMIT 2") &&
+    source.academicReader.includes("USUARI AS MOODLE_USERNAME") &&
+    source.academicReader.includes("self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null)"),
+    'Campus identifiers resolved from the selected enrollment only');
+check(source.academicReader.includes("return ['status' => 'unavailable']") &&
+    source.academicReader.includes("No s’ha pogut consultar el Moodle") &&
+    source.academicReader.includes("referrerpolicy=\"no-referrer\""),
+    'Campus lookup failure preserves the academic page and links do not leak referrer');
+check(source.courseNavigation.includes("https://campus.prisma.cat") &&
+    !source.courseNavigation.includes("https://intranet.prisma.cat") &&
+    source.courseNavigation.includes("self::positiveId(") &&
+    source.courseNavigation.includes("'Dades del curs a la intranet', 'icon' => 'fas fa-book', 'url' => null"),
+    'Only validated IDs and fixed campus links; no fallback to production intranet');
+check(source.academicReader.includes("IntranetEnrollmentCourseNavigation::timing(") &&
+    source.academicReader.includes("'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS'"),
+    'Course timing and distinct name/surname fields retained');
 check(source.academicReader.includes('ENT_QUOTES | ENT_SUBSTITUTE') &&
     source.academicReader.includes('self::escape($value)') &&
     source.academicReader.includes('self::escape($title)'),

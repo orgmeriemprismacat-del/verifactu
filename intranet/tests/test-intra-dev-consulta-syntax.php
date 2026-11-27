@@ -19,6 +19,8 @@ $targets = [
     'app/IntranetStudentConsultationAccess.php',
     'app/IntranetStudentListReader.php',
     'app/IntranetEnrollmentAcademicReader.php',
+    'app/IntranetEnrollmentCourseNavigation.php',
+    'tests/test-enrollment-course-navigation.php',
     'tests/test-enrollment-academic-read.php',
     'tests/test-student-list-batch-query.php',
     'app/IntranetMutationCsrf.php',

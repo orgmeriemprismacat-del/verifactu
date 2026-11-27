@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/IntranetEnrollmentCourseNavigation.php';
+
 /**
  * Academic-only part of the original enrollment information modal.
  * Does not call the legacy renderer (which also generates payment links).
@@ -12,7 +14,7 @@ final class IntranetEnrollmentAcademicReader
         TELEFON, ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio, DATA_INSC,
         `INSC CURS` AS INSCRIT, PERENNE, INSC_MAILING, CERTIFICAT,
         `OBS CERT` AS OBS_CERT, GENERAT, OBSERVACIONS, COMENTARIS, DATA_BAIXA,
-        MOTIU_BAIXA, QUI_BAIXA FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+        MOTIU_BAIXA, QUI_BAIXA, USUARI AS MOODLE_USERNAME FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
 
     private const COURSE_SQL = 'SELECT c.NOM_CURS AS TITOL, c.HORES, c.DATAI, c.DATAF,
         a.GTAF_AULA AS GTAF, c.CURS_ESCOLAR, p.NOM AS TUTOR_NOM, p.COGNOMS AS TUTOR_COG
@@ -29,7 +31,7 @@ final class IntranetEnrollmentAcademicReader
         AND ANY = ? AND MES = ? AND CURS = ? AND Grup = ?';
 
     /** Prepared read, compatible with mysqli without mysqlnd/get_result. */
-    private static function rows(LegacyConnexioWeb $web, string $sql, string $types, array $params): array
+    private static function rows(LegacyConnexioWeb|ConnexioMoodle $web, string $sql, string $types, array $params): array
     {
         $stmt = $web->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta acadèmica no disponible', 503);
@@ -83,9 +85,55 @@ final class IntranetEnrollmentAcademicReader
             $profiles = $course === [] ? [] : self::rows($web, self::PROFILE_SQL, 'sss',
                 [$e['CURS'], $course['CURS_ESCOLAR'], $course['GTAF']]);
             $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int) $e['ANY'], $e['MES'], $e['CURS'], $e['Grup']]);
-            return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null);
+            $campus = self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null);
+            return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null, $campus);
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
+        }
+    }
+
+    /**
+     * Read-only lookup using the current campus connection, as in the active
+     * original code. No fallback to the commented-out old Moodle connector.
+     * A missing/unavailable campus must not break WEB academic details.
+     */
+    private static function readCampus(string $shortname, mixed $username): array
+    {
+        if ($shortname === '' || strlen($shortname) > 255) return ['status' => 'absent'];
+        // The private runtime config is supplied outside Git. Avoid a
+        // require warning (and a broken HTML response) on unconfigured DEV.
+        $config = dirname(__DIR__) . '/private/config/parametres-connexio-moodle.php';
+        if (!is_file($config) || !is_readable($config)) return ['status' => 'unavailable'];
+        try {
+            $moodle = new ConnexioMoodle();
+            try {
+                $moodle->connectarBD();
+                $courses = self::rows($moodle,
+                    'SELECT id FROM mdl_course WHERE shortname = ? LIMIT 2', 's', [$shortname]);
+                if (count($courses) !== 1) return ['status' => 'absent'];
+                $courseId = IntranetEnrollmentCourseNavigation::positiveId($courses[0]['id']);
+                if ($courseId === null) return ['status' => 'absent'];
+                $result = ['status' => 'course', 'course_id' => $courseId];
+                $username = trim((string) ($username ?? ''));
+                if ($username !== '' && strlen($username) <= 100) {
+                    $users = self::rows($moodle,
+                        'SELECT id FROM mdl_user WHERE username = ? AND deleted = 0 LIMIT 2', 's', [$username]);
+                    if (count($users) === 1) {
+                        $userId = IntranetEnrollmentCourseNavigation::positiveId($users[0]['id']);
+                        if ($userId !== null) {
+                            $result['status'] = 'ready';
+                            $result['user_id'] = $userId;
+                        }
+                    }
+                }
+                return $result;
+            } finally {
+                if ($moodle->connexio instanceof mysqli) $moodle->desconectarBD();
+            }
+        } catch (Throwable $error) {
+            // Do not leak IDs, connection details, SQL or exception messages.
+            error_log('INTRA_DEV_ACADEMIC_CAMPUS_READ_UNAVAILABLE');
+            return ['status' => 'unavailable'];
         }
     }
 
@@ -102,8 +150,8 @@ final class IntranetEnrollmentAcademicReader
         return $m[3] . '/' . $m[2] . '/' . $m[1] . $m[4];
     }
 
-    /** Original sections and labels, without edit controls or live links. */
-    public static function render(array $e, array $course, array $profiles, mixed $count): string
+    /** Original sections, with read-only Moodle navigation and no edit controls. */
+    public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = []): string
     {
         $title = $course['TITOL'] ?? 'Informació del curs no disponible';
         $code = ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? '');
@@ -115,7 +163,8 @@ final class IntranetEnrollmentAcademicReader
             'DATES' => trim(self::date($course['DATAI'] ?? '') . ' - ' . self::date($course['DATAF'] ?? ''), ' -'),
             'GTAF' => $gtaf, 'TUTOR' => trim(($course['TUTOR_NOM'] ?? '') . ' ' . ($course['TUTOR_COG'] ?? '')),
             'INSCRIPCIONS' => $count,
-        ]);
+            'ESTAT TEMPORAL DEL CURS' => IntranetEnrollmentCourseNavigation::timing($course['DATAI'] ?? null, $course['DATAF'] ?? null),
+        ], self::renderCampus($campus));
         $fields = [
             'NOM' => 'NOM', 'COGNOMS' => 'COGNOMS', 'DNI' => 'DNI', 'E-MAIL' => 'CORREU',
             'TELÈFON' => 'TELEFON', 'ADREÇA' => 'ADRECA', 'CODI POSTAL' => 'Codi_Postal',
@@ -136,7 +185,35 @@ final class IntranetEnrollmentAcademicReader
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>';
     }
 
-    private static function section(string $id, string $title, array $fields): string
+    private static function renderCampus(array $campus): string
+    {
+        $html = '<div class="w-100 d-flex flex-column align-items-center gap-2 my-2">'
+            . '<p class="small text-muted mb-0">Accessos al curs</p>'
+            . '<div class="d-flex flex-wrap justify-content-center gap-2">';
+        foreach (IntranetEnrollmentCourseNavigation::links($campus) as $link) {
+            $label = self::escape($link['label']);
+            if ($link['url'] === null) {
+                $html .= '<button type="button" class="btn btn-outline-secondary" disabled aria-disabled="true"'
+                    . ' title="' . $label . ' no disponible"><i class="' . $link['icon'] . '" aria-hidden="true"></i> '
+                    . $label . '</button>';
+            } else {
+                $html .= '<a class="btn btn-outline-primary" href="' . self::escape($link['url']) . '"'
+                    . ' target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">'
+                    . '<i class="' . $link['icon'] . '" aria-hidden="true"></i> ' . $label . '</a>';
+            }
+        }
+        $html .= '</div>';
+        if (($campus['status'] ?? '') === 'unavailable') {
+            $html .= '<p class="small text-muted mb-0">No s’ha pogut consultar el Moodle. Les dades de la matrícula continuen disponibles.</p>';
+        } elseif (($campus['status'] ?? '') === 'course') {
+            $html .= '<p class="small text-muted mb-0">No s’ha trobat l’usuari del Moodle. Els accessos personals no estan disponibles.</p>';
+        } elseif (($campus['status'] ?? '') !== 'ready') {
+            $html .= '<p class="small text-muted mb-0">Curs no localitzat al Moodle actual.</p>';
+        }
+        return $html . '<p class="small text-muted mb-0">Consulta de dades del curs a la intranet: pendent de migració de la pantalla a DEV.</p></div>';
+    }
+
+    private static function section(string $id, string $title, array $fields, string $extraHtml = ''): string
     {
         $html = '<section id="' . $id . '" class="d-flex flex-column align-items-center my-2">'
             . '<p class="titol-apartat">' . self::escape($title) . '</p>'
@@ -151,6 +228,6 @@ final class IntranetEnrollmentAcademicReader
             }
             $html .= '</div>';
         }
-        return $html . '</div></section>';
+        return $html . '</div>' . $extraHtml . '</section>';
     }
 }

@@ -23,11 +23,27 @@ foreach (['2026C0111A', 'Curs &lt;prova&gt;', '&lt;img src=x onerror=alert(1)&gt
     'Dades personals', 'Dades pagament', 'pendent d’adaptació'] as $value) {
     $check(str_contains($html, $value), 'Expected escaped/rendered field');
 }
-foreach (['<script>', '<img', '<input', '<button', '<a ', '0000-00-00', 'modalConsultaInformacio', 'id-insc',
+foreach (['<script>', '<img', '<input', '<a ', '0000-00-00', 'modalConsultaInformacio', 'id-insc',
     'editar-apartat', 'save-result', 'recordatoriPagament-insc'] as $value) {
     $check(!str_contains($html, $value), 'No active legacy control or invalid date');
 }
 $empty = IntranetEnrollmentAcademicReader::render($e, [], [], null);
 $check(str_contains($empty, 'Informació del curs no disponible'), 'Historical course fallback');
 $check(str_contains($empty, 'TEST-1'), 'Enrollment remains visible without course');
+// Separate labels: names must remain distinct when editing is added.
+$check(str_contains($html, '>NOM</p>') && str_contains($html, '>COGNOMS</p>'), 'Distinct name and surname labels');
+$check(substr_count($html, ' disabled aria-disabled="true"') === 5, 'All original links disabled when campus context absent');
+$available = IntranetEnrollmentAcademicReader::render($e, $course, [], 12,
+    ['status' => 'ready', 'course_id' => '42', 'user_id' => '77']);
+$check(substr_count($available, '<a class="btn btn-outline-primary"') === 4, 'Four current-campus navigation links');
+$check(str_contains($available, 'mode=grade&amp;id=42&amp;user=77'), 'Grade link HTML escaped');
+$check(str_contains($available, 'outline/user.php?id=77&amp;course=42&amp;mode=complete'), 'Participation link');
+$check(!str_contains($available, 'intranet.prisma.cat'), 'No production intranet link');
+$check(substr_count($available, ' disabled aria-disabled="true"') === 1, 'Course detail pending migration');
+$courseOnly = IntranetEnrollmentAcademicReader::render($e, $course, [], 12,
+    ['status' => 'course', 'course_id' => '42']);
+$check(substr_count($courseOnly, '<a class="btn btn-outline-primary"') === 2, 'Course links do not depend on student Moodle lookup');
+$check(!str_contains($courseOnly, 'mode=grade'), 'No grade link without resolved user');
+$unavailable = IntranetEnrollmentAcademicReader::render($e, $course, [], 12, ['status' => 'unavailable']);
+$check(str_contains($unavailable, 'No s’ha pogut consultar el Moodle') && str_contains($unavailable, 'Dades personals'), 'Campus error does not hide enrollment');
 echo 'ENROLLMENT_ACADEMIC_READ: ' . $checks . ' PASS (rendering and SQL contract; no DB)' . PHP_EOL;
