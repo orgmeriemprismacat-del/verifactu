@@ -454,18 +454,15 @@ try {
 		$connexio->connexio->begin_transaction();
 		$legacyGiftTransaction = true;
 
-		$cnsGiftLock = "SELECT FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
+		$cnsGiftLock = "SELECT ID, FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
 		$stmt=$connexio->prepare($cnsGiftLock);
 		$stmt->bind_param("s", $codiRegalBD);
 		$stmt->execute();
-		$stmt->bind_result($factRel, $giftUsedEnrollmentId);
+		$stmt->bind_result($giftId, $factRel, $giftUsedEnrollmentId);
 		$giftExists = $stmt->fetch();
 		$connexio->closeStmt();
 		if (!$giftExists) {
 			throw new Exception('No s\'ha trobat el regal', 404);
-		}
-		if ((int) $factRel <= 0) {
-			throw new Exception('El regal no està disponible per al bescanvi', 409);
 		}
 
 		$idInserit = 0;
@@ -547,6 +544,18 @@ try {
 			$idInserit = (int) $candidateId;
 		}
 		else {
+			// Same SIF authority as the initial preview, before any new enrollment.
+			// Existing candidates follow the idempotent redeem path (including CONSUMED).
+			try {
+				$giftAvailable = (new SifGiftRedemptionClient())
+					->isAvailableForNewRedemption((string) $codiRegalBD, (int) $giftId);
+			} catch (\Throwable $exception) {
+				throw new Exception('No s’ha pogut validar el regal. Torna-ho a provar.', 503, $exception);
+			}
+			if (!$giftAvailable) {
+				throw new Exception('El regal no està disponible per al bescanvi', 409);
+			}
+
 			// Connexió independent: la reserva s'ha de confirmar fora de la
 			// transacció de bescanvi que ja està oberta a $connexio.
 			$idPagAllocator = new ConnexioBBDDSTMT();
