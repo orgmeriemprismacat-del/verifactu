@@ -47,6 +47,11 @@ try {
 }
 
 $aeat = $config['aeat'] ?? [];
+if (($aeat['send_enabled'] ?? true) !== true) {
+    echo json_encode(['ok' => true, 'processed' => false, 'status' => 'DISABLED',
+        'reason' => 'AEAT_SEND_DISABLED'], JSON_THROW_ON_ERROR), PHP_EOL;
+    exit(0);
+}
 $appEnvironment = strtolower(trim((string) ($config['env'] ?? '')));
 $mode = strtolower(trim((string) ($aeat['mode'] ?? 'disabled')));
 $allowedTestEnvironments = ['development', 'test', 'preproduction'];

@@ -1,0 +1,16 @@
+# Flags fiscals independents (candidat, NO-GO PROD)
+ 
+Configurar al runtime privat PAY/SIF de cada entorn (DEV, TEST, PRE, PROD). WEB i INTRANET no són autoritats fiscals independents.
+
+```ini
+SIF_AEAT_ENABLED="0"
+SIF_FISCAL_QR_ENABLED="0"
+```
+
+Valors 0/1, absència conserva el comportament anterior. El flag AEAT és una barrera addicional: no substitueix ni relaxa mode, endpoint, flags de cron o release gate. El worker serial i el lot s'aturen abans de tocar la cua, i els transports impedeixen enviar amb el flag desactivat. No s'interromp una petició que ja està en vol.
+
+El QR de noves altes es congela al payload ALTA abans del hash quan està desactivat. Les altes antigues sense marcador mantenen el QR. El PDF omet imatge i llegenda; no altera documents custodiats. No es modifica l'emissió, la numeració, l'IVA ni el circuit de pagaments.
+
+**NO-GO producció:** aquesta primera PR és una base tècnica, no l'aprovació del mode transitori. La cua i la cadena continuen registrant-se com abans. No reactivar l'enviament si s'han emès factures durant el període desactivat fins a decidir la classificació de registres, el tall de cadena i la política de cua; mai enviar automàticament el backlog transitori. Pendent validar altres superfícies de QR (model de consulta/preflight), els fluxos que emeten ALTA fora d'InvoiceRepository si existeixen, dependències runtime i proves de PDF real, reintents, DB, cron i entorns. No canviar els valors reals ni integrar fins a acceptació.
+
+Proves candidates: php sif/tests/run-fiscal-runtime-flags-no-db.php; php sif/tests/run-pdf-fiscal-unit.php; php sif/tests/run-uc004-branded-fiscal-pdf-no-db.php; proves de worker serial i lot amb bandera off i sense mutació SQL/SOAP.
