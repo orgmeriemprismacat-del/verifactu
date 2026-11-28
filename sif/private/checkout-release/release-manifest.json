@@ -287,7 +287,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "0c5f25cbf97ebe8e9f4127d3f2a5562c602590ea45f48bb02a53866fb2f94606"
+      "sha256": "0c2ba725e2ca85ef632d41950c58d6e9053aa89d5742aff101a80c39a2074b84"
     },
     {
       "path": "pagina_cdd.php",
@@ -415,7 +415,7 @@
     },
     {
       "path": "pagina_inscripcions.php",
-      "sha256": "f2fe09409eff0fe1cca6e835327740abb85e386cee617f55da1e214333d97809"
+      "sha256": "7326b1f6c89420d9cb1e097057ebf93d6d64675834614e86a3f137e4f2fed759"
     },
     {
       "path": "pagina_inscripcions_tastets.php",
@@ -455,7 +455,7 @@
     },
     {
       "path": "pagina_regal.php",
-      "sha256": "50effe5e91ea4aa3a3b53c798aa923b63425b1e2f6a4f780d3177a384e92688b"
+      "sha256": "9bb743b2ceef7129bbb620f7dc2fe7e49689964aacb1b9a94c536713c4ed4288"
     },
     {
       "path": "pagina_sortejos.php",
@@ -3919,7 +3919,7 @@
     },
     {
       "path": "css1619773569/prisma-form-accessibility.css",
-      "sha256": "dbb6556984cab6776250b68f44a9124fb3a24af7ea90b5e28480aa371324d933"
+      "sha256": "da254f3fc5ec8984b2839ffdb011e63f90694c5290b2b5c1a2a9680900902643"
     },
     {
       "path": "js1619773569/prisma-form-accessibility.js",
