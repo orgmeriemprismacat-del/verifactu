@@ -74,3 +74,16 @@
         max-height: 12rem;
     }
 }
+/* Mobile controls: keep the desktop contract and enlarge tap targets. */
+@media (max-width: 767.98px) {
+    .prisma-container .form-group > .select,
+    .prisma-container .form-group > select.form-control,
+    .prisma-container select#pais_domicili.form-control {
+        min-height: 44px;
+        height: auto;
+    }
+    .prisma-container .form-group > .select > ul.select-list > li {
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+}
