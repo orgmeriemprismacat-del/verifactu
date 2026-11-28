@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Tests\Integration;
 
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
@@ -92,6 +93,24 @@ final class RedsysGiftWorkerEndToEndTest
             new RedsysInvoicePayloadBuilder($notifications),
             IssueInvoiceTest::serviceFor($db)
         );
+        // Same amount is not proof of ownership of the bank receipt.
+        $storedIntent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, $dsOrder);
+        $frozen = json_decode((string) $storedIntent['SNAPSHOT_JSON'], true, 512, JSON_THROW_ON_ERROR);
+        $foreign = $frozen;
+        $foreign['gift']['ID'] = 78;
+        Assert::throws(SifException::class, static function () use ($handler, $db, $dsOrder, $foreign): void {
+            $handler->issueFromIntentSnapshot($db, $dsOrder, $foreign);
+        }, 409);
+
+        $changed = $frozen;
+        $changed['gift']['CODI'] = 'OTHER-GIFT-CODE';
+        Assert::throws(SifException::class, static function () use ($handler, $db, $dsOrder, $changed): void {
+            $handler->issueFromIntentSnapshot($db, $dsOrder, $changed);
+        }, 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+
         $worker = new RedsysCallbackWorker(
             $queue,
             new RedsysCallbackDispatcher([$handler]),
