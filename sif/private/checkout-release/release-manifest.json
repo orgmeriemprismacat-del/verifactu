@@ -335,7 +335,7 @@
     },
     {
       "path": "pagina_confirmar_facturacio_regal.php",
-      "sha256": "4d3fc18d8c81c742dc1650fce09489fac666048fc593e63f5742d6415c590a0d"
+      "sha256": "879cff0589fa933b60296cc94177585109ab6e526beaee962c1c7f180523f793"
     },
     {
       "path": "pagina_contacte.php",
@@ -1443,7 +1443,7 @@
     },
     {
       "path": "inc/GiftBillingConfirmation.php",
-      "sha256": "422943a7a955f406e4b61be5d8256d036561f73e65ab4005f8aa106be4f58032"
+      "sha256": "dd10fffa8d7e3986ec82539dfef763cb664a4db6039ffc1094763f5c36c551f6"
     },
     {
       "path": "inc/GiftBillingScopeReader.php",
@@ -3807,7 +3807,7 @@
     },
     {
       "path": "js1619773569/pay-billing-confirmation-shell.js",
-      "sha256": "4e025ef542491c8720dbf1c2997c971e9003ddca8be7e1c76683a38ef8a9ee36"
+      "sha256": "1a6934d0687830504fdaf1b338fe38948c3f2e0dbb7186cbe945ed0c04c0c578"
     },
     {
       "path": "js1619773569/pay-recipient-fiscal-choice.js",

@@ -1,0 +1,20 @@
+# DEC-UC017-PAY-BILLING-UI-2026-11-27-01
+
+**Data:** 27/11/2026. **Estat:** ACORDADA en l'abast explícit de la petició de la responsable: «Adaptar la confirmació de dades fiscals a la interfície actual de PAY». L'edició segura de la revisió és una concreció tècnica de l'encàrrec; no autoritza una nova regla fiscal ni desplegament.
+
+## Regla i abast
+UC-017, compra REGAL. Aplicar el patró visual de la confirmació CURS: capçalera corporativa, passos, resum de producte/import de servidor, formulari responsive i revisió amb botons d'edició i confirmació. No incorporar dades de matrícula o fraccions que no corresponen al regal. Reutilitzar els CSS WEB de l'entorn i el patró de classes/estils del CURS; reutilitzar els controls fiscals del shell JS de CURS sense activar la càrrega de fragments externs de capçalera/peu ni moure dades fiscals a WEB. Alternativa descartada: mantenir una interfície divergent o reutilitzar l'endpoint de CURS, amb un contracte de seguretat diferent.
+
+Complementa DEC-PAY-BILLING-CONFIRM-2026-10-12-01 i DEC-UI-NIF-ETIQUETES-FISCALS-2026-11-17-01. No modifica la normalització fiscal, origen de l'import, pagador, consentiment del pagament, ni el tractament fiscal. L'edició reobre la confirmació de la mateixa sessió/token/abast no caducat sota bloqueig de sessió, invalida el nonce anterior, conserva pagador i expiració, i genera un CSRF nou. El pagament manté el POST i nonce de REGAL. No afirma revocació d'un intent bancari ja creat.
+
+## Traçabilitat i límits
+WEB public pagina_confirmar_facturacio_regal.php i app/inc/GiftBillingConfirmation.php, miralls privats PAY i release-manifest. Prova de contracte estàtica no-DB a sif/tests/uc017-gift-billing-ui-no-db.cjs. Cal executar PHP lint, Node, prova de sessió, verificació de l'intent en vol, comparació visual i E2E PAY-DEV abans d'autoritzar integració/activació. **Ampliació expressa 28/11/2026 («incorpora el pendent»):** resum inicial plegable i proposta editable de província ES segons CP mitjançant el mateix script de CURS (DEC-UC014-POSTAL-PROVINCE-AUTOFILL-2026-11-09-01); conserva correccions manuals i formulari usable sense JS. En reobrir la revisió o davant error, editor visible. CSP permet només scripts del mateix origen; sense càrrega de fragments externs. Revisió estàtica de RedsysGiftPaymentIntentService::create i RedsysPaymentIntentService::reuseExistingIntent: l'intent pendent només es reutilitza amb snapshot fiscal igual, no caducat i sense evidència bancària; discrepància o caducitat obliga conciliació. No es modifica el SIF ni s'afirma prova MySQL/TPV. Sense FTP, SQL, flags, AEAT, SMTP, Redsys real o desplegament. Dependències #1916, #722, #1961, #1962 i fronts de bescanvi independents.
+
+## Seguiment de proves 28/11
+
+[Informe de QA, conciliació de main, correcció del hash del shell i límits](../../documentacio/05-proves-i-evidencies/UC-017/2026-11-28-confirmacio-fiscal-pay-qa.md). PASS parcial: sessió PHP aïllada i contractes/model V8. Pendent validació real PAY-DEV i criteris de fusió; cap activació.
+
+
+## 28/11/2026 — Autorització expressa d'integració de #2020 amb QA ajornada
+
+La responsable indica: «ignora els github actions i integra. ja quan penji tots els ultims canvis revisarem els errors». Queda SUPERAT el NO-GO anterior de fusió de codi de #2020 exclusivament; es manté el NO-GO de validació d'entorn i activació. Es tria integrar els canvis conciliats i conservar els resultats parcials en lloc d'esperar CI/hosting. No es dona per superada cap prova no executada, no es modifica cap regla de protecció del repositori ni s'autoritza cap FTP, DDL, flag, SMTP o operació bancària. Els 17 workflows fallits, lint complet/Node natiu i E2E PAY-DEV/MySQL/Redsys/visual continuen pendents de revisió després de la pujada. Reconciliació sobre main af03f632d43d60707243e1a78e9a1f2e20043d68: 15 commits nous, només solapament al registre i manifest; es conserven les tres entrades de pagament recuperat de #2019 i les tres d'aquesta PR. La política SIF assertSameFrozen i la barrera de compra coberta es preserven. La fusió requereix confirmació merged=true de GitHub.
