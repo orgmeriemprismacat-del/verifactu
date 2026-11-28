@@ -107,11 +107,12 @@ final class IntranetAcademicCorrectionCandidate
             throw new RuntimeException('Actor de sessió no vàlid', 403);
         }
         $legacy = new LegacyConnexioWeb();
-        $legacy->connectarBD();
-        $db = $legacy->connexio;
+        $db = null;
         $lock = 'intra-acad-correction:' . $id;
         $locked = false;
         try {
+            $legacy->connectarBD();
+            $db = $legacy->connexio;
             if (!$db instanceof mysqli || !$db->set_charset('utf8mb4') || !$db->autocommit(true)
                 || !$db->query("SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'STRICT_ALL_TABLES')")) {
                 throw new RuntimeException('Correcció no disponible', 503);
@@ -129,8 +130,12 @@ final class IntranetAcademicCorrectionCandidate
                 . " WHERE enrollment_id = ? AND outcome = 'PENDING'", 'i', [$id]) !== 0) {
                 throw new RuntimeException('Hi ha una correcció pendent de conciliació', 409);
             }
-            // Verify enrollment ownership before recording even an intent.
-            $count = self::scalar($db, 'SELECT COUNT(*) FROM inscripcions WHERE ID = ? AND DNI = ?', 'is', [$id, $dni]);
+            // Check the entire expected snapshot before journaling it as
+            // historical data. The subsequent UPDATE still checks it again.
+            $where = strstr($plan['sql'], ' WHERE ');
+            if ($where === false) throw new RuntimeException('Correcció no disponible', 503);
+            $count = self::scalar($db, 'SELECT COUNT(*) FROM inscripcions' . $where,
+                substr($plan['types'], 1), array_slice($plan['params'], 1));
             if ((int) $count !== 1) throw new RuntimeException('Matrícula no disponible', 409);
             $operation = bin2hex(random_bytes(16));
             $stmt = self::statement($db, 'INSERT INTO intra_academic_correction_audit'
