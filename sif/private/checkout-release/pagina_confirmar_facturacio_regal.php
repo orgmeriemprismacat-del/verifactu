@@ -17,7 +17,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 $billingWebAssetsBase = '';
 try { $billingWebAssetsBase = PrismaPayUrls::webBase(); } catch (RuntimeException) {}
-header("Content-Security-Policy: default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
+header("Content-Security-Policy: default-src 'none'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; "
     . "style-src 'unsafe-inline' " . $billingWebAssetsBase . "; img-src " . ($billingWebAssetsBase !== '' ? $billingWebAssetsBase : "'none'") . "; font-src " . ($billingWebAssetsBase !== '' ? $billingWebAssetsBase : "'none'"));
 header('Content-Type: text/html; charset=utf-8');
 
@@ -42,6 +42,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
 }
 
 $billingError = null;
+$forceBillingEditor = false;
 $freshAuthorization = $_POST['fresh_authorization'] ?? null;
 try {
     $token = (string) ($_POST['giftToken'] ?? '');
@@ -62,6 +63,7 @@ try {
         $edited = GiftBillingConfirmation::reopenForEdit($trusted, $token, $reviewNonce);
         $billing = $edited['billing'];
         $csrf = $edited['csrf'];
+        $forceBillingEditor = true;
         $confirmed = false;
     } elseif ($confirmed) {
         // Typed opaque challenge: arrays never become "Array" on recovery.
@@ -269,8 +271,9 @@ body.billing-checkout{margin:0;background:#f5f6f8;font:16px/1.5 Roboto,Arial,san
 .billing-page,.billing-card,.billing-content,.billing-actions{box-sizing:border-box}
 .billing-review-grid .billing-review-wide{overflow-wrap:anywhere}
 </style>
+  <script defer src="/js1619773569/pay-billing-confirmation-shell.js?ver=uc014-independent-shell-20261109-ux-20261109b-postal-20261109"></script>
 </head>
-<body class="index billing-checkout">
+<body class="index billing-checkout" data-prisma-shell="fallback">
 <a class="billing-skip-link" href="#contingut-principal">Salta al formulari de facturació</a>
 <header id="prisma-checkout-header" aria-label="Capçalera de PrisMa">
   <div class="billing-fallback-header"><div class="container">
@@ -326,19 +329,43 @@ body.billing-checkout{margin:0;background:#f5f6f8;font:16px/1.5 Roboto,Arial,san
           <button class="billing-secondary billing-icon-button" type="submit" formaction="<?= giftBillingEscape(PrismaPayUrls::url('/confirmarFacturacioRegal/')) ?>" name="billing_action" value="edit" formnovalidate>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>Modificar dades fiscals
           </button>
-          <button class="boto-blau billing-icon-button" id="billing-final-submit" type="submit">
+          <button class="boto-blau billing-icon-button" id="billing-final-submit" type="submit" name="billing_final_action" value="confirm">
             <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Confirmar dades fiscals i continuar al pagament
           </button>
         </div>
       </form>
 <?php else: ?>
-      <form autocomplete="off" id="billing-edit-form" class="billing-form" method="post" action="<?= giftBillingEscape(PrismaPayUrls::url('/confirmarFacturacioRegal/')) ?>">
+      <form autocomplete="off" id="billing-edit-form" class="billing-form" data-billing-input-error="<?= ($billingError !== null || $forceBillingEditor) ? '1' : '0' ?>" method="post" action="<?= giftBillingEscape(PrismaPayUrls::url('/confirmarFacturacioRegal/')) ?>">
         <input type="hidden" name="giftToken" value="<?= giftBillingEscape($token) ?>">
 <?php if (is_string($freshAuthorization) && preg_match('/^[a-f0-9]{64}$/D', $freshAuthorization) === 1): ?>
         <input type="hidden" name="fresh_authorization" value="<?= giftBillingEscape($freshAuthorization) ?>">
 <?php endif; ?>
         <input type="hidden" name="billing_csrf" value="<?= giftBillingEscape($csrf) ?>">
         <input type="hidden" name="confirmar_facturacio_regal" value="1">
+        <section id="billing-initial-summary" class="billing-initial-summary" aria-labelledby="billing-initial-summary-heading" hidden>
+          <div class="billing-initial-summary-header">
+            <h2 id="billing-initial-summary-heading">Dades de facturació</h2>
+            <button id="billing-edit-toggle" class="boto-blau billing-icon-button billing-edit-primary" type="button" hidden aria-controls="billing-editable-fields" aria-expanded="false">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>
+              Modificar dades fiscals
+            </button>
+          </div>
+          <p class="billing-fiscal-recipient-note">La persona que paga i el destinatari de la factura poden ser diferents. Aquest pas no efectua cap cobrament.</p>
+          <dl class="billing-review-grid">
+            <div><dt>Nom o raó social</dt><dd><?= giftBillingEscape($billing['name'] ?? '') ?></dd></div>
+            <div><dt>NIF o document fiscal</dt><dd><?= giftBillingEscape($billing['nif'] ?? '') ?></dd></div>
+            <div class="billing-review-wide"><dt>Adreça fiscal</dt><dd><?= giftBillingEscape($billing['address'] ?? '') ?></dd></div>
+            <div><dt>Codi postal</dt><dd><?= giftBillingEscape($billing['cp'] ?? '') ?></dd></div>
+            <div><dt>Població</dt><dd><?= giftBillingEscape($billing['city'] ?? '') ?></dd></div>
+            <div><dt>Província o regió</dt><dd id="billing-summary-province"><?= trim((string) ($billing['province'] ?? '')) !== '' ? giftBillingEscape($billing['province']) : 'Pendent de completar' ?></dd></div>
+            <div><dt>País del domicili</dt><dd><?= giftBillingEscape($billing['country'] ?? '') ?></dd></div>
+            <div><dt>Correu de facturació</dt><dd><?= giftBillingEscape($billing['email'] ?? '') ?></dd></div>
+            <div><dt>Tipus de document fiscal</dt><dd><?= giftBillingEscape($billing['id_type'] ?? (($billing['country'] ?? '') === 'ES' ? 'NIF' : 'Pendent de confirmar')) ?><?= !empty($billing['id_country']) ? ' · ' . giftBillingEscape($billing['id_country']) : '' ?></dd></div>
+          </dl>
+        </section>
+        <div id="billing-client-error" class="billing-notice billing-warning" role="alert" hidden></div>
+        <p id="billing-edit-message" class="billing-help billing-edit-message" role="status" hidden></p>
+        <div id="billing-editable-fields">
         <p class="billing-fiscal-recipient-note">Pots corregir les dades del destinatari fiscal. La persona que paga i el destinatari de la factura poden ser diferents. Aquest pas no efectua cap cobrament.</p>
         <div class="billing-fields">
 <?php foreach ([
@@ -355,11 +382,18 @@ body.billing-checkout{margin:0;background:#f5f6f8;font:16px/1.5 Roboto,Arial,san
             <label for="bill-<?= giftBillingEscape($field) ?>"><?= giftBillingEscape($label) ?></label>
             <input class="form-control" id="bill-<?= giftBillingEscape($field) ?>" name="billing_<?= giftBillingEscape($field) ?>"
               <?= $field !== 'province' ? 'required' : '' ?> <?= $field === 'email' ? 'type="email"' : 'type="text"' ?>
-              maxlength="<?= giftBillingEscape($limit) ?>" value="<?= giftBillingEscape($billing[$field] ?? '') ?>">
+              maxlength="<?= giftBillingEscape($limit) ?>" value="<?= giftBillingEscape($billing[$field] ?? '') ?>"<?= $field === 'province' ? ' aria-describedby="billing-province-hint"' : '' ?>>
+<?php if ($field === 'province'): ?>
+            <p class="billing-province-hint" id="billing-province-hint">Si el país és Espanya, proposem la província segons el codi postal. Pots corregir-la.</p>
+<?php endif; ?>
           </div>
 <?php endforeach; ?>
         </div>
-        <div class="billing-document-details"><?= FiscalRecipientIdentification::fieldsHtml($billing) ?></div>
+        <details id="billing-document-details" class="billing-document-details" open>
+          <summary>Document fiscal: informació addicional quan correspongui</summary>
+          <?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
+        </details>
+        </div>
         <div class="billing-actions">
           <button class="boto-blau billing-icon-button billing-continue-button" type="submit">Revisar les dades fiscals
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
