@@ -658,7 +658,14 @@ try {
 			return;
 		}
 
-		$claim = $sifGiftClient->claimNotificationBundle($uuidNotification, $messageCode, $recipient);
+		try {
+			$claim = $sifGiftClient->claimNotificationBundle($uuidNotification, $messageCode, $recipient);
+		}
+		catch (Throwable $claimException) {
+			// A lost claim response can mean SENDING. Never send or retry blindly.
+			$giftMailIssues[] = $messageCode.':CLAIM_REQUIRES_REVIEW';
+			return;
+		}
 		if (($claim['should_send'] ?? false) !== true) {
 			if (strtoupper((string) ($claim['status'] ?? '')) !== 'SENT') {
 				$giftMailIssues[] = $messageCode.':'.(string) ($claim['reason'] ?? 'NOT_SENDABLE');
@@ -876,10 +883,11 @@ try {
 	);
 
 	if ($giftMailIssues !== []) {
-		throw new RuntimeException(
-			'Un o més correus UC-018 requereixen reconciliació abans de confirmar la resposta',
-			500
-		);
+		// CONSUMED + RECONCILED has already succeeded. Mail is a separate
+		// effect; keep its durable state for operational reconciliation.
+		// Do not log recipient data, gift codes, tokens or remote error text.
+		error_log('UC018_GIFT_MAIL_RECONCILIATION_REQUIRED enrollment_id=' . (int) $idInserit
+			. ' count=' . count($giftMailIssues));
 	}
 
 	/* ######################################################################### */
