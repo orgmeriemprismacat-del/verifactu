@@ -1,0 +1,15 @@
+/* Visible keyboard focus without changing the existing PrisMa layout. */
+.form-group .select .prisma-select-trigger:focus-visible {
+    outline: 2px solid #176a9b;
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+.form-group .select-list li.prisma-option-active {
+    outline: 2px solid #176a9b;
+    outline-offset: -2px;
+    background-color: #e8f4fc;
+    color: #173a53;
+}
+.form-group .select-list li.prisma-option-active a {
+    color: inherit;
+}
