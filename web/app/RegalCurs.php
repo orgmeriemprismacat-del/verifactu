@@ -162,24 +162,31 @@ class RegalCurs{
 
       //buscar totes les hores disponibles
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY DATAI DESC, VALOR ASC";
       $stmtParam = $connexio->prepare($cnsParams);
-      $stmtParam->bind_param("ss", $tipus, $orderBy);
+      $stmtParam->bind_param("s", $tipus);
       $tipus='dies-inscriu-cursos';
-      $orderBy='VALOR';
       $stmtParam->execute();
       $stmtParam->bind_result($valor);
-      $diesObets=0;
+      $vectHores = [];
+      $vectDiesOberts = [];
+      $reglesHoresVistes = [];
       while ($stmtParam->fetch()) {
-         $valors = explode('|',$valor);
-
-         $hores = intval($valors[0]);
-         $diesOberts = $valors[1];
-
-         if ($hores!=0 && $hores != 10) {
-            $vectHores[] = $hores;
-            $vectDiesOberts[] = $diesOberts;
+         $valors = explode('|', (string) $valor);
+         if (!ctype_digit($valors[0])) {
+            continue;
          }
+         $hores = (int) $valors[0];
+         if ($hores <= 0 || $hores === 10 || (string) $hores !== $valors[0] || isset($reglesHoresVistes[$hores])) {
+            continue;
+         }
+         // No recuperar una regla antiga si la vigent prioritària és incorrecta.
+         $reglesHoresVistes[$hores] = true;
+         if (count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
+            continue;
+         }
+         $vectHores[] = $hores;
+         $vectDiesOberts[$hores] = (int) $valors[1];
       }
       $connexio->closeStmt();
 
@@ -188,15 +195,15 @@ class RegalCurs{
       $cnsExsiteixCurs = "SELECT ID_PREU FROM curs WHERE
         DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0 AND PUBLIC=1 AND HORES=?
         AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-        AND HORES != 10 AND ESTAT != '0' AND PUBLIC = 1
+        AND HORES != 10 AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
         ORDER BY ANY, MES LIMIT 1";
       $stmtEx=$connexio->prepare($cnsExsiteixCurs);
       $stmtEx->bind_param("dd", $diesObertsI, $horesI);
 
       $i = 0; $horesNoExisteixen = 0;
       while ( $i < count($vectHores) ) {
-         $diesObertsI = $vectDiesOberts[$i];
          $horesI = $vectHores[$i];
+         $diesObertsI = $vectDiesOberts[$horesI];
          $stmtEx->execute();
          $stmtEx->store_result();
          if ( $stmtEx->num_rows() <= 0 ) {
@@ -223,8 +230,8 @@ class RegalCurs{
       $tipus=0;
 
       for ($i=0; $i<$numCategHores; $i++) {
-         $diesObertsI = $vectDiesOberts[$i];
          $horesI = $vectHores[$i];
+         $diesObertsI = $vectDiesOberts[$horesI];
          $stmtEx->execute();
          $stmtEx->store_result();
          if ( $stmtEx->num_rows() > 0 ) {
@@ -290,22 +297,27 @@ class RegalCurs{
      $connexio->connectarBD();
 
      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-     DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
+     DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
      $stmtParam = $connexio->prepare($cnsParams);
      $stmtParam->bind_param("ss", $tipus, $valorInd);
      $tipus='dies-inscriu-cursos';
-     $valorInd='%'.$hores.'%';
+     $valorInd=(string) $hores;
      $stmtParam->execute();
      $stmtParam->bind_result($valor);
-     $stmtParam->fetch();
-     $valors = explode('|',$valor);
-     $diesOberts = $valors[1];
+     $foundRule = $stmtParam->fetch();
+      $valors = explode('|', (string) $valor);
+      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
+         $connexio->closeStmt();
+         $connexio->desconectarBD();
+         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
+      }
+      $diesOberts = (int) $valors[1];
      $connexio->closeStmt();
 
      require_once PrismaWebLayout::path('Curs.php');
 
      $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-      DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+      DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
       AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
       GROUP BY CURS ORDER BY NOM_CURS";
      $stmtEx=$connexio->prepare($cnsExsiteixCurs);
@@ -449,20 +461,25 @@ class RegalCurs{
          $hores = $codiCurs;
 
          $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-         DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
+         DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
          $stmtParam = $connexio->prepare($cnsParams);
          $stmtParam->bind_param("ss", $tipus, $valorInd);
          $tipus='dies-inscriu-cursos';
-         $valorInd='%'.$hores.'%';
+         $valorInd=(string) $hores;
          $stmtParam->execute();
          $stmtParam->bind_result($valor);
-         $stmtParam->fetch();
-         $valors = explode('|',$valor);
-         $diesOberts = $valors[1];
+         $foundRule = $stmtParam->fetch();
+      $valors = explode('|', (string) $valor);
+      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
+         $connexio->closeStmt();
+         $connexio->desconectarBD();
+         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
+      }
+      $diesOberts = (int) $valors[1];
          $connexio->closeStmt();
 
          $cnsExsiteixCurs = "SELECT NOM_CURS, ID_PREU FROM curs WHERE
-           DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+           DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
            ORDER BY ANY, MES LIMIT 1";
          $stmtEx=$connexio->prepare($cnsExsiteixCurs);
@@ -1362,7 +1379,7 @@ class RegalCurs{
       $msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2();
    	$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI]", "[TYPE]");
    	$names_function   = array($urlIdPag, $htmlNomCursBD, $htmlPaymentReference, "regal");
-   	$textManeresPagar = str_replace($names_template, $names_function, $msg);
+   	$textManeresPagar = strtr($msg, array_combine($names_template, $names_function));
 
       $msg = $templates->getTemplate_Inscripcions_EnviamentRegal($codiCurs, $percentatgeBD);
       $names_template = array("[NOM_ALUMNE]", "[CODI_CURS]", "[TITOL]",
@@ -1370,9 +1387,23 @@ class RegalCurs{
          "[TEXT_ALERT_CONF_INSCR]", "[TEXT_MANERES_PAGAR]");
       $names_function   = array($htmlNomBD, $codiCurs, $htmlNomCursBD, $preuBD, $preuRealBD,
          $textAlertaConfirmacioInscripcio, $textManeresPagar);
-      $missatge = str_replace($names_template, $names_function, $msg);
+      $missatge = strtr($msg, array_combine($names_template, $names_function));
 
       if ($giftCutoverEnabled) {
+         // The original buyer confirmation keeps its PAY link. The internal
+         // copy is a reservation notice, not an authorization to pay/redeem.
+         $missatgeGestio = '<p>Comanda de regal registrada.</p>'
+            . '<p><strong>Referència:</strong> ' . $htmlPaymentReference . '</p>'
+            . '<p><strong>Comprador:</strong> ' . $htmlNomBD . ' ' . $htmlCogBD . '</p>'
+            . '<p><strong>Correu:</strong> ' . $htmlEmailBD . '</p>'
+            . '<p><strong>Curs o val regal:</strong> ' . $htmlNomCursBD . '</p>'
+            . '<p><strong>Import:</strong> ' . number_format((float) $preuRealBD, 2, ',', '.') . ' €</p>'
+            . '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>';
+         if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+             && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+             && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
+            $missatge .= '<p>Per recuperar el pagament, sol·licita el codi temporal al correu autoritzat de la compra.</p>';
+         }
          if (!$giftReservationNotificationClient instanceof SifGiftReservationNotificationClient) {
             throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_CLIENT_NOT_READY');
          }
@@ -1380,6 +1411,7 @@ class RegalCurs{
          $reservationMailIssues = [];
          $sendGovernedReservationMail = static function(
             string $messageCode,
+            string $recipient,
             callable $factory
          ) use (
             $giftReservationNotificationClient,
@@ -1392,7 +1424,7 @@ class RegalCurs{
                return;
             }
 
-            $claim = $giftReservationNotificationClient->claim($uuidNotification);
+            $claim = $giftReservationNotificationClient->claim($uuidNotification, $messageCode, $recipient);
             if (($claim['should_send'] ?? false) !== true) {
                if (strtoupper((string) ($claim['status'] ?? '')) !== 'SENT') {
                   $reservationMailIssues[] = $messageCode . ':'
@@ -1408,7 +1440,7 @@ class RegalCurs{
             }
 
             try {
-               $mailer = $factory();
+               $mailer = $factory($recipient);
                $accepted = $mailer instanceof MailSMTPComvive && $mailer->enviat();
                $giftReservationNotificationClient->complete(
                   $uuidNotification,
@@ -1427,14 +1459,15 @@ class RegalCurs{
 
          $sendGovernedReservationMail(
             'GIFT_RESERVATION_BUYER_CONFIRMATION',
-            static function() use (
+            $emailBD,
+            static function(string $recipient) use (
                $username, $password, $nomFromHead, $correuFromHead,
-               $nomReplyHead, $correuReplyHead, $nomCognoms, $emailBD,
+               $nomReplyHead, $correuReplyHead, $nomCognoms,
                $subject, $missatge
             ) {
                return new MailSMTPComvive(
                   $username, $password, $nomFromHead, $correuFromHead,
-                  $nomReplyHead, $correuReplyHead, $nomCognoms, $emailBD,
+                  $nomReplyHead, $correuReplyHead, $nomCognoms, $recipient,
                   $subject, $missatge
                );
             }
@@ -1442,14 +1475,15 @@ class RegalCurs{
 
          $sendGovernedReservationMail(
             'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
-            static function() use (
+            'gestio@prisma.cat',
+            static function(string $recipient) use (
                $username, $password, $nomFromHead, $correuFromHead,
-               $nomReplyHead, $correuReplyHead, $subject, $missatge
+               $nomReplyHead, $correuReplyHead, $subject, $missatgeGestio
             ) {
                return new MailSMTPComvive(
                   $username, $password, $nomFromHead, $correuFromHead,
                   $nomReplyHead, $correuReplyHead, 'PrisMa Gestio',
-                  'gestio@prisma.cat', $subject, $missatge
+                  $recipient, $subject, $missatgeGestio
                );
             }
          );

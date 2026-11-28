@@ -80,9 +80,19 @@ try {
     $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
 
     if ($action === 'claim') {
+        $recipientHash = $payload['recipient_hash'] ?? null;
+        $messageCode = $payload['message_code'] ?? null;
+        if (!is_string($recipientHash) || preg_match('/^[a-f0-9]{64}$/D', $recipientHash) !== 1
+            || !is_string($messageCode) || !in_array($messageCode, [
+                'GIFT_RESERVATION_BUYER_CONFIRMATION',
+                'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
+            ], true)
+        ) {
+            throw SifException::validation('Gift reservation recipient and message identity required');
+        }
         JsonResponse::send([
             'ok' => true,
-            'claim' => $delivery->claim($db, $uuidNotification, 'SMTP'),
+            'claim' => $delivery->claim($db, $uuidNotification, 'SMTP', $recipientHash, $messageCode),
         ]);
         return;
     }

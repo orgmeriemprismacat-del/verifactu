@@ -305,23 +305,28 @@ class BescanviaRegal {
       $connexio->connectarBD();
 
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
+      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
       $stmtParam = $connexio->prepare($cnsParams);
       $stmtParam->bind_param("ss", $tipus, $valorInd);
       $tipus='dies-inscriu-cursos';
-      $valorInd='%'.$hores.'%';
+      $valorInd=(string) $hores;
       $stmtParam->execute();
       $stmtParam->bind_result($valor);
-      $stmtParam->fetch();
-      $valors = explode('|',$valor);
-      $diesOberts = $valors[1];
+      $foundRule = $stmtParam->fetch();
+      $valors = explode('|', (string) $valor);
+      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
+         $connexio->closeStmt();
+         $connexio->desconectarBD();
+         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
+      }
+      $diesOberts = (int) $valors[1];
       $connexio->closeStmt();
 
       require_once PrismaWebLayout::path('Curs.php');
 
 		$mostrar .= "<div id='cnt-cursos' class='d-flex flex-wrap justify-content-center'>";
       $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-       DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+       DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
        AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
        GROUP BY CURS ORDER BY NOM_CURS";
       $stmtEx=$connexio->prepare($cnsExsiteixCurs);
@@ -871,13 +876,13 @@ class BescanviaRegal {
       $cnsEd = "SELECT DATAI, DATAF, ANY, MES, c.ESTAT FROM curs AS c INNER JOIN aula AS a ON
          c.ID_AULA=a.ID_AULA INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO
          INNER JOIN honoraris AS h ON r.ID_HONO=h.ID WHERE c.CURS=? AND PUBLIC=1
-         AND c.CURS!='PROVA' AND c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND r.ACTIU=1 AND
+         AND c.CURS!='PROVA' AND c.CURS NOT LIKE '%0%' AND c.ESTAT NOT IN ('0','T') AND r.ACTIU=1 AND
          (DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0) AND c.CURS NOT LIKE '%JOR%' AND
          (a.ID_CUHO=17 OR a.ID_CUHO=13 OR (a.ID_CUHO!=17 AND h.DNI_TUTOR='GENERIC')
          OR (a.ID_CUHO!=17 AND  h.DNI_TUTOR!='GENERIC' AND AULA='A' AND perfil='tutor'
          AND ORDRE_TUTOR is not NULL)) ORDER BY ANY, MES LIMIT ?";
       $stmtEd = $connexio->prepare($cnsEd);
-      $stmtEd->bind_param("sds", $codi, $diesOberts, $limitEd);
+      $stmtEd->bind_param("sii", $codi, $diesOberts, $limitEd);
       $stmtEd->execute();
       $stmtEd->bind_result($datai, $dataf, $any, $mesDesc, $estatEd);
       require_once PrismaWebLayout::path('Edicio.php');
