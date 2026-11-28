@@ -370,7 +370,14 @@ final class GiftCardPdfGenerator
    }
 
    public static function courseTitleSizeClass(string $title): string {
-      $length = strlen($title);
+      // Count Unicode code points, not bytes, without requiring mbstring.
+      $length = preg_match_all('/./us', $title);
+      if ($length === false) {
+         // Match the replacement of malformed UTF-8 used when rendering the title.
+         $title = htmlspecialchars_decode(htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), ENT_QUOTES);
+         $length = preg_match_all('/./us', $title);
+         if ($length === false) throw new RuntimeException('Unable to count gift title characters');
+      }
       if ($length === 0) return '';
       if ($length <= 22) return 'tamany-1';
       if ($length <= 50) return 'tamany-2';
