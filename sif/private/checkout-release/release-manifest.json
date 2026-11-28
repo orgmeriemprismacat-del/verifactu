@@ -27,11 +27,11 @@
     },
     {
       "path": "GiftCardPdfGenerator.php",
-      "sha256": "a98bd3b327a6e14b23d381b80605ee161a90f98c3f90b2adbfc7fa9bba396e1b"
+      "sha256": "9a3c8ea92fc2863039eb2fca94748bcc625f78d7f9199669788a7d93adaa884a"
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "1c90d71c6ba6171a683c4cfbecd41c9a9a170e733c0f1e1f83a9fe95533cdddd"
+      "sha256": "dc8bdb8b82da6d5673c4f7678bba0f038bdf579b01ba3bf705a33f0c1f8b1afd"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -915,7 +915,7 @@
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "cba783c8f724bd543380a8847db1117976613e903b90cd4917d28c98694851a9"
+      "sha256": "0a935bde66bb7b23e9ce673d55617f2d8f9cd5a34b369a3fdc9c2ab8aa93e1ce"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",
