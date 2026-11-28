@@ -24,14 +24,73 @@ final class GiftFiscalDeliveryReceipt
         $environment = (string) getenv('SIF_ENV');
         $qa = getenv('SIF_DEV_SMTP_TEST_RECIPIENT');
         $proof = self::dispatchProof($row, $attempt, $prepared, $environment, is_string($qa) ? $qa : '');
-        (new SifAuditEventRepository())->append($db, [
-            'request_id'=>$attempt, 'correlation_id'=>$row['CORRELATION_ID'],
-            'action'=>self::ACTION, 'result'=>'SUCCEEDED',
-            'resource_type'=>'FACTURA', 'resource_id'=>$row['UUID_FACTURA'],
-            'source_environment'=>strtoupper($environment), 'source_channel'=>'WORKER',
-            'actor_type'=>'SYSTEM', 'actor_id'=>'REGAL_FISCAL_DELIVERY_WORKER',
-            'reason_code'=>$proof['mode'], 'after_snapshot'=>$proof, 'changeset'=>$proof,
-        ]);
+        // Lock in the same order as UC058 completion: outbox, then attempts.
+        // A prior dispatch audit is a possible external side effect, even
+        // if someone has subsequently put the notification back in PENDING.
+        if (!$db->beginTransaction()) {
+            throw SifException::unavailable('REGAL fiscal dispatch BEGIN uncertain');
+        }
+        try {
+            $locked=self::rows($db,"SELECT * FROM notification_outbox
+                WHERE UUID_NOTIFICATION=? FOR UPDATE",[$row['UUID_NOTIFICATION']]);
+            if (count($locked)!==1 || ($locked[0]['STATUS']??null)!=='SENDING'
+                || self::dispatchProof($locked[0],$attempt,$prepared,$environment,is_string($qa)?$qa:'')!==$proof) {
+                throw SifException::conflict('REGAL fiscal claim changed');
+            }
+            $attempts=self::rows($db,"SELECT UUID_DELIVERY_ATTEMPT, ATTEMPT_NO, CHANNEL, STATUS,
+                PROVIDER_REF, ERROR_CODE, FINISHED_AT FROM notification_delivery_attempt
+                WHERE UUID_NOTIFICATION=? ORDER BY ATTEMPT_NO ASC LIMIT 101 FOR UPDATE",
+                [$row['UUID_NOTIFICATION']]);
+            $previous=self::rows($db,"SELECT REQUEST_ID FROM sif_audit_event
+                WHERE ACTION=? AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=?
+                AND CORRELATION_ID=? LIMIT 1", [self::ACTION,$row['UUID_FACTURA'],$row['CORRELATION_ID']]);
+            self::assertActiveAttempt($attempt,$attempts,$previous);
+            (new SifAuditEventRepository())->append($db, [
+                'request_id'=>$attempt, 'correlation_id'=>$row['CORRELATION_ID'],
+                'action'=>self::ACTION, 'result'=>'SUCCEEDED',
+                'resource_type'=>'FACTURA', 'resource_id'=>$row['UUID_FACTURA'],
+                'source_environment'=>strtoupper($environment), 'source_channel'=>'WORKER',
+                'actor_type'=>'SYSTEM', 'actor_id'=>'REGAL_FISCAL_DELIVERY_WORKER',
+                'reason_code'=>$proof['mode'], 'after_snapshot'=>$proof, 'changeset'=>$proof,
+            ]);
+            if (!$db->commit()) {
+                throw SifException::unavailable('REGAL fiscal dispatch COMMIT uncertain');
+            }
+        } catch (\Throwable $error) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $error;
+        }
+    }
+
+    /** Pure guard for the ledger immediately before recording dispatch. */
+    public static function assertActiveAttempt(string $attempt,array $attempts,array $priorAudit): void
+    {
+        if (!self::uuid($attempt) || !array_is_list($attempts) || $attempts===[]
+            || count($attempts)>100 || $priorAudit!==[]) {
+            throw SifException::conflict('REGAL fiscal dispatch history requires review');
+        }
+        $last=count($attempts)-1;
+        $seen=[];
+        foreach ($attempts as $i=>$a) {
+            $id=is_array($a)?($a['UUID_DELIVERY_ATTEMPT']??null):null;
+            if (!self::uuid($id) || isset($seen[$id])
+                || (string)($a['ATTEMPT_NO']??'')!==(string)($i+1)
+                || ($a['CHANNEL']??null)!=='SMTP'
+                || !array_key_exists('PROVIDER_REF',$a) || $a['PROVIDER_REF']!==null
+                || !array_key_exists('ERROR_CODE',$a) || !array_key_exists('FINISHED_AT',$a)) {
+                throw SifException::conflict('REGAL fiscal dispatch ledger invalid');
+            }
+            $seen[$id]=true;
+            if ($i===$last) {
+                if ($id!==$attempt || ($a['STATUS']??null)!=='SENDING'
+                    || $a['ERROR_CODE']!==null || $a['FINISHED_AT']!==null) {
+                    throw SifException::conflict('REGAL fiscal dispatch attempt is not active');
+                }
+            } elseif (($a['STATUS']??null)!=='FAILED' || $a['ERROR_CODE']!=='PRE_SEND_CONFLICT'
+                || !is_string($a['FINISHED_AT']) || trim($a['FINISHED_AT'])==='') {
+                throw SifException::conflict('REGAL fiscal previous attempt requires review');
+            }
+        }
     }
 
     /** Pure validation of the final message immediately before transport. */
