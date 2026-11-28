@@ -88,6 +88,15 @@ final class GiftCardRecoveryService
             $summary['document_ready'] = $card !== null;
             if ($action === 'inspect') {
                 $summary['smtp_accepted'] = $this->accepted($db, $uuid);
+                // A commercial receipt's SENT status is not proof of separate
+                // fiscal delivery. Expose scope only; UC049 owns fiscal mail.
+                try {
+                    $summary['fiscal_delivery_scope'] = (new NotificationMailComposer())->giftFiscalDeliveryScope(
+                        $db, (string) $origin['UUID_FACTURA'], (string) $origin['RECIPIENT_HASH']
+                    );
+                } catch (\Throwable) {
+                    $summary['fiscal_delivery_scope'] = 'REVIEW_REQUIRED';
+                }
                 $history = $db->prepare("SELECT UUID_NOTIFICATION, STATUS, CREATED_AT FROM notification_outbox
                     WHERE TEMPLATE_CODE=? AND JSON_UNQUOTE(JSON_EXTRACT(PAYLOAD_JSON,'$.original_notification_uuid'))=?
                     ORDER BY ID DESC LIMIT 20");
