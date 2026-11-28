@@ -26,3 +26,10 @@ PostalAddressValidation.php i prisma-postal-address.js: catàleg ISO de 249 codi
 DOCUMENTAT: DDL candidat, contracte i fixtures. IMPLEMENTAT: validadors purs, sense wiring de runtime. PROVAT: casos compartits PHP/JS preparats, no executats per indicació d'ajornar QA/Actions. VERIFICAT: lectura de fonts, no MySQL efectiu propi. DESPLEGAT: NO. NO-GO de merge/desplegament; no aplicar DDL a SIF fiscal ni activar flags.
 
 Proves futures: `php web/tests/run-postal-address-validation.php` i `node web/tests/run-postal-address-validation.cjs`. No equival a proves de formulari, DB ni replays.
+
+
+## Actualització d'implementació · 28/11/2026
+
+**SUPERADA la fotografia anterior de «validadors purs, sense wiring»** en l'abast següent: UI dels tres formularis, selector ISO, validació client/servidor, country+CP+població persistits als escriptors, guards de capacitat, UC020b, replays legacy limitats, conservació domicili REGALA/BESCANVIA, catàleg ES, miralls PAY i manifest. El draft de REGALA és només en memòria i conserva els quatre camps d'adreça. Es mantenen les diferències prèvies entre WEB/PAY d'InscripcioCurs i del writer UC020b: no s'han promocionat altres canvis funcionals no relacionats. Main reconciliat amb a1b5a75c (8 commits, canvis de plantilles correu i confirmació preservats). Inclòs preflight inicial #2064 i postflight.
+ 
+**Limitacions:** no s'han executat PHP/Node/Actions/MySQL/HTTP per l'ajornament de QA; comprovació de fonts i aritats INSERT, no prova d'entorn. El catàleg internacional no és exhaustiu; la política fiscal UC128 i els seus límits independents no es modifiquen. El lector fiscal continua amb la seva confirmació editable; no inferir domicili fiscal. Cal aplicar DDL abans de publicar runtime; guards bloquegen nous INSERT incompatibles. No s'aplica DDL ni es modifica factura emesa. Decisió: [DEC-WEB-DOMICILI-POSTAL-2026-11-28-01](../../../00-control/01-governanca/DEC-WEB-DOMICILI-POSTAL-2026-11-28-01.md). 

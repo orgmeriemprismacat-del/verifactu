@@ -1007,6 +1007,11 @@ try {
 	$connexio->desconectarBD();
 }
 catch(Throwable $e) {
+	if ((int)$e->getCode() === 422) {
+		http_response_code(422);
+		echo 'Error: revisa el país de domicili, el codi postal i la població.';
+		return;
+	}
 	if (in_array((int) $e->getCode(), [409, 503], true)) {
 		http_response_code((int) $e->getCode());
 		header('Content-Type: text/plain; charset=UTF-8');

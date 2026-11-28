@@ -243,7 +243,7 @@
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
-      "sha256": "46ff33d3c594d99a1295fd18b18d0d0d5a59dfb4eba6910bf37fec9b36600626"
+      "sha256": "1ba30dc261383674dc46ba35deb8f46f47368871f89a005a37ad616dfebf6891"
     },
     {
       "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "145c577cb81b33d049aa1ad51bb4f93dc5961b24740c2513d224bdf5bf1b8e5d"
+      "sha256": "df388af95f54bb6254bf5f2b5a61e1497a735395980918951df0822544043e13"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
