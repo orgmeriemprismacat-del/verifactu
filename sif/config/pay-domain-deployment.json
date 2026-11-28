@@ -1671,6 +1671,7 @@
     "PagamentGrupAutomatic.php",
     "PagamentRegalAutomatic.php",
     "PagamentTallerAutomatic.php",
+    "GiftCardPdfGenerator.php",
     "RegalCurs.php",
     "Uc108ConfirmationToken.php",
     "ajax/consultar_estat_pagament_regal.php",
