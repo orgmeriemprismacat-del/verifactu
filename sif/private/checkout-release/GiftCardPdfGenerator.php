@@ -260,7 +260,7 @@ final class GiftCardPdfGenerator
           background-size: contain;
           background-repeat: no-repeat;\">
 
-         <p class='cnt-nom digital position-absolute' sytle='font-size: 30px;
+         <p class='cnt-nom digital position-absolute' style='font-size: 30px;
           padding-top: 19px;
           padding-left: 10px;
           padding-right: 10px;
