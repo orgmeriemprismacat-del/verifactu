@@ -170,17 +170,23 @@ class RegalCurs{
       $stmtParam->bind_result($valor);
       $vectHores = [];
       $vectDiesOberts = [];
+      $reglesHoresVistes = [];
       while ($stmtParam->fetch()) {
-         $valors = explode('|',$valor);
-
-         if (count($valors) !== 2 || !ctype_digit($valors[0]) || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
+         $valors = explode('|', (string) $valor);
+         if (!ctype_digit($valors[0])) {
             continue;
          }
          $hores = (int) $valors[0];
-         if ($hores > 0 && $hores !== 10 && !array_key_exists($hores, $vectDiesOberts)) {
-            $vectHores[] = $hores;
-            $vectDiesOberts[$hores] = (int) $valors[1];
+         if ($hores <= 0 || $hores === 10 || (string) $hores !== $valors[0] || isset($reglesHoresVistes[$hores])) {
+            continue;
          }
+         // No recuperar una regla antiga si la vigent prioritària és incorrecta.
+         $reglesHoresVistes[$hores] = true;
+         if (count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
+            continue;
+         }
+         $vectHores[] = $hores;
+         $vectDiesOberts[$hores] = (int) $valors[1];
       }
       $connexio->closeStmt();
 
