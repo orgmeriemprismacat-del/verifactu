@@ -45,6 +45,14 @@ $accentedTitle = str_repeat('a', 21) . 'ó';
 $accentedHtml = GiftCardPdfGenerator::renderHtml('CURS-A', $accentedTitle, 'estil-4', '', '', '', 'ABCDEFGH23', $base);
 checkGiftCard(str_contains($accentedHtml, "cnt-curs digital position-absolute tamany-1'>" . $accentedTitle), 'Rendered UTF-8 title size');
 checkGiftCard(GiftCardPdfGenerator::courseTitleSizeClass(str_repeat('a', 21) . "\xFF") === 'tamany-1', 'Malformed UTF-8 replacement');
+// The standalone PDF HTML must contain effective CSS for every emitted size class.
+foreach ([1 => 33, 2 => 27, 3 => 20, 4 => 16] as $size => $pixels) {
+   $title = str_repeat('a', [1 => 22, 2 => 50, 3 => 65, 4 => 66][$size]);
+   $sizedHtml = GiftCardPdfGenerator::renderHtml('CURS-A', $title, 'estil-4', '', '', '', 'ABCDEFGH23', $base);
+   checkGiftCard(str_contains($sizedHtml, 'cnt-curs digital position-absolute tamany-' . $size . "'>"), 'Rendered size class ' . $size);
+   $selector = preg_quote('.cnt-curs.digital.tamany-' . $size, '~');
+   checkGiftCard(preg_match('~' . $selector . '\\s*\\{[^}]*font-size:\\s*' . $pixels . 'px\\s*;[^}]*\\}~', $sizedHtml) === 1, 'PDF CSS size ' . $size);
+}
 try {
    GiftCardPdfGenerator::renderHtml('30', '', "estil-1' onclick='x", '', '', '', 'ABCDEFGH23', $base);
    throw new RuntimeException('Invalid style accepted');

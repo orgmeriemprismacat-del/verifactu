@@ -255,6 +255,23 @@ final class GiftCardPdfGenerator
                height: 73px;
                margin-top: 27px;
             }
+            /* Original digital card title sizes; retain this renderer's geometry. */
+            .cnt-curs.digital.tamany-1 {
+               font-size: 33px;
+               line-height: 34px;
+            }
+            .cnt-curs.digital.tamany-2 {
+               font-size: 27px;
+               line-height: 28px;
+            }
+            .cnt-curs.digital.tamany-3 {
+               font-size: 20px;
+               line-height: 20px;
+            }
+            .cnt-curs.digital.tamany-4 {
+               font-size: 16px;
+               line-height: 18px;
+            }
          </style>
       </head><body>";
       $html_digital = $html;
