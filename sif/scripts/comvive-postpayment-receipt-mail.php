@@ -101,7 +101,7 @@ try {
         if ($status === 'SENT' && ($result['sent'] ?? null) === true) {
             ++$sent;
             if (($result['archive_copy_with_smtp'] ?? null) === true) ++$archiveCopies;
-        } elseif (in_array($status, ['WAIT_DOCUMENT', 'NOT_DUE', 'WAIT_AEAT'], true)
+        } elseif (in_array($status, ['WAIT_DOCUMENT', 'WAIT_SETTLEMENT', 'NOT_DUE', 'WAIT_AEAT'], true)
             && ($result['sent'] ?? null) === false) {
             ++$waiting;
         } else {

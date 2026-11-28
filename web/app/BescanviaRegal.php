@@ -420,7 +420,7 @@ class BescanviaRegal {
      $mostrar = "<div class='form-dades'>";
 
 		$mostrar .= "<h3>Dades personals</h3>";
-		$mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
+		$mostrar .= "<div class='d-flex flex-column align-items-center justify-content-center'>";
 
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
@@ -496,7 +496,7 @@ class BescanviaRegal {
 			</div>
       </div>";
 
-      $mostrar .= "<div class='d-flex flex-row algin-items-center justify-content-center'>
+      $mostrar .= "<div class='d-flex flex-row align-items-center justify-content-center'>
 	      <div class='col-12 pr-0 pl-0'>
 		      <div class='form-group field-wrap position-relative'>
 			      ".PrismaFormFields::control('adreca', 'Adreça (carrer, número...)', 'text', true, 'adreca_erroni', ['maxlength' => 150], true)."
@@ -542,7 +542,7 @@ class BescanviaRegal {
 
 	  $mostrar .= "<h3>Dades curriculars</h3>";
 
-		$mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
+		$mostrar .= "<div class='d-flex flex-column align-items-center justify-content-center'>";
 
 		$mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
@@ -621,7 +621,7 @@ class BescanviaRegal {
       $mostrar .= "<h3>Dades del curs</h3>";
 
       $mostrar .= "<div id='dates_curs'>
-			<div class='d-flex flex-row algin-items-center justify-content-center'>
+			<div class='d-flex flex-row align-items-center justify-content-center'>
 				<div class='col-12 pl-0 pr-0'>
 					".PrismaFormFields::selector('dates', 'Durant quines dates vols realitzar el curs? Tria l\'edició', $this->__buscarEdicions(), '', 'dates_erroni', true)."
 				</div>
