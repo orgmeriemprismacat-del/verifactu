@@ -182,11 +182,13 @@ final class GiftCardRecoveryService
             || !hash_equals($auditHash,(string)$audit['AFTER_HASH'])) throw new \RuntimeException('Gift resend audit mismatch');
         $card = $this->readOriginal($db,$legacy,$origin);
         if ($card === null || !is_string($card['expires_at'] ?? null) || trim($card['expires_at']) === '' || !hash_equals($p['pdf_sha256'],$card['hash'])) throw new \RuntimeException('Original gift card mismatch');
-        $text = "T’adjuntem de nou la targeta regal que vas comprar a PrisMa.\nEl codi i la vigència originals no han canviat.\n\nEquip PrisMa";
-        return ['ready'=>true,'to'=>$card['recipient'],'subject'=>'Reenviament de la targeta regal',
-            'text'=>$text,'html'=>'<p>'.nl2br(htmlspecialchars($text, ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')).'</p>',
+        $rendered = OriginalPaymentMailTemplate::gift(
+            $card['buyer_name'], $card['course_title'], $card['amount'], $card['ds_order'],
+            $card['purchase_date'], $card['expires_at'], false, true
+        );
+        return ['ready'=>true,'to'=>$card['recipient']] + $rendered + [
             'attachments'=>[['name'=>'targeta-regal.pdf','bytes'=>$card['bytes']]],
-            'archive_payment_copy'=>false,'dev_qa_banner'=>null];
+            'archive_payment_copy'=>false,'dev_qa_banner'=>'ORIGINAL_PAYMENT'];
     }
 
     private function readOriginal(\PDO $db,\PDO $legacy,array $origin): ?array
