@@ -22,3 +22,18 @@ Auditoria proposada: taula InnoDB separada (SQL només en aquest dossier, no mig
 - Connectar editor/modal i endpoint només després de decisió: POST, READ+WRITE, sessió, CSRF i mateix origen; actor autenticat no proporcionat pel client, snapshot exacte, relectura i error 409. No mostrar un botó encara inoperatiu. L'auditoria dels camps personals de #1956 també resta pendent.
 - Resoldre els altres nou camps amb els seus circuits (baixa/canvi #2007/#2008 i #2003/#2004; certificats, Moodle i mailing). Cap camp es declara suprimit.
 - Prova pura preparada; no executada. Cal PHP, SQL, concurrència real MyISAM/InnoDB, fallada abans/després UPDATE, recuperació, ACL, UI i paritat. Sense Actions, migració, merge a main ni deploy.
+
+## Conciliació PENDING — candidat de lectura (28/11/2026)
+
+`pendingEvidenceQuery()` i `inspectPending()` permeten investigar una intenció concreta PENDING mitjançant ID de matrícula, DNI autoritzat i operation_id de 32 caràcters hexadecimals. Consulta preparada SELECT, comparació NULL-safe de bytes, estat, data, actor històric i motiu antic/nou. Només retorna un codi d'evidència, no el text ni l'actor. No hi ha endpoint ni canvi d'outcome.
+
+| Evidència | Interpretació operativa (no resolució) |
+| --- | --- |
+| MATCH_NEW | El snapshot coincideix amb el candidat nou; no acredita qui ha escrit ni descarta ABA. |
+| MATCH_OLD | Coincideix amb l'anterior; no acredita que l'UPDATE no s'hagi aplicat mai. |
+| CONTEXT_CHANGED | Estat, data o actor ja no coincideixen; revisar circuit de baixa/canvi. |
+| DIVERGED | Motiu diferent dels dos snapshots; revisar historial. |
+| AMBIGUOUS_INTENT | Antic i nou iguals; journal inconsistent. |
+| MISSING_OR_IDENTITY_MISMATCH | Matrícula absent o identitat no coincident; investigar sense exposar dades. |
+
+Si no hi ha una intenció PENDING per l'operació i matrícula indicades: 404. La lectura no bloqueja ni estabilitza writers legacy. Un operador autoritzat ha de verificar la traça privada i evidència independent abans de decidir; si és insuficient, mantenir PENDING. No marcar APPLIED/CONFLICT, repetir l'append ni desbloquejar per coincidència textual. Encara cal aprovar el procediment i política d'accés/retenció, dissenyar resolució auditada i verificar identificador estable de matrícula (el journal no conserva DNI). No connectar al modal abans de l'autorització. Les comprovacions de contracte SQL són preparades, no executades; pendent MySQL real, ACL i escenaris de fallada/concurrència. Cap DDL, canvi de dades, activació o deploy.
