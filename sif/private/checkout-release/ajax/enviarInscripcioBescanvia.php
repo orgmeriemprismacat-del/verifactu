@@ -466,18 +466,48 @@ de les edicions del curs al Departament d'Educació. Tan bon
 			$giftEnrollmentStore, $giftIdentity, 5, null, false
 		);
 		$giftEnrollmentScope->assertOwned();
-		$connexio->connexio->begin_transaction();
+		$giftEnrollmentStore->assertSameConnection($connexio->connexio);
+		// FOR UPDATE and rollback only protect transactional tables.
+		$engineResult = $connexio->connexio->query(
+			"SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+			 AND TABLE_NAME IN ('regal','inscripcions') AND ENGINE='InnoDB'"
+		);
+		if ($engineResult === false) {
+			throw new RuntimeException('GIFT_LOCK_ENGINE_CHECK_FAILED', 503);
+		}
+		try {
+			$engineRow = $engineResult->fetch_row();
+			if ((int) ($engineRow[0] ?? 0) !== 2) {
+				throw new RuntimeException('GIFT_LOCK_ENGINE_UNSAFE', 503);
+			}
+		} finally {
+			$engineResult->free();
+		}
+		$giftEnrollmentScope->assertOwned();
+		if (!$connexio->connexio->begin_transaction()) {
+			throw new RuntimeException('GIFT_TRANSACTION_BEGIN_FAILED', 503);
+		}
 		$legacyGiftTransaction = true;
 
 		$cnsGiftLock = "SELECT ID, FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
 		$stmt=$connexio->prepare($cnsGiftLock);
-		$stmt->bind_param("s", $codiRegalBD);
-		$stmt->execute();
-		$stmt->bind_result($giftId, $factRel, $giftUsedEnrollmentId);
-		$giftExists = $stmt->fetch();
-		$connexio->closeStmt();
-		if (!$giftExists) {
-			throw new Exception('No s\'ha trobat el regal', 404);
+		if ($stmt === false) throw new RuntimeException('GIFT_LOCK_PREPARE_FAILED', 503);
+		try {
+			if (!$stmt->bind_param("s", $codiRegalBD) || !$stmt->execute() || !$stmt->store_result()) {
+				throw new RuntimeException('GIFT_LOCK_READ_FAILED', 503);
+			}
+			if ($stmt->num_rows === 0) {
+				throw new Exception('No s\'ha trobat el regal', 404);
+			}
+			if ($stmt->num_rows !== 1) {
+				throw new RuntimeException('GIFT_LOCK_AMBIGUOUS', 409);
+			}
+			if (!$stmt->bind_result($giftId, $factRel, $giftUsedEnrollmentId)
+				|| $stmt->fetch() !== true || $stmt->errno !== 0 || (int) $giftId <= 0) {
+				throw new RuntimeException('GIFT_LOCK_RESULT_FAILED', 503);
+			}
+		} finally {
+			$connexio->closeStmt();
 		}
 
 		$idInserit = 0;
@@ -495,21 +525,21 @@ de les edicions del curs al Departament d'Educació. Tan bon
 				pag_observacions, OBSERVACIONS
 				FROM inscripcions WHERE ID=? FOR UPDATE";
 			$stmt=$connexio->prepare($cnsExisting);
-			$stmt->bind_param("d", $giftUsedEnrollmentId);
-			$stmt->execute();
-			$stmt->bind_result(
-				$candidateId,
-				$candidateCourse,
-				$candidateDni,
-				$candidateAmount,
-				$candidateFactRel,
-				$candidateGiftCode,
-				$candidateObservations
-			);
-			$existingFound = $stmt->fetch();
-			$connexio->closeStmt();
-			if (!$existingFound) {
-				throw new Exception('El regal apunta a una inscripció inexistent', 409);
+			if ($stmt === false) throw new RuntimeException('GIFT_USED_LOOKUP_PREPARE_FAILED', 503);
+			try {
+				if (!$stmt->bind_param("d", $giftUsedEnrollmentId) || !$stmt->execute() || !$stmt->store_result()) {
+					throw new RuntimeException('GIFT_USED_LOOKUP_FAILED', 503);
+				}
+				if ($stmt->num_rows !== 1) {
+					throw new RuntimeException('GIFT_USED_ENROLLMENT_CONFLICT', 409);
+				}
+				if (!$stmt->bind_result($candidateId, $candidateCourse, $candidateDni,
+					$candidateAmount, $candidateFactRel, $candidateGiftCode, $candidateObservations)
+					|| $stmt->fetch() !== true || $stmt->errno !== 0 || (int) $candidateId <= 0) {
+					throw new RuntimeException('GIFT_USED_LOOKUP_RESULT_FAILED', 503);
+				}
+			} finally {
+				$connexio->closeStmt();
 			}
 		}
 		else {
@@ -519,27 +549,25 @@ de les edicions del curs al Departament d'Educació. Tan bon
 				WHERE pag_observacions=?
 				ORDER BY ID DESC LIMIT 2 FOR UPDATE";
 			$stmt=$connexio->prepare($cnsExisting);
-			$stmt->bind_param("s", $codiRegalBD);
-			$stmt->execute();
-			$stmt->store_result();
-			$candidateCount = $stmt->num_rows;
-			if ($candidateCount > 1) {
+			if ($stmt === false) throw new RuntimeException('GIFT_CANDIDATE_PREPARE_FAILED', 503);
+			try {
+				if (!$stmt->bind_param("s", $codiRegalBD) || !$stmt->execute() || !$stmt->store_result()) {
+					throw new RuntimeException('GIFT_CANDIDATE_LOOKUP_FAILED', 503);
+				}
+				$candidateCount = $stmt->num_rows;
+				if ($candidateCount > 1) {
+					throw new RuntimeException('GIFT_CANDIDATE_AMBIGUOUS', 409);
+				}
+				if ($candidateCount === 1) {
+					if (!$stmt->bind_result($candidateId, $candidateCourse, $candidateDni,
+						$candidateAmount, $candidateFactRel, $candidateGiftCode, $candidateObservations)
+						|| $stmt->fetch() !== true || $stmt->errno !== 0 || (int) $candidateId <= 0) {
+						throw new RuntimeException('GIFT_CANDIDATE_RESULT_FAILED', 503);
+					}
+				}
+			} finally {
 				$connexio->closeStmt();
-				throw new Exception('Hi ha més d\'una inscripció candidata per al mateix regal', 409);
 			}
-			if ($candidateCount === 1) {
-				$stmt->bind_result(
-					$candidateId,
-					$candidateCourse,
-					$candidateDni,
-					$candidateAmount,
-					$candidateFactRel,
-					$candidateGiftCode,
-					$candidateObservations
-				);
-				$stmt->fetch();
-			}
-			$connexio->closeStmt();
 		}
 
 		if ((int) $candidateId > 0) {
@@ -566,13 +594,21 @@ de les edicions del curs al Departament d'Educació. Tan bon
 			$stmt = $connexio->prepare("SELECT ANY, MES, NOM, COGNOMS, CORREU, ADRECA, Codi_Postal,
 				POBLACIO, PERFIL, TITULACIO, TELEFON, COMENTARIS, INSC_MAILING, PAIS_DOMICILI,
 				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i'), TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT FROM inscripcions WHERE ID=? FOR UPDATE");
-			$stmt->bind_param("i", $idInserit);
-			$stmt->execute();
-			$stmt->bind_result($storedAny, $storedMes, $storedNom, $storedCog, $storedEmail,
-				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
-				$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate, $storedDocumentType, $storedDocumentIssuer);
-			$storedFound = $stmt->fetch();
-			$connexio->closeStmt();
+			if ($stmt === false) throw new RuntimeException('GIFT_REPLAY_PREPARE_FAILED', 503);
+			try {
+				if (!$stmt->bind_param("i", $idInserit) || !$stmt->execute() || !$stmt->store_result()) {
+					throw new RuntimeException('GIFT_REPLAY_LOOKUP_FAILED', 503);
+				}
+				if ($stmt->num_rows !== 1) throw new RuntimeException('GIFT_REPLAY_ROW_CONFLICT', 409);
+				if (!$stmt->bind_result($storedAny, $storedMes, $storedNom, $storedCog, $storedEmail,
+					$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
+					$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate, $storedDocumentType, $storedDocumentIssuer)
+					|| ($storedFound = $stmt->fetch()) !== true || $stmt->errno !== 0) {
+					throw new RuntimeException('GIFT_REPLAY_RESULT_FAILED', 503);
+				}
+			} finally {
+				$connexio->closeStmt();
+			}
 			$normalizeMailFields = static fn(array $values): array => array_map(
 				static fn($value): string => trim((string) $value), $values
 			);
@@ -651,18 +687,25 @@ de les edicions del curs al Departament d'Educació. Tan bon
 					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI)
 					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 			$stmt=$connexio->prepare($insertBD);
-			$stmt->bind_param("dsssssssssssssdsssdddsdsss",
+			if ($stmt === false) throw new RuntimeException('GIFT_INSERT_PREPARE_FAILED', 503);
+			try {
+			if (!$stmt->bind_param("dsssssssssssssdsssdddsdsss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,
                 $studentDocumentType, $studentDocumentIssuer,
 				$adrecaBD, $codiPostalBD, $poblacioBD,	$perfilsBD, $titulacionsBD, $telfBD,
 				$observacionsBD, $comentarisBD, $mailingBD, $idPag, $aPagar, $factRel, $codiRegalBD,
-				$usuariBD, $perenne, $conegutBD, $countryBD);
+				$usuariBD, $perenne, $conegutBD, $countryBD)) {
+				throw new RuntimeException('GIFT_INSERT_BIND_FAILED', 503);
+			}
+			$giftEnrollmentStore->assertSameConnection($connexio->connexio);
 			$giftEnrollmentScope->assertOwned();
 			if (!$stmt->execute()) {
 				throw new RuntimeException('GIFT_ENROLLMENT_INSERT_FAILED', 503);
 			}
 			$idInserit = (int) $connexio->lastInsertId();
-			$connexio->closeStmt();
+			} finally {
+				$connexio->closeStmt();
+			}
 
 		}
 
@@ -670,6 +713,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 			throw new Exception('No s\'ha pogut materialitzar la inscripció regal', 409);
 		}
 
+		$giftEnrollmentStore->assertSameConnection($connexio->connexio);
 		$giftEnrollmentScope->assertOwned();
 		if (!$connexio->connexio->commit()) {
 			throw new RuntimeException('GIFT_ENROLLMENT_COMMIT_UNCERTAIN', 503);
@@ -679,13 +723,27 @@ de les edicions del curs al Departament d'Educació. Tan bon
 	}
 	catch(Throwable $writerException) {
 
-		if ($legacyGiftTransaction) {
-			$connexio->connexio->rollback();
+		try {
+			if ($legacyGiftTransaction && !$connexio->connexio->rollback()) {
+				throw new RuntimeException('GIFT_ROLLBACK_UNCERTAIN', 503);
+			}
+			if ($giftEnrollmentScope !== null) {
+				$giftEnrollmentScope->release($writerException);
+			}
+		} catch (Throwable $cleanupFailure) {
+			// Close the owning session rather than release a named lock while
+			// a failed rollback might still hold the transaction open.
+			try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
+			error_log('UC107_GIFT_WRITER_CLEANUP_UNCERTAIN');
+			throw new RuntimeException('GIFT_WRITER_CLEANUP_UNCERTAIN', 503, $writerException);
 		}
-		if ($giftEnrollmentScope !== null) {
-			$giftEnrollmentScope->release($writerException);
+		if ($writerException->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION'
+			|| in_array((int) $writerException->getCode(), [404, 409, 422, 503], true)) {
+			throw $writerException;
 		}
-		throw $writerException;
+		// Driver failures and lock timeouts must never look like a successful
+		// response or authorize a different enrollment.
+		throw new RuntimeException('GIFT_WRITER_UNAVAILABLE', 503, $writerException);
 	}
 
 	// Frontera servidor→SIF: només ID compromès + codi. Holder i preu es
