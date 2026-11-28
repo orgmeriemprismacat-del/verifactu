@@ -577,6 +577,67 @@ final class RedsysGiftPaymentIntentServiceTest
         }
     }
 
+    public function testAuthenticatedCheckoutProvenanceIsFrozenOnPendingReplay(): void
+    {
+        $db = TestDatabase::fresh();
+        $legacy = new RedsysGiftIntentLegacySpyPdo([$this->giftRow(), $this->giftRow()]);
+        $input = ['gift_id' => 77, 'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'billing_confirmation' => $this->validFiscalConfirmation()];
+        $firstContext = $this->authenticatedCheckout($db, $input);
+        $first = $this->service()->create($db, $legacy, $input, $firstContext);
+        $raw = (string) $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn();
+        $snapshot = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+        $evidence = $snapshot['fiscal_checkout_evidence'];
+        Assert::same($firstContext['actor']['request_id'], $evidence['hmac_request_uuid']);
+        Assert::same(hash('sha256', $firstContext['raw_body']), $evidence['body_sha256']);
+        \Prisma\Sif\Service\GiftCheckoutFiscalEvidence::assertLinked($db, $snapshot, $evidence);
+        $secondContext = $this->authenticatedCheckout($db, $input);
+        Assert::notSame($firstContext['actor']['request_id'], $secondContext['actor']['request_id']);
+        $second = $this->service()->create($db, $legacy, $input, $secondContext);
+        Assert::same($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same($raw, (string) $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn());
+        $changed = $snapshot;
+        $changed['confirmed_billing']['email'] = 'other@example.test';
+        Assert::throws(SifException::class, static fn() =>
+            \Prisma\Sif\Service\GiftCheckoutFiscalEvidence::assertLinked($db, $changed, $evidence), 409);
+        $wrong = $evidence;
+        $wrong['hmac_request_uuid'] = (new UuidGenerator())->generate();
+        Assert::throws(SifException::class, static fn() =>
+            \Prisma\Sif\Service\GiftCheckoutFiscalEvidence::assertLinked($db, $snapshot, $wrong), 409);
+    }
+
+    public function testSignedReplayDoesNotBackfillHistoricalCheckoutProvenance(): void
+    {
+        $db = TestDatabase::fresh();
+        $legacy = new RedsysGiftIntentLegacySpyPdo([$this->giftRow(), $this->giftRow()]);
+        $input = ['gift_id' => 77, 'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'billing_confirmation' => $this->validFiscalConfirmation()];
+        $first = $this->service()->create($db, $legacy, $input);
+        $raw = (string) $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn();
+        $second = $this->service()->create($db, $legacy, $input, $this->authenticatedCheckout($db, $input));
+        Assert::same($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same($raw, (string) $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(false, array_key_exists('fiscal_checkout_evidence', json_decode($raw, true)));
+    }
+
+    private function authenticatedCheckout(\PDO $db, array $input): array
+    {
+        $path = getenv('SIF_INTERNAL_REDSYS_GIFT_INTENT_SIGNED_PATH') ?: '/api/redsys/gift-intent.php';
+        $raw = json_encode($input, JSON_THROW_ON_ERROR);
+        $id = (new UuidGenerator())->generate();
+        $time = (string) time();
+        $actor = 'pay-prisma-cat';
+        $secret = 'synthetic-uc017-test-secret';
+        $sig = hash_hmac('sha256', implode("\n", ['POST', $path, $time, $id, $actor, 'PAYMENT_CHANNEL', hash('sha256', $raw)]), $secret);
+        $context = (new \Prisma\Sif\Service\InternalApiAuthenticator($db,
+            new \Prisma\Sif\Repository\InternalApiRequestRepository(), 'test-key', $secret))->authenticate([
+            'HTTP_X_SIF_KEY_ID' => 'test-key', 'HTTP_X_SIF_TIMESTAMP' => $time,
+            'HTTP_X_SIF_REQUEST_ID' => $id, 'HTTP_X_SIF_ACTOR_ID' => $actor,
+            'HTTP_X_SIF_ACTOR_ROLES' => 'PAYMENT_CHANNEL', 'HTTP_X_SIF_SIGNATURE' => $sig,
+        ], $raw, 'POST', $path);
+        return ['actor' => $context, 'path' => $path, 'raw_body' => $raw];
+    }
+
     private function validFiscalConfirmation(): array
     {
         return [
