@@ -23,7 +23,8 @@ final class GiftBillingConfirmation
             || preg_match('/\p{Cf}/u', $name) === 1
             || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $name) !== 1
             || preg_match('/[\x00-\x1f\x7f<>]/', $name)
-            || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
+            // Same declared-payer format as the signed SIF boundary; not fiscal IDOtro.
+            || !preg_match('/^[A-Z0-9.\/\- ]{3,30}$/D', $document)) {
             throw new RuntimeException('GIFT_DECLARED_PAYER_INVALID');
         }
         self::open();

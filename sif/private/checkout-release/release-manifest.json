@@ -1447,7 +1447,7 @@
     },
     {
       "path": "inc/GiftBillingConfirmation.php",
-      "sha256": "dd10fffa8d7e3986ec82539dfef763cb664a4db6039ffc1094763f5c36c551f6"
+      "sha256": "92f5606c52bf43291755b893cb6fe83ca1f4ec136dbef1c24e1f2fe91e81acad"
     },
     {
       "path": "inc/GiftBillingScopeReader.php",
