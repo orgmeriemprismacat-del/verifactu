@@ -23,6 +23,14 @@ foreach (range(1, 6) as $style) {
 foreach ([0=>'', 22=>'tamany-1', 23=>'tamany-2', 50=>'tamany-2', 51=>'tamany-3', 65=>'tamany-3', 66=>'tamany-4'] as $length => $class) {
    checkGiftCard(GiftCardPdfGenerator::courseTitleSizeClass(str_repeat('a', $length)) === $class, 'Title size ' . $length);
 }
+// The standalone PDF HTML must contain effective CSS for every emitted size class.
+foreach ([1 => 33, 2 => 27, 3 => 20, 4 => 16] as $size => $pixels) {
+   $title = str_repeat('a', [1 => 22, 2 => 50, 3 => 65, 4 => 66][$size]);
+   $sizedHtml = GiftCardPdfGenerator::renderHtml('CURS-A', $title, 'estil-4', '', '', '', 'ABCDEFGH23', $base);
+   checkGiftCard(str_contains($sizedHtml, 'cnt-curs digital position-absolute tamany-' . $size . "'>"), 'Rendered size class ' . $size);
+   $selector = preg_quote('.cnt-curs.digital.tamany-' . $size, '~');
+   checkGiftCard(preg_match('~' . $selector . '\\s*\\{[^}]*font-size:\\s*' . $pixels . 'px\\s*;[^}]*\\}~', $sizedHtml) === 1, 'PDF CSS size ' . $size);
+}
 try {
    GiftCardPdfGenerator::renderHtml('30', '', "estil-1' onclick='x", '', '', '', 'ABCDEFGH23', $base);
    throw new RuntimeException('Invalid style accepted');
