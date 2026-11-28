@@ -241,6 +241,28 @@ final class IntranetStudentConsultationAccess
                     ) ?? '');
                 }
             }
+            if ($view === 'page') {
+                // Preserve original selector markup and old bank labels;
+                // append methods that exist only in the new SIF.
+                require_once __DIR__ . '/IntranetStudentPaymentMethodFilter.php';
+                $list = $xpath->query('//*[@id="com-ha-pagat"]//ul')->item(0);
+                if ($list instanceof DOMElement) {
+                    $existing = [];
+                    foreach ($list->getElementsByTagName('a') as $option) {
+                        $existing[mb_strtolower(trim($option->textContent),'UTF-8')] = true;
+                    }
+                    foreach (IntranetStudentPaymentMethodFilter::OPTIONS as $label) {
+                        if (isset($existing[mb_strtolower($label,'UTF-8')])) continue;
+                        $item=$dom->createElement('li');
+                        $item->setAttribute('class','border-bottom');
+                        $link=$dom->createElement('a');
+                        $link->setAttribute('href','#');
+                        $link->appendChild($dom->createTextNode($label));
+                        $item->appendChild($link);
+                        $list->appendChild($item);
+                    }
+                }
+            }
             self::sanitizeNode($root);
             if ($view === 'enrollment') {
                 $box = $dom->createElement('p');

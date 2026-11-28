@@ -210,50 +210,21 @@ try {
         }
         if ($activeFilters === []) throw new RuntimeException('Indica algun criteri de cerca', 422);
         $ids = null;
+        $paymentMethod = $activeFilters['com-ha-pagat'] ?? null;
         foreach ($activeFilters as $field => $value) {
+            if ($field === 'com-ha-pagat') continue;
             $sqlKey = $originalFilters[$field];
-            if ($field === 'com-ha-pagat') {
-                // The original SQL uses exact "=" for this legacy invoice
-                // dimension, while the generic helper incorrectly wraps
-                // every search term in "%". Preserve the intended equality
-                // rather than silently returning no students.
-                $web = new LegacyConnexioWeb();
-                $web->connectarBD();
-                try {
-                    // A pre-intersection LIMIT would silently omit matching
-                    // students when combining a common method with other filters.
-                    // Keep the early limit only for a standalone method search.
-                    $limit = count($activeFilters) === 1 ? ' LIMIT 2001' : '';
-                    $stmt = $web->prepare(
-                        'SELECT DISTINCT i.DNI FROM inscripcions i '
-                        . 'INNER JOIN factures f ON i.FACTURA_RELACIONADA = f.factura_relacionada '
-                        . 'WHERE f.forma_pagament = ?' . $limit
-                    );
-                    if (!$stmt instanceof mysqli_stmt) {
-                        throw new RuntimeException('No es pot consultar la forma de pagament', 503);
-                    }
-                    try {
-                        $stmt->bind_param('s', $value);
-                        if (!$stmt->execute()) {
-                            throw new RuntimeException('No es pot consultar la forma de pagament', 503);
-                        }
-                        $stmt->bind_result($matchedDni);
-                        $values = [];
-                        while ($stmt->fetch()) $values[] = (string) $matchedDni;
-                    } finally {
-                        $web->closeStmt();
-                    }
-                } finally {
-                    if ($web->connexio instanceof mysqli) $web->desconectarBD();
-                }
-            } else {
-                $values = array_values(array_unique(array_filter(
-                    explode('|', $intranet->searUserByParam($sqlKey, $value)),
-                    static fn (string $item): bool => $item !== ''
-                )));
-            }
-            $ids = $ids === null ? $values : array_values(array_intersect($ids, $values));
+            $values = array_values(array_unique(array_filter(
+                explode('|', $intranet->searUserByParam($sqlKey, $value)),
+                static fn (string $item): bool => $item !== '')));
+            $ids = $ids === null ? $values : array_values(array_intersect($ids,$values));
             if ($ids === []) break;
+        }
+        // Other predicates remain independent per DNI; payment is applied
+        // last solely to reduce the server-side candidate batch.
+        if ($paymentMethod !== null && $ids !== []) {
+            require_once $root . '/app/IntranetStudentPaymentMethodFilter.php';
+            $ids = IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids);
         }
         if (count($ids ?? []) > 2000) throw new RuntimeException('Acota la cerca a menys de 2.000 alumnes', 413);
         $renderJson(['ok' => true, 'ids' => $ids ?? []]);

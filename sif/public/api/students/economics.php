@@ -102,6 +102,39 @@ try {
         return;
     }
 
+    if (($payload['action'] ?? null) === 'payment_method_search') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Payment method search is DEV only');
+        }
+        $queryConfig = $config['student_economics'] ?? [];
+        $resolved = (new InternalStudentEconomicScopeResolver(
+            (array) ($queryConfig['full_read_roles'] ?? []),
+            (array) ($queryConfig['minimal_read_roles'] ?? [])
+        ))->resolve($actor);
+        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
+            throw SifException::forbidden('Full student economic read scope required');
+        }
+        if (count($payload) !== 4 || !is_string($payload['method'] ?? null)
+            || !is_int($payload['after'] ?? null) || $payload['after'] < 0
+            || $payload['after'] > 2147483647 || !array_key_exists('enrollment_ids',$payload)
+            || ($payload['enrollment_ids'] !== null && !is_array($payload['enrollment_ids']))) {
+            throw SifException::validation('Invalid payment method search page');
+        }
+        try {
+            $page = (new \Prisma\Sif\Repository\EnrollmentPaymentMethodSearch())->read(
+                $sifDb,ConnectionFactory::makeLegacy($config),$payload['method'],
+                $payload['after'],$payload['enrollment_ids']);
+        } catch (\InvalidArgumentException $error) {
+            throw SifException::validation('Invalid payment method search page');
+        } catch (\Throwable $error) {
+            error_log('SIF_PAYMENT_METHOD_SEARCH_FAIL class=' . get_class($error));
+            JsonResponse::send(['ok'=>false,'error'=>'Payment method evidence unavailable'],503);
+            return;
+        }
+        JsonResponse::send(['ok'=>true,'coverage'=>'ATTRIBUTED_AND_VERIFIED_LEGACY']+$page);
+        return;
+    }
+
     if (($payload['action'] ?? null) === 'gift_redemption_evidence') {
         if (($config['env'] ?? null) !== 'development') {
             throw SifException::forbidden('Gift redemption evidence is DEV only');

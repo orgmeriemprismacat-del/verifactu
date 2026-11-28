@@ -534,6 +534,49 @@ class SifInternalApiClient
         return $result;
     }
 
+    /** #2005: exact DEV transport and bounded, strictly validated search page. */
+    public function searchEnrollmentPaymentMethods(
+        string $actorId,array $roles,string $method,int $after,?array $ids
+    ): array {
+        if ($after<0 || $after>2147483647 || trim($method)==='' || strlen($method)>400
+            || ($ids!==null && ($after!==0 || !array_is_list($ids) || $ids===[] || count($ids)>500))) {
+            throw new InvalidArgumentException('Invalid payment search scope',422);
+        }
+        foreach ($ids??[] as $id) {
+            if (!is_int($id)||$id<=0||$id>2147483647) throw new InvalidArgumentException('Invalid enrollment id',422);
+        }
+        $url=parse_url($this->studentEconomicsUrl);
+        if (getenv('SIF_ENV')!=='development' || !is_array($url)
+            || ($url['scheme']??'')!=='https'||($url['host']??'')!=='pay-dev.prisma.cat'
+            || ($url['path']??'')!=='/api/students/economics.php'
+            || $this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            || isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
+            || (isset($url['port'])&&$url['port']!==443)) {
+            throw new RuntimeException('SIF payment method transport unavailable',503);
+        }
+        $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
+            $actorId,$roles,['action'=>'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]);
+        if (($response['_http_status']??null)===403) throw new RuntimeException('Sense permís de consulta econòmica',403);
+        if (($response['_http_status']??null)!==200 || ($response['ok']??null)!==true
+            || ($response['coverage']??null)!=='ATTRIBUTED_AND_VERIFIED_LEGACY'
+            || !is_array($response['matches']??null)||!array_is_list($response['matches'])
+            || count($response['matches'])>500 || !array_key_exists('next_after',$response)) {
+            throw new RuntimeException('SIF payment method evidence unavailable',503);
+        }
+        $next=$response['next_after'];
+        if ($next!==null && ($ids!==null || !is_int($next)||$next<=$after||$next>2147483647))
+            throw new RuntimeException('Invalid payment search cursor',503);
+        $seen=[];
+        $allowed=$ids===null?null:array_fill_keys($ids,true);
+        foreach ($response['matches'] as $id) {
+            if (!is_int($id)||$id<=$after||$id>2147483647||isset($seen[$id])
+                || ($next!==null&&$id>$next)||($allowed!==null&&!isset($allowed[$id])))
+                throw new RuntimeException('Invalid payment search evidence',503);
+            $seen[$id]=true;
+        }
+        return ['matches'=>$response['matches'],'next_after'=>$next];
+    }
+
     /** #2030: selected WEB enrollment and gift IDs only; never send a gift code. */
     public function readGiftRedemptionEvidence(string $actorId, array $roles, int $idInsc, ?int $giftId): string
     {
