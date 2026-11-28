@@ -1238,7 +1238,13 @@ class RegalCurs{
          $preuRealBD = $preuBD - ($preuBD*$percentatgeBD/100);
       }
 
-      $msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2($giftCutoverEnabled);
+      $msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2(false);
+      if ($giftCutoverEnabled) {
+         // The same non-secret REGAL-ID is used on the payment page; no DNI
+         // or redemption code in the new bank-transfer reference.
+         $msg = str_replace('[CODI]+ el número del teu NIF/NIE/Passaport', '[CODI]', $msg);
+         $msg .= '<p>Si ja has fet un pagament o tens una operació pendent de confirmar, no en facis un altre; contacta amb PrisMa.</p>';
+      }
    	$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI]", "[TYPE]");
    	$names_function   = array($urlIdPag, $htmlNomCursBD, $htmlPaymentReference, "regal");
    	$textManeresPagar = strtr($msg, array_combine($names_template, $names_function));
