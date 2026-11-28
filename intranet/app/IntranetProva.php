@@ -137,7 +137,7 @@ class IntranetProva
 			                     ((A_PAGAR>0 AND PAGAMENT>0) OR
 			                     (A_PAGAR=0 AND OBSERVACIONS LIKE '%CURS REGAL%') OR
 			                     (A_PAGAR>0 AND PAGAMENT = 0 AND IDPAG = 0 AND FACTURA_RELACIONADA != NULL AND FACTURA_RELACIONADA != '')) AND
-			                     UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M'",
+			                     UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND (COALESCE(inscripcions.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%' OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscarCursSegEd" 	=> "SELECT NOM_CURS, DATAI, DATAF, HORES, ID_PREU
 											FROM curs WHERE ANY = ? AND MES = ? AND CURS = ?",
 			"buscarJorSegEd" 		=> "SELECT TITOL, DATAI, DATAF, HORES, ID_PREU
@@ -158,7 +158,7 @@ class IntranetProva
 			"inscrEsAlumneCanvi" => "SELECT ID FROM inscripcions WHERE DNI = ? AND
                   					( (A_PAGAR > 0 AND PAGAMENT > 0) OR
                   					(A_PAGAR = 0 AND OBSERVACIONS LIKE '%CURS REGAL%') )
-											AND UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ID!= ? AND DATA_INSC<=?",
+											AND UPPER(`INSC CURS`)!='D' AND UPPER(`INSC CURS`)!='M' AND ID!= ? AND DATA_INSC<=? AND (COALESCE(inscripcions.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%' OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions AND g.USAT = inscripcions.ID AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA) AND inscripcions.A_PAGAR = 0))",
 			"buscarInfoInscCurs" => "SELECT i.ANY, i.MES, i.CURS, Grup, DATA_INSC, NOM, COGNOMS,
 											CORREU, DNI, ADRECA, Codi_Postal, Poblacio, TELEFON, i.OBSERVACIONS,
 											i.PERFIL, Titulacio, `INSC CURS`, TIPUS_INSC, INSC_MAILING, A_PAGAR,
@@ -3451,7 +3451,7 @@ class IntranetProva
 			honoraris on honoraris.ID = rel_cuho.id_hono AND PERFIL = 'TUTOR'
 			INNER JOIN personal AS p ON p.DNI = honoraris.DNI_TUTOR INNER JOIN inscripcions as i ON
 			c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS AND aula.AULA = i.Grup
-			WHERE ".$ids." ORDER BY c.CURS, c.MES, i.COGNOMS";
+			WHERE (".$ids.") AND (COALESCE(i.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%' OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1 AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA) AND i.A_PAGAR = 0)) ORDER BY c.CURS, c.MES, i.COGNOMS";
 
 		if ( $stmt=$conWeb->prepare( $cnsInterna ) ) {
 			$stmt->execute();
