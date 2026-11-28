@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/**
+ * UC-018: internal read-only evidence for recovery of an already committed gift.
+ * NOT an authentication mechanism. The caller must enforce a dedicated recovery
+ * permission and independently verify the recipient before supplying the party
+ * key. Never expose this service as an unauthenticated lookup or call redeem().
+ */
+final class GiftRedemptionConfirmationRecoveryReader
+{
+    /**
+     * @return array{enrollment_id:int,status:string}|null No disclosure on mismatch.
+     * Database errors propagate; the authenticated caller must fail closed.
+     */
+    public function findConfirmed(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        int $enrollmentId,
+        string $verifiedRecipientPartyKey
+    ): ?array {
+        if ($enrollmentId < 1
+            || preg_match('/^person:id:[a-f0-9]{64}$/D', $verifiedRecipientPartyKey) !== 1) {
+            return null;
+        }
+
+        $legacy = $legacyDb->prepare(
+            "SELECT r.ID, r.CODI, r.IMPORT, i.DNI
+               FROM regal r
+               INNER JOIN inscripcions i ON i.ID = r.USAT
+              WHERE r.USAT = ?
+                AND i.A_PAGAR = 0
+                AND i.pag_observacions = r.CODI
+                AND i.OBSERVACIONS LIKE '%CURS REGAL%'
+              LIMIT 2"
+        );
+        $legacy->execute([$enrollmentId]);
+        $rows = $legacy->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) !== 1) {
+            return null;
+        }
+
+        $gift = $rows[0];
+        $identity = preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $gift['DNI'])));
+        $code = trim((string) $gift['CODI']);
+        if (!is_string($identity) || $identity === '' || $code === '' || strlen($code) > 200
+            || !hash_equals('person:id:' . hash('sha256', $identity), $verifiedRecipientPartyKey)) {
+            return null;
+        }
+
+        // Require one fully committed SIF destination, its original confirmed
+        // charge and its specific unreversed gift funding allocation.
+        $stmt = $sifDb->prepare(
+            "SELECT 1
+               FROM commercial_entitlement e
+               JOIN commercial_operation d ON d.UUID_OPERATION = e.CONSUMED_UUID_OPERATION
+               JOIN commercial_operation o ON o.UUID_OPERATION = e.ORIGIN_UUID_OPERATION
+               JOIN payment_transaction p ON p.UUID_PAYMENT = o.UUID_PAYMENT
+               JOIN enrollment_fund_movement m ON m.UUID_OPERATION = d.UUID_OPERATION
+                AND m.UUID_PAYMENT = o.UUID_PAYMENT
+                AND m.ID_INSC_DESTI = ?
+                AND m.MOVEMENT_TYPE = 'COMPENSATION_ALLOCATION'
+                AND m.IDEMPOTENCY_KEY = CONCAT('FUND|GIFT|ENTITLEMENT:', e.UUID_ENTITLEMENT, '|INSC:', ?)
+                AND m.IMPORT = e.FACE_VALUE AND m.CURRENCY = e.CURRENCY
+              WHERE e.CODE_HASH = ? AND e.ENTITLEMENT_TYPE = 'GIFT'
+                AND e.STATUS = 'CONSUMED' AND e.HOLDER_PARTY_KEY = ?
+                AND e.FACE_VALUE = ? AND e.FACE_VALUE > 0
+                AND d.OPERATION_TYPE = 'ENROLLMENT' AND d.SOURCE_TYPE = 'INSCRIPCIO'
+                AND d.SOURCE_ID = ? AND d.STATUS = 'COMPLETED'
+                AND d.CLASSIFICATION = 'NON_BILLABLE'
+                AND d.CLASSIFICATION_REASON = 'GIFT_REDEMPTION'
+                AND d.CURRENCY = e.CURRENCY AND d.GROSS_AMOUNT = e.FACE_VALUE
+                AND d.DISCOUNT_AMOUNT = e.FACE_VALUE AND d.NET_AMOUNT = 0
+                AND o.SOURCE_TYPE = 'REGAL' AND o.SOURCE_ID = ?
+                AND o.STATUS IN ('PAID', 'INVOICED', 'COMPLETED')
+                AND o.UUID_FACTURA IS NOT NULL AND o.UUID_FACTURA <> ''
+                AND p.TIPUS_MOVIMENT = 'CHARGE' AND p.ESTAT = 'CONFIRMED'
+                AND p.IMPORT = e.FACE_VALUE
+                AND (SELECT COUNT(*) FROM commercial_operation_party pp
+                      WHERE pp.UUID_OPERATION = d.UUID_OPERATION
+                        AND pp.PARTY_ROLE = 'PARTICIPANT') = 1
+                AND EXISTS (SELECT 1 FROM commercial_operation_party pp
+                      WHERE pp.UUID_OPERATION = d.UUID_OPERATION
+                        AND pp.PARTY_ROLE = 'PARTICIPANT' AND pp.PARTY_KEY = e.HOLDER_PARTY_KEY)
+                AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement rev
+                      WHERE rev.MOVEMENT_TYPE = 'REVERSAL'
+                        AND rev.REVERSES_UUID_MOVEMENT = m.UUID_MOVEMENT)
+              LIMIT 2"
+        );
+        $stmt->execute([
+            $enrollmentId, $enrollmentId, hash('sha256', $code),
+            $verifiedRecipientPartyKey, (string) $gift['IMPORT'],
+            (string) $enrollmentId, (string) $gift['ID'],
+        ]);
+        if (count($stmt->fetchAll(\PDO::FETCH_ASSOC)) !== 1) {
+            return null;
+        }
+
+        return ['enrollment_id' => $enrollmentId, 'status' => 'CONFIRMED'];
+    }
+}
