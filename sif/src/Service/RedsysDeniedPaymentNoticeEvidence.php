@@ -38,9 +38,10 @@ final class RedsysDeniedPaymentNoticeEvidence
                        ('PACK_TPV_DENEGAT_GESTIO','PACK_TPV_DENEGAT_RESGUARD','PACK_TPV_DENEGAT_COMPRADOR'))
                      OR (i.SOURCE_TYPE = 'GRUP' AND o.TEMPLATE_CODE IN
                        ('GROUP_TPV_DENEGAT_GESTIO','GROUP_TPV_DENEGAT_RESGUARD','GROUP_TPV_DENEGAT_RESPONSABLE'))
-                     OR (i.SOURCE_TYPE = 'REGAL' AND o.TEMPLATE_CODE = 'GIFT_TPV_DENEGAT_COMPRADOR')
+                     OR (i.SOURCE_TYPE = 'REGAL' AND o.TEMPLATE_CODE IN
+                       ('GIFT_TPV_DENEGAT_COMPRADOR','GIFT_TPV_DENEGAT_RESGUARD'))
                    )
-             ) < CASE WHEN i.SOURCE_TYPE = 'REGAL' THEN 1 ELSE 3 END
+             ) < CASE WHEN i.SOURCE_TYPE = 'REGAL' THEN 2 ELSE 3 END
              ORDER BY n.ID ASC LIMIT " . $limit, [$startAt]);
     }
 
