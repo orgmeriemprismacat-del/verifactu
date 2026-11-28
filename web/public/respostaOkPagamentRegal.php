@@ -27,7 +27,7 @@ header('X-Robots-Tag: noindex, nofollow, noarchive');
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=5.0' />
    <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
 
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.0"/>
+   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css?ver=2.1"/>
    <script defer src="/js1619773569/pay-gift-return.js?ver=1"></script>
 </head>
 <body class="index">

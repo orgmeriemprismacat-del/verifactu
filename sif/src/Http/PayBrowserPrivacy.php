@@ -114,6 +114,27 @@ final class PayBrowserPrivacy
             }
             return false;
         }
+        // UC-017: REGAL browser return is read-only. Retain the single
+        // opaque selector across Redsys GET/POST; never retain bank fields.
+        if (($route['file'] ?? null) === 'respostaOkPagamentRegal.php'
+            && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+            $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
+            $views = []; $invalid = false;
+            foreach (explode('&', $query) as $part) {
+                [$key, $value] = array_pad(explode('=', $part, 2), 2, '');
+                $key = rawurldecode($key);
+                if ($key === 'view') $views[] = $value;
+                elseif (str_starts_with($key, 'view[')) $invalid = true;
+            }
+            $allowed = !$invalid && count($views) === 1
+                && preg_match('/^[a-f0-9]{32}$/D', $views[0]) === 1
+                ? 'view=' . $views[0] : '';
+            if ($method === 'POST' || $query !== $allowed) {
+                header('Location: /respostaOkPagamentRegal.php' . ($allowed === '' ? '' : '?' . $allowed), true, 303);
+                return true;
+            }
+            return false;
+        }
         // Only a non-authorizing public selector survives on canonical CURS returns.
         if (in_array($route['file'] ?? '', ['respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php'], true)
             && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
@@ -166,6 +187,11 @@ final class PayBrowserPrivacy
             $cookie = self::cookieName($endpoint, $view);
             $options = self::cookieOptions($endpoint);
             $token = (string) ($route['key'] ?? '');
+            // UC-018 v2 only arrives through the fragment/POST exchange.
+            if ($prefix === 'bescanvia/confirmacio' && $method !== 'POST' && $token !== '') {
+                http_response_code(410);
+                return true;
+            }
             if ($method === 'POST') {
                 $hosts = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
                     'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'];
