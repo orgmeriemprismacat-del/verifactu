@@ -22,7 +22,7 @@ final class GiftCardCustody
      * @param callable(): string $render
      * @return array{storage_key:string,hash:string,size:int,reused:bool,bytes:string}
      */
-    public function getOrCreate(string $uuid, string $snapshotHash, callable $render): array
+    public function getOrCreate(string $uuid, string $snapshotHash, callable $render, bool $allowCreate = true): ?array
     {
         if (preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid) !== 1
             || preg_match('/^[a-f0-9]{64}$/D', $snapshotHash) !== 1) {
@@ -39,6 +39,12 @@ final class GiftCardCustody
             if ($pdf === null || !is_array($saved) || $saved !== $this->metadata($uuid, $snapshotHash, $pdf)) {
                 throw new \RuntimeException('Gift card custody metadata mismatch');
             }
+        }
+
+        // A simulated worker and a post-claim recheck must not publish
+        // new files or metadata. They may only use a complete existing card.
+        if (!$allowCreate && ($pdf === null || $meta === null)) {
+            return null;
         }
 
         $reused = $pdf !== null;
