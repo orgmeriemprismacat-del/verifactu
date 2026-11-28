@@ -21,6 +21,7 @@ const source = {
   courseNavigation: read('app/IntranetEnrollmentCourseNavigation.php'),
   personalEditor: read('app/IntranetStudentPersonalEditor.php'),
   kindReader: read('app/IntranetEnrollmentKindReader.php'),
+  correction: read('app/IntranetAcademicCorrectionCandidate.php'),
 };
 let count = 0;
 function check(value, why) {
@@ -31,7 +32,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.13-dev-consulta-tipus-20261128"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.14-dev-academic-correction-20261128"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -48,7 +49,7 @@ check(source.boundary.includes('cns-informacio') && source.boundary.includes('mo
     'Server replaces original information control only for the student view and strips legacy modal');
 check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips general personal-edit buttons');
 check(source.endpoint.includes("$getActions = ['page']"), 'Only the public skeleton is loaded by GET');
-check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind']"), 'Personal-data searches, lists, students and notes are READ-only POST');
+check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'academic_correction_fields']"), 'Personal-data searches, lists, students and notes are READ-only POST');
 check(source.endpoint.includes("$write = $method === 'POST' && in_array($action, $postActions, true)"),
     'List read-only POST does not require WRITE ACL');
 check(source.endpoint.includes("in_array($action, $postReadActions, true)") &&
@@ -122,7 +123,7 @@ check((source.endpoint.match(/\$stmt->affected_rows !== 1/g) || []).length >= 2,
 check(!source.endpoint.includes('afegirObservacioGeneral_resultatCerca(') &&
     !source.endpoint.includes('amagarObservacioGeneral_resultatCerca('), 'No unchecked legacy note writers from the new adapter');
 check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET') &&
-    source.endpoint.includes("$postActions = ['add_note', 'hide_note', 'personal_save']"),
+    source.endpoint.includes("$postActions = ['add_note', 'hide_note', 'personal_save', 'academic_correction_save']"),
     'Only explicit new personal save action, not the legacy writer');
 check(source.endpoint.includes("if ($action === 'personal_fields')") &&
     source.endpoint.includes('IntranetStudentConsultationAccess::requireEditPermission($user)') &&
@@ -270,5 +271,21 @@ check(source.kindReader.includes('ENT_QUOTES | ENT_SUBSTITUTE') &&
 check(source.personalEditor.includes('technicalObservation($column, $raw)') &&
     source.personalEditor.includes('!self::technicalObservation($field[0], $value)'),
     'Technical PACK and gift markers cannot be removed or inserted via free-form notes');
+check(source.endpoint.includes("if ($action === 'academic_correction_fields')") &&
+    source.endpoint.includes("IntranetAcademicCorrectionCandidate::snapshot($id, $dni)") &&
+    source.endpoint.includes("IntranetAcademicCorrectionCandidate::save($id, $dni, $actor, $input['expected'], $input['note'])"),
+    'Correction uses a fresh snapshot and session-derived actor');
+check(source.endpoint.split("!IntranetAcademicCorrectionCandidate::enabled()").length === 3 &&
+    source.correction.includes("getenv('INTRA_DEV_ACADEMIC_CORRECTION_ENABLED') === '1'") &&
+    source.academicReader.includes("getenv('INTRA_DEV_ACADEMIC_CORRECTION_ENABLED') === '1'"),
+    'Opt-in enforced in both POST actions and modal');
+check(source.correction.includes("SET MOTIU_BAIXA = ? WHERE ID = ? AND DNI = ?") &&
+    source.correction.includes("outcome = 'PENDING'") &&
+    source.correction.includes("GET_LOCK(?, 0)") &&
+    source.correction.includes("'INNODB'"), 'Only historical reason changes after durable audit gate');
+check(source.client.includes("read('academic_correction_fields', {id: id, dni: context.dni})") &&
+    source.client.includes("write('academic_correction_save', {id: context.id, dni: context.dni, expected: context.expected, note: note})") &&
+    source.client.includes("context.conflict = !xhr || xhr.status !== 422") &&
+    source.client.includes(".text(e.reason === null"), 'Stale context, safe rendering and no uncertain retry');
 new Function(source.client); // syntax only; does not run the code
 console.log('Consulta alumne DEV static contract: ' + count + ' PASS / 0 FAIL (sense HTTP/BD/Comvive)');
