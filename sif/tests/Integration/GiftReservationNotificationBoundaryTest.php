@@ -53,7 +53,7 @@ final class GiftReservationNotificationBoundaryTest
         Assert::same($client, $this->read('sif/private/checkout-release/inc/SifGiftReservationNotificationClient.php'));
         Assert::stringContainsString('->claim($uuidNotification, $messageCode, $recipient)', $writer);
         Assert::stringContainsString('$factory($recipient)', $writer);
-        Assert::stringContainsString('$recipient, $subject, $missatgeGestio', $writer);
+        Assert::stringContainsString('$recipient, $confirmationInternalSubject, $confirmationInternalBody', $writer);
         Assert::stringContainsString("hash('sha256', " . '$recipient)', $client);
         Assert::stringContainsString('$recipientHash, $messageCode)', $endpoint);
         $start = strpos($writer, '$missatgeGestio =');
@@ -63,6 +63,84 @@ final class GiftReservationNotificationBoundaryTest
         foreach (['$urlIdPag', '$hashIdPag', '$codiRegalBD'] as $credential) {
             Assert::same(false, str_contains($internal, $credential));
         }
+    }
+
+    public function testWebmasterUsesIndependentGovernedIdentityAndNewAddress(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $service = $this->read('sif/src/Service/GiftReservationNotificationService.php');
+        $endpoint = $this->read('sif/public/api/gifts/reservation/notifications.php');
+        Assert::stringContainsString('GIFT_RESERVATION_WEBMASTER_CONFIRMATION', $writer);
+        Assert::stringContainsString('GIFT_RESERVATION_WEBMASTER_CONFIRMATION', $service);
+        Assert::stringContainsString('GIFT_RESERVATION_WEBMASTER_CONFIRMATION', $endpoint);
+        Assert::stringContainsString("hash('sha256', 'webmaster@formacio.prisma.cat')", $service);
+        Assert::stringContainsString("'webmaster@formacio.prisma.cat'", $writer);
+        Assert::same(false, str_contains($writer, "'webmaster@prisma.cat'"));
+        Assert::same(false, str_contains($writer, 'botiga@prisma.cat'));
+        Assert::same(false, str_contains($writer, '$mailCurtBotiga'));
+        Assert::same(false, str_contains($service, 'botiga@prisma.cat'));
+        Assert::stringContainsString('array_unshift($definitions', $service);
+        Assert::stringContainsString('findByIdempotencyKey($db, $buyerKey)', $service);
+    }
+
+    public function testOriginalShortNoticesAreSeparateFromConfirmation(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $service = $this->read('sif/src/Service/GiftReservationNotificationService.php');
+        $endpoint = $this->read('sif/public/api/gifts/reservation/notifications.php');
+        foreach (['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION',
+                  'GIFT_RESERVATION_INTERNAL_CONFIRMATION', 'GIFT_RESERVATION_BUYER_CONFIRMATION'] as $code) {
+            Assert::stringContainsString($code, $writer);
+            Assert::stringContainsString($code, $service);
+            Assert::stringContainsString($code, $endpoint);
+        }
+        Assert::stringContainsString('SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI', $writer);
+        Assert::stringContainsString('$missatgeCurtGestio', $writer);
+        Assert::stringContainsString('$missatgeCurtWebmaster = $noticeCommon . $noticeStatus', $writer);
+        Assert::stringContainsString('webmaster_required', $writer);
+        Assert::stringContainsString('gestio_short_required', $writer);
+        Assert::stringContainsString("'recipient_type' => 'WEBMASTER'", $service);
+        $start = strpos($writer, '$noticeCommon =');
+        $end = strpos($writer, '$noticeStatus =', $start);
+        Assert::same(true, $start !== false && $end !== false);
+        $technical = substr($writer, $start, $end - $start);
+        foreach (['$noticeName', '$noticeEmail', '$noticeDedication', '$noticeComments', '$noticeDestination', '$noticeOrigin'] as $personal) {
+            Assert::same(false, str_contains($technical, $personal));
+        }
+        Assert::stringContainsString('findByIdempotencyKey($db, $gestioShortKey)', $service);
+    }
+
+    public function testReservationUsesOriginalConfirmationAndSharedSmtpTransport(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $method = $this->reservationMethod($writer);
+        Assert::stringContainsString('GIFT_SMTP_CREDENTIALS_UNAVAILABLE', $method);
+        Assert::stringContainsString('$stmtSmtp->num_rows !== 1', $method);
+        Assert::same(true, strpos($method, 'GIFT_SMTP_CREDENTIALS_UNAVAILABLE')
+            < strpos($method, 'INSERT INTO regal'));
+        Assert::same(false, str_contains($method, 'new Mail()'));
+        Assert::stringContainsString('getTemplate_Inscripcions_EnviamentRegal(0, 0, true)', $method);
+        Assert::stringContainsString("'[TEXT_MANERES_PAGAR]' => " . '$internalPayment', $method);
+        Assert::stringContainsString("'[TEXT_ALERT_CONF_INSCR]' => ''", $method);
+        Assert::stringContainsString('$internalSubject, $internalBody', $method);
+    }
+
+    public function testReservationCreationEvidenceAndInternalRenderFingerprintsCrossSignedBoundary(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $client = $this->read('web/app/inc/SifGiftReservationNotificationClient.php');
+        $endpoint = $this->read('sif/public/api/gifts/reservation/notifications.php');
+        $service = $this->read('sif/src/Service/GiftReservationNotificationService.php');
+        Assert::stringContainsString('$reservationCreated,', $writer);
+        Assert::stringContainsString("'reservation_created' => " . '$reservationCreated', $client);
+        Assert::stringContainsString("'internal_content_hashes' => " . '$internalContentHashes', $client);
+        Assert::stringContainsString('!is_bool($reservationCreated)', $endpoint);
+        Assert::stringContainsString('!$hasOriginal && !$hasWebmaster && !$hasShort && !$reservationCreated', $service);
+        Assert::stringContainsString('internal_content_sha256', $service);
+        Assert::stringContainsString('$db->beginTransaction()', $service);
+        Assert::stringContainsString('$db->rollBack()', $service);
+        Assert::same(true, strpos($writer, '$missatgeCurtWebmaster =') < strpos($writer, '$reservationBundle ='));
+        Assert::same($client, $this->read('sif/private/checkout-release/inc/SifGiftReservationNotificationClient.php'));
     }
 
     public function testGiftCutoverOrderMailOffersOnlySupportedCardPayment(): void
