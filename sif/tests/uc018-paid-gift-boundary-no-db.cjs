@@ -30,6 +30,9 @@ for(const [form,client,writer] of [
  assert.ok(w.indexOf('->redeemCommittedEnrollment(')<w.indexOf('GIFT_REDEMPTION_ACK_UNCERTAIN'));
  assert.ok(w.indexOf('GIFT_REDEMPTION_ACK_UNCERTAIN')<w.indexOf('GiftRedemptionConfirmationToken::issue('));
  assert.match(w,/redeemCommittedEnrollment\(/);
+ assert.ok(w.includes("$observacionsBD = 'REGAL SIF PENDENT'"));
+ assert.ok(w.includes('CONEGUT, `INSC CURS`)'));
+ assert.ok(w.indexOf('GIFT_STORAGE_NOT_TRANSACTIONAL')<w.indexOf('->reserveIdPag('));
 }
 assert.ok(endpoint.includes("if ($action === 'preview_destination')"));
 for(const p of ['web/public/js1619773569/mostrarBescanvia.min.js','sif/private/checkout-release/js1619773569/mostrarBescanvia.min.js']) {
@@ -37,8 +40,15 @@ for(const p of ['web/public/js1619773569/mostrarBescanvia.min.js','sif/private/c
  assert.ok(!js.includes('ajax/inscripcioDuplicada.php'));
  assert.ok(js.includes('ajax/enviarInscripcioBescanvia.php'));
 }
+const reconciler=read('sif/src/Service/LegacyGiftUsageReconciler.php');
+assert.ok(reconciler.indexOf('UPDATE regal SET USAT')<reconciler.indexOf("UPDATE inscripcions SET OBSERVACIONS = 'CURS REGAL'"));
+assert.ok(reconciler.indexOf("UPDATE inscripcions SET OBSERVACIONS = 'CURS REGAL'")<reconciler.indexOf('->commit()'));
+for(const p of ['web/app/inc/Uc107MysqliEnrollmentMutexStore.php','sif/private/checkout-release/inc/Uc107MysqliEnrollmentMutexStore.php']) {
+ const mutex=read(p);
+ assert.equal((mutex.match(/REGAL SIF PENDENT/g)||[]).length,2);
+}
 const manifest=JSON.parse(read('sif/private/checkout-release/release-manifest.json'));
-for(const p of ['BescanviaRegal.php','inc/SifGiftRedemptionClient.php','ajax/enviarInscripcioBescanvia.php','js1619773569/mostrarBescanvia.min.js']){
+for(const p of ['BescanviaRegal.php','inc/SifGiftRedemptionClient.php','ajax/enviarInscripcioBescanvia.php','js1619773569/mostrarBescanvia.min.js','inc/Uc107MysqliEnrollmentMutexStore.php']){
  const e=manifest.files.find(x=>x.path===p);
  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'sif/private/checkout-release',p))).digest('hex'),e.sha256);
 }
