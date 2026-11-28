@@ -6,28 +6,50 @@ require_once PrismaWebLayout::path('inc/GiftRedemptionConfirmationToken.php');
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
-include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
-include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
-include PrismaWebLayout::path('inc/missatgesError.php');
-include PrismaWebLayout::path('Text.php');
-include PrismaWebLayout::path('Numero.php');
-include PrismaWebLayout::path('PagamentRegal.php');
+require_once PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+    http_response_code(405);
+    header('Allow: GET');
+    exit;
+}
 
 try {
-	$encr = PayBrowserAccess::token('mostrar_confirmacio_bescanvia.php');
+    $encr = PayBrowserAccess::token('mostrar_confirmacio_bescanvia.php');
+    // Authenticate before connecting to WEB, including for expired tokens.
+    $original_id = GiftRedemptionConfirmationToken::parse($encr);
+} catch (Throwable $e) {
+    if ($e->getCode() === 400) {
+        try {
+            PayBrowserAccess::finishGiftConfirmationView();
+        } catch (Throwable $ignored) {
+            http_response_code(503);
+            exit('La confirmació no està disponible temporalment.');
+        }
+        http_response_code(400);
+        exit('Aquest enllaç no és vàlid o ha caducat.');
+    }
+    http_response_code(503);
+    exit('La confirmació no està disponible temporalment.');
+}
 
-	$connexio = new ConnexioBBDDSTMT();
-	$connexio->connectarBD();
-
-	$mostrar = '';
-	$original_id = GiftRedemptionConfirmationToken::parse($encr);
-	if ($original_id > 0) {
-		$cnsInsc = "SELECT 1 FROM regal r INNER JOIN inscripcions i ON i.ID=r.USAT WHERE r.USAT=?";
-		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("s", $original_id);
-		$stmt->execute();
-		$stmt->store_result();
-		if ( $stmt->num_rows() > 0 ) {
+try {
+    $connexio = new ConnexioBBDDSTMT();
+    $connexio->connectarBD();
+    $stmt = $connexio->prepare('SELECT 1 FROM regal r INNER JOIN inscripcions i ON i.ID=r.USAT WHERE r.USAT=? LIMIT 1');
+    if (!$stmt || !$stmt->bind_param('i', $original_id) || !$stmt->execute() || !$stmt->store_result()) {
+        throw new RuntimeException('GIFT_CONFIRMATION_UNAVAILABLE', 503);
+    }
+    $confirmed = $stmt->num_rows() === 1;
+    $connexio->closeStmt();
+    $connexio->desconectarBD();
+    unset($connexio);
+    if (!$confirmed) {
+        PayBrowserAccess::finishGiftConfirmationView();
+        http_response_code(400);
+        exit('Aquest enllaç no és vàlid o ha caducat.');
+    }
+    $mostrar = '';
 			$mostrar .= ("
 			<h1 class='mb-4'>Confirmació de la inscripció</h1>
 			<div class='info-banner mb-4 pt-3'>
@@ -53,10 +75,10 @@ try {
 				Consulta la <span class='font-weight-bold'>safata d'entrada o el
 				correu brossa (<em>spam</em>)</span> de l'adreça
 				<span class='email font-weight-bold'>que has indicat</span> per
-				comprovar que has rebut el missatge de confirmació que se t'ha enviat.
+				comprovar si has rebut el missatge de confirmació. Si encara no ha arribat, no cal repetir el bescanvi.
 			</p>
 			<p>
-				Si la inscripció no s'ha realitzat correctament, contacta amb nosaltres al
+				Si necessites recuperar la confirmació o no reps el correu, contacta amb nosaltres al
 			 	telèfon <span class='font-weight-bold'>972 21 75 65</span> o
 				a través del
 				<a class='font-weight-bold' href='" . PrismaPayUrls::webBase() . "/contacte'
@@ -65,25 +87,15 @@ try {
 			<p>
 				Gràcies per confiar en PrisMa.
 			</p>");
-
-
-		}
-		$connexio->closeStmt();
-   }
-	else {
-		$mostrar = missatgeError('1701');
-	}
-
-	$connexio->desconectarBD();
-	if ($mostrar === '') { http_response_code(400); echo 'Aquest enllaç no és vàlid o ha caducat.'; exit; }
-	echo $mostrar;
-}
-catch(Throwable $e) {
+    // Successful render consumes only this view. A temporary failure keeps the
+    // existing cookie; neither its expiry nor the authenticated token is renewed.
+    PayBrowserAccess::finishGiftConfirmationView();
+    echo $mostrar;
+} catch (Throwable $e) {
     if (isset($connexio) && is_object($connexio)) {
         try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
     }
-    http_response_code($e->getCode() === 503 ? 503 : 400);
-    echo 'Aquest enllaç no és vàlid o ha caducat.';
+    error_log('UC018_CONFIRMATION_READ_UNAVAILABLE');
+    http_response_code(503);
+    echo 'La confirmació no està disponible temporalment.';
 }
-
-?>
