@@ -4415,3 +4415,7 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-11-28 · DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01 — Extracció del generador PDF comercial REGAL
 
 **ACORDADA expressament** per la responsable: «Extreure el generador PDF de RegalCurs.php». Renderitzador independent WEB i mirall PAY, conserva disseny, guard de reserva legacy i separació de la factura fiscal; no autoritza generació abans del cobrament en SIF ni canvis SMTP. [Decisió i límits](DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01.md). Implementació en branca; PDF real i DEV pendents.
+
+## 2026-11-28 · DEC-UC017-PDF-REGAL-UTF8-2026-11-28-01 — Codificació explícita del PDF comercial REGAL
+
+**ACORDADA** la correcció de la incidència per petició expressa de la responsable: «No s'especifica explícitament la codificació UTF-8 a Dompdf». Declarar UTF-8 a l'HTML i a la càrrega Dompdf; no confiar només en la detecció implícita. Preservar el disseny, les fonts, els camps, el guard legacy i la separació fiscal de DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01. Aplicar a la font WEB i mirall PAY amb SHA-256 actualitzat. Regressió a `web/tests/gift_card_pdf_generator_no_db.php`; prova Dompdf real i validació visual pendents. Seguiment #1916, #2026 (integrada), #2032 (candidata); no autoritza merge, desplegament, SMTP ni canvi de regles fiscals.
