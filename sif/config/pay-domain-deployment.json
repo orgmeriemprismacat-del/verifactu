@@ -696,6 +696,7 @@
     "src/Service/PaidGiftCardRenderer.php",
     "src/Service/GiftEntitlementIssuerService.php",
     "src/Service/GiftPaymentNotificationService.php",
+    "src/Service/GiftPaymentResguardService.php",
     "src/Service/GiftPurchaseCommercialStager.php",
     "src/Service/GiftRedemptionNotificationBundleService.php",
     "src/Service/GiftRedemptionOrchestrator.php",
