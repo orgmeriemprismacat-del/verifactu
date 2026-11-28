@@ -44,3 +44,30 @@ La consulta no mostra codis, DNI, correus ni noms. No prova titularitat, vigènc
 - Inventariar i adaptar consumidors acadèmics WEB/INTRA/Moodle (llistats, exportacions, alta a Moodle, certificació i correus) perquè no tractin una alta provisional com una matrícula definitiva. No es pot declarar aquesta barrera completada només per distingir USAT.
 - Recuperació privada des d'Intranet amb permís, titularitat i auditoria; no obrir accés per ID o codi sol. Coordinar #2042 per resguard amb token caducat.
 - QA aparcat: error abans del commit, després del commit, després de RESERVE, després de CONSUME, després de CAS USAT, pèrdua del cos de resposta, doble pestanya, canvi de dades, candidats múltiples, regal caducat, SMTP ambigu, recàrrega i caducitat de token. Verificar WEB/PAY i MySQL8 en DEV/PRE. No modificar flags, DDL, producció ni GitHub Actions en aquest tall.
+
+
+## Continuació 2026-11-28 — PR #2081
+
+Implementació candidata, sense desplegament ni QA executada. La decisió d'autorització de rols i activació queda pendent; no s'han canviat les configuracions d'entorn.
+
+### Reentrada segura
+- ISSUED/ACTIVE: tornar a validar l'edició i la destinació abans del consum. RESERVED: exigir operació amb clau de bescanvi i origen INSCRIPCIO/id coincident. CONSUMED: reproducció de l'operació original, sense crear un segon moviment. Codi de regal inequívoc.
+- Recuperador CLI existent: consulta per defecte; l'escriptura exigeix `--apply`, flag `SIF_GIFT_REDEMPTION_RECOVERY_CLI_ENABLED=1` i DEV/TEST/PRE. Canvi deliberat del contracte anterior: revisar qualsevol invocació operativa abans de desplegar. L'ACK comprova la reconciliació i els sis registres outbox; no envia SMTP.
+
+### Gestió privada
+- Pantalla Gestió de regals DEV: consulta amb gift_id + enrollment_id; verificació manual de titularitat per l'operador autoritzat, confirmació explícita i reconsulta en cas de resposta ambigua. No és una acreditació automàtica de la identitat ni una recuperació pública.
+- Ruta HMAC existent amb accions inspect_recovery / recover_redemption, grant dedicat INTRANET_GIFT_REDEMPTION_RECOVERY_GRANTED i auditoria REQUESTED/SUCCESS/REVIEW. Reutilitza el mateix orquestrador i els sis elements de notificació. No es revela el codi al navegador.
+- Flags nous OFF per defecte: INTRA_GIFT_REDEMPTION_RECOVERY_ENABLED, SIF_GIFT_REDEMPTION_RECOVERY_ENABLED. Llistes explícites de rols numèrics: INTRA_GIFT_REDEMPTION_RECOVERY_ROLES i SIF_GIFT_REDEMPTION_RECOVERY_ROLES. Cal també permís d'escriptura de la ruta i les proteccions de sessió/CSRF existents. No s'han assignat rols ni modificat secrets. SIF restringit a DEV/PRE; interfície candidata només DEV, segons la frontera existent. La credencial HMAC compartida no es presenta com una segregació criptogràfica nova.
+- Cap reenviament SMTP directe: la recuperació crea/reutilitza registres outbox, però cal acreditar la seva expedició amb el transport autoritzat UC-018. No reemet resguards amb token caducat (#2042).
+
+### Barrera acadèmica parcial
+- Els quatre SQL dels adaptadors modernitzats UC-106/107 (ExistingCoursePaymentAccess i Uc106VerifiedCampusAccess) exclouen els CURS REGAL sense correspondència exacta de CODI, USAT = ID_INSC, import zero i FACT_REL coherent. Miralls WEB/PAY i SHA256 del manifest actualitzats. No equival a consultar l'estat econòmic autoritatiu SIF a cada lectura; els històrics contradictoris requereixen revisió.
+- Pendent adaptar els consumidors legacy, inclosos Intranet.php i IntranetProva.php: IniciPujadaInsc_vella, exPujadaAO, IniciPujarAO_vella, IniciPujarGTAF_vella, cnsInfoAlumnesCertif i variants, buscarInfoCert, updPujadaInsc, updPujadaAO i escriptures de certificació. Els mètodes pujar_Inscripcions i pujar_AO poden generar CSV després d'un UPDATE sense comprovar files afectades: el bloqueig ha d'impedir també l'exportació. Revisar llistats i correus acadèmics; preservar consulta administrativa per recuperació. Revisar sessions serialitzades i consultes dinàmiques. No s'han editat ni promocionat original/ ni codi-drive/.
+- Aquesta continuació no tanca la barrera acadèmica global: cal inventariar les rutes realment desplegades de Moodle, exportació i certificació abans d'activar.
+
+### Acceptació pendent (no executada)
+- Permís de PDF sense permís de recuperació, ACL buida, CSRF absent, entorn no autoritzat, parella ID incorrecta, confirmació absent, doble clic, resultat incert i reconsulta.
+- ISSUED/ACTIVE amb edició caducada; RESERVED amb operació diferent; CONSUMED amb USAT pendent o ja reconciliat; candidats ambigus i relació fiscal contradictòria. Comprovar que no apareix una segona factura, cobrament o moviment de consum.
+- Matrícula ordinària inalterada; CURS REGAL provisional exclòs dels quatre accessos; reconciliat admès només amb correspondència coherent; WEB/PAY manifest i fixtures SQL.
+- CLI sense --apply no modifica dades; --apply sense flag denegat; outbox de sis registres sense duplicació ni lliurament SMTP implícit.
+- Revisió de regressions PHP/JS/MySQL8, fixtures, CI i QA DEV/PRE aparcades per instrucció de projecte. Sense DDL, activació de flags o merge.
