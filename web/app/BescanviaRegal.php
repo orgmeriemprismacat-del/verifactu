@@ -532,11 +532,7 @@ class BescanviaRegal {
 
 		$mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
-				<div class='form-group field-wrap position-relative'>
-					<div id='perfil' class='select d-flex flex-column justify-content-center
-						w-100 position-relative m-0'>
-						<span class='element-selected font-weight-normal w-100'>Estic treballant a</span>
-						<ul class='select-list position-absolute' style='display: none;'>
+				".PrismaFormFields::selector('perfil', 'Estic treballant a', "
 							<li class='border-bottom m-0' id='perfil-edInfantil03'>
 								<a href='#'>Ed. Infantil (0-3)</a>
 							</li>
@@ -561,19 +557,10 @@ class BescanviaRegal {
 							<li class='border-bottom m-0' id='perfil-altres'>
 								<a href='#'>Altres</a>
 							</li>
-						</ul>
-						<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-					</div>
-					<span id='perfil_erroni' class='select_erroni d-flex
-						justify-content-center align-items-center px-2 position-absolute
-						text-center text-white'></span>
-				</div>
+						", '', 'perfil_erroni', true)."
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
-				<div class='form-group field-wrap position-relative'>
-					<div id='titulacio' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>
-						<span class='element-selected font-weight-normal w-100'>Tinc la titulaci&oacute de</span>
-						<ul class='select-list position-absolute' style='display: none;'>
+				".PrismaFormFields::selector('titulacio', 'Tinc la titulació de', "
 							<li class='border-bottom m-0' id='titulacio-TEI'><a href='#'>TEI</a></li>
 							<li class='border-bottom m-0' id='titulacio-edSecundaria'><a href='#'>Prof. Ed. Secundària</a></li>
 							<li class='border-bottom m-0' id='titulacio-audicioLlenguatge'><a href='#'>Audici&oacute i Llenguatge</a></li>
@@ -591,13 +578,7 @@ class BescanviaRegal {
 							<li class='border-bottom m-0' id='titulacio-llEstrangeres'><a href='#'>Ll. Estrangeres</a></li>
 							<li class='border-bottom m-0' id='titulacio-altres'><a href='#'>Altres</a></li>
 							<li class='border-bottom m-0' id='titulacio-estudiant' class='estudiant'><a href='#'>Encara no tinc cap titulaci&oacute, s&oacutec estudiant de</a></li>
-						</ul>
-						<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-					</div>
-					<span id='titulacio_erroni' class='select_erroni d-flex
-						justify-content-center align-items-center px-2 position-absolute
-						text-center text-white' ></span>
-				</div>
+						", '', 'titulacio_erroni', true)."
 			</div>
 		</div>
 		<div id='perfils-altres'></div>
@@ -628,20 +609,7 @@ class BescanviaRegal {
       $mostrar .= "<div id='dates_curs'>
 			<div class='d-flex flex-row algin-items-center justify-content-center'>
 				<div class='col-12 pl-0 pr-0'>
-					<div class='form-group field-wrap position-relative'>
-						<div id='dates' class='select d-flex flex-column
-							justify-content-center w-100 position-relative m-0'>
-							<span class='element-selected font-weight-normal w-100'>
-								Durant quines dates vols realitzar el curs? Tria l'edició
-							</span>
-							<ul class='select-list position-absolute'
-							style='display: none;'>".$this->__buscarEdicions()."</ul>
-							<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-						</div>
-						<span id='dates_erroni' class='select_erroni d-flex
-							justify-content-center align-items-center px-2 position-absolute
-							text-center text-white'></span>
-					</div>
+					".PrismaFormFields::selector('dates', 'Durant quines dates vols realitzar el curs? Tria l\'edició', $this->__buscarEdicions(), '', 'dates_erroni', true)."
 				</div>
 			</div>
 		</div>";
