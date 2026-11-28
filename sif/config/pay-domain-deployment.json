@@ -687,6 +687,8 @@
     "src/Service/GiftBillingConfirmationPolicy.php",
     "src/Service/GiftEnrollmentStager.php",
     "src/Service/GiftCardCustody.php",
+    "src/Service/GiftCardRecoveryService.php",
+    "public/api/gifts/card-recovery.php",
     "src/Service/PaidGiftCardService.php",
     "src/Service/PaidGiftCardRenderer.php",
     "src/Service/GiftEntitlementIssuerService.php",
