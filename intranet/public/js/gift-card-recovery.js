@@ -78,8 +78,8 @@
         const response=await request({action:'inspect_recovery',...original});
         const data=await response.json();
         if(data.ok!==true||!matches(data,original)||!matches(original,pair())
-          ||data.status!=='RECOVERY_REQUIRES_CONFIRMATION')throw Error('Consulta no disponible.');
-        inspected=original;panel.hidden=false;
+          ||data.status!=='RECOVERY_REQUIRES_CONFIRMATION'||typeof data.review_token!=='string'||!/^\d{1,12}\.[a-f0-9]{64}$/.test(data.review_token))throw Error('Consulta no disponible.');
+        inspected={...original,review_token:data.review_token};panel.hidden=false;
         const state=({ISSUED:'Sense consum',ACTIVE:'Sense consum',RESERVED:'Reservat',CONSUMED:'Consum registrat'})[data.entitlement_status]??'Per revisar';
         message.textContent=state+' · '+(data.legacy_link_status==='LINKED'?'Relació WEB registrada':'Conciliació WEB pendent')+'. Cal verificar la titularitat abans de recuperar.';
       } catch(e) {message.textContent=e.message;} finally {recoveryBusy=false;recoveryButtons();}
@@ -96,7 +96,7 @@
         resetRecovery();
         message.textContent='Bescanvi conciliat. Sis notificacions registrades o recuperades; no acredita enviament SMTP.';
       } catch(e) {
-        message.textContent='Resultat pendent de conciliació. Consulta de nou la mateixa matrícula abans de reintentar.';
+        message.textContent='No s’ha pogut acreditar la recuperació. Les dades o l’estat poden haver canviat. Consulta de nou la mateixa matrícula i verifica la titularitat abans de reintentar.';
         inspected=null;review.checked=false;panel.hidden=true;
       } finally {recoveryBusy=false;recoveryButtons();}
     });
