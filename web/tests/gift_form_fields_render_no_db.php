@@ -17,4 +17,12 @@ foreach ([5, 50] as $limit) {
     $html = PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => $limit]);
     check(str_contains($html, "maxlength='".$limit."'"), 'postal limit');
 }
-echo "Shared field renderer contract PASS\n";
+$options = "<li id='perfil-altres'><a href='#'>Altres</a></li>";
+$legacy = PrismaFormFields::selector('perfil', 'Estic treballant a', $options, '', 'perfil_erroni', true);
+check(str_contains($legacy, ">Estic treballant a</span>"), 'legacy prompt must not acquire an asterisk');
+check(str_contains($legacy, $options), 'legacy option IDs must remain unchanged');
+check(str_contains($legacy, "id='perfil_erroni'"), 'legacy error target');
+$course = PrismaFormFields::selector('perfil', 'Estic treballant a', $options, 'listPerfil', 'perfil_erroni');
+check(str_contains($course, "<span class='req ml-1'>*</span>"), 'CURS required indicator');
+check(str_contains($course, "id='listPerfil'"), 'CURS list ID');
+echo "Shared field and selector renderer contract PASS\n";
