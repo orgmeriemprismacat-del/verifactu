@@ -18,3 +18,7 @@ Refs #1916, #2038, #2035, #2033, #2028, PR #2032. Base de treball `4e8b707936f52
 
 ## Reconciliació sobre main (28/11/2026)
 Base `f4c855bd55f7b63e39b7959dfcbd9f4ab77187e3`; #2032 integrada. Sis fitxers: els nou hunks de codi/proves coincideixen unívocament amb els contextos de main i es reapliquen sense importar fitxers complets de la branca anterior. Proves reals i CI ajornades; no GO operatiu. #2078 toca també recuperació; preservar-ne el delta quan es conciliï.
+
+
+## Autorització de continuació i revisió prèvia a integració
+La responsable respon «CONTINUA» al pas proposat explícitament d'integrar #2053 a main, amb proves globals ajornades. Se supera el NO-GO de fusió de codi d'aquesta candidata, no el NO-GO operatiu. Contrast amb main `451a7eadda78a5771674175897fb4e3845e4cdf0`: quatre fitxers PHP/proves idèntics a la reaplicació dels hunks; GiftCardRecoveryService combina exactament el delta RELEASE_LOCK amb document_status de #2078 (contrast del merge sintètic). Cap nova regla comercial, fiscal o de permisos. No PHP/MySQL/CI/SMTP/FTP/DDL/flags; mantenir les proves pendents. Estat d'integració a confirmar pel resultat GitHub.
