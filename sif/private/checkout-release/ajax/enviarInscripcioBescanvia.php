@@ -190,9 +190,23 @@ de les edicions del curs al Departament d'Educació. Tan bon
 	/* ######################################################################### */
 	$textHasRealitzatCurs='';
 	//Buscar si el usuari XXX ha realitzat el curs xxx
-	$cnsInsc = "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI=? AND GENERAT=1";
+	// UC087: exact document number; historical NULL rows cannot resolve a conflicting classification.
+	$historyType = $giftDocument['type'] ?? null;
+	$historyIssuer = $giftDocument['country'] ?? null;
+	$cnsInsc = "SELECT i.ANY, i.MES FROM inscripcions i WHERE i.CURS=? AND i.GENERAT=1 AND BINARY UPPER(TRIM(i.DNI)) = BINARY ?
+        AND (
+            (BINARY i.TIPUS_DOCUMENT = BINARY ? AND BINARY i.PAIS_EMISSOR_DOCUMENT = BINARY ?)
+            OR (i.TIPUS_DOCUMENT IS NULL AND i.PAIS_EMISSOR_DOCUMENT IS NULL
+                AND NOT EXISTS (
+                    SELECT 1 FROM inscripcions uc087_other
+                    WHERE BINARY UPPER(TRIM(uc087_other.DNI)) = BINARY UPPER(TRIM(i.DNI))
+                      AND NOT (uc087_other.TIPUS_DOCUMENT IS NULL AND uc087_other.PAIS_EMISSOR_DOCUMENT IS NULL)
+                      AND NOT (BINARY uc087_other.TIPUS_DOCUMENT <=> BINARY ?
+                               AND BINARY uc087_other.PAIS_EMISSOR_DOCUMENT <=> BINARY ?)
+                ))
+        )";
    $stmt=$connexio->prepare($cnsInsc);
-   $stmt->bind_param("ss", $codiCurs, $documentacio);
+   $stmt->bind_param("ssssss", $codiCurs, $documentacio, $historyType, $historyIssuer, $historyType, $historyIssuer);
 	$documentacio = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
    $stmt->execute();
    $stmt->store_result();

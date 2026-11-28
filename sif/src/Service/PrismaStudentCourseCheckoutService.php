@@ -103,7 +103,9 @@ final class PrismaStudentCourseCheckoutService
                 $legacyDb,
                 (string) $enrollment['DNI'],
                 $enrollmentId,
-                (string) $enrollment['DATA_INSC']
+                (string) $enrollment['DATA_INSC'],
+                $enrollment['TIPUS_DOCUMENT'] ?? null,
+                $enrollment['PAIS_EMISSOR_DOCUMENT'] ?? null
             );
             $decision = $this->policy->evaluate($history);
         }
@@ -630,7 +632,7 @@ final class PrismaStudentCourseCheckoutService
     {
         $row = $this->one(
             $legacyDb,
-            'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR, PAGAMENT,
+            'SELECT ID, IDPAG, `ANY`, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, A_PAGAR, PAGAMENT,
                     TIPUS_DESC, VALID_DESC, USOC_PAYMENT_MODEL, ENTITAT
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]

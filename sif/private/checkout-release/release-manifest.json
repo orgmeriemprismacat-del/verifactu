@@ -43,7 +43,7 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "3c4818d0900e00c9af586a7be3ff7017c822dbe2013c94797cbdba17e7e0bcdc"
+      "sha256": "72259a19e565ab8ae919e502753fe0874b56d9f1dc4081ecc4c962bc36e1d528"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "3161388850946b60f40d8379ae14a350b12218915d080ea7da8d6c4b8ca08eb3"
+      "sha256": "234687c55fbca787539c824bc15b31ce4127cd6619f8df4e793904672803c4e7"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
