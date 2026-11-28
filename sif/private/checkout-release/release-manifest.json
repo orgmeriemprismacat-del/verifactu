@@ -255,7 +255,7 @@
     },
     {
       "path": "js1619773569/pay-browser-privacy.js",
-      "sha256": "21480ff8656a8fe3532c54752185cae7d0f80b421a8ad9a880dca1feb6c05153"
+      "sha256": "156e07e05b7921014c824ac0a6b95d48078a2fde1b64e8149a1e9ab32fe02840"
     },
     {
       "path": "js1619773569/pay-pack-return.js",
@@ -391,7 +391,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_regal_sif.php",
-      "sha256": "726009c6e9bde50de9dcec76d27c61126691b7eb73ca2ad500d3d874684d3fc0"
+      "sha256": "d9cbf45bbb65b24236a8f8e35d191b822d8f49240a3269bd58f792283da33397"
     },
     {
       "path": "pagina_efectuar_pagament_taller_automatic.php",
@@ -511,7 +511,7 @@
     },
     {
       "path": "respostaOkPagamentRegal.php",
-      "sha256": "c11990b5434ad17115c62583b0353aa5b345cc13550af24831d6d2636ddb57bb"
+      "sha256": "2c772509b01c24e17587a77a9cb55fed7a60bd018267ca9fbd721d267fee68bd"
     },
     {
       "path": "respostaPagamentPack.php",
@@ -1315,7 +1315,7 @@
     },
     {
       "path": "css1619773569/mostrarRespostaOkPagamentAutomatic.min.css",
-      "sha256": "8250da6333d43ed525b11a459d8c389a9629270ba4945e4b2b5c2b17d9d778af"
+      "sha256": "cd084f4865c60cfe5dcee3fde7bc827e258149afc11edd9afdbe744825b061b6"
     },
     {
       "path": "css1619773569/pack.min.css",
@@ -3856,6 +3856,22 @@
     {
       "path": "inc/GiftRedemptionConfirmationToken.php",
       "sha256": "812613012e7906a777f443622f2a70404918f7798c09961bf8b91c990b387fb7"
+    },
+    {
+      "path": "ajax/consultar_estat_pagament_regal.php",
+      "sha256": "bf614e5fbf05592c127eea63ebb55497723ff6f209002c61e9c9fc46d4ff5af6"
+    },
+    {
+      "path": "inc/PayGiftReturnContext.php",
+      "sha256": "b8773c4e799a228f3a7f12e6e506bfa2f51d9fbe6bb94d657716247c1e7c6075"
+    },
+    {
+      "path": "inc/PayGiftStatusClient.php",
+      "sha256": "488f60eb0f65ec5ecf797bc491a9e7d727fe8bf28d76f808211498763e71996b"
+    },
+    {
+      "path": "js1619773569/pay-gift-return.js",
+      "sha256": "c88863e032210e4ed0701d533f823fdb529a0518b0ef906f68455e18160f393b"
     }
   ]
 }
