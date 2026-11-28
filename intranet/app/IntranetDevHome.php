@@ -56,6 +56,12 @@ final class IntranetDevHome
             $file = dirname(__DIR__) . '/public/facturacio-sif-bloquejar-enllac.php';
             return is_file($file) && !is_link($file) ? self::PAYMENT_LINK_ADMIN_PATH : null;
         }
+        if ($a['URL'] === '/regals-gestio.php') {
+            $file = dirname(__DIR__) . '/public/regals-gestio.php';
+            return getenv('INTRA_GIFT_CARD_RECOVERY_ENABLED') === '1' && getenv('SIF_ENV') === 'development'
+                && !getenv('INTRA_RBAC_NORMALIZED_READ_WRITE_ENABLED') && is_file($file) && !is_link($file)
+                ? '/regals/gestio/' : null;
+        }
         if ($a['URL'] === '/notificacions/') {
             // The name and visibility come from apartats; the request is dispatched
             // by the same index/IntranetDevHome route as the other clean URLs.
@@ -212,7 +218,8 @@ final class IntranetDevHome
             static fn(array $section): bool =>
                 (!IntranetAccessManagerRoute::isProtected((string)$section['URL']) || $showProtectedMenu)
                 && (string)$section['URL'] !== '/alumnes/validar-descomptes-alternatiu/'
-                && ((string)$section['URL'] !== '/notificacions/' || $notificationsEnabled)));
+                && ((string)$section['URL'] !== '/notificacions/' || $notificationsEnabled)
+                && ((string)$section['URL'] !== '/regals-gestio.php' || self::link($section) !== null)));
         // The authorized history leaf keeps its exact Dades/Històric location.
         // Ancestors added here are group labels only, never page permissions.
         if (array_filter($sections, static fn(array $s): bool => $s['URL'] === '/dades/historic/validacio-descomptes/')) {

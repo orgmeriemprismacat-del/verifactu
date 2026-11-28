@@ -15,7 +15,9 @@
     "public/.htaccess",
     "public/css/gift-card-recovery.css",
     "public/js/gift-card-recovery.js",
-    "config/uc017-gift-card-recovery-deployment.json"
+    "config/uc017-gift-card-recovery-deployment.json",
+    "app/IntranetDevHome.php",
+    "app/ajax/menu.php"
   ],
   "requiredExistingFiles": [
     "app/inc/comprovarSessio.php",
@@ -27,7 +29,7 @@
   "routeAcl": {
     "canonical": "/regals-gestio.php",
     "alias": "/regals/gestio/",
-    "roles": "No assignment; exact apartats row with VIEW and EDIT approved separately."
+    "roles": "No assignment; migration creates an empty ACL; VIEW and EDIT approved separately. SIF role must match the action's exact route ACL."
   },
   "privateEnvironment": {
     "INTRA_GIFT_CARD_RECOVERY_ENABLED": "0",
@@ -39,6 +41,7 @@
     "Dedicated INTRA DEV host and PAY DEV only; no PRE/PROD UI authorization.",
     "Existing session, signed HMAC and private runtime secrets; no new role granted by this manifest.",
     "Register approved exact apartats route with VIEW/EDIT; numeric SIF role lists empty until decision.",
-    "Validate original paid card, expiry, PDF hash, memory use of bounded internal JSON/base64, SMTP and E2E; no deployment or activation authorized."
+    "Validate original paid card, expiry, PDF hash, memory use of bounded internal JSON/base64, SMTP and E2E; no deployment or activation authorized.",
+    "Apply reviewed DEV menu migration separately; no existing ACL is overwritten. Assign approved roles via Gestionar accessos, with corresponding SIF allowlists."
   ]
 }
