@@ -162,24 +162,31 @@ class RegalCurs{
 
       //buscar totes les hores disponibles
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY DATAI DESC, VALOR ASC";
       $stmtParam = $connexio->prepare($cnsParams);
-      $stmtParam->bind_param("ss", $tipus, $orderBy);
+      $stmtParam->bind_param("s", $tipus);
       $tipus='dies-inscriu-cursos';
-      $orderBy='VALOR';
       $stmtParam->execute();
       $stmtParam->bind_result($valor);
-      $diesObets=0;
+      $vectHores = [];
+      $vectDiesOberts = [];
+      $reglesHoresVistes = [];
       while ($stmtParam->fetch()) {
-         $valors = explode('|',$valor);
-
-         $hores = intval($valors[0]);
-         $diesOberts = $valors[1];
-
-         if ($hores!=0 && $hores != 10) {
-            $vectHores[] = $hores;
-            $vectDiesOberts[] = $diesOberts;
+         $valors = explode('|', (string) $valor);
+         if (!ctype_digit($valors[0])) {
+            continue;
          }
+         $hores = (int) $valors[0];
+         if ($hores <= 0 || $hores === 10 || (string) $hores !== $valors[0] || isset($reglesHoresVistes[$hores])) {
+            continue;
+         }
+         // No recuperar una regla antiga si la vigent prioritària és incorrecta.
+         $reglesHoresVistes[$hores] = true;
+         if (count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
+            continue;
+         }
+         $vectHores[] = $hores;
+         $vectDiesOberts[$hores] = (int) $valors[1];
       }
       $connexio->closeStmt();
 
@@ -188,15 +195,15 @@ class RegalCurs{
       $cnsExsiteixCurs = "SELECT ID_PREU FROM curs WHERE
         DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0 AND PUBLIC=1 AND HORES=?
         AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-        AND HORES != 10 AND ESTAT != '0' AND PUBLIC = 1
+        AND HORES != 10 AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
         ORDER BY ANY, MES LIMIT 1";
       $stmtEx=$connexio->prepare($cnsExsiteixCurs);
       $stmtEx->bind_param("dd", $diesObertsI, $horesI);
 
       $i = 0; $horesNoExisteixen = 0;
       while ( $i < count($vectHores) ) {
-         $diesObertsI = $vectDiesOberts[$i];
          $horesI = $vectHores[$i];
+         $diesObertsI = $vectDiesOberts[$horesI];
          $stmtEx->execute();
          $stmtEx->store_result();
          if ( $stmtEx->num_rows() <= 0 ) {
@@ -223,8 +230,8 @@ class RegalCurs{
       $tipus=0;
 
       for ($i=0; $i<$numCategHores; $i++) {
-         $diesObertsI = $vectDiesOberts[$i];
          $horesI = $vectHores[$i];
+         $diesObertsI = $vectDiesOberts[$horesI];
          $stmtEx->execute();
          $stmtEx->store_result();
          if ( $stmtEx->num_rows() > 0 ) {
@@ -290,22 +297,27 @@ class RegalCurs{
      $connexio->connectarBD();
 
      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-     DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
+     DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
      $stmtParam = $connexio->prepare($cnsParams);
      $stmtParam->bind_param("ss", $tipus, $valorInd);
      $tipus='dies-inscriu-cursos';
-     $valorInd='%'.$hores.'%';
+     $valorInd=(string) $hores;
      $stmtParam->execute();
      $stmtParam->bind_result($valor);
-     $stmtParam->fetch();
-     $valors = explode('|',$valor);
-     $diesOberts = $valors[1];
+     $foundRule = $stmtParam->fetch();
+      $valors = explode('|', (string) $valor);
+      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
+         $connexio->closeStmt();
+         $connexio->desconectarBD();
+         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
+      }
+      $diesOberts = (int) $valors[1];
      $connexio->closeStmt();
 
      require_once PrismaWebLayout::path('Curs.php');
 
      $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-      DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+      DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
       AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
       GROUP BY CURS ORDER BY NOM_CURS";
      $stmtEx=$connexio->prepare($cnsExsiteixCurs);
@@ -449,20 +461,25 @@ class RegalCurs{
          $hores = $codiCurs;
 
          $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-         DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
+         DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
          $stmtParam = $connexio->prepare($cnsParams);
          $stmtParam->bind_param("ss", $tipus, $valorInd);
          $tipus='dies-inscriu-cursos';
-         $valorInd='%'.$hores.'%';
+         $valorInd=(string) $hores;
          $stmtParam->execute();
          $stmtParam->bind_result($valor);
-         $stmtParam->fetch();
-         $valors = explode('|',$valor);
-         $diesOberts = $valors[1];
+         $foundRule = $stmtParam->fetch();
+      $valors = explode('|', (string) $valor);
+      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
+         $connexio->closeStmt();
+         $connexio->desconectarBD();
+         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
+      }
+      $diesOberts = (int) $valors[1];
          $connexio->closeStmt();
 
          $cnsExsiteixCurs = "SELECT NOM_CURS, ID_PREU FROM curs WHERE
-           DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+           DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
            ORDER BY ANY, MES LIMIT 1";
          $stmtEx=$connexio->prepare($cnsExsiteixCurs);
