@@ -67,7 +67,7 @@ final class IntranetEnrollmentAcademicReader
         }
     }
 
-    public static function read(int $id, string $dni): string
+    public static function read(int $id, string $dni, bool $canReview = false): string
     {
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
@@ -86,7 +86,7 @@ final class IntranetEnrollmentAcademicReader
                 [$e['CURS'], $course['CURS_ESCOLAR'], $course['GTAF']]);
             $counts = self::rows($web, self::COUNT_SQL, 'isss', [(int) $e['ANY'], $e['MES'], $e['CURS'], $e['Grup']]);
             $campus = self::readCampus($code . $e['Grup'], $e['MOODLE_USERNAME'] ?? null);
-            return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null, $campus);
+            return self::render($e, $course, $profiles, $counts[0]['TOTAL'] ?? null, $campus, $canReview);
         } finally {
             if ($web->connexio instanceof mysqli) $web->desconectarBD();
         }
@@ -151,7 +151,7 @@ final class IntranetEnrollmentAcademicReader
     }
 
     /** Original sections, with read-only Moodle navigation and no edit controls. */
-    public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = []): string
+    public static function render(array $e, array $course, array $profiles, mixed $count, array $campus = [], bool $canReview = false): string
     {
         $title = $course['TITOL'] ?? 'Informació del curs no disponible';
         $code = ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? '');
@@ -180,11 +180,23 @@ final class IntranetEnrollmentAcademicReader
             $values[$label] = in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
                 ? self::date($e[$key] ?? '') : ($e[$key] ?? '');
         }
+        // Historical enrollment consent is not the current mailing membership.
+        $mailingLabel = match ($e['INSC_MAILING'] ?? null) {
+            '0' => '0 — No acceptat en aquesta matrícula',
+            '1' => '1 — Acceptat en aquesta matrícula',
+            'X' => 'X — Ja subscrit en el moment de la matrícula',
+            default => (string) ($e['INSC_MAILING'] ?? ''),
+        };
+        $values['INSC MAILING'] = $mailingLabel;
         $correctionButton = '';
         if (getenv('INTRA_DEV_ACADEMIC_CORRECTION_ENABLED') === '1'
             && in_array($e['INSCRIT'] ?? null, ['C', 'X'], true) && !empty($e['DATA_BAIXA'])) {
             $correctionButton = '<button type="button" class="btn btn-outline-primary prisma-edit-academic-correction" style="display:none">'
                 . 'Afegeix una correcció al motiu de baixa o canvi</button>';
+        }
+        if ($canReview && getenv('INTRA_DEV_ACADEMIC_CORRECTION_ENABLED') === '1') {
+            $correctionButton .= '<button type="button" class="btn btn-outline-secondary prisma-review-academic-correction" style="display:none">'
+                . 'Revisa una correcció pendent</button>';
         }
         $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values,
             '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'

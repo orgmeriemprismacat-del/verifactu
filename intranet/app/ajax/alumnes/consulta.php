@@ -62,8 +62,8 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'academic_correction_fields'];
-    $postActions = ['add_note', 'hide_note', 'personal_save', 'academic_correction_save'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'academic_correction_fields', 'academic_correction_pending'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'academic_correction_save', 'academic_correction_review'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -89,6 +89,23 @@ try {
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if ($write) {
         $input = $body(in_array($action, ['personal_save', 'academic_correction_save'], true) ? 100000 : 16384);
+        if ($action === 'academic_correction_review') {
+            require_once $root . '/app/IntranetAcademicCorrectionCandidate.php';
+            if (!IntranetAcademicCorrectionCandidate::canReview($actor)) {
+                throw new RuntimeException('Sense permís de conciliació', 403);
+            }
+            if (!$hasExactFields($input, ['id', 'dni', 'operation', 'evidence', 'reference'])
+                || !is_string($input['operation']) || !is_string($input['evidence'])
+                || !is_string($input['reference'])) {
+                throw new RuntimeException('Camps de conciliació invàlids', 422);
+            }
+            $id = $positiveId($input['id']);
+            $dni = $studentId($input['dni']);
+            IntranetAcademicCorrectionCandidate::reviewPending($id, $dni, $input['operation'],
+                $actor, $input['evidence'], $input['reference']);
+            $renderJson(['ok' => true]);
+            return;
+        }
         if ($action === 'academic_correction_save') {
             require_once $root . '/app/IntranetAcademicCorrectionCandidate.php';
             if (!IntranetAcademicCorrectionCandidate::enabled()) throw new RuntimeException('Correcció no disponible', 404);
@@ -308,6 +325,20 @@ try {
         echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
         return;
     }
+    if ($action === 'academic_correction_pending') {
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        require_once $root . '/app/IntranetAcademicCorrectionCandidate.php';
+        if (!IntranetAcademicCorrectionCandidate::canReview($actor)) {
+            throw new RuntimeException('Sense permís de conciliació', 403);
+        }
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id', 'dni'])) throw new RuntimeException('Camps de conciliació invàlids', 422);
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        $renderJson(['ok' => true, 'id' => (string) $id,
+            'pending' => IntranetAcademicCorrectionCandidate::findPending($id, $dni, $actor)]);
+        return;
+    }
     if ($action === 'academic_correction_fields') {
         IntranetStudentConsultationAccess::requireEditPermission($user);
         require_once $root . '/app/IntranetAcademicCorrectionCandidate.php';
@@ -352,7 +383,8 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
-        echo IntranetEnrollmentAcademicReader::read($id, $dni);
+        require_once $root . '/app/IntranetAcademicCorrectionCandidate.php';
+        echo IntranetEnrollmentAcademicReader::read($id, $dni, IntranetAcademicCorrectionCandidate::canReview($actor));
         return;
     }
     if ($action === 'notes') {

@@ -206,6 +206,48 @@ final class IntranetAcademicCorrectionCandidate
         return in_array($actor, $allowed, true);
     }
 
+    /** Return only the opaque operation identifier and its current evidence.
+     * A pending intent for a different identity is never disclosed here.
+     */
+    public static function findPending(int $id, string $dni, string $actor): ?array
+    {
+        if (!self::canReview($actor)) throw new RuntimeException('Sense permís de conciliació', 403);
+        if ($id < 1 || $id > 2147483647 || !preg_match('~^[a-z0-9./ -]{1,32}$~iD', $dni)
+            || trim($dni) === '') throw new RuntimeException('Identificadors invàlids', 422);
+        $mac = self::identityMac($id, $dni);
+        $legacy = new LegacyConnexioWeb();
+        $db = null;
+        try {
+            $legacy->connectarBD();
+            $db = $legacy->connexio;
+            if (!$db instanceof mysqli || !$db->set_charset('utf8mb4')) {
+                throw new RuntimeException('Conciliació no disponible', 503);
+            }
+            $stmt = self::statement($db, "SELECT operation_id FROM intra_academic_correction_audit"
+                . " WHERE enrollment_id = ? AND identity_mac = ? AND outcome = 'PENDING' LIMIT 2", 'is', [$id, $mac]);
+            try {
+                if (!$stmt->store_result()) throw new RuntimeException('Conciliació no disponible', 503);
+                if ($stmt->num_rows === 0) return null;
+                if ($stmt->num_rows !== 1 || !$stmt->bind_result($operation) || $stmt->fetch() !== true
+                    || !is_string($operation)) {
+                    throw new RuntimeException('Conciliació no inequívoca', 409);
+                }
+            } finally { $stmt->close(); }
+            $query = self::pendingEvidenceQuery($id, $dni, $operation);
+            $evidence = self::scalar($db, $query['sql'], $query['types'], $query['params']);
+            if (!in_array($evidence, ['MISSING_OR_IDENTITY_MISMATCH', 'CONTEXT_CHANGED',
+                'AMBIGUOUS_INTENT', 'MATCH_NEW', 'MATCH_OLD', 'DIVERGED'], true)) {
+                throw new RuntimeException('Conciliació no disponible', 503);
+            }
+            return ['operation' => $operation, 'evidence' => $evidence];
+        } catch (Throwable $e) {
+            if ($e instanceof RuntimeException && !$e instanceof mysqli_sql_exception && $e->getCode() === 409) throw $e;
+            throw new RuntimeException('Conciliació no disponible', 503);
+        } finally {
+            if ($db instanceof mysqli) $legacy->desconectarBD();
+        }
+    }
+
     /** Administrative review, NOT proof of which process wrote the legacy row.
      * The independent evidence reference must identify a privately retained
      * operational record, not contain a DNI, reason or free-text personal data.
