@@ -22,6 +22,13 @@ final class NotificationMailComposer
         if (in_array($code, RedsysDeniedPaymentNoticePolicy::codes(), true)) {
             return (new RedsysDeniedPaymentNoticeComposer())->prepare($sif, $row, $legacy);
         }
+        if ($code === GiftCardRecoveryService::RESEND) {
+            return (new GiftCardRecoveryService(
+                new PaidGiftCardService(new GiftCardCustody($documentRoot, dirname(__DIR__,2).'/public')),
+                new \Prisma\Sif\Repository\NotificationOutboxRepository(new \Prisma\Sif\Domain\UuidGenerator()),
+                new \Prisma\Sif\Repository\SifAuditEventRepository()
+            ))->prepareResend($sif,$legacy,$row);
+        }
         if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'UC049_FISCAL_INVOICE') return (new Uc049DevQaInvoiceMailComposer(Uc049InvoiceMailScope::FISCAL))->prepare($sif, $row, $documentRoot);
         if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);
