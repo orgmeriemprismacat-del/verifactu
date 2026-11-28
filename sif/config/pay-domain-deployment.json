@@ -1621,6 +1621,7 @@
     "scripts/cron/factures-enviar-registres-aeat.php",
     "scripts/cron/factures-generar-pdf.php",
     "scripts/cron/correus-confirmacio-pagament-curs.php",
+    "scripts/cron/correus-confirmacio-pagament-regal.php",
     "scripts/cron/correus-resguards-pack-grup.php",
     "scripts/cron/correus-pagaments-denegats.php",
     "scripts/cron/avisos-interns-curs-preparar-cua.php",
