@@ -37,7 +37,14 @@ try {
     $verified=Policy::verifyBankRow($row);
     checkGiftDenied($verified===$snapshot,'gift source without IDPAG');
     $messages=Planner::messages($row,$verified);
-    checkGiftDenied(count($messages)===1,'one buyer notification');
+    checkGiftDenied(count($messages)===2,'two independent notifications');
+    $internal=$messages[1];
+    checkGiftDenied($internal['template_code']===Policy::GIFT_RESGUARD && $internal['recipient_type']==='RESGUARD','separate internal role');
+    checkGiftDenied($internal['recipient_hash']===hash('sha256','resguard.gestio@formacio.prisma.cat'),'approved internal recipient');
+    checkGiftDenied($internal['idempotency_key']==='NOTIFY|REDSYS_DENIED|GIFT_TPV_DENEGAT_RESGUARD|ORDER:1234GIFT','separate stable internal key');
+    checkGiftDenied($internal['uuid_factura']===null && $internal['uuid_payment']===null,'internal no fiscal mutation');
+    checkGiftDenied(!str_contains(json_encode($internal),'REDEEM_SECRET_TEST'),'no internal secret in outbox');
+    checkGiftDenied(Planner::messages($row,$verified)===$messages,'stable replay for both roles');
     $message=$messages[0];
     checkGiftDenied($message['recipient_hash']===hash('sha256','buyer@example.test'),'frozen buyer hash');
     checkGiftDenied($message['uuid_factura']===null && $message['uuid_payment']===null,'no fiscal record or payment');
@@ -64,10 +71,15 @@ try {
     checkGiftDenied(str_contains($notice['html'],'&lt;script&gt;')&&!str_contains($notice['html'],'<script>'),'escaped course');
     checkGiftDenied(!str_contains(implode(' ',$notice),'REDEEM_SECRET_TEST'),'no redeem code in body or subject');
     $url='https://pay-dev.prisma.cat/regal/pagament/v2.'.str_repeat('a',40);
+    $copy=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,null,'RESGUARD');
+    checkGiftDenied(str_contains($copy['subject'],'1234GIFT') && str_contains($copy['text'],'no ha generat cap factura'),'internal metadata only');
+    checkGiftDenied(!str_contains(implode(' ',$copy),'REDEEM_SECRET_TEST') && !str_contains(implode(' ',$copy),'/regal/pagament/') && !str_contains(implode(' ',$copy),'Buyer@example.test'),'internal copy excludes credentials and contact');
+    rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url,'RESGUARD'),'internal token rejected');
     $linked=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url);
     checkGiftDenied(str_contains($linked['html'],$url)&&str_contains($linked['text'],$url),'authorized PAY link in both formats');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,str_replace('pay-dev','pay-pre',$url)),'cross-environment link rejected');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0000',null,null),'successful payment cannot render KO');
     putenv('SIF_ENV=production');
     checkGiftDenied(!Policy::giftEnabled(),'PROD blocked');
+    checkGiftDenied(!in_array(Policy::GIFT_BUYER,Policy::codes(),true) && !in_array(Policy::GIFT_RESGUARD,Policy::codes(),true),'both roles disabled');
 } finally {foreach($old as $k=>$v)putenv($v===false?$k:$k.'='.$v);}
