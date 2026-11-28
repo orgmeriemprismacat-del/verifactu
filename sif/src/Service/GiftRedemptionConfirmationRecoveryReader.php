@@ -22,6 +22,10 @@ final class GiftRedemptionConfirmationRecoveryReader
         int $enrollmentId,
         string $verifiedRecipientPartyKey
     ): ?array {
+        if ($sifDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || $legacyDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
+            throw new \RuntimeException('Gift confirmation recovery requires reliable database reads');
+        }
         if ($enrollmentId < 1
             || preg_match('/^person:id:[a-f0-9]{64}$/D', $verifiedRecipientPartyKey) !== 1) {
             return null;
@@ -33,7 +37,7 @@ final class GiftRedemptionConfirmationRecoveryReader
                INNER JOIN inscripcions i ON i.ID = r.USAT
               WHERE r.USAT = ?
                 AND i.A_PAGAR = 0
-                AND i.pag_observacions = r.CODI
+                AND BINARY i.pag_observacions = BINARY r.CODI
                 AND i.OBSERVACIONS LIKE '%CURS REGAL%'
               LIMIT 2"
         );
