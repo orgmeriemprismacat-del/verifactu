@@ -1215,12 +1215,12 @@ class RegalCurs{
          $preuRealBD = $preuBD - ($preuBD*$percentatgeBD/100);
       }
 
-      $msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2();
+      $msg = $templates->getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2($giftCutoverEnabled);
    	$names_template = array("[URL_PAGAMENT]", "[TITOL]", "[CODI]", "[TYPE]");
    	$names_function   = array($urlIdPag, $htmlNomCursBD, $htmlPaymentReference, "regal");
    	$textManeresPagar = strtr($msg, array_combine($names_template, $names_function));
 
-      $msg = $templates->getTemplate_Inscripcions_EnviamentRegal($codiCurs, $percentatgeBD);
+      $msg = $templates->getTemplate_Inscripcions_EnviamentRegal($codiCurs, $percentatgeBD, $giftCutoverEnabled);
       $names_template = array("[NOM_ALUMNE]", "[CODI_CURS]", "[TITOL]",
          "[PAY_ORIG]", "[PAY]",
          "[TEXT_ALERT_CONF_INSCR]", "[TEXT_MANERES_PAGAR]");
