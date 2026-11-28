@@ -32,7 +32,7 @@ try {
         'SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0101','EVIDENCE_STATUS'=>'CAPTURED',
         'PAYLOAD_HASH'=>str_repeat('a',64),'EVIDENCE_HASH'=>str_repeat('a',64),
         'EVIDENCE_RESPONSE'=>'0101','BANK_AMOUNT'=>'120.00','EVIDENCE_AMOUNT'=>'120.00',
-        'EXPECTED_AMOUNT'=>'120.00','INTENT_CURRENCY'=>'EUR','CURRENCY_CODE'=>'978',
+        'EXPECTED_AMOUNT'=>'120.00','INTENT_CURRENCY'=>'EUR','CURRENCY_CODE'=>'978','INTENT_STATUS'=>'PENDING',
         'TERMINAL'=>'1','INTENT_TERMINAL'=>'1','BANK_ID'=>9];
     $verified=Policy::verifyBankRow($row);
     checkGiftDenied($verified===$snapshot,'gift source without IDPAG');
@@ -45,10 +45,19 @@ try {
     checkGiftDenied(!str_contains(json_encode($message),'REDEEM_SECRET_TEST'),'no redeem code in outbox');
     foreach(['IDPAG'=>42,'SOURCE_ID'=>'43','BANK_STATUS'=>'RECEIVED','SIGNATURE_VALID'=>0,
         'RESPONSE_CODE'=>'0000','EVIDENCE_STATUS'=>'REVIEW','EVIDENCE_HASH'=>str_repeat('b',64),
-        'BANK_AMOUNT'=>'121.00','INTENT_TERMINAL'=>'2'] as $k=>$v){
+        'BANK_AMOUNT'=>'121.00','INTENT_TERMINAL'=>'2','INTENT_STATUS'=>'REVIEW'] as $k=>$v){
         $bad=$row;$bad[$k]=$v;
         rejectGiftDenied(fn()=>Policy::verifyBankRow($bad),$k.' rejected');
     }
+    $bad=$row;$bad['TERMINAL']='';$bad['INTENT_TERMINAL']='';
+    rejectGiftDenied(fn()=>Policy::verifyBankRow($bad),'missing terminal rejected even when equal');
+    $bad=$row;unset($bad['INTENT_STATUS']);
+    rejectGiftDenied(fn()=>Policy::verifyBankRow($bad),'missing intent state rejected');
+    $cancelled=$row;$cancelled['INTENT_STATUS']='CANCELLED';
+    checkGiftDenied(Policy::verifyBankRow($cancelled)===$snapshot,'retired intent with definitive evidence');
+    putenv('SIF_GIFT_DENIED_NOTICE_ENABLED=0');
+    rejectGiftDenied(fn()=>Policy::verifyBankRow($row),'disabled gift refuses direct bank verification');
+    putenv('SIF_GIFT_DENIED_NOTICE_ENABLED=1');
     $notice=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,null);
     checkGiftDenied(str_contains($notice['text'],'revisar l’estat del pagament'),'contact fallback when retry unavailable');
     checkGiftDenied(!str_contains($notice['html'],'/regal/pagament/'),'no invalid retry link');
