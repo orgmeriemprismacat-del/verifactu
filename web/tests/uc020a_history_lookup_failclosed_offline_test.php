@@ -128,6 +128,10 @@ foreach (['ap', 'jornada'] as $which) {
                 && str_contains($out['db']->sql, "!='M'")
                 && str_contains($out['db']->sql, 'PAGAMENT>0'),
                 'AP: generated/gift/paid history and D/M exclusions preserved');
+            $check(str_contains($out['db']->sql, 'g.USAT = inscripcions.ID')
+                && str_contains($out['db']->sql, 'g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA')
+                && str_contains($out['db']->sql, 'COUNT(*) = 1'),
+                'AP: provisional or contradictory gift history excluded');
             $check($out['db']->statement?->boundValues === ['s', '00000000T'],
                 'AP: bound identity is synthetic document');
         } else {
