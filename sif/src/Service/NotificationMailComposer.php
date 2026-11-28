@@ -268,7 +268,7 @@ final class NotificationMailComposer
         if ($uuidFactura !== '') {
             // A commercial gift belongs to the buyer. A different fiscal
             // recipient's PDF must never be attached to that buyer's mail.
-            if (!$giftCutover || $this->giftBuyerIsFiscalContact($sif, $uuidFactura, $recipient)) {
+            if (!$giftCutover || $this->giftFiscalDeliveryScope($sif, $uuidFactura, hash('sha256', $recipient)) === 'BUYER_SCOPE') {
                 $invoiceIds[] = $uuidFactura;
             }
         }
@@ -395,9 +395,12 @@ final class NotificationMailComposer
      * Read-only, signed presentational enrichment. A historic notice without
      * an available frozen intent keeps its original committed fields.
      */
-    /** Separate the commercial recipient from the immutable fiscal scope. */
-    private function giftBuyerIsFiscalContact(\PDO $sif, string $uuid, string $buyer): bool
+    /** Read-only scope classification; never authorizes or confirms fiscal delivery. */
+    public function giftFiscalDeliveryScope(\PDO $sif, string $uuid, string $buyerHash): string
     {
+        if (preg_match('/^[a-f0-9]{64}$/D', $buyerHash) !== 1) {
+            throw new \RuntimeException('Gift buyer fingerprint unavailable');
+        }
         $invoice = $this->find($sif,
             'SELECT UUID_FACTURA, ESTAT_FACTURA, BILLING_NOM_RAO, BILLING_NIF_CIF, BILLING_EMAIL
              FROM factura WHERE UUID_FACTURA = ?', [$uuid]);
@@ -411,7 +414,7 @@ final class NotificationMailComposer
         // Verify the exact same fiscal guard for the actual fiscal contact,
         // never infer that a guard exception means the addresses differ.
         Uc049FiscalAttachmentRecipientGuard::assertMatches($invoice, $frozen, $uuid, $email);
-        return hash_equals($email, $buyer);
+        return hash_equals(hash('sha256', $email), $buyerHash) ? 'BUYER_SCOPE' : 'SEPARATE_REQUIRED';
     }
 
     private function originalPaymentPresentation(
