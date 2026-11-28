@@ -65,6 +65,19 @@ final class GiftRedemptionLegacyMailBoundaryTest
         }
     }
 
+    public function testCurrentGiftRedemptionWritersHaveSameSmtpContractAndMirror(): void
+    {
+        $root = dirname(__DIR__, 3);
+        $web = file_get_contents($root . '/web/public/ajax/enviarInscripcioBescanvia.php');
+        $pay = file_get_contents($root . '/sif/private/checkout-release/ajax/enviarInscripcioBescanvia.php');
+        Assert::same(true, is_string($web) && is_string($pay));
+        Assert::same($web, $pay);
+        Assert::same(true, str_contains($web, "'autentificacioInscripcioCopiaInscripcionsFormacio'"));
+        Assert::same(false, str_contains($web, "'autentificacioInscripcioCopiaInscripcions'"));
+        Assert::same(false, str_contains($web, '->num_rows()'));
+        Assert::same(true, str_contains($web, '->free_result()'));
+    }
+
     public function testNotificationApiIsPostHmacAndHasNoAutomaticRetryAction(): void
     {
         $root = dirname(__DIR__, 2);

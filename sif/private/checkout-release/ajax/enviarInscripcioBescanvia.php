@@ -176,7 +176,7 @@ try {
 	$documentacio = $textDocumentacio->convertirMaj();
    $stmt->execute();
    $stmt->store_result();
-	if ($stmt->num_rows() > 0) {
+	if ($stmt->num_rows > 0) {
 		$stmt->bind_result($anyReal, $mesReal);
 		$stmt->fetch();
 	   $connexio->closeStmt();
@@ -236,7 +236,7 @@ try {
 	$stmtParam->execute();
 	$stmtParam->store_result();
 	// Si té una alerta d'inscripció
-	if ( $stmtParam->num_rows() > 0 ) {
+	if ( $stmtParam->num_rows > 0 ) {
 		$stmtParam->bind_result($valorRes);
 		$stmtParam->fetch();
 		$arrValors = explode('|',$valorRes);
@@ -368,23 +368,39 @@ try {
 	//buscar el username i el password d'autentificació de prisma
 	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
 					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+	// CURS parity: original WEB.params credentials, safely buffered between queries.
 	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-
-	$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
+	if (!$stmt || !$stmt->bind_param("s", $tipusParam)) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
+	$tipusParam = 'autentificacioInscripcioCopiaInscripcionsFormacio';
+	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
+	$autentificacioInscripcio = explode('|', (string) $valor);
+	if (count($autentificacioInscripcio) < 3
+		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
+		|| trim($autentificacioInscripcio[2]) === '') {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
 	$usernameInsc = $autentificacioInscripcio[0];
 	$passwordInsc = $autentificacioInscripcio[1];
 	$nameUserInsc = $autentificacioInscripcio[2];
 
+	$stmt->free_result();
+	$valor = null;
 	$tipusParam = 'autentificacioInscripcio';
-	$stmt->execute();
-	$stmt->bind_result($valor);
-	$stmt->fetch();
-	$autentificacioInscripcio = explode('|',$valor);
+	if (!$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+		|| !$stmt->bind_result($valor) || $stmt->fetch() !== true) {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
+	$autentificacioInscripcio = explode('|', (string) $valor);
+	if (count($autentificacioInscripcio) < 3
+		|| $autentificacioInscripcio[0] === '' || $autentificacioInscripcio[1] === ''
+		|| trim($autentificacioInscripcio[2]) === '') {
+		throw new RuntimeException('WEB_ENROLLMENT_SMTP_PARAMS_UNAVAILABLE');
+	}
 	$username = $autentificacioInscripcio[0];
 	$password = $autentificacioInscripcio[1];
 	$nameUser = $autentificacioInscripcio[2];
@@ -515,7 +531,7 @@ try {
 			$stmt->bind_param("s", $codiRegalBD);
 			$stmt->execute();
 			$stmt->store_result();
-			$candidateCount = $stmt->num_rows();
+			$candidateCount = $stmt->num_rows;
 			if ($candidateCount > 1) {
 				$connexio->closeStmt();
 				throw new Exception('Hi ha més d\'una inscripció candidata per al mateix regal', 409);
@@ -814,14 +830,14 @@ try {
 		$stmt->bind_param("s", $emailBD);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() <= 0 ) {
+		if ( $stmt->num_rows <= 0 ) {
 			$connexio->closeStmt();
 
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 			$stmt=$connexio->prepare($insertMailing);
 			$stmt->bind_param("ssd", $emailBD, $nomBD, $usuariBD);
 			$stmt->execute();
-			$stmt->fetch();
+			
 		}
 		$connexio->closeStmt();
 	}
@@ -831,14 +847,14 @@ try {
 	$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
 	$stmt->execute();
 	$stmt->store_result();
-	if ( $stmt->num_rows() <= 0 ) {
+	if ( $stmt->num_rows <= 0 ) {
 		$connexio->closeStmt();
 
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 		$stmt=$connexio->prepare($insertMailing);
 		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
 		$stmt->execute();
-		$stmt->fetch();
+		
 	}
 	$connexio->closeStmt();
 

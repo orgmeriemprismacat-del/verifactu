@@ -1,6 +1,6 @@
 # UC-018 · Conciliació dels correus originals (28/11/2026)
 
-Seguiment #2025, #2036 i #722. Decisió ja aprovada [DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01](../../../00-control/01-governanca/DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md): adreces internes @formacio, transport WEB.params i sis correus originals. La correcció no crea una política comercial nova.
+Seguiment #2025, #2036 i #722. Decisió ja aprovada [DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01](../../../../00-control/01-governanca/DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md): adreces internes @formacio, transport WEB.params i sis correus originals. La correcció no crea una política comercial nova.
 
 - Els quatre destinataris interns divergents del SIF ara coincideixen amb WEB/PAY. Gmail i alumne no canvien.
 - El claim signat incorpora codi de missatge i SHA-256 del destinatari que rebrà el mateix MailSMTPComvive. Es comproven sota el lock de la fila abans de passar de PENDING a SENDING; no es desa el correu en clar. Els controls de redirecció QA del transport continuen independents.
@@ -29,3 +29,7 @@ DOCUMENTAT / IMPLEMENTAT EN BRANCA / PROVES NATIVES PENDENTS / NO VERIFICAT / NO
 - No és una instantània immutable del cos del correu: els textos acadèmics/alertes poden variar amb el catàleg i params. Pendent separar les dades persistides dels fragments dinàmics, acreditar reconeixement i accés Campus (inclosa la referència històrica a curs escolar 2020-2021) i revisar correcció de dades posterior a matrícula. No modificar polítiques comercials, fiscals o del Campus.
 - 28/28 comprovacions estructurals V8 abans de refinar SELECT DISTINCT, revisió de blobs i hash del mirall; regressió afegida a GiftRedemptionLegacyMailBoundaryTest. PHP/MySQL/SMTP no executats.
 - Còpia Gestió de pagament OK: no activar BCC amb targeta regal adjunta (propaga el codi) ni adjuntar factura a un tercer. Proposta de còpia de metadades separada al mateix outbox/worker, pendent acord sobre destinatari i format; coordinar #2032 i #2027.
+
+## Revisió prèvia a la integració #2037
+
+- El mirall PAY de BESCANVIA encara conservava el perfil SMTP antic, `num_rows()` i `fetch()` post-INSERT. S'alinea byte a byte amb l'escriptor WEB canònic, inclosa la higiene mysqli ja aprovada a DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01. No canvia transport ni política de destinataris. SHA-256 del manifest recalculat, regressió de paritat afegida. Proves natives i hosting pendents; desplegament coordinat WEB/PAY/SIF imprescindible. #2032 i #2038 segueixen separats.
