@@ -56,6 +56,22 @@ final class GiftReservationNotificationService
             ],
         ];
 
+        // Keep historic bundles unchanged. Write the new marker first so
+        // partial creation of a new bundle can be resumed without losing Webmaster.
+        $suffix = '|GIFT:' . $giftId;
+        $webmasterCode = 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION';
+        $webmasterRequired = $this->outbox->findByIdempotencyKey($db, 'NOTIFY|' . $webmasterCode . $suffix) !== null
+            || ($this->outbox->findByIdempotencyKey($db, 'NOTIFY|GIFT_RESERVATION_BUYER_CONFIRMATION' . $suffix) === null
+                && $this->outbox->findByIdempotencyKey($db, 'NOTIFY|GIFT_RESERVATION_INTERNAL_CONFIRMATION' . $suffix) === null);
+        if ($webmasterRequired) {
+            array_unshift($definitions, [
+                'message_code' => $webmasterCode,
+                'recipient_type' => 'WEBMASTER',
+                'recipient_hash' => hash('sha256', 'webmaster@formacio.prisma.cat'),
+                'recipient_resolution' => 'STATIC_WEBMASTER_EMAIL_HASH',
+            ]);
+        }
+
         $notifications = [];
         foreach ($definitions as $definition) {
             $messageCode = $definition['message_code'];
@@ -82,6 +98,7 @@ final class GiftReservationNotificationService
 
         return [
             'gift_id' => $giftId,
+            'webmaster_required' => $webmasterRequired,
             'notifications' => $notifications,
         ];
     }

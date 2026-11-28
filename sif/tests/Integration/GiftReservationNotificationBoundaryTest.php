@@ -53,15 +53,37 @@ final class GiftReservationNotificationBoundaryTest
         Assert::same($client, $this->read('sif/private/checkout-release/inc/SifGiftReservationNotificationClient.php'));
         Assert::stringContainsString('->claim($uuidNotification, $messageCode, $recipient)', $writer);
         Assert::stringContainsString('$factory($recipient)', $writer);
-        Assert::stringContainsString('$recipient, $subject, $missatgeGestio', $writer);
+        Assert::stringContainsString('$recipient, $subjectInternal, $missatgeGestio', $writer);
         Assert::stringContainsString("hash('sha256', " . '$recipient)', $client);
         Assert::stringContainsString('$recipientHash, $messageCode)', $endpoint);
-        $start = strpos($writer, '$missatgeGestio =');
-        $end = $start === false ? false : strpos($writer, 'if (getenv', $start);
+        $start = strpos($writer, '$missatgeWebmaster =');
+        $end = $start === false ? false : strpos($writer, '$subjectInternal =', $start);
         Assert::same(true, $start !== false && $end !== false);
         $internal = substr($writer, $start, $end - $start);
         foreach (['$urlIdPag', '$hashIdPag', '$codiRegalBD'] as $credential) {
             Assert::same(false, str_contains($internal, $credential));
+        }
+    }
+
+    public function testInternalReservationNoticesUseApprovedRecipientsAndPersistedData(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $service = $this->read('sif/src/Service/GiftReservationNotificationService.php');
+        $endpoint = $this->read('sif/public/api/gifts/reservation/notifications.php');
+        foreach ([$writer, $service, $endpoint] as $source) {
+            Assert::stringContainsString('GIFT_RESERVATION_WEBMASTER_CONFIRMATION', $source);
+        }
+        Assert::stringContainsString('webmaster@formacio.prisma.cat', $writer);
+        Assert::stringContainsString('webmaster@formacio.prisma.cat', $service);
+        Assert::same(false, str_contains($writer, 'botiga@prisma.cat'));
+        Assert::same(false, str_contains($writer, 'webmaster@prisma.cat'));
+        Assert::stringContainsString('SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA', $writer);
+        Assert::stringContainsString('webmaster_required', $writer);
+        $start = strpos($writer, '$missatgeWebmaster =');
+        $end = strpos($writer, '$missatgeGestio =', $start);
+        $technical = substr($writer, $start, $end - $start);
+        foreach (['$summaryBuyer', '$summaryEmail', '$summaryDedication', '$summaryComments', '$summaryDestination', '$summaryOrigin'] as $personal) {
+            Assert::same(false, str_contains($technical, $personal));
         }
     }
 
