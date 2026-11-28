@@ -664,19 +664,19 @@ class RegalCurs{
 
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Per a qui</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='desti' name='desti' autofocus='' value='".$safeDesti."'>";
+      $mostrar.="<label class='position-absolute mb-0' for='desti'><span class='camp'>Per a qui</span><span class='req font-weight-bold'>*</span></label>";
+      $mostrar.="<input required aria-required='true' aria-describedby='desti_erroni' type='text' class='form-control' id='desti' name='desti' autofocus='' value='".$safeDesti."'>";
       $mostrar.="<span id='desti_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>De part de qui</span></label>";
+      $mostrar.="<label class='position-absolute mb-0' for='origen'><span class='camp'>De part de qui</span></label>";
       $mostrar.="<input type='text' class='form-control' id='origen' name='origen' value='".$safeOrigen."'>";
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Dedicatòria</span></label>";
-      $mostrar.="<textarea type='text' class='form-control' id='dedicatoria' name='dedicatoria'>".$safeDedicatoria."</textarea>";
+      $mostrar.="<label class='position-absolute mb-0' for='dedicatoria'><span class='camp'>Dedicatòria</span></label>";
+      $mostrar.="<textarea aria-describedby='text_dedicatoria_ma' class='form-control' id='dedicatoria' name='dedicatoria'>".$safeDedicatoria."</textarea>";
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex w-100'><div class='form-group'>";
@@ -848,13 +848,13 @@ class RegalCurs{
       //Nom i cognoms
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Nom</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='nom' name='nom' autofocus=''>";
+      $mostrar.="<label class='position-absolute mb-0' for='nom'><span class='camp'>Nom</span><span class='req font-weight-bold'>*</span></label>";
+      $mostrar.="<input required aria-required='true' aria-describedby='nom_cognom_erroni' type='text' class='form-control' id='nom' name='nom' autofocus=''>";
       $mostrar.="<span id='nom_cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Cognoms</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='cog' name='cog'>";
+      $mostrar.="<label class='position-absolute mb-0' for='cog'><span class='camp'>Cognoms</span><span class='req font-weight-bold'>*</span></label>";
+      $mostrar.="<input required aria-required='true' aria-describedby='cognom_erroni' type='text' class='form-control' id='cog' name='cog'>";
       $mostrar.="<span id='cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
@@ -874,17 +874,17 @@ class RegalCurs{
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>DNI amb lletra</span>";
+               $mostrar .= "<label class='position-absolute mb-0' for='nif'><span class='camp'>DNI amb lletra</span>";
                $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='nif' name='nif'>";
+               $mostrar .= "<input required aria-required='true' aria-describedby='dni_erroni' type='text' class='form-control' id='nif' name='nif'>";
                $mostrar .= "<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Telèfon de contacte</span>";
+               $mostrar .= "<label class='position-absolute mb-0' for='telf'><span class='camp'>Telèfon de contacte</span>";
                $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' >";
+               $mostrar .= "<input required aria-required='true' aria-describedby='telf_erroni' type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' >";
                $mostrar .= "<span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -894,17 +894,17 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Correu electrònic</span>";
+               $mostrar .= "<label class='position-absolute mb-0' for='email'><span class='camp'>Correu electrònic</span>";
                $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='email' class='form-control' id='email' name='email' >";
+               $mostrar .= "<input required aria-required='true' aria-describedby='correu_erroni' type='email' class='form-control' id='email' name='email' >";
                $mostrar .= "<span id='correu_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Confirmaci&oacute ";
+               $mostrar .= "<label class='position-absolute mb-0' for='email_conf'><span class='camp'>Confirmaci&oacute ";
                $mostrar .= "del correu electrònic</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='email' class='form-control' id='email_conf' name='email_conf' >";
+               $mostrar .= "<input required aria-required='true' aria-describedby='correu_conf_erroni' type='email' class='form-control' id='email_conf' name='email_conf' >";
                $mostrar .= "<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -915,8 +915,8 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Adreça (carrer, número...)</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' >";
+               $mostrar .= "<label class='position-absolute mb-0' for='adreca'><span class='camp'>Adreça (carrer, número...)</span><span class='req font-weight-bold'>*</span></label>";
+               $mostrar .= "<input required aria-required='true' aria-describedby='adreca_erroni' type='text' class='form-control' id='adreca' name='adreca' maxlength='150' >";
                $mostrar .= "<span id='adreca_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -926,15 +926,15 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-cp form-group field-wrap position-relative' id='cp_box'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Codi postal</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='cp' name='cp' maxlength='5' >";
+               $mostrar .= "<label class='position-absolute mb-0' for='cp'><span class='camp'>Codi postal</span><span class='req font-weight-bold'>*</span></label>";
+               $mostrar .= "<input required aria-required='true' aria-describedby='cp_erroni' type='text' class='form-control' id='cp' name='cp' maxlength='5' >";
                $mostrar .= "<span id='cp_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-poble form-group field-wrap' id='poble_box'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Poblaci&oacute</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='poble' name='poble' maxlength='50'>";
+               $mostrar .= "<label class='position-absolute mb-0' for='poble'><span class='camp'>Poblaci&oacute</span><span class='req font-weight-bold'>*</span></label>";
+               $mostrar .= "<input required aria-required='true' aria-describedby='poble_erroni' type='text' class='form-control' id='poble' name='poble' maxlength='50'>";
                $mostrar .= "<span id='poble_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
                $mostrar .= "<ul id='llistat_poblacions' style='display: none' ";
                $mostrar .= "class='select-list position-absolute' role='listbox'></ul>";
@@ -945,8 +945,8 @@ class RegalCurs{
       //Comentaris
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Comentaris</span></label>";
-      $mostrar.="<textarea type='text' class='form-control' id='comentaris' name='comentaris'></textarea>";
+      $mostrar.="<label class='position-absolute mb-0' for='comentaris'><span class='camp'>Comentaris</span></label>";
+      $mostrar.="<textarea class='form-control' id='comentaris' name='comentaris'></textarea>";
       $mostrar.="<span id='dedicatoria_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
