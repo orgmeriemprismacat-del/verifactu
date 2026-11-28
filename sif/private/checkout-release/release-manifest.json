@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "1bf63aba41a80aaeae8ff31b91e1f3ccd7be24882a35e5f38db7978db23ce34f"
+      "sha256": "9e4665204e49b66f44cb19e32f084c6c71fd296ecb7708786f4d7594b5598b03"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -615,7 +615,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "28573b75beef33adf9eb57d9ed47999096b6ed617b7699376e6a5e754779b7fa"
+      "sha256": "36f0c4675b7201960b3cb32b78aee4dac8f79408ab38a8451b0074ece37dd0f8"
     },
     {
       "path": "Caroussel.php",
@@ -651,7 +651,7 @@
     },
     {
       "path": "Curs.php",
-      "sha256": "1886683dc5dfe685cc3d445d40dbc8fcf15607a1e9e92abb836d846c252b49c4"
+      "sha256": "8bc2474662e27e188bc222efef63d025d57aaf042187e51f37745f2cb5602c1c"
     },
     {
       "path": "Date.php",
@@ -3879,7 +3879,7 @@
     },
     {
       "path": "inc/GiftCourseCatalog.php",
-      "sha256": "2933b2e11f73ef7dc1264053c2c6b33cd2c3dd40eb39927ad57ed29471951b76"
+      "sha256": "f2124b6c2eb364344c9f34baaccf2780d198317897cf862e77cf2995c47b5fff"
     }
   ]
 }
