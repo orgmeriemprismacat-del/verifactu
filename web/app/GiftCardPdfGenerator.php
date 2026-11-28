@@ -24,8 +24,8 @@ final class GiftCardPdfGenerator
       $htmlDedicatoriaBD = nl2br(htmlspecialchars($dedicatoriaBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false);
       $htmlOrigenBD = htmlspecialchars($origenBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       $htmlCodiRegalBD = htmlspecialchars($codiRegalBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      // webBase must come from the trusted environment configuration, never POST.
-      $webBase = rtrim($webBase, '/');
+      // Keep the public signature for legacy callers. PDF rendering never uses a remote URL.
+      $background = self::backgroundDataUri($estilRegal);
       $html = "<html><head>
          <style>
             html {
@@ -256,7 +256,7 @@ final class GiftCardPdfGenerator
           width: 780px;
           height: 695px;
           margin: 0 auto;
-          background: url('" . $webBase . "/img/regal/val-regal-").$estilRegal.".jpg');
+          background: url('" . $background . "');
           background-size: contain;
           background-repeat: no-repeat;\">
 
@@ -290,12 +290,63 @@ final class GiftCardPdfGenerator
       );
       require_once PrismaWebLayout::path('regal/dompdf/autoload.inc.php');
       $options = new \Dompdf\Options();
-      $options->set('isRemoteEnabled', true);
+      $options->set('isRemoteEnabled', false);
+      $options->set('pdfBackend', 'CPDF');
       $dompdf = new \Dompdf\Dompdf($options);
       $dompdf->set_paper("A4", "landscape");
       $dompdf->load_html($html);
       $dompdf->render();
-      return $dompdf->output();
+      $pdf = $dompdf->output();
+      // This template has exactly one image: the original card background.
+      // CPDF may resample CSS backgrounds into a non-JPEG image stream.
+      if (!is_string($pdf) || !str_starts_with($pdf, '%PDF-')
+          || preg_match('~\/Subtype\s*\/Image\b~', $pdf) !== 1) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_NOT_RENDERED');
+      }
+      return $pdf;
+   }
+
+   private static function backgroundDataUri(string $style): string {
+      if (preg_match('/^estil-[1-9][0-9]?$/D', $style) !== 1) {
+         throw new InvalidArgumentException('INVALID_GIFT_STYLE');
+      }
+      // PrismaWebLayout resolves public WEB assets or the private flat PAY mirror.
+      $path = PrismaWebLayout::path('img/regal/val-regal-' . $style . '.jpg');
+      if (!is_file($path) || !is_readable($path)) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_UNAVAILABLE');
+      }
+      $maxBytes = 10 * 1024 * 1024;
+      $bytes = @file_get_contents($path, false, null, 0, $maxBytes + 1);
+      if (!is_string($bytes) || strlen($bytes) > $maxBytes || strlen($bytes) < 4
+          || !str_starts_with($bytes, "\xFF\xD8") || !str_ends_with($bytes, "\xFF\xD9")) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
+      }
+      $info = @getimagesizefromstring($bytes);
+      if ($info === false || $info[2] !== IMAGETYPE_JPEG
+          || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 20000000) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
+      }
+      // Dompdf's CSS background renderer uses GD and can silently omit failed decodes.
+      if (!function_exists('imagecreatefromstring')) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_GD_UNAVAILABLE');
+      }
+      $warning = false;
+      set_error_handler(static function () use (&$warning): bool {
+         $warning = true;
+         return true;
+      });
+      try {
+         $image = imagecreatefromstring($bytes);
+      } finally {
+         restore_error_handler();
+      }
+      if ($image !== false) {
+         imagedestroy($image);
+      }
+      if ($warning || $image === false) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
+      }
+      return 'data:image/jpeg;base64,' . base64_encode($bytes);
    }
 
    public static function courseTitleSizeClass(string $title): string {
