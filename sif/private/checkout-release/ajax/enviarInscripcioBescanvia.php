@@ -153,10 +153,10 @@ try {
 
 	if ($data_resol==null or $data_resol=='') {
 		$textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>";
-		$textCursReconegut .= $hores." hores</strong>.<p>
-		<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement de
-		les edicions del curs escolar 2020-2021 al Departament d'Educació. Tan bon
-		punt surti la resolució t'avisarem a través del correu electrònic.";
+		$textCursReconegut .= $hores." hores</strong>.</p>
+		<p>El reconeixement d'aquesta edició pel Departament d'Educació encara
+		no consta confirmat. Quan es publiqui la resolució, t'avisarem a través
+		del correu electrònic.</p>";
 	}
 
 	if ($textPerfil->obtenirText()=='Consulta privada' ||
