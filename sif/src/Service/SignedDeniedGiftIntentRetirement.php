@@ -1,0 +1,189 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+
+/** REGAL-specific owner of a signed denial retirement. Never creates money. */
+final class SignedDeniedGiftIntentRetirement
+{
+    public const VERIFIED_BY = 'REDSYS_SIGNED_GIFT_DENIAL';
+
+    public static function enabled(): bool
+    {
+        return in_array(getenv('SIF_ENV'),['development','preproduction'],true)
+            && getenv('SIF_GIFT_DENIED_RETRY_ENABLED') === '1'
+            && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1'
+            && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1'
+            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
+    }
+
+    /** Source lock is acquired by checkout or the settlement wrapper. */
+    public static function assertSourceLock(\PDO $db,int $giftId): void
+    {
+        $r=self::rows($db,'SELECT IS_USED_LOCK(?) AS owner, CONNECTION_ID() AS connection_id',['uc017_gift_intent_'.$giftId]);
+        if(count($r)!==1 || (int)$r[0]['connection_id']<1 || (string)$r[0]['owner']!==(string)$r[0]['connection_id']) {
+            throw SifException::conflict('REGAL retry requires source lock');
+        }
+    }
+
+    /** No bank-order lock waits while owning the source lock: a worker may own
+     * an order and be waiting for this source. Fail retryably instead. */
+    public static function acquireOrders(\PDO $db,int $giftId): array
+    {
+        self::assertSourceLock($db,$giftId);
+        if($db->inTransaction()) throw SifException::conflict('REGAL order locks require committed reads');
+        $rows=self::history($db,$giftId,false);
+        $locks=[];
+        try {
+            foreach($rows as $row) {
+                $locks[]=RedsysOrderCriticalSection::acquire($db,(string)$row['DS_ORDER'],0);
+            }
+            return $locks;
+        } catch(\Throwable $e) {
+            self::releaseOrders($db,$locks);
+            throw $e;
+        }
+    }
+
+    public static function releaseOrders(\PDO $db,array $locks): void
+    {
+        $error=null;
+        foreach(array_reverse($locks) as $lock) {
+            try { RedsysOrderCriticalSection::release($db,$lock); }
+            catch(\Throwable $e) { $error??=$e; }
+        }
+        if($error!==null) throw $error;
+    }
+
+    public static function history(\PDO $db,int $giftId,bool $lock): array
+    {
+        $r=self::rows($db,"SELECT * FROM redsys_payment_intent WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? ORDER BY DS_ORDER LIMIT 51".($lock?' FOR UPDATE':''),[(string)$giftId]);
+        if(count($r)>50) throw SifException::conflict('REGAL bank history requires manual reconciliation');
+        return $r;
+    }
+
+    private static function assertOrderLock(\PDO $db,string $order): void
+    {
+        $name='sif:redsys:order:'.substr(hash('sha256',$order),0,40);
+        $r=self::rows($db,'SELECT IS_USED_LOCK(?) AS owner, CONNECTION_ID() AS connection_id',[$name]);
+        if(count($r)!==1 || (int)$r[0]['connection_id']<1 || (string)$r[0]['owner']!==(string)$r[0]['connection_id']) {
+            throw SifException::conflict('REGAL retry bank order lock unavailable');
+        }
+    }
+
+    public static function frozenGift(array $intent,int $giftId,string $operation): array
+    {
+        $s=json_decode((string)($intent['SNAPSHOT_JSON']??''),true);
+        if(($intent['SOURCE_TYPE']??null)!=='REGAL' || !array_key_exists('IDPAG',$intent) || $intent['IDPAG']!==null
+            || (string)($intent['SOURCE_ID']??'')!==(string)$giftId || !is_array($s)
+            || (string)($s['gift']['ID']??'')!==(string)$giftId || ($s['operation']['uuid']??null)!==$operation
+            || !is_string($s['gift']['CODI']??null) || trim($s['gift']['CODI'])===''
+            || CourseLegacyNoticePolicy::cents($s['gift']['IMPORT']??null)!==CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT']??null)) {
+            throw SifException::conflict('REGAL historical intent identity differs');
+        }
+        return $s;
+    }
+
+    public static function assertSameGift(array $old,array $current,array $confirmation): void
+    {
+        // Preserve the frozen commercial identity. Require original
+        // personalization evidence, not a reconstruction from mutable WEB.
+        foreach(['ID','CCURS','NOM_CURS','CODI','IMPORT','MAILC','DESTI','ORIGEN','ESTIL','DEDICATORIA'] as $field) {
+            if(!array_key_exists($field,$old['gift']) || !array_key_exists($field,$current)
+                || $old['gift'][$field]!==$current[$field]) {
+                throw SifException::conflict('REGAL original personalization or purchase changed');
+            }
+        }
+        GiftBillingConfirmationPolicy::assertSameFrozen($old,$confirmation);
+    }
+
+    /** Prior orders must be provably retired, even if the feature is later disabled. */
+    public function assertPrior(\PDO $db,int $giftId,string $operation,?string $current): void
+    {
+        if(!$db->inTransaction()) throw SifException::conflict('REGAL history requires transaction');
+        self::assertSourceLock($db,$giftId);
+        foreach(self::history($db,$giftId,true) as $intent) {
+            if(($intent['UUID_INTENT']??null)===$current) continue;
+            $this->verifyRetired($db,$intent,$giftId,$operation);
+        }
+    }
+
+    private function verifyRetired(\PDO $db,array $intent,int $giftId,string $operation): void
+    {
+        self::frozenGift($intent,$giftId,$operation);
+        self::assertOrderLock($db,(string)$intent['DS_ORDER']);
+        if(($intent['STATUS']??null)!=='CANCELLED') throw SifException::conflict('REGAL has another unresolved bank intent');
+        $r=self::rows($db,'SELECT * FROM redsys_verified_intent_retirement WHERE UUID_INTENT=? FOR UPDATE',[$intent['UUID_INTENT']]);
+        $p=$r[0]??[];
+        $bank=(new SignedDeniedCourseIntentProof())->verifyGift($db,$intent);
+        if(count($r)!==1 || ($p['VERIFIED_BY']??null)!==self::VERIFIED_BY
+            || ($p['DS_ORDER']??null)!==$intent['DS_ORDER'] || ($p['UUID_OPERATION']??null)!==$operation
+            || ($p['SOURCE_TYPE']??null)!=='REGAL' || (string)($p['SOURCE_ID']??'')!==(string)$giftId
+            || !array_key_exists('IDPAG',$p) || $p['IDPAG']!==null
+            || !hash_equals(hash('sha256',(string)$intent['SNAPSHOT_JSON']),(string)($p['SNAPSHOT_SHA256']??''))
+            || ($p['BANK_REFERENCE']??null)!==$bank['bank_reference']
+            || !hash_equals($bank['bank_hash'],(string)($p['BANK_EVIDENCE_SHA256']??''))) {
+            throw SifException::conflict('REGAL retirement proof missing or changed');
+        }
+    }
+
+    /** Called only by the authenticated intent-creation command, not mail or GET. */
+    public function retire(\PDO $db,int $giftId,array $staged,array $gift,array $confirmation): void
+    {
+        if(!self::enabled() || !$db->inTransaction()) throw SifException::forbidden('REGAL signed retry not enabled');
+        self::assertSourceLock($db,$giftId);
+        $schema=$db->query('SELECT DATABASE()');
+        if(!$schema || $schema->fetchColumn()!==(getenv('SIF_ENV')==='preproduction'?'sif_pre':'sif_dev')) {
+            throw SifException::forbidden('REGAL signed retry database not authorized');
+        }
+        $uuid=$staged['uuid_intent'];
+        $opId=$staged['uuid_operation'];
+        $rows=self::rows($db,'SELECT * FROM redsys_payment_intent WHERE UUID_INTENT=? FOR UPDATE',[$uuid]);
+        if(count($rows)!==1) throw SifException::conflict('REGAL original intent missing');
+        $intent=$rows[0];
+        $order=(string)$intent['DS_ORDER'];
+        self::assertOrderLock($db,$order);
+        $old=self::frozenGift($intent,$giftId,$opId);
+        self::assertSameGift($old,$gift,$confirmation);
+        if(($intent['STATUS']??null)!=='PENDING') throw SifException::conflict('REGAL original intent not pending');
+        $this->assertPrior($db,$giftId,$opId,$uuid);
+        RedsysGiftPaymentIntentService::assertNoCoveredPurchase($db,$giftId);
+        $owners=self::rows($db,'SELECT * FROM commercial_operation WHERE UUID_INTENT=? FOR UPDATE',[$uuid]);
+        $op=$owners[0]??[];
+        if(count($owners)!==1 || ($op['UUID_OPERATION']??null)!==$opId || ($op['STATUS']??null)!=='INTENT_CREATED'
+            || ($op['SOURCE_TYPE']??null)!=='REGAL' || ($op['OPERATION_TYPE']??null)!=='GIFT_PURCHASE'
+            || (string)($op['SOURCE_ID']??'')!==(string)$giftId || ($op['UUID_FACTURA']??null)!==null
+            || ($op['UUID_PAYMENT']??null)!==null || ($op['CURRENCY']??null)!=='EUR'
+            || CourseLegacyNoticePolicy::cents($op['NET_AMOUNT']??null)!==CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT']??null)
+            || ($old['operation']['line_uuid']??null)!==$staged['uuid_operation_line']) {
+            throw SifException::conflict('REGAL original commercial owner not safe to reopen');
+        }
+        if(self::rows($db,'SELECT UUID_ENTITLEMENT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? LIMIT 1',[$opId])!==[]) {
+            throw SifException::conflict('REGAL original operation has an entitlement');
+        }
+        $bank=(new SignedDeniedCourseIntentProof())->verifyGift($db,$intent);
+        self::write($db,'INSERT INTO redsys_verified_intent_retirement
+            (UUID_INTENT,DS_ORDER,UUID_OPERATION,IDPAG,SOURCE_TYPE,SOURCE_ID,SNAPSHOT_SHA256,BANK_REFERENCE,BANK_EVIDENCE_SHA256,BANK_VERIFIED_AT,VERIFIED_BY)
+            VALUES (?,?,?,NULL,?,?,?,?,?,?,?)',
+            [$uuid,$order,$opId,'REGAL',(string)$giftId,hash('sha256',$intent['SNAPSHOT_JSON']),$bank['bank_reference'],$bank['bank_hash'],gmdate('Y-m-d H:i:s'),self::VERIFIED_BY]);
+        self::write($db,"UPDATE redsys_payment_intent SET STATUS='CANCELLED' WHERE UUID_INTENT=? AND STATUS='PENDING'",[$uuid]);
+        self::write($db,"UPDATE commercial_operation SET UUID_INTENT=NULL, STATUS='READY_FOR_PAYMENT'
+            WHERE UUID_OPERATION=? AND UUID_INTENT=? AND STATUS='INTENT_CREATED' AND UUID_FACTURA IS NULL AND UUID_PAYMENT IS NULL",[$opId,$uuid]);
+    }
+
+    private static function rows(\PDO $db,string $sql,array $args): array
+    {
+        $s=$db->prepare($sql);
+        if(!$s || !$s->execute($args)) throw SifException::unavailable('REGAL retry evidence unavailable');
+        $r=$s->fetchAll(\PDO::FETCH_ASSOC);
+        if(!is_array($r) || !in_array($s->errorCode(),[null,'00000','02000'],true)) throw SifException::unavailable('REGAL retry evidence unreadable');
+        return $r;
+    }
+    private static function write(\PDO $db,string $sql,array $args): void
+    {
+        $s=$db->prepare($sql);
+        if(!$s || !$s->execute($args) || $s->rowCount()!==1) throw SifException::conflict('REGAL retirement mutation not confirmed');
+    }
+}
