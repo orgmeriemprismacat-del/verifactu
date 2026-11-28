@@ -17,6 +17,8 @@ include PrismaWebLayout::path('Text.php');
 include PrismaWebLayout::path('MailSMTPComvive.php');
 include PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
 require_once PrismaWebLayout::path('inc/GiftRedemptionConfirmationToken.php');
+require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
+require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 
@@ -474,8 +476,18 @@ try {
 	$aPagar = 0;
 
 	$legacyGiftTransaction = false;
-	
+	$giftEnrollmentScope = null;
+	$giftIdentity = ['dni' => $documentacioBD, 'curs' => $codiCursBD,
+		'any' => (int) $any, 'mes' => $edicioBD];
+
 	try {
+		// Use the same academic mutex as CURS/PACK/GRUP before taking the gift
+		// row lock. Check duplicates only for a new enrollment, not a replay.
+		$giftEnrollmentStore = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, [], true);
+		$giftEnrollmentScope = Uc107EnrollmentWriteScope::acquire(
+			$giftEnrollmentStore, $giftIdentity, 5, null, false
+		);
+		$giftEnrollmentScope->assertOwned();
 		$connexio->connexio->begin_transaction();
 		$legacyGiftTransaction = true;
 
@@ -617,6 +629,12 @@ try {
 				throw new Exception('El regal o l’edició seleccionada no estan disponibles per al bescanvi', 409);
 			}
 
+			$giftEnrollmentScope->assertOwned();
+			if ($giftEnrollmentStore->hasMatchingEnrollment($giftIdentity)) {
+				throw new Exception('No es pot completar la sol·licitud amb aquestes dades', 409);
+			}
+			$giftEnrollmentScope->assertOwned();
+
 			// Connexió independent: la reserva s'ha de confirmar fora de la
 			// transacció de bescanvi que ja està oberta a $connexio.
 			$idPagAllocator = new ConnexioBBDDSTMT();
@@ -638,7 +656,10 @@ try {
 				$adrecaBD, $codiPostalBD, $poblacioBD,	$perfilsBD, $titulacionsBD, $telfBD,
 				$observacionsBD, $comentarisBD, $mailingBD, $idPag, $aPagar, $factRel, $codiRegalBD,
 				$usuariBD, $perenne, $conegutBD);
-			$stmt->execute();
+			$giftEnrollmentScope->assertOwned();
+			if (!$stmt->execute()) {
+				throw new RuntimeException('GIFT_ENROLLMENT_INSERT_FAILED', 503);
+			}
 			$idInserit = (int) $connexio->lastInsertId();
 			$connexio->closeStmt();
 
@@ -648,24 +669,52 @@ try {
 			throw new Exception('No s\'ha pogut materialitzar la inscripció regal', 409);
 		}
 
-		$connexio->connexio->commit();
+		$giftEnrollmentScope->assertOwned();
+		if (!$connexio->connexio->commit()) {
+			throw new RuntimeException('GIFT_ENROLLMENT_COMMIT_UNCERTAIN', 503);
+		}
 		$legacyGiftTransaction = false;
+		$giftEnrollmentScope->confirmPersisted((int) $idInserit);
 	}
 	catch(Throwable $writerException) {
 
 		if ($legacyGiftTransaction) {
 			$connexio->connexio->rollback();
 		}
+		if ($giftEnrollmentScope !== null) {
+			$giftEnrollmentScope->release($writerException);
+		}
 		throw $writerException;
 	}
 
 	// Frontera servidor→SIF: només ID compromès + codi. Holder i preu es
 	// resolen dins del SIF i el reintent reutilitza la mateixa ID_INSC.
-	$sifGiftClient = new SifGiftRedemptionClient();
-	$sifGiftRedemption = $sifGiftClient->redeemCommittedEnrollment([
-		'enrollment_id' => (int) $idInserit,
-		'gift_code' => $codiRegalBD,
-	]);
+	// Never delete a committed enrollment on timeout: the SIF may already
+	// have consumed the right. Replay the same gift/enrollment on a retry.
+	try {
+		$sifGiftClient = new SifGiftRedemptionClient();
+		$sifGiftRedemption = $sifGiftClient->redeemCommittedEnrollment([
+			'enrollment_id' => (int) $idInserit,
+			'gift_code' => $codiRegalBD,
+		]);
+		$redemption = $sifGiftRedemption['redemption'];
+		$reconciliation = $sifGiftRedemption['legacy_reconciliation'];
+		if (($redemption['status'] ?? null) !== 'CONSUMED'
+			|| (string) ($redemption['enrollment_id'] ?? '') !== (string) $idInserit
+			|| ($reconciliation['status'] ?? null) !== 'RECONCILED'
+			|| (string) ($reconciliation['enrollment_id'] ?? '') !== (string) $idInserit
+			|| (string) ($reconciliation['gift_id'] ?? '') !== (string) $giftId
+		) {
+			throw new RuntimeException('GIFT_REDEMPTION_ACK_UNCERTAIN');
+		}
+	} catch (\Throwable $exception) {
+		error_log('UC018_GIFT_REDEMPTION_REVIEW enrollment_id=' . (int) $idInserit);
+		$connexio->desconectarBD();
+		http_response_code(503);
+		header('Content-Type: text/plain; charset=UTF-8');
+		echo 'GIFT_REDEMPTION_PENDING';
+		return;
+	}
 
 	$notificationBundle = $sifGiftRedemption['notification_bundle'] ?? null;
 	$notificationItems = is_array($notificationBundle)
@@ -944,7 +993,12 @@ try {
 	$connexio->desconectarBD();
 }
 catch(Throwable $e) {
-	if ($e->getCode()==404)
+	if (in_array((int) $e->getCode(), [409, 503], true)) {
+		http_response_code((int) $e->getCode());
+		header('Content-Type: text/plain; charset=UTF-8');
+		echo (int) $e->getCode() === 409 ? 'GIFT_REDEMPTION_UNAVAILABLE' : 'GIFT_REDEMPTION_PENDING';
+	}
+	else if ($e->getCode()==404)
       echo mostrarPagina404();
    else
       echo missatgeError($e->getCode());
