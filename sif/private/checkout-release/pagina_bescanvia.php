@@ -90,7 +90,7 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
    <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/bescanvia.min.css?ver=uc087-postal-2062-20261128' />
    <script src="/js1619773569/prisma-postal-address.js?ver=20261128-population-a11y"></script>
    <script src="/js1619773569/prisma-form-accessibility.js?ver=20261128-dynamic-fields"></script>
-   <link rel="stylesheet" href="/css1619773569/prisma-form-accessibility.css?ver=20261128-visual-1">
+   <link rel="stylesheet" href="/css1619773569/prisma-form-accessibility.css?ver=20261128-visual-1-regal-responsive-2">
 <script async src="/js1619773569/mostrarBescanvia.min.js?ver=uc087-postal-a11y-20261128-population-dynamic-fields"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
