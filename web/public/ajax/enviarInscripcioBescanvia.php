@@ -460,7 +460,8 @@ try {
 
 	$comentarisBD = '';
 	if ($textComentaris!=null) $comentarisBD = $textComentaris->obtenirText();
-	$observacionsBD = $textObservacions->obtenirText();
+	// Technical state, not free text: do not normalize it using Text.
+	$observacionsBD = 'REGAL SIF PENDENT';
 
 	if ($mailing=='Registred') $mailingBD = 'X';
 	else if ($mailing=='Yes') $mailingBD = '1';
@@ -533,7 +534,13 @@ try {
 		$cnsGiftLock = "SELECT ID, FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
 		$stmt=$connexio->prepare($cnsGiftLock);
 		$stmt->bind_param("s", $codiRegalBD);
-		$stmt->execute();
+		if (!$stmt->execute() || !$stmt->store_result()) {
+			throw new RuntimeException('GIFT_LOCK_UNAVAILABLE', 503);
+		}
+		if ($stmt->num_rows > 1) {
+			$connexio->closeStmt();
+			throw new Exception('El regal no és inequívoc', 409);
+		}
 		$stmt->bind_result($giftId, $factRel, $giftUsedEnrollmentId);
 		$giftExists = $stmt->fetch();
 		$connexio->closeStmt();
