@@ -4441,3 +4441,6 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 
 ## 2026-11-28 · DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01 — Paritat documental REGAL amb CURS
 **ACORDADA expressament** en la disposició de la interfície: fila 3/3/2/4 (tipus, número, país emissor, telèfon) en escriptori, vertical en mòbil; la responsable confirma continuar. Mateix contracte UC087, preservació #2012, mutex UC107 i separació comprador/PAYER/receptor fiscal. [Decisió i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Candidata reconciliada en branca; cap autorització de merge, DDL, desplegament o canvi de flags. #2062/#2067.
+
+
+**Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** control del desbordament de la targeta REGAL, no revisió dels estils. [Contracte i límits](DEC-UC017-PDF-REGAL-POSTPAGAMENT-2026-11-28-01.md). Candidata WEB/PAY, QA visual ajornada, sense desplegament.
