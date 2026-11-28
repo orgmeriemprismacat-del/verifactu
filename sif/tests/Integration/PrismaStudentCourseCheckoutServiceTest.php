@@ -388,6 +388,25 @@ final class PrismaStudentCourseCheckoutServiceTest
         );
     }
 
+    public function testGiftHistoryOnlyCountsUniqueReconciledEnrollment(): void
+    {
+        $db = $this->fixture(false);
+        $db->exec("INSERT INTO inscripcions
+            (ID, IDPAG, ANY, MES, CURS, DATA_INSC, NOM, COGNOMS, DNI, A_PAGAR,
+             OBSERVACIONS, pag_observacions, FACTURA_RELACIONADA)
+            VALUES
+            (101, 701, 2025, '09', 'OLD', '2025-08-20 10:00:00', 'Maria', 'Exemple', '12345678Z', 0, 'CURS REGAL', 'PENDING', 987),
+            (102, 702, 2025, '09', 'OLD', '2025-08-20 10:00:00', 'Maria', 'Exemple', '12345678Z', 0, 'CURS REGAL', 'USED', 987),
+            (103, 703, 2025, '09', 'OLD', '2025-08-20 10:00:00', 'Maria', 'Exemple', '12345678Z', 0, 'CURS REGAL', 'DUPLICATE', 987),
+            (104, 704, 2025, '09', 'OLD', '2025-08-20 10:00:00', 'Maria', 'Exemple', '12345678Z', 0, 'CURS REGAL', 'WRONG-FACT', 987)");
+        $db->exec("INSERT INTO regal (CODI, USAT, FACT_REL) VALUES
+            ('PENDING', NULL, 987), ('USED', 102, 987), ('DUPLICATE', 103, 987),
+            ('DUPLICATE', NULL, 987), ('WRONG-FACT', 104, 999)");
+        $repository = new \Prisma\Sif\Repository\LegacyPrismaStudentHistoryRepository();
+        $rows = $repository->findByDocument($db, '12345678Z', 200, '2026-09-30 10:00:00');
+        Assert::same([102], array_map(static fn (array $row): int => (int) $row['ID'], $rows));
+    }
+
     private function fixture(bool $withEligibleHistory): \PDO
     {
         $db = TestDatabase::fresh();
@@ -405,11 +424,13 @@ final class PrismaStudentCourseCheckoutServiceTest
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 PAGAMENT DECIMAL(12,2) NOT NULL DEFAULT 0,
                 OBSERVACIONS VARCHAR(255) NULL,
+                pag_observacions VARCHAR(255) NULL,
                 GENERAT TINYINT NOT NULL DEFAULT 0,
                 FACTURA_RELACIONADA BIGINT NULL,
                 `INSC CURS` VARCHAR(4) NOT NULL DEFAULT "1"
             )'
         );
+        $db->exec('CREATE TEMPORARY TABLE regal (CODI VARCHAR(255), USAT INT NULL, FACT_REL BIGINT NULL)');
 
         $db->exec(
             "INSERT INTO inscripcions
