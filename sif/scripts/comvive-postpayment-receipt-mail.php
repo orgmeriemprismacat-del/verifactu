@@ -145,6 +145,49 @@ try {
         }
     }
     $review += $backlog['inflight'] + $backlog['failed_existing'];
+    // The existing REGAL cron runs the fiscal phase only after processing
+    // and measuring the original commercial queue. A fiscal failure cannot
+    // roll back a commercial receipt, and PACK/GRUP never enters this phase.
+    $fiscal = ['fiscal_scanned'=>0,'fiscal_enqueued'=>0,'fiscal_waiting'=>0,
+        'fiscal_buyer_scope'=>0,'fiscal_review'=>0,'fiscal_blocked'=>0,
+        'fiscal_selected'=>0,'fiscal_sent'=>0];
+    if ($isGift && \Prisma\Sif\Service\GiftFiscalDeliveryProducer::enabled()) {
+        $documentRoot=(string)($config['documents']['root']??'');
+        try {
+            $sweep=(new \Prisma\Sif\Service\GiftFiscalDeliverySweep())->run(
+                \Prisma\Sif\Database\ConnectionFactory::make($config),
+                static fn(): \PDO=>\Prisma\Sif\Database\ConnectionFactory::make($config),
+                $root,$documentRoot,20
+            );
+            foreach ($sweep as $key=>$value) $fiscal['fiscal_'.$key]=$value;
+        } catch (\Throwable) {
+            ++$fiscal['fiscal_review'];
+        }
+        // Recover already-enqueued messages even if discovery failed. Fresh
+        // PDO avoids inheriting a failed scan/producer transaction or lock.
+        try {
+            $fiscalWorker=new \Prisma\Sif\Service\PrivatePaymentNotificationWorker(
+                new \Prisma\Sif\Service\NotificationOutboxDeliveryService(new \Prisma\Sif\Domain\UuidGenerator()),
+                new \Prisma\Sif\Service\NotificationMailComposer(),
+                $transport,\Prisma\Sif\Service\PrivatePaymentNotificationWorker::GIFT_FISCAL_CODES
+            );
+            $fiscalDb=\Prisma\Sif\Database\ConnectionFactory::make($config);
+            $fiscalResults=$fiscalWorker->runBatch($fiscalDb,$web,$documentRoot,20,true);
+            $fiscal['fiscal_selected']=count($fiscalResults);
+            foreach ($fiscalResults as $item) {
+                if (($item['status']??null)==='SENT' && ($item['sent']??null)===true) {
+                    ++$fiscal['fiscal_sent'];
+                } elseif (in_array($item['status']??null,['WAIT_DOCUMENT','NOT_DUE','WAIT_AEAT'],true)) {
+                    ++$fiscal['fiscal_waiting'];
+                } else {
+                    ++$fiscal['fiscal_review'];
+                }
+            }
+        } catch (\Throwable) {
+            ++$fiscal['fiscal_review'];
+        }
+    }
+    $review += $fiscal['fiscal_review'] + $fiscal['fiscal_blocked'];
     $status = $review !== 0 ? 'BATCH_REVIEW'
         : ($backlog['pending'] > 0 && $sent === 0 ? 'BATCH_DEFERRED' : 'BATCH_COMPLETED');
     echo json_encode([
@@ -159,7 +202,7 @@ try {
         'deferred' => $backlog['deferred'],
         'inflight' => $backlog['inflight'],
         'failed_existing' => $backlog['failed_existing'],
-    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
+    ] + ($isGift ? $fiscal : []), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit($review === 0 ? 0 : 1);
 } catch (\Throwable) {
     if (!$armed && $recorder !== null) {
