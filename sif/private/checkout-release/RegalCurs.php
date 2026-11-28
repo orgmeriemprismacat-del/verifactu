@@ -983,10 +983,21 @@ class RegalCurs{
    * @return Insereix a la base de dades el registre del regal, envia un missatge
    *        de la confirmació de regal i es crea la targeta regal
    */
-   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria) {
+   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria, ?array $giftDocument = null) {
       $this->freshGiftReservationId = null;
       require_once PrismaWebLayout::path('Text.php');
       require_once PrismaWebLayout::path('Numero.php');
+      require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+      // The buyer's declared identity is not the fiscal recipient. Revalidate at the writer.
+      if ($giftDocument !== null) {
+         $giftDocument = Uc087StudentDocument::fromRequest([
+            'dni' => $dni,
+            'tipus_document' => $giftDocument['type'] ?? null,
+            'pais_emissor_document' => $giftDocument['country'] ?? null,
+         ]);
+      }
+      $buyerType = $giftDocument['type'] ?? null;
+      $buyerIssuer = $giftDocument['country'] ?? null;
 
       // UC-017: preu, percentatge, hores i títol no són autoritat del navegador.
       $pricing = explode('|', $this->obtenirPreuHoresNomCursRegal($codiCurs));
@@ -1064,7 +1075,7 @@ class RegalCurs{
       $nomBD = $textNom->obtenirText();
       $cogBD = $textCog->obtenirText();
       $nomCognoms = $nomBD." ".$cogBD;
-      $dniBD = $textDocumentacio->convertirMaj();
+      $dniBD = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
       $telfBD = $numTelf->obtenirNumero();
       $emailBD = $textEmail->obtenirText();
       $cpBD = $textCodiPostal->obtenirText();
@@ -1190,7 +1201,7 @@ class RegalCurs{
 
       try {
          $stmtExisting = $connexio->prepare(
-            "SELECT ID, NIFC, MAILC, CCURS, IMPORT FROM regal WHERE CODI=? LIMIT 1"
+            "SELECT ID, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, MAILC, CCURS, IMPORT FROM regal WHERE CODI=? LIMIT 1"
          );
          $stmtExisting->bind_param("s", $codiRegalBD);
          $stmtExisting->execute();
@@ -1200,6 +1211,8 @@ class RegalCurs{
             $stmtExisting->bind_result(
                $existingGiftId,
                $existingNif,
+               $existingDocumentType,
+               $existingDocumentIssuer,
                $existingMail,
                $existingCourse,
                $existingAmount
@@ -1208,6 +1221,8 @@ class RegalCurs{
             $connexio->closeStmt();
 
             $sameReservation = strtoupper(trim((string) $existingNif)) === strtoupper(trim((string) $dniBD))
+               && $existingDocumentType === $buyerType
+               && $existingDocumentIssuer === $buyerIssuer
                && strtolower(trim((string) $existingMail)) === strtolower(trim((string) $emailBD))
                && strtoupper(trim((string) $existingCourse)) === strtoupper(trim((string) $codiCursH))
                && number_format((float) $existingAmount, 2, '.', '')
@@ -1222,15 +1237,21 @@ class RegalCurs{
          else {
             $connexio->closeStmt();
 
-            $insertBD = "INSERT INTO regal (NOMC, NIFC, TELC, MAILC, CPC, ADRECAC,
+            // No untyped new reservations, including stale legacy browsers.
+            if ($giftDocument === null) {
+               throw new InvalidArgumentException('UC087_DOCUMENT_FIELDS_REQUIRED', 422);
+            }
+            $insertBD = "INSERT INTO regal (NOMC, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,
                          ORIGEN, CODI, ESTIL, OBSERVACIONS)
-                         VALUES (?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?)";
+                         VALUES (?,?,?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?)";
             $stmtIns=$connexio->prepare($insertBD);
             $stmtIns->bind_param(
-               "ssdssssssdssssds",
+               "ssssdssssssdssssds",
                $nomCognoms,
                $dniBD,
+               $buyerType,
+               $buyerIssuer,
                $telfBD,
                $emailBD,
                $cpBD,
