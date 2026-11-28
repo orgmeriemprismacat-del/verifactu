@@ -22,6 +22,7 @@ final class PrivatePaymentNotificationWorker
         'GROUP_RECEIPT_CONFIRMED',
         'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
         'GIFT_PAYMENT_CONFIRMED',
+        GiftCardRecoveryService::RESEND,
         'COURSE_CHANGE_CONFIRMED',
         // UC049 DEV QA mail must never be available in PRE/PROD.
         'UC049_DEV_INVOICE_QA',
@@ -47,7 +48,7 @@ final class PrivatePaymentNotificationWorker
     ];
 
     /** Separate, exact REGAL scope; never included in PACK/GRUP cron. */
-    public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED'];
+    public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED', GiftCardRecoveryService::RESEND];
 
     public static function giftSmtpReady(): bool
     {
@@ -152,6 +153,9 @@ final class PrivatePaymentNotificationWorker
         $eligible = $this->allowedCodes;
         if ($sendReal && !self::giftSmtpReady()) {
             $eligible = array_values(array_diff($eligible, self::GIFT_RECEIPT_CODES));
+        }
+        if ($sendReal && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
+            $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND]));
         }
         if ($eligible === []) return [];
         if (getenv('SIF_ENV') !== 'development') {
@@ -263,8 +267,12 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification'=>$uuid,'status'=>'UNSUPPORTED_TEMPLATE_REVIEW','sent'=>false];
         }
         // The generic CLI must not bypass the dedicated gift gate either.
-        if ($sendReal && ($row['TEMPLATE_CODE'] ?? null) === 'GIFT_PAYMENT_CONFIRMED'
+        if ($sendReal && in_array($row['TEMPLATE_CODE'] ?? null, self::GIFT_RECEIPT_CODES, true)
             && !self::giftSmtpReady()) {
+            return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
+        }
+        if ($sendReal && ($row['TEMPLATE_CODE'] ?? null) === GiftCardRecoveryService::RESEND
+            && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
             return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
         }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
