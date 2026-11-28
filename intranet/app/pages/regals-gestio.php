@@ -55,7 +55,7 @@ try {
             }
             $command=['enrollment_id'=>$id,'verified_recipient_document_key'=>'person:id:'.hash('sha256','UC087-GIFT-V2|'.$type.'|'.$country.'|'.$identity),
                 'verification_ref_hash'=>hash('sha256',$ref)];
-            unset($identity,$ref,$cmd,$raw);
+            unset($identity,$type,$country,$ref,$cmd,$raw);
             session_write_close();
             require_once $root.'/app/SifInternalApiClient.php';
             $key=(string)getenv('SIF_UC018_RECOVERY_KEY_ID');

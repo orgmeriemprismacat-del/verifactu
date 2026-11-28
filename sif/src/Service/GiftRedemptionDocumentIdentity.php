@@ -69,6 +69,13 @@ final class GiftRedemptionDocumentIdentity
         return 'person:id:' . hash('sha256', (string) preg_replace('/[^A-Z0-9]/', '', $identity['number']));
     }
 
+    /** Freeze classification and digest without copying the raw document into JSON. */
+    public static function snapshot(array $identity): array
+    {
+        return ['type'=>$identity['type'],'country'=>$identity['country'],
+            'verification_key'=>self::verificationKey($identity)];
+    }
+
     /** Old claims may only replay their exact enrollment and original participant.
      * Foreign typed claims without a frozen classification require review, not re-keying.
      */
@@ -83,7 +90,7 @@ final class GiftRedemptionDocumentIdentity
             return false;
         }
         if (array_key_exists('document_identity', $snapshot)) {
-            return $snapshot['document_identity'] === $identity
+            return $identity['type'] !== null && $snapshot['document_identity'] === self::snapshot($identity)
                 && $holder === self::newPartyKey($identity);
         }
         return ($identity['type'] === null || in_array($identity['type'], ['DNI','NIE'], true))

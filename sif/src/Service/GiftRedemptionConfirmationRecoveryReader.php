@@ -7,8 +7,8 @@ namespace Prisma\Sif\Service;
 /**
  * UC-018: internal read-only evidence for recovery of an already committed gift.
  * NOT an authentication mechanism. The caller must enforce a dedicated recovery
- * permission and independently verify the recipient before supplying the party
- * key. Never expose this service as an unauthenticated lookup or call redeem().
+ * permission and independently verify the recipient before supplying the exact documentary
+ * evidence key. Never expose this service as an unauthenticated lookup or call redeem().
  */
 final class GiftRedemptionConfirmationRecoveryReader
 {
@@ -20,14 +20,14 @@ final class GiftRedemptionConfirmationRecoveryReader
         \PDO $sifDb,
         \PDO $legacyDb,
         int $enrollmentId,
-        string $verifiedRecipientPartyKey
+        string $verifiedRecipientDocumentKey
     ): ?array {
         if ($sifDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
             || $legacyDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
             throw new \RuntimeException('Gift confirmation recovery requires reliable database reads');
         }
         if ($enrollmentId < 1
-            || preg_match('/^person:id:[a-f0-9]{64}$/D', $verifiedRecipientPartyKey) !== 1) {
+            || preg_match('/^person:id:[a-f0-9]{64}$/D', $verifiedRecipientDocumentKey) !== 1) {
             return null;
         }
 
@@ -39,7 +39,7 @@ final class GiftRedemptionConfirmationRecoveryReader
         $identity = GiftRedemptionDocumentIdentity::fromRow($gift);
         $code = trim((string) $gift['CODI']);
         if ($code === '' || strlen($code) > 200
-            || !hash_equals(GiftRedemptionDocumentIdentity::verificationKey($identity), $verifiedRecipientPartyKey)) {
+            || !hash_equals(GiftRedemptionDocumentIdentity::verificationKey($identity), $verifiedRecipientDocumentKey)) {
             return null;
         }
         $codeHash = hash('sha256', $code);

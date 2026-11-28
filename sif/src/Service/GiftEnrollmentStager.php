@@ -371,7 +371,7 @@ final class GiftEnrollmentStager
                             'source' => 'legacy_gift_enrollment',
                             'source_id' => $enrollmentId,
                             'legacy_idpag' => (int) $legacyEnrollment['IDPAG'],
-                            'document_identity' => $identity,
+                            'document_identity' => GiftRedemptionDocumentIdentity::snapshot($identity),
                             'gift_entitlement_uuid' => $uuidEntitlement,
                             'price_rule_version' => $price['price_rule_version'],
                         ],
