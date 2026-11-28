@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "f9a51c48c09758fb233ebbdc954071baba002b39ca68cc3387763d43d0025fed"
+      "sha256": "1d875554a4a8d5927f3cc2df83962c99ae381f9adac31f37cc9a28a2ce9a3cbf"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "df388af95f54bb6254bf5f2b5a61e1497a735395980918951df0822544043e13"
+      "sha256": "b9d5cd1f989163297615d9bc3a899c1063858b717f3634bf4e0c7171e91214f6"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
