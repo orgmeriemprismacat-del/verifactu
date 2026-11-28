@@ -761,14 +761,14 @@ class RegalCurs{
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-cp form-group field-wrap position-relative' id='cp_box'>";
                $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Codi postal</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='cp' name='cp' maxlength='50' required autocomplete='postal-code' >";
+               $mostrar .= "<input type='text' class='form-control' id='cp' name='cp' maxlength='50' required autocomplete='off' >";
                $mostrar .= "<span id='cp_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-poble form-group field-wrap' id='poble_box'>";
                $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Poblaci&oacute</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='poble' name='poble' maxlength='150' required autocomplete='address-level2'>";
+               $mostrar .= "<input type='text' class='form-control' id='poble' name='poble' maxlength='150' required autocomplete='off'>";
                $mostrar .= "<span id='poble_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
                $mostrar .= "<ul id='llistat_poblacions' style='display: none' ";
                $mostrar .= "class='select-list position-absolute' role='listbox'></ul>";
@@ -807,7 +807,9 @@ class RegalCurs{
    */
    public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria, $paisDomicili = null) {
       require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
-      $postalAddress = PostalAddressValidation::validate($paisDomicili, $cp, $poblacio);
+      $postalAddress = $paisDomicili === null
+         ? PostalAddressValidation::legacyReplay($cp, $poblacio, 5, 100)
+         : PostalAddressValidation::validate($paisDomicili, $cp, $poblacio);
       $this->freshGiftReservationId = null;
       require_once PrismaWebLayout::path('Text.php');
       require_once PrismaWebLayout::path('Numero.php');
@@ -1038,7 +1040,7 @@ class RegalCurs{
             if ($existingCountry !== null) {
                $sameReservation = $sameReservation && $existingCountry === $countryBD && $existingCp === $cpBD && $existingCity === $pobleBD;
             } else {
-               $sameReservation = $sameReservation && $countryBD === 'ES' && $existingCp === $cpBD && $existingCity === $pobleBD;
+               $sameReservation = $sameReservation && ($countryBD === null || $countryBD === 'ES') && $existingCp === $cpBD && $existingCity === $pobleBD;
             }
             if (!$sameReservation) {
                throw new RuntimeException('GIFT_CODE_ALREADY_BOUND_TO_DIFFERENT_RESERVATION');
@@ -1049,6 +1051,7 @@ class RegalCurs{
          else {
             $connexio->closeStmt();
 
+            if ($countryBD === null) throw new InvalidArgumentException('ADDRESS_COUNTRY_REQUIRED');
             $insertBD = "INSERT INTO regal (NOMC, NIFC, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,
                          ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI)

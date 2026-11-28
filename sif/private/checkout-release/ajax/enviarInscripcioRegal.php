@@ -56,7 +56,9 @@ try {
     $email = trim((string) ($_POST['email'] ?? ''));
     $adreca = trim((string) ($_POST['adreca'] ?? ''));
     require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
-    $postalAddress = PostalAddressValidation::validate($_POST['paisDomicili'] ?? null, $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null);
+    $postalAddress = array_key_exists('paisDomicili', $_POST)
+        ? PostalAddressValidation::validate($_POST['paisDomicili'], $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null)
+        : PostalAddressValidation::legacyReplay($_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null, 5, 100);
     $cp = $postalAddress['postal'];
     $poblacio = $postalAddress['city'];
     $comentaris = trim((string) ($_POST['comentaris'] ?? ''));
@@ -113,8 +115,10 @@ try {
     unset($_SESSION['uc017_gift_preview']);
 }
 catch(Throwable $e) {
-    http_response_code(400);
+    $isPostal = $e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'ADDRESS_');
+    http_response_code($isPostal ? 422 : ((int)$e->getCode() === 503 ? 503 : 400));
     error_log('UC-017 gift reservation rejected: ' . get_class($e));
+    if ($isPostal) { echo '<p>Error: revisa el país de domicili, el codi postal i la població.</p>'; return; }
     echo '<p>Error en preparar la comanda del regal. Torna a iniciar el procés.</p>';
 }
 

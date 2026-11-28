@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "0aae9e363ca4b69358bc8067909b13f275a7c1a7a5ebef079dd46db59a4b9b68"
+      "sha256": "9e4c8a97bc17152b0cd82611e1e71e9955a374ab105e9c4140ecdf1e4e2fb11d"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -163,7 +163,7 @@
     },
     {
       "path": "js1619773569/mostrarBescanvia.min.js",
-      "sha256": "16a6460239ef5523fa9339eb01227c0a6f34154fd82b27cb3ad9388cb48e25c1"
+      "sha256": "7361b37752200e2533fc0f83d0d2ce9bfc44bcdd41cadb83de068b4a72f5ba0d"
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcions.min.js",
-      "sha256": "1c620db6423009e6959e1dfe029be0fa186e24842536d90fca2883f66f7fba6b"
+      "sha256": "340934208b8c0eb037d4c0098c24e5c4450d7998d7ea819b1ddfbb7ab23d709f"
     },
     {
       "path": "js1619773569/mostrarInscripcionsAfiliats.min.js",
@@ -243,7 +243,7 @@
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
-      "sha256": "49d9696238161078d21e8217038abf218e9dc104e2a11fb51848641e4deeb46c"
+      "sha256": "46ff33d3c594d99a1295fd18b18d0d0d5a59dfb4eba6910bf37fec9b36600626"
     },
     {
       "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
@@ -615,7 +615,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "fb527d3c5bca2c2f8f795c343924c5e03fcb6585f6d7df5148abbd89a3f49db0"
+      "sha256": "da601a9f2e7fbd32f8e536084f52a34e8d99ea7ac619b771e09241328a821dd7"
     },
     {
       "path": "Caroussel.php",
@@ -911,11 +911,11 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "123605216c00436ca0fb5842800d62d109aa64d950aeb2c0c478e30f5ce978cc"
+      "sha256": "145c577cb81b33d049aa1ad51bb4f93dc5961b24740c2513d224bdf5bf1b8e5d"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "dcc537a9fb300c68d01406a872dd39a7dd455f7875e5afb6cfb57fc0c9799097"
+      "sha256": "4102cbd74ea760b71d47929d1b2ff8e3a5e1ba3e5e4371d81e91b6cdba23cbe7"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",
@@ -3907,7 +3907,7 @@
     },
     {
       "path": "inc/PostalAddressValidation.php",
-      "sha256": "0bc8356614793fb3b3834f6c7e045aa95aaadc5e09cbcec1ab13511a3021bb1d"
+      "sha256": "89a3a64147f79a29a2ceccc6fa42fdd6ab997416cc570dc29fb204579fb2b01d"
     },
     {
       "path": "js1619773569/prisma-postal-address.js",

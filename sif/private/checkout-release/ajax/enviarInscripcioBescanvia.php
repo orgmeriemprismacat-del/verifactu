@@ -26,7 +26,9 @@ try {
 	GiftRedemptionConfirmationToken::assertConfigured();
 	require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
 	try {
-		$postalAddress = PostalAddressValidation::validate($_POST['paisDomicili'] ?? null, $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null);
+		$postalAddress = array_key_exists('paisDomicili', $_POST)
+			? PostalAddressValidation::validate($_POST['paisDomicili'], $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null)
+			: PostalAddressValidation::legacyReplay($_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null, 8, 50);
 	} catch (InvalidArgumentException $error) {
 		http_response_code(422);
 		echo 'Error: revisa el país de domicili, el codi postal i la població.';
@@ -600,7 +602,7 @@ try {
 			$normalizeMailFields = static fn(array $values): array => array_map(
 				static fn($value): string => trim((string) $value), $values
 			);
-			if ($storedFound !== true || ($storedCountry === null ? $countryBD !== 'ES' : $storedCountry !== $countryBD) || $normalizeMailFields([
+			if ($storedFound !== true || ($storedCountry === null ? ($countryBD !== null && $countryBD !== 'ES') : $storedCountry !== $countryBD) || $normalizeMailFields([
 				$storedAny, $storedMes, $storedNom, $storedCog, strtolower((string) $storedEmail),
 				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
 				$storedTelf, $storedComentaris, $storedMailing
@@ -617,6 +619,7 @@ try {
 			}
 		}
 		else {
+			if ($countryBD === null) throw new Exception('Cal indicar el país de domicili', 422);
 			// Validate the exact destination at SIF before reserving IDPAG or inserting.
 			if (preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $documentacioBD))) === '') {
 				throw new Exception('Document d’identitat invàlid', 409);

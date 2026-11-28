@@ -65,11 +65,25 @@ final class PostalAddressValidation
         return ['country' => $country, 'postal' => $postal, 'city' => $city];
     }
 
+    /** Exact legacy normalization; callers may use this ONLY to recover an existing row. */
+    public static function legacyReplay(mixed $postal, mixed $city, int $postalMax, int $cityMax): array
+    {
+        if (!is_string($postal) || !is_string($city)) throw new InvalidArgumentException('ADDRESS_FIELDS_INVALID');
+        foreach ([$postal,$city] as $value) {
+            if (preg_match('//u',$value)!==1 || preg_match('/[\p{C}<>]/u',$value)!==0) throw new InvalidArgumentException('ADDRESS_FIELDS_INVALID');
+        }
+        $normalize = static fn(string $value): string => ucfirst(trim(str_replace("’","'",$value),' '));
+        $postal=$normalize($postal);
+        $city=$normalize($city);
+        if ($postal==='' || $city==='' || preg_match_all('/./us',$postal)>$postalMax || preg_match_all('/./us',$city)>$cityMax) throw new InvalidArgumentException('ADDRESS_FIELDS_INVALID');
+        return ['country'=>null,'postal'=>$postal,'city'=>$city];
+    }
+
     /** UI country independent from documentary or fiscal country. */
     public static function countrySelect(): string
     {
         $html = "<div class='col-12 px-0 mb-2'><label for='pais_domicili'>País de domicili *</label>"
-              . "<select class='form-control' id='pais_domicili' name='pais_domicili' required autocomplete='country'>";
+              . "<select class='form-control' id='pais_domicili' name='pais_domicili' required autocomplete='off'>";
         foreach (self::countries() as $code) {
             $html .= "<option value='".$code."'".($code === 'ES' ? " selected" : "").">".$code."</option>";
         }
@@ -100,7 +114,7 @@ final class PostalAddressValidation
         } finally { $stmt->close(); }
     }
 
-    public static function usesSpanishCatalog(string $country, string $postal): bool
+    public static function usesSpanishCatalog(?string $country, string $postal): bool
     {
         return $country === 'ES' && preg_match('/\A[0-9]{5}\z/D', $postal) === 1;
     }

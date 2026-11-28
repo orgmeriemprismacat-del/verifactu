@@ -535,7 +535,7 @@ class BescanviaRegal {
 						<span class='camp'>Codi postal</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-		         <input type='text' class='form-control' id='cp' name='cp' maxlength='50' required autocomplete='postal-code' >
+		         <input type='text' class='form-control' id='cp' name='cp' maxlength='50' required autocomplete='off' >
 		         <span id='cp_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
@@ -546,7 +546,7 @@ class BescanviaRegal {
 						<span class='camp'>Poblaci&oacute</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-		         <input type='text' class='form-control' id='poble' name='poble' maxlength='150' required autocomplete='address-level2'>
+		         <input type='text' class='form-control' id='poble' name='poble' maxlength='150' required autocomplete='off'>
 		         <span id='poble_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 		         <ul id='llistat_poblacions' style='display: none'
