@@ -29,8 +29,11 @@ final class GiftCardRecoveryService
             || !self::uuid($actor['request_id'] ?? null) || !is_array($actor['roles'] ?? null)) {
             throw SifException::forbidden('Gift recovery is not authorized');
         }
+        // Separate signed assertion emitted only after the current route ACL.
+        $permission = $action === 'resend' ? 'INTRANET_GIFT_CARD_RESEND_GRANTED' : 'INTRANET_GIFT_CARD_READ_GRANTED';
+        if (!in_array($permission, $actor['roles'], true)) throw SifException::forbidden('Gift recovery route permission missing');
         foreach ($actor['roles'] as $role) {
-            if (is_string($role) && in_array(strtoupper(trim($role)), $roles, true)) return strtoupper(trim($role));
+            if (is_string($role) && preg_match('/^[1-9][0-9]{0,9}$/D', $role) && in_array(strtoupper(trim($role)), $roles, true)) return strtoupper(trim($role));
         }
         throw SifException::forbidden('Gift recovery role not authorized');
     }
