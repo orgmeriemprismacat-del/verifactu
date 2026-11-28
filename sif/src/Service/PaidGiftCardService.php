@@ -117,9 +117,8 @@ final class PaidGiftCardService
                 }
             }
             $expires = trim((string) ($origin['EXPIRES_AT'] ?? ''));
-            if ($expires !== '' && new \DateTimeImmutable($expires, new \DateTimeZone('UTC'))
-                <= new \DateTimeImmutable('now', new \DateTimeZone('UTC'))) {
-                throw new \RuntimeException('Gift card entitlement has expired');
+            if (GiftValidityPolicy::isUnavailable($origin['EXPIRES_AT'] ?? null)) {
+                throw new \RuntimeException('Gift card entitlement validity unavailable or expired');
             }
 
             $card = self::cardFields($gift);
