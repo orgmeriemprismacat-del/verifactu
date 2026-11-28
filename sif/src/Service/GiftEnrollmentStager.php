@@ -53,7 +53,7 @@ final class GiftEnrollmentStager
         $legacyEnrollment = $this->one(
             $legacyDb,
             'SELECT ID, ANY, MES, CURS, DNI, NOM, COGNOMS, A_PAGAR,
-                    FACTURA_RELACIONADA, pag_observacions, IDPAG, OBSERVACIONS
+                    FACTURA_RELACIONADA, pag_observacions, IDPAG, OBSERVACIONS, `INSC CURS` AS INSC_CURS
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
         );
@@ -506,7 +506,7 @@ final class GiftEnrollmentStager
             || trim((string) $enrollment['pag_observacions']) !== $giftCode
             || (string) $enrollment['FACTURA_RELACIONADA']
                 !== (string) $gift['FACT_REL']
-            || stripos((string) $enrollment['OBSERVACIONS'], 'CURS REGAL') === false
+            || !LegacyGiftUsageReconciler::isGiftEnrollment($enrollment)
         ) {
             throw SifException::conflict(
                 'Committed legacy enrollment does not satisfy the gift-redemption contract.'
