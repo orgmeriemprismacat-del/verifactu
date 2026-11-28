@@ -56,6 +56,23 @@ final class GiftRedemptionTrustedContextResolver
 
         $this->assertLegacyContract($enrollment, $gift, $enrollmentId, $giftCode);
 
+        // A provisional enrollment is not equivalent to a consumed gift.
+        // Never choose between multiple candidates for an unused legacy gift.
+        // A reconciled historical replay is governed by its exact USAT link.
+        if ((int) ($gift['USAT'] ?? 0) === 0) {
+            $candidates = $legacyDb->prepare(
+                'SELECT ID FROM inscripcions WHERE pag_observacions = ?
+                 ORDER BY ID LIMIT 2'
+            );
+            $candidates->execute([$giftCode]);
+            $ids = $candidates->fetchAll(\PDO::FETCH_COLUMN);
+            if (count($ids) !== 1 || (int) $ids[0] !== $enrollmentId) {
+                throw SifException::conflict(
+                    'Provisional gift enrollment is ambiguous'
+                );
+            }
+        }
+
         $identity = $this->normalisedIdentity((string) ($enrollment['DNI'] ?? ''));
         if ($identity === '') {
             throw SifException::conflict('Committed participant identity is incomplete');
