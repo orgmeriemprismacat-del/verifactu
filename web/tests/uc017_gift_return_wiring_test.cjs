@@ -33,3 +33,4 @@ for (const p of ['respostaKoPagamentRegal.php', 'pagina_efectuar_pagament_regal_
   assert.equal(manifest.files.find(f => f.path === p).sha256, sha, p);
 }
 assert.match(read('web/public/js1619773569/pay-browser-privacy.js'), /\(\?:Ok\|Ko\)PagamentRegal/);
+assert.match(read('sif/src/Http/PayBrowserPrivacy.php'), /header\('Location: \/' \. \$route\['file'\]/);
