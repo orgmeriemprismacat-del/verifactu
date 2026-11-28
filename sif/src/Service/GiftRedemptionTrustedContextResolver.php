@@ -44,15 +44,16 @@ final class GiftRedemptionTrustedContextResolver
             throw SifException::conflict('Committed gift enrollment was not found');
         }
 
-        $gift = $this->one(
-            $legacyDb,
+        $giftStatement = $legacyDb->prepare(
             'SELECT ID, CODI, IMPORT, FACT_REL, USAT, CCURS
-             FROM regal WHERE CODI = ?',
-            [$giftCode]
+             FROM regal WHERE CODI = ? LIMIT 2'
         );
-        if ($gift === null) {
-            throw SifException::conflict('Gift was not found');
+        $giftStatement->execute([$giftCode]);
+        $giftRows = $giftStatement->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($giftRows) !== 1 || (string) $giftRows[0]['CODI'] !== $giftCode) {
+            throw SifException::conflict('Gift is missing or ambiguous');
         }
+        $gift = $giftRows[0];
 
         $this->assertLegacyContract($enrollment, $gift, $enrollmentId, $giftCode);
 
@@ -106,6 +107,46 @@ final class GiftRedemptionTrustedContextResolver
         $month = trim((string) ($enrollment['MES'] ?? ''));
         if ($year === '' || $month === '') {
             throw SifException::conflict('Committed gift edition is incomplete');
+        }
+
+        // A WEB commit alone does not freeze admission eligibility. If no
+        // reservation has committed in SIF, recheck the same destination now.
+        // Do not reopen an expired edition by replaying a historical POST.
+        if (in_array($status, ['ISSUED', 'ACTIVE'], true)) {
+            // A provisional enrollment is not equivalent to a consumed gift.
+            // Never choose between multiple candidates for an unused legacy gift.
+            // A reserved or consumed replay is governed by its SIF operation.
+            if ((int) ($gift['USAT'] ?? 0) === 0) {
+                $candidates = $legacyDb->prepare(
+                    'SELECT ID FROM inscripcions WHERE pag_observacions = ?
+                     ORDER BY ID LIMIT 2'
+                );
+                $candidates->execute([$giftCode]);
+                $ids = $candidates->fetchAll(\PDO::FETCH_COLUMN);
+                if (count($ids) !== 1 || (int) $ids[0] !== $enrollmentId) {
+                    throw SifException::conflict(
+                        'Provisional gift enrollment is ambiguous'
+                    );
+                }
+            }
+
+            $this->assertNewDestination(
+                $sifDb, $legacyDb, (int) $gift['ID'], $giftCode,
+                $productCode, (int) $year, $month
+            );
+        } elseif ($status === 'RESERVED') {
+            // RESERVED may resume only its own already-staged operation.
+            $operation = $this->one(
+                $sifDb,
+                "SELECT SOURCE_TYPE, SOURCE_ID FROM commercial_operation
+                 WHERE IDEMPOTENCY_KEY = ?",
+                [sprintf('GIFT|REDEEM|ENTITLEMENT:%s|INSC:%d',
+                    (string) $entitlement['UUID_ENTITLEMENT'], $enrollmentId)]
+            );
+            if ($operation === null || $operation['SOURCE_TYPE'] !== 'INSCRIPCIO'
+                || (string) $operation['SOURCE_ID'] !== (string) $enrollmentId) {
+                throw SifException::conflict('Reserved gift has no matching staged enrollment');
+            }
         }
 
         $currency = strtoupper(trim((string) ($entitlement['CURRENCY'] ?? '')));
