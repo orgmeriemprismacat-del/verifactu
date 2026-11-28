@@ -126,6 +126,10 @@ try {
                 $payload['after'],$payload['enrollment_ids']);
         } catch (\InvalidArgumentException $error) {
             throw SifException::validation('Invalid payment method search page');
+        } catch (\DomainException $error) {
+            error_log('SIF_PAYMENT_METHOD_SEARCH_RECONCILIATION_REQUIRED');
+            JsonResponse::send(['ok'=>false,'error'=>'Payment method provenance requires reconciliation'],409);
+            return;
         } catch (\Throwable $error) {
             error_log('SIF_PAYMENT_METHOD_SEARCH_FAIL class=' . get_class($error));
             JsonResponse::send(['ok'=>false,'error'=>'Payment method evidence unavailable'],503);

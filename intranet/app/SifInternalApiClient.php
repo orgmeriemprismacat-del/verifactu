@@ -557,6 +557,7 @@ class SifInternalApiClient
         $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
             $actorId,$roles,['action'=>'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]);
         if (($response['_http_status']??null)===403) throw new RuntimeException('Sense permís de consulta econòmica',403);
+        if (($response['_http_status']??null)===409) throw new RuntimeException('Hi ha pagaments pendents de conciliar. No es pot garantir el resultat del filtre.',409);
         if (($response['_http_status']??null)!==200 || ($response['ok']??null)!==true
             || ($response['coverage']??null)!=='ATTRIBUTED_AND_VERIFIED_LEGACY'
             || !is_array($response['matches']??null)||!array_is_list($response['matches'])

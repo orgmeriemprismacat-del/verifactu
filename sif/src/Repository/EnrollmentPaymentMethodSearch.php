@@ -96,6 +96,42 @@ final class EnrollmentPaymentMethodSearch
         return self::ids(self::rows($db, $sql, $params));
     }
 
+    /**
+     * Invoice allocations and relations are used only to detect uncertainty.
+     * They must NEVER become evidence of an individual student's payment.
+     * A confirmed payment allocated to an enrollment invoice but lacking any
+     * explicit fund movement requires reconciliation, not a false empty search.
+     */
+    private static function assertAttributedCoverage(PDO $db,array $methods,?array $scope): void
+    {
+        if ($methods===[] || $scope===[]) return;
+        $params=$methods;
+        $relScope=' AND r.SOURCE_ID>0';
+        $lineScope=' AND l.SOURCE_ID>0';
+        if ($scope!==null) {
+            $relScope .= ' AND r.SOURCE_ID IN (' . self::marks(count($scope)) . ')';
+            $lineScope .= ' AND l.SOURCE_ID IN (' . self::marks(count($scope)) . ')';
+            array_push($params,...$scope,...$scope);
+        }
+        $sql="SELECT 1 AS unresolved FROM payment_transaction p
+            JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT
+            WHERE p.METODE IN (" . self::marks(count($methods)) . ")
+              AND p.ESTAT='CONFIRMED' AND p.IMPORT>0 AND a.IMPORT_ASSIGNAT>0
+              AND ((p.TIPUS_MOVIMENT='CHARGE' AND p.METODE<>'COMPENSACIO')
+                OR (p.TIPUS_MOVIMENT='COMPENSATION' AND p.METODE='COMPENSACIO'))
+              AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement m
+                WHERE m.UUID_PAYMENT=p.UUID_PAYMENT AND m.ID_INSC_DESTI>0 AND m.IMPORT>0
+                  AND ((p.TIPUS_MOVIMENT='CHARGE' AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION')
+                    OR (p.TIPUS_MOVIMENT='COMPENSATION' AND m.MOVEMENT_TYPE='COMPENSATION_ALLOCATION')))
+              AND (EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=a.UUID_FACTURA
+                    AND r.SOURCE_TYPE='INSCRIPCIO'" . $relScope . ")
+                OR EXISTS (SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=a.UUID_FACTURA
+                    AND l.SOURCE_TYPE='INSCRIPCIO'" . $lineScope . ")) LIMIT 1";
+        if (self::rows($db,$sql,$params)!==[]) {
+            throw new \DomainException('Confirmed enrollment payment requires attribution reconciliation');
+        }
+    }
+
     private static function legacyBase(array $methods): string
     {
         // Positive original ordinary receipts only; an issued invoice alone
@@ -146,7 +182,7 @@ final class EnrollmentPaymentMethodSearch
             || preg_match('/^A([0-9]{4})\/0*([1-9][0-9]*)$/D', $number, $parts) !== 1
             || (int)$parts[1] !== $year || (int)$parts[2] !== $seq
             || trim((string)($row['entity'] ?? '')) === '') {
-            throw new \RuntimeException('Unresolved legacy payment document identity');
+            throw new \DomainException('Unresolved legacy payment document identity');
         }
         return [$legacy,$year,$seq];
     }
@@ -167,6 +203,7 @@ final class EnrollmentPaymentMethodSearch
             $scope = array_values(array_unique($scope, SORT_REGULAR));
         }
 
+        self::assertAttributedCoverage($sif,$selection['methods'],$scope);
         $sifMatches = self::sifIds($sif,$selection['methods'],$after,$scope);
         if ($scope === null) {
             $ids = array_values(array_unique([...$sifMatches,...self::legacyCandidates($web,$selection['legacy'],$after)]));
@@ -219,7 +256,7 @@ final class EnrollmentPaymentMethodSearch
                 // Absence of SIF identity is not sufficient. Require
                 // original matching WEB links and no VeriFactu/unknown state.
                 if ((int)$row['links'] < 1 || (int)$row['links'] !== (int)$row['old_links']) {
-                    throw new \RuntimeException('Unresolved original WEB payment evidence');
+                    throw new \DomainException('Unresolved original WEB payment evidence');
                 }
                 $matches[self::positiveId($row['enrollment_id'])] = true;
             }
