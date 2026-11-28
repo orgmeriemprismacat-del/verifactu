@@ -83,6 +83,23 @@ final class GiftReservationNotificationBoundaryTest
         Assert::stringContainsString('findByIdempotencyKey($db, $buyerKey)', $service);
     }
 
+    public function testOriginalShortNoticesAreSeparateFromConfirmation(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $service = $this->read('sif/src/Service/GiftReservationNotificationService.php');
+        $endpoint = $this->read('sif/public/api/gifts/reservation/notifications.php');
+        foreach (['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'GIFT_RESERVATION_INTERNAL_WEBMASTER',
+                  'GIFT_RESERVATION_INTERNAL_CONFIRMATION', 'GIFT_RESERVATION_BUYER_CONFIRMATION'] as $code) {
+            Assert::stringContainsString($code, $writer);
+            Assert::stringContainsString($code, $service);
+            Assert::stringContainsString($code, $endpoint);
+        }
+        Assert::stringContainsString('SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI', $writer);
+        Assert::stringContainsString('$missatgeCurtGestio', $writer);
+        Assert::stringContainsString('$missatgeCurtWebmaster = $noticeCommon . $noticeStatus', $writer);
+        Assert::stringContainsString('findByIdempotencyKey($db, $gestioShortKey)', $service);
+    }
+
     public function testGiftCutoverOrderMailOffersOnlySupportedCardPayment(): void
     {
         $root = dirname(__DIR__, 3);
