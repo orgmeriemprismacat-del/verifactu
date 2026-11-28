@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "4721bccbb5ce7cdfb50522872f7ddae60656d366fc85271e404e942471df124e"
+      "sha256": "648463970d35d1630861ee60f5c7e140c9d7aa9f259b8d563b5b11f6e84a7ab8"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -287,7 +287,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "a89376f813339b287cb2f5c05694b2d71f8a3e8b9ebb6d846fdff01eab4801ff"
+      "sha256": "1b99cb0b49d8c24a5669c24fe9cd3eade6195be74d36544a86d65f0719dcaa14"
     },
     {
       "path": "pagina_cdd.php",
@@ -415,7 +415,7 @@
     },
     {
       "path": "pagina_inscripcions.php",
-      "sha256": "f2fe09409eff0fe1cca6e835327740abb85e386cee617f55da1e214333d97809"
+      "sha256": "bb01b36ddbb737c667cd6950fdc806eaaf32108ab54c53e458344e31b42d4e5d"
     },
     {
       "path": "pagina_inscripcions_tastets.php",
@@ -455,7 +455,7 @@
     },
     {
       "path": "pagina_regal.php",
-      "sha256": "f8bd33b0f49a21e88a960478aaa866bcf83d2a093bf1cb6a5cdf265fd2e9d524"
+      "sha256": "a78b618561788563ba7425960670019e55783edbb85f0f9405c47db585735780"
     },
     {
       "path": "pagina_sortejos.php",
@@ -615,7 +615,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "1acce75d1d9207296e68b545756193ba09db4ca84cf27f5cd7fdd06938b2b220"
+      "sha256": "5cb58233f75cb7d1290361516c17b02bd90f2e58addc7ac3319cc533dd23ef59"
     },
     {
       "path": "Caroussel.php",
@@ -3919,7 +3919,7 @@
     },
     {
       "path": "css1619773569/prisma-form-accessibility.css",
-      "sha256": "a2363e5855c44b318efa16aafe8d6add9367d8963d4ca13c958857923da32f49"
+      "sha256": "f4666165784391d62969c77113f3f56c54569f1100494ba9eec7315ed0bf14bd"
     },
     {
       "path": "js1619773569/prisma-form-accessibility.js",
