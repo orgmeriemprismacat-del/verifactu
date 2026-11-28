@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "6790f0fb9e2a89d3dd17d64497c22ccd20fa9ca45f363f9d8ee25c68ef5f530f"
+      "sha256": "f9a51c48c09758fb233ebbdc954071baba002b39ca68cc3387763d43d0025fed"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -43,7 +43,7 @@
     },
     {
       "path": "ajax/enviarInscripcio.php",
-      "sha256": "8959bfff19a6f2e06ef8b76b5340b005cd129eac8447b19190f677db227129c2"
+      "sha256": "3c4818d0900e00c9af586a7be3ff7017c822dbe2013c94797cbdba17e7e0bcdc"
     },
     {
       "path": "ajax/enviarInscripcioAfiliat.php",
@@ -163,7 +163,7 @@
     },
     {
       "path": "js1619773569/mostrarBescanvia.min.js",
-      "sha256": "26d0e839169213fdb4e5e5869d03576bd25682a695b6f0291acb1eeeae5ce14a"
+      "sha256": "13c1dcc27be2a9400f1d5bf3fe1a04fc786e742bf3f7adb21ae2aa2dedb00a43"
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcions.min.js",
-      "sha256": "b4f4ce8f8f4e75e8a066bdb5a271568ee09d18d601825ffeda9d0331cb0b3611"
+      "sha256": "56ff643cdd8c040a6f56a8890e7fff53d56dfdee4d8174942cac5bcb633c2534"
     },
     {
       "path": "js1619773569/mostrarInscripcionsAfiliats.min.js",
@@ -243,7 +243,7 @@
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
-      "sha256": "efd4a1834cb800e90b9a1cc2386418f3b07269a8c77abf20779b0c278b4f87ed"
+      "sha256": "cf91797bd6d858957efc1d7887adb354f9e5bbfb281af84b3c40e37a482185aa"
     },
     {
       "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
@@ -287,7 +287,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "b40fcdab95ff73149ec6b12333bf975c0c7642e12053562dc4a87df6dc18c44a"
+      "sha256": "40e0581087d6e1bd24b39387b99439891c0aac729805ec63a487763bde30ecd2"
     },
     {
       "path": "pagina_cdd.php",
@@ -415,7 +415,7 @@
     },
     {
       "path": "pagina_inscripcions.php",
-      "sha256": "09d49f03000b5de8de8cda1e2ea7eb2a71b9547e7e74bc7c064df842e05e2214"
+      "sha256": "6d2f69bb8a4f35f8712bab898f27e73527ce368588f36af3bcfb0bccd3f9b72f"
     },
     {
       "path": "pagina_inscripcions_tastets.php",
@@ -455,7 +455,7 @@
     },
     {
       "path": "pagina_regal.php",
-      "sha256": "631772b541987a72edf1c7eea619daa436e01bc9d7b03daf9eafc26c49fb3e64"
+      "sha256": "8cc5d4d28b1cff112be4f2fe68e2a95e40a0e690af27ead35c25094dccd11519"
     },
     {
       "path": "pagina_sortejos.php",
@@ -615,7 +615,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "36f0c4675b7201960b3cb32b78aee4dac8f79408ab38a8451b0074ece37dd0f8"
+      "sha256": "e41ecc09bcbdedfddd889159da946cf7bcf130d8e557922f72893a35013de24a"
     },
     {
       "path": "Caroussel.php",
@@ -707,7 +707,7 @@
     },
     {
       "path": "InscripcioCurs.php",
-      "sha256": "c84e985d65150f5951d21a0c63a448b8851a960be1cea6d3ef9b98fee7953b41"
+      "sha256": "db707d186de513e4fb7604fbd6c72d86bf69c8284570bc8dcf8465a03f735893"
     },
     {
       "path": "InscripcioCursAfiliat.php",
@@ -847,7 +847,7 @@
     },
     {
       "path": "ajax/buscarPoblacio.php",
-      "sha256": "1535c40538b3cbdc7d0c99a9cac9a020fc027fcffeb543f2afb8cd0e4aa8663c"
+      "sha256": "a7c2ef60910472e5360370e808132d6b527a82862d157a559f6df24be62a9e71"
     },
     {
       "path": "ajax/buscarSiHaRealitzatElCurs.php",
@@ -911,11 +911,11 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "1b179e43e45ee1cd2de08f6e3eae1ecd465c76b7b0392cccf35ed6edc7bbb12a"
+      "sha256": "df388af95f54bb6254bf5f2b5a61e1497a735395980918951df0822544043e13"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
-      "sha256": "d2228c007ac5ee74307356adea485bc456fce71385c9cec7c11abd59f7eb4185"
+      "sha256": "4102cbd74ea760b71d47929d1b2ff8e3a5e1ba3e5e4371d81e91b6cdba23cbe7"
     },
     {
       "path": "ajax/enviarInscripcioTastet.php",
@@ -3515,7 +3515,7 @@
     },
     {
       "path": "inc/UC020bPendingEnrollmentWriter.php",
-      "sha256": "369e957b789cf77335659d33e0658ffb2a283a3be8214c3dc0e0bc6586b8099f"
+      "sha256": "8e60b21841782ed42092e38b1852700894ea2c935215efbc1cb3acb3f7ca58f7"
     },
     {
       "path": "inc/UC020bPendingSchemaReadiness.php",
@@ -3904,6 +3904,26 @@
     {
       "path": "inc/GiftCourseCatalog.php",
       "sha256": "f2124b6c2eb364344c9f34baaccf2780d198317897cf862e77cf2995c47b5fff"
+    },
+    {
+      "path": "inc/PostalAddressValidation.php",
+      "sha256": "89a3a64147f79a29a2ceccc6fa42fdd6ab997416cc570dc29fb204579fb2b01d"
+    },
+    {
+      "path": "js1619773569/prisma-postal-address.js",
+      "sha256": "14f0b0cc6ded8f5875a9664bd1bfefb3159186644a77b8e59ba4c9901b242335"
+    },
+    {
+      "path": "PrismaFormFields.php",
+      "sha256": "4f91041451cee6688f891cc3ecdf9ab8e874116261ed124f4ce1c9804a30631b"
+    },
+    {
+      "path": "css1619773569/prisma-form-accessibility.css",
+      "sha256": "ebb6e53c87887aee52f531df6c23885d5c1a6ad20695830a9e5edeedd76fa53f"
+    },
+    {
+      "path": "js1619773569/prisma-form-accessibility.js",
+      "sha256": "c02e0d23dba1a7e6fb9341ed3420dd986db365d5435b75a60b240201d4910644"
     }
   ]
 }

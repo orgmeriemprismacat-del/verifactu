@@ -494,17 +494,19 @@ class BescanviaRegal {
 			</div>
       </div>";
 
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      $mostrar .= PostalAddressValidation::countrySelect();
       $mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
          <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 	         <div class='form-group field-wrap position-relative' id='cp_box'>
-		         ".PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => 5], true)."
+		         ".PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => 50, 'autocomplete' => 'off'], true)."
 		         <span id='cp_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
          <div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>
 	         <div class='form-group field-wrap cnt-poble' id='poble_box'>
-		         ".PrismaFormFields::control('poble', 'Població', 'text', true, 'poble_erroni', ['maxlength' => 50], true)."
+		         ".PrismaFormFields::control('poble', 'Població', 'text', true, 'poble_erroni', ['maxlength' => 150, 'autocomplete' => 'off'], true)."
 		         <span id='poble_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 		         <ul id='llistat_poblacions' style='display: none'

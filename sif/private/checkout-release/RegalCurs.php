@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once __DIR__ . '/PrismaFormFields.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 require_once PrismaWebLayout::path('GiftCardPdfGenerator.php');
 /**
@@ -496,19 +497,16 @@ class RegalCurs{
 
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Per a qui</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='desti' name='desti' autofocus='' value='".$safeDesti."'>";
+      $mostrar .= PrismaFormFields::control('desti', 'Per a qui', 'text', true, 'desti_erroni', ['autofocus' => true, 'value' => (string) $desti], true);
       $mostrar.="<span id='desti_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>De part de qui</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='origen' name='origen' value='".$safeOrigen."'>";
+      $mostrar .= PrismaFormFields::control('origen', 'De part de qui', 'text', false, '', ['value' => (string) $origen], true);
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Dedicatòria</span></label>";
-      $mostrar.="<textarea type='text' class='form-control' id='dedicatoria' name='dedicatoria'>".$safeDedicatoria."</textarea>";
+      $mostrar .= PrismaFormFields::control('dedicatoria', 'Dedicatòria', 'textarea', false, 'text_dedicatoria_ma', ['value' => (string) $dedicatoria], true);
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex w-100'><div class='form-group'>";
@@ -680,13 +678,11 @@ class RegalCurs{
       //Nom i cognoms
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Nom</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='nom' name='nom' autofocus=''>";
+      $mostrar .= PrismaFormFields::control('nom', 'Nom', 'text', true, 'nom_cognom_erroni', ['autofocus' => true], true);
       $mostrar.="<span id='nom_cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Cognoms</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='cog' name='cog'>";
+      $mostrar .= PrismaFormFields::control('cog', 'Cognoms', 'text', true, 'cognom_erroni', [], true);
       $mostrar.="<span id='cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
@@ -706,17 +702,13 @@ class RegalCurs{
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>DNI amb lletra</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='nif' name='nif'>";
+               $mostrar .= PrismaFormFields::control('nif', 'DNI amb lletra', 'text', true, 'dni_erroni', [], true);
                $mostrar .= "<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Telèfon de contacte</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' >";
+               $mostrar .= PrismaFormFields::control('telf', 'Telèfon de contacte', 'tel', true, 'telf_erroni', ['pattern' => '[6-9]{1}[0-9]{8}', 'maxlength' => 9], true);
                $mostrar .= "<span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -726,17 +718,13 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Correu electrònic</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='email' class='form-control' id='email' name='email' >";
+               $mostrar .= PrismaFormFields::control('email', 'Correu electrònic', 'email', true, 'correu_erroni', [], true);
                $mostrar .= "<span id='correu_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Confirmaci&oacute ";
-               $mostrar .= "del correu electrònic</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='email' class='form-control' id='email_conf' name='email_conf' >";
+               $mostrar .= PrismaFormFields::control('email_conf', 'Confirmació del correu electrònic', 'email', true, 'correu_conf_erroni', [], true);
                $mostrar .= "<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -747,26 +735,25 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Adreça (carrer, número...)</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' >";
+               $mostrar .= PrismaFormFields::control('adreca', 'Adreça (carrer, número...)', 'text', true, 'adreca_erroni', ['maxlength' => 150], true);
                $mostrar .= "<span id='adreca_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
       $mostrar .= "</div>";
 
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      $mostrar .= PostalAddressValidation::countrySelect();
       //cp, poblacio
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-cp form-group field-wrap position-relative' id='cp_box'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Codi postal</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='cp' name='cp' maxlength='5' >";
+               $mostrar .= PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => 50, 'autocomplete' => 'off'], true);
                $mostrar .= "<span id='cp_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-poble form-group field-wrap' id='poble_box'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Poblaci&oacute</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='poble' name='poble' maxlength='50'>";
+               $mostrar .= PrismaFormFields::control('poble', 'Població', 'text', true, 'poble_erroni', ['maxlength' => 150, 'autocomplete' => 'off'], true);
                $mostrar .= "<span id='poble_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
                $mostrar .= "<ul id='llistat_poblacions' style='display: none' ";
                $mostrar .= "class='select-list position-absolute' role='listbox'></ul>";
@@ -777,8 +764,7 @@ class RegalCurs{
       //Comentaris
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Comentaris</span></label>";
-      $mostrar.="<textarea type='text' class='form-control' id='comentaris' name='comentaris'></textarea>";
+      $mostrar .= PrismaFormFields::control('comentaris', 'Comentaris', 'textarea', false, '', [], true);
       $mostrar.="<span id='dedicatoria_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
@@ -803,7 +789,11 @@ class RegalCurs{
    * @return Insereix a la base de dades el registre del regal, envia un missatge
    *        de la confirmació de regal i es crea la targeta regal
    */
-   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria) {
+   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria, $paisDomicili = null) {
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      $postalAddress = $paisDomicili === null
+         ? PostalAddressValidation::legacyReplay($cp, $poblacio, 5, 100)
+         : PostalAddressValidation::validate($paisDomicili, $cp, $poblacio);
       $this->freshGiftReservationId = null;
       require_once PrismaWebLayout::path('Text.php');
       require_once PrismaWebLayout::path('Numero.php');
@@ -842,8 +832,6 @@ class RegalCurs{
    	$numTelf = new Numero($telf);
    	$textEmail = new Text($email);
    	$textAdreca = new Text($adreca);
-   	$textCodiPostal = new Text($cp);
-   	$textPoblacio = new Text($poblacio);
       $textComentaris = null;
       if ($comentaris!='')
    	  $textComentaris = new Text($comentaris);
@@ -866,8 +854,6 @@ class RegalCurs{
    	$textDocumentacio->arreglarParaulaBD('text');
    	$textEmail->arreglarParaulaBD('email');
    	$textAdreca->arreglarParaulaBD('text');
-   	$textCodiPostal->arreglarParaulaBD('text');
-   	$textPoblacio->arreglarParaulaBD('text');
       $textTitolCurs->arreglarParaulaBD('text');
       $textCodiRegal->arreglarParaulaBD('text');
       if ($origen!='')
@@ -887,9 +873,10 @@ class RegalCurs{
       $dniBD = $textDocumentacio->convertirMaj();
       $telfBD = $numTelf->obtenirNumero();
       $emailBD = $textEmail->obtenirText();
-      $cpBD = $textCodiPostal->obtenirText();
+      $cpBD = $postalAddress['postal'];
       $adrecaBD = $textAdreca->obtenirText();
-      $pobleBD = $textPoblacio->obtenirText();
+      $pobleBD = $postalAddress['city'];
+      $countryBD = $postalAddress['country'];
       $nomCursBD = $textTitolCurs->obtenirText();
       $preuBD = $numPreu->obtenirNumero();
       $percentatgeBD = $numPercentatge->obtenirNumero();
@@ -996,6 +983,7 @@ class RegalCurs{
 
       // Serialitza dobles enviaments de la mateixa reserva de sessió.
       // Els efectes laterals (correus/PDF) només s'executen quan la fila neix ara.
+      PostalAddressValidation::assertSchema($connexio->connexio, 'regal');
       $reservationCreated = false;
       $lockName = 'uc017_gift_' . $codiRegalBD;
       $stmtLock = $connexio->prepare("SELECT GET_LOCK(?, 5)");
@@ -1010,7 +998,7 @@ class RegalCurs{
 
       try {
          $stmtExisting = $connexio->prepare(
-            "SELECT ID, NIFC, MAILC, CCURS, IMPORT FROM regal WHERE CODI=? LIMIT 1"
+            "SELECT ID, NIFC, MAILC, CCURS, IMPORT, CPC, POBLEC, PAIS_DOMICILI FROM regal WHERE CODI=? LIMIT 1"
          );
          $stmtExisting->bind_param("s", $codiRegalBD);
          $stmtExisting->execute();
@@ -1022,7 +1010,7 @@ class RegalCurs{
                $existingNif,
                $existingMail,
                $existingCourse,
-               $existingAmount
+               $existingAmount, $existingCp, $existingCity, $existingCountry
             );
             $stmtExisting->fetch();
             $connexio->closeStmt();
@@ -1033,6 +1021,11 @@ class RegalCurs{
                && number_format((float) $existingAmount, 2, '.', '')
                   === number_format((float) $preuRealBD, 2, '.', '');
 
+            if ($existingCountry !== null) {
+               $sameReservation = $sameReservation && $existingCountry === $countryBD && $existingCp === $cpBD && $existingCity === $pobleBD;
+            } else {
+               $sameReservation = $sameReservation && ($countryBD === null || $countryBD === 'ES') && $existingCp === $cpBD && $existingCity === $pobleBD;
+            }
             if (!$sameReservation) {
                throw new RuntimeException('GIFT_CODE_ALREADY_BOUND_TO_DIFFERENT_RESERVATION');
             }
@@ -1042,13 +1035,14 @@ class RegalCurs{
          else {
             $connexio->closeStmt();
 
+            if ($countryBD === null) throw new InvalidArgumentException('ADDRESS_COUNTRY_REQUIRED');
             $insertBD = "INSERT INTO regal (NOMC, NIFC, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,
-                         ORIGEN, CODI, ESTIL, OBSERVACIONS)
-                         VALUES (?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?)";
+                         ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI)
+                         VALUES (?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?,?)";
             $stmtIns=$connexio->prepare($insertBD);
             $stmtIns->bind_param(
-               "ssdssssssdssssds",
+               "ssdssssssdssssdss",
                $nomCognoms,
                $dniBD,
                $telfBD,
@@ -1064,7 +1058,7 @@ class RegalCurs{
                $origenBD,
                $codiRegalBD,
                $estilBD,
-               $observacionsBD
+               $observacionsBD, $countryBD
             );
             $stmtIns->execute();
             $idInserit = $connexio->lastInsertId();

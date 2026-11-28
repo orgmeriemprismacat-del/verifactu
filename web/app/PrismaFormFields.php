@@ -15,7 +15,7 @@ final class PrismaFormFields
         $asterisk = $required ? ($legacy ? "<span class='req font-weight-bold'>*</span>" : "<span class='req ml-1'>*</span>") : '';
         $html = "<label".$labelClass." for='".$safeId."'><span class='camp'>".self::escape($label)."</span>".$asterisk."</label>";
         $attributes = " class='form-control' id='".$safeId."' name='".$safeId."'";
-        foreach (['maxlength', 'pattern'] as $name) {
+        foreach (['maxlength', 'pattern', 'autocomplete'] as $name) {
             if (isset($options[$name])) {
                 $attributes .= ' '.$name."='".self::escape((string) $options[$name])."'";
             }

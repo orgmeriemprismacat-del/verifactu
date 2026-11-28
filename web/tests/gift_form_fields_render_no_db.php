@@ -13,9 +13,10 @@ check(!str_contains($html, ' required'), 'optional field required');
 check(!str_contains($html, '<script>'), 'textarea breakout');
 check(str_contains($html, '&lt;/textarea&gt;'), 'textarea escape');
 check(!str_contains($html, "type='textarea'"), 'invalid textarea type');
-foreach ([5, 50] as $limit) {
-    $html = PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => $limit]);
+foreach ([50, 150] as $limit) {
+    $html = PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => $limit, 'autocomplete' => 'off']);
     check(str_contains($html, "maxlength='".$limit."'"), 'postal limit');
+    check(str_contains($html, "autocomplete='off'"), 'postal autocomplete policy');
 }
 $options = "<li id='perfil-altres'><a href='#'>Altres</a></li>";
 $legacy = PrismaFormFields::selector('perfil', 'Estic treballant a', $options, '', 'perfil_erroni', true);
