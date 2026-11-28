@@ -4,6 +4,10 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Domain\DecimalAmount;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
+use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\InvoiceDocumentSnapshotRepository;
 
@@ -58,7 +62,17 @@ final class GiftFiscalDeliveryEvidence
         $origin['IMPORT_ASSIGNAT'] = DecimalAmount::format(self::assertAllocations(
             $rows, $invoiceUuid, self::cents($origin['IMPORT'] ?? null)
         ));
-        return self::assertBound($invoiceUuid, $origin, $snapshot, $current, $relation, $frozen);
+        $proof = self::assertBound($invoiceUuid, $origin, $snapshot, $current, $relation, $frozen);
+        // Intent STATUS remains PENDING after settlement in this repository.
+        // PROCESSED is the callback queue state, not the intent state.
+        // Reuse the authoritative status service (signed bank evidence,
+        // queue result and both committed UUIDs), rather than infer from CHARGE.
+        $status = (new RedsysGiftPaymentStatusService(
+            new RedsysPaymentIntentRepository(), new RedsysNotificationRepository(),
+            new RedsysCallbackQueueRepository(new UuidGenerator())
+        ))->status($db, $origin['DS_ORDER'], (int) $origin['SOURCE_ID']);
+        self::assertSettlement($status, $invoiceUuid, $proof['payment_uuid'], $origin['DS_ORDER']);
+        return $proof;
     }
 
     /** Pure binding check; caller must separately authenticate journal and ALTA. */
@@ -87,8 +101,7 @@ final class GiftFiscalDeliveryEvidence
             || ($origin['intent_order'] ?? null) !== $order
             || ($origin['intent_source'] ?? null) !== 'REGAL'
             || !array_key_exists('IDPAG', $origin) || $origin['IDPAG'] !== null
-            // Postcommit inspection waits for a fully processed bank intent.
-            || ($origin['intent_status'] ?? null) !== 'PROCESSED'
+            || ($origin['intent_status'] ?? null) !== 'PENDING'
             || (!is_string($id) && !is_int($id)) || preg_match('/^[1-9][0-9]*$/D', (string) $id) !== 1
             || (string) ($origin['intent_source_id'] ?? '') !== (string) $id
             || ($relation['SOURCE_TYPE'] ?? null) !== 'REGAL'
@@ -140,6 +153,18 @@ final class GiftFiscalDeliveryEvidence
             'evidence_policy' => GiftCheckoutFiscalEvidence::POLICY,
             'send_allowed' => false,
         ];
+    }
+
+    /** Status service result must bind the exact fiscal and commercial settlement. */
+    public static function assertSettlement(array $status, string $invoice, string $payment, string $order): void
+    {
+        if (($status['status'] ?? null) !== 'CONFIRMED'
+            || ($status['queue_status'] ?? null) !== 'PROCESSED'
+            || ($status['uuid_factura'] ?? null) !== $invoice
+            || ($status['uuid_payment'] ?? null) !== $payment
+            || ($status['ds_order'] ?? null) !== $order) {
+            throw SifException::conflict('REGAL fiscal settlement is not confirmed');
+        }
     }
 
     /** Full committed CHARGE ledger; split lines are allowed, foreign rows are not. */
