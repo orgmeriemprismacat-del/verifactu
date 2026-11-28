@@ -14,3 +14,9 @@
 
 ## Estat i bloqueig
 Documentat, implementat i conciliat; proves parcials PASS. No hi ha CI al head inicial de la revisió. No s'ha pogut obtenir checkout natiu complet (resolució GitHub no disponible al contenidor) ni accedir a PAY-DEV, FTP, MySQL o Redsys. Resta lint de fitxer complet, Node natiu, comparació visual escriptori/mòbil amb CURS, validació HTTP sense/amb JS i comprovació amb intenció bancària real en proves. **NO-GO per fusió mentre els criteris de la PR no es compleixin; cap canvi de flags ni desplegament.** No es confon QA parcial amb acceptació E2E.
+
+
+
+## 28/11/2026 — Autorització expressa d'integració de #2020 amb QA ajornada
+
+La responsable indica: «ignora els github actions i integra. ja quan penji tots els ultims canvis revisarem els errors». Queda SUPERAT el NO-GO anterior de fusió de codi de #2020 exclusivament; es manté el NO-GO de validació d'entorn i activació. Es tria integrar els canvis conciliats i conservar els resultats parcials en lloc d'esperar CI/hosting. No es dona per superada cap prova no executada, no es modifica cap regla de protecció del repositori ni s'autoritza cap FTP, DDL, flag, SMTP o operació bancària. Els 17 workflows fallits, lint complet/Node natiu i E2E PAY-DEV/MySQL/Redsys/visual continuen pendents de revisió després de la pujada. Reconciliació sobre main af03f632d43d60707243e1a78e9a1f2e20043d68: 15 commits nous, només solapament al registre i manifest; es conserven les tres entrades de pagament recuperat de #2019 i les tres d'aquesta PR. La política SIF assertSameFrozen i la barrera de compra coberta es preserven. La fusió requereix confirmació merged=true de GitHub.

@@ -13,3 +13,8 @@ WEB public pagina_confirmar_facturacio_regal.php i app/inc/GiftBillingConfirmati
 ## Seguiment de proves 28/11
 
 [Informe de QA, conciliació de main, correcció del hash del shell i límits](../../documentacio/05-proves-i-evidencies/UC-017/2026-11-28-confirmacio-fiscal-pay-qa.md). PASS parcial: sessió PHP aïllada i contractes/model V8. Pendent validació real PAY-DEV i criteris de fusió; cap activació.
+
+
+## 28/11/2026 — Autorització expressa d'integració de #2020 amb QA ajornada
+
+La responsable indica: «ignora els github actions i integra. ja quan penji tots els ultims canvis revisarem els errors». Queda SUPERAT el NO-GO anterior de fusió de codi de #2020 exclusivament; es manté el NO-GO de validació d'entorn i activació. Es tria integrar els canvis conciliats i conservar els resultats parcials en lloc d'esperar CI/hosting. No es dona per superada cap prova no executada, no es modifica cap regla de protecció del repositori ni s'autoritza cap FTP, DDL, flag, SMTP o operació bancària. Els 17 workflows fallits, lint complet/Node natiu i E2E PAY-DEV/MySQL/Redsys/visual continuen pendents de revisió després de la pujada. Reconciliació sobre main af03f632d43d60707243e1a78e9a1f2e20043d68: 15 commits nous, només solapament al registre i manifest; es conserven les tres entrades de pagament recuperat de #2019 i les tres d'aquesta PR. La política SIF assertSameFrozen i la barrera de compra coberta es preserven. La fusió requereix confirmació merged=true de GitHub.
