@@ -37,4 +37,22 @@ final class PrismaFormFields
         }
         return $html."<input type='".self::escape($type)."'".$attributes.">";
     }
+
+    /** Legacy dropdown markup; option HTML comes only from repository-owned renderers. */
+    public static function selector(string $id, string $label, string $optionsHtml, string $listId = '', string $errorId = '', bool $legacy = false): string
+    {
+        $wrapper = 'form-group field-wrap position-relative'.($legacy ? '' : ' p-1 w-100');
+        $dropdown = 'select d-flex flex-column justify-content-center'.($legacy ? ' w-100' : '').' position-relative m-0';
+        $list = 'select-list position-absolute'.($legacy ? '' : ' ps');
+        $error = 'select_erroni'.($legacy ? ' d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white' : '');
+        // BESCANVIA's legacy JS compares the exact initial selected text.
+        // Do not append CURS's asterisk until its validator is harmonized.
+        $asterisk = $legacy ? '' : "<span class='req ml-1'>*</span>";
+        return "<div class='".$wrapper."'><div id='".self::escape($id)."' class='".$dropdown."'>"
+            ."<span class='element-selected font-weight-normal w-100'>".self::escape($label).$asterisk."</span>"
+            ."<ul".($listId !== '' ? " id='".self::escape($listId)."'" : '')." class='".$list."' style='display: none;'>".$optionsHtml."</ul>"
+            ."<i class='fa triangle-inferior fa-angle-down position-absolute'></i></div>"
+            .($errorId !== '' ? "<span id='".self::escape($errorId)."' class='".$error."'></span>" : '')
+            ."</div>";
+    }
 }
