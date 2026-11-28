@@ -38,6 +38,7 @@ final class GiftCardPdfGenerator
          ? ''
          : "background: url('" . $background . "');";
       $html = "<html><head>
+         <meta charset=\"UTF-8\">
          <style>
             " . $backgroundRule . "
             html {
@@ -254,6 +255,23 @@ final class GiftCardPdfGenerator
                height: 73px;
                margin-top: 27px;
             }
+            /* Original digital card title sizes; retain this renderer's geometry. */
+            .cnt-curs.digital.tamany-1 {
+               font-size: 33px;
+               line-height: 34px;
+            }
+            .cnt-curs.digital.tamany-2 {
+               font-size: 27px;
+               line-height: 28px;
+            }
+            .cnt-curs.digital.tamany-3 {
+               font-size: 20px;
+               line-height: 20px;
+            }
+            .cnt-curs.digital.tamany-4 {
+               font-size: 16px;
+               line-height: 18px;
+            }
          </style>
       </head><body>";
       $html_digital = $html;
@@ -306,7 +324,7 @@ final class GiftCardPdfGenerator
       $options->set('pdfBackend', 'CPDF');
       $dompdf = new \Dompdf\Dompdf($options);
       $dompdf->set_paper("A4", "landscape");
-      $dompdf->load_html($html);
+      $dompdf->load_html($html, 'UTF-8');
       $dompdf->render();
       $pdf = $dompdf->output();
       // This template has exactly one image: the original card background.
@@ -370,7 +388,14 @@ final class GiftCardPdfGenerator
    }
 
    public static function courseTitleSizeClass(string $title): string {
-      $length = strlen($title);
+      // Count Unicode code points, not bytes, without requiring mbstring.
+      $length = preg_match_all('/./us', $title);
+      if ($length === false) {
+         // Match the replacement of malformed UTF-8 used when rendering the title.
+         $title = htmlspecialchars_decode(htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), ENT_QUOTES);
+         $length = preg_match_all('/./us', $title);
+         if ($length === false) throw new RuntimeException('Unable to count gift title characters');
+      }
       if ($length === 0) return '';
       if ($length <= 22) return 'tamany-1';
       if ($length <= 50) return 'tamany-2';
