@@ -163,7 +163,7 @@
     },
     {
       "path": "js1619773569/mostrarBescanvia.min.js",
-      "sha256": "13c1dcc27be2a9400f1d5bf3fe1a04fc786e742bf3f7adb21ae2aa2dedb00a43"
+      "sha256": "6b3d87ad54fbe6b8c331545134c5596f2ff20cc5ed0dc5b8ae0810becdab8fd6"
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcions.min.js",
-      "sha256": "56ff643cdd8c040a6f56a8890e7fff53d56dfdee4d8174942cac5bcb633c2534"
+      "sha256": "fd5d2096ff9d1aad520006946d72136ffbb7508ddd80f895a81f057d18ddcbf3"
     },
     {
       "path": "js1619773569/mostrarInscripcionsAfiliats.min.js",
@@ -243,7 +243,7 @@
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
-      "sha256": "cf91797bd6d858957efc1d7887adb354f9e5bbfb281af84b3c40e37a482185aa"
+      "sha256": "5ac797534884a16649786602bec9d1b8212cee60f1e4c416f413dbe493b6406b"
     },
     {
       "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
@@ -287,7 +287,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "40e0581087d6e1bd24b39387b99439891c0aac729805ec63a487763bde30ecd2"
+      "sha256": "fdf9b12caa902724f38be227bf6d7d5b8cf1eb58494fd85f1578e9c06f539412"
     },
     {
       "path": "pagina_cdd.php",
@@ -415,7 +415,7 @@
     },
     {
       "path": "pagina_inscripcions.php",
-      "sha256": "6d2f69bb8a4f35f8712bab898f27e73527ce368588f36af3bcfb0bccd3f9b72f"
+      "sha256": "c4e84e688fe17577f22e3d633410245c812fe474051197b6ca1d49a03858ce9e"
     },
     {
       "path": "pagina_inscripcions_tastets.php",
@@ -455,7 +455,7 @@
     },
     {
       "path": "pagina_regal.php",
-      "sha256": "8cc5d4d28b1cff112be4f2fe68e2a95e40a0e690af27ead35c25094dccd11519"
+      "sha256": "cc98a1f9598027618134c29270c3988336fda50d5a896efeef1952c82114b851"
     },
     {
       "path": "pagina_sortejos.php",
@@ -3911,7 +3911,7 @@
     },
     {
       "path": "js1619773569/prisma-postal-address.js",
-      "sha256": "14f0b0cc6ded8f5875a9664bd1bfefb3159186644a77b8e59ba4c9901b242335"
+      "sha256": "91cdf191bd0543c0493f23a57eeb96ce78220a33008ad2d1aed603e64905f131"
     },
     {
       "path": "PrismaFormFields.php",
