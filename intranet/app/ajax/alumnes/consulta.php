@@ -302,7 +302,10 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
-        echo IntranetEnrollmentAcademicReader::read($id, $dni);
+        require_once $root . '/app/IntranetEnrollmentPaymentReader.php';
+        echo IntranetEnrollmentAcademicReader::read($id, $dni,
+            static fn (int $enrollment, string $document): string =>
+                IntranetEnrollmentPaymentReader::read($enrollment, $document, $user));
         return;
     }
     if ($action === 'notes') {
