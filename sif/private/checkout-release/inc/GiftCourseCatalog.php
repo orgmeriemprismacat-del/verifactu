@@ -13,7 +13,7 @@ final class GiftCourseCatalog
             AND SUBSTRING_INDEX(p.VALOR, '|', 1)=";
         $order = " ORDER BY p.DATAI DESC, p.VALOR ASC LIMIT 1";
         return " FROM (SELECT c.CURS, c.HORES, c.NOM_CURS, c.ID_PREU, c.DATAI,
-                  c.DATAF, c.ANY, c.MES, c.ESTAT,
+                  c.DATAF, c.ANY, c.MES, c.ESTAT, c.CURS_ESCOLAR, c.GTAF, c.CDD,
                   COALESCE((".$rules."c.CURS".$order."),
                            (".$rules."CAST(c.HORES AS CHAR)".$order.")) AS deadline_rule
              FROM curs c
@@ -113,6 +113,39 @@ final class GiftCourseCatalog
             $stmt->execute();
             $stmt->bind_result($value);
             return PublicCourseEditionLimit::parse($stmt->fetch() ? $value : null);
+        } finally {
+            $db->closeStmt();
+        }
+    }
+
+    /** Presentation metadata uses the same eligible edition; history is display only. */
+    public static function presentation($db, string $code, bool $historical = false): ?array
+    {
+        $columns = "SELECT HORES, CURS_ESCOLAR, GTAF, ID_PREU, CDD";
+        $sql = $historical
+            ? $columns." FROM curs WHERE CURS=? AND CURS!='PROVA' AND CURS NOT LIKE '%JOR%'
+                AND CURS NOT LIKE '%0%' ORDER BY ANY DESC, MES DESC, DATAI DESC, ID_PREU LIMIT 1"
+            : $columns.self::eligibleFrom()." AND CURS=? ORDER BY ANY, MES, CURS, ID_PREU, DATAI, NOM_CURS LIMIT 1";
+        $stmt = $db->prepare($sql);
+        try {
+            $stmt->bind_param("s", $code);
+            $stmt->execute();
+            $stmt->bind_result($hours, $schoolYear, $gtaf, $priceId, $cdd);
+            return $stmt->fetch() ? [(int) $hours, $schoolYear, $gtaf, $priceId, $cdd] : null;
+        } finally {
+            $db->closeStmt();
+        }
+    }
+
+    /** Unbounded for checking a single date, not the public selector. */
+    public static function hasEdition($db, string $code, string $year, string $month): bool
+    {
+        $stmt = $db->prepare("SELECT 1".self::eligibleFrom()." AND CURS=? AND ANY=? AND MES=? LIMIT 1");
+        try {
+            $stmt->bind_param("sss", $code, $year, $month);
+            $stmt->execute();
+            $stmt->bind_result($found);
+            return (bool) $stmt->fetch();
         } finally {
             $db->closeStmt();
         }
