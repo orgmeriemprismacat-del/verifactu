@@ -1,0 +1,48 @@
+# #2023 — Edició d'identitat acadèmica i coherència PAY
+
+**Estat: PENDENT DE DECISIÓ del contracte d'edició; correcció parcial de concurrència OTP implementada en branca; NO PROVAT / NO DESPLEGAT.** No habilita DNI/CORREU ni canvia la política fiscal. Decisions de referència DEC-PAY-ACCESS-OTP-2026-11-14-01 i DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01 (a #1956). Relacionats #1764 #1120 #2006. No tancar #2023.
+
+## Evidència de codi
+
+- #1956: IntranetStudentPersonalEditor::fields/plan/snapshot/save aplica llista tancada, ID+DNI, última matrícula per DATA_INSC+ID per a general i UPDATE condicional compatible MyISAM. DNI i CORREU exclosos. No hi ha auditoria durable d'identitat. Afegir els dos camps al mapa sense més és incorrecte: el DNI també és el criteri de cerca i d'associació de notes/certificats.
+- WEB: ExistingCoursePaymentAccess vincula accés acadèmic a USUARI, i l'enllaç de Secretaria a matrícula; no equiparar USUARI, DNI, CORREU, IDPAG. El bootstrap històric declara DNI varchar(10), CORREU varchar(80), engine MyISAM/latin1. Cal confirmar límits físics; no truncar.
+- SIF: PaymentAccessOtpService::contact llegeix WEB ID+IDPAG, DNI, CORREU, NOM/COGNOMS; rebutja ordres compartides i P/G. Contacte alternatiu actiu té UUID i correu propis; historial d'autoritzacions sense activa impedeix fallback. La sessió i el repte es comparen per UUID de contacte i hash del correu, no per versió monotònica de la identitat. Si A→B→A dins la vigència del grant, el hash pot tornar a coincidir. Un DNI nou amb mateix correu tampoc invalida per si mateix una verificació anterior. No usar REVOKE genèric per corregir CORREU: revoca el pagador alternatiu i pot bloquejar el fallback.
+- L'API SIF contact.php utilitzava prisma:payment-otp:{id}; request() utilitza prisma:payment-otp:CURS:{id}. A més, llegia el destinatari abans d'adquirir el lock. La correcció candidata alinea el lock CURS i torna a llegir contacte dins del lock abans de crear el repte. Si ha canviat, 409 i cap repte nou en aquella petició. No altera REGAL/TALLER ni correus de factures. No pot retirar un SMTP ja en curs; verify torna a comprovar el contacte. No resol el canvi acadèmic directe ni el cas A→B→A.
+
+## Contracte proposat — no aprovat
+
+| Operació | Abast i efecte proposat |
+| --- | --- |
+| Errada de document | Matrícula concreta, ID estable, DNI antic exacte i motiu; validar format admès i límits de l'esquema; detectar altres files amb document destí sota col·lació efectiva. Si hi ha conflicte, no fusionar automàticament: revisió d'identitat. |
+| Document nou | Verificar identitat de la mateixa persona; identificar referències acadèmiques afectades; no modificar USUARI/Moodle automàticament ni factures/cobraments. |
+| Fusió d'identitats | Operació separada amb abast explícit, previsualització de relacions i autorització; no és un UPDATE ordinari. |
+| Correu acadèmic | Validar sintaxi i límit de BD, sense imposar unicitat global (correu compartit no equival a mateixa persona). Conservar contacte de pagador i correu fiscal. Per fallback acadèmic, revocar reptes/sessions i exigir nova verificació. |
+| Pagador alternatiu | Conservar contacte i historial. Si el DNI canvia i afecta dades accessibles, exigir revisió de l'abast i revalidació, sense revocar el pagador automàticament. |
+
+La fitxa general ha de verificar la darrera matrícula i el modal l'ID seleccionat. Després d'un canvi de DNI, rellegir per ID i nou DNI, invalidar peticions AJAX antigues, mostrar que l'històric no s'ha propagat. Mai guardar altres camps parcialment si el canvi d'identitat de la mateixa petició és rebutjat.
+
+## Proposta tècnica de coherència
+
+1. Una acció POST específica, READ+WRITE, sessió/CSRF/origen, actor i motiu, snapshot d'ID/DNI/CORREU i versió. No afegir els camps a l'editor genèric. Separar permisos de consulta i canvi d'identitat. No reintroduir GET.
+2. Coordinar SIF i WEB amb un identificador idempotent i estat durable de canvi per matrícula/abast de pagament. Abans del canvi WEB, establir bloqueig de nous grants/reptes i revisar intents pendents. Reutilitzar locks de PAY; cal acordar el model per PACK/GRUP, no inferir autorització per IDPAG compartit. No interferir amb confirmació bancària ni amb el registre de cobraments ja rebuts.
+3. Proposta de versió monotònica d'identitat/contacte acadèmic vinculada a repte i sessió, comprovada a cada lectura fiscal i inici de Redsys. Invalidar reptes pendents afectats; no reescriure snapshots ni esdeveniments històrics. El contacte alternatiu conserva la seva UUID. No restaurar autorització antiga si el correu torna a un valor anterior. No registrar OTP o documents en logs.
+4. Si WEB és MyISAM, no prometre transacció distribuïda: UPDATE condicional d'una matrícula amb valors previs exactes i absència de conflictes comprovada atòmicament, o migració d'engine explícitament aprovada. Registre durable d'intent abans d'UPDATE i conciliació de resultat després; si hi ha incertesa, mantenir bloqueig d'accés i permetre recuperació idempotent. Verificar tots els writers originals per evitar bypass. Cap DDL executat en aquesta proposta.
+5. Auditoria privada amb actor, ID matrícula, operació, motiu, correlació, resultat i temps UTC; snapshots antics/nous només sota permisos i retenció acordats, no PII a logs HTTP. No UPDATE de factura emesa, fact_rels, payment_transaction o payment_allocation. Si escau rectificació, via circuit fiscal propi.
+
+## Dependències i inventari pendent
+
+| Referència | Acció |
+| --- | --- |
+| DNI, ID, DATA_INSC | Cerca i agrupació; confirmar efecte de canvis sobre notes generals i grup històric. |
+| USUARI, Moodle, certificats | Confirmar identitat i accessos; preservar historial, journal OBS CERT i documents emesos. |
+| IDPAG, PACK/GRUP, pagador tercer | Validar relacions i abast real; mai atribuir per DNI o correu sols. |
+| Factures, SIF, saldos i promocions | Inventariar consumidors i referències; no alterar originals ni reassignar drets silenciosament. |
+| Notificacions, observacions, mailing | Distingir correu acadèmic futur de destinatari autoritzat, fiscal i snapshots històrics. |
+
+La cerca de codi del connector no ha retornat resultats i no s'ha completat l'inventari dels monòlits legacy. El diagnòstic read-only de #1956 està versionat però no executat. No afirmar que aquestes dependències estan resoltes.
+
+## Acceptació ajornada
+
+DNI duplicat i correu compartit; canvi A→B→A; verificació antiga i OTP pendent; canvi amb pagador alternatiu; pagament en tràmit i confirmat; dues matrícules i fitxa general obsoleta; PACK/GRUP; certificat/històric; notes, saldos/promocions; fallada SIF/WEB entre fases i recuperació; concurrència SET/REVOKE/request; permisos/CSRF i absència de PII en logs; factures immutables. No executar proves ni GitHub Actions en aquesta fase per instrucció de la responsable. Cap GO, merge o desplegament.
+
+**Pendent de decisió:** abast del canvi de document (inclosa fusió), procediment d'acreditació i conflictes, política de revalidació amb pagador tercer i intents actius, persistència de versió/auditoria i engine real. Mantenir DNI/CORREU en lectura fins a acceptació del flux.
