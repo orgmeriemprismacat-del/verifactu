@@ -44,15 +44,16 @@ final class GiftRedemptionTrustedContextResolver
             throw SifException::conflict('Committed gift enrollment was not found');
         }
 
-        $gift = $this->one(
-            $legacyDb,
+        $giftStatement = $legacyDb->prepare(
             'SELECT ID, CODI, IMPORT, FACT_REL, USAT, CCURS
-             FROM regal WHERE CODI = ?',
-            [$giftCode]
+             FROM regal WHERE CODI = ? LIMIT 2'
         );
-        if ($gift === null) {
-            throw SifException::conflict('Gift was not found');
+        $giftStatement->execute([$giftCode]);
+        $giftRows = $giftStatement->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($giftRows) !== 1 || (string) $giftRows[0]['CODI'] !== $giftCode) {
+            throw SifException::conflict('Gift is missing or ambiguous');
         }
+        $gift = $giftRows[0];
 
         $this->assertLegacyContract($enrollment, $gift, $enrollmentId, $giftCode);
 
