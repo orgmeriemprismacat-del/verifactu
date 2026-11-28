@@ -10,9 +10,8 @@ for (const [file,count] of [['app/RegalCurs.php',13],['app/BescanviaRegal.php',1
 }
 for (const [file,count] of [['public/js1619773569/mostrarRegal.min.js',1],['public/js1619773569/mostrarBescanvia.min.js',4]]) {
   const source = read(file);
-  assert.equal(source.split("for='\" + idInput + \"'").length-1,count,file);
-  assert.equal(source.split("required aria-required='true' aria-describedby='\" + idError + \"'").length-1,count,file);
-  assert.ok(source.includes("required aria-required='true' aria-describedby='dni_erroni'"), file + ': shared typed document generator');
+  assert.equal(source.split('PrismaDynamicFields.input(').length-1,count+1,file);
+  assert.ok(source.includes('PrismaDynamicFields.input(name, inputId, "dni_erroni", {legacy: true, maxlength: 30})'), file + ': shared typed document generator');
 }
 assert.equal(read('app/InscripcioCurs.php').split('PrismaFormFields::selector(').length-1,1);
 assert.equal(read('app/BescanviaRegal.php').split('PrismaFormFields::selector(').length-1,3);

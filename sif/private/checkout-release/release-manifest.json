@@ -163,7 +163,7 @@
     },
     {
       "path": "js1619773569/mostrarBescanvia.min.js",
-      "sha256": "5500148a122b15337d9c564f42ec833f7f35922e02884f86dc052c3abcb291c7"
+      "sha256": "24133f8f77987195282c82a3c6c5787d91011d51352785a5ab4b42429978cb79"
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
@@ -219,7 +219,7 @@
     },
     {
       "path": "js1619773569/mostrarInscripcions.min.js",
-      "sha256": "fd5d2096ff9d1aad520006946d72136ffbb7508ddd80f895a81f057d18ddcbf3"
+      "sha256": "0e84e2b52b16d099cb8238afedb4d1f1ea23dd60a6e554e8cd61a9a4563066fd"
     },
     {
       "path": "js1619773569/mostrarInscripcionsAfiliats.min.js",
@@ -243,7 +243,7 @@
     },
     {
       "path": "js1619773569/mostrarRegal.min.js",
-      "sha256": "73fa450c2205e9c71d24c15e7bc5c35e8eff0620557437944595beb79443018b"
+      "sha256": "22e1d291f6d6b1c0c69901fcad2e8f0eb91eb540a676be100987282322cbb27f"
     },
     {
       "path": "js1619773569/mostrarRespostaKoPagamentAutomatic.min.js",
@@ -287,7 +287,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "03b1524e7ffdf33499c3fe642a1edfc5c16e0b3ee65d6548ed049a03900639bb"
+      "sha256": "75c226ec2698417836cae903be76bd06d98ec61e59a8407ed39c5c623c6ae3ed"
     },
     {
       "path": "pagina_cdd.php",
@@ -415,7 +415,7 @@
     },
     {
       "path": "pagina_inscripcions.php",
-      "sha256": "c4e84e688fe17577f22e3d633410245c812fe474051197b6ca1d49a03858ce9e"
+      "sha256": "e5e576d0020aac2b858db4599acc97e07403e280e8555e4c19dbf581b127e302"
     },
     {
       "path": "pagina_inscripcions_tastets.php",
@@ -455,7 +455,7 @@
     },
     {
       "path": "pagina_regal.php",
-      "sha256": "8a9bcd6b2f685b9c0922936371c44ba19c23a2edd85f177bc3a83b41aa7a74ca"
+      "sha256": "0988e5ba00d68d67e29b0063e450871690599dbddc970c93bd17d21ada94c457"
     },
     {
       "path": "pagina_sortejos.php",
@@ -3923,7 +3923,7 @@
     },
     {
       "path": "js1619773569/prisma-form-accessibility.js",
-      "sha256": "c02e0d23dba1a7e6fb9341ed3420dd986db365d5435b75a60b240201d4910644"
+      "sha256": "e86e7c71b7a2986c05697e603efb11c0f3cc955c317326ba7d52c50df6d162b6"
     }
   ]
 }
