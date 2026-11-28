@@ -28,15 +28,12 @@ final class GiftFiscalDeliveryEvidence
             i.UUID_INTENT, i.DS_ORDER AS intent_order, i.SOURCE_TYPE AS intent_source,
             i.SOURCE_ID AS intent_source_id, i.IDPAG, i.STATUS AS intent_status,
             i.EXPECTED_AMOUNT, i.CURRENCY AS intent_currency, i.SNAPSHOT_JSON,
-            e.UUID_ENTITLEMENT, e.CODE_HASH, e.FACE_VALUE, e.CURRENCY AS entitlement_currency,
-            a.IMPORT_ASSIGNAT
+            e.UUID_ENTITLEMENT, e.CODE_HASH, e.FACE_VALUE, e.CURRENCY AS entitlement_currency
             FROM commercial_operation o
             JOIN payment_transaction p ON p.UUID_PAYMENT=o.UUID_PAYMENT
             JOIN redsys_payment_intent i ON i.UUID_INTENT=o.UUID_INTENT
             JOIN commercial_entitlement e ON e.ORIGIN_UUID_OPERATION=o.UUID_OPERATION
-            JOIN payment_allocation a ON a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=o.UUID_FACTURA
-            WHERE o.UUID_FACTURA=? AND o.SOURCE_TYPE='REGAL' AND e.ENTITLEMENT_TYPE='GIFT'
-            AND a.TIPUS_ASSIGNACIO='INVOICE_PAYMENT' LIMIT 2", [$invoiceUuid]);
+            WHERE o.UUID_FACTURA=? AND o.SOURCE_TYPE='REGAL' AND e.ENTITLEMENT_TYPE='GIFT' LIMIT 2", [$invoiceUuid]);
         $current = $this->one($db, 'SELECT UUID_FACTURA, ESTAT_FACTURA, BILLING_NOM_RAO,
             BILLING_NIF_CIF, BILLING_EMAIL FROM factura WHERE UUID_FACTURA=? LIMIT 2', [$invoiceUuid]);
         $relation = $this->one($db, 'SELECT SOURCE_TYPE, SOURCE_ID FROM fact_rels
@@ -47,6 +44,20 @@ final class GiftFiscalDeliveryEvidence
             throw SifException::conflict('REGAL checkout provenance missing');
         }
         GiftCheckoutFiscalEvidence::assertLinked($db, $snapshot, $snapshot['fiscal_checkout_evidence']);
+        // Inspect every allocation on this CHARGE, not merely the matching
+        // invoice join: a foreign or excess allocation must invalidate proof.
+        $stmt = $db->prepare('SELECT UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO
+            FROM payment_allocation WHERE UUID_PAYMENT=?');
+        if (!$stmt || !$stmt->execute([$origin['UUID_PAYMENT']])) {
+            throw SifException::unavailable('REGAL fiscal allocations unavailable');
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || !in_array($stmt->errorCode(), ['00000','02000'], true)) {
+            throw SifException::unavailable('REGAL fiscal allocations unavailable');
+        }
+        $origin['IMPORT_ASSIGNAT'] = DecimalAmount::format(self::assertAllocations(
+            $rows, $invoiceUuid, self::cents($origin['IMPORT'] ?? null)
+        ));
         return self::assertBound($invoiceUuid, $origin, $snapshot, $current, $relation, $frozen);
     }
 
@@ -76,8 +87,8 @@ final class GiftFiscalDeliveryEvidence
             || ($origin['intent_order'] ?? null) !== $order
             || ($origin['intent_source'] ?? null) !== 'REGAL'
             || !array_key_exists('IDPAG', $origin) || $origin['IDPAG'] !== null
-            || !is_string($origin['intent_status'] ?? null)
-            || in_array($origin['intent_status'], ['CANCELLED','REVIEW'], true)
+            // Postcommit inspection waits for a fully processed bank intent.
+            || ($origin['intent_status'] ?? null) !== 'PROCESSED'
             || (!is_string($id) && !is_int($id)) || preg_match('/^[1-9][0-9]*$/D', (string) $id) !== 1
             || (string) ($origin['intent_source_id'] ?? '') !== (string) $id
             || ($relation['SOURCE_TYPE'] ?? null) !== 'REGAL'
@@ -131,6 +142,30 @@ final class GiftFiscalDeliveryEvidence
         ];
     }
 
+    /** Full committed CHARGE ledger; split lines are allowed, foreign rows are not. */
+    public static function assertAllocations(array $rows, string $invoiceUuid, int $cents): int
+    {
+        if (!self::uuid($invoiceUuid) || $rows === [] || $cents <= 0) {
+            throw SifException::conflict('REGAL fiscal allocation missing');
+        }
+        $sum = 0;
+        foreach ($rows as $row) {
+            if (!is_array($row) || ($row['UUID_FACTURA'] ?? null) !== $invoiceUuid
+                || ($row['TIPUS_ASSIGNACIO'] ?? null) !== 'INVOICE_PAYMENT') {
+                throw SifException::conflict('REGAL fiscal foreign allocation');
+            }
+            $value = self::cents($row['IMPORT_ASSIGNAT'] ?? null);
+            if ($value > $cents - $sum) {
+                throw SifException::conflict('REGAL fiscal allocation exceeds CHARGE');
+            }
+            $sum += $value;
+        }
+        if ($sum !== $cents) {
+            throw SifException::conflict('REGAL fiscal allocation differs from CHARGE');
+        }
+        return $sum;
+    }
+
     private static function uuid(mixed $value): bool
     {
         return is_string($value) && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $value) === 1;
@@ -147,10 +182,17 @@ final class GiftFiscalDeliveryEvidence
 
     private static function cents(mixed $value): int
     {
-        if ((!is_string($value) && !is_int($value)) || DecimalAmount::cents($value) <= 0) {
+        if (!is_string($value) && !is_int($value)) {
             throw SifException::conflict('REGAL fiscal amount unavailable');
         }
-        return DecimalAmount::cents($value);
+        try { $cents = DecimalAmount::cents($value); }
+        catch (\InvalidArgumentException) {
+            throw SifException::conflict('REGAL fiscal amount unavailable');
+        }
+        if ($cents <= 0) {
+            throw SifException::conflict('REGAL fiscal amount unavailable');
+        }
+        return $cents;
     }
 
     private function one(\PDO $db, string $sql, array $args): array
