@@ -55,8 +55,10 @@ try {
     $telf = trim((string) ($_POST['telf'] ?? ''));
     $email = trim((string) ($_POST['email'] ?? ''));
     $adreca = trim((string) ($_POST['adreca'] ?? ''));
-    $cp = trim((string) ($_POST['codiPostal'] ?? ''));
-    $poblacio = trim((string) ($_POST['poblacio'] ?? ''));
+    require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+    $postalAddress = PostalAddressValidation::validate($_POST['paisDomicili'] ?? null, $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null);
+    $cp = $postalAddress['postal'];
+    $poblacio = $postalAddress['city'];
     $comentaris = trim((string) ($_POST['comentaris'] ?? ''));
     $codiRegal = (string) $preview['code'];
     $estilRegal = trim((string) ($_POST['estilRegal'] ?? ''));
@@ -69,8 +71,6 @@ try {
     uc017GiftRequiredText($dni, 30, 'documentacio');
     uc017GiftRequiredText($telf, 30, 'telefon');
     uc017GiftRequiredText($adreca, 150, 'adreca');
-    uc017GiftRequiredText($cp, 12, 'codi_postal');
-    uc017GiftRequiredText($poblacio, 100, 'poblacio');
     uc017GiftOptionalText($comentaris, 2000, 'comentaris');
     uc017GiftRequiredText($desti, 120, 'destinatari');
     uc017GiftOptionalText($origen, 120, 'origen');
@@ -106,7 +106,8 @@ try {
         $estilRegal,
         $origen,
         $desti,
-        $dedicatoria
+        $dedicatoria,
+        $postalAddress['country']
     );
 
     unset($_SESSION['uc017_gift_preview']);

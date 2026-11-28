@@ -754,19 +754,21 @@ class RegalCurs{
          $mostrar .= "</div>";
       $mostrar .= "</div>";
 
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      $mostrar .= PostalAddressValidation::countrySelect();
       //cp, poblacio
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-cp form-group field-wrap position-relative' id='cp_box'>";
                $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Codi postal</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='cp' name='cp' maxlength='5' >";
+               $mostrar .= "<input type='text' class='form-control' id='cp' name='cp' maxlength='50' required autocomplete='postal-code' >";
                $mostrar .= "<span id='cp_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-poble form-group field-wrap' id='poble_box'>";
                $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Poblaci&oacute</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='poble' name='poble' maxlength='50'>";
+               $mostrar .= "<input type='text' class='form-control' id='poble' name='poble' maxlength='150' required autocomplete='address-level2'>";
                $mostrar .= "<span id='poble_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
                $mostrar .= "<ul id='llistat_poblacions' style='display: none' ";
                $mostrar .= "class='select-list position-absolute' role='listbox'></ul>";
@@ -803,7 +805,9 @@ class RegalCurs{
    * @return Insereix a la base de dades el registre del regal, envia un missatge
    *        de la confirmació de regal i es crea la targeta regal
    */
-   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria) {
+   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria, $paisDomicili = null) {
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      $postalAddress = PostalAddressValidation::validate($paisDomicili, $cp, $poblacio);
       $this->freshGiftReservationId = null;
       require_once PrismaWebLayout::path('Text.php');
       require_once PrismaWebLayout::path('Numero.php');
@@ -842,8 +846,6 @@ class RegalCurs{
    	$numTelf = new Numero($telf);
    	$textEmail = new Text($email);
    	$textAdreca = new Text($adreca);
-   	$textCodiPostal = new Text($cp);
-   	$textPoblacio = new Text($poblacio);
       $textComentaris = null;
       if ($comentaris!='')
    	  $textComentaris = new Text($comentaris);
@@ -866,8 +868,6 @@ class RegalCurs{
    	$textDocumentacio->arreglarParaulaBD('text');
    	$textEmail->arreglarParaulaBD('email');
    	$textAdreca->arreglarParaulaBD('text');
-   	$textCodiPostal->arreglarParaulaBD('text');
-   	$textPoblacio->arreglarParaulaBD('text');
       $textTitolCurs->arreglarParaulaBD('text');
       $textCodiRegal->arreglarParaulaBD('text');
       if ($origen!='')
@@ -887,9 +887,10 @@ class RegalCurs{
       $dniBD = $textDocumentacio->convertirMaj();
       $telfBD = $numTelf->obtenirNumero();
       $emailBD = $textEmail->obtenirText();
-      $cpBD = $textCodiPostal->obtenirText();
+      $cpBD = $postalAddress['postal'];
       $adrecaBD = $textAdreca->obtenirText();
-      $pobleBD = $textPoblacio->obtenirText();
+      $pobleBD = $postalAddress['city'];
+      $countryBD = $postalAddress['country'];
       $nomCursBD = $textTitolCurs->obtenirText();
       $preuBD = $numPreu->obtenirNumero();
       $percentatgeBD = $numPercentatge->obtenirNumero();
@@ -996,6 +997,7 @@ class RegalCurs{
 
       // Serialitza dobles enviaments de la mateixa reserva de sessió.
       // Els efectes laterals (correus/PDF) només s'executen quan la fila neix ara.
+      PostalAddressValidation::assertSchema($connexio->connexio, 'regal');
       $reservationCreated = false;
       $lockName = 'uc017_gift_' . $codiRegalBD;
       $stmtLock = $connexio->prepare("SELECT GET_LOCK(?, 5)");
@@ -1010,7 +1012,7 @@ class RegalCurs{
 
       try {
          $stmtExisting = $connexio->prepare(
-            "SELECT ID, NIFC, MAILC, CCURS, IMPORT FROM regal WHERE CODI=? LIMIT 1"
+            "SELECT ID, NIFC, MAILC, CCURS, IMPORT, CPC, POBLEC, PAIS_DOMICILI FROM regal WHERE CODI=? LIMIT 1"
          );
          $stmtExisting->bind_param("s", $codiRegalBD);
          $stmtExisting->execute();
@@ -1022,7 +1024,7 @@ class RegalCurs{
                $existingNif,
                $existingMail,
                $existingCourse,
-               $existingAmount
+               $existingAmount, $existingCp, $existingCity, $existingCountry
             );
             $stmtExisting->fetch();
             $connexio->closeStmt();
@@ -1033,6 +1035,11 @@ class RegalCurs{
                && number_format((float) $existingAmount, 2, '.', '')
                   === number_format((float) $preuRealBD, 2, '.', '');
 
+            if ($existingCountry !== null) {
+               $sameReservation = $sameReservation && $existingCountry === $countryBD && $existingCp === $cpBD && $existingCity === $pobleBD;
+            } else {
+               $sameReservation = $sameReservation && $countryBD === 'ES' && $existingCp === $cpBD && $existingCity === $pobleBD;
+            }
             if (!$sameReservation) {
                throw new RuntimeException('GIFT_CODE_ALREADY_BOUND_TO_DIFFERENT_RESERVATION');
             }
@@ -1044,11 +1051,11 @@ class RegalCurs{
 
             $insertBD = "INSERT INTO regal (NOMC, NIFC, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,
-                         ORIGEN, CODI, ESTIL, OBSERVACIONS)
-                         VALUES (?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?)";
+                         ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI)
+                         VALUES (?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?,?)";
             $stmtIns=$connexio->prepare($insertBD);
             $stmtIns->bind_param(
-               "ssdssssssdssssds",
+               "ssdssssssdssssdss",
                $nomCognoms,
                $dniBD,
                $telfBD,
@@ -1064,7 +1071,7 @@ class RegalCurs{
                $origenBD,
                $codiRegalBD,
                $estilBD,
-               $observacionsBD
+               $observacionsBD, $countryBD
             );
             $stmtIns->execute();
             $idInserit = $connexio->lastInsertId();
