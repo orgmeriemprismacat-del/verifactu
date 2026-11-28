@@ -62,6 +62,13 @@ final class RedsysGiftInvoiceServiceTest
             $second['gift_entitlement']['uuid_entitlement']
         );
         Assert::same('UNCLAIMED', $first['gift_entitlement']['holder_state']);
+        // No authoritative intent or signed purchase date: legacy
+        // recovery must continue without manufacturing an expiry.
+        Assert::same(null, $first['gift_entitlement']['expires_at']);
+        Assert::same(null, $second['gift_entitlement']['expires_at']);
+        Assert::same(null, $sifDb->query('SELECT EXPIRES_AT FROM commercial_entitlement')->fetchColumn());
+        $rule = json_decode((string) $sifDb->query('SELECT RULE_SNAPSHOT_JSON FROM commercial_entitlement')->fetchColumn(), true);
+        Assert::same('LEGACY_PENDING_RECONCILIATION', $rule['validity_basis']);
         Assert::same($first['uuid_factura'], $second['uuid_factura']);
         Assert::same($first['uuid_payment'], $second['uuid_payment']);
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());

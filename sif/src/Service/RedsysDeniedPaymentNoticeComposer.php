@@ -23,7 +23,7 @@ final class RedsysDeniedPaymentNoticeComposer
         }
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
         $type = RedsysDeniedPaymentNoticePolicy::typeFor($code);
-        if (!in_array($type, ['PACK','GRUP'], true)) {
+        if (!in_array($type, ['PACK','GRUP','REGAL'], true)) {
             throw SifException::conflict('Wrong denied-payment mail composer');
         }
         $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true);
@@ -67,6 +67,24 @@ final class RedsysDeniedPaymentNoticeComposer
                 hash('sha256', $recipient['email'])
             )) {
             throw SifException::conflict('Denied-payment original recipient hash mismatch');
+        }
+        if ($type === 'REGAL') {
+            if ($legacy === null || !RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
+                throw SifException::forbidden('Denied REGAL mail disabled');
+            }
+            $links = new RedsysDeniedPaymentRetryLink();
+            $retryUrl = null;
+            if ($code === RedsysDeniedPaymentNoticePolicy::GIFT_RESGUARD) {
+                // Separate internal copy: revalidate, but never mint a bearer link.
+                $links->assertGiftUnpaid($sif,$legacy,$bank,$snapshot);
+            } else {
+                $retryUrl = $links->gift($sif,$legacy,$bank,$snapshot);
+            }
+            $rendered = OriginalPaymentMailTemplate::giftDenied($snapshot,
+                (string)$bank['DS_ORDER'],(string)$bank['EXPECTED_AMOUNT'],
+                (string)$bank['RESPONSE_CODE'],RedsysDeniedPaymentNoticePolicy::bankDateTime($bank),$retryUrl,$recipient['type']);
+            return ['ready'=>true,'to'=>$recipient['email']] + $rendered + [
+                'dev_qa_banner'=>'ORIGINAL_PAYMENT','attachments'=>[],'archive_payment_copy'=>false];
         }
         $retryUrl = $legacy !== null
             ? (new RedsysDeniedPaymentRetryLink())->issue(

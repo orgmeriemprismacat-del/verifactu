@@ -79,6 +79,18 @@ try {
         JsonResponse::send(['ok' => true, 'available' => true]);
         return;
     }
+    if ($action === 'preview_destination') {
+        $giftId = positiveGiftEnrollmentId($payload['gift_id'] ?? null);
+        $course = requiredGiftString($payload['course'] ?? null, 'course', 100);
+        $year = positiveGiftEnrollmentId($payload['year'] ?? null);
+        $month = requiredGiftString($payload['month'] ?? null, 'month', 50);
+        $redemptionService->assertAvailableForNewRedemption($db, $giftCode, $giftId);
+        (new GiftRedemptionTrustedContextResolver($entitlements))->assertNewDestination(
+            $db, ConnectionFactory::makeLegacy($config), $giftId, $giftCode, $course, $year, $month
+        );
+        JsonResponse::send(['ok' => true, 'available' => true]);
+        return;
+    }
     if ($action !== 'redeem') {
         throw SifException::validation('Unknown gift redemption action');
     }
