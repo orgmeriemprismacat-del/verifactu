@@ -19,10 +19,11 @@
   }
   function show(data){
     active=data;details.hidden=false;const fields=$('gift-fields');fields.replaceChildren();
+    const fiscalScope = ({BUYER_SCOPE:'Mateix contacte fiscal; comprovar lliurament a la confirmació original.',SEPARATE_REQUIRED:'Contacte fiscal diferent. Revisar lliurament separat a UC-049.',REVIEW_REQUIRED:'Revisió fiscal necessària.'})[data.fiscal_delivery_scope] ?? 'Per verificar';
     for(const [label,value] of [
       ['Regal',data.gift_id],['Cobrament',data.payment_status??'Per verificar'],['Dret de bescanvi',data.entitlement_status],
       ['Caducitat',data.expires_at??'No acreditada'],['Document',data.document_ready?'Disponible':'No disponible'],
-      ['Enviament original',data.smtp_accepted?'Acceptat SMTP':data.delivery_status]
+      ['Enviament original',data.smtp_accepted?'Acceptat SMTP':data.delivery_status],['Àmbit de lliurament fiscal',fiscalScope]
     ]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value??'—');fields.append(dt,dd);}
     $('gift-resend').hidden=root.dataset.canResend!=='1';const history=$('gift-history');history.replaceChildren();
     for(const item of Array.isArray(data.resends)?data.resends:[]){const li=document.createElement('li');li.textContent=String(item.status??'')+' · '+String(item.created_at??'');history.append(li);}
