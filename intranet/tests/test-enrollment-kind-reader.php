@@ -36,6 +36,12 @@ $html = IntranetEnrollmentKindReader::render(array_replace($person,['TIPUS_INSC'
 $check(str_contains($html,'Pendent de conciliació'), 'Missing gift link explicitly pending');
 $html = IntranetEnrollmentKindReader::render(array_replace($person,['MARKERS'=>'CURS REGAL']));
 $check(str_contains($html,'Pendent de conciliació'), 'Historical marker does not establish gift identity');
+foreach (['SIF_WITHOUT_WEB','CHANGE_REVIEW','CHANGE_UNVERIFIED','REVIEW'] as $state) {
+    $html = IntranetEnrollmentKindReader::render($person, [], [], null, $state);
+    $check(str_contains($html, 'Pendent de conciliació') && !str_contains($html, 'prisma-gift-consumed-verified'), 'Missing or changed gift scope remains unverified');
+}
+$html = IntranetEnrollmentKindReader::render($person, [], [], null, 'NO_EVIDENCE');
+$check(str_contains($html, 'Dades de l’alumne') && !str_contains($html, 'Dades del regal'), 'No evidence retains individual summary');
 $pack = array_replace($person,['TIPUS_INSC'=>'P','MARKERS'=>'PACK|42','TITOL'=>'Primer curs']);
 $second = array_replace($pack,['ID'=>12,'CURS'=>'C02','TITOL'=>'Segon curs','ESTAT'=>'X','MARKERS'=>'PACK|42 PACK_ORDINAL|2']);
 $html = IntranetEnrollmentKindReader::render($pack,[$pack,$second]);

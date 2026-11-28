@@ -115,7 +115,8 @@ try {
             throw SifException::forbidden('Full student economic read scope required');
         }
         if (count($payload) !== 3 || !is_int($payload['id_insc'] ?? null) || $payload['id_insc'] <= 0
-            || !is_int($payload['gift_id'] ?? null) || $payload['gift_id'] <= 0) {
+            || !array_key_exists('gift_id', $payload)
+            || ($payload['gift_id'] !== null && (!is_int($payload['gift_id']) || $payload['gift_id'] <= 0))) {
             throw SifException::validation('Invalid gift evidence scope');
         }
         try {

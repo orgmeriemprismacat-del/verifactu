@@ -504,9 +504,9 @@ class SifInternalApiClient
     }
 
     /** #2030: selected WEB enrollment and gift IDs only; never send a gift code. */
-    public function readGiftRedemptionEvidence(string $actorId, array $roles, int $idInsc, int $giftId): string
+    public function readGiftRedemptionEvidence(string $actorId, array $roles, int $idInsc, ?int $giftId): string
     {
-        if ($idInsc <= 0 || $giftId <= 0) throw new InvalidArgumentException('Invalid gift evidence scope', 422);
+        if ($idInsc <= 0 || ($giftId !== null && $giftId <= 0)) throw new InvalidArgumentException('Invalid gift evidence scope', 422);
         $url = parse_url($this->studentEconomicsUrl);
         if (getenv('SIF_ENV') !== 'development'
             || !is_array($url) || ($url['scheme'] ?? '') !== 'https'
@@ -521,8 +521,11 @@ class SifInternalApiClient
             $actorId, $roles, ['action' => 'gift_redemption_evidence', 'id_insc' => $idInsc, 'gift_id' => $giftId]);
         if (($response['_http_status'] ?? null) !== 200 || ($response['ok'] ?? null) !== true
             || ($response['coverage'] ?? null) !== 'GIFT_REDEMPTION_EVIDENCE'
-            || ($response['id_insc'] ?? null) !== $idInsc || ($response['gift_id'] ?? null) !== $giftId
-            || !in_array($response['state'] ?? null, ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY','REVIEW'], true)) {
+            || ($response['id_insc'] ?? null) !== $idInsc || !array_key_exists('gift_id', $response)
+            || $response['gift_id'] !== $giftId
+            || !in_array($response['state'] ?? null, $giftId === null
+                ? ['NO_EVIDENCE','SIF_WITHOUT_WEB','CHANGE_REVIEW','CHANGE_UNVERIFIED','REVIEW']
+                : ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY','CHANGE_REVIEW','CHANGE_UNVERIFIED','REVIEW'], true)) {
             throw new RuntimeException('SIF gift evidence unavailable', 503);
         }
         return $response['state'];

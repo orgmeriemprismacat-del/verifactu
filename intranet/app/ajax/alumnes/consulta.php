@@ -316,7 +316,7 @@ try {
         $id = $positiveId($input['id']);
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetEnrollmentKindReader.php';
-        echo IntranetEnrollmentKindReader::read($id, $dni, static function (int $enrollment, int $gift) use ($user, $root): string {
+        echo IntranetEnrollmentKindReader::read($id, $dni, static function (int $enrollment, ?int $gift) use ($user, $root): string {
             require_once $root . '/app/SifInternalApiClient.php';
             [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
             return (new SifInternalApiClient())->readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift);

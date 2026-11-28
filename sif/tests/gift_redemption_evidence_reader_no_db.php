@@ -24,4 +24,12 @@ foreach (['CODE_HASH'=>'wrong','RIGHT_STATUS'=>'ACTIVE','PURCHASE_ID'=>'99','DES
     'CONSUMED_AT'=>null] as $field=>$value) {
     $check([array_replace($row,[$field=>$value])],1,Reader::REVIEW);
 }
+$event = ['SOURCE_ENROLLMENT_ID'=>10,'STATUS'=>'COMPLETED','ACADEMIC_COMPLETED_AT'=>'2026-11-28 00:00:00'];
+if (Reader::changePredecessor([$event],[20=>true]) !== 10) throw new RuntimeException('Completed predecessor rejected');
+++$n;
+foreach ([[],[$event,$event],[array_replace($event,['STATUS'=>'ACADEMIC_PENDING'])],
+    [array_replace($event,['ACADEMIC_COMPLETED_AT'=>null])],[array_replace($event,['SOURCE_ENROLLMENT_ID'=>20])]] as $events) {
+    if (Reader::changePredecessor($events,[20=>true]) !== null) throw new RuntimeException('Unsafe predecessor accepted');
+    ++$n;
+}
 echo 'GIFT_REDEMPTION_EVIDENCE: '.$n.' PASS (pure classification only)'.PHP_EOL;

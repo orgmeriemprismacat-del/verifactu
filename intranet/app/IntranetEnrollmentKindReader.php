@@ -138,7 +138,18 @@ final class IntranetEnrollmentKindReader
                     if (count($again) !== 1 || $again[0] !== $gift) self::conflict();
                     return self::render($root, [], [], $gift, $state);
                 }
-                return self::render($root);
+                $state = 'UNAVAILABLE';
+                if ($giftEvidence !== null) {
+                    try {
+                        $state = $giftEvidence($id, null);
+                    } catch (Throwable $error) {
+                        error_log('INTRA_GIFT_EVIDENCE_UNAVAILABLE class=' . get_class($error));
+                    }
+                }
+                $again = self::rows($db, self::GIFT_SQL, 'is', [$id, $dni]);
+                $rootsAgain = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);
+                if ($again !== [] || count($rootsAgain) !== 1 || $rootsAgain[0] !== $root) self::conflict();
+                return self::render($root, [], [], null, $state);
             }
             if (!in_array($kind, ['P', 'G'], true)) {
                 throw new RuntimeException('Tipus d’inscripció no disponible', 409);
@@ -198,7 +209,13 @@ final class IntranetEnrollmentKindReader
         if ($gift !== null && !in_array($kind, ['I', 'R'], true)) self::conflict();
         if (in_array($kind, ['P', 'G'], true)) self::validateMembers($root, $members);
         $html = '<div class="d-flex flex-column align-items-center mt-2">';
-        if ($gift !== null && !in_array($giftState, ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY'], true)) {
+        if (in_array($kind, ['I','R'], true) && $giftState === 'SIF_WITHOUT_WEB') {
+            $html .= '<p class="titol-apartat">Dades del regal</p><p>Hi ha evidència de regal al SIF, però falta el vincle WEB. Pendent de conciliació.</p>';
+        } elseif (in_array($kind, ['I','R'], true) && $giftState === 'CHANGE_REVIEW') {
+            $html .= '<p class="titol-apartat">Dades del regal</p><p>Possible origen REGAL en una matrícula anterior per canvi de curs. Pendent de conciliació. No és un nou bescanvi.</p>';
+        } elseif (in_array($kind, ['I','R'], true) && $giftState === 'CHANGE_UNVERIFIED') {
+            $html .= '<p>La procedència del canvi de curs no es pot verificar. Pendent de conciliació; no s’acredita cap regal.</p>';
+        } elseif ($gift !== null && !in_array($giftState, ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY'], true)) {
             $html .= '<p class="titol-apartat">Dades del regal</p><p>No s’ha pogut acreditar la relació WEB/SIF. Pendent de conciliació.</p>';
         } elseif ($gift !== null) {
             $html .= $giftState === 'CONSUMED_VERIFIED'
@@ -209,11 +226,14 @@ final class IntranetEnrollmentKindReader
             $html .= self::table('Dades del regal', ['Origen', 'Destí', 'Codi regal (parcial)', 'Curs regalat'],
                 [[$gift['ORIGEN'] ?? '', $gift['DESTI'] ?? '', $masked, $gift['NOM_CURS'] ?? '']]);
             if ($giftState === 'HISTORICAL_WEB_ONLY') $html .= '<p class="small text-muted">No acredita l’estat del dret al SIF ni autoritza cap recuperació de token.</p>';
-        } elseif ($kind === 'R' || ($kind === 'I' && stripos((string) ($root['MARKERS'] ?? ''), 'CURS REGAL') !== false)) {
+        } elseif ($kind === 'R' || ($kind === 'I' && ($giftState === 'REVIEW' || stripos((string) ($root['MARKERS'] ?? ''), 'CURS REGAL') !== false))) {
             $html .= '<p class="titol-apartat">Dades del regal</p><p>No s’ha pogut verificar la relació del regal amb aquesta matrícula. Pendent de conciliació.</p>';
         } elseif ($kind === 'I' || $kind === 'P') {
             $html .= self::table('Dades de l’alumne', ['Nom', 'Cognoms'],
                 [[$root['NOM'] ?? '', $root['COGNOMS'] ?? '']]);
+            if ($kind === 'I' && $giftState === 'UNAVAILABLE') {
+                $html .= '<p class="small text-muted">Tipus WEB individual; no s’ha pogut contrastar l’origen al SIF.</p>';
+            }
             if ($kind === 'P') {
                 $courses = [];
                 foreach ($members as $m) {

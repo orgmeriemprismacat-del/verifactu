@@ -9,6 +9,11 @@ final class GiftRedemptionEvidenceReader
     public const VERIFIED = 'CONSUMED_VERIFIED';
     public const HISTORICAL = 'HISTORICAL_WEB_ONLY';
     public const REVIEW = 'REVIEW';
+    public const NO_EVIDENCE = 'NO_EVIDENCE';
+    public const SIF_WITHOUT_WEB = 'SIF_WITHOUT_WEB';
+    public const CHANGE_REVIEW = 'CHANGE_REVIEW';
+    public const CHANGE_UNVERIFIED = 'CHANGE_UNVERIFIED';
+    private const MAX_CHANGE_DEPTH = 12;
 
     private static function rows(\PDO $db, string $sql, array $params): array
     {
@@ -20,12 +25,23 @@ final class GiftRedemptionEvidenceReader
     /** IDs are scoped to a selected enrollment by the authenticated INTRANET caller.
      * Independently check the WEB association, without sending code or personal data.
      */
-    public function read(\PDO $web, \PDO $sif, int $enrollment, int $gift): string
+    public function read(\PDO $web, \PDO $sif, int $enrollment, ?int $gift): string
     {
-        if ($enrollment <= 0 || $gift <= 0) throw new \InvalidArgumentException('Invalid gift evidence scope');
+        if ($enrollment <= 0 || ($gift !== null && $gift <= 0)) throw new \InvalidArgumentException('Invalid gift evidence scope');
+        $scope = self::rows($web, "SELECT ID FROM inscripcions
+            WHERE ID = ? AND TIPUS_INSC IN ('I','R') LIMIT 2", [$enrollment]);
+        if (count($scope) !== 1) return self::REVIEW;
         $legacy = self::rows($web, "SELECT r.ID, r.CODI FROM regal r
             INNER JOIN inscripcions i ON r.USAT = i.ID
             WHERE i.ID = ? AND i.TIPUS_INSC IN ('I','R') LIMIT 2", [$enrollment]);
+        if ($gift === null) {
+            if ($legacy !== []) return self::REVIEW;
+            $result = $this->withoutWebLink($web, $sif, $enrollment);
+            $again = self::rows($web, "SELECT r.ID FROM regal r
+                INNER JOIN inscripcions i ON r.USAT = i.ID
+                WHERE i.ID = ? AND i.TIPUS_INSC IN ('I','R') LIMIT 2", [$enrollment]);
+            return $again === [] ? $result : self::REVIEW;
+        }
         if (count($legacy) !== 1 || (string) $legacy[0]['ID'] !== (string) $gift) return self::REVIEW;
         $code = trim((string) ($legacy[0]['CODI'] ?? ''));
         if ($code === '' || strlen($code) > 200) return self::REVIEW;
@@ -64,7 +80,70 @@ final class GiftRedemptionEvidenceReader
             WHERE i.ID = ? AND i.TIPUS_INSC IN ('I','R') LIMIT 2", [$enrollment]);
         if (count($again) !== 1 || (string) $again[0]['ID'] !== (string) $gift
             || !hash_equals($hash, hash('sha256', trim((string) $again[0]['CODI'])))) return self::REVIEW;
+        if ($result !== self::VERIFIED) {
+            $change = $this->inspectChangeAncestry($web, $sif, $enrollment);
+            if ($change !== self::NO_EVIDENCE) return $change;
+        }
         return $result;
+    }
+
+    /** Positive indication only. No rights/credentials or other enrollment IDs leave SIF. */
+    private static function hasDirectSifEvidence(\PDO $sif, int $enrollment): bool
+    {
+        $rows = self::rows($sif, "SELECT d.UUID_OPERATION FROM commercial_operation d
+            WHERE d.SOURCE_TYPE = 'INSCRIPCIO' AND d.SOURCE_ID = ?
+            AND (d.CLASSIFICATION_REASON = 'GIFT_REDEMPTION'
+                OR EXISTS (SELECT 1 FROM commercial_entitlement e
+                    WHERE e.ENTITLEMENT_TYPE = 'GIFT' AND e.CONSUMED_UUID_OPERATION = d.UUID_OPERATION))
+            LIMIT 1", [(string) $enrollment]);
+        return $rows !== [];
+    }
+
+    private function withoutWebLink(\PDO $web, \PDO $sif, int $enrollment): string
+    {
+        if (self::hasDirectSifEvidence($sif, $enrollment)) return self::SIF_WITHOUT_WEB;
+        return $this->inspectChangeAncestry($web, $sif, $enrollment);
+    }
+
+    /** A course change does not transfer the original right or make a second
+     * enrollment a redemption. Walk a bounded, unique completed chain only;
+     * ambiguous/unfinished/missing identity evidence must never certify a gift.
+     */
+    private function inspectChangeAncestry(\PDO $web, \PDO $sif, int $enrollment): string
+    {
+        $seen = [$enrollment => true];
+        $cursor = $enrollment;
+        for ($depth = 0; $depth < self::MAX_CHANGE_DEPTH; ++$depth) {
+            $events = self::rows($sif, "SELECT SOURCE_ENROLLMENT_ID, STATUS, ACADEMIC_COMPLETED_AT
+                FROM course_change_event WHERE TARGET_ENROLLMENT_ID = ? LIMIT 2", [$cursor]);
+            if ($events === []) return self::NO_EVIDENCE;
+            $source = self::changePredecessor($events, $seen);
+            if ($source === null) return self::CHANGE_UNVERIFIED;
+            // Do not infer identity from IDPAG or notes; compare the actual
+            // original and selected enrollment in WEB, with no identity output.
+            $same = self::rows($web, "SELECT a.ID FROM inscripcions a
+                INNER JOIN inscripcions b ON BINARY a.DNI = BINARY b.DNI
+                WHERE a.ID = ? AND b.ID = ? AND TRIM(a.DNI) <> '' LIMIT 2",
+                [$source, $enrollment]);
+            if (count($same) !== 1) return self::CHANGE_UNVERIFIED;
+            $links = self::rows($web, "SELECT ID FROM regal WHERE USAT = ? LIMIT 2", [$source]);
+            if (count($links) > 1) return self::CHANGE_UNVERIFIED;
+            if ($links !== [] || self::hasDirectSifEvidence($sif, $source)) return self::CHANGE_REVIEW;
+            $seen[$source] = true;
+            $cursor = $source;
+        }
+        return self::CHANGE_UNVERIFIED;
+    }
+
+    public static function changePredecessor(array $events, array $seen): ?int
+    {
+        if (count($events) !== 1) return null;
+        $event = $events[0];
+        $raw = $event['SOURCE_ENROLLMENT_ID'] ?? null;
+        if ((!is_int($raw) && !is_string($raw)) || preg_match('/^[1-9][0-9]{0,9}$/D', (string) $raw) !== 1
+            || (int) $raw > 2147483647 || isset($seen[(int) $raw])
+            || ($event['STATUS'] ?? null) !== 'COMPLETED' || empty($event['ACADEMIC_COMPLETED_AT'])) return null;
+        return (int) $raw;
     }
 
     public static function classify(array $rows, int $destinationCount, int $gift, int $enrollment, string $hash): string
