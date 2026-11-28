@@ -13,3 +13,15 @@ for(const token of ['no-store','noindex','no-referrer','prisma-route-fallback-he
 for(const token of ['prisma-pay-otp-description','prisma-pay-otp-request','prisma-pay-otp-confirm','prisma-pay-otp-code-fields','aria-live','data-otp-locked'])assert.ok(php.includes(token),token);
 assert.ok(js.includes('if (!protectedAccess)'));assert.ok(js.includes('codeStatus.value !== \'1\''));assert.ok(js.includes('No s’ha pogut recuperar el pagament'));
 console.log('UC-017 recovered payment source/mirror contract OK');
+
+const intent=read('sif/src/Service/RedsysGiftPaymentIntentService.php').toString();
+const otp=read('sif/src/Service/PaymentAccessOtpService.php').toString();
+const router=read('sif/public/pay-web.php').toString();
+assert.ok(intent.includes('self::assertNoCoveredPurchase($sifDb, $giftId)'));
+assert.ok(otp.includes('RedsysGiftPaymentIntentService::assertNoCoveredPurchase($this->sif, $claims[\'idpag\'])'));
+assert.ok(router.includes('RedsysGiftPaymentIntentService::assertNoCoveredPurchase($sifDb, $giftId)'));
+assert.ok(router.includes('PaymentAccessOtpService::giftEnabled()'));
+assert.ok(otp.includes('public static function giftEnabled(): bool'));
+assert.ok(php.includes("['development', 'preproduction']"));
+assert.ok(read('sif/config/environments/preproduction.runtime-secrets.example.ini').toString().includes('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED="0"'));
+console.log('UC-017 guarded gift purchase contract OK');

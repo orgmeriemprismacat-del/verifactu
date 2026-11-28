@@ -9,3 +9,11 @@
 
 ## Pendent, NO-GO
 Issue #2015 i #1916: validar enviament SMTP i verificació real, expiració, replay, revocació, sessió i intents; revisar estat pagat SIF vs FACT_REL i preproducció, coordinar #2011/#1962. No s'ha modificat backend OTP ni s'ha acreditat prova E2E. No merge, FTP, DDL, activació o GO.
+
+## Continuació 28/11/2026 — reconciliació i control de compra
+
+La responsable demana executar els pendents. Reconciliació amb main 7e574e5c, conserva canvis del registre i manifest. Reforç de seguretat: `RedsysGiftPaymentIntentService::assertNoCoveredPurchase()` consulta relacions fiscals, operació comercial i notificacions Redsys a SIF abans de l'OTP, POST fiscal protegit i creació d'intent sota el lock existent. Qualsevol evidència fiscal o estat ambigu bloqueja un nou càrrec per conciliació; una ordre pendent ordinària conserva el mecanisme de represa original. FACT_REL continua com a barrera legacy, mai com a prova suficient de disponibilitat. Sense canviar la política de devolucions, reintents o facturació.
+
+PRE: habilitació opt-in del codi recuperat, amb BD PRE comprovada pel servei existent i correu natural; flag nou en exemple OFF, sense autoritzar migració 1851 ni activar cutover/legacy drain. Si el flag s'activa fora d'entorn permès o sense prerequisits, denegació en comptes de fallback. Fresh immediat conserva els seus gates DEV. No s'atribueix al codi una prova de simultaneïtat amb altres escriptors o un desplegament.
+
+Proves i evidència: contracte de fonts/miralls, test PDO doble per la barrera (pendent execució nativa si no disponible), MySQL8/HTTP/SMTP/Redsys i conciliació de #2016/#2020 abans de GO. Manté issue #2015 oberta.

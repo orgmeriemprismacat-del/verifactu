@@ -24,6 +24,53 @@ final class RedsysGiftPaymentIntentService
             ?? new GiftPurchaseCommercialStager(new UuidGenerator());
     }
 
+    /**
+     * Read-only, fail-closed barrier for the exact gift purchase. A fiscal
+     * relationship, settled/ambiguous commercial operation or bank receipt
+     * under validation is a reason to reconcile, never to launch another charge.
+     * A single ordinary pending order may still be resumed by create().
+     * FACT_REL remains a separate conservative legacy fence.
+     */
+    public static function assertNoCoveredPurchase(\PDO $db, int $giftId): void
+    {
+        if ($giftId <= 0) {
+            throw SifException::validation('Invalid gift purchase scope');
+        }
+
+        $checks = [
+            "SELECT 1 FROM fact_rels
+             WHERE SOURCE_TYPE = 'REGAL' AND SOURCE_ID = ? LIMIT 1",
+            "SELECT 1 FROM commercial_operation
+             WHERE SOURCE_TYPE = 'REGAL' AND SOURCE_ID = ?
+               AND (OPERATION_TYPE <> 'GIFT_PURCHASE'
+                    OR UUID_FACTURA IS NOT NULL OR UUID_PAYMENT IS NOT NULL
+                    OR STATUS NOT IN ('READY_FOR_PAYMENT', 'INTENT_CREATED'))
+             LIMIT 1",
+            "SELECT 1 FROM redsys_payment_intent i
+             JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
+             WHERE i.SOURCE_TYPE = 'REGAL' AND i.SOURCE_ID = ?
+               AND (n.STATUS IS NULL OR n.STATUS <> 'ERROR') LIMIT 1",
+        ];
+
+        foreach ($checks as $sql) {
+            try {
+                $stmt = $db->prepare($sql);
+                if ($stmt === false || $stmt->execute([(string) $giftId]) !== true) {
+                    throw SifException::unavailable('Gift purchase state unavailable');
+                }
+                $value = $stmt->fetchColumn();
+                if ($value !== false) {
+                    throw SifException::conflict('Gift purchase already covered or requires reconciliation');
+                }
+                if (!in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                    throw SifException::unavailable('Gift purchase state unavailable');
+                }
+            } catch (\PDOException $error) {
+                throw SifException::unavailable('Gift purchase state unavailable');
+            }
+        }
+    }
+
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
         $giftId = $this->positiveInt($input['gift_id'] ?? null, 'gift_id');
@@ -44,6 +91,8 @@ final class RedsysGiftPaymentIntentService
         $this->acquireLock($sifDb, $lockName);
 
         try {
+            // Recheck on the canonical SIF boundary under the per-gift intent lock.
+            self::assertNoCoveredPurchase($sifDb, $giftId);
             $snapshot = $this->legacySnapshots->loadById($legacyDb, $giftId);
             $gift = $snapshot['gift'] ?? null;
             if (!is_array($gift)) {

@@ -19,7 +19,7 @@
     },
     {
       "path": "PagamentRegalAutomatic.php",
-      "sha256": "ef46350215602a96c1df2aea9332412ed383535c643bbd2b33e0d2c4a6b50f79"
+      "sha256": "3c86b1e47d90aa4fe0751f7fe907c0db1b91974499854baeb5b3e3f2b35b7f0d"
     },
     {
       "path": "PagamentTallerAutomatic.php",

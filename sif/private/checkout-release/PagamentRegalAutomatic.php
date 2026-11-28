@@ -216,9 +216,7 @@ class PagamentRegal {
       $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
       $factura = $this->obtenirFactura();
       $freshProof = $GLOBALS['prisma_fresh_confirmation_proof'] ?? null;
-       $maskEmail = getenv('SIF_ENV') === 'development'
-           && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
-           && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+       $maskEmail = getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
            && (!is_string($freshProof) || preg_match('/^[a-f0-9]{64}$/D', $freshProof) !== 1);
        $correu = $maskEmail ? 'l’adreça autoritzada' : $this->obtenirCorreu()->obtenirText();
 
@@ -263,9 +261,11 @@ class PagamentRegal {
       $codiRegal = $this->obtenirCodiRegal()->obtenirText();
       $titol = $this->obtenirTitol()->obtenirText();
       $correu = $this->obtenirCorreu()->obtenirText();
-      $accessCode = getenv('SIF_ENV') === 'development'
-          && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
-          && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1';
+      $accessCode = getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1';
+      if ($accessCode && (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+          || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1')) {
+         throw new RuntimeException('GIFT_ACCESS_CODE_NOT_AVAILABLE', 503);
+      }
       $freshProof = $tipus === 2 ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
       $freshAccess = $accessCode && is_string($freshProof)
           && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
