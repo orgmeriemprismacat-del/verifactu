@@ -41,7 +41,7 @@ final class GiftPaymentNotificationService
             throw SifException::validation('Missing gift notification DS_ORDER');
         }
 
-        return $this->outbox->enqueue($db, [
+        $buyerMessage = [
             'idempotency_key' => 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:' . $dsOrder,
             'template_code' => 'GIFT_PAYMENT_CONFIRMED',
             'template_version' => 'v1',
@@ -61,7 +61,39 @@ final class GiftPaymentNotificationService
                 'recipient_resolution' => 'LEGACY_GIFT_BUYER_EMAIL_HASH',
                 'gift_code_in_payload' => false,
             ],
-        ]);
+        ];
+        // Only a new, provenance-bound cutover notification acquires an
+        // archive sibling. Never backfill previously created buyer rows.
+        if (!GiftPaymentResguardService::eligible($snapshot)) {
+            return $this->outbox->enqueue($db, $buyerMessage);
+        }
+        $ownTransaction = !$db->inTransaction();
+        $savepoint = 'gift_payment_mail_bundle';
+        if ($ownTransaction ? !$db->beginTransaction() : $db->exec('SAVEPOINT ' . $savepoint) === false) {
+            throw new \RuntimeException('Cannot start REGAL mail bundle');
+        }
+        try {
+            $buyer = $this->outbox->enqueue($db, $buyerMessage);
+            if ($buyer['idempotency_reused'] === false) {
+                $this->outbox->enqueue($db, GiftPaymentResguardService::message(
+                    $dsOrder, $giftId, $uuidPayment, $buyer['uuid_notification']
+                ));
+            }
+            if ($ownTransaction ? !$db->commit() : $db->exec('RELEASE SAVEPOINT ' . $savepoint) === false) {
+                throw new \RuntimeException('Cannot commit REGAL mail bundle');
+            }
+            return $buyer;
+        } catch (\Throwable $error) {
+            if ($ownTransaction) {
+                if ($db->inTransaction() && !$db->rollBack()) {
+                    throw new \RuntimeException('REGAL mail bundle rollback failed');
+                }
+            } elseif ($db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint) === false
+                || $db->exec('RELEASE SAVEPOINT ' . $savepoint) === false) {
+                throw new \RuntimeException('REGAL mail bundle rollback failed');
+            }
+            throw $error;
+        }
     }
 
     private function positiveInt(mixed $value, string $label): int

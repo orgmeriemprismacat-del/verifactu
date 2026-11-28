@@ -22,6 +22,9 @@ final class NotificationMailComposer
         if (in_array($code, RedsysDeniedPaymentNoticePolicy::codes(), true)) {
             return (new RedsysDeniedPaymentNoticeComposer())->prepare($sif, $row, $legacy);
         }
+        if ($code === GiftPaymentResguardService::CODE) {
+            return (new GiftPaymentResguardService())->prepare($sif, $row);
+        }
         if ($code === GiftCardRecoveryService::RESEND) {
             return (new GiftCardRecoveryService(
                 new PaidGiftCardService(new GiftCardCustody($documentRoot, dirname(__DIR__,2).'/public')),

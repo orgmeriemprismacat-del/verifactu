@@ -22,6 +22,7 @@ final class PrivatePaymentNotificationWorker
         'GROUP_RECEIPT_CONFIRMED',
         'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
         'GIFT_PAYMENT_CONFIRMED',
+        GiftPaymentResguardService::CODE,
         GiftCardRecoveryService::RESEND,
         'COURSE_CHANGE_CONFIRMED',
         // UC049 DEV QA mail must never be available in PRE/PROD.
@@ -48,7 +49,7 @@ final class PrivatePaymentNotificationWorker
     ];
 
     /** Separate, exact REGAL scope; never included in PACK/GRUP cron. */
-    public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED', GiftCardRecoveryService::RESEND];
+    public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED', GiftCardRecoveryService::RESEND, GiftPaymentResguardService::CODE];
 
     public static function giftSmtpReady(): bool
     {
@@ -228,7 +229,7 @@ final class PrivatePaymentNotificationWorker
         $legacyGiftFilter = '';
         if ($sendReal && !self::giftSmtpReady()) {
             if ($this->allowedCodes === self::APPROVED_CODES && self::legacyGiftReceiptMode()) {
-                $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND]));
+                $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND, GiftPaymentResguardService::CODE]));
                 // Filter before LIMIT so blocked new rows cannot starve the
                 // historical queue or unrelated notification templates.
                 $legacyGiftFilter = " AND (TEMPLATE_CODE <> 'GIFT_PAYMENT_CONFIRMED' OR ("
@@ -391,7 +392,7 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED', 'sent' => false];
         }
         if ($prepared['ready'] !== true) {
-            if ($sendReal && ($prepared['reason'] ?? '') === 'WAIT_DOCUMENT') {
+            if ($sendReal && in_array($prepared['reason'] ?? '', ['WAIT_DOCUMENT', 'WAIT_SETTLEMENT'], true)) {
                 $postpone = $sif->prepare(
                     "UPDATE notification_outbox
                      SET NEXT_ATTEMPT_AT = ?
@@ -471,8 +472,10 @@ final class PrivatePaymentNotificationWorker
                 throw new \RuntimeException('Claimed notification payload changed before SMTP');
             }
             // Revalidate legacy provenance immediately before SMTP.
-            if (($current['TEMPLATE_CODE'] ?? null) === 'GIFT_PAYMENT_CONFIRMED'
-                && !self::giftSmtpReady() && !$this->isLegacyGiftReceipt($sif, $uuid)) {
+            if (in_array($current['TEMPLATE_CODE'] ?? null, self::GIFT_RECEIPT_CODES, true)
+                && !self::giftSmtpReady()
+                && (($current['TEMPLATE_CODE'] ?? null) !== 'GIFT_PAYMENT_CONFIRMED'
+                    || !$this->isLegacyGiftReceipt($sif, $uuid))) {
                 throw new \RuntimeException('Gift receipt provenance changed after claim');
             }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
