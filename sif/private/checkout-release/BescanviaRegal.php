@@ -845,33 +845,40 @@ class BescanviaRegal {
       $codi = $this->obtenirCodiCurs();
       $hores = $this->obtenirHores();
 
-      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-            DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+      $cnsParams="SELECT VALOR FROM params WHERE TIPUS=? AND
+            DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)
+            ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
       $stmtParam = $connexio->prepare($cnsParams);
-
-      $stmtParam->bind_param("ss", $tipus, $orderBy);
       $tipus='limit-editions';
-      $orderBy='DATAI';
+      $stmtParam->bind_param("s", $tipus);
       $stmtParam->execute();
       $stmtParam->bind_result($limitEd);
-      $stmtParam->fetch();
+      $foundLimit = $stmtParam->fetch();
+      $connexio->closeStmt();
+      if (!$foundLimit || !ctype_digit((string) $limitEd) || (int) $limitEd <= 0) {
+         $connexio->desconectarBD();
+         throw new Exception('Límit d’edicions no disponible', 1304);
+      }
 
-      $tipus='dies-inscriu-cursos';
-      $orderBy='VALOR';
+      // Same exact rule and precedence as the SIF destination preflight.
+      $cnsRule="SELECT VALOR FROM params WHERE TIPUS='dies-inscriu-cursos'
+          AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)
+          AND SUBSTRING_INDEX(VALOR, '|', 1) IN (?, ?)
+          ORDER BY CASE WHEN SUBSTRING_INDEX(VALOR, '|', 1)=? THEN 0 ELSE 1 END,
+          DATAI DESC, VALOR ASC LIMIT 1";
+      $stmtParam = $connexio->prepare($cnsRule);
+      $hoursRule = (string) $hores;
+      $stmtParam->bind_param("sss", $codi, $hoursRule, $codi);
       $stmtParam->execute();
       $stmtParam->bind_result($valor);
-      $diesOberts=0;
-      while ($stmtParam->fetch()) {
-         $valors = explode('|',$valor);
-			// echo $valors[0]." ".$valors[1]." ".$hores." ".$codi."<br />";
-         if (count($valors) != 2)
-            throw new Exception('',1304);
-         else if (intval($valors[0])>0 && $valors[0]== $hores) //si el valor és un numero i les hores son iguals al curs
-            $diesOberts = $valors[1];
-         else if (intval($valors[0])<=0 && $valors[0]== $codi) //si el valor no és un numero i el codi és igual al curs
-            $diesOberts = $valors[1];
-      }
+      $foundRule = $stmtParam->fetch();
       $connexio->closeStmt();
+      $parts = explode('|', (string) $valor);
+      if (!$foundRule || count($parts) !== 2 || !preg_match('/^-?[0-9]+$/D', $parts[1])) {
+         $connexio->desconectarBD();
+         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
+      }
+      $diesOberts = (int) $parts[1];
 
       $cnsEd = "SELECT DATAI, DATAF, ANY, MES, c.ESTAT FROM curs AS c INNER JOIN aula AS a ON
          c.ID_AULA=a.ID_AULA INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO
