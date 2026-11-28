@@ -62,8 +62,8 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind'];
-    $postActions = ['add_note', 'hide_note', 'personal_save'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'academic_correction_fields'];
+    $postActions = ['add_note', 'hide_note', 'personal_save', 'academic_correction_save'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -88,7 +88,20 @@ try {
     $intranet = new Intranet(serialize($user));
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if ($write) {
-        $input = $body($action === 'personal_save' ? 100000 : 16384);
+        $input = $body(in_array($action, ['personal_save', 'academic_correction_save'], true) ? 100000 : 16384);
+        if ($action === 'academic_correction_save') {
+            require_once $root . '/app/IntranetAcademicCorrectionCandidate.php';
+            if (!IntranetAcademicCorrectionCandidate::enabled()) throw new RuntimeException('Correcció no disponible', 404);
+            if (!$hasExactFields($input, ['id', 'dni', 'expected', 'note'])
+                || !is_array($input['expected']) || !is_string($input['note'])) {
+                throw new RuntimeException('Camps de correcció invàlids', 422);
+            }
+            $id = $positiveId($input['id']);
+            $dni = $studentId($input['dni']);
+            IntranetAcademicCorrectionCandidate::save($id, $dni, $actor, $input['expected'], $input['note']);
+            $renderJson(['ok' => true]);
+            return;
+        }
         if ($action === 'personal_save') {
             if (!$hasExactFields($input, ['scope', 'id', 'dni', 'changes'])
                 || !is_string($input['scope']) || !is_array($input['changes'])) {
@@ -293,6 +306,18 @@ try {
         $label = $readString($input['cercaPer'], 400);
         $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
         echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
+        return;
+    }
+    if ($action === 'academic_correction_fields') {
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        require_once $root . '/app/IntranetAcademicCorrectionCandidate.php';
+        if (!IntranetAcademicCorrectionCandidate::enabled()) throw new RuntimeException('Correcció no disponible', 404);
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id', 'dni'])) throw new RuntimeException('Camps de correcció invàlids', 422);
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        $renderJson(['ok' => true, 'id' => (string) $id,
+            'expected' => IntranetAcademicCorrectionCandidate::snapshot($id, $dni)]);
         return;
     }
     if ($action === 'personal_fields') {
