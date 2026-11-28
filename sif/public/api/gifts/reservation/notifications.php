@@ -86,6 +86,7 @@ try {
             || !is_string($messageCode) || !in_array($messageCode, [
                 'GIFT_RESERVATION_BUYER_CONFIRMATION',
                 'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
+                'GIFT_RESERVATION_INTERNAL_WEBMASTER',
             ], true)
         ) {
             throw SifException::validation('Gift reservation recipient and message identity required');
