@@ -1157,10 +1157,15 @@ class RegalCurs{
    
          $mailCurtWebMaster = new Mail();
       	$mailCurtWebMaster->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-      	$mailCurtWebMaster->addSubject($subjectMail);
-      	$mailCurtWebMaster->addTo('webmaster@prisma.cat');
+      	$mailCurtWebMaster->addSubject('Comanda de regal REGAL-' . (int) $idInserit);
+      	$mailCurtWebMaster->addTo('webmaster@formacio.prisma.cat');
       	// $mailCurtWebMaster->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtWebMaster->addMissatge($msg);
+      	$mailCurtWebMaster->addMissatge(
+            '<p>Comanda de regal registrada.</p>'
+            . '<p><strong>Referència:</strong> REGAL-' . (int) $idInserit . '</p>'
+            . '<p><strong>Curs o val regal:</strong> ' . $htmlNomCursBD . '</p>'
+            . '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>'
+         );
       	if ($reservationCreated) $mailCurtWebMaster->sendMessage();
       }
 
@@ -1313,6 +1318,24 @@ class RegalCurs{
                );
             }
          );
+
+         // Separate claim/ACK for Webmaster; historical bundles may not include it.
+         if (isset($giftReservationNotifications['GIFT_RESERVATION_INTERNAL_WEBMASTER'])) {
+            $sendGovernedReservationMail(
+               'GIFT_RESERVATION_INTERNAL_WEBMASTER',
+               'webmaster@formacio.prisma.cat',
+               static function(string $recipient) use (
+                  $username, $password, $nomFromHead, $correuFromHead,
+                  $nomReplyHead, $correuReplyHead, $subject, $missatgeGestio
+               ) {
+                  return new MailSMTPComvive(
+                     $username, $password, $nomFromHead, $correuFromHead,
+                     $nomReplyHead, $correuReplyHead, 'PrisMa Webmaster',
+                     $recipient, $subject, $missatgeGestio
+                  );
+               }
+            );
+         }
 
          if ($reservationMailIssues !== []) {
             throw new RuntimeException(
