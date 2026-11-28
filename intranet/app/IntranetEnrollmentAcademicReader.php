@@ -93,6 +93,57 @@ final class IntranetEnrollmentAcademicReader
     }
 
     /**
+     * #2008: contextual academic cancellation review. Reuses the same
+     * enrollment query as the information modal. No SIF case, financial
+     * determination, PAY revocation, Moodle change or notification is made.
+     */
+    public static function readCancellationContext(int $id, string $dni): string
+    {
+        $web = new LegacyConnexioWeb();
+        $web->connectarBD();
+        try {
+            $rows = self::rows($web, self::ENROLLMENT_SQL, 'is', [$id, $dni]);
+            if (count($rows) !== 1 || (string) $rows[0]['DNI'] !== $dni) {
+                throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
+            }
+            return self::renderCancellationContext($id, $rows[0]);
+        } finally {
+            if ($web->connexio instanceof mysqli) $web->desconectarBD();
+        }
+    }
+
+    public static function renderCancellationContext(int $id, array $e): string
+    {
+        $status = (string) ($e['INSCRIT'] ?? '');
+        $active = in_array($status, ['0', '1', 'M'], true);
+        $title = $status === 'X' ? 'Baixa registrada a WEB' :
+            ($active ? 'Matrícula en estat acadèmic 0/1/M' : 'Estat acadèmic no admès');
+        $html = self::section('prisma-cancellation-context', 'Dades de la matrícula', [
+            'ID INSCRIPCIÓ' => $id,
+            'ALUMNE' => trim(($e['NOM'] ?? '') . ' ' . ($e['COGNOMS'] ?? '')),
+            'CODI CURS' => ($e['ANY'] ?? '') . ($e['CURS'] ?? '') . ($e['MES'] ?? '') . ($e['Grup'] ?? ''),
+            'ESTAT WEB' => $title,
+            'AULA OBERTA' => $e['PERENNE'] ?? '',
+            'DATA BAIXA' => self::date($e['DATA_BAIXA'] ?? ''),
+            'MOTIU REGISTRAT' => $e['MOTIU_BAIXA'] ?? '',
+            'QUI HA REGISTRAT LA BAIXA' => $e['QUI_BAIXA'] ?? '',
+        ]);
+        if (!$active) {
+            $html .= '<p class="alert alert-warning">No es pot iniciar una nova baixa des d’aquest estat. '
+                . 'Una baixa WEB no acredita que el SIF, PAY o Moodle estiguin conciliats.</p>';
+        }
+        return $html . '<div class="alert alert-info" role="status"><strong>Consulta preparatòria · baixa no habilitada.</strong>'
+            . '<p>Abans de confirmar una baixa cal verificar les factures i cobraments SIF, els imports pendents, '
+            . 'les fraccions, la titularitat del pagament i els enllaços PAY. Cal conservar el deute exigible '
+            . 'i conciliar els pagaments tardans; no anul·lar automàticament deute o documents.</p>'
+            . '<p>Si hi ha retorn, saldo, despeses o rectificativa, cal un procediment autoritzat amb evidència '
+            . 'i referències originals. En PACK, GRUP o pagador tercer cal atribució verificada.</p>'
+            . '<p class="mb-0">El motiu, la data, la retirada dels accessos acadèmics i la notificació s’han de '
+            . 'resoldre al circuit de baixa aprovat. Aquesta pantalla no registra ni envia res.</p></div>'
+            . '<button type="button" class="btn btn-secondary" disabled aria-disabled="true">Confirma la baixa (pendent de validació)</button>';
+    }
+
+    /**
      * Read-only lookup using the current campus connection, as in the active
      * original code. No fallback to the commented-out old Moodle connector.
      * A missing/unavailable campus must not break WEB academic details.
