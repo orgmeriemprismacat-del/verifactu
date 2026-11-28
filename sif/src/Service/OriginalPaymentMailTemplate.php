@@ -772,6 +772,47 @@ final class OriginalPaymentMailTemplate
      * @param array<string,string> $details
      * @return array{subject:string,html:string,text:string}
      */
+    /** Original REGAL wording and corporate signature, without public PDF URLs or bearer codes. */
+    public static function gift(
+        string $buyer, string $course, string $amount, string $order,
+        string $paidAt, string $expiresAt, bool $invoiceAttached, bool $resend = false
+    ): array {
+        $course = self::plain($course);
+        $buyer = self::plain($buyer);
+        if ($course === '' || !CourseLegacyNoticePolicy::isValidMoney($amount)
+            || CourseLegacyNoticePolicy::cents($amount) <= 0
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || GiftValidityPolicy::isUnavailable($expiresAt)
+            || GiftValidityPolicy::expiryFromMovement($paidAt) !== substr($expiresAt,0,19)) {
+            throw new \InvalidArgumentException('Gift mail lacks verified purchase or validity');
+        }
+        $expiry = (new \DateTimeImmutable($expiresAt, new \DateTimeZone('UTC')))
+            ->setTimezone(new \DateTimeZone('Europe/Madrid'))->format('d/m/Y H:i:s');
+        $paid = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', substr($paidAt,0,19),new \DateTimeZone('Europe/Madrid'));
+        $subject = $resend ? 'Reenviament de la targeta regal' : 'Confirmació de pagament del val regal';
+        $intro = $resend
+            ? 'T’adjuntem de nou la targeta regal que vas comprar a PrisMa.'
+            : 'Hem rebut correctament el teu pagament per al val regal.';
+        $attachment = $resend
+            ? 'La targeta adjunta és la mateixa que es va generar amb la compra. El codi i la vigència originals no han canviat.'
+            : 'En el PDF adjunt trobaràs la targeta regal, amb el disseny escollit i el codi de bescanvi.';
+        $instructions = 'Per bescanviar-lo, entra a l’apartat Bescanvia del web de PrisMa i introdueix el codi que consta a la targeta.';
+        $validity = 'Et recordem que el codi té una validesa d’un any des de la compra de la targeta regal.';
+        $thanks = 'Gràcies per haver escollit regalar un dels nostres cursos!';
+        $extra = [$attachment,$instructions,$validity,$thanks];
+        $extraHtml = implode('',array_map(static fn(string $line):string=>'<p>'.self::esc($line).'</p>',$extra));
+        $invoice = $resend ? '' : ($invoiceAttached
+            ? 'També t’adjuntem la factura.'
+            : 'La factura es gestiona separadament pel canal fiscal autoritzat.');
+        return self::build($subject,$buyer,self::esc($intro),$intro,[
+            'Curs o val regal'=>$course,
+            'Import'=>self::displayMoney($amount).' €',
+            'Data i hora de compra'=>$paid->format('d/m/Y H:i:s'),
+            'N. de comanda'=>$order,
+            'Data de caducitat'=>$expiry,
+        ],'', $extraHtml,implode("\n\n",$extra),$invoice,$invoice);
+    }
+
     private static function build(
         string $subject,
         string $recipientName,
