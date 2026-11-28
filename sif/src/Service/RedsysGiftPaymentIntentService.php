@@ -176,6 +176,12 @@ final class RedsysGiftPaymentIntentService
                     $linked = $staged['uuid_intent'];
                     if ($pending === [] && $linked !== null) {
                         if ($confirmation === null) throw SifException::conflict('REGAL retry requires fiscal confirmation');
+                        $used=$legacyDb->prepare('SELECT USAT FROM regal WHERE ID=? LIMIT 2');
+                        if(!$used || !$used->execute([$giftId])) throw SifException::unavailable('REGAL usage state unavailable');
+                        $usage=$used->fetchAll(\PDO::FETCH_ASSOC);
+                        if(count($usage)!==1 || !in_array(trim((string)$usage[0]['USAT']),['','0'],true)) {
+                            throw SifException::conflict('REGAL already used or ambiguous');
+                        }
                         $retirement->retire($sifDb,$giftId,$staged,$gift,$confirmation);
                         $staged['uuid_intent'] = null;
                     }
