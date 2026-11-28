@@ -19,7 +19,9 @@ foreach (range(1, 6) as $number) {
     $image = file_get_contents($imagePath);
     checkGiftBackground(is_string($image), 'Original asset missing: ' . $style);
     $html = GiftCardPdfGenerator::renderHtml(...array_merge($args, [true]));
-    checkGiftBackground(str_contains($html, 'data:image/jpeg;base64,' . base64_encode($image)), 'Original bytes not embedded: ' . $style);
+    $mime = $number <= 3 ? 'image/png' : 'image/jpeg';
+    checkGiftBackground(getimagesizefromstring($image)['mime'] === $mime, 'Unexpected original format: ' . $style);
+    checkGiftBackground(str_contains($html, 'data:' . $mime . ';base64,' . base64_encode($image)), 'Original bytes not embedded: ' . $style);
     checkGiftBackground(!str_contains($html, 'invalid.invalid'), 'Remote dependency: ' . $style);
     $pdf = GiftCardPdfGenerator::renderPdf(...$args);
     checkGiftBackground(str_starts_with($pdf, '%PDF-'), 'Not a PDF: ' . $style);
