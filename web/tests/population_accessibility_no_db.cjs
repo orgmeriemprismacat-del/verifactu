@@ -10,6 +10,8 @@ assert.deepEqual(postal.filterPopulation(['Barcelona'], 'Madrid'), []);
 assert.equal(postal.usesSpanishCatalog('ES', '08912'), true);
 assert.equal(postal.usesSpanishCatalog('FR', '08912'), false);
 assert.equal(postal.usesSpanishCatalog('ES', '8912'), false);
+assert.equal(postal.usesSpanishCatalog('ES', '08912\n'), false);
+assert.equal(postal.usesSpanishCatalog('ES', null), false);
 const js = read('public/js1619773569/prisma-postal-address.js');
 for (const token of ['aria-activedescendant', 'aria-expanded', 'aria-autocomplete', 'aria-live', 'ArrowDown', 'ArrowUp', 'Escape', 'Tab', 'Enter', 'generation === state.generation', 'state.input.isConnected', 'previous.abort()', 'state.input.dispatchEvent', 'anchor.textContent = value', 'document.activeElement !== state.input']) assert.ok(js.includes(token), token);
 for (const file of ['mostrarRegal.min.js', 'mostrarBescanvia.min.js', 'mostrarInscripcions.min.js']) {

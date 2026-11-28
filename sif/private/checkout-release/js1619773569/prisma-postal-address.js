@@ -337,7 +337,7 @@
         if (marker) marker.hidden = !cp.required;
         resetPopulation();
     }
-    function usesSpanishCatalog(country, postal) { return country === 'ES' && /^[0-9]{5}$(?![\\s\\S])/.test(postal); }
+    function usesSpanishCatalog(country, postal) { return country === 'ES' && typeof postal === 'string' && postal.length === 5 && /^[0-9]{5}$/.test(postal); }
     const api = Object.freeze({
         country, postalError, cityError, sync, loadPopulation, filterPopulation,
         countries: Object.freeze(countries),
