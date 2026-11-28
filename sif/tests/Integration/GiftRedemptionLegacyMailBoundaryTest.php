@@ -65,6 +65,23 @@ final class GiftRedemptionLegacyMailBoundaryTest
         }
     }
 
+    public function testInternalRedemptionMailUsesCommittedEnrollmentInsteadOfGiftCodeOrDocumentInSubject(): void
+    {
+        $root = dirname(__DIR__, 3);
+        foreach (['/web/public/ajax/enviarInscripcioBescanvia.php', '/sif/private/checkout-release/ajax/enviarInscripcioBescanvia.php'] as $path) {
+            $source = file_get_contents($root . $path);
+            Assert::same(true, is_string($source));
+            Assert::same(false, str_contains($source, '<strong>Codi regal:</strong>'));
+            $subject = strpos($source, '$subjectMailInsc =');
+            $ack = strpos($source, 'GIFT_REDEMPTION_ACK_UNCERTAIN');
+            Assert::same(true, $subject !== false && $ack !== false && $ack < $subject);
+            $line = substr($source, $subject, strpos($source, "\n", $subject) - $subject);
+            Assert::stringContainsString('Matrícula ".(int) $idInserit', $line);
+            Assert::same(false, str_contains($line, '$documentacio'));
+            Assert::same(false, str_contains($line, '$codiRegal'));
+        }
+    }
+
     public function testCurrentGiftRedemptionWritersHaveSameSmtpContractAndMirror(): void
     {
         $root = dirname(__DIR__, 3);
