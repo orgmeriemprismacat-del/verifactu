@@ -46,13 +46,26 @@ final class PrivatePaymentNotificationWorker
         ConfirmedPaymentExtraMail::CONTACT,
     ];
 
+    /** Separate, exact REGAL scope; never included in PACK/GRUP cron. */
+    public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED'];
+
+    public static function giftSmtpReady(): bool
+    {
+        return in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+            && getenv('SIF_POSTPAYMENT_GIFT_SMTP_ENABLED') === '1'
+            && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1'
+            && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1'
+            && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1'
+            && CourseLegacyNoticePolicy::smtpRecipientPolicyReady();
+    }
+
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
         private NotificationMailComposer $composer,
         private ?NotificationMailTransportInterface $transport = null,
         ?array $scopedCodes = null
     ) {
-        // Only two exact, code-owned scopes may be supplied. In particular,
+        // Only exact, code-owned scopes may be supplied. In particular,
         // the payment receipts cron must NOT claim gifts, invoices, course
         // academic/staff notices or any future generic template by accident.
         $isLegacy = $scopedCodes !== null
@@ -61,18 +74,21 @@ final class PrivatePaymentNotificationWorker
             && $scopedCodes === RedsysDeniedPaymentNoticePolicy::codes();
         $isPaymentReceipts = $scopedCodes !== null
             && $scopedCodes === self::PAYMENT_RECEIPT_CODES;
-        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment) {
+        $isGiftReceipts = $scopedCodes !== null && $scopedCodes === self::GIFT_RECEIPT_CODES;
+        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts) {
             throw new \InvalidArgumentException('Unapproved notification worker scope');
         }
         $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
         $this->legacyCourseScope = $isLegacy;
         $this->deniedPaymentScope = $isDeniedPayment;
+        $this->giftReceiptScope = $isGiftReceipts;
     }
 
     /** @var list<string> */
     private array $allowedCodes;
     private bool $legacyCourseScope = false;
     private bool $deniedPaymentScope = false;
+    private bool $giftReceiptScope = false;
 
     private function assertLegacyCourseSmtpEnabled(bool $sendReal): void
     {
@@ -130,7 +146,14 @@ final class PrivatePaymentNotificationWorker
         if ($sendReal && $this->transport === null) {
             throw new \LogicException('Real notification delivery has no configured transport');
         }
+        if ($sendReal && $this->giftReceiptScope && !self::giftSmtpReady()) {
+            throw new \LogicException('REGAL SMTP requires explicit DEV/PRE authorization');
+        }
         $eligible = $this->allowedCodes;
+        if ($sendReal && !self::giftSmtpReady()) {
+            $eligible = array_values(array_diff($eligible, self::GIFT_RECEIPT_CODES));
+        }
+        if ($eligible === []) return [];
         if (getenv('SIF_ENV') !== 'development') {
             $eligible = array_values(array_diff($eligible, ['UC049_DEV_INVOICE_QA']));
         }
@@ -189,6 +212,9 @@ final class PrivatePaymentNotificationWorker
         if ($sendReal && $this->transport === null) {
             throw new \LogicException('Real notification delivery has no configured transport');
         }
+        if ($sendReal && $this->giftReceiptScope && !self::giftSmtpReady()) {
+            throw new \LogicException('REGAL SMTP requires explicit DEV/PRE authorization');
+        }
         $statement = $sif->prepare(
             'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION = ?'
         );
@@ -235,6 +261,11 @@ final class PrivatePaymentNotificationWorker
         }
         if ($row['TEMPLATE_CODE']==='COURSE_CHANGE_CONFIRMED' && (json_decode((string)$row['PAYLOAD_JSON'],true)['usoc'] ?? null)!==true) {
             return ['uuid_notification'=>$uuid,'status'=>'UNSUPPORTED_TEMPLATE_REVIEW','sent'=>false];
+        }
+        // The generic CLI must not bypass the dedicated gift gate either.
+        if ($sendReal && ($row['TEMPLATE_CODE'] ?? null) === 'GIFT_PAYMENT_CONFIRMED'
+            && !self::giftSmtpReady()) {
+            return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
         }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
         if ($next !== '' && $next > $this->nowMadrid()) {
