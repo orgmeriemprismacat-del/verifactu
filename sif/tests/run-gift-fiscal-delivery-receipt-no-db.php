@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/src/autoload.php';
+
+use Prisma\Sif\Service\GiftFiscalDeliveryReceipt as Receipt;
+use Prisma\Sif\Service\GiftFiscalDeliveryPlanner as Planner;
+use Prisma\Sif\Exception\SifException;
+
+$notification='00000000-0000-4000-8000-000000000001';
+$invoice='00000000-0000-4000-8000-000000000002';
+$payment='00000000-0000-4000-8000-000000000003';
+$attempt='00000000-0000-4000-8000-000000000004';
+$key='UC017|FISCAL|'.str_repeat('a',64);
+$pdf='%PDF-1.4 synthetic %%EOF';
+$row=['UUID_NOTIFICATION'=>$notification,'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,
+    'IDEMPOTENCY_KEY'=>$key,'CORRELATION_ID'=>$key,'TEMPLATE_CODE'=>Planner::TEMPLATE,
+    'TEMPLATE_VERSION'=>'v1','RECIPIENT_TYPE'=>'FISCAL_CONTACT',
+    'RECIPIENT_HASH'=>hash('sha256','fiscal@example.test'),'STATUS'=>'SENT',
+    'PAYLOAD_JSON'=>json_encode(['purpose'=>Planner::POLICY,'document_sha256'=>hash('sha256',$pdf)])];
+$prepared=['ready'=>true,'to'=>'fiscal@example.test','attachments'=>[['name'=>'factura.pdf','bytes'=>$pdf]],
+    'archive_payment_copy'=>false];
+$attempts=[['UUID_DELIVERY_ATTEMPT'=>$attempt,'ATTEMPT_NO'=>1,'CHANNEL'=>'SMTP','STATUS'=>'SENT',
+    'PROVIDER_REF'=>'synthetic-ack','ERROR_CODE'=>null,'FINISHED_AT'=>'2026-11-28 15:00:00']];
+$event=static fn(array $p):array=>['REQUEST_ID'=>$p['uuid_attempt'],'SOURCE_ENVIRONMENT'=>strtoupper($p['environment']),
+    'REASON_CODE'=>$p['mode'],'AFTER_HASH'=>hash('sha256',json_encode($p,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR)),
+    'CHANGESET_JSON'=>json_encode($p)];
+$count=0;
+$check=static function(bool $ok,string $label)use(&$count):void {
+    if (!$ok) throw new RuntimeException('FAIL: '.$label);
+    ++$count;echo 'PASS: '.$label.PHP_EOL;
+};
+$proof=Receipt::dispatchProof($row,$attempt,$prepared,'preproduction','qa@example.test');
+$audit=[$event($proof)];
+$check(Receipt::classify($row,$attempts,$audit)==='SMTP_ACCEPTED_FISCAL_CONTACT','accepted fiscal contact');
+$qaProof=Receipt::dispatchProof($row,$attempt,array_replace($prepared,['to'=>'qa@example.test']),'development','qa@example.test');
+$check(Receipt::classify($row,$attempts,[$event($qaProof)])==='SMTP_ACCEPTED_QA','QA not fiscal acceptance');
+$check(!str_contains(json_encode($qaProof),'@')&&!str_contains(json_encode($qaProof),'synthetic'),'proof has no raw address or PDF');
+$check(Receipt::classify($row,$attempts,[])==='ACCEPTANCE_REVIEW','historical SENT lacks dispatch proof');
+$check(Receipt::classify($row,$attempts,[$audit[0],$audit[0]])==='ACCEPTANCE_REVIEW','duplicate audit');
+foreach ([
+    'no ACK'=>['PROVIDER_REF'=>null],
+    'ambiguous'=>['STATUS'=>'SENDING'],
+    'wrong channel'=>['CHANNEL'=>'OTHER'],
+    'wrong attempt'=>['UUID_DELIVERY_ATTEMPT'=>$invoice],
+    'missing completion'=>['FINISHED_AT'=>null],
+] as $label=>$change) {
+    $check(Receipt::classify($row,[array_replace($attempts[0],$change)],$audit)==='ACCEPTANCE_REVIEW',$label);
+}
+$check(Receipt::classify(array_replace($row,['STATUS'=>'SENDING']),$attempts,$audit)==='ACCEPTANCE_REVIEW','not terminal SENT');
+$check(Receipt::classify($row,$attempts,[array_replace($audit[0],['AFTER_HASH'=>str_repeat('c',64)])])==='ACCEPTANCE_REVIEW','bad audit hash');
+$changed=$row;$changed['PAYLOAD_JSON']=json_encode(['purpose'=>Planner::POLICY,'document_sha256'=>hash('sha256',$pdf),'extra'=>'modified']);
+$check(Receipt::classify($changed,$attempts,$audit)==='ACCEPTANCE_REVIEW','payload changed');
+foreach ([
+    ['wrong fiscal destination',array_replace($prepared,['to'=>'other@example.test']),'preproduction'],
+    ['wrong QA destination',$prepared,'development'],
+    ['wrong attachment',array_replace($prepared,['attachments'=>[['name'=>'factura.pdf','bytes'=>'bad']]]),'preproduction'],
+    ['extra attachment',array_replace($prepared,['attachments'=>[$prepared['attachments'][0],$prepared['attachments'][0]]]),'preproduction'],
+    ['archive copy',array_replace($prepared,['archive_payment_copy'=>true]),'preproduction'],
+    ['production disabled',$prepared,'production'],
+] as [$label,$message,$env]) {
+    $failed=false;
+    try { Receipt::dispatchProof($row,$attempt,$message,$env,'qa@example.test'); }
+    catch (SifException) { $failed=true; }
+    $check($failed,$label);
+}
+echo $count.' checks passed'.PHP_EOL;
