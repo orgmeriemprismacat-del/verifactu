@@ -115,6 +115,24 @@ final class GiftReservationNotificationBoundaryTest
         Assert::stringContainsString('$internalSubject, $internalBody', $method);
     }
 
+    public function testReservationCreationEvidenceAndInternalRenderFingerprintsCrossSignedBoundary(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $client = $this->read('web/app/inc/SifGiftReservationNotificationClient.php');
+        $endpoint = $this->read('sif/public/api/gifts/reservation/notifications.php');
+        $service = $this->read('sif/src/Service/GiftReservationNotificationService.php');
+        Assert::stringContainsString('$reservationCreated,', $writer);
+        Assert::stringContainsString("'reservation_created' => " . '$reservationCreated', $client);
+        Assert::stringContainsString("'internal_content_hashes' => " . '$internalContentHashes', $client);
+        Assert::stringContainsString('!is_bool($reservationCreated)', $endpoint);
+        Assert::stringContainsString('!$hasOriginal && !$hasShort && !$reservationCreated', $service);
+        Assert::stringContainsString('internal_content_sha256', $service);
+        Assert::stringContainsString('$db->beginTransaction()', $service);
+        Assert::stringContainsString('$db->rollBack()', $service);
+        Assert::same(true, strpos($writer, '$missatgeCurtWebmaster =') < strpos($writer, '$reservationBundle ='));
+        Assert::same($client, $this->read('sif/private/checkout-release/inc/SifGiftReservationNotificationClient.php'));
+    }
+
     public function testGiftCutoverOrderMailOffersOnlySupportedCardPayment(): void
     {
         $root = dirname(__DIR__, 3);

@@ -1117,32 +1117,6 @@ class RegalCurs{
          'UTF-8'
       );
 
-      if ($giftCutoverEnabled) {
-         require_once PrismaWebLayout::path('inc/SifGiftReservationNotificationClient.php');
-         $giftReservationNotificationClient = new SifGiftReservationNotificationClient();
-         $reservationBundle = $giftReservationNotificationClient->enqueue((int) $idInserit);
-         foreach ((array) ($reservationBundle['notifications'] ?? []) as $notification) {
-            if (!is_array($notification)) {
-               continue;
-            }
-            $messageCode = trim((string) ($notification['message_code'] ?? ''));
-            $uuidNotification = trim((string) ($notification['uuid_notification'] ?? ''));
-            if ($messageCode !== '' && $uuidNotification !== '') {
-               $giftReservationNotifications[$messageCode] = $uuidNotification;
-            }
-         }
-         foreach ([
-            'GIFT_RESERVATION_BUYER_CONFIRMATION',
-            'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
-         ] as $requiredMessageCode) {
-            if (!isset($giftReservationNotifications[$requiredMessageCode])) {
-               throw new RuntimeException(
-                  'INCOMPLETE_GIFT_RESERVATION_NOTIFICATION_BUNDLE'
-               );
-            }
-         }
-      }
-
       // Reconstruct the short notice from the saved order, not the current POST.
       $noticeId = (int) $idInserit;
       $stmtNotice = $connexio->prepare(
@@ -1239,6 +1213,40 @@ class RegalCurs{
       );
       $missatgeGestio .= '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
          . '<p><strong>Correu del comprador:</strong> ' . $noticeEscape($noticeEmail) . '</p>';
+      if ($giftCutoverEnabled) {
+         require_once PrismaWebLayout::path('inc/SifGiftReservationNotificationClient.php');
+         $giftReservationNotificationClient = new SifGiftReservationNotificationClient();
+         $reservationBundle = $giftReservationNotificationClient->enqueue(
+            (int) $idInserit,
+            $reservationCreated,
+            [
+               'GIFT_RESERVATION_INTERNAL_CONFIRMATION' => hash('sha256', $subject . "\0" . $missatgeGestio),
+               'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtGestio),
+               'GIFT_RESERVATION_INTERNAL_WEBMASTER' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtWebmaster),
+            ]
+         );
+         foreach ((array) ($reservationBundle['notifications'] ?? []) as $notification) {
+            if (!is_array($notification)) {
+               continue;
+            }
+            $messageCode = trim((string) ($notification['message_code'] ?? ''));
+            $uuidNotification = trim((string) ($notification['uuid_notification'] ?? ''));
+            if ($messageCode !== '' && $uuidNotification !== '') {
+               $giftReservationNotifications[$messageCode] = $uuidNotification;
+            }
+         }
+         foreach ([
+            'GIFT_RESERVATION_BUYER_CONFIRMATION',
+            'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
+         ] as $requiredMessageCode) {
+            if (!isset($giftReservationNotifications[$requiredMessageCode])) {
+               throw new RuntimeException(
+                  'INCOMPLETE_GIFT_RESERVATION_NOTIFICATION_BUNDLE'
+               );
+            }
+         }
+      }
+
       if ($giftCutoverEnabled) {
          if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
              && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
