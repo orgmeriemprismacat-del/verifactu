@@ -166,11 +166,19 @@ final class RedsysGiftPaymentIntentService
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
                 if ($pending !== []) {
-                    if ($confirmation !== null) {
-                        $frozen = json_decode((string) ($pending[0]['SNAPSHOT_JSON'] ?? ''), true);
-                        if (!is_array($frozen)) {
-                            throw SifException::conflict('Pending gift intent snapshot is unavailable');
+                    $frozen = json_decode((string) ($pending[0]['SNAPSHOT_JSON'] ?? ''), true);
+                    if (!is_array($frozen) || !is_array($frozen['gift'] ?? null)) {
+                        throw SifException::conflict('Pending gift intent snapshot is unavailable');
+                    }
+                    // Old orders must retain their exact committed shape. They
+                    // require explicit card-personalisation reconciliation,
+                    // not a silent backfill from a mutable legacy row.
+                    foreach (['ESTIL', 'DEDICATORIA'] as $cardField) {
+                        if (!array_key_exists($cardField, $frozen['gift'])) {
+                            unset($snapshot['gift'][$cardField]);
                         }
+                    }
+                    if ($confirmation !== null) {
                         GiftBillingConfirmationPolicy::assertSameFrozen($frozen, $confirmation);
                         $snapshot['billing_confirmed_at'] = (string) ($frozen['billing_confirmed_at'] ?? '');
                         if ($snapshot['billing_confirmed_at'] === '') {
