@@ -28,6 +28,7 @@ final class PrivatePaymentNotificationWorker
         'UC049_DEV_INVOICE_QA',
         // Fixed fiscal invoice notice to the confirmed invoice-bound contact.
         'UC049_FISCAL_INVOICE',
+        GiftFiscalDeliveryPlanner::TEMPLATE,
     ];
 
     /**
@@ -222,6 +223,9 @@ final class PrivatePaymentNotificationWorker
             throw new \LogicException('REGAL SMTP requires explicit DEV/PRE authorization');
         }
         $eligible = $this->allowedCodes;
+        if (!GiftFiscalDeliveryProducer::enabled()) {
+            $eligible = array_values(array_diff($eligible,[GiftFiscalDeliveryPlanner::TEMPLATE]));
+        }
         if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
             $eligible = array_values(array_diff($eligible,[RedsysDeniedPaymentNoticePolicy::GIFT_BUYER]));
         }
@@ -366,6 +370,10 @@ final class PrivatePaymentNotificationWorker
             && !RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
             return ['uuid_notification'=>$uuid,'status'=>'GIFT_SMTP_DISABLED','sent'=>false];
         }
+        if (($row['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE
+            && !GiftFiscalDeliveryProducer::enabled()) {
+            return ['uuid_notification'=>$uuid,'status'=>'GIFT_FISCAL_POLICY_DISABLED','sent'=>false];
+        }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
         if ($next !== '' && $next > $this->nowMadrid()) {
             return ['uuid_notification' => $uuid, 'status' => 'NOT_DUE', 'sent' => false];
@@ -474,6 +482,10 @@ final class PrivatePaymentNotificationWorker
             if (($current['TEMPLATE_CODE'] ?? null) === 'GIFT_PAYMENT_CONFIRMED'
                 && !self::giftSmtpReady() && !$this->isLegacyGiftReceipt($sif, $uuid)) {
                 throw new \RuntimeException('Gift receipt provenance changed after claim');
+            }
+            if (($current['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE
+                && !GiftFiscalDeliveryProducer::enabled()) {
+                throw new \RuntimeException('REGAL fiscal delivery policy disabled after claim');
             }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
