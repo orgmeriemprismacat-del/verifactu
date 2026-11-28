@@ -27,7 +27,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "fbd9c46f9857b973cccb04fadf31dcc6f55957b9733c302ec8250747b3d378e3"
+      "sha256": "e5029314cc812e0d9934494666c3e661979f3707713d9314a120bf905602b1cb"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -1615,7 +1615,7 @@
     },
     {
       "path": "inc/SifGiftReservationNotificationClient.php",
-      "sha256": "d292c8fd4f0b07e21faf3b8df90aa0ae3b879d49dfa8838330124c74450d824d"
+      "sha256": "8fe4bf522d0c321093915930ef35b2eae03b003870d75608b40fe52bfac04a16"
     },
     {
       "path": "inc/SifPaymentIntentClient.php",
