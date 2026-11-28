@@ -38,6 +38,7 @@ final class GiftCardPdfGenerator
          ? ''
          : "background: url('" . $background . "');";
       $html = "<html><head>
+         <meta charset=\"UTF-8\">
          <style>
             " . $backgroundRule . "
             html {
@@ -306,7 +307,7 @@ final class GiftCardPdfGenerator
       $options->set('pdfBackend', 'CPDF');
       $dompdf = new \Dompdf\Dompdf($options);
       $dompdf->set_paper("A4", "landscape");
-      $dompdf->load_html($html);
+      $dompdf->load_html($html, 'UTF-8');
       $dompdf->render();
       $pdf = $dompdf->output();
       // This template has exactly one image: the original card background.
