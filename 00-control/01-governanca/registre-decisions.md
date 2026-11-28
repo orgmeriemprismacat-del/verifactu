@@ -4393,3 +4393,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 **ACORDADA expressament per la responsable:** reprendre el desenvolupament de compra REGAL (UC-017) i bescanvi (UC-018). **SUPERADA PARCIALMENT** la pausa de priorització registrada a #1916; cap autorització de merge, desplegament, DDL o activació. Recuperar selectivament #837/#160/#1128 sobre `main` sense copiar branches obsoletes; mantenir comprador, PAYER fiscal i bescanviador separats, compra amb 1 factura/1 CHARGE/1 dret i bescanvi amb 1 inscripció/1 consum/0 nous cobraments i factures. **PENDENT VALIDACIÓ FISCAL** restitució, valor residual i canvis de política; proves WEB/PAY/SIF i entorn pendents. [Decisió, gates i abast](DEC-UC017-UC018-REPRESA-2026-11-23-01.md).
 
 ---
+
+
+## 2026-11-28 · DEC-UC017-IDEMPOTENCIA-INTEGRACIO-2026-11-28-01 — Integració selectiva idempotència REGAL
+
+**ACORDADA expressament («doncs fes»):** reconciliar #2021 amb main, preservar #1962, validar i integrar el codi si la revisió és satisfactòria. Complementa la represa #1916 només en aquest abast. 23/23 comprovacions PHP natives amb dobles i lint del servei PASS, MySQL/Redsys/entorn pendents. Cap activació, desplegament o migració. [Decisió i evidència](DEC-UC017-IDEMPOTENCIA-INTEGRACIO-2026-11-28-01.md).
