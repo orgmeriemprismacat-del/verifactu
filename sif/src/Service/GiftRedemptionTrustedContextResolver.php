@@ -125,6 +125,29 @@ final class GiftRedemptionTrustedContextResolver
             throw SifException::conflict('Committed gift edition is incomplete');
         }
 
+        // A WEB commit alone does not freeze admission eligibility. If no
+        // reservation has committed in SIF, recheck the same destination now.
+        // Do not reopen an expired edition by replaying a historical POST.
+        if (in_array($status, ['ISSUED', 'ACTIVE'], true)) {
+            $this->assertNewDestination(
+                $sifDb, $legacyDb, (int) $gift['ID'], $giftCode,
+                $productCode, (int) $year, $month
+            );
+        } elseif ($status === 'RESERVED') {
+            // RESERVED may resume only its own already-staged operation.
+            $operation = $this->one(
+                $sifDb,
+                "SELECT SOURCE_TYPE, SOURCE_ID FROM commercial_operation
+                 WHERE IDEMPOTENCY_KEY = ?",
+                [sprintf('GIFT|REDEEM|ENTITLEMENT:%s|INSC:%d',
+                    (string) $entitlement['UUID_ENTITLEMENT'], $enrollmentId)]
+            );
+            if ($operation === null || $operation['SOURCE_TYPE'] !== 'INSCRIPCIO'
+                || (string) $operation['SOURCE_ID'] !== (string) $enrollmentId) {
+                throw SifException::conflict('Reserved gift has no matching staged enrollment');
+            }
+        }
+
         $currency = strtoupper(trim((string) ($entitlement['CURRENCY'] ?? '')));
         if (!preg_match('/^[A-Z]{3}$/D', $currency)) {
             throw SifException::conflict('Gift entitlement currency is invalid');
