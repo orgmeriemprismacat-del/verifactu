@@ -15,7 +15,8 @@ final class GiftCardPdfGenerator
       string $dedicatoriaBD,
       string $origenBD,
       string $codiRegalBD,
-      string $webBase
+      string $webBase,
+      bool $embedLocalBackground = false
    ): string {
       if (preg_match('/^estil-[1-9][0-9]?$/D', $estilRegal) !== 1) {
          throw new InvalidArgumentException('INVALID_GIFT_STYLE');
@@ -24,8 +25,10 @@ final class GiftCardPdfGenerator
       $htmlDedicatoriaBD = nl2br(htmlspecialchars($dedicatoriaBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false);
       $htmlOrigenBD = htmlspecialchars($origenBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       $htmlCodiRegalBD = htmlspecialchars($codiRegalBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      // Keep the public signature for legacy callers. PDF rendering never uses a remote URL.
-      $background = self::backgroundDataUri($estilRegal);
+      // Keep the HTML-only caller contract. PDF rendering always embeds local bytes.
+      $background = $embedLocalBackground
+         ? self::backgroundDataUri($estilRegal)
+         : rtrim($webBase, '/') . '/img/regal/val-regal-' . $estilRegal . '.jpg';
       $html = "<html><head>
          <style>
             html {
@@ -286,7 +289,7 @@ final class GiftCardPdfGenerator
    ): string {
       $html = self::renderHtml(
          $codiCurs, $nomCursBD, $estilRegal, $destiBD,
-         $dedicatoriaBD, $origenBD, $codiRegalBD, $webBase
+         $dedicatoriaBD, $origenBD, $codiRegalBD, $webBase, true
       );
       require_once PrismaWebLayout::path('regal/dompdf/autoload.inc.php');
       $options = new \Dompdf\Options();
