@@ -151,6 +151,9 @@ final class PrivatePaymentNotificationWorker
             throw new \LogicException('REGAL SMTP requires explicit DEV/PRE authorization');
         }
         $eligible = $this->allowedCodes;
+        if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
+            $eligible = array_values(array_diff($eligible,[RedsysDeniedPaymentNoticePolicy::GIFT_BUYER]));
+        }
         if ($sendReal && !self::giftSmtpReady()) {
             $eligible = array_values(array_diff($eligible, self::GIFT_RECEIPT_CODES));
         }
@@ -274,6 +277,10 @@ final class PrivatePaymentNotificationWorker
         if ($sendReal && ($row['TEMPLATE_CODE'] ?? null) === GiftCardRecoveryService::RESEND
             && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
             return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
+        }
+        if (($row['TEMPLATE_CODE'] ?? null) === RedsysDeniedPaymentNoticePolicy::GIFT_BUYER
+            && !RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
+            return ['uuid_notification'=>$uuid,'status'=>'GIFT_SMTP_DISABLED','sent'=>false];
         }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
         if ($next !== '' && $next > $this->nowMadrid()) {
