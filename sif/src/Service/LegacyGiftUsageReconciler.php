@@ -27,26 +27,21 @@ final class LegacyGiftUsageReconciler
     /** Read-only release fence, required BEFORE staging/consuming at SIF. */
     public static function assertTransactionalStorage(\PDO $legacyDb): void
     {
-        $q = $legacyDb->query(
-            "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
-             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('regal','inscripcions')"
-        );
-        if ($q === false) {
-            throw SifException::unavailable('Gift storage preflight unavailable');
-        }
-        $engines = [];
-        foreach ($q->fetchAll(\PDO::FETCH_ASSOC) as $row) {
-            $name = $row['TABLE_NAME'] ?? null;
-            if (!in_array($name, ['regal','inscripcions'], true)
-                || isset($engines[$name])
-                || strcasecmp((string) ($row['ENGINE'] ?? ''), 'InnoDB') !== 0
+        // SHOW CREATE resolves the actual table on this connection, including
+        // temporary tables in isolated integration tests. No DDL is executed.
+        foreach (['regal', 'inscripcions'] as $table) {
+            $q = $legacyDb->query('SHOW CREATE TABLE ' . $table);
+            if ($q === false) {
+                throw SifException::unavailable('Gift storage preflight unavailable');
+            }
+            $row = $q->fetch(\PDO::FETCH_NUM);
+            $q->closeCursor();
+            if (!is_array($row) || ($row[0] ?? null) !== $table
+                || !is_string($row[1] ?? null)
+                || preg_match('/\)\s+ENGINE\s*=\s*InnoDB\b/i', $row[1]) !== 1
             ) {
                 throw SifException::unavailable('Gift storage is not transactional');
             }
-            $engines[$name] = true;
-        }
-        if (count($engines) !== 2) {
-            throw SifException::unavailable('Gift storage is not transactional');
         }
     }
 
