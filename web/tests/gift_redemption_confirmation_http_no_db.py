@@ -114,7 +114,17 @@ final class ConnexioBBDDSTMT {
             print(f"PASS {name}: {status}")
 
         check("temporary DB failure", 503, valid, "down", db=True)
-        check("retry same token and view", 200, valid, delete=True, db=True)
+        # Discard the first successful body after receiving its headers.
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/ajax/{ENDPOINT}?view={VIEW}",
+            headers={"Cookie": cookie + "=" + valid},
+        )
+        with urllib.request.urlopen(req, timeout=5) as response:
+            assert response.status == 200
+            assert not response.headers.get("Set-Cookie"), "lost body must not consume or renew view"
+        print("PASS lost response body: view retained")
+        check("retry same token and view", 200, valid, db=True)
+        check("repeat read within original TTL", 200, valid, db=True)
         check("execute failed", 503, valid, "execute-fail", db=True)
         check("absent redemption", 400, valid, "absent", delete=True, db=True)
         check("expired", 400, expired, delete=True)

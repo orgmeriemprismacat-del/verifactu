@@ -87,9 +87,9 @@ try {
 			<p>
 				Gràcies per confiar en PrisMa.
 			</p>");
-    // Successful render consumes only this view. A temporary failure keeps the
-    // existing cookie; neither its expiry nor the authenticated token is renewed.
-    PayBrowserAccess::finishGiftConfirmationView();
+    // Keep the existing read-only view until its original expiry. HTTP headers
+    // can arrive while the response body is lost; consuming here would prevent
+    // a safe GET retry. Do not refresh either the cookie or authenticated token.
     echo $mostrar;
 } catch (Throwable $e) {
     if (isset($connexio) && is_object($connexio)) {

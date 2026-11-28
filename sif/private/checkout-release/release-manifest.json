@@ -27,11 +27,11 @@
     },
     {
       "path": "GiftCardPdfGenerator.php",
-      "sha256": "daec35525d37b650d9a7dfab6102d32d143cfd70992c483e0bbe35bf29a18ee2"
+      "sha256": "a98bd3b327a6e14b23d381b80605ee161a90f98c3f90b2adbfc7fa9bba396e1b"
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "1d0ed7215f44fae76559a8695d9cf1bdf983abc6e396212cead04a937638c3a7"
+      "sha256": "6790f0fb9e2a89d3dd17d64497c22ccd20fa9ca45f363f9d8ee25c68ef5f530f"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -63,7 +63,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_bescanvia.php",
-      "sha256": "58d4864853f878585aea1452bb487d9e323275306a9c6cb402bcd57f14ca49d1"
+      "sha256": "f717efd4a25c357864baa4934aea818eda7e2fe81b7a302e07cdb3a345b6dfed"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_automatic.php",
@@ -163,7 +163,7 @@
     },
     {
       "path": "js1619773569/mostrarBescanvia.min.js",
-      "sha256": "2c8c4d1a15e007ed812f281e5dc2accea8160add95d9048b2d1dcfa3870242a5"
+      "sha256": "26d0e839169213fdb4e5e5869d03576bd25682a695b6f0291acb1eeeae5ce14a"
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
@@ -287,7 +287,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "57a0736142ec66d05231c517bc44dffdfbc44fa27634e830e9918890349fecdd"
+      "sha256": "b40fcdab95ff73149ec6b12333bf975c0c7642e12053562dc4a87df6dc18c44a"
     },
     {
       "path": "pagina_cdd.php",
@@ -615,7 +615,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "c6f718c70d2e46f82cc0fdeb1cb9ea6b7f3c26a2b7e3d87221ba23505de4779c"
+      "sha256": "36f0c4675b7201960b3cb32b78aee4dac8f79408ab38a8451b0074ece37dd0f8"
     },
     {
       "path": "Caroussel.php",
@@ -651,7 +651,7 @@
     },
     {
       "path": "Curs.php",
-      "sha256": "1886683dc5dfe685cc3d445d40dbc8fcf15607a1e9e92abb836d846c252b49c4"
+      "sha256": "8bc2474662e27e188bc222efef63d025d57aaf042187e51f37745f2cb5602c1c"
     },
     {
       "path": "Date.php",
@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "be83061e790dd49fde18700ad66495af4a71c02a2e2395291e9d4c93655ca99c"
+      "sha256": "1b179e43e45ee1cd2de08f6e3eae1ecd465c76b7b0392cccf35ed6edc7bbb12a"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -1615,7 +1615,7 @@
     },
     {
       "path": "inc/SifGiftRedemptionClient.php",
-      "sha256": "05518eb8b9e1d76b4d7b5e1646faf8d403bc0077e1af7fd37f3d9a1cd53e4d34"
+      "sha256": "f0655dd4e88a1b758defd1da3b5c7ad97b81ab62fe26892e837521b60c1abf82"
     },
     {
       "path": "inc/SifGiftReservationNotificationClient.php",
@@ -3876,6 +3876,34 @@
     {
       "path": "js1619773569/pay-gift-return.js",
       "sha256": "c88863e032210e4ed0701d533f823fdb529a0518b0ef906f68455e18160f393b"
+    },
+    {
+      "path": "img/regal/val-regal-estil-1.jpg",
+      "sha256": "bba07ffc3bf3b879ff70227488e9470fd4fcd1dbc81ca356496cee522c913bd8"
+    },
+    {
+      "path": "img/regal/val-regal-estil-2.jpg",
+      "sha256": "b68af17e97a0df06b85f4ea469594b4ea0d721862abb196a9b85beace4450472"
+    },
+    {
+      "path": "img/regal/val-regal-estil-3.jpg",
+      "sha256": "600cb6cf875a65eeebce5a530ff1e7c21b91acae2e2cbc2413575bf271b52ac8"
+    },
+    {
+      "path": "img/regal/val-regal-estil-4.jpg",
+      "sha256": "407da023bca5517e1387d40db6cf8599ad19cbc79ccee87d7ec879a83249b695"
+    },
+    {
+      "path": "img/regal/val-regal-estil-5.jpg",
+      "sha256": "3e751a2a6f94d6eff92234e7dedb970fd818bb6b766947ec07b3f1e51ae2f829"
+    },
+    {
+      "path": "img/regal/val-regal-estil-6.jpg",
+      "sha256": "b577caa573a4e454b76daf2725bfa7bf5a7fb5d934d10dc429d98fcb1d8b71dc"
+    },
+    {
+      "path": "inc/GiftCourseCatalog.php",
+      "sha256": "f2124b6c2eb364344c9f34baaccf2780d198317897cf862e77cf2995c47b5fff"
     }
   ]
 }

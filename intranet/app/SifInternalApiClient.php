@@ -186,6 +186,19 @@ class SifInternalApiClient
     }
 
     /** Read the audited UC049 summary over its own exact signed route. */
+    /** Fixed HMAC route for the private REGAL document; no recipient override. */
+    public function manageGiftCard(string $actorId, array $roles, array $command): array
+    {
+        $path = '/api/gifts/card-recovery.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        // Candidate only for the existing dedicated DEV intranet.
+        if (getenv('SIF_ENV') !== 'development' || parse_url($url, PHP_URL_HOST) !== 'pay-dev.prisma.cat') {
+            throw new RuntimeException('Gift card API environment mismatch', 503);
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $command);
+    }
+
     public function previewUc049InvoiceMail(
         string $actorId, array $roles, int $documentId
     ): array {
