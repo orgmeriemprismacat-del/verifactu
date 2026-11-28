@@ -599,16 +599,22 @@ try {
 			}
 		}
 		else {
-			// Same SIF authority as the initial preview, before any new enrollment.
+			// Validate the exact destination at SIF before reserving IDPAG or inserting.
+			if (preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $documentacioBD))) === '') {
+				throw new Exception('Document d’identitat invàlid', 409);
+			}
 			// Existing candidates follow the idempotent redeem path (including CONSUMED).
 			try {
 				$giftAvailable = (new SifGiftRedemptionClient())
-					->isAvailableForNewRedemption((string) $codiRegalBD, (int) $giftId);
+					->isDestinationAvailable(
+						(string) $codiRegalBD, (int) $giftId,
+						(string) $codiCursBD, (int) $any, (string) $edicioBD
+					);
 			} catch (\Throwable $exception) {
 				throw new Exception('No s’ha pogut validar el regal. Torna-ho a provar.', 503, $exception);
 			}
 			if (!$giftAvailable) {
-				throw new Exception('El regal no està disponible per al bescanvi', 409);
+				throw new Exception('El regal o l’edició seleccionada no estan disponibles per al bescanvi', 409);
 			}
 
 			// Connexió independent: la reserva s'ha de confirmar fora de la
