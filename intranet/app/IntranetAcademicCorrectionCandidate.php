@@ -1,0 +1,170 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * #2024 candidate, NOT exposed by an HTTP route. Historical explanation only:
+ * keep the original cancellation/change journal and its actor intact.
+ * The proposed audit schema and policy must be approved before wiring.
+ */
+final class IntranetAcademicCorrectionCandidate
+{
+    private const KEYS = ['state', 'date', 'reason', 'who'];
+
+    /** Pure planner. Neither field names nor SQL come from the request. */
+    public static function plan(int $id, string $dni, array $expected, string $note): array
+    {
+        if ($id < 1 || $id > 2147483647 || !preg_match('~^[a-z0-9./ -]{1,32}$~iD', $dni)
+            || trim($dni) === '' || count($expected) !== count(self::KEYS)
+            || array_diff(self::KEYS, array_keys($expected))) {
+            throw new RuntimeException('Dades de correcció invàlides', 422);
+        }
+        foreach ($expected as $value) {
+            if ($value !== null && (!is_string($value) || strlen($value) > 16000
+                || preg_match('//u', $value) !== 1)) {
+                throw new RuntimeException('Valor històric no compatible', 422);
+            }
+        }
+        // Original updInscCanviCurs writes C, updInscBaixaCurs writes X.
+        // Do not infer a cancellation from D, a missing date, or a note alone.
+        if (!in_array($expected['state'], ['C', 'X'], true)
+            || !is_string($expected['date'])) {
+            throw new RuntimeException('Cal una baixa o canvi ja registrat', 409);
+        }
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expected['date']);
+        if (!$date || $date->format('Y-m-d H:i:s') !== $expected['date']
+            || (int) $date->format('Y') < 1000) {
+            throw new RuntimeException('Data històrica no vàlida', 409);
+        }
+        $note = trim($note);
+        if ($note === '' || strlen($note) > 8000 || preg_match('//u', $note) !== 1
+            || preg_match_all('/./us', $note) > 2000
+            || strpbrk($note, '<>') !== false
+            || preg_match('/[\x00-\x1F\x7F]/', $note) !== 0
+            || str_contains($note, ' // ') || str_contains($note, '[RECTIFICACIÓ]')) {
+            throw new RuntimeException('Text de correcció no admès', 422);
+        }
+        if (!function_exists('iconv')) throw new RuntimeException('Validació de caràcters no disponible', 503);
+        $old = $expected['reason'];
+        $new = ($old === null || $old === '' ? '' : $old . ' // ') . '[RECTIFICACIÓ] ' . $note;
+        $encoded = @iconv('UTF-8', 'Windows-1252', $new);
+        if (!is_string($encoded) || strlen($encoded) > 16000
+            || @iconv('Windows-1252', 'UTF-8', $encoded) !== $new) {
+            throw new RuntimeException('El text històric no es pot preservar sense pèrdua', 422);
+        }
+        return [
+            'sql' => 'UPDATE inscripcions SET MOTIU_BAIXA = ? WHERE ID = ? AND DNI = ?'
+                . ' AND (BINARY CONVERT(`INSC CURS` USING utf8mb4) <=> BINARY ?)'
+                . ' AND (DATA_BAIXA <=> ?)'
+                . ' AND (BINARY CONVERT(MOTIU_BAIXA USING utf8mb4) <=> BINARY ?)'
+                . ' AND (BINARY CONVERT(QUI_BAIXA USING utf8mb4) <=> BINARY ?)',
+            'types' => 'sisssss',
+            'params' => [$new, $id, $dni, $expected['state'], $expected['date'], $old, $expected['who']],
+            'old' => $old, 'new' => $new, 'note' => $note,
+        ];
+    }
+
+    private static function statement(mysqli $db, string $sql, string $types, array $params): mysqli_stmt
+    {
+        $stmt = $db->prepare($sql);
+        if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Correcció no disponible', 503);
+        try {
+            if (!$stmt->bind_param($types, ...$params) || !$stmt->execute()) {
+                throw new RuntimeException('Correcció no disponible', 503);
+            }
+            return $stmt;
+        } catch (Throwable $e) {
+            $stmt->close();
+            throw $e;
+        }
+    }
+
+    private static function scalar(mysqli $db, string $sql, string $types, array $params): mixed
+    {
+        $stmt = self::statement($db, $sql, $types, $params);
+        try {
+            if (!$stmt->store_result() || $stmt->num_rows !== 1
+                || !$stmt->bind_result($value) || $stmt->fetch() !== true) {
+                throw new RuntimeException('Correcció no disponible', 503);
+            }
+            return $value;
+        } finally { $stmt->close(); }
+    }
+
+    /**
+     * Candidate persistence protocol for legacy MyISAM enrollment plus InnoDB
+     * journal. An intent must commit before any enrollment mutation. A crash
+     * can leave PENDING, never a falsely completed audit; do not retry an
+     * unresolved enrollment automatically. Not a cross-engine transaction.
+     *
+     * Caller MUST enforce DEV, POST, READ+WRITE, CSRF, same origin, session,
+     * and derive actor from that session; no endpoint currently calls this.
+     */
+    public static function save(int $id, string $dni, string $actor, array $expected, string $note): string
+    {
+        $plan = self::plan($id, $dni, $expected, $note);
+        if ($actor === '' || strlen($actor) > 191 || preg_match('//u', $actor) !== 1
+            || preg_match('/[\x00-\x1F\x7F]/', $actor) !== 0) {
+            throw new RuntimeException('Actor de sessió no vàlid', 403);
+        }
+        $legacy = new LegacyConnexioWeb();
+        $legacy->connectarBD();
+        $db = $legacy->connexio;
+        $lock = 'intra-acad-correction:' . $id;
+        $locked = false;
+        try {
+            if (!$db instanceof mysqli || !$db->set_charset('utf8mb4') || !$db->autocommit(true)
+                || !$db->query("SET SESSION sql_mode = CONCAT_WS(',', NULLIF(@@SESSION.sql_mode, ''), 'STRICT_ALL_TABLES')")) {
+                throw new RuntimeException('Correcció no disponible', 503);
+            }
+            $engine = self::scalar($db, 'SELECT ENGINE FROM information_schema.TABLES'
+                . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', 's', ['intra_academic_correction_audit']);
+            if (strtoupper((string) $engine) !== 'INNODB') {
+                throw new RuntimeException('Auditoria durable no disponible', 503);
+            }
+            if ((int) self::scalar($db, 'SELECT GET_LOCK(?, 0)', 's', [$lock]) !== 1) {
+                throw new RuntimeException('Correcció concurrent', 409);
+            }
+            $locked = true;
+            if ((int) self::scalar($db, "SELECT COUNT(*) FROM intra_academic_correction_audit"
+                . " WHERE enrollment_id = ? AND outcome = 'PENDING'", 'i', [$id]) !== 0) {
+                throw new RuntimeException('Hi ha una correcció pendent de conciliació', 409);
+            }
+            // Verify enrollment ownership before recording even an intent.
+            $count = self::scalar($db, 'SELECT COUNT(*) FROM inscripcions WHERE ID = ? AND DNI = ?', 'is', [$id, $dni]);
+            if ((int) $count !== 1) throw new RuntimeException('Matrícula no disponible', 409);
+            $operation = bin2hex(random_bytes(16));
+            $stmt = self::statement($db, 'INSERT INTO intra_academic_correction_audit'
+                . ' (operation_id, enrollment_id, actor, old_reason, new_reason, expected_state, expected_date, expected_who, outcome)'
+                . " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')", 'sissssss',
+                [$operation, $id, $actor, $plan['old'], $plan['new'], $expected['state'], $expected['date'], $expected['who']]);
+            try {
+                if ($stmt->affected_rows !== 1) throw new RuntimeException('No s’ha registrat la intenció', 503);
+            } finally { $stmt->close(); }
+            // If anything fails after the intent, PENDING is durable and blocks
+            // another edit. Never log the exception or its data/SQL publicly.
+            $stmt = self::statement($db, $plan['sql'], $plan['types'], $plan['params']);
+            try { $affected = $stmt->affected_rows; }
+            finally { $stmt->close(); }
+            if ($affected !== 0 && $affected !== 1) throw new RuntimeException('Resultat no confirmat', 503);
+            $outcome = $affected === 1 ? 'APPLIED' : 'CONFLICT';
+            $stmt = self::statement($db, "UPDATE intra_academic_correction_audit"
+                . " SET outcome = ?, resolved_at = UTC_TIMESTAMP(6) WHERE operation_id = ? AND outcome = 'PENDING'",
+                'ss', [$outcome, $operation]);
+            try {
+                if ($stmt->affected_rows !== 1) throw new RuntimeException('Resultat no confirmat', 503);
+            } finally { $stmt->close(); }
+            if ($affected === 0) throw new RuntimeException('La matrícula ha canviat', 409);
+            return $operation;
+        } catch (Throwable $e) {
+            // Do not propagate database error strings or private journal data.
+            if ($e instanceof RuntimeException && in_array($e->getCode(), [403, 409], true)
+                && !$e instanceof mysqli_sql_exception) throw $e;
+            throw new RuntimeException('Correcció no confirmada; cal revisar l’auditoria abans de repetir-la', 503);
+        } finally {
+            if ($locked) {
+                try { self::scalar($db, 'SELECT RELEASE_LOCK(?)', 's', [$lock]); } catch (Throwable $ignored) {}
+            }
+            if ($db instanceof mysqli) $legacy->desconectarBD();
+        }
+    }
+}
