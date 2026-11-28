@@ -813,6 +813,42 @@ final class OriginalPaymentMailTemplate
         ],'', $extraHtml,implode("\n\n",$extra),$invoice,$invoice);
     }
 
+    /** REGAL KO uses the original wording, but no unsupported promise of a new charge. */
+    public static function giftDenied(array $snapshot,string $order,string $amount,string $response,
+        ?string $bankDateTime,?string $retryUrl): array
+    {
+        $context=RedsysDeniedPaymentNoticePolicy::subjectContext('REGAL',$snapshot);
+        if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)
+            || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
+            || !CourseLegacyNoticePolicy::isValidMoney($amount) || CourseLegacyNoticePolicy::cents($amount)<=0
+            || ($bankDateTime!==null && !preg_match('~^\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}$~D',$bankDateTime))
+            || ($retryUrl!==null && !preg_match('~^https://pay-(?:dev|pre)\.prisma\.cat/regal/pagament/v2\.[A-Za-z0-9_-]{20,1000}$~D',$retryUrl))) {
+            throw new \InvalidArgumentException('Invalid gift denial presentation');
+        }
+        if ($retryUrl!==null) {
+            $host=getenv('SIF_ENV')==='preproduction'?'pay-pre.prisma.cat':'pay-dev.prisma.cat';
+            if(parse_url($retryUrl,PHP_URL_HOST)!==$host) throw new \InvalidArgumentException('Gift retry environment mismatch');
+        }
+        $title=$context['title'];
+        $intro='Hem detectat que el teu pagament amb targeta del val regal per al curs '.$title.' no s’ha completat amb èxit.';
+        $help=$retryUrl===null
+            ? 'Posa’t en contacte amb nosaltres perquè puguem revisar l’estat del pagament abans que ho tornis a intentar.'
+            : 'Pots tornar a intentar-ho des de la pàgina segura de pagament. Si ja has completat la compra, no facis un altre pagament.';
+        $bank='Recorda que per realitzar el pagament cal que des de la teva entitat bancària t’hagin activat el servei de pagament segur.';
+        $html='<p>'.self::esc($help).'</p>';
+        $text=$help;
+        if($retryUrl!==null) {
+            $html.='<p><a href="'.self::esc($retryUrl).'">Tornar a la pàgina de pagament</a></p>';
+            $text.="\n".$retryUrl;
+        }
+        return self::build('Error en el pagament del val regal',self::plain($snapshot['gift']['NOMC']??''),
+            self::esc($intro),$intro,[
+                'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
+                'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
+                'Resultat'=>'Denegat '.$response,
+            ],'', $html.'<p>'.self::esc($bank).'</p>',$text."\n\n".$bank,'','');
+    }
+
     private static function build(
         string $subject,
         string $recipientName,
