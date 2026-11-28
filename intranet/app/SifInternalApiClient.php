@@ -186,6 +186,37 @@ class SifInternalApiClient
     }
 
     /** Read the audited UC049 summary over its own exact signed route. */
+    /** Fixed HMAC route for the private REGAL document; no recipient override. */
+    public function manageGiftCard(string $actorId, array $roles, array $command): array
+    {
+        $path = '/api/gifts/card-recovery.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        // Candidate only for the existing dedicated DEV intranet.
+        if (getenv('SIF_ENV') !== 'development' || parse_url($url, PHP_URL_HOST) !== 'pay-dev.prisma.cat') {
+            throw new RuntimeException('Gift card API environment mismatch', 503);
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $command);
+    }
+
+    /** Separate UC-018 HMAC key; never expose this capability to the browser. */
+    public function recoverGiftConfirmation(string $actorId, array $roles, array $command): array
+    {
+        $path = '/api/gifts/redemption/confirmation-recovery.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $key = (string) getenv('SIF_UC018_RECOVERY_KEY_ID');
+        $secret = (string) getenv('SIF_UC018_RECOVERY_SECRET');
+        if (getenv('SIF_ENV') !== 'development'
+            || $url !== 'https://pay-dev.prisma.cat'.$path
+            || $key === '' || strlen($secret) < 32
+            || $key === (string)getenv('SIF_INTERNAL_API_KEY_ID')
+            || hash_equals((string)getenv('SIF_INTERNAL_API_SECRET'), $secret)
+            || $this->keyId !== $key || !hash_equals($this->secret, $secret)) {
+            throw new RuntimeException('Gift confirmation recovery unavailable', 503);
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $command);
+    }
+
     public function previewUc049InvoiceMail(
         string $actorId, array $roles, int $documentId
     ): array {
@@ -501,6 +532,78 @@ class SifInternalApiClient
             $result[] = $row;
         }
         return $result;
+    }
+
+    /** #2005: exact DEV transport and bounded, strictly validated search page. */
+    public function searchEnrollmentPaymentMethods(
+        string $actorId,array $roles,string $method,int $after,?array $ids
+    ): array {
+        if ($after<0 || $after>2147483647 || trim($method)==='' || strlen($method)>400
+            || ($ids!==null && ($after!==0 || !array_is_list($ids) || $ids===[] || count($ids)>500))) {
+            throw new InvalidArgumentException('Invalid payment search scope',422);
+        }
+        foreach ($ids??[] as $id) {
+            if (!is_int($id)||$id<=0||$id>2147483647) throw new InvalidArgumentException('Invalid enrollment id',422);
+        }
+        $url=parse_url($this->studentEconomicsUrl);
+        if (getenv('SIF_ENV')!=='development' || !is_array($url)
+            || ($url['scheme']??'')!=='https'||($url['host']??'')!=='pay-dev.prisma.cat'
+            || ($url['path']??'')!=='/api/students/economics.php'
+            || $this->studentEconomicsSignedPath!=='/api/students/economics.php'
+            || isset($url['user'])||isset($url['pass'])||isset($url['query'])||isset($url['fragment'])
+            || (isset($url['port'])&&$url['port']!==443)) {
+            throw new RuntimeException('SIF payment method transport unavailable',503);
+        }
+        $response=$this->requestTo($this->studentEconomicsUrl,$this->studentEconomicsSignedPath,
+            $actorId,$roles,['action'=>'payment_method_search','method'=>$method,'after'=>$after,'enrollment_ids'=>$ids]);
+        if (($response['_http_status']??null)===403) throw new RuntimeException('Sense permís de consulta econòmica',403);
+        if (($response['_http_status']??null)===409) throw new RuntimeException('Hi ha pagaments pendents de conciliar. No es pot garantir el resultat del filtre.',409);
+        if (($response['_http_status']??null)!==200 || ($response['ok']??null)!==true
+            || ($response['coverage']??null)!=='ATTRIBUTED_AND_VERIFIED_LEGACY'
+            || !is_array($response['matches']??null)||!array_is_list($response['matches'])
+            || count($response['matches'])>500 || !array_key_exists('next_after',$response)) {
+            throw new RuntimeException('SIF payment method evidence unavailable',503);
+        }
+        $next=$response['next_after'];
+        if ($next!==null && ($ids!==null || !is_int($next)||$next<=$after||$next>2147483647))
+            throw new RuntimeException('Invalid payment search cursor',503);
+        $seen=[];
+        $allowed=$ids===null?null:array_fill_keys($ids,true);
+        foreach ($response['matches'] as $id) {
+            if (!is_int($id)||$id<=$after||$id>2147483647||isset($seen[$id])
+                || ($next!==null&&$id>$next)||($allowed!==null&&!isset($allowed[$id])))
+                throw new RuntimeException('Invalid payment search evidence',503);
+            $seen[$id]=true;
+        }
+        return ['matches'=>$response['matches'],'next_after'=>$next];
+    }
+
+    /** #2030: selected WEB enrollment and gift IDs only; never send a gift code. */
+    public function readGiftRedemptionEvidence(string $actorId, array $roles, int $idInsc, ?int $giftId): string
+    {
+        if ($idInsc <= 0 || ($giftId !== null && $giftId <= 0)) throw new InvalidArgumentException('Invalid gift evidence scope', 422);
+        $url = parse_url($this->studentEconomicsUrl);
+        if (getenv('SIF_ENV') !== 'development'
+            || !is_array($url) || ($url['scheme'] ?? '') !== 'https'
+            || ($url['host'] ?? '') !== 'pay-dev.prisma.cat'
+            || ($url['path'] ?? '') !== '/api/students/economics.php'
+            || $this->studentEconomicsSignedPath !== '/api/students/economics.php'
+            || isset($url['user']) || isset($url['pass']) || isset($url['query'])
+            || isset($url['fragment']) || (isset($url['port']) && $url['port'] !== 443)) {
+            throw new RuntimeException('SIF gift evidence transport unavailable', 503);
+        }
+        $response = $this->requestTo($this->studentEconomicsUrl, $this->studentEconomicsSignedPath,
+            $actorId, $roles, ['action' => 'gift_redemption_evidence', 'id_insc' => $idInsc, 'gift_id' => $giftId]);
+        if (($response['_http_status'] ?? null) !== 200 || ($response['ok'] ?? null) !== true
+            || ($response['coverage'] ?? null) !== 'GIFT_REDEMPTION_EVIDENCE'
+            || ($response['id_insc'] ?? null) !== $idInsc || !array_key_exists('gift_id', $response)
+            || $response['gift_id'] !== $giftId
+            || !in_array($response['state'] ?? null, $giftId === null
+                ? ['NO_EVIDENCE','SIF_WITHOUT_WEB','CHANGE_REVIEW','CHANGE_UNVERIFIED','REVIEW']
+                : ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY','CHANGE_REVIEW','CHANGE_UNVERIFIED','REVIEW'], true)) {
+            throw new RuntimeException('SIF gift evidence unavailable', 503);
+        }
+        return $response['state'];
     }
 
     public function previewInvoiceBeforePayment(

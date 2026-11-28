@@ -59,7 +59,7 @@ function $(key) {
     }
     const name = key === document ? 'document' : String(key);
     const element = {
-        length: values.get(name + ':length') ?? 1,
+        length: values.get(name + ':length') ?? (/\.prisma-gift-(consumed-verified|web-only)$/.test(name) ? 0 : 1),
         on(event, selector, handler) {
             if (typeof selector === 'function') { handler = selector; selector = ''; }
             handlers.set(name + ':' + event + ':' + selector, handler);
@@ -96,11 +96,15 @@ function $(key) {
         find(selector) { return $(name + ' ' + selector); },
         filter() { return element; },
         prop() { return element; },
-        attr(attribute) {
+        attr(attribute, value) {
             if (name === 'meta[name="csrf-token-alumne-consulta"]' && attribute === 'content')
                 return 'a'.repeat(64);
+            if (value === undefined) return values.get(name + ':attr:' + attribute);
+            values.set(name + ':attr:' + attribute, value);
             return element;
         },
+        removeAttr(attribute) { values.delete(name + ':attr:' + attribute); return element; },
+        hasClass() { return false; },
         trigger() { return element; },
         first() { return element; }
     };

@@ -22,6 +22,8 @@ const source = {
   personalEditor: read('app/IntranetStudentPersonalEditor.php'),
   kindReader: read('app/IntranetEnrollmentKindReader.php'),
   correction: read('app/IntranetAcademicCorrectionCandidate.php'),
+  methodFilter: read('app/IntranetStudentPaymentMethodFilter.php'),
+  sifClient: read('app/SifInternalApiClient.php'),
 };
 let count = 0;
 function check(value, why) {
@@ -32,7 +34,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.15-dev-academic-review-20261128"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.16-dev-academic-review-20261128"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -79,7 +81,9 @@ check(!source.endpoint.includes("if ($action === 'enrollment')") && !source.endp
     'Full legacy enrollment detail cannot be called');
 check(source.endpoint.includes("if ($action === 'enrollment_academic')") &&
     source.endpoint.includes("$hasExactFields($input, ['id', 'dni'])") &&
-    source.endpoint.includes('IntranetEnrollmentAcademicReader::read($id, $dni, IntranetAcademicCorrectionCandidate::canReview($actor))'),
+    source.endpoint.includes('IntranetEnrollmentAcademicReader::read($id, $dni,') &&
+    source.endpoint.includes('IntranetEnrollmentPaymentReader::read($enrollment, $document, $user)') &&
+    source.endpoint.includes('IntranetAcademicCorrectionCandidate::canReview($actor)'),
     'Academic detail requires validated ID and selected DNI');
 check(source.academicReader.includes('WHERE ID = ? AND DNI = ? LIMIT 2') &&
     source.academicReader.includes("self::ENROLLMENT_SQL, 'is', [$id, $dni]") &&
@@ -234,13 +238,29 @@ check(source.client.includes('/alumnes/factura/#/enrollment/') &&
     'Invoice links preserve enrollment context only when UC007 is enabled');
 check(source.client.includes('chars.slice(0, 399)') && source.client.includes('chars.length > 400'),
     'Search display label respects the backend Unicode length without truncating filters');
-check(source.endpoint.includes("$limit = count($activeFilters) === 1 ? ' LIMIT 2001' : '';") &&
-    source.endpoint.includes("'WHERE f.forma_pagament = ?' . $limit") &&
+check(source.endpoint.includes('IntranetStudentPaymentMethodFilter::read($user,$paymentMethod,$ids)') &&
+    source.endpoint.includes('array_intersect($ids,$values)') &&
     source.endpoint.includes('count($ids ?? []) > 2000'),
-    'Historical payment method is limited early only for standalone searches; final AND result is bounded');
+    'Payment search is intersected by DNI with other original filters and final result is bounded');
+check(!source.endpoint.includes('JOIN factures f') &&
+    source.methodFilter.includes("array_chunk($candidates,200)") &&
+    source.methodFilter.includes('array_chunk(array_keys($rows),500)') &&
+    source.methodFilter.includes('count($result)>2000'),
+    'Scoped search batches enrollments and global search counts distinct students');
+check(source.methodFilter.includes("while ($after !== null)") &&
+    source.methodFilter.includes("self::rows($db,'ID',$page['matches'])"),
+    'Standalone method search pages until candidate exhaustion');
+check(source.boundary.includes('IntranetStudentPaymentMethodFilter::OPTIONS') &&
+    source.boundary.includes('createTextNode($label)'),
+    'Original dropdown retains old options and adds escaped SIF choices');
+check(source.sifClient.includes("'ATTRIBUTED_AND_VERIFIED_LEGACY'") &&
+    source.sifClient.includes("pay-dev.prisma.cat") &&
+    source.sifClient.includes("Hi ha pagaments pendents de conciliar"),
+    'SIF transport distinguishes reconciliation from successful empty evidence');
 
 check(source.endpoint.includes("if ($action === 'enrollment_kind')") &&
-    source.endpoint.includes('IntranetEnrollmentKindReader::read($id, $dni)') &&
+    source.endpoint.includes('IntranetEnrollmentKindReader::read($id, $dni, static function') &&
+    source.endpoint.includes('readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift)') &&
     source.kindReader.includes('WHERE ID = ? AND DNI = ? LIMIT 2'),
     'Kind modal binds enrollment ID and DNI under READ/CSRF');
 check(source.boundary.includes("data-enrollment-id") &&
