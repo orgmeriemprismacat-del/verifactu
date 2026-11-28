@@ -20,7 +20,13 @@ final class LegacyPrismaStudentHistoryRepository
         $sql = 'SELECT ID, DATA_INSC, A_PAGAR, PAGAMENT, OBSERVACIONS, GENERAT, IDPAG,
                        FACTURA_RELACIONADA, `INSC CURS` AS INSC_CURS
                 FROM inscripcions
-                WHERE DNI = ?';
+                WHERE DNI = ? AND (
+                    COALESCE(inscripcions.OBSERVACIONS, \'\') NOT LIKE \'%CURS REGAL%\'
+                    OR (inscripcions.A_PAGAR = 0 AND
+                        (SELECT COUNT(*) = 1 AND COALESCE(SUM(CASE WHEN g.USAT = inscripcions.ID
+                            AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA THEN 1 ELSE 0 END), 0) = 1
+                         FROM regal g WHERE BINARY g.CODI = BINARY inscripcions.pag_observacions))
+                )';
         $parameters = [$document];
 
         if ($excludeEnrollmentId !== null) {
