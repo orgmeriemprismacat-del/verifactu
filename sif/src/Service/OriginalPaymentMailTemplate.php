@@ -845,9 +845,9 @@ final class OriginalPaymentMailTemplate
         }
         $intro='Hem detectat que el teu pagament amb targeta del val regal per al curs '.$title.' no s’ha completat amb èxit.';
         $help=$retryUrl===null
-            ? 'Posa’t en contacte amb nosaltres perquè puguem revisar l’estat del pagament abans que ho tornis a intentar.'
-            : 'Pots tornar a intentar-ho des de la pàgina segura de pagament. Si ja has completat la compra, no facis un altre pagament.';
-        $bank='Recorda que per realitzar el pagament cal que des de la teva entitat bancària t’hagin activat el servei de pagament segur.';
+            ? 'Posa’t en contacte amb nosaltres perquè puguem revisar l’estat del pagament abans que ho tornis a intentar o facis una transferència bancària.'
+            : 'Pots tornar a intentar el pagament amb targeta o fer-lo per transferència bancària. Consulta les instruccions a la pàgina segura de pagament. Si ja has fet un pagament o tens una operació pendent de confirmar, no en facis un altre; contacta amb PrisMa.';
+        $bank='Recorda que per pagar amb targeta cal que des de la teva entitat bancària t’hagin activat el servei de pagament segur. Si pagues per transferència, conserva el justificant bancari fins que et confirmem el cobrament.';
         $html='<p>'.self::esc($help).'</p>';
         $text=$help;
         if($retryUrl!==null) {
