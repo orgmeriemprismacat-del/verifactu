@@ -255,7 +255,7 @@
     },
     {
       "path": "js1619773569/pay-browser-privacy.js",
-      "sha256": "156e07e05b7921014c824ac0a6b95d48078a2fde1b64e8149a1e9ab32fe02840"
+      "sha256": "19c2a96c9827fb4d1e1838e9100a5bc0fd744e04c57dff405356844bdfbf5833"
     },
     {
       "path": "js1619773569/pay-pack-return.js",
@@ -391,7 +391,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_regal_sif.php",
-      "sha256": "d9cbf45bbb65b24236a8f8e35d191b822d8f49240a3269bd58f792283da33397"
+      "sha256": "c9b090446a49ba786324eb68c56ea5ac87f6e8d29237469394a7844ca05cba68"
     },
     {
       "path": "pagina_efectuar_pagament_taller_automatic.php",
@@ -503,7 +503,7 @@
     },
     {
       "path": "respostaKoPagamentRegal.php",
-      "sha256": "af442144b6ec99aeb6d4a9498ed0e98d57870665971df91f0dc962003a6e9bde"
+      "sha256": "7f8645162dbe2a8308fbe4430148395139ee0aeb2f747fec223d7489301b3057"
     },
     {
       "path": "respostaOkPagamentAutomatic.php",
