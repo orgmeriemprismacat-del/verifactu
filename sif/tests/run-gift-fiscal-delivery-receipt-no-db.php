@@ -63,4 +63,25 @@ foreach ([
     catch (SifException) { $failed=true; }
     $check($failed,$label);
 }
+// The existing PHPMailer adapter must not substitute a different actual
+// destination after the fiscal dispatch proof has been recorded.
+$transport=\Prisma\Sif\Service\NotificationPhpMailerTransport::class;
+$qaPrepared=array_replace($prepared,['to'=>'qa@example.test']);
+foreach ([
+    ['PRE fiscal envelope',$prepared,$key,'fiscal@example.test','preproduction','preproduction',true],
+    ['DEV QA envelope',$qaPrepared,$key,'qa@example.test','development','development',true],
+    ['DEV QA configuration drift',$qaPrepared,$key,'wrong@example.test','development','development',false],
+    ['transport environment drift',$prepared,$key,'fiscal@example.test','development','preproduction',false],
+    ['PROD remains disabled',$prepared,$key,'fiscal@example.test','production','production',false],
+    ['recipient substituted',$prepared,$key,'buyer@example.test','preproduction','preproduction',false],
+    ['fiscal BCC prohibited',array_replace($prepared,['archive_payment_copy'=>true]),$key,'fiscal@example.test','preproduction','preproduction',false],
+    ['gift PDF prohibited',array_replace($prepared,['attachments'=>[['name'=>'regal.pdf','bytes'=>$pdf]]]),$key,'fiscal@example.test','preproduction','preproduction',false],
+    ['malformed fiscal key',$prepared,'UC017|FISCAL|bad','fiscal@example.test','preproduction','preproduction',false],
+    ['other templates unchanged',$prepared,'OTHER|PAYMENT','qa@example.test','development','development',true],
+] as [$label,$message,$messageKey,$destination,$transportEnv,$runtimeEnv,$expected]) {
+    $ok=true;
+    try { $transport::assertGiftFiscalDestination($message,$messageKey,$destination,$transportEnv,$runtimeEnv); }
+    catch (RuntimeException) { $ok=false; }
+    $check($ok===$expected,$label);
+}
 echo $count.' checks passed'.PHP_EOL;
