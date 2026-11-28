@@ -1124,7 +1124,7 @@ class RegalCurs{
       /* ############################# ENVIAR MSG CURT ########################## */
       $templates = new Template();
 
-      //envia un missatge curt a gestio i botiga
+      // Envia un missatge curt a Gestió i Webmaster
       $msg = $templates->getTemplate_Inscripcions_EnviamenRegalShort($codiCurs, $dedicatoria, $comentaris);
    	$names_template = array("[NOM_ALUMNE]", "[COG_ALUMNE]", "[DNI_ALUMNE]",
    		"[EMAIL_ALUMNE]",	"[TEL_ALUMNE]", "[ADRECA_ALUMNE]", "[CP_ALUMNE]",
@@ -1147,13 +1147,6 @@ class RegalCurs{
          $mailCurtGestio->addMissatge($msg);
          if ($reservationCreated) $mailCurtGestio->sendMessage();
    
-         $mailCurtBotiga = new Mail();
-      	$mailCurtBotiga->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-      	$mailCurtBotiga->addSubject($subjectMail);
-      	$mailCurtBotiga->addTo('botiga@prisma.cat');
-      	// $mailCurtBotiga->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtBotiga->addMissatge($msg);
-      	if ($reservationCreated) $mailCurtBotiga->sendMessage();
    
          $mailCurtWebMaster = new Mail();
       	$mailCurtWebMaster->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
