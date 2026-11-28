@@ -1109,10 +1109,17 @@ class RegalCurs{
                $giftReservationNotifications[$messageCode] = $uuidNotification;
             }
          }
-         foreach ([
+         if (!is_bool($reservationBundle['webmaster_required'] ?? null)) {
+            throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_VERSION_MISMATCH');
+         }
+         $requiredMessageCodes = [
             'GIFT_RESERVATION_BUYER_CONFIRMATION',
             'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
-         ] as $requiredMessageCode) {
+         ];
+         if ($reservationBundle['webmaster_required']) {
+            $requiredMessageCodes[] = 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION';
+         }
+         foreach ($requiredMessageCodes as $requiredMessageCode) {
             if (!isset($giftReservationNotifications[$requiredMessageCode])) {
                throw new RuntimeException(
                   'INCOMPLETE_GIFT_RESERVATION_NOTIFICATION_BUNDLE'
@@ -1124,44 +1131,52 @@ class RegalCurs{
       /* ############################# ENVIAR MSG CURT ########################## */
       $templates = new Template();
 
-      //envia un missatge curt a gestio i botiga
-      $msg = $templates->getTemplate_Inscripcions_EnviamenRegalShort($codiCurs, $dedicatoria, $comentaris);
-   	$names_template = array("[NOM_ALUMNE]", "[COG_ALUMNE]", "[DNI_ALUMNE]",
-   		"[EMAIL_ALUMNE]",	"[TEL_ALUMNE]", "[ADRECA_ALUMNE]", "[CP_ALUMNE]",
-   		"[POBLACIO_ALUMNE]", "[CODI_CURS]", "[TITOL]", "[DATA_ACTUAL]",
-   		"[PAY]", "[DESTI]", "[DEDICATORIA]", "[ORIGEN]", "[ESTIL]",
-         "[COMENTARIS_ALUMNE]", "[URL_PAGAMENT]");
-   	$names_function   = array($htmlNomBD, $htmlCogBD, $htmlDniBD, $htmlEmailBD, $htmlTelfBD, $htmlAdrecaBD,
-      	$htmlCpBD, $htmlPobleBD, $codiCurs, $htmlNomCursBD, date("d/m/Y"), $preuRealBD,
-         $htmlDestiBD, $htmlDedicatoriaBD, $htmlOrigenBD, $estilBD, $htmlObservacionsBD, $urlIdPag);
-   	$msg = str_replace($names_template, $names_function, $msg);
-
-      $subjectMail = "Curs regal: ".$codiRegalBD;
-
+      // Resum intern des de la reserva persistent; mai des del POST d'un reintent.
+      $stmtSummary = $connexio->prepare(
+         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, ORIGEN, ESTIL, DEDICATORIA, OBSERVACIONS
+          FROM regal WHERE ID=?"
+      );
+      $stmtSummary->bind_param("i", $idInserit);
+      $stmtSummary->execute();
+      $stmtSummary->store_result();
+      if ((int) $stmtSummary->num_rows() !== 1) {
+         $connexio->closeStmt();
+         throw new RuntimeException('GIFT_RESERVATION_SUMMARY_NOT_FOUND');
+      }
+      $stmtSummary->bind_result($summaryBuyer, $summaryEmail, $summaryCourse, $summaryAmount,
+         $summaryDate, $summaryDestination, $summaryOrigin, $summaryStyle, $summaryDedication, $summaryComments);
+      if (!$stmtSummary->fetch()) {
+         $connexio->closeStmt();
+         throw new RuntimeException('GIFT_RESERVATION_SUMMARY_NOT_READABLE');
+      }
+      $connexio->closeStmt();
+      $escapeSummary = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $summaryReference = 'REGAL-' . (int) $idInserit;
+      $missatgeWebmaster = '<p>Comanda de regal registrada.</p>'
+         . '<p><strong>Referència:</strong> ' . $summaryReference . '</p>'
+         . '<p><strong>Data:</strong> ' . $escapeSummary($summaryDate) . '</p>'
+         . '<p><strong>Curs o val regal:</strong> ' . $escapeSummary($summaryCourse) . '</p>'
+         . '<p><strong>Import:</strong> ' . number_format((float) $summaryAmount, 2, ',', '.') . ' €</p>'
+         . '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>';
+      $missatgeGestio = $missatgeWebmaster
+         . '<p><strong>Comprador:</strong> ' . $escapeSummary($summaryBuyer) . '</p>'
+         . '<p><strong>Correu:</strong> ' . $escapeSummary($summaryEmail) . '</p>'
+         . '<p><strong>Per a:</strong> ' . $escapeSummary($summaryDestination) . '</p>'
+         . '<p><strong>De part de:</strong> ' . $escapeSummary($summaryOrigin) . '</p>'
+         . '<p><strong>Estil:</strong> ' . $escapeSummary($summaryStyle) . '</p>'
+         . '<p><strong>Dedicatòria:</strong> ' . $escapeSummary($summaryDedication) . '</p>'
+         . '<p><strong>Comentaris:</strong> ' . $escapeSummary($summaryComments) . '</p>';
+      $subjectInternal = 'Comanda de regal · ' . $summaryReference;
       if (!$giftCutoverEnabled && $reservationCreated) {
-         $mailCurtGestio = new Mail();
-         $mailCurtGestio->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-         $mailCurtGestio->addSubject($subjectMail);
-         $mailCurtGestio->addTo('gestio@prisma.cat');
-         // $mailCurtGestio->addTo('meriem.prisma.cat@gmail.com');
-         $mailCurtGestio->addMissatge($msg);
-         if ($reservationCreated) $mailCurtGestio->sendMessage();
-   
-         $mailCurtBotiga = new Mail();
-      	$mailCurtBotiga->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-      	$mailCurtBotiga->addSubject($subjectMail);
-      	$mailCurtBotiga->addTo('botiga@prisma.cat');
-      	// $mailCurtBotiga->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtBotiga->addMissatge($msg);
-      	if ($reservationCreated) $mailCurtBotiga->sendMessage();
-   
-         $mailCurtWebMaster = new Mail();
-      	$mailCurtWebMaster->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-      	$mailCurtWebMaster->addSubject($subjectMail);
-      	$mailCurtWebMaster->addTo('webmaster@prisma.cat');
-      	// $mailCurtWebMaster->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtWebMaster->addMissatge($msg);
-      	if ($reservationCreated) $mailCurtWebMaster->sendMessage();
+         foreach (['gestio@prisma.cat' => $missatgeGestio,
+                   'webmaster@formacio.prisma.cat' => $missatgeWebmaster] as $internalRecipient => $internalMessage) {
+            $mailInternal = new Mail();
+            $mailInternal->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', 'gestio@prisma.cat');
+            $mailInternal->addSubject($subjectInternal);
+            $mailInternal->addTo($internalRecipient);
+            $mailInternal->addMissatge($internalMessage);
+            $mailInternal->sendMessage();
+         }
       }
 
       /* ############### BUSCAR USERNME I PASSWORD AUTENTIFICACIÓ ############# */
@@ -1216,15 +1231,6 @@ class RegalCurs{
       $missatge = strtr($msg, array_combine($names_template, $names_function));
 
       if ($giftCutoverEnabled) {
-         // The original buyer confirmation keeps its PAY link. The internal
-         // copy is a reservation notice, not an authorization to pay/redeem.
-         $missatgeGestio = '<p>Comanda de regal registrada.</p>'
-            . '<p><strong>Referència:</strong> ' . $htmlPaymentReference . '</p>'
-            . '<p><strong>Comprador:</strong> ' . $htmlNomBD . ' ' . $htmlCogBD . '</p>'
-            . '<p><strong>Correu:</strong> ' . $htmlEmailBD . '</p>'
-            . '<p><strong>Curs o val regal:</strong> ' . $htmlNomCursBD . '</p>'
-            . '<p><strong>Import:</strong> ' . number_format((float) $preuRealBD, 2, ',', '.') . ' €</p>'
-            . '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>';
          if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
              && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
              && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
@@ -1304,15 +1310,32 @@ class RegalCurs{
             'gestio@prisma.cat',
             static function(string $recipient) use (
                $username, $password, $nomFromHead, $correuFromHead,
-               $nomReplyHead, $correuReplyHead, $subject, $missatgeGestio
+               $nomReplyHead, $correuReplyHead, $subjectInternal, $missatgeGestio
             ) {
                return new MailSMTPComvive(
                   $username, $password, $nomFromHead, $correuFromHead,
                   $nomReplyHead, $correuReplyHead, 'PrisMa Gestio',
-                  $recipient, $subject, $missatgeGestio
+                  $recipient, $subjectInternal, $missatgeGestio
                );
             }
          );
+
+         if ($reservationBundle['webmaster_required']) {
+            $sendGovernedReservationMail(
+               'GIFT_RESERVATION_WEBMASTER_CONFIRMATION',
+               'webmaster@formacio.prisma.cat',
+               static function(string $recipient) use (
+                  $username, $password, $nomFromHead, $correuFromHead,
+                  $nomReplyHead, $correuReplyHead, $subjectInternal, $missatgeWebmaster
+               ) {
+                  return new MailSMTPComvive(
+                     $username, $password, $nomFromHead, $correuFromHead,
+                     $nomReplyHead, $correuReplyHead, 'PrisMa Webmaster',
+                     $recipient, $subjectInternal, $missatgeWebmaster
+                  );
+               }
+            );
+         }
 
          if ($reservationMailIssues !== []) {
             throw new RuntimeException(
@@ -1325,11 +1348,7 @@ class RegalCurs{
             $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
             $subject, $missatge);
 
-         $nomTo = 'PrisMa Gestio';
-         $correuTo = 'gestio@prisma.cat';
-         $mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-            $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-            $subject, $missatge);
+         // La còpia interna segura ja s'ha enviat; no duplicar el correu del comprador.
       }
 
       /* ######################## CREAR TARGETES REGAL ######################## */
