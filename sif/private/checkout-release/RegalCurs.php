@@ -304,7 +304,7 @@ class RegalCurs{
      require_once PrismaWebLayout::path('Curs.php');
 
      $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-      DATAI+?>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+      DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
       AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
       GROUP BY CURS ORDER BY NOM_CURS";
      $stmtEx=$connexio->prepare($cnsExsiteixCurs);
@@ -382,7 +382,7 @@ class RegalCurs{
       if (intval($codiCurs)==0) {
          /* Es busca les hores i el id_preu de la pròxima edició oberta del curs */
          $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-            DATAI+8>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
+            DATE_ADD(DATAI, INTERVAL 8 DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
             AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
             ORDER BY ANY, MES LIMIT 1";
          $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
@@ -429,7 +429,7 @@ class RegalCurs{
              // echo "diesOB:".$diesObets;
 
              $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-                DATAI+?>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
+                DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
                 AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
                 ORDER BY ANY, MES LIMIT 1";
              $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
@@ -461,7 +461,7 @@ class RegalCurs{
          $connexio->closeStmt();
 
          $cnsExsiteixCurs = "SELECT NOM_CURS, ID_PREU FROM curs WHERE
-           DATAI+?>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+           DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
            ORDER BY ANY, MES LIMIT 1";
          $stmtEx=$connexio->prepare($cnsExsiteixCurs);
