@@ -135,7 +135,9 @@ final class IntranetEnrollmentKindReader
                         }
                     }
                     $again = self::rows($db, self::GIFT_SQL, 'is', [$id, $dni]);
-                    if (count($again) !== 1 || $again[0] !== $gift) self::conflict();
+                    $rootsAgain = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);
+                    if (count($again) !== 1 || $again[0] !== $gift || count($rootsAgain) !== 1
+                        || $rootsAgain[0] !== $root) self::conflict();
                     return self::render($root, [], [], $gift, $state);
                 }
                 $state = 'UNAVAILABLE';

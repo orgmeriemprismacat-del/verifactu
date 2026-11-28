@@ -10,12 +10,15 @@ $row = ['ENTITLEMENT_TYPE'=>'GIFT','CODE_HASH'=>$hash,'RIGHT_STATUS'=>'CONSUMED'
     'DEST_ID'=>'20','DEST_STATUS'=>'COMPLETED','DEST_CLASS'=>'NON_BILLABLE','DEST_REASON'=>'GIFT_REDEMPTION',
     'PARTY_COUNT'=>1,'HOLDER_MATCH'=>1,'CONSUME_COUNT'=>1];
 $n=0;
-$check = static function (array $rows, int $dest, string $expected) use ($hash,&$n): void {
-    if (Reader::classify($rows,$dest,10,20,$hash) !== $expected) throw new RuntimeException('Unexpected gift evidence');
+$check = static function (array $rows, int $dest, string $expected, int $purchase = 1) use ($hash,&$n): void {
+    if (Reader::classify($rows,$dest,10,20,$hash,$purchase) !== $expected) throw new RuntimeException('Unexpected gift evidence');
     ++$n;
 };
 $check([$row],1,Reader::VERIFIED);
-$check([],0,Reader::HISTORICAL);
+$check([],0,Reader::HISTORICAL,0);
+$check([],0,Reader::REVIEW,1);
+$check([$row],1,Reader::REVIEW,0);
+$check([$row],1,Reader::REVIEW,2);
 $check([],1,Reader::REVIEW);
 $check([$row,$row],1,Reader::REVIEW);
 $check([$row],2,Reader::REVIEW);

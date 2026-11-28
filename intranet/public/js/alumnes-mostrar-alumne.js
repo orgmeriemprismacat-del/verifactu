@@ -305,6 +305,21 @@
         var navigation = navigationVersion;
         var dni = currentDni;
         var $body = $modal.find('.modal-body');
+        // Restore the original WEB classification before any fresh evidence
+        // request; a failure or changed relation must not leave a verified badge.
+        if (kindOnly) {
+            var $priorKind = $('#enrollment-kind-' + id);
+            var priorTitle = $priorKind.attr('data-gift-original-title');
+            if (priorTitle) {
+                var wasIndividual = $priorKind.attr('data-gift-original-individual') === '1';
+                $priorKind.attr('title', priorTitle).attr('aria-label', priorTitle + ': consulta la informació');
+                if (wasIndividual) {
+                    $priorKind.removeClass('lightGreen').addClass('lightBlue');
+                    $priorKind.find('i').removeClass('fas fa-gift').addClass('material-icons').text('person');
+                }
+                $priorKind.removeAttr('data-gift-original-title').removeAttr('data-gift-original-individual');
+            }
+        }
         $body.text('Carregant la informació de la matrícula…');
         academicDetailActive = true;
         window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
@@ -322,6 +337,8 @@
                     var webOnlyGift = $body.find('.prisma-gift-web-only').length === 1;
                     if (verifiedGift !== webOnlyGift) {
                         var $kind = $('#enrollment-kind-' + id);
+                        $kind.attr('data-gift-original-title', $kind.attr('title') || 'Tipus WEB pendent de contrast');
+                        $kind.attr('data-gift-original-individual', $kind.hasClass('lightBlue') ? '1' : '0');
                         var giftTitle = verifiedGift ? 'Inscripció REGAL verificada al SIF'
                             : 'Inscripció REGAL amb vincle WEB verificat (sense dret SIF localitzat)';
                         $kind.removeClass('lightBlue').addClass('lightGreen')

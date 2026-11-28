@@ -72,7 +72,11 @@ final class GiftRedemptionEvidenceReader
         $dest = self::rows($sif, "SELECT UUID_OPERATION FROM commercial_operation
             WHERE SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?
               AND CLASSIFICATION_REASON = 'GIFT_REDEMPTION' LIMIT 2", [(string) $enrollment]);
-        $result = self::classify($rows, count($dest), $gift, $enrollment, $hash);
+        // A purchase operation without an entitlement is an incomplete SIF
+        // origin, not evidence that the gift predates SIF.
+        $purchase = self::rows($sif, "SELECT UUID_OPERATION FROM commercial_operation
+            WHERE SOURCE_TYPE = 'REGAL' AND SOURCE_ID = ? LIMIT 2", [(string) $gift]);
+        $result = self::classify($rows, count($dest), $gift, $enrollment, $hash, count($purchase));
         // Cross-database reads are not atomic. Recheck the unique WEB link and code
         // before reporting any evidence; a changed projection needs review.
         $again = self::rows($web, "SELECT r.ID, r.CODI FROM regal r
@@ -146,10 +150,10 @@ final class GiftRedemptionEvidenceReader
         return (int) $raw;
     }
 
-    public static function classify(array $rows, int $destinationCount, int $gift, int $enrollment, string $hash): string
+    public static function classify(array $rows, int $destinationCount, int $gift, int $enrollment, string $hash, int $purchaseCount): string
     {
-        if ($rows === [] && $destinationCount === 0) return self::HISTORICAL;
-        if (count($rows) !== 1 || $destinationCount !== 1) return self::REVIEW;
+        if ($rows === [] && $destinationCount === 0 && $purchaseCount === 0) return self::HISTORICAL;
+        if (count($rows) !== 1 || $destinationCount !== 1 || $purchaseCount !== 1) return self::REVIEW;
         $r = $rows[0];
         return ($r['ENTITLEMENT_TYPE'] ?? null) === 'GIFT'
             && hash_equals($hash, (string) ($r['CODE_HASH'] ?? ''))
