@@ -9,6 +9,7 @@ use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Service\GiftEntitlementIssuerService;
 use Prisma\Sif\Service\HistoricalGiftEntitlementBackfillService;
 use Prisma\Sif\Service\PaidGiftCardService;
+use Prisma\Sif\Service\PrivateDocumentWriter;
 
 // Single-gift, read-only triage. No rendering, delivery, outbox, or database writes.
 // Report contains no bearer code, hash of the code, email, or personalization.
@@ -22,7 +23,8 @@ if (count($argv) !== 2 || !preg_match('/^--gift-id=([1-9][0-9]{0,9})$/D', $argv[
 }
 $id = (int)$m[1];
 $config = require dirname(__DIR__) . '/config/sif.php';
-if (!in_array($config['env'] ?? null, ['development','test','preproduction'], true)) {
+if (($config['env'] ?? null) !== getenv('SIF_ENV')
+    || !in_array($config['env'] ?? null, ['development','test','preproduction'], true)) {
     fwrite(STDERR, "Historical gift diagnostic is restricted to DEV/TEST/PRE.\n");
     exit(1);
 }
@@ -51,6 +53,7 @@ try {
         'validity' => 'REVIEW_REQUIRED',
         'personalization' => 'NOT_ASSESSED',
         'notification' => 'NOT_ASSESSED',
+        'historical_evidence' => ['pdf'=>'NOT_ASSESSED','personalization'=>'NOT_ASSESSED'],
         'delivery_authorized' => false,
     ];
     // This diagnostic is not an authorization to restore a used or
@@ -114,6 +117,55 @@ try {
             }
             $n = (int)$notice->fetchColumn();
             $report['notification'] = $n === 1 ? 'ONE_CANDIDATE_UNVERIFIED' : ($n === 0 ? 'MISSING' : 'AMBIGUOUS');
+            // Separate from normal card custody. Report only status, not paths,
+            // source contents, buyer data or secrets. No inbox dependency.
+            try {
+                $storage = new PrivateDocumentWriter((string)($config['documents']['root'] ?? ''),20971520,dirname(__DIR__).'/public');
+                $uuid = $expiry['uuid_entitlement'];
+                if (!is_string($uuid) || !preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D',$uuid)) {
+                    throw new RuntimeException('Invalid historical identity');
+                }
+                foreach (['pdf'=>'pdf','personalization'=>'json'] as $kind=>$extension) {
+                    $key = 'targetes-regal-historic/' . $uuid . '/' . $kind . '.' . $extension;
+                    try {
+                        $file = $storage->readVerifiedIfExists($key);
+                        $meta = $storage->readVerifiedIfExists($key . '.json');
+                        $source = $storage->readVerifiedIfExists($key . '.source');
+                        $audit = $db->prepare("SELECT AFTER_HASH FROM sif_audit_event
+                            WHERE ACTION='GIFT_HISTORICAL_EVIDENCE_IMPORT' AND RESULT='SUCCEEDED'
+                            AND RESOURCE_TYPE='GIFT_CARD' AND RESOURCE_ID=? AND CORRELATION_ID=?");
+                        if (!$audit || !$audit->execute([$uuid,hash('sha256','UC017|HISTORICAL_EVIDENCE|' . $uuid . '|' . $kind)])) {
+                            throw new RuntimeException('Historical audit unavailable');
+                        }
+                        $events = $audit->fetchAll(PDO::FETCH_COLUMN);
+                        $status = 'REVIEW_REQUIRED';
+                        if ($file===null && $meta===null && $source===null && $events===[]) {
+                            $status = 'MISSING';
+                        } elseif ($meta!==null && $events===[] && ($file===null || $source===null)) {
+                            $status = 'PARTIAL_QUARANTINE_REVIEW';
+                        } elseif ($file!==null && $meta!==null && $source!==null) {
+                            $m = json_decode($meta['contents'],true,16,JSON_THROW_ON_ERROR);
+                            if (is_array($m) && ($m['version']??null)===1 && ($m['gift_id']??null)===$id
+                                && ($m['uuid_entitlement']??null)===$uuid && ($m['kind']??null)===$kind
+                                && ($m['uuid_factura']??null)===$origin['UUID_FACTURA']
+                                && ($m['uuid_payment']??null)===$origin['UUID_PAYMENT']
+                                && ($m['status']??null)==='OPERATOR_REVIEWED_EVIDENCE_ONLY'
+                                && ($m['size']??null)===$file['size'] && ($m['source_size']??null)===$source['size']
+                                && hash_equals($file['hash'],(string)($m['evidence_sha256']??''))
+                                && hash_equals($source['hash'],(string)($m['source_reference_sha256']??''))) {
+                                $status = $events===[] ? 'AWAITING_AUDIT_REVIEW'
+                                    : (count($events)===1 && hash_equals($meta['hash'],(string)$events[0])
+                                        ? 'QUARANTINED_AUDITED' : 'REVIEW_REQUIRED');
+                            }
+                        }
+                        $report['historical_evidence'][$kind]=$status;
+                    } catch (Throwable) {
+                        $report['historical_evidence'][$kind]='REVIEW_REQUIRED';
+                    }
+                }
+            } catch (Throwable) {
+                $report['historical_evidence']=['pdf'=>'REVIEW_REQUIRED','personalization'=>'REVIEW_REQUIRED'];
+            }
         } catch (Throwable) {
             // Never disclose DB errors or sensitive fields, and never let a
             // partial read look like approval to deliver.
