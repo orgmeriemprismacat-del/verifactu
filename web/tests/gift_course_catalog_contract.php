@@ -50,6 +50,10 @@ $db->rows = [
     [],
     [[40, 'Curs antic']],
     [['0']],
+    [[40, '2026/2027', 'GTAF', 7, 0]],
+    [[40, '2025/2026', 'OLD', 6, 0]],
+    [[1]],
+    [],
 ];
 check(GiftCourseCatalog::hours($db) === [30, 40], 'hours');
 check(GiftCourseCatalog::courses($db, 40) === ['AAAA', 'BBBB'], 'courses');
@@ -65,8 +69,12 @@ try {
 } catch (RuntimeException $e) {
     check($e->getCode() === 714, 'invalid limit error');
 }
+check(GiftCourseCatalog::presentation($db, 'AAAA') === [40, '2026/2027', 'GTAF', 7, 0], 'eligible card metadata');
+check(GiftCourseCatalog::presentation($db, 'ZZZZ', true) === [40, '2025/2026', 'OLD', 6, 0], 'historical card metadata');
+check(GiftCourseCatalog::hasEdition($db, 'AAAA', '2027', '01'), 'open edition');
+check(!GiftCourseCatalog::hasEdition($db, 'AAAA', '2027', '02'), 'closed edition');
 check($db->closed === count($db->queries), 'all statements closed');
-foreach ([0, 1, 2, 3, 4, 6] as $idx) {
+foreach ([0, 1, 2, 3, 4, 6, 9, 11, 12] as $idx) {
     $query = $db->queries[$idx];
     foreach (['c.PUBLIC=1', "c.ESTAT NOT IN ('0','T')", 'CURRENT_TIMESTAMP',
               'SUBSTRING_INDEX(p.VALOR', 'COALESCE(', 'r.ACTIU=1',
@@ -76,5 +84,5 @@ foreach ([0, 1, 2, 3, 4, 6] as $idx) {
     check(!preg_match('/INTERVAL (8|15) DAY/', $query), 'hard-coded deadline');
     check(strpos($query, 'c.CURS ORDER BY') < strpos($query, 'CAST(c.HORES AS CHAR) ORDER BY'), 'specific rule first');
 }
-check($db->bindings === [['i',40], ['i',40], ['s','AAAA'], ['si','AAAA',2], ['s','ZZZZ'], ['s','ZZZZ']], 'bind contract');
+check($db->bindings === [['i',40], ['i',40], ['s','AAAA'], ['si','AAAA',2], ['s','ZZZZ'], ['s','ZZZZ'], ['s','AAAA'], ['s','ZZZZ'], ['sss','AAAA','2027','01'], ['sss','AAAA','2027','02']], 'bind contract');
 echo "GiftCourseCatalog query contract OK\n";
