@@ -19,7 +19,7 @@ final class PaidGiftCardService
     /**
      * @param callable(array): string $render receives only the frozen card fields.
      */
-    public function prepare(\PDO $db, string $notificationUuid, string $buyerEmail, callable $render): array
+    public function prepare(\PDO $db, string $notificationUuid, string $buyerEmail, callable $render, bool $allowCreate = true): ?array
     {
         if ($db->inTransaction()) {
             throw new \LogicException('Gift card generation requires committed purchase data');
@@ -127,8 +127,12 @@ final class PaidGiftCardService
             // metadata, logs, outbox, filenames or HTTP responses.
             $result = $this->custody->getOrCreate(
                 $uuid, hash('sha256', $origin['SNAPSHOT_JSON']),
-                static fn (): string => $render($card)
+                static fn (): string => $render($card), $allowCreate
             );
+            if ($result !== null) {
+                $result['expires_at'] = $expires !== '' ? $expires : null;
+                $result['buyer_name'] = is_string($gift['NOMC'] ?? null) ? trim($gift['NOMC']) : '';
+            }
             return $result;
         } finally {
             $stmt = $db->prepare('SELECT RELEASE_LOCK(?)');
