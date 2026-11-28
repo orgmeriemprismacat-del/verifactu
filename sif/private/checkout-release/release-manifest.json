@@ -27,7 +27,7 @@
     },
     {
       "path": "GiftCardPdfGenerator.php",
-      "sha256": "a0927dfcb04c55660c9d6349a8e7e3d9956ae8596bf7370c91e33daa2c42b3b7"
+      "sha256": "6101569efaf4046e7b026d007199c7db3889a35b58bfbb0a6978cee005514342"
     },
     {
       "path": "RegalCurs.php",
@@ -63,7 +63,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_bescanvia.php",
-      "sha256": "2e7890e9533dc517299aa8f7e95c0c6034e4dbf5f4df7b8f222fe70bdf4a88b7"
+      "sha256": "58d4864853f878585aea1452bb487d9e323275306a9c6cb402bcd57f14ca49d1"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_automatic.php",
@@ -123,7 +123,7 @@
     },
     {
       "path": "inc/PayBrowserAccess.php",
-      "sha256": "3347630ad8835f4788e749adb5527a65100c824be99c6217fb92e3b94cdd3cd6"
+      "sha256": "3567a976b76db9e371d71b37032817f28f8eeffe0daca9d769397541979f4dbc"
     },
     {
       "path": "inc/PrismaPayUrls.php",
@@ -167,7 +167,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
-      "sha256": "4eb3c728d4c1e9c63c524d874c659cbfb7741d622888354fbaf7142fe4cd14a5"
+      "sha256": "b9290526e6c96810b3c55a9f366fc61386b97181f984094d7d6ca8d4989706a3"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
@@ -295,7 +295,7 @@
     },
     {
       "path": "pagina_confirmacio_bescanvia.php",
-      "sha256": "75c870bf5e27070c1a734eb592b15f7a2c567aee7de361a49ac2e38e20e9a413"
+      "sha256": "5322c2f41e9517d45d8fc9efbe3e203f0c7348861b3821320edae7f37ba18c6f"
     },
     {
       "path": "pagina_confirmacio_descompte_grup.php",
@@ -3876,6 +3876,30 @@
     {
       "path": "js1619773569/pay-gift-return.js",
       "sha256": "c88863e032210e4ed0701d533f823fdb529a0518b0ef906f68455e18160f393b"
+    },
+    {
+      "path": "img/regal/val-regal-estil-1.jpg",
+      "sha256": "bba07ffc3bf3b879ff70227488e9470fd4fcd1dbc81ca356496cee522c913bd8"
+    },
+    {
+      "path": "img/regal/val-regal-estil-2.jpg",
+      "sha256": "b68af17e97a0df06b85f4ea469594b4ea0d721862abb196a9b85beace4450472"
+    },
+    {
+      "path": "img/regal/val-regal-estil-3.jpg",
+      "sha256": "600cb6cf875a65eeebce5a530ff1e7c21b91acae2e2cbc2413575bf271b52ac8"
+    },
+    {
+      "path": "img/regal/val-regal-estil-4.jpg",
+      "sha256": "407da023bca5517e1387d40db6cf8599ad19cbc79ccee87d7ec879a83249b695"
+    },
+    {
+      "path": "img/regal/val-regal-estil-5.jpg",
+      "sha256": "3e751a2a6f94d6eff92234e7dedb970fd818bb6b766947ec07b3f1e51ae2f829"
+    },
+    {
+      "path": "img/regal/val-regal-estil-6.jpg",
+      "sha256": "b577caa573a4e454b76daf2725bfa7bf5a7fb5d934d10dc429d98fcb1d8b71dc"
     }
   ]
 }
