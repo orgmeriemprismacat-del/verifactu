@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "9e4665204e49b66f44cb19e32f084c6c71fd296ecb7708786f4d7594b5598b03"
+      "sha256": "6790f0fb9e2a89d3dd17d64497c22ccd20fa9ca45f363f9d8ee25c68ef5f530f"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -63,7 +63,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_bescanvia.php",
-      "sha256": "58d4864853f878585aea1452bb487d9e323275306a9c6cb402bcd57f14ca49d1"
+      "sha256": "f717efd4a25c357864baa4934aea818eda7e2fe81b7a302e07cdb3a345b6dfed"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_automatic.php",
@@ -807,7 +807,7 @@
     },
     {
       "path": "Template.php",
-      "sha256": "14959fb84dad91607ac0298f38d0e0a6ab52e804c1b2432a3e7aef2bfacf8470"
+      "sha256": "c982cd085e02fbfdfce9b2bad849034a3317c330d807135a2b6b0be349921a23"
     },
     {
       "path": "Text.php",
@@ -3311,7 +3311,7 @@
     },
     {
       "path": "templates/dades/dadesNecesariesRegal.php",
-      "sha256": "9f7975ca6e72213702fcbaf04c216e8b593f705aa865d0781b80b4bcb2a8f2e4"
+      "sha256": "8075a24840317bbface01c8cb85a3f7c4647ad46a792c6b9594797bf5056f522"
     },
     {
       "path": "templates/dades/pagaments/dadesComanda.php",
@@ -3327,7 +3327,7 @@
     },
     {
       "path": "templates/dades/pagaments/missatgeTextManeresPagar2.php",
-      "sha256": "22714553746f1aacd76fc97d3f8bb13601e9a58668f2c091dab6f47e7215a46a"
+      "sha256": "a9e8c35603115e05498ae304eb5f63303581893056291451e783386a49a2e209"
     },
     {
       "path": "templates/dades/pagaments/textManeresPagarVersioWebTargeta.php",
