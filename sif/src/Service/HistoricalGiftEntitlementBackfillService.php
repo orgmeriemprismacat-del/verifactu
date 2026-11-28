@@ -165,6 +165,111 @@ final class HistoricalGiftEntitlementBackfillService
         ];
     }
 
+    /**
+     * Explicit, single-gift recovery of a previously missing expiry.
+     * Preview is read-only. Apply requires the operator-reviewed original
+     * payment date to match the committed evidence; never extend a right.
+     */
+    public function reconcileExpiry(
+        \PDO $sifDb, \PDO $legacyDb, int $giftId,
+        ?string $confirmedPurchaseDate = null
+    ): array {
+        if ($giftId <= 0 || $sifDb->inTransaction()
+            || $sifDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
+            || $legacyDb->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
+            throw SifException::validation('Invalid gift validity recovery context');
+        }
+        $apply = $confirmedPurchaseDate !== null;
+        if ($apply && !in_array(getenv('SIF_ENV'), ['development', 'test', 'preproduction'], true)) {
+            throw SifException::forbidden('Gift validity recovery requires non-production authorization');
+        }
+        $giftStmt = $legacyDb->prepare('SELECT ID, CODI, IMPORT, FACT_REL, USAT, CCURS FROM regal WHERE ID=? LIMIT 2');
+        if (!$giftStmt || !$giftStmt->execute([$giftId])) throw SifException::unavailable('Historical gift unavailable');
+        $gifts = $giftStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($gifts)!==1) throw SifException::conflict('Historical gift not unique');
+        $gift = $gifts[0];
+        $amount = $this->moneyOrNull($gift['IMPORT'] ?? null);
+        $legacyFactRel = $this->nullablePositiveInt($gift['FACT_REL'] ?? null);
+        $code = trim((string)($gift['CODI'] ?? ''));
+        if ($amount===null || \Prisma\Sif\Domain\DecimalAmount::cents($amount)<=0
+            || $legacyFactRel===null || $this->nullablePositiveInt($gift['USAT']??null)!==null || $code==='') {
+            throw SifException::conflict('Historical gift requires individual review');
+        }
+        $hash = hash('sha256',$code);
+        if ($apply && !$sifDb->beginTransaction()) throw SifException::unavailable('Gift recovery transaction unavailable');
+        try {
+            // Same lock order as the original issuer: operation, then entitlement.
+            $observed = $this->entitlements->findByCodeHash($sifDb,$hash,false);
+            if ($observed===null) throw SifException::conflict('Use ordinary backfill for a missing right');
+            $q = $sifDb->prepare('SELECT * FROM commercial_operation WHERE UUID_OPERATION=?'.($apply?' FOR UPDATE':''));
+            if (!$q || !$q->execute([$observed['ORIGIN_UUID_OPERATION']])) throw SifException::unavailable('Gift origin unavailable');
+            $ops=$q->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($ops)!==1) throw SifException::conflict('Gift origin missing or ambiguous');
+            $op=$ops[0];
+            $ent=$this->entitlements->findByCodeHash($sifDb,$hash,$apply);
+            $rule=json_decode((string)($ent['RULE_SNAPSHOT_JSON']??''),true);
+            if ($ent===null || ($ent['UUID_ENTITLEMENT']??null)!==($observed['UUID_ENTITLEMENT']??null)
+                || ($ent['ORIGIN_UUID_OPERATION']??null)!==$op['UUID_OPERATION']
+                || ($ent['ENTITLEMENT_TYPE']??null)!=='GIFT'
+                || ($ent['RULE_VERSION']??null)!==GiftEntitlementIssuerService::RULE_VERSION
+                || !is_array($rule) || (int)($rule['legacy_gift_id']??0)!==$giftId
+                || strtoupper((string)($rule['legacy_course_code']??''))!==strtoupper(trim((string)$gift['CCURS']))
+                || ($ent['HOLDER_PARTY_KEY']??null)!==CommercialEntitlementRepository::unclaimedGiftHolderKey($hash)
+                || !in_array($ent['STATUS']??null,['ISSUED','ACTIVE'],true)
+                || ($ent['CURRENCY']??null)!=='EUR' || $this->moneyOrNull($ent['FACE_VALUE']??null)!==$amount
+                || ($op['SOURCE_TYPE']??null)!=='REGAL' || ($op['OPERATION_TYPE']??null)!=='GIFT_PURCHASE'
+                || (string)($op['SOURCE_ID']??'')!==(string)$giftId
+                || !in_array($op['STATUS']??null,['PAID','INVOICED','COMPLETED'],true)
+                || ($op['CURRENCY']??null)!=='EUR' || $this->moneyOrNull($op['NET_AMOUNT']??null)!==$amount) {
+                throw SifException::conflict('Existing gift identity or state requires individual review');
+            }
+            $invoices=$this->invoiceEvidence($sifDb,$giftId);
+            if(count($invoices)!==1 || $invoices[0]['UUID_FACTURA']!==$op['UUID_FACTURA']
+                || (int)$invoices[0]['FACTURA_RELACIONADA']!==$legacyFactRel
+                || $invoices[0]['ESTAT_FACTURA']!=='ISSUED' || $invoices[0]['ESTAT_COBRAMENT']!=='PAID'
+                || $this->moneyOrNull($invoices[0]['TOTAL'])!==$amount) {
+                throw SifException::conflict('Gift invoice evidence mismatch');
+            }
+            $charges=$this->confirmedChargeEvidence($sifDb,$op['UUID_FACTURA']);
+            if(count($charges)!==1 || $charges[0]['UUID_PAYMENT']!==$op['UUID_PAYMENT']
+                || $this->moneyOrNull($charges[0]['IMPORT'])!==$amount
+                || $this->moneyOrNull($charges[0]['IMPORT_ASSIGNAT'])!==$amount) {
+                throw SifException::conflict('Gift payment evidence mismatch');
+            }
+            $paid=$charges[0]['DATA_MOVIMENT'];
+            $expires=GiftValidityPolicy::fromCommittedCharge($sifDb,$op['UUID_PAYMENT'],$op['UUID_FACTURA'],$amount);
+            $current=$ent['EXPIRES_AT']??null;
+            if ($current!==null && substr((string)$current,0,19)!==$expires) {
+                throw SifException::conflict('Existing expiry differs; never overwrite it');
+            }
+            if ($apply && $confirmedPurchaseDate!==$paid) throw SifException::conflict('Reviewed purchase date differs from committed evidence');
+            $changed=false;
+            if ($apply && $current===null) {
+                $update=$sifDb->prepare('UPDATE commercial_entitlement SET EXPIRES_AT=? WHERE UUID_ENTITLEMENT=? AND EXPIRES_AT IS NULL');
+                if (!$update || !$update->execute([$expires,$ent['UUID_ENTITLEMENT']]) || $update->rowCount()!==1) {
+                    throw SifException::conflict('Gift expiry changed concurrently');
+                }
+                $uuid=(new \Prisma\Sif\Domain\UuidGenerator())->generate();
+                (new \Prisma\Sif\Repository\SifAuditEventRepository())->append($sifDb,[
+                    'request_id'=>$uuid,'correlation_id'=>$uuid,'action'=>'GIFT_EXPIRY_RECONCILE','result'=>'SUCCEEDED',
+                    'resource_type'=>'GIFT_CARD','resource_id'=>$ent['UUID_ENTITLEMENT'],
+                    'source_environment'=>strtoupper((string)getenv('SIF_ENV')),'source_channel'=>'CLI','actor_type'=>'SYSTEM',
+                    'actor_id'=>'historical-gift-expiry-recovery','reason_code'=>'UC017_ORIGINAL_CHARGE',
+                    'before_snapshot'=>['expires_at'=>null],
+                    'after_snapshot'=>['expires_at'=>$expires,'uuid_payment'=>$op['UUID_PAYMENT']],
+                ]);
+                $changed=true;
+            }
+            if ($apply && !$sifDb->commit()) throw SifException::unavailable('Gift expiry commit uncertain');
+            return ['ok'=>true,'gift_id'=>$giftId,'uuid_entitlement'=>$ent['UUID_ENTITLEMENT'],
+                'purchase_date'=>$paid,'expires_at'=>$expires,'previous_expiry'=>$current,
+                'expired'=>GiftValidityPolicy::isUnavailable($expires),'read_only'=>!$apply,'changed'=>$changed];
+        } catch (\Throwable $e) {
+            if ($apply && $sifDb->inTransaction()) $sifDb->rollBack();
+            throw $e;
+        }
+    }
+
     private function assess(\PDO $sifDb, array $gift): array
     {
         $giftId = $this->positiveInt($gift['ID'] ?? null);
