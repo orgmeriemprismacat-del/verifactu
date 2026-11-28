@@ -84,4 +84,30 @@ foreach ([
     catch (RuntimeException) { $ok=false; }
     $check($ok===$expected,$label);
 }
+// The pre-SMTP proof must own exactly one durable active attempt.
+$active=array_replace($attempts[0],['STATUS'=>'SENDING','PROVIDER_REF'=>null,'ERROR_CODE'=>null,'FINISHED_AT'=>null]);
+$prior=array_replace($attempts[0],['UUID_DELIVERY_ATTEMPT'=>$notification,'STATUS'=>'FAILED',
+    'PROVIDER_REF'=>null,'ERROR_CODE'=>'PRE_SEND_CONFLICT']);
+$second=array_replace($active,['ATTEMPT_NO'=>2]);
+foreach ([
+    ['one active attempt',[$active],[],true],
+    ['definitive pre-send failure before active',[$prior,$second],[],true],
+    ['no active attempt',[],[],false],
+    ['wrong active attempt',[array_replace($active,['UUID_DELIVERY_ATTEMPT'=>$invoice])],[],false],
+    ['prior dispatch audit blocks',[$active],[['REQUEST_ID'=>$attempt]],false],
+    ['prior accepted SMTP',[$attempts[0],$second],[],false],
+    ['prior ambiguous SMTP',[array_replace($prior,['ERROR_CODE'=>'SMTP_SEND_FAILED']),$second],[],false],
+    ['two active attempts',[array_replace($active,['UUID_DELIVERY_ATTEMPT'=>$invoice]),$second],[],false],
+    ['attempt numbering gap',[array_replace($active,['ATTEMPT_NO'=>2])],[],false],
+    ['duplicate attempt UUID',[array_replace($prior,['UUID_DELIVERY_ATTEMPT'=>$attempt]),$second],[],false],
+    ['active provider reference',[array_replace($active,['PROVIDER_REF'=>'unexpected'])],[],false],
+    ['active completed timestamp',[array_replace($active,['FINISHED_AT'=>'2026-11-28 15:00:00'])],[],false],
+    ['active wrong channel',[array_replace($active,['CHANNEL'=>'OTHER'])],[],false],
+    ['active error code',[array_replace($active,['ERROR_CODE'=>'ERROR'])],[],false],
+] as [$label,$ledger,$previousAudit,$expected]) {
+    $ok=true;
+    try { Receipt::assertActiveAttempt($attempt,$ledger,$previousAudit); }
+    catch (SifException) { $ok=false; }
+    $check($ok===$expected,$label);
+}
 echo $count.' checks passed'.PHP_EOL;
