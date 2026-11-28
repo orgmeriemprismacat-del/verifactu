@@ -75,6 +75,27 @@ final class IntranetGiftCardAccess
         return [$actor,$roles];
     }
 
+    /** Separate opt-in and explicit role allowlist: gift PDF permission alone is insufficient. */
+    public static function signedRedemptionActor(Usuari $user): array
+    {
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('INTRA_GIFT_REDEMPTION_RECOVERY_ENABLED') !== '1') {
+            throw new RuntimeException('Recuperació de bescanvi no habilitada', 503);
+        }
+        self::assertAccess($user, true);
+        [$actor, $roles] = SifAuthenticatedActor::fromUser($user);
+        $roles = array_values(array_filter(array_map('strval', $roles),
+            static fn ($role): bool => preg_match('/^[1-9][0-9]{0,9}$/D', $role) === 1));
+        $allowed = array_filter(array_map('trim',
+            explode(',', (string) getenv('INTRA_GIFT_REDEMPTION_RECOVERY_ROLES'))),
+            static fn ($role): bool => preg_match('/^[1-9][0-9]{0,9}$/D', $role) === 1);
+        if ($allowed === [] || array_intersect($roles, $allowed) === []) {
+            throw new RuntimeException('Permís de recuperació de bescanvi no autoritzat', 403);
+        }
+        $roles[] = 'INTRANET_GIFT_REDEMPTION_RECOVERY_GRANTED';
+        return [$actor, $roles];
+    }
+
     public static function csrf(): string
     {
         $token=$_SESSION[self::CSRF]??null;
