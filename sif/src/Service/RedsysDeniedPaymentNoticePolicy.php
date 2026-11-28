@@ -251,6 +251,9 @@ final class RedsysDeniedPaymentNoticePolicy
         $snapshot = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true);
         $idpag = (string) ($row['IDPAG'] ?? '');
         if (!in_array($type, ['CURS', 'PACK', 'GRUP', 'REGAL'], true)
+            || ($type === 'REGAL' && (!self::giftEnabled()
+                || !in_array($row['INTENT_STATUS'] ?? null, ['PENDING','CANCELLED'], true)
+                || trim((string) ($row['INTENT_TERMINAL'] ?? '')) === ''))
             || !is_array($snapshot)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
             || ($type === 'REGAL' ? (!array_key_exists('IDPAG',$row) || $row['IDPAG'] !== null) : !preg_match('/^[1-9][0-9]*$/D', $idpag))
