@@ -433,11 +433,18 @@ final class RedsysGiftWorkerEndToEndTest
         $this->exerciseGiftDelivery(true, true);
     }
 
-    private function exerciseGiftDelivery(bool $differentFiscalRecipient, bool $uncertain): void
+    public function testGiftResendAcrossConnectionsKeepsOneCommandAndOneDispatch(): void
+    {
+        $this->exerciseGiftDelivery(true, false, true);
+    }
+
+    private function exerciseGiftDelivery(bool $differentFiscalRecipient, bool $uncertain, bool $resend = false): void
     {
         // Create the real fiscal snapshot, CHARGE, entitlement and outbox in
         // the guarded local MySQL test database before changing worker gates.
         [$db, $row] = $this->exerciseCallbackAndReplay(false, $differentFiscalRecipient);
+        // Connect before switching the process to synthetic DEV worker gates.
+        $competitor = $resend ? TestDatabase::connect() : null;
         $legacy = new RedsysGiftWorkerLegacyPdo($this->snapshot()['gift']);
         $uuid = $row['UUID_NOTIFICATION'];
         $invoice = $row['UUID_FACTURA'];
@@ -449,6 +456,7 @@ final class RedsysGiftWorkerEndToEndTest
             'SIF_NOTIFICATION_SMTP_ENABLED' => '1', 'SIF_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
             'WEB_DEV_SMTP_MODE' => 'redirect', 'WEB_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
             'SIF_NOTIFICATION_ALLOW_PRODUCTION' => '0',
+            'SIF_GIFT_CARD_RECOVERY_ENABLED' => '1', 'SIF_GIFT_CARD_RESEND_ROLES' => '20',
         ];
         $previous = [];
         try {
@@ -496,10 +504,14 @@ final class RedsysGiftWorkerEndToEndTest
             $transport = new class($uncertain) implements NotificationMailTransportInterface {
                 public int $calls = 0;
                 public array $messages = [];
+                public ?\Closure $duringSend = null;
                 public function __construct(private bool $uncertain) {}
                 public function send(array $message, string $messageKey): string {
                     ++$this->calls;
                     $this->messages[] = $message;
+                    if ($this->duringSend !== null) {
+                        ($this->duringSend)();
+                    }
                     if ($this->uncertain) throw new \RuntimeException('Synthetic uncertain SMTP outcome');
                     return 'synthetic-provider-250';
                 }
@@ -517,6 +529,58 @@ final class RedsysGiftWorkerEndToEndTest
             Assert::same('compradora@example.test', $transport->messages[0]['to']);
             Assert::same(false, $transport->messages[0]['archive_payment_copy']);
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+
+            if ($resend) {
+                Assert::notSame((string)$db->query('SELECT CONNECTION_ID()')->fetchColumn(),
+                    (string)$competitor->query('SELECT CONNECTION_ID()')->fetchColumn());
+                $recovery = new \Prisma\Sif\Service\GiftCardRecoveryService(
+                    new PaidGiftCardService(new GiftCardCustody($root, dirname(__DIR__, 2).'/public')),
+                    new NotificationOutboxRepository(new UuidGenerator()),
+                    new \Prisma\Sif\Repository\SifAuditEventRepository()
+                );
+                $uuids = new UuidGenerator();
+                $actor = ['source_channel'=>'INTERNAL_API', 'request_id'=>$uuids->generate(),
+                    'actor_id'=>'qa-resend-operator', 'roles'=>['20','INTRANET_GIFT_CARD_RESEND_GRANTED']];
+                $command = ['action'=>'resend','gift_id'=>77,'command_id'=>$uuids->generate(),
+                    'confirmation'=>'RESEND_ORIGINAL_GIFT_CARD'];
+                $first = $recovery->execute($db,$legacy,$actor,$command);
+                $actor['request_id']=$uuids->generate();
+                $replay = $recovery->execute($competitor,$legacy,$actor,$command);
+                Assert::same($first['uuid_notification'],$replay['uuid_notification']);
+                Assert::same(true,$replay['idempotency_reused']);
+                $foreign = $actor; $foreign['actor_id']='qa-other-operator';
+                Assert::throws(SifException::class, fn()=> $recovery->execute($competitor,$legacy,$foreign,$command),409);
+                $second = $command; $second['command_id']=$uuids->generate();
+                Assert::throws(SifException::class, fn()=> $recovery->execute($competitor,$legacy,$actor,$second),409);
+                Assert::same(1,(int)$db->query("SELECT COUNT(*) FROM notification_outbox WHERE TEMPLATE_CODE='GIFT_CARD_RESEND'")->fetchColumn());
+                Assert::same(1,(int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='GIFT_CARD_RESEND_ENQUEUE' AND RESULT='SUCCEEDED'")->fetchColumn());
+
+                // Interleave worker 2 while worker 1 is inside synthetic SMTP,
+                // after the durable SENDING claim but before its completion.
+                $observed = null;
+                $blocked = null;
+                $transport->duringSend = function () use (&$observed,&$blocked,$worker,$competitor,$legacy,$first,$root,$recovery,$actor,$second): void {
+                    $observed = $worker->processOne($competitor,$legacy,$first['uuid_notification'],$root,true);
+                    try {
+                        $recovery->execute($competitor,$legacy,$actor,$second);
+                    } catch (SifException $e) { $blocked = $e->getCode(); }
+                };
+                $sent = $worker->processOne($db,$legacy,$first['uuid_notification'],$root,true);
+                $transport->duringSend = null;
+                Assert::same('SENT',$sent['status']);
+                Assert::same('SENDING',$observed['status'] ?? null);
+                Assert::same(409,$blocked);
+                Assert::same(2,$transport->calls); // original plus exactly one resend
+                Assert::same([['name'=>'targeta-regal.pdf','bytes'=>$cardBytes]],$transport->messages[1]['attachments']);
+                Assert::same('SENT',$worker->processOne($competitor,$legacy,$first['uuid_notification'],$root,true)['status']);
+                Assert::same(2,$transport->calls);
+                Assert::same(2,(int)$db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+                Assert::same(1,(int)$db->query("SELECT IS_FREE_LOCK('uc017_recovery_77')")->fetchColumn());
+                $next = $recovery->execute($competitor,$legacy,$actor,$second);
+                Assert::notSame($first['uuid_notification'],$next['uuid_notification']);
+                Assert::same('PENDING',$next['status']);
+            }
+
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
@@ -616,6 +680,12 @@ final class RedsysGiftWorkerLegacyPdo extends \PDO
         return new RedsysGiftWorkerLegacyStatement($this);
     }
 
+    public function getAttribute(int $attribute): mixed
+    {
+        if ($attribute === \PDO::ATTR_ERRMODE) return \PDO::ERRMODE_EXCEPTION;
+        throw new \LogicException('Unexpected legacy fixture attribute');
+    }
+
     public function row(): array
     {
         return $this->row;
@@ -639,5 +709,10 @@ final class RedsysGiftWorkerLegacyStatement extends \PDOStatement
         int $cursorOffset = 0
     ): mixed {
         return $this->db->row();
+    }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        return [$this->db->row()];
     }
 }
