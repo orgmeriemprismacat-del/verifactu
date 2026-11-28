@@ -65,10 +65,11 @@ final class GiftCardRecoveryService
             throw SifException::conflict('Gift recovery busy');
         }
         try {
-            $origin = $this->one($db, "SELECT n.*, e.STATUS AS entitlement_state, e.EXPIRES_AT
+            $origin = $this->one($db, "SELECT n.*, e.STATUS AS entitlement_state, e.EXPIRES_AT, p.ESTAT AS payment_state
                 FROM notification_outbox n
                 JOIN commercial_entitlement e ON e.UUID_ENTITLEMENT = JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON,'$.uuid_entitlement'))
                 JOIN commercial_operation o ON o.UUID_OPERATION = e.ORIGIN_UUID_OPERATION
+                JOIN payment_transaction p ON p.UUID_PAYMENT = o.UUID_PAYMENT AND p.UUID_PAYMENT = n.UUID_PAYMENT
                 WHERE n.TEMPLATE_CODE = 'GIFT_PAYMENT_CONFIRMED' AND o.SOURCE_TYPE = 'REGAL'
                 AND o.SOURCE_ID = ? AND e.ENTITLEMENT_TYPE = 'GIFT'", [(string) $giftId]);
             $payload = json_decode((string) $origin['PAYLOAD_JSON'], true, 32, JSON_THROW_ON_ERROR);
@@ -78,7 +79,7 @@ final class GiftCardRecoveryService
             $summary = [
                 'ok'=>true, 'gift_id'=>$giftId, 'uuid_notification'=>$uuid,
                 'entitlement_status'=>$state, 'expires_at'=>$origin['EXPIRES_AT'],
-                'delivery_status'=>(string) $origin['STATUS'], 'document_ready'=>false,
+                'delivery_status'=>(string) $origin['STATUS'], 'payment_status'=>(string)$origin['payment_state'], 'document_ready'=>false,
             ];
             $eligible = in_array($state, ['ISSUED','ACTIVE'], true)
                 && ($origin['EXPIRES_AT'] === null || new \DateTimeImmutable((string)$origin['EXPIRES_AT'], new \DateTimeZone('UTC'))
@@ -88,6 +89,15 @@ final class GiftCardRecoveryService
             $summary['document_ready'] = $card !== null;
             if ($action === 'inspect') {
                 $summary['smtp_accepted'] = $this->accepted($db, $uuid);
+                $history = $db->prepare("SELECT UUID_NOTIFICATION, STATUS, CREATED_AT FROM notification_outbox
+                    WHERE TEMPLATE_CODE=? AND JSON_UNQUOTE(JSON_EXTRACT(PAYLOAD_JSON,'$.original_notification_uuid'))=?
+                    ORDER BY ID DESC LIMIT 20");
+                if (!$history || !$history->execute([self::RESEND,$uuid])) throw SifException::unavailable('Gift history unavailable');
+                $summary['resends']=[];
+                foreach($history->fetchAll(\PDO::FETCH_ASSOC) as $item) {
+                    $summary['resends'][]=['status'=>$item['STATUS']==='SENT' && !$this->accepted($db,$item['UUID_NOTIFICATION'])
+                        ? 'REVIEW_REQUIRED' : $item['STATUS'],'created_at'=>$item['CREATED_AT']];
+                }
                 $this->record($db, $actor, $role, 'GIFT_CARD_INSPECT', $uuid, $actor['request_id'], $summary);
                 return $summary;
             }
@@ -217,7 +227,7 @@ final class GiftCardRecoveryService
         $s=$db->prepare($sql);
         if (!$s || !$s->execute($args)) throw SifException::unavailable('Gift recovery lookup failed');
         $rows=$s->fetchAll(\PDO::FETCH_ASSOC);
-        if (!is_array($rows) || count($rows)!==1) throw SifException::conflict('Gift recovery identity missing or ambiguous');
+        if (!is_array($rows) || count($rows)!==1 || !is_array($rows[0])) throw SifException::conflict('Gift recovery identity missing or ambiguous');
         return $rows[0];
     }
 }
