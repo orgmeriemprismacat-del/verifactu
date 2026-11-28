@@ -82,7 +82,8 @@ final class GiftCardRecoveryService
                 'delivery_status'=>(string) $origin['STATUS'], 'payment_status'=>(string)$origin['payment_state'], 'document_ready'=>false,
             ];
             $eligible = in_array($state, ['ISSUED','ACTIVE'], true)
-                && ($origin['EXPIRES_AT'] === null || new \DateTimeImmutable((string)$origin['EXPIRES_AT'], new \DateTimeZone('UTC'))
+                && is_string($origin['EXPIRES_AT']) && trim($origin['EXPIRES_AT']) !== ''
+                && (new \DateTimeImmutable((string)$origin['EXPIRES_AT'], new \DateTimeZone('UTC'))
                     > new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
             if (!$eligible && $action !== 'inspect') throw SifException::conflict('Gift is not available for recovery');
             $card = $eligible ? $this->readOriginal($db, $legacy, $origin) : null;
@@ -182,7 +183,7 @@ final class GiftCardRecoveryService
             || !hash_equals(hash('sha256',(string)$audit['ACTOR_ID']),$p['actor_sha256'])
             || !hash_equals($auditHash,(string)$audit['AFTER_HASH'])) throw new \RuntimeException('Gift resend audit mismatch');
         $card = $this->readOriginal($db,$legacy,$origin);
-        if ($card === null || !hash_equals($p['pdf_sha256'],$card['hash'])) throw new \RuntimeException('Original gift card mismatch');
+        if ($card === null || !is_string($card['expires_at'] ?? null) || trim($card['expires_at']) === '' || !hash_equals($p['pdf_sha256'],$card['hash'])) throw new \RuntimeException('Original gift card mismatch');
         $text = "T’adjuntem de nou la targeta regal que vas comprar a PrisMa.\nEl codi i la vigència originals no han canviat.\n\nEquip PrisMa";
         return ['ready'=>true,'to'=>$card['recipient'],'subject'=>'Reenviament de la targeta regal',
             'text'=>$text,'html'=>'<p>'.nl2br(htmlspecialchars($text, ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')).'</p>',
