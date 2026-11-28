@@ -239,7 +239,8 @@ check(source.endpoint.includes("$limit = count($activeFilters) === 1 ? ' LIMIT 2
     'Historical payment method is limited early only for standalone searches; final AND result is bounded');
 
 check(source.endpoint.includes("if ($action === 'enrollment_kind')") &&
-    source.endpoint.includes('IntranetEnrollmentKindReader::read($id, $dni)') &&
+    source.endpoint.includes('IntranetEnrollmentKindReader::read($id, $dni, static function') &&
+    source.endpoint.includes('readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift)') &&
     source.kindReader.includes('WHERE ID = ? AND DNI = ? LIMIT 2'),
     'Kind modal binds enrollment ID and DNI under READ/CSRF');
 check(source.boundary.includes("data-enrollment-id") &&

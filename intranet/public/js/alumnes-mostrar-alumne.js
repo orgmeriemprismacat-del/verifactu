@@ -315,6 +315,15 @@
                 if (!academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.html(html);
+                // Only an authenticated SIF-confirmed result can upgrade a
+                // historical individual icon; retain normal stale-response guards.
+                if (kindOnly && $body.find('.prisma-gift-consumed-verified').length === 1) {
+                    var $kind = $('#enrollment-kind-' + id);
+                    $kind.removeClass('lightBlue').addClass('lightGreen')
+                        .attr('title', 'Inscripció REGAL verificada')
+                        .attr('aria-label', 'Inscripció REGAL verificada: consulta la informació');
+                    $kind.find('i').removeClass('material-icons').addClass('fas fa-gift').text('');
+                }
                 enableVisibleEditors();
             }).fail(function (xhr, status) {
                 if (status === 'abort' || !academicDetailActive || version !== academicDetailVersion ||

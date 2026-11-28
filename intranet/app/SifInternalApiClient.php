@@ -503,6 +503,31 @@ class SifInternalApiClient
         return $result;
     }
 
+    /** #2030: selected WEB enrollment and gift IDs only; never send a gift code. */
+    public function readGiftRedemptionEvidence(string $actorId, array $roles, int $idInsc, int $giftId): string
+    {
+        if ($idInsc <= 0 || $giftId <= 0) throw new InvalidArgumentException('Invalid gift evidence scope', 422);
+        $url = parse_url($this->studentEconomicsUrl);
+        if (getenv('SIF_ENV') !== 'development'
+            || !is_array($url) || ($url['scheme'] ?? '') !== 'https'
+            || ($url['host'] ?? '') !== 'pay-dev.prisma.cat'
+            || ($url['path'] ?? '') !== '/api/students/economics.php'
+            || $this->studentEconomicsSignedPath !== '/api/students/economics.php'
+            || isset($url['user']) || isset($url['pass']) || isset($url['query'])
+            || isset($url['fragment']) || (isset($url['port']) && $url['port'] !== 443)) {
+            throw new RuntimeException('SIF gift evidence transport unavailable', 503);
+        }
+        $response = $this->requestTo($this->studentEconomicsUrl, $this->studentEconomicsSignedPath,
+            $actorId, $roles, ['action' => 'gift_redemption_evidence', 'id_insc' => $idInsc, 'gift_id' => $giftId]);
+        if (($response['_http_status'] ?? null) !== 200 || ($response['ok'] ?? null) !== true
+            || ($response['coverage'] ?? null) !== 'GIFT_REDEMPTION_EVIDENCE'
+            || ($response['id_insc'] ?? null) !== $idInsc || ($response['gift_id'] ?? null) !== $giftId
+            || !in_array($response['state'] ?? null, ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY','REVIEW'], true)) {
+            throw new RuntimeException('SIF gift evidence unavailable', 503);
+        }
+        return $response['state'];
+    }
+
     public function previewInvoiceBeforePayment(
         string $actorId,
         array $roles,

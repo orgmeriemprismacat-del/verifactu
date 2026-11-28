@@ -18,7 +18,7 @@ final class IntranetEnrollmentKindReader
     public const RESPONSIBLE_SQL = 'SELECT r.NOM, r.COGNOMS, r.DNI, r.CORREU
         FROM inscripcions i INNER JOIN respGrups r ON r.IDPAG = i.IDPAG
         WHERE i.ID = ? AND i.DNI = ? AND i.IDPAG = ? AND i.TIPUS_INSC = \'G\' AND i.IDPAG > 0 LIMIT 2';
-    public const GIFT_SQL = 'SELECT r.ORIGEN, r.DESTI, r.NOM_CURS, r.CCURS,
+    public const GIFT_SQL = 'SELECT r.ID AS GIFT_ID, r.ORIGEN, r.DESTI, r.NOM_CURS, r.CCURS,
         CASE WHEN CHAR_LENGTH(r.CODI) >= 8 THEN RIGHT(r.CODI, 4) ELSE NULL END AS CODE_SUFFIX
         FROM inscripcions i INNER JOIN regal r ON r.USAT = i.ID
         WHERE i.ID = ? AND i.DNI = ? AND i.TIPUS_INSC IN (\'I\', \'R\') LIMIT 2';
@@ -109,7 +109,7 @@ final class IntranetEnrollmentKindReader
         if (!$rootFound) self::conflict();
     }
 
-    public static function read(int $id, string $dni): string
+    public static function read(int $id, string $dni, ?callable $giftEvidence = null): string
     {
         $db = new LegacyConnexioWeb();
         $db->connectarBD();
@@ -123,7 +123,21 @@ final class IntranetEnrollmentKindReader
                 // regal.ID = enrollment ID. Older redemption code left type I.
                 $gifts = self::rows($db, self::GIFT_SQL, 'is', [$id, $dni]);
                 if (count($gifts) > 1) self::conflict();
-                if (count($gifts) === 1) return self::render($root, [], [], $gifts[0]);
+                if (count($gifts) === 1) {
+                    $gift = $gifts[0];
+                    $state = 'UNAVAILABLE';
+                    if ($giftEvidence !== null && self::positive($gift['GIFT_ID'] ?? null)) {
+                        try {
+                            $state = $giftEvidence($id, (int) $gift['GIFT_ID']);
+                        } catch (Throwable $error) {
+                            // Fail closed; do not expose third parties on unverified scope.
+                            error_log('INTRA_GIFT_EVIDENCE_UNAVAILABLE class=' . get_class($error));
+                        }
+                    }
+                    $again = self::rows($db, self::GIFT_SQL, 'is', [$id, $dni]);
+                    if (count($again) !== 1 || $again[0] !== $gift) self::conflict();
+                    return self::render($root, [], [], $gift, $state);
+                }
                 return self::render($root);
             }
             if (!in_array($kind, ['P', 'G'], true)) {
@@ -178,18 +192,23 @@ final class IntranetEnrollmentKindReader
         return [$p['NOM'] ?? '', $p['COGNOMS'] ?? '', $p['DNI'] ?? '', $p['CORREU'] ?? ''];
     }
 
-    public static function render(array $root, array $members = [], array $responsible = [], ?array $gift = null): string
+    public static function render(array $root, array $members = [], array $responsible = [], ?array $gift = null, string $giftState = 'UNAVAILABLE'): string
     {
         $kind = $root['TIPUS_INSC'] ?? '';
         if ($gift !== null && !in_array($kind, ['I', 'R'], true)) self::conflict();
         if (in_array($kind, ['P', 'G'], true)) self::validateMembers($root, $members);
         $html = '<div class="d-flex flex-column align-items-center mt-2">';
-        if ($gift !== null) {
+        if ($gift !== null && !in_array($giftState, ['CONSUMED_VERIFIED','HISTORICAL_WEB_ONLY'], true)) {
+            $html .= '<p class="titol-apartat">Dades del regal</p><p>No s’ha pogut acreditar la relació WEB/SIF. Pendent de conciliació.</p>';
+        } elseif ($gift !== null) {
+            $html .= $giftState === 'CONSUMED_VERIFIED'
+                ? '<p class="prisma-gift-consumed-verified font-weight-bold">REGAL verificat: dret consumit al SIF.</p>'
+                : '<p class="font-weight-bold">REGAL històric: vincle WEB verificat, sense dret SIF localitzat.</p>';
             $suffix = (string) ($gift['CODE_SUFFIX'] ?? '');
             $masked = $suffix === '' ? '••••' : '••••' . $suffix;
             $html .= self::table('Dades del regal', ['Origen', 'Destí', 'Codi regal (parcial)', 'Curs regalat'],
                 [[$gift['ORIGEN'] ?? '', $gift['DESTI'] ?? '', $masked, $gift['NOM_CURS'] ?? '']]);
-            $html .= '<p class="small text-muted">Relació de bescanvi registrada al WEB. No acredita l’estat del dret al SIF.</p>';
+            if ($giftState === 'HISTORICAL_WEB_ONLY') $html .= '<p class="small text-muted">No acredita l’estat del dret al SIF ni autoritza cap recuperació de token.</p>';
         } elseif ($kind === 'R' || ($kind === 'I' && stripos((string) ($root['MARKERS'] ?? ''), 'CURS REGAL') !== false)) {
             $html .= '<p class="titol-apartat">Dades del regal</p><p>No s’ha pogut verificar la relació del regal amb aquesta matrícula. Pendent de conciliació.</p>';
         } elseif ($kind === 'I' || $kind === 'P') {

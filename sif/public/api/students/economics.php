@@ -102,6 +102,35 @@ try {
         return;
     }
 
+    if (($payload['action'] ?? null) === 'gift_redemption_evidence') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Gift redemption evidence is DEV only');
+        }
+        $queryConfig = $config['student_economics'] ?? [];
+        $resolved = (new InternalStudentEconomicScopeResolver(
+            (array) ($queryConfig['full_read_roles'] ?? []),
+            (array) ($queryConfig['minimal_read_roles'] ?? [])
+        ))->resolve($actor);
+        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
+            throw SifException::forbidden('Full student economic read scope required');
+        }
+        if (count($payload) !== 3 || !is_int($payload['id_insc'] ?? null) || $payload['id_insc'] <= 0
+            || !is_int($payload['gift_id'] ?? null) || $payload['gift_id'] <= 0) {
+            throw SifException::validation('Invalid gift evidence scope');
+        }
+        try {
+            $state = (new \Prisma\Sif\Repository\GiftRedemptionEvidenceReader())->read(
+                ConnectionFactory::makeLegacy($config), $sifDb, $payload['id_insc'], $payload['gift_id']);
+        } catch (\Throwable $error) {
+            error_log('SIF_GIFT_EVIDENCE_READ_FAIL class=' . get_class($error));
+            JsonResponse::send(['ok' => false, 'error' => 'Gift evidence unavailable'], 503);
+            return;
+        }
+        JsonResponse::send(['ok' => true, 'coverage' => 'GIFT_REDEMPTION_EVIDENCE',
+            'id_insc' => $payload['id_insc'], 'gift_id' => $payload['gift_id'], 'state' => $state]);
+        return;
+    }
+
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $idInsc = $payload['id_insc'] ?? null;
     if (!is_numeric($idInsc) || (int) $idInsc <= 0) {

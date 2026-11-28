@@ -20,11 +20,18 @@ $check(str_contains($html, '>Nom</th>') && str_contains($html, '>Cognoms</th>'),
 $check(!str_contains($html,'TEST-A'), 'Individual does not expose unnecessary identity');
 $check(str_contains($html, 'Observacions de pagament') || str_contains($html, 'observacions de pagament'), 'Economic boundary visible');
 $gift = ['ORIGEN'=>'<Origen>','DESTI'=>'Destí','NOM_CURS'=>'Curs original','CODE_SUFFIX'=>'AB12','CODI'=>'FULL_SECRET_AB12'];
-$html = IntranetEnrollmentKindReader::render($person, [], [], $gift);
+$html = IntranetEnrollmentKindReader::render($person, [], [], $gift, 'HISTORICAL_WEB_ONLY');
 $check(str_contains($html, 'Dades del regal') && str_contains($html,'&lt;Origen&gt;'), 'Legacy gift marked I is shown as gift');
 $check(str_contains($html, '••••AB12') && !str_contains($html,'FULL_SECRET_AB12'), 'Only masked code rendered');
 $check(str_contains($html, 'Curs original'), 'Purchased course, not current edition');
 $check(str_contains($html, 'No acredita'), 'WEB link not claimed as SIF status');
+$html = IntranetEnrollmentKindReader::render($person, [], [], $gift, 'CONSUMED_VERIFIED');
+$check(str_contains($html, 'prisma-gift-consumed-verified') && str_contains($html, 'dret consumit al SIF'), 'SIF verified gift explicitly marked');
+foreach (['REVIEW','UNAVAILABLE','unexpected'] as $state) {
+    $html = IntranetEnrollmentKindReader::render($person, [], [], $gift, $state);
+    $check(str_contains($html,'Pendent de conciliació') && !str_contains($html,'&lt;Origen&gt;')
+        && !str_contains($html,'AB12') && !str_contains($html,'prisma-gift-consumed-verified'), 'Unverified gift details hidden');
+}
 $html = IntranetEnrollmentKindReader::render(array_replace($person,['TIPUS_INSC'=>'R']));
 $check(str_contains($html,'Pendent de conciliació'), 'Missing gift link explicitly pending');
 $html = IntranetEnrollmentKindReader::render(array_replace($person,['MARKERS'=>'CURS REGAL']));

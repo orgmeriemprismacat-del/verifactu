@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit(2); }
+require_once dirname(__DIR__) . '/src/autoload.php';
+use Prisma\Sif\Repository\GiftRedemptionEvidenceReader as Reader;
+$hash = hash('sha256','synthetic');
+$row = ['ENTITLEMENT_TYPE'=>'GIFT','CODE_HASH'=>$hash,'RIGHT_STATUS'=>'CONSUMED',
+    'CONSUMED_AT'=>'2026-11-28 00:00:00','PURCHASE_TYPE'=>'GIFT_PURCHASE','PURCHASE_SOURCE'=>'REGAL',
+    'PURCHASE_ID'=>'10','PURCHASE_STATUS'=>'PAID','DEST_TYPE'=>'ENROLLMENT','DEST_SOURCE'=>'INSCRIPCIO',
+    'DEST_ID'=>'20','DEST_STATUS'=>'COMPLETED','DEST_CLASS'=>'NON_BILLABLE','DEST_REASON'=>'GIFT_REDEMPTION',
+    'PARTY_COUNT'=>1,'HOLDER_MATCH'=>1,'CONSUME_COUNT'=>1];
+$n=0;
+$check = static function (array $rows, int $dest, string $expected) use ($hash,&$n): void {
+    if (Reader::classify($rows,$dest,10,20,$hash) !== $expected) throw new RuntimeException('Unexpected gift evidence');
+    ++$n;
+};
+$check([$row],1,Reader::VERIFIED);
+$check([],0,Reader::HISTORICAL);
+$check([],1,Reader::REVIEW);
+$check([$row,$row],1,Reader::REVIEW);
+$check([$row],2,Reader::REVIEW);
+foreach (['CODE_HASH'=>'wrong','RIGHT_STATUS'=>'ACTIVE','PURCHASE_ID'=>'99','DEST_ID'=>'99',
+    'DEST_STATUS'=>'RESERVED','DEST_REASON'=>'OTHER','PARTY_COUNT'=>2,'HOLDER_MATCH'=>0,'CONSUME_COUNT'=>0,
+    'CONSUMED_AT'=>null] as $field=>$value) {
+    $check([array_replace($row,[$field=>$value])],1,Reader::REVIEW);
+}
+echo 'GIFT_REDEMPTION_EVIDENCE: '.$n.' PASS (pure classification only)'.PHP_EOL;
