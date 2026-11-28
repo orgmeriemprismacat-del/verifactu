@@ -160,60 +160,10 @@ class RegalCurs{
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
 
-      //buscar totes les hores disponibles
-      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY DATAI DESC, VALOR ASC";
-      $stmtParam = $connexio->prepare($cnsParams);
-      $stmtParam->bind_param("s", $tipus);
-      $tipus='dies-inscriu-cursos';
-      $stmtParam->execute();
-      $stmtParam->bind_result($valor);
-      $vectHores = [];
-      $vectDiesOberts = [];
-      $reglesHoresVistes = [];
-      while ($stmtParam->fetch()) {
-         $valors = explode('|', (string) $valor);
-         if (!ctype_digit($valors[0])) {
-            continue;
-         }
-         $hores = (int) $valors[0];
-         if ($hores <= 0 || $hores === 10 || (string) $hores !== $valors[0] || isset($reglesHoresVistes[$hores])) {
-            continue;
-         }
-         // No recuperar una regla antiga si la vigent prioritària és incorrecta.
-         $reglesHoresVistes[$hores] = true;
-         if (count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
-            continue;
-         }
-         $vectHores[] = $hores;
-         $vectDiesOberts[$hores] = (int) $valors[1];
-      }
-      $connexio->closeStmt();
-
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      $vectHores = GiftCourseCatalog::hours($connexio);
       $connexio2 = new ConnexioBBDDSTMT();
       $connexio2->connectarBD();
-      $cnsExsiteixCurs = "SELECT ID_PREU FROM curs WHERE
-        DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0 AND PUBLIC=1 AND HORES=?
-        AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-        AND HORES != 10 AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
-        ORDER BY ANY, MES LIMIT 1";
-      $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-      $stmtEx->bind_param("dd", $diesObertsI, $horesI);
-
-      $i = 0; $horesNoExisteixen = 0;
-      while ( $i < count($vectHores) ) {
-         $horesI = $vectHores[$i];
-         $diesObertsI = $vectDiesOberts[$horesI];
-         $stmtEx->execute();
-         $stmtEx->store_result();
-         if ( $stmtEx->num_rows() <= 0 ) {
-            // echo "elimino hores ".$vectHores[$i]." ja que no hi ha cap curs d'aquestes hores<br>";
-            array_splice( $vectHores , $i, 1);
-         }
-         else $i++;
-      }
-
-      sort($vectHores, SORT_NUMERIC);
 
       $numCategHores = count($vectHores);
 
@@ -231,12 +181,9 @@ class RegalCurs{
 
       for ($i=0; $i<$numCategHores; $i++) {
          $horesI = $vectHores[$i];
-         $diesObertsI = $vectDiesOberts[$horesI];
-         $stmtEx->execute();
-         $stmtEx->store_result();
-         if ( $stmtEx->num_rows() > 0 ) {
-            $stmtEx->bind_result($idPreu);
-            $stmtEx->fetch();
+         $edition = GiftCourseCatalog::first($connexio, (string) $horesI, true);
+         if ($edition !== null) {
+            $idPreu = $edition[2];
 
             $stmtPreu->execute();
             $stmtPreu->bind_result($preu, $percentatge);
@@ -271,7 +218,6 @@ class RegalCurs{
       }
       $connexio2->closeStmt();
       $connexio2->desconectarBD();
-      $connexio->closeStmt();
       $connexio->desconectarBD();
 
       //mostro les hores
@@ -296,46 +242,19 @@ class RegalCurs{
      $connexio = new ConnexioBBDDSTMT();
      $connexio->connectarBD();
 
-     $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-     DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
-     $stmtParam = $connexio->prepare($cnsParams);
-     $stmtParam->bind_param("ss", $tipus, $valorInd);
-     $tipus='dies-inscriu-cursos';
-     $valorInd=(string) $hores;
-     $stmtParam->execute();
-     $stmtParam->bind_result($valor);
-     $foundRule = $stmtParam->fetch();
-      $valors = explode('|', (string) $valor);
-      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
-         $connexio->closeStmt();
-         $connexio->desconectarBD();
-         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
-      }
-      $diesOberts = (int) $valors[1];
-     $connexio->closeStmt();
-
+     require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
      require_once PrismaWebLayout::path('Curs.php');
-
-     $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-      DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
-      AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-      GROUP BY CURS ORDER BY NOM_CURS";
-     $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-     $stmtEx->bind_param("dd", $diesOberts, $hores);
-     $stmtEx->execute();
-     $stmtEx->store_result();
-     if ( $stmtEx->num_rows() > 0 ) {
-        $stmtEx->bind_result($codiCurs);
+     $mostrar = '';
+     $courses = GiftCourseCatalog::courses($connexio, (int) $hores);
+     if ($courses !== []) {
         $mostrar .= $this->__mostrarCursHores($hores);
-        // echo $hores."<br />";
-        while ($stmtEx->fetch()) {
-           // echo $codiCurs."<br />";
+        foreach ($courses as $codiCurs) {
            $curs = new Curs($codiCurs, $this->dispositiu);
-           if ( $curs->obtenirEstat() == 1 )
-           $mostrar .= $curs->mostrarCursRegal();
+           if ($curs->obtenirEstat() == 1) {
+              $mostrar .= $curs->mostrarCursRegal();
+           }
         }
      }
-     $connexio->closeStmt();
      $connexio->desconectarBD();
      return $mostrar;
    }
@@ -392,103 +311,16 @@ class RegalCurs{
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
 
-      if (intval($codiCurs)==0) {
-         /* Es busca les hores i el id_preu de la pròxima edició oberta del curs */
-         $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-            DATE_ADD(DATAI, INTERVAL 8 DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
-            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-            ORDER BY ANY, MES LIMIT 1";
-         $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-         $stmtHoresPreu->bind_param("s", $codiCurs);
-         $stmtHoresPreu->execute();
-         $stmtHoresPreu->store_result();
-
-         if ( $stmtHoresPreu->num_rows() > 0 ) {
-            $stmtHoresPreu->bind_result($hores, $nomCurs, $idPreu);
-            $stmtHoresPreu->fetch();
-            $connexio->closeStmt();
-        }
-        else {
-            $cnsHoresLastEd="SELECT HORES
-            FROM curs WHERE CURS LIKE ? AND PUBLIC=1
-            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-            ORDER BY ANY DESC, MES DESC LIMIT 1";
-            $stmtLastEd = $connexio->prepare($cnsHoresLastEd);
-            $stmtLastEd->bind_param("s", $codiCurs);
-            $stmtLastEd->execute();
-            $stmtLastEd->bind_result($hores);
-            $stmtLastEd->fetch();
-            $connexio->closeStmt();
-
-            $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-            DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
-            $stmtParam = $connexio->prepare($cnsParams);
-            $stmtParam->bind_param("ss", $tipus, $orderBy);
-            $tipus='dies-inscriu-cursos';
-            $orderBy='VALOR';
-            $stmtParam->execute();
-            $stmtParam->bind_result($valor);
-            $diesObets=0;
-             while ($stmtParam->fetch()) {
-                $valors = explode('|',$valor);
-                if (count($valors) != 2)
-                   $diesObets=0;
-                else if (intval($valors[0])>0 && $valors[0]==$hores) //si el valor és un numero i les hores son iguals al curs
-                   $diesObets = $valors[1];
-                else if (intval($valors[0])<=0 && $valors[0]==$codiCurs) //si el valor no és un numero i el codi és igual al curs
-                   $diesObets = $valors[1];
-             }
-             $connexio->closeStmt();
-             // echo "diesOB:".$diesObets;
-
-             $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-                DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
-                AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-                ORDER BY ANY, MES LIMIT 1";
-             $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-             $stmtHoresPreu->bind_param("ds", $diesObets, $codiCurs);
-             $stmtHoresPreu->execute();
-             $stmtHoresPreu->store_result();
-             if ( $stmtHoresPreu->num_rows() > 0 ) {
-                $this->estat=1;
-                $stmtHoresPreu->bind_result($hores, $nomCurs, $idPreu);
-                $stmtHoresPreu->fetch();
-             }
-             $connexio->closeStmt();
-        }
-      }
-      else {
-         $hores = $codiCurs;
-
-         $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-         DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
-         $stmtParam = $connexio->prepare($cnsParams);
-         $stmtParam->bind_param("ss", $tipus, $valorInd);
-         $tipus='dies-inscriu-cursos';
-         $valorInd=(string) $hores;
-         $stmtParam->execute();
-         $stmtParam->bind_result($valor);
-         $foundRule = $stmtParam->fetch();
-      $valors = explode('|', (string) $valor);
-      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
-         $connexio->closeStmt();
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      $selection = (string) $codiCurs;
+      $byHours = ctype_digit($selection) && (int) $selection > 0;
+      $edition = GiftCourseCatalog::first($connexio, $selection, $byHours);
+      if ($edition === null) {
          $connexio->desconectarBD();
-         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
+         throw new Exception('No hi ha cap edició disponible per al regal', 1304);
       }
-      $diesOberts = (int) $valors[1];
-         $connexio->closeStmt();
-
-         $cnsExsiteixCurs = "SELECT NOM_CURS, ID_PREU FROM curs WHERE
-           DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
-           AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-           ORDER BY ANY, MES LIMIT 1";
-         $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-         $stmtEx->bind_param("dd", $diesOberts, $hores);
-         $stmtEx->execute();
-         $stmtEx->bind_result($nomCurs, $idPreu);
-         $stmtEx->fetch();
-         $connexio->closeStmt();
-      }
+      [$hores, $nomCurs, $idPreu] = $edition;
+      $this->estat = 1;
 
       //A partir del id_preu i del codicurs busco el preu a regalar
       $consDesc = "SELECT PREU, PERCENTATGE FROM descomptes WHERE DATAI<=CURRENT_TIMESTAMP AND
