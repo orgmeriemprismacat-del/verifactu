@@ -165,7 +165,7 @@ final class PayBrowserPrivacy
         $routeFile = $route['file'] ?? null;
         if ($method === 'GET' && is_string($routeFile) && str_starts_with($routeFile, 'ajax/')) {
             $endpoint = substr($routeFile, 5);
-            // UC-018 consumes its view after a successful/terminal read, not before a retryable failure.
+            // UC-018 keeps its read-only view through the original TTL; terminal denials can clear it.
             if ($endpoint === 'mostrar_confirmacio_bescanvia.php') return false;
             $view = $_GET['view'] ?? null;
             if (in_array($endpoint, array_values(self::TOKEN_ROUTES), true)

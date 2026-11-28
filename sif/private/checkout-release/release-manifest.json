@@ -63,7 +63,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_bescanvia.php",
-      "sha256": "58d4864853f878585aea1452bb487d9e323275306a9c6cb402bcd57f14ca49d1"
+      "sha256": "f717efd4a25c357864baa4934aea818eda7e2fe81b7a302e07cdb3a345b6dfed"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_automatic.php",
