@@ -70,6 +70,7 @@ final class RedsysDeniedPaymentNoticeEvidence
                     n.PAYLOAD_HASH, n.CURRENCY_CODE, n.TERMINAL,
                     n.RAW_PAYLOAD_JSON AS SIGNED_CALLBACK_JSON,
                     i.IDPAG, i.SOURCE_TYPE, i.SOURCE_ID, i.SNAPSHOT_JSON,
+                    i.STATUS AS INTENT_STATUS,
                     i.EXPECTED_AMOUNT, i.CURRENCY AS INTENT_CURRENCY,
                     i.TERMINAL AS INTENT_TERMINAL, i.CREATED_AT AS INTENT_CREATED_AT,
                     e.PAYLOAD_HASH AS EVIDENCE_HASH, e.STATUS AS EVIDENCE_STATUS,
@@ -86,6 +87,7 @@ final class RedsysDeniedPaymentNoticeEvidence
                AND i.CREATED_AT >= ?
                AND (i.SOURCE_TYPE <> 'REGAL' OR (
                    i.IDPAG IS NULL
+                   AND i.STATUS IN ('PENDING','CANCELLED')
                    AND NOT EXISTS (
                      SELECT 1 FROM fact_rels f
                      WHERE f.SOURCE_TYPE='REGAL' AND f.SOURCE_ID=i.SOURCE_ID
@@ -100,7 +102,7 @@ final class RedsysDeniedPaymentNoticeEvidence
                      SELECT 1 FROM redsys_payment_intent other
                      WHERE other.SOURCE_TYPE='REGAL' AND other.SOURCE_ID=i.SOURCE_ID
                        AND other.UUID_INTENT<>i.UUID_INTENT
-                       AND (other.CREATED_AT>=i.CREATED_AT OR NOT EXISTS (
+                       AND (other.CREATED_AT>=i.CREATED_AT OR other.STATUS<>'CANCELLED' OR NOT EXISTS (
                          SELECT 1 FROM redsys_notifications oldn
                          JOIN redsys_signed_callback_evidence olde
                            ON BINARY olde.DS_ORDER=BINARY oldn.DS_ORDER
