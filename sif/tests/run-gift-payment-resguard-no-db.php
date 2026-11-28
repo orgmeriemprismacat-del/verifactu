@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/../src/Domain/DecimalAmount.php';
 require_once __DIR__ . '/../src/Service/PaymentResguardCopyPolicy.php';
 require_once __DIR__ . '/../src/Service/GiftPaymentResguard.php';
 
@@ -44,4 +45,15 @@ putenv(Policy::NONPROD_ENABLE . '=1');
 check(Receipt::smtpAllowed(), 'PRE explicit opt-in');
 putenv('SIF_ENV=production');
 check(!Receipt::smtpAllowed(), 'No PROD activation');
+check(!Receipt::settlementReady(['status'=>'PROCESSING'], $invoice, $payment), 'Await processing');
+$settled = ['status'=>'CONFIRMED', 'queue_status'=>'PROCESSED', 'uuid_factura'=>$invoice, 'uuid_payment'=>$payment];
+check(Receipt::settlementReady($settled, $invoice, $payment), 'Processed settlement');
+foreach (['queue_status'=>'RETRY', 'uuid_factura'=>$payment, 'uuid_payment'=>$invoice, 'status'=>'REVIEW'] as $field=>$bad) {
+    rejects(fn() => Receipt::settlementReady(array_replace($settled, [$field=>$bad]), $invoice, $payment));
+}
+rejects(fn() => Receipt::settlementReady(['status'=>'PENDING'], $invoice, $payment));
+check(Receipt::confirmedAmount('99.00', ['99', '99.0', '99.00', 99]) === '99.00', 'Exact evidence amounts');
+rejects(fn() => Receipt::confirmedAmount('99.00', ['98.99']));
+rejects(fn() => Receipt::confirmedAmount('99.00', [99.0]));
+rejects(fn() => Receipt::confirmedAmount('0.00', ['0.00']));
 echo "OK gift payment resguard pure checks\n";

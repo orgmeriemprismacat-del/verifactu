@@ -399,7 +399,7 @@ final class PrivatePaymentNotificationWorker
             return ['uuid_notification' => $uuid, 'status' => 'REVIEW_REQUIRED', 'sent' => false];
         }
         if ($prepared['ready'] !== true) {
-            if ($sendReal && ($prepared['reason'] ?? '') === 'WAIT_DOCUMENT') {
+            if ($sendReal && in_array($prepared['reason'] ?? '', ['WAIT_DOCUMENT', 'WAIT_SETTLEMENT'], true)) {
                 $postpone = $sif->prepare(
                     "UPDATE notification_outbox
                      SET NEXT_ATTEMPT_AT = ?
@@ -408,7 +408,7 @@ final class PrivatePaymentNotificationWorker
                 $nextAttempt = (new \DateTimeImmutable(
                     'now', new \DateTimeZone('Europe/Madrid')
                 ))->modify('+1 minute')->format('Y-m-d H:i:s.u');
-                // A failed postpone is not a confirmed WAIT_DOCUMENT delay.
+                // A failed postpone is not a confirmed document or settlement delay.
                 // Keep this outside the SMTP claim, and alert the operator.
                 if (!$postpone instanceof \PDOStatement
                     || !$postpone->execute([$nextAttempt, $uuid])
@@ -416,7 +416,7 @@ final class PrivatePaymentNotificationWorker
                     // STATUS may have transitioned out of PENDING while the
                     // PDF was inspected. Do not claim a scheduled retry when
                     // the conditional UPDATE affected no row.
-                    throw new \RuntimeException('Notification document postponement failed');
+                    throw new \RuntimeException('Notification postponement failed');
                 }
             }
             return ['uuid_notification' => $uuid, 'status' => (string) $prepared['reason'], 'sent' => false];
