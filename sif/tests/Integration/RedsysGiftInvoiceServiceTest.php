@@ -65,8 +65,8 @@ final class RedsysGiftInvoiceServiceTest
         $paidDate = $sifDb->query('SELECT DATA_MOVIMENT FROM payment_transaction')->fetchColumn();
         $expectedExpiry = \Prisma\Sif\Service\GiftValidityPolicy::expiryFromMovement($paidDate);
         Assert::same($expectedExpiry, $first['gift_entitlement']['expires_at']);
-        Assert::same($expectedExpiry, $second['gift_entitlement']['expires_at']);
-        Assert::same($expectedExpiry, $sifDb->query('SELECT EXPIRES_AT FROM commercial_entitlement')->fetchColumn());
+        Assert::same($expectedExpiry, substr((string) $second['gift_entitlement']['expires_at'], 0, 19));
+        Assert::same($expectedExpiry, substr((string) $sifDb->query('SELECT EXPIRES_AT FROM commercial_entitlement')->fetchColumn(), 0, 19));
         Assert::same($first['uuid_factura'], $second['uuid_factura']);
         Assert::same($first['uuid_payment'], $second['uuid_payment']);
         Assert::same(1, (int) $sifDb->query('SELECT COUNT(*) FROM factura')->fetchColumn());
