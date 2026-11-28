@@ -43,13 +43,13 @@ foreach ([0=>'', 22=>'tamany-1', 23=>'tamany-2', 50=>'tamany-2', 51=>'tamany-3',
 }
 $accentedTitle = str_repeat('a', 21) . 'ó';
 $accentedHtml = GiftCardPdfGenerator::renderHtml('CURS-A', $accentedTitle, 'estil-4', '', '', '', 'ABCDEFGH23', $base);
-checkGiftCard(str_contains($accentedHtml, "cnt-curs digital position-absolute tamany-1'>" . $accentedTitle), 'Rendered UTF-8 title size');
+checkGiftCard(str_contains($accentedHtml, "cnt-curs digital position-absolute tamany-1' style="), 'Rendered UTF-8 title size');
 checkGiftCard(GiftCardPdfGenerator::courseTitleSizeClass(str_repeat('a', 21) . "\xFF") === 'tamany-1', 'Malformed UTF-8 replacement');
 // The standalone PDF HTML must contain effective CSS for every emitted size class.
 foreach ([1 => 33, 2 => 27, 3 => 20, 4 => 16] as $size => $pixels) {
    $title = str_repeat('a', [1 => 22, 2 => 50, 3 => 65, 4 => 66][$size]);
    $sizedHtml = GiftCardPdfGenerator::renderHtml('CURS-A', $title, 'estil-4', '', '', '', 'ABCDEFGH23', $base);
-   checkGiftCard(str_contains($sizedHtml, 'cnt-curs digital position-absolute tamany-' . $size . "'>"), 'Rendered size class ' . $size);
+   checkGiftCard(str_contains($sizedHtml, 'cnt-curs digital position-absolute tamany-' . $size . "' style="), 'Rendered size class ' . $size);
    $selector = preg_quote('.cnt-curs.digital.tamany-' . $size, '~');
    checkGiftCard(preg_match('~' . $selector . '\\s*\\{[^}]*font-size:\\s*' . $pixels . 'px\\s*;[^}]*\\}~', $sizedHtml) === 1, 'PDF CSS size ' . $size);
 }
@@ -72,3 +72,18 @@ $caller = file_get_contents($root . '/web/app/RegalCurs.php');
 checkGiftCard(str_contains($caller, 'if (!$giftCutoverEnabled && $reservationCreated) {'), 'Legacy gate');
 checkGiftCard(!str_contains($caller, 'new \\Dompdf\\Dompdf'), 'Renderer still in caller');
 echo "Gift card renderer HTML/mirror/manifest PASS\n";
+
+$short = GiftCardPdfGenerator::textLayout('Anna', 'Gràcies!', 'Joan', 'Curs de 30 hores');
+checkGiftCard($short['recipient']['size'] === 30 && $short['dedication']['size'] === 22, 'Short text retains original sizes');
+$wide = str_repeat('W', 48);
+$fitted = GiftCardPdfGenerator::textLayout($wide, str_repeat('Àngels ', 24), 'Joan', 'Curs de 30 hores');
+checkGiftCard($fitted['recipient']['size'] < 30, 'Wide recipient shrinks');
+checkGiftCard(str_replace("\n", '', $fitted['recipient']['text']) === $wide, 'No loss of long-word characters');
+checkGiftCard($fitted['dedication']['height'] + $fitted['sender']['height'] + 6 <= 150, 'Dedication and sender share budget');
+checkGiftCard(str_contains(GiftCardPdfGenerator::previewText($fitted['recipient']), 'cqw'), 'Preview scales with card');
+try {
+   GiftCardPdfGenerator::textLayout('Anna', str_repeat('W', 2000), 'Joan', 'Curs de 30 hores');
+   throw new RuntimeException('Oversized dedication accepted');
+} catch (InvalidArgumentException $expected) {
+   checkGiftCard($expected->getMessage() === 'GIFT_CARD_TEXT_OVERFLOW_dedication', 'Oversized dedication rejected');
+}
