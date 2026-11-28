@@ -100,29 +100,7 @@ final class GiftRedemptionTrustedContextResolver
             throw SifException::conflict('Committed gift product is incomplete');
         }
 
-        if ($giftProduct !== '') {
-            if (preg_match('/^\\d+$/D', $giftProduct) === 1) {
-                $giftHours = (int) $giftProduct;
-                $courseHours = $this->legacyCourseHours($legacyDb, $enrollment);
-                if ($giftHours <= 0 || $courseHours !== $giftHours) {
-                    throw SifException::conflict(
-                        'Committed gift course hours do not match the purchased gift category'
-                    );
-                }
-            } elseif ($giftProduct !== $productCode) {
-                // Legacy UC-018 explicitly allows exchanging a concrete gifted
-                // course for another course with the same number of hours.
-                // Resolve the original target fail-closed: only a stable,
-                // unambiguous historical hour value may authorize the swap.
-                $giftHours = $this->stableLegacyCourseHours($legacyDb, $giftProduct);
-                $courseHours = $this->legacyCourseHours($legacyDb, $enrollment);
-                if ($courseHours !== $giftHours) {
-                    throw SifException::conflict(
-                        'Committed gift course hours do not match the purchased concrete gift'
-                    );
-                }
-            }
-        }
+        $this->assertGiftTarget($legacyDb, $enrollment, $giftProduct, $productCode);
 
         $year = trim((string) ($enrollment['ANY'] ?? ''));
         $month = trim((string) ($enrollment['MES'] ?? ''));
@@ -156,6 +134,118 @@ final class GiftRedemptionTrustedContextResolver
                 'holder_state' => $holder === $unclaimed ? 'UNCLAIMED' : 'CLAIMED',
             ],
         ];
+    }
+
+    /**
+     * Read-only preflight for a NEW enrollment. It cannot claim a gift or
+     * authorize money movement. The committed enrollment is resolved again
+     * by resolve() during the actual redemption.
+     */
+    public function assertNewDestination(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        int $giftId,
+        string $giftCode,
+        string $course,
+        int $year,
+        string $month
+    ): void {
+        $course = strtoupper(trim($course));
+        $month = trim($month);
+        if ($giftId <= 0 || $course === '' || $year <= 0 || $month === '') {
+            throw SifException::validation('Invalid gift destination');
+        }
+        $gift = $this->one(
+            $legacyDb,
+            'SELECT ID, CODI, IMPORT, FACT_REL, USAT, CCURS FROM regal WHERE ID = ?',
+            [$giftId]
+        );
+        if ($gift === null || trim((string) $gift['CODI']) !== $giftCode
+            || (int) ($gift['USAT'] ?? 0) !== 0
+        ) {
+            throw SifException::conflict('Gift is not available for a new enrollment');
+        }
+        $entitlement = $this->entitlements->findByCodeHash($sifDb, hash('sha256', $giftCode), false);
+        if ($entitlement === null
+            || strtoupper((string) ($entitlement['ENTITLEMENT_TYPE'] ?? '')) !== 'GIFT'
+            || $this->money($gift['IMPORT'] ?? null, 'legacy gift amount')
+                !== $this->money($entitlement['FACE_VALUE'] ?? null, 'gift entitlement face value')
+            || !preg_match('/^[A-Z]{3}$/D', strtoupper(trim((string) ($entitlement['CURRENCY'] ?? ''))))
+        ) {
+            throw SifException::conflict('Gift purchase contract does not match');
+        }
+        $enrollment = ['CURS' => $course, 'ANY' => $year, 'MES' => $month];
+        $hours = $this->legacyCourseHours($legacyDb, $enrollment);
+        $this->assertGiftTarget(
+            $legacyDb, $enrollment, $this->purchasedGiftTarget($entitlement, $gift), $course
+        );
+
+        // Exact course override, then exact hour category; never match a
+        // substring of another rule. Same current-time window as selection.
+        $rule = $this->one(
+            $legacyDb,
+            "SELECT VALOR FROM params WHERE TIPUS = 'dies-inscriu-cursos'
+                AND DATAI <= CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+                AND SUBSTRING_INDEX(VALOR, '|', 1) IN (?, ?)
+                ORDER BY CASE WHEN SUBSTRING_INDEX(VALOR, '|', 1) = ? THEN 0 ELSE 1 END,
+                    DATAI DESC, VALOR ASC LIMIT 1",
+            [$course, (string) $hours, $course]
+        );
+        $parts = explode('|', (string) ($rule['VALOR'] ?? ''));
+        if (count($parts) !== 2 || !preg_match('/^-?[0-9]+$/D', $parts[1])) {
+            throw SifException::conflict('Gift destination enrollment deadline is unavailable');
+        }
+        $eligible = $this->one(
+            $legacyDb,
+            "SELECT 1 FROM curs AS c INNER JOIN aula AS a ON c.ID_AULA = a.ID_AULA
+             INNER JOIN rel_cuho AS r ON r.ID_CUHO = a.ID_CUHO
+             INNER JOIN honoraris AS h ON r.ID_HONO = h.ID
+             WHERE c.CURS = ? AND c.ANY = ? AND c.MES = ? AND c.HORES = ?
+               AND c.PUBLIC = 1 AND c.CURS != 'PROVA' AND c.CURS NOT LIKE '%0%'
+               AND c.CURS NOT LIKE '%JOR%' AND c.ESTAT NOT IN ('0', 'T') AND r.ACTIU = 1
+               AND DATE_ADD(c.DATAI, INTERVAL ? DAY) > CURRENT_DATE
+               AND (a.ID_CUHO = 17 OR a.ID_CUHO = 13
+                 OR (a.ID_CUHO != 17 AND h.DNI_TUTOR = 'GENERIC')
+                 OR (a.ID_CUHO != 17 AND h.DNI_TUTOR != 'GENERIC' AND AULA = 'A'
+                    AND perfil = 'tutor' AND ORDRE_TUTOR IS NOT NULL))
+             LIMIT 1",
+            [$course, $year, $month, $hours, (int) $parts[1]]
+        );
+        if ($eligible === null) {
+            throw SifException::conflict('Gift destination edition is not open for enrollment');
+        }
+    }
+
+    private function assertGiftTarget(
+        \PDO $legacyDb,
+        array $enrollment,
+        string $giftProduct,
+        string $productCode
+    ): void {
+        if ($giftProduct !== '') {
+            if (preg_match('/^\\d+$/D', $giftProduct) === 1) {
+                $giftHours = (int) $giftProduct;
+                $courseHours = $this->legacyCourseHours($legacyDb, $enrollment);
+                if ($giftHours <= 0 || $courseHours !== $giftHours) {
+                    throw SifException::conflict(
+                        'Committed gift course hours do not match the purchased gift category'
+                    );
+                }
+            } elseif ($giftProduct !== $productCode) {
+                // Legacy UC-018 explicitly allows exchanging a concrete gifted
+                // course for another course with the same number of hours.
+                // Resolve the original target fail-closed: only a stable,
+                // unambiguous historical hour value may authorize the swap.
+                $giftHours = $this->stableLegacyCourseHours($legacyDb, $giftProduct);
+                $courseHours = $this->legacyCourseHours($legacyDb, $enrollment);
+                if ($courseHours !== $giftHours) {
+                    throw SifException::conflict(
+                        'Committed gift course hours do not match the purchased concrete gift'
+                    );
+                }
+            }
+        }
+
     }
 
     /**
