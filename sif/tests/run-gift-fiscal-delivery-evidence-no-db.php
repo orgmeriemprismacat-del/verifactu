@@ -34,7 +34,7 @@ $origin = [
     'SOURCE_TYPE'=>'REGAL','SOURCE_ID'=>'42','OPERATION_TYPE'=>'GIFT_PURCHASE','operation_status'=>'COMPLETED',
     'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','DS_ORDER'=>'1234ABC','IMPORT'=>'100.00',
     'intent_order'=>'1234ABC','intent_source'=>'REGAL','intent_source_id'=>'42','IDPAG'=>null,
-    'intent_status'=>'PROCESSED','CODE_HASH'=>$codeHash,'NET_AMOUNT'=>'100.00',
+    'intent_status'=>'PENDING','CODE_HASH'=>$codeHash,'NET_AMOUNT'=>'100.00',
     'EXPECTED_AMOUNT'=>'100.00','FACE_VALUE'=>'100.00','IMPORT_ASSIGNAT'=>'100.00',
     'operation_currency'=>'EUR','intent_currency'=>'EUR','entitlement_currency'=>'EUR',
 ];
@@ -69,7 +69,7 @@ $cases = [
     'wrong allocation'=>['origin','IMPORT_ASSIGNAT','90.00'],
     'wrong order'=>['origin','intent_order','1234DEF'],
     'wrong currency'=>['origin','intent_currency','USD'],
-    'pending intent'=>['origin','intent_status','PENDING'],
+    'queue state confused with intent state'=>['origin','intent_status','PROCESSED'],
     'unknown intent'=>['origin','intent_status','UNKNOWN'],
     'malformed charge'=>['origin','IMPORT','bad'],
     'review intent'=>['origin','intent_status','REVIEW'],
@@ -118,6 +118,22 @@ foreach ([
 ] as $label=>$rows) {
     $failed=false;
     try { GiftFiscalDeliveryEvidence::assertAllocations($rows,$invoice,10000); }
+    catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
+    $check($failed,$label);
+}
+$settlement=['status'=>'CONFIRMED','queue_status'=>'PROCESSED','uuid_factura'=>$invoice,'uuid_payment'=>$payment,'ds_order'=>'1234ABC'];
+GiftFiscalDeliveryEvidence::assertSettlement($settlement,$invoice,$payment,'1234ABC');
+$check(true,'confirmed status bound to invoice payment and order');
+foreach ([
+    'unconfirmed settlement'=>['status'=>'PROCESSING'],
+    'queue not processed'=>['queue_status'=>'RETRY'],
+    'settlement wrong invoice'=>['uuid_factura'=>$payment],
+    'settlement wrong payment'=>['uuid_payment'=>$invoice],
+    'settlement wrong order'=>['ds_order'=>'1234DEF'],
+    'missing settlement'=>['status'=>null],
+] as $label=>$change) {
+    $failed=false;
+    try { GiftFiscalDeliveryEvidence::assertSettlement(array_replace($settlement,$change),$invoice,$payment,'1234ABC'); }
     catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
     $check($failed,$label);
 }
