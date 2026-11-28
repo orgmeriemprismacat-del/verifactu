@@ -82,9 +82,7 @@ final class GiftCardRecoveryService
                 'delivery_status'=>(string) $origin['STATUS'], 'payment_status'=>(string)$origin['payment_state'], 'document_ready'=>false,
             ];
             $eligible = in_array($state, ['ISSUED','ACTIVE'], true)
-                && is_string($origin['EXPIRES_AT']) && trim($origin['EXPIRES_AT']) !== ''
-                && (new \DateTimeImmutable((string)$origin['EXPIRES_AT'], new \DateTimeZone('UTC'))
-                    > new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+                && !GiftValidityPolicy::isUnavailable($origin['EXPIRES_AT'] ?? null);
             if (!$eligible && $action !== 'inspect') throw SifException::conflict('Gift is not available for recovery');
             $card = $eligible ? $this->readOriginal($db, $legacy, $origin) : null;
             $summary['document_ready'] = $card !== null;
