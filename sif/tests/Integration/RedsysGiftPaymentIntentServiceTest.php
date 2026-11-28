@@ -437,9 +437,13 @@ final class RedsysGiftPaymentIntentServiceTest
         Assert::same('Persona Pagadora', $snapshot['declared_payer']['name']);
         Assert::same(77, $snapshot['confirmed_gift_scope']['gift_id']);
 
-        $party = $sifDb->query('SELECT NOM_RAO, NIF_CIF, SNAPSHOT_JSON
+        $party = $sifDb->query('SELECT PARTY_KEY, NOM_RAO, NIF_CIF, SNAPSHOT_JSON
             FROM commercial_operation_party WHERE PARTY_ROLE=\'PAYER\' LIMIT 1')
             ->fetch(\PDO::FETCH_ASSOC);
+        Assert::same(
+            'legacy-nif-sha256:' . hash('sha256', '12345678Z'),
+            $party['PARTY_KEY']
+        );
         Assert::same('Persona Pagadora', $party['NOM_RAO']);
         Assert::same('12345678Z', $party['NIF_CIF']);
         Assert::same('pay_checkout_declared', json_decode($party['SNAPSHOT_JSON'], true)['source']);
@@ -461,6 +465,93 @@ final class RedsysGiftPaymentIntentServiceTest
         Assert::same(1, (int) $sifDb->query(
             "SELECT COUNT(*) FROM redsys_payment_intent WHERE SOURCE_TYPE='REGAL'"
         )->fetchColumn());
+    }
+
+    public function testGiftStagerRefusesSecondPayerOnSamePurchase(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $stager = new GiftPurchaseCommercialStager(new UuidGenerator());
+        $gift = $this->giftRow();
+        $payer = [
+            'source' => 'PAY_CHECKOUT_DECLARED',
+            'name' => 'Persona Pagadora',
+            'document' => '12345678Z',
+        ];
+
+        $sifDb->beginTransaction();
+        try {
+            $first = $stager->stage($sifDb, $gift, 'gift-test', $payer);
+            $same = $stager->stage($sifDb, $gift, 'gift-test', $payer);
+            Assert::same($first['uuid_operation'], $same['uuid_operation']);
+            Assert::same($first['uuid_operation_line'], $same['uuid_operation_line']);
+
+            $changed = $payer;
+            $changed['name'] = 'Altra Persona';
+            $changed['document'] = '99999999R';
+            Assert::throws(SifException::class, static function () use (
+                $stager, $sifDb, $gift, $changed
+            ): void {
+                $stager->stage($sifDb, $gift, 'gift-test', $changed);
+            }, 409);
+
+            Assert::same(1, (int) $sifDb->query(
+                "SELECT COUNT(*) FROM commercial_operation_party WHERE PARTY_ROLE='PAYER'"
+            )->fetchColumn());
+            Assert::same(1, (int) $sifDb->query(
+                'SELECT COUNT(*) FROM commercial_operation_line'
+            )->fetchColumn());
+        } finally {
+            if ($sifDb->inTransaction()) {
+                $sifDb->rollBack();
+            }
+        }
+    }
+
+    public function testGiftStagerReplaysHistoricalBuyerKeyOnlyForSameFrozenDeclaredPayer(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $stager = new GiftPurchaseCommercialStager(new UuidGenerator());
+        $gift = $this->giftRow();
+        $payer = [
+            'source' => 'PAY_CHECKOUT_DECLARED',
+            'name' => 'Persona Pagadora',
+            'document' => '12345678Z',
+        ];
+        $sifDb->beginTransaction();
+        try {
+            $first = $stager->stage($sifDb, $gift, 'gift-test', $payer);
+            // Reproduce the pre-fix persisted key and the corresponding line.
+            // Synthetic test DB only; production never rewrites these fields.
+            $oldKey = 'legacy-nif-sha256:' . hash('sha256', $gift['NIFC']);
+            $sifDb->prepare("UPDATE commercial_operation_line SET PARTICIPANT_PARTY_KEY = ?
+                WHERE UUID_OPERATION = ?")->execute([$oldKey, $first['uuid_operation']]);
+            $sifDb->prepare("UPDATE commercial_operation_party SET PARTY_KEY = ?
+                WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PAYER'")
+                ->execute([$oldKey, $first['uuid_operation']]);
+            $replay = $stager->stage($sifDb, $gift, 'gift-test', $payer);
+            Assert::same($first['uuid_operation'], $replay['uuid_operation']);
+            Assert::same($first['uuid_operation_line'], $replay['uuid_operation_line']);
+            Assert::same($oldKey, $sifDb->query(
+                "SELECT PARTY_KEY FROM commercial_operation_party WHERE PARTY_ROLE='PAYER'"
+            )->fetchColumn());
+            $different = $payer;
+            $different['document'] = '99999999R';
+            Assert::throws(SifException::class, static function () use (
+                $stager, $sifDb, $gift, $different
+            ): void {
+                $stager->stage($sifDb, $gift, 'gift-test', $different);
+            }, 409);
+            Assert::same(1, (int) $sifDb->query(
+                "SELECT COUNT(*) FROM commercial_operation_party WHERE PARTY_ROLE='PAYER'"
+            )->fetchColumn());
+            Assert::same(1, (int) $sifDb->query(
+                'SELECT COUNT(*) FROM commercial_operation_line'
+            )->fetchColumn());
+        } finally {
+            if ($sifDb->inTransaction()) {
+                $sifDb->rollBack();
+            }
+        }
     }
 
     private function validFiscalConfirmation(): array
