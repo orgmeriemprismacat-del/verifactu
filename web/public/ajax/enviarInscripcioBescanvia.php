@@ -164,9 +164,9 @@ try {
 	if ($data_resol==null or $data_resol=='') {
 		$textCursReconegut = "<p>Aquest curs té una durada lectiva de <strong>";
 		$textCursReconegut .= $hores." hores</strong>.<p>
-		<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement de
-		les edicions del curs escolar 2020-2021 al Departament d'Educació. Tan bon
-		punt surti la resolució t'avisarem a través del correu electrònic.";
+		<p>PrisMa, com a entitat organitzadora, ha sol·licitat el reconeixement
+de les edicions del curs al Departament d'Educació. Tan bon
+		punt surti la resolució t'avisarem a través del correu electrònic.</p>";
 	}
 
 	if ($textPerfil->obtenirText()=='Consulta privada' ||
@@ -312,7 +312,6 @@ try {
 	if ($textComentaris != null)
 		$comentaris = $textComentaris->obtenirText();
 	$observacions = $textObservacions->obtenirText();
-	$codiRegal = $textCodiRegal->obtenirText();
 
 	/* ######################################################################### */
 
@@ -343,45 +342,6 @@ try {
 	$datesRealitzacio = $textDates;
 
 	/* ######################################################################### */
-	$missatge = "<p>Benvolgut/da ".$escapeMail($nom).",</p>";
-	$missatge .= "<p>Hem rebut la teva sol·licitud i ens plau comunicar-te que tens ";
-	$missatge .= "plaça disponible en el curs en línia <strong>".$escapeMail($titolCurs)."</strong> ";
-	$missatge .= "que es realitza <strong>".$escapeMail($datesRealitzacio)."</strong> amb les dades personals següents:</p>";
-	$missatge .= "<div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
-		<p><strong>Nom:</strong> ".$escapeMail($nomCognoms)."</p>
-		<p><strong>NIF/NIE/passaport:</strong> ".$escapeMail($documentacio)."</p>
-		<p><strong>Correu electrònic:</strong> ".$escapeMail($email)."</p>
-		<p><strong>Telèfon de contacte:</strong> ".$escapeMail($telf)."</p>
-		<p><strong>Adreça:</strong> ".$escapeMail($adreca)." - ".$escapeMail($codiPostal)." ".$escapeMail($poblacio)."</p>
-	</div>";
-	$missatge .= $textCursReconegut;
-	$missatge .= $textEstudiant;
-	$missatge .= $textHasRealitzatCurs;
-	$missatge .= $textIniciCurs;
-	$missatge .= $textAlertaConfirmacioInscripcio;
-	$missatge .= $textConsentimentMailing;
-	$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
-
-	$msgInsc = "<p><strong>Nom:</strong> ".$escapeMail($nomCognoms)."</p>";
-	$msgInsc .= "<p><strong>Document:</strong> ".$escapeMail($documentacio)."</p>";
-	$msgInsc .= "<p><strong>Email:</strong> ".$escapeMail($email)."</p>";
-	$msgInsc .= "<p><strong>Telèfon:</strong> ".$escapeMail($telf)."</p>";
-	$msgInsc .= "<p><strong>Adreça:</strong> ".$escapeMail($adreca)."</p>";
-	$msgInsc .= "<p><strong>CP:</strong> ".$escapeMail($codiPostal)."</p>";
-	$msgInsc .= "<p><strong>Població:</strong> ".$escapeMail($poblacio)."</p>";
-	$msgInsc .= "<p><strong>Estic treballant a:</strong> ".$escapeMail($perfils)."</p>";
-	$msgInsc .= "<p><strong>Titulació / especialitat:</strong> ".$escapeMail($titulacions)."</p>";
-	$msgInsc .= "<p><strong>Curs:</strong> ".$escapeMail($titolCurs)."</p>";
-	$msgInsc .= "<p><strong>Data:</strong> ".$escapeMail($datesRealitzacio)."</p>";
-	$msgInsc .= "<p><strong>Codi regal:</strong> ".$escapeMail($codiRegal)."</p>";
-	if ($mailing=='Registred') $constMailing = 'Ja està subscrit';
-	else if ($mailing=='Yes') $constMailing = 'Sí';
-	else $constMailing = 'No';
-	$msgInsc .= "<p><strong>Consentiment mailing:</strong> ".$escapeMail($constMailing)."</p>";
-	$msgInsc .= "<p><strong>Comentaris:</strong> ".$escapeMail($comentaris)."</p>";
-
-	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - ".$documentacio);
-	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 	/* ######################################################################### */
 
@@ -521,6 +481,7 @@ try {
 		}
 
 		$idInserit = 0;
+		$isRecoveredEnrollment = false;
 		$candidateId = 0;
 		$candidateCourse = '';
 		$candidateDni = '';
@@ -599,6 +560,7 @@ try {
 				throw new Exception('La inscripció existent del regal és contradictòria', 409);
 			}
 			$idInserit = (int) $candidateId;
+			$isRecoveredEnrollment = true;
 			// A replay must not supply a different edition, recipient or mail
 			// content for the same committed enrollment. No mutation here.
 			$stmt = $connexio->prepare("SELECT ANY, MES, NOM, COGNOMS, CORREU, ADRECA, Codi_Postal,
@@ -626,9 +588,23 @@ try {
 			])) {
 				throw new Exception('Les dades del reintent no coincideixen amb la matrícula registrada', 409);
 			}
+			// Use the locked enrollment, not the matching-but-client-supplied values.
+			$nom = (string) $storedNom;
+			$cog = (string) $storedCog;
+			$nomCognoms = trim($nom.' '.$cog);
+			$documentacio = (string) $candidateDni;
+			$email = (string) $storedEmail;
+			$telf = (string) $storedTelf;
+			$adreca = (string) $storedAdreca;
+			$codiPostal = (string) $storedCp;
+			$poblacio = (string) $storedPoble;
+			$perfils = (string) $storedPerfil;
+			$titulacions = (string) $storedTitulacio;
+			$comentaris = (string) $storedComentaris;
+			$mailing = $storedMailing === 'X' ? 'Registred' : ((string) $storedMailing === '1' ? 'Yes' : 'No');
+			$dataInsc = '';
 			if (is_string($storedDate) && $storedDate !== '') {
 				$dataInsc = $storedDate;
-				$subject2 = $headerMail("Inscripció al curs regal ".$titolCurs." ".$dataInsc);
 			}
 		}
 		else {
@@ -740,6 +716,60 @@ try {
 		echo 'GIFT_REDEMPTION_PENDING';
 		return;
 	}
+
+	// A recovered enrollment may be old: do not repeat time-sensitive promises,
+	// temporary alerts or history warnings reconstructed from today's state.
+	if ($isRecoveredEnrollment) {
+		$textHasRealitzatCurs = '';
+		$textAlertaConfirmacioInscripcio = '';
+		$textIniciCurs = "<p>Si encara no disposes de les dades d'accés al Campus Virtual de PrisMa, contacta amb Secretaria.</p>";
+		$textCursReconegut = "<p>El curs té una durada lectiva de <strong>".$escapeMail($hores)." hores</strong>. Per a qualsevol consulta sobre el reconeixement del curs, contacta amb Secretaria.</p>";
+		$textEstudiant = '';
+		if ($mailing !== 'Yes') {
+			$textConsentimentMailing = '';
+		}
+	}
+	// Compose only after the SIF has acknowledged CONSUMED and RECONCILED.
+	$subject2 = $headerMail("Inscripció al curs regal ".$titolCurs." ".$dataInsc);
+	$missatge = "<p>Benvolgut/da ".$escapeMail($nom).",</p>";
+	$missatge .= "<p>Et confirmem que la teva inscripció està registrada en el curs en línia <strong>".$escapeMail($titolCurs)."</strong> ";
+	$missatge .= "que es realitza <strong>".$escapeMail($datesRealitzacio)."</strong> amb les dades personals següents:</p>";
+	$missatge .= "<div style='background-color:#e8ecf5;border:1px solid #d7deee;border-radius:2px;padding:5px 25px;margin-bottom:20px'>
+		<p><strong>Nom:</strong> ".$escapeMail($nomCognoms)."</p>
+		<p><strong>NIF/NIE/passaport:</strong> ".$escapeMail($documentacio)."</p>
+		<p><strong>Correu electrònic:</strong> ".$escapeMail($email)."</p>
+		<p><strong>Telèfon de contacte:</strong> ".$escapeMail($telf)."</p>
+		<p><strong>Adreça:</strong> ".$escapeMail($adreca)." - ".$escapeMail($codiPostal)." ".$escapeMail($poblacio)."</p>
+	</div>";
+	$missatge .= $textCursReconegut;
+	$missatge .= $textEstudiant;
+	$missatge .= $textHasRealitzatCurs;
+	$missatge .= $textIniciCurs;
+	$missatge .= $textAlertaConfirmacioInscripcio;
+	$missatge .= $textConsentimentMailing;
+	$missatge .= "<p>Per a qualsevol consulta, no dubtis a posar-te en contacte amb nosaltres.</p>";
+
+	$msgInsc = "<p><strong>Nom:</strong> ".$escapeMail($nomCognoms)."</p>";
+	$msgInsc .= "<p><strong>Document:</strong> ".$escapeMail($documentacio)."</p>";
+	$msgInsc .= "<p><strong>Email:</strong> ".$escapeMail($email)."</p>";
+	$msgInsc .= "<p><strong>Telèfon:</strong> ".$escapeMail($telf)."</p>";
+	$msgInsc .= "<p><strong>Adreça:</strong> ".$escapeMail($adreca)."</p>";
+	$msgInsc .= "<p><strong>CP:</strong> ".$escapeMail($codiPostal)."</p>";
+	$msgInsc .= "<p><strong>Població:</strong> ".$escapeMail($poblacio)."</p>";
+	$msgInsc .= "<p><strong>Estic treballant a:</strong> ".$escapeMail($perfils)."</p>";
+	$msgInsc .= "<p><strong>Titulació / especialitat:</strong> ".$escapeMail($titulacions)."</p>";
+	$msgInsc .= "<p><strong>Curs:</strong> ".$escapeMail($titolCurs)."</p>";
+	$msgInsc .= "<p><strong>Data:</strong> ".$escapeMail($datesRealitzacio)."</p>";
+	$msgInsc .= "<p><strong>Referència de matrícula:</strong> ".$escapeMail((int) $idInserit)."</p>";
+	if ($mailing=='Registred') $constMailing = 'Ja està subscrit';
+	else if ($mailing=='Yes') $constMailing = 'Sí';
+	else $constMailing = 'No';
+	$msgInsc .= "<p><strong>Consentiment mailing:</strong> ".$escapeMail($constMailing)."</p>";
+	$msgInsc .= "<p><strong>Comentaris:</strong> ".$escapeMail($comentaris)."</p>";
+
+	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - matrícula ".(int) $idInserit);
+	if ($comentaris != '') $subjectMailInsc .= " + O";
+
 
 	$notificationBundle = $sifGiftRedemption['notification_bundle'] ?? null;
 	$notificationItems = is_array($notificationBundle)
