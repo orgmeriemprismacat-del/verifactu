@@ -17,6 +17,7 @@ include PrismaWebLayout::path('Text.php');
 include PrismaWebLayout::path('MailSMTPComvive.php');
 include PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
 require_once PrismaWebLayout::path('inc/GiftRedemptionConfirmationToken.php');
+require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
 require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
 require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
 header('Cache-Control: no-store, private');
@@ -37,7 +38,16 @@ try {
 	$countryBD = $postalAddress['country'];
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
-	$textDocumentacio = new Text($_POST['dni']);
+	try {
+        $giftDocument = Uc087EnrollmentDocumentInput::fromRequest($_POST);
+    } catch (InvalidArgumentException $exception) {
+        http_response_code(422);
+        echo 'Error: revisa el tipus, número i país emissor del document de matrícula.';
+        return;
+    }
+    $studentDocumentType = $giftDocument['type'] ?? null;
+    $studentDocumentIssuer = $giftDocument['country'] ?? null;
+    $textDocumentacio = new Text($giftDocument['number'] ?? $_POST['dni']);
 	$numTelf = new Numero($_POST['telf']);
 	$textEmail = new Text($_POST['email']);
 	$textAdreca = new Text($_POST['adreca']);
@@ -183,7 +193,7 @@ try {
 	$cnsInsc = "SELECT ANY, MES FROM inscripcions WHERE CURS=? AND DNI=? AND GENERAT=1";
    $stmt=$connexio->prepare($cnsInsc);
    $stmt->bind_param("ss", $codiCurs, $documentacio);
-	$documentacio = $textDocumentacio->convertirMaj();
+	$documentacio = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
    $stmt->execute();
    $stmt->store_result();
 	if ($stmt->num_rows > 0) {
@@ -264,7 +274,7 @@ try {
 	$nom = $textNom->obtenirText();
 	$cog = $textCog->obtenirText();
 	$nomCognoms = $nom." ".$cog;
-	$documentacio = $textDocumentacio->convertirMaj();
+	$documentacio = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
 	$email = $textEmail->obtenirText();
 	$telf = $numTelf->obtenirNumero();
 	$adreca = $textAdreca->obtenirText();
@@ -429,7 +439,7 @@ try {
 	$nomBD = $textNom->obtenirText();
 	$cogBD = $textCog->obtenirText();
 	$nomCognomsBD = $nomBD." ".$cogBD;
-	$documentacioBD = $textDocumentacio->convertirMaj();
+	$documentacioBD = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
 	$emailBD = $textEmail->obtenirText();
 	$telfBD = $numTelf->obtenirNumero();
 	$adrecaBD = $textAdreca->obtenirText();
@@ -491,7 +501,7 @@ try {
 	try {
 		// Use the same academic mutex as CURS/PACK/GRUP before taking the gift
 		// row lock. Check duplicates only for a new enrollment, not a replay.
-		$giftEnrollmentStore = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, [], true);
+		$giftEnrollmentStore = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $giftDocument, [], true);
 		$giftEnrollmentScope = Uc107EnrollmentWriteScope::acquire(
 			$giftEnrollmentStore, $giftIdentity, 5, null, false
 		);
@@ -578,7 +588,9 @@ try {
 				return is_string($value) ? $value : '';
 			};
 			if (strtoupper(trim((string) $candidateCourse)) !== strtoupper(trim((string) $codiCursBD))
-				|| $normalizeIdentity($candidateDni) !== $normalizeIdentity($documentacioBD)
+				|| ($giftDocument === null
+                    ? $normalizeIdentity($candidateDni) !== $normalizeIdentity($documentacioBD)
+                    : (string) $candidateDni !== $documentacioBD)
 				|| number_format((float) $candidateAmount, 2, '.', '') !== '0.00'
 				|| (string) $candidateFactRel !== (string) $factRel
 				|| trim((string) $candidateGiftCode) !== trim((string) $codiRegalBD)
@@ -591,18 +603,19 @@ try {
 			// content for the same committed enrollment. No mutation here.
 			$stmt = $connexio->prepare("SELECT ANY, MES, NOM, COGNOMS, CORREU, ADRECA, Codi_Postal,
 				POBLACIO, PERFIL, TITULACIO, TELEFON, COMENTARIS, INSC_MAILING, PAIS_DOMICILI,
-				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i') FROM inscripcions WHERE ID=? FOR UPDATE");
+				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i'), TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT FROM inscripcions WHERE ID=? FOR UPDATE");
 			$stmt->bind_param("i", $idInserit);
 			$stmt->execute();
 			$stmt->bind_result($storedAny, $storedMes, $storedNom, $storedCog, $storedEmail,
 				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
-				$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate);
+				$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate, $storedDocumentType, $storedDocumentIssuer);
 			$storedFound = $stmt->fetch();
 			$connexio->closeStmt();
 			$normalizeMailFields = static fn(array $values): array => array_map(
 				static fn($value): string => trim((string) $value), $values
 			);
-			if ($storedFound !== true || ($storedCountry === null ? ($countryBD !== null && $countryBD !== 'ES') : $storedCountry !== $countryBD) || $normalizeMailFields([
+			if ($storedFound !== true || $storedDocumentType !== $studentDocumentType
+                || $storedDocumentIssuer !== $studentDocumentIssuer || ($storedCountry === null ? ($countryBD !== null && $countryBD !== 'ES') : $storedCountry !== $countryBD) || $normalizeMailFields([
 				$storedAny, $storedMes, $storedNom, $storedCog, strtolower((string) $storedEmail),
 				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
 				$storedTelf, $storedComentaris, $storedMailing
@@ -620,7 +633,9 @@ try {
 		}
 		else {
 			if ($countryBD === null) throw new Exception('Cal indicar el país de domicili', 422);
-			// Validate the exact destination at SIF before reserving IDPAG or inserting.
+			// Legacy input is admitted only by the proven existing-candidate replay above.
+            Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($giftDocument);
+            // Validate the exact destination at SIF before reserving IDPAG or inserting.
 			if (preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $documentacioBD))) === '') {
 				throw new Exception('Document d’identitat invàlid', 409);
 			}
@@ -655,13 +670,14 @@ try {
 			}
 
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, INSC_MAILING, IDPAG,
 					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 			$stmt=$connexio->prepare($insertBD);
-			$stmt->bind_param("dsssssssssssdsssdddsdsss",
+			$stmt->bind_param("dsssssssssssssdsssdddsdsss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,
+                $studentDocumentType, $studentDocumentIssuer,
 				$adrecaBD, $codiPostalBD, $poblacioBD,	$perfilsBD, $titulacionsBD, $telfBD,
 				$observacionsBD, $comentarisBD, $mailingBD, $idPag, $aPagar, $factRel, $codiRegalBD,
 				$usuariBD, $perenne, $conegutBD, $countryBD);
@@ -1007,6 +1023,17 @@ try {
 	$connexio->desconectarBD();
 }
 catch(Throwable $e) {
+    if ($e instanceof InvalidArgumentException && $e->getCode() === 422) {
+        http_response_code(422);
+        echo 'Error: selecciona el tipus i el país emissor del document abans de crear una nova inscripció.';
+        return;
+    }
+    if ($e->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+        http_response_code(409);
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo 'GIFT_REDEMPTION_UNAVAILABLE';
+        return;
+    }
 	if ((int)$e->getCode() === 422) {
 		http_response_code(422);
 		echo 'Error: revisa el país de domicili, el codi postal i la població.';

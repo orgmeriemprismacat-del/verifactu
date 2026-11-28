@@ -72,6 +72,19 @@ try {
             ['name' => $spoofedPayer, 'document' => '12345678Z']));
         giftCheck(true, 'Embedded invisible or XML noncharacter payer refused');
     }
+    // UC087: payer transport must not reject short or slash-bearing documents
+    // accepted by SIF, and must not alter the confirmed fiscal recipient.
+    foreach (['abc' => 'ABC', 'ab12' => 'AB12', 'ab/12' => 'AB/12', str_repeat('A', 30) => str_repeat('A', 30)] as $rawDocument => $expectedDocument) {
+        $typedCsrf = GiftBillingConfirmation::begin($scope, $token, ['name' => $payer['name'], 'document' => $rawDocument]);
+        $typedResult = GiftBillingConfirmation::confirm($scope, $token, $typedCsrf, $billing);
+        $typedRecord = GiftBillingConfirmation::requireConfirmed($scope, $token, $typedResult['nonce']);
+        giftCheck($typedRecord['payer']['document'] === $expectedDocument, 'declared payer document preserved');
+        giftCheck($typedRecord['billing']['nif'] === $billing['nif'], 'fiscal document remains independent');
+    }
+    foreach (['AB', str_repeat('A', 31), 'A<B', 'A@B', "AB\nCD"] as $invalidDocument) {
+        giftReject(fn () => GiftBillingConfirmation::begin($scope, $token, ['name' => $payer['name'], 'document' => $invalidDocument]));
+        giftCheck(true, 'invalid declared payer document rejected');
+    }
     $csrf = GiftBillingConfirmation::begin($scope, $token, $payer);
     giftCheck(preg_match('/^[0-9a-f]{64}$/D', $csrf) === 1, 'CSRF created');
     giftReject(fn () => GiftBillingConfirmation::confirm($scope, $token, 'forged', $billing));

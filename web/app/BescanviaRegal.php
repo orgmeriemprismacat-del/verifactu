@@ -415,6 +415,8 @@ class BescanviaRegal {
    * @return Retorna el contingut del apartat de dades personals de la pàgina d'inscripció d'un curs
    */
    private function __mostrarDadesPersonals() {
+      require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+      $documentIssuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
      $mostrar = "<div class='form-dades'>";
 
 		$mostrar .= "<h3>Dades personals</h3>";
@@ -441,10 +443,13 @@ class BescanviaRegal {
 		      <div class='form-group field-wrap position-relative'>
 		         <div id='doc' class='select d-flex flex-column justify-content-center
 						w-100 position-relative m-0'>
-			         <span class='element-selected font-weight-normal w-100'>NIF/NIE</span>
+			         <span class='element-selected font-weight-normal w-100'>DNI / NIF</span>
 			         <ul class='select-list position-absolute' style='display: none;'>
-				         <li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>
-				         <li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>
+				         <li class='border-bottom m-0' id='doc-dni'><a href='#'>DNI / NIF</a></li>
+				         <li class='border-bottom m-0' id='doc-nie'><a href='#'>NIE</a></li>
+<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Passaport</a></li>
+<li class='border-bottom m-0' id='doc-estranger'><a href='#'>Document d'identitat estranger</a></li>
+<li class='border-bottom m-0' id='doc-altre'><a href='#'>Altre document acreditatiu</a></li>
 			         </ul>
 						<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
 					</div>
@@ -457,7 +462,14 @@ class BescanviaRegal {
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
-	      <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
+	      <div class='col-12 col-md-2 prisma-issuer-column pl-0 pr-0 pr-md-2'>
+  <div class='form-group field-wrap position-relative prisma-issuer-field'>
+    <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
+    <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required aria-required='true' aria-describedby='pais_emissor_erroni' readonly>
+    <small id='pais_emissor_erroni' class='prisma-issuer-error' role='status' aria-live='polite'></small>
+  </div>
+</div>
+	      <div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>
 	      	<div class='form-group field-wrap position-relative'>
 			      ".PrismaFormFields::control('telf', 'Telèfon de contacte', 'tel', true, 'telf_erroni', ['pattern' => '[6-9]{1}[0-9]{8}', 'maxlength' => 9], true)."
 			      <span id='telf_erroni' class='d-flex justify-content-center
