@@ -699,6 +699,7 @@
     "src/Service/GiftPurchaseCommercialStager.php",
     "src/Service/GiftRedemptionNotificationBundleService.php",
     "src/Service/GiftRedemptionOrchestrator.php",
+    "src/Service/GiftRedemptionRecoveryService.php",
     "src/Service/GiftRedemptionService.php",
     "src/Service/GiftRedemptionTrustedContextResolver.php",
     "src/Service/GiftReservationNotificationService.php",
