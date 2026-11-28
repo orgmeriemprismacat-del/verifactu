@@ -13,4 +13,8 @@ for (const [file,count] of [['public/js1619773569/mostrarRegal.min.js',1],['publ
   assert.equal(source.split("for='\" + idInput + \"'").length-1,count,file);
   assert.equal(source.split("required aria-required='true' aria-describedby='\" + idError + \"'").length-1,count,file);
 }
+assert.equal(read('app/InscripcioCurs.php').split('PrismaFormFields::selector(').length-1,1);
+assert.equal(read('app/BescanviaRegal.php').split('PrismaFormFields::selector(').length-1,3);
+const deployment = JSON.parse(fs.readFileSync(path.join(__dirname, '../../sif/config/pay-domain-deployment.json'), 'utf8'));
+assert.ok(deployment.webRuntimeFiles.includes('PrismaFormFields.php'), 'renderer packaged');
 console.log('REGAL static form renderer wiring PASS');
