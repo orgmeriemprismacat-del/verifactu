@@ -197,7 +197,8 @@ final class PostPaymentCronResultRecorder
             if ($role === 'GIFT_SMTP_QA') {
                 // Keep the fiscal phase independent of commercial receipt counts.
                 foreach (['fiscal_scanned','fiscal_enqueued','fiscal_waiting','fiscal_buyer_scope',
-                    'fiscal_review','fiscal_blocked','fiscal_selected','fiscal_sent'] as $key) {
+                    'fiscal_review','fiscal_blocked','fiscal_selected','fiscal_sent',
+                    'fiscal_pending','fiscal_inflight','fiscal_failed_existing'] as $key) {
                     if (isset($payload[$key]) && is_int($payload[$key]) && $payload[$key]>=0) {
                         $summary['worker_result'][$key]=$payload[$key];
                     }
