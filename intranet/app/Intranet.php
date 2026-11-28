@@ -3258,6 +3258,7 @@ class Intranet
    * @return S'actualitza a la taula inscripcions el registre amb id $id amb certificat $cert
    */
 	public function actualitzaCertificatInscripcions($id, $cert) {
+		$this->assertAcademicEnrollmentAvailable($id);
 		echo $id;
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
@@ -3526,6 +3527,36 @@ class Intranet
 	* any $any, mes $mes, curs $curs on perenne = 0 i INSC CURS = 1 i s'insereix un registre
 	* per la pujada de les aules obertes en el fitxer $fitxer
    */
+	/** UC-018: no academic side effect for an unreconciled gift enrollment. */
+	private function assertAcademicEnrollmentAvailable($rawId) {
+		$id = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+		if ($id === false) {
+			throw new RuntimeException('ACADEMIC_ENROLLMENT_UNAVAILABLE', 409);
+		}
+		$conWeb = new LegacyConnexioWeb();
+		$conWeb->connectarBD();
+		$stmt = null;
+		try {
+			$stmt = $conWeb->prepare("SELECT i.ID FROM inscripcions i WHERE i.ID = ?
+				AND (COALESCE(i.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%'
+				OR ((SELECT COUNT(*) FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions) = 1
+				AND EXISTS (SELECT 1 FROM regal g WHERE BINARY g.CODI = BINARY i.pag_observacions
+					AND g.USAT = i.ID AND g.FACT_REL <=> i.FACTURA_RELACIONADA)
+				AND i.A_PAGAR = 0)) LIMIT 2");
+			if (!$stmt || !$stmt->bind_param("i", $id) || !$stmt->execute() || !$stmt->store_result()) {
+				throw new RuntimeException('ACADEMIC_ENROLLMENT_UNAVAILABLE', 503);
+			}
+			if ($stmt->num_rows !== 1) {
+				throw new RuntimeException('ACADEMIC_ENROLLMENT_UNAVAILABLE', 409);
+			}
+		} finally {
+			if ($stmt) {
+				$conWeb->closeStmt();
+			}
+			$conWeb->desconectarBD();
+		}
+	}
+
 	public function pujar_AO($usuari, $any, $mes, $curs, $fitxer, $nom, $cognoms, $email, $poblacio) {
 		$perenne = '0';
 		$incCurs = '1';
@@ -4085,6 +4116,7 @@ class Intranet
 	*			Poblacio per $poblacio on la id d'inscripció és $idInsc
    */
 	public function actualitzaDadesPersonals_pujadaAlumnes( $idInsc, $nom, $cog, $email, $tel, $adreca, $cp, $poblacio) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -21098,6 +21130,7 @@ class Intranet
   * @return S'envia un misatge d'avís informant que el curs està pendent a la persona que té com a id d'inscripció $id
   */
 	public function sendMsgAvisCursosPendents( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -21436,6 +21469,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisCorreuDiferentBDCampus( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -21819,6 +21853,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisCorreuFotoPerfil( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -22139,6 +22174,7 @@ class Intranet
   * @return S'envia un misatge d'avís informant que el curs està pendent a la persona que té com a id d'inscripció $id
   */
 	public function sendMsgAvisCursosPendentsTots( $idInsc, $dataMaxim, $hourDataMaxim ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		// $mostrar = "";
 		//
 		$conWeb = new LegacyConnexioWeb();
@@ -23811,6 +23847,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisCursosCertificat( $idInsc ) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -25152,6 +25189,7 @@ class Intranet
 	}
 
 	public function marcarInscripcioCursNoSuperat($idInsc) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -25168,6 +25206,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisAlumneCursSuperat($idInsc, $dispo) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$mostrar = "";
 
 		$conWeb = new LegacyConnexioWeb();
@@ -25390,6 +25429,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisTutorCursSuperat($idInsc) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
@@ -25945,6 +25985,7 @@ class Intranet
 	}
 
 	public function marcarInscripcioCursSuperat($idInsc) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 		$conWeb = new LegacyConnexioWeb();
 		$conWeb->connectarBD();
 
@@ -25961,6 +26002,7 @@ class Intranet
 	}
 
 	public function sendMsgAvisTutorCursNoSuperat($idInsc, $dispo) {
+		$this->assertAcademicEnrollmentAvailable($idInsc);
 			$conWeb = new LegacyConnexioWeb();
 			$conWeb->connectarBD();
 
