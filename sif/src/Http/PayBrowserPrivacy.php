@@ -116,7 +116,7 @@ final class PayBrowserPrivacy
         }
         // UC-017: REGAL browser return is read-only. Retain the single
         // opaque selector across Redsys GET/POST; never retain bank fields.
-        if (($route['file'] ?? null) === 'respostaOkPagamentRegal.php'
+        if (in_array($route['file'] ?? '', ['respostaOkPagamentRegal.php', 'respostaKoPagamentRegal.php'], true)
             && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
             $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
             $views = []; $invalid = false;
@@ -130,7 +130,7 @@ final class PayBrowserPrivacy
                 && preg_match('/^[a-f0-9]{32}$/D', $views[0]) === 1
                 ? 'view=' . $views[0] : '';
             if ($method === 'POST' || $query !== $allowed) {
-                header('Location: /respostaOkPagamentRegal.php' . ($allowed === '' ? '' : '?' . $allowed), true, 303);
+                header('Location: /' . $route['file'] . ($allowed === '' ? '' : '?' . $allowed), true, 303);
                 return true;
             }
             return false;
