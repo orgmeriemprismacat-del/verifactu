@@ -65,6 +65,8 @@ final class RedsysGiftPaymentIntentServiceTest
         $snapshot = json_decode((string) $row['SNAPSHOT_JSON'], true);
         Assert::same('REGAL-77', $snapshot['gift']['CODI']);
         Assert::same('120.00', $snapshot['gift']['IMPORT']);
+        Assert::same(2, $snapshot['gift']['ESTIL']);
+        Assert::same('Per molts anys!', $snapshot['gift']['DEDICATORIA']);
         Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
         Assert::same($result['uuid_operation_line'], $snapshot['operation']['line_uuid']);
     }
@@ -104,6 +106,27 @@ final class RedsysGiftPaymentIntentServiceTest
         )->fetchColumn());
         Assert::same($first['uuid_operation'], $second['uuid_operation']);
         Assert::same($first['uuid_operation_line'], $second['uuid_operation_line']);
+    }
+
+    public function testPendingIntentWithoutCardFieldsKeepsOriginalFrozenSnapshot(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $old = $this->giftRow();
+        unset($old['ESTIL'], $old['DEDICATORIA']);
+        $legacy = new RedsysGiftIntentLegacySpyPdo([$old, $this->giftRow()]);
+        $first = $this->service()->create($sifDb, $legacy, [
+            'gift_id' => 77, 'terminal' => '1', 'ds_order' => '770000000019',
+        ]);
+        $second = $this->service()->create($sifDb, $legacy, [
+            'gift_id' => 77, 'terminal' => '1',
+        ]);
+        Assert::same($first['ds_order'], $second['ds_order']);
+        Assert::same(true, $second['idempotency_reused']);
+        $frozen = json_decode((string) $sifDb->query(
+            "SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER='770000000019'"
+        )->fetchColumn(), true);
+        Assert::same(false, array_key_exists('ESTIL', $frozen['gift']));
+        Assert::same(false, array_key_exists('DEDICATORIA', $frozen['gift']));
     }
 
     public function testPreCutoverPendingIntentRequiresReconciliationBeforeCommercialStaging(): void
@@ -554,6 +577,111 @@ final class RedsysGiftPaymentIntentServiceTest
         }
     }
 
+    public function testAuthenticatedCheckoutProvenanceIsFrozenOnPendingReplay(): void
+    {
+        $db = TestDatabase::fresh();
+        $legacy = new RedsysGiftIntentLegacySpyPdo([$this->giftRow(), $this->giftRow()]);
+        $input = ['gift_id' => 77, 'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'billing_confirmation' => $this->validFiscalConfirmation()];
+        $firstContext = $this->authenticatedCheckout($db, $input);
+        $first = $this->service()->create($db, $legacy, $input, $firstContext);
+        $raw = (string) $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn();
+        $snapshot = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+        $evidence = $snapshot['fiscal_checkout_evidence'];
+        Assert::same($firstContext['actor']['request_id'], $evidence['hmac_request_uuid']);
+        Assert::same(hash('sha256', $firstContext['raw_body']), $evidence['body_sha256']);
+        \Prisma\Sif\Service\GiftCheckoutFiscalEvidence::assertLinked($db, $snapshot, $evidence);
+        $secondContext = $this->authenticatedCheckout($db, $input);
+        Assert::notSame($firstContext['actor']['request_id'], $secondContext['actor']['request_id']);
+        $second = $this->service()->create($db, $legacy, $input, $secondContext);
+        Assert::same($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same($raw, (string) $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn());
+        $changed = $snapshot;
+        $changed['confirmed_billing']['email'] = 'other@example.test';
+        Assert::throws(SifException::class, static fn() =>
+            \Prisma\Sif\Service\GiftCheckoutFiscalEvidence::assertLinked($db, $changed, $evidence), 409);
+        $wrong = $evidence;
+        $wrong['hmac_request_uuid'] = (new UuidGenerator())->generate();
+        Assert::throws(SifException::class, static fn() =>
+            \Prisma\Sif\Service\GiftCheckoutFiscalEvidence::assertLinked($db, $snapshot, $wrong), 409);
+    }
+
+    public function testSignedReplayDoesNotBackfillHistoricalCheckoutProvenance(): void
+    {
+        $db = TestDatabase::fresh();
+        $legacy = new RedsysGiftIntentLegacySpyPdo([$this->giftRow(), $this->giftRow()]);
+        $input = ['gift_id' => 77, 'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'billing_confirmation' => $this->validFiscalConfirmation()];
+        $first = $this->service()->create($db, $legacy, $input);
+        $raw = (string) $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn();
+        $second = $this->service()->create($db, $legacy, $input, $this->authenticatedCheckout($db, $input));
+        Assert::same($first['uuid_intent'], $second['uuid_intent']);
+        Assert::same($raw, (string) $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(false, array_key_exists('fiscal_checkout_evidence', json_decode($raw, true)));
+    }
+
+    public function testDeniedGiftCannotRetireWithoutJournalledPayCheckout(): void
+    {
+        $db = TestDatabase::fresh();
+        $previous = getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED');
+        $input = ['gift_id' => 77, 'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'billing_confirmation' => $this->validFiscalConfirmation()];
+        try {
+            // Create the synthetic original attempt without enabling retirement
+            // on sif_test. The negative tests must fail before any mutation.
+            putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=0');
+            $first = $this->service()->create(
+                $db, new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]),
+                $input, $this->authenticatedCheckout($db, $input)
+            );
+            (new \Prisma\Sif\Repository\RedsysNotificationRepository())->recordReceived(
+                $db, $first['ds_order'], null, '120.00', '0101', true,
+                ['source' => 'synthetic-denied-gift-auth-test'], 'ERROR'
+            );
+            $original = $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn();
+            putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=1');
+            $missing = Assert::throws(SifException::class, fn() => $this->service()->create(
+                $db, new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]), $input
+            ), 403);
+            Assert::stringContainsString('authenticated PAY checkout', $missing->getMessage());
+
+            $unlinked = $this->authenticatedCheckout($db, $input);
+            $unlinked['actor']['request_id'] = (new UuidGenerator())->generate();
+            $invalid = Assert::throws(SifException::class, fn() => $this->service()->create(
+                $db, new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]), $input, $unlinked
+            ), 409);
+            Assert::stringContainsString('checkout journal identity mismatch', $invalid->getMessage());
+
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same('PENDING', $db->query('SELECT STATUS FROM redsys_payment_intent')->fetchColumn());
+            Assert::same($original, $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn());
+            Assert::same($first['uuid_intent'], $db->query('SELECT UUID_INTENT FROM commercial_operation')->fetchColumn());
+            Assert::same('INTENT_CREATED', $db->query('SELECT STATUS FROM commercial_operation')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_verified_intent_retirement')->fetchColumn());
+            Assert::same(false, $db->inTransaction());
+        } finally {
+            putenv($previous === false ? 'SIF_REDSYS_GIFT_CUTOVER_ENABLED' : 'SIF_REDSYS_GIFT_CUTOVER_ENABLED=' . $previous);
+        }
+    }
+
+    private function authenticatedCheckout(\PDO $db, array $input): array
+    {
+        $path = getenv('SIF_INTERNAL_REDSYS_GIFT_INTENT_SIGNED_PATH') ?: '/api/redsys/gift-intent.php';
+        $raw = json_encode($input, JSON_THROW_ON_ERROR);
+        $id = (new UuidGenerator())->generate();
+        $time = (string) time();
+        $actor = 'pay-prisma-cat';
+        $secret = 'synthetic-uc017-test-secret';
+        $sig = hash_hmac('sha256', implode("\n", ['POST', $path, $time, $id, $actor, 'PAYMENT_CHANNEL', hash('sha256', $raw)]), $secret);
+        $context = (new \Prisma\Sif\Service\InternalApiAuthenticator($db,
+            new \Prisma\Sif\Repository\InternalApiRequestRepository(), 'test-key', $secret))->authenticate([
+            'HTTP_X_SIF_KEY_ID' => 'test-key', 'HTTP_X_SIF_TIMESTAMP' => $time,
+            'HTTP_X_SIF_REQUEST_ID' => $id, 'HTTP_X_SIF_ACTOR_ID' => $actor,
+            'HTTP_X_SIF_ACTOR_ROLES' => 'PAYMENT_CHANNEL', 'HTTP_X_SIF_SIGNATURE' => $sig,
+        ], $raw, 'POST', $path);
+        return ['actor' => $context, 'path' => $path, 'raw_body' => $raw];
+    }
+
     private function validFiscalConfirmation(): array
     {
         return [
@@ -605,6 +733,8 @@ final class RedsysGiftPaymentIntentServiceTest
             'ORIGEN' => 'Compradora Regal',
             'DESTI' => 'Destinatari Regal',
             'OBSERVACIONS' => 'Dedicatoria',
+            'ESTIL' => 2,
+            'DEDICATORIA' => 'Per molts anys!',
         ];
     }
 }

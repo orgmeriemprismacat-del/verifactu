@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once __DIR__ . '/PrismaFormFields.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 require_once PrismaWebLayout::path('GiftCardPdfGenerator.php');
 /**
@@ -160,60 +161,10 @@ class RegalCurs{
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
 
-      //buscar totes les hores disponibles
-      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY DATAI DESC, VALOR ASC";
-      $stmtParam = $connexio->prepare($cnsParams);
-      $stmtParam->bind_param("s", $tipus);
-      $tipus='dies-inscriu-cursos';
-      $stmtParam->execute();
-      $stmtParam->bind_result($valor);
-      $vectHores = [];
-      $vectDiesOberts = [];
-      $reglesHoresVistes = [];
-      while ($stmtParam->fetch()) {
-         $valors = explode('|', (string) $valor);
-         if (!ctype_digit($valors[0])) {
-            continue;
-         }
-         $hores = (int) $valors[0];
-         if ($hores <= 0 || $hores === 10 || (string) $hores !== $valors[0] || isset($reglesHoresVistes[$hores])) {
-            continue;
-         }
-         // No recuperar una regla antiga si la vigent prioritària és incorrecta.
-         $reglesHoresVistes[$hores] = true;
-         if (count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
-            continue;
-         }
-         $vectHores[] = $hores;
-         $vectDiesOberts[$hores] = (int) $valors[1];
-      }
-      $connexio->closeStmt();
-
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      $vectHores = GiftCourseCatalog::hours($connexio);
       $connexio2 = new ConnexioBBDDSTMT();
       $connexio2->connectarBD();
-      $cnsExsiteixCurs = "SELECT ID_PREU FROM curs WHERE
-        DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0 AND PUBLIC=1 AND HORES=?
-        AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-        AND HORES != 10 AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
-        ORDER BY ANY, MES LIMIT 1";
-      $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-      $stmtEx->bind_param("dd", $diesObertsI, $horesI);
-
-      $i = 0; $horesNoExisteixen = 0;
-      while ( $i < count($vectHores) ) {
-         $horesI = $vectHores[$i];
-         $diesObertsI = $vectDiesOberts[$horesI];
-         $stmtEx->execute();
-         $stmtEx->store_result();
-         if ( $stmtEx->num_rows() <= 0 ) {
-            // echo "elimino hores ".$vectHores[$i]." ja que no hi ha cap curs d'aquestes hores<br>";
-            array_splice( $vectHores , $i, 1);
-         }
-         else $i++;
-      }
-
-      sort($vectHores, SORT_NUMERIC);
 
       $numCategHores = count($vectHores);
 
@@ -231,12 +182,9 @@ class RegalCurs{
 
       for ($i=0; $i<$numCategHores; $i++) {
          $horesI = $vectHores[$i];
-         $diesObertsI = $vectDiesOberts[$horesI];
-         $stmtEx->execute();
-         $stmtEx->store_result();
-         if ( $stmtEx->num_rows() > 0 ) {
-            $stmtEx->bind_result($idPreu);
-            $stmtEx->fetch();
+         $edition = GiftCourseCatalog::first($connexio, (string) $horesI, true);
+         if ($edition !== null) {
+            $idPreu = $edition[2];
 
             $stmtPreu->execute();
             $stmtPreu->bind_result($preu, $percentatge);
@@ -271,7 +219,6 @@ class RegalCurs{
       }
       $connexio2->closeStmt();
       $connexio2->desconectarBD();
-      $connexio->closeStmt();
       $connexio->desconectarBD();
 
       //mostro les hores
@@ -296,46 +243,19 @@ class RegalCurs{
      $connexio = new ConnexioBBDDSTMT();
      $connexio->connectarBD();
 
-     $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-     DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
-     $stmtParam = $connexio->prepare($cnsParams);
-     $stmtParam->bind_param("ss", $tipus, $valorInd);
-     $tipus='dies-inscriu-cursos';
-     $valorInd=(string) $hores;
-     $stmtParam->execute();
-     $stmtParam->bind_result($valor);
-     $foundRule = $stmtParam->fetch();
-      $valors = explode('|', (string) $valor);
-      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
-         $connexio->closeStmt();
-         $connexio->desconectarBD();
-         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
-      }
-      $diesOberts = (int) $valors[1];
-     $connexio->closeStmt();
-
+     require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
      require_once PrismaWebLayout::path('Curs.php');
-
-     $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-      DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
-      AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-      GROUP BY CURS ORDER BY NOM_CURS";
-     $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-     $stmtEx->bind_param("dd", $diesOberts, $hores);
-     $stmtEx->execute();
-     $stmtEx->store_result();
-     if ( $stmtEx->num_rows() > 0 ) {
-        $stmtEx->bind_result($codiCurs);
+     $mostrar = '';
+     $courses = GiftCourseCatalog::courses($connexio, (int) $hores);
+     if ($courses !== []) {
         $mostrar .= $this->__mostrarCursHores($hores);
-        // echo $hores."<br />";
-        while ($stmtEx->fetch()) {
-           // echo $codiCurs."<br />";
-           $curs = new Curs($codiCurs, $this->dispositiu);
-           if ( $curs->obtenirEstat() == 1 )
-           $mostrar .= $curs->mostrarCursRegal();
+        foreach ($courses as $codiCurs) {
+           $curs = new Curs($codiCurs, $this->dispositiu, true);
+           if ($curs->obtenirEstat() == 1) {
+              $mostrar .= $curs->mostrarCursRegal();
+           }
         }
      }
-     $connexio->closeStmt();
      $connexio->desconectarBD();
      return $mostrar;
    }
@@ -392,103 +312,16 @@ class RegalCurs{
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
 
-      if (intval($codiCurs)==0) {
-         /* Es busca les hores i el id_preu de la pròxima edició oberta del curs */
-         $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-            DATE_ADD(DATAI, INTERVAL 8 DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
-            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-            ORDER BY ANY, MES LIMIT 1";
-         $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-         $stmtHoresPreu->bind_param("s", $codiCurs);
-         $stmtHoresPreu->execute();
-         $stmtHoresPreu->store_result();
-
-         if ( $stmtHoresPreu->num_rows() > 0 ) {
-            $stmtHoresPreu->bind_result($hores, $nomCurs, $idPreu);
-            $stmtHoresPreu->fetch();
-            $connexio->closeStmt();
-        }
-        else {
-            $cnsHoresLastEd="SELECT HORES
-            FROM curs WHERE CURS LIKE ? AND PUBLIC=1
-            AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-            ORDER BY ANY DESC, MES DESC LIMIT 1";
-            $stmtLastEd = $connexio->prepare($cnsHoresLastEd);
-            $stmtLastEd->bind_param("s", $codiCurs);
-            $stmtLastEd->execute();
-            $stmtLastEd->bind_result($hores);
-            $stmtLastEd->fetch();
-            $connexio->closeStmt();
-
-            $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-            DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
-            $stmtParam = $connexio->prepare($cnsParams);
-            $stmtParam->bind_param("ss", $tipus, $orderBy);
-            $tipus='dies-inscriu-cursos';
-            $orderBy='VALOR';
-            $stmtParam->execute();
-            $stmtParam->bind_result($valor);
-            $diesObets=0;
-             while ($stmtParam->fetch()) {
-                $valors = explode('|',$valor);
-                if (count($valors) != 2)
-                   $diesObets=0;
-                else if (intval($valors[0])>0 && $valors[0]==$hores) //si el valor és un numero i les hores son iguals al curs
-                   $diesObets = $valors[1];
-                else if (intval($valors[0])<=0 && $valors[0]==$codiCurs) //si el valor no és un numero i el codi és igual al curs
-                   $diesObets = $valors[1];
-             }
-             $connexio->closeStmt();
-             // echo "diesOB:".$diesObets;
-
-             $consultaHoresPreu = "SELECT HORES, NOM_CURS, ID_PREU FROM curs WHERE
-                DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
-                AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-                ORDER BY ANY, MES LIMIT 1";
-             $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-             $stmtHoresPreu->bind_param("ds", $diesObets, $codiCurs);
-             $stmtHoresPreu->execute();
-             $stmtHoresPreu->store_result();
-             if ( $stmtHoresPreu->num_rows() > 0 ) {
-                $this->estat=1;
-                $stmtHoresPreu->bind_result($hores, $nomCurs, $idPreu);
-                $stmtHoresPreu->fetch();
-             }
-             $connexio->closeStmt();
-        }
-      }
-      else {
-         $hores = $codiCurs;
-
-         $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-         DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
-         $stmtParam = $connexio->prepare($cnsParams);
-         $stmtParam->bind_param("ss", $tipus, $valorInd);
-         $tipus='dies-inscriu-cursos';
-         $valorInd=(string) $hores;
-         $stmtParam->execute();
-         $stmtParam->bind_result($valor);
-         $foundRule = $stmtParam->fetch();
-      $valors = explode('|', (string) $valor);
-      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
-         $connexio->closeStmt();
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      $selection = (string) $codiCurs;
+      $byHours = ctype_digit($selection) && (int) $selection > 0;
+      $edition = GiftCourseCatalog::first($connexio, $selection, $byHours);
+      if ($edition === null) {
          $connexio->desconectarBD();
-         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
+         throw new Exception('No hi ha cap edició disponible per al regal', 1304);
       }
-      $diesOberts = (int) $valors[1];
-         $connexio->closeStmt();
-
-         $cnsExsiteixCurs = "SELECT NOM_CURS, ID_PREU FROM curs WHERE
-           DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
-           AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-           ORDER BY ANY, MES LIMIT 1";
-         $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-         $stmtEx->bind_param("dd", $diesOberts, $hores);
-         $stmtEx->execute();
-         $stmtEx->bind_result($nomCurs, $idPreu);
-         $stmtEx->fetch();
-         $connexio->closeStmt();
-      }
+      [$hores, $nomCurs, $idPreu] = $edition;
+      $this->estat = 1;
 
       //A partir del id_preu i del codicurs busco el preu a regalar
       $consDesc = "SELECT PREU, PERCENTATGE FROM descomptes WHERE DATAI<=CURRENT_TIMESTAMP AND
@@ -664,19 +497,16 @@ class RegalCurs{
 
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0' for='desti'><span class='camp'>Per a qui</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input required aria-required='true' aria-describedby='desti_erroni' type='text' class='form-control' id='desti' name='desti' autofocus='' value='".$safeDesti."'>";
+      $mostrar .= PrismaFormFields::control('desti', 'Per a qui', 'text', true, 'desti_erroni', ['autofocus' => true, 'value' => (string) $desti], true);
       $mostrar.="<span id='desti_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0' for='origen'><span class='camp'>De part de qui</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='origen' name='origen' value='".$safeOrigen."'>";
+      $mostrar .= PrismaFormFields::control('origen', 'De part de qui', 'text', false, '', ['value' => (string) $origen], true);
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0' for='dedicatoria'><span class='camp'>Dedicatòria</span></label>";
-      $mostrar.="<textarea aria-describedby='text_dedicatoria_ma' class='form-control' id='dedicatoria' name='dedicatoria'>".$safeDedicatoria."</textarea>";
+      $mostrar .= PrismaFormFields::control('dedicatoria', 'Dedicatòria', 'textarea', false, 'text_dedicatoria_ma', ['value' => (string) $dedicatoria], true);
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex w-100'><div class='form-group'>";
@@ -848,13 +678,11 @@ class RegalCurs{
       //Nom i cognoms
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0' for='nom'><span class='camp'>Nom</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input required aria-required='true' aria-describedby='nom_cognom_erroni' type='text' class='form-control' id='nom' name='nom' autofocus=''>";
+      $mostrar .= PrismaFormFields::control('nom', 'Nom', 'text', true, 'nom_cognom_erroni', ['autofocus' => true], true);
       $mostrar.="<span id='nom_cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0' for='cog'><span class='camp'>Cognoms</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input required aria-required='true' aria-describedby='cognom_erroni' type='text' class='form-control' id='cog' name='cog'>";
+      $mostrar .= PrismaFormFields::control('cog', 'Cognoms', 'text', true, 'cognom_erroni', [], true);
       $mostrar.="<span id='cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
@@ -874,17 +702,13 @@ class RegalCurs{
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0' for='nif'><span class='camp'>DNI amb lletra</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input required aria-required='true' aria-describedby='dni_erroni' type='text' class='form-control' id='nif' name='nif'>";
+               $mostrar .= PrismaFormFields::control('nif', 'DNI amb lletra', 'text', true, 'dni_erroni', [], true);
                $mostrar .= "<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0' for='telf'><span class='camp'>Telèfon de contacte</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input required aria-required='true' aria-describedby='telf_erroni' type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' >";
+               $mostrar .= PrismaFormFields::control('telf', 'Telèfon de contacte', 'tel', true, 'telf_erroni', ['pattern' => '[6-9]{1}[0-9]{8}', 'maxlength' => 9], true);
                $mostrar .= "<span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -894,17 +718,13 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0' for='email'><span class='camp'>Correu electrònic</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input required aria-required='true' aria-describedby='correu_erroni' type='email' class='form-control' id='email' name='email' >";
+               $mostrar .= PrismaFormFields::control('email', 'Correu electrònic', 'email', true, 'correu_erroni', [], true);
                $mostrar .= "<span id='correu_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0' for='email_conf'><span class='camp'>Confirmaci&oacute ";
-               $mostrar .= "del correu electrònic</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input required aria-required='true' aria-describedby='correu_conf_erroni' type='email' class='form-control' id='email_conf' name='email_conf' >";
+               $mostrar .= PrismaFormFields::control('email_conf', 'Confirmació del correu electrònic', 'email', true, 'correu_conf_erroni', [], true);
                $mostrar .= "<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -915,8 +735,7 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0' for='adreca'><span class='camp'>Adreça (carrer, número...)</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input required aria-required='true' aria-describedby='adreca_erroni' type='text' class='form-control' id='adreca' name='adreca' maxlength='150' >";
+               $mostrar .= PrismaFormFields::control('adreca', 'Adreça (carrer, número...)', 'text', true, 'adreca_erroni', ['maxlength' => 150], true);
                $mostrar .= "<span id='adreca_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -926,15 +745,13 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-cp form-group field-wrap position-relative' id='cp_box'>";
-               $mostrar .= "<label class='position-absolute mb-0' for='cp'><span class='camp'>Codi postal</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input required aria-required='true' aria-describedby='cp_erroni' type='text' class='form-control' id='cp' name='cp' maxlength='5' >";
+               $mostrar .= PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => 5], true);
                $mostrar .= "<span id='cp_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-poble form-group field-wrap' id='poble_box'>";
-               $mostrar .= "<label class='position-absolute mb-0' for='poble'><span class='camp'>Poblaci&oacute</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input required aria-required='true' aria-describedby='poble_erroni' type='text' class='form-control' id='poble' name='poble' maxlength='50'>";
+               $mostrar .= PrismaFormFields::control('poble', 'Població', 'text', true, 'poble_erroni', ['maxlength' => 50], true);
                $mostrar .= "<span id='poble_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
                $mostrar .= "<ul id='llistat_poblacions' style='display: none' ";
                $mostrar .= "class='select-list position-absolute' role='listbox'></ul>";
@@ -945,8 +762,7 @@ class RegalCurs{
       //Comentaris
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0' for='comentaris'><span class='camp'>Comentaris</span></label>";
-      $mostrar.="<textarea class='form-control' id='comentaris' name='comentaris'></textarea>";
+      $mostrar .= PrismaFormFields::control('comentaris', 'Comentaris', 'textarea', false, '', [], true);
       $mostrar.="<span id='dedicatoria_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
