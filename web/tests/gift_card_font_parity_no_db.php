@@ -39,4 +39,16 @@ foreach ($families as $stem) {
         }
     }
 }
+// The browser's original TTF and Dompdf's cached TTF must also agree.
+foreach (['Bold' => $families['gobold bold'], 'CUTS' => $families['gobold cuts']] as $name => $stem) {
+    $source = 'fonts/Gobold_' . $name . '.ttf';
+    $webSource = $root . '/web/public/' . $source;
+    $paySource = $release . $source;
+    requireFontParity(is_file($webSource) && is_file($paySource), 'Missing original font: ' . $source);
+    $hash = hash_file('sha256', $webSource);
+    requireFontParity($hash !== false && $hash === hash_file('sha256', $paySource), 'Original WEB/PAY font mismatch: ' . $source);
+    requireFontParity($hash === hash_file('sha256', $web . $stem . '.ttf'), 'Original/cache font mismatch: ' . $source);
+    $matches = array_values(array_filter($manifest['files'], static fn($entry) => $entry['path'] === $source));
+    requireFontParity(count($matches) === 1 && $matches[0]['sha256'] === $hash, 'Original PAY manifest mismatch: ' . $source);
+}
 echo "Gobold WEB/PAY font assets and manifest PASS\n";

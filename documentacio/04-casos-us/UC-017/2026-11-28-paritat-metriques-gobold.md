@@ -7,3 +7,9 @@ Diagnòstic: els dos TTF cachejats de Dompdf tenen els mateixos blobs Git. Els q
 Regressió sense BD: `php web/tests/gift_card_font_parity_no_db.php`. Comprova registre de famílies Gobold, paritat SHA-256 dels sis fitxers cachejats, entrades del manifest i LF als quatre fitxers de mètriques.
 
 Aquesta correcció és de paritat binària, no prova que la composició visual del PDF real sigui igual. Pendent render Dompdf real, fonts efectivament carregades, comparació visual dels sis dissenys, cache i desplegament WEB/PAY DEV/PRE. No s'ha activat cap flag ni s'ha modificat un PDF custodiat.
+
+## Validació ampliada
+
+Els TTF originals `web/public/fonts/Gobold_{Bold,CUTS}.ttf` coincideixen amb les còpies privades PAY i amb els TTF cachejats de Dompdf. La regressió de fitxers comprova ara també aquests orígens i les seves entrades al manifest.
+
+Prova nativa addicional: `php web/tests/gift_card_font_render_no_db.php`. Executa els dos Dompdf en processos PHP aïllats, valida que les famílies es resolen als TTF locals esperats, compara amplades i alçades de textos sintètics amb accents a tres mides, i exigeix un PDF d'una pàgina amb dues fonts TrueType incrustades. Sense dades personals, xarxa, BD, SMTP ni escriptura de PDF. No substitueix la prova visual dels sis dissenys originals. L'entorn local no disposa d'ext-dom ni ext-mbstring; render real pendent.
