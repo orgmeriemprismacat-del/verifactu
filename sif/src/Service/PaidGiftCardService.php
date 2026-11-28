@@ -63,7 +63,7 @@ final class PaidGiftCardService
                 e.RULE_SNAPSHOT_JSON, e.ORIGIN_UUID_OPERATION,
                 o.SOURCE_TYPE, o.SOURCE_ID, o.OPERATION_TYPE, o.STATUS AS operation_status,
                 o.UUID_FACTURA, o.UUID_PAYMENT, o.NET_AMOUNT, o.CURRENCY AS operation_currency,
-                p.TIPUS_MOVIMENT, p.ESTAT, p.DS_ORDER, p.IMPORT,
+                p.TIPUS_MOVIMENT, p.ESTAT, p.DS_ORDER, p.IMPORT, p.DATA_MOVIMENT,
                 i.SOURCE_TYPE AS intent_source, i.SOURCE_ID AS intent_source_id,
                 i.DS_ORDER AS intent_order, i.EXPECTED_AMOUNT, i.CURRENCY AS intent_currency,
                 i.SNAPSHOT_JSON
@@ -131,6 +131,10 @@ final class PaidGiftCardService
             if ($result !== null) {
                 $result['expires_at'] = $expires !== '' ? $expires : null;
                 $result['buyer_name'] = is_string($gift['NOMC'] ?? null) ? trim($gift['NOMC']) : '';
+                $result['course_title'] = $card['course_title'];
+                $result['amount'] = DecimalAmount::format($cents);
+                $result['ds_order'] = $order;
+                $result['purchase_date'] = (string) $origin['DATA_MOVIMENT'];
             }
             return $result;
         } finally {
