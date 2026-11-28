@@ -102,8 +102,21 @@ final class RedsysDeniedPaymentNoticeEvidence
                        AND other.UUID_INTENT<>i.UUID_INTENT
                        AND (other.CREATED_AT>=i.CREATED_AT OR NOT EXISTS (
                          SELECT 1 FROM redsys_notifications oldn
+                         JOIN redsys_signed_callback_evidence olde
+                           ON BINARY olde.DS_ORDER=BINARY oldn.DS_ORDER
+                          AND BINARY olde.PAYLOAD_HASH=BINARY oldn.PAYLOAD_HASH
                          WHERE BINARY oldn.DS_ORDER=BINARY other.DS_ORDER
                            AND oldn.STATUS='ERROR' AND oldn.SIGNATURE_VALID=1
+                           AND olde.STATUS='CAPTURED' AND olde.RESPONSE_CODE=oldn.RESPONSE_CODE
+                           AND olde.IMPORT=oldn.IMPORT
+                           AND (CAST(oldn.RESPONSE_CODE AS UNSIGNED) BETWEEN 101 AND 299
+                                OR oldn.RESPONSE_CODE IN ('9754','9915'))
+                           AND NOT EXISTS (
+                               SELECT 1 FROM redsys_signed_callback_evidence conflict
+                               WHERE BINARY conflict.DS_ORDER=BINARY oldn.DS_ORDER
+                                 AND (conflict.STATUS<>'CAPTURED' OR BINARY conflict.PAYLOAD_HASH<>BINARY oldn.PAYLOAD_HASH)
+                           )
+                           AND NOT EXISTS (SELECT 1 FROM redsys_callback_queue oldq WHERE oldq.UUID_INTENT=other.UUID_INTENT)
                        ))
                    )
                    AND NOT EXISTS (
