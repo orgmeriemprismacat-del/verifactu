@@ -22,6 +22,7 @@ final class PrivatePaymentNotificationWorker
         'GROUP_RECEIPT_CONFIRMED',
         'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
         'GIFT_PAYMENT_CONFIRMED',
+        GiftPaymentResguard::CODE,
         GiftCardRecoveryService::RESEND,
         'COURSE_CHANGE_CONFIRMED',
         // UC049 DEV QA mail must never be available in PRE/PROD.
@@ -48,7 +49,7 @@ final class PrivatePaymentNotificationWorker
     ];
 
     /** Separate, exact REGAL scope; never included in PACK/GRUP cron. */
-    public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED', GiftCardRecoveryService::RESEND];
+    public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED', GiftCardRecoveryService::RESEND, GiftPaymentResguard::CODE];
 
     public static function giftSmtpReady(): bool
     {
@@ -228,7 +229,7 @@ final class PrivatePaymentNotificationWorker
         $legacyGiftFilter = '';
         if ($sendReal && !self::giftSmtpReady()) {
             if ($this->allowedCodes === self::APPROVED_CODES && self::legacyGiftReceiptMode()) {
-                $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND]));
+                $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND, GiftPaymentResguard::CODE]));
                 // Filter before LIMIT so blocked new rows cannot starve the
                 // historical queue or unrelated notification templates.
                 $legacyGiftFilter = " AND (TEMPLATE_CODE <> 'GIFT_PAYMENT_CONFIRMED' OR ("
@@ -239,6 +240,9 @@ final class PrivatePaymentNotificationWorker
         }
         if ($sendReal && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
             $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND]));
+        }
+        if ($sendReal && !GiftPaymentResguard::smtpAllowed()) {
+            $eligible = array_values(array_diff($eligible, [GiftPaymentResguard::CODE]));
         }
         if ($eligible === []) return [];
         if (getenv('SIF_ENV') !== 'development') {
@@ -349,6 +353,10 @@ final class PrivatePaymentNotificationWorker
         }
         if ($row['TEMPLATE_CODE']==='COURSE_CHANGE_CONFIRMED' && (json_decode((string)$row['PAYLOAD_JSON'],true)['usoc'] ?? null)!==true) {
             return ['uuid_notification'=>$uuid,'status'=>'UNSUPPORTED_TEMPLATE_REVIEW','sent'=>false];
+        }
+        if ($sendReal && ($row['TEMPLATE_CODE'] ?? null) === GiftPaymentResguard::CODE
+            && !GiftPaymentResguard::smtpAllowed()) {
+            return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
         }
         // Only proven historical purchase receipts may keep using the
         // original generic SMTP route when cutover is OFF.
@@ -474,6 +482,10 @@ final class PrivatePaymentNotificationWorker
             if (($current['TEMPLATE_CODE'] ?? null) === 'GIFT_PAYMENT_CONFIRMED'
                 && !self::giftSmtpReady() && !$this->isLegacyGiftReceipt($sif, $uuid)) {
                 throw new \RuntimeException('Gift receipt provenance changed after claim');
+            }
+            if (($current['TEMPLATE_CODE'] ?? null) === GiftPaymentResguard::CODE
+                && (!self::giftSmtpReady() || !GiftPaymentResguard::smtpAllowed())) {
+                throw new \RuntimeException('Gift resguard SMTP authorization changed after claim');
             }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
