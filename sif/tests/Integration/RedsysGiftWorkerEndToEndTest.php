@@ -304,6 +304,89 @@ final class RedsysGiftWorkerEndToEndTest
         return [$db, $replayedNotice];
     }
 
+    public function testLegacyGiftReceiptDrainsWithCutoverOffWithoutDowngrade(): void
+    {
+        $env = [
+            'SIF_ENV' => 'development',
+            'SIF_REDSYS_GIFT_CUTOVER_ENABLED' => '0',
+            'SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED' => '0',
+            'SIF_POSTPAYMENT_GIFT_SMTP_ENABLED' => '0',
+            'SIF_GIFT_CARD_RECOVERY_ENABLED' => '0',
+            'SIF_NOTIFICATION_SMTP_ENABLED' => '1',
+            'SIF_NOTIFICATION_ALLOW_PRODUCTION' => '0',
+            'SIF_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
+            'WEB_DEV_SMTP_MODE' => 'redirect',
+            'WEB_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
+        ];
+        $previous = [];
+        $root = sys_get_temp_dir() . '/gift-legacy-mail-' . bin2hex(random_bytes(12));
+        if (!mkdir($root, 0700)) throw new \RuntimeException('Cannot create private test root');
+        try {
+            foreach ($env as $key => $value) {
+                $previous[$key] = getenv($key);
+                putenv($key . '=' . $value);
+            }
+            // Real committed fixtures, isolated MySQL, synthetic SMTP only.
+            foreach ([true, false] as $hasCutoverEvidence) {
+                [$db, $row] = $this->exerciseCallbackAndReplay(false, $hasCutoverEvidence);
+                $legacy = new RedsysGiftWorkerLegacyPdo($this->snapshot()['gift']);
+                $uuid = $row['UUID_NOTIFICATION'];
+                $invoice = $row['UUID_FACTURA'];
+                $db->exec('CREATE TEMPORARY TABLE factura_documents (
+                    ID INT AUTO_INCREMENT PRIMARY KEY, UUID_FACTURA CHAR(36), TIPUS VARCHAR(20),
+                    STORAGE_REF VARCHAR(255), PATH_FITXER VARCHAR(255), HASH_FITXER CHAR(64), ESTAT VARCHAR(30))');
+                $bytes = "%PDF-1.4\nsynthetic legacy invoice\n%%EOF\n";
+                file_put_contents($root . '/invoice.pdf', $bytes);
+                $db->prepare('INSERT INTO factura_documents (UUID_FACTURA,TIPUS,STORAGE_REF,HASH_FITXER,ESTAT) VALUES (?,?,?,?,?)')
+                    ->execute([$invoice, 'PDF', 'invoice.pdf', hash('sha256', $bytes), 'READY']);
+                $transport = new class implements NotificationMailTransportInterface {
+                    public array $messages = [];
+                    public function send(array $message, string $messageKey): string {
+                        $this->messages[] = $message;
+                        return 'synthetic-provider-250';
+                    }
+                };
+                $delivery = new NotificationOutboxDeliveryService(new UuidGenerator());
+                $composer = new NotificationMailComposer();
+                $worker = new PrivatePaymentNotificationWorker($delivery, $composer, $transport);
+                $dedicated = new PrivatePaymentNotificationWorker(
+                    $delivery, $composer, $transport, PrivatePaymentNotificationWorker::GIFT_RECEIPT_CODES
+                );
+                Assert::throws(\LogicException::class, fn() => $dedicated->runBatch($db, $legacy, $root, 1, true));
+                Assert::throws(\LogicException::class, fn() => $dedicated->processOne($db, $legacy, $uuid, $root, true));
+                if ($hasCutoverEvidence) {
+                    // A frozen confirmation is not legacy just because a flag
+                    // is OFF; no composer, delivery attempt or SMTP mutation.
+                    Assert::same('GIFT_SMTP_DISABLED', $worker->processOne($db, $legacy, $uuid, $root, true)['status']);
+                    Assert::same([], $worker->runBatch($db, $legacy, $root, 1, true));
+                    Assert::same('PENDING', $db->query("SELECT STATUS FROM notification_outbox WHERE TEMPLATE_CODE='GIFT_PAYMENT_CONFIRMED'")->fetchColumn());
+                    Assert::same(0, count($transport->messages));
+                    Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+                } else {
+                    Assert::same('SIMULATED_READY', $worker->processOne($db, $legacy, $uuid, $root, false)['status']);
+                    Assert::same(0, count($transport->messages));
+                    Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+                    $sent = $worker->runBatch($db, $legacy, $root, 1, true);
+                    Assert::same(1, count($sent));
+                    Assert::same('SENT', $sent[0]['status']);
+                    Assert::same('SENT', $worker->processOne($db, $legacy, $uuid, $root, true)['status']);
+                    Assert::same([], $worker->runBatch($db, $legacy, $root, 1, true));
+                    Assert::same(1, count($transport->messages));
+                    Assert::same([['name' => 'factura-' . $invoice . '.pdf', 'bytes' => $bytes]], $transport->messages[0]['attachments']);
+                    Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+                }
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+                $db->exec('DROP TEMPORARY TABLE factura_documents');
+            }
+        } finally {
+            foreach ($previous as $key => $value) putenv($value === false ? $key : $key . '=' . $value);
+            if (is_file($root . '/invoice.pdf')) unlink($root . '/invoice.pdf');
+            rmdir($root);
+        }
+    }
+
     public function testGiftComposerAndWorkerKeepFiscalAndCommercialAttachmentsSeparate(): void
     {
         $this->exerciseGiftDelivery(false, false);
