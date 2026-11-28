@@ -45,6 +45,7 @@ final class GiftCardRecoveryService
         $action = $command['action'] ?? '';
         if (!is_string($action)) throw SifException::validation('Invalid gift action');
         $role = self::authorize($actor, $action);
+        if ($db->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION || $legacy->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) throw SifException::unavailable('Gift recovery requires reliable database reads');
         $giftId = $command['gift_id'] ?? null;
         if (!is_int($giftId) || $giftId < 1 || $giftId > 2147483647 || $db->inTransaction()) {
             throw SifException::validation('Invalid gift recovery identity');
@@ -154,6 +155,19 @@ final class GiftCardRecoveryService
         foreach (['UUID_FACTURA','UUID_PAYMENT','RECIPIENT_HASH'] as $field) {
             if (($row[$field] ?? null) !== ($origin[$field] ?? null)) throw new \RuntimeException('Gift resend identity mismatch');
         }
+        // The command must be backed by the committed enqueue audit, not
+        // merely an outbox row with a new template name.
+        $audit = $this->one($db, "SELECT ACTOR_ID, AFTER_HASH FROM sif_audit_event
+            WHERE ACTION = 'GIFT_CARD_RESEND_ENQUEUE' AND RESULT = 'SUCCEEDED'
+            AND RESOURCE_TYPE = 'GIFT_CARD' AND RESOURCE_ID = ? AND CORRELATION_ID = ?",
+            [$p['original_notification_uuid'], $row['IDEMPOTENCY_KEY']]);
+        $auditHash = hash('sha256', json_encode(
+            ['uuid_notification'=>$row['UUID_NOTIFICATION'],'pdf_sha256'=>$p['pdf_sha256']],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR
+        ));
+        if (!is_string($p['actor_sha256'] ?? null)
+            || !hash_equals(hash('sha256',(string)$audit['ACTOR_ID']),$p['actor_sha256'])
+            || !hash_equals($auditHash,(string)$audit['AFTER_HASH'])) throw new \RuntimeException('Gift resend audit mismatch');
         $card = $this->readOriginal($db,$legacy,$origin);
         if ($card === null || !hash_equals($p['pdf_sha256'],$card['hash'])) throw new \RuntimeException('Original gift card mismatch');
         $text = "T’adjuntem de nou la targeta regal que vas comprar a PrisMa.\nEl codi i la vigència originals no han canviat.\n\nEquip PrisMa";
@@ -179,11 +193,12 @@ final class GiftCardRecoveryService
         $row = $this->one($db, "SELECT o.STATUS,
             (SELECT COUNT(*) FROM notification_delivery_attempt a WHERE a.UUID_NOTIFICATION=o.UUID_NOTIFICATION
                 AND a.STATUS='SENT' AND a.CHANNEL='SMTP' AND a.PROVIDER_REF IS NOT NULL AND TRIM(a.PROVIDER_REF)<>'') AS accepted_count,
+            (SELECT COUNT(*) FROM notification_delivery_attempt a WHERE a.UUID_NOTIFICATION=o.UUID_NOTIFICATION) AS total_count,
             (SELECT COUNT(*) FROM notification_delivery_attempt a WHERE a.UUID_NOTIFICATION=o.UUID_NOTIFICATION
-                AND NOT (a.STATUS='FAILED' AND a.ERROR_CODE='PRE_SEND_CONFLICT' AND a.CHANNEL='SMTP')
-                AND NOT (a.STATUS='SENT' AND a.CHANNEL='SMTP' AND a.PROVIDER_REF IS NOT NULL AND TRIM(a.PROVIDER_REF)<>'')) AS unsafe_count
+                AND a.STATUS='FAILED' AND a.ERROR_CODE='PRE_SEND_CONFLICT' AND a.CHANNEL='SMTP') AS safe_failed_count,
+            (SELECT a.STATUS FROM notification_delivery_attempt a WHERE a.UUID_NOTIFICATION=o.UUID_NOTIFICATION ORDER BY a.ATTEMPT_NO DESC LIMIT 1) AS latest_status
             FROM notification_outbox o WHERE o.UUID_NOTIFICATION=?",[$uuid]);
-        return $row['STATUS']==='SENT' && (string)$row['accepted_count']==='1' && (string)$row['unsafe_count']==='0';
+        return $row['STATUS']==='SENT' && (string)$row['accepted_count']==='1' && $row['latest_status']==='SENT' && (int)$row['total_count'] === 1+(int)$row['safe_failed_count'];
     }
 
     private function record(\PDO $db,array $actor,string $role,string $action,string $uuid,string $key,array $snapshot,string $result='SUCCEEDED'): void
