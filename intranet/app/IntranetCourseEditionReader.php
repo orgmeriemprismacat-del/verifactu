@@ -30,6 +30,8 @@ final class IntranetCourseEditionReader
         FROM cursos WHERE ANY = ? AND MES = ? AND CURS = ?
         ORDER BY AULA LIMIT 101';
 
+    private const ROOM_OWNER_SQL = 'SELECT ID_CURS FROM curs WHERE ID_AULA = ? LIMIT 2';
+
     private const ROOMS_SQL = 'SELECT AULA, DATA_REVISIO, DATA_INFORME, OBS AS OBSERVACIONS,
         DATA_BLOQUEIG, GTAF_AULA, DATA_RES, DATA_VALORACIO_AULA
         FROM aula WHERE ID_AULA = ? ORDER BY AULA LIMIT 101';
@@ -149,6 +151,10 @@ final class IntranetCourseEditionReader
                 if (preg_match('/^[1-9][0-9]{0,9}$/D', (string) $id) !== 1
                     || (int) $id > 2147483647) {
                     throw new RuntimeException('Relació d’aules no vàlida', 409);
+                }
+                $owners = self::rows($web, self::ROOM_OWNER_SQL, 'i', [(int) $id]);
+                if (count($owners) !== 1 || ($owners[0]['ID_CURS'] ?? null) !== self::editionCode($year, $month, $course)) {
+                    throw new RuntimeException('Relació d’aules compartida o ambigua', 409);
                 }
                 $rooms = self::rows($web, self::ROOMS_SQL, 'i', [(int) $id]);
             }
