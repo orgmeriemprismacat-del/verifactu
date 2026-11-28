@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/PrismaWebLayout.php';
+require_once __DIR__ . '/PrismaFormFields.php';
 require_once PrismaWebLayout::path('inc/PrismaPayUrls.php');
 require_once PrismaWebLayout::path('GiftCardPdfGenerator.php');
 /**
@@ -496,19 +497,16 @@ class RegalCurs{
 
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Per a qui</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='desti' name='desti' autofocus='' value='".$safeDesti."'>";
+      $mostrar .= PrismaFormFields::control('desti', 'Per a qui', 'text', true, 'desti_erroni', ['autofocus' => true, 'value' => (string) $desti], true);
       $mostrar.="<span id='desti_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>De part de qui</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='origen' name='origen' value='".$safeOrigen."'>";
+      $mostrar .= PrismaFormFields::control('origen', 'De part de qui', 'text', false, '', ['value' => (string) $origen], true);
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Dedicatòria</span></label>";
-      $mostrar.="<textarea type='text' class='form-control' id='dedicatoria' name='dedicatoria'>".$safeDedicatoria."</textarea>";
+      $mostrar .= PrismaFormFields::control('dedicatoria', 'Dedicatòria', 'textarea', false, 'text_dedicatoria_ma', ['value' => (string) $dedicatoria], true);
       $mostrar.="</div></div></div>";
 
       $mostrar.="<div class='d-flex w-100'><div class='form-group'>";
@@ -682,13 +680,11 @@ class RegalCurs{
       //Nom i cognoms
       $mostrar.="<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Nom</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='nom' name='nom' autofocus=''>";
+      $mostrar .= PrismaFormFields::control('nom', 'Nom', 'text', true, 'nom_cognom_erroni', ['autofocus' => true], true);
       $mostrar.="<span id='nom_cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div>";
       $mostrar.="<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Cognoms</span><span class='req font-weight-bold'>*</span></label>";
-      $mostrar.="<input type='text' class='form-control' id='cog' name='cog'>";
+      $mostrar .= PrismaFormFields::control('cog', 'Cognoms', 'text', true, 'cognom_erroni', [], true);
       $mostrar.="<span id='cognom_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
@@ -711,24 +707,20 @@ class RegalCurs{
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>DNI amb lletra</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='nif' name='nif'>";
+               $mostrar .= PrismaFormFields::control('nif', 'DNI amb lletra', 'text', true, 'dni_erroni', [], true);
                $mostrar .= "<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-2 prisma-issuer-column pl-0 pr-0 pr-md-2'>
   <div class='form-group field-wrap position-relative prisma-issuer-field'>
     <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
-    <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required readonly>
+    <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required aria-required='true' aria-describedby='pais_emissor_erroni' readonly>
     <small id='pais_emissor_erroni' class='prisma-issuer-error' role='status' aria-live='polite'></small>
   </div>
 </div>";
          $mostrar .= "<div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Telèfon de contacte</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' >";
+               $mostrar .= PrismaFormFields::control('telf', 'Telèfon de contacte', 'tel', true, 'telf_erroni', ['pattern' => '[6-9]{1}[0-9]{8}', 'maxlength' => 9], true);
                $mostrar .= "<span id='telf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -738,17 +730,13 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Correu electrònic</span>";
-               $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='email' class='form-control' id='email' name='email' >";
+               $mostrar .= PrismaFormFields::control('email', 'Correu electrònic', 'email', true, 'correu_erroni', [], true);
                $mostrar .= "<span id='correu_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Confirmaci&oacute ";
-               $mostrar .= "del correu electrònic</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='email' class='form-control' id='email_conf' name='email_conf' >";
+               $mostrar .= PrismaFormFields::control('email_conf', 'Confirmació del correu electrònic', 'email', true, 'correu_conf_erroni', [], true);
                $mostrar .= "<span id='correu_conf_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -759,8 +747,7 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Adreça (carrer, número...)</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' >";
+               $mostrar .= PrismaFormFields::control('adreca', 'Adreça (carrer, número...)', 'text', true, 'adreca_erroni', ['maxlength' => 150], true);
                $mostrar .= "<span id='adreca_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
@@ -772,15 +759,13 @@ class RegalCurs{
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>";
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-cp form-group field-wrap position-relative' id='cp_box'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Codi postal</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='cp' name='cp' maxlength='50' required autocomplete='off' >";
+               $mostrar .= PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => 50, 'autocomplete' => 'off'], true);
                $mostrar .= "<span id='cp_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
          $mostrar .= "<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='cnt-poble form-group field-wrap' id='poble_box'>";
-               $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Poblaci&oacute</span><span class='req font-weight-bold'>*</span></label>";
-               $mostrar .= "<input type='text' class='form-control' id='poble' name='poble' maxlength='150' required autocomplete='off'>";
+               $mostrar .= PrismaFormFields::control('poble', 'Població', 'text', true, 'poble_erroni', ['maxlength' => 150, 'autocomplete' => 'off'], true);
                $mostrar .= "<span id='poble_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
                $mostrar .= "<ul id='llistat_poblacions' style='display: none' ";
                $mostrar .= "class='select-list position-absolute' role='listbox'></ul>";
@@ -791,8 +776,7 @@ class RegalCurs{
       //Comentaris
       $mostrar.="<div class='d-flex flex-row align-items-center justify-content-center w-100'>";
       $mostrar.="<div class='col-12 px-0'><div class='form-group field-wrap position-relative'>";
-      $mostrar.="<label class='position-absolute mb-0'><span class='camp'>Comentaris</span></label>";
-      $mostrar.="<textarea type='text' class='form-control' id='comentaris' name='comentaris'></textarea>";
+      $mostrar .= PrismaFormFields::control('comentaris', 'Comentaris', 'textarea', false, '', [], true);
       $mostrar.="<span id='dedicatoria_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
       $mostrar.="</div></div></div>";
 
