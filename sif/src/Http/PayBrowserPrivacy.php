@@ -166,6 +166,11 @@ final class PayBrowserPrivacy
             $cookie = self::cookieName($endpoint, $view);
             $options = self::cookieOptions($endpoint);
             $token = (string) ($route['key'] ?? '');
+            // UC-018 v2 only arrives through the fragment/POST exchange.
+            if ($prefix === 'bescanvia/confirmacio' && $method !== 'POST' && $token !== '') {
+                http_response_code(410);
+                return true;
+            }
             if ($method === 'POST') {
                 $hosts = ['development' => 'pay-dev.prisma.cat', 'test' => 'pay-test.prisma.cat',
                     'preproduction' => 'pay-pre.prisma.cat', 'production' => 'pay.prisma.cat'];

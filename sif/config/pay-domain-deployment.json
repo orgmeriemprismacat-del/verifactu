@@ -2033,6 +2033,7 @@
     "inc/uc087/SifException.php",
     "inc/GiftBillingConfirmation.php",
     "inc/GiftBillingScopeReader.php",
+    "inc/GiftRedemptionConfirmationToken.php",
     "inc/GroupBillingConfirmation.php",
     "inc/GroupBillingScopeReader.php",
     "inc/GroupEnrollmentConfirmation.php",

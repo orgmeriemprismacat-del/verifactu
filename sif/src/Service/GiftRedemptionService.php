@@ -44,6 +44,43 @@ final class GiftRedemptionService
         ];
     }
 
+    /**
+     * New, unclaimed gift only. The signed caller identifies the legacy gift,
+     * but the paid origin and entitlement are always resolved in SIF.
+     * This preview is not a reservation and never replaces redeem().
+     */
+    public function assertAvailableForNewRedemption(
+        \PDO $db,
+        string $code,
+        int $giftId,
+        ?\DateTimeImmutable $now = null
+    ): void {
+        if ($giftId <= 0) {
+            throw SifException::validation('Invalid gift identity');
+        }
+        $hash = $this->hashCode($code);
+        $entitlement = $this->entitlements->findByCodeHash($db, $hash, false);
+        if ($entitlement === null) {
+            throw SifException::notFound('Gift cannot be redeemed');
+        }
+        $this->assertEligible(
+            $entitlement,
+            CommercialEntitlementRepository::unclaimedGiftHolderKey($hash),
+            $now
+        );
+        $snapshot = json_decode((string) ($entitlement['RULE_SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($snapshot)
+            || (int) ($snapshot['legacy_gift_id'] ?? 0) !== $giftId
+            || (string) ($entitlement['RULE_VERSION'] ?? '') !== GiftEntitlementIssuerService::RULE_VERSION
+        ) {
+            throw SifException::conflict('Gift purchase identity does not match');
+        }
+        $origin = $this->loadPaidGiftOrigin($db, $entitlement);
+        if ((string) ($origin['SOURCE_ID'] ?? '') !== (string) $giftId) {
+            throw SifException::conflict('Gift purchase source does not match');
+        }
+    }
+
     public function redeem(
         \PDO $db,
         array $command,
@@ -226,7 +263,7 @@ final class GiftRedemptionService
         }
 
         $stmt = $db->prepare(
-            "SELECT UUID_OPERATION, SOURCE_TYPE, STATUS, UUID_FACTURA, UUID_PAYMENT, NET_AMOUNT, CURRENCY
+            "SELECT UUID_OPERATION, SOURCE_TYPE, STATUS, UUID_FACTURA, UUID_PAYMENT, NET_AMOUNT, CURRENCY, SOURCE_ID
              FROM commercial_operation WHERE UUID_OPERATION = ?"
         );
         $stmt->execute([$originUuid]);

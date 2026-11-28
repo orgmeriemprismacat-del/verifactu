@@ -118,7 +118,7 @@ class Curs {
             $valors = explode('|',$valor);
             if (count($valors) == 2) {
                if ( $dates != '' ) $dates .= " OR ";
-               $dates .= "(DATAI + ".$valors[1]." > CURRENT_DATE AND c.HORES=".$valors[0].")";
+               $dates .= "(DATE_ADD(DATAI, INTERVAL ".$valors[1]." DAY) > CURRENT_DATE AND c.HORES=".$valors[0].")";
             }
          }
          $connexio->closeStmt();
@@ -179,7 +179,7 @@ class Curs {
              // echo "diesOB:".$diesObets;
 
              $consultaHoresPreu = "SELECT HORES, CURS_ESCOLAR, GTAF, ID_PREU, CDD FROM curs WHERE
-                DATAI+?>CURRENT_DATE AND CURS LIKE ? AND ESTAT != '0' AND PUBLIC=1
+                DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND CURS LIKE ? AND ESTAT != '0' AND PUBLIC=1
                 AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
                 ORDER BY ANY, MES LIMIT 1";
              $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
@@ -2169,7 +2169,7 @@ class Curs {
          $cnsEdOberta = "SELECT MES, ANY FROM curs AS c INNER JOIN aula AS a ON c.ID_AULA=a.ID_AULA
          INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO INNER JOIN honoraris AS h
          ON r.ID_HONO=h.ID WHERE PUBLIC=1 AND c.CURS!='PROVA' AND c.CURS NOT
-         LIKE '%0%' AND c.ESTAT!='0' AND r.ACTIU=1 AND (DATEDIFF(DATAI + ?,CURRENT_DATE)>0)
+         LIKE '%0%' AND c.ESTAT!='0' AND r.ACTIU=1 AND (DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0)
          AND c.CURS NOT LIKE '%JOR%' AND (a.ID_CUHO=17 OR a.ID_CUHO=13 OR
          (a.ID_CUHO!=17 AND h.DNI_TUTOR='GENERIC') OR (a.ID_CUHO!=17 AND
          h.DNI_TUTOR!='GENERIC' AND AULA='A' AND perfil='tutor' AND ORDRE_TUTOR=1))
@@ -2430,7 +2430,7 @@ class Curs {
       //    ORDER BY ANY, MES LIMIT ?";
       $consultaEd = "SELECT MES, DATA_RESOL FROM curs WHERE CURS=? AND PUBLIC = 1
          AND CURS!='PROVA' AND CURS NOT LIKE '%0%' AND CURS NOT LIKE '%JOR%' AND
-         (DATEDIFF(DATAI + ?,CURRENT_DATE)>0) AND ESTAT!='0'
+         (DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0) AND ESTAT!='0'
          ORDER BY ANY, MES";
       $stmtEd = $connexio->prepare($consultaEd);
       $stmtEd->bind_param("sd", $codiCurs, $diesObets);
@@ -2756,7 +2756,7 @@ class Curs {
 
 	  $consultaEdRec = "SELECT DATA_RESOL FROM curs WHERE CURS=? AND PUBLIC = 1
          AND CURS!='PROVA' AND CURS NOT LIKE '%0%' AND CURS NOT LIKE '%JOR%' AND
-         (DATEDIFF(DATAI + ?,CURRENT_DATE)>0) AND ESTAT!='0'
+         (DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0) AND ESTAT!='0'
          ORDER BY ANY, MES LIMIT ?";
       $stmtEdRec = $connexio->prepare($consultaEdRec);
       // LIMIT accepts an integer bind; binding it as "d" causes MySQL 1210.

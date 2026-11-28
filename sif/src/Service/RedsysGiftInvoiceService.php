@@ -2,11 +2,13 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
+use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 
 final class RedsysGiftInvoiceService implements RedsysIntentHandler
 {
@@ -42,7 +44,7 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
 
         $notification = $this->validatedNotification($sifDb, $dsOrder);
 
-        return $this->issueSnapshot($sifDb, $dsOrder, $snapshot, $this->amount($notification));
+        return $this->issueSnapshot($sifDb, $dsOrder, $snapshot, $this->amount($notification), true);
     }
 
     public function issueByGiftIdFromValidatedNotification(
@@ -80,8 +82,16 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
         return $this->issueSnapshot($sifDb, $dsOrder, $snapshot, $amount);
     }
 
-    private function issueSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot, string $amount): array
-    {
+    private function issueSnapshot(
+        \PDO $sifDb,
+        string $dsOrder,
+        array $snapshot,
+        string $amount,
+        bool $requireIntent = false
+    ): array {
+        // A validated bank receipt is not interchangeable between gifts (or
+        // commercial channels), even when their amounts happen to coincide.
+        $snapshot = $this->boundSnapshot($sifDb, $dsOrder, $snapshot, $requireIntent);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $this->assertMatchingAmount($basePayload, $amount);
 
@@ -113,6 +123,49 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
         return $result;
     }
 
+    private function boundSnapshot(
+        \PDO $db,
+        string $dsOrder,
+        array $snapshot,
+        bool $requireIntent
+    ): array {
+        $giftId = (int) ($snapshot['gift']['ID'] ?? $snapshot['gift']['id'] ?? 0);
+        if ($giftId <= 0) {
+            throw SifException::validation('Invalid Redsys gift snapshot ID');
+        }
+        $intent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, $dsOrder);
+        if ($intent === null) {
+            if ($requireIntent || filter_var(
+                getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
+                FILTER_VALIDATE_BOOLEAN
+            )) {
+                throw SifException::conflict('Gift receipt requires its authoritative Redsys intent');
+            }
+            // Compatibility only for the historical operator recovery path.
+            return $snapshot;
+        }
+        if ((string) ($intent['DS_ORDER'] ?? '') !== $dsOrder
+            || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'REGAL'
+            || (string) ($intent['SOURCE_ID'] ?? '') !== (string) $giftId
+            || ($intent['IDPAG'] ?? null) !== null
+        ) {
+            throw SifException::conflict('Redsys receipt does not belong to this gift');
+        }
+        $frozen = json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true);
+        if (!is_array($frozen)
+            || (int) ($frozen['gift']['ID'] ?? $frozen['gift']['id'] ?? 0) !== $giftId
+        ) {
+            throw SifException::conflict('Authoritative gift intent snapshot is invalid');
+        }
+        if ($requireIntent && $snapshot !== $frozen) {
+            throw SifException::conflict('Gift worker snapshot differs from its authoritative intent');
+        }
+
+        // Even manual recovery of an intent must use the frozen fiscal and
+        // commercial data, not a legacy row that may have changed post-payment.
+        return $frozen;
+    }
+
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
     {
         $notification = $this->notifications->findByDsOrder($sifDb, $dsOrder);
@@ -129,18 +182,36 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
 
     private function amount(array $notification): string
     {
-        if (!array_key_exists('IMPORT', $notification) || !is_numeric($notification['IMPORT'])) {
-            throw SifException::validation('Invalid Redsys gift amount');
-        }
-
-        return number_format((float) $notification['IMPORT'], 2, '.', '');
+        return $this->exactPositiveMoney($notification['IMPORT'] ?? null, 'Redsys gift amount');
     }
 
     private function assertMatchingAmount(array $basePayload, string $notificationAmount): void
     {
-        $invoiceAmount = number_format((float) ($basePayload['totals']['total'] ?? 0), 2, '.', '');
+        $invoiceAmount = $this->exactPositiveMoney(
+            $basePayload['totals']['total'] ?? null,
+            'Gift invoice total'
+        );
         if ($invoiceAmount !== $notificationAmount) {
             throw SifException::conflict('Redsys gift amount does not match gift amount');
         }
+    }
+
+    /** Never round an untrusted Redsys or immutable fiscal amount. */
+    private function exactPositiveMoney(mixed $value, string $label): string
+    {
+        try {
+            if (is_float($value)) {
+                throw new \InvalidArgumentException('Original decimal precision is unknown');
+            }
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        if ($cents <= 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+
+        return DecimalAmount::format($cents);
     }
 }
