@@ -36,12 +36,14 @@ try {
     $bytes = "%PDF-1.4\nsynthetic test\n%%EOF\n";
     $calls = 0;
     $render = static function () use (&$calls, $bytes): string { ++$calls; return $bytes; };
+    checkGiftCard($store->getOrCreate($uuid, $hash, $render, false) === null && $calls === 0, 'simulation cannot generate a missing PDF');
     $first = $store->getOrCreate($uuid, $hash, $render);
     $second = $store->getOrCreate($uuid, $hash, $render);
     checkGiftCard(!$first['reused'] && $second['reused'] && $calls === 1, 'same PDF reused, renderer called once');
     checkGiftCard($first['bytes'] === $second['bytes'] && $first['hash'] === hash('sha256', $bytes), 'same bytes and hash');
     rejectsGiftCard(fn() => $store->getOrCreate($uuid, str_repeat('0',64), $render), 'snapshot mismatch rejected');
     unlink($root . '/' . $first['storage_key'] . '.json');
+    checkGiftCard($store->getOrCreate($uuid, $hash, $render, false) === null && !file_exists($root . '/' . $first['storage_key'] . '.json'), 'simulation cannot recover metadata by writing');
     $recovered = $store->getOrCreate($uuid, $hash, $render);
     checkGiftCard($recovered['reused'] && $calls === 1 && $recovered['bytes'] === $bytes, 'metadata publication interruption recovers same bytes');
     file_put_contents($root . '/' . $first['storage_key'], $bytes . 'changed');
