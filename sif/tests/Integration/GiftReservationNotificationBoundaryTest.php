@@ -65,6 +65,90 @@ final class GiftReservationNotificationBoundaryTest
         }
     }
 
+    public function testInternalReservationNoticesNeverUseGiftCredentials(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $start = strpos($writer, '$subjectMail = "Curs regal: REGAL-"');
+        $end = strpos($writer, 'if (!$giftCutoverEnabled && $reservationCreated)', $start ?: 0);
+        Assert::same(true, $start !== false && $end !== false);
+        $internal = substr($writer, $start, $end - $start);
+        foreach (['$codiRegalBD', '$urlIdPag', '$hashIdPag', '$htmlPaymentReference', '$htmlDniBD'] as $sensitive) {
+            Assert::same(false, str_contains($internal, $sensitive));
+        }
+        foreach (['mailCurtGestio', 'mailCurtBotiga', 'mailCurtWebMaster'] as $mailer) {
+            Assert::stringContainsString('
+    {
+        $root = dirname(__DIR__, 3);
+        foreach (['web/app', 'sif/private/checkout-release'] as $prefix) {
+            $paymentPath = $root . '/' . $prefix . '/templates/dades/pagaments/missatgeTextManeresPagar2.php';
+            $giftPath = $root . '/' . $prefix . '/templates/dades/dadesNecesariesRegal.php';
+            $renderPayment = static function (bool $cardOnly) use ($paymentPath): string {
+                include $paymentPath;
+                return $missatge;
+            };
+            $renderGift = static function (bool $cardOnly, int $percentatgeBD) use ($giftPath): string {
+                include $giftPath;
+                return $textPagament;
+            };
+            $card = $renderPayment(true);
+            Assert::stringContainsString('Pagar amb targeta', $card);
+            Assert::stringContainsString('[URL_PAGAMENT]', $card);
+            Assert::same(false, str_contains($card, 'Transferència'));
+            Assert::same(false, str_contains($card, 'IBAN'));
+            Assert::same(false, str_contains($card, '[CODI]'));
+            Assert::stringContainsString('Transferència', $renderPayment(false));
+            Assert::stringContainsString('[PAY_ORIG]', $renderGift(true, 10));
+            Assert::stringContainsString('Un cop confirmat el pagament', $renderGift(true, 0));
+            Assert::stringContainsString('en un termini màxim d’un dia laborable', $renderGift(true, 0));
+            Assert::same(false, str_contains($renderGift(true, 0), 'opcions següents'));
+            Assert::stringContainsString('opcions següents', $renderGift(false, 0));
+        }
+        $writer = $this->read('web/app/RegalCurs.php');
+        Assert::stringContainsString('getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2($giftCutoverEnabled)', $writer);
+        Assert::stringContainsString('getTemplate_Inscripcions_EnviamentRegal($codiCurs, $percentatgeBD, $giftCutoverEnabled)', $writer);
+    }
+
+    public function testGiftPreflightRequiresReservationNotificationBridge(): void
+    {
+        $source = $this->read('sif/scripts/preflight-redsys-gift.php');
+
+        Assert::stringContainsString(
+            'gift_reservation_notification_signed_path_matches_bridge',
+            $source
+        );
+        Assert::stringContainsString(
+            'gift_reservation_notification_endpoint_present',
+            $source
+        );
+    }
+
+    private function reservationMethod(string $source): string
+    {
+        $start = strpos($source, 'public function enviarInscripcioRegal(');
+        $end = strpos($source, 'private function __mostrarClaseTamanyNomCurs', $start ?: 0);
+
+        return ($start !== false && $end !== false)
+            ? substr($source, $start, $end - $start)
+            : '';
+    }
+
+    private function read(string $relativePath): string
+    {
+        $content = file_get_contents(dirname(__DIR__, 3) . '/' . $relativePath);
+        if ($content === false) {
+            Assert::fail('Could not read ' . $relativePath);
+        }
+
+        return $content;
+    }
+}
+ . $mailer . '->addMissatge($msgInternComanda)', $writer);
+        }
+        Assert::stringContainsString('$missatgeGestio = $msgInternComanda;', $writer);
+        Assert::stringContainsString('$subjectMail, $msgInternComanda);', $writer);
+        Assert::same($writer, $this->read('sif/private/checkout-release/RegalCurs.php'));
+    }
+
     public function testGiftCutoverOrderMailOffersOnlySupportedCardPayment(): void
     {
         $root = dirname(__DIR__, 3);
