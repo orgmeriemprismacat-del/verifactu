@@ -686,6 +686,7 @@
     "src/Service/FiscalYearResolver.php",
     "src/Service/GiftAeatInvoicePayloadEnricher.php",
     "src/Service/GiftBillingConfirmationPolicy.php",
+    "src/Service/GiftCheckoutFiscalEvidence.php",
     "src/Service/GiftEnrollmentStager.php",
     "src/Service/GiftCardCustody.php",
     "src/Service/GiftValidityPolicy.php",
