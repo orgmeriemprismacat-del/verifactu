@@ -83,11 +83,23 @@ final class EnrollmentPaymentMethodSearch
         }
         // COMPENSATION is a distinct confirmed method, not a CHARGE or a
         // new external payment. Reversals/refunds never produce matches.
+        // Require an explicit invoice allocation and line ownership (including
+        // the canonical line-specific fact_rels alternative).
         $sql = "SELECT DISTINCT m.ID_INSC_DESTI AS enrollment_id
             FROM enrollment_fund_movement m JOIN payment_transaction p
               ON p.UUID_PAYMENT=m.UUID_PAYMENT
             WHERE p.METODE IN (" . self::marks(count($methods)) . ")
               AND p.ESTAT='CONFIRMED' AND p.IMPORT>0 AND m.IMPORT>0
+              AND COALESCE(m.ID_INSC_ORIGEN,0)=0
+              AND EXISTS (SELECT 1 FROM payment_allocation a
+                  WHERE a.UUID_PAYMENT=p.UUID_PAYMENT AND a.UUID_FACTURA=m.UUID_FACTURA
+                    AND a.IMPORT_ASSIGNAT>0)
+              AND EXISTS (SELECT 1 FROM factura_linia fl
+                  WHERE fl.ID=m.ID_FACTURA_LINIA AND fl.UUID_FACTURA=m.UUID_FACTURA
+                    AND ((fl.SOURCE_TYPE='INSCRIPCIO' AND fl.SOURCE_ID=m.ID_INSC_DESTI)
+                      OR EXISTS (SELECT 1 FROM fact_rels lr
+                        WHERE lr.UUID_FACTURA=m.UUID_FACTURA AND lr.ID_FACTURA_LINIA=fl.ID
+                          AND lr.SOURCE_TYPE='INSCRIPCIO' AND lr.SOURCE_ID=m.ID_INSC_DESTI)))
               AND ((p.TIPUS_MOVIMENT='CHARGE' AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION'
                     AND p.METODE <> 'COMPENSACIO')
                 OR (p.TIPUS_MOVIMENT='COMPENSATION' AND m.MOVEMENT_TYPE='COMPENSATION_ALLOCATION'
@@ -119,10 +131,39 @@ final class EnrollmentPaymentMethodSearch
               AND p.ESTAT='CONFIRMED' AND p.IMPORT>0 AND a.IMPORT_ASSIGNAT>0
               AND ((p.TIPUS_MOVIMENT='CHARGE' AND p.METODE<>'COMPENSACIO')
                 OR (p.TIPUS_MOVIMENT='COMPENSATION' AND p.METODE='COMPENSACIO'))
-              AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement m
-                WHERE m.UUID_PAYMENT=p.UUID_PAYMENT AND m.ID_INSC_DESTI>0 AND m.IMPORT>0
-                  AND ((p.TIPUS_MOVIMENT='CHARGE' AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION')
-                    OR (p.TIPUS_MOVIMENT='COMPENSATION' AND m.MOVEMENT_TYPE='COMPENSATION_ALLOCATION')))
+              AND (
+                COALESCE((SELECT SUM(a2.IMPORT_ASSIGNAT) FROM payment_allocation a2
+                    WHERE a2.UUID_PAYMENT=p.UUID_PAYMENT),0) <> p.IMPORT
+                OR EXISTS (SELECT 1 FROM payment_allocation a2
+                    WHERE a2.UUID_PAYMENT=p.UUID_PAYMENT AND a2.IMPORT_ASSIGNAT<=0)
+                OR COALESCE((SELECT SUM(m.IMPORT) FROM enrollment_fund_movement m
+                    WHERE m.UUID_PAYMENT=p.UUID_PAYMENT AND m.UUID_FACTURA=a.UUID_FACTURA
+                      AND ((p.TIPUS_MOVIMENT='CHARGE' AND m.MOVEMENT_TYPE='EXTERNAL_ALLOCATION')
+                        OR (p.TIPUS_MOVIMENT='COMPENSATION' AND m.MOVEMENT_TYPE='COMPENSATION_ALLOCATION'))),0)
+                    <> (SELECT SUM(a3.IMPORT_ASSIGNAT) FROM payment_allocation a3
+                        WHERE a3.UUID_PAYMENT=p.UUID_PAYMENT AND a3.UUID_FACTURA=a.UUID_FACTURA)
+                OR EXISTS (SELECT 1 FROM enrollment_fund_movement m
+                    LEFT JOIN factura_linia fl ON fl.ID=m.ID_FACTURA_LINIA
+                    WHERE m.UUID_PAYMENT=p.UUID_PAYMENT AND m.UUID_FACTURA=a.UUID_FACTURA
+                      AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION')
+                      AND (m.ID_INSC_DESTI IS NULL OR m.ID_INSC_DESTI<=0
+                        OR COALESCE(m.ID_INSC_ORIGEN,0)<>0 OR m.IMPORT<=0
+                        OR (p.TIPUS_MOVIMENT='CHARGE' AND m.MOVEMENT_TYPE<>'EXTERNAL_ALLOCATION')
+                        OR (p.TIPUS_MOVIMENT='COMPENSATION' AND m.MOVEMENT_TYPE<>'COMPENSATION_ALLOCATION')
+                        OR fl.ID IS NULL OR fl.UUID_FACTURA<>a.UUID_FACTURA
+                        OR (NOT (COALESCE(fl.SOURCE_TYPE,'')='INSCRIPCIO'
+                              AND COALESCE(fl.SOURCE_ID,0)=m.ID_INSC_DESTI)
+                            AND NOT EXISTS (SELECT 1 FROM fact_rels lr
+                                WHERE lr.UUID_FACTURA=a.UUID_FACTURA
+                                  AND lr.ID_FACTURA_LINIA=fl.ID
+                                  AND lr.SOURCE_TYPE='INSCRIPCIO'
+                                  AND lr.SOURCE_ID=m.ID_INSC_DESTI))))
+                OR EXISTS (SELECT 1 FROM enrollment_fund_movement m
+                    WHERE m.UUID_PAYMENT=p.UUID_PAYMENT
+                      AND m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION')
+                      AND NOT EXISTS (SELECT 1 FROM payment_allocation a4
+                        WHERE a4.UUID_PAYMENT=p.UUID_PAYMENT AND a4.UUID_FACTURA=m.UUID_FACTURA))
+              )
               AND (EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=a.UUID_FACTURA
                     AND r.SOURCE_TYPE='INSCRIPCIO'" . $relScope . ")
                 OR EXISTS (SELECT 1 FROM factura_linia l WHERE l.UUID_FACTURA=a.UUID_FACTURA
@@ -158,6 +199,8 @@ final class EnrollmentPaymentMethodSearch
         $sql = "SELECT DISTINCT i.ID AS enrollment_id, f.id AS legacy_id,
             f.tipus AS series, f.any AS invoice_year, f.ordre AS seq, f.num AS number,
             f.entitat AS entity, f.factura_relacionada AS group_id,
+            (SELECT COUNT(*) FROM inscripcions ig
+                WHERE ig.FACTURA_RELACIONADA=f.factura_relacionada) AS group_enrollments,
             (SELECT COUNT(*) FROM facts_rels l
               WHERE l.TIPUS=f.tipus AND l.ANY=f.any AND l.ORDRE=f.ordre
                 AND l.ENTITAT=f.entitat AND l.FACTURA_RELACIONADA=f.factura_relacionada) AS links,
@@ -185,6 +228,19 @@ final class EnrollmentPaymentMethodSearch
             throw new \DomainException('Unresolved legacy payment document identity');
         }
         return [$legacy,$year,$seq];
+    }
+
+    /** A migrated fiscal document is not a migrated payment. */
+    public static function canUseOriginalReceipt(array $row,array $evidence): bool
+    {
+        return (int)($evidence['registered_payments']??-1)===0
+            && (int)($evidence['enrollment_count']??0)===1
+            && (int)($evidence['inconsistent_lines']??-1)===0
+            && (int)($evidence['enrollment_id']??0)>0
+            && (int)$evidence['enrollment_id']===(int)($row['enrollment_id']??0)
+            && (int)($row['group_enrollments']??0)===1
+            && (int)($row['links']??0)>0
+            && (int)$row['links']===(int)($row['old_links']??-1);
     }
 
     /** @return array{matches:list<int>,next_after:?int} */
@@ -222,7 +278,8 @@ final class EnrollmentPaymentMethodSearch
 
         // Query SIF by canonical document identity or durable historical
         // source claim in bounded batches. Missing direct payment evidence
-        // alone NEVER permits fallback to an invoice.
+        // alone NEVER permits fallback to an invoice. UC011 migrates fiscal
+        // documents, not necessarily their original receipts.
         foreach (array_chunk($legacy,self::BATCH) as $batch) {
             $documents = [];
             $legacyIds = [];
@@ -237,22 +294,73 @@ final class EnrollmentPaymentMethodSearch
             $tupleParams = [];
             foreach ($pairs as $pair) array_push($tupleParams,...$pair);
             $fiscal = self::rows($sif,
-                "SELECT ANY_FACT AS invoice_year, NUM_SEQ AS seq FROM factura
-                  WHERE TIPUS_SERIE='A' AND (ANY_FACT,NUM_SEQ) IN (" . $tupleMarks . ')',
+                "SELECT ANY_FACT AS invoice_year, NUM_SEQ AS seq, UUID_FACTURA AS uuid,
+                    ESTAT_FACTURA AS invoice_status, ESTAT_AEAT AS aeat_status
+                    FROM factura WHERE TIPUS_SERIE='A' AND (ANY_FACT,NUM_SEQ) IN (" . $tupleMarks . ')',
                 $tupleParams);
             $owned = [];
-            foreach ($fiscal as $row) $owned[$row['invoice_year'] . ':' . $row['seq']] = true;
+            foreach ($fiscal as $row) $owned[$row['invoice_year'] . ':' . $row['seq']] = $row;
             $sourceIds = array_values($legacyIds);
             $claims = self::rows($sif,
-                "SELECT SOURCE_ID AS legacy_id FROM historical_invoice_legacy_coverage
+                "SELECT SOURCE_ID AS legacy_id, UUID_FACTURA AS uuid FROM historical_invoice_legacy_coverage
                   WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID IN (" . self::marks(count($sourceIds)) . ')'
-                . " UNION SELECT SOURCE_ID AS legacy_id FROM fact_rels
+                . " UNION SELECT SOURCE_ID AS legacy_id, UUID_FACTURA AS uuid FROM fact_rels
                   WHERE SOURCE_TYPE='HISTORIC_WEB_FACTURES' AND SOURCE_ID IN (" . self::marks(count($sourceIds)) . ')',
                 [...$sourceIds,...$sourceIds]);
             $migrated = [];
-            foreach ($claims as $claim) $migrated[self::positiveId($claim['legacy_id'] ?? null)] = true;
+            foreach ($claims as $claim) {
+                $id=self::positiveId($claim['legacy_id'] ?? null);
+                $uuid=(string)($claim['uuid']??'');
+                if ($uuid==='' || (isset($migrated[$id]) && $migrated[$id]!==$uuid))
+                    throw new \DomainException('Conflicting historical source claims');
+                $migrated[$id]=$uuid;
+            }
+            $uuids=array_values(array_unique(array_values($migrated)));
+            $historicEvidence=[];
+            if ($uuids!==[]) {
+                $historicRows=self::rows($sif,
+                    "SELECT f.UUID_FACTURA AS uuid,
+                        (SELECT COUNT(*) FROM payment_allocation pa JOIN payment_transaction p
+                          ON p.UUID_PAYMENT=pa.UUID_PAYMENT WHERE pa.UUID_FACTURA=f.UUID_FACTURA
+                          AND p.ESTAT='CONFIRMED' AND p.TIPUS_MOVIMENT IN ('CHARGE','COMPENSATION')) AS registered_payments,
+                        (SELECT COUNT(DISTINCT r.SOURCE_ID) FROM fact_rels r
+                          WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE='INSCRIPCIO'
+                          AND r.SOURCE_ID>0) AS enrollment_count,
+                        (SELECT MIN(r.SOURCE_ID) FROM fact_rels r
+                          WHERE r.UUID_FACTURA=f.UUID_FACTURA AND r.SOURCE_TYPE='INSCRIPCIO'
+                          AND r.SOURCE_ID>0) AS enrollment_id,
+                        (SELECT COUNT(*) FROM factura_linia fl WHERE fl.UUID_FACTURA=f.UUID_FACTURA
+                          AND fl.SOURCE_TYPE='INSCRIPCIO' AND (fl.SOURCE_ID IS NULL OR fl.SOURCE_ID<=0
+                            OR NOT EXISTS (SELECT 1 FROM fact_rels r WHERE r.UUID_FACTURA=f.UUID_FACTURA
+                              AND r.SOURCE_TYPE='INSCRIPCIO' AND r.SOURCE_ID=fl.SOURCE_ID))) AS inconsistent_lines
+                     FROM factura f WHERE f.UUID_FACTURA IN (" . self::marks(count($uuids)) . ')',
+                    $uuids);
+                foreach ($historicRows as $evidence) $historicEvidence[$evidence['uuid']]=$evidence;
+            }
             foreach ($documents as [$row,$id,$key]) {
-                if (isset($owned[$key]) || isset($migrated[$id])) continue;
+                $owner=$owned[$key]??null;
+                $claim=$migrated[$id]??null;
+                if ($owner!==null || $claim!==null) {
+                    if ($claim===null) {
+                        // Current SIF invoice is not legacy payment evidence.
+                        if (($owner['invoice_status']??null)==='HISTORICAL'
+                            || ($owner['aeat_status']??null)==='NO_VERIFACTU')
+                            throw new \DomainException('Historical invoice lacks matching source claim');
+                        continue;
+                    }
+                    $evidence=$historicEvidence[$claim]??null;
+                    if ($owner===null || $owner['uuid']!==$claim
+                        || $owner['invoice_status']!=='HISTORICAL' || $owner['aeat_status']!=='NO_VERIFACTU'
+                        || !is_array($evidence)) {
+                        throw new \DomainException('Historical invoice identity requires reconciliation');
+                    }
+                    // UC011 preserves the invoice without importing a method.
+                    // Keep the original receipt only if no payment has been
+                    // registered against it and its enrollment is unambiguous.
+                    // A mixed history cannot be inferred or silently dropped.
+                    if (!self::canUseOriginalReceipt($row,$evidence))
+                        throw new \DomainException('Historical receipt attribution requires reconciliation');
+                }
                 // Absence of SIF identity is not sufficient. Require
                 // original matching WEB links and no VeriFactu/unknown state.
                 if ((int)$row['links'] < 1 || (int)$row['links'] !== (int)$row['old_links']) {

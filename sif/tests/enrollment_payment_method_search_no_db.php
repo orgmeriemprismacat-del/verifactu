@@ -28,4 +28,13 @@ foreach (['number'=>'A2026/00043','invoice_year'=>2025,'seq'=>0,'group_id'=>0,'s
     try { Search::documentIdentity(array_replace($doc,[$k=>$v])); throw new LogicException('Invalid identity accepted'); }
     catch (RuntimeException|DomainException $e) { $check(true,'invalid identity rejected'); }
 }
+$receipt=['enrollment_id'=>42,'group_enrollments'=>1,'links'=>1,'old_links'=>1];
+$evidence=['registered_payments'=>0,'enrollment_count'=>1,'inconsistent_lines'=>0,'enrollment_id'=>42];
+$check(Search::canUseOriginalReceipt($receipt,$evidence),'fiscal-only migration retains verified original receipt');
+foreach (['registered_payments'=>1,'enrollment_count'=>2,'inconsistent_lines'=>1,'enrollment_id'=>99] as $k=>$v) {
+    $check(!Search::canUseOriginalReceipt($receipt,array_replace($evidence,[$k=>$v])),'reject mixed or ambiguous migration');
+}
+foreach (['group_enrollments'=>2,'links'=>0,'old_links'=>0,'enrollment_id'=>99] as $k=>$v) {
+    $check(!Search::canUseOriginalReceipt(array_replace($receipt,[$k=>$v]),$evidence),'reject ambiguous WEB origin');
+}
 echo 'ENROLLMENT_PAYMENT_METHOD_SEARCH: ' . $n . ' PASS (pure selection/identity; no DB)' . PHP_EOL;
