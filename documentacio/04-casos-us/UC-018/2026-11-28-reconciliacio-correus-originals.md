@@ -1,6 +1,6 @@
 # UC-018 · Conciliació dels correus originals (28/11/2026)
 
-Seguiment #2025, #2036 i #722. Decisió ja aprovada [DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01](../../../../00-control/01-governanca/DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md): adreces internes @formacio, transport WEB.params i sis correus originals. La correcció no crea una política comercial nova.
+Seguiment #2025, #2036 i #722. Decisió ja aprovada [DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01](../../../00-control/01-governanca/DEC-WEB-INSCRIPCIONS-SMTP-UNIFICAT-2026-11-13-01.md): adreces internes @formacio, transport WEB.params i sis correus originals. La correcció no crea una política comercial nova.
 
 - Els quatre destinataris interns divergents del SIF ara coincideixen amb WEB/PAY. Gmail i alumne no canvien.
 - El claim signat incorpora codi de missatge i SHA-256 del destinatari que rebrà el mateix MailSMTPComvive. Es comproven sota el lock de la fila abans de passar de PENDING a SENDING; no es desa el correu en clar. Els controls de redirecció QA del transport continuen independents.
