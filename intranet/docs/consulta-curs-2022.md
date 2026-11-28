@@ -1,6 +1,6 @@
 # Consulta curs des de Consulta alumne — #2022
 
-Estat 28/11/2026: lector privat candidat, sense ruta pública, sense activació ni proves executades. Branca independent de #1956 per no col·lidir amb #2023, #2024 i #2005 en desenvolupament paral·lel.
+Estat 28/11/2026 (segon increment): lector, controlador privat, vista i ruta pública candidata preparats; activació denegada per defecte, cinquè accés encara deshabilitat i proves no executades. Branca independent de #1956 per no col·lidir amb #2023, #2024 i #2005 en desenvolupament paral·lel.
 
 ## Inventari original
 - `original/intranet/curs-mostrar-curs.php`, JS i CSS homònims. Cerca simple per codi i avançada per any, mes, curs; llista ordenable i detall d'edició.
@@ -22,3 +22,25 @@ Les columnes s'han contrastat amb `web/database/bootstrap/web_dev_2026-10-10.sql
 4. Revisar formats de codi i ID_AULA en dades històriques, collations, EXPLAIN, inconsistències concurrentes, proves PHP/MySQL/HTTP/ACL i revisió visual conjunta quan acabi el desenvolupament. No s'han executat ara.
 
 No merge a main, no desplegament, no dades o flags modificats.
+
+## Segon increment — 28/11/2026
+
+**Implementat en branca, DRAFT / NO GO.** Reutilització del lector privat de #2073, sense copiar l'antic despatxador ni els seus mutadors. Decisions de referència: DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01 i DEC-ENV-INTRANET-SEPARATE-ROOTS-2026-10-30-02; cap modificació de la regla fiscal o acadèmica ni aprovació implícita de l'activació.
+
+- `IntranetCourseConsultationAccess.php`: valida DEV, gate explícit, sessió i READ de la ruta exacta amb el mecanisme existent (legacy o RBAC normalitzat). No assigna rols ni altera l'ACL. Per derivar l'edició des d'una matrícula exigeix addicionalment READ de Consulta alumne.
+- `app/pages/curs-mostrar-curs.php`: GET només shell, POST JSON limitat i camps exactes; origen same-origin, capçalera AJAX i CSRF de l'àmbit corresponent (`curs_consulta` per al detall, `alumne_consulta` per a la derivació). Les dues formes admeses són `{"code":"..."}` i `{"id":"...","dni":"..."}`. Aquesta segona retorna només el codi derivat de la matrícula; no retorna DNI, ID ni dades de la persona. Sense GET de dades ni mutacions, sense query string; errors públics genèrics amb codis HTTP.
+- `public/curs-mostrar-curs.php`, `.htaccess`, `IntranetPublicBoundary.php`: gateway fix, ruta neta exacta /curs/mostrar-curs/ i resolució privada, sense fallback a PROD ni dispatcher legacy.
+- `IntranetRuntimeEnvironment.php`: permet llegir la clau privada candidata `INTRA_COURSE_CONSULTATION_DEV_ENABLED`; només valor exacte 1 permet arribar al control d'accés. **No s'ha configurat la clau, no s'ha concedit cap rol i no s'ha activat res.** La decisió d'activació continua pendent d'acceptació i QA. No afegir-la a configuracions operatives ara.
+- `public/js/curs-mostrar-curs-dev.js` i CSS específic: consulta pel hash #/<codicurs> o codi exacte introduït; compara actual/històric, mostra absències, nuls i discrepàncies. Text amb textContent, cap HTML de BD, abort de peticions i generació de navegació per no pintar respostes obsoletes. La vista candidata és independent, encara no té paritat visual ni shell complet de l'original.
+- Observacions de l'edició i aula només amb ACL READ de Consulta curs, sense identificadors interns de relació a la projecció pública. La política efectiva d'observacions i els rols reals s'han de validar amb Secretaria/Gestió abans d'activar.
+
+### Pendents actualitzats (superen els del primer increment només on hi ha codi)
+
+1. Verificar existència i política exacta d'apartats/RBAC a DEV; no donar d'alta ni ampliar permisos automàticament.
+2. Completar cerca avançada (any, mes, curs), llistat i ordenació, tutor, estat d'inscripció/publicació WEB, visibilitat Moodle, jornades i accés als alumnes de l'aula amb READ propi. El valor ESTAT/PUBLIC actual es mostra com a valor registrat, no com a confirmació d'una pàgina WEB operativa. La vista no acredita paritat visual.
+3. Cinquè accés: no modificar el JS compartit ni habilitar l'enllaç fins a conciliar #1956 i els fronts #2023/#2024/#2005 i tenir destí acceptat. La resolució POST ja prepara el contracte del consumidor; l'enllaç final serà same-origin i només inclourà el codi d'edició, mai DNI. El destí torna a validar READ.
+4. Conciliar abans d'integrar els tres punts compartits (.htaccess, IntranetPublicBoundary i IntranetRuntimeEnvironment), els blobs dels quals difereixen entre la base #1956 i main actual; aplicar únicament les addicions de #2022 i preservar la resta. No s'ha fusionat cap branca.
+5. Validació final conjunta: sintaxi PHP/JS, casos històrics de codis/col·lacions/ID_AULA, EXPLAIN i MyISAM, proves de sessió/ACL normalitzat i legacy, flags OFF, origen/CSRF, XSS, mètode i volum, curses, navegació, verificació DEV/PRE segons abast aprovat i paritat visual. No executar ara per instrucció expressa.
+6. Edició de cursos i aules és un front separat de la consulta READ; no s'ha eliminat ni aprovat definitivament la retirada de cap operació original.
+
+No deploy, FTP, DDL, canvi de configuració, execució de proves ni llançament manual d'Actions.
