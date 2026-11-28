@@ -1,3 +1,31 @@
+/* Shared renderer for dynamic fields; no document/postal/business rules. */
+(function (root) {
+    'use strict';
+    function escape(value) {
+        return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+    }
+    function input(label, id, errorId, options = {}) {
+        if (!/^[A-Za-z][A-Za-z0-9_-]*$/.test(id) || !/^[A-Za-z][A-Za-z0-9_-]*$/.test(errorId)) {
+            throw new Error('INVALID_DYNAMIC_FIELD_ID');
+        }
+        const required = options.required !== false;
+        const legacy = options.legacy === true;
+        const simpleError = options.simpleError === true;
+        const max = options.maxlength;
+        if (max !== undefined && (!Number.isInteger(max) || max <= 0)) throw new Error('INVALID_DYNAMIC_FIELD_LENGTH');
+        return "<div class='form-group field-wrap position-relative'>"
+            + "<label" + (legacy ? " class='position-absolute mb-0'" : '') + " for='" + id + "'>"
+            + (legacy ? '' : "<span class='fons'></span>")
+            + "<span class='camp'>" + escape(label) + "</span>"
+            + (required ? "<span class='req'>*</span>" : '') + "</label>"
+            + "<input type='text' class='form-control' id='" + id + "' name='" + id + "'"
+            + (max === undefined ? '' : " maxlength='" + max + "'")
+            + (required ? " required aria-required='true'" : '') + " aria-describedby='" + errorId + "'>"
+            + "<span id='" + errorId + "'" + (simpleError ? '' : " class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'") + "></span></div>";
+    }
+    root.PrismaDynamicFields = Object.freeze({input});
+})(globalThis);
+
 /* Shared keyboard and error accessibility for CURS, REGALA and BESCANVIA.
  * Existing click handlers remain the sole owners of selection and business logic. */
 (function () {
