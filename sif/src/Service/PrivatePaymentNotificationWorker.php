@@ -223,7 +223,7 @@ final class PrivatePaymentNotificationWorker
         }
         $eligible = $this->allowedCodes;
         if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
-            $eligible = array_values(array_diff($eligible,[RedsysDeniedPaymentNoticePolicy::GIFT_BUYER]));
+            $eligible = array_values(array_diff($eligible,RedsysDeniedPaymentNoticePolicy::codesFor('REGAL')));
         }
         $legacyGiftFilter = '';
         if ($sendReal && !self::giftSmtpReady()) {
@@ -362,7 +362,7 @@ final class PrivatePaymentNotificationWorker
             && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
             return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
         }
-        if (($row['TEMPLATE_CODE'] ?? null) === RedsysDeniedPaymentNoticePolicy::GIFT_BUYER
+        if (in_array($row['TEMPLATE_CODE'] ?? null,RedsysDeniedPaymentNoticePolicy::codesFor('REGAL'),true)
             && !RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
             return ['uuid_notification'=>$uuid,'status'=>'GIFT_SMTP_DISABLED','sent'=>false];
         }
