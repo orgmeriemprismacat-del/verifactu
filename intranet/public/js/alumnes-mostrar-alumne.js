@@ -66,7 +66,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: action === 'search' || action === 'personal_fields' ? 'json' : 'html',
+            dataType: action === 'search' || action === 'personal_fields' || action === 'academic_correction_fields' ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -130,7 +130,7 @@
     function enableVisibleEditors() {
         // New bounded editor only; legacy write buttons stay stripped.
         $('#dades-personals .editar-apartat').remove();
-        $('.prisma-edit-general, .prisma-edit-enrollment').toggle(canEdit && !personalEditor && !personalSaveInFlight);
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-academic-correction').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
         // fields, even if its button looked like an innocuous profile editor.
@@ -165,7 +165,7 @@
             previous.section.find('.prisma-personal-original').removeClass('prisma-personal-original').show();
             previous.section.find('.prisma-personal-control, #prisma-personal-editor-actions').remove();
         }
-        $('.prisma-edit-general, .prisma-edit-enrollment').toggle(canEdit && !personalSaveInFlight);
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-academic-correction').toggle(canEdit && !personalSaveInFlight);
     }
     function personalContextCurrent(context) {
         return personalEditor === context && currentDni === context.dni &&
@@ -189,7 +189,7 @@
         var context = {scope: scope, id: id, dni: currentDni, navigation: navigationVersion,
             academicVersion: academicDetailVersion, section: section, fields: []};
         personalEditor = context;
-        $('.prisma-edit-general, .prisma-edit-enrollment').hide();
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-academic-correction').hide();
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
             + '<p class="small text-muted mb-2">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>'
             + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
@@ -265,6 +265,77 @@
                 if (personalContextCurrent(context)) {
                     $('#prisma-personal-save').prop('disabled', !!context.conflict);
                     $('#prisma-personal-cancel, .prisma-personal-control').prop('disabled', false);
+                }
+                enableVisibleEditors();
+            });
+    }
+    function startAcademicCorrection() {
+        if (!canEdit || !currentDni || !academicDetailActive || personalEditor || personalSaveInFlight) return;
+        var id = academicEnrollmentId;
+        if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647) return;
+        var section = $('#prisma-academic-enrollment');
+        if (section.length !== 1) return;
+        var context = {scope: 'enrollment', id: id, dni: currentDni, navigation: navigationVersion,
+            academicVersion: academicDetailVersion, section: section, correction: true, expected: null};
+        personalEditor = context;
+        $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-academic-correction').hide();
+        section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
+            + '<p class="small text-muted">S’afegeix una correcció a l’historial existent, sense canviar l’estat, la data, l’autor ni el pagament.</p>'
+            + '<label for="prisma-academic-correction-note">Text de la correcció</label>'
+            + '<input id="prisma-academic-correction-note" type="text" class="form-control prisma-personal-control" maxlength="2000" required disabled>'
+            + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
+            + '<button id="prisma-academic-correction-save" type="button" class="btn btn-primary me-2" disabled>Desa la correcció</button>'
+            + '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button></div>');
+        personalStatus('Carregant l’historial per corregir…', false);
+        personalReadRequest = read('academic_correction_fields', {id: id, dni: context.dni})
+            .done(function (response) {
+                if (!personalContextCurrent(context)) return;
+                var e = response && response.expected;
+                if (!response || response.ok !== true || response.id !== id || !e ||
+                    ['C','X'].indexOf(e.state) < 0 || typeof e.date !== 'string' ||
+                    (e.reason !== null && typeof e.reason !== 'string') ||
+                    (e.who !== null && typeof e.who !== 'string')) {
+                    personalStatus('No s’ha pogut verificar l’historial.', true);
+                    return;
+                }
+                context.expected = {state: e.state, date: e.date, reason: e.reason, who: e.who};
+                $('#prisma-academic-correction-note, #prisma-academic-correction-save').prop('disabled', false);
+                personalStatus('', false);
+            }).fail(function (xhr, status) {
+                if (status === 'abort' || !personalContextCurrent(context)) return;
+                personalStatus(errorMessage(xhr, 'No s’ha pogut carregar l’historial.'), true);
+            });
+    }
+    function saveAcademicCorrection() {
+        var context = personalEditor;
+        if (!canEdit || !context || !context.correction || !context.expected ||
+            !personalContextCurrent(context) || personalSaveInFlight || context.conflict) return;
+        var note = String($('#prisma-academic-correction-note').val() || '').trim();
+        if (!note) { personalStatus('Escriu el text de la correcció.', true); return; }
+        personalSaveInFlight = true;
+        $('#prisma-academic-correction-save, #prisma-personal-cancel, #prisma-academic-correction-note').prop('disabled', true);
+        personalStatus('Desant la correcció…', false);
+        write('academic_correction_save', {id: context.id, dni: context.dni, expected: context.expected, note: note})
+            .done(function (response) {
+                if (!personalContextCurrent(context)) return;
+                if (!response || response.ok !== true) {
+                    context.conflict = true;
+                    personalStatus('Resultat no confirmat. Revisa l’historial abans de repetir.', true);
+                    return;
+                }
+                clearPersonalEditor();
+                showStudent(context.dni, undefined, 'Correcció acadèmica desada correctament.');
+            }).fail(function (xhr) {
+                if (!personalContextCurrent(context)) return;
+                // Even a lost response may have applied the write; never
+                // automatically retry or allow another click on this snapshot.
+                context.conflict = !xhr || xhr.status !== 422;
+                personalStatus(errorMessage(xhr, 'Resultat no confirmat. Revisa l’historial abans de repetir.'), true);
+            }).always(function () {
+                personalSaveInFlight = false;
+                if (personalContextCurrent(context)) {
+                    $('#prisma-academic-correction-save, #prisma-academic-correction-note').prop('disabled', !!context.conflict);
+                    $('#prisma-personal-cancel').prop('disabled', false);
                 }
                 enableVisibleEditors();
             });
@@ -702,6 +773,8 @@
             startPersonalEdit('enrollment');
         });
         $(document).on('click', '#prisma-personal-save', savePersonalEdit);
+        $(document).on('click', '.prisma-edit-academic-correction', startAcademicCorrection);
+        $(document).on('click', '#prisma-academic-correction-save', saveAcademicCorrection);
         $(document).on('click', '#prisma-personal-cancel', function () {
             if (!personalSaveInFlight) clearPersonalEditor();
         });
