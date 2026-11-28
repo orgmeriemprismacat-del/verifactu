@@ -84,9 +84,14 @@ final class GiftCardRecoveryService
             $eligible = in_array($state, ['ISSUED','ACTIVE'], true)
                 && !GiftValidityPolicy::isUnavailable($origin['EXPIRES_AT'] ?? null);
             if (!$eligible && $action !== 'inspect') throw SifException::conflict('Gift is not available for recovery');
-            $card = $eligible ? $this->readOriginal($db, $legacy, $origin) : null;
-            $summary['document_ready'] = $card !== null;
             if ($action === 'inspect') {
+                // A failed custody or identity check must not hide the status
+                // of a known gift from an authorized operator. Return only a
+                // closed status, never the exception, path, email or PDF.
+                $summary['document_status'] = $eligible
+                    ? self::inspectDocument(fn () => $this->readOriginal($db, $legacy, $origin))
+                    : 'NOT_ELIGIBLE';
+                $summary['document_ready'] = $summary['document_status'] === 'AVAILABLE';
                 $summary['smtp_accepted'] = $this->accepted($db, $uuid);
                 // A commercial receipt's SENT status is not proof of separate
                 // fiscal delivery. Expose scope only; UC049 owns fiscal mail.
@@ -109,6 +114,9 @@ final class GiftCardRecoveryService
                 $this->record($db, $actor, $role, 'GIFT_CARD_INSPECT', $uuid, $actor['request_id'], $summary);
                 return $summary;
             }
+            // Download/resend keep the strict verification boundary; unlike
+            // inspection, an exception must abort the requested operation.
+            $card = $this->readOriginal($db, $legacy, $origin);
             if ($card === null) throw SifException::conflict('Original gift card is unavailable');
             if ($action === 'download') {
                 $this->record($db, $actor, $role, 'GIFT_CARD_DOWNLOAD', $uuid, $actor['request_id'],
@@ -198,6 +206,17 @@ final class GiftCardRecoveryService
         return ['ready'=>true,'to'=>$card['recipient']] + $rendered + [
             'attachments'=>[['name'=>'targeta-regal.pdf','bytes'=>$card['bytes']]],
             'archive_payment_copy'=>false,'dev_qa_banner'=>'ORIGINAL_PAYMENT'];
+    }
+
+    /** Read-only presentation status; never authorizes a download or resend. */
+    public static function inspectDocument(callable $read): string
+    {
+        try {
+            $card = $read();
+            return $card === null ? 'NOT_AVAILABLE' : (is_array($card) ? 'AVAILABLE' : 'REVIEW_REQUIRED');
+        } catch (\Throwable) {
+            return 'REVIEW_REQUIRED';
+        }
     }
 
     private function readOriginal(\PDO $db,\PDO $legacy,array $origin): ?array
