@@ -13,13 +13,16 @@ use Prisma\Sif\Exception\SifException;
  */
 final class GiftValidityPolicy
 {
-    public static function expiryFromMovement(mixed $value): string
+    public static function expiryFromMovement(mixed $value, ?string $verifiedReceiptDate = null): string
     {
         if (!is_string($value) || !preg_match('/^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?$/D', $value, $m)) {
             throw SifException::conflict('Original gift purchase date unavailable');
         }
         $zone = new \DateTimeZone('Europe/Madrid');
         $canonical = $m[1];
+        if ($verifiedReceiptDate !== null && $canonical !== $verifiedReceiptDate) {
+            throw SifException::conflict('Gift purchase date differs from verified bank receipt');
+        }
         $paid = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $canonical, $zone);
         if ($paid === false || $paid->format('Y-m-d H:i:s') !== $canonical || (int)$paid->format('Y') < 1000 || (int)$paid->format('Y') >= 9999) {
             throw SifException::conflict('Original gift purchase date invalid');
@@ -48,7 +51,7 @@ final class GiftValidityPolicy
     }
 
     /** Read an exact committed payment/allocation, not issue or migration time. */
-    public static function fromCommittedCharge(\PDO $db, string $payment, string $invoice, string $amount): string
+    public static function fromCommittedCharge(\PDO $db, string $payment, string $invoice, string $amount, ?string $verifiedReceiptDate = null): string
     {
         $stmt = $db->prepare("SELECT p.DATA_MOVIMENT, p.IMPORT, pa.IMPORT_ASSIGNAT
             FROM payment_transaction p JOIN payment_allocation pa ON pa.UUID_PAYMENT=p.UUID_PAYMENT
@@ -61,7 +64,7 @@ final class GiftValidityPolicy
             || \Prisma\Sif\Domain\DecimalAmount::cents($rows[0]['IMPORT_ASSIGNAT']) !== \Prisma\Sif\Domain\DecimalAmount::cents($amount)) {
             throw SifException::conflict('Gift purchase payment evidence mismatch');
         }
-        return self::expiryFromMovement($rows[0]['DATA_MOVIMENT']??null);
+        return self::expiryFromMovement($rows[0]['DATA_MOVIMENT']??null, $verifiedReceiptDate);
     }
 
     public static function isUnavailable(mixed $expiry, ?\DateTimeImmutable $now = null): bool
