@@ -14,6 +14,11 @@ final class GiftRedemptionEvidenceReader
     public const CHANGE_REVIEW = 'CHANGE_REVIEW';
     public const CHANGE_UNVERIFIED = 'CHANGE_UNVERIFIED';
     private const MAX_CHANGE_DEPTH = 12;
+    private const WEB_SCOPE_SQL = "SELECT ID, DNI, TIPUS_INSC FROM inscripcions
+        WHERE ID = ? AND TIPUS_INSC IN ('I','R') LIMIT 2";
+    private const WEB_LINK_SQL = "SELECT r.ID, r.CODI FROM regal r
+        INNER JOIN inscripcions i ON r.USAT = i.ID
+        WHERE i.ID = ? AND i.TIPUS_INSC IN ('I','R') LIMIT 2";
 
     private static function rows(\PDO $db, string $sql, array $params): array
     {
@@ -28,25 +33,20 @@ final class GiftRedemptionEvidenceReader
     public function read(\PDO $web, \PDO $sif, int $enrollment, ?int $gift): string
     {
         if ($enrollment <= 0 || ($gift !== null && $gift <= 0)) throw new \InvalidArgumentException('Invalid gift evidence scope');
-        $scope = self::rows($web, "SELECT ID FROM inscripcions
-            WHERE ID = ? AND TIPUS_INSC IN ('I','R') LIMIT 2", [$enrollment]);
-        if (count($scope) !== 1) return self::REVIEW;
-        $legacy = self::rows($web, "SELECT r.ID, r.CODI FROM regal r
-            INNER JOIN inscripcions i ON r.USAT = i.ID
-            WHERE i.ID = ? AND i.TIPUS_INSC IN ('I','R') LIMIT 2", [$enrollment]);
+        $scope = self::rows($web, self::WEB_SCOPE_SQL, [$enrollment]);
+        if (count($scope) !== 1 || trim((string) ($scope[0]['DNI'] ?? '')) === '') return self::REVIEW;
+        $legacy = self::rows($web, self::WEB_LINK_SQL, [$enrollment]);
         if ($gift === null) {
             if ($legacy !== []) return self::REVIEW;
             $result = $this->withoutWebLink($web, $sif, $enrollment);
-            $again = self::rows($web, "SELECT r.ID FROM regal r
-                INNER JOIN inscripcions i ON r.USAT = i.ID
-                WHERE i.ID = ? AND i.TIPUS_INSC IN ('I','R') LIMIT 2", [$enrollment]);
-            return $again === [] ? $result : self::REVIEW;
+            return $this->webSnapshotUnchanged($web, $enrollment, $scope, $legacy)
+                ? $result : self::REVIEW;
         }
         if (count($legacy) !== 1 || (string) $legacy[0]['ID'] !== (string) $gift) return self::REVIEW;
         $code = trim((string) ($legacy[0]['CODI'] ?? ''));
         if ($code === '' || strlen($code) > 200) return self::REVIEW;
         $hash = hash('sha256', $code);
-        unset($legacy, $code);
+        unset($code);
         // Inspect both directions. An inconsistent origin or destination is not
         // a historic absence; never pick an arbitrary matching entitlement.
         $rows = self::rows($sif, "SELECT e.ENTITLEMENT_TYPE, e.CODE_HASH, e.STATUS AS RIGHT_STATUS,
@@ -77,18 +77,23 @@ final class GiftRedemptionEvidenceReader
         $purchase = self::rows($sif, "SELECT UUID_OPERATION FROM commercial_operation
             WHERE SOURCE_TYPE = 'REGAL' AND SOURCE_ID = ? LIMIT 2", [(string) $gift]);
         $result = self::classify($rows, count($dest), $gift, $enrollment, $hash, count($purchase));
-        // Cross-database reads are not atomic. Recheck the unique WEB link and code
-        // before reporting any evidence; a changed projection needs review.
-        $again = self::rows($web, "SELECT r.ID, r.CODI FROM regal r
-            INNER JOIN inscripcions i ON r.USAT = i.ID
-            WHERE i.ID = ? AND i.TIPUS_INSC IN ('I','R') LIMIT 2", [$enrollment]);
-        if (count($again) !== 1 || (string) $again[0]['ID'] !== (string) $gift
-            || !hash_equals($hash, hash('sha256', trim((string) $again[0]['CODI'])))) return self::REVIEW;
         if ($result !== self::VERIFIED) {
             $change = $this->inspectChangeAncestry($web, $sif, $enrollment);
-            if ($change !== self::NO_EVIDENCE) return $change;
+            if ($change !== self::NO_EVIDENCE) $result = $change;
         }
-        return $result;
+        return $this->webSnapshotUnchanged($web, $enrollment, $scope, $legacy)
+            ? $result : self::REVIEW;
+    }
+
+    /** Recheck after every SIF/ancestry read, including the no-link path.
+     * The exact WEB identity, type and raw code must remain unchanged.
+     * No snapshot values leave this reader; this is not a distributed lock.
+     */
+    private function webSnapshotUnchanged(\PDO $web, int $enrollment, array $scope, array $links): bool
+    {
+        $currentScope = self::rows($web, self::WEB_SCOPE_SQL, [$enrollment]);
+        $currentLinks = self::rows($web, self::WEB_LINK_SQL, [$enrollment]);
+        return $currentScope === $scope && $currentLinks === $links;
     }
 
     /** Positive indication only. No rights/credentials or other enrollment IDs leave SIF. */
