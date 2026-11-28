@@ -27,7 +27,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "fbd9c46f9857b973cccb04fadf31dcc6f55957b9733c302ec8250747b3d378e3"
+      "sha256": "6f5039735abcb2855c7390543a8cdebd81882ea13742495a9494f86784c8bd48"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -611,7 +611,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "e85570d770858cda48061eea637e969d14369baf65381b5e668232dc06e93581"
+      "sha256": "c6f718c70d2e46f82cc0fdeb1cb9ea6b7f3c26a2b7e3d87221ba23505de4779c"
     },
     {
       "path": "Caroussel.php",
