@@ -338,6 +338,20 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_BUSY', 429);
         }
         try {
+            // CURS contact administration uses this same lock. Do not persist
+            // a challenge based on a recipient read before a concurrent SET
+            // or REVOKE finished. A retry resolves the new contact and SMTP
+            // destination before any challenge is created.
+            if ($claims['source'] === 'CURS') {
+                $latest = $this->contact($claims);
+                if ($latest['source'] !== $claims['source']
+                    || $latest['uuid'] !== $contact['uuid']
+                    || !hash_equals($latest['email_hash'], $contact['email_hash'])
+                    || $latest['name'] !== $contact['name']
+                    || $latest['document'] !== $contact['document']) {
+                    throw new \RuntimeException('PAYMENT_OTP_CONTACT_CHANGED', 409);
+                }
+            }
             $now = time();
             $this->sif->beginTransaction();
             try {
