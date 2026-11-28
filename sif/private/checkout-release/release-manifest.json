@@ -26,8 +26,12 @@
       "sha256": "ee815e204e760e4e1f368954e854e018877184df341e102fe614456095d15b7a"
     },
     {
+      "path": "GiftCardPdfGenerator.php",
+      "sha256": "a0927dfcb04c55660c9d6349a8e7e3d9956ae8596bf7370c91e33daa2c42b3b7"
+    },
+    {
       "path": "RegalCurs.php",
-      "sha256": "fbd9c46f9857b973cccb04fadf31dcc6f55957b9733c302ec8250747b3d378e3"
+      "sha256": "0107db2a4e35471b51dd995c7edb76f542bcf28c89cf6842c25d51c5032e1964"
     },
     {
       "path": "Uc108ConfirmationToken.php",
