@@ -1,0 +1,102 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Service\GiftCheckoutFiscalEvidence;
+use Prisma\Sif\Service\GiftFiscalDeliveryEvidence;
+
+$invoice = '00000000-0000-4000-8000-000000000001';
+$payment = '00000000-0000-4000-8000-000000000002';
+$operation = '00000000-0000-4000-8000-000000000003';
+$intent = '00000000-0000-4000-8000-000000000004';
+$entitlement = '00000000-0000-4000-8000-000000000005';
+$billing = ['name'=>'Fiscal Example','nif'=>'TEST123','email'=>'fiscal@example.test',
+    'address'=>'Test address 1','cp'=>'08001','city'=>'Barcelona','province'=>'Barcelona','country'=>'ES'];
+$codeHash = hash('sha256','synthetic-gift');
+$snapshot = [
+    'gift'=>['ID'=>42,'CODI'=>'synthetic-gift','MAILC'=>'buyer@example.test','IMPORT'=>'100.00'],
+    'operation'=>['uuid'=>$operation],
+    'confirmed_billing'=>$billing,
+    'declared_payer'=>['name'=>'Buyer Example','document'=>'TEST456','source'=>'PAY_CHECKOUT_DECLARED'],
+    'confirmed_gift_scope'=>['gift_id'=>42,'amount'=>'100.00','code_sha256'=>$codeHash],
+    'billing_confirmed_at'=>'2026-11-28T12:00:00Z',
+];
+$snapshot['fiscal_checkout_evidence'] = [
+    'policy'=>GiftCheckoutFiscalEvidence::POLICY,
+    'hmac_request_uuid'=>'00000000-0000-4000-8000-000000000006',
+    'signed_path'=>'/api/redsys/gift-intent.php','body_sha256'=>str_repeat('a',64),
+    'actor_sha256'=>str_repeat('b',64),'confirmation_sha256'=>GiftCheckoutFiscalEvidence::confirmationHash($snapshot),
+];
+$origin = [
+    'UUID_FACTURA'=>$invoice,'UUID_PAYMENT'=>$payment,'UUID_OPERATION'=>$operation,
+    'UUID_INTENT'=>$intent,'UUID_ENTITLEMENT'=>$entitlement,
+    'SOURCE_TYPE'=>'REGAL','SOURCE_ID'=>'42','OPERATION_TYPE'=>'GIFT_PURCHASE','operation_status'=>'COMPLETED',
+    'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','DS_ORDER'=>'1234ABC','IMPORT'=>'100.00',
+    'intent_order'=>'1234ABC','intent_source'=>'REGAL','intent_source_id'=>'42','IDPAG'=>null,
+    'intent_status'=>'PROCESSED','CODE_HASH'=>$codeHash,'NET_AMOUNT'=>'100.00',
+    'EXPECTED_AMOUNT'=>'100.00','FACE_VALUE'=>'100.00','IMPORT_ASSIGNAT'=>'100.00',
+    'operation_currency'=>'EUR','intent_currency'=>'EUR','entitlement_currency'=>'EUR',
+];
+$current = ['UUID_FACTURA'=>$invoice,'ESTAT_FACTURA'=>'ISSUED','BILLING_NOM_RAO'=>$billing['name'],
+    'BILLING_NIF_CIF'=>$billing['nif'],'BILLING_EMAIL'=>$billing['email']];
+$relation = ['SOURCE_TYPE'=>'REGAL','SOURCE_ID'=>'42'];
+$frozen = ['invoice'=>['uuid_factura'=>$invoice,'invoice_status'=>'ISSUED'],
+    'record'=>['record_type'=>'ALTA','hash'=>str_repeat('c',64)],
+    'payload'=>['billing'=>$billing,'type'=>'F1','totals'=>['total'=>'100.00']]];
+
+$tests = 0;
+$check = static function(bool $ok, string $label) use (&$tests): void {
+    if (!$ok) throw new RuntimeException('FAIL: '.$label);
+    ++$tests;
+    echo 'PASS: '.$label.PHP_EOL;
+};
+$run = static fn(array $o, array $s, array $c, array $r, array $f): array =>
+    GiftFiscalDeliveryEvidence::assertBound($invoice,$o,$s,$c,$r,$f);
+$proof = $run($origin,$snapshot,$current,$relation,$frozen);
+$check($proof['delivery_scope']==='SEPARATE_REQUIRED','different recipients');
+$check($proof['send_allowed']===false,'provenance never authorizes SMTP');
+$check(!str_contains(json_encode($proof),'@') && !str_contains(json_encode($proof),'synthetic-gift'),'no raw address or gift code');
+$same = $snapshot;
+$same['gift']['MAILC'] = 'Fiscal@Example.test';
+$check($run($origin,$same,$current,$relation,$frozen)['delivery_scope']==='BUYER_SCOPE','same normalized mailbox');
+$reordered = $frozen;
+$reordered['payload']['billing'] = array_reverse($billing,true);
+$check($run($origin,$snapshot,$current,$relation,$reordered)===$proof,'billing object order irrelevant');
+
+$cases = [
+    'wrong charge'=>['origin','ESTAT','PENDING'],
+    'wrong allocation'=>['origin','IMPORT_ASSIGNAT','90.00'],
+    'wrong order'=>['origin','intent_order','1234DEF'],
+    'wrong currency'=>['origin','intent_currency','USD'],
+    'review intent'=>['origin','intent_status','REVIEW'],
+    'cancelled intent'=>['origin','intent_status','CANCELLED'],
+    'wrong relation'=>['relation','SOURCE_ID','43'],
+    'wrong operation'=>['origin','UUID_OPERATION',$payment],
+    'wrong code hash'=>['origin','CODE_HASH',str_repeat('d',64)],
+    'missing HMAC evidence'=>['snapshot','fiscal_checkout_evidence',null],
+    'altered current recipient'=>['current','BILLING_EMAIL','other@example.test'],
+    'altered current NIF'=>['current','BILLING_NIF_CIF','OTHER'],
+];
+foreach ($cases as $label=>[$part,$key,$value]) {
+    $fixture = compact('origin','snapshot','current','relation','frozen');
+    $fixture[$part][$key] = $value;
+    $failed = false;
+    try {
+        $run($fixture['origin'],$fixture['snapshot'],$fixture['current'],$fixture['relation'],$fixture['frozen']);
+    } catch (\Prisma\Sif\Exception\SifException) { $failed = true; }
+    $check($failed,$label);
+}
+$altered = $snapshot;
+$altered['confirmed_billing']['address'] = 'Changed address';
+$failed=false;
+try { $run($origin,$altered,$current,$relation,$frozen); }
+catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
+$check($failed,'tampered confirmation fingerprint');
+$altered = $frozen;
+$altered['payload']['billing']['address'] = 'Changed address';
+$failed=false;
+try { $run($origin,$snapshot,$current,$relation,$altered); }
+catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
+$check($failed,'ALTA billing differs');
+echo $tests.' checks passed'.PHP_EOL;
