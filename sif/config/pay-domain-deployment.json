@@ -2057,6 +2057,7 @@
     "inc/PublicContactPage.php",
     "inc/PublicContactSubmission.php",
     "inc/PublicContestsReadOnlyPage.php",
+    "inc/GiftCourseCatalog.php",
     "inc/PublicCourseEditionLimit.php",
     "inc/PublicCourseRelatedPack.php",
     "inc/PublicDiscountInformationPage.php",
