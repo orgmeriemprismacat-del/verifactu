@@ -28,6 +28,16 @@ final class RedsysGiftWorkerEndToEndTest
 {
     public function testGiftCallbackWorkerAndReplayKeepInvoicePaymentAndEntitlementIdempotent(): void
     {
+        $this->exerciseCallbackAndReplay(false);
+    }
+
+    public function testGiftCallbackRetriesAfterOutboxInsertFailsPostCommit(): void
+    {
+        $this->exerciseCallbackAndReplay(true);
+    }
+
+    private function exerciseCallbackAndReplay(bool $failFirstEnqueue): void
+    {
         $db = TestDatabase::fresh();
         $dsOrder = '770000000101';
 
@@ -124,15 +134,53 @@ final class RedsysGiftWorkerEndToEndTest
             5
         );
 
-        $first = $worker->runOne(
-            $db,
-            'gift-worker-a',
-            new \DateTimeImmutable('2030-10-04 10:00:00')
-        );
+        $firstAt = new \DateTimeImmutable('2030-10-04 10:00:00');
+        $committedBeforeRetry = null;
+        if ($failFirstEnqueue) {
+            // TestDatabase::fresh() enforces localhost + sif_test* + SIF_ENV=test.
+            // Inject a real SQL failure only on this connection and gift template.
+            // No production schema or application code is changed.
+            $db->exec("CREATE TRIGGER test_uc017_gift_outbox_failure BEFORE INSERT ON notification_outbox
+                FOR EACH ROW BEGIN
+                    IF NEW.TEMPLATE_CODE = 'GIFT_PAYMENT_CONFIRMED' AND @uc017_fail_gift_outbox = 1 THEN
+                        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Synthetic gift outbox failure';
+                    END IF;
+                END");
+            try {
+                $db->exec('SET @uc017_fail_gift_outbox = 1');
+                $failed = $worker->runOne($db, 'gift-worker-failed-enqueue', $firstAt);
+                Assert::same(false, $failed['ok']);
+                Assert::same('RETRY', $failed['status']);
+                Assert::same('RETRY', (string) $db->query('SELECT STATUS FROM redsys_callback_queue')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT ATTEMPTS FROM redsys_callback_queue')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+                Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM notification_outbox WHERE TEMPLATE_CODE='GIFT_PAYMENT_CONFIRMED'")->fetchColumn());
+                $committedBeforeRetry = [
+                    'invoice' => (string) $db->query('SELECT UUID_FACTURA FROM factura')->fetchColumn(),
+                    'payment' => (string) $db->query('SELECT UUID_PAYMENT FROM payment_transaction')->fetchColumn(),
+                    'entitlement' => (string) $db->query('SELECT UUID_ENTITLEMENT FROM commercial_entitlement')->fetchColumn(),
+                ];
+            } finally {
+                $db->exec('SET @uc017_fail_gift_outbox = NULL');
+                $db->exec('DROP TRIGGER test_uc017_gift_outbox_failure');
+            }
+            // The first technical retry is due after one minute. Let the real
+            // queue claim it, rather than editing the failed job's state.
+            $firstAt = $firstAt->modify('+1 minute');
+        }
+        $first = $worker->runOne($db, 'gift-worker-a', $firstAt);
 
         Assert::same(true, $first['ok']);
-        Assert::same(false, $first['idempotency_reused']);
-        Assert::same(false, $first['gift_entitlement']['idempotency_reused']);
+        Assert::same($failFirstEnqueue, $first['idempotency_reused']);
+        Assert::same($failFirstEnqueue, $first['gift_entitlement']['idempotency_reused']);
+        if ($committedBeforeRetry !== null) {
+            Assert::same($committedBeforeRetry['invoice'], $first['uuid_factura']);
+            Assert::same($committedBeforeRetry['payment'], $first['uuid_payment']);
+            Assert::same($committedBeforeRetry['entitlement'], $first['gift_entitlement']['uuid_entitlement']);
+        }
         Assert::same('UNCLAIMED', $first['gift_entitlement']['holder_state']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
@@ -184,17 +232,18 @@ final class RedsysGiftWorkerEndToEndTest
 
         $job = $db->query('SELECT ID, UUID_FACTURA, UUID_PAYMENT FROM redsys_callback_queue')
             ->fetch(\PDO::FETCH_ASSOC);
+        $replayAt = $firstAt->modify('+1 minute');
         $db->prepare(
             "UPDATE redsys_callback_queue
              SET STATUS='RETRY', AVAILABLE_AT=?, PROCESSED_AT=NULL,
                  LOCKED_AT=NULL, LOCKED_BY=NULL
              WHERE ID=?"
-        )->execute(['2030-10-04 10:01:00', (int) $job['ID']]);
+        )->execute([$replayAt->format('Y-m-d H:i:s'), (int) $job['ID']]);
 
         $second = $worker->runOne(
             $db,
             'gift-worker-b',
-            new \DateTimeImmutable('2030-10-04 10:01:00')
+            $replayAt
         );
 
         Assert::same(true, $second['ok']);
@@ -228,7 +277,7 @@ final class RedsysGiftWorkerEndToEndTest
             'SELECT STATUS, ATTEMPTS, UUID_FACTURA, UUID_PAYMENT FROM redsys_callback_queue'
         )->fetch(\PDO::FETCH_ASSOC);
         Assert::same('PROCESSED', $after['STATUS']);
-        Assert::same(2, (int) $after['ATTEMPTS']);
+        Assert::same($failFirstEnqueue ? 3 : 2, (int) $after['ATTEMPTS']);
         Assert::same($job['UUID_FACTURA'], $after['UUID_FACTURA']);
         Assert::same($job['UUID_PAYMENT'], $after['UUID_PAYMENT']);
 
