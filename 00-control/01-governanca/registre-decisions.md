@@ -4427,3 +4427,7 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 
 
 **Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** integrar #2032 («INTEGRA DONCS»), amb proves globals REGAL ajornades. Còpia KO interna a `resguard.gestio@formacio.prisma.cat` segons decisió expressa; notificació separada sense credencials. Autorització de fusió de codi, no de desplegament, migracions, flags ni SMTP. Integració només acreditada per merged=true.
+
+
+## 2026-11-28 · DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01 — Paritat documental REGAL amb CURS
+**ACORDADA expressament** en la disposició de la interfície: fila 3/3/2/4 (tipus, número, país emissor, telèfon) en escriptori, vertical en mòbil; la responsable confirma continuar. Mateix contracte UC087, preservació #2012, mutex UC107 i separació comprador/PAYER/receptor fiscal. [Decisió i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Candidata reconciliada en branca; cap autorització de merge, DDL, desplegament o canvi de flags. #2062/#2067.
