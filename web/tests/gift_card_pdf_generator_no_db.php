@@ -14,6 +14,14 @@ foreach (['&lt;Anna&gt;', 'Línia 1<br>', 'Línia 2 &lt;b&gt;', 'O&#039;Neil',
 }
 checkGiftCard(!str_contains($html, 'sytle='), 'Invalid HTML style attribute');
 checkGiftCard(str_contains($html, "class='cnt-nom digital position-absolute' style='font-size: 30px;"), 'Recipient inline style');
+checkGiftCard(str_contains($html, '<meta charset="UTF-8">'), 'Explicit UTF-8 HTML');
+$unicode = GiftCardPdfGenerator::renderHtml('CURS-A', 'Educació i l·lenguatge', 'estil-4',
+   'Núria Àngels', 'Gràcies, il·lusió, qüestió i força!', 'Joël', 'ABCDEFGH23', $base);
+foreach (['Educació i l·lenguatge', 'Núria Àngels', 'Gràcies, il·lusió, qüestió i força!', 'Joël'] as $expected) {
+   checkGiftCard(str_contains($unicode, $expected), 'UTF-8 text: ' . $expected);
+}
+$renderer = file_get_contents(__DIR__ . '/../app/GiftCardPdfGenerator.php');
+checkGiftCard(str_contains($renderer, "\$dompdf->load_html(\$html, 'UTF-8');"), 'Explicit Dompdf encoding');
 checkGiftCard(!str_contains($html, '<Anna>'), 'Raw recipient');
 checkGiftCard(!str_contains($html, '<b>'), 'Raw dedication');
 foreach (range(1, 6) as $style) {
