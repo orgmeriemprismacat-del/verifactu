@@ -15,7 +15,7 @@ final class GiftFiscalDeliveryPlanner
     public const TEMPLATE = 'GIFT_FISCAL_INVOICE';
     public const POLICY = 'REGAL_PAY_FISCAL_DELIVERY_V1';
 
-    public function inspect(\PDO $db, string $invoiceUuid): array
+    public function inspect(\PDO $db, string $invoiceUuid, ?string $dispatchUuid = null): array
     {
         $proof = (new GiftFiscalDeliveryEvidence())->inspect($db, $invoiceUuid);
         if ($proof['delivery_scope'] === 'BUYER_SCOPE') {
@@ -30,6 +30,20 @@ final class GiftFiscalDeliveryPlanner
             FROM notification_outbox
             WHERE UUID_FACTURA=? OR UUID_PAYMENT=?
             LIMIT 101", [$invoiceUuid, $proof['payment_uuid']]);
+        if ($dispatchUuid !== null) {
+            // Dispatch must reconcile the full history except its exact own
+            // committed row. The composer checks that row against the rebuilt
+            // candidate and its atomic enqueue audit, never just a UUID.
+            if (count($notices)>100) throw SifException::conflict('REGAL fiscal history exceeds safe bound');
+            $own = array_values(array_filter($notices, static fn(array $r): bool =>
+                ($r['UUID_NOTIFICATION'] ?? null) === $dispatchUuid));
+            if (count($own)!==1 || ($own[0]['TEMPLATE_CODE'] ?? null)!==self::TEMPLATE
+                || !in_array($own[0]['STATUS'] ?? null,['PENDING','SENDING'],true)) {
+                throw SifException::conflict('REGAL fiscal dispatch identity not unique or sendable');
+            }
+            $notices = array_values(array_filter($notices, static fn(array $r): bool =>
+                ($r['UUID_NOTIFICATION'] ?? null) !== $dispatchUuid));
+        }
         $documents = $this->rows($db, "SELECT ID, UUID_FACTURA, TIPUS, ESTAT, HASH_FITXER
             FROM factura_documents WHERE UUID_FACTURA=? AND TIPUS='PDF' LIMIT 2", [$invoiceUuid]);
         // This is a conservative preflight only. Separate reads can become
