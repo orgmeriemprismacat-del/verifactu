@@ -18,7 +18,7 @@ foreach (range(1, 6) as $number) {
     $imagePath = PrismaWebLayout::path('img/regal/val-regal-' . $style . '.jpg');
     $image = file_get_contents($imagePath);
     checkGiftBackground(is_string($image), 'Original asset missing: ' . $style);
-    $html = GiftCardPdfGenerator::renderHtml(...$args);
+    $html = GiftCardPdfGenerator::renderHtml(...array_merge($args, [true]));
     checkGiftBackground(str_contains($html, 'data:image/jpeg;base64,' . base64_encode($image)), 'Original bytes not embedded: ' . $style);
     checkGiftBackground(!str_contains($html, 'invalid.invalid'), 'Remote dependency: ' . $style);
     $pdf = GiftCardPdfGenerator::renderPdf(...$args);
