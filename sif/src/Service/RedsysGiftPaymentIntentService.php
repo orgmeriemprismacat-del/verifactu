@@ -71,7 +71,7 @@ final class RedsysGiftPaymentIntentService
         }
     }
 
-    public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
+    public function create(\PDO $sifDb, \PDO $legacyDb, array $input, ?array $authenticatedCheckout = null): array
     {
         $giftId = $this->positiveInt($input['gift_id'] ?? null, 'gift_id');
 
@@ -208,6 +208,12 @@ final class RedsysGiftPaymentIntentService
                             throw SifException::conflict('Gift retry lacks original billing timestamp');
                         }
                     }
+                    // Never attach new request evidence to an old order. Preserve the original attestation verbatim.
+                    if (array_key_exists('fiscal_checkout_evidence', $frozen)) {
+                        if (!is_array($frozen['fiscal_checkout_evidence'])) throw SifException::conflict('REGAL checkout provenance invalid');
+                        GiftCheckoutFiscalEvidence::assertSnapshot($snapshot, $frozen['fiscal_checkout_evidence']);
+                        $snapshot['fiscal_checkout_evidence'] = $frozen['fiscal_checkout_evidence'];
+                    }
                     if ($staged['uuid_intent'] === null) {
                         throw SifException::conflict(
                             'Pending gift intent predates commercial staging and requires reconciliation'
@@ -266,6 +272,9 @@ final class RedsysGiftPaymentIntentService
                         throw SifException::conflict('New REGAL attempt cannot reuse a bank order');
                     }
                     $expiresAt = $this->newExpiry($input['expires_at'] ?? null);
+                    if ($authenticatedCheckout !== null) {
+                        $snapshot['fiscal_checkout_evidence'] = GiftCheckoutFiscalEvidence::capture($sifDb, $authenticatedCheckout, $snapshot);
+                    }
                 }
 
                 if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
