@@ -41,7 +41,7 @@ try {
             return;
         }
         $keys=$action==='inspect'
-            ?['ok','gift_id','entitlement_status','expires_at','payment_status','delivery_status','document_ready','smtp_accepted','resends']
+            ?['ok','gift_id','entitlement_status','expires_at','payment_status','delivery_status','document_ready','smtp_accepted','fiscal_delivery_scope','resends']
             :['ok','uuid_notification','status','idempotency_reused'];
         http_response_code($action==='resend'?202:200);
         header('Content-Type: application/json; charset=utf-8');
