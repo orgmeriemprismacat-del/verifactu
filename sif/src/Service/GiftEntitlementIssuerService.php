@@ -149,26 +149,45 @@ final class GiftEntitlementIssuerService
             $entitlementReused = $entitlement !== null;
 
             if ($entitlement === null) {
+                // An intent survives a cutover flag change. Its receipt
+                // remains subject to the new policy during queue drainage.
+                // Legacy operator recovery without an intent keeps the
+                // original issuance contract; unknown validity is not proof.
+                $legacyRecovery = false;
                 $verifiedReceiptDate = null;
-                if ($sourceChannel === 'REDSYS'
-                    && filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
-                ) {
-                    // The fiscal pipeline may preserve a confirmed CHARGE with
-                    // a callback-arrival fallback. That is not proof of the
-                    // original purchase instant for a one-year commercial right.
-                    $notification = (new \Prisma\Sif\Repository\RedsysNotificationRepository())
+                if ($sourceChannel === 'REDSYS') {
+                    $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
                         ->findByDsOrder($db, $dsOrder);
-                    if ($notification === null) {
-                        throw SifException::conflict('Original gift bank receipt unavailable');
-                    }
-                    $verifiedReceiptDate = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
-                    if ($verifiedReceiptDate === null) {
-                        throw SifException::conflict('Original gift bank purchase date unavailable; reconciliation required');
+                    if ($intent === null) {
+                        if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+                            throw SifException::conflict('Gift receipt requires its authoritative Redsys intent');
+                        }
+                        $legacyRecovery = true;
+                    } else {
+                        if (($intent['SOURCE_TYPE'] ?? null) !== 'REGAL'
+                            || (string) ($intent['SOURCE_ID'] ?? '') !== (string) $giftId
+                        ) {
+                            throw SifException::conflict('Gift receipt does not belong to this gift');
+                        }
+                        $notification = (new \Prisma\Sif\Repository\RedsysNotificationRepository())
+                            ->findByDsOrder($db, $dsOrder);
+                        if ($notification === null) {
+                            throw SifException::conflict('Original gift bank receipt unavailable');
+                        }
+                        $verifiedReceiptDate = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
+                        if ($verifiedReceiptDate === null) {
+                            throw SifException::conflict('Original gift bank purchase date unavailable; reconciliation required');
+                        }
                     }
                 }
-                $expiresAt = GiftValidityPolicy::fromCommittedCharge(
+                // MIGRATION retains its explicit evidence-based backfill
+                // contract. Never infer a legacy expiry from callback arrival.
+                $expiresAt = $legacyRecovery ? null : GiftValidityPolicy::fromCommittedCharge(
                     $db, $uuidPayment, $uuidInvoice, $amount, $verifiedReceiptDate
                 );
+                $validityBasis = $legacyRecovery
+                    ? 'LEGACY_PENDING_RECONCILIATION'
+                    : 'CONFIRMED_CHARGE_MOVEMENT_DATE';
                 $uuidEntitlement = $this->uuids->generate();
                 $ruleSnapshot = json_encode([
                     'source' => 'uc017_gift_purchase',
@@ -176,7 +195,7 @@ final class GiftEntitlementIssuerService
                     'legacy_course_code' => $course,
                     'claim_mode' => 'CODE_POSSESSION_PLUS_COMMITTED_ENROLLMENT',
                     'holder_state' => 'UNCLAIMED',
-                    'validity_basis' => 'CONFIRMED_CHARGE_MOVEMENT_DATE',
+                    'validity_basis' => $validityBasis,
                     'expires_at_utc' => $expiresAt,
                 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
@@ -220,7 +239,7 @@ final class GiftEntitlementIssuerService
                         'holder_state' => 'UNCLAIMED',
                         'code_hash' => $codeHash,
                         'expires_at_utc' => $expiresAt,
-                        'validity_basis' => 'CONFIRMED_CHARGE_MOVEMENT_DATE',
+                        'validity_basis' => $validityBasis,
                     ],
                     'occurred_at' => $now,
                 ]);

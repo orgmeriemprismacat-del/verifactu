@@ -34,7 +34,13 @@ final class RedsysGiftWorkerEndToEndTest
 {
     public function testGiftCallbackWorkerAndReplayKeepInvoicePaymentAndEntitlementIdempotent(): void
     {
-        $this->exerciseCallbackAndReplay(false);
+        $previous = getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED');
+        try {
+            putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=0');
+            $this->exerciseCallbackAndReplay(false);
+        } finally {
+            putenv($previous === false ? 'SIF_REDSYS_GIFT_CUTOVER_ENABLED' : 'SIF_REDSYS_GIFT_CUTOVER_ENABLED=' . $previous);
+        }
     }
 
     public function testGiftCallbackRetriesAfterOutboxInsertFailsPostCommit(): void
@@ -199,6 +205,9 @@ final class RedsysGiftWorkerEndToEndTest
             Assert::same($committedBeforeRetry['entitlement'], $first['gift_entitlement']['uuid_entitlement']);
         }
         Assert::same('UNCLAIMED', $first['gift_entitlement']['holder_state']);
+        $paidDate = $db->query('SELECT DATA_MOVIMENT FROM payment_transaction')->fetchColumn();
+        $expectedExpiry = \Prisma\Sif\Service\GiftValidityPolicy::expiryFromMovement($paidDate);
+        Assert::same($expectedExpiry, $first['gift_entitlement']['expires_at']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(1, (int) $db->query(
@@ -266,6 +275,7 @@ final class RedsysGiftWorkerEndToEndTest
         Assert::same(true, $second['ok']);
         Assert::same(true, $second['idempotency_reused']);
         Assert::same(true, $second['gift_entitlement']['idempotency_reused']);
+        Assert::same($expectedExpiry, substr((string) $second['gift_entitlement']['expires_at'], 0, 19));
         Assert::same($first['uuid_factura'], $second['uuid_factura']);
         Assert::same($first['uuid_payment'], $second['uuid_payment']);
         Assert::same(
@@ -464,6 +474,13 @@ final class RedsysGiftWorkerEndToEndTest
 
     private function callbackPayload(string $dsOrder): array
     {
+        // A reproducible signed-envelope fixture, not a callback-arrival date.
+        $date = new \DateTimeImmutable('today', new \DateTimeZone('Europe/Madrid'));
+        $encoded = base64_encode(json_encode([
+            'Ds_Order' => $dsOrder,
+            'Ds_Date' => rawurlencode($date->format('d/m/Y')),
+            'Ds_Hour' => '00%3A00',
+        ], JSON_THROW_ON_ERROR));
         return [
             'ds_order' => $dsOrder,
             'amount' => '120.00',
@@ -472,7 +489,8 @@ final class RedsysGiftWorkerEndToEndTest
             'currency' => 'EUR',
             'terminal' => '1',
             'signature_version' => 'HMAC_SHA512_V2',
-            'payload_hash' => hash('sha256', $dsOrder),
+            'payload_hash' => hash('sha256', $encoded),
+            'redsys' => ['merchant_parameters' => $encoded],
         ];
     }
 }
