@@ -38,6 +38,7 @@ else {
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="csrf-token-alumnes-lifecycle" content="<?php echo htmlspecialchars($csrfAlumnesLifecycle, ENT_QUOTES, 'UTF-8'); ?>">
 		<meta name="csrf-token-alumne-consulta" content="<?php echo htmlspecialchars($csrfConsultaAlumne, ENT_QUOTES, 'UTF-8'); ?>">
+        <meta name="intra-academic-identity-preview" content="<?php echo getenv('SIF_ENV') === 'development' && getenv('INTRA_ACADEMIC_IDENTITY_PREVIEW_ENABLED') === '1' ? '1' : '0'; ?>">
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <meta name="csrf-token-uc116-discount-summary" content="<?php echo htmlspecialchars($csrfUc116DiscountSummary, ENT_QUOTES, 'UTF-8'); ?>">
 <?php endif; ?>
