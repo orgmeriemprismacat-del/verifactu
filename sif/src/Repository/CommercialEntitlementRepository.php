@@ -308,6 +308,12 @@ final class CommercialEntitlementRepository
 
     public function isExpired(array $entitlement, ?\DateTimeImmutable $now = null): bool
     {
+        // REGAL cutover must never treat an unknown or malformed date as
+        // unlimited validity. Other entitlement types retain their rules.
+        if (($entitlement['ENTITLEMENT_TYPE'] ?? null) === 'GIFT'
+            && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1') {
+            return \Prisma\Sif\Service\GiftValidityPolicy::isUnavailable($entitlement['EXPIRES_AT'] ?? null, $now);
+        }
         $expiresAt = trim((string) ($entitlement['EXPIRES_AT'] ?? ''));
         if ($expiresAt === '') {
             return false;
