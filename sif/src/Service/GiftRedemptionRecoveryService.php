@@ -19,7 +19,8 @@ final class GiftRedemptionRecoveryService
         private GiftRedemptionTrustedContextResolver $resolver,
         private GiftRedemptionOrchestrator $orchestrator,
         private GiftRedemptionNotificationBundleService $notifications,
-        private SifAuditEventRepository $audit
+        private SifAuditEventRepository $audit,
+        private string $reviewSecret
     ) {}
 
     public static function authorize(array $actor): string
@@ -56,7 +57,7 @@ final class GiftRedemptionRecoveryService
             throw SifException::validation('Unknown recovery command');
         }
         $expected = $action === 'recover_redemption'
-            ? ['action', 'gift_id', 'enrollment_id', 'confirmation']
+            ? ['action', 'gift_id', 'enrollment_id', 'confirmation', 'review_token']
             : ['action', 'gift_id', 'enrollment_id'];
         if (array_diff(array_keys($command), $expected) !== []
             || array_diff($expected, array_keys($command)) !== []) {
@@ -74,7 +75,12 @@ final class GiftRedemptionRecoveryService
         $this->record($sifDb, $actor, $role, $action, 'REQUESTED', $giftId, $enrollmentId);
         try {
             $stmt = $legacyDb->prepare(
-                'SELECT r.CODI, r.USAT
+                'SELECT r.CODI, r.USAT, r.FACT_REL, r.IMPORT, r.CCURS,
+                        i.ID, i.DNI, i.CURS, i.ANY, i.MES, i.NOM, i.COGNOMS,
+                        i.CORREU, i.TELEFON, i.ADRECA, i.Codi_Postal, i.POBLACIO,
+                        i.PAIS_DOMICILI, i.PERFIL, i.TITULACIO, i.COMENTARIS,
+                        i.INSC_MAILING, i.A_PAGAR, i.FACTURA_RELACIONADA,
+                        i.OBSERVACIONS, i.pag_observacions
                  FROM regal r JOIN inscripcions i
                    ON BINARY i.pag_observacions = BINARY r.CODI
                  WHERE r.ID = ? AND i.ID = ? LIMIT 2'
@@ -96,7 +102,11 @@ final class GiftRedemptionRecoveryService
             if ($usedBy !== 0 && ($usedBy !== $enrollmentId || $state !== 'CONSUMED')) {
                 throw SifException::conflict('Recovery pair unavailable');
             }
+            // Bind the operator confirmation to the actual committed data,
+            // not just two IDs. Never return the underlying personal data.
+            $snapshot = [$actor['actor_id'], $role, $giftId, $enrollmentId, $rows[0], $ctx];
             if ($action === 'inspect_recovery') {
+                $reviewToken = $this->issueReviewToken($snapshot, time());
                 $this->record($sifDb, $actor, $role, $action, 'SUCCESS', $giftId, $enrollmentId);
                 return [
                     'ok' => true, 'gift_id' => $giftId, 'enrollment_id' => $enrollmentId,
@@ -104,8 +114,10 @@ final class GiftRedemptionRecoveryService
                     'legacy_link_status' => $usedBy === $enrollmentId ? 'LINKED' : 'PENDING',
                     // The read is not proof of final economic or academic status.
                     'status' => 'RECOVERY_REQUIRES_CONFIRMATION',
+                    'review_token' => $reviewToken,
                 ];
             }
+            $this->assertReviewToken($command['review_token'], $snapshot, time());
             $execution = $this->orchestrator->execute(
                 $sifDb, $legacyDb, $enrollmentId, $code, 'INTRANET',
                 $actor['request_id'], $actor['actor_id']
@@ -133,6 +145,35 @@ final class GiftRedemptionRecoveryService
         } catch (\Throwable $error) {
             $this->record($sifDb, $actor, $role, $action, 'REVIEW', $giftId, $enrollmentId);
             throw $error;
+        }
+    }
+
+    // Short-lived, purpose-separated HMAC using the existing internal API
+    // secret. It authorizes no operation by itself: ACL/HMAC/CSRF still apply.
+    private function reviewMac(array $snapshot, int $expires): string
+    {
+        if ($this->reviewSecret === '') {
+            throw SifException::unavailable('Recovery review unavailable');
+        }
+        return hash_hmac('sha256', "UC018_RECOVERY_REVIEW_V1\n" . $expires . "\n"
+            . json_encode($snapshot, JSON_THROW_ON_ERROR), $this->reviewSecret);
+    }
+
+    private function issueReviewToken(array $snapshot, int $now): string
+    {
+        $expires = $now + 600;
+        return $expires . '.' . $this->reviewMac($snapshot, $expires);
+    }
+
+    private function assertReviewToken(mixed $token, array $snapshot, int $now): void
+    {
+        if (!is_string($token) || preg_match('/^([0-9]{1,12})\\.([a-f0-9]{64})$/D', $token, $parts) !== 1) {
+            throw SifException::conflict('Recovery review must be repeated');
+        }
+        $expires = (int) $parts[1];
+        if ($expires <= $now || $expires > $now + 600
+            || !hash_equals($this->reviewMac($snapshot, $expires), $parts[2])) {
+            throw SifException::conflict('Recovery review must be repeated');
         }
     }
 

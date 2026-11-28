@@ -79,7 +79,8 @@ try {
                     new LegacyGiftUsageReconciler()
                 ),
                 new GiftRedemptionNotificationBundleService(new NotificationOutboxRepository(new UuidGenerator())),
-                new SifAuditEventRepository()
+                new SifAuditEventRepository(),
+                (string) ($internalApi['secret'] ?? '')
             );
             JsonResponse::send($recovery->execute($db, ConnectionFactory::makeLegacy($config), $actor, $payload));
         } catch (\Throwable $recoveryError) {
