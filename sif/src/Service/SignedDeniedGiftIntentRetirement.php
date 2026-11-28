@@ -16,7 +16,8 @@ final class SignedDeniedGiftIntentRetirement
             && getenv('SIF_GIFT_DENIED_RETRY_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1'
             && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1'
-            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1';
+            && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
+            && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1';
     }
 
     /** Source lock is acquired by checkout or the settlement wrapper. */

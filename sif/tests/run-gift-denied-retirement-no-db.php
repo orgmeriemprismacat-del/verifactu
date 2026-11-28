@@ -34,7 +34,8 @@ final class GiftProofStatement extends PDOStatement {
     public function errorCode():?string{return '00000';}
 }
 $env=['SIF_ENV'=>'development','SIF_GIFT_DENIED_RETRY_ENABLED'=>'1','SIF_REDSYS_GIFT_CUTOVER_ENABLED'=>'1',
-    'SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'=>'1','SIF_PAYMENT_ACCESS_OTP_ENABLED'=>'1'];
+    'SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'=>'1','SIF_PAYMENT_ACCESS_OTP_ENABLED'=>'1',
+    'SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED'=>'1'];
 $old=[];
 foreach($env as $k=>$v){$old[$k]=getenv($k);putenv($k.'='.$v);}
 try{
@@ -43,6 +44,9 @@ try{
         putenv($k.'=0');expectRetirement(!Retirement::enabled(),$k.' OFF blocks');putenv($k.'='.$env[$k]);
     }
     putenv('SIF_ENV=preproduction');expectRetirement(Retirement::enabled(),'PRE gates');
+    putenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED=0');
+    expectRetirement(!Retirement::enabled(),'PRE without REGAL OTP blocks despite general OTP ON');
+    putenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED=1');
     putenv('SIF_ENV=production');expectRetirement(!Retirement::enabled(),'PROD blocked');
     $gift=['ID'=>77,'CCURS'=>'COM','NOM_CURS'=>'Comunicació','CODI'=>'SYNTHETIC_GIFT','IMPORT'=>'120.00',
         'MAILC'=>'buyer@example.test','DESTI'=>'Destinatari','ORIGEN'=>'Origen','ESTIL'=>2,'DEDICATORIA'=>'Felicitats'];
