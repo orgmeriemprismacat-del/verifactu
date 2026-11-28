@@ -139,8 +139,8 @@ final class PaidGiftCardService
             return $result;
         } finally {
             $stmt = $db->prepare('SELECT RELEASE_LOCK(?)');
-            if ($stmt !== false) {
-                $stmt->execute([$lock]);
+            if (!$stmt || !$stmt->execute([$lock]) || (string) $stmt->fetchColumn() !== '1') {
+                throw new \RuntimeException('Gift card custody lock release uncertain');
             }
         }
     }

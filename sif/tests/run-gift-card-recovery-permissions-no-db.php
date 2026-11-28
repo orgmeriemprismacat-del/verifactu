@@ -20,6 +20,10 @@ $old=[];
 foreach($env as $k=>$v){$old[$k]=getenv($k);putenv($k.'='.$v);}
 try{
     $actor=['source_channel'=>'INTERNAL_API','request_id'=>'12345678-1234-4234-8234-123456789abc','actor_id'=>'qa-operator','roles'=>['10','INTRANET_GIFT_CARD_READ_GRANTED']];
+    checkRecovery(Recovery::inspectDocument(fn()=>null)==='NOT_AVAILABLE','missing document is unavailable');
+    checkRecovery(Recovery::inspectDocument(fn()=>['bytes'=>'private'])==='AVAILABLE','verified document available without returning its bytes');
+    checkRecovery(Recovery::inspectDocument(fn()=>false)==='REVIEW_REQUIRED','unexpected result requires review');
+    checkRecovery(Recovery::inspectDocument(static function(){throw new RuntimeException('private path or identity');})==='REVIEW_REQUIRED','verification error is sanitized');
     checkRecovery(Recovery::authorize($actor,'inspect')==='10','explicit read authorized');
     checkRecovery(Recovery::authorize($actor,'download')==='10','explicit download authorized');
     rejectsRecovery(fn()=>Recovery::authorize($actor,'resend'),'read not resend');

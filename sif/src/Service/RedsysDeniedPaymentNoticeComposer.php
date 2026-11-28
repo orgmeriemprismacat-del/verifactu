@@ -72,10 +72,17 @@ final class RedsysDeniedPaymentNoticeComposer
             if ($legacy === null || !RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
                 throw SifException::forbidden('Denied REGAL mail disabled');
             }
-            $retryUrl = (new RedsysDeniedPaymentRetryLink())->gift($sif,$legacy,$bank,$snapshot);
+            $links = new RedsysDeniedPaymentRetryLink();
+            $retryUrl = null;
+            if ($code === RedsysDeniedPaymentNoticePolicy::GIFT_RESGUARD) {
+                // Separate internal copy: revalidate, but never mint a bearer link.
+                $links->assertGiftUnpaid($sif,$legacy,$bank,$snapshot);
+            } else {
+                $retryUrl = $links->gift($sif,$legacy,$bank,$snapshot);
+            }
             $rendered = OriginalPaymentMailTemplate::giftDenied($snapshot,
                 (string)$bank['DS_ORDER'],(string)$bank['EXPECTED_AMOUNT'],
-                (string)$bank['RESPONSE_CODE'],RedsysDeniedPaymentNoticePolicy::bankDateTime($bank),$retryUrl);
+                (string)$bank['RESPONSE_CODE'],RedsysDeniedPaymentNoticePolicy::bankDateTime($bank),$retryUrl,$recipient['type']);
             return ['ready'=>true,'to'=>$recipient['email']] + $rendered + [
                 'dev_qa_banner'=>'ORIGINAL_PAYMENT','attachments'=>[],'archive_payment_copy'=>false];
         }

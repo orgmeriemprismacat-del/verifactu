@@ -10,6 +10,7 @@ require_once PrismaWebLayout::path('inc/UC020bPendingSelectionGuard.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
 require_once PrismaWebLayout::path('inc/Uc087EnrollmentSchemaGuard.php');
 require_once PrismaWebLayout::path('inc/UC020bPendingCatalogPolicy.php');
+require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
 
 /**
  * UC-020b dedicated WEB pending enrollment writer (NEVER a checkout).
@@ -100,7 +101,16 @@ final class UC020bPendingEnrollmentWriter
             : $student['number'];
         $first=self::field($posted,'nom',50);
         $last=self::field($posted,'cog',50);
-        $city=self::field($posted,'poblacio',50);
+        // Older capability payloads may only replay existing receipts.
+        $postalAddress=null;
+        if (array_key_exists('paisDomicili',$posted)) {
+            try {
+                $postalAddress=PostalAddressValidation::validate($posted['paisDomicili'],$posted['codiPostal']??null,$posted['poblacio']??null);
+            } catch (InvalidArgumentException $error) {
+                throw new RuntimeException('UC020B_PENDING_ADDRESS_INVALID',422,$error);
+            }
+        }
+        $city=$postalAddress===null?self::field($posted,'poblacio',50):$postalAddress['city'];
         $email=strtolower(self::field($posted,'email',80));
         if (filter_var($email,FILTER_VALIDATE_EMAIL)===false || strpbrk($email,"\r\n")!==false) {
             throw new RuntimeException('UC020B_ENROLLMENT_EMAIL_INVALID',422);
@@ -109,7 +119,7 @@ final class UC020bPendingEnrollmentWriter
         // New UC020b applications must preserve the original WEB enrollment
         // form fields; historical replays may have been written before this
         // extension and must remain recoverable without duplicating rows.
-        $details=self::legacyFormDetails($posted);
+        $details=self::legacyFormDetails($posted,$postalAddress);
         $requestToken=self::field($posted,'requestToken',64,'/^[a-f0-9]{64}$/D',false);
         if (preg_match('/^0{64}$/D',$requestToken))throw new RuntimeException('UC020B_INVALID_REQUEST_CAPABILITY',422);
         $requestHash=hash('sha256',$requestToken);
@@ -119,6 +129,8 @@ final class UC020bPendingEnrollmentWriter
         $identity=Uc107EnrollmentMutex::normalize(['dni'=>$dni,'curs'=>$course,'any'=>$year,'mes'=>$edition]);
         $schema=$this->one('SELECT DATABASE() AS schema_name',[]);
         if (($schema['schema_name']??null)!==(getenv('SIF_ENV') === 'preproduction' ? 'web_pre' : 'web_dev'))throw new RuntimeException('UC020B_WRONG_WEB_SCHEMA',503);
+        // Postal schema is required before taking a lock or allocating IDPAG.
+        $this->assertPostalSchema();
         if ($student!==null) {
             // Read-only deployment-order guard, before mutex/allocator/INSERT.
             // Historical proof-only replay uses the separate old0/new2 probe.
@@ -167,11 +179,15 @@ final class UC020bPendingEnrollmentWriter
                     $id=(int)($saved['ID_INSC']??0);
                     $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR,'
                         .'ADRECA,Codi_Postal,PERFIL,TITULACIO,COMENTARIS,FRACCIONAT,INSC_MAILING,PERENNE,CONEGUT'
-                        .$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
+                         .',PAIS_DOMICILI'.$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
                     if ($id<1 || count($actual)!==1
                         || ($saved['ACADEMIC_KEY']??null)!==$lock
                         || ($saved['QUOTE_FINGERPRINT']??null)!==$fingerprintFor((int)($actual[0]['IDPAG']??0))
                         || (int)($saved['DISCOUNT_TYPE']??0)!==$type
+                        || (($actual[0]['PAIS_DOMICILI']??null) !== null
+                            && ($postalAddress===null || $actual[0]['PAIS_DOMICILI']!==$postalAddress['country']
+                                || (string)$actual[0]['Codi_Postal']!==$postalAddress['postal']))
+                        || (($actual[0]['PAIS_DOMICILI']??null) === null && $postalAddress!==null && $postalAddress['country']!=='ES')
                         || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone,$student,$documentColumns!=='',$details,$fractionated)) {
                         throw new RuntimeException('UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED',409);
                     }
@@ -210,6 +226,7 @@ final class UC020bPendingEnrollmentWriter
                 if ($academicReceipts!==[]) {
                     throw new RuntimeException('UC020B_PENDING_ACADEMIC_RECEIPT_CONFLICT',409);
                 }
+                if ($postalAddress===null) throw new RuntimeException('UC020B_PENDING_ADDRESS_REQUIRED',422);
                 if ($this->reserveIdpag===null)throw new RuntimeException('UC020B_CANONICAL_IDPAG_ALLOCATOR_MISSING',503);
                 $idpag=($this->reserveIdpag)();
                 if (!is_int($idpag)||$idpag<1||$idpag>2147483647)throw new RuntimeException('UC020B_IDPAG_RESERVATION_INVALID',503);
@@ -223,12 +240,12 @@ final class UC020bPendingEnrollmentWriter
                 // pending state without granting a payment/Moodle entitlement.
                 $columns=['ANY','MES','CURS','NOM','COGNOMS','CORREU','DNI',
                     'TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT','ADRECA','Codi_Postal',
-                    'POBLACIO','PERFIL','TITULACIO','TELEFON','OBSERVACIONS',
+                    'PAIS_DOMICILI','POBLACIO','PERFIL','TITULACIO','TELEFON','OBSERVACIONS',
                     'COMENTARIS','FRACCIONAT','INSC_MAILING','A_PAGAR','USUARI',
                     'IDPAG','PAGAMENT','PERENNE','CONEGUT','TIPUS_DESC','VALID_DESC'];
                 $values=[(int)$year,$edition,$course,$first,$last,$email,$dni,
                     $student['type'],$student['country'],$details['ADRECA'],$details['Codi_Postal'],
-                    $city,$details['PERFIL'],$details['TITULACIO'],$telephone,$details['OBSERVACIONS'],
+                    $postalAddress['country'],$city,$details['PERFIL'],$details['TITULACIO'],$telephone,$details['OBSERVACIONS'],
                     $details['COMENTARIS'],$fractionated,$details['INSC_MAILING'],$quote['net'],0,
                     $idpag,'0.00','X',$details['CONEGUT'],$type,0];
                 try {
@@ -384,6 +401,21 @@ final class UC020bPendingEnrollmentWriter
         }
     }
 
+    private function assertPostalSchema(): void
+    {
+        $rows=$this->all("SELECT UPPER(COLUMN_NAME) AS col, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, CHARACTER_SET_NAME, IS_NULLABLE, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND UPPER(COLUMN_NAME) IN ('CODI_POSTAL','POBLACIO','PAIS_DOMICILI')",[]);
+        $ready=[];
+        foreach ($rows as $row) {
+            $name=$row['col'];
+            $length=(int)$row['CHARACTER_MAXIMUM_LENGTH'];
+            if (stripos((string)$row['EXTRA'],'GENERATED')!==false) continue;
+            if ($name==='CODI_POSTAL' && $row['DATA_TYPE']==='varchar' && $length>=50) $ready[$name]=true;
+            if ($name==='POBLACIO' && $row['DATA_TYPE']==='varchar' && $length>=150 && $row['CHARACTER_SET_NAME']==='utf8mb4') $ready[$name]=true;
+            if ($name==='PAIS_DOMICILI' && $row['DATA_TYPE']==='char' && $length===2 && $row['IS_NULLABLE']==='YES') $ready[$name]=true;
+        }
+        if (count($ready)!==3) throw new RuntimeException('UC020B_PENDING_ADDRESS_SCHEMA_REQUIRED',503);
+    }
+
     private function assertTypedDocumentSchema(): void
     {
         $rows=$this->all("SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA "
@@ -448,7 +480,7 @@ final class UC020bPendingEnrollmentWriter
         catch (Throwable $e) {return false;}
         // Older committed UC020b receipts did not persist the original WEB
         // registration extras. Do not rewrite those rows on a recovery retry.
-        $isNewLayout=(string)($row['ADRECA']??'')!=='' && (string)($row['Codi_Postal']??'')!=='';
+        $isNewLayout=($row['PAIS_DOMICILI']??null)!==null || ((string)($row['ADRECA']??'')!=='' && (string)($row['Codi_Postal']??'')!=='');
         if ($isNewLayout) {
             if ($details===null) return false;
             foreach (['ADRECA','Codi_Postal','PERFIL','TITULACIO','COMENTARIS',
@@ -490,7 +522,7 @@ final class UC020bPendingEnrollmentWriter
      *
      * @return array<string,string>|null
      */
-    private static function legacyFormDetails(array $posted): ?array
+    private static function legacyFormDetails(array $posted, ?array $postalAddress): ?array
     {
         $required=['adreca','codiPostal','perfil','titulacio','conegut','mailing'];
         $present=0;
@@ -502,7 +534,7 @@ final class UC020bPendingEnrollmentWriter
             throw new RuntimeException('UC020B_PENDING_ORIGINAL_FIELDS_REQUIRED',422);
         }
         $street=self::field($posted,'adreca',100,null,false);
-        $postcode=self::field($posted,'codiPostal',10,'/^[A-Za-z0-9 -]{3,10}$/D',false);
+        $postcode=$postalAddress===null?self::field($posted,'codiPostal',10,'/^[A-Za-z0-9 -]{3,10}$/D',false):$postalAddress['postal'];
         $profile=self::field($posted,'perfil',100,null,false);
         $profileOther=self::optionalFormField($posted,'perfilAltres',100);
         if ($profileOther!=='') $profile.=': '.$profileOther;

@@ -15,7 +15,8 @@ final class GiftCardPdfGenerator
       string $dedicatoriaBD,
       string $origenBD,
       string $codiRegalBD,
-      string $webBase
+      string $webBase,
+      bool $embedLocalBackground = false
    ): string {
       if (preg_match('/^estil-[1-9][0-9]?$/D', $estilRegal) !== 1) {
          throw new InvalidArgumentException('INVALID_GIFT_STYLE');
@@ -24,10 +25,22 @@ final class GiftCardPdfGenerator
       $htmlDedicatoriaBD = nl2br(htmlspecialchars($dedicatoriaBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false);
       $htmlOrigenBD = htmlspecialchars($origenBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
       $htmlCodiRegalBD = htmlspecialchars($codiRegalBD, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      // webBase must come from the trusted environment configuration, never POST.
-      $webBase = rtrim($webBase, '/');
+      // Keep the HTML-only caller contract. PDF rendering always embeds local bytes.
+      $background = $embedLocalBackground
+         ? self::backgroundDataUri($estilRegal)
+         : rtrim($webBase, '/') . '/img/regal/val-regal-' . $estilRegal . '.jpg';
+      // Dompdf replaces long data URIs with internal blob references while
+      // parsing stylesheet rules, but not when parsing inline style attributes.
+      $backgroundRule = $embedLocalBackground
+         ? ".regalar-curs { background-image: url('" . $background . "'); }"
+         : '';
+      $inlineBackground = $embedLocalBackground
+         ? ''
+         : "background: url('" . $background . "');";
       $html = "<html><head>
+         <meta charset=\"UTF-8\">
          <style>
+            " . $backgroundRule . "
             html {
                margin: 0;
             }
@@ -242,6 +255,23 @@ final class GiftCardPdfGenerator
                height: 73px;
                margin-top: 27px;
             }
+            /* Original digital card title sizes; retain this renderer's geometry. */
+            .cnt-curs.digital.tamany-1 {
+               font-size: 33px;
+               line-height: 34px;
+            }
+            .cnt-curs.digital.tamany-2 {
+               font-size: 27px;
+               line-height: 28px;
+            }
+            .cnt-curs.digital.tamany-3 {
+               font-size: 20px;
+               line-height: 20px;
+            }
+            .cnt-curs.digital.tamany-4 {
+               font-size: 16px;
+               line-height: 18px;
+            }
          </style>
       </head><body>";
       $html_digital = $html;
@@ -256,11 +286,11 @@ final class GiftCardPdfGenerator
           width: 780px;
           height: 695px;
           margin: 0 auto;
-          background: url('" . $webBase . "/img/regal/val-regal-").$estilRegal.".jpg');
+          " . $inlineBackground . "
           background-size: contain;
           background-repeat: no-repeat;\">
 
-         <p class='cnt-nom digital position-absolute' sytle='font-size: 30px;
+         <p class='cnt-nom digital position-absolute' style='font-size: 30px;
           padding-top: 19px;
           padding-left: 10px;
           padding-right: 10px;
@@ -286,20 +316,86 @@ final class GiftCardPdfGenerator
    ): string {
       $html = self::renderHtml(
          $codiCurs, $nomCursBD, $estilRegal, $destiBD,
-         $dedicatoriaBD, $origenBD, $codiRegalBD, $webBase
+         $dedicatoriaBD, $origenBD, $codiRegalBD, $webBase, true
       );
       require_once PrismaWebLayout::path('regal/dompdf/autoload.inc.php');
       $options = new \Dompdf\Options();
-      $options->set('isRemoteEnabled', true);
+      $options->set('isRemoteEnabled', false);
+      $options->set('pdfBackend', 'CPDF');
       $dompdf = new \Dompdf\Dompdf($options);
       $dompdf->set_paper("A4", "landscape");
-      $dompdf->load_html($html);
+      $dompdf->load_html($html, 'UTF-8');
       $dompdf->render();
-      return $dompdf->output();
+      $pdf = $dompdf->output();
+      // This template has exactly one image: the original card background.
+      // CPDF may resample CSS backgrounds into a non-JPEG image stream.
+      if (!is_string($pdf) || !str_starts_with($pdf, '%PDF-')
+          || preg_match('~\/Subtype\s*\/Image\b~', $pdf) !== 1) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_NOT_RENDERED');
+      }
+      return $pdf;
+   }
+
+   private static function backgroundDataUri(string $style): string {
+      if (preg_match('/^estil-[1-9][0-9]?$/D', $style) !== 1) {
+         throw new InvalidArgumentException('INVALID_GIFT_STYLE');
+      }
+      // PrismaWebLayout resolves public WEB assets or the private flat PAY mirror.
+      $path = PrismaWebLayout::path('img/regal/val-regal-' . $style . '.jpg');
+      if (!is_file($path) || !is_readable($path)) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_UNAVAILABLE');
+      }
+      $maxBytes = 10 * 1024 * 1024;
+      $bytes = @file_get_contents($path, false, null, 0, $maxBytes + 1);
+      if (!is_string($bytes) || strlen($bytes) > $maxBytes || strlen($bytes) < 12) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
+      }
+      // Original designs 1–3 have .jpg filenames but actually contain PNG bytes.
+      // Select the data URI from the verified content, never the filename.
+      $info = @getimagesizefromstring($bytes);
+      if ($info === false || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)
+          || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 20000000) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
+      }
+      $jpeg = $info[2] === IMAGETYPE_JPEG;
+      if ($jpeg
+          ? (!str_starts_with($bytes, "\xFF\xD8") || !str_ends_with($bytes, "\xFF\xD9"))
+          : (!str_starts_with($bytes, "\x89PNG\r\n\x1A\n")
+             || !str_ends_with($bytes, "\x00\x00\x00\x00IEND\xAE\x42\x60\x82"))) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
+      }
+      // Dompdf's CSS background renderer uses GD and can silently omit failed decodes.
+      if (!function_exists('imagecreatefromstring')) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_GD_UNAVAILABLE');
+      }
+      $warning = false;
+      set_error_handler(static function () use (&$warning): bool {
+         $warning = true;
+         return true;
+      });
+      try {
+         $image = imagecreatefromstring($bytes);
+      } finally {
+         restore_error_handler();
+      }
+      if ($image !== false) {
+         imagedestroy($image);
+      }
+      if ($warning || $image === false) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
+      }
+      return 'data:' . ($jpeg ? 'image/jpeg' : 'image/png') . ';base64,' . base64_encode($bytes);
    }
 
    public static function courseTitleSizeClass(string $title): string {
-      $length = strlen($title);
+      // Count Unicode code points, not bytes, without requiring mbstring.
+      $length = preg_match_all('/./us', $title);
+      if ($length === false) {
+         // Match the replacement of malformed UTF-8 used when rendering the title.
+         $title = htmlspecialchars_decode(htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), ENT_QUOTES);
+         $length = preg_match_all('/./us', $title);
+         if ($length === false) throw new RuntimeException('Unable to count gift title characters');
+      }
       if ($length === 0) return '';
       if ($length <= 22) return 'tamany-1';
       if ($length <= 50) return 'tamany-2';

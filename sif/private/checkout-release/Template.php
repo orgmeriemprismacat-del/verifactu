@@ -189,7 +189,7 @@ class Template
 	* @brief Missatge del text d'enviament d'inscripció REGAL
 	* @return string del text d'enviament d'inscripció REGAL
 	*/
-	public function getTemplate_Inscripcions_EnviamentRegal($codiCurs, $percentatgeBD) {
+	public function getTemplate_Inscripcions_EnviamentRegal($codiCurs, $percentatgeBD, bool $cardOnly = false) {
 		$mostrarPagament = 1;
 		include PrismaWebLayout::path('templates/dades/dadesNecesariesRegal.php');
 		include PrismaWebLayout::path('templates/inscripcions/enviamentRegal.php');
@@ -340,7 +340,7 @@ class Template
 		include PrismaWebLayout::path('templates/dades/pagaments/missatgeTextManeresPagar.php');
 		return $missatge;
 	}
-	public function getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2() {
+	public function getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2(bool $cardOnly = false) {
 		include PrismaWebLayout::path('templates/dades/pagaments/missatgeTextManeresPagar2.php');
 		return $missatge;
 	}

@@ -815,9 +815,13 @@ final class OriginalPaymentMailTemplate
 
     /** REGAL KO uses the original wording, but no unsupported promise of a new charge. */
     public static function giftDenied(array $snapshot,string $order,string $amount,string $response,
-        ?string $bankDateTime,?string $retryUrl): array
+        ?string $bankDateTime,?string $retryUrl,string $recipientRole='COMPRADOR'): array
     {
         $context=RedsysDeniedPaymentNoticePolicy::subjectContext('REGAL',$snapshot);
+        if (!in_array($recipientRole,['COMPRADOR','RESGUARD'],true)
+            || ($recipientRole==='RESGUARD' && $retryUrl!==null)) {
+            throw new \InvalidArgumentException('Invalid gift denial recipient or internal retry capability');
+        }
         if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D',$order)
             || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
             || !CourseLegacyNoticePolicy::isValidMoney($amount) || CourseLegacyNoticePolicy::cents($amount)<=0
@@ -830,6 +834,15 @@ final class OriginalPaymentMailTemplate
             if(parse_url($retryUrl,PHP_URL_HOST)!==$host) throw new \InvalidArgumentException('Gift retry environment mismatch');
         }
         $title=$context['title'];
+        if ($recipientRole==='RESGUARD') {
+            $intro='S’ha registrat un intent de pagament TPV denegat del val regal.';
+            $note='Aquest intent no és un cobrament confirmat i no ha generat cap factura. Consulta l’estat actual al SIF abans de fer cap gestió.';
+            return self::build('Pagament TPV denegat - Val regal - '.$order,'Gestió',self::esc($intro),$intro,[
+                'Curs o val regal'=>$title,'Import'=>self::displayMoney($amount).' €',
+                'N. de comanda'=>$order,'Data i hora'=>$bankDateTime??'',
+                'Resultat'=>'Denegat '.$response,
+            ],'', '<p>'.self::esc($note).'</p>',$note,'','');
+        }
         $intro='Hem detectat que el teu pagament amb targeta del val regal per al curs '.$title.' no s’ha completat amb èxit.';
         $help=$retryUrl===null
             ? 'Posa’t en contacte amb nosaltres perquè puguem revisar l’estat del pagament abans que ho tornis a intentar.'

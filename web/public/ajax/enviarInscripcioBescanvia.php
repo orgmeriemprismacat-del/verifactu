@@ -17,19 +17,30 @@ include PrismaWebLayout::path('Text.php');
 include PrismaWebLayout::path('MailSMTPComvive.php');
 include PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
 require_once PrismaWebLayout::path('inc/GiftRedemptionConfirmationToken.php');
+require_once PrismaWebLayout::path('inc/Uc107MysqliEnrollmentMutexStore.php');
+require_once PrismaWebLayout::path('inc/Uc107EnrollmentWriteScope.php');
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
 
 try {
 	GiftRedemptionConfirmationToken::assertConfigured();
+	require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+	try {
+		$postalAddress = array_key_exists('paisDomicili', $_POST)
+			? PostalAddressValidation::validate($_POST['paisDomicili'], $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null)
+			: PostalAddressValidation::legacyReplay($_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null, 8, 50);
+	} catch (InvalidArgumentException $error) {
+		http_response_code(422);
+		echo 'Error: revisa el país de domicili, el codi postal i la població.';
+		return;
+	}
+	$countryBD = $postalAddress['country'];
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
 	$textDocumentacio = new Text($_POST['dni']);
 	$numTelf = new Numero($_POST['telf']);
 	$textEmail = new Text($_POST['email']);
 	$textAdreca = new Text($_POST['adreca']);
-	$textCodiPostal = new Text($_POST['codiPostal']);
-	$textPoblacio = new Text($_POST['poblacio']);
 	$textPerfil = new Text($_POST['perfil']);
 	if ( $_POST['perfil'] == "Altres")
 		$textPerfilAltres = new Text($_POST['perfilAltres']);
@@ -86,14 +97,13 @@ try {
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	PostalAddressValidation::assertSchema($connexio->connexio, 'inscripcions');
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');
 	$textDocumentacio->arreglarParaulaBD('text');
 	$textEmail->arreglarParaulaBD('email');
 	$textAdreca->arreglarParaulaBD('text');
-	$textCodiPostal->arreglarParaulaBD('text');
-	$textPoblacio->arreglarParaulaBD('text');
 	$textPerfil->arreglarParaulaBD('text');
 	$textTitulacio->arreglarParaulaBD('text');
 	$textEdicio->arreglarParaulaBD('text');
@@ -258,8 +268,8 @@ try {
 	$email = $textEmail->obtenirText();
 	$telf = $numTelf->obtenirNumero();
 	$adreca = $textAdreca->obtenirText();
-	$codiPostal = $textCodiPostal->obtenirText();
-	$poblacio = $textPoblacio->obtenirText();
+	$codiPostal = $postalAddress['postal'];
+	$poblacio = $postalAddress['city'];
 	$perfils = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -423,8 +433,8 @@ try {
 	$emailBD = $textEmail->obtenirText();
 	$telfBD = $numTelf->obtenirNumero();
 	$adrecaBD = $textAdreca->obtenirText();
-	$codiPostalBD = $textCodiPostal->obtenirText();
-	$poblacioBD = $textPoblacio->obtenirText();
+	$codiPostalBD = $postalAddress['postal'];
+	$poblacioBD = $postalAddress['city'];
 	$perfilsBD = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -474,8 +484,18 @@ try {
 	$aPagar = 0;
 
 	$legacyGiftTransaction = false;
-	
+	$giftEnrollmentScope = null;
+	$giftIdentity = ['dni' => $documentacioBD, 'curs' => $codiCursBD,
+		'any' => (int) $any, 'mes' => $edicioBD];
+
 	try {
+		// Use the same academic mutex as CURS/PACK/GRUP before taking the gift
+		// row lock. Check duplicates only for a new enrollment, not a replay.
+		$giftEnrollmentStore = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, [], true);
+		$giftEnrollmentScope = Uc107EnrollmentWriteScope::acquire(
+			$giftEnrollmentStore, $giftIdentity, 5, null, false
+		);
+		$giftEnrollmentScope->assertOwned();
 		$connexio->connexio->begin_transaction();
 		$legacyGiftTransaction = true;
 
@@ -570,19 +590,19 @@ try {
 			// A replay must not supply a different edition, recipient or mail
 			// content for the same committed enrollment. No mutation here.
 			$stmt = $connexio->prepare("SELECT ANY, MES, NOM, COGNOMS, CORREU, ADRECA, Codi_Postal,
-				POBLACIO, PERFIL, TITULACIO, TELEFON, COMENTARIS, INSC_MAILING,
+				POBLACIO, PERFIL, TITULACIO, TELEFON, COMENTARIS, INSC_MAILING, PAIS_DOMICILI,
 				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i') FROM inscripcions WHERE ID=? FOR UPDATE");
 			$stmt->bind_param("i", $idInserit);
 			$stmt->execute();
 			$stmt->bind_result($storedAny, $storedMes, $storedNom, $storedCog, $storedEmail,
 				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
-				$storedTelf, $storedComentaris, $storedMailing, $storedDate);
+				$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate);
 			$storedFound = $stmt->fetch();
 			$connexio->closeStmt();
 			$normalizeMailFields = static fn(array $values): array => array_map(
 				static fn($value): string => trim((string) $value), $values
 			);
-			if ($storedFound !== true || $normalizeMailFields([
+			if ($storedFound !== true || ($storedCountry === null ? ($countryBD !== null && $countryBD !== 'ES') : $storedCountry !== $countryBD) || $normalizeMailFields([
 				$storedAny, $storedMes, $storedNom, $storedCog, strtolower((string) $storedEmail),
 				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
 				$storedTelf, $storedComentaris, $storedMailing
@@ -599,17 +619,30 @@ try {
 			}
 		}
 		else {
-			// Same SIF authority as the initial preview, before any new enrollment.
+			if ($countryBD === null) throw new Exception('Cal indicar el país de domicili', 422);
+			// Validate the exact destination at SIF before reserving IDPAG or inserting.
+			if (preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $documentacioBD))) === '') {
+				throw new Exception('Document d’identitat invàlid', 409);
+			}
 			// Existing candidates follow the idempotent redeem path (including CONSUMED).
 			try {
 				$giftAvailable = (new SifGiftRedemptionClient())
-					->isAvailableForNewRedemption((string) $codiRegalBD, (int) $giftId);
+					->isDestinationAvailable(
+						(string) $codiRegalBD, (int) $giftId,
+						(string) $codiCursBD, (int) $any, (string) $edicioBD
+					);
 			} catch (\Throwable $exception) {
 				throw new Exception('No s’ha pogut validar el regal. Torna-ho a provar.', 503, $exception);
 			}
 			if (!$giftAvailable) {
-				throw new Exception('El regal no està disponible per al bescanvi', 409);
+				throw new Exception('El regal o l’edició seleccionada no estan disponibles per al bescanvi', 409);
 			}
+
+			$giftEnrollmentScope->assertOwned();
+			if ($giftEnrollmentStore->hasMatchingEnrollment($giftIdentity)) {
+				throw new Exception('No es pot completar la sol·licitud amb aquestes dades', 409);
+			}
+			$giftEnrollmentScope->assertOwned();
 
 			// Connexió independent: la reserva s'ha de confirmar fora de la
 			// transacció de bescanvi que ja està oberta a $connexio.
@@ -624,15 +657,18 @@ try {
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, INSC_MAILING, IDPAG,
-					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 			$stmt=$connexio->prepare($insertBD);
-			$stmt->bind_param("dsssssssssssdsssdddsdss",
+			$stmt->bind_param("dsssssssssssdsssdddsdsss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,
 				$adrecaBD, $codiPostalBD, $poblacioBD,	$perfilsBD, $titulacionsBD, $telfBD,
 				$observacionsBD, $comentarisBD, $mailingBD, $idPag, $aPagar, $factRel, $codiRegalBD,
-				$usuariBD, $perenne, $conegutBD);
-			$stmt->execute();
+				$usuariBD, $perenne, $conegutBD, $countryBD);
+			$giftEnrollmentScope->assertOwned();
+			if (!$stmt->execute()) {
+				throw new RuntimeException('GIFT_ENROLLMENT_INSERT_FAILED', 503);
+			}
 			$idInserit = (int) $connexio->lastInsertId();
 			$connexio->closeStmt();
 
@@ -642,24 +678,52 @@ try {
 			throw new Exception('No s\'ha pogut materialitzar la inscripció regal', 409);
 		}
 
-		$connexio->connexio->commit();
+		$giftEnrollmentScope->assertOwned();
+		if (!$connexio->connexio->commit()) {
+			throw new RuntimeException('GIFT_ENROLLMENT_COMMIT_UNCERTAIN', 503);
+		}
 		$legacyGiftTransaction = false;
+		$giftEnrollmentScope->confirmPersisted((int) $idInserit);
 	}
 	catch(Throwable $writerException) {
 
 		if ($legacyGiftTransaction) {
 			$connexio->connexio->rollback();
 		}
+		if ($giftEnrollmentScope !== null) {
+			$giftEnrollmentScope->release($writerException);
+		}
 		throw $writerException;
 	}
 
 	// Frontera servidor→SIF: només ID compromès + codi. Holder i preu es
 	// resolen dins del SIF i el reintent reutilitza la mateixa ID_INSC.
-	$sifGiftClient = new SifGiftRedemptionClient();
-	$sifGiftRedemption = $sifGiftClient->redeemCommittedEnrollment([
-		'enrollment_id' => (int) $idInserit,
-		'gift_code' => $codiRegalBD,
-	]);
+	// Never delete a committed enrollment on timeout: the SIF may already
+	// have consumed the right. Replay the same gift/enrollment on a retry.
+	try {
+		$sifGiftClient = new SifGiftRedemptionClient();
+		$sifGiftRedemption = $sifGiftClient->redeemCommittedEnrollment([
+			'enrollment_id' => (int) $idInserit,
+			'gift_code' => $codiRegalBD,
+		]);
+		$redemption = $sifGiftRedemption['redemption'];
+		$reconciliation = $sifGiftRedemption['legacy_reconciliation'];
+		if (($redemption['status'] ?? null) !== 'CONSUMED'
+			|| (string) ($redemption['enrollment_id'] ?? '') !== (string) $idInserit
+			|| ($reconciliation['status'] ?? null) !== 'RECONCILED'
+			|| (string) ($reconciliation['enrollment_id'] ?? '') !== (string) $idInserit
+			|| (string) ($reconciliation['gift_id'] ?? '') !== (string) $giftId
+		) {
+			throw new RuntimeException('GIFT_REDEMPTION_ACK_UNCERTAIN');
+		}
+	} catch (\Throwable $exception) {
+		error_log('UC018_GIFT_REDEMPTION_REVIEW enrollment_id=' . (int) $idInserit);
+		$connexio->desconectarBD();
+		http_response_code(503);
+		header('Content-Type: text/plain; charset=UTF-8');
+		echo 'GIFT_REDEMPTION_PENDING';
+		return;
+	}
 
 	$notificationBundle = $sifGiftRedemption['notification_bundle'] ?? null;
 	$notificationItems = is_array($notificationBundle)
@@ -842,9 +906,12 @@ try {
 		$connexio->closeStmt();
 	}
 
+	// Keep the legacy Spanish catalog isolated; skip non-Latin-1 names pending catalog migration.
+	if (PostalAddressValidation::usesSpanishCatalog($countryBD, $codiPostalBD)
+		&& preg_match('/[^\x{0000}-\x{00FF}]/u', $poblacioBD) === 0) {
 	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 	$stmt=$connexio->prepare($cnsPoble);
-	$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+	$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 	$stmt->execute();
 	$stmt->store_result();
 	if ( $stmt->num_rows <= 0 ) {
@@ -852,11 +919,13 @@ try {
 
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 		$stmt=$connexio->prepare($insertMailing);
-		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+		$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 		$stmt->execute();
 		
 	}
 	$connexio->closeStmt();
+	}
+
 
 	/* ######################################################################### */
 
@@ -938,7 +1007,17 @@ try {
 	$connexio->desconectarBD();
 }
 catch(Throwable $e) {
-	if ($e->getCode()==404)
+	if ((int)$e->getCode() === 422) {
+		http_response_code(422);
+		echo 'Error: revisa el país de domicili, el codi postal i la població.';
+		return;
+	}
+	if (in_array((int) $e->getCode(), [409, 503], true)) {
+		http_response_code((int) $e->getCode());
+		header('Content-Type: text/plain; charset=UTF-8');
+		echo (int) $e->getCode() === 409 ? 'GIFT_REDEMPTION_UNAVAILABLE' : 'GIFT_REDEMPTION_PENDING';
+	}
+	else if ($e->getCode()==404)
       echo mostrarPagina404();
    else
       echo missatgeError($e->getCode());

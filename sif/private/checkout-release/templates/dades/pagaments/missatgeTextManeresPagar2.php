@@ -12,6 +12,12 @@ $missatge = <<<'HTML'
       <p style='margin:12px 0 0;font-size:12px;line-height:1.5;color:#667585'>Per autoritzar el pagament, és possible que el teu banc et demani una verificació addicional.</p>
     </td>
   </tr>
+HTML;
+
+if (!empty($cardOnly)) {
+    $missatge = str_replace('Opció 1. Pagament amb targeta', 'Pagament amb targeta', $missatge);
+} else {
+    $missatge .= "\n" . <<<'HTML'
   <tr>
     <td align='center' style='padding:22px;border-top:1px solid #e0e6ec;text-align:center'>
       <p style='margin:0 0 10px;font-size:16px;font-weight:bold;color:#24394b'>Opció 2. Transferència o ingrés bancari</p>
@@ -31,6 +37,9 @@ $missatge = <<<'HTML'
       <p style='margin:14px 0 0;font-size:12px;line-height:1.6;color:#667585'>Si el teu banc mostra un avís perquè el nom del beneficiari no coincideix exactament, pot ser degut a abreviacions, majúscules, accents o al nom registrat internament per l'entitat bancària. <strong>Abans de confirmar l'operació, revisa que l'IBAN sigui un dels indicats anteriorment.</strong></p>
     </td>
   </tr>
+HTML;
+}
+$missatge .= "\n" . <<<'HTML'
 </table>
 <p style='line-height:1.6'>Un cop hagis realitzat el pagament, conserva el justificant bancari fins que rebis un correu electrònic que confirmi que hem rebut correctament el pagament.</p>
 HTML;
