@@ -320,13 +320,21 @@ final class GiftCardPdfGenerator
       }
       $maxBytes = 10 * 1024 * 1024;
       $bytes = @file_get_contents($path, false, null, 0, $maxBytes + 1);
-      if (!is_string($bytes) || strlen($bytes) > $maxBytes || strlen($bytes) < 4
-          || !str_starts_with($bytes, "\xFF\xD8") || !str_ends_with($bytes, "\xFF\xD9")) {
+      if (!is_string($bytes) || strlen($bytes) > $maxBytes || strlen($bytes) < 12) {
          throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
       }
+      // Original designs 1–3 have .jpg filenames but actually contain PNG bytes.
+      // Select the data URI from the verified content, never the filename.
       $info = @getimagesizefromstring($bytes);
-      if ($info === false || $info[2] !== IMAGETYPE_JPEG
+      if ($info === false || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)
           || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > 20000000) {
+         throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
+      }
+      $jpeg = $info[2] === IMAGETYPE_JPEG;
+      if ($jpeg
+          ? (!str_starts_with($bytes, "\xFF\xD8") || !str_ends_with($bytes, "\xFF\xD9"))
+          : (!str_starts_with($bytes, "\x89PNG\r\n\x1A\n")
+             || !str_ends_with($bytes, "\x00\x00\x00\x00IEND\xAE\x42\x60\x82"))) {
          throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
       }
       // Dompdf's CSS background renderer uses GD and can silently omit failed decodes.
@@ -349,7 +357,7 @@ final class GiftCardPdfGenerator
       if ($warning || $image === false) {
          throw new RuntimeException('GIFT_PDF_BACKGROUND_INVALID');
       }
-      return 'data:image/jpeg;base64,' . base64_encode($bytes);
+      return 'data:' . ($jpeg ? 'image/jpeg' : 'image/png') . ';base64,' . base64_encode($bytes);
    }
 
    public static function courseTitleSizeClass(string $title): string {
