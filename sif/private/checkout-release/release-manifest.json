@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "0107db2a4e35471b51dd995c7edb76f542bcf28c89cf6842c25d51c5032e1964"
+      "sha256": "e6cfc1f07bb35ddaa75e069bc91f441732c8160913d36274b407c32b40dafbcc"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -259,7 +259,7 @@
     },
     {
       "path": "js1619773569/pay-browser-privacy.js",
-      "sha256": "156e07e05b7921014c824ac0a6b95d48078a2fde1b64e8149a1e9ab32fe02840"
+      "sha256": "19c2a96c9827fb4d1e1838e9100a5bc0fd744e04c57dff405356844bdfbf5833"
     },
     {
       "path": "js1619773569/pay-pack-return.js",
@@ -395,7 +395,7 @@
     },
     {
       "path": "pagina_efectuar_pagament_regal_sif.php",
-      "sha256": "d9cbf45bbb65b24236a8f8e35d191b822d8f49240a3269bd58f792283da33397"
+      "sha256": "c9b090446a49ba786324eb68c56ea5ac87f6e8d29237469394a7844ca05cba68"
     },
     {
       "path": "pagina_efectuar_pagament_taller_automatic.php",
@@ -507,7 +507,7 @@
     },
     {
       "path": "respostaKoPagamentRegal.php",
-      "sha256": "af442144b6ec99aeb6d4a9498ed0e98d57870665971df91f0dc962003a6e9bde"
+      "sha256": "7f8645162dbe2a8308fbe4430148395139ee0aeb2f747fec223d7489301b3057"
     },
     {
       "path": "respostaOkPagamentAutomatic.php",
@@ -615,7 +615,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "e85570d770858cda48061eea637e969d14369baf65381b5e668232dc06e93581"
+      "sha256": "c6f718c70d2e46f82cc0fdeb1cb9ea6b7f3c26a2b7e3d87221ba23505de4779c"
     },
     {
       "path": "Caroussel.php",
@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "49011ac9fff86fc63b08d4736ba19447d2cedaf49f1aff951a06b1592f7044f2"
+      "sha256": "be83061e790dd49fde18700ad66495af4a71c02a2e2395291e9d4c93655ca99c"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -1615,11 +1615,11 @@
     },
     {
       "path": "inc/SifGiftRedemptionClient.php",
-      "sha256": "87f322d1f0c3fd4af92b94db20ab602aea211f9f1ed0bbdd8474624922a4aaa2"
+      "sha256": "05518eb8b9e1d76b4d7b5e1646faf8d403bc0077e1af7fd37f3d9a1cd53e4d34"
     },
     {
       "path": "inc/SifGiftReservationNotificationClient.php",
-      "sha256": "d292c8fd4f0b07e21faf3b8df90aa0ae3b879d49dfa8838330124c74450d824d"
+      "sha256": "8fe4bf522d0c321093915930ef35b2eae03b003870d75608b40fe52bfac04a16"
     },
     {
       "path": "inc/SifPaymentIntentClient.php",
