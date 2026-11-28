@@ -969,6 +969,28 @@ class RegalCurs{
    	}
    	$connexio->closeStmt();
 
+      // Preserve the original Gestió SMTP profile; validate exactly one
+      // active parameter before writing a reservation, as in PACK.
+      $tipusParam = 'autentificacioInscripcio';
+      $stmtSmtp = $connexio->prepare(
+         "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+          AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)"
+      );
+      if (!$stmtSmtp || !$stmtSmtp->bind_param("s", $tipusParam)
+          || !$stmtSmtp->execute() || !$stmtSmtp->store_result()
+          || $stmtSmtp->num_rows !== 1 || !$stmtSmtp->bind_result($smtpValue)
+          || $stmtSmtp->fetch() !== true) {
+         throw new RuntimeException('GIFT_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+      }
+      $smtpParts = explode('|', (string) $smtpValue);
+      $connexio->closeStmt();
+      if (count($smtpParts) < 3 || trim($smtpParts[0]) === ''
+          || $smtpParts[1] === '' || trim($smtpParts[2]) === '') {
+         throw new RuntimeException('GIFT_SMTP_CREDENTIALS_UNAVAILABLE', 503);
+      }
+      $username = $smtpParts[0];
+      $password = $smtpParts[1];
+
       /* ######################## RESERVA AUTORITATIVA REGAL ##################### */
       $preuRealBD = $preuBD;
       if ($percentatgeBD>0) {
@@ -1162,58 +1184,8 @@ class RegalCurs{
       // The technical mailbox needs order metadata, not buyer or recipient personalisation.
       $missatgeCurtWebmaster = $noticeCommon . $noticeStatus;
 
-      /* ############################# ENVIAR MSG CURT ########################## */
+      // Same SMTP transport, corporate signature and DEV isolation as CURS/PACK.
       $templates = new Template();
-
-      // Envia un missatge curt a Gestió i Webmaster
-      $msg = $templates->getTemplate_Inscripcions_EnviamenRegalShort($codiCurs, $dedicatoria, $comentaris);
-   	$names_template = array("[NOM_ALUMNE]", "[COG_ALUMNE]", "[DNI_ALUMNE]",
-   		"[EMAIL_ALUMNE]",	"[TEL_ALUMNE]", "[ADRECA_ALUMNE]", "[CP_ALUMNE]",
-   		"[POBLACIO_ALUMNE]", "[CODI_CURS]", "[TITOL]", "[DATA_ACTUAL]",
-   		"[PAY]", "[DESTI]", "[DEDICATORIA]", "[ORIGEN]", "[ESTIL]",
-         "[COMENTARIS_ALUMNE]", "[URL_PAGAMENT]");
-   	$names_function   = array($htmlNomBD, $htmlCogBD, $htmlDniBD, $htmlEmailBD, $htmlTelfBD, $htmlAdrecaBD,
-      	$htmlCpBD, $htmlPobleBD, $codiCurs, $htmlNomCursBD, date("d/m/Y"), $preuRealBD,
-         $htmlDestiBD, $htmlDedicatoriaBD, $htmlOrigenBD, $estilBD, $htmlObservacionsBD, $urlIdPag);
-   	$msg = str_replace($names_template, $names_function, $msg);
-
-      $subjectMail = "Curs regal: ".$codiRegalBD;
-
-      if (!$giftCutoverEnabled && $reservationCreated) {
-         $mailCurtGestio = new Mail();
-         $mailCurtGestio->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-         $mailCurtGestio->addSubject($subjectMail);
-         $mailCurtGestio->addTo('gestio@prisma.cat');
-         // $mailCurtGestio->addTo('meriem.prisma.cat@gmail.com');
-         $mailCurtGestio->addMissatge($msg);
-         if ($reservationCreated) $mailCurtGestio->sendMessage();
-   
-   
-         $mailCurtWebMaster = new Mail();
-      	$mailCurtWebMaster->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-      	$mailCurtWebMaster->addSubject($noticeSubject);
-      	$mailCurtWebMaster->addTo('webmaster@formacio.prisma.cat');
-      	// $mailCurtWebMaster->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtWebMaster->addMissatge($missatgeCurtWebmaster);
-      	if ($reservationCreated) $mailCurtWebMaster->sendMessage();
-      }
-
-      /* ############### BUSCAR USERNME I PASSWORD AUTENTIFICACIÓ ############# */
-
-      //buscar el username i el password d'autentificació de prisma
-   	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-   					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-   	$stmt=$connexio->prepare($cnsParam);
-   	$stmt->bind_param("s", $tipusParam);
-   	$tipusParam = 'autentificacioInscripcio';
-   	$stmt->execute();
-   	$stmt->bind_result($valor);
-   	$stmt->fetch();
-   	$autentificacioInscripcio = explode('|',$valor);
-   	$username = $autentificacioInscripcio[0];
-   	$password = $autentificacioInscripcio[1];
-   	$connexio->closeStmt();
-
       $connexio->desconectarBD();
 
        /* ######################## ENVIAR MSG CONFIRMACIÓ ######################## */
@@ -1249,16 +1221,25 @@ class RegalCurs{
          $textAlertaConfirmacioInscripcio, $textManeresPagar);
       $missatge = strtr($msg, array_combine($names_template, $names_function));
 
+      // Same original confirmation template, without payment capabilities
+      // in the internal copy. Use the actual persisted amount and identity.
+      $internalPayment = '<p>La comanda està pendent de confirmació del cobrament. '
+         . 'Consulta el seu estat al sistema de gestió.</p>';
+      $missatgeGestio = strtr(
+         $templates->getTemplate_Inscripcions_EnviamentRegal(0, 0, true),
+         [
+            '[NOM_ALUMNE]' => $noticeEscape($noticeName),
+            '[CODI_CURS]' => '',
+            '[TITOL]' => $noticeEscape($noticeCourse),
+            '[PAY_ORIG]' => '',
+            '[PAY]' => number_format((float) $noticeAmount, 2, ',', '.'),
+            '[TEXT_ALERT_CONF_INSCR]' => '',
+            '[TEXT_MANERES_PAGAR]' => $internalPayment,
+         ]
+      );
+      $missatgeGestio .= '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
+         . '<p><strong>Correu del comprador:</strong> ' . $noticeEscape($noticeEmail) . '</p>';
       if ($giftCutoverEnabled) {
-         // The original buyer confirmation keeps its PAY link. The internal
-         // copy is a reservation notice, not an authorization to pay/redeem.
-         $missatgeGestio = '<p>Comanda de regal registrada.</p>'
-            . '<p><strong>Referència:</strong> ' . $htmlPaymentReference . '</p>'
-            . '<p><strong>Comprador:</strong> ' . $htmlNomBD . ' ' . $htmlCogBD . '</p>'
-            . '<p><strong>Correu:</strong> ' . $htmlEmailBD . '</p>'
-            . '<p><strong>Curs o val regal:</strong> ' . $htmlNomCursBD . '</p>'
-            . '<p><strong>Import:</strong> ' . number_format((float) $preuRealBD, 2, ',', '.') . ' €</p>'
-            . '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>';
          if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
              && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
              && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
@@ -1383,11 +1364,19 @@ class RegalCurs{
             $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
             $subject, $missatge);
 
-         $nomTo = 'PrisMa Gestio';
-         $correuTo = 'gestio@prisma.cat';
-         $mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-            $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-            $subject, $missatge);
+         // Legacy keeps the original four messages but uses the same
+         // transport and redacted internal bodies as the governed circuit.
+         foreach ([
+            ['gestio@prisma.cat', 'PrisMa Gestio', $noticeSubject, $missatgeCurtGestio],
+            ['webmaster@formacio.prisma.cat', 'PrisMa Webmaster', $noticeSubject, $missatgeCurtWebmaster],
+            ['gestio@prisma.cat', 'PrisMa Gestio', $subject, $missatgeGestio],
+         ] as [$internalRecipient, $internalName, $internalSubject, $internalBody]) {
+            new MailSMTPComvive(
+               $username, $password, $nomFromHead, $correuFromHead,
+               $nomReplyHead, $correuReplyHead, $internalName, $internalRecipient,
+               $internalSubject, $internalBody
+            );
+         }
       }
 
       /* ######################## CREAR TARGETES REGAL ######################## */
