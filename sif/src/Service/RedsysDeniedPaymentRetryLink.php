@@ -115,18 +115,10 @@ final class RedsysDeniedPaymentRetryLink
             || CourseLegacyNoticePolicy::cents($g['IMPORT'])!==CourseLegacyNoticePolicy::cents($frozen['IMPORT'])) {
             throw SifException::conflict('Denied gift no longer matches unpaid original reservation');
         }
-        // create() cannot start a second order if the old commercial intent
-        // is still attached. Do not promise a working retry until an approved
-        // retirement workflow has cleared that link.
-        $q=$sif->prepare("SELECT UUID_OPERATION, UUID_INTENT, STATUS FROM commercial_operation
-            WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? AND OPERATION_TYPE='GIFT_PURCHASE' LIMIT 2");
-        if (!$q || !$q->execute([$source])) throw SifException::unavailable('Denied gift purchase state unavailable');
-        $ops=$q->fetchAll(\PDO::FETCH_ASSOC);
-        if(count($ops)!==1 || ($ops[0]['UUID_OPERATION']??null)!==($snapshot['operation']['uuid']??null)) {
-            throw SifException::conflict('Denied gift purchase operation changed');
-        }
-        if ($ops[0]['UUID_INTENT']!==null || $ops[0]['STATUS']!=='READY_FOR_PAYMENT'
-            || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED')!=='1') return null;
+        // Read-only preflight of the authenticated checkout's retirement.
+        // Do not unlink the order or create a new bank attempt from mail.
+        $current=(new \Prisma\Sif\Repository\LegacyGiftSnapshotRepository())->loadById($web,$giftId);
+        if (!(new SignedDeniedGiftIntentRetirement())->canRetry($sif,$giftId,$current['gift'],$bank,$snapshot)) return null;
         $key=$this->paymentKey($web);
         $root=realpath((string)getenv('SIF_PAY_WEB_ROOT'));
         $public=realpath(dirname(__DIR__,2).'/public');
