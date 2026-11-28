@@ -22,7 +22,6 @@ try {
     $user = IntranetCourseConsultationAccess::open($json);
     if ($json) {
         header('Content-Type: application/json; charset=utf-8');
-        IntranetMutationCsrf::assertValid(IntranetCourseConsultationAccess::CSRF_SCOPE, $_SERVER);
         if (preg_match('~^application/json(?:\s*;\s*charset=utf-8)?$~iD',
             (string) ($_SERVER['CONTENT_TYPE'] ?? '')) !== 1) {
             throw new RuntimeException('Cal JSON', 415);
@@ -37,6 +36,7 @@ try {
         require_once dirname(__DIR__) . '/IntranetCourseEditionReader.php';
 
         if ($keys === ['code'] && is_string($input['code'])) {
+            IntranetMutationCsrf::assertValid(IntranetCourseConsultationAccess::CSRF_SCOPE, $_SERVER);
             $code = $input['code'];
             if (preg_match('/^([1-9][0-9]{3})([A-Za-z0-9_-]{1,8})(0[1-9]|1[0-2])$/D', $code, $parts) !== 1
                 || IntranetCourseEditionReader::editionCode((int) $parts[1], $parts[3], $parts[2]) !== $code) {
@@ -45,6 +45,7 @@ try {
             $data = IntranetCourseEditionReader::read((int) $parts[1], $parts[3], $parts[2]);
         } elseif ($keys === ['dni', 'id']) {
             IntranetCourseConsultationAccess::assertStudentRead($user);
+            IntranetMutationCsrf::assertValid(IntranetStudentConsultationAccess::CSRF_SCOPE, $_SERVER);
             if (!is_string($input['id']) || preg_match('/^[1-9][0-9]{0,9}$/D', $input['id']) !== 1
                 || (int) $input['id'] > 2147483647 || !is_string($input['dni'])
                 || preg_match('~^[A-Za-z0-9./ -]{1,32}$~D', $input['dni']) !== 1) {
