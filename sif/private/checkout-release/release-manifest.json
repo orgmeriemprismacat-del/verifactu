@@ -287,7 +287,7 @@
     },
     {
       "path": "pagina_bescanvia.php",
-      "sha256": "b40fcdab95ff73149ec6b12333bf975c0c7642e12053562dc4a87df6dc18c44a"
+      "sha256": "0538f675ef4cd422ad883d6e3853cdd5eb7a6a36e359b1ad8fd075e2ac5306d3"
     },
     {
       "path": "pagina_cdd.php",
@@ -455,7 +455,7 @@
     },
     {
       "path": "pagina_regal.php",
-      "sha256": "631772b541987a72edf1c7eea619daa436e01bc9d7b03daf9eafc26c49fb3e64"
+      "sha256": "50a2e2456e7920837790dde9a5819f50e9c8c42c369a58cb4356cd4598e17b26"
     },
     {
       "path": "pagina_sortejos.php",
@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "1b179e43e45ee1cd2de08f6e3eae1ecd465c76b7b0392cccf35ed6edc7bbb12a"
+      "sha256": "9e5c0be71b3fbdf239486e8e35dd2646b1fe4cce8e40045b4f6357eed2eb61f5"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -1211,7 +1211,7 @@
     },
     {
       "path": "css1619773569/bescanvia.min.css",
-      "sha256": "0fbc13ea9d10f482bdf84f7f277c9ad67f2261907719cd754ec4e3cd43cf203f"
+      "sha256": "90f526d25b7d5907a785a4a057001e9aabf51a8a6121a06848d6d2f8b8bc751b"
     },
     {
       "path": "css1619773569/tastet.min.css",
@@ -1359,7 +1359,7 @@
     },
     {
       "path": "css1619773569/regal.min.css",
-      "sha256": "90ed0229e61307d8d7b5925ad170ed0655403ac8bac5a06733432146b147bde5"
+      "sha256": "13f3a43c5e25e66c9d01023387b0a1df94ff0ec00c1e12471a828d505fb456e6"
     },
     {
       "path": "css1619773569/regal_targetes.min.css",
