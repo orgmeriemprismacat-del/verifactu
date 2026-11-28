@@ -63,7 +63,7 @@
     },
     {
       "path": "ajax/mostrar_confirmacio_bescanvia.php",
-      "sha256": "2e7890e9533dc517299aa8f7e95c0c6034e4dbf5f4df7b8f222fe70bdf4a88b7"
+      "sha256": "58d4864853f878585aea1452bb487d9e323275306a9c6cb402bcd57f14ca49d1"
     },
     {
       "path": "ajax/mostrar_confirmacio_inscripcio_automatic.php",
@@ -123,7 +123,7 @@
     },
     {
       "path": "inc/PayBrowserAccess.php",
-      "sha256": "3347630ad8835f4788e749adb5527a65100c824be99c6217fb92e3b94cdd3cd6"
+      "sha256": "3567a976b76db9e371d71b37032817f28f8eeffe0daca9d769397541979f4dbc"
     },
     {
       "path": "inc/PrismaPayUrls.php",
@@ -167,7 +167,7 @@
     },
     {
       "path": "js1619773569/mostrarConfirmacioBescanvia.min.js",
-      "sha256": "4eb3c728d4c1e9c63c524d874c659cbfb7741d622888354fbaf7142fe4cd14a5"
+      "sha256": "b9290526e6c96810b3c55a9f366fc61386b97181f984094d7d6ca8d4989706a3"
     },
     {
       "path": "js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
@@ -295,7 +295,7 @@
     },
     {
       "path": "pagina_confirmacio_bescanvia.php",
-      "sha256": "75c870bf5e27070c1a734eb592b15f7a2c567aee7de361a49ac2e38e20e9a413"
+      "sha256": "5322c2f41e9517d45d8fc9efbe3e203f0c7348861b3821320edae7f37ba18c6f"
     },
     {
       "path": "pagina_confirmacio_descompte_grup.php",
