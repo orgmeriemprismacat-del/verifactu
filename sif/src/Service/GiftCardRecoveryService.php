@@ -1,0 +1,205 @@
+<?php
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
+
+/** Internal operator commands. No rendering, code generation or fiscal mutation. */
+final class GiftCardRecoveryService
+{
+    public const RESEND = 'GIFT_CARD_RESEND';
+    public function __construct(
+        private PaidGiftCardService $cards,
+        private NotificationOutboxRepository $outbox,
+        private SifAuditEventRepository $audit
+    ) {}
+
+    public static function authorize(array $actor, string $action): string
+    {
+        $key = $action === 'resend' ? 'SIF_GIFT_CARD_RESEND_ROLES' : 'SIF_GIFT_CARD_READ_ROLES';
+        $roles = array_filter(array_map(static fn($v) => strtoupper(trim($v)), explode(',', (string) getenv($key))));
+        if (!in_array($action, ['inspect','download','resend'], true)
+            || !in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
+            || getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1'
+            || ($actor['source_channel'] ?? null) !== 'INTERNAL_API'
+            || !is_string($actor['actor_id'] ?? null) || trim($actor['actor_id']) === ''
+            || !self::uuid($actor['request_id'] ?? null) || !is_array($actor['roles'] ?? null)) {
+            throw SifException::forbidden('Gift recovery is not authorized');
+        }
+        foreach ($actor['roles'] as $role) {
+            if (is_string($role) && in_array(strtoupper(trim($role)), $roles, true)) return strtoupper(trim($role));
+        }
+        throw SifException::forbidden('Gift recovery role not authorized');
+    }
+
+    public static function uuid(mixed $v): bool
+    {
+        return is_string($v) && preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $v) === 1;
+    }
+
+    public function execute(\PDO $db, \PDO $legacy, array $actor, array $command): array
+    {
+        $action = $command['action'] ?? '';
+        if (!is_string($action)) throw SifException::validation('Invalid gift action');
+        $role = self::authorize($actor, $action);
+        $giftId = $command['gift_id'] ?? null;
+        if (!is_int($giftId) || $giftId < 1 || $giftId > 2147483647 || $db->inTransaction()) {
+            throw SifException::validation('Invalid gift recovery identity');
+        }
+        $keys = array_keys($command);
+        sort($keys);
+        if ($keys !== ($action === 'resend' ? ['action','command_id','confirmation','gift_id'] : ['action','gift_id'])
+            || ($action === 'resend' && (!self::uuid($command['command_id'] ?? null)
+                || ($command['confirmation'] ?? null) !== 'RESEND_ORIGINAL_GIFT_CARD'))) {
+            throw SifException::validation('Invalid gift recovery command');
+        }
+        $lock = 'uc017_recovery_' . $giftId;
+        if ((string) ($this->one($db, 'SELECT GET_LOCK(?,10) AS acquired', [$lock])['acquired'] ?? '') !== '1') {
+            throw SifException::conflict('Gift recovery busy');
+        }
+        try {
+            $origin = $this->one($db, "SELECT n.*, e.STATUS AS entitlement_state, e.EXPIRES_AT
+                FROM notification_outbox n
+                JOIN commercial_entitlement e ON e.UUID_ENTITLEMENT = JSON_UNQUOTE(JSON_EXTRACT(n.PAYLOAD_JSON,'$.uuid_entitlement'))
+                JOIN commercial_operation o ON o.UUID_OPERATION = e.ORIGIN_UUID_OPERATION
+                WHERE n.TEMPLATE_CODE = 'GIFT_PAYMENT_CONFIRMED' AND o.SOURCE_TYPE = 'REGAL'
+                AND o.SOURCE_ID = ? AND e.ENTITLEMENT_TYPE = 'GIFT'", [(string) $giftId]);
+            $payload = json_decode((string) $origin['PAYLOAD_JSON'], true, 32, JSON_THROW_ON_ERROR);
+            if (($payload['gift_id'] ?? null) !== $giftId) throw SifException::conflict('Gift identity mismatch');
+            $uuid = (string) $origin['UUID_NOTIFICATION'];
+            $state = (string) $origin['entitlement_state'];
+            $summary = [
+                'ok'=>true, 'gift_id'=>$giftId, 'uuid_notification'=>$uuid,
+                'entitlement_status'=>$state, 'expires_at'=>$origin['EXPIRES_AT'],
+                'delivery_status'=>(string) $origin['STATUS'], 'document_ready'=>false,
+            ];
+            $eligible = in_array($state, ['ISSUED','ACTIVE'], true)
+                && ($origin['EXPIRES_AT'] === null || new \DateTimeImmutable((string)$origin['EXPIRES_AT'], new \DateTimeZone('UTC'))
+                    > new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+            if (!$eligible && $action !== 'inspect') throw SifException::conflict('Gift is not available for recovery');
+            $card = $eligible ? $this->readOriginal($db, $legacy, $origin) : null;
+            $summary['document_ready'] = $card !== null;
+            if ($action === 'inspect') {
+                $summary['smtp_accepted'] = $this->accepted($db, $uuid);
+                $this->record($db, $actor, $role, 'GIFT_CARD_INSPECT', $uuid, $actor['request_id'], $summary);
+                return $summary;
+            }
+            if ($card === null) throw SifException::conflict('Original gift card is unavailable');
+            if ($action === 'download') {
+                $this->record($db, $actor, $role, 'GIFT_CARD_DOWNLOAD', $uuid, $actor['request_id'],
+                    ['pdf_sha256'=>$card['hash'], 'size'=>$card['size']]);
+                return $summary + ['pdf_sha256'=>$card['hash'], 'pdf_base64'=>base64_encode($card['bytes'])];
+            }
+            if (!PrivatePaymentNotificationWorker::giftSmtpReady() || !$this->accepted($db, $uuid)) {
+                throw SifException::conflict('Original delivery must be reconciled before resending');
+            }
+            $commandId = $command['command_id'];
+            $key = 'UC017|GIFT_CARD_RESEND|' . $commandId;
+            $message = [
+                'idempotency_key'=>$key, 'template_code'=>self::RESEND, 'template_version'=>'v1',
+                'recipient_type'=>'COMPRADOR', 'recipient_hash'=>$origin['RECIPIENT_HASH'],
+                'uuid_factura'=>$origin['UUID_FACTURA'], 'uuid_payment'=>$origin['UUID_PAYMENT'],
+                'correlation_id'=>$key,
+                'payload'=>['original_notification_uuid'=>$uuid, 'gift_id'=>$giftId,
+                    'pdf_sha256'=>$card['hash'], 'command_id'=>$commandId,
+                    'actor_sha256'=>hash('sha256',$actor['actor_id'])],
+            ];
+            // Preserve a replay of the same command, but never start a second
+            // independent resend while another is pending/failed/ambiguous.
+            if (!$db->beginTransaction()) throw new \RuntimeException('Gift resend BEGIN not acknowledged');
+            try {
+                $existing = $this->outbox->findByIdempotencyKey($db, $key);
+                if ($existing === null) {
+                    $stmt = $db->prepare("SELECT UUID_NOTIFICATION FROM notification_outbox
+                        WHERE TEMPLATE_CODE = ? AND JSON_UNQUOTE(JSON_EXTRACT(PAYLOAD_JSON,'$.original_notification_uuid')) = ?");
+                    if (!$stmt->execute([self::RESEND,$uuid])) throw new \RuntimeException('Gift resend history unavailable');
+                    foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $previous) {
+                        if (!$this->accepted($db, (string)$previous)) throw SifException::conflict('Earlier resend requires reconciliation');
+                    }
+                }
+                $result = $this->outbox->enqueue($db, $message);
+                $this->record($db, $actor, $role, 'GIFT_CARD_RESEND_ENQUEUE', $uuid, $key,
+                    ['uuid_notification'=>$result['uuid_notification'],'pdf_sha256'=>$card['hash']], $result['idempotency_reused'] ? 'REUSED' : 'SUCCEEDED');
+                if (!$db->commit()) throw new \RuntimeException('Gift resend commit uncertain');
+            } catch (\Throwable $e) {
+                if ($db->inTransaction()) $db->rollBack();
+                throw $e;
+            }
+            return ['ok'=>true] + $result;
+        } finally {
+            $stmt = $db->prepare('SELECT RELEASE_LOCK(?)');
+            $stmt->execute([$lock]);
+        }
+    }
+
+    /** Dedicated composer: the original notice remains immutable. */
+    public function prepareResend(\PDO $db, \PDO $legacy, array $row): array
+    {
+        $p = json_decode((string)($row['PAYLOAD_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR);
+        if (($row['TEMPLATE_CODE'] ?? null) !== self::RESEND || ($row['TEMPLATE_VERSION'] ?? null) !== 'v1'
+            || ($row['RECIPIENT_TYPE'] ?? null) !== 'COMPRADOR' || !self::uuid($p['original_notification_uuid'] ?? null)
+            || !self::uuid($p['command_id'] ?? null) || ($row['IDEMPOTENCY_KEY'] ?? null) !== 'UC017|GIFT_CARD_RESEND|' . $p['command_id']
+            || ($row['CORRELATION_ID'] ?? null) !== $row['IDEMPOTENCY_KEY']
+            || !is_string($p['pdf_sha256'] ?? null) || !preg_match('/^[a-f0-9]{64}$/D',$p['pdf_sha256'])) {
+            throw new \RuntimeException('Gift resend scope mismatch');
+        }
+        $origin = $this->one($db, "SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION = ? AND TEMPLATE_CODE = 'GIFT_PAYMENT_CONFIRMED'", [$p['original_notification_uuid']]);
+        $origPayload = json_decode((string)$origin['PAYLOAD_JSON'], true, 32, JSON_THROW_ON_ERROR);
+        if (($p['gift_id'] ?? null) !== ($origPayload['gift_id'] ?? null) || !$this->accepted($db,$p['original_notification_uuid'])) {
+            throw new \RuntimeException('Original gift delivery unavailable');
+        }
+        foreach (['UUID_FACTURA','UUID_PAYMENT','RECIPIENT_HASH'] as $field) {
+            if (($row[$field] ?? null) !== ($origin[$field] ?? null)) throw new \RuntimeException('Gift resend identity mismatch');
+        }
+        $card = $this->readOriginal($db,$legacy,$origin);
+        if ($card === null || !hash_equals($p['pdf_sha256'],$card['hash'])) throw new \RuntimeException('Original gift card mismatch');
+        $text = "T’adjuntem de nou la targeta regal que vas comprar a PrisMa.\nEl codi i la vigència originals no han canviat.\n\nEquip PrisMa";
+        return ['ready'=>true,'to'=>$card['recipient'],'subject'=>'Reenviament de la targeta regal',
+            'text'=>$text,'html'=>'<p>'.nl2br(htmlspecialchars($text, ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8')).'</p>',
+            'attachments'=>[['name'=>'targeta-regal.pdf','bytes'=>$card['bytes']]],
+            'archive_payment_copy'=>false,'dev_qa_banner'=>null];
+    }
+
+    private function readOriginal(\PDO $db,\PDO $legacy,array $origin): ?array
+    {
+        $p = json_decode((string)$origin['PAYLOAD_JSON'],true,32,JSON_THROW_ON_ERROR);
+        $buyer = $this->one($legacy,'SELECT MAILC FROM regal WHERE ID = ?',[$p['gift_id']]);
+        $email = strtolower(trim((string)$buyer['MAILC']));
+        $card = $this->cards->prepare($db,(string)$origin['UUID_NOTIFICATION'],$email,
+            static function (): string { throw new \LogicException('Recovery must never render'); },false);
+        if ($card !== null) $card['recipient']=$email;
+        return $card;
+    }
+
+    private function accepted(\PDO $db,string $uuid): bool
+    {
+        $row = $this->one($db, "SELECT o.STATUS,
+            (SELECT COUNT(*) FROM notification_delivery_attempt a WHERE a.UUID_NOTIFICATION=o.UUID_NOTIFICATION
+                AND a.STATUS='SENT' AND a.CHANNEL='SMTP' AND a.PROVIDER_REF IS NOT NULL AND TRIM(a.PROVIDER_REF)<>'') AS accepted_count,
+            (SELECT COUNT(*) FROM notification_delivery_attempt a WHERE a.UUID_NOTIFICATION=o.UUID_NOTIFICATION
+                AND NOT (a.STATUS='FAILED' AND a.ERROR_CODE='PRE_SEND_CONFLICT' AND a.CHANNEL='SMTP')
+                AND NOT (a.STATUS='SENT' AND a.CHANNEL='SMTP' AND a.PROVIDER_REF IS NOT NULL AND TRIM(a.PROVIDER_REF)<>'')) AS unsafe_count
+            FROM notification_outbox o WHERE o.UUID_NOTIFICATION=?",[$uuid]);
+        return $row['STATUS']==='SENT' && (string)$row['accepted_count']==='1' && (string)$row['unsafe_count']==='0';
+    }
+
+    private function record(\PDO $db,array $actor,string $role,string $action,string $uuid,string $key,array $snapshot,string $result='SUCCEEDED'): void
+    {
+        $this->audit->append($db,['request_id'=>$actor['request_id'],'correlation_id'=>$key,'action'=>$action,
+            'result'=>$result,'resource_type'=>'GIFT_CARD','resource_id'=>$uuid,'source_environment'=>strtoupper((string)getenv('SIF_ENV')),
+            'source_channel'=>'INTERNAL_API','actor_type'=>'INTERNAL_USER','actor_id'=>$actor['actor_id'],'actor_role'=>$role,
+            'after_snapshot'=>$snapshot]);
+    }
+
+    private function one(\PDO $db,string $sql,array $args): array
+    {
+        $s=$db->prepare($sql);
+        if (!$s || !$s->execute($args)) throw SifException::unavailable('Gift recovery lookup failed');
+        $rows=$s->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows)!==1) throw SifException::conflict('Gift recovery identity missing or ambiguous');
+        return $rows[0];
+    }
+}
