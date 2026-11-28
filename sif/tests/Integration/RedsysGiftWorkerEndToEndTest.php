@@ -341,6 +341,9 @@ final class RedsysGiftWorkerEndToEndTest
                 ID INT AUTO_INCREMENT PRIMARY KEY, UUID_FACTURA CHAR(36), TIPUS VARCHAR(20),
                 STORAGE_REF VARCHAR(255), PATH_FITXER VARCHAR(255), HASH_FITXER CHAR(64), ESTAT VARCHAR(30))');
             $composer = new NotificationMailComposer();
+            Assert::same($differentFiscalRecipient ? 'SEPARATE_REQUIRED' : 'BUYER_SCOPE',
+                $composer->giftFiscalDeliveryScope($db, $invoice, $row['RECIPIENT_HASH']));
+            Assert::throws(\RuntimeException::class, fn() => $composer->giftFiscalDeliveryScope($db, $invoice, 'invalid'));
             $invoiceBytes = "%PDF-1.4\nsynthetic invoice\n%%EOF\n";
             $cardBytes = "%PDF-1.4\nsynthetic gift REGAL-77\n%%EOF\n";
             if (!$differentFiscalRecipient) {
