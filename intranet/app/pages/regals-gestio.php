@@ -31,7 +31,7 @@ try {
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(array_intersect_key($r, array_flip([
                 'ok', 'gift_id', 'enrollment_id', 'status', 'entitlement_status',
-                'legacy_link_status', 'notification_count', 'mail_sent',
+                'legacy_link_status', 'notification_count', 'mail_sent', 'review_token',
             ])), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             return;
         }
