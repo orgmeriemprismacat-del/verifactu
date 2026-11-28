@@ -279,7 +279,7 @@ check(source.endpoint.split("!IntranetAcademicCorrectionCandidate::enabled()").l
     source.correction.includes("getenv('INTRA_DEV_ACADEMIC_CORRECTION_ENABLED') === '1'") &&
     source.academicReader.includes("getenv('INTRA_DEV_ACADEMIC_CORRECTION_ENABLED') === '1'"),
     'Opt-in enforced in both POST actions and modal');
-check(source.correction.includes("SET MOTIU_BAIXA = ? WHERE ID = ? AND DNI = ?") &&
+check(source.correction.includes("SET MOTIU_BAIXA = ? WHERE ID = ? AND BINARY CONVERT(DNI USING utf8mb4) = BINARY ?") &&
     source.correction.includes("outcome = 'PENDING'") &&
     source.correction.includes("GET_LOCK(?, 0)") &&
     source.correction.includes("'INNODB'"), 'Only historical reason changes after durable audit gate');

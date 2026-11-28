@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /**
- * #2024 candidate, NOT exposed by an HTTP route. Historical explanation only:
+ * #2024 opt-in DEV adapter. Historical explanation only:
  * keep the original cancellation/change journal and its actor intact.
  * The DEV adapter remains disabled until audit schema and policy are approved.
  */
@@ -52,7 +52,7 @@ final class IntranetAcademicCorrectionCandidate
             throw new RuntimeException('El text històric no es pot preservar sense pèrdua', 422);
         }
         return [
-            'sql' => 'UPDATE inscripcions SET MOTIU_BAIXA = ? WHERE ID = ? AND DNI = ?'
+            'sql' => 'UPDATE inscripcions SET MOTIU_BAIXA = ? WHERE ID = ? AND BINARY CONVERT(DNI USING utf8mb4) = BINARY ?'
                 . ' AND (BINARY CONVERT(`INSC CURS` USING utf8mb4) <=> BINARY ?)'
                 . ' AND (DATA_BAIXA <=> ?)'
                 . ' AND (BINARY CONVERT(MOTIU_BAIXA USING utf8mb4) <=> BINARY ?)'
@@ -88,9 +88,9 @@ final class IntranetAcademicCorrectionCandidate
             . " WHEN (BINARY CONVERT(i.MOTIU_BAIXA USING utf8mb4) <=> BINARY a.old_reason) THEN 'MATCH_OLD'"
             . " ELSE 'DIVERGED' END AS evidence"
             . " FROM intra_academic_correction_audit a"
-            . " LEFT JOIN inscripcions i ON i.ID = a.enrollment_id AND i.DNI = ?"
-            . " WHERE a.operation_id = ? AND a.enrollment_id = ? AND a.outcome = 'PENDING'";
-        return ['sql' => $sql, 'types' => 'ssi', 'params' => [$dni, $operation, $id]];
+            . " LEFT JOIN inscripcions i ON i.ID = a.enrollment_id AND BINARY CONVERT(i.DNI USING utf8mb4) = BINARY ?"
+            . " WHERE a.operation_id = ? AND a.enrollment_id = ? AND a.identity_mac = ? AND a.outcome = 'PENDING'";
+        return ['sql' => $sql, 'types' => 'ssis', 'params' => [$dni, $operation, $id, self::identityMac($id, $dni)]];
     }
 
     /**
@@ -139,6 +139,7 @@ final class IntranetAcademicCorrectionCandidate
     {
         if ($id < 1 || $id > 2147483647 || !preg_match('~^[a-z0-9./ -]{1,32}$~iD', $dni)
             || trim($dni) === '') throw new RuntimeException('Identificadors invàlids', 422);
+        self::identityMac($id, $dni); // fail closed if the audit identity key is absent
         $legacy = new LegacyConnexioWeb();
         $db = null;
         try {
@@ -157,7 +158,7 @@ final class IntranetAcademicCorrectionCandidate
                 throw new RuntimeException('Hi ha una correcció pendent de conciliació', 409);
             }
             $stmt = self::statement($db, 'SELECT `INSC CURS`, DATA_BAIXA, MOTIU_BAIXA, QUI_BAIXA'
-                . ' FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2', 'is', [$id, $dni]);
+                . ' FROM inscripcions WHERE ID = ? AND BINARY CONVERT(DNI USING utf8mb4) = BINARY ? LIMIT 2', 'is', [$id, $dni]);
             try {
                 if (!$stmt->store_result() || $stmt->num_rows !== 1
                     || !$stmt->bind_result($state, $date, $reason, $who) || $stmt->fetch() !== true) {
@@ -173,6 +174,105 @@ final class IntranetAcademicCorrectionCandidate
                 && in_array($e->getCode(), [409, 422], true)) throw $e;
             throw new RuntimeException('Correcció no disponible', 503);
         } finally {
+            if ($db instanceof mysqli) $legacy->desconectarBD();
+        }
+    }
+
+    /** A keyed pseudonym binds the operation to the exact enrolled identity.
+     * Never store or log the raw document, and never use a guessable plain hash.
+     * Provision a stable 32-byte random key in the private DEV environment.
+     */
+    private static function identityMac(int $id, string $dni): string
+    {
+        $key = getenv('INTRA_DEV_ACADEMIC_CORRECTION_AUDIT_KEY');
+        if (!is_string($key) || !preg_match('/^[0-9a-f]{64}$/Di', $key)) {
+            throw new RuntimeException('Clau d’auditoria no disponible', 503);
+        }
+        return hash_hmac('sha256', "academic-correction:v1:" . $id . ":" . $dni, hex2bin($key));
+    }
+
+    /** Separate opt-in operator allowlist, not a new general WRITE privilege. */
+    public static function canReview(string $actor): bool
+    {
+        if (!self::enabled() || $actor === '' || strlen($actor) > 191
+            || preg_match('//u', $actor) !== 1 || preg_match('/[\x00-\x1F\x7F]/', $actor) !== 0) return false;
+        $raw = getenv('INTRA_DEV_ACADEMIC_CORRECTION_REVIEWERS');
+        if (!is_string($raw) || strlen($raw) > 8192) return false;
+        $allowed = json_decode($raw, true);
+        if (!is_array($allowed) || !array_is_list($allowed)) return false;
+        foreach ($allowed as $item) {
+            if (!is_string($item) || $item === '' || strlen($item) > 191) return false;
+        }
+        return in_array($actor, $allowed, true);
+    }
+
+    /** Administrative review, NOT proof of which process wrote the legacy row.
+     * The independent evidence reference must identify a privately retained
+     * operational record, not contain a DNI, reason or free-text personal data.
+     * Divergent or ambiguous cases are deliberately not resolved here.
+     */
+    public static function reviewPlan(int $id, string $dni, string $operation, string $actor,
+        string $evidence, string $reference): array
+    {
+        $query = self::pendingEvidenceQuery($id, $dni, $operation);
+        if (!in_array($evidence, ['MATCH_NEW', 'MATCH_OLD'], true)
+            || !preg_match('~^[A-Za-z0-9][A-Za-z0-9._:/-]{2,119}$~D', $reference)) {
+            throw new RuntimeException('Cal una evidència independent de conciliació', 422);
+        }
+        if (!self::canReview($actor)) throw new RuntimeException('Sense permís de conciliació', 403);
+        // Re-evaluate the entire context and matching old/new value in the
+        // actual audit UPDATE; no write to inscripcions, no repeated append.
+        $target = $evidence === 'MATCH_NEW' ? 'a.new_reason' : 'a.old_reason';
+        $sql = "UPDATE intra_academic_correction_audit a"
+            . " INNER JOIN inscripcions i ON i.ID = a.enrollment_id AND BINARY CONVERT(i.DNI USING utf8mb4) = BINARY ?"
+            . " SET a.outcome = 'REVIEWED', a.reviewed_by = ?, a.review_evidence = ?,"
+            . " a.review_reference = ?, a.resolved_at = UTC_TIMESTAMP(6)"
+            . " WHERE a.operation_id = ? AND a.enrollment_id = ? AND a.identity_mac = ? AND a.outcome = 'PENDING'"
+            . " AND (BINARY CONVERT(i.`INSC CURS` USING utf8mb4) <=> BINARY a.expected_state)"
+            . " AND (i.DATA_BAIXA <=> a.expected_date)"
+            . " AND (BINARY CONVERT(i.QUI_BAIXA USING utf8mb4) <=> BINARY a.expected_who)"
+            . " AND NOT (BINARY a.old_reason <=> BINARY a.new_reason)"
+            . " AND (BINARY CONVERT(i.MOTIU_BAIXA USING utf8mb4) <=> BINARY " . $target . ")";
+        return ['sql' => $sql, 'types' => 'sssssis',
+            'params' => [$dni, $actor, $evidence, $reference, $operation, $id, $query['params'][3]]];
+    }
+
+    /** Only for a caller with verified DEV session, READ+WRITE and CSRF.
+     * The same per-enrollment lock serializes review and the correction writer.
+     * REVIEWED records the operator's attestation, not automatic APPLIED.
+     */
+    public static function reviewPending(int $id, string $dni, string $operation, string $actor,
+        string $evidence, string $reference): void
+    {
+        $plan = self::reviewPlan($id, $dni, $operation, $actor, $evidence, $reference);
+        $legacy = new LegacyConnexioWeb();
+        $db = null;
+        $lock = 'intra-acad-correction:' . $id;
+        $locked = false;
+        try {
+            $legacy->connectarBD();
+            $db = $legacy->connexio;
+            if (!$db instanceof mysqli || !$db->set_charset('utf8mb4') || !$db->autocommit(true)) {
+                throw new RuntimeException('Conciliació no disponible', 503);
+            }
+            $engine = self::scalar($db, 'SELECT ENGINE FROM information_schema.TABLES'
+                . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', 's', ['intra_academic_correction_audit']);
+            if (strtoupper((string) $engine) !== 'INNODB') throw new RuntimeException('Auditoria no disponible', 503);
+            if ((int) self::scalar($db, 'SELECT GET_LOCK(?, 0)', 's', [$lock]) !== 1) {
+                throw new RuntimeException('Correcció concurrent', 409);
+            }
+            $locked = true;
+            $stmt = self::statement($db, $plan['sql'], $plan['types'], $plan['params']);
+            try {
+                if ($stmt->affected_rows !== 1) throw new RuntimeException('L’evidència ha canviat o ja s’ha revisat', 409);
+            } finally { $stmt->close(); }
+        } catch (Throwable $e) {
+            if ($e instanceof RuntimeException && !$e instanceof mysqli_sql_exception && $e->getCode() === 409) throw $e;
+            throw new RuntimeException('Revisió no confirmada; consulta l’auditoria abans de repetir', 503);
+        } finally {
+            if ($locked) {
+                try { self::scalar($db, 'SELECT RELEASE_LOCK(?)', 's', [$lock]); } catch (Throwable $ignored) {}
+            }
             if ($db instanceof mysqli) $legacy->desconectarBD();
         }
     }
@@ -216,6 +316,7 @@ final class IntranetAcademicCorrectionCandidate
     public static function save(int $id, string $dni, string $actor, array $expected, string $note): string
     {
         $plan = self::plan($id, $dni, $expected, $note);
+        $identity = self::identityMac($id, $dni);
         if ($actor === '' || strlen($actor) > 191 || preg_match('//u', $actor) !== 1
             || preg_match('/[\x00-\x1F\x7F]/', $actor) !== 0) {
             throw new RuntimeException('Actor de sessió no vàlid', 403);
@@ -253,9 +354,9 @@ final class IntranetAcademicCorrectionCandidate
             if ((int) $count !== 1) throw new RuntimeException('Matrícula no disponible', 409);
             $operation = bin2hex(random_bytes(16));
             $stmt = self::statement($db, 'INSERT INTO intra_academic_correction_audit'
-                . ' (operation_id, enrollment_id, actor, old_reason, new_reason, expected_state, expected_date, expected_who, outcome)'
-                . " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')", 'sissssss',
-                [$operation, $id, $actor, $plan['old'], $plan['new'], $expected['state'], $expected['date'], $expected['who']]);
+                . ' (operation_id, enrollment_id, identity_mac, actor, old_reason, new_reason, expected_state, expected_date, expected_who, outcome)'
+                . " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')", 'sisssssss',
+                [$operation, $id, $identity, $actor, $plan['old'], $plan['new'], $expected['state'], $expected['date'], $expected['who']]);
             try {
                 if ($stmt->affected_rows !== 1) throw new RuntimeException('No s’ha registrat la intenció', 503);
             } finally { $stmt->close(); }
