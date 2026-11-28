@@ -1,0 +1,43 @@
+# Consulta alumne · Continuació #1956 (28/11/2026)
+
+**DOCUMENTAT / DIAGNÒSTICS VERSIONATS / NO IMPLEMENTAT EL NOU EDITOR NI EL FILTRE SIF / NO PROVAT EN MY SQL / NO-GO.** Base revisada: `43b582d1ce75874bb3158c65754416950e4b47de`. Cap canvi de main, permisos, dades, flags, AEAT o desplegament.
+
+Governança consultada: AGENTS.md, registre de decisions (entrades aplicables), PROTOCOL-DECISIONS-2026-10-11, DEC-INTRA-DEV-CONSULTA-ALUMNE-DETALL-2026-11-20-01, DEC-INTRA-DEV-CERTIFICATS-ACADEMICS-2026-11-20-01 i DEC-PAY-ACCESS-OTP-2026-11-14-01. No s'aprova implícitament una regla nova ni es retira cap funcionalitat de manera definitiva.
+
+## #2024 — inventari de paritat i impacte
+
+Fonts contrastades: original/intranet/js/alumnes-mostrar-alumne.js (línies 1095–1170 i validInsc), original/intranet/ajax/alumnes/guardarDadesPersonals_ConsultaInformacio.php, IntranetStudentPersonalEditor, IntranetEnrollmentAcademicReader i IntranetAcademicCertificateService de la branca. El JS original valida INSC CURS, PERENNE i INSC_MAILING amb el mateix conjunt 0/1/C/D/X (majúscules); això **no acredita** que totes les transicions siguin correctes per als tres camps. El GET original remetia els 22 valors al writer; la branca manté POST amb scope, ID, DNI, valors anteriors i canvis explícits. El monòlit Intranet.php no ha retornat contingut amb el connector; falta traçar els consumidors legacy i actuals (Moodle, mailing, certificació i baixa).
+
+| Camp | Tipus al bootstrap WEB | Impacte observat o a verificar | Proposta pendent de validació |
+|---|---|---|---|
+| DATA_INSC | datetime NOT NULL | determina la fitxa general més recent, amb desempat ID; pot reordenar el perfil | acció acotada a matrícula amb relectura i auditoria |
+| INSC CURS | varchar(1), default 0 | elegibilitat INSCRIT 0/1 i final 1; baixa/reactivació pot alterar operativa | conservar transicions aprovades, no baixa indirecta (#2007/#2008) |
+| PERENNE | varchar(1), default X | camp de cerca, Aula oberta; efectes de Moodle no verificats | recuperar editor després de confirmar semàntica i dependències |
+| INSC_MAILING | varchar(1), default 0 | bandera de mailing; no demostrat si estat de sincronització o preferència | no equiparar a consentiment ni activar enviaments automàticament |
+| CERTIFICAT | varchar(50), nullable | elegibilitat PDF final: resultat no buit i diferent de no aprovat | corregir resultat amb rol/traça, sense inventar estat acadèmic |
+| OBS CERT | varchar(150), nullable | journal D/P/A/I després de PDF; append condicional i límit de 150 | correcció específica, preservació del journal, mai truncament |
+| GENERAT | int, default 0 | llegit pel servei; cal inventariar writers/consumidors | separar correcció de regeneració real |
+| DATA_BAIXA | datetime nullable | filtre i historial | separar correcció de data de baixa real |
+| MOTIU_BAIXA | longtext nullable | historial de baixa | corregir motiu sense canviar estat/economia, amb traça |
+| QUI_BAIXA | text nullable | atribució històrica | preservar actor i motiu de correcció |
+
+Bootstrap WEB legacy latin1 i MyISAM; el greenfield declara utf8mb4. Verificar esquema físic real, no assumir transaccionalitat. Per auditar canvis durables de manera atòmica cal un disseny compatible amb l'engine real; no prometre rollback MyISAM amb BEGIN/FOR UPDATE. Conservar editor actual i camps pendents en lectura fins a completar verificació. Proves: valors vàlids/invàlids, NULL, dates, conflicte concurrent, permisos, efectes Moodle/mail, elegibilitat i journal PDF, baixa/reativació, no tocar SIF ni factures.
+
+## #2023 — DNI i correu acadèmic
+
+DNI és criteri de cerca i agrupació; ID és la matrícula. DATA_INSC+ID determina quina matrícula s'edita a fitxa general. Original edita una matrícula; no propagar canvi a tot l'històric. El bootstrap declara DNI varchar(10), CORREU varchar(80). Verificar formats de document admesos i col·lació; no restringir a DNI espanyol. Distingir correcció tipogràfica, nou document i fusió (aquesta última no és una edició ordinària). Investigar USUARI, Moodle, descomptes, observacions, certificats, IDPAG, PACK/GRUP, relacions i saldos. No modificar snapshots fiscals ni inferir rectificació sense el circuit.
+
+DEC-PAY-ACCESS-OTP estableix CORREU acadèmic com a fallback del contacte PAY quan no hi ha contacte alternatiu actiu; canvi de correu pot afectar OTP i accés a dades fiscals. Revalidar/challenge i sessions existents quan pertoqui; conservar contacte alternatiu autoritzat i pagador/receptor fiscal independents. No acceptar un canvi genèric de correu abans de comprovar l'efecte i el circuit de revocació. Provar DNI existent d'altra persona, correu compartit, dues matrícules, pagador tercer, accessos pendents, factures originals immutables. Cap canvi de credencials o e-mail d'OTP en aquest lot.
+
+## #2005 — filtre Com ha pagat
+
+La branca actual, consulta.php action=search, cerca exclusivament `inscripcions.FACTURA_RELACIONADA = factures.factura_relacionada` i igualtat exacta `factures.forma_pagament`. Té intersecció per DNI amb resta de filtres i límit final 2000; no comptar una factura com a evidència d'un cobrament nou. El bootstrap SIF confirma `payment_transaction` (METODE, TIPUS_MOVIMENT, ESTAT, IDPAG), `payment_allocation` (UUID_PAYMENT, UUID_FACTURA), `fact_rels` (SOURCE_TYPE, SOURCE_ID, RELATION_TYPE, ID_FACTURA_LINIA, IDPAG), `enrollment_fund_movement` (UUID_PAYMENT, ID_INSC_ORIGEN, ID_INSC_DESTI, MOVEMENT_TYPE).
+
+No és suficient unir una factura amb totes les matrícules relacionades: en PACK/GRUP o fraccions, l'assignació pot ser parcial. Tampoc atribuir per DNI de pagador, ni IDPAG compartit. Localitzar el contracte de lectura existent a main i validar la procedència explícita de matrícula/assignació. Si cal ampliar-lo, contracte intern autenticat per lots, sense obrir SIF a consultes directes INTRA ni fer N+1. Distingir CHARGE confirmat d'altres moviments, verificar enums i equivalències legacy, decidir tractament de compensacions i de devolucions sense falsos positius. Mantenir ruta legacy només quan correspon a històric no migrat, deduplicar i no transformar error SIF en resultat buit. Intersecció final amb la resta i mateix límit 2.000; no aplicar LIMIT previ si pot perdre coincidències. Proves: històric, pagament confirmat, devolució, múltiples mètodes, PACK/GRUP, pagador tercer, errors, 300/2.000, permisos.
+
+## Diagnòstics executables per separat (només SELECT, no dades personals)
+
+- [WEB: camps, identitats i relacions legacy](../../web/database/diagnostics/CONSULTA_ALUMNE_ACADEMIC_IDENTITAT_READ_ONLY_20261128.sql).
+- [SIF: mètodes i cobertura de les assignacions](../../sif/database/diagnostics/CONSULTA_ALUMNE_METODE_COBRAMENT_READ_ONLY_20261128.sql).
+
+Executar primer metadades i aturar-se si l'esquema no coincideix. Consultes d'agregats, no exportar DNI/correus/UUID/notes. No s'han executat a MySQL, no s'ha provat rendiment. Resultats necessaris per orientar les proves, no substitueixen una auditoria de codi. La cerca de codi del connector no ha retornat resultats i els dos Intranet.php han retornat contingut buit; no es declara inventari complet. Sense merge/deploy. Els tres issues continuen oberts.
