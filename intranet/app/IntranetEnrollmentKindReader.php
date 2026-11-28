@@ -19,7 +19,8 @@ final class IntranetEnrollmentKindReader
         FROM inscripcions i INNER JOIN respGrups r ON r.IDPAG = i.IDPAG
         WHERE i.ID = ? AND i.DNI = ? AND i.IDPAG = ? AND i.TIPUS_INSC = \'G\' AND i.IDPAG > 0 LIMIT 2';
     public const GIFT_SQL = 'SELECT r.ID AS GIFT_ID, r.ORIGEN, r.DESTI, r.NOM_CURS, r.CCURS,
-        CASE WHEN CHAR_LENGTH(r.CODI) >= 8 THEN RIGHT(r.CODI, 4) ELSE NULL END AS CODE_SUFFIX
+        CASE WHEN CHAR_LENGTH(r.CODI) >= 8 THEN RIGHT(r.CODI, 4) ELSE NULL END AS CODE_SUFFIX,
+        SHA2(CAST(r.CODI AS BINARY), 256) AS CODE_SNAPSHOT
         FROM inscripcions i INNER JOIN regal r ON r.USAT = i.ID
         WHERE i.ID = ? AND i.DNI = ? AND i.TIPUS_INSC IN (\'I\', \'R\') LIMIT 2';
 
@@ -136,8 +137,15 @@ final class IntranetEnrollmentKindReader
                     }
                     $again = self::rows($db, self::GIFT_SQL, 'is', [$id, $dni]);
                     $rootsAgain = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);
+                    // The internal fingerprint detects even a changed code with
+                    // the same displayed suffix. Never pass it to the renderer.
                     if (count($again) !== 1 || $again[0] !== $gift || count($rootsAgain) !== 1
                         || $rootsAgain[0] !== $root) self::conflict();
+                    if (!is_string($gift['CODE_SNAPSHOT'] ?? null)
+                        || preg_match('/^[a-f0-9]{64}$/D', $gift['CODE_SNAPSHOT']) !== 1) {
+                        $state = 'REVIEW';
+                    }
+                    unset($gift['CODE_SNAPSHOT']);
                     return self::render($root, [], [], $gift, $state);
                 }
                 $state = 'UNAVAILABLE';
