@@ -43,8 +43,12 @@ final class GiftBillingConfirmationPolicy
     public static function assertSameFrozen(array $storedSnapshot, array $confirmed): void
     {
         CourseBillingConfirmationPolicy::assertSameFrozen($storedSnapshot, $confirmed);
-        if (!is_array($storedSnapshot['confirmed_gift_scope'] ?? null)
-            || $storedSnapshot['confirmed_gift_scope'] !== $confirmed['gift_scope']) {
+        $storedScope=$storedSnapshot['confirmed_gift_scope'] ?? null;
+        $expectedScope=$confirmed['gift_scope'] ?? null;
+        // Native MySQL JSON can reorder the exact same object keys.
+        if (is_array($storedScope)) ksort($storedScope,SORT_STRING);
+        if (is_array($expectedScope)) ksort($expectedScope,SORT_STRING);
+        if (!is_array($storedScope) || !is_array($expectedScope) || $storedScope !== $expectedScope) {
             throw SifException::conflict('Gift retry changed the original confirmed gift scope');
         }
     }
