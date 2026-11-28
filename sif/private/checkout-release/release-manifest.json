@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "0107db2a4e35471b51dd995c7edb76f542bcf28c89cf6842c25d51c5032e1964"
+      "sha256": "2c9ff2056d260b0d3b87cee3d84392bb54192c85ebc24c6102b96f1158774ec6"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "49011ac9fff86fc63b08d4736ba19447d2cedaf49f1aff951a06b1592f7044f2"
+      "sha256": "be83061e790dd49fde18700ad66495af4a71c02a2e2395291e9d4c93655ca99c"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -1615,11 +1615,11 @@
     },
     {
       "path": "inc/SifGiftRedemptionClient.php",
-      "sha256": "87f322d1f0c3fd4af92b94db20ab602aea211f9f1ed0bbdd8474624922a4aaa2"
+      "sha256": "05518eb8b9e1d76b4d7b5e1646faf8d403bc0077e1af7fd37f3d9a1cd53e4d34"
     },
     {
       "path": "inc/SifGiftReservationNotificationClient.php",
-      "sha256": "d292c8fd4f0b07e21faf3b8df90aa0ae3b879d49dfa8838330124c74450d824d"
+      "sha256": "8fe4bf522d0c321093915930ef35b2eae03b003870d75608b40fe52bfac04a16"
     },
     {
       "path": "inc/SifPaymentIntentClient.php",
