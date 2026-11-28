@@ -24,7 +24,7 @@ $html = IntranetEnrollmentKindReader::render($person, [], [], $gift, 'HISTORICAL
 $check(str_contains($html, 'Dades del regal') && str_contains($html,'&lt;Origen&gt;'), 'Legacy gift marked I is shown as gift');
 $check(str_contains($html, '••••AB12') && !str_contains($html,'FULL_SECRET_AB12'), 'Only masked code rendered');
 $check(str_contains($html, 'Curs original'), 'Purchased course, not current edition');
-$check(str_contains($html, 'No acredita'), 'WEB link not claimed as SIF status');
+$check(str_contains($html, 'No acredita') && str_contains($html, 'prisma-gift-web-only'), 'WEB link not claimed as SIF status');
 $html = IntranetEnrollmentKindReader::render($person, [], [], $gift, 'CONSUMED_VERIFIED');
 $check(str_contains($html, 'prisma-gift-consumed-verified') && str_contains($html, 'dret consumit al SIF'), 'SIF verified gift explicitly marked');
 foreach (['REVIEW','UNAVAILABLE','unexpected'] as $state) {

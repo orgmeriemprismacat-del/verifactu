@@ -158,7 +158,7 @@ final class IntranetStudentConsultationAccess
                         'lightBlue' => ['Inscripció individual', 'material-icons', 'person'],
                         'lightPurple' => ['Inscripció PACK', 'fas fa-cubes', ''],
                         'lightOrange' => ['Inscripció GRUP', 'material-icons', 'group'],
-                        'lightGreen' => ['Inscripció REGAL', 'fas fa-gift', ''],
+                        'lightGreen' => ['Inscripció REGAL (tipus WEB, pendent de contrast)', 'fas fa-gift', ''],
                     ];
                     $matches = array_intersect(array_keys($styles), $classes);
                     if (preg_match('/^[1-9][0-9]{0,9}$/D', $id) === 1

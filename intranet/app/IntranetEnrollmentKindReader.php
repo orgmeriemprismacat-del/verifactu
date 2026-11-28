@@ -203,7 +203,7 @@ final class IntranetEnrollmentKindReader
         } elseif ($gift !== null) {
             $html .= $giftState === 'CONSUMED_VERIFIED'
                 ? '<p class="prisma-gift-consumed-verified font-weight-bold">REGAL verificat: dret consumit al SIF.</p>'
-                : '<p class="font-weight-bold">REGAL històric: vincle WEB verificat, sense dret SIF localitzat.</p>';
+                : '<p class="prisma-gift-web-only font-weight-bold">REGAL: vincle WEB verificat, sense dret SIF localitzat (possible històric).</p>';
             $suffix = (string) ($gift['CODE_SUFFIX'] ?? '');
             $masked = $suffix === '' ? '••••' : '••••' . $suffix;
             $html .= self::table('Dades del regal', ['Origen', 'Destí', 'Codi regal (parcial)', 'Curs regalat'],

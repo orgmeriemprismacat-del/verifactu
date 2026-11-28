@@ -315,14 +315,20 @@
                 if (!academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.html(html);
-                // Only an authenticated SIF-confirmed result can upgrade a
-                // historical individual icon; retain normal stale-response guards.
-                if (kindOnly && $body.find('.prisma-gift-consumed-verified').length === 1) {
-                    var $kind = $('#enrollment-kind-' + id);
-                    $kind.removeClass('lightBlue').addClass('lightGreen')
-                        .attr('title', 'Inscripció REGAL verificada')
-                        .attr('aria-label', 'Inscripció REGAL verificada: consulta la informació');
-                    $kind.find('i').removeClass('material-icons').addClass('fas fa-gift').text('');
+                // An authenticated, scoped result can upgrade a legacy
+                // individual icon. WEB-only is not equivalent to SIF consumption.
+                if (kindOnly) {
+                    var verifiedGift = $body.find('.prisma-gift-consumed-verified').length === 1;
+                    var webOnlyGift = $body.find('.prisma-gift-web-only').length === 1;
+                    if (verifiedGift !== webOnlyGift) {
+                        var $kind = $('#enrollment-kind-' + id);
+                        var giftTitle = verifiedGift ? 'Inscripció REGAL verificada al SIF'
+                            : 'Inscripció REGAL amb vincle WEB verificat (sense dret SIF localitzat)';
+                        $kind.removeClass('lightBlue').addClass('lightGreen')
+                            .attr('title', giftTitle)
+                            .attr('aria-label', giftTitle + ': consulta la informació');
+                        $kind.find('i').removeClass('material-icons').addClass('fas fa-gift').text('');
+                    }
                 }
                 enableVisibleEditors();
             }).fail(function (xhr, status) {
