@@ -100,6 +100,34 @@ final class GiftBillingConfirmation
         ];
     }
 
+    /** Reopen the current review atomically; the prior nonce cannot be reused. */
+    public static function reopenForEdit(array $trusted, string $token, string $nonce): array
+    {
+        if (!preg_match('/^[0-9a-f]{64}$/D', $nonce)) {
+            throw new RuntimeException('GIFT_BILLING_CONFIRMATION_REQUIRED');
+        }
+        self::assertGift($trusted, $token);
+        self::open();
+        try {
+            $entry = $_SESSION[self::KEY] ?? null;
+            $confirmed = is_array($entry) ? ($entry['confirmed'] ?? null) : null;
+            if (!self::matches($entry, $trusted, $token)
+                || !is_array($confirmed)
+                || ($confirmed['gift_scope'] ?? null) !== $trusted['gift_scope']
+                || !is_string($confirmed['nonce_hash'] ?? null)
+                || !hash_equals($confirmed['nonce_hash'], hash('sha256', $nonce))) {
+                throw new RuntimeException('GIFT_BILLING_CONFIRMATION_REQUIRED');
+            }
+            $billing = CourseBillingConfirmation::normalize($confirmed['billing']);
+            $csrf = bin2hex(random_bytes(32));
+            unset($_SESSION[self::KEY]['confirmed']);
+            $_SESSION[self::KEY]['csrf'] = $csrf;
+            return ['billing' => $billing, 'csrf' => $csrf];
+        } finally {
+            session_write_close();
+        }
+    }
+
     private static function assertGift(array $trusted, string $token): void
     {
         $giftId = GiftCheckoutToken::verify($token);

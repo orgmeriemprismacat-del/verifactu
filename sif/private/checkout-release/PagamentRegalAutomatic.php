@@ -216,9 +216,7 @@ class PagamentRegal {
       $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
       $factura = $this->obtenirFactura();
       $freshProof = $GLOBALS['prisma_fresh_confirmation_proof'] ?? null;
-       $maskEmail = getenv('SIF_ENV') === 'development'
-           && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
-           && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+       $maskEmail = getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
            && (!is_string($freshProof) || preg_match('/^[a-f0-9]{64}$/D', $freshProof) !== 1);
        $correu = $maskEmail ? 'l’adreça autoritzada' : $this->obtenirCorreu()->obtenirText();
 
@@ -263,9 +261,11 @@ class PagamentRegal {
       $codiRegal = $this->obtenirCodiRegal()->obtenirText();
       $titol = $this->obtenirTitol()->obtenirText();
       $correu = $this->obtenirCorreu()->obtenirText();
-      $accessCode = getenv('SIF_ENV') === 'development'
-          && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
-          && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1';
+      $accessCode = getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1';
+      if ($accessCode && (!in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)
+          || getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') !== '1')) {
+         throw new RuntimeException('GIFT_ACCESS_CODE_NOT_AVAILABLE', 503);
+      }
       $freshProof = $tipus === 2 ? ($GLOBALS['prisma_fresh_confirmation_proof'] ?? null) : null;
       $freshAccess = $accessCode && is_string($freshProof)
           && preg_match('/^[a-f0-9]{64}$/D', $freshProof) === 1;
@@ -337,15 +337,15 @@ class PagamentRegal {
               $textInputs .= "<input type='hidden' name='fresh_authorization' id='prisma-fresh-confirmation-authorization' value='"
                   . htmlspecialchars($freshProof, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
           } else {
-              $textInputs .= "<section class='prisma-pay-otp' aria-label='Verificació de l accés'>"
-                  . "<h3>Verificació de l'accés</h3>"
-                  . "<p>Sol·licita un codi d'accés al correu de qui compra el regal.</p>"
-                  . "<button type='button' id='prisma-pay-request-code'>Sol·licita codi d'accés</button>"
-                  . "<div id='prisma-pay-code-step' hidden>"
-                  . "<label for='prisma-pay-code'>Codi de sis xifres</label>"
-                  . "<input type='text' id='prisma-pay-code' maxlength='6' inputmode='numeric' autocomplete='one-time-code'>"
-                  . "<button type='button' id='prisma-pay-verify-code'>Verifica el codi</button></div>"
-                  . "<p id='prisma-pay-code-status' role='status'></p>"
+              $textInputs .= "<section class='prisma-pay-otp' aria-labelledby='prisma-pay-access-heading'>"
+                  . "<h3 id='prisma-pay-access-heading'>Verificació de l'accés</h3>"
+                  . "<p class='prisma-pay-otp-description'>Per continuar amb el pagament, sol·licita un codi temporal al correu autoritzat de la persona que compra el regal. No cal indicar el nom ni el NIF.</p>"
+                  . "<div class='prisma-pay-otp-actions'><button type='button' id='prisma-pay-request-code' class='prisma-pay-otp-request'>Sol·licita codi d'accés</button></div>"
+                  . "<div id='prisma-pay-code-step' class='prisma-pay-otp-code-step' hidden>"
+                  . "<label for='prisma-pay-code'>Introdueix el codi temporal de 6 xifres</label>"
+                  . "<div class='prisma-pay-otp-code-fields'><input type='text' class='form-control' id='prisma-pay-code' maxlength='6' inputmode='numeric' autocomplete='one-time-code' pattern='[0-9]{6}'>"
+                  . "<button type='button' id='prisma-pay-verify-code' class='prisma-pay-otp-confirm'>Verifica el codi</button></div></div>"
+                  . "<p id='prisma-pay-code-status' class='prisma-pay-otp-status' role='status' aria-live='polite'></p>"
                   . "<input type='hidden' id='prisma-pay-otp-verified' value='0'></section>";
           }
       }
