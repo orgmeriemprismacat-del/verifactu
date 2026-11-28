@@ -623,6 +623,7 @@
     "src/Service/RedsysDeniedPaymentRetryLink.php",
     "src/Service/SignedDeniedCourseIntentProof.php",
     "src/Service/SignedDeniedCourseIntentRetirement.php",
+    "src/Service/SignedDeniedGiftIntentRetirement.php",
     "src/Service/PaymentResguardCopyPolicy.php",
     "src/Service/PaymentAccessOtpService.php",
     "src/Service/FreshConfirmationSession.php",
@@ -1668,7 +1669,8 @@
     "src/Service/NovicePromotionPaidContractGuard.php",
     "scripts/comvive-discount-validation-preflight.php",
     "src/Service/DiscountValidationOperationalPreflight.php",
-    "database/migrations/2026_11_23_0001851_workshop_gift_payment_access_code.sql"
+    "database/migrations/2026_11_23_0001851_workshop_gift_payment_access_code.sql",
+    "database/migrations/2026_11_28_0002038_gift_verified_intent_retirement.sql"
   ],
   "webFiles": [
     ".htaccess",
