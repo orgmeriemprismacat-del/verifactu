@@ -28,7 +28,7 @@ final class HistoricalGiftEvidenceRecoveryService
             || !preg_match('/^[a-f0-9]{64}$/D', $sha256)
             || !preg_match('/^[a-f0-9]{64}$/D', $sourceSha256)
             || !preg_match('/^[A-Za-z0-9._-]{1,64}$/D', $reviewer)
-            || $db->inTransaction()
+            || $db->inTransaction() || $legacy->inTransaction()
             || !in_array(getenv('SIF_ENV'), ['development','test','preproduction'], true)
             || ($apply && getenv('SIF_HISTORICAL_GIFT_EVIDENCE_IMPORT_ENABLED') !== '1')) {
             throw SifException::forbidden('Historical evidence recovery unavailable');
@@ -52,8 +52,10 @@ final class HistoricalGiftEvidenceRecoveryService
             if ($current !== $expiry) {
                 throw SifException::conflict('Historical purchase changed');
             }
-            $s = $db->prepare("SELECT e.CODE_HASH, e.RULE_SNAPSHOT_JSON, o.UUID_FACTURA, o.UUID_PAYMENT
+            $s = $db->prepare("SELECT e.CODE_HASH, e.RULE_SNAPSHOT_JSON, o.UUID_FACTURA, o.UUID_PAYMENT,
+                o.UUID_OPERATION, i.SOURCE_TYPE AS intent_source, i.SOURCE_ID AS intent_source_id, i.SNAPSHOT_JSON
                 FROM commercial_entitlement e JOIN commercial_operation o ON o.UUID_OPERATION=e.ORIGIN_UUID_OPERATION
+                LEFT JOIN redsys_payment_intent i ON i.UUID_INTENT=o.UUID_INTENT
                 WHERE e.UUID_ENTITLEMENT=? AND e.ENTITLEMENT_TYPE='GIFT'
                 AND o.SOURCE_TYPE='REGAL' AND o.OPERATION_TYPE='GIFT_PURCHASE' AND o.SOURCE_ID=?");
             if (!$s || !$s->execute([$uuid, (string)$id])) {
@@ -69,6 +71,14 @@ final class HistoricalGiftEvidenceRecoveryService
             );
             if ($source === null || !hash_equals($sha256, $source['hash'])) {
                 throw SifException::conflict('Reviewed evidence missing or changed');
+            }
+            // A declared reference hash alone is not a preserved source.
+            // Keep the reviewed provenance bytes in the same private inbox.
+            $provenance = $this->storage->readVerifiedIfExists(
+                'regal-historic-inbox/' . $id . '/' . $sourceSha256 . '.source'
+            );
+            if ($provenance === null || !hash_equals($sourceSha256, $provenance['hash'])) {
+                throw SifException::conflict('Reviewed provenance missing or changed');
             }
             $bytes = $source['contents'];
             if ($kind === 'pdf') {
@@ -90,7 +100,40 @@ final class HistoricalGiftEvidenceRecoveryService
                     || strtoupper(trim($gift['CCURS'])) !== ($rule['legacy_course_code'] ?? null)) {
                     throw SifException::conflict('Historical personalization identity mismatch');
                 }
-                PaidGiftCardService::cardFields($gift);
+                $recoveredFields = PaidGiftCardService::cardFields($gift);
+                // Never accept a second conflicting personalization when the
+                // original intent already contains a complete card snapshot.
+                $snapshot = json_decode((string)($origin['SNAPSHOT_JSON'] ?? ''), true);
+                $frozen = $snapshot['gift'] ?? null;
+                if (is_array($frozen)) {
+                    if ($origin['intent_source'] !== 'REGAL'
+                        || (string)$origin['intent_source_id'] !== (string)$id
+                        || (string)($frozen['ID'] ?? '') !== (string)$id
+                        || ($snapshot['operation']['uuid'] ?? null) !== $origin['UUID_OPERATION']
+                        || !is_string($frozen['CODI'] ?? null)
+                        || !hash_equals((string)$origin['CODE_HASH'], hash('sha256', trim($frozen['CODI'])))) {
+                        throw SifException::conflict('Original intent identity requires review');
+                    }
+                    $originalFields = null;
+                    try {
+                        $originalFields = PaidGiftCardService::cardFields($frozen);
+                    } catch (\RuntimeException) {
+                        // An incomplete snapshot is not independent proof.
+                    }
+                    if ($originalFields !== null && $originalFields !== $recoveredFields) {
+                        throw SifException::conflict('Historical personalization conflicts with original snapshot');
+                    }
+                    // Compare every known original field even when the
+                    // snapshot is incomplete. Missing fields are not evidence.
+                    foreach (['CCURS','NOM_CURS','ESTIL','DEDICATORIA','DESTI','ORIGEN'] as $field) {
+                        if (array_key_exists($field,$frozen)
+                            && ($field === 'ESTIL'
+                                ? (string)$frozen[$field] !== (string)$gift[$field]
+                                : $frozen[$field] !== $gift[$field])) {
+                            throw SifException::conflict('Historical personalization conflicts with known original field');
+                        }
+                    }
+                }
             }
 
             // Isolated evidence namespace. No reader of active cards uses it.
@@ -99,16 +142,18 @@ final class HistoricalGiftEvidenceRecoveryService
                 'version'=>1, 'gift_id'=>$id, 'uuid_entitlement'=>$uuid,
                 'uuid_factura'=>$origin['UUID_FACTURA'], 'uuid_payment'=>$origin['UUID_PAYMENT'],
                 'kind'=>$kind, 'evidence_sha256'=>$sha256, 'source_reference_sha256'=>$sourceSha256,
-                'size'=>$source['size'], 'declared_reviewer'=>$reviewer,
+                'size'=>$source['size'], 'source_size'=>$provenance['size'], 'declared_reviewer'=>$reviewer,
                 'status'=>'OPERATOR_REVIEWED_EVIDENCE_ONLY',
             ];
             $json = json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
             $manifestHash = hash('sha256',$json);
             $saved = $this->storage->readVerifiedIfExists($key);
             $meta = $this->storage->readVerifiedIfExists($key . '.json');
-            if (($saved !== null && !hash_equals($sha256,$saved['hash']))
+            $savedSource = $this->storage->readVerifiedIfExists($key . '.source');
+            if (($savedSource !== null && !hash_equals($sourceSha256,$savedSource['hash']))
+                || ($saved !== null && !hash_equals($sha256,$saved['hash']))
                 || ($meta !== null && !hash_equals($manifestHash,$meta['hash']))
-                || ($meta !== null && $saved === null)) {
+                || ($meta === null && ($saved !== null || $savedSource !== null))) {
                 throw SifException::conflict('Historical evidence already exists with different identity');
             }
             $correlation = hash('sha256','UC017|HISTORICAL_EVIDENCE|' . $uuid . '|' . $kind);
@@ -118,15 +163,16 @@ final class HistoricalGiftEvidenceRecoveryService
             if (!$q || !$q->execute([$uuid,$correlation])) throw SifException::unavailable('Historical evidence audit unavailable');
             $events = $q->fetchAll(\PDO::FETCH_COLUMN);
             if (count($events)>1 || (count($events)===1
-                && (!hash_equals($manifestHash,(string)$events[0]) || $saved===null || $meta===null))) {
+                && (!hash_equals($manifestHash,(string)$events[0]) || $saved===null || $meta===null || $savedSource===null))) {
                 throw SifException::conflict('Historical evidence audit mismatch');
             }
             if ($apply && count($events)===0) {
-                // Files first; audit last. An interruption can only leave
-                // quarantined bytes, not a document eligible for delivery.
-                // Retry requires identical bytes, provenance and reviewer.
-                $this->storage->writeVerified($key,$bytes);
+                // Reserve immutable provenance first. A crash between
+                // writes cannot associate the same bytes with a new reviewer
+                // or source. Partial files remain quarantined, never live.
                 $this->storage->writeVerified($key . '.json',$json);
+                $this->storage->writeVerified($key . '.source',$provenance['contents']);
+                $this->storage->writeVerified($key,$bytes);
                 $this->audit->append($db,[
                     'request_id'=>(new UuidGenerator())->generate(),'correlation_id'=>$correlation,
                     'action'=>'GIFT_HISTORICAL_EVIDENCE_IMPORT','result'=>'SUCCEEDED',
