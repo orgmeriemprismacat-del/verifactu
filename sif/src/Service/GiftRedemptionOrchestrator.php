@@ -23,6 +23,7 @@ final class GiftRedemptionOrchestrator
         string $correlationId,
         string $actorId
     ): array {
+        LegacyGiftUsageReconciler::assertTransactionalStorage($legacyDb);
         $trustedContext = $this->contextResolver->resolve(
             $sifDb,
             $legacyDb,
