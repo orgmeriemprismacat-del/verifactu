@@ -40,6 +40,31 @@ final class GiftRedemptionLegacyMailBoundaryTest
         Assert::same(true, str_contains($source, ':AMBIGUOUS_SENDING'));
     }
 
+    public function testCurrentWritersUseAuthoritativeEditionAndGuardReplayMailFields(): void
+    {
+        $root = dirname(__DIR__, 3);
+        foreach ([
+            '/web/public/ajax/enviarInscripcioBescanvia.php',
+            '/sif/private/checkout-release/ajax/enviarInscripcioBescanvia.php',
+        ] as $path) {
+            $source = file_get_contents($root . $path);
+            Assert::same(true, is_string($source));
+            Assert::same(false, str_contains($source, '$_POST[\'titolCurs\']'));
+            Assert::same(true, str_contains($source, 'SELECT DISTINCT DATAI, DATAF, HORES, DATA_RESOL, NOM_CURS FROM curs'));
+            Assert::same(true, str_contains($source, "['Yes', 'No', 'Registred']"));
+            Assert::same(true, str_contains($source, '$escapeMail($nomCognoms)'));
+            Assert::same(true, str_contains($source, '$escapeMail($comentaris)'));
+            Assert::same(true, str_contains($source, '$storedAny, $storedMes'));
+            Assert::same(true, str_contains($source, '$storedMailing'));
+            $replay = strpos($source, 'Les dades del reintent');
+            $redeem = strpos($source, 'redeemCommittedEnrollment');
+            Assert::same(true, $replay !== false && $redeem !== false && $replay < $redeem);
+            Assert::same(true, str_contains($source, '$dataInsc = $storedDate'));
+            Assert::same(true, str_contains($source, 'CLAIM_REQUIRES_REVIEW'));
+            Assert::same(6, substr_count($source, 'new MailSMTPComvive'));
+        }
+    }
+
     public function testNotificationApiIsPostHmacAndHasNoAutomaticRetryAction(): void
     {
         $root = dirname(__DIR__, 2);
