@@ -28,6 +28,16 @@ final class GiftRedemptionTrustedContextResolver
         int $enrollmentId,
         string $giftCode
     ): array {
+        return $this->resolveContext($sifDb, $legacyDb, $enrollmentId, $giftCode, true);
+    }
+
+    private function resolveContext(
+        \PDO $sifDb,
+        \PDO $legacyDb,
+        int $enrollmentId,
+        string $giftCode,
+        bool $allowConcurrentReplay
+    ): array {
         $giftCode = trim($giftCode);
         if ($enrollmentId <= 0 || $giftCode === '' || strlen($giftCode) > 200) {
             throw SifException::validation('Invalid gift redemption lookup');
@@ -113,27 +123,41 @@ final class GiftRedemptionTrustedContextResolver
         // reservation has committed in SIF, recheck the same destination now.
         // Do not reopen an expired edition by replaying a historical POST.
         if (in_array($status, ['ISSUED', 'ACTIVE'], true)) {
-            // A provisional enrollment is not equivalent to a consumed gift.
-            // Never choose between multiple candidates for an unused legacy gift.
-            // A reserved or consumed replay is governed by its SIF operation.
-            if ((int) ($gift['USAT'] ?? 0) === 0) {
-                $candidates = $legacyDb->prepare(
-                    'SELECT ID FROM inscripcions WHERE pag_observacions = ?
-                     ORDER BY ID LIMIT 2'
-                );
-                $candidates->execute([$giftCode]);
-                $ids = $candidates->fetchAll(\PDO::FETCH_COLUMN);
-                if (count($ids) !== 1 || (int) $ids[0] !== $enrollmentId) {
-                    throw SifException::conflict(
-                        'Provisional gift enrollment is ambiguous'
+            try {
+                // A provisional enrollment is not equivalent to a consumed gift.
+                // Never choose between multiple candidates for an unused legacy gift.
+                // A reserved or consumed replay is governed by its SIF operation.
+                if ((int) ($gift['USAT'] ?? 0) === 0) {
+                    $candidates = $legacyDb->prepare(
+                        'SELECT ID FROM inscripcions WHERE pag_observacions = ?
+                         ORDER BY ID LIMIT 2'
                     );
+                    $candidates->execute([$giftCode]);
+                    $ids = $candidates->fetchAll(\PDO::FETCH_COLUMN);
+                    if (count($ids) !== 1 || (int) $ids[0] !== $enrollmentId) {
+                        throw SifException::conflict(
+                            'Provisional gift enrollment is ambiguous'
+                        );
+                    }
                 }
-            }
 
-            $this->assertNewDestination(
-                $sifDb, $legacyDb, (int) $gift['ID'], $giftCode,
-                $productCode, (int) $year, $month
-            );
+                $this->assertNewDestination(
+                    $sifDb, $legacyDb, (int) $gift['ID'], $giftCode,
+                    $productCode, (int) $year, $month
+                );
+            } catch (SifException $exception) {
+                // A concurrent request for this same enrollment may have reserved
+                // or consumed the right while this read-only check was running.
+                // Re-read exactly once; the resolver and locked stager still
+                // require the original holder, destination and operation.
+                if ($allowConcurrentReplay && (int) $exception->getCode() === 409) {
+                    $current = $this->entitlements->findByCodeHash($sifDb, $codeHash, false);
+                    if (in_array(strtoupper((string) ($current['STATUS'] ?? '')), ['RESERVED', 'CONSUMED'], true)) {
+                        return $this->resolveContext($sifDb, $legacyDb, $enrollmentId, $giftCode, false);
+                    }
+                }
+                throw $exception;
+            }
         } elseif ($status === 'RESERVED') {
             // RESERVED may resume only its own already-staged operation.
             $operation = $this->one(
