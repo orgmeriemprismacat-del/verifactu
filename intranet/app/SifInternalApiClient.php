@@ -448,6 +448,61 @@ class SifInternalApiClient
         );
     }
 
+    /**
+     * #2005: positive evidence only, not a balance or a legacy classification.
+     * IDs must be obtained by the authenticated server-side WEB search.
+     */
+    public function readEnrollmentDirectChargeMethods(
+        string $actorId, array $roles, array $enrollmentIds
+    ): array {
+        if (!array_is_list($enrollmentIds) || $enrollmentIds === []
+            || count($enrollmentIds) > 500) {
+            throw new InvalidArgumentException('Invalid enrollment batch', 422);
+        }
+        foreach ($enrollmentIds as $id) {
+            if (!is_int($id) || $id <= 0) {
+                throw new InvalidArgumentException('Invalid enrollment identifier', 422);
+            }
+        }
+        $url = parse_url($this->studentEconomicsUrl);
+        if (getenv('SIF_ENV') !== 'development'
+            || !is_array($url) || ($url['scheme'] ?? '') !== 'https'
+            || ($url['host'] ?? '') !== 'pay-dev.prisma.cat'
+            || ($url['path'] ?? '') !== '/api/students/economics.php'
+            || $this->studentEconomicsSignedPath !== '/api/students/economics.php'
+            || isset($url['user']) || isset($url['pass']) || isset($url['query'])
+            || isset($url['fragment']) || (isset($url['port']) && $url['port'] !== 443)) {
+            throw new RuntimeException('SIF charge method transport unavailable', 503);
+        }
+        $ids = array_values(array_unique($enrollmentIds, SORT_REGULAR));
+        $response = $this->requestTo(
+            $this->studentEconomicsUrl, $this->studentEconomicsSignedPath,
+            $actorId, $roles, ['action' => 'direct_charge_methods', 'enrollment_ids' => $ids]
+        );
+        if (($response['_http_status'] ?? null) !== 200 || ($response['ok'] ?? null) !== true
+            || ($response['coverage'] ?? null) !== 'DIRECT_CONFIRMED_ONLY'
+            || !is_array($response['rows'] ?? null) || !array_is_list($response['rows'])) {
+            throw new RuntimeException('SIF charge method evidence unavailable', 503);
+        }
+        $allowed = array_fill_keys($ids, true);
+        $seen = [];
+        $result = [];
+        foreach ($response['rows'] as $row) {
+            if (!is_array($row) || count($row) !== 2
+                || !is_int($row['enrollment_id'] ?? null) || !isset($allowed[$row['enrollment_id']])
+                || !is_string($row['method'] ?? null)
+                || preg_match('/^[A-Z][A-Z0-9_]{0,29}$/D', $row['method']) !== 1) {
+                throw new RuntimeException('Invalid SIF charge method evidence', 503);
+            }
+            $id = $row['enrollment_id'];
+            $method = $row['method'];
+            if (isset($seen[$id][$method])) continue;
+            $seen[$id][$method] = true;
+            $result[] = $row;
+        }
+        return $result;
+    }
+
     public function previewInvoiceBeforePayment(
         string $actorId,
         array $roles,
