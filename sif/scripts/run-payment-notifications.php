@@ -179,7 +179,7 @@ try {
         in_array($entry['status'] ?? '', [
             'REVIEW_REQUIRED', 'FAILED_PRE_SEND',
             'AMBIGUOUS_REVIEW', 'ACCEPTED_UNRECORDED_REVIEW',
-            'UNSUPPORTED_TEMPLATE_REVIEW', 'NOT_FOUND',
+            'UNSUPPORTED_TEMPLATE_REVIEW', 'NOT_FOUND', 'GIFT_SMTP_DISABLED',
             'SENDING', 'FAILED', 'CANCELLED',
         ], true));
     exit($blocked ? 1 : 0);
