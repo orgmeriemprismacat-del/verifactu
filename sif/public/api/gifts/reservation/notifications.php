@@ -91,7 +91,7 @@ try {
             || !is_string($messageCode) || !in_array($messageCode, [
                 'GIFT_RESERVATION_BUYER_CONFIRMATION',
                 'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
-                'GIFT_RESERVATION_INTERNAL_WEBMASTER',
+                'GIFT_RESERVATION_WEBMASTER_CONFIRMATION',
                 'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT',
             ], true)
         ) {

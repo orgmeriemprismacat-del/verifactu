@@ -85,7 +85,7 @@ final class GiftReservationNotificationService
             ],
         ];
 
-        $webmasterCode = 'GIFT_RESERVATION_INTERNAL_WEBMASTER';
+        $webmasterCode = 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION';
         $gestioShortCode = 'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT';
         $buyerKey = 'NOTIFY|GIFT_RESERVATION_BUYER_CONFIRMATION|GIFT:' . $giftId;
         $gestioKey = 'NOTIFY|GIFT_RESERVATION_INTERNAL_CONFIRMATION|GIFT:' . $giftId;
@@ -93,17 +93,18 @@ final class GiftReservationNotificationService
         $gestioShortKey = 'NOTIFY|' . $gestioShortCode . '|GIFT:' . $giftId;
         $hasOriginal = $this->outbox->findByIdempotencyKey($db, $buyerKey) !== null
             || $this->outbox->findByIdempotencyKey($db, $gestioKey) !== null;
-        $hasShort = $this->outbox->findByIdempotencyKey($db, $webmasterKey) !== null
-            || $this->outbox->findByIdempotencyKey($db, $gestioShortKey) !== null;
+        $hasWebmaster = $this->outbox->findByIdempotencyKey($db, $webmasterKey) !== null;
+        $hasShort = $this->outbox->findByIdempotencyKey($db, $gestioShortKey) !== null;
 
         // Only the signed live creation path may initialize an empty bundle.
         // An older reservation with no outbox cannot prove SMTP was never sent.
-        if (!$hasOriginal && !$hasShort && !$reservationCreated) {
+        if (!$hasOriginal && !$hasWebmaster && !$hasShort && !$reservationCreated) {
             throw SifException::conflict('Gift reservation without notification evidence requires reconciliation');
         }
-        $extendedBundle = $hasShort || (!$hasOriginal && $reservationCreated);
+        $extendedBundle = $hasShort || (!$hasOriginal && !$hasWebmaster && $reservationCreated);
+        $webmasterRequired = $hasWebmaster || $extendedBundle;
         if ($extendedBundle) {
-            // Validate every content fingerprint before any write. Old two-mail
+            // Validate every content fingerprint before any write. Historic two/three-mail
             // bundles keep their exact payload and never acquire short notices.
             foreach (['GIFT_RESERVATION_INTERNAL_CONFIRMATION', $gestioShortCode, $webmasterCode] as $code) {
                 if (!is_string($internalContentHashes[$code] ?? null)
@@ -116,9 +117,12 @@ final class GiftReservationNotificationService
                 'recipient_type' => 'GESTIO',
                 'recipient_hash' => hash('sha256', 'gestio@prisma.cat'),
                 'recipient_resolution' => 'STATIC_GESTIO_EMAIL_HASH',
-            ], [
+            ]);
+        }
+        if ($webmasterRequired) {
+            array_unshift($definitions, [
                 'message_code' => $webmasterCode,
-                'recipient_type' => 'EMAIL',
+                'recipient_type' => 'WEBMASTER',
                 'recipient_hash' => hash('sha256', 'webmaster@formacio.prisma.cat'),
                 'recipient_resolution' => 'STATIC_WEBMASTER_EMAIL_HASH',
             ]);
@@ -156,6 +160,8 @@ final class GiftReservationNotificationService
 
         return [
             'gift_id' => $giftId,
+            'webmaster_required' => $webmasterRequired,
+            'gestio_short_required' => $extendedBundle,
             'notifications' => $notifications,
         ];
     }

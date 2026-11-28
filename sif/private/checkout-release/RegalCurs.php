@@ -1125,6 +1125,11 @@ class RegalCurs{
       );
       $stmtNotice->bind_param("i", $noticeId);
       $stmtNotice->execute();
+      $stmtNotice->store_result();
+      if ((int) $stmtNotice->num_rows() !== 1) {
+         $connexio->closeStmt();
+         throw new RuntimeException('GIFT_RESERVATION_NOTICE_SNAPSHOT_MISSING');
+      }
       $stmtNotice->bind_result(
          $noticeName, $noticeEmail, $noticeCourse, $noticeAmount, $noticeDate,
          $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments
@@ -1157,6 +1162,24 @@ class RegalCurs{
          . $noticeStatus;
       // The technical mailbox needs order metadata, not buyer or recipient personalisation.
       $missatgeCurtWebmaster = $noticeCommon . $noticeStatus;
+
+      // Preserve the established two/three-message main bundle renders.
+      // Only a new four-message bundle uses the restored short notices.
+      $subjectInternal = 'Comanda de regal · REGAL-' . $noticeId;
+      $legacyWebmaster = '<p>Comanda de regal registrada.</p>'
+         . '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
+         . '<p><strong>Data:</strong> ' . $noticeEscape($noticeDate) . '</p>'
+         . '<p><strong>Curs o val regal:</strong> ' . $noticeEscape($noticeCourse) . '</p>'
+         . '<p><strong>Import:</strong> ' . number_format((float) $noticeAmount, 2, ',', '.') . ' €</p>'
+         . $noticeStatus;
+      $legacyGestio = $legacyWebmaster
+         . '<p><strong>Comprador:</strong> ' . $noticeEscape($noticeName) . '</p>'
+         . '<p><strong>Correu:</strong> ' . $noticeEscape($noticeEmail) . '</p>'
+         . '<p><strong>Per a:</strong> ' . $noticeEscape($noticeDestination) . '</p>'
+         . '<p><strong>De part de:</strong> ' . $noticeEscape($noticeOrigin) . '</p>'
+         . '<p><strong>Estil:</strong> ' . $noticeEscape($noticeStyle) . '</p>'
+         . '<p><strong>Dedicatòria:</strong> ' . $noticeEscape($noticeDedication) . '</p>'
+         . '<p><strong>Comentaris:</strong> ' . $noticeEscape($noticeComments) . '</p>';
 
       // Same SMTP transport, corporate signature and DEV isolation as CURS/PACK.
       $templates = new Template();
@@ -1222,7 +1245,7 @@ class RegalCurs{
             [
                'GIFT_RESERVATION_INTERNAL_CONFIRMATION' => hash('sha256', $subject . "\0" . $missatgeGestio),
                'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtGestio),
-               'GIFT_RESERVATION_INTERNAL_WEBMASTER' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtWebmaster),
+               'GIFT_RESERVATION_WEBMASTER_CONFIRMATION' => hash('sha256', $noticeSubject . "\0" . $missatgeCurtWebmaster),
             ]
          );
          foreach ((array) ($reservationBundle['notifications'] ?? []) as $notification) {
@@ -1235,10 +1258,24 @@ class RegalCurs{
                $giftReservationNotifications[$messageCode] = $uuidNotification;
             }
          }
-         foreach ([
+         if (!is_bool($reservationBundle['webmaster_required'] ?? null)
+             || !is_bool($reservationBundle['gestio_short_required'] ?? null)) {
+            throw new RuntimeException('GIFT_RESERVATION_NOTIFICATION_VERSION_MISMATCH');
+         }
+         $requiredMessageCodes = [
             'GIFT_RESERVATION_BUYER_CONFIRMATION',
             'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
-         ] as $requiredMessageCode) {
+         ];
+         if ($reservationBundle['webmaster_required']) {
+            $requiredMessageCodes[] = 'GIFT_RESERVATION_WEBMASTER_CONFIRMATION';
+         }
+         if ($reservationBundle['gestio_short_required']) {
+            if (!$reservationBundle['webmaster_required']) {
+               throw new RuntimeException('INCOMPLETE_GIFT_RESERVATION_NOTIFICATION_BUNDLE');
+            }
+            $requiredMessageCodes[] = 'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT';
+         }
+         foreach ($requiredMessageCodes as $requiredMessageCode) {
             if (!isset($giftReservationNotifications[$requiredMessageCode])) {
                throw new RuntimeException(
                   'INCOMPLETE_GIFT_RESERVATION_NOTIFICATION_BUNDLE'
@@ -1322,26 +1359,30 @@ class RegalCurs{
             }
          );
 
+         $confirmationInternalSubject = $reservationBundle['gestio_short_required'] ? $subject : $subjectInternal;
+         $confirmationInternalBody = $reservationBundle['gestio_short_required'] ? $missatgeGestio : $legacyGestio;
          $sendGovernedReservationMail(
             'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
             'gestio@prisma.cat',
             static function(string $recipient) use (
                $username, $password, $nomFromHead, $correuFromHead,
-               $nomReplyHead, $correuReplyHead, $subject, $missatgeGestio
+               $nomReplyHead, $correuReplyHead, $confirmationInternalSubject, $confirmationInternalBody
             ) {
                return new MailSMTPComvive(
                   $username, $password, $nomFromHead, $correuFromHead,
                   $nomReplyHead, $correuReplyHead, 'PrisMa Gestio',
-                  $recipient, $subject, $missatgeGestio
+                  $recipient, $confirmationInternalSubject, $confirmationInternalBody
                );
             }
          );
 
          // Recover both original short notices as distinct governed messages.
          foreach ([
-            ['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'gestio@prisma.cat', 'PrisMa Gestio', $missatgeCurtGestio],
-            ['GIFT_RESERVATION_INTERNAL_WEBMASTER', 'webmaster@formacio.prisma.cat', 'PrisMa Webmaster', $missatgeCurtWebmaster],
-         ] as [$shortCode, $shortRecipient, $shortName, $shortBody]) {
+            ['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'gestio@prisma.cat', 'PrisMa Gestio', $noticeSubject, $missatgeCurtGestio],
+            ['GIFT_RESERVATION_WEBMASTER_CONFIRMATION', 'webmaster@formacio.prisma.cat', 'PrisMa Webmaster',
+               $reservationBundle['gestio_short_required'] ? $noticeSubject : $subjectInternal,
+               $reservationBundle['gestio_short_required'] ? $missatgeCurtWebmaster : $legacyWebmaster],
+         ] as [$shortCode, $shortRecipient, $shortName, $shortSubject, $shortBody]) {
             if (!isset($giftReservationNotifications[$shortCode])) {
                continue; // Historical bundle: no automatic backfill.
             }
@@ -1350,12 +1391,12 @@ class RegalCurs{
                $shortRecipient,
                static function(string $recipient) use (
                   $username, $password, $nomFromHead, $correuFromHead,
-                  $nomReplyHead, $correuReplyHead, $shortName, $noticeSubject, $shortBody
+                  $nomReplyHead, $correuReplyHead, $shortName, $shortSubject, $shortBody
                ) {
                   return new MailSMTPComvive(
                      $username, $password, $nomFromHead, $correuFromHead,
                      $nomReplyHead, $correuReplyHead, $shortName,
-                     $recipient, $noticeSubject, $shortBody
+                     $recipient, $shortSubject, $shortBody
                   );
                }
             );

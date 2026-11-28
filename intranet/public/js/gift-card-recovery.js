@@ -51,5 +51,34 @@
     catch(e){setStatus(e.message+' Si reintentes aquesta ordre, es conservarà el mateix identificador.');}
     finally{busy=false;buttons();}
   });
+  const recoveryForm=$('gift-confirmation-form');
+  if(recoveryForm){
+    const recoveryStatus=$('gift-confirmation-status'), result=$('gift-confirmation-result'), link=$('gift-confirmation-link'), submit=$('gift-confirmation-submit');
+    const clear=()=>{link.value='';result.hidden=true;};
+    let recovering=false, expiryTimer;
+    recoveryForm.addEventListener('input',()=>{clear();clearTimeout(expiryTimer);});
+    recoveryForm.addEventListener('submit',async e=>{
+      e.preventDefault();if(recovering)return;
+      clear();clearTimeout(expiryTimer);recovering=true;submit.disabled=true;
+      const id=Number($('gift-enrollment').value);
+      const cmd={action:'recover_confirmation',enrollment_id:id,recipient_identity:$('gift-recipient-id').value,
+        verification_ref:$('gift-verification-ref').value,verified:$('gift-identity-verified').checked};
+      for(const field of recoveryForm.elements)field.disabled=true;
+      recoveryStatus.textContent='Verificant el bescanvi…';
+      try{
+        const r=await request(cmd);const data=await r.json();
+        if(data.ok!==true||typeof data.url!=='string'||!/^https:\/\/pay-dev\.prisma\.cat\/bescanvia\/confirmacio\/#giftconf2\.[A-Za-z0-9_-]{1,502}$/.test(data.url))throw Error('Recuperació no disponible.');
+        link.value=data.url;result.hidden=false;recoveryStatus.textContent='Confirmació recuperada. No s’ha modificat la matrícula ni enviat cap correu.';
+        expiryTimer=setTimeout(()=>{clear();recoveryStatus.textContent='L’enllaç ha caducat.';},900000);
+      }catch(e){clear();recoveryStatus.textContent='No s’ha pogut recuperar la confirmació. Revisa la verificació o la incidència amb Secretaria.';}
+      finally{cmd.recipient_identity='';cmd.verification_ref='';recoveryForm.reset();for(const field of recoveryForm.elements)field.disabled=false;recovering=false;submit.disabled=false;}
+    });
+    $('gift-confirmation-copy').addEventListener('click',async()=>{
+      if(result.hidden||!link.value)return;
+      try{await navigator.clipboard.writeText(link.value);recoveryStatus.textContent='Enllaç copiat. Comparteix-lo només amb el titular verificat.';}
+      catch(e){link.select();recoveryStatus.textContent='Copia manualment l’enllaç seleccionat.';}
+    });
+    window.addEventListener('pagehide',()=>{clear();clearTimeout(expiryTimer);recoveryForm.reset();});
+  }
   buttons();
 })();
