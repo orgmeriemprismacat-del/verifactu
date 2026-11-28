@@ -20,6 +20,21 @@ try {
         if (!is_string($raw)||strlen($raw)>4096) throw new RuntimeException('Petició massa gran',413);
         try {$cmd=json_decode($raw,true,16,JSON_THROW_ON_ERROR);} catch(JsonException) {throw new RuntimeException('JSON invàlid',422);}
         $action=is_array($cmd)?($cmd['action']??null):null;
+        if (in_array($action, ['inspect_recovery', 'recover_redemption'], true)) {
+            [$actor, $roles] = IntranetGiftCardAccess::signedRedemptionActor($user);
+            session_write_close();
+            require_once $root.'/app/SifInternalApiClient.php';
+            $r = (new SifInternalApiClient())->manageGiftRedemptionRecovery($actor, $roles, $cmd);
+            if (($r['ok'] ?? null) !== true || ($r['_http_status'] ?? null) !== 200) {
+                throw new RuntimeException('Recuperació de bescanvi no disponible', (int) ($r['_http_status'] ?? 503));
+            }
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array_intersect_key($r, array_flip([
+                'ok', 'gift_id', 'enrollment_id', 'status', 'entitlement_status',
+                'legacy_link_status', 'notification_count', 'mail_sent',
+            ])), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+            return;
+        }
         if(!in_array($action,['inspect','download','resend'],true)) throw new RuntimeException('Acció no vàlida',422);
         [$actor,$roles]=IntranetGiftCardAccess::signedActor($user,$action==='resend');
         session_write_close();
@@ -51,6 +66,8 @@ try {
     $csrf=htmlspecialchars(IntranetGiftCardAccess::csrf(),ENT_QUOTES,'UTF-8');
     $canResend=false;
     try {IntranetGiftCardAccess::assertAccess($user,true);$canResend=true;}catch(Throwable){}
+    $canRecoverRedemption = false;
+    try { IntranetGiftCardAccess::signedRedemptionActor($user); $canRecoverRedemption = true; } catch (Throwable) {}
     header('Content-Type: text/html; charset=utf-8');
     ?>
 <!doctype html>
@@ -73,6 +90,22 @@ try {
 <button id="gift-send" type="button" disabled>Posar reenviament a la cua</button>
 </section>
 <h2>Històric de reenviaments</h2><ul id="gift-history"></ul></section>
+<?php if ($canRecoverRedemption): ?>
+<section id="gift-redemption-recovery"><h2>Recuperar un bescanvi interromput</h2>
+<p>Cal haver verificat prèviament la titularitat amb el procediment de Secretaria. Recupera la matrícula original; no crea cap inscripció, cobrament o factura nova.</p>
+<form id="gift-redemption-search">
+<label for="redemption-gift-id">Identificador del regal</label>
+<input id="redemption-gift-id" type="number" min="1" max="2147483647" step="1" required autocomplete="off">
+<label for="redemption-enrollment-id">Identificador de la matrícula</label>
+<input id="redemption-enrollment-id" type="number" min="1" max="2147483647" step="1" required autocomplete="off">
+<button type="submit">Consultar bescanvi</button>
+</form>
+<p id="redemption-status" role="status" aria-live="polite"></p>
+<div id="redemption-details" hidden>
+<label><input id="redemption-confirm" type="checkbox"> He verificat la titularitat i confirmo que cal recuperar exactament aquesta matrícula.</label>
+<button id="redemption-retry" type="button" disabled>Recuperar el bescanvi</button>
+</div></section>
+<?php endif; ?>
 </main></body></html>
 <?php
 } catch(Throwable $e) {
