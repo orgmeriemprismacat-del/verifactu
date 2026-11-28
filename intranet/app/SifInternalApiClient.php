@@ -199,6 +199,21 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $command);
     }
 
+    /** Operator-only signed recovery; no gift code or browser-supplied economics. */
+    public function manageGiftRedemptionRecovery(string $actorId, array $roles, array $command): array
+    {
+        $path = trim((string) (getenv('SIF_INTERNAL_GIFT_REDEMPTION_SIGNED_PATH')
+            ?: '/api/gifts/redemption/redeem.php'));
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        if (getenv('SIF_ENV') !== 'development'
+            || parse_url($url, PHP_URL_HOST) !== 'pay-dev.prisma.cat'
+            || !in_array('INTRANET_GIFT_REDEMPTION_RECOVERY_GRANTED', $roles, true)) {
+            throw new RuntimeException('Gift redemption recovery environment or permission mismatch', 503);
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $command);
+    }
+
     public function previewUc049InvoiceMail(
         string $actorId, array $roles, int $documentId
     ): array {
