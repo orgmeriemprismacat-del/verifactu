@@ -19,7 +19,7 @@
     },
     {
       "path": "PagamentRegalAutomatic.php",
-      "sha256": "3c86b1e47d90aa4fe0751f7fe907c0db1b91974499854baeb5b3e3f2b35b7f0d"
+      "sha256": "f5a59ecd4a8fdf137b570fc1dbbab16da232358ef57a9fc265ee7fa2f319dbce"
     },
     {
       "path": "PagamentTallerAutomatic.php",
@@ -315,7 +315,7 @@
     },
     {
       "path": "pagina_confirmacio_regal_automatic.php",
-      "sha256": "ca35958fb637050eff00c9afdd78ad147be4c4a5463eee08370a20d21793351c"
+      "sha256": "fc1342361f8e4963fcb2d54ff8aaaef6aabcf5fb0a52d5bbe103f4765c6c70f4"
     },
     {
       "path": "pagina_confirmacio_taller_automatic.php",
