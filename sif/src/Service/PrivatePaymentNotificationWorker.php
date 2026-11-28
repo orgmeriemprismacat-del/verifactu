@@ -90,13 +90,21 @@ final class PrivatePaymentNotificationWorker
         return "notification_outbox.TEMPLATE_CODE = 'GIFT_PAYMENT_CONFIRMED'
             AND notification_outbox.TEMPLATE_VERSION = 'v1'
             AND JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.source_type')) = 'REGAL'
+            AND JSON_TYPE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order')) = 'STRING'
             AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order')), '') <> ''
+            AND JSON_TYPE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.gift_id')) IN ('INTEGER','UNSIGNED INTEGER')
+            AND JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.gift_id')) REGEXP '^[1-9][0-9]*$'
+            AND notification_outbox.RECIPIENT_TYPE = 'COMPRADOR'
+            AND notification_outbox.IDEMPOTENCY_KEY = CONCAT('NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:', JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order')))
+            AND notification_outbox.CORRELATION_ID = CONCAT('REDSYS|', JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order')))
             AND NOT EXISTS (
                 SELECT 1 FROM redsys_payment_intent i
                  WHERE i.DS_ORDER = JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order'))
-                   AND (i.SOURCE_TYPE <> 'REGAL'
+                   AND (COALESCE(i.SOURCE_TYPE, '') <> 'REGAL'
+                        OR COALESCE(i.SOURCE_ID, '') <> JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.gift_id'))
                         OR i.SNAPSHOT_JSON IS NULL
                         OR JSON_TYPE(i.SNAPSHOT_JSON) <> 'OBJECT'
+                        OR COALESCE(JSON_TYPE(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.gift')), '') <> 'OBJECT'
                         OR JSON_CONTAINS_PATH(i.SNAPSHOT_JSON, 'one',
                             '$.confirmed_billing', '$.confirmed_gift_scope',
                             '$.billing_confirmed_at', '$.fiscal_checkout_evidence') = 1)
@@ -461,6 +469,11 @@ final class PrivatePaymentNotificationWorker
                 (string) ($current['PAYLOAD_JSON'] ?? '')
             )) {
                 throw new \RuntimeException('Claimed notification payload changed before SMTP');
+            }
+            // Revalidate legacy provenance immediately before SMTP.
+            if (($current['TEMPLATE_CODE'] ?? null) === 'GIFT_PAYMENT_CONFIRMED'
+                && !self::giftSmtpReady() && !$this->isLegacyGiftReceipt($sif, $uuid)) {
+                throw new \RuntimeException('Gift receipt provenance changed after claim');
             }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
