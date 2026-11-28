@@ -13,9 +13,13 @@ use Prisma\Sif\Exception\SifException;
 final class RedsysDeniedPaymentNoticePolicy
 {
     public const GIFT_BUYER = 'GIFT_TPV_DENEGAT_COMPRADOR';
+    public const GIFT_RESGUARD = 'GIFT_TPV_DENEGAT_RESGUARD';
 
     private const ROLES = [
-        'REGAL' => [self::GIFT_BUYER => ['COMPRADOR', null]],
+        'REGAL' => [
+            self::GIFT_BUYER => ['COMPRADOR', null],
+            self::GIFT_RESGUARD => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
+        ],
         'CURS' => [
             'COURSE_TPV_DENEGAT_GESTIO' => ['GESTIO', 'gestio@prisma.cat'],
             'COURSE_TPV_DENEGAT_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
@@ -94,7 +98,8 @@ final class RedsysDeniedPaymentNoticePolicy
                 || !self::validEmail($email = strtolower(trim($gift['MAILC'])))) {
                 throw SifException::conflict('Denied REGAL buyer identity inconsistent');
             }
-            return ['type'=>'COMPRADOR','email'=>$email];
+            [$role, $fixed] = self::ROLES['REGAL'][$code];
+            return ['type'=>$role,'email'=>$fixed ?? $email];
         }
         if ($idpag <= 0
             || (string) ($snapshot['payment']['idpag'] ?? '') !== (string) $idpag) {
