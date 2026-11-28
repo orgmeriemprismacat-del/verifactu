@@ -63,6 +63,71 @@ final class IntranetAcademicCorrectionCandidate
         ];
     }
 
+    /**
+     * Read-only evidence for a PENDING intent. A matching snapshot is not
+     * proof of causation (legacy writers do not share the advisory lock).
+     * Caller must derive ID/DNI from an authorized enrollment, enforce
+     * DEV/POST/READ+WRITE/CSRF/same-origin and never expose journal text.
+     * No route calls this candidate.
+     */
+    public static function pendingEvidenceQuery(int $id, string $dni, string $operation): array
+    {
+        if ($id < 1 || $id > 2147483647 || !preg_match('~^[a-z0-9./ -]{1,32}$~iD', $dni)
+            || trim($dni) === '' || !preg_match('/^[0-9a-f]{32}$/D', $operation)) {
+            throw new RuntimeException('Identificadors de conciliació invàlids', 422);
+        }
+        // Only a classification leaves the database, never the reason, actor
+        // or DNI. NULL and byte comparisons match the original write CAS.
+        $sql = "SELECT CASE"
+            . " WHEN i.ID IS NULL THEN 'MISSING_OR_IDENTITY_MISMATCH'"
+            . " WHEN NOT ((BINARY CONVERT(i.`INSC CURS` USING utf8mb4) <=> BINARY a.expected_state)"
+            . " AND (i.DATA_BAIXA <=> a.expected_date)"
+            . " AND (BINARY CONVERT(i.QUI_BAIXA USING utf8mb4) <=> BINARY a.expected_who)) THEN 'CONTEXT_CHANGED'"
+            . " WHEN (BINARY a.old_reason <=> BINARY a.new_reason) THEN 'AMBIGUOUS_INTENT'"
+            . " WHEN (BINARY CONVERT(i.MOTIU_BAIXA USING utf8mb4) <=> BINARY a.new_reason) THEN 'MATCH_NEW'"
+            . " WHEN (BINARY CONVERT(i.MOTIU_BAIXA USING utf8mb4) <=> BINARY a.old_reason) THEN 'MATCH_OLD'"
+            . " ELSE 'DIVERGED' END AS evidence"
+            . " FROM intra_academic_correction_audit a"
+            . " LEFT JOIN inscripcions i ON i.ID = a.enrollment_id AND i.DNI = ?"
+            . " WHERE a.operation_id = ? AND a.enrollment_id = ? AND a.outcome = 'PENDING'";
+        return ['sql' => $sql, 'types' => 'ssi', 'params' => [$dni, $operation, $id]];
+    }
+
+    /**
+     * Inspect a single intent without changing or resolving it. Missing and
+     * inaccessible rows are not distinguishable to the caller. A subsequent
+     * operator decision needs fresh evidence; this is only a point-in-time read.
+     */
+    public static function inspectPending(int $id, string $dni, string $operation): string
+    {
+        $query = self::pendingEvidenceQuery($id, $dni, $operation);
+        $legacy = new LegacyConnexioWeb();
+        $db = null;
+        try {
+            $legacy->connectarBD();
+            $db = $legacy->connexio;
+            if (!$db instanceof mysqli || !$db->set_charset('utf8mb4')) {
+                throw new RuntimeException('Conciliació no disponible', 503);
+            }
+            $stmt = self::statement($db, $query['sql'], $query['types'], $query['params']);
+            try {
+                if (!$stmt->store_result()) throw new RuntimeException('Conciliació no disponible', 503);
+                if ($stmt->num_rows === 0) throw new RuntimeException('Intenció pendent no disponible', 404);
+                if ($stmt->num_rows !== 1 || !$stmt->bind_result($evidence) || $stmt->fetch() !== true
+                    || !in_array($evidence, ['MISSING_OR_IDENTITY_MISMATCH', 'CONTEXT_CHANGED',
+                        'AMBIGUOUS_INTENT', 'MATCH_NEW', 'MATCH_OLD', 'DIVERGED'], true)) {
+                    throw new RuntimeException('Conciliació no disponible', 503);
+                }
+                return $evidence;
+            } finally { $stmt->close(); }
+        } catch (Throwable $e) {
+            if ($e instanceof RuntimeException && !$e instanceof mysqli_sql_exception && $e->getCode() === 404) throw $e;
+            throw new RuntimeException('Conciliació no disponible', 503);
+        } finally {
+            if ($db instanceof mysqli) $legacy->desconectarBD();
+        }
+    }
+
     private static function statement(mysqli $db, string $sql, string $types, array $params): mysqli_stmt
     {
         $stmt = $db->prepare($sql);
