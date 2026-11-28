@@ -76,6 +76,9 @@ final class GiftReservationNotificationBoundaryTest
         Assert::stringContainsString("hash('sha256', 'webmaster@formacio.prisma.cat')", $service);
         Assert::stringContainsString("'webmaster@formacio.prisma.cat'", $writer);
         Assert::same(false, str_contains($writer, "'webmaster@prisma.cat'"));
+        Assert::same(false, str_contains($writer, 'botiga@prisma.cat'));
+        Assert::same(false, str_contains($writer, '$mailCurtBotiga'));
+        Assert::same(false, str_contains($service, 'botiga@prisma.cat'));
         Assert::stringContainsString('array_unshift($definitions', $service);
         Assert::stringContainsString('findByIdempotencyKey($db, $buyerKey)', $service);
     }
