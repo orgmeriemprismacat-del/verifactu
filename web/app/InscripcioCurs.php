@@ -450,6 +450,7 @@ class InscripcioCurs {
          <div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
             <div class='col-12 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("adreca", "Adreça (carrer, número...)", "text", "adreca_erroni", "1")."</div>
         </div>
+        ".self::postalCountrySelect()."
         <div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
            <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("cp", "Codi postal", "text", "cp_erroni", "1")."</div>
            <div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("poble", "Població", "text", "poble_erroni", "1")."</div>
@@ -823,6 +824,11 @@ class InscripcioCurs {
       * @brief Mostra un input del formulari de contacte de PrisMa
       * @return El formulari de contacte de PrisMa llest per omplir
    */
+   private static function postalCountrySelect(): string {
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      return PostalAddressValidation::countrySelect();
+   }
+
    function mostrarInput($idInput, $nomInput, $typeInput, $idError, $required) {
       $textAsterisk = "";
 	  $textRequired = "";
@@ -843,6 +849,7 @@ class InscripcioCurs {
          $idDiv = " id='cp_box'";
       }
       else if ( $idInput == "poble" ) {
+         $length = " maxlength='150'";
          $llistat = " <ul id='llistat_poblacions' style='display: none'
          class='select-list position-absolute' role='listbox'></ul>";
          $idDiv = " id='poble_box'";

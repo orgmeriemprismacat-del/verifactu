@@ -7,7 +7,8 @@ include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
 include PrismaWebLayout::path('inc/missatgesError.php');
 include PrismaWebLayout::path('Text.php');
 
-$cp = $_GET['cp'];
+$cp = $_GET['cp'] ?? null;
+if (!is_string($cp) || preg_match('/\A[0-9]{5}\z/D', $cp) !== 1) { http_response_code(422); return; }
 
 try {
 	$connexio = new ConnexioBBDDSTMT();
@@ -23,7 +24,7 @@ try {
 		$textPoble = new Text($poble);
 		$textPoble->obtenirNomCurt();
 		$idPoble = $textPoble->obtenirText();
-		$mostrar .= "<li class='border-bottom m-0' id=\"poble-".$idPoble."\"><a href='#'>".$poble."</a></li>";
+		$mostrar .= "<li class='border-bottom m-0' id=\"poble-".htmlspecialchars($idPoble, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."\"><a href='#'>".htmlspecialchars($poble, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')."</a></li>";
 	}
 	$connexio->closeStmt();
 	$connexio->desconectarBD();
