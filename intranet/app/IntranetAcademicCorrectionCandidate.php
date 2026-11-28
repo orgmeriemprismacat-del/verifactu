@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * #2024 candidate, NOT exposed by an HTTP route. Historical explanation only:
  * keep the original cancellation/change journal and its actor intact.
- * The proposed audit schema and policy must be approved before wiring.
+ * The DEV adapter remains disabled until audit schema and policy are approved.
  */
 final class IntranetAcademicCorrectionCandidate
 {
@@ -68,7 +68,7 @@ final class IntranetAcademicCorrectionCandidate
      * proof of causation (legacy writers do not share the advisory lock).
      * Caller must derive ID/DNI from an authorized enrollment, enforce
      * DEV/POST/READ+WRITE/CSRF/same-origin and never expose journal text.
-     * No route calls this candidate.
+     * The evidence inspector is not exposed by a route.
      */
     public static function pendingEvidenceQuery(int $id, string $dni, string $operation): array
     {
@@ -128,6 +128,55 @@ final class IntranetAcademicCorrectionCandidate
         }
     }
 
+    /** Opt-in only after the proposed audit schema and QA are approved. */
+    public static function enabled(): bool
+    {
+        return getenv('INTRA_DEV_ACADEMIC_CORRECTION_ENABLED') === '1';
+    }
+
+    /** Exact snapshot, not formatted values from the HTML. */
+    public static function snapshot(int $id, string $dni): array
+    {
+        if ($id < 1 || $id > 2147483647 || !preg_match('~^[a-z0-9./ -]{1,32}$~iD', $dni)
+            || trim($dni) === '') throw new RuntimeException('Identificadors invàlids', 422);
+        $legacy = new LegacyConnexioWeb();
+        $db = null;
+        try {
+            $legacy->connectarBD();
+            $db = $legacy->connexio;
+            if (!$db instanceof mysqli || !$db->set_charset('utf8mb4')) {
+                throw new RuntimeException('Correcció no disponible', 503);
+            }
+            $engine = self::scalar($db, 'SELECT ENGINE FROM information_schema.TABLES'
+                . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', 's', ['intra_academic_correction_audit']);
+            if (strtoupper((string) $engine) !== 'INNODB') {
+                throw new RuntimeException('Auditoria durable no disponible', 503);
+            }
+            if ((int) self::scalar($db, "SELECT COUNT(*) FROM intra_academic_correction_audit"
+                . " WHERE enrollment_id = ? AND outcome = 'PENDING'", 'i', [$id]) !== 0) {
+                throw new RuntimeException('Hi ha una correcció pendent de conciliació', 409);
+            }
+            $stmt = self::statement($db, 'SELECT `INSC CURS`, DATA_BAIXA, MOTIU_BAIXA, QUI_BAIXA'
+                . ' FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2', 'is', [$id, $dni]);
+            try {
+                if (!$stmt->store_result() || $stmt->num_rows !== 1
+                    || !$stmt->bind_result($state, $date, $reason, $who) || $stmt->fetch() !== true) {
+                    throw new RuntimeException('Matrícula no disponible', 409);
+                }
+                $expected = ['state' => $state, 'date' => $date, 'reason' => $reason, 'who' => $who];
+                // Reject unsupported historical values without silently truncating.
+                self::plan($id, $dni, $expected, 'a');
+                return $expected;
+            } finally { $stmt->close(); }
+        } catch (Throwable $e) {
+            if ($e instanceof RuntimeException && !$e instanceof mysqli_sql_exception
+                && in_array($e->getCode(), [409, 422], true)) throw $e;
+            throw new RuntimeException('Correcció no disponible', 503);
+        } finally {
+            if ($db instanceof mysqli) $legacy->desconectarBD();
+        }
+    }
+
     private static function statement(mysqli $db, string $sql, string $types, array $params): mysqli_stmt
     {
         $stmt = $db->prepare($sql);
@@ -162,7 +211,7 @@ final class IntranetAcademicCorrectionCandidate
      * unresolved enrollment automatically. Not a cross-engine transaction.
      *
      * Caller MUST enforce DEV, POST, READ+WRITE, CSRF, same origin, session,
-     * and derive actor from that session; no endpoint currently calls this.
+     * and derive actor from that session; the DEV adapter is opt-in.
      */
     public static function save(int $id, string $dni, string $actor, array $expected, string $note): string
     {
