@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/ConnexioWeb.php';
+
 /**
  * #2022: private read model for the edition reached from Consulta alumne.
  * Call only after authenticating the actor and checking READ for Consulta curs.
@@ -9,6 +11,9 @@ declare(strict_types=1);
  */
 final class IntranetCourseEditionReader
 {
+    private const ENROLLMENT_SQL = 'SELECT ID, DNI, ANY, MES, CURS FROM inscripcions
+        WHERE ID = ? AND DNI = ? LIMIT 2';
+
     private const EDITION_SQL = 'SELECT ID_CURS, ANY, MES, CURS, ID_AULA,
         NOM_CURS AS TITOL, DATAI, DATAF, HORES, CURS_ESCOLAR, GTAF, FISS,
         DATA_RESOL, DATA_QUAL, DATA_BLOQUEIG, DATA_VALORACIO, DATA_VALORACIO_FISS,
@@ -56,7 +61,7 @@ final class IntranetCourseEditionReader
     }
 
     /** Prepared read, without requiring mysqlnd. */
-    private static function rows(LegacyConnexioWeb $web, string $sql, string $types, array $params): array
+    private static function rows(ConnexioWeb $web, string $sql, string $types, array $params): array
     {
         $stmt = $web->prepare($sql);
         if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta de curs no disponible', 503);
@@ -88,7 +93,7 @@ final class IntranetCourseEditionReader
             }
             return $result;
         } finally {
-            $stmt->close();
+            $web->closeStmt();
         }
     }
 
@@ -100,28 +105,55 @@ final class IntranetCourseEditionReader
     public static function read(int $year, string $month, string $course): array
     {
         self::editionCode($year, $month, $course);
-        $web = new LegacyConnexioWeb();
+        $web = new ConnexioWeb();
         $web->connectarBD();
         try {
-            $params = [$year, $month, $course];
-            $current = self::rows($web, self::EDITION_SQL, 'iss', $params);
-            if (count($current) > 1) throw new RuntimeException('Edició de curs ambigua', 409);
-            $legacy = self::rows($web, self::LEGACY_SQL, 'iss', $params);
-            $rooms = [];
-            if ($current !== []) {
-                $id = $current[0]['ID_AULA'] ?? null;
-                if ($id !== null) {
-                    if (preg_match('/^[1-9][0-9]{0,9}$/D', (string) $id) !== 1
-                        || (int) $id > 2147483647) {
-                        throw new RuntimeException('Relació d’aules no vàlida', 409);
-                    }
-                    $rooms = self::rows($web, self::ROOMS_SQL, 'i', [(int) $id]);
-                }
-            }
-            return self::assemble($year, $month, $course, $current, $legacy, $rooms);
+            return self::readEdition($web, $year, $month, $course);
         } finally {
-            if ($web->connexio instanceof mysqli) $web->desconectarBD();
+            $web->desconectarBD();
         }
+    }
+
+    /** Entry point for the student modal: never accept a separate course code. */
+    public static function readForEnrollment(int $id, string $dni): array
+    {
+        if ($id < 1 || $id > 2147483647 || $dni === '' || strlen($dni) > 40) {
+            throw new RuntimeException('Identificador de matrícula no vàlid', 422);
+        }
+        $web = new ConnexioWeb();
+        $web->connectarBD();
+        try {
+            $rows = self::rows($web, self::ENROLLMENT_SQL, 'is', [$id, $dni]);
+            if (count($rows) !== 1 || (string) $rows[0]['ID'] !== (string) $id
+                || $rows[0]['DNI'] !== $dni) {
+                throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
+            }
+            $row = $rows[0];
+            return self::readEdition($web, (int) $row['ANY'], (string) $row['MES'], (string) $row['CURS']);
+        } finally {
+            $web->desconectarBD();
+        }
+    }
+
+    private static function readEdition(ConnexioWeb $web, int $year, string $month, string $course): array
+    {
+        self::editionCode($year, $month, $course);
+        $params = [$year, $month, $course];
+        $current = self::rows($web, self::EDITION_SQL, 'iss', $params);
+        if (count($current) > 1) throw new RuntimeException('Edició de curs ambigua', 409);
+        $legacy = self::rows($web, self::LEGACY_SQL, 'iss', $params);
+        $rooms = [];
+        if ($current !== []) {
+            $id = $current[0]['ID_AULA'] ?? null;
+            if ($id !== null) {
+                if (preg_match('/^[1-9][0-9]{0,9}$/D', (string) $id) !== 1
+                    || (int) $id > 2147483647) {
+                    throw new RuntimeException('Relació d’aules no vàlida', 409);
+                }
+                $rooms = self::rows($web, self::ROOMS_SQL, 'i', [(int) $id]);
+            }
+        }
+        return self::assemble($year, $month, $course, $current, $legacy, $rooms);
     }
 
     private static function assertEdition(array $row, int $year, string $month, string $course): void
