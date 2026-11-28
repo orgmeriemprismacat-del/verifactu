@@ -89,6 +89,68 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
         string $amount,
         bool $requireIntent = false
     ): array {
+        $giftId=(int)($snapshot['gift']['ID']??$snapshot['gift']['id']??0);
+        $intent=(new RedsysPaymentIntentRepository())->findByDsOrder($sifDb,$dsOrder);
+        // All intent-backed REGAL settlement shares the source/order fence
+        // when cutover or previous attempts exist, regardless of retry flag.
+        // Old manual recovery without an intent keeps its pre-cutover path.
+        if ($intent!==null && (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED')?:'0',FILTER_VALIDATE_BOOLEAN)
+            || count(SignedDeniedGiftIntentRetirement::history($sifDb,$giftId,false))>1)) {
+            if ($sifDb->inTransaction()) throw SifException::conflict('REGAL settlement requires committed source locks');
+            $sourceLock='uc017_gift_intent_'.$giftId;
+            $q=$sifDb->prepare('SELECT GET_LOCK(?,5)');
+            if(!$q || !$q->execute([$sourceLock]) || (int)$q->fetchColumn()!==1) {
+                throw SifException::unavailable('REGAL settlement source lock unavailable');
+            }
+            $locks=[];
+            try {
+                $locks=SignedDeniedGiftIntentRetirement::acquireOrders($sifDb,$giftId);
+                if(!$sifDb->beginTransaction()) throw SifException::unavailable('REGAL settlement preflight unavailable');
+                try {
+                    $current=(new RedsysPaymentIntentRepository())->findByDsOrder($sifDb,$dsOrder,true);
+                    if($current===null || ($current['STATUS']??null)!=='PENDING'
+                        || ($current['UUID_INTENT']??null)!==($intent['UUID_INTENT']??null)) {
+                        throw SifException::conflict('REGAL bank intent is not settleable');
+                    }
+                    $frozen=json_decode((string)$current['SNAPSHOT_JSON'],true);
+                    $operation=$frozen['operation']['uuid']??null;
+                    if(!is_string($operation)||$operation==='') throw SifException::conflict('REGAL settlement operation missing');
+                    SignedDeniedGiftIntentRetirement::frozenGift($current,$giftId,$operation);
+                    $q=$sifDb->prepare("SELECT UUID_INTENT, SOURCE_TYPE, SOURCE_ID, OPERATION_TYPE, STATUS
+                        FROM commercial_operation WHERE UUID_OPERATION=? FOR UPDATE");
+                    if(!$q || !$q->execute([$operation])) throw SifException::unavailable('REGAL settlement owner unavailable');
+                    $rows=$q->fetchAll(\PDO::FETCH_ASSOC);
+                    $owner=$rows[0]??[];
+                    if(count($rows)!==1 || ($owner['UUID_INTENT']??null)!==$current['UUID_INTENT']
+                        || ($owner['SOURCE_TYPE']??null)!=='REGAL' || (string)($owner['SOURCE_ID']??'')!==(string)$giftId
+                        || ($owner['OPERATION_TYPE']??null)!=='GIFT_PURCHASE'
+                        || !in_array($owner['STATUS']??null,['INTENT_CREATED','PAID','INVOICED','COMPLETED'],true)) {
+                        throw SifException::conflict('REGAL settlement owner changed');
+                    }
+                    (new SignedDeniedGiftIntentRetirement())->assertPrior($sifDb,$giftId,$operation,$current['UUID_INTENT']);
+                    (new \Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository())->assertWorkerMaySettle($sifDb,$dsOrder);
+                    if(!$sifDb->commit()) throw SifException::unavailable('REGAL settlement preflight commit uncertain');
+                } catch(\Throwable $e) {
+                    if($sifDb->inTransaction())$sifDb->rollBack();
+                    throw $e;
+                }
+                // Hold every original order's lock until invoice, CHARGE and
+                // entitlement processing return. Late contradictory evidence
+                // must go through the normal journal REVIEW boundary.
+                return $this->issueSnapshotLocked($sifDb,$dsOrder,$snapshot,$amount,$requireIntent);
+            } finally {
+                try {SignedDeniedGiftIntentRetirement::releaseOrders($sifDb,$locks);}
+                finally {
+                    $q=$sifDb->prepare('SELECT RELEASE_LOCK(?)');
+                    if(!$q || !$q->execute([$sourceLock]) || (int)$q->fetchColumn()!==1) throw SifException::unavailable('REGAL settlement lock release uncertain');
+                }
+            }
+        }
+        return $this->issueSnapshotLocked($sifDb,$dsOrder,$snapshot,$amount,$requireIntent);
+    }
+
+    private function issueSnapshotLocked(\PDO $sifDb,string $dsOrder,array $snapshot,string $amount,bool $requireIntent): array
+    {
         // A validated bank receipt is not interchangeable between gifts (or
         // commercial channels), even when their amounts happen to coincide.
         $snapshot = $this->boundSnapshot($sifDb, $dsOrder, $snapshot, $requireIntent);
@@ -148,6 +210,7 @@ final class RedsysGiftInvoiceService implements RedsysIntentHandler
             || (string) ($intent['SOURCE_TYPE'] ?? '') !== 'REGAL'
             || (string) ($intent['SOURCE_ID'] ?? '') !== (string) $giftId
             || ($intent['IDPAG'] ?? null) !== null
+            || ($intent['STATUS'] ?? null) !== 'PENDING'
         ) {
             throw SifException::conflict('Redsys receipt does not belong to this gift');
         }

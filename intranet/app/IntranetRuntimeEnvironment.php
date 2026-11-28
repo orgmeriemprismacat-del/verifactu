@@ -48,6 +48,7 @@ final class IntranetRuntimeEnvironment
         // operator-owned private configuration; it does not enable a feature.
         foreach ([
             'INTRANET_ALLOWED_ORIGINS',
+            'INTRA_GIFT_CARD_RECOVERY_ENABLED',
             'INTRA_ERROR_NOTIFICATIONS_ENABLED',
             'INTRA_ERROR_NOTIFICATIONS_SYNC_ENABLED',
             'INTRA_ERROR_NOTIFICATIONS_WEB_SYNC_ENABLED',

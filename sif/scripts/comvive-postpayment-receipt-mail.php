@@ -8,7 +8,8 @@ declare(strict_types=1);
  * - Credentials: original WEB_DEV.params/autentificacioPagament through the
  *   same CoursePaymentLegacySmtpProfile already used by CURS.
  * - Recipients: always redirected to the private DEV QA mailbox.
- * - Scope: only committed PACK/GRUP receipts, not CURS, gifts or UC049.
+ * - Scope: PACK/GRUP normally; REGAL only through its exact named cron alias.
+ *   Never claims CURS or UC049.
  * - Delivery: canonical idempotent private notification outbox worker.
  * - This script never mutates payment, invoice, AEAT or PDF queues.
  */
@@ -22,6 +23,14 @@ if (PHP_SAPI !== 'cli' || count($argv ?? []) !== 1) {
 }
 
 $root = dirname(__DIR__);
+// The only additional scope is selected by the exact private cron alias,
+// not an argument, environment-controlled filename, or HTTP parameter.
+$giftAlias = $root . '/scripts/cron/correus-confirmacio-pagament-regal.php';
+$entry = $_SERVER['SCRIPT_FILENAME'] ?? '';
+$isGift = is_file($giftAlias) && !is_link($giftAlias)
+    && is_string($entry) && $entry !== ''
+    && realpath($entry) === realpath($giftAlias);
+$role = $isGift ? 'GIFT_SMTP_QA' : 'RECEIPT_SMTP_QA';
 $recorder = null;
 $armed = false;
 try {
@@ -32,18 +41,23 @@ try {
         || !in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
         throw new \RuntimeException('DEV_ONLY');
     }
-    if (getenv('SIF_POSTPAYMENT_RECEIPT_SMTP_DEV_ENABLED') !== '1') {
-        $recorder::blocked($root, 'RECEIPT_SMTP_QA', 'RECEIPT_SMTP_DEV_DISABLED');
+    if ($isGift ? getenv('SIF_POSTPAYMENT_GIFT_SMTP_ENABLED') !== '1'
+        : getenv('SIF_POSTPAYMENT_RECEIPT_SMTP_DEV_ENABLED') !== '1') {
+        $recorder::blocked($root, $role, $isGift ? 'GIFT_SMTP_DISABLED' : 'RECEIPT_SMTP_DEV_DISABLED');
         exit(0);
     }
     // The QA recipient policy is a SIF class: register its autoloader first.
     // Keep every SMTP/recipient gate and the no-arguments CLI fence intact.
     require_once $root . '/src/autoload.php';
+    if ($isGift && !\Prisma\Sif\Service\PrivatePaymentNotificationWorker::giftSmtpReady()) {
+        $recorder::blocked($root, $role, 'GIFT_SMTP_NOT_READY');
+        exit(1);
+    }
     $qa = trim((string) getenv('SIF_DEV_SMTP_TEST_RECIPIENT'));
     if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
         || !\Prisma\Sif\Service\CourseLegacyNoticePolicy::smtpRecipientPolicyReady()
         || (getenv('SIF_ENV') === 'development' && strpbrk($qa, "\r\n\0") !== false)) {
-        $recorder::blocked($root, 'RECEIPT_SMTP_QA', 'RECEIPT_SMTP_QA_NOT_READY');
+        $recorder::blocked($root, $role, 'RECEIPT_SMTP_QA_NOT_READY');
         exit(1);
     }
 
@@ -57,19 +71,22 @@ try {
     $transport = new \Prisma\Sif\Service\NotificationPhpMailerTransport($smtp);
 
     // Required private heartbeat BEFORE outbox enumeration, claim or SMTP.
-    if (!$recorder::arm($root, 'RECEIPT_SMTP_QA')) {
+    if (!$recorder::arm($root, $role)) {
         throw new \RuntimeException('Private receipt SMTP recorder unavailable');
     }
     $armed = true;
 
     $sif = \Prisma\Sif\Database\ConnectionFactory::make($config);
+    $codes = $isGift
+        ? \Prisma\Sif\Service\PrivatePaymentNotificationWorker::GIFT_RECEIPT_CODES
+        : \Prisma\Sif\Service\PrivatePaymentNotificationWorker::PAYMENT_RECEIPT_CODES;
     $worker = new \Prisma\Sif\Service\PrivatePaymentNotificationWorker(
         new \Prisma\Sif\Service\NotificationOutboxDeliveryService(
             new \Prisma\Sif\Domain\UuidGenerator()
         ),
         new \Prisma\Sif\Service\NotificationMailComposer(),
         $transport,
-        \Prisma\Sif\Service\PrivatePaymentNotificationWorker::PAYMENT_RECEIPT_CODES
+        $codes
     );
     $results = $worker->runBatch(
         $sif, $web, (string) ($config['documents']['root'] ?? ''), 20, true
@@ -95,7 +112,6 @@ try {
     // A selected=0 report is not proof that no notifications exist. A
     // document-waiting PENDING row can have NEXT_ATTEMPT_AT in the future;
     // expose that safely, and never conceal a FAILED/SENDING ambiguity.
-    $codes = \Prisma\Sif\Service\PrivatePaymentNotificationWorker::PAYMENT_RECEIPT_CODES;
     $safeSqlCodes = implode(', ', array_map(
         static fn (string $code): string => "'" . $code . "'", $codes
     ));
@@ -147,7 +163,7 @@ try {
     exit($review === 0 ? 0 : 1);
 } catch (\Throwable) {
     if (!$armed && $recorder !== null) {
-        $recorder::blocked($root, 'RECEIPT_SMTP_QA', 'RECEIPT_SMTP_SETUP_FAILED');
+        $recorder::blocked($root, $role, 'RECEIPT_SMTP_SETUP_FAILED');
     }
     if ($armed) {
         echo json_encode([

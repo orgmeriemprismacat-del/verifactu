@@ -304,39 +304,12 @@ class BescanviaRegal {
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
 
-      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND SUBSTRING_INDEX(VALOR, '|', 1)=? ORDER BY DATAI DESC, VALOR ASC LIMIT 1";
-      $stmtParam = $connexio->prepare($cnsParams);
-      $stmtParam->bind_param("ss", $tipus, $valorInd);
-      $tipus='dies-inscriu-cursos';
-      $valorInd=(string) $hores;
-      $stmtParam->execute();
-      $stmtParam->bind_result($valor);
-      $foundRule = $stmtParam->fetch();
-      $valors = explode('|', (string) $valor);
-      if (!$foundRule || count($valors) !== 2 || !preg_match('/^-?[0-9]+$/D', $valors[1])) {
-         $connexio->closeStmt();
-         $connexio->desconectarBD();
-         throw new Exception('Paràmetre de termini del regal no disponible', 1304);
-      }
-      $diesOberts = (int) $valors[1];
-      $connexio->closeStmt();
-
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
       require_once PrismaWebLayout::path('Curs.php');
-
-		$mostrar .= "<div id='cnt-cursos' class='d-flex flex-wrap justify-content-center'>";
-      $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-       DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=? AND ESTAT NOT IN ('0','T') AND CURS!='PROVA'
-       AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-       GROUP BY CURS ORDER BY NOM_CURS";
-      $stmtEx=$connexio->prepare($cnsExsiteixCurs);
-      $stmtEx->bind_param("dd", $diesOberts, $hores);
-      $stmtEx->execute();
-      $stmtEx->store_result();
-      if ( $stmtEx->num_rows() > 0 ) {
-         $stmtEx->bind_result($codiCurs);
-         while ($stmtEx->fetch()) {
-            $curs = new Curs($codiCurs, $this->dispositiu);
+      $mostrar .= "<div id='cnt-cursos' class='d-flex flex-wrap justify-content-center'>";
+      foreach (GiftCourseCatalog::courses($connexio, (int) $hores) as $codiCurs) {
+         $curs = new Curs($codiCurs, $this->dispositiu, true);
+         if ($curs->obtenirEstat() == 1) {
             $mostrar .= $curs->mostrarCursBescanvia();
          }
       }
@@ -363,71 +336,17 @@ class BescanviaRegal {
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
 
-		$consultaHoresPreu = "SELECT HORES, NOM_CURS FROM curs WHERE
-			( (DATE_ADD(DATAI, INTERVAL 8 DAY)>CURRENT_DATE AND (HORES=30 OR HORES=40 OR HORES=60)) OR
-			(DATE_ADD(DATAI, INTERVAL 15 DAY)>CURRENT_DATE AND (HORES=100)) ) AND CURS LIKE ? AND PUBLIC=1
-			AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-			ORDER BY ANY, MES LIMIT 1";
-		$stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-		$stmtHoresPreu->bind_param("s", $codiCurs);
-		$stmtHoresPreu->execute();
-		$stmtHoresPreu->store_result();
-
-		if ( $stmtHoresPreu->num_rows() > 0 ) {
-			$stmtHoresPreu->bind_result($hores, $nomCurs);
-			$stmtHoresPreu->fetch();
-			$connexio->closeStmt();
-	  }
-	  else {
-			$cnsHoresLastEd="SELECT HORES
-			FROM curs WHERE CURS LIKE ? AND PUBLIC=1
-			AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-			ORDER BY ANY DESC, MES DESC LIMIT 1";
-			$stmtLastEd = $connexio->prepare($cnsHoresLastEd);
-			$stmtLastEd->bind_param("s", $codiCurs);
-			$stmtLastEd->execute();
-			$stmtLastEd->bind_result($hores);
-			$stmtLastEd->fetch();
-			$connexio->closeStmt();
-
-			$cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-			DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
-			$stmtParam = $connexio->prepare($cnsParams);
-			$stmtParam->bind_param("ss", $tipus, $orderBy);
-			$tipus='dies-inscriu-cursos';
-			$orderBy='VALOR';
-			$stmtParam->execute();
-			$stmtParam->bind_result($valor);
-			$diesOberts=0;
-			 while ($stmtParam->fetch()) {
-				 $valors = explode('|',$valor);
-				 if (count($valors) != 2)
-					 $diesOberts=0;
-				 else if (intval($valors[0])>0 && $valors[0]==$hores) //si el valor és un numero i les hores son iguals al curs
-					 $diesOberts = $valors[1];
-				 else if (intval($valors[0])<=0 && $valors[0]==$codiCurs) //si el valor no és un numero i el codi és igual al curs
-					 $diesOberts = $valors[1];
-			 }
-			 $connexio->closeStmt();
-			 // echo "diesOB:".$diesOberts;
-
-			 $consultaHoresPreu = "SELECT HORES, NOM_CURS FROM curs WHERE
-				 DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
-				 AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
-				 ORDER BY ANY, MES LIMIT 1";
-			 $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
-			 $stmtHoresPreu->bind_param("ds", $diesOberts, $codiCurs);
-			 $stmtHoresPreu->execute();
-			 $stmtHoresPreu->store_result();
-			 if ( $stmtHoresPreu->num_rows() > 0 ) {
-				 $this->estat=1;
-				 $stmtHoresPreu->bind_result($hores, $nomCurs);
-				 $stmtHoresPreu->fetch();
-			 }
-			 $connexio->closeStmt();
-	  }
-	  $connexio->desconectarBD();
-		return $hores."|".$nomCurs;
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      try {
+         $edition = GiftCourseCatalog::first($connexio, (string) $codiCurs, false);
+         $identity = $edition ?? GiftCourseCatalog::identity($connexio, (string) $codiCurs);
+         if ($identity === null || $identity[0] <= 0) {
+            throw new Exception('No es troba el curs regalat', 1304);
+         }
+         return $identity[0]."|".$identity[1];
+      } finally {
+         $connexio->desconectarBD();
+      }
 	}
 
 	/**
@@ -479,7 +398,7 @@ class BescanviaRegal {
 		</p>");
 
 		require_once PrismaWebLayout::path('Curs.php');
-		$curs = new Curs($codiCurs, $this->dispositiu);
+		$curs = new Curs($codiCurs, $this->dispositiu, true);
 		$mostrar .= $curs->mostrarCursBescanviaInscripcio($midaPantalla);
 
 		$mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
@@ -845,48 +764,11 @@ class BescanviaRegal {
       $codi = $this->obtenirCodiCurs();
       $hores = $this->obtenirHores();
 
-      $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-            DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
-      $stmtParam = $connexio->prepare($cnsParams);
-
-      $stmtParam->bind_param("ss", $tipus, $orderBy);
-      $tipus='limit-editions';
-      $orderBy='DATAI';
-      $stmtParam->execute();
-      $stmtParam->bind_result($limitEd);
-      $stmtParam->fetch();
-
-      $tipus='dies-inscriu-cursos';
-      $orderBy='VALOR';
-      $stmtParam->execute();
-      $stmtParam->bind_result($valor);
-      $diesOberts=0;
-      while ($stmtParam->fetch()) {
-         $valors = explode('|',$valor);
-			// echo $valors[0]." ".$valors[1]." ".$hores." ".$codi."<br />";
-         if (count($valors) != 2)
-            throw new Exception('',1304);
-         else if (intval($valors[0])>0 && $valors[0]== $hores) //si el valor és un numero i les hores son iguals al curs
-            $diesOberts = $valors[1];
-         else if (intval($valors[0])<=0 && $valors[0]== $codi) //si el valor no és un numero i el codi és igual al curs
-            $diesOberts = $valors[1];
-      }
-      $connexio->closeStmt();
-
-      $cnsEd = "SELECT DATAI, DATAF, ANY, MES, c.ESTAT FROM curs AS c INNER JOIN aula AS a ON
-         c.ID_AULA=a.ID_AULA INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO
-         INNER JOIN honoraris AS h ON r.ID_HONO=h.ID WHERE c.CURS=? AND PUBLIC=1
-         AND c.CURS!='PROVA' AND c.CURS NOT LIKE '%0%' AND c.ESTAT NOT IN ('0','T') AND r.ACTIU=1 AND
-         (DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0) AND c.CURS NOT LIKE '%JOR%' AND
-         (a.ID_CUHO=17 OR a.ID_CUHO=13 OR (a.ID_CUHO!=17 AND h.DNI_TUTOR='GENERIC')
-         OR (a.ID_CUHO!=17 AND  h.DNI_TUTOR!='GENERIC' AND AULA='A' AND perfil='tutor'
-         AND ORDRE_TUTOR is not NULL)) ORDER BY ANY, MES LIMIT ?";
-      $stmtEd = $connexio->prepare($cnsEd);
-      $stmtEd->bind_param("sii", $codi, $diesOberts, $limitEd);
-      $stmtEd->execute();
-      $stmtEd->bind_result($datai, $dataf, $any, $mesDesc, $estatEd);
+      require_once PrismaWebLayout::path('inc/GiftCourseCatalog.php');
+      $limitEd = GiftCourseCatalog::editionLimit($connexio);
+      $editions = GiftCourseCatalog::editions($connexio, (string) $codi, $limitEd);
       require_once PrismaWebLayout::path('Edicio.php');
-      while ( $stmtEd->fetch() ) {
+      foreach ($editions as [$datai, $dataf, $any, $mesDesc, $estatEd]) {
          if ($estatEd!='T') {
             $textDataI = new Text($datai);
             $textDataF = new Text($dataf);
@@ -909,7 +791,6 @@ class BescanviaRegal {
          }
       }
 
-      $connexio->closeStmt();
       $connexio->desconectarBD();
 
       return $mostrar;
