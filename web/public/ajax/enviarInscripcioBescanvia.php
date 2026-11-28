@@ -649,6 +649,7 @@ try {
 	$giftMailIssues = [];
 	$sendGovernedGiftMail = static function(
 		string $messageCode,
+		string $recipient,
 		callable $factory
 	) use ($sifGiftClient, $giftMailNotifications, &$giftMailIssues): void {
 		$uuidNotification = $giftMailNotifications[$messageCode] ?? null;
@@ -657,7 +658,7 @@ try {
 			return;
 		}
 
-		$claim = $sifGiftClient->claimNotificationBundle($uuidNotification);
+		$claim = $sifGiftClient->claimNotificationBundle($uuidNotification, $messageCode, $recipient);
 		if (($claim['should_send'] ?? false) !== true) {
 			if (strtoupper((string) ($claim['status'] ?? '')) !== 'SENT') {
 				$giftMailIssues[] = $messageCode.':'.(string) ($claim['reason'] ?? 'NOT_SENDABLE');
@@ -672,7 +673,7 @@ try {
 		}
 
 		try {
-			$mailer = $factory();
+			$mailer = $factory($recipient);
 			$accepted = $mailer instanceof MailSMTPComvive && $mailer->enviat();
 			$sifGiftClient->completeNotificationBundle(
 				$uuidNotification,
@@ -693,7 +694,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',
-		static function() use (
+		'inscripcions@formacio.prisma.cat',
+		static function(string $recipient) use (
 			$usernameInsc, $passwordInsc, $nomCognoms, $email,
 			$subjectMailInsc, $msgInsc
 		) {
@@ -705,7 +707,7 @@ try {
 				$nomCognoms,
 				$email,
 				'Secretaria PrisMa',
-				'inscripcions@formacio.prisma.cat',
+				$recipient,
 				$subjectMailInsc,
 				$msgInsc
 			);
@@ -714,7 +716,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_RESGUARD_PRIMARY',
-		static function() use (
+		'resguard.secretaria@formacio.prisma.cat',
+		static function(string $recipient) use (
 			$username, $password, $nomCognoms, $email, $subject2, $missatge
 		) {
 			return new MailSMTPComvive(
@@ -725,7 +728,7 @@ try {
 				$nomCognoms,
 				$email,
 				'PrisMa Secretaria',
-				'resguard.secretaria@formacio.prisma.cat',
+				$recipient,
 				$subject2,
 				$missatge
 			);
@@ -734,7 +737,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_SECRETARY_CONFIRMATION',
-		static function() use (
+		'inscripcions@formacio.prisma.cat',
+		static function(string $recipient) use (
 			$username, $password, $nomCognoms, $email, $subject, $missatge
 		) {
 			return new MailSMTPComvive(
@@ -745,7 +749,7 @@ try {
 				$nomCognoms,
 				$email,
 				'Secretaria PrisMa',
-				'inscripcions@formacio.prisma.cat',
+				$recipient,
 				$subject,
 				$missatge
 			);
@@ -754,7 +758,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_INTERNAL_DETAIL_GMAIL',
-		static function() use (
+		'inscripcions.prisma@gmail.com',
+		static function(string $recipient) use (
 			$username, $password, $nameUser, $nomCognoms, $email,
 			$subjectMailInsc, $msgInsc
 		) {
@@ -766,7 +771,7 @@ try {
 				$nomCognoms,
 				$email,
 				'Inscripcions PrisMa',
-				'inscripcions.prisma@gmail.com',
+				$recipient,
 				$subjectMailInsc,
 				$msgInsc
 			);
@@ -828,7 +833,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_RESGUARD_SECONDARY',
-		static function() use (
+		'resguard.secretaria@formacio.prisma.cat',
+		static function(string $recipient) use (
 			$username, $password, $nameUser, $nomCognoms, $email,
 			$subject2, $missatge
 		) {
@@ -840,7 +846,7 @@ try {
 				$nomCognoms,
 				$email,
 				'PrisMa Secretaria',
-				'resguard.secretaria@formacio.prisma.cat',
+				$recipient,
 				$subject2,
 				$missatge
 			);
@@ -849,7 +855,8 @@ try {
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_STUDENT_CONFIRMATION',
-		static function() use (
+		$email,
+		static function(string $recipient) use (
 			$username, $password, $nameUser, $nomCognoms, $email,
 			$subject, $missatge
 		) {
@@ -861,7 +868,7 @@ try {
 				$nomCognoms,
 				$email,
 				$nomCognoms,
-				$email,
+				$recipient,
 				$subject,
 				$missatge
 			);
