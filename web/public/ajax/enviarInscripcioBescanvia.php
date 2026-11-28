@@ -73,7 +73,7 @@ try {
 		$textComentaris = new Text($_POST['comentaris']);
 	else
 		$textComentaris = null;
-	$textObservacions = new Text("CURS REGAL");
+	$textObservacions = new Text("REGAL SIF PENDENT");
 	$textMailing = new Text($_POST['mailing']);
 	$textCodiRegal = new Text($_POST['codiRegal']);
 	$textCodiCurs = new Text($_POST['codiCurs']);
@@ -488,7 +488,46 @@ try {
 			$giftEnrollmentStore, $giftIdentity, 5, null, false
 		);
 		$giftEnrollmentScope->assertOwned();
-		$connexio->connexio->begin_transaction();
+		// InnoDB and a nullable academic status are mandatory for the provisional
+		// row. The bootstrap dump is NOT proof that the live tables are ready.
+		$engineCheck = $connexio->connexio->query("SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
+			WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('regal','inscripcions')");
+		if (!($engineCheck instanceof mysqli_result)) {
+			throw new RuntimeException('GIFT_STORAGE_PREFLIGHT_UNAVAILABLE', 503);
+		}
+		$engines = [];
+		try {
+			while (($engineRow = $engineCheck->fetch_assoc()) !== null) {
+				if (!is_array($engineRow) || isset($engines[$engineRow['TABLE_NAME']])
+					|| !in_array($engineRow['TABLE_NAME'], ['regal', 'inscripcions'], true)
+					|| strcasecmp((string) $engineRow['ENGINE'], 'InnoDB') !== 0) {
+					throw new RuntimeException('GIFT_STORAGE_NOT_TRANSACTIONAL', 503);
+				}
+				$engines[$engineRow['TABLE_NAME']] = true;
+			}
+		} finally {
+			$engineCheck->free();
+		}
+		if (count($engines) !== 2) {
+			throw new RuntimeException('GIFT_STORAGE_NOT_TRANSACTIONAL', 503);
+		}
+		$statusCheck = $connexio->connexio->query("SELECT IS_NULLABLE FROM information_schema.COLUMNS
+			WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions' AND COLUMN_NAME='INSC CURS'");
+		if (!($statusCheck instanceof mysqli_result)) {
+			throw new RuntimeException('GIFT_STORAGE_PREFLIGHT_UNAVAILABLE', 503);
+		}
+		try {
+			$statusRow = $statusCheck->fetch_assoc();
+			if (!is_array($statusRow) || ($statusRow['IS_NULLABLE'] ?? null) !== 'YES'
+				|| $statusCheck->fetch_assoc() !== null) {
+				throw new RuntimeException('GIFT_PENDING_STATUS_UNAVAILABLE', 503);
+			}
+		} finally {
+			$statusCheck->free();
+		}
+		if (!$connexio->connexio->begin_transaction()) {
+			throw new RuntimeException('GIFT_ENROLLMENT_TRANSACTION_UNAVAILABLE', 503);
+		}
 		$legacyGiftTransaction = true;
 
 		$cnsGiftLock = "SELECT ID, FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
@@ -574,7 +613,8 @@ try {
 				|| number_format((float) $candidateAmount, 2, '.', '') !== '0.00'
 				|| (string) $candidateFactRel !== (string) $factRel
 				|| trim((string) $candidateGiftCode) !== trim((string) $codiRegalBD)
-				|| stripos((string) $candidateObservations, 'CURS REGAL') === false
+				|| ((string) $candidateObservations !== 'REGAL SIF PENDENT'
+					&& stripos((string) $candidateObservations, 'CURS REGAL') === false)
 			) {
 				throw new Exception('La inscripció existent del regal és contradictòria', 409);
 			}
@@ -648,8 +688,8 @@ try {
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, INSC_MAILING, IDPAG,
-					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, `INSC CURS`)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)";
 			$stmt=$connexio->prepare($insertBD);
 			$stmt->bind_param("dsssssssssssdsssdddsdss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,
