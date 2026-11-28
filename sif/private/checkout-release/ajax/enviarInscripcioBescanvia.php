@@ -302,7 +302,6 @@ try {
 	if ($textComentaris != null)
 		$comentaris = $textComentaris->obtenirText();
 	$observacions = $textObservacions->obtenirText();
-	$codiRegal = $textCodiRegal->obtenirText();
 
 	/* ######################################################################### */
 
@@ -363,15 +362,12 @@ try {
 	$msgInsc .= "<p><strong>Titulació / especialitat:</strong> ".$escapeMail($titulacions)."</p>";
 	$msgInsc .= "<p><strong>Curs:</strong> ".$escapeMail($titolCurs)."</p>";
 	$msgInsc .= "<p><strong>Data:</strong> ".$escapeMail($datesRealitzacio)."</p>";
-	$msgInsc .= "<p><strong>Codi regal:</strong> ".$escapeMail($codiRegal)."</p>";
 	if ($mailing=='Registred') $constMailing = 'Ja està subscrit';
 	else if ($mailing=='Yes') $constMailing = 'Sí';
 	else $constMailing = 'No';
 	$msgInsc .= "<p><strong>Consentiment mailing:</strong> ".$escapeMail($constMailing)."</p>";
 	$msgInsc .= "<p><strong>Comentaris:</strong> ".$escapeMail($comentaris)."</p>";
 
-	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - ".$documentacio);
-	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 	/* ######################################################################### */
 
@@ -724,6 +720,11 @@ try {
 		echo 'GIFT_REDEMPTION_PENDING';
 		return;
 	}
+
+	// Use only the reconciled enrollment identifier for internal mail correlation.
+	$msgInsc .= "<p><strong>Referència matrícula:</strong> ".(int) $idInserit."</p>";
+	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - Matrícula ".(int) $idInserit);
+	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 	$notificationBundle = $sifGiftRedemption['notification_bundle'] ?? null;
 	$notificationItems = is_array($notificationBundle)
