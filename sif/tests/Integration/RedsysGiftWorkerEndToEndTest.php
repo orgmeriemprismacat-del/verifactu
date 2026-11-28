@@ -372,14 +372,13 @@ final class RedsysGiftWorkerEndToEndTest
             // Changed buyer must fail closed even with both documents ready.
             $changed = $this->snapshot()['gift']; $changed['MAILC'] = 'changed@example.test';
             Assert::throws(\RuntimeException::class, fn() => $composer->prepare($db, new RedsysGiftWorkerLegacyPdo($changed), $row, $root));
-            $transport = new class($uncertain, $expected) implements NotificationMailTransportInterface {
+            $transport = new class($uncertain) implements NotificationMailTransportInterface {
                 public int $calls = 0;
-                public function __construct(private bool $uncertain, private array $expected) {}
+                public array $messages = [];
+                public function __construct(private bool $uncertain) {}
                 public function send(array $message, string $messageKey): string {
                     ++$this->calls;
-                    Assert::same($this->expected, $message['attachments']);
-                    Assert::same('compradora@example.test', $message['to']);
-                    Assert::same(false, $message['archive_payment_copy']);
+                    $this->messages[] = $message;
                     if ($this->uncertain) throw new \RuntimeException('Synthetic uncertain SMTP outcome');
                     return 'synthetic-provider-250';
                 }
@@ -391,6 +390,11 @@ final class RedsysGiftWorkerEndToEndTest
             Assert::same($uncertain ? 'AMBIGUOUS_REVIEW' : 'SENT', $worker->processOne($db, $legacy, $uuid, $root, true)['status']);
             Assert::same($uncertain ? 'SENDING' : 'SENT', $worker->processOne($db, $legacy, $uuid, $root, true)['status']);
             Assert::same(1, $transport->calls);
+            // Assert outside the transport: assertion failures inside send()
+            // would otherwise be misclassified as the expected SMTP ambiguity.
+            Assert::same($expected, $transport->messages[0]['attachments']);
+            Assert::same('compradora@example.test', $transport->messages[0]['to']);
+            Assert::same(false, $transport->messages[0]['archive_payment_copy']);
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
             Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
