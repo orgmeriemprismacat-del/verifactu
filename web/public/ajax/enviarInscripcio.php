@@ -44,6 +44,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 try {
 	PublicWebMutationAuthorization::assertSameOriginAjax();
+	require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+	try {
+		$postalAddress = PostalAddressValidation::validate($_POST['paisDomicili'] ?? null, $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null);
+	} catch (InvalidArgumentException $error) {
+		http_response_code(422);
+		echo 'Error: revisa el país de domicili, el codi postal i la població.';
+		return;
+	}
+	$countryBD = $postalAddress['country'];
     // UC-087: only document format and issuing country, never authenticity.
     try {
         $uc087Student = Uc087EnrollmentDocumentInput::fromRequest($_POST);
@@ -92,8 +101,6 @@ try {
 	$numTelf = new Numero($_POST['telf']);
 	$textEmail = new Text($_POST['email']);
 	$textAdreca = new Text($_POST['adreca']);
-	$textCodiPostal = new Text($_POST['codiPostal']);
-	$textPoblacio = new Text($_POST['poblacio']);
 	$textPerfil = new Text($_POST['perfil']);
 	if ( $_POST['perfil'] == "Altres")
 		$textPerfilAltres = new Text($_POST['perfilAltres']);
@@ -196,14 +203,13 @@ try {
 	// Reject an incompletely migrated WEB schema before any UC107 lock,
 	// IDPAG reservation, outgoing mail or enrollment transaction.
 	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+	PostalAddressValidation::assertSchema($connexio->connexio, 'inscripcions');
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');
 	$textDocumentacio->arreglarParaulaBD('text_maj');
 	$textEmail->arreglarParaulaBD('email');
 	$textAdreca->arreglarParaulaBD('text');
-	$textCodiPostal->arreglarParaulaBD('text_maj');
-	$textPoblacio->arreglarParaulaBD('noms');
 	$textPerfil->arreglarParaulaBD('text_no_mod');
 	$textTitulacio->arreglarParaulaBD('text_no_mod');
 	$textEdicio->arreglarParaulaBD('text_no_mod');
@@ -757,8 +763,8 @@ try {
 	$email = $textEmail->obtenirText();
 	$telf = $numTelf->obtenirNumero();
 	$adreca = $textAdreca->obtenirText();
-	$codiPostal = $textCodiPostal->obtenirText();
-	$poblacio = $textPoblacio->obtenirText();
+	$codiPostal = $postalAddress['postal'];
+	$poblacio = $postalAddress['city'];
 	$perfils = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -1019,8 +1025,8 @@ try {
 	$emailBD = $textEmail->obtenirText();
 	$telfBD = $numTelf->obtenirNumero();
 	$adrecaBD = $textAdreca->obtenirText();
-	$codiPostalBD = $textCodiPostal->obtenirText();
-	$poblacioBD = $textPoblacio->obtenirText();
+	$codiPostalBD = $postalAddress['postal'];
+	$poblacioBD = $postalAddress['city'];
 	$perfilsBD = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -1145,16 +1151,16 @@ try {
 					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
 					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_DESC, VALID_DESC,
-					 USOC_PAYMENT_MODEL)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 USOC_PAYMENT_MODEL, PAIS_DOMICILI)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$uc107SqlStage = 'INSCRIPCIONS_INSERT';
 	$stmt=$connexio->prepare($insertBD);
 	// TELEFON is VARCHAR(20), never a floating-point value (leading zeros/+).
-	$stmt->bind_param("dssssssssssssssssdsssdssdds", $any, $edicioBD, $codiCursBD, $nomBD,
+	$stmt->bind_param("dssssssssssssssssdsssdssddss", $any, $edicioBD, $codiCursBD, $nomBD,
 		$cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
-		$tipusDesc, $validDesc, $usocPaymentModel);
+		$tipusDesc, $validDesc, $usocPaymentModel, $countryBD);
 	$uc107SqlStage = 'INSCRIPCIONS_INSERT_EXECUTE';
 	if (!$stmt->execute()) {
 		throw new RuntimeException('COURSE_ENROLLMENT_INSERT_FAILED');
@@ -1272,9 +1278,12 @@ try {
 	}
 
 	$uc107SqlStage = 'POSTCOMMIT_POBLACIONS_SELECT';
+	// Keep the legacy Spanish catalog isolated; skip non-Latin-1 names pending catalog migration.
+	if (PostalAddressValidation::usesSpanishCatalog($countryBD, $codiPostalBD)
+		&& preg_match('/[^\x{0000}-\x{00FF}]/u', $poblacioBD) === 0) {
 	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 	$stmt=$connexio->prepare($cnsPoble);
-	$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+	$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 	$stmt->execute();
 	$stmt->store_result();
 	if ( $stmt->num_rows <= 0 ) {
@@ -1283,11 +1292,13 @@ try {
 		$uc107SqlStage = 'POSTCOMMIT_POBLACIONS_INSERT';
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 		$stmt=$connexio->prepare($insertMailing);
-		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+		$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 		$stmt->execute();
 		$stmt->fetch();
 	}
 	$connexio->closeStmt();
+	}
+
 
 	// The one-use promotion is claimed with the INSERT, never updated later.
 	$uc107SqlStage = 'POSTCOMMIT_AUTH_SELECT';

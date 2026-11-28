@@ -33,7 +33,32 @@
         if (Array.from(city).length > 150 || !/\p{L}/u.test(city) || !/^[\p{L}\p{M}\p{N}\p{Zs}.'’·,()/&-]+$/u.test(city)) fail('ADDRESS_CITY_INVALID');
         return { country, postal, city };
     }
+    function country() { return document.getElementById('pais_domicili')?.value || ''; }
+    function postalError(value) {
+        try { validate(country(), value, 'Barcelona'); return ''; }
+        catch (_) { return 'Revisa el codi postal i el país de domicili'; }
+    }
+    function cityError(value) {
+        if (typeof value !== 'string' || /\p{C}/u.test(value)) return 'Població incorrecta';
+        value = trim(value);
+        return Array.from(value).length <= 150 && /\p{L}/u.test(value) && /^[\p{L}\p{M}\p{N}\p{Zs}.'’·,()/&-]+$/u.test(value) ? '' : 'Població incorrecta';
+    }
+    function sync() {
+        const select = document.getElementById('pais_domicili'), cp = document.getElementById('cp');
+        if (!select || !cp) return;
+        try {
+            const names = new Intl.DisplayNames(['ca'], {type: 'region'});
+            for (const option of select.options) option.textContent = names.of(option.value) || option.value;
+        } catch (_) { /* ISO codes remain available */ }
+        cp.required = !optional.includes(select.value);
+        cp.setAttribute('aria-required', String(cp.required));
+        const marker = document.querySelector('#cp_box label .req');
+        if (marker) marker.hidden = !cp.required;
+        const list = document.getElementById('llistat_poblacions');
+        if (list) { list.replaceChildren(); list.style.display = 'none'; }
+    }
     const api = Object.freeze({
+        country, postalError, cityError, sync,
         countries: Object.freeze(countries),
         postalMax: 50, cityMax: 150,
         postalRequired: country => !optional.includes(country),

@@ -65,6 +65,41 @@ final class PostalAddressValidation
         return ['country' => $country, 'postal' => $postal, 'city' => $city];
     }
 
+    /** UI country independent from documentary or fiscal country. */
+    public static function countrySelect(): string
+    {
+        $html = "<div class='col-12 px-0 mb-2'><label for='pais_domicili'>País de domicili *</label>"
+              . "<select class='form-control' id='pais_domicili' name='pais_domicili' required autocomplete='country'>";
+        foreach (self::countries() as $code) {
+            $html .= "<option value='".$code."'".($code === 'ES' ? " selected" : "").">".$code."</option>";
+        }
+        return $html."</select></div>";
+    }
+
+    /** Fail before writes when migration is missing or incompatible. */
+    public static function assertSchema(mysqli $db, string $table): void
+    {
+        $fields = match ($table) {
+            'regal' => ['CPC' => 50, 'POBLEC' => 150],
+            'inscripcions' => ['CODI_POSTAL' => 50, 'POBLACIO' => 150],
+            default => throw new InvalidArgumentException('ADDRESS_SCHEMA_TABLE_INVALID'),
+        };
+        $stmt = $db->prepare("SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, CHARACTER_SET_NAME, IS_NULLABLE, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?");
+        if (!$stmt) throw new RuntimeException('ADDRESS_SCHEMA_UNAVAILABLE', 503);
+        try {
+            $stmt->bind_param('s', $table);
+            if (!$stmt->execute() || !$stmt->bind_result($name,$type,$length,$charset,$nullable,$extra)) throw new RuntimeException('ADDRESS_SCHEMA_UNAVAILABLE', 503);
+            $found = [];
+            while (($ok = $stmt->fetch()) === true) {
+                $name = strtoupper($name);
+                if (isset($fields[$name]) && $type === 'varchar' && (int)$length >= $fields[$name]
+                    && ($fields[$name] !== 150 || $charset === 'utf8mb4') && stripos($extra,'GENERATED') === false) $found[$name] = true;
+                if ($name === 'PAIS_DOMICILI' && $type === 'char' && (int)$length === 2 && $nullable === 'YES' && stripos($extra,'GENERATED') === false) $found[$name] = true;
+            }
+            if ($ok !== null || $stmt->errno || count($found) !== 3) throw new RuntimeException('ADDRESS_SCHEMA_MIGRATION_REQUIRED',503);
+        } finally { $stmt->close(); }
+    }
+
     public static function usesSpanishCatalog(string $country, string $postal): bool
     {
         return $country === 'ES' && preg_match('/\A[0-9]{5}\z/D', $postal) === 1;
