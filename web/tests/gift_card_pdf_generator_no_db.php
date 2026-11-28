@@ -12,6 +12,8 @@ foreach (['&lt;Anna&gt;', 'Línia 1<br>', 'Línia 2 &lt;b&gt;', 'O&#039;Neil',
    'cnt-curs digital position-absolute tamany-1'] as $expected) {
    checkGiftCard(str_contains($html, $expected), 'Missing: ' . $expected);
 }
+checkGiftCard(!str_contains($html, 'sytle='), 'Invalid HTML style attribute');
+checkGiftCard(str_contains($html, "class='cnt-nom digital position-absolute' style='font-size: 30px;"), 'Recipient inline style');
 checkGiftCard(!str_contains($html, '<Anna>'), 'Raw recipient');
 checkGiftCard(!str_contains($html, '<b>'), 'Raw dedication');
 foreach (range(1, 6) as $style) {
