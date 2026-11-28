@@ -88,6 +88,7 @@ final class GiftReservationNotificationBoundaryTest
             Assert::stringContainsString('Transferència', $renderPayment(false));
             Assert::stringContainsString('[PAY_ORIG]', $renderGift(true, 10));
             Assert::stringContainsString('Un cop confirmat el pagament', $renderGift(true, 0));
+            Assert::stringContainsString('en un termini màxim d’un dia laborable', $renderGift(true, 0));
             Assert::same(false, str_contains($renderGift(true, 0), 'opcions següents'));
             Assert::stringContainsString('opcions següents', $renderGift(false, 0));
         }

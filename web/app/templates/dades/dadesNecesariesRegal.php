@@ -30,8 +30,8 @@ if (!empty($cardOnly)) {
    $textPagament = "<p>Per tal de formalitzar-la, pots realitzar el pagament
    de <strong>".$textPreu."</strong> amb targeta:</p>
    [TEXT_MANERES_PAGAR]
-   <p>Un cop confirmat el pagament, rebràs la teva targeta regal
-   amb les instruccions per bescanviar-la.</p>";
+   <p>Un cop confirmat el pagament, en un termini màxim d’un dia laborable,
+   rebràs la teva targeta regal amb les instruccions per bescanviar-la.</p>";
 }
 
 ?>
