@@ -356,7 +356,7 @@ final class PrivatePaymentNotificationWorker
         }
         if ($sendReal && ($row['TEMPLATE_CODE'] ?? null) === GiftPaymentResguard::CODE
             && !GiftPaymentResguard::smtpAllowed()) {
-            return ['uuid_notification' => $uuid, 'status' => 'GIFT_RESGUARD_SMTP_DISABLED', 'sent' => false];
+            return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
         }
         // Only proven historical purchase receipts may keep using the
         // original generic SMTP route when cutover is OFF.
