@@ -308,7 +308,7 @@ class BescanviaRegal {
       require_once PrismaWebLayout::path('Curs.php');
       $mostrar .= "<div id='cnt-cursos' class='d-flex flex-wrap justify-content-center'>";
       foreach (GiftCourseCatalog::courses($connexio, (int) $hores) as $codiCurs) {
-         $curs = new Curs($codiCurs, $this->dispositiu);
+         $curs = new Curs($codiCurs, $this->dispositiu, true);
          if ($curs->obtenirEstat() == 1) {
             $mostrar .= $curs->mostrarCursBescanvia();
          }
@@ -398,7 +398,7 @@ class BescanviaRegal {
 		</p>");
 
 		require_once PrismaWebLayout::path('Curs.php');
-		$curs = new Curs($codiCurs, $this->dispositiu);
+		$curs = new Curs($codiCurs, $this->dispositiu, true);
 		$mostrar .= $curs->mostrarCursBescanviaInscripcio($midaPantalla);
 
 		$mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
