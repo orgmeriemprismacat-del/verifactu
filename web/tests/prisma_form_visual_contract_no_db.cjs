@@ -9,7 +9,7 @@ assert.ok(css.includes('overflow-wrap: anywhere'));
 assert.match(css, /\.form-group > \.select\s*\{\s*min-height: 35px;/);
 const mobile = css.split('@media (max-width: 767.98px)')[1];
 assert.ok(mobile, 'shared mobile breakpoint');
-assert.match(mobile, /\.form-group > \.select,\s*\.prisma-container \.form-group > select\.form-control\s*\{\s*min-height: 44px;/);
+assert.match(mobile, /\.form-group > \.select,\s*\.prisma-container \.form-group > select\.form-control,\s*\.prisma-container select#pais_domicili\.form-control\s*\{\s*min-height: 44px;/);
 assert.match(mobile, /ul\.select-list > li\s*\{\s*min-height: 44px;/);
 const release = p => fs.readFileSync(path.join(__dirname, '../../sif/private/checkout-release', p), 'utf8');
 assert.equal(css, release('css1619773569/prisma-form-accessibility.css'));
