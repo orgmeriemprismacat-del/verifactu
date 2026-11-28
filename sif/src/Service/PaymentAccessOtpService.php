@@ -155,9 +155,13 @@ final class PaymentAccessOtpService
                 'email_hash'=>hash('sha256',$email)];
         }
 
+        // Candidate #2023: never enable until the WEB revision trigger has
+        // been installed and verified in the same environment.
+        $revisionEnabled = getenv('SIF_PAYMENT_ACADEMIC_REVISION_ENABLED') === '1';
+        $revisionColumn = $revisionEnabled ? ', ACADEMIC_IDENTITY_REVISION' : '';
         $read = $this->legacy->prepare(
-            "SELECT ID, IDPAG, NOM, COGNOMS, DNI, CORREU, `INSC CURS`, TIPUS_INSC, A_PAGAR, PAGAMENT
-             FROM inscripcions WHERE ID = ? AND IDPAG = ? LIMIT 2"
+            "SELECT ID, IDPAG, NOM, COGNOMS, DNI, CORREU, `INSC CURS`, TIPUS_INSC, A_PAGAR, PAGAMENT"
+            . $revisionColumn . " FROM inscripcions WHERE ID = ? AND IDPAG = ? LIMIT 2"
         );
         $read->execute([$claims['id_insc'], $claims['idpag']]);
         $rows = $read->fetchAll(PDO::FETCH_ASSOC);
@@ -174,6 +178,13 @@ final class PaymentAccessOtpService
         }
         $insc = $rows[0];
         $source = ($insc['TIPUS_INSC'] ?? null) === 'T' ? 'TALLER' : 'CURS';
+        $academicRevision = null;
+        if ($source === 'CURS' && $revisionEnabled) {
+            $academicRevision = (string) ($insc['ACADEMIC_IDENTITY_REVISION'] ?? '');
+            if (preg_match('/^[1-9][0-9]{0,19}$/D', $academicRevision) !== 1) {
+                throw new \RuntimeException('PAYMENT_OTP_IDENTITY_REVISION_UNAVAILABLE', 503);
+            }
+        }
         if ($source === 'TALLER' && (getenv('SIF_ENV') !== 'development'
             || getenv('SIF_PAYMENT_TALLER_ACCESS_CODE_ENABLED') !== '1')) {
             throw new \RuntimeException('PAYMENT_OTP_TALLER_NOT_AVAILABLE', 403);
@@ -237,7 +248,24 @@ final class PaymentAccessOtpService
             'source' => $source, 'uuid' => $uuid, 'kind' => $kind, 'name' => $name,
             'email' => $email, 'email_hash' => hash('sha256', $email),
             'document' => $document,
+            'academic_revision' => $academicRevision,
         ];
+    }
+
+    // Server-side session only; no revision or identity value is accepted
+    // from the browser. Strict matching rejects pre-migration CURS grants
+    // and prevents A->B->A from restoring a still-live grant.
+    private static function academicRevisionMatches(array $state, array $contact): bool
+    {
+        return ($state['academic_revision'] ?? null) === ($contact['academic_revision'] ?? null);
+    }
+
+    private static function otpMac(string $uuid, string $otp, array $contact): string
+    {
+        $revision = $contact['academic_revision'] ?? null;
+        $payload = $revision === null ? $uuid . '|' . $otp
+            : 'UC1764|ACADEMIC_REVISION|' . $uuid . '|' . $revision . '|' . $otp;
+        return hash_hmac('sha256', $payload, (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET'));
     }
 
     private static function openSession(): void
@@ -321,12 +349,12 @@ final class PaymentAccessOtpService
         $bindingHash = hash('sha256', $binding);
         $uuid = self::uuid();
         $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $otpHash = hash_hmac('sha256', $uuid . '|' . $otp,
-            (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET'));
+        $otpHash = self::otpMac($uuid, $otp, $contact);
         $_SESSION[self::SESSION_KEY] = [
             'binding' => $binding, 'challenge' => $uuid,
             'idpag' => $claims['idpag'], 'id_insc' => $claims['id_insc'],
             'source' => $claims['source'],
+            'academic_revision' => $contact['academic_revision'] ?? null,
         ];
         session_write_close();
         $this->diagnosticStage = 'RATE_AND_CHALLENGE';
@@ -338,6 +366,19 @@ final class PaymentAccessOtpService
             throw new \RuntimeException('PAYMENT_OTP_BUSY', 429);
         }
         try {
+            // Share the CURS lock with contact administration; reject stale
+            // recipient snapshots before persisting a challenge.
+            if ($claims['source'] === 'CURS') {
+                $latest = $this->contact($claims);
+                if ($latest['source'] !== $claims['source']
+                    || $latest['uuid'] !== $contact['uuid']
+                    || !hash_equals($latest['email_hash'], $contact['email_hash'])
+                    || $latest['name'] !== $contact['name']
+                    || $latest['document'] !== $contact['document']
+                    || !self::academicRevisionMatches($contact, $latest)) {
+                    throw new \RuntimeException('PAYMENT_OTP_CONTACT_CHANGED', 409);
+                }
+            }
             $now = time();
             $this->sif->beginTransaction();
             try {
@@ -499,8 +540,18 @@ final class PaymentAccessOtpService
                 || (string) $row['RECIPIENT_SHA256'] !== $contact['email_hash']) {
                 throw new \RuntimeException('PAYMENT_OTP_CONTACT_REVOKED', 403);
             }
-            $expected = hash_hmac('sha256', $row['UUID_CHALLENGE'] . '|' . $code,
-                (string) getenv('SIF_PAYMENT_ACCESS_OTP_SECRET'));
+            if (!self::academicRevisionMatches($current, $contact)) {
+                $this->sif->prepare(
+                    "UPDATE payment_access_challenge SET STATUS='INVALIDATED', INVALIDATED_AT=?
+                     WHERE UUID_CHALLENGE=? AND STATUS='SENT'"
+                )->execute([self::timestamp(time()), $row['UUID_CHALLENGE']]);
+                self::record($this->sif, 'OTP_ACADEMIC_IDENTITY_CHANGED', $claims,
+                    $row['UUID_AUTHORIZATION'], (string) $row['UUID_CHALLENGE'],
+                    (string) $row['RECIPIENT_SHA256'], 'BROWSER');
+                $this->sif->commit();
+                throw new \RuntimeException('PAYMENT_OTP_VERIFICATION_REQUIRED', 403);
+            }
+            $expected = self::otpMac((string) $row['UUID_CHALLENGE'], $code, $contact);
             if (!hash_equals((string) $row['OTP_HASH'], $expected)) {
                 $failures = (int) $row['FAILED_ATTEMPTS'] + 1;
                 $this->sif->prepare(
@@ -539,6 +590,7 @@ final class PaymentAccessOtpService
                 'source' => $claims['source'],
                 'contact_uuid' => $contact['uuid'],
                 'email_hash' => $contact['email_hash'],
+                'academic_revision' => $contact['academic_revision'] ?? null,
                 'verified_until' => min(time() + self::GRANT_TTL, $claims['expires_at']),
             ];
             session_write_close();
@@ -560,7 +612,8 @@ final class PaymentAccessOtpService
             && is_string($state['contact_uuid'] ?? null)
             && hash_equals($state['contact_uuid'], $contact['uuid'])
             && is_string($state['email_hash'] ?? null)
-            && hash_equals($state['email_hash'], $contact['email_hash']);
+            && hash_equals($state['email_hash'], $contact['email_hash'])
+            && self::academicRevisionMatches($state, $contact);
     }
 
     /** Always re-evaluate current contact/version; a revoked contact loses access. */
