@@ -29,8 +29,17 @@ final class GiftCardPdfGenerator
       $background = $embedLocalBackground
          ? self::backgroundDataUri($estilRegal)
          : rtrim($webBase, '/') . '/img/regal/val-regal-' . $estilRegal . '.jpg';
+      // Dompdf replaces long data URIs with internal blob references while
+      // parsing stylesheet rules, but not when parsing inline style attributes.
+      $backgroundRule = $embedLocalBackground
+         ? ".regalar-curs { background-image: url('" . $background . "'); }"
+         : '';
+      $inlineBackground = $embedLocalBackground
+         ? ''
+         : "background: url('" . $background . "');";
       $html = "<html><head>
          <style>
+            " . $backgroundRule . "
             html {
                margin: 0;
             }
@@ -259,7 +268,7 @@ final class GiftCardPdfGenerator
           width: 780px;
           height: 695px;
           margin: 0 auto;
-          background: url('" . $background . "');
+          " . $inlineBackground . "
           background-size: contain;
           background-repeat: no-repeat;\">
 
