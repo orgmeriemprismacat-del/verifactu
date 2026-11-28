@@ -11,3 +11,7 @@ El lector intern GiftRedemptionConfirmationRecoveryReader comprova únicament ev
 
 ## QA ajornada
 Provar token caducat, titular correcte/incorrecte, codi filtrat, matrícula no consumida, assignació absent/revertida, desajust d'identitat, múltiples registres, SIF/WEB no disponible, repeticions i concurrència, no mutacions. Validar SQL real MySQL8 i permisos Intranet, HTTP i proves de regressió quan es reprengui QA. Cap test executat, cap desplegament, ni activació. #2042 continua oberta.
+
+## Segon tall 28/11/2026 — via Secretaria implementada en branca
+
+Preval sobre l'apartat Integració pendent anterior: s'ha incorporat a Gestió REGAL existent, amb ACL VIEW+EDIT, sessió actual, CSRF, origen DEV, rols dedicats i verificació humana amb referència interna. El SIF revalida el dret consumit, la vinculació de matrícula, titularitat i assignació; emet un nou giftconf2 (900 s), fragment/POST existent, i registra auditoria abans de retornar el bearer. HMAC dedicat INTRA–PAY, independent del general; cap OTP públic ni correu nou. No es modifica TTL comercial ni matrícula, factura, dret o moviment. L'enllaç no acredita SMTP. Decisió: [DEC-UC018-RECUPERACIO-SECRETARIA-2026-11-28-01](../../../00-control/01-governanca/DEC-UC018-RECUPERACIO-SECRETARIA-2026-11-28-01.md). Els dos gates estan OFF per defecte; cal configurar rols i secrets privats, acreditar el procediment humà de verificació i conciliar amb les altres PR de gestió REGAL. Proves ajornades, no integrat ni desplegat. No es recupera el correu original ni un resguard PDF nou.
