@@ -149,7 +149,26 @@ final class GiftEntitlementIssuerService
             $entitlementReused = $entitlement !== null;
 
             if ($entitlement === null) {
-                $expiresAt = GiftValidityPolicy::fromCommittedCharge($db, $uuidPayment, $uuidInvoice, $amount);
+                $verifiedReceiptDate = null;
+                if ($sourceChannel === 'REDSYS'
+                    && filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+                ) {
+                    // The fiscal pipeline may preserve a confirmed CHARGE with
+                    // a callback-arrival fallback. That is not proof of the
+                    // original purchase instant for a one-year commercial right.
+                    $notification = (new \Prisma\Sif\Repository\RedsysNotificationRepository())
+                        ->findByDsOrder($db, $dsOrder);
+                    if ($notification === null) {
+                        throw SifException::conflict('Original gift bank receipt unavailable');
+                    }
+                    $verifiedReceiptDate = (new ConfirmedRedsysReceiptDate())->fromNotification($notification);
+                    if ($verifiedReceiptDate === null) {
+                        throw SifException::conflict('Original gift bank purchase date unavailable; reconciliation required');
+                    }
+                }
+                $expiresAt = GiftValidityPolicy::fromCommittedCharge(
+                    $db, $uuidPayment, $uuidInvoice, $amount, $verifiedReceiptDate
+                );
                 $uuidEntitlement = $this->uuids->generate();
                 $ruleSnapshot = json_encode([
                     'source' => 'uc017_gift_purchase',
