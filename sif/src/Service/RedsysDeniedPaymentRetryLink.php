@@ -82,8 +82,8 @@ final class RedsysDeniedPaymentRetryLink
         return $url;
     }
 
-    /** REGAL has no IDPAG. Never retire or create a bank attempt from mail. */
-    public function gift(\PDO $sif, \PDO $web, array $bank, array $snapshot): ?string
+    /** Both REGAL roles must revalidate the unpaid reservation, without issuing a token. */
+    public function assertGiftUnpaid(\PDO $sif, \PDO $web, array $bank, array $snapshot): array
     {
         if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()
             || $sif->inTransaction() || $web->inTransaction()
@@ -115,6 +115,15 @@ final class RedsysDeniedPaymentRetryLink
             || CourseLegacyNoticePolicy::cents($g['IMPORT'])!==CourseLegacyNoticePolicy::cents($frozen['IMPORT'])) {
             throw SifException::conflict('Denied gift no longer matches unpaid original reservation');
         }
+        return $g;
+    }
+
+    /** REGAL has no IDPAG. Never retire or create a bank attempt from mail. */
+    public function gift(\PDO $sif, \PDO $web, array $bank, array $snapshot): ?string
+    {
+        $g=$this->assertGiftUnpaid($sif,$web,$bank,$snapshot);
+        $source=(string)$bank['SOURCE_ID'];
+        $giftId=(int)$source;
         // Read-only preflight of the authenticated checkout's retirement.
         // Do not unlink the order or create a new bank attempt from mail.
         $current=(new \Prisma\Sif\Repository\LegacyGiftSnapshotRepository())->loadById($web,$giftId);
