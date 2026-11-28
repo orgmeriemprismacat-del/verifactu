@@ -45,7 +45,9 @@ final class RedsysDeniedPaymentNoticePolicy
     /** @return list<string> */
     public static function codes(): array
     {
-        return array_merge(...array_map('array_keys', array_values(self::ROLES)));
+        $roles = self::ROLES;
+        if (!self::giftEnabled()) unset($roles['REGAL']);
+        return array_merge(...array_map('array_keys', array_values($roles)));
     }
 
     /** @return list<string> */
