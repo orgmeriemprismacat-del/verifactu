@@ -7,12 +7,15 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 
 /**
- * One negative-payment notification domain: CURS, PACK and GRUP.
+ * One negative-payment notification domain: CURS, PACK, GRUP and REGAL.
  * Pure policy: no SMTP, fiscal records, payments or mutable WEB lookups.
  */
 final class RedsysDeniedPaymentNoticePolicy
 {
+    public const GIFT_BUYER = 'GIFT_TPV_DENEGAT_COMPRADOR';
+
     private const ROLES = [
+        'REGAL' => [self::GIFT_BUYER => ['COMPRADOR', null]],
         'CURS' => [
             'COURSE_TPV_DENEGAT_GESTIO' => ['GESTIO', 'gestio@prisma.cat'],
             'COURSE_TPV_DENEGAT_RESGUARD' => ['RESGUARD', 'resguard.gestio@formacio.prisma.cat'],
@@ -29,6 +32,15 @@ final class RedsysDeniedPaymentNoticePolicy
             'GROUP_TPV_DENEGAT_RESPONSABLE' => ['RESPONSABLE_GRUP', null],
         ],
     ];
+
+    // Separate opt-in: old CURS/PACK/GRUP cron settings never enable REGAL.
+    public static function giftEnabled(): bool
+    {
+        return in_array(getenv('SIF_ENV'), ['development','preproduction'], true)
+            && getenv('SIF_GIFT_DENIED_NOTICE_ENABLED') === '1'
+            && getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') === '1'
+            && getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') === '1';
+    }
 
     /** @return list<string> */
     public static function codes(): array
@@ -71,6 +83,17 @@ final class RedsysDeniedPaymentNoticePolicy
         string $code, array $snapshot, int $idpag, string $sourceId
     ): array {
         $sourceType = self::typeFor($code);
+        if ($sourceType === 'REGAL') {
+            $gift = $snapshot['gift'] ?? null;
+            if ($idpag !== 0 || !is_array($gift)
+                || !preg_match('/^[1-9][0-9]{0,9}$/D', $sourceId)
+                || (string)($gift['ID'] ?? '') !== $sourceId
+                || !is_string($gift['MAILC'] ?? null)
+                || !self::validEmail($email = strtolower(trim($gift['MAILC'])))) {
+                throw SifException::conflict('Denied REGAL buyer identity inconsistent');
+            }
+            return ['type'=>'COMPRADOR','email'=>$email];
+        }
         if ($idpag <= 0
             || (string) ($snapshot['payment']['idpag'] ?? '') !== (string) $idpag) {
             throw SifException::conflict('Denied-payment frozen IDPAG does not match original intent');
@@ -155,6 +178,9 @@ final class RedsysDeniedPaymentNoticePolicy
         } elseif ($type === 'PACK') {
             $title = $snapshot['pack']['TITOL'] ?? $snapshot['pack']['titol'] ?? null;
             $label = 'Pack';
+        } elseif ($type === 'REGAL') {
+            $title = $snapshot['gift']['NOM_CURS'] ?? null;
+            $label = 'Curs o val regal';
         } else {
             $title = $snapshot['items'][0]['course']['NOM_CURS'] ?? null;
             $label = 'Inscripció de grup';
@@ -222,10 +248,10 @@ final class RedsysDeniedPaymentNoticePolicy
         $response = (string) ($row['RESPONSE_CODE'] ?? '');
         $snapshot = json_decode((string) ($row['SNAPSHOT_JSON'] ?? ''), true);
         $idpag = (string) ($row['IDPAG'] ?? '');
-        if (!in_array($type, ['CURS', 'PACK', 'GRUP'], true)
+        if (!in_array($type, ['CURS', 'PACK', 'GRUP', 'REGAL'], true)
             || !is_array($snapshot)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
-            || !preg_match('/^[1-9][0-9]*$/D', $idpag)
+            || ($type === 'REGAL' ? (!array_key_exists('IDPAG',$row) || $row['IDPAG'] !== null) : !preg_match('/^[1-9][0-9]*$/D', $idpag))
             || ($row['BANK_STATUS'] ?? null) !== 'ERROR'
             || (int) ($row['SIGNATURE_VALID'] ?? 0) !== 1
             || !CourseLegacyNoticePolicy::isFinalPaymentDenialCode($response)
@@ -243,8 +269,8 @@ final class RedsysDeniedPaymentNoticePolicy
             || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT'] ?? null)
                 !== CourseLegacyNoticePolicy::cents($row['BANK_AMOUNT'] ?? null)
             || CourseLegacyNoticePolicy::cents($row['EXPECTED_AMOUNT'] ?? null)
-                !== CourseLegacyNoticePolicy::cents($snapshot['payment']['amount'] ?? null)
-            || (string) ($snapshot['payment']['idpag'] ?? '') !== $idpag
+                !== CourseLegacyNoticePolicy::cents($type === 'REGAL' ? ($snapshot['gift']['IMPORT'] ?? null) : ($snapshot['payment']['amount'] ?? null))
+            || ($type !== 'REGAL' && (string) ($snapshot['payment']['idpag'] ?? '') !== $idpag)
         ) {
             throw SifException::conflict('Redsys denial lacks definitive signed, consistent custody');
         }
