@@ -69,6 +69,34 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         return $banner . $html;
     }
 
+    /**
+     * REGAL fiscal dispatch was audited before transport. Do not silently
+     * redirect that audited address or change environment in the adapter.
+     * Other templates retain the existing transport behavior.
+     */
+    public static function assertGiftFiscalDestination(
+        array $message, string $messageKey, string $destination,
+        string $transportEnv, string $runtimeEnv
+    ): void {
+        if (!str_starts_with($messageKey, 'UC017|FISCAL|')) {
+            return;
+        }
+        $recipient = $message['to'] ?? null;
+        $attachments = $message['attachments'] ?? null;
+        if (!preg_match('/^UC017\\|FISCAL\\|[a-f0-9]{64}$/D', $messageKey)
+            || !in_array($runtimeEnv, ['development', 'preproduction'], true)
+            || $transportEnv !== $runtimeEnv
+            || !is_string($recipient) || !filter_var($recipient, FILTER_VALIDATE_EMAIL)
+            || !filter_var($destination, FILTER_VALIDATE_EMAIL)
+            || !hash_equals(strtolower($recipient), strtolower($destination))
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || !is_array($attachments) || !array_is_list($attachments) || count($attachments) !== 1
+            || !is_array($attachments[0]) || ($attachments[0]['name'] ?? null) !== 'factura.pdf'
+            || !is_string($attachments[0]['bytes'] ?? null)) {
+            throw new \RuntimeException('REGAL fiscal transport scope mismatch');
+        }
+    }
+
     public function send(array $message, string $messageKey): string
     {
         $recipient = (string) ($message['to'] ?? '');
@@ -99,11 +127,19 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         $destination = ($this->config['env'] ?? '') === 'development'
             ? (string) $this->config['dev_test_recipient']
             : $recipient;
+        self::assertGiftFiscalDestination(
+            $message, $messageKey, $destination,
+            (string) $this->config['env'], (string) getenv('SIF_ENV')
+        );
+        $giftFiscal = str_starts_with($messageKey, 'UC017|FISCAL|');
         $toName = (string)($message['to_name'] ?? '');
         if (strpbrk($toName, "\r\n\0") !== false) {
             throw new \RuntimeException('Invalid notification recipient name');
         }
-        $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
+        $addressAdded = $mail->addAddress($destination, ($this->config['env'] ?? '') === 'development' ? '' : $toName);
+        if ($giftFiscal && $addressAdded !== true) {
+            throw new \RuntimeException('REGAL fiscal SMTP recipient could not be prepared');
+        }
 
         // The exact same SMTP message (including its PDF attachments) is
         // archived through BCC for a confirmed PACK/GRUP or recipient-scoped
@@ -164,12 +200,22 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         // SMTP does NOT promise deduplication based on this header.
         $mail->MessageID = '<' . hash('sha256', $messageKey) . '@' . $domain . '>';
         foreach ($message['attachments'] ?? [] as $attachment) {
-            $mail->addStringAttachment(
+            $attachmentAdded = $mail->addStringAttachment(
                 (string) $attachment['bytes'],
                 (string) $attachment['name'],
                 \PHPMailer\PHPMailer\PHPMailer::ENCODING_BASE64,
                 'application/pdf'
             );
+            if ($giftFiscal && $attachmentAdded !== true) {
+                throw new \RuntimeException('REGAL fiscal SMTP attachment could not be prepared');
+            }
+        }
+        if ($giftFiscal) {
+            $to = $mail->getToAddresses();
+            if (count($to) !== 1 || !hash_equals(strtolower($destination), strtolower((string) $to[0][0]))
+                || $mail->getCcAddresses() !== [] || $mail->getBccAddresses() !== []) {
+                throw new \RuntimeException('REGAL fiscal SMTP envelope changed');
+            }
         }
         if ($mail->send() !== true) {
             throw new \RuntimeException('SMTP did not confirm acceptance');
