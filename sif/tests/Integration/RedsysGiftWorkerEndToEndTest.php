@@ -12,6 +12,12 @@ use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
 use Prisma\Sif\Service\GiftPaymentNotificationService;
+use Prisma\Sif\Service\GiftCardCustody;
+use Prisma\Sif\Service\PaidGiftCardService;
+use Prisma\Sif\Service\NotificationMailComposer;
+use Prisma\Sif\Service\NotificationMailTransportInterface;
+use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+use Prisma\Sif\Service\PrivatePaymentNotificationWorker;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackService;
 use Prisma\Sif\Service\RedsysCallbackWorker;
@@ -36,11 +42,22 @@ final class RedsysGiftWorkerEndToEndTest
         $this->exerciseCallbackAndReplay(true);
     }
 
-    private function exerciseCallbackAndReplay(bool $failFirstEnqueue): void
+    private function exerciseCallbackAndReplay(bool $failFirstEnqueue, bool $differentFiscalRecipient = false): array
     {
         $db = TestDatabase::fresh();
         $dsOrder = '770000000101';
 
+        $confirmation = $differentFiscalRecipient ? ['billing_confirmation' => [
+            'billing' => [
+                'name' => 'Entitat Facturable', 'nif' => 'B12345678',
+                'address' => 'Carrer Fiscal 10', 'cp' => '17001',
+                'city' => 'Girona', 'province' => 'Girona',
+                'country' => 'ES', 'email' => 'factures@example.org',
+            ],
+            'payer' => ['name' => 'Persona Pagadora', 'document' => '12345678Z', 'source' => 'PAY_CHECKOUT_DECLARED'],
+            'confirmed_at' => gmdate('Y-m-d\\TH:i:s\\Z'),
+            'gift_scope' => ['gift_id' => 77, 'amount' => '120.00', 'code_sha256' => hash('sha256', 'REGAL-77')],
+        ]] : [];
         $intent = (new RedsysGiftPaymentIntentService(
             new LegacyGiftSnapshotRepository(),
             new RedsysPaymentIntentService(
@@ -56,7 +73,7 @@ final class RedsysGiftWorkerEndToEndTest
                 'terminal' => '1',
                 'ds_order' => $dsOrder,
                 'created_by' => 'pay-prisma-cat',
-            ]
+            ] + $confirmation
         );
 
         Assert::same(1, (int) $db->query(
@@ -284,6 +301,107 @@ final class RedsysGiftWorkerEndToEndTest
         Assert::same((string) $intent['uuid_intent'], (string) (
             $db->query('SELECT UUID_INTENT FROM redsys_payment_intent')->fetchColumn()
         ));
+        return [$db, $replayedNotice];
+    }
+
+    public function testGiftComposerAndWorkerKeepFiscalAndCommercialAttachmentsSeparate(): void
+    {
+        $this->exerciseGiftDelivery(false, false);
+        $this->exerciseGiftDelivery(true, false);
+    }
+
+    public function testGiftTransportUncertainOutcomeDoesNotResend(): void
+    {
+        $this->exerciseGiftDelivery(true, true);
+    }
+
+    private function exerciseGiftDelivery(bool $differentFiscalRecipient, bool $uncertain): void
+    {
+        // Create the real fiscal snapshot, CHARGE, entitlement and outbox in
+        // the guarded local MySQL test database before changing worker gates.
+        [$db, $row] = $this->exerciseCallbackAndReplay(false, $differentFiscalRecipient);
+        $legacy = new RedsysGiftWorkerLegacyPdo($this->snapshot()['gift']);
+        $uuid = $row['UUID_NOTIFICATION'];
+        $invoice = $row['UUID_FACTURA'];
+        $root = sys_get_temp_dir() . '/gift-mail-e2e-' . bin2hex(random_bytes(12));
+        if (!mkdir($root, 0700)) throw new \RuntimeException('Cannot create private test root');
+        $env = [
+            'SIF_ENV' => 'development', 'SIF_REDSYS_GIFT_CUTOVER_ENABLED' => '1',
+            'SIF_POSTPAYMENT_GIFT_SMTP_ENABLED' => '1', 'SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED' => '1',
+            'SIF_NOTIFICATION_SMTP_ENABLED' => '1', 'SIF_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
+            'WEB_DEV_SMTP_MODE' => 'redirect', 'WEB_DEV_SMTP_TEST_RECIPIENT' => 'qa@example.test',
+            'SIF_NOTIFICATION_ALLOW_PRODUCTION' => '0',
+        ];
+        $previous = [];
+        try {
+            foreach ($env as $key => $value) { $previous[$key] = getenv($key); putenv($key . '=' . $value); }
+            // Shadow only document metadata; fiscal ALTA and all purchase
+            // identities remain real. PDFs are synthetic, never legal invoices.
+            $db->exec('CREATE TEMPORARY TABLE factura_documents (
+                ID INT AUTO_INCREMENT PRIMARY KEY, UUID_FACTURA CHAR(36), TIPUS VARCHAR(20),
+                STORAGE_REF VARCHAR(255), PATH_FITXER VARCHAR(255), HASH_FITXER CHAR(64), ESTAT VARCHAR(30))');
+            $composer = new NotificationMailComposer();
+            $invoiceBytes = "%PDF-1.4\nsynthetic invoice\n%%EOF\n";
+            $cardBytes = "%PDF-1.4\nsynthetic gift REGAL-77\n%%EOF\n";
+            if (!$differentFiscalRecipient) {
+                Assert::same('WAIT_DOCUMENT', $composer->prepare($db, $legacy, $row, $root)['reason']);
+            }
+            file_put_contents($root . '/invoice.pdf', $invoiceBytes);
+            $db->prepare('INSERT INTO factura_documents (UUID_FACTURA,TIPUS,STORAGE_REF,HASH_FITXER,ESTAT) VALUES (?,?,?,?,?)')
+                ->execute([$invoice, 'PDF', 'invoice.pdf', hash('sha256', $invoiceBytes), 'READY']);
+            // Dry-run is read-only even when the fiscal PDF is ready.
+            Assert::same('WAIT_DOCUMENT', $composer->prepare($db, $legacy, $row, $root)['reason']);
+            Assert::same(false, is_dir($root . '/targetes-regal'));
+            $card = (new PaidGiftCardService(new GiftCardCustody($root, dirname(__DIR__, 2) . '/public')))->prepare(
+                $db, $uuid, 'compradora@example.test', static function (array $fields) use ($cardBytes): string {
+                    Assert::same('REGAL-77', $fields['code']);
+                    Assert::same('estil-1', $fields['style']);
+                    Assert::same('Dedicatoria', $fields['dedication']);
+                    return $cardBytes;
+                }
+            );
+            Assert::same(hash('sha256', $cardBytes), $card['hash']);
+            $mail = $composer->prepare($db, $legacy, $row, $root);
+            Assert::same(true, $mail['ready']);
+            Assert::same('compradora@example.test', $mail['to']);
+            Assert::same(false, $mail['archive_payment_copy']);
+            Assert::same(false, str_contains($mail['subject'] . $mail['text'] . $mail['html'], 'REGAL-77'));
+            $expected = $differentFiscalRecipient ? [] : [['name' => 'factura-' . $invoice . '.pdf', 'bytes' => $invoiceBytes]];
+            $expected[] = ['name' => 'targeta-regal.pdf', 'bytes' => $cardBytes];
+            Assert::same($expected, $mail['attachments']);
+            // Changed buyer must fail closed even with both documents ready.
+            $changed = $this->snapshot()['gift']; $changed['MAILC'] = 'changed@example.test';
+            Assert::throws(\RuntimeException::class, fn() => $composer->prepare($db, new RedsysGiftWorkerLegacyPdo($changed), $row, $root));
+            $transport = new class($uncertain, $expected) implements NotificationMailTransportInterface {
+                public int $calls = 0;
+                public function __construct(private bool $uncertain, private array $expected) {}
+                public function send(array $message, string $messageKey): string {
+                    ++$this->calls;
+                    Assert::same($this->expected, $message['attachments']);
+                    Assert::same('compradora@example.test', $message['to']);
+                    Assert::same(false, $message['archive_payment_copy']);
+                    if ($this->uncertain) throw new \RuntimeException('Synthetic uncertain SMTP outcome');
+                    return 'synthetic-provider-250';
+                }
+            };
+            $worker = new PrivatePaymentNotificationWorker(new NotificationOutboxDeliveryService(new UuidGenerator()),
+                $composer, $transport, PrivatePaymentNotificationWorker::GIFT_RECEIPT_CODES);
+            Assert::same('SIMULATED_READY', $worker->processOne($db, $legacy, $uuid, $root, false)['status']);
+            Assert::same(0, $transport->calls);
+            Assert::same($uncertain ? 'AMBIGUOUS_REVIEW' : 'SENT', $worker->processOne($db, $legacy, $uuid, $root, true)['status']);
+            Assert::same($uncertain ? 'SENDING' : 'SENT', $worker->processOne($db, $legacy, $uuid, $root, true)['status']);
+            Assert::same(1, $transport->calls);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM notification_delivery_attempt')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+        } finally {
+            foreach ($previous as $key => $value) putenv($value === false ? $key : $key . '=' . $value);
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST) as $entry) {
+                if ($entry->isDir() && !$entry->isLink()) rmdir($entry->getPathname()); else unlink($entry->getPathname());
+            }
+            rmdir($root);
+        }
     }
 
     /** The notification is part of the confirmed purchase replay, never a second purchase. */
