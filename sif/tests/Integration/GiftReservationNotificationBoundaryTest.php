@@ -65,6 +65,38 @@ final class GiftReservationNotificationBoundaryTest
         }
     }
 
+    public function testGiftCutoverOrderMailOffersOnlySupportedCardPayment(): void
+    {
+        $root = dirname(__DIR__, 3);
+        foreach (['web/app', 'sif/private/checkout-release'] as $prefix) {
+            $paymentPath = $root . '/' . $prefix . '/templates/dades/pagaments/missatgeTextManeresPagar2.php';
+            $giftPath = $root . '/' . $prefix . '/templates/dades/dadesNecesariesRegal.php';
+            $renderPayment = static function (bool $cardOnly) use ($paymentPath): string {
+                include $paymentPath;
+                return $missatge;
+            };
+            $renderGift = static function (bool $cardOnly, int $percentatgeBD) use ($giftPath): string {
+                include $giftPath;
+                return $textPagament;
+            };
+            $card = $renderPayment(true);
+            Assert::stringContainsString('Pagar amb targeta', $card);
+            Assert::stringContainsString('[URL_PAGAMENT]', $card);
+            Assert::same(false, str_contains($card, 'Transferència'));
+            Assert::same(false, str_contains($card, 'IBAN'));
+            Assert::same(false, str_contains($card, '[CODI]'));
+            Assert::stringContainsString('Transferència', $renderPayment(false));
+            Assert::stringContainsString('[PAY_ORIG]', $renderGift(true, 10));
+            Assert::stringContainsString('Un cop confirmat el pagament', $renderGift(true, 0));
+            Assert::stringContainsString('en un termini màxim d’un dia laborable', $renderGift(true, 0));
+            Assert::same(false, str_contains($renderGift(true, 0), 'opcions següents'));
+            Assert::stringContainsString('opcions següents', $renderGift(false, 0));
+        }
+        $writer = $this->read('web/app/RegalCurs.php');
+        Assert::stringContainsString('getTemplate_Inscripcions_Pagaments_MissatgeTextManeresPagar2($giftCutoverEnabled)', $writer);
+        Assert::stringContainsString('getTemplate_Inscripcions_EnviamentRegal($codiCurs, $percentatgeBD, $giftCutoverEnabled)', $writer);
+    }
+
     public function testGiftPreflightRequiresReservationNotificationBridge(): void
     {
         $source = $this->read('sif/scripts/preflight-redsys-gift.php');
