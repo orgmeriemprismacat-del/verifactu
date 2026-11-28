@@ -7,6 +7,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
+use Prisma\Sif\Repository\EnrollmentDirectChargeMethodReader;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
@@ -36,7 +37,6 @@ if ($rawBody === false) {
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
 
     $internalApi = $config['internal_api'] ?? [];
     $signedPath = (string) (
@@ -63,6 +63,46 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // #2005: a deliberately narrow, DEV-only batch of positive evidence.
+    // Reuse the same signed path, replay protection and server-side economic
+    // role resolver. MINIMAL projections must not disclose payment methods.
+    if (($payload['action'] ?? null) === 'direct_charge_methods') {
+        if (($config['env'] ?? null) !== 'development') {
+            throw SifException::forbidden('Student charge method batch is DEV only');
+        }
+        $queryConfig = $config['student_economics'] ?? [];
+        $resolved = (new InternalStudentEconomicScopeResolver(
+            (array) ($queryConfig['full_read_roles'] ?? []),
+            (array) ($queryConfig['minimal_read_roles'] ?? [])
+        ))->resolve($actor);
+        if (($resolved['student_economic_scope']['projection'] ?? null) !== 'FULL') {
+            throw SifException::forbidden('Full student economic read scope required');
+        }
+        if (count($payload) !== 2 || !is_array($payload['enrollment_ids'] ?? null)
+            || $payload['enrollment_ids'] === []) {
+            throw SifException::validation('Invalid enrollment batch');
+        }
+        try {
+            EnrollmentDirectChargeMethodReader::plan($payload['enrollment_ids']);
+        } catch (\InvalidArgumentException $exception) {
+            throw SifException::validation('Invalid enrollment batch');
+        }
+        try {
+            $rows = (new EnrollmentDirectChargeMethodReader())->read($sifDb, $payload['enrollment_ids']);
+        } catch (\Throwable $exception) {
+            error_log('SIF_STUDENT_DIRECT_CHARGE_METHOD_READ_FAIL class=' . get_class($exception));
+            JsonResponse::send(['ok' => false, 'error' => 'Charge method evidence unavailable'], 503);
+            return;
+        }
+        JsonResponse::send([
+            'ok' => true,
+            'coverage' => 'DIRECT_CONFIRMED_ONLY',
+            'rows' => $rows,
+        ]);
+        return;
+    }
+
+    $legacyDb = ConnectionFactory::makeLegacy($config);
     $idInsc = $payload['id_insc'] ?? null;
     if (!is_numeric($idInsc) || (int) $idInsc <= 0) {
         throw SifException::validation('Invalid enrollment id');
