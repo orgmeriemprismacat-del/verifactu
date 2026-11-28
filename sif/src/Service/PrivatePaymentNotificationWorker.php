@@ -50,6 +50,8 @@ final class PrivatePaymentNotificationWorker
 
     /** Separate, exact REGAL scope; never included in PACK/GRUP cron. */
     public const GIFT_RECEIPT_CODES = ['GIFT_PAYMENT_CONFIRMED', GiftCardRecoveryService::RESEND];
+    // The existing REGAL cron runs this independent fiscal-only phase.
+    public const GIFT_FISCAL_CODES = [GiftFiscalDeliveryPlanner::TEMPLATE];
 
     public static function giftSmtpReady(): bool
     {
@@ -148,7 +150,8 @@ final class PrivatePaymentNotificationWorker
         $isPaymentReceipts = $scopedCodes !== null
             && $scopedCodes === self::PAYMENT_RECEIPT_CODES;
         $isGiftReceipts = $scopedCodes !== null && $scopedCodes === self::GIFT_RECEIPT_CODES;
-        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts) {
+        $isGiftFiscal = $scopedCodes !== null && $scopedCodes === self::GIFT_FISCAL_CODES;
+        if ($scopedCodes !== null && !$isLegacy && !$isPaymentReceipts && !$isDeniedPayment && !$isGiftReceipts && !$isGiftFiscal) {
             throw new \InvalidArgumentException('Unapproved notification worker scope');
         }
         $this->allowedCodes = $scopedCodes ?? self::APPROVED_CODES;
