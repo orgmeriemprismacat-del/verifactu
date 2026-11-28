@@ -611,12 +611,16 @@ class RegalCurs{
       }
 
       $safeEstil = htmlspecialchars((string) $nEstil, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeDesti = htmlspecialchars((string) $desti, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeOrigen = htmlspecialchars((string) $origen, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeDedicatoria = nl2br(
-         htmlspecialchars((string) $dedicatoria, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-         false
-      );
+      try {
+         $layout = GiftCardPdfGenerator::textLayout((string) $desti, (string) $dedicatoria, (string) $origen, (string) $nomCurs);
+      } catch (InvalidArgumentException $exception) {
+         if (!str_starts_with($exception->getMessage(), 'GIFT_CARD_TEXT_OVERFLOW_')) throw $exception;
+         return "<h2>Targeta regal</h2><p role='alert'>" . GiftCardPdfGenerator::textOverflowMessage()
+            . "</p><button id='enrerePrev' class='boto-disable border-0 border-radius-2 w-100 px-4 py-2 my-2'>Modifica la targeta regal</button>";
+      }
+      $safeDesti = GiftCardPdfGenerator::previewText($layout['recipient']);
+      $safeOrigen = GiftCardPdfGenerator::previewText($layout['sender']);
+      $safeDedicatoria = GiftCardPdfGenerator::previewText($layout['dedication']);
       $giftPreviewCutoverEnabled = filter_var(
          getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
          FILTER_VALIDATE_BOOLEAN
@@ -625,10 +629,10 @@ class RegalCurs{
          ? 'CODI DISPONIBLE DESPRÉS DEL PAGAMENT'
          : (string) $codiRegal;
       $safeCodiRegal = htmlspecialchars($displayGiftCode, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-      $safeNomCurs = htmlspecialchars((string) $nomCurs, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $safeNomCurs = GiftCardPdfGenerator::previewText($layout['course']);
       $classNomCurs = $this->__mostrarClaseTamanyNomCurs($nomCurs);
 
-      $mostrar .= "<div class='regalar-curs ".$safeEstil." d-flex flex-column w-100 position-relative'>";
+      $mostrar .= "<div class='regalar-curs ".$safeEstil." d-flex flex-column w-100 position-relative' style='container-type:inline-size'>";
          $pathPicture = $pathRegal."/val-regal-".$safeEstil;
          $mostrar .= "<picture>";
          $mostrar .= "<source type='image/webp' class='w-100 val-regal-webp' data-srcset='".$pathPicture.".webp' srcset='".$pathPicture.".webp' alt='Val regal' />";
@@ -638,9 +642,9 @@ class RegalCurs{
          $mostrar .= "<div class='cnt-text-regal d-flex flex-column w-100 position-absolute h-50 px-2 py-2'>";
             $mostrar .= "<div class='cnt-nom d-flex w-100 align-items-center justify-content-center'>".$safeDesti."</div>";
             $mostrar .= "<div class='cnt-text-dedicatoria d-flex w-100 h-100 px-md-4 px-sm-3 px-2 pl-1'>";
-               $mostrar .= "<div class='cnt-text d-flex flex-column w-50 pt-4 align-items-center text-center'>";
-                  $mostrar .= "<div class='cnt-dedicatoria d-flex pb-2'>".$safeDedicatoria."</div>";
-                  $mostrar .= "<div class='cnt-origen d-flex'>".$safeOrigen."</div>";
+               $mostrar .= "<div class='cnt-text d-flex flex-column w-50 align-items-center text-center' style='min-width:0;padding-top:3cqw'>";
+                  $mostrar .= "<div class='cnt-dedicatoria d-flex' style='min-width:0;max-width:100%;padding-bottom:0.77cqw'>".$safeDedicatoria."</div>";
+                  $mostrar .= "<div class='cnt-origen d-flex' style='min-width:0;max-width:100%'>".$safeOrigen."</div>";
                $mostrar .= "</div>";
                $mostrar .= "<div class='cnt-curs-regal d-flex flex-column w-50 pr-2'>";
                   $mostrar .= "<div class='cnt-codi-regal d-flex justify-content-center align-items-center'>".$safeCodiRegal."</div>";
@@ -1089,6 +1093,8 @@ class RegalCurs{
             if ($giftDocument === null) {
                throw new InvalidArgumentException('UC087_DOCUMENT_FIELDS_REQUIRED', 422);
             }
+            // Reject only a new reservation; preserve idempotent replay of existing purchases.
+            GiftCardPdfGenerator::textLayout((string) $destiBD, (string) $dedicatoriaBD, (string) $origenBD, (string) $insertNomCursBD);
             $insertBD = "INSERT INTO regal (NOMC, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,
                          ORIGEN, CODI, ESTIL, OBSERVACIONS, PAIS_DOMICILI)
