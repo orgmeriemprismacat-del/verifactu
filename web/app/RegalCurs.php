@@ -1124,19 +1124,15 @@ class RegalCurs{
       /* ############################# ENVIAR MSG CURT ########################## */
       $templates = new Template();
 
-      //envia un missatge curt a gestio i botiga
-      $msg = $templates->getTemplate_Inscripcions_EnviamenRegalShort($codiCurs, $dedicatoria, $comentaris);
-   	$names_template = array("[NOM_ALUMNE]", "[COG_ALUMNE]", "[DNI_ALUMNE]",
-   		"[EMAIL_ALUMNE]",	"[TEL_ALUMNE]", "[ADRECA_ALUMNE]", "[CP_ALUMNE]",
-   		"[POBLACIO_ALUMNE]", "[CODI_CURS]", "[TITOL]", "[DATA_ACTUAL]",
-   		"[PAY]", "[DESTI]", "[DEDICATORIA]", "[ORIGEN]", "[ESTIL]",
-         "[COMENTARIS_ALUMNE]", "[URL_PAGAMENT]");
-   	$names_function   = array($htmlNomBD, $htmlCogBD, $htmlDniBD, $htmlEmailBD, $htmlTelfBD, $htmlAdrecaBD,
-      	$htmlCpBD, $htmlPobleBD, $codiCurs, $htmlNomCursBD, date("d/m/Y"), $preuRealBD,
-         $htmlDestiBD, $htmlDedicatoriaBD, $htmlOrigenBD, $estilBD, $htmlObservacionsBD, $urlIdPag);
-   	$msg = str_replace($names_template, $names_function, $msg);
-
-      $subjectMail = "Curs regal: ".$codiRegalBD;
+      // Internal notices never contain the redeemable code or payment URL.
+      $subjectMail = "Curs regal: REGAL-".(int) $idInserit;
+      $msgInternComanda = '<p>Comanda de regal registrada.</p>'
+         . '<p><strong>Referència:</strong> REGAL-' . (int) $idInserit . '</p>'
+         . '<p><strong>Comprador:</strong> ' . $htmlNomBD . ' ' . $htmlCogBD . '</p>'
+         . '<p><strong>Correu:</strong> ' . $htmlEmailBD . '</p>'
+         . '<p><strong>Curs o val regal:</strong> ' . $htmlNomCursBD . '</p>'
+         . '<p><strong>Import:</strong> ' . number_format((float) $preuRealBD, 2, ',', '.') . ' €</p>'
+         . '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>';
 
       if (!$giftCutoverEnabled && $reservationCreated) {
          $mailCurtGestio = new Mail();
@@ -1144,7 +1140,7 @@ class RegalCurs{
          $mailCurtGestio->addSubject($subjectMail);
          $mailCurtGestio->addTo('gestio@prisma.cat');
          // $mailCurtGestio->addTo('meriem.prisma.cat@gmail.com');
-         $mailCurtGestio->addMissatge($msg);
+         $mailCurtGestio->addMissatge($msgInternComanda);
          if ($reservationCreated) $mailCurtGestio->sendMessage();
    
          $mailCurtBotiga = new Mail();
@@ -1152,7 +1148,7 @@ class RegalCurs{
       	$mailCurtBotiga->addSubject($subjectMail);
       	$mailCurtBotiga->addTo('botiga@prisma.cat');
       	// $mailCurtBotiga->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtBotiga->addMissatge($msg);
+      	$mailCurtBotiga->addMissatge($msgInternComanda);
       	if ($reservationCreated) $mailCurtBotiga->sendMessage();
    
          $mailCurtWebMaster = new Mail();
@@ -1160,7 +1156,7 @@ class RegalCurs{
       	$mailCurtWebMaster->addSubject($subjectMail);
       	$mailCurtWebMaster->addTo('webmaster@prisma.cat');
       	// $mailCurtWebMaster->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtWebMaster->addMissatge($msg);
+      	$mailCurtWebMaster->addMissatge($msgInternComanda);
       	if ($reservationCreated) $mailCurtWebMaster->sendMessage();
       }
 
@@ -1218,13 +1214,7 @@ class RegalCurs{
       if ($giftCutoverEnabled) {
          // The original buyer confirmation keeps its PAY link. The internal
          // copy is a reservation notice, not an authorization to pay/redeem.
-         $missatgeGestio = '<p>Comanda de regal registrada.</p>'
-            . '<p><strong>Referència:</strong> ' . $htmlPaymentReference . '</p>'
-            . '<p><strong>Comprador:</strong> ' . $htmlNomBD . ' ' . $htmlCogBD . '</p>'
-            . '<p><strong>Correu:</strong> ' . $htmlEmailBD . '</p>'
-            . '<p><strong>Curs o val regal:</strong> ' . $htmlNomCursBD . '</p>'
-            . '<p><strong>Import:</strong> ' . number_format((float) $preuRealBD, 2, ',', '.') . ' €</p>'
-            . '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>';
+         $missatgeGestio = $msgInternComanda;
          if (getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
              && getenv('SIF_PAYMENT_ACCESS_OTP_ENABLED') === '1'
              && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true)) {
@@ -1329,7 +1319,7 @@ class RegalCurs{
          $correuTo = 'gestio@prisma.cat';
          $mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
             $nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-            $subject, $missatge);
+            $subjectMail, $msgInternComanda);
       }
 
       /* ######################## CREAR TARGETES REGAL ######################## */
