@@ -19,6 +19,7 @@ const source = {
   listReader: read('app/IntranetStudentListReader.php'),
   academicReader: read('app/IntranetEnrollmentAcademicReader.php'),
   courseNavigation: read('app/IntranetEnrollmentCourseNavigation.php'),
+  personalEditor: read('app/IntranetStudentPersonalEditor.php'),
 };
 let count = 0;
 function check(value, why) {
@@ -29,7 +30,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.11-dev-consulta-academica-20261127"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.12-dev-consulta-edicio-20261128"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -46,7 +47,7 @@ check(source.boundary.includes('cns-informacio') && source.boundary.includes('mo
     'Server replaces original information control only for the student view and strips legacy modal');
 check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips general personal-edit buttons');
 check(source.endpoint.includes("$getActions = ['page']"), 'Only the public skeleton is loaded by GET');
-check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic']"), 'Personal-data searches, lists, students and notes are READ-only POST');
+check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields']"), 'Personal-data searches, lists, students and notes are READ-only POST');
 check(source.endpoint.includes("$write = $method === 'POST' && in_array($action, $postActions, true)"),
     'List read-only POST does not require WRITE ACL');
 check(source.endpoint.includes("in_array($action, $postReadActions, true)") &&
@@ -119,7 +120,40 @@ check(source.endpoint.includes("'UPDATE aobservacions SET VISIBLE = 0 '") &&
 check((source.endpoint.match(/\$stmt->affected_rows !== 1/g) || []).length >= 2, 'Both note writes verify exactly one affected row');
 check(!source.endpoint.includes('afegirObservacioGeneral_resultatCerca(') &&
     !source.endpoint.includes('amagarObservacioGeneral_resultatCerca('), 'No unchecked legacy note writers from the new adapter');
-check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET'), 'Student personal edits unavailable server-side');
+check(!source.endpoint.includes("if ($action === 'contact')") && !source.endpoint.includes('UPDATE inscripcions SET') &&
+    source.endpoint.includes("$postActions = ['add_note', 'hide_note', 'personal_save']"),
+    'Only explicit new personal save action, not the legacy writer');
+check(source.endpoint.includes("if ($action === 'personal_fields')") &&
+    source.endpoint.includes('IntranetStudentConsultationAccess::requireEditPermission($user)') &&
+    source.endpoint.includes("$hasExactFields($input, ['scope', 'id', 'dni'])"),
+    'Editor snapshot is authorized and uses exact scope, row and DNI');
+check(source.endpoint.includes("$hasExactFields($input, ['scope', 'id', 'dni', 'changes'])") &&
+    source.endpoint.includes("IntranetStudentPersonalEditor::save($input['scope'], $id, $dni, $input['changes'])"),
+    'Personal save strictly validates keys and delegates to bounded editor');
+check(source.personalEditor.includes("'nom' => ['NOM', 'Nom', 50") &&
+    source.personalEditor.includes("'cognoms' => ['COGNOMS', 'Cognoms', 50") &&
+    source.personalEditor.includes("array_slice(self::FIELDS, 0, 8, true)"),
+    'Independent name and surname, eight general fields and two additional enrollment notes');
+check(!/\['(?:CORREU|DNI|A_PAGAR|PAGAMENT|IDPAG|FACTURA_RELACIONADA|DATA_BAIXA|INSC CURS|CERTIFICAT|GENERAT)'/.test(source.personalEditor),
+    'No sensitive identity, payment, lifecycle or certificate field in editable allowlist');
+check(source.personalEditor.includes('WHERE i.ID = ? AND i.DNI = ?') &&
+    source.personalEditor.includes('newer.ID IS NULL') &&
+    source.personalEditor.includes('newer.ID > i.ID') &&
+    source.legacy.includes('WHERE DNI = ? ORDER BY DATA_INSC DESC, ID DESC LIMIT 1'),
+    'General editor atomically targets same latest row as original view');
+check(source.personalEditor.includes('BINARY CONVERT(') &&
+    source.personalEditor.includes('USING utf8mb4) <=> BINARY ?') &&
+    source.personalEditor.includes('$stmt->affected_rows !== 1') &&
+    source.personalEditor.includes('STRICT_ALL_TABLES'),
+    'Null-safe byte-exact optimistic concurrency with checked affected rows');
+check(source.personalEditor.includes("iconv('UTF-8', 'Windows-1252'") &&
+    source.personalEditor.includes("iconv('Windows-1252', 'UTF-8'") &&
+    source.personalEditor.includes('strpbrk($value'),
+    'Legacy encoding and unsafe markup rejected before writing');
+check(source.boundary.includes('prisma-edit-general') &&
+    source.academicReader.includes('prisma-edit-enrollment') &&
+    source.academicReader.includes('prisma-academic-field-'),
+    'Distinct safe edit controls in both original sections');
 check(source.endpoint.includes("($method === 'GET' && !in_array($action, $getActions, true))"), 'GET/POST separation');
 check(source.endpoint.includes("($method === 'POST' && !in_array($action, array_merge($postReadActions, $postActions), true))"),
     'POST/GET separation supports only approved read and write actions');
@@ -163,7 +197,19 @@ check(source.client.includes('version !== academicDetailVersion') &&
     source.client.includes('closeAcademicDetail();'),
     'Academic response cannot populate another student or closed modal');
 check(source.endpoint.includes('mostrarObservacionsGenerals_resultatCerca'), 'Original observations reused');
-check(!source.client.includes("write('contact'") && !source.client.includes('startContactEdit('), 'Client cannot edit student personal details');
+check(!source.client.includes("write('contact'") && !source.client.includes('startContactEdit(') &&
+    source.client.includes("write('personal_save', {scope: context.scope, id: context.id, dni: context.dni, changes: changes})") &&
+    source.client.includes("read('personal_fields', {scope: scope, id: id, dni: context.dni})"),
+    'Only new authorized POST editor is available');
+check(source.client.includes("var personalSaveInFlight = false;") &&
+    source.client.includes("personalEditor === context && currentDni === context.dni") &&
+    source.client.includes("navigationVersion === context.navigation") &&
+    source.client.includes("cancelPending(personalReadRequest)") &&
+    source.client.includes("context.conflict"),
+    'Personal edit requests are scoped to current navigation and prevent duplicate or stale writes');
+check(source.client.includes("changes[field.key] = {old: field.old, value: value}") &&
+    source.client.includes(".val(field.value === null ? '' : field.value)"),
+    'Only changed fields sent, original bytes retained, no HTML interpolation');
 check(!/guardarDadesPagament_|guardarEnviarDadesPagament_|confirmacioBaixa|registrarPagament|registerPayment\s*\(/.test(source.endpoint), 'No fiscal or lifecycle writer in adapter');
 check(!/guardarDadesPagament_|guardarEnviarDadesPagament_|confirmacioBaixa|registrarPagament|registerPayment\s*\(/.test(source.client), 'Client never calls legacy fiscal writer');
 check(!/\.on\(['"]click['"],\s*['"][^'"]*(?:canvi-curs|donar-baixa)/.test(source.client), 'Client never handles lifecycle actions');

@@ -140,6 +140,20 @@ final class IntranetStudentConsultationAccess
                     $node->parentNode?->replaceChild($button, $node);
                     continue;
                 }
+                // The original general-profile edit control is replaced by
+                // a distinct bounded editor, not the legacy GET writer.
+                if ($view === 'student' && $node instanceof DOMElement
+                    && strtolower($node->tagName) === 'i'
+                    && in_array('editar-apartat', $classes, true)
+                    && $xpath->evaluate('boolean(ancestor::*[@id="dades-personals"])', $node)) {
+                    $button = $dom->createElement('button', 'edit');
+                    $button->setAttribute('type', 'button');
+                    $button->setAttribute('class', 'material-icons btn p-0 border-0 ms-2 prisma-edit-general');
+                    $button->setAttribute('style', 'display:none');
+                    $button->setAttribute('aria-label', 'Edita les dades personals de l’alumne');
+                    $node->parentNode?->replaceChild($button, $node);
+                    continue;
+                }
                 if (array_filter($classes, static fn (string $class): bool =>
                     $class === 'canvi-curs' || str_starts_with($class, 'canvi-curs-')
                     || $class === 'donar-baixa' || str_starts_with($class, 'donar-baixa-')

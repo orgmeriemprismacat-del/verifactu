@@ -66,7 +66,7 @@
             method: 'POST',
             headers: { 'X-CSRF-Token': csrf },
             contentType: 'application/json; charset=utf-8',
-            dataType: action === 'search' ? 'json' : 'html',
+            dataType: action === 'search' || action === 'personal_fields' ? 'json' : 'html',
             data: JSON.stringify(data)
         });
     }
@@ -128,8 +128,9 @@
         return chars.length > 400 ? chars.slice(0, 399).join('') + '…' : label;
     }
     function enableVisibleEditors() {
-        // Read-only until the student's full information flow is reconciled.
+        // New bounded editor only; legacy write buttons stay stripped.
         $('#dades-personals .editar-apartat').remove();
+        $('.prisma-edit-general, .prisma-edit-enrollment').toggle(canEdit && !personalEditor && !personalSaveInFlight);
         $('#observacions-generals .afegir-observacio, #observacions-generals .amagar-observacio').toggle(canEdit);
         // A legacy enrollment editor could modify DATA_BAIXA and payment
         // fields, even if its button looked like an innocuous profile editor.
@@ -146,10 +147,134 @@
     var academicDetailVersion = 0;
     var academicDetailRequest = null;
     var academicDetailActive = false;
+    var academicEnrollmentId = '';
+    var personalEditor = null;
+    var personalReadRequest = null;
+    var personalSaveInFlight = false;
+    var personalGeneralFields = {
+        nom: 'nom-cercat', cognoms: 'cognoms-cercat', telefon: 'telefon-cercat',
+        adreca: 'adreca-cercat', cp: 'codipostal-cercat', poblacio: 'poblacio-cercat',
+        perfil: 'perfil-cercat', titulacio: 'titulacio-cercat'
+    };
+    function clearPersonalEditor() {
+        var previous = personalEditor;
+        personalEditor = null;
+        cancelPending(personalReadRequest);
+        personalReadRequest = null;
+        if (previous) {
+            previous.section.find('.prisma-personal-original').removeClass('prisma-personal-original').show();
+            previous.section.find('.prisma-personal-control, #prisma-personal-editor-actions').remove();
+        }
+        $('.prisma-edit-general, .prisma-edit-enrollment').toggle(canEdit && !personalSaveInFlight);
+    }
+    function personalContextCurrent(context) {
+        return personalEditor === context && currentDni === context.dni &&
+            navigationVersion === context.navigation &&
+            (context.scope === 'general' || (academicDetailActive &&
+                academicEnrollmentId === context.id && academicDetailVersion === context.academicVersion));
+    }
+    function personalStatus(message, error) {
+        $('#prisma-personal-editor-status').text(message).toggleClass('text-danger', !!error);
+    }
+    function startPersonalEdit(scope) {
+        if (!canEdit || !currentDni || personalEditor || personalSaveInFlight) return;
+        var id = scope === 'general' ? String($('#dades-personals #id-cercat').text() || '').trim() : academicEnrollmentId;
+        if (!/^[1-9][0-9]{0,9}$/.test(id) || Number(id) > 2147483647 ||
+            (scope === 'enrollment' && !academicDetailActive)) {
+            notice('Identificador de matrícula invàlid.', true);
+            return;
+        }
+        var section = $(scope === 'general' ? '#dades-personals' : '#prisma-academic-enrollment');
+        if (!section.length) return;
+        var context = {scope: scope, id: id, dni: currentDni, navigation: navigationVersion,
+            academicVersion: academicDetailVersion, section: section, fields: []};
+        personalEditor = context;
+        $('.prisma-edit-general, .prisma-edit-enrollment').hide();
+        section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
+            + '<p class="small text-muted mb-2">Només es modifica aquesta matrícula. DNI i correu es mantenen en consulta; no es modifiquen factures ni pagaments.</p>'
+            + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
+            + '<button id="prisma-personal-save" type="button" class="btn btn-primary me-2" disabled>Desa</button>'
+            + '<button id="prisma-personal-cancel" type="button" class="btn btn-secondary">Cancel·la</button></div>');
+        personalStatus('Carregant les dades per editar…', false);
+        personalReadRequest = read('personal_fields', {scope: scope, id: id, dni: context.dni})
+            .done(function (response) {
+                if (!personalContextCurrent(context)) return;
+                if (!response || !response.ok || response.id !== id || response.scope !== scope || !Array.isArray(response.fields)) {
+                    personalStatus('No s’han pogut verificar les dades de la matrícula.', true);
+                    return;
+                }
+                var unavailable = 0;
+                response.fields.forEach(function (field) {
+                    var key = field.key;
+                    var generalId = Object.prototype.hasOwnProperty.call(personalGeneralFields, key) ? personalGeneralFields[key] : '';
+                    if (!generalId && !(scope === 'enrollment' && (key === 'observacions' || key === 'comentaris'))) return;
+                    if (!field.editable || (field.value !== null && typeof field.value !== 'string')) { unavailable += 1; return; }
+                    var target = context.section.find('#' + (scope === 'general' ? generalId : 'prisma-academic-field-' + key));
+                    if (target.length !== 1) { unavailable += 1; return; }
+                    var control = field.multiline ? $('<textarea rows="4" class="form-control prisma-personal-control"></textarea>')
+                        : $('<input type="text" class="form-control prisma-personal-control" autocomplete="off">');
+                    control.attr('id', 'prisma-personal-' + key).attr('aria-label', field.label)
+                        .attr('maxlength', String(field.max)).prop('required', !!field.required)
+                        .val(field.value === null ? '' : field.value);
+                    if (key === 'telefon') control.attr('inputmode', 'numeric');
+                    target.addClass('prisma-personal-original').hide().after(control);
+                    context.fields.push({key: key, old: field.value, multiline: !!field.multiline});
+                });
+                $('#prisma-personal-save').prop('disabled', !context.fields.length);
+                personalStatus(unavailable ? 'Alguns valors històrics necessiten una revisió específica i es mantenen en consulta.' : '', false);
+            }).fail(function (xhr, status) {
+                if (status === 'abort' || !personalContextCurrent(context)) return;
+                personalStatus(errorMessage(xhr, 'No s’han pogut carregar les dades per editar.'), true);
+            });
+    }
+    function savePersonalEdit() {
+        var context = personalEditor;
+        if (!canEdit || !context || !personalContextCurrent(context) || personalSaveInFlight || context.conflict) return;
+        var changes = {};
+        context.fields.forEach(function (field) {
+            var control = $('#prisma-personal-' + field.key);
+            if (!control.length) return;
+            var value = String(control.val() || '');
+            var previous = field.old === null ? '' : field.old;
+            // Textarea normalizes line endings on display; do not overwrite
+            // an unchanged historical value merely because of CRLF.
+            if (field.multiline) previous = previous.replace(/\r\n?/g, '\n');
+            if (value !== previous) changes[field.key] = {old: field.old, value: value};
+        });
+        if (!Object.keys(changes).length) {
+            personalStatus('No hi ha canvis per desar.', false);
+            return;
+        }
+        personalSaveInFlight = true;
+        $('#prisma-personal-save, #prisma-personal-cancel, .prisma-personal-control').prop('disabled', true);
+        personalStatus('Desant les dades…', false);
+        write('personal_save', {scope: context.scope, id: context.id, dni: context.dni, changes: changes})
+            .done(function (response) {
+                if (!personalContextCurrent(context)) return;
+                if (!response || response.ok !== true) { personalStatus('No s’ha pogut confirmar l’edició.', true); return; }
+                clearPersonalEditor();
+                // Re-read the same student's current information instead of
+                // applying local edits to a potentially stale row.
+                showStudent(context.dni, undefined, 'Dades personals desades correctament.');
+            }).fail(function (xhr) {
+                if (!personalContextCurrent(context)) return;
+                personalStatus(errorMessage(xhr, 'No s’han pogut desar les dades.'), true);
+                if (xhr && xhr.status === 409) context.conflict = true;
+            }).always(function () {
+                personalSaveInFlight = false;
+                if (personalContextCurrent(context)) {
+                    $('#prisma-personal-save').prop('disabled', !!context.conflict);
+                    $('#prisma-personal-cancel, .prisma-personal-control').prop('disabled', false);
+                }
+                enableVisibleEditors();
+            });
+    }
     function academicModal() {
         return $('#prisma-modal-academic-enrollment');
     }
     function invalidateAcademicDetail() {
+        if (personalEditor && personalEditor.scope === 'enrollment') clearPersonalEditor();
+        academicEnrollmentId = '';
         academicDetailVersion += 1;
         cancelPending(academicDetailRequest);
         academicDetailRequest = null;
@@ -171,7 +296,9 @@
             notice('La finestra d’informació no està disponible.', true);
             return;
         }
+        clearPersonalEditor();
         invalidateAcademicDetail();
+        academicEnrollmentId = id;
         var version = academicDetailVersion;
         var navigation = navigationVersion;
         var dni = currentDni;
@@ -184,6 +311,7 @@
                 if (!academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
                 $body.html(html);
+                enableVisibleEditors();
             }).fail(function (xhr, status) {
                 if (status === 'abort' || !academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
@@ -195,6 +323,7 @@
     }
     function nextNavigation() {
         navigationVersion += 1;
+        clearPersonalEditor();
         cancelPending(searchRequest);
         cancelPending(viewRequest);
         cancelPending(notesRequest);
@@ -216,7 +345,7 @@
         certificate = null;
         $('#resultats-cerca').empty().hide();
     }
-    function showStudent(dni, expectedVersion) {
+    function showStudent(dni, expectedVersion, successMessage) {
         var selectedDni = String(dni || '').trim();
         if (!selectedDni) return;
         var version = expectedVersion === undefined ? nextNavigation() : expectedVersion;
@@ -230,7 +359,7 @@
             .done(function (html) {
                 if (version !== navigationVersion || currentDni !== selectedDni) return;
                 $('#resultats-cerca').html(html).show();
-                notice('', false);
+                notice(successMessage || '', false);
                 enableVisibleEditors();
                 $(document).trigger('prisma:alumne:loaded', [selectedDni]);
                 if (window.location.hash !== '#/' + encodeURIComponent(selectedDni)) {
@@ -561,6 +690,16 @@
             }).always(function () {
                 noteMutationInFlight = false;
             });
+        });
+        $('.mainpanel').on('click', '.prisma-edit-general', function () {
+            startPersonalEdit('general');
+        });
+        $(document).on('click', '.prisma-edit-enrollment', function () {
+            startPersonalEdit('enrollment');
+        });
+        $(document).on('click', '#prisma-personal-save', savePersonalEdit);
+        $(document).on('click', '#prisma-personal-cancel', function () {
+            if (!personalSaveInFlight) clearPersonalEditor();
         });
         $('.mainpanel').on('click', '#resultats-cerca .cns-academic-enrollment', function () {
             var match = /^info-academic-([1-9][0-9]{0,9})$/.exec(String($(this).attr('id') || ''));

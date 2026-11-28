@@ -106,7 +106,7 @@ check(js.includes("url: '/ajax/alumnes/certificat.php?action=preview'") &&
 check(js.includes("id_insc: String(id), tipus: type"), 'only validated enrollment/type inputs');
 check(js.includes("URL.createObjectURL(blob)") && js.includes("URL.revokeObjectURL(url)"), 'memory only browser download');
 check(js.includes("modalConsultaCertificat") && !js.includes("mostrarCertificat.php"), 'original modal, not old GET writer');
-check(page.includes('ver=2.11-dev-consulta-academica-20261127'), 'cache-busted JS');
+check(page.includes('ver=2.12-dev-consulta-edicio-20261128'), 'cache-busted JS');
 check(!controller.includes('SIF_INTERNAL') && !service.includes('SIF_INTERNAL'), 'academic only, no fiscal writes');
 new Function(js);
 console.log('ACADEMIC CERTIFICATE STATIC: ' + passed + ' PASS / 0 FAIL (no HTTP/DB/actual PDF)');

@@ -180,7 +180,14 @@ final class IntranetEnrollmentAcademicReader
             $values[$label] = in_array($key, ['DATA_INSC', 'DATA_BAIXA'], true)
                 ? self::date($e[$key] ?? '') : ($e[$key] ?? '');
         }
-        $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values);
+        $html .= self::section('prisma-academic-enrollment', 'Dades personals', $values,
+            '<button type="button" class="btn btn-outline-primary prisma-edit-enrollment" style="display:none">'
+            . '<i class="material-icons" aria-hidden="true">edit</i> Edita les dades personals</button>', [
+                'NOM' => 'nom', 'COGNOMS' => 'cognoms', 'TELÈFON' => 'telefon',
+                'ADREÇA' => 'adreca', 'CODI POSTAL' => 'cp', 'POBLACIÓ' => 'poblacio',
+                'TREBALLA A' => 'perfil', 'TITULACIÓ' => 'titulacio',
+                'OBSERVACIONS' => 'observacions', 'COMENTARIS' => 'comentaris',
+            ]);
         return $html . '<div class="my-3 border rounded p-3 text-start" id="prisma-academic-payment-pending">'
             . '<p class="titol-apartat">Dades pagament</p><p class="mb-0">Apartat pendent d’adaptació al nou sistema de pagament.</p></div>';
     }
@@ -213,7 +220,7 @@ final class IntranetEnrollmentAcademicReader
         return $html . '<p class="small text-muted mb-0">Consulta de dades del curs a la intranet: pendent de migració de la pantalla a DEV.</p></div>';
     }
 
-    private static function section(string $id, string $title, array $fields, string $extraHtml = ''): string
+    private static function section(string $id, string $title, array $fields, string $extraHtml = '', array $fieldIds = []): string
     {
         $html = '<section id="' . $id . '" class="d-flex flex-column align-items-center my-2">'
             . '<p class="titol-apartat">' . self::escape($title) . '</p>'
@@ -222,8 +229,9 @@ final class IntranetEnrollmentAcademicReader
         foreach (array_chunk($fields, $n, true) as $column) {
             $html .= '<div class="col-12 col-md-6">';
             foreach ($column as $label => $value) {
+                $fieldId = isset($fieldIds[$label]) ? ' id="prisma-academic-field-' . self::escape($fieldIds[$label]) . '"' : '';
                 $html .= '<div class="form-group field-wrap mb-2 p-1 w-100"><p class="small text-muted mb-0">'
-                    . self::escape($label) . '</p><p class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
+                    . self::escape($label) . '</p><p' . $fieldId . ' class="form-control no-edit mb-0 text-break" style="white-space:pre-wrap">'
                     . self::escape($value) . '</p></div>';
             }
             $html .= '</div>';

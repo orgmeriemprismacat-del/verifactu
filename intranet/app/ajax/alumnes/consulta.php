@@ -62,8 +62,8 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic'];
-    $postActions = ['add_note', 'hide_note'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields'];
+    $postActions = ['add_note', 'hide_note', 'personal_save'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
     )) {
@@ -88,7 +88,19 @@ try {
     $intranet = new Intranet(serialize($user));
     $intranet->setUrl(IntranetStudentConsultationAccess::ROUTE);
     if ($write) {
-        $input = $body();
+        $input = $body($action === 'personal_save' ? 100000 : 16384);
+        if ($action === 'personal_save') {
+            if (!$hasExactFields($input, ['scope', 'id', 'dni', 'changes'])
+                || !is_string($input['scope']) || !is_array($input['changes'])) {
+                throw new RuntimeException('Camps d’edició invàlids', 422);
+            }
+            $id = $positiveId($input['id']);
+            $dni = $studentId($input['dni']);
+            require_once $root . '/app/IntranetStudentPersonalEditor.php';
+            IntranetStudentPersonalEditor::save($input['scope'], $id, $dni, $input['changes']);
+            $renderJson(['ok' => true]);
+            return;
+        }
         if ($action === 'add_note') {
             if (!$hasExactFields($input, ['dni', 'observacio'])) throw new RuntimeException('Camps no admesos', 422);
             $dni = $studentId($input['dni']);
@@ -281,6 +293,19 @@ try {
         $label = $readString($input['cercaPer'], 400);
         $html = $intranet->mostrarInformacioUsuari_Alumnes($dni, $label);
         echo IntranetStudentConsultationAccess::readOnlyHtml($html, 'student');
+        return;
+    }
+    if ($action === 'personal_fields') {
+        // This is the editor snapshot, not a public read of contact details.
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['scope', 'id', 'dni']) || !is_string($input['scope'])) {
+            throw new RuntimeException('Camps d’edició invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetStudentPersonalEditor.php';
+        $renderJson(IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni));
         return;
     }
     if ($action === 'enrollment_academic') {

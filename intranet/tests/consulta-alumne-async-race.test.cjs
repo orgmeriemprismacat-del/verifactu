@@ -91,6 +91,7 @@ function $(key) {
         addClass() { return element; },
         removeClass() { return element; },
         append() { return element; },
+        after() { return element; },
         stop() { return element; },
         find(selector) { return $(name + ' ' + selector); },
         filter() { return element; },
@@ -174,6 +175,49 @@ studentA.resolve('<div>A STUDENT</div>');
 assert.equal(result(), '<div>C STUDENT</div>', 'late student may not show A');
 assert.equal(window.location.hash, '#/DNI-C', 'deep-link only set for loaded student C');
 
+// General and enrollment personal editors use distinct row scopes.
+values.set('#dades-personals #id-cercat:text', '16');
+click('.prisma-edit-general');
+const personal16 = pending.at(-1);
+assert.equal(personal16.name, 'personal_fields');
+assert.equal(personal16.options.method, 'POST');
+assert.equal(personal16.options.dataType, 'json');
+assert.equal(personal16.options.headers['X-CSRF-Token'], 'a'.repeat(64));
+assert.deepEqual(JSON.parse(personal16.options.data), {scope: 'general', id: '16', dni: 'DNI-C'});
+personal16.resolve({ok: true, id: '16', scope: 'general', fields: [
+    {key:'nom', label:'Nom', value:'Nom anterior', max:50, editable:true, required:true},
+    {key:'cognoms', label:'Cognoms', value:'Cognoms anteriors', max:50, editable:true, required:true},
+]});
+values.set('#prisma-personal-nom:val', 'Nom nou');
+values.set('#prisma-personal-cognoms:val', 'Cognoms anteriors');
+const savePersonal = handlers.get('document:click:#prisma-personal-save');
+const cancelPersonal = handlers.get('document:click:#prisma-personal-cancel');
+assert.equal(typeof savePersonal, 'function');
+assert.equal(typeof cancelPersonal, 'function');
+savePersonal();
+const personalWrite = pending.at(-1);
+assert.equal(personalWrite.name, 'personal_save');
+assert.equal(personalWrite.options.method, 'POST');
+assert.deepEqual(JSON.parse(personalWrite.options.data), {
+    scope:'general', id:'16', dni:'DNI-C', changes:{nom:{old:'Nom anterior',value:'Nom nou'}}
+}, 'Only the changed name is sent; surname stays separate');
+const beforeRepeatPersonal = pending.length;
+savePersonal();
+assert.equal(pending.length, beforeRepeatPersonal, 'Double click cannot repeat personal save');
+personalWrite.resolve({ok:true});
+const afterPersonal = pending.at(-1);
+assert.equal(afterPersonal.name, 'student');
+afterPersonal.resolve('<div>C STUDENT REFRESHED</div>');
+assert.equal(result(), '<div>C STUDENT REFRESHED</div>', 'Successful save re-reads same student');
+click('.prisma-edit-general');
+const canceledPersonal = pending.at(-1);
+cancelPersonal();
+assert.equal(canceledPersonal.aborted, true, 'Cancel aborts pending snapshot');
+canceledPersonal.resolve({ok:true,id:'16',scope:'general',fields:[]});
+const beforeCanceledSave = pending.length;
+savePersonal();
+assert.equal(pending.length,beforeCanceledSave,'Canceled snapshot cannot initiate a write');
+
 // Academic modal uses a distinct READ-only POST, with student membership.
 click('#resultats-cerca .cns-academic-enrollment', 'info-academic-17');
 const detail17 = pending.at(-1);
@@ -189,8 +233,19 @@ detail18.resolve('<div>ACADEMIC 18</div>');
 detail17.resolve('<div>STALE ACADEMIC 17</div>');
 const academicBody = '#prisma-modal-academic-enrollment .modal-body:html';
 assert.equal(values.get(academicBody), '<div>ACADEMIC 18</div>', 'late detail cannot replace current enrollment');
+const editEnrollment = handlers.get('document:click:.prisma-edit-enrollment');
+assert.equal(typeof editEnrollment, 'function');
+editEnrollment();
+const edit18 = pending.at(-1);
+assert.equal(edit18.name, 'personal_fields');
+assert.deepEqual(JSON.parse(edit18.options.data), {scope:'enrollment',id:'18',dni:'DNI-C'});
 click('#resultats-cerca .cns-academic-enrollment', 'info-academic-19');
 const detail19 = pending.at(-1);
+assert.equal(edit18.aborted, true, 'New academic modal cancels older personal snapshot');
+edit18.resolve({ok:true,id:'18',scope:'enrollment',fields:[]});
+const beforeStalePersonal = pending.length;
+savePersonal();
+assert.equal(pending.length,beforeStalePersonal,'Stale academic editor cannot save');
 const hideAcademic = handlers.get('document:hide.bs.modal:#prisma-modal-academic-enrollment');
 assert.equal(typeof hideAcademic, 'function');
 hideAcademic();

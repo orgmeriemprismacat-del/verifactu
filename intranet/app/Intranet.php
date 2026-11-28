@@ -174,7 +174,7 @@ class Intranet
 			"buscarInfoInscDni" 	=> "SELECT ID, NOM, COGNOMS, CORREU, DNI, ADRECA,
 											Codi_Postal, Poblacio, PERFIL, Titulacio,
 											TELEFON, ANY, MES, CURS, `INSC CURS`, A_PAGAR, IDPAG FROM inscripcions
-											WHERE DNI = ? ORDER BY DATA_INSC DESC LIMIT 1",
+											WHERE DNI = ? ORDER BY DATA_INSC DESC, ID DESC LIMIT 1",
 			"buscarInfoInscDniData" => "SELECT i.ID, NOM, COGNOMS, CORREU, DNI, TELEFON,
 											ADRECA, Codi_Postal, Poblacio, PERFIL, Titulacio,
 											i.ANY, i.MES, i.CURS, NOM_CURS, HORES, `INSC CURS`, A_PAGAR, IDPAG
@@ -6069,19 +6069,19 @@ class Intranet
 		$mostrar .= "<div class='apartat d-flex flex-column flex-md-row
 			align-items-center justify-content-center w-100 my-2'>
 			<div class='d-flex flex-column align-items-center justify-content-center w-100'>
-			".$this->__mostrarInput(1,"hide","ID", "active", "id-cercat", "no-edit", $idInsc)."
-			".$this->__mostrarInput(1,"","NOM", "active", "nom-cercat", "no-edit", $nom)."
-			".$this->__mostrarInput(1,"","COGNOMS", "active", "cognoms-cercat", "no-edit", $cognoms)."
-			".$this->__mostrarInput(1,"","DNI", "active", "dni-cercat", "no-edit", $dni)."
-			".$this->__mostrarInput(1,"","E-MAIL", "active", "email-cercat", "no-edit", $correu)."
-			".$this->__mostrarInput(1,"","TELÈFON", "active", "telefon-cercat", "no-edit", $telefon)."
+			".$this->__mostrarInput(1,"hide","ID", "active", "id-cercat", "no-edit", $this->__escapeHtmlValue($idInsc))."
+			".$this->__mostrarInput(1,"","NOM", "active", "nom-cercat", "no-edit", $this->__escapeHtmlValue($nom))."
+			".$this->__mostrarInput(1,"","COGNOMS", "active", "cognoms-cercat", "no-edit", $this->__escapeHtmlValue($cognoms))."
+			".$this->__mostrarInput(1,"","DNI", "active", "dni-cercat", "no-edit", $this->__escapeHtmlValue($dni))."
+			".$this->__mostrarInput(1,"","E-MAIL", "active", "email-cercat", "no-edit", $this->__escapeHtmlValue($correu))."
+			".$this->__mostrarInput(1,"","TELÈFON", "active", "telefon-cercat", "no-edit", $this->__escapeHtmlValue($telefon))."
 			</div>
 			<div class='d-flex flex-column align-items-center justify-content-center w-100'>
-			".$this->__mostrarInput(1,"","ADREÇA", "active", "adreca-cercat", "no-edit", $adreca)."
-			".$this->__mostrarInput(1,"","CODI POSTAL", "active", "codipostal-cercat", "no-edit", $cp)."
-			".$this->__mostrarInput(1,"","POBLACIÓ", "active", "poblacio-cercat", "no-edit", $poblacio)."
-			".$this->__mostrarInput(1,"","TREBALLA A", "active", "perfil-cercat", "no-edit", $perfil)."
-			".$this->__mostrarInput(1,"","TITULACIÓ", "active", "titulacio-cercat", "no-edit", $titulacio)."
+			".$this->__mostrarInput(1,"","ADREÇA", "active", "adreca-cercat", "no-edit", $this->__escapeHtmlValue($adreca))."
+			".$this->__mostrarInput(1,"","CODI POSTAL", "active", "codipostal-cercat", "no-edit", $this->__escapeHtmlValue($cp))."
+			".$this->__mostrarInput(1,"","POBLACIÓ", "active", "poblacio-cercat", "no-edit", $this->__escapeHtmlValue($poblacio))."
+			".$this->__mostrarInput(1,"","TREBALLA A", "active", "perfil-cercat", "no-edit", $this->__escapeHtmlValue($perfil))."
+			".$this->__mostrarInput(1,"","TITULACIÓ", "active", "titulacio-cercat", "no-edit", $this->__escapeHtmlValue($titulacio))."
 			</div>
 		</div>";
 		return $mostrar;

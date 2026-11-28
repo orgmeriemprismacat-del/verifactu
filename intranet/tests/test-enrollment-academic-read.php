@@ -31,7 +31,9 @@ $empty = IntranetEnrollmentAcademicReader::render($e, [], [], null);
 $check(str_contains($empty, 'Informació del curs no disponible'), 'Historical course fallback');
 $check(str_contains($empty, 'TEST-1'), 'Enrollment remains visible without course');
 // Separate labels: names must remain distinct when editing is added.
-$check(str_contains($html, '>NOM</p>') && str_contains($html, '>COGNOMS</p>'), 'Distinct name and surname labels');
+$check(str_contains($html, '>NOM</p>') && str_contains($html, '>COGNOMS</p>')
+    && str_contains($html, 'id="prisma-academic-field-nom"') && str_contains($html, 'id="prisma-academic-field-cognoms"'),
+    'Distinct name and surname labels and edit targets');
 $check(substr_count($html, ' disabled aria-disabled="true"') === 5, 'All original links disabled when campus context absent');
 $available = IntranetEnrollmentAcademicReader::render($e, $course, [], 12,
     ['status' => 'ready', 'course_id' => '42', 'user_id' => '77']);
