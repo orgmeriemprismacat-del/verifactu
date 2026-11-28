@@ -24,6 +24,7 @@ include PrismaWebLayout::path('Text.php');
 include PrismaWebLayout::path('Numero.php');
 include PrismaWebLayout::path('Url.php');
 include PrismaWebLayout::path('RegalCurs.php');
+require_once PrismaWebLayout::path('inc/Uc087EnrollmentDocumentInput.php');
 include PrismaWebLayout::path('Mail.php');
 include PrismaWebLayout::path('MailSMTP.php');
 include PrismaWebLayout::path('MailSMTPComvive.php');
@@ -51,7 +52,15 @@ try {
 
     $nom = trim((string) ($_POST['nom'] ?? ''));
     $cog = trim((string) ($_POST['cog'] ?? ''));
-    $dni = trim((string) ($_POST['dni'] ?? ''));
+    // Both missing keys can only reach the locked legacy reservation replay.
+    try {
+        $giftDocument = Uc087EnrollmentDocumentInput::fromRequest($_POST);
+    } catch (InvalidArgumentException $exception) {
+        http_response_code(422);
+        echo '<p>Error: revisa el tipus, número i país emissor del document.</p>';
+        return;
+    }
+    $dni = $giftDocument['number'] ?? trim((string) ($_POST['dni'] ?? ''));
     $telf = trim((string) ($_POST['telf'] ?? ''));
     $email = trim((string) ($_POST['email'] ?? ''));
     $adreca = trim((string) ($_POST['adreca'] ?? ''));
@@ -106,7 +115,8 @@ try {
         $estilRegal,
         $origen,
         $desti,
-        $dedicatoria
+        $dedicatoria,
+        $giftDocument
     );
 
     unset($_SESSION['uc017_gift_preview']);
