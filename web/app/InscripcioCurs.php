@@ -803,22 +803,9 @@ class InscripcioCurs {
 	* $vectCrearLlistat és un vector d'elements per crear la continuació del select.
    */
 	public function mostrarSelect($idSelect, $valorSelect, $llistatSelect, $idLlistat, $idError) {
-      $textIdLlistat = '';
-      if ( $idLlistat != '' )
-         $textIdLlistat = " id = ".$idLlistat;
-
-      $mostrar = "<div class='form-group field-wrap position-relative p-1 w-100'>
-			<div id='".$idSelect."' class='select d-flex flex-column justify-content-center position-relative m-0'>
-				<span class='element-selected font-weight-normal w-100'>".$valorSelect."<span class='req ml-1'>*</span></span>
-				<ul".$textIdLlistat." class='select-list position-absolute ps' style='display: none;'>
-					".$llistatSelect."
-				</ul>
-				<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-			</div>
-         <span id='".$idError."' class='select_erroni'></span>
-		</div>";
-		return $mostrar;
-	}
+      $label = html_entity_decode(str_replace('&oacute ', '&oacute; ', $valorSelect), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+      return PrismaFormFields::selector($idSelect, $label, $llistatSelect, $idLlistat, $idError);
+   }
 
    /*
       * @brief Mostra un input del formulari de contacte de PrisMa
