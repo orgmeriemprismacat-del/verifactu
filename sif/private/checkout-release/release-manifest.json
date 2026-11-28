@@ -907,7 +907,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "49011ac9fff86fc63b08d4736ba19447d2cedaf49f1aff951a06b1592f7044f2"
+      "sha256": "fd86fc72cd8457a7f150633eaeaf021f04397174e5639a889ba9a590e354589d"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -1611,7 +1611,7 @@
     },
     {
       "path": "inc/SifGiftRedemptionClient.php",
-      "sha256": "87f322d1f0c3fd4af92b94db20ab602aea211f9f1ed0bbdd8474624922a4aaa2"
+      "sha256": "05518eb8b9e1d76b4d7b5e1646faf8d403bc0077e1af7fd37f3d9a1cd53e4d34"
     },
     {
       "path": "inc/SifGiftReservationNotificationClient.php",
