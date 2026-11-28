@@ -229,7 +229,7 @@
     }
     function savePersonalEdit() {
         var context = personalEditor;
-        if (!canEdit || !context || !personalContextCurrent(context) || personalSaveInFlight || context.conflict) return;
+        if (!canEdit || !context || context.correction || !personalContextCurrent(context) || personalSaveInFlight || context.conflict) return;
         var changes = {};
         context.fields.forEach(function (field) {
             var control = $('#prisma-personal-' + field.key);
@@ -281,6 +281,7 @@
         $('.prisma-edit-general, .prisma-edit-enrollment, .prisma-edit-academic-correction').hide();
         section.append('<div id="prisma-personal-editor-actions" class="w-100 p-2 text-start">'
             + '<p class="small text-muted">S’afegeix una correcció a l’historial existent, sense canviar l’estat, la data, l’autor ni el pagament.</p>'
+            + '<p class="small mb-1">Historial actual verificat:</p><p id="prisma-academic-correction-current" class="form-control text-break" style="white-space:pre-wrap"></p>'
             + '<label for="prisma-academic-correction-note">Text de la correcció</label>'
             + '<input id="prisma-academic-correction-note" type="text" class="form-control prisma-personal-control" maxlength="2000" required disabled>'
             + '<p id="prisma-personal-editor-status" role="status" aria-live="polite" class="small mb-2"></p>'
@@ -299,6 +300,7 @@
                     return;
                 }
                 context.expected = {state: e.state, date: e.date, reason: e.reason, who: e.who};
+                $('#prisma-academic-correction-current').text(e.reason === null || e.reason === '' ? 'Sense motiu registrat' : e.reason);
                 $('#prisma-academic-correction-note, #prisma-academic-correction-save').prop('disabled', false);
                 personalStatus('', false);
             }).fail(function (xhr, status) {
