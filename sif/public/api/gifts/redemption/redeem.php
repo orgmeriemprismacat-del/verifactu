@@ -12,9 +12,11 @@ use Prisma\Sif\Repository\CommercialEntitlementRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
+use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\GiftEnrollmentStager;
 use Prisma\Sif\Service\GiftRedemptionNotificationBundleService;
 use Prisma\Sif\Service\GiftRedemptionOrchestrator;
+use Prisma\Sif\Service\GiftRedemptionRecoveryService;
 use Prisma\Sif\Service\GiftRedemptionService;
 use Prisma\Sif\Service\GiftRedemptionTrustedContextResolver;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -59,6 +61,33 @@ try {
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
+    }
+
+    // Private operator recovery uses a separate permission; the public WEB
+    // role cannot use this action. The code is resolved inside SIF.
+    if (in_array($payload['action'] ?? null, ['inspect_recovery', 'recover_redemption'], true)) {
+        try {
+            GiftRedemptionRecoveryService::authorize($actor);
+            $entitlements = new CommercialEntitlementRepository(new UuidGenerator());
+            $resolver = new GiftRedemptionTrustedContextResolver($entitlements);
+            $recovery = new GiftRedemptionRecoveryService(
+                $resolver,
+                new GiftRedemptionOrchestrator(
+                    $resolver,
+                    new GiftEnrollmentStager(new UuidGenerator(), $entitlements),
+                    new GiftRedemptionService($entitlements, new EnrollmentFundMovementRepository(new UuidGenerator())),
+                    new LegacyGiftUsageReconciler()
+                ),
+                new GiftRedemptionNotificationBundleService(new NotificationOutboxRepository(new UuidGenerator())),
+                new SifAuditEventRepository()
+            );
+            JsonResponse::send($recovery->execute($db, ConnectionFactory::makeLegacy($config), $actor, $payload));
+        } catch (\Throwable $recoveryError) {
+            $status = $recoveryError instanceof SifException ? (int) $recoveryError->getCode() : 503;
+            JsonResponse::send(['ok' => false, 'status' => 'GIFT_REDEMPTION_RECOVERY_UNAVAILABLE'],
+                in_array($status, [401, 403, 404, 409, 422, 503], true) ? $status : 503);
+        }
+        return;
     }
 
     assertGiftRedemptionRole(
