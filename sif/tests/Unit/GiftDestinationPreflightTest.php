@@ -122,6 +122,38 @@ final class GiftDestinationPreflightTest
         Assert::same([], $legacy->editionParams);
     }
 
+    public function testConcurrentConsumptionDuringPreflightReusesOriginalContext(): void
+    {
+        [$resolver, $sif, $legacy] = $this->fixture('TARGET', 30, true);
+        $consumed = $sif->entitlement;
+        $consumed['STATUS'] = 'CONSUMED';
+        $sif->entitlementReads = [$sif->entitlement, $consumed, $consumed];
+        $used = $legacy->gift;
+        $used['USAT'] = 501;
+        $legacy->giftReads = [$legacy->gift, $used, $used];
+        Assert::same('CONSUMED', $resolver->resolve($sif, $legacy, 501, 'test-code')['entitlement']['status']);
+        Assert::same([], $legacy->giftReads);
+        Assert::same([], $sif->entitlementReads);
+    }
+
+    public function testLegacyAcademicQueriesAndDirectActionsAreGuarded(): void
+    {
+        $root = dirname(__DIR__, 3);
+        foreach (['Intranet.php' => 41, 'IntranetProva.php' => 40] as $file => $count) {
+            $code = file_get_contents($root . '/intranet/app/' . $file);
+            Assert::same(true, is_string($code));
+            Assert::same($count + 1, substr_count($code, "NOT LIKE '%CURS REGAL%'"));
+            Assert::same(12, substr_count($code, '$this->assertAcademicEnrollmentAvailable('));
+            foreach (['pujar_AO', 'pujar_Inscripcions'] as $name) {
+                $start = strpos($code, 'public function ' . $name . '(');
+                Assert::same(true, $start !== false);
+                $end = strpos($code, 'fopen(', $start);
+                $guard = strpos($code, '$stmt->affected_rows < 1', $start);
+                Assert::same(true, $guard !== false && $end !== false && $guard < $end);
+            }
+        }
+    }
+
     public function testModernAccessGuardsAndPayMirrors(): void
     {
         $root = dirname(__DIR__, 3);
@@ -161,6 +193,8 @@ final class GiftDestinationPreflightTest
 final class GiftDestinationSpyPdo extends \PDO
 {
     public array $entitlement = [];
+    public array $entitlementReads = [];
+    public array $giftReads = [];
     public array $gift = [];
     public array $enrollment = [];
     public array $candidateIds = [501];
@@ -178,7 +212,7 @@ final class GiftDestinationSpyPdo extends \PDO
     {
         return new GiftDestinationSpyStatement(function (array $params) use ($query): array {
             if (str_contains($query, 'FROM commercial_entitlement')) {
-                return [$this->entitlement];
+                return [$this->entitlementReads !== [] ? array_shift($this->entitlementReads) : $this->entitlement];
             }
             if (str_contains($query, 'FROM commercial_operation')) {
                 return $this->operation === null ? [] : [$this->operation];
@@ -190,10 +224,10 @@ final class GiftDestinationSpyPdo extends \PDO
                 return array_map(static fn (int $id): array => ['ID' => $id], $this->candidateIds);
             }
             if (str_contains($query, 'FROM regal WHERE CODI')) {
-                return [$this->gift];
+                return [$this->giftReads !== [] ? array_shift($this->giftReads) : $this->gift];
             }
             if (str_contains($query, 'FROM regal WHERE ID')) {
-                return [$this->gift];
+                return [$this->giftReads !== [] ? array_shift($this->giftReads) : $this->gift];
             }
             if (str_contains($query, 'SELECT DISTINCT HORES')) {
                 return [['HORES' => count($params) === 1 ? 30 : $this->hours]];
