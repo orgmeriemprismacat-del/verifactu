@@ -89,8 +89,15 @@ final class RedsysGiftPaymentIntentService
 
         $lockName = 'uc017_gift_intent_' . $giftId;
         $this->acquireLock($sifDb, $lockName);
+        $orderLocks = [];
+        $cutover = filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+        $retirement = new SignedDeniedGiftIntentRetirement();
 
         try {
+            if ($cutover) {
+                if ($sifDb->inTransaction()) throw SifException::conflict('REGAL checkout must own its transaction');
+                $orderLocks = SignedDeniedGiftIntentRetirement::acquireOrders($sifDb,$giftId);
+            }
             // Recheck on the canonical SIF boundary under the per-gift intent lock.
             self::assertNoCoveredPurchase($sifDb, $giftId);
             $snapshot = $this->legacySnapshots->loadById($legacyDb, $giftId);
@@ -165,6 +172,16 @@ final class RedsysGiftPaymentIntentService
 
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
+                if ($cutover) {
+                    $linked = $staged['uuid_intent'];
+                    if ($pending === [] && $linked !== null) {
+                        if ($confirmation === null) throw SifException::conflict('REGAL retry requires fiscal confirmation');
+                        $retirement->retire($sifDb,$giftId,$staged,$gift,$confirmation);
+                        $staged['uuid_intent'] = null;
+                    }
+                    $retirement->assertPrior($sifDb,$giftId,$staged['uuid_operation'],
+                        $pending !== [] ? $staged['uuid_intent'] : null);
+                }
                 if ($pending !== []) {
                     $frozen = json_decode((string) ($pending[0]['SNAPSHOT_JSON'] ?? ''), true);
                     if (!is_array($frozen) || !is_array($frozen['gift'] ?? null)) {
@@ -239,6 +256,9 @@ final class RedsysGiftPaymentIntentService
                         );
                     }
                     $dsOrder = $requestedOrder !== '' ? $requestedOrder : $this->orders->generate();
+                    if ($cutover && $this->intentRepository->findByDsOrder($sifDb,$dsOrder,true) !== null) {
+                        throw SifException::conflict('New REGAL attempt cannot reuse a bank order');
+                    }
                     $expiresAt = $this->newExpiry($input['expires_at'] ?? null);
                 }
 
@@ -273,7 +293,7 @@ final class RedsysGiftPaymentIntentService
                 );
 
                 if ($ownsTransaction) {
-                    $sifDb->commit();
+                    if (!$sifDb->commit()) throw SifException::unavailable('REGAL checkout commit not confirmed');
                 }
 
                 return $result + [
@@ -291,7 +311,8 @@ final class RedsysGiftPaymentIntentService
                 throw $exception;
             }
         } finally {
-            $this->releaseLock($sifDb, $lockName);
+            try { SignedDeniedGiftIntentRetirement::releaseOrders($sifDb,$orderLocks); }
+            finally { $this->releaseLock($sifDb, $lockName); }
         }
     }
 
