@@ -1427,7 +1427,7 @@
     },
     {
       "path": "inc/ExistingCoursePaymentAccess.php",
-      "sha256": "c5fee588b7083d68220a421f2c5181e385bf69a5e62850666b5d959e154a121d"
+      "sha256": "5b3fbd2e2a603208ad7835abf9ea1adbd604239f3be8e724a84e16caf9f63544"
     },
     {
       "path": "inc/FiscalRecipientIdentification.php",
@@ -1667,7 +1667,7 @@
     },
     {
       "path": "inc/Uc106VerifiedCampusAccess.php",
-      "sha256": "bae014f56ce93c58989f9423f00253c471c3eae014378a78fa10d3c2de102105"
+      "sha256": "1cbb68efa6504a838ae83417e01cad7c73b0f519e6a8b0a9ddddc18bcc2947ac"
     },
     {
       "path": "inc/Uc107ConfirmationRecovery.php",
