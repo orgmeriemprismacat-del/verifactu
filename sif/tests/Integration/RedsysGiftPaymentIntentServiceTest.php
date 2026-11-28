@@ -620,6 +620,50 @@ final class RedsysGiftPaymentIntentServiceTest
         Assert::same(false, array_key_exists('fiscal_checkout_evidence', json_decode($raw, true)));
     }
 
+    public function testDeniedGiftCannotRetireWithoutJournalledPayCheckout(): void
+    {
+        $db = TestDatabase::fresh();
+        $previous = getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED');
+        $input = ['gift_id' => 77, 'terminal' => '1', 'created_by' => 'pay-prisma-cat',
+            'billing_confirmation' => $this->validFiscalConfirmation()];
+        try {
+            // Create the synthetic original attempt without enabling retirement
+            // on sif_test. The negative tests must fail before any mutation.
+            putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=0');
+            $first = $this->service()->create(
+                $db, new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]),
+                $input, $this->authenticatedCheckout($db, $input)
+            );
+            (new \Prisma\Sif\Repository\RedsysNotificationRepository())->recordReceived(
+                $db, $first['ds_order'], null, '120.00', '0101', true,
+                ['source' => 'synthetic-denied-gift-auth-test'], 'ERROR'
+            );
+            $original = $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn();
+            putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=1');
+            $missing = Assert::throws(SifException::class, fn() => $this->service()->create(
+                $db, new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]), $input
+            ), 403);
+            Assert::stringContainsString('authenticated PAY checkout', $missing->getMessage());
+
+            $unlinked = $this->authenticatedCheckout($db, $input);
+            $unlinked['actor']['request_id'] = (new UuidGenerator())->generate();
+            $invalid = Assert::throws(SifException::class, fn() => $this->service()->create(
+                $db, new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]), $input, $unlinked
+            ), 409);
+            Assert::stringContainsString('checkout journal identity mismatch', $invalid->getMessage());
+
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+            Assert::same('PENDING', $db->query('SELECT STATUS FROM redsys_payment_intent')->fetchColumn());
+            Assert::same($original, $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn());
+            Assert::same($first['uuid_intent'], $db->query('SELECT UUID_INTENT FROM commercial_operation')->fetchColumn());
+            Assert::same('INTENT_CREATED', $db->query('SELECT STATUS FROM commercial_operation')->fetchColumn());
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_verified_intent_retirement')->fetchColumn());
+            Assert::same(false, $db->inTransaction());
+        } finally {
+            putenv($previous === false ? 'SIF_REDSYS_GIFT_CUTOVER_ENABLED' : 'SIF_REDSYS_GIFT_CUTOVER_ENABLED=' . $previous);
+        }
+    }
+
     private function authenticatedCheckout(\PDO $db, array $input): array
     {
         $path = getenv('SIF_INTERNAL_REDSYS_GIFT_INTENT_SIGNED_PATH') ?: '/api/redsys/gift-intent.php';
