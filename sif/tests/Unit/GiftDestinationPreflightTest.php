@@ -61,6 +61,7 @@ final class GiftDestinationPreflightTest
     public function testWriterPreflightsOnlyNewEnrollmentBeforeIdpagAndInsert(): void
     {
         $writer = file_get_contents(dirname(__DIR__, 3) . '/web/public/ajax/enviarInscripcioBescanvia.php');
+        Assert::same(true, is_string($writer));
         $preflight = strpos($writer, '->isDestinationAvailable(');
         $reserve = strpos($writer, '->reserveIdPag(');
         $insert = strpos($writer, 'INSERT INTO inscripcions');
