@@ -25,6 +25,17 @@ header('Referrer-Policy: no-referrer');
 
 try {
 	GiftRedemptionConfirmationToken::assertConfigured();
+	require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+	try {
+		$postalAddress = array_key_exists('paisDomicili', $_POST)
+			? PostalAddressValidation::validate($_POST['paisDomicili'], $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null)
+			: PostalAddressValidation::legacyReplay($_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null, 8, 50);
+	} catch (InvalidArgumentException $error) {
+		http_response_code(422);
+		echo 'Error: revisa el país de domicili, el codi postal i la població.';
+		return;
+	}
+	$countryBD = $postalAddress['country'];
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
 	try {
@@ -40,8 +51,6 @@ try {
 	$numTelf = new Numero($_POST['telf']);
 	$textEmail = new Text($_POST['email']);
 	$textAdreca = new Text($_POST['adreca']);
-	$textCodiPostal = new Text($_POST['codiPostal']);
-	$textPoblacio = new Text($_POST['poblacio']);
 	$textPerfil = new Text($_POST['perfil']);
 	if ( $_POST['perfil'] == "Altres")
 		$textPerfilAltres = new Text($_POST['perfilAltres']);
@@ -98,14 +107,13 @@ try {
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	PostalAddressValidation::assertSchema($connexio->connexio, 'inscripcions');
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');
 	$textDocumentacio->arreglarParaulaBD('text');
 	$textEmail->arreglarParaulaBD('email');
 	$textAdreca->arreglarParaulaBD('text');
-	$textCodiPostal->arreglarParaulaBD('text');
-	$textPoblacio->arreglarParaulaBD('text');
 	$textPerfil->arreglarParaulaBD('text');
 	$textTitulacio->arreglarParaulaBD('text');
 	$textEdicio->arreglarParaulaBD('text');
@@ -270,8 +278,8 @@ try {
 	$email = $textEmail->obtenirText();
 	$telf = $numTelf->obtenirNumero();
 	$adreca = $textAdreca->obtenirText();
-	$codiPostal = $textCodiPostal->obtenirText();
-	$poblacio = $textPoblacio->obtenirText();
+	$codiPostal = $postalAddress['postal'];
+	$poblacio = $postalAddress['city'];
 	$perfils = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -435,8 +443,8 @@ try {
 	$emailBD = $textEmail->obtenirText();
 	$telfBD = $numTelf->obtenirNumero();
 	$adrecaBD = $textAdreca->obtenirText();
-	$codiPostalBD = $textCodiPostal->obtenirText();
-	$poblacioBD = $textPoblacio->obtenirText();
+	$codiPostalBD = $postalAddress['postal'];
+	$poblacioBD = $postalAddress['city'];
 	$perfilsBD = $textPerfil->obtenirText();
 	if ($textPerfilAltres!=null)  {
 		$textPerfilAltres->arreglarParaulaBD('text');
@@ -594,20 +602,20 @@ try {
 			// A replay must not supply a different edition, recipient or mail
 			// content for the same committed enrollment. No mutation here.
 			$stmt = $connexio->prepare("SELECT ANY, MES, NOM, COGNOMS, CORREU, ADRECA, Codi_Postal,
-				POBLACIO, PERFIL, TITULACIO, TELEFON, COMENTARIS, INSC_MAILING,
+				POBLACIO, PERFIL, TITULACIO, TELEFON, COMENTARIS, INSC_MAILING, PAIS_DOMICILI,
 				DATE_FORMAT(DATA_INSC, '%d-%m-%Y %H:%i'), TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT FROM inscripcions WHERE ID=? FOR UPDATE");
 			$stmt->bind_param("i", $idInserit);
 			$stmt->execute();
 			$stmt->bind_result($storedAny, $storedMes, $storedNom, $storedCog, $storedEmail,
 				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
-				$storedTelf, $storedComentaris, $storedMailing, $storedDate, $storedDocumentType, $storedDocumentIssuer);
+				$storedTelf, $storedComentaris, $storedMailing, $storedCountry, $storedDate, $storedDocumentType, $storedDocumentIssuer);
 			$storedFound = $stmt->fetch();
 			$connexio->closeStmt();
 			$normalizeMailFields = static fn(array $values): array => array_map(
 				static fn($value): string => trim((string) $value), $values
 			);
 			if ($storedFound !== true || $storedDocumentType !== $studentDocumentType
-                || $storedDocumentIssuer !== $studentDocumentIssuer || $normalizeMailFields([
+                || $storedDocumentIssuer !== $studentDocumentIssuer || ($storedCountry === null ? ($countryBD !== null && $countryBD !== 'ES') : $storedCountry !== $countryBD) || $normalizeMailFields([
 				$storedAny, $storedMes, $storedNom, $storedCog, strtolower((string) $storedEmail),
 				$storedAdreca, $storedCp, $storedPoble, $storedPerfil, $storedTitulacio,
 				$storedTelf, $storedComentaris, $storedMailing
@@ -624,6 +632,7 @@ try {
 			}
 		}
 		else {
+			if ($countryBD === null) throw new Exception('Cal indicar el país de domicili', 422);
 			// Legacy input is admitted only by the proven existing-candidate replay above.
             Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($giftDocument);
             // Validate the exact destination at SIF before reserving IDPAG or inserting.
@@ -663,15 +672,15 @@ try {
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, INSC_MAILING, IDPAG,
-					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 			$stmt=$connexio->prepare($insertBD);
-			$stmt->bind_param("dsssssssssssssdsssdddsdss",
+			$stmt->bind_param("dsssssssssssssdsssdddsdsss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,
                 $studentDocumentType, $studentDocumentIssuer,
 				$adrecaBD, $codiPostalBD, $poblacioBD,	$perfilsBD, $titulacionsBD, $telfBD,
 				$observacionsBD, $comentarisBD, $mailingBD, $idPag, $aPagar, $factRel, $codiRegalBD,
-				$usuariBD, $perenne, $conegutBD);
+				$usuariBD, $perenne, $conegutBD, $countryBD);
 			$giftEnrollmentScope->assertOwned();
 			if (!$stmt->execute()) {
 				throw new RuntimeException('GIFT_ENROLLMENT_INSERT_FAILED', 503);
@@ -913,9 +922,12 @@ try {
 		$connexio->closeStmt();
 	}
 
+	// Keep the legacy Spanish catalog isolated; skip non-Latin-1 names pending catalog migration.
+	if (PostalAddressValidation::usesSpanishCatalog($countryBD, $codiPostalBD)
+		&& preg_match('/[^\x{0000}-\x{00FF}]/u', $poblacioBD) === 0) {
 	$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 	$stmt=$connexio->prepare($cnsPoble);
-	$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+	$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 	$stmt->execute();
 	$stmt->store_result();
 	if ( $stmt->num_rows <= 0 ) {
@@ -923,11 +935,13 @@ try {
 
 		$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 		$stmt=$connexio->prepare($insertMailing);
-		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
+		$stmt->bind_param("ss", $codiPostalBD, $poblacioBD);
 		$stmt->execute();
 		
 	}
 	$connexio->closeStmt();
+	}
+
 
 	/* ######################################################################### */
 
@@ -1020,6 +1034,11 @@ catch(Throwable $e) {
         echo 'GIFT_REDEMPTION_UNAVAILABLE';
         return;
     }
+	if ((int)$e->getCode() === 422) {
+		http_response_code(422);
+		echo 'Error: revisa el país de domicili, el codi postal i la població.';
+		return;
+	}
 	if (in_array((int) $e->getCode(), [409, 503], true)) {
 		http_response_code((int) $e->getCode());
 		header('Content-Type: text/plain; charset=UTF-8');

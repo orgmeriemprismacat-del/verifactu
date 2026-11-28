@@ -538,6 +538,8 @@ class BescanviaRegal {
 			</div>
       </div>";
 
+      require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+      $mostrar .= PostalAddressValidation::countrySelect();
       $mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
          <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 	         <div class='form-group field-wrap position-relative' id='cp_box'>
@@ -545,7 +547,7 @@ class BescanviaRegal {
 						<span class='camp'>Codi postal</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-		         <input type='text' class='form-control' id='cp' name='cp' maxlength='5' >
+		         <input type='text' class='form-control' id='cp' name='cp' maxlength='50' required autocomplete='off' >
 		         <span id='cp_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
@@ -556,7 +558,7 @@ class BescanviaRegal {
 						<span class='camp'>Poblaci&oacute</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-		         <input type='text' class='form-control' id='poble' name='poble' maxlength='50'>
+		         <input type='text' class='form-control' id='poble' name='poble' maxlength='150' required autocomplete='off'>
 		         <span id='poble_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 		         <ul id='llistat_poblacions' style='display: none'

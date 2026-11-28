@@ -352,11 +352,11 @@ final class RedsysGiftPaymentIntentService
 
     private function releaseLock(\PDO $db, string $lockName): void
     {
-        try {
-            $stmt = $db->prepare('SELECT RELEASE_LOCK(?)');
-            $stmt->execute([$lockName]);
-        } catch (\Throwable) {
-            // Session-scoped MySQL locks are released when the connection closes.
+        $stmt = $db->prepare('SELECT RELEASE_LOCK(?)');
+        if (!$stmt || !$stmt->execute([$lockName]) || (string) $stmt->fetchColumn() !== '1') {
+            // No successful checkout response after an uncertain lock release.
+            // Any committed order must be recovered by authoritative replay.
+            throw SifException::unavailable('REGAL checkout lock release uncertain');
         }
     }
 

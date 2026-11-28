@@ -64,8 +64,12 @@ try {
     $telf = trim((string) ($_POST['telf'] ?? ''));
     $email = trim((string) ($_POST['email'] ?? ''));
     $adreca = trim((string) ($_POST['adreca'] ?? ''));
-    $cp = trim((string) ($_POST['codiPostal'] ?? ''));
-    $poblacio = trim((string) ($_POST['poblacio'] ?? ''));
+    require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+    $postalAddress = array_key_exists('paisDomicili', $_POST)
+        ? PostalAddressValidation::validate($_POST['paisDomicili'], $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null)
+        : PostalAddressValidation::legacyReplay($_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null, 5, 100);
+    $cp = $postalAddress['postal'];
+    $poblacio = $postalAddress['city'];
     $comentaris = trim((string) ($_POST['comentaris'] ?? ''));
     $codiRegal = (string) $preview['code'];
     $estilRegal = trim((string) ($_POST['estilRegal'] ?? ''));
@@ -78,8 +82,6 @@ try {
     uc017GiftRequiredText($dni, 30, 'documentacio');
     uc017GiftRequiredText($telf, 30, 'telefon');
     uc017GiftRequiredText($adreca, 150, 'adreca');
-    uc017GiftRequiredText($cp, 12, 'codi_postal');
-    uc017GiftRequiredText($poblacio, 100, 'poblacio');
     uc017GiftOptionalText($comentaris, 2000, 'comentaris');
     uc017GiftRequiredText($desti, 120, 'destinatari');
     uc017GiftOptionalText($origen, 120, 'origen');
@@ -116,14 +118,17 @@ try {
         $origen,
         $desti,
         $dedicatoria,
+        $postalAddress['country'],
         $giftDocument
     );
 
     unset($_SESSION['uc017_gift_preview']);
 }
 catch(Throwable $e) {
-    http_response_code(400);
+    $isPostal = $e instanceof InvalidArgumentException && str_starts_with($e->getMessage(), 'ADDRESS_');
+    http_response_code($isPostal ? 422 : ((int)$e->getCode() === 503 ? 503 : 400));
     error_log('UC-017 gift reservation rejected: ' . get_class($e));
+    if ($isPostal) { echo '<p>Error: revisa el país de domicili, el codi postal i la població.</p>'; return; }
     echo '<p>Error en preparar la comanda del regal. Torna a iniciar el procés.</p>';
 }
 
