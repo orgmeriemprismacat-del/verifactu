@@ -29,3 +29,9 @@ La responsable ha autoritzat executar la seqüència de reconciliació, proves i
 - #2016 comparteix PagamentRegalAutomatic.php: conservar el seu delta del resum de confirmació, però no revertir gates PRE, màscara ni panell OTP d'aquesta PR. #2020 comparteix manifest/registre; conservar la seva revisió fiscal i la verificació canònica de PAY. No fusionar aquestes altres PR per extensió.
 
 Issue #2015 continua oberta per validació efectiva DEV/PRE; no activar flags, DDL, secrets, FTP, ni operacions reals.
+
+## Continuació 28/11/2026 — transferència i factura manual
+
+**Decisió expressa de la responsable:** «per ara com que encara no fem el passar pagaments es gestionaria a partir de la factura manual si es fes transferencia pero hem de deixar fer-ho». Se supera únicament la restricció anterior de no oferir transferència al circuit REGAL. Mantenir l'opció comercial de targeta i transferència a la comanda, pantalla de pagament i correu KO; utilitzar la referència no secreta REGAL-ID (ID de la reserva) i comptes bancaris ja presents a les plantilles compartides. No exposar CODI de bescanvi ni inventar referències. Quan l'estat sigui incert, contacte abans d'un altre pagament.
+
+Fins que Passar pagaments estigui disponible, gestió administrativa amb factura manual i comprovació del moviment bancari, import i identitat del regal, conciliació d'intents Redsys abans d'emetre, dret de bescanvi i lliurament de targeta només després del cobrament acreditat. No es declara que el circuit manual estigui validat: #2086 manté pendents la integració, barrera intercanal, recuperació postcommit i lliurament. Cap activació de flags, desplegament, SMTP o operació fiscal real en aquest canvi.
