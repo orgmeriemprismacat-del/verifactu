@@ -1,0 +1,170 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * #2007: private, read-only evidence for the transitional course-change modal.
+ * This is NOT a fiscal preview, price resolver, eligibility gate or executor.
+ * Caller must enforce Consulta alumne READ+WRITE, same-origin POST and CSRF.
+ * Do not pass client amounts, IDPAG, billing holder or payment status here.
+ */
+final class IntranetTransitionalCourseChangeReader
+{
+    public const SOURCE_SQL = "SELECT i.ID, i.DNI, i.ANY, i.MES, i.CURS, i.Grup,
+        i.TIPUS_INSC, i.IDPAG, i.\x60INSC CURS\x60, i.A_PAGAR, i.PAGAMENT,
+        i.TIPUS_DESC, i.VALID_DESC,
+        EXISTS(SELECT 1 FROM inscripcions m
+            WHERE i.IDPAG > 0 AND m.IDPAG = i.IDPAG AND m.ID <> i.ID),
+        EXISTS(SELECT 1 FROM regal r WHERE r.USAT = i.ID)
+        FROM inscripcions i WHERE i.ID = ? AND i.DNI = ? LIMIT 2";
+
+    // Same year/month/course and price-reference fields as the original
+    // change endpoint. No new tariff, discount or availability policy.
+    public const TARGET_SQL = 'SELECT ANY, MES, CURS, NOM_CURS, DATAI, DATAF,
+        HORES, ID_PREU FROM curs WHERE ANY = ? AND MES = ? AND CURS = ? LIMIT 2';
+
+    private static function edition(mixed $year, mixed $month, mixed $course): array
+    {
+        if ((!is_int($year) && !is_string($year))
+            || preg_match('/^[0-9]{4}$/D', (string) $year) !== 1
+            || !is_string($month) || !is_string($course)
+            || $month === '' || $course === ''
+            || strlen($month) > 32 || strlen($course) > 64
+            || trim($month) !== $month || trim($course) !== $course
+            || preg_match('/[\x00-\x1f\x7f]/', $month . $course) !== 0) {
+            throw new RuntimeException('Edició de curs invàlida', 422);
+        }
+        return [(int) $year, $month, $course];
+    }
+
+    private static function prepare(LegacyConnexioWeb $db, string $sql): mysqli_stmt
+    {
+        $stmt = $db->prepare($sql);
+        if (!$stmt instanceof mysqli_stmt) {
+            throw new RuntimeException('Consulta de canvi no disponible', 503);
+        }
+        return $stmt;
+    }
+
+    /**
+     * WEB values are labelled as projections, not economic authority. The
+     * source and target are read separately: they are not a locked snapshot.
+     * Even a zero-paid individual enrollment remains NOT_AUTHORIZED.
+     */
+    public static function read(int $id, string $dni, ?array $target = null): array
+    {
+        if ($id < 1 || $id > 2147483647
+            || preg_match('~^[a-z0-9./ -]{1,32}$~iD', $dni) !== 1
+            || trim($dni) !== $dni || $dni === '') {
+            throw new RuntimeException('Matrícula invàlida', 422);
+        }
+        $requested = null;
+        if ($target !== null) {
+            if (count($target) !== 3 || !array_key_exists('year', $target)
+                || !array_key_exists('month', $target) || !array_key_exists('course', $target)) {
+                throw new RuntimeException('Destí invàlid', 422);
+            }
+            $requested = self::edition($target['year'], $target['month'], $target['course']);
+        }
+
+        $db = new LegacyConnexioWeb();
+        $db->connectarBD();
+        try {
+            $stmt = self::prepare($db, self::SOURCE_SQL);
+            try {
+                if (!$stmt->bind_param('is', $id, $dni) || !$stmt->execute() || !$stmt->store_result()) {
+                    throw new RuntimeException('Consulta de canvi no disponible', 503);
+                }
+                if ($stmt->num_rows !== 1) {
+                    throw new RuntimeException('Matrícula no trobada o ambigua', 404);
+                }
+                if (!$stmt->bind_result($sourceId, $sourceDni, $year, $month, $course,
+                    $group, $kind, $idpag, $state, $price, $paid, $discountType, $discountState,
+                    $shared, $gift) || $stmt->fetch() !== true) {
+                    throw new RuntimeException('Lectura de matrícula incompleta', 503);
+                }
+                // Do not let a case/accent-insensitive legacy collation decide
+                // whether the enrollment belongs to the selected document.
+                if ((int) $sourceId !== $id || (string) $sourceDni !== $dni) {
+                    throw new RuntimeException('Matrícula no trobada', 404);
+                }
+                $sourceEdition = self::edition($year, $month, $course);
+                $source = [
+                    'id' => $id,
+                    'year' => $sourceEdition[0],
+                    'month' => $sourceEdition[1],
+                    'course' => $sourceEdition[2],
+                    'group' => (string) $group,
+                    'kind' => (string) $kind,
+                    'state' => (string) $state,
+                    'idpag_present' => (int) $idpag > 0,
+                    'shared_idpag' => (bool) $shared,
+                    'gift_relation' => (bool) $gift,
+                    'legacy_projection' => [
+                        'a_pagar' => $price === null ? null : (string) $price,
+                        'pagament' => $paid === null ? null : (string) $paid,
+                        'discount_type' => $discountType === null ? null : (string) $discountType,
+                        'discount_status' => $discountState === null ? null : (string) $discountState,
+                    ],
+                ];
+            } finally {
+                $stmt->close();
+            }
+
+            $result = [
+                'status' => 'NOT_AUTHORIZED',
+                'source' => $source,
+                'target' => null,
+                'edition_relation' => null,
+                'requires' => [
+                    'DESTINATION_AVAILABILITY_AND_PRICE',
+                    'CANONICAL_PAYMENT_AND_FISCAL_EVIDENCE',
+                    'HOLDER_AND_PURCHASE_SCOPE',
+                    'PAY_ACCESS_REVOCATION_AND_CONCILIATION',
+                    'APPROVED_TRANSITIONAL_PROCEDURE',
+                ],
+            ];
+            if ($requested === null) return $result;
+
+            // Original flow rejected selecting the exact same year/month/course.
+            // Group-only changes are not silently reinterpreted here.
+            if ($requested === $sourceEdition) {
+                throw new RuntimeException('Has escollit la mateixa edició', 409);
+            }
+            [$targetYear, $targetMonth, $targetCourse] = $requested;
+            $stmt = self::prepare($db, self::TARGET_SQL);
+            try {
+                if (!$stmt->bind_param('iss', $targetYear, $targetMonth, $targetCourse)
+                    || !$stmt->execute() || !$stmt->store_result()) {
+                    throw new RuntimeException('Consulta de destí no disponible', 503);
+                }
+                if ($stmt->num_rows !== 1) {
+                    throw new RuntimeException('Edició destí no trobada o ambigua; revisió necessària', 409);
+                }
+                if (!$stmt->bind_result($foundYear, $foundMonth, $foundCourse,
+                    $title, $start, $end, $hours, $priceId) || $stmt->fetch() !== true) {
+                    throw new RuntimeException('Lectura de destí incompleta', 503);
+                }
+                if (self::edition($foundYear, $foundMonth, $foundCourse) !== $requested) {
+                    throw new RuntimeException('Edició destí no coincideix', 409);
+                }
+                $result['target'] = [
+                    'year' => $targetYear, 'month' => $targetMonth, 'course' => $targetCourse,
+                    'title' => (string) $title,
+                    'start' => $start === null ? null : (string) $start,
+                    'end' => $end === null ? null : (string) $end,
+                    'hours' => $hours === null ? null : (string) $hours,
+                    'price_reference' => $priceId === null ? null : (string) $priceId,
+                ];
+                // Same catalogue code is only a comparison dimension, never
+                // proof of fiscal equivalence (#1988).
+                $result['edition_relation'] = $sourceEdition[2] === $targetCourse
+                    ? 'SAME_COURSE_CODE_OTHER_EDITION' : 'DIFFERENT_COURSE_CODE';
+                return $result;
+            } finally {
+                $stmt->close();
+            }
+        } finally {
+            if ($db->connexio instanceof mysqli) $db->desconectarBD();
+        }
+    }
+}
