@@ -62,7 +62,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind', 'cancellation_context'];
     $postActions = ['add_note', 'hide_note', 'personal_save'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -292,6 +292,20 @@ try {
             [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
             return (new SifInternalApiClient())->readGiftRedemptionEvidence($actorId, $roles, $enrollment, $gift);
         });
+        return;
+    }
+    if ($action === 'cancellation_context') {
+        // #2008: an editor-only read. The legacy cancellation mutation
+        // remains inaccessible; no new SIF case or payment side effects.
+        IntranetStudentConsultationAccess::requireEditPermission($user);
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id', 'dni'])) {
+            throw new RuntimeException('Camps de matrícula invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetEnrollmentAcademicReader.php';
+        echo IntranetEnrollmentAcademicReader::readCancellationContext($id, $dni);
         return;
     }
     if ($action === 'enrollment_academic') {
