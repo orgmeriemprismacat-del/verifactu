@@ -14,7 +14,8 @@ for (const file of ['pagina_inscripcions.php', 'pagina_regal.php', 'pagina_besca
 }
 const course = read('public/js1619773569/mostrarInscripcions.min.js');
 assert.ok(!course.includes("<label><span class='fons'></span><span class='camp'>"), 'dynamic labels');
-assert.equal((course.match(/required aria-required='true' aria-describedby=/g) || []).length, 8);
+assert.equal(course.split('PrismaDynamicFields.input(').length-1, 9);
+assert.equal((course.match(/required: false/g) || []).length, 1);
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '../../sif/config/pay-domain-deployment.json'), 'utf8'));
 assert.ok(manifest.webFiles.includes('js1619773569/prisma-form-accessibility.js'));
 assert.ok(manifest.webRuntimeFiles.includes('css1619773569/prisma-form-accessibility.css'));
