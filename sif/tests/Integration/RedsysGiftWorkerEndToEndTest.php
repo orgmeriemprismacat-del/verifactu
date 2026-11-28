@@ -48,7 +48,18 @@ final class RedsysGiftWorkerEndToEndTest
         $this->exerciseCallbackAndReplay(true);
     }
 
-    private function exerciseCallbackAndReplay(bool $failFirstEnqueue, bool $differentFiscalRecipient = false): array
+    public function testDrainingGiftIntentWithoutBankDateRequiresReconciliationAfterFiscalCommit(): void
+    {
+        $previous = getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED');
+        try {
+            putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=0');
+            $this->exerciseCallbackAndReplay(false, false, true);
+        } finally {
+            putenv($previous === false ? 'SIF_REDSYS_GIFT_CUTOVER_ENABLED' : 'SIF_REDSYS_GIFT_CUTOVER_ENABLED=' . $previous);
+        }
+    }
+
+    private function exerciseCallbackAndReplay(bool $failFirstEnqueue, bool $differentFiscalRecipient = false, bool $missingBankDate = false): array
     {
         $db = TestDatabase::fresh();
         $dsOrder = '770000000101';
@@ -104,16 +115,9 @@ final class RedsysGiftWorkerEndToEndTest
             new IncidentRepository()
         );
 
-        $firstCallback = $callback->receiveCallback(
-            $db,
-            $this->callbackPayload($dsOrder),
-            true
-        );
-        $duplicateCallback = $callback->receiveCallback(
-            $db,
-            $this->callbackPayload($dsOrder),
-            true
-        );
+        $callbackPayload = $this->callbackPayload($dsOrder, $missingBankDate);
+        $firstCallback = $callback->receiveCallback($db, $callbackPayload, true);
+        $duplicateCallback = $callback->receiveCallback($db, $callbackPayload, true);
 
         Assert::same('QUEUED', $firstCallback['queue_status']);
         Assert::same(true, $duplicateCallback['duplicate']);
@@ -149,6 +153,23 @@ final class RedsysGiftWorkerEndToEndTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
 
         Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM notification_outbox WHERE TEMPLATE_CODE='GIFT_PAYMENT_CONFIRMED'")->fetchColumn());
+
+        if ($missingBankDate) {
+            // The invoice and CHARGE commit first; a missing date must never
+            // become a legacy fallback just because the cutover is OFF.
+            foreach ([1, 2] as $attempt) {
+                $error = Assert::throws(SifException::class, static function () use ($handler, $db, $dsOrder, $frozen): void {
+                    $handler->issueFromIntentSnapshot($db, $dsOrder, $frozen);
+                }, 409);
+                Assert::same('Original gift bank purchase date unavailable; reconciliation required', $error->getMessage());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+                Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+                Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+                Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM notification_outbox WHERE TEMPLATE_CODE='GIFT_PAYMENT_CONFIRMED'")->fetchColumn());
+            }
+            return [$db, []];
+        }
 
         $worker = new RedsysCallbackWorker(
             $queue,
@@ -472,15 +493,16 @@ final class RedsysGiftWorkerEndToEndTest
         ];
     }
 
-    private function callbackPayload(string $dsOrder): array
+    private function callbackPayload(string $dsOrder, bool $missingBankDate = false): array
     {
         // A reproducible signed-envelope fixture, not a callback-arrival date.
         $date = new \DateTimeImmutable('today', new \DateTimeZone('Europe/Madrid'));
-        $encoded = base64_encode(json_encode([
-            'Ds_Order' => $dsOrder,
-            'Ds_Date' => rawurlencode($date->format('d/m/Y')),
-            'Ds_Hour' => '00%3A00',
-        ], JSON_THROW_ON_ERROR));
+        $fields = ['Ds_Order' => $dsOrder];
+        if (!$missingBankDate) {
+            $fields['Ds_Date'] = rawurlencode($date->format('d/m/Y'));
+            $fields['Ds_Hour'] = '00%3A00';
+        }
+        $encoded = base64_encode(json_encode($fields, JSON_THROW_ON_ERROR));
         return [
             'ds_order' => $dsOrder,
             'amount' => '120.00',
