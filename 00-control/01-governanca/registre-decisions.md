@@ -4410,3 +4410,8 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 
 
 **Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** «ignora els github actions i integra. ja quan penji tots els ultims canvis revisarem els errors». SUPERAT el NO-GO de fusió només per a #2020; [autorització i límits](DEC-UC017-PAY-BILLING-UI-2026-11-27-01.md). CI i proves reals pendents, no desplegament ni activació. Integració només acreditada per merged=true.
+
+
+## 2026-11-28 · DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01 — Extracció del generador PDF comercial REGAL
+
+**ACORDADA expressament** per la responsable: «Extreure el generador PDF de RegalCurs.php». Renderitzador independent WEB i mirall PAY, conserva disseny, guard de reserva legacy i separació de la factura fiscal; no autoritza generació abans del cobrament en SIF ni canvis SMTP. [Decisió i límits](DEC-UC017-PDF-REGAL-EXTRACCIO-2026-11-28-01.md). Implementació en branca; PDF real i DEV pendents.
