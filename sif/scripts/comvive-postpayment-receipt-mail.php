@@ -150,7 +150,8 @@ try {
     // roll back a commercial receipt, and PACK/GRUP never enters this phase.
     $fiscal = ['fiscal_scanned'=>0,'fiscal_enqueued'=>0,'fiscal_waiting'=>0,
         'fiscal_buyer_scope'=>0,'fiscal_review'=>0,'fiscal_blocked'=>0,
-        'fiscal_selected'=>0,'fiscal_sent'=>0];
+        'fiscal_selected'=>0,'fiscal_sent'=>0,'fiscal_pending'=>0,
+        'fiscal_inflight'=>0,'fiscal_failed_existing'=>0];
     if ($isGift && \Prisma\Sif\Service\GiftFiscalDeliveryProducer::enabled()) {
         $documentRoot=(string)($config['documents']['root']??'');
         try {
@@ -174,6 +175,30 @@ try {
             $fiscalDb=\Prisma\Sif\Database\ConnectionFactory::make($config);
             $fiscalResults=$fiscalWorker->runBatch($fiscalDb,$web,$documentRoot,20,true);
             $fiscal['fiscal_selected']=count($fiscalResults);
+            // No pending or ambiguous fiscal row disappears from reporting
+            // merely because the delivery batch did not select it.
+            $fiscalBacklog=$fiscalDb->prepare("SELECT STATUS, COUNT(*) AS TOTAL
+                FROM notification_outbox WHERE TEMPLATE_CODE=?
+                AND STATUS IN ('PENDING','SENDING','FAILED') GROUP BY STATUS");
+            if (!$fiscalBacklog || !$fiscalBacklog->execute([\Prisma\Sif\Service\GiftFiscalDeliveryPlanner::TEMPLATE])) {
+                throw new \RuntimeException('Fiscal backlog unavailable');
+            }
+            $fiscalRows=$fiscalBacklog->fetchAll(\PDO::FETCH_ASSOC);
+            if (!is_array($fiscalRows) || !in_array($fiscalBacklog->errorCode(),['00000','02000'],true)) {
+                throw new \RuntimeException('Fiscal backlog fetch failed');
+            }
+            foreach ($fiscalRows as $item) {
+                $bucket=match ($item['STATUS']??null) {
+                    'PENDING'=>'fiscal_pending','SENDING'=>'fiscal_inflight',
+                    'FAILED'=>'fiscal_failed_existing',default=>null,
+                };
+                $raw=$item['TOTAL']??null;
+                if ($bucket===null || (!is_int($raw)&&!is_string($raw))
+                    || preg_match('/^(?:0|[1-9][0-9]*)$/D',(string)$raw)!==1) {
+                    throw new \RuntimeException('Fiscal backlog invalid');
+                }
+                $fiscal[$bucket]=(int)$raw;
+            }
             foreach ($fiscalResults as $item) {
                 if (($item['status']??null)==='SENT' && ($item['sent']??null)===true) {
                     ++$fiscal['fiscal_sent'];
@@ -187,7 +212,8 @@ try {
             ++$fiscal['fiscal_review'];
         }
     }
-    $review += $fiscal['fiscal_review'] + $fiscal['fiscal_blocked'];
+    $review += $fiscal['fiscal_review'] + $fiscal['fiscal_blocked']
+        + $fiscal['fiscal_inflight'] + $fiscal['fiscal_failed_existing'];
     $status = $review !== 0 ? 'BATCH_REVIEW'
         : ($backlog['pending'] > 0 && $sent === 0 ? 'BATCH_DEFERRED' : 'BATCH_COMPLETED');
     echo json_encode([
