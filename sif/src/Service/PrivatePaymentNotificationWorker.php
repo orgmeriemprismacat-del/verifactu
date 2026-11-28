@@ -505,6 +505,11 @@ final class PrivatePaymentNotificationWorker
             ) {
                 throw new \RuntimeException('Notification changed after claim');
             }
+            // Record the actual fiscal-only dispatch scope on the durable
+            // attempt before transport. Failure is a definitive pre-send conflict.
+            if (($current['TEMPLATE_CODE'] ?? null) === GiftFiscalDeliveryPlanner::TEMPLATE) {
+                GiftFiscalDeliveryReceipt::recordBeforeTransport($sif, $current, $attempt, $latest);
+            }
         } catch (\Throwable $error) {
             // Definitive PRE-TRANSPORT error: no SMTP send occurred. It may be
             // manually reviewed and requeued, but is never retried on autopilot.
