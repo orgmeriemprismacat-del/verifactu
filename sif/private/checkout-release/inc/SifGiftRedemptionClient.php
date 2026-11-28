@@ -94,14 +94,20 @@ final class SifGiftRedemptionClient
         return $decoded;
     }
 
-    public function claimNotificationBundle(string $uuidNotification): array
+    public function claimNotificationBundle(string $uuidNotification, string $messageCode, string $recipient): array
     {
         $uuidNotification = $this->uuid($uuidNotification, 'notification');
+        $recipient = strtolower(trim($recipient));
+        if (!filter_var($recipient, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('Invalid gift notification recipient');
+        }
         $decoded = $this->postSigned(
             $this->notificationSignedPath,
             [
                 'action' => 'claim',
                 'uuid_notification' => $uuidNotification,
+                'message_code' => $messageCode,
+                'recipient_hash' => hash('sha256', $recipient),
             ]
         );
 
