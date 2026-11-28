@@ -69,6 +69,9 @@ $cases = [
     'wrong allocation'=>['origin','IMPORT_ASSIGNAT','90.00'],
     'wrong order'=>['origin','intent_order','1234DEF'],
     'wrong currency'=>['origin','intent_currency','USD'],
+    'pending intent'=>['origin','intent_status','PENDING'],
+    'unknown intent'=>['origin','intent_status','UNKNOWN'],
+    'malformed charge'=>['origin','IMPORT','bad'],
     'review intent'=>['origin','intent_status','REVIEW'],
     'cancelled intent'=>['origin','intent_status','CANCELLED'],
     'wrong relation'=>['relation','SOURCE_ID','43'],
@@ -99,4 +102,23 @@ $failed=false;
 try { $run($origin,$snapshot,$current,$relation,$altered); }
 catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
 $check($failed,'ALTA billing differs');
+$allocation = ['UUID_FACTURA'=>$invoice,'TIPUS_ASSIGNACIO'=>'INVOICE_PAYMENT','IMPORT_ASSIGNAT'=>'100.00'];
+$check(GiftFiscalDeliveryEvidence::assertAllocations([$allocation],$invoice,10000)===10000,'exact complete ledger');
+$split = [array_replace($allocation,['IMPORT_ASSIGNAT'=>'30.00']),array_replace($allocation,['IMPORT_ASSIGNAT'=>'70.00'])];
+$check(GiftFiscalDeliveryEvidence::assertAllocations($split,$invoice,10000)===10000,'split lines on same invoice');
+foreach ([
+    'no allocations'=>[],
+    'foreign extra allocation'=>[$allocation,array_replace($allocation,['UUID_FACTURA'=>$payment,'IMPORT_ASSIGNAT'=>'1.00'])],
+    'excess same invoice'=>[$allocation,$allocation],
+    'different allocation type'=>[array_replace($allocation,['TIPUS_ASSIGNACIO'=>'CREDIT'])],
+    'short allocation'=>[array_replace($allocation,['IMPORT_ASSIGNAT'=>'99.99'])],
+    'float allocation'=>[array_replace($allocation,['IMPORT_ASSIGNAT'=>100.0])],
+    'malformed allocation'=>[array_replace($allocation,['IMPORT_ASSIGNAT'=>'bad'])],
+    'negative allocation'=>[array_replace($allocation,['IMPORT_ASSIGNAT'=>'-100.00'])],
+] as $label=>$rows) {
+    $failed=false;
+    try { GiftFiscalDeliveryEvidence::assertAllocations($rows,$invoice,10000); }
+    catch (\Prisma\Sif\Exception\SifException) { $failed=true; }
+    $check($failed,$label);
+}
 echo $tests.' checks passed'.PHP_EOL;
