@@ -249,7 +249,7 @@ class RegalCurs{
      if ($courses !== []) {
         $mostrar .= $this->__mostrarCursHores($hores);
         foreach ($courses as $codiCurs) {
-           $curs = new Curs($codiCurs, $this->dispositiu);
+           $curs = new Curs($codiCurs, $this->dispositiu, true);
            if ($curs->obtenirEstat() == 1) {
               $mostrar .= $curs->mostrarCursRegal();
            }
