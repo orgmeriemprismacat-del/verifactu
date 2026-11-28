@@ -34,7 +34,7 @@ $origin = [
     'SOURCE_TYPE'=>'REGAL','SOURCE_ID'=>'42','OPERATION_TYPE'=>'GIFT_PURCHASE','operation_status'=>'COMPLETED',
     'TIPUS_MOVIMENT'=>'CHARGE','ESTAT'=>'CONFIRMED','DS_ORDER'=>'1234ABC','IMPORT'=>'100.00',
     'intent_order'=>'1234ABC','intent_source'=>'REGAL','intent_source_id'=>'42','IDPAG'=>null,
-    'intent_status'=>'PENDING','CODE_HASH'=>$codeHash,'NET_AMOUNT'=>'100.00',
+    'intent_status'=>'PENDING','entitlement_rule'=>['legacy_gift_id'=>42],'CODE_HASH'=>$codeHash,'NET_AMOUNT'=>'100.00',
     'EXPECTED_AMOUNT'=>'100.00','FACE_VALUE'=>'100.00','IMPORT_ASSIGNAT'=>'100.00',
     'operation_currency'=>'EUR','intent_currency'=>'EUR','entitlement_currency'=>'EUR',
 ];
@@ -74,6 +74,8 @@ $cases = [
     'malformed charge'=>['origin','IMPORT','bad'],
     'review intent'=>['origin','intent_status','REVIEW'],
     'cancelled intent'=>['origin','intent_status','CANCELLED'],
+    'wrong entitlement rule'=>['origin','entitlement_rule',['legacy_gift_id'=>43]],
+    'missing entitlement rule'=>['origin','entitlement_rule',null],
     'wrong relation'=>['relation','SOURCE_ID','43'],
     'wrong operation'=>['origin','UUID_OPERATION',$payment],
     'wrong code hash'=>['origin','CODE_HASH',str_repeat('d',64)],
