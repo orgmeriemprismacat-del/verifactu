@@ -73,7 +73,7 @@ try {
             'resource_type'=>'ENROLLMENT','resource_id'=>(string)$id,
             'source_environment'=>'DEVELOPMENT','source_channel'=>'INTERNAL_API',
             'actor_type'=>'INTERNAL_USER','actor_id'=>$actor['actor_id'],'actor_role'=>$role,
-            'after_snapshot'=>['verification_ref_hash'=>$reference,'outcome'=>$result],
+            'changeset'=>['verification_ref_hash'=>$reference,'outcome'=>$result],
         ]);
     };
     try {
