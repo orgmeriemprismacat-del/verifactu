@@ -77,6 +77,9 @@ try {
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url,'RESGUARD'),'internal token rejected');
     $linked=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url);
     checkGiftDenied(str_contains($linked['html'],$url)&&str_contains($linked['text'],$url),'authorized PAY link in both formats');
+    checkGiftDenied(str_contains($linked['html'],'transferència bancària') && str_contains($linked['text'],'transferència bancària'),'bank transfer offered in both buyer formats');
+    checkGiftDenied(str_contains($notice['text'],'abans que ho tornis a intentar o facis una transferència bancària'),'contact before transfer when retry unavailable');
+    checkGiftDenied(!str_contains($copy['html'],'transferència bancària'),'internal copy does not offer payment');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,str_replace('pay-dev','pay-pre',$url)),'cross-environment link rejected');
     rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0000',null,null),'successful payment cannot render KO');
     putenv('SIF_ENV=production');
