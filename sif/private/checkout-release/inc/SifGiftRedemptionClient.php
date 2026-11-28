@@ -79,6 +79,32 @@ final class SifGiftRedemptionClient
         return $decoded['available'];
     }
 
+    /** Server-side preflight for the exact course and edition of a new enrollment. */
+    public function isDestinationAvailable(
+        string $giftCode, int $giftId, string $course, int $year, string $month
+    ): bool {
+        $giftCode = trim($giftCode);
+        $course = trim($course);
+        $month = trim($month);
+        if ($giftCode === '' || strlen($giftCode) > 200 || $giftId <= 0
+            || $course === '' || $year <= 0 || $month === ''
+        ) {
+            return false;
+        }
+        $decoded = $this->postSigned($this->signedPath, [
+            'action' => 'preview_destination',
+            'gift_code' => $giftCode,
+            'gift_id' => $giftId,
+            'course' => $course,
+            'year' => $year,
+            'month' => $month,
+        ], true);
+        if (!is_bool($decoded['available'] ?? null)) {
+            throw new RuntimeException('Incomplete SIF gift destination response');
+        }
+        return $decoded['available'];
+    }
+
     public function redeemCommittedEnrollment(array $trustedPayload): array
     {
         $this->validatePayload($trustedPayload);

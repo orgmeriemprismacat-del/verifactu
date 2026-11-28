@@ -149,6 +149,7 @@ final class GiftEntitlementIssuerService
             $entitlementReused = $entitlement !== null;
 
             if ($entitlement === null) {
+                $expiresAt = GiftValidityPolicy::fromCommittedCharge($db, $uuidPayment, $uuidInvoice, $amount);
                 $uuidEntitlement = $this->uuids->generate();
                 $ruleSnapshot = json_encode([
                     'source' => 'uc017_gift_purchase',
@@ -156,6 +157,8 @@ final class GiftEntitlementIssuerService
                     'legacy_course_code' => $course,
                     'claim_mode' => 'CODE_POSSESSION_PLUS_COMMITTED_ENROLLMENT',
                     'holder_state' => 'UNCLAIMED',
+                    'validity_basis' => 'CONFIRMED_CHARGE_MOVEMENT_DATE',
+                    'expires_at_utc' => $expiresAt,
                 ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
                 $this->execute(
@@ -163,8 +166,8 @@ final class GiftEntitlementIssuerService
                     'INSERT INTO commercial_entitlement
                      (UUID_ENTITLEMENT, ENTITLEMENT_TYPE, CODE_HASH, HOLDER_PARTY_KEY,
                       ORIGIN_UUID_OPERATION, RULE_VERSION, RULE_SNAPSHOT_JSON, FACE_VALUE,
-                      CURRENCY, STATUS, ISSUED_AT, IDEMPOTENCY_KEY)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                      CURRENCY, STATUS, ISSUED_AT, EXPIRES_AT, IDEMPOTENCY_KEY)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
                     [
                         $uuidEntitlement,
                         'GIFT',
@@ -177,6 +180,7 @@ final class GiftEntitlementIssuerService
                         'EUR',
                         'ACTIVE',
                         $now,
+                        $expiresAt,
                         $entitlementKey,
                     ]
                 );
@@ -196,6 +200,8 @@ final class GiftEntitlementIssuerService
                     'changeset' => [
                         'holder_state' => 'UNCLAIMED',
                         'code_hash' => $codeHash,
+                        'expires_at_utc' => $expiresAt,
+                        'validity_basis' => 'CONFIRMED_CHARGE_MOVEMENT_DATE',
                     ],
                     'occurred_at' => $now,
                 ]);
@@ -204,6 +210,7 @@ final class GiftEntitlementIssuerService
                     'UUID_ENTITLEMENT' => $uuidEntitlement,
                     'HOLDER_PARTY_KEY' => $unclaimedHolder,
                     'STATUS' => 'ACTIVE',
+                    'EXPIRES_AT' => $expiresAt,
                 ];
             } else {
                 $this->assertExistingEntitlement(
@@ -225,6 +232,7 @@ final class GiftEntitlementIssuerService
                     ? 'UNCLAIMED'
                     : 'CLAIMED',
                 'status' => (string) $entitlement['STATUS'],
+                'expires_at' => $entitlement['EXPIRES_AT'] ?? null,
                 'idempotency_reused' => $operationReused || $entitlementReused,
             ];
         } catch (\Throwable $exception) {
