@@ -639,7 +639,31 @@ final class RedsysGiftPaymentIntentServiceTest
                 ['source' => 'synthetic-denied-gift-auth-test'], 'ERROR'
             );
             $original = $db->query('SELECT SNAPSHOT_JSON FROM redsys_payment_intent')->fetchColumn();
+            $competitor = TestDatabase::connect();
+            Assert::notSame((string)$db->query('SELECT CONNECTION_ID()')->fetchColumn(),
+                (string)$competitor->query('SELECT CONNECTION_ID()')->fetchColumn());
             putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=1');
+
+            // Model a callback/worker already holding the previous bank order.
+            // Checkout must fail before retirement, without waiting on the
+            // order while it holds the source lock (inverse lock ordering).
+            $orderLock = \Prisma\Sif\Service\RedsysOrderCriticalSection::acquire($competitor, $first['ds_order'], 0);
+            try {
+                $busy = Assert::throws(\RuntimeException::class, fn() => $this->service()->create(
+                    $db, new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]), $input
+                ));
+                Assert::stringContainsString('REDSYS_ORDER_LOCK_UNAVAILABLE', $busy->getMessage());
+                Assert::same(false, $db->inTransaction());
+                Assert::same(1, (int)$db->query('SELECT IS_FREE_LOCK(\'uc017_gift_intent_77\')')->fetchColumn());
+                Assert::same(1, (int)$db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+                Assert::same(0, (int)$db->query('SELECT COUNT(*) FROM redsys_verified_intent_retirement')->fetchColumn());
+                Assert::same($first['uuid_intent'], $db->query('SELECT UUID_INTENT FROM commercial_operation')->fetchColumn());
+            } finally {
+                \Prisma\Sif\Service\RedsysOrderCriticalSection::release($competitor, $orderLock);
+            }
+
+            // After contention clears, the original authentication guard
+            // remains authoritative and neither attempt is replaced.
             $missing = Assert::throws(SifException::class, fn() => $this->service()->create(
                 $db, new RedsysGiftIntentLegacySpyPdo([$this->giftRow()]), $input
             ), 403);
