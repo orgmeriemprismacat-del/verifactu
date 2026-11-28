@@ -36,12 +36,23 @@ final class GiftRedemptionConfirmationRecoveryReader
         if ($gift === null) {
             return null;
         }
-        $identity = preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string) $gift['DNI'])));
+        $identity = GiftRedemptionDocumentIdentity::fromRow($gift);
         $code = trim((string) $gift['CODI']);
-        if (!is_string($identity) || $identity === '' || $code === '' || strlen($code) > 200
-            || !hash_equals('person:id:' . hash('sha256', $identity), $verifiedRecipientPartyKey)) {
+        if ($code === '' || strlen($code) > 200
+            || !hash_equals(GiftRedemptionDocumentIdentity::verificationKey($identity), $verifiedRecipientPartyKey)) {
             return null;
         }
+        $codeHash = hash('sha256', $code);
+        $holderStmt = $sifDb->prepare("SELECT UUID_ENTITLEMENT,HOLDER_PARTY_KEY FROM commercial_entitlement
+            WHERE CODE_HASH=? AND ENTITLEMENT_TYPE='GIFT' AND STATUS='CONSUMED' LIMIT 2");
+        if (!$holderStmt || !$holderStmt->execute([$codeHash])) {
+            throw new \RuntimeException('Gift holder evidence unavailable');
+        }
+        $holders = $holderStmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($holders) !== 1) {
+            return null;
+        }
+        $holderKey = GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $holders[0], $codeHash, $enrollmentId);
 
         // Require one fully committed SIF destination, its original confirmed
         // charge and its specific unreversed gift funding allocation.
@@ -99,7 +110,7 @@ final class GiftRedemptionConfirmationRecoveryReader
         );
         $stmt->execute([
             $enrollmentId, $enrollmentId, hash('sha256', $code),
-            $verifiedRecipientPartyKey, (string) $gift['IMPORT'],
+            $holderKey, (string) $gift['IMPORT'],
             (string) $enrollmentId, (string) $gift['ID'],
         ]);
         if (count($stmt->fetchAll(\PDO::FETCH_ASSOC)) !== 1) {
@@ -119,7 +130,7 @@ final class GiftRedemptionConfirmationRecoveryReader
         // Count all links first. A second non-eligible gift must not disappear
         // because of the commercial/academic predicates on the selected row.
         $stmt = $db->prepare(
-            "SELECT r.ID, r.CODI, r.IMPORT, i.DNI, i.TIPUS_INSC,
+            "SELECT r.ID, r.CODI, r.IMPORT, i.DNI, i.TIPUS_DOCUMENT, i.PAIS_EMISSOR_DOCUMENT, i.TIPUS_INSC,
                     i.A_PAGAR, i.pag_observacions, i.OBSERVACIONS,
                     CASE WHEN i.TIPUS_INSC IN ('I','R') AND i.A_PAGAR = 0
                         AND BINARY i.pag_observacions = BINARY r.CODI

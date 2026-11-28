@@ -700,6 +700,7 @@
     "src/Service/GiftRedemptionNotificationBundleService.php",
     "src/Service/GiftRedemptionOrchestrator.php",
     "src/Service/GiftRedemptionService.php",
+    "src/Service/GiftRedemptionDocumentIdentity.php",
     "src/Service/GiftRedemptionTrustedContextResolver.php",
     "src/Service/GiftReservationNotificationService.php",
     "src/Service/GroupBillingConfirmationPolicy.php",

@@ -52,7 +52,7 @@ final class GiftEnrollmentStager
 
         $legacyEnrollment = $this->one(
             $legacyDb,
-            'SELECT ID, ANY, MES, CURS, DNI, NOM, COGNOMS, A_PAGAR,
+            'SELECT ID, ANY, MES, CURS, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, NOM, COGNOMS, A_PAGAR,
                     FACTURA_RELACIONADA, pag_observacions, IDPAG, OBSERVACIONS
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
@@ -126,13 +126,13 @@ final class GiftEnrollmentStager
             );
         }
 
-        $identity = $this->normalizedIdentity((string) $legacyEnrollment['DNI']);
+        $identity = GiftRedemptionDocumentIdentity::fromRow($legacyEnrollment);
         $name = trim(
             (string) $legacyEnrollment['NOM']
             . ' '
             . (string) $legacyEnrollment['COGNOMS']
         );
-        if ($identity === '' || $name === '') {
+        if ($name === '') {
             throw SifException::conflict('Gift enrollment participant identity is incomplete.');
         }
 
@@ -209,6 +209,9 @@ final class GiftEnrollmentStager
                 $enrollmentId
             );
 
+            if (GiftRedemptionDocumentIdentity::resolvePartyKey($sifDb, $identity, $entitlement, $codeHash, $enrollmentId, true) !== $canonicalPartyKey) {
+                throw SifException::conflict('Trusted gift participant changed before staging');
+            }
             $claim = $this->entitlements->claimGiftHolder(
                 $sifDb,
                 $entitlement,
@@ -368,6 +371,7 @@ final class GiftEnrollmentStager
                             'source' => 'legacy_gift_enrollment',
                             'source_id' => $enrollmentId,
                             'legacy_idpag' => (int) $legacyEnrollment['IDPAG'],
+                            'document_identity' => $identity,
                             'gift_entitlement_uuid' => $uuidEntitlement,
                             'price_rule_version' => $price['price_rule_version'],
                         ],
@@ -577,7 +581,7 @@ final class GiftEnrollmentStager
         \PDO $sifDb,
         array $operation,
         string $canonicalPartyKey,
-        string $identity,
+        array $identity,
         string $productCode,
         string $productEdition,
         array $price,
@@ -586,7 +590,7 @@ final class GiftEnrollmentStager
     ): void {
         $participant = $this->one(
             $sifDb,
-            "SELECT PARTY_KEY, NIF_CIF
+            "SELECT PARTY_KEY, NIF_CIF, SNAPSHOT_JSON
              FROM commercial_operation_party
              WHERE UUID_OPERATION = ? AND PARTY_ROLE = 'PARTICIPANT'
              FOR UPDATE",
@@ -601,8 +605,7 @@ final class GiftEnrollmentStager
         );
 
         if ($participant === null
-            || (string) $participant['PARTY_KEY'] !== $canonicalPartyKey
-            || $this->normalizedIdentity((string) $participant['NIF_CIF']) !== $identity
+            || !GiftRedemptionDocumentIdentity::matchesStoredParty($identity, $participant, $canonicalPartyKey)
             || strtoupper((string) $operation['SOURCE_TYPE']) !== 'INSCRIPCIO'
             || (string) $operation['SOURCE_ID'] !== (string) $enrollmentId
             || strtoupper((string) $operation['PRODUCT_CODE']) !== $productCode
@@ -636,11 +639,6 @@ final class GiftEnrollmentStager
         return intdiv($cents, 100)
             . '.'
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
-    }
-
-    private function normalizedIdentity(string $identity): string
-    {
-        return strtoupper((string) preg_replace('/[\s.\-]+/u', '', trim($identity)));
     }
 
     private function one(\PDO $db, string $sql, array $parameters): ?array
