@@ -56,7 +56,7 @@ final class GiftReservationNotificationService
             ],
         ];
 
-        // Do not backfill Webmaster into an already existing historical bundle.
+        // Do not backfill short notices into already existing historical bundles.
         // Persist the new notification first, so partial enqueue retries retain it.
         $webmasterCode = 'GIFT_RESERVATION_INTERNAL_WEBMASTER';
         $webmasterKey = 'NOTIFY|' . $webmasterCode . '|GIFT:' . $giftId;
@@ -69,6 +69,19 @@ final class GiftReservationNotificationService
                 'recipient_type' => 'EMAIL',
                 'recipient_hash' => hash('sha256', 'webmaster@formacio.prisma.cat'),
                 'recipient_resolution' => 'STATIC_WEBMASTER_EMAIL_HASH',
+            ]);
+        }
+
+        $gestioShortCode = 'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT';
+        $gestioShortKey = 'NOTIFY|' . $gestioShortCode . '|GIFT:' . $giftId;
+        if ($this->outbox->findByIdempotencyKey($db, $gestioShortKey) !== null
+            || $this->outbox->findByIdempotencyKey($db, $buyerKey) === null
+        ) {
+            array_unshift($definitions, [
+                'message_code' => $gestioShortCode,
+                'recipient_type' => 'GESTIO',
+                'recipient_hash' => hash('sha256', 'gestio@prisma.cat'),
+                'recipient_resolution' => 'STATIC_GESTIO_EMAIL_HASH',
             ]);
         }
 
