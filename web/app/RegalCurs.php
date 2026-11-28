@@ -1121,6 +1121,47 @@ class RegalCurs{
          }
       }
 
+      // Reconstruct the short notice from the saved order, not the current POST.
+      $noticeId = (int) $idInserit;
+      $stmtNotice = $connexio->prepare(
+         "SELECT NOMC, MAILC, NOM_CURS, IMPORT, DATA, DESTI, DEDICATORIA, ORIGEN, ESTIL, OBSERVACIONS
+          FROM regal WHERE ID=?"
+      );
+      $stmtNotice->bind_param("i", $noticeId);
+      $stmtNotice->execute();
+      $stmtNotice->bind_result(
+         $noticeName, $noticeEmail, $noticeCourse, $noticeAmount, $noticeDate,
+         $noticeDestination, $noticeDedication, $noticeOrigin, $noticeStyle, $noticeComments
+      );
+      $noticeFound = $stmtNotice->fetch();
+      $connexio->closeStmt();
+      if ($noticeFound !== true) {
+         throw new RuntimeException('GIFT_RESERVATION_NOTICE_SNAPSHOT_MISSING');
+      }
+      $noticeEscape = static function($value): string {
+         return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      };
+      $noticeSubject = 'Curs regal: REGAL-' . $noticeId;
+      $noticeCommon = '<p><strong>Referència:</strong> REGAL-' . $noticeId . '</p>'
+         . '<p><strong>Curs:</strong> ' . $noticeEscape($noticeCourse) . '</p>'
+         . '<p><strong>Preu:</strong> ' . number_format((float) $noticeAmount, 2, ',', '.') . ' euros</p>'
+         . '<p><strong>Data:</strong> ' . $noticeEscape($noticeDate) . '</p>'
+         . '<p><strong>Estil:</strong> ' . $noticeEscape($noticeStyle) . '</p>';
+      $noticeStatus = '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>';
+      $missatgeCurtGestio = '<p><strong>Nom:</strong> ' . $noticeEscape($noticeName) . '</p>'
+         . '<p><strong>Email:</strong> ' . $noticeEscape($noticeEmail) . '</p>'
+         . $noticeCommon
+         . '<p><strong>Per a qui:</strong> ' . $noticeEscape($noticeDestination) . '</p>'
+         . (trim((string) $noticeDedication) !== ''
+            ? '<p><strong>Dedicatòria:</strong> ' . $noticeEscape($noticeDedication) . '</p>'
+            : '<p><strong>Dedicatòria escrita a mà</strong></p>')
+         . '<p><strong>De qui:</strong> ' . $noticeEscape($noticeOrigin) . '</p>'
+         . (trim((string) $noticeComments) !== ''
+            ? '<p><strong>Comentaris:</strong> ' . $noticeEscape($noticeComments) . '</p>' : '')
+         . $noticeStatus;
+      // The technical mailbox needs order metadata, not buyer or recipient personalisation.
+      $missatgeCurtWebmaster = $noticeCommon . $noticeStatus;
+
       /* ############################# ENVIAR MSG CURT ########################## */
       $templates = new Template();
 
@@ -1150,15 +1191,10 @@ class RegalCurs{
    
          $mailCurtWebMaster = new Mail();
       	$mailCurtWebMaster->addHeaders('PrisMa Gestio', 'gestio@prisma.cat', $emailBD);
-      	$mailCurtWebMaster->addSubject('Comanda de regal REGAL-' . (int) $idInserit);
+      	$mailCurtWebMaster->addSubject($noticeSubject);
       	$mailCurtWebMaster->addTo('webmaster@formacio.prisma.cat');
       	// $mailCurtWebMaster->addTo('meriem.prisma.cat@gmail.com');
-      	$mailCurtWebMaster->addMissatge(
-            '<p>Comanda de regal registrada.</p>'
-            . '<p><strong>Referència:</strong> REGAL-' . (int) $idInserit . '</p>'
-            . '<p><strong>Curs o val regal:</strong> ' . $htmlNomCursBD . '</p>'
-            . '<p>La comanda no acredita el cobrament. Consulta el seu estat al sistema de gestió.</p>'
-         );
+      	$mailCurtWebMaster->addMissatge($missatgeCurtWebmaster);
       	if ($reservationCreated) $mailCurtWebMaster->sendMessage();
       }
 
@@ -1312,19 +1348,25 @@ class RegalCurs{
             }
          );
 
-         // Separate claim/ACK for Webmaster; historical bundles may not include it.
-         if (isset($giftReservationNotifications['GIFT_RESERVATION_INTERNAL_WEBMASTER'])) {
+         // Recover both original short notices as distinct governed messages.
+         foreach ([
+            ['GIFT_RESERVATION_INTERNAL_GESTIO_SHORT', 'gestio@prisma.cat', 'PrisMa Gestio', $missatgeCurtGestio],
+            ['GIFT_RESERVATION_INTERNAL_WEBMASTER', 'webmaster@formacio.prisma.cat', 'PrisMa Webmaster', $missatgeCurtWebmaster],
+         ] as [$shortCode, $shortRecipient, $shortName, $shortBody]) {
+            if (!isset($giftReservationNotifications[$shortCode])) {
+               continue; // Historical bundle: no automatic backfill.
+            }
             $sendGovernedReservationMail(
-               'GIFT_RESERVATION_INTERNAL_WEBMASTER',
-               'webmaster@formacio.prisma.cat',
+               $shortCode,
+               $shortRecipient,
                static function(string $recipient) use (
                   $username, $password, $nomFromHead, $correuFromHead,
-                  $nomReplyHead, $correuReplyHead, $subject, $missatgeGestio
+                  $nomReplyHead, $correuReplyHead, $shortName, $noticeSubject, $shortBody
                ) {
                   return new MailSMTPComvive(
                      $username, $password, $nomFromHead, $correuFromHead,
-                     $nomReplyHead, $correuReplyHead, 'PrisMa Webmaster',
-                     $recipient, $subject, $missatgeGestio
+                     $nomReplyHead, $correuReplyHead, $shortName,
+                     $recipient, $noticeSubject, $shortBody
                   );
                }
             );
