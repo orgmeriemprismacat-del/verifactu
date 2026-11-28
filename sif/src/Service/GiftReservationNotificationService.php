@@ -56,6 +56,22 @@ final class GiftReservationNotificationService
             ],
         ];
 
+        // Do not backfill Webmaster into an already existing historical bundle.
+        // Persist the new notification first, so partial enqueue retries retain it.
+        $webmasterCode = 'GIFT_RESERVATION_INTERNAL_WEBMASTER';
+        $webmasterKey = 'NOTIFY|' . $webmasterCode . '|GIFT:' . $giftId;
+        $buyerKey = 'NOTIFY|GIFT_RESERVATION_BUYER_CONFIRMATION|GIFT:' . $giftId;
+        if ($this->outbox->findByIdempotencyKey($db, $webmasterKey) !== null
+            || $this->outbox->findByIdempotencyKey($db, $buyerKey) === null
+        ) {
+            array_unshift($definitions, [
+                'message_code' => $webmasterCode,
+                'recipient_type' => 'EMAIL',
+                'recipient_hash' => hash('sha256', 'webmaster@formacio.prisma.cat'),
+                'recipient_resolution' => 'STATIC_WEBMASTER_EMAIL_HASH',
+            ]);
+        }
+
         $notifications = [];
         foreach ($definitions as $definition) {
             $messageCode = $definition['message_code'];
