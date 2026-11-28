@@ -119,6 +119,8 @@ final class GiftCardRecoveryService
             $card = $this->readOriginal($db, $legacy, $origin);
             if ($card === null) throw SifException::conflict('Original gift card is unavailable');
             if ($action === 'download') {
+                $summary['document_ready'] = true;
+                $summary['document_status'] = 'AVAILABLE';
                 $this->record($db, $actor, $role, 'GIFT_CARD_DOWNLOAD', $uuid, $actor['request_id'],
                     ['pdf_sha256'=>$card['hash'], 'size'=>$card['size']]);
                 return $summary + ['pdf_sha256'=>$card['hash'], 'pdf_base64'=>base64_encode($card['bytes'])];
