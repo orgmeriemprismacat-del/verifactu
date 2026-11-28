@@ -136,8 +136,8 @@ final class RedsysGiftPaymentIntentService
             }
 
             $ownsTransaction = !$sifDb->inTransaction();
-            if ($ownsTransaction) {
-                $sifDb->beginTransaction();
+            if ($ownsTransaction && !$sifDb->beginTransaction()) {
+                throw SifException::unavailable('REGAL checkout transaction not started');
             }
 
             try {
@@ -172,10 +172,19 @@ final class RedsysGiftPaymentIntentService
 
                 $requestedOrder = trim((string) ($input['ds_order'] ?? ''));
                 $expiresAt = null;
+                $retirementCheckoutEvidence = null;
                 if ($cutover) {
                     $linked = $staged['uuid_intent'];
                     if ($pending === [] && $linked !== null) {
                         if ($confirmation === null) throw SifException::conflict('REGAL retry requires fiscal confirmation');
+                        // A direct service call with fiscal data alone must not reopen a bank order.
+                        // Validate the new authenticated PAY POST and its journal before retirement.
+                        if ($authenticatedCheckout === null) {
+                            throw SifException::forbidden('REGAL retry requires authenticated PAY checkout');
+                        }
+                        $retirementCheckoutEvidence = GiftCheckoutFiscalEvidence::capture(
+                            $sifDb, $authenticatedCheckout, $snapshot
+                        );
                         $used=$legacyDb->prepare('SELECT USAT FROM regal WHERE ID=? LIMIT 2');
                         if(!$used || !$used->execute([$giftId])) throw SifException::unavailable('REGAL usage state unavailable');
                         $usage=$used->fetchAll(\PDO::FETCH_ASSOC);
@@ -273,7 +282,8 @@ final class RedsysGiftPaymentIntentService
                     }
                     $expiresAt = $this->newExpiry($input['expires_at'] ?? null);
                     if ($authenticatedCheckout !== null) {
-                        $snapshot['fiscal_checkout_evidence'] = GiftCheckoutFiscalEvidence::capture($sifDb, $authenticatedCheckout, $snapshot);
+                        $snapshot['fiscal_checkout_evidence'] = $retirementCheckoutEvidence
+                            ?? GiftCheckoutFiscalEvidence::capture($sifDb, $authenticatedCheckout, $snapshot);
                     }
                 }
 

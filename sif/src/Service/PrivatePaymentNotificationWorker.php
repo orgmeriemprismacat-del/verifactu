@@ -60,6 +60,77 @@ final class PrivatePaymentNotificationWorker
             && CourseLegacyNoticePolicy::smtpRecipientPolicyReady();
     }
 
+    /**
+     * The old generic SMTP route remains available while cutover is explicitly
+     * OFF, subject to the same environment authorization as its original CLI.
+     * This is not authorization for the dedicated REGAL cron or a resend.
+     */
+    public static function legacyGiftReceiptMode(): bool
+    {
+        $cutover = filter_var(
+            getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE
+        );
+        $env = getenv('SIF_ENV');
+        return $cutover === false
+            && getenv('SIF_NOTIFICATION_SMTP_ENABLED') === '1'
+            && ($env === 'development'
+                || (in_array($env, ['preproduction', 'production'], true)
+                    && getenv('SIF_NOTIFICATION_ALLOW_PRODUCTION') === '1'));
+    }
+
+    /**
+     * A v1 message is not sufficient proof of legacy ownership: both
+     * producers use v1. A persisted cutover billing snapshot, inconsistent
+     * intent or unknown provenance must not fall back after flag rollback.
+     * No-intent historical recovery was already supported by the old service.
+     */
+    private static function legacyGiftReceiptPredicate(): string
+    {
+        return "notification_outbox.TEMPLATE_CODE = 'GIFT_PAYMENT_CONFIRMED'
+            AND notification_outbox.TEMPLATE_VERSION = 'v1'
+            AND JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.source_type')) = 'REGAL'
+            AND JSON_TYPE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order')) = 'STRING'
+            AND COALESCE(JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order')), '') <> ''
+            AND JSON_TYPE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.gift_id')) IN ('INTEGER','UNSIGNED INTEGER')
+            AND JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.gift_id')) REGEXP '^[1-9][0-9]*$'
+            AND notification_outbox.RECIPIENT_TYPE = 'COMPRADOR'
+            AND notification_outbox.IDEMPOTENCY_KEY = CONCAT('NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:', JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order')))
+            AND notification_outbox.CORRELATION_ID = CONCAT('REDSYS|', JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order')))
+            AND NOT EXISTS (
+                SELECT 1 FROM redsys_payment_intent i
+                 WHERE i.DS_ORDER = JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.ds_order'))
+                   AND (COALESCE(i.SOURCE_TYPE, '') <> 'REGAL'
+                        OR COALESCE(i.SOURCE_ID, '') <> JSON_UNQUOTE(JSON_EXTRACT(notification_outbox.PAYLOAD_JSON,'$.gift_id'))
+                        OR i.SNAPSHOT_JSON IS NULL
+                        OR JSON_TYPE(i.SNAPSHOT_JSON) <> 'OBJECT'
+                        OR COALESCE(JSON_TYPE(JSON_EXTRACT(i.SNAPSHOT_JSON,'$.gift')), '') <> 'OBJECT'
+                        OR JSON_CONTAINS_PATH(i.SNAPSHOT_JSON, 'one',
+                            '$.confirmed_billing', '$.confirmed_gift_scope',
+                            '$.billing_confirmed_at', '$.fiscal_checkout_evidence') = 1)
+            )";
+    }
+
+    private function isLegacyGiftReceipt(\PDO $sif, string $uuid): bool
+    {
+        if ($this->allowedCodes !== self::APPROVED_CODES || !self::legacyGiftReceiptMode()) {
+            return false;
+        }
+        $query = $sif->prepare(
+            'SELECT 1 FROM notification_outbox WHERE UUID_NOTIFICATION = ? AND ('
+            . self::legacyGiftReceiptPredicate() . ')'
+        );
+        if (!$query instanceof \PDOStatement || !$query->execute([$uuid])) {
+            throw new \RuntimeException('Legacy gift receipt provenance lookup failed');
+        }
+        $result = $query->fetchColumn();
+        $state = $query->errorCode();
+        if ($state !== null && $state !== '' && !in_array($state, ['00000', '02000'], true)) {
+            throw new \RuntimeException('Legacy gift receipt provenance unavailable');
+        }
+        return $result !== false;
+    }
+
     public function __construct(
         private NotificationOutboxDeliveryService $delivery,
         private NotificationMailComposer $composer,
@@ -154,8 +225,17 @@ final class PrivatePaymentNotificationWorker
         if (!RedsysDeniedPaymentNoticePolicy::giftEnabled()) {
             $eligible = array_values(array_diff($eligible,[RedsysDeniedPaymentNoticePolicy::GIFT_BUYER]));
         }
+        $legacyGiftFilter = '';
         if ($sendReal && !self::giftSmtpReady()) {
-            $eligible = array_values(array_diff($eligible, self::GIFT_RECEIPT_CODES));
+            if ($this->allowedCodes === self::APPROVED_CODES && self::legacyGiftReceiptMode()) {
+                $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND]));
+                // Filter before LIMIT so blocked new rows cannot starve the
+                // historical queue or unrelated notification templates.
+                $legacyGiftFilter = " AND (TEMPLATE_CODE <> 'GIFT_PAYMENT_CONFIRMED' OR ("
+                    . self::legacyGiftReceiptPredicate() . "))";
+            } else {
+                $eligible = array_values(array_diff($eligible, self::GIFT_RECEIPT_CODES));
+            }
         }
         if ($sendReal && getenv('SIF_GIFT_CARD_RECOVERY_ENABLED') !== '1') {
             $eligible = array_values(array_diff($eligible, [GiftCardRecoveryService::RESEND]));
@@ -176,7 +256,8 @@ final class PrivatePaymentNotificationWorker
              WHERE STATUS = 'PENDING'
                AND TEMPLATE_CODE IN (" . $codes . ")
                AND (TEMPLATE_CODE <> 'COURSE_CHANGE_CONFIRMED' OR JSON_UNQUOTE(JSON_EXTRACT(PAYLOAD_JSON,'$.usoc')) = 'true')
-               AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
+               AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)"
+             . $legacyGiftFilter . "
              ORDER BY ID ASC LIMIT " . $limit
         );
         // A silent PDO error is NOT an empty batch: monitoring must fail
@@ -269,9 +350,12 @@ final class PrivatePaymentNotificationWorker
         if ($row['TEMPLATE_CODE']==='COURSE_CHANGE_CONFIRMED' && (json_decode((string)$row['PAYLOAD_JSON'],true)['usoc'] ?? null)!==true) {
             return ['uuid_notification'=>$uuid,'status'=>'UNSUPPORTED_TEMPLATE_REVIEW','sent'=>false];
         }
-        // The generic CLI must not bypass the dedicated gift gate either.
+        // Only proven historical purchase receipts may keep using the
+        // original generic SMTP route when cutover is OFF.
         if ($sendReal && in_array($row['TEMPLATE_CODE'] ?? null, self::GIFT_RECEIPT_CODES, true)
-            && !self::giftSmtpReady()) {
+            && !self::giftSmtpReady()
+            && (($row['TEMPLATE_CODE'] ?? null) !== 'GIFT_PAYMENT_CONFIRMED'
+                || !$this->isLegacyGiftReceipt($sif, $uuid))) {
             return ['uuid_notification' => $uuid, 'status' => 'GIFT_SMTP_DISABLED', 'sent' => false];
         }
         if ($sendReal && ($row['TEMPLATE_CODE'] ?? null) === GiftCardRecoveryService::RESEND
@@ -385,6 +469,11 @@ final class PrivatePaymentNotificationWorker
                 (string) ($current['PAYLOAD_JSON'] ?? '')
             )) {
                 throw new \RuntimeException('Claimed notification payload changed before SMTP');
+            }
+            // Revalidate legacy provenance immediately before SMTP.
+            if (($current['TEMPLATE_CODE'] ?? null) === 'GIFT_PAYMENT_CONFIRMED'
+                && !self::giftSmtpReady() && !$this->isLegacyGiftReceipt($sif, $uuid)) {
+                throw new \RuntimeException('Gift receipt provenance changed after claim');
             }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
