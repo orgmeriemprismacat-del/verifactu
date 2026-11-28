@@ -30,7 +30,7 @@ final class GiftFiscalDeliveryReceipt
             'resource_type'=>'FACTURA', 'resource_id'=>$row['UUID_FACTURA'],
             'source_environment'=>strtoupper($environment), 'source_channel'=>'WORKER',
             'actor_type'=>'SYSTEM', 'actor_id'=>'REGAL_FISCAL_DELIVERY_WORKER',
-            'reason_code'=>$proof['mode'], 'after_snapshot'=>$proof,
+            'reason_code'=>$proof['mode'], 'after_snapshot'=>$proof, 'changeset'=>$proof,
         ]);
     }
 
@@ -65,6 +65,95 @@ final class GiftFiscalDeliveryReceipt
             throw SifException::conflict('REGAL fiscal dispatch attachment mismatch');
         }
         return self::snapshot($row,$attempt,$environment,$mode,$actualHash,$payload['document_sha256']);
+    }
+
+    /**
+     * Internal read-only projection of an existing fiscal notification.
+     * Caller must enforce UC049 access before exposing this result.
+     * Historic SENT without the dispatch audit stays unproven.
+     */
+    public function inspect(\PDO $db, string $invoice): string
+    {
+        $plan = (new GiftFiscalDeliveryPlanner())->inspect($db,$invoice);
+        if ($plan['state']!=='ACCEPTANCE_REVIEW') return $plan['state'];
+        $rows = self::rows($db,"SELECT * FROM notification_outbox
+            WHERE UUID_FACTURA=? AND TEMPLATE_CODE=? LIMIT 2",[$invoice,GiftFiscalDeliveryPlanner::TEMPLATE]);
+        if (count($rows)!==1) return 'ACCEPTANCE_REVIEW';
+        $row=$rows[0];
+        $attempts=self::rows($db,"SELECT UUID_DELIVERY_ATTEMPT, ATTEMPT_NO, CHANNEL, STATUS,
+            PROVIDER_REF, ERROR_CODE, FINISHED_AT FROM notification_delivery_attempt
+            WHERE UUID_NOTIFICATION=? ORDER BY ATTEMPT_NO ASC LIMIT 101",[$row['UUID_NOTIFICATION']]);
+        if ($attempts===[] || count($attempts)>100) return 'ACCEPTANCE_REVIEW';
+        $last=$attempts[count($attempts)-1];
+        $audit=self::rows($db,"SELECT REQUEST_ID, SOURCE_ENVIRONMENT, REASON_CODE, AFTER_HASH, CHANGESET_JSON
+            FROM sif_audit_event WHERE ACTION=? AND RESULT='SUCCEEDED'
+            AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND CORRELATION_ID=?
+            AND SOURCE_CHANNEL='WORKER' AND ACTOR_TYPE='SYSTEM'
+            AND ACTOR_ID='REGAL_FISCAL_DELIVERY_WORKER' LIMIT 101",
+            [self::ACTION,$invoice,$row['CORRELATION_ID']]);
+        // More than one pre-transport audit means a previous attempt may
+        // have reached SMTP; never treat it as an unambiguous acceptance.
+        return self::classify($row,$attempts,$audit);
+    }
+
+    /** Pure status classification; no inference from the current environment. */
+    public static function classify(array $row,array $attempts,array $audit): string
+    {
+        try {
+            if (($row['STATUS']??null)!=='SENT' || $attempts===[] || count($attempts)>100 || count($audit)!==1) {
+                return 'ACCEPTANCE_REVIEW';
+            }
+            $payload=self::payload($row);
+            foreach ([$row['UUID_NOTIFICATION']??null,$row['UUID_FACTURA']??null,$row['UUID_PAYMENT']??null] as $id) {
+                if (!self::uuid($id)) return 'ACCEPTANCE_REVIEW';
+            }
+            $last=count($attempts)-1;
+            foreach ($attempts as $i=>$a) {
+                if (!is_array($a) || !self::uuid($a['UUID_DELIVERY_ATTEMPT']??null)
+                    || (string)($a['ATTEMPT_NO']??'')!==(string)($i+1)
+                    || ($a['CHANNEL']??null)!=='SMTP'
+                    || !is_string($a['FINISHED_AT']??null) || trim($a['FINISHED_AT'])==='') return 'ACCEPTANCE_REVIEW';
+                if ($i!==$last) {
+                    if (($a['STATUS']??null)!=='FAILED' || ($a['ERROR_CODE']??null)!=='PRE_SEND_CONFLICT'
+                        || ($a['PROVIDER_REF']??null)!==null) return 'ACCEPTANCE_REVIEW';
+                } elseif (($a['STATUS']??null)!=='SENT' || ($a['ERROR_CODE']??null)!==null
+                    || !is_string($a['PROVIDER_REF']??null) || trim($a['PROVIDER_REF'])==='') {
+                    return 'ACCEPTANCE_REVIEW';
+                }
+            }
+            $event=$audit[0];
+            $proof=json_decode((string)($event['CHANGESET_JSON']??''),true,32,JSON_THROW_ON_ERROR);
+            $attempt=$attempts[$last]['UUID_DELIVERY_ATTEMPT'];
+            $env=$proof['environment']??null;
+            $mode=$proof['mode']??null;
+            $actual=$proof['actual_recipient_hash']??null;
+            if (!is_array($proof) || !self::hash($actual)
+                || !in_array([$env,$mode],[['development','QA_REDIRECT'],['preproduction','FISCAL_CONTACT']],true)
+                || ($event['REQUEST_ID']??null)!==$attempt
+                || ($event['SOURCE_ENVIRONMENT']??null)!==strtoupper($env)
+                || ($event['REASON_CODE']??null)!==$mode
+                || ($mode==='FISCAL_CONTACT' && !hash_equals($row['RECIPIENT_HASH'],$actual))) {
+                return 'ACCEPTANCE_REVIEW';
+            }
+            $expected=self::snapshot($row,$attempt,$env,$mode,$actual,$payload['document_sha256']);
+            $hash=hash('sha256',json_encode($expected,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR));
+            ksort($expected,SORT_STRING);ksort($proof,SORT_STRING);
+            if ($proof!==$expected || ($event['AFTER_HASH']??null)!==$hash) return 'ACCEPTANCE_REVIEW';
+            return $mode==='QA_REDIRECT'?'SMTP_ACCEPTED_QA':'SMTP_ACCEPTED_FISCAL_CONTACT';
+        } catch (\Throwable) {
+            return 'ACCEPTANCE_REVIEW';
+        }
+    }
+
+    private static function rows(\PDO $db,string $sql,array $args): array
+    {
+        $stmt=$db->prepare($sql);
+        if (!$stmt||!$stmt->execute($args)) throw SifException::unavailable('REGAL fiscal receipt read unavailable');
+        $rows=$stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows)||!in_array($stmt->errorCode(),['00000','02000'],true)) {
+            throw SifException::unavailable('REGAL fiscal receipt read unavailable');
+        }
+        return $rows;
     }
 
     private static function snapshot(array $row,string $attempt,string $environment,string $mode,string $actualHash,string $documentHash): array
