@@ -306,21 +306,10 @@ final class NotificationMailComposer
             }
 
             $attachments[] = ['name' => 'targeta-regal.pdf', 'bytes' => $card['bytes']];
-            $lines = [];
-            if ($card['buyer_name'] !== '') {
-                $lines[] = 'Benvolgut/da ' . $card['buyer_name'] . ',';
-            }
-            $lines[] = 'Hem rebut correctament el teu pagament per al val regal.';
-            $lines[] = 'T’adjuntem la targeta regal en format PDF, amb el disseny escollit i el codi de bescanvi.';
-            $lines[] = 'Per bescanviar-lo, entra a l’apartat Bescanvia del web de PrisMa i introdueix el codi que consta a la targeta.';
-            if ($card['expires_at'] !== null) {
-                $expiry = new \DateTimeImmutable($card['expires_at'], new \DateTimeZone('UTC'));
-                $lines[] = 'Data de caducitat: ' . $expiry->setTimezone(new \DateTimeZone('Europe/Madrid'))->format('d/m/Y H:i') . '.';
-            }
-            $lines[] = count($invoiceIds) > 0
-                ? 'També t’adjuntem la factura.'
-                : 'La factura es gestiona separadament pel canal fiscal autoritzat.';
-            $lines[] = 'Gràcies per haver escollit regalar un dels nostres cursos!';
+            $giftRendered = OriginalPaymentMailTemplate::gift(
+                $card['buyer_name'], $card['course_title'], $card['amount'], $card['ds_order'],
+                $card['purchase_date'], $card['expires_at'], count($invoiceIds) > 0
+            );
             // No redeemable code in the subject, BCC or outbox; only in
             // the verified attachment. Manual fiscal delivery stays UC049.
         }
@@ -331,7 +320,9 @@ final class NotificationMailComposer
         // The archive copy is sent in the same SMTP message, not by a second
         // worker. GIFT and other notices retain their separate templates.
         $archivePayment = false;
-        if (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED', 'GROUP_RECEIPT_CONFIRMED'], true)) {
+        if ($giftCutover) {
+            $rendered = $giftRendered;
+        } elseif (in_array($code, ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED', 'GROUP_RECEIPT_CONFIRMED'], true)) {
             $source = $code === 'GROUP_RECEIPT_CONFIRMED' ? 'GRUP' : 'PACK';
             $renderPayload = $payload;
             // Payment date and payer document come ONLY from the frozen
@@ -396,7 +387,7 @@ final class NotificationMailComposer
             'html' => $rendered['html'], 'text' => $rendered['text'],
             'attachments' => $attachments,
             'archive_payment_copy' => $archivePayment,
-            'dev_qa_banner' => $archivePayment ? 'ORIGINAL_PAYMENT' : null,
+            'dev_qa_banner' => ($archivePayment || $giftCutover) ? 'ORIGINAL_PAYMENT' : null,
         ];
     }
 
