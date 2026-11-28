@@ -103,7 +103,7 @@ try {
     $api->setParameter('DS_MERCHANT_TERMINAL', $terminal);
     $api->setParameter('DS_MERCHANT_MERCHANTURL', $callback);
     $api->setParameter('DS_MERCHANT_URLOK', PrismaPayUrls::url('/respostaOkPagamentRegal.php') . '?view=' . $giftReturnView);
-    $api->setParameter('DS_MERCHANT_URLKO', PrismaPayUrls::url('/respostaKoPagamentRegal.php'));
+    $api->setParameter('DS_MERCHANT_URLKO', PrismaPayUrls::url('/respostaKoPagamentRegal.php') . '?view=' . $giftReturnView);
     $version = 'HMAC_SHA512_V2';
     $params = $api->createMerchantParametersV2();
     $signature = $api->createMerchantSignatureV2($merchantKey);

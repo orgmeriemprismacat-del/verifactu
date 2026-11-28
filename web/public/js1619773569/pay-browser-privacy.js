@@ -4,7 +4,7 @@
     var route = window.location.pathname.replace(/\/$/, '');
     var exchange = /^(?:\/confirmacio|\/pagament|\/pagaments|\/tallers\/confirmacio|\/regal\/confirmacio|\/regal\/pagament|\/bescanvia\/confirmacio)$/.test(route);
     var fragment = window.location.hash;
-    if (/^\/resposta(?:(?:Ok|Ko)PagamentAutomatic|OkPagamentRegal)\.php$/.test(route)) {
+    if (/^\/resposta(?:(?:Ok|Ko)PagamentAutomatic|(?:Ok|Ko)PagamentRegal)\.php$/.test(route)) {
         var returnViews = new URLSearchParams(window.location.search).getAll('view');
         var returnQuery = returnViews.length === 1 && /^[a-f0-9]{32}$/.test(returnViews[0])
             ? '?view=' + returnViews[0] : '';
