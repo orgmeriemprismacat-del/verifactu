@@ -11,6 +11,7 @@ Aquesta carpeta conté **àlies llegibles**, no workers duplicats. Els fitxers s
 | `factures-enviar-registres-aeat.php` | Envia els registres fiscals a l'AEAT segons l'entorn | `comvive-postpayment-aeat-worker.php` | DEV/TEST/PRE/PROD amb autorització; 1 per crida |
 | `factures-generar-pdf.php` | Genera PDF de factures amb QR i custòdia immutable | `comvive-batch-postpayment-pdf.php` | DEV; fins a 10 per execució |
 | `correus-confirmacio-pagament-curs.php` | Confirmació fiscal de pagament CURS | `comvive-postpayment-course-mail.php` | DEV QA; fins a 20 |
+| `correus-confirmacio-pagament-regal.php` | Targeta privada i confirmació de compra REGAL | `comvive-postpayment-receipt-mail.php` (scope REGAL separat) | DEV QA/PRE autoritzat; fins a 20 |
 | `correus-resguards-pack-grup.php` | Resguards i avisos de PACK/GRUP | `comvive-postpayment-receipt-mail.php` | DEV QA; fins a 20 |
 | `correus-pagaments-denegats.php` | Prepara i envia avisos Redsys denegats | `comvive-postpayment-denied-mail.php` | DEV QA; fins a 20 |
 | `avisos-interns-curs-preparar-cua.php` | Prepara avisos interns CURS; no envia correus | `comvive-course-legacy-notice-plan.php` | DEV; INSPECT per defecte |
@@ -34,6 +35,7 @@ Quan Comvive executa `htdocs/scripts/cron/<nom>.php`, es grava `htdocs/private/l
 | `factures-enviar-registres-aeat.php` | `factures-enviar-registres-aeat-last.json` (DEV i TEST/PRE/PROD) |
 | `correus-confirmacio-pagament-curs.php` | `correus-confirmacio-pagament-curs-last.json` |
 | `correus-resguards-pack-grup.php` | `correus-resguards-pack-grup-last.json` |
+| `correus-confirmacio-pagament-regal.php` | `correus-confirmacio-pagament-regal-last.json` |
 | `correus-pagaments-denegats.php` | `correus-pagaments-denegats-last.json` |
 | `avisos-interns-curs-preparar-cua.php` | `avisos-interns-curs-preparar-cua-last.json` |
 | `correus-avisos-interns-curs.php` | `correus-avisos-interns-curs-last.json` |
@@ -85,3 +87,7 @@ SIF_WORKER_ALERT_STALE_MINUTES=20
 - Les fallades dels workers sense JSON actualitzat no es poden observar per defecte; per això cal configurar `EXPECTED` dels crons actius. El supervisor no pot avisar per correu si **ell mateix no s'executa** o no funciona l'SMTP: per aquest cas, calen els avisos externs de Comvive. Sense accés al panell, no queda cap tasca programada ni cap SMTP verificat.
 
 Prova offline sense BD ni SMTP: `php sif/tests/cron-worker-alert-monitor-no-db.php`. La presència de codi o proves no equival a desplegament/activació. Vegeu [decisió de supervisió](../../../00-control/01-governanca/DEC-SIF-CRON-ALERTA-WORKERS-2026-11-18-01.md).
+
+
+### REGAL (UC-017, candidat #2032)
+Àlies privat separat, reutilitza el llançador i worker canònics. Només GIFT_PAYMENT_CONFIRMED. No activar encara. Requereix SIF_POSTPAYMENT_GIFT_SMTP_ENABLED=1, SIF_REDSYS_GIFT_CUTOVER_ENABLED=1, SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED=1, SIF_NOTIFICATION_SMTP_ENABLED=1, política QA DEV o PRE autoritzada. PROD bloquejat en aquesta candidata. En DEV destinatari QA; PRE destinataris originals només amb SIF_NOTIFICATION_ALLOW_PRODUCTION=1. Les proves de fitxers, render, SMTP i drets són prerequisits. Configurar una sola tasca REGAL (proposta cada 5 minuts, lot 20) després d'autorització; no programar paral·lelament el CLI genèric per a REGAL. Afegir a SIF_WORKER_ALERT_EXPECTED només si realment programat. Sense activació o enviament real.
