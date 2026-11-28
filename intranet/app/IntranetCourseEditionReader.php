@@ -21,7 +21,7 @@ final class IntranetCourseEditionReader
         `Data Resol` AS DATA_RESOL, data_qualificacions AS DATA_QUAL,
         data_bloqueig AS DATA_BLOQUEIG, data_valoracio AS DATA_VALORACIO,
         data_valoracio_fiss AS DATA_VALORACIO_FISS, codi_udg AS CODI_UDG,
-        OBSERVACIONS, DATA_REVISIO, DATA_INFORME
+        OBSERVACIONS, data_revisio AS DATA_REVISIO, data_informe AS DATA_INFORME
         FROM cursos WHERE ANY = ? AND MES = ? AND CURS = ?
         ORDER BY AULA LIMIT 101';
 
@@ -99,7 +99,7 @@ final class IntranetCourseEditionReader
      */
     public static function read(int $year, string $month, string $course): array
     {
-        $code = self::editionCode($year, $month, $course);
+        self::editionCode($year, $month, $course);
         $web = new LegacyConnexioWeb();
         $web->connectarBD();
         try {
