@@ -32,7 +32,8 @@ final class GiftFiscalDeliveryEvidence
             i.UUID_INTENT, i.DS_ORDER AS intent_order, i.SOURCE_TYPE AS intent_source,
             i.SOURCE_ID AS intent_source_id, i.IDPAG, i.STATUS AS intent_status,
             i.EXPECTED_AMOUNT, i.CURRENCY AS intent_currency, i.SNAPSHOT_JSON,
-            e.UUID_ENTITLEMENT, e.CODE_HASH, e.FACE_VALUE, e.CURRENCY AS entitlement_currency
+            e.UUID_ENTITLEMENT, e.CODE_HASH, e.FACE_VALUE, e.CURRENCY AS entitlement_currency,
+            e.RULE_SNAPSHOT_JSON
             FROM commercial_operation o
             JOIN payment_transaction p ON p.UUID_PAYMENT=o.UUID_PAYMENT
             JOIN redsys_payment_intent i ON i.UUID_INTENT=o.UUID_INTENT
@@ -43,7 +44,16 @@ final class GiftFiscalDeliveryEvidence
         $relation = $this->one($db, 'SELECT SOURCE_TYPE, SOURCE_ID FROM fact_rels
             WHERE UUID_FACTURA=? LIMIT 2', [$invoiceUuid]);
         $frozen = (new InvoiceDocumentSnapshotRepository())->loadFrozen($db, $invoiceUuid);
-        $snapshot = json_decode((string) ($origin['SNAPSHOT_JSON'] ?? ''), true, 64, JSON_THROW_ON_ERROR);
+        try {
+            $snapshot = json_decode((string) ($origin['SNAPSHOT_JSON'] ?? ''), true, 64, JSON_THROW_ON_ERROR);
+            $rule = json_decode((string) ($origin['RULE_SNAPSHOT_JSON'] ?? ''), true, 32, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            throw SifException::conflict('REGAL fiscal evidence JSON invalid');
+        }
+        if (!is_array($rule)) {
+            throw SifException::conflict('REGAL fiscal evidence entitlement rule missing');
+        }
+        $origin['entitlement_rule'] = $rule;
         if (!is_array($snapshot) || !is_array($snapshot['fiscal_checkout_evidence'] ?? null)) {
             throw SifException::conflict('REGAL checkout provenance missing');
         }
@@ -104,6 +114,8 @@ final class GiftFiscalDeliveryEvidence
             || ($origin['intent_status'] ?? null) !== 'PENDING'
             || (!is_string($id) && !is_int($id)) || preg_match('/^[1-9][0-9]*$/D', (string) $id) !== 1
             || (string) ($origin['intent_source_id'] ?? '') !== (string) $id
+            || !is_array($origin['entitlement_rule'] ?? null)
+            || (string) ($origin['entitlement_rule']['legacy_gift_id'] ?? '') !== (string) $id
             || ($relation['SOURCE_TYPE'] ?? null) !== 'REGAL'
             || (string) ($relation['SOURCE_ID'] ?? '') !== (string) $id
             || ($snapshot['operation']['uuid'] ?? null) !== $origin['UUID_OPERATION']
