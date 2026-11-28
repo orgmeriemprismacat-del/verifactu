@@ -27,7 +27,7 @@
     },
     {
       "path": "GiftCardPdfGenerator.php",
-      "sha256": "a0927dfcb04c55660c9d6349a8e7e3d9956ae8596bf7370c91e33daa2c42b3b7"
+      "sha256": "b9a99f3606c5f4b37f3a79ef84ef17a81044e8843a931e91d2cd35493b025a80"
     },
     {
       "path": "RegalCurs.php",
@@ -3876,6 +3876,30 @@
     {
       "path": "js1619773569/pay-gift-return.js",
       "sha256": "c88863e032210e4ed0701d533f823fdb529a0518b0ef906f68455e18160f393b"
+    },
+    {
+      "path": "img/regal/val-regal-estil-1.jpg",
+      "sha256": "bba07ffc3bf3b879ff70227488e9470fd4fcd1dbc81ca356496cee522c913bd8"
+    },
+    {
+      "path": "img/regal/val-regal-estil-2.jpg",
+      "sha256": "b68af17e97a0df06b85f4ea469594b4ea0d721862abb196a9b85beace4450472"
+    },
+    {
+      "path": "img/regal/val-regal-estil-3.jpg",
+      "sha256": "600cb6cf875a65eeebce5a530ff1e7c21b91acae2e2cbc2413575bf271b52ac8"
+    },
+    {
+      "path": "img/regal/val-regal-estil-4.jpg",
+      "sha256": "407da023bca5517e1387d40db6cf8599ad19cbc79ccee87d7ec879a83249b695"
+    },
+    {
+      "path": "img/regal/val-regal-estil-5.jpg",
+      "sha256": "3e751a2a6f94d6eff92234e7dedb970fd818bb6b766947ec07b3f1e51ae2f829"
+    },
+    {
+      "path": "img/regal/val-regal-estil-6.jpg",
+      "sha256": "b577caa573a4e454b76daf2725bfa7bf5a7fb5d934d10dc429d98fcb1d8b71dc"
     }
   ]
 }

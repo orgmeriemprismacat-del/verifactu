@@ -13,3 +13,7 @@ Aquesta correcció és de paritat binària, no prova que la composició visual d
 Els TTF originals `web/public/fonts/Gobold_{Bold,CUTS}.ttf` coincideixen amb les còpies privades PAY i amb els TTF cachejats de Dompdf. La regressió de fitxers comprova ara també aquests orígens i les seves entrades al manifest.
 
 Prova nativa addicional: `php web/tests/gift_card_font_render_no_db.php`. Executa els dos Dompdf en processos PHP aïllats, valida que les famílies es resolen als TTF locals esperats, compara amplades i alçades de textos sintètics amb accents a tres mides, i exigeix un PDF d'una pàgina amb dues fonts TrueType incrustades. Sense dades personals, xarxa, BD, SMTP ni escriptura de PDF. No substitueix la prova visual dels sis dissenys originals. L'entorn local no disposa d'ext-dom ni ext-mbstring; render real pendent.
+
+## Autorització d'integració — 28/11/2026
+
+La responsable demana expressament «CONTINUA I INTEGRA» després de ser informada dels límits de CI i render. Autorització limitada a #2058, no a #2032 ni al desplegament o activació de REGAL. Reconciliació selectiva amb main `92b0d92170f845bfa53eabf6071d0038fc026aa7`: les vuit entrades Gobold del manifest continuen intactes, els sis fitxers cachejats candidats coincideixen amb PAY de main. Els workflows anteriors han fallat; no s'han pogut recuperar els logs (404). No es declara PASS de CI ni de render real.
