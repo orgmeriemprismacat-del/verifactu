@@ -14,3 +14,7 @@ assert.match(read('web/app/inc/PayGiftStatusClient.php'), /\/api\/redsys\/gift-s
 assert.match(read('web/public/respostaOkPagamentRegal.php'), /pay-gift-return-status/);
 for (const p of ["inc/PayGiftReturnContext.php","inc/PayGiftStatusClient.php","ajax/consultar_estat_pagament_regal.php","js1619773569/pay-gift-return.js"]) assert.ok(JSON.parse(read('sif/config/pay-web-dependencies.json')).includes(p),p);
 console.log('UC017 gift return wiring OK');
+assert.match(read('sif/src/Http/PayBrowserPrivacy.php'), /=== 'respostaOkPagamentRegal\.php'/);
+assert.match(read('web/public/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css'), /:is\(#pay-course-return-status, #pay-gift-return-status\)/);
+assert.equal(read('web/public/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css'),read('sif/private/checkout-release/css1619773569/mostrarRespostaOkPagamentAutomatic.min.css'));
+assert.match(read('sif/public/api/redsys/gift-status.php'), /\$service->status\(\$db, \$payload\['ds_order'\], \$giftId\)/);

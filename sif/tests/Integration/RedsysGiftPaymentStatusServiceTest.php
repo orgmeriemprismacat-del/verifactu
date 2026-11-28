@@ -141,6 +141,16 @@ final class RedsysGiftPaymentStatusServiceTest
         }, 404);
     }
 
+    public function testWrongGiftIdentityAndSignedAmountMismatch(): void
+    {
+        $db = TestDatabase::fresh();
+        $this->createGiftIntent($db, '063000000607');
+        Assert::throws(SifException::class, fn () => $this->service()->status($db, '063000000607', 78), 404);
+        (new RedsysNotificationRepository())->recordReceived($db, '063000000607', null, '49.00', '0000', true,
+            $this->rawPayload('063000000607'), 'VALIDATED');
+        Assert::same('REVIEW', $this->service()->status($db, '063000000607', 77)['status']);
+    }
+
     private function service(): RedsysGiftPaymentStatusService
     {
         return new RedsysGiftPaymentStatusService(
