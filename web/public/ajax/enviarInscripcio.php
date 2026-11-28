@@ -44,15 +44,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 try {
 	PublicWebMutationAuthorization::assertSameOriginAjax();
-	require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
-	try {
-		$postalAddress = PostalAddressValidation::validate($_POST['paisDomicili'] ?? null, $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null);
-	} catch (InvalidArgumentException $error) {
-		http_response_code(422);
-		echo 'Error: revisa el país de domicili, el codi postal i la població.';
-		return;
-	}
-	$countryBD = $postalAddress['country'];
     // UC-087: only document format and issuing country, never authenticity.
     try {
         $uc087Student = Uc087EnrollmentDocumentInput::fromRequest($_POST);
@@ -94,6 +85,21 @@ try {
 		return;
 	}
 
+	require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
+    // A payload from before the address migration can only recover its
+    // original UC107 receipt, never create a new enrollment.
+    $postalAddress = null;
+    $countryBD = null;
+    if (array_key_exists('paisDomicili', $_POST)) {
+        try {
+            $postalAddress = PostalAddressValidation::validate($_POST['paisDomicili'], $_POST['codiPostal'] ?? null, $_POST['poblacio'] ?? null);
+            $countryBD = $postalAddress['country'];
+        } catch (InvalidArgumentException $error) {
+            http_response_code(422);
+            echo 'Error: revisa el país de domicili, el codi postal i la població.';
+            return;
+        }
+    }
 	// UC-020: `tipusCurs` es deriva d'informacio.TIPUS_CURS; el navegador no és autoritat.
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
@@ -297,6 +303,13 @@ try {
 
 
     // Legacy input is recovery-only: no original receipt means no new claim.
+    if ($postalAddress === null) {
+        $uc107Scope->release();
+        $connexio->desconectarBD();
+        http_response_code(422);
+        echo 'Error: selecciona el país de domicili i torna a enviar el formulari.';
+        return;
+    }
     Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
     // Preserve the current numeric account mapping without overflow or a float.
     Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
