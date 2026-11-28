@@ -14,6 +14,7 @@ use Prisma\Sif\Service\GiftRedemptionService;
 use Prisma\Sif\Service\GiftRedemptionTrustedContextResolver;
 use Prisma\Sif\Service\LegacyGiftUsageReconciler;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\GiftDestinationCatalogFixture;
 use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
@@ -23,6 +24,7 @@ final class GiftRedemptionEndToEndTest
     {
         $db = TestDatabase::fresh();
         $this->createLegacyTables($db);
+        GiftDestinationCatalogFixture::create($db, 'COURSE-E2E', 2026, '09');
 
         $giftCode = 'GIFT-E2E-SECRET-001';
         $gift = [
