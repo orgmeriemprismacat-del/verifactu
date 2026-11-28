@@ -16,6 +16,9 @@ final class NotificationMailComposer
     public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot, bool $allowGiftRender = false): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
+        if ($code === GiftPaymentResguard::CODE) {
+            return (new GiftPaymentResguard())->prepare($sif, $row);
+        }
         if (in_array($code, CourseLegacyNoticePolicy::codes(), true)) {
             return (new CourseLegacyNoticeComposer())->prepare($sif, $row, $legacy);
         }
