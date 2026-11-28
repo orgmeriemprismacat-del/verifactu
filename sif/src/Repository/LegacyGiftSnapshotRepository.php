@@ -30,7 +30,7 @@ final class LegacyGiftSnapshotRepository
     {
         $stmt = $legacyDb->prepare(
             'SELECT ID, NOM_CURS, CCURS, NOMC, NIFC, MAILC, ADRECAC,
-                    POBLEC, CPC, CODI, IMPORT, FACT_REL, ORIGEN, DESTI, OBSERVACIONS
+                    POBLEC, CPC, CODI, IMPORT, FACT_REL, ORIGEN, DESTI, OBSERVACIONS, ESTIL, DEDICATORIA
              FROM regal
              WHERE ' . $where
         );

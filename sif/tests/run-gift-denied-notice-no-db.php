@@ -1,0 +1,85 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/bootstrap.php';
+
+use Prisma\Sif\Service\RedsysDeniedPaymentNoticePolicy as Policy;
+use Prisma\Sif\Service\RedsysDeniedPaymentNoticePlanner as Planner;
+use Prisma\Sif\Service\OriginalPaymentMailTemplate as Template;
+
+function checkGiftDenied(bool $ok,string $label): void {
+    if (!$ok) throw new RuntimeException($label);
+    echo "PASS: $label\n";
+}
+function rejectGiftDenied(callable $fn,string $label): void {
+    $rejected=false;
+    try {$fn();} catch (Throwable) {$rejected=true;}
+    checkGiftDenied($rejected,$label);
+}
+$env=['SIF_ENV'=>'development','SIF_GIFT_DENIED_NOTICE_ENABLED'=>'1','SIF_REDSYS_GIFT_CUTOVER_ENABLED'=>'1','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'=>'1'];
+$old=[];
+foreach($env as $k=>$v){$old[$k]=getenv($k);putenv($k.'='.$v);}
+try {
+    checkGiftDenied(Policy::giftEnabled(),'explicit gift gate');
+    foreach(array_keys($env) as $k){
+        putenv($k.'=0');
+        checkGiftDenied(!Policy::giftEnabled(),$k.' disabled');
+        putenv($k.'='.$env[$k]);
+    }
+    $snapshot=['gift'=>['ID'=>42,'MAILC'=>' Buyer@example.test ','NOMC'=>'Nom <prova>',
+        'NOM_CURS'=>'Curs <script>','IMPORT'=>'120.00','CODI'=>'REDEEM_SECRET_TEST']];
+    $row=['SOURCE_TYPE'=>'REGAL','SOURCE_ID'=>'42','IDPAG'=>null,'DS_ORDER'=>'1234GIFT',
+        'SNAPSHOT_JSON'=>json_encode($snapshot,JSON_THROW_ON_ERROR),'BANK_STATUS'=>'ERROR',
+        'SIGNATURE_VALID'=>1,'RESPONSE_CODE'=>'0101','EVIDENCE_STATUS'=>'CAPTURED',
+        'PAYLOAD_HASH'=>str_repeat('a',64),'EVIDENCE_HASH'=>str_repeat('a',64),
+        'EVIDENCE_RESPONSE'=>'0101','BANK_AMOUNT'=>'120.00','EVIDENCE_AMOUNT'=>'120.00',
+        'EXPECTED_AMOUNT'=>'120.00','INTENT_CURRENCY'=>'EUR','CURRENCY_CODE'=>'978','INTENT_STATUS'=>'PENDING',
+        'TERMINAL'=>'1','INTENT_TERMINAL'=>'1','BANK_ID'=>9];
+    $verified=Policy::verifyBankRow($row);
+    checkGiftDenied($verified===$snapshot,'gift source without IDPAG');
+    $messages=Planner::messages($row,$verified);
+    checkGiftDenied(count($messages)===2,'two independent notifications');
+    $internal=$messages[1];
+    checkGiftDenied($internal['template_code']===Policy::GIFT_RESGUARD && $internal['recipient_type']==='RESGUARD','separate internal role');
+    checkGiftDenied($internal['recipient_hash']===hash('sha256','resguard.gestio@formacio.prisma.cat'),'approved internal recipient');
+    checkGiftDenied($internal['idempotency_key']==='NOTIFY|REDSYS_DENIED|GIFT_TPV_DENEGAT_RESGUARD|ORDER:1234GIFT','separate stable internal key');
+    checkGiftDenied($internal['uuid_factura']===null && $internal['uuid_payment']===null,'internal no fiscal mutation');
+    checkGiftDenied(!str_contains(json_encode($internal),'REDEEM_SECRET_TEST'),'no internal secret in outbox');
+    checkGiftDenied(Planner::messages($row,$verified)===$messages,'stable replay for both roles');
+    $message=$messages[0];
+    checkGiftDenied($message['recipient_hash']===hash('sha256','buyer@example.test'),'frozen buyer hash');
+    checkGiftDenied($message['uuid_factura']===null && $message['uuid_payment']===null,'no fiscal record or payment');
+    checkGiftDenied($message['idempotency_key']==='NOTIFY|REDSYS_DENIED|GIFT_TPV_DENEGAT_COMPRADOR|ORDER:1234GIFT','stable key');
+    checkGiftDenied(!str_contains(json_encode($message),'REDEEM_SECRET_TEST'),'no redeem code in outbox');
+    foreach(['IDPAG'=>42,'SOURCE_ID'=>'43','BANK_STATUS'=>'RECEIVED','SIGNATURE_VALID'=>0,
+        'RESPONSE_CODE'=>'0000','EVIDENCE_STATUS'=>'REVIEW','EVIDENCE_HASH'=>str_repeat('b',64),
+        'BANK_AMOUNT'=>'121.00','INTENT_TERMINAL'=>'2','INTENT_STATUS'=>'REVIEW'] as $k=>$v){
+        $bad=$row;$bad[$k]=$v;
+        rejectGiftDenied(fn()=>Policy::verifyBankRow($bad),$k.' rejected');
+    }
+    $bad=$row;$bad['TERMINAL']='';$bad['INTENT_TERMINAL']='';
+    rejectGiftDenied(fn()=>Policy::verifyBankRow($bad),'missing terminal rejected even when equal');
+    $bad=$row;unset($bad['INTENT_STATUS']);
+    rejectGiftDenied(fn()=>Policy::verifyBankRow($bad),'missing intent state rejected');
+    $cancelled=$row;$cancelled['INTENT_STATUS']='CANCELLED';
+    checkGiftDenied(Policy::verifyBankRow($cancelled)===$snapshot,'retired intent with definitive evidence');
+    putenv('SIF_GIFT_DENIED_NOTICE_ENABLED=0');
+    rejectGiftDenied(fn()=>Policy::verifyBankRow($row),'disabled gift refuses direct bank verification');
+    putenv('SIF_GIFT_DENIED_NOTICE_ENABLED=1');
+    $notice=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,null);
+    checkGiftDenied(str_contains($notice['text'],'revisar l’estat del pagament'),'contact fallback when retry unavailable');
+    checkGiftDenied(!str_contains($notice['html'],'/regal/pagament/'),'no invalid retry link');
+    checkGiftDenied(str_contains($notice['html'],'&lt;script&gt;')&&!str_contains($notice['html'],'<script>'),'escaped course');
+    checkGiftDenied(!str_contains(implode(' ',$notice),'REDEEM_SECRET_TEST'),'no redeem code in body or subject');
+    $url='https://pay-dev.prisma.cat/regal/pagament/v2.'.str_repeat('a',40);
+    $copy=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,null,'RESGUARD');
+    checkGiftDenied(str_contains($copy['subject'],'1234GIFT') && str_contains($copy['text'],'no ha generat cap factura'),'internal metadata only');
+    checkGiftDenied(!str_contains(implode(' ',$copy),'REDEEM_SECRET_TEST') && !str_contains(implode(' ',$copy),'/regal/pagament/') && !str_contains(implode(' ',$copy),'Buyer@example.test'),'internal copy excludes credentials and contact');
+    rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url,'RESGUARD'),'internal token rejected');
+    $linked=Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,$url);
+    checkGiftDenied(str_contains($linked['html'],$url)&&str_contains($linked['text'],$url),'authorized PAY link in both formats');
+    rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0101',null,str_replace('pay-dev','pay-pre',$url)),'cross-environment link rejected');
+    rejectGiftDenied(fn()=>Template::giftDenied($snapshot,'1234GIFT','120.00','0000',null,null),'successful payment cannot render KO');
+    putenv('SIF_ENV=production');
+    checkGiftDenied(!Policy::giftEnabled(),'PROD blocked');
+    checkGiftDenied(!in_array(Policy::GIFT_BUYER,Policy::codes(),true) && !in_array(Policy::GIFT_RESGUARD,Policy::codes(),true),'both roles disabled');
+} finally {foreach($old as $k=>$v)putenv($v===false?$k:$k.'='.$v);}

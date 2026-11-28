@@ -82,6 +82,11 @@ try {
             'terminal' => $payload['terminal'] ?? null,
             'billing_confirmation' => $payload['billing_confirmation'],
             'created_by' => (string) ($actor['actor_id'] ?? 'pay-prisma-cat'),
+        ], [
+            // Only server-authenticated context, never a browser-provided evidence field.
+            'actor' => $actor,
+            'path' => (string) ($internalApi['redsys_gift_intent_signed_path'] ?? '/api/redsys/gift-intent.php'),
+            'raw_body' => $rawBody,
         ]),
     ]);
 } catch (\Throwable $exception) {
