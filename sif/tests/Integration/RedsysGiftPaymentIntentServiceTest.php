@@ -65,6 +65,8 @@ final class RedsysGiftPaymentIntentServiceTest
         $snapshot = json_decode((string) $row['SNAPSHOT_JSON'], true);
         Assert::same('REGAL-77', $snapshot['gift']['CODI']);
         Assert::same('120.00', $snapshot['gift']['IMPORT']);
+        Assert::same(2, $snapshot['gift']['ESTIL']);
+        Assert::same('Per molts anys!', $snapshot['gift']['DEDICATORIA']);
         Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
         Assert::same($result['uuid_operation_line'], $snapshot['operation']['line_uuid']);
     }
@@ -104,6 +106,27 @@ final class RedsysGiftPaymentIntentServiceTest
         )->fetchColumn());
         Assert::same($first['uuid_operation'], $second['uuid_operation']);
         Assert::same($first['uuid_operation_line'], $second['uuid_operation_line']);
+    }
+
+    public function testPendingIntentWithoutCardFieldsKeepsOriginalFrozenSnapshot(): void
+    {
+        $sifDb = TestDatabase::fresh();
+        $old = $this->giftRow();
+        unset($old['ESTIL'], $old['DEDICATORIA']);
+        $legacy = new RedsysGiftIntentLegacySpyPdo([$old, $this->giftRow()]);
+        $first = $this->service()->create($sifDb, $legacy, [
+            'gift_id' => 77, 'terminal' => '1', 'ds_order' => '770000000019',
+        ]);
+        $second = $this->service()->create($sifDb, $legacy, [
+            'gift_id' => 77, 'terminal' => '1',
+        ]);
+        Assert::same($first['ds_order'], $second['ds_order']);
+        Assert::same(true, $second['idempotency_reused']);
+        $frozen = json_decode((string) $sifDb->query(
+            "SELECT SNAPSHOT_JSON FROM redsys_payment_intent WHERE DS_ORDER='770000000019'"
+        )->fetchColumn(), true);
+        Assert::same(false, array_key_exists('ESTIL', $frozen['gift']));
+        Assert::same(false, array_key_exists('DEDICATORIA', $frozen['gift']));
     }
 
     public function testPreCutoverPendingIntentRequiresReconciliationBeforeCommercialStaging(): void
@@ -605,6 +628,8 @@ final class RedsysGiftPaymentIntentServiceTest
             'ORIGEN' => 'Compradora Regal',
             'DESTI' => 'Destinatari Regal',
             'OBSERVACIONS' => 'Dedicatoria',
+            'ESTIL' => 2,
+            'DEDICATORIA' => 'Per molts anys!',
         ];
     }
 }
