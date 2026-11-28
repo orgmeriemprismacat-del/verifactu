@@ -153,7 +153,11 @@ final class GiftCardRecoveryService
             return ['ok'=>true] + $result;
         } finally {
             $stmt = $db->prepare('SELECT RELEASE_LOCK(?)');
-            $stmt->execute([$lock]);
+            if (!$stmt || !$stmt->execute([$lock]) || (string) $stmt->fetchColumn() !== '1') {
+                // A committed resend may already exist; the caller must retry
+                // the same command_id, never create a new command on uncertainty.
+                throw SifException::unavailable('Gift recovery lock release uncertain');
+            }
         }
     }
 
