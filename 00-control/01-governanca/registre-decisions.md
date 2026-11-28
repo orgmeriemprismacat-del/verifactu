@@ -4383,3 +4383,30 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 ## 2026-11-18 · DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02 — Presentació de GRUP igual a PACK
 
 **ACORDADA EXPRESSAMENT:** la responsable descarta la fitxa acadèmica de la pantalla grupal i demana reutilitzar la confirmació de PACK, amb títol i textos de confirmació, targeta i transferència, CSS pagamentGrup.min.css i botó «Vull pagar ara», sense dades del curs ni nova pàgina visual diferenciada. Es conserva la verificació gc2, el POST separat d'accés PAY i el control OTP. **SUPERADA PARCIALMENT** la presentació amb dades acadèmiques de DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01. [Decisió](DEC-UC118-CONFIRMACIO-PARITAT-PACK-2026-11-18-02.md). Implementat en PR; verificació real i FTP pendents.
+
+## 2026-11-27 · DEC-UC018-REGAL-PAGAT-SIF-2026-11-27-01 — Unificar la validació del regal pagat
+
+**ACORD FUNCIONAL de la responsable:** el SIF decideix si el regal està pagat; els regals històrics pendents seguiran el mateix contracte després d'una migració acreditada. No utilitzar FACT_REL ni OBSERVACIONS com a prova de pagament. [Contracte, límits i proves](DEC-UC018-REGAL-PAGAT-SIF-2026-11-27-01.md). Candidata en branca; cap merge, migració o desplegament autoritzat.
+
+## 2026-11-23 · DEC-UC017-UC018-REPRESA-2026-11-23-01 — Represa de Regala i bescanvia només en branca
+
+**ACORDADA expressament per la responsable:** reprendre el desenvolupament de compra REGAL (UC-017) i bescanvi (UC-018). **SUPERADA PARCIALMENT** la pausa de priorització registrada a #1916; cap autorització de merge, desplegament, DDL o activació. Recuperar selectivament #837/#160/#1128 sobre `main` sense copiar branches obsoletes; mantenir comprador, PAYER fiscal i bescanviador separats, compra amb 1 factura/1 CHARGE/1 dret i bescanvi amb 1 inscripció/1 consum/0 nous cobraments i factures. **PENDENT VALIDACIÓ FISCAL** restitució, valor residual i canvis de política; proves WEB/PAY/SIF i entorn pendents. [Decisió, gates i abast](DEC-UC017-UC018-REPRESA-2026-11-23-01.md).
+
+---
+
+
+## 2026-11-28 · DEC-UC017-IDEMPOTENCIA-INTEGRACIO-2026-11-28-01 — Integració selectiva idempotència REGAL
+
+**ACORDADA expressament («doncs fes»):** reconciliar #2021 amb main, preservar #1962, validar i integrar el codi si la revisió és satisfactòria. Complementa la represa #1916 només en aquest abast. 23/23 comprovacions PHP natives amb dobles i lint del servei PASS, MySQL/Redsys/entorn pendents. Cap activació, desplegament o migració. [Decisió i evidència](DEC-UC017-IDEMPOTENCIA-INTEGRACIO-2026-11-28-01.md).
+
+## 2026-11-27 · DEC-UC017-PAGAMENT-RECUPERAT-2026-11-27-01 — Pagament recuperat REGAL
+
+**ACORDADA EXPRESSAMENT:** adaptar la pantalla de pagament recuperat i verificar el codi temporal. Reutilitzar CURS i l'OTP existent, sense canviar la compra immediata ni activar flags. [Decisió i límits](DEC-UC017-PAGAMENT-RECUPERAT-2026-11-27-01.md). Issue #2015. Implementació visual parcial en branca, proves i verificació servidor/entorn pendents.
+
+
+## 2026-11-27 — DEC-UC017-PAY-BILLING-UI-2026-11-27-01
+
+**ACORDADA en l'abast explícit**: adaptar la confirmació fiscal REGAL a la interfície PAY. [Decisió, límits i proves](DEC-UC017-PAY-BILLING-UI-2026-11-27-01.md). Codi candidat en branca; cap canvi fiscal, merge, desplegament o activació. Proves natives i funcionals pendents.
+
+
+**Actualització 28/11/2026 — ACORDADA EXPRESSAMENT:** «ignora els github actions i integra. ja quan penji tots els ultims canvis revisarem els errors». SUPERAT el NO-GO de fusió només per a #2020; [autorització i límits](DEC-UC017-PAY-BILLING-UI-2026-11-27-01.md). CI i proves reals pendents, no desplegament ni activació. Integració només acreditada per merged=true.

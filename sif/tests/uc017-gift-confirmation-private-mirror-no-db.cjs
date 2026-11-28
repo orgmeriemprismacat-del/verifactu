@@ -22,4 +22,11 @@ for (const [sourcePath, privatePath] of files) {
     assert.equal(entries[0].sha256, crypto.createHash('sha256').update(mirror).digest('hex'),
         'Stale SHA-256: ' + privatePath);
 }
-console.log(JSON.stringify({ok: true, mirrored_files: files.length, checks: 7, db: false, network: false}));
+const php = fs.readFileSync(path.join(release, 'PagamentRegalAutomatic.php'), 'utf8');
+assert.ok(php.includes("$maskEmail = getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'"));
+assert.ok(php.includes("['development', 'preproduction']"));
+assert.ok(php.includes('GIFT_ACCESS_CODE_NOT_AVAILABLE'));
+assert.ok(php.includes("aria-live='polite'"));
+assert.ok(php.includes("data-otp-locked='1'"));
+assert.ok(php.includes("if ($avis === null && !$pagat)"));
+console.log(JSON.stringify({ok: true, mirrored_files: files.length, checks: 13, db: false, network: false}));

@@ -110,9 +110,17 @@ final class GiftRedemptionTrustedContextResolver
                     );
                 }
             } elseif ($giftProduct !== $productCode) {
-                throw SifException::conflict(
-                    'Committed gift product does not match the purchased gift'
-                );
+                // Legacy UC-018 explicitly allows exchanging a concrete gifted
+                // course for another course with the same number of hours.
+                // Resolve the original target fail-closed: only a stable,
+                // unambiguous historical hour value may authorize the swap.
+                $giftHours = $this->stableLegacyCourseHours($legacyDb, $giftProduct);
+                $courseHours = $this->legacyCourseHours($legacyDb, $enrollment);
+                if ($courseHours !== $giftHours) {
+                    throw SifException::conflict(
+                        'Committed gift course hours do not match the purchased concrete gift'
+                    );
+                }
             }
         }
 
@@ -183,6 +191,30 @@ final class GiftRedemptionTrustedContextResolver
 
         return $snapshotTarget;
     }
+
+    /** Resolve purchased course hours only when the historical duration is unambiguous. */
+    private function stableLegacyCourseHours(\PDO $legacyDb, string $course): int
+    {
+        $course = strtoupper(trim($course));
+        if ($course === '') {
+            throw SifException::conflict('Purchased gift course is incomplete');
+        }
+
+        $statement = $legacyDb->prepare(
+            'SELECT DISTINCT HORES FROM curs WHERE CURS = ?'
+        );
+        $statement->execute([$course]);
+        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+
+        if (count($rows) !== 1 || (int) ($rows[0]['HORES'] ?? 0) <= 0) {
+            throw SifException::conflict(
+                'Purchased gift course hours cannot be resolved unambiguously'
+            );
+        }
+
+        return (int) $rows[0]['HORES'];
+    }
+
 
     /**
      * Legacy stores a generic gift as the number of course hours in regal.CCURS.

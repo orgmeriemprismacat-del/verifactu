@@ -16,8 +16,12 @@ include PrismaWebLayout::path('Date.php');
 include PrismaWebLayout::path('Text.php');
 include PrismaWebLayout::path('MailSMTPComvive.php');
 include PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
+require_once PrismaWebLayout::path('inc/GiftRedemptionConfirmationToken.php');
+header('Cache-Control: no-store, private');
+header('Referrer-Policy: no-referrer');
 
 try {
+	GiftRedemptionConfirmationToken::assertConfigured();
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
 	$textDocumentacio = new Text($_POST['dni']);
@@ -98,31 +102,7 @@ try {
 	$dataInsc = date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
 	/* ######################################################################### */
-	//consulta per buscar la key de prisma $key
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	$stmt=$connexio->prepare($cnsParam);
-	$stmt->bind_param("s", $tipusParam);
-	$tipusParam = 'keyEncriptar';
-	$stmt->execute();
-	$stmt->bind_result($keyEncr);
-	$stmt->fetch();
-	$connexio->closeStmt();
 
-	$cipher = "AES-128-CBC";
-	$encryptEnrollmentId = static function($enrollmentId) use ($cipher, $keyEncr) {
-		$ivlen = openssl_cipher_iv_length($cipher);
-		$iv = openssl_random_pseudo_bytes($ivlen);
-		$ciphertext_raw = openssl_encrypt(
-			(string) $enrollmentId,
-			$cipher,
-			$keyEncr,
-			OPENSSL_RAW_DATA,
-			$iv
-		);
-		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, true);
-		return base64_encode($iv.$hmac.$ciphertext_raw);
-	};
 
 	/* ######################################################################### */
 	$datesRealitzacio = $textDates->convertirMin();
@@ -490,18 +470,15 @@ try {
 		$connexio->connexio->begin_transaction();
 		$legacyGiftTransaction = true;
 
-		$cnsGiftLock = "SELECT FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
+		$cnsGiftLock = "SELECT ID, FACT_REL, USAT FROM regal WHERE CODI=? FOR UPDATE";
 		$stmt=$connexio->prepare($cnsGiftLock);
 		$stmt->bind_param("s", $codiRegalBD);
 		$stmt->execute();
-		$stmt->bind_result($factRel, $giftUsedEnrollmentId);
+		$stmt->bind_result($giftId, $factRel, $giftUsedEnrollmentId);
 		$giftExists = $stmt->fetch();
 		$connexio->closeStmt();
 		if (!$giftExists) {
 			throw new Exception('No s\'ha trobat el regal', 404);
-		}
-		if ((int) $factRel <= 0) {
-			throw new Exception('El regal no està disponible per al bescanvi', 409);
 		}
 
 		$idInserit = 0;
@@ -583,6 +560,18 @@ try {
 			$idInserit = (int) $candidateId;
 		}
 		else {
+			// Same SIF authority as the initial preview, before any new enrollment.
+			// Existing candidates follow the idempotent redeem path (including CONSUMED).
+			try {
+				$giftAvailable = (new SifGiftRedemptionClient())
+					->isAvailableForNewRedemption((string) $codiRegalBD, (int) $giftId);
+			} catch (\Throwable $exception) {
+				throw new Exception('No s’ha pogut validar el regal. Torna-ho a provar.', 503, $exception);
+			}
+			if (!$giftAvailable) {
+				throw new Exception('El regal no està disponible per al bescanvi', 409);
+			}
+
 			// Connexió independent: la reserva s'ha de confirmar fora de la
 			// transacció de bescanvi que ja està oberta a $connexio.
 			$idPagAllocator = new ConnexioBBDDSTMT();
@@ -700,7 +689,7 @@ try {
 		}
 	};
 
-	$hashIdInserit = $encryptEnrollmentId($idInserit);
+	$hashIdInserit = GiftRedemptionConfirmationToken::issue((int) $idInserit);
 
 	$sendGovernedGiftMail(
 		'GIFT_REDEEM_INTERNAL_DETAIL_PRIMARY',

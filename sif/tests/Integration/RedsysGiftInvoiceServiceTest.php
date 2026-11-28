@@ -194,6 +194,87 @@ final class RedsysGiftInvoiceServiceTest
         Assert::same(0, (int) $sifDb->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
+    public function testWorkerRejectsValidatedReceiptWithoutAuthoritativeIntent(): void
+    {
+        $db = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $notifications->recordReceived(
+            $db, 'ORDERGIFT81', null, '120.00', '0000', true,
+            ['source' => 'gift-test'], 'VALIDATED'
+        );
+        $service = $this->service($notifications, $db);
+        $snapshot = ['gift' => $this->giftRow()];
+        Assert::throws(SifException::class, static function () use ($service, $db, $snapshot): void {
+            $service->issueFromIntentSnapshot($db, 'ORDERGIFT81', $snapshot);
+        }, 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+    }
+
+    public function testSecondValidatedOrderCannotReissueTheSameGift(): void
+    {
+        $db = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $service = $this->service($notifications, $db);
+        $legacy = new RedsysGiftLegacySpyPdo([$this->giftRow(), $this->giftRow()]);
+        foreach (['ORDERGIFT82', 'ORDERGIFT83'] as $order) {
+            $notifications->recordReceived(
+                $db, $order, null, '120.00', '0000', true,
+                ['source' => 'gift-test'], 'VALIDATED'
+            );
+        }
+        $first = $service->issueByGiftIdFromValidatedNotification($db, $legacy, 'ORDERGIFT82', 77);
+        Assert::throws(SifException::class, static function () use ($service, $db, $legacy): void {
+            $service->issueByGiftIdFromValidatedNotification($db, $legacy, 'ORDERGIFT83', 77);
+        }, 409);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='ISSUE'"
+        )->fetchColumn());
+        Assert::same($first['uuid_payment'], (string) $db->query(
+            'SELECT UUID_PAYMENT FROM payment_transaction'
+        )->fetchColumn());
+    }
+
+    public function testRecoverGiftEntitlementAfterFiscalCommitWithoutReissuingInvoiceOrCharge(): void
+    {
+        $db = TestDatabase::fresh();
+        $notifications = new RedsysNotificationRepository();
+        $order = 'ORDERGIFT84';
+        $notifications->recordReceived(
+            $db, $order, null, '120.00', '0000', true,
+            ['source' => 'gift-test'], 'VALIDATED'
+        );
+        // Model the durable boundary: fiscal commit completed, gift issuer
+        // has not yet started. No destructive manipulation of fiscal rows.
+        $snapshot = ['gift' => $this->giftRow()];
+        $base = (new LegacyGiftInvoicePayloadBuilder())->build($snapshot);
+        $payload = (new RedsysInvoicePayloadBuilder($notifications))
+            ->buildFromValidatedNotification($db, $order, $base);
+        $fiscal = IssueInvoiceTest::serviceFor($db)->issueInvoice($payload);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+
+        $legacy = new RedsysGiftLegacySpyPdo([$this->giftRow(), $this->giftRow()]);
+        $service = $this->service($notifications, $db);
+        $recovered = $service->issueByGiftIdFromValidatedNotification($db, $legacy, $order, 77);
+        $replayed = $service->issueByGiftIdFromValidatedNotification($db, $legacy, $order, 77);
+        Assert::same(true, $recovered['idempotency_reused']);
+        Assert::same($fiscal['uuid_factura'], $recovered['uuid_factura']);
+        Assert::same($fiscal['uuid_payment'], $recovered['uuid_payment']);
+        Assert::same($recovered['gift_entitlement']['uuid_entitlement'], $replayed['gift_entitlement']['uuid_entitlement']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='ISSUE'"
+        )->fetchColumn());
+    }
+
     private function service(RedsysNotificationRepository $notifications, \PDO $sifDb): RedsysGiftInvoiceService
     {
         return new RedsysGiftInvoiceService(

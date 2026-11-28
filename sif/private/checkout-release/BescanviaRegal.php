@@ -213,16 +213,24 @@ class BescanviaRegal {
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
 
-		$cns = "SELECT FACT_REL, USAT, OBSERVACIONS FROM regal WHERE CODI = ?";
+		$cns = "SELECT ID, USAT FROM regal WHERE CODI = ?";
 		$stmt = $connexio->prepare($cns);
 		$stmt->bind_param("s", $codiRegal);
 		$stmt->execute();
 		$stmt->store_result();
 		if ($stmt->num_rows() > 0) {
-			$stmt->bind_result($factura, $usat, $observacions);
+			$stmt->bind_result($giftId, $usat);
 			$stmt->fetch();
-			$sifPaid = preg_match('/(?:^|\R)SIF\s+\S+\s+PAID\s+[0-9a-f-]{36}/i', (string) $observacions) === 1;
-			$bescanviable = ((int) $factura > 0 || $sifPaid) && (int) $usat === 0;
+			if ((int) $usat === 0) {
+				try {
+					require_once PrismaWebLayout::path('inc/SifGiftRedemptionClient.php');
+					$bescanviable = (new SifGiftRedemptionClient())
+						->isAvailableForNewRedemption((string) $codiRegal, (int) $giftId);
+				} catch (\Throwable $exception) {
+					// Fail closed; do not disclose the code, identity or internal SIF error.
+					$bescanviable = false;
+				}
+			}
 		}
 
 		if (!$bescanviable) {
@@ -313,7 +321,7 @@ class BescanviaRegal {
 
 		$mostrar .= "<div id='cnt-cursos' class='d-flex flex-wrap justify-content-center'>";
       $cnsExsiteixCurs = "SELECT CURS FROM curs WHERE
-       DATAI+?>CURRENT_DATE AND PUBLIC=1 AND HORES=?
+       DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND PUBLIC=1 AND HORES=?
        AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
        GROUP BY CURS ORDER BY NOM_CURS";
       $stmtEx=$connexio->prepare($cnsExsiteixCurs);
@@ -351,8 +359,8 @@ class BescanviaRegal {
 		$connexio->connectarBD();
 
 		$consultaHoresPreu = "SELECT HORES, NOM_CURS FROM curs WHERE
-			( (DATAI+8>CURRENT_DATE AND (HORES=30 OR HORES=40 OR HORES=60)) OR
-			(DATAI+15>CURRENT_DATE AND (HORES=100)) ) AND CURS LIKE ? AND PUBLIC=1
+			( (DATE_ADD(DATAI, INTERVAL 8 DAY)>CURRENT_DATE AND (HORES=30 OR HORES=40 OR HORES=60)) OR
+			(DATE_ADD(DATAI, INTERVAL 15 DAY)>CURRENT_DATE AND (HORES=100)) ) AND CURS LIKE ? AND PUBLIC=1
 			AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
 			ORDER BY ANY, MES LIMIT 1";
 		$stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
@@ -399,7 +407,7 @@ class BescanviaRegal {
 			 // echo "diesOB:".$diesOberts;
 
 			 $consultaHoresPreu = "SELECT HORES, NOM_CURS FROM curs WHERE
-				 DATAI+?>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
+				 DATE_ADD(DATAI, INTERVAL ? DAY)>CURRENT_DATE AND CURS LIKE ? AND PUBLIC=1
 				 AND (CURS NOT LIKE '%JOR%') AND (CURS NOT LIKE '%0%')
 				 ORDER BY ANY, MES LIMIT 1";
 			 $stmtHoresPreu=$connexio->prepare($consultaHoresPreu);
@@ -864,7 +872,7 @@ class BescanviaRegal {
          c.ID_AULA=a.ID_AULA INNER JOIN rel_cuho AS r ON r.ID_CUHO=a.ID_CUHO
          INNER JOIN honoraris AS h ON r.ID_HONO=h.ID WHERE c.CURS=? AND PUBLIC=1
          AND c.CURS!='PROVA' AND c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND r.ACTIU=1 AND
-         (DATEDIFF(DATAI + ?,CURRENT_DATE)>0) AND c.CURS NOT LIKE '%JOR%' AND
+         (DATEDIFF(DATE_ADD(DATAI, INTERVAL ? DAY),CURRENT_DATE)>0) AND c.CURS NOT LIKE '%JOR%' AND
          (a.ID_CUHO=17 OR a.ID_CUHO=13 OR (a.ID_CUHO!=17 AND h.DNI_TUTOR='GENERIC')
          OR (a.ID_CUHO!=17 AND  h.DNI_TUTOR!='GENERIC' AND AULA='A' AND perfil='tutor'
          AND ORDRE_TUTOR is not NULL)) ORDER BY ANY, MES LIMIT ?";

@@ -101,9 +101,21 @@ final class GiftEnrollmentStager
                     );
                 }
             } elseif ($legacyGiftProduct !== $legacyProduct) {
-                throw SifException::conflict(
-                    'Legacy gift product does not match the enrollment product.'
+                // The legacy UI allows a concrete gifted course to be changed
+                // before redemption for another course of the same duration.
+                $giftHours = $this->stableLegacyCourseHours(
+                    $legacyDb,
+                    $legacyGiftProduct
                 );
+                $courseHours = $this->legacyCourseHours(
+                    $legacyDb,
+                    $legacyEnrollment
+                );
+                if ($courseHours !== $giftHours) {
+                    throw SifException::conflict(
+                        'Legacy gift course hours do not match the selected enrollment course.'
+                    );
+                }
             }
         }
 
@@ -156,6 +168,14 @@ final class GiftEnrollmentStager
                 throw SifException::conflict(
                     'Gift entitlement cannot stage an enrollment from its current status.'
                 );
+            }
+
+            // Do not claim or reserve an expired GIFT after a stale preview.
+            // An already consumed entitlement may replay its original destination.
+            if ($entitlementStatus !== 'CONSUMED'
+                && $this->entitlements->isExpired($entitlement)
+            ) {
+                throw SifException::conflict('Gift entitlement has expired before staging.');
             }
 
             $origin = $this->one(
@@ -416,6 +436,32 @@ final class GiftEnrollmentStager
             );
         }
     }
+
+    /** Resolve purchased course hours only when the historical duration is unambiguous. */
+    private function stableLegacyCourseHours(\PDO $legacyDb, string $course): int
+    {
+        $course = strtoupper(trim($course));
+        if ($course === '') {
+            throw SifException::conflict(
+                'Legacy purchased gift course is incomplete.'
+            );
+        }
+
+        $rows = $this->many(
+            $legacyDb,
+            'SELECT DISTINCT HORES FROM curs WHERE CURS = ?',
+            [$course]
+        );
+
+        if (count($rows) !== 1 || (int) ($rows[0]['HORES'] ?? 0) <= 0) {
+            throw SifException::conflict(
+                'Legacy purchased gift course hours cannot be resolved unambiguously.'
+            );
+        }
+
+        return (int) $rows[0]['HORES'];
+    }
+
 
     /**
      * Generic legacy gifts store the purchased hour category in regal.CCURS.
