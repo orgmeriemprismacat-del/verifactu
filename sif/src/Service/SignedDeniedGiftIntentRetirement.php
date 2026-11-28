@@ -180,7 +180,19 @@ final class SignedDeniedGiftIntentRetirement
             || ($old['operation']['line_uuid']??null)!==$staged['uuid_operation_line']) {
             throw SifException::conflict('REGAL original commercial owner not safe to reopen');
         }
-        if(self::rows($db,'SELECT UUID_ENTITLEMENT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? LIMIT 1',[$opId])!==[]) {
+        $sourceOwners=self::rows($db,"SELECT UUID_OPERATION FROM commercial_operation
+            WHERE SOURCE_TYPE='REGAL' AND SOURCE_ID=? LIMIT 2 FOR UPDATE",[(string)$giftId]);
+        $lines=self::rows($db,'SELECT UUID_LINE, PRODUCT_TYPE, PRODUCT_CODE, NET_AMOUNT, STATUS
+            FROM commercial_operation_line WHERE UUID_OPERATION=? LIMIT 2 FOR UPDATE',[$opId]);
+        if(count($sourceOwners)!==1 || $sourceOwners[0]['UUID_OPERATION']!==$opId
+            || count($lines)!==1 || $lines[0]['UUID_LINE']!==$staged['uuid_operation_line']
+            || $lines[0]['PRODUCT_TYPE']!=='REGAL'
+            || $lines[0]['PRODUCT_CODE']!==strtoupper(trim((string)$gift['CCURS']))
+            || $lines[0]['STATUS']!=='READY_FOR_PAYMENT'
+            || CourseLegacyNoticePolicy::cents($lines[0]['NET_AMOUNT'])!==CourseLegacyNoticePolicy::cents($intent['EXPECTED_AMOUNT'])) {
+            throw SifException::conflict('REGAL original purchase line or owner differs');
+        }
+        if(self::rows($db,'SELECT UUID_ENTITLEMENT FROM commercial_entitlement WHERE ORIGIN_UUID_OPERATION=? OR CODE_HASH=? LIMIT 1',[$opId,hash('sha256',trim($gift['CODI']))])!==[]) {
             throw SifException::conflict('REGAL original operation has an entitlement');
         }
         $bank=$this->verifyBank($db,$intent);
