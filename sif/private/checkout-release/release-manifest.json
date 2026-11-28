@@ -31,7 +31,7 @@
     },
     {
       "path": "RegalCurs.php",
-      "sha256": "e6cfc1f07bb35ddaa75e069bc91f441732c8160913d36274b407c32b40dafbcc"
+      "sha256": "1bf63aba41a80aaeae8ff31b91e1f3ccd7be24882a35e5f38db7978db23ce34f"
     },
     {
       "path": "Uc108ConfirmationToken.php",
@@ -615,7 +615,7 @@
     },
     {
       "path": "BescanviaRegal.php",
-      "sha256": "c6f718c70d2e46f82cc0fdeb1cb9ea6b7f3c26a2b7e3d87221ba23505de4779c"
+      "sha256": "28573b75beef33adf9eb57d9ed47999096b6ed617b7699376e6a5e754779b7fa"
     },
     {
       "path": "Caroussel.php",
@@ -3876,6 +3876,10 @@
     {
       "path": "js1619773569/pay-gift-return.js",
       "sha256": "c88863e032210e4ed0701d533f823fdb529a0518b0ef906f68455e18160f393b"
+    },
+    {
+      "path": "inc/GiftCourseCatalog.php",
+      "sha256": "2933b2e11f73ef7dc1264053c2c6b33cd2c3dd40eb39927ad57ed29471951b76"
     }
   ]
 }
