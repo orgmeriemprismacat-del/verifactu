@@ -672,6 +672,8 @@ class RegalCurs{
    * @return Retorna el formulari del comprador
    */
    public function mostrarFormulariComprador() {
+      require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+      $documentIssuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
       $mostrar = "<h2>Dades del comprador</h2>";
       $mostrar .= "<p>Per acabar, omple el formulari amb les dades del comprador.</p>";
 
@@ -695,10 +697,13 @@ class RegalCurs{
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
                $mostrar .= "<div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>";
-                  $mostrar .= "<span class='element-selected font-weight-normal w-100'>NIF/NIE</span>";
+                  $mostrar .= "<span class='element-selected font-weight-normal w-100'>DNI / NIF</span>";
                   $mostrar .= "<ul class='select-list position-absolute ' style='display: none;'>";
-                     $mostrar .= "<li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>";
-                     $mostrar .= "<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-dni'><a href='#'>DNI / NIF</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-nie'><a href='#'>NIE</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Passaport</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-estranger'><a href='#'>Document d'identitat estranger</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-altre'><a href='#'>Altre document acreditatiu</a></li>";
                   $mostrar .= "</ul>";
                   $mostrar .= "<i class='fa triangle-inferior fa-angle-down position-absolute'></i>";
                $mostrar .= "</div>";
@@ -712,7 +717,14 @@ class RegalCurs{
                $mostrar .= "<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
-         $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
+         $mostrar .= "<div class='col-12 col-md-2 prisma-issuer-column pl-0 pr-0 pr-md-2'>
+  <div class='form-group field-wrap position-relative prisma-issuer-field'>
+    <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
+    <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required readonly>
+    <small id='pais_emissor_erroni' class='prisma-issuer-error' role='status' aria-live='polite'></small>
+  </div>
+</div>";
+         $mostrar .= "<div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
                $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Telèfon de contacte</span>";
                $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
@@ -803,10 +815,21 @@ class RegalCurs{
    * @return Insereix a la base de dades el registre del regal, envia un missatge
    *        de la confirmació de regal i es crea la targeta regal
    */
-   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria) {
+   public function enviarInscripcioRegal($nom, $cog, $dni, $telf, $email, $adreca, $cp, $poblacio, $comentaris, $codiCurs, $nomCurs, $preu, $percentatge, $hores, $codiRegal, $estilRegal, $origen, $desti, $dedicatoria, ?array $giftDocument = null) {
       $this->freshGiftReservationId = null;
       require_once PrismaWebLayout::path('Text.php');
       require_once PrismaWebLayout::path('Numero.php');
+      require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+      // The buyer's declared identity is not the fiscal recipient. Revalidate at the writer.
+      if ($giftDocument !== null) {
+         $giftDocument = Uc087StudentDocument::fromRequest([
+            'dni' => $dni,
+            'tipus_document' => $giftDocument['type'] ?? null,
+            'pais_emissor_document' => $giftDocument['country'] ?? null,
+         ]);
+      }
+      $buyerType = $giftDocument['type'] ?? null;
+      $buyerIssuer = $giftDocument['country'] ?? null;
 
       // UC-017: preu, percentatge, hores i títol no són autoritat del navegador.
       $pricing = explode('|', $this->obtenirPreuHoresNomCursRegal($codiCurs));
@@ -884,7 +907,7 @@ class RegalCurs{
       $nomBD = $textNom->obtenirText();
       $cogBD = $textCog->obtenirText();
       $nomCognoms = $nomBD." ".$cogBD;
-      $dniBD = $textDocumentacio->convertirMaj();
+      $dniBD = $giftDocument['number'] ?? $textDocumentacio->convertirMaj();
       $telfBD = $numTelf->obtenirNumero();
       $emailBD = $textEmail->obtenirText();
       $cpBD = $textCodiPostal->obtenirText();
@@ -1010,7 +1033,7 @@ class RegalCurs{
 
       try {
          $stmtExisting = $connexio->prepare(
-            "SELECT ID, NIFC, MAILC, CCURS, IMPORT FROM regal WHERE CODI=? LIMIT 1"
+            "SELECT ID, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, MAILC, CCURS, IMPORT FROM regal WHERE CODI=? LIMIT 1"
          );
          $stmtExisting->bind_param("s", $codiRegalBD);
          $stmtExisting->execute();
@@ -1020,6 +1043,8 @@ class RegalCurs{
             $stmtExisting->bind_result(
                $existingGiftId,
                $existingNif,
+               $existingDocumentType,
+               $existingDocumentIssuer,
                $existingMail,
                $existingCourse,
                $existingAmount
@@ -1028,6 +1053,8 @@ class RegalCurs{
             $connexio->closeStmt();
 
             $sameReservation = strtoupper(trim((string) $existingNif)) === strtoupper(trim((string) $dniBD))
+               && $existingDocumentType === $buyerType
+               && $existingDocumentIssuer === $buyerIssuer
                && strtolower(trim((string) $existingMail)) === strtolower(trim((string) $emailBD))
                && strtoupper(trim((string) $existingCourse)) === strtoupper(trim((string) $codiCursH))
                && number_format((float) $existingAmount, 2, '.', '')
@@ -1042,15 +1069,21 @@ class RegalCurs{
          else {
             $connexio->closeStmt();
 
-            $insertBD = "INSERT INTO regal (NOMC, NIFC, TELC, MAILC, CPC, ADRECAC,
+            // No untyped new reservations, including stale legacy browsers.
+            if ($giftDocument === null) {
+               throw new InvalidArgumentException('UC087_DOCUMENT_FIELDS_REQUIRED', 422);
+            }
+            $insertBD = "INSERT INTO regal (NOMC, NIFC, TIPUS_DOCUMENT_COMPRADOR, PAIS_EMISSOR_DOCUMENT_COMPRADOR, TELC, MAILC, CPC, ADRECAC,
                          POBLEC, DATA, CCURS, NOM_CURS, IMPORT, DESTI, DEDICATORIA,
                          ORIGEN, CODI, ESTIL, OBSERVACIONS)
-                         VALUES (?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?)";
+                         VALUES (?,?,?,?,?,?,?,?,?,CURRENT_DATE,?,?,?,?,?,?,?,?,?)";
             $stmtIns=$connexio->prepare($insertBD);
             $stmtIns->bind_param(
-               "ssdssssssdssssds",
+               "ssssdssssssdssssds",
                $nomCognoms,
                $dniBD,
+               $buyerType,
+               $buyerIssuer,
                $telfBD,
                $emailBD,
                $cpBD,
