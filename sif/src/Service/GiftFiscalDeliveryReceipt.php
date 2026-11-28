@@ -84,7 +84,6 @@ final class GiftFiscalDeliveryReceipt
             PROVIDER_REF, ERROR_CODE, FINISHED_AT FROM notification_delivery_attempt
             WHERE UUID_NOTIFICATION=? ORDER BY ATTEMPT_NO ASC LIMIT 101",[$row['UUID_NOTIFICATION']]);
         if ($attempts===[] || count($attempts)>100) return 'ACCEPTANCE_REVIEW';
-        $last=$attempts[count($attempts)-1];
         $audit=self::rows($db,"SELECT REQUEST_ID, SOURCE_ENVIRONMENT, REASON_CODE, AFTER_HASH, CHANGESET_JSON
             FROM sif_audit_event WHERE ACTION=? AND RESULT='SUCCEEDED'
             AND RESOURCE_TYPE='FACTURA' AND RESOURCE_ID=? AND CORRELATION_ID=?
@@ -158,8 +157,12 @@ final class GiftFiscalDeliveryReceipt
 
     private static function snapshot(array $row,string $attempt,string $environment,string $mode,string $actualHash,string $documentHash): array
     {
+        $payload=self::payload($row);
+        ksort($payload,SORT_STRING);
         return [
             'uuid_notification'=>$row['UUID_NOTIFICATION'], 'uuid_attempt'=>$attempt,
+            'idempotency_key'=>$row['IDEMPOTENCY_KEY'],
+            'payload_sha256'=>hash('sha256',json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_PRESERVE_ZERO_FRACTION|JSON_THROW_ON_ERROR)),
             'uuid_factura'=>$row['UUID_FACTURA'], 'uuid_payment'=>$row['UUID_PAYMENT'],
             'recipient_hash'=>$row['RECIPIENT_HASH'], 'actual_recipient_hash'=>$actualHash,
             'document_sha256'=>$documentHash, 'environment'=>$environment, 'mode'=>$mode,
@@ -172,6 +175,9 @@ final class GiftFiscalDeliveryReceipt
         catch (\JsonException) { throw SifException::conflict('REGAL fiscal dispatch payload invalid'); }
         if (($row['TEMPLATE_CODE']??null)!==GiftFiscalDeliveryPlanner::TEMPLATE
             || ($row['TEMPLATE_VERSION']??null)!=='v1' || ($row['RECIPIENT_TYPE']??null)!=='FISCAL_CONTACT'
+            || !is_string($row['IDEMPOTENCY_KEY']??null)
+            || preg_match('/^UC017\\|FISCAL\\|[a-f0-9]{64}$/D',$row['IDEMPOTENCY_KEY'])!==1
+            || ($row['CORRELATION_ID']??null)!==$row['IDEMPOTENCY_KEY']
             || !self::hash($row['RECIPIENT_HASH']??null)
             || !is_array($p) || ($p['purpose']??null)!==GiftFiscalDeliveryPlanner::POLICY
             || !self::hash($p['document_sha256']??null)) {
