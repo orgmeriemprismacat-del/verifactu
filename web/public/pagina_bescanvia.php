@@ -87,8 +87,8 @@ require_once (is_file(__DIR__ . '/../app/PrismaWebLayout.php') ? __DIR__ . '/../
       $('head').append(headerCSS);
       $('head').append(footerCSS);
    </script>
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/bescanvia.min.css?ver=5.1' />
-   <script async src="/js1619773569/mostrarBescanvia.min.js?ver=giftform-2012-20261128"></script>
+   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/bescanvia.min.css?ver=uc087-giftform-20261128' />
+   <script async src="/js1619773569/mostrarBescanvia.min.js?ver=uc087-giftform-20261128"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
