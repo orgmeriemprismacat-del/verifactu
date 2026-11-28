@@ -907,7 +907,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "f38aaf7713d5b3b93feffad0d0502357013fff35cd76df0757acc9f8474261c6"
+      "sha256": "f3a5b5846eab0ed81ae9cf4d79baf7e8767850f09afdde85e4175e49c8873926"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
