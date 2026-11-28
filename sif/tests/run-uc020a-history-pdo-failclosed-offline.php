@@ -120,7 +120,10 @@ $cases = [
         $db = new Uc020Db([['rows' => [$row]]]);
         $result = (new LegacyPrismaStudentHistoryRepository())->findByDocument($db, ' 12345678Z ', 200, '2026-09-30 10:00:00');
         if ($result !== [$row] || $db->statements[0]->parameters !== ['12345678Z', 200, '2026-09-30 10:00:00']
-            || !str_contains($db->queries[0], 'DATA_INSC <= ?') || !str_contains($db->queries[0], 'ID <> ?')) {
+            || !str_contains($db->queries[0], 'DATA_INSC <= ?') || !str_contains($db->queries[0], 'ID <> ?')
+            || !str_contains($db->queries[0], 'g.USAT = inscripcions.ID')
+            || !str_contains($db->queries[0], 'g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA')
+            || !str_contains($db->queries[0], 'COUNT(*) = 1')) {
             throw new RuntimeException('Historic filters or results changed');
         }
     },
