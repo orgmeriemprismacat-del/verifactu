@@ -160,6 +160,7 @@ final class HistoricalGiftEntitlementBackfillService
             'uuid_entitlement' => (string) $result['uuid_entitlement'],
             'holder_state' => (string) $result['holder_state'],
             'entitlement_status' => (string) $result['status'],
+            'expires_at' => $result['expires_at'] ?? null,
             'evidence' => $evidence,
         ];
     }
@@ -214,6 +215,15 @@ final class HistoricalGiftEntitlementBackfillService
 
             if (!$legacyUsed) {
                 if (in_array($status, ['ISSUED', 'ACTIVE'], true)) {
+                    if (GiftValidityPolicy::isUnavailable($entitlement['EXPIRES_AT'] ?? null)) {
+                        return $base + [
+                            'status' => 'GIFT_VALIDITY_REVIEW',
+                            'reason' => 'Original expiry is missing, invalid or elapsed; verify historical purchase evidence.',
+                            'entitlement_status' => $status,
+                            'uuid_entitlement' => (string) $entitlement['UUID_ENTITLEMENT'],
+                            'expires_at' => $entitlement['EXPIRES_AT'] ?? null,
+                        ];
+                    }
                     return $base + [
                         'status' => 'ENTITLEMENT_PRESENT',
                         'entitlement_status' => $status,
@@ -336,6 +346,17 @@ final class HistoricalGiftEntitlementBackfillService
             ];
         }
 
+        try {
+            $expiresAt = GiftValidityPolicy::expiryFromMovement($payment['DATA_MOVIMENT'] ?? null);
+        } catch (SifException) {
+            return $base + ['status' => 'GIFT_PURCHASE_DATE_REVIEW',
+                'reason' => 'Confirmed charge has no valid original movement date.'];
+        }
+        if (GiftValidityPolicy::isUnavailable($expiresAt)) {
+            return $base + ['status' => 'GIFT_VALIDITY_REVIEW',
+                'reason' => 'Original purchase anniversary has elapsed; review historical coverage.',
+                'expires_at' => $expiresAt];
+        }
         return $base + [
             'status' => 'READY_TO_BACKFILL',
             'evidence' => [
@@ -344,6 +365,8 @@ final class HistoricalGiftEntitlementBackfillService
                 'amount' => $amount,
                 'invoice_status' => (string) $invoice['ESTAT_FACTURA'],
                 'payment_status' => (string) $payment['ESTAT'],
+                'purchase_date' => $payment['DATA_MOVIMENT'],
+                'expires_at' => $expiresAt,
                 'payment_method' => (string) $payment['METODE'],
                 'source_channel' => (string) $payment['SOURCE_CHANNEL'],
                 'provider_reference_hash' => trim((string) ($payment['DS_ORDER'] ?? '')) === ''
@@ -373,7 +396,7 @@ final class HistoricalGiftEntitlementBackfillService
     {
         $statement = $db->prepare(
             "SELECT p.UUID_PAYMENT, p.TIPUS_MOVIMENT, p.METODE,
-                    p.SOURCE_CHANNEL, p.IMPORT, p.DS_ORDER, p.ESTAT,
+                    p.SOURCE_CHANNEL, p.IMPORT, p.DS_ORDER, p.ESTAT, p.DATA_MOVIMENT,
                     pa.IMPORT_ASSIGNAT
              FROM payment_allocation pa
              INNER JOIN payment_transaction p
