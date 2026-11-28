@@ -87,6 +87,7 @@ try {
                 'GIFT_RESERVATION_BUYER_CONFIRMATION',
                 'GIFT_RESERVATION_INTERNAL_CONFIRMATION',
                 'GIFT_RESERVATION_INTERNAL_WEBMASTER',
+                'GIFT_RESERVATION_INTERNAL_GESTIO_SHORT',
             ], true)
         ) {
             throw SifException::validation('Gift reservation recipient and message identity required');
