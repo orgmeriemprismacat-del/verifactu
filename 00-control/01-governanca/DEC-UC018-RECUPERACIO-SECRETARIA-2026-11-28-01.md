@@ -14,3 +14,6 @@ INTRA: INTRA_GIFT_CARD_RECOVERY_ENABLED i INTRA_UC018_CONFIRMATION_RECOVERY_ENAB
 
 ## Evidència
 #2080 implementació en branca; cap prova executada. Cal reconciliar fitxers compartits de gestió REGAL i registre de decisions amb main, QA MySQL8/HTTP/ACL/CSRF/HMAC, intents auditats i revalidació del consum, caducitat i concurrència, secret incorrecte o absent, recàrrega, token manipulat i canal de lliurament. Confirmar procediment operatiu de verificació i IDs de rols. No desplegat, no activat.
+
+## Autorització de fusió — 28/11/2026
+La responsable autoritza explícitament integrar la PR #2080 a main («integra el main»), després de la conciliació. Se supera la limitació anterior de no fusionar únicament per a aquesta PR. Es mantenen les proves ajornades, les portes d'activació OFF i la necessitat de confirmar els rols i la configuració privada. No autoritza desplegament ni activació. La fusió només s'acredita amb merged=true de GitHub.
