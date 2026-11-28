@@ -840,6 +840,8 @@ class RegalCurs{
    * @return Retorna el formulari del comprador
    */
    public function mostrarFormulariComprador() {
+      require_once PrismaWebLayout::path('inc/Uc087StudentDocument.php');
+      $documentIssuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
       $mostrar = "<h2>Dades del comprador</h2>";
       $mostrar .= "<p>Per acabar, omple el formulari amb les dades del comprador.</p>";
 
@@ -863,10 +865,13 @@ class RegalCurs{
          $mostrar .= "<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
                $mostrar .= "<div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>";
-                  $mostrar .= "<span class='element-selected font-weight-normal w-100'>NIF/NIE</span>";
+                  $mostrar .= "<span class='element-selected font-weight-normal w-100'>DNI / NIF</span>";
                   $mostrar .= "<ul class='select-list position-absolute ' style='display: none;'>";
-                     $mostrar .= "<li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>";
-                     $mostrar .= "<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-dni'><a href='#'>DNI / NIF</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-nie'><a href='#'>NIE</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Passaport</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-estranger'><a href='#'>Document d'identitat estranger</a></li>";
+                     $mostrar .= "<li class='border-bottom m-0' id='doc-altre'><a href='#'>Altre document acreditatiu</a></li>";
                   $mostrar .= "</ul>";
                   $mostrar .= "<i class='fa triangle-inferior fa-angle-down position-absolute'></i>";
                $mostrar .= "</div>";
@@ -880,7 +885,14 @@ class RegalCurs{
                $mostrar .= "<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>";
             $mostrar .= "</div>";
          $mostrar .= "</div>";
-         $mostrar .= "<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>";
+         $mostrar .= "<div class='col-12 col-md-2 prisma-issuer-column pl-0 pr-0 pr-md-2'>
+  <div class='form-group field-wrap position-relative prisma-issuer-field'>
+    <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
+    <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required readonly>
+    <small id='pais_emissor_erroni' class='prisma-issuer-error' role='status' aria-live='polite'></small>
+  </div>
+</div>";
+         $mostrar .= "<div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>";
             $mostrar .= "<div class='form-group field-wrap position-relative'>";
                $mostrar .= "<label class='position-absolute mb-0'><span class='camp'>Telèfon de contacte</span>";
                $mostrar .= "<span class='req font-weight-bold'>*</span></label>";
