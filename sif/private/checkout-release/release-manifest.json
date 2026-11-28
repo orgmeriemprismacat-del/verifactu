@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "1b179e43e45ee1cd2de08f6e3eae1ecd465c76b7b0392cccf35ed6edc7bbb12a"
+      "sha256": "8001bd482b573e465abfc37137a2ae7696285dfc9706eb40d76e62cf5743c985"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "inc/Uc107MysqliEnrollmentMutexStore.php",
-      "sha256": "4695a960f64d2c3c796c4d2f5f6accf135e5328c743ad20f665ba75aacea59be"
+      "sha256": "91a197bdf17ab481c0ce3dc1bd274a90d439034fe5201b69735d5dc5cb6565f8"
     },
     {
       "path": "inc/Uc107RecoveryPrivateClient.php",
