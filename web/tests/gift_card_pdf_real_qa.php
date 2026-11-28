@@ -18,7 +18,7 @@ if ($argc !== 2 || !in_array($mode, ['web', 'pay-mirror', 'pay-bridge'], true) |
     fwrite(STDERR, "Usage: SIF_ENV=development|preproduction php gift_card_pdf_real_qa.php web|pay-mirror|pay-bridge\n");
     exit(2);
 }
-foreach (['dom', 'mbstring'] as $extension) {
+foreach (['dom', 'mbstring', 'gd'] as $extension) {
     if (!extension_loaded($extension)) {
         fwrite(STDERR, "BLOCKED: required PHP extension " . $extension . " missing\n");
         exit(2);
@@ -68,16 +68,25 @@ $names = ['Educació inclusiva', 'Comunicació i llenguatge a l’aula',
 foreach (range(1, 6) as $style) {
     $name = 'val-regal-estil-' . $style . '.jpg';
     $local = $repo . '/web/public/img/regal/' . $name;
-    // Bound the read and do not accept redirects, login HTML or a different JPG.
-    $remote = @file_get_contents($base . '/img/regal/' . $name, false, $context, 0, 4 * 1024 * 1024 + 1);
+    // The originals use .jpg names, but designs 1–3 contain PNG bytes.
+    // Compare the actual format and exact bytes, not the extension or HTTP MIME.
+    // Match the generator's 10 MiB size bound; reject redirects and login HTML.
+    $maxBytes = 10 * 1024 * 1024;
+    $remote = @file_get_contents($base . '/img/regal/' . $name, false, $context, 0, $maxBytes + 1);
     $localHash = is_file($local) ? hash_file('sha256', $local) : false;
-    $img = is_string($remote) ? @getimagesizefromstring($remote) : false;
-    $assetOk = is_string($remote) && strlen($remote) <= 4 * 1024 * 1024
-        && is_array($img) && ($img[2] ?? null) === IMAGETYPE_JPEG
+    $localInfo = is_file($local) ? @getimagesize($local) : false;
+    $img = is_string($remote) && strlen($remote) <= $maxBytes ? @getimagesizefromstring($remote) : false;
+    $localType = is_array($localInfo) ? ($localInfo[2] ?? null) : null;
+    $remoteType = is_array($img) ? ($img[2] ?? null) : null;
+    $assetOk = is_string($remote) && strlen($remote) <= $maxBytes
+        && in_array($localType, [IMAGETYPE_JPEG, IMAGETYPE_PNG], true)
+        && $remoteType === $localType
         && is_string($localHash) && hash_equals($localHash, hash('sha256', $remote));
     $report['assets'][] = ['style' => $style, 'ok' => $assetOk,
         'expected_sha256' => $localHash ?: null,
         'remote_sha256' => is_string($remote) ? hash('sha256', $remote) : null,
+        'expected_image_type' => $localType,
+        'remote_image_type' => $remoteType,
         'dimensions' => is_array($img) ? [$img[0], $img[1]] : null];
     if (!$assetOk) {
         $failed = true;
