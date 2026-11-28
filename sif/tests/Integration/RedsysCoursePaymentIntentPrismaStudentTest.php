@@ -257,9 +257,11 @@ final class RedsysCoursePaymentIntentPrismaStudentTest
                 TIPUS_DESC INT NOT NULL DEFAULT 0,
                 VALID_DESC INT NOT NULL DEFAULT 1,
                 OBSERVACIONS VARCHAR(255) NULL,
+                pag_observacions VARCHAR(255) NULL,
                 GENERAT TINYINT NOT NULL DEFAULT 0
             )'
         );
+        $db->exec('CREATE TEMPORARY TABLE regal (CODI VARCHAR(255), USAT INT NULL, FACT_REL BIGINT NULL)');
         $db->exec(
             'CREATE TEMPORARY TABLE curs (
                 ANY INT NOT NULL,
