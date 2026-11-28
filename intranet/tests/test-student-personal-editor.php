@@ -62,4 +62,10 @@ foreach ([
 ] as $changes) $reject('general',$changes);
 $reject('enrollment',['observacions'=>['old'=>'A','value'=>str_repeat('a',4001)]]);
 $reject('other',['nom'=>['old'=>'A','value'=>'B']]);
+foreach (['PACK|21', 'PACK_ORDINAL|2', 'PACK_TOTAL|100.00', 'RID|abc', 'RH1|def', 'CURS REGAL'] as $marker) {
+    $reject('enrollment', ['observacions'=>['old'=>$marker, 'value'=>'Nova observació']]);
+    $reject('enrollment', ['observacions'=>['old'=>'Nota', 'value'=>'Nota ' . $marker]]);
+}
+$p = $plan('enrollment', ['comentaris'=>['old'=>'CURS REGAL', 'value'=>'Comentari nou']]);
+$check(str_contains($p['sql'], 'COMENTARIS'), 'Ordinary comment still editable');
 echo 'STUDENT_PERSONAL_EDITOR: ' . $checks . ' PASS (validation and SQL plan; no DB)' . PHP_EOL;

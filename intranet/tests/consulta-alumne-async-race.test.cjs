@@ -256,7 +256,23 @@ click('#resultats-cerca .cns-academic-enrollment', 'info-academic-2147483648');
 assert.equal(pending.at(-1), detail19, 'invalid ID does not trigger read');
 click('#resultats-cerca .cns-academic-enrollment', 'info-academic-20');
 const detail20 = pending.at(-1);
-// The note-mutation test below navigates from C to D; detail20 must be invalidated.
+// The type icon sends the selected enrollment ID, never IDPAG/type/gift code.
+click('#resultats-cerca .prisma-enrollment-kind', 'enrollment-kind-21');
+const kind21 = pending.at(-1);
+assert.equal(detail20.aborted, true, 'Opening kind summary invalidates academic request');
+assert.equal(kind21.name, 'enrollment_kind');
+assert.equal(kind21.options.method, 'POST');
+assert.equal(kind21.options.headers['X-CSRF-Token'], 'a'.repeat(64));
+assert.deepEqual(JSON.parse(kind21.options.data), {id:'21',dni:'DNI-C'});
+detail20.resolve('<div>ACADEMIC STALE 20</div>');
+kind21.resolve('<div>KIND 21</div>');
+assert.equal(values.get(academicBody), '<div>KIND 21</div>');
+const beforeKindEdit = pending.length;
+editEnrollment();
+assert.equal(pending.length,beforeKindEdit,'Type summary cannot initiate personal edit');
+click('#resultats-cerca .prisma-enrollment-kind', 'enrollment-kind-22');
+const kind22 = pending.at(-1);
+// The note-mutation test below navigates from C to D; kind22 must be invalidated.
 
 // A completed POST for a former student must not update the current student's UI.
 values.set('#consulta-alumne-note-text:val', 'Observació de C');
@@ -269,8 +285,8 @@ click('#consulta-alumne-note-save');
 assert.equal(pending.length, pendingBeforeRepeatNote, 'double-click cannot duplicate an observation INSERT');
 click('#resultats-cerca .seleccionar', 'DNI-D');
 pending.at(-1).resolve('<div>D STUDENT</div>');
-assert.equal(detail20.aborted, true, 'student navigation aborts academic detail');
-detail20.resolve('<div>C ACADEMIC STALE</div>');
+assert.equal(kind22.aborted, true, 'student navigation aborts type detail');
+kind22.resolve('<div>C KIND STALE</div>');
 assert.equal(values.get(academicBody), '', 'previous student detail cannot appear on D');
 const countBeforeOldPost = pending.length;
 writeC.resolve({ok: true});

@@ -62,7 +62,7 @@ try {
     $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? ''));
     $action = $_GET['action'] ?? null;
     $getActions = ['page'];
-    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields'];
+    $postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind'];
     $postActions = ['add_note', 'hide_note', 'personal_save'];
     if (!is_string($action) || !in_array(
         $action, array_merge($getActions, $postReadActions, $postActions), true
@@ -306,6 +306,17 @@ try {
         $dni = $studentId($input['dni']);
         require_once $root . '/app/IntranetStudentPersonalEditor.php';
         $renderJson(IntranetStudentPersonalEditor::snapshot($input['scope'], $id, $dni));
+        return;
+    }
+    if ($action === 'enrollment_kind') {
+        $input = $body(1000);
+        if (!$hasExactFields($input, ['id', 'dni'])) {
+            throw new RuntimeException('Camps de matrícula invàlids', 422);
+        }
+        $id = $positiveId($input['id']);
+        $dni = $studentId($input['dni']);
+        require_once $root . '/app/IntranetEnrollmentKindReader.php';
+        echo IntranetEnrollmentKindReader::read($id, $dni);
         return;
     }
     if ($action === 'enrollment_academic') {

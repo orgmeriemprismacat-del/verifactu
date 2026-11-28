@@ -1,0 +1,224 @@
+<?php
+declare(strict_types=1);
+
+/** Original inscription-kind modal, with academic/administrative data only. */
+final class IntranetEnrollmentKindReader
+{
+    private const MAX_MEMBERS = 500;
+    public const ROOT_SQL = 'SELECT ID, DNI, NOM, COGNOMS, ANY, MES, CURS, Grup, TIPUS_INSC, IDPAG,
+        `INSC CURS` AS ESTAT, LEFT(OBSERVACIONS, 2000) AS MARKERS
+        FROM inscripcions WHERE ID = ? AND DNI = ? LIMIT 2';
+    public const MEMBERS_SQL = 'SELECT m.ID, m.DNI, m.NOM, m.COGNOMS, m.CORREU, m.ANY, m.MES, m.CURS,
+        m.Grup, m.TIPUS_INSC, m.IDPAG, m.`INSC CURS` AS ESTAT, LEFT(m.OBSERVACIONS, 2000) AS MARKERS,
+        c.NOM_CURS AS TITOL, c.HORES
+        FROM inscripcions i INNER JOIN inscripcions m ON m.IDPAG = i.IDPAG
+        LEFT JOIN curs c ON c.ID_CURS = CONCAT(m.ANY, m.CURS, m.MES)
+        WHERE i.ID = ? AND i.DNI = ? AND i.IDPAG = ? AND i.TIPUS_INSC = ? AND i.IDPAG > 0
+        ORDER BY m.ID LIMIT 501';
+    public const RESPONSIBLE_SQL = 'SELECT r.NOM, r.COGNOMS, r.DNI, r.CORREU
+        FROM inscripcions i INNER JOIN respGrups r ON r.IDPAG = i.IDPAG
+        WHERE i.ID = ? AND i.DNI = ? AND i.IDPAG = ? AND i.TIPUS_INSC = \'G\' AND i.IDPAG > 0 LIMIT 2';
+    public const GIFT_SQL = 'SELECT r.ORIGEN, r.DESTI, r.NOM_CURS, r.CCURS,
+        CASE WHEN CHAR_LENGTH(r.CODI) >= 8 THEN RIGHT(r.CODI, 4) ELSE NULL END AS CODE_SUFFIX
+        FROM inscripcions i INNER JOIN regal r ON r.USAT = i.ID
+        WHERE i.ID = ? AND i.DNI = ? AND i.TIPUS_INSC IN (\'I\', \'R\') LIMIT 2';
+
+    private static function rows(LegacyConnexioWeb $db, string $sql, string $types, array $params): array
+    {
+        $stmt = $db->prepare($sql);
+        if (!$stmt instanceof mysqli_stmt) throw new RuntimeException('Consulta de la inscripció no disponible', 503);
+        try {
+            if (!$stmt->bind_param($types, ...$params) || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('Consulta de la inscripció no disponible', 503);
+            }
+            $metadata = $stmt->result_metadata();
+            if ($metadata === false) throw new RuntimeException('Consulta de la inscripció no disponible', 503);
+            $row = [];
+            $bindings = [];
+            try {
+                foreach ($metadata->fetch_fields() as $field) {
+                    $row[$field->name] = null;
+                    $bindings[] = &$row[$field->name];
+                }
+            } finally { $metadata->free(); }
+            if (!$stmt->bind_result(...$bindings)) throw new RuntimeException('Consulta de la inscripció no disponible', 503);
+            $rows = [];
+            while (($fetched = $stmt->fetch()) === true) {
+                $copy = [];
+                foreach ($row as $key => $value) $copy[$key] = $value;
+                $rows[] = $copy;
+            }
+            if ($fetched === false || count($rows) !== (int) $stmt->num_rows) {
+                throw new RuntimeException('Consulta de la inscripció incompleta', 503);
+            }
+            return $rows;
+        } finally { $stmt->close(); }
+    }
+
+    private static function positive(mixed $value): bool
+    {
+        return (is_string($value) || is_int($value))
+            && preg_match('/^[1-9][0-9]{0,9}$/D', (string) $value) === 1
+            && (int) $value <= 2147483647;
+    }
+
+    private static function edition(array $row): array
+    {
+        return [(string) ($row['ANY'] ?? ''), (string) ($row['MES'] ?? ''), (string) ($row['CURS'] ?? '')];
+    }
+
+    private static function conflict(): never
+    {
+        throw new RuntimeException('La relació de les inscripcions necessita revisió. No es poden mostrar altres participants o cursos amb seguretat.', 409);
+    }
+
+    /** Validate all rows, not just the convenient active subset of an IDPAG. */
+    public static function validateMembers(array $root, array $members): void
+    {
+        $kind = $root['TIPUS_INSC'] ?? null;
+        if (!in_array($kind, ['P', 'G'], true) || !self::positive($root['IDPAG'] ?? null)
+            || !self::positive($root['ID'] ?? null) || $members === []
+            || count($members) > self::MAX_MEMBERS) self::conflict();
+        $seen = [];
+        $rootFound = false;
+        $packIds = [];
+        foreach ($members as $m) {
+            $id = (string) ($m['ID'] ?? '');
+            if (!self::positive($id) || isset($seen[$id]) || ($m['TIPUS_INSC'] ?? null) !== $kind
+                || (string) ($m['IDPAG'] ?? '') !== (string) $root['IDPAG']) self::conflict();
+            $seen[$id] = true;
+            if ($id === (string) $root['ID']) {
+                if ((string) ($m['DNI'] ?? '') !== (string) ($root['DNI'] ?? '')
+                    || self::edition($m) !== self::edition($root)
+                    || (string) ($m['ESTAT'] ?? '') !== (string) ($root['ESTAT'] ?? '')) self::conflict();
+                $rootFound = true;
+            }
+            if ($kind === 'P') {
+                // A PACK belongs to one student; never reveal another one.
+                if ((string) ($m['DNI'] ?? '') !== (string) ($root['DNI'] ?? '')) self::conflict();
+                // Technical marker corroborates membership, not authorization.
+                preg_match_all('/(?:^|\s)PACK\|([1-9][0-9]*)(?=\s|$)/', (string) ($m['MARKERS'] ?? ''), $matches);
+                foreach ($matches[1] as $packId) $packIds[$packId] = true;
+                if (count($packIds) > 1) self::conflict();
+            } else {
+                // Same academic scope as the governed GRUP confirmation.
+                // Mixed historical editions are deliberately left for review.
+                if (self::edition($m) !== self::edition($root)) self::conflict();
+            }
+        }
+        if (!$rootFound) self::conflict();
+    }
+
+    public static function read(int $id, string $dni): string
+    {
+        $db = new LegacyConnexioWeb();
+        $db->connectarBD();
+        try {
+            $roots = self::rows($db, self::ROOT_SQL, 'is', [$id, $dni]);
+            if (count($roots) !== 1) throw new RuntimeException('Matrícula no trobada per a aquest alumne', 404);
+            $root = $roots[0];
+            $kind = $root['TIPUS_INSC'] ?? '';
+            if ($kind === 'I' || $kind === 'R') {
+                // Redeemed gifts are linked by USAT = enrollment ID, never by
+                // regal.ID = enrollment ID. Older redemption code left type I.
+                $gifts = self::rows($db, self::GIFT_SQL, 'is', [$id, $dni]);
+                if (count($gifts) > 1) self::conflict();
+                if (count($gifts) === 1) return self::render($root, [], [], $gifts[0]);
+                return self::render($root);
+            }
+            if (!in_array($kind, ['P', 'G'], true)) {
+                throw new RuntimeException('Tipus d’inscripció no disponible', 409);
+            }
+            if (!self::positive($root['IDPAG'] ?? null)) self::conflict();
+            $idpag = (int) $root['IDPAG'];
+            $members = self::rows($db, self::MEMBERS_SQL, 'isis', [$id, $dni, $idpag, $kind]);
+            self::validateMembers($root, $members);
+            $responsible = [];
+            if ($kind === 'G') {
+                $contacts = self::rows($db, self::RESPONSIBLE_SQL, 'isi', [$id, $dni, $idpag]);
+                if (count($contacts) !== 1) self::conflict();
+                $responsible = $contacts[0];
+            }
+            return self::render($root, $members, $responsible);
+        } finally {
+            if ($db->connexio instanceof mysqli) $db->desconectarBD();
+        }
+    }
+
+    private static function esc(mixed $value): string
+    {
+        return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    private static function table(string $title, array $headers, array $rows): string
+    {
+        $html = '<section class="w-100 mb-3"><p class="titol-apartat">' . self::esc($title) . '</p>';
+        if ($rows === []) return $html . '<p class="small text-muted">No hi ha dades disponibles.</p></section>';
+        $html .= '<div class="table-responsive"><table class="table table-striped text-center"><thead><tr>';
+        foreach ($headers as $header) $html .= '<th scope="col">' . self::esc($header) . '</th>';
+        $html .= '</tr></thead><tbody>';
+        foreach ($rows as $row) {
+            $html .= '<tr>';
+            foreach ($row as $value) $html .= '<td>' . self::esc($value) . '</td>';
+            $html .= '</tr>';
+        }
+        return $html . '</tbody></table></div></section>';
+    }
+
+    private static function state(mixed $state): string
+    {
+        return match ((string) $state) {
+            '0' => 'No inscrit', '1' => 'Inscrit', 'M' => 'Morós', 'X' => 'Baixa',
+            'C' => 'Canvi', 'D' => 'Duplicat', default => 'Estat no disponible',
+        };
+    }
+
+    private static function person(array $p): array
+    {
+        return [$p['NOM'] ?? '', $p['COGNOMS'] ?? '', $p['DNI'] ?? '', $p['CORREU'] ?? ''];
+    }
+
+    public static function render(array $root, array $members = [], array $responsible = [], ?array $gift = null): string
+    {
+        $kind = $root['TIPUS_INSC'] ?? '';
+        if ($gift !== null && !in_array($kind, ['I', 'R'], true)) self::conflict();
+        if (in_array($kind, ['P', 'G'], true)) self::validateMembers($root, $members);
+        $html = '<div class="d-flex flex-column align-items-center mt-2">';
+        if ($gift !== null) {
+            $suffix = (string) ($gift['CODE_SUFFIX'] ?? '');
+            $masked = $suffix === '' ? '••••' : '••••' . $suffix;
+            $html .= self::table('Dades del regal', ['Origen', 'Destí', 'Codi regal (parcial)', 'Curs regalat'],
+                [[$gift['ORIGEN'] ?? '', $gift['DESTI'] ?? '', $masked, $gift['NOM_CURS'] ?? '']]);
+            $html .= '<p class="small text-muted">Relació de bescanvi registrada al WEB. No acredita l’estat del dret al SIF.</p>';
+        } elseif ($kind === 'R' || ($kind === 'I' && stripos((string) ($root['MARKERS'] ?? ''), 'CURS REGAL') !== false)) {
+            $html .= '<p class="titol-apartat">Dades del regal</p><p>No s’ha pogut verificar la relació del regal amb aquesta matrícula. Pendent de conciliació.</p>';
+        } elseif ($kind === 'I' || $kind === 'P') {
+            $html .= self::table('Dades de l’alumne', ['Nom', 'Cognoms'],
+                [[$root['NOM'] ?? '', $root['COGNOMS'] ?? '']]);
+            if ($kind === 'P') {
+                $courses = [];
+                foreach ($members as $m) {
+                    $courses[] = array_merge(self::edition($m), [$m['Grup'] ?? '',
+                        $m['TITOL'] ?? 'Nom del curs no disponible', self::state($m['ESTAT'] ?? '')]);
+                }
+                $html .= self::table('Cursos relacionats amb el pack', ['Any', 'Mes', 'Curs', 'Aula', 'Nom curs', 'Estat'], $courses);
+                $html .= '<p class="small text-muted">Inscripcions associades, inclòs l’històric; no és el catàleg actual del pack.</p>';
+            }
+        } elseif ($kind === 'G') {
+            $html .= self::table('Dades de la persona responsable', ['Nom', 'Cognoms', 'DNI', 'Correu'],
+                $responsible === [] ? [] : [self::person($responsible)]);
+            $course = $members[0];
+            $html .= self::table('Dades del curs', ['Any', 'Mes', 'Curs', 'Nom curs', 'Hores'],
+                [array_merge(self::edition($course), [$course['TITOL'] ?? 'Nom del curs no disponible', $course['HORES'] ?? ''])]);
+            $active = [];
+            foreach ($members as $m) {
+                if (in_array((string) ($m['ESTAT'] ?? ''), ['0', '1', 'M'], true)) $active[] = self::person($m);
+            }
+            $html .= self::table('Alumnes del grup', ['Nom', 'Cognoms', 'DNI', 'Correu'], $active);
+            $html .= '<p class="small text-muted">Participants amb estat actiu segons el WEB (0, 1, M). Les baixes i els canvis no s’inclouen.</p>';
+        } else {
+            throw new RuntimeException('Tipus d’inscripció no disponible', 409);
+        }
+        return $html . '<p class="small text-muted border rounded p-2 w-100">Informació no econòmica del WEB. Les observacions de pagament i la informació fiscal estan pendents d’adaptació al nou circuit.</p></div>';
+    }
+}

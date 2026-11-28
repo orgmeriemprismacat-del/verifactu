@@ -20,6 +20,7 @@ const source = {
   academicReader: read('app/IntranetEnrollmentAcademicReader.php'),
   courseNavigation: read('app/IntranetEnrollmentCourseNavigation.php'),
   personalEditor: read('app/IntranetStudentPersonalEditor.php'),
+  kindReader: read('app/IntranetEnrollmentKindReader.php'),
 };
 let count = 0;
 function check(value, why) {
@@ -30,7 +31,7 @@ check(source.gateway.includes('IntranetPublicBoundary::enforce(__FILE__)'), 'Gat
 check(source.gateway.includes("'/app/ajax/alumnes/consulta.php'"), 'Gateway is fixed');
 check(source.page.includes('csrf-token-alumne-consulta'), 'Page supplies scoped CSRF');
 check(source.page.includes('IntranetMutationCsrf::token('), 'Server issues scoped CSRF');
-check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.12-dev-consulta-edicio-20261128"'), 'Page uses new JS');
+check(source.page.includes('src="/js/alumnes-mostrar-alumne.js?ver=2.13-dev-consulta-tipus-20261128"'), 'Page uses new JS');
 check(!source.page.includes("getenv('SIF_COURSE_CHANGE_UI_ENABLED')"), 'Page does not attach course-change JS');
 check(!source.page.includes("getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED')"), 'Page does not attach cancellation JS');
 check(source.boundary.includes("SIF_ENV") && source.boundary.includes("'development'"), 'Backend limited to DEV');
@@ -47,7 +48,7 @@ check(source.boundary.includes('cns-informacio') && source.boundary.includes('mo
     'Server replaces original information control only for the student view and strips legacy modal');
 check(source.boundary.includes("$class === 'editar-apartat'"), 'Server strips general personal-edit buttons');
 check(source.endpoint.includes("$getActions = ['page']"), 'Only the public skeleton is loaded by GET');
-check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields']"), 'Personal-data searches, lists, students and notes are READ-only POST');
+check(source.endpoint.includes("$postReadActions = ['search', 'list', 'student', 'notes', 'enrollment_academic', 'personal_fields', 'enrollment_kind']"), 'Personal-data searches, lists, students and notes are READ-only POST');
 check(source.endpoint.includes("$write = $method === 'POST' && in_array($action, $postActions, true)"),
     'List read-only POST does not require WRITE ACL');
 check(source.endpoint.includes("in_array($action, $postReadActions, true)") &&
@@ -236,5 +237,38 @@ check(source.endpoint.includes("$limit = count($activeFilters) === 1 ? ' LIMIT 2
     source.endpoint.includes("'WHERE f.forma_pagament = ?' . $limit") &&
     source.endpoint.includes('count($ids ?? []) > 2000'),
     'Historical payment method is limited early only for standalone searches; final AND result is bounded');
+
+check(source.endpoint.includes("if ($action === 'enrollment_kind')") &&
+    source.endpoint.includes('IntranetEnrollmentKindReader::read($id, $dni)') &&
+    source.kindReader.includes('WHERE ID = ? AND DNI = ? LIMIT 2'),
+    'Kind modal binds enrollment ID and DNI under READ/CSRF');
+check(source.boundary.includes("data-enrollment-id") &&
+    source.boundary.includes("'enrollment-kind-' . $id") &&
+    source.legacy.includes("data-enrollment-id='\".(int) $id."),
+    'Type icon carries actual enrollment ID rather than IDPAG or gift ID');
+check(source.client.includes("read('enrollment_kind', { id: id, dni: dni })") &&
+    source.client.includes("openAcademicDetail(match[1], true)") &&
+    source.client.includes("academicEnrollmentId = kindOnly ? '' : id"),
+    'Type detail uses isolated read-only modal and cannot open personal editing');
+check(source.kindReader.includes("INNER JOIN regal r ON r.USAT = i.ID") &&
+    !source.kindReader.includes('r.ID = i.ID') &&
+    source.kindReader.includes('CASE WHEN CHAR_LENGTH(r.CODI) >= 8 THEN RIGHT(r.CODI, 4) ELSE NULL END AS CODE_SUFFIX'),
+    'Gift relation by consumed enrollment and only masked code selected');
+check(source.kindReader.includes("INNER JOIN inscripcions m ON m.IDPAG = i.IDPAG") &&
+    source.kindReader.includes("i.TIPUS_INSC = ? AND i.IDPAG > 0") &&
+    source.kindReader.includes('self::validateMembers($root, $members)') &&
+    source.kindReader.includes('self::edition($m) !== self::edition($root)') &&
+    source.kindReader.includes('count($contacts) !== 1'),
+    'PACK and GRUP fail closed for inconsistent membership and ambiguous/missing responsible');
+check(source.kindReader.includes("LEFT JOIN curs c ON c.ID_CURS = CONCAT(m.ANY, m.CURS, m.MES)") &&
+    !source.kindReader.includes('FROM packs') &&
+    !source.kindReader.includes('pag_observacions'),
+    'Actual academic enrollment courses, no current pack catalog or payment notes');
+check(source.kindReader.includes('ENT_QUOTES | ENT_SUBSTITUTE') &&
+    !/\b(?:INSERT INTO|UPDATE inscripcions|DELETE FROM)\b/.test(source.kindReader),
+    'Type modal renders escaped read-only data');
+check(source.personalEditor.includes('technicalObservation($column, $raw)') &&
+    source.personalEditor.includes('!self::technicalObservation($field[0], $value)'),
+    'Technical PACK and gift markers cannot be removed or inserted via free-form notes');
 new Function(source.client); // syntax only; does not run the code
 console.log('Consulta alumne DEV static contract: ' + count + ' PASS / 0 FAIL (sense HTTP/BD/Comvive)');

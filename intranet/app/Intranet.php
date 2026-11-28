@@ -6702,7 +6702,7 @@ class Intranet
 			$iconTipus = "<i class='material-icons aria-hidden='true'>group</i>";
 		}
 
-		$labelTipus = "<label id='labelType-".$idCercat."-".$tipus."' class='label tipus ".$classTipus." d-flex
+		$labelTipus = "<label id='labelType-".$idCercat."-".$tipus."' data-enrollment-id='".(int) $id."' class='label tipus ".$classTipus." d-flex
 		justify-content-center align-items-center position-relative
 		font-weight-bold px-2 py-2 pointer'>".$iconTipus."</label>";
 

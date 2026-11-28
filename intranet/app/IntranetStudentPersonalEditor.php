@@ -45,12 +45,24 @@ final class IntranetStudentPersonalEditor
         return is_string($encoded) && @iconv('Windows-1252', 'UTF-8', $encoded) === $value;
     }
 
+    /** Existing purchase/redemption markers are not free-form notes. */
+    private static function technicalObservation(string $column, string $value): bool
+    {
+        return $column === 'OBSERVACIONS' && (
+            preg_match('/(?:^|\s)(?:PACK(?:_[A-Z0-9_]+)?|RID|RH1)\|/i', $value) === 1
+            || stripos($value, 'CURS REGAL') !== false
+        );
+    }
+
     private static function validate(array $field, mixed $raw, bool $expected = false): ?string
     {
         [$column, $label, $max, $required, $multiline] = $field;
         if ($raw === null && $expected) return null;
         if (!is_string($raw) || !self::supported($raw, $max, $multiline)) {
             throw new RuntimeException('Valor no admès: ' . $label, 422);
+        }
+        if (self::technicalObservation($column, $raw)) {
+            throw new RuntimeException('Les observacions contenen dades tècniques de la inscripció i necessiten una edició específica.', 422);
         }
         if ($expected) return $raw; // exact old bytes, including spaces
         $value = trim($raw);
@@ -137,7 +149,8 @@ final class IntranetStudentPersonalEditor
                 foreach ($fields as $key => $field) {
                     $value = $row[$i++];
                     $value = $value === null ? null : (string) $value;
-                    $editable = $value === null || self::supported($value, $field[2], $field[4]);
+                    $editable = $value === null || (self::supported($value, $field[2], $field[4])
+                        && !self::technicalObservation($field[0], $value));
                     // Never truncate or overwrite an oversized or incompatible
                     // historical value. It remains visible in the read view.
                     $result[] = ['key' => $key, 'label' => $field[1],

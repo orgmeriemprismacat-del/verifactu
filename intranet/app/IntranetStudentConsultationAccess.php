@@ -122,6 +122,13 @@ final class IntranetStudentConsultationAccess
             foreach (iterator_to_array($xpath->query('//*[@id="modalCanviCurs" or @id="modalConfirmacioCanvi" or @id="modalDonarBaixa" or @id="modalConsultaInformacio"]')) as $node) {
                 $node->parentNode?->removeChild($node);
             }
+            if ($view === 'student') {
+                // A single independent modal replaces the repeated legacy
+                // infoPag dialogs embedded after each table row.
+                foreach (iterator_to_array($xpath->query('//*[starts-with(@id, "infoPag") or starts-with(@id, "#infoPag")]')) as $node) {
+                    $node->parentNode?->removeChild($node);
+                }
+            }
             foreach (iterator_to_array($xpath->query('//*[@class]')) as $node) {
                 $classes = preg_split('/\s+/', $node->getAttribute('class')) ?: [];
                 // Replace, rather than enable, the legacy icon: other UC002
@@ -138,6 +145,42 @@ final class IntranetStudentConsultationAccess
                     $button->setAttribute('title', 'Consulta la informació');
                     $button->setAttribute('aria-label', 'Consulta la informació de la matrícula');
                     $node->parentNode?->replaceChild($button, $node);
+                    continue;
+                }
+                // The original type label used IDPAG (or an enrollment ID
+                // mistaken for a gift ID). The new button always carries
+                // only the canonical selected enrollment ID.
+                if ($view === 'student' && $node instanceof DOMElement
+                    && strtolower($node->tagName) === 'label'
+                    && in_array('tipus', $classes, true)) {
+                    $id = $node->getAttribute('data-enrollment-id');
+                    $styles = [
+                        'lightBlue' => ['Inscripció individual', 'material-icons', 'person'],
+                        'lightPurple' => ['Inscripció PACK', 'fas fa-cubes', ''],
+                        'lightOrange' => ['Inscripció GRUP', 'material-icons', 'group'],
+                        'lightGreen' => ['Inscripció REGAL', 'fas fa-gift', ''],
+                    ];
+                    $matches = array_intersect(array_keys($styles), $classes);
+                    if (preg_match('/^[1-9][0-9]{0,9}$/D', $id) === 1
+                        && (int) $id <= 2147483647 && count($matches) === 1) {
+                        $style = reset($matches);
+                        [$label, $iconClass, $iconText] = $styles[$style];
+                        $button = $dom->createElement('button');
+                        $button->setAttribute('type', 'button');
+                        $button->setAttribute('id', 'enrollment-kind-' . $id);
+                        $button->setAttribute('class', 'label ' . $style . ' prisma-enrollment-kind d-flex justify-content-center align-items-center position-relative font-weight-bold px-2 py-2 pointer border-0');
+                        $button->setAttribute('aria-label', $label . ': consulta la informació');
+                        $button->setAttribute('title', $label);
+                        $icon = $dom->createElement('i', $iconText);
+                        $icon->setAttribute('class', $iconClass);
+                        $icon->setAttribute('aria-hidden', 'true');
+                        $button->appendChild($icon);
+                        $node->parentNode?->replaceChild($button, $node);
+                    } else {
+                        $node->removeAttribute('id');
+                        $node->removeAttribute('data-enrollment-id');
+                        $node->setAttribute('class', 'label text-muted');
+                    }
                     continue;
                 }
                 // The original general-profile edit control is replaced by

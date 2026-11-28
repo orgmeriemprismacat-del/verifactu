@@ -289,7 +289,7 @@
             window.bootstrap.Modal.getOrCreateInstance($modal[0]).hide();
         }
     }
-    function openAcademicDetail(id) {
+    function openAcademicDetail(id, kindOnly) {
         if (!currentDni) return;
         var $modal = academicModal();
         if (!$modal.length || !window.bootstrap || !window.bootstrap.Modal) {
@@ -298,7 +298,9 @@
         }
         clearPersonalEditor();
         invalidateAcademicDetail();
-        academicEnrollmentId = id;
+        // A type summary is read-only and cannot open the personal editor.
+        academicEnrollmentId = kindOnly ? '' : id;
+        $('#prisma-academic-title').text(kindOnly ? 'Informació del tipus d’inscripció' : 'Informació de la matrícula');
         var version = academicDetailVersion;
         var navigation = navigationVersion;
         var dni = currentDni;
@@ -306,7 +308,9 @@
         $body.text('Carregant la informació de la matrícula…');
         academicDetailActive = true;
         window.bootstrap.Modal.getOrCreateInstance($modal[0]).show();
-        academicDetailRequest = read('enrollment_academic', { id: id, dni: dni })
+        academicDetailRequest = (kindOnly
+            ? read('enrollment_kind', { id: id, dni: dni })
+            : read('enrollment_academic', { id: id, dni: dni }))
             .done(function (html) {
                 if (!academicDetailActive || version !== academicDetailVersion ||
                     navigation !== navigationVersion || currentDni !== dni) return;
@@ -757,8 +761,13 @@
             certificate = null;
             $(this).find('.modal-body').empty();
         });
-        $('.mainpanel').on('click', '#resultats-cerca .tipus', function () {
-            notice('El detall de pagament d’aquest tipus d’inscripció es consulta al circuit SIF de pagaments.', false);
+        $('.mainpanel').on('click', '#resultats-cerca .prisma-enrollment-kind', function () {
+            var match = /^enrollment-kind-([1-9][0-9]{0,9})$/.exec(String($(this).attr('id') || ''));
+            if (!match || Number(match[1]) > 2147483647) {
+                notice('Identificador de matrícula invàlid.', true);
+                return;
+            }
+            openAcademicDetail(match[1], true);
         });
         // Important: deliberately no listeners for .canvi-curs or
         // .donar-baixa. The corresponding controls are stripped on server.

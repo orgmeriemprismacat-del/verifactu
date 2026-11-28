@@ -21,6 +21,8 @@ $targets = [
     'app/IntranetStudentPersonalEditor.php',
     'tests/test-student-personal-editor.php',
     'app/IntranetEnrollmentAcademicReader.php',
+    'app/IntranetEnrollmentKindReader.php',
+    'tests/test-enrollment-kind-reader.php',
     'app/IntranetEnrollmentCourseNavigation.php',
     'tests/test-enrollment-course-navigation.php',
     'tests/test-enrollment-academic-read.php',
