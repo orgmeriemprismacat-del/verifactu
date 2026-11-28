@@ -135,6 +135,11 @@ function classify(relativePath) {
     return result('UNCLASSIFIED', null, true,
       'Unexpected non-PHP AJAX artifact; refuse to publish without review');
   }
+  // Exact original digital gift designs; never classify arbitrary img/ uploads.
+  if (/^img\/regal\/val-regal-estil-[1-6]\.jpg$/.test(relativePath)) {
+    return result('PUBLIC_ASSET', 'public/' + relativePath, false,
+      'Reviewed original digital REGAL background, mirrored privately to PAY');
+  }
   if (relativePath === 'img/pagines/prisma-icon.png' ||
       relativePath === 'manifest.json') {
     return result('PUBLIC_ASSET', 'public/' + relativePath, false,
