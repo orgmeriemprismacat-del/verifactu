@@ -65,6 +65,21 @@ final class GiftReservationNotificationBoundaryTest
         }
     }
 
+    public function testWebmasterUsesIndependentGovernedIdentityAndNewAddress(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $service = $this->read('sif/src/Service/GiftReservationNotificationService.php');
+        $endpoint = $this->read('sif/public/api/gifts/reservation/notifications.php');
+        Assert::stringContainsString('GIFT_RESERVATION_INTERNAL_WEBMASTER', $writer);
+        Assert::stringContainsString('GIFT_RESERVATION_INTERNAL_WEBMASTER', $service);
+        Assert::stringContainsString('GIFT_RESERVATION_INTERNAL_WEBMASTER', $endpoint);
+        Assert::stringContainsString("hash('sha256', 'webmaster@formacio.prisma.cat')", $service);
+        Assert::stringContainsString("'webmaster@formacio.prisma.cat'", $writer);
+        Assert::same(false, str_contains($writer, "'webmaster@prisma.cat'"));
+        Assert::stringContainsString('array_unshift($definitions', $service);
+        Assert::stringContainsString('findByIdempotencyKey($db, $buyerKey)', $service);
+    }
+
     public function testGiftCutoverOrderMailOffersOnlySupportedCardPayment(): void
     {
         $root = dirname(__DIR__, 3);
