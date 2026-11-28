@@ -420,9 +420,9 @@ class BescanviaRegal {
      $mostrar = "<div class='form-dades'>";
 
 		$mostrar .= "<h3>Dades personals</h3>";
-		$mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
+		$mostrar .= "<div class='d-flex flex-column align-items-center justify-content-center'>";
 
-      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
 					".PrismaFormFields::control('nom', 'Nom', 'text', true, 'nom_cognom_erroni', ['autofocus' => true], true)."
@@ -438,7 +438,7 @@ class BescanviaRegal {
 				</div>
 			</div>
 		</div>";
-      $mostrar .= "<div class='prisma-gift-document-row d-flex flex-column flex-md-row algin-items-center justify-content-center'>
+      $mostrar .= "<div class='prisma-gift-document-row d-flex flex-column flex-md-row align-items-start justify-content-center'>
 	      <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 		      <div class='form-group field-wrap position-relative'>
 		         <div id='doc' class='select d-flex flex-column justify-content-center
@@ -466,7 +466,7 @@ class BescanviaRegal {
   <div class='form-group field-wrap position-relative prisma-issuer-field'>
     <label class='active' for='pais_emissor_document'><span class='fons'></span><span class='camp'>País emissor</span><span class='req'>*</span></label>
     <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' title='Codi de dues lletres del país emissor del document' required aria-required='true' aria-describedby='pais_emissor_erroni' readonly>
-    <small id='pais_emissor_erroni' class='prisma-issuer-error' role='status' aria-live='polite'></small>
+    <small id='pais_emissor_erroni' class='prisma-issuer-error h-auto text-break' role='status' aria-live='polite'></small>
   </div>
 </div>
 	      <div class='col-12 col-md-4 pl-0 pr-0 pr-md-2'>
@@ -479,7 +479,7 @@ class BescanviaRegal {
       </div>";
       $mostrar .= $this->__modalCorreuValid();
 
-      $mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center'>
 	      <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 		      <div class='form-group field-wrap position-relative'>
 			      ".PrismaFormFields::control('email', 'Correu electrònic', 'email', true, 'correu_erroni', [], true)."
@@ -496,7 +496,7 @@ class BescanviaRegal {
 			</div>
       </div>";
 
-      $mostrar .= "<div class='d-flex flex-row algin-items-center justify-content-center'>
+      $mostrar .= "<div class='d-flex flex-row align-items-center justify-content-center'>
 	      <div class='col-12 pr-0 pl-0'>
 		      <div class='form-group field-wrap position-relative'>
 			      ".PrismaFormFields::control('adreca', 'Adreça (carrer, número...)', 'text', true, 'adreca_erroni', ['maxlength' => 150], true)."
@@ -508,7 +508,7 @@ class BescanviaRegal {
 
       require_once PrismaWebLayout::path('inc/PostalAddressValidation.php');
       $mostrar .= PostalAddressValidation::countrySelect();
-      $mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
+      $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center'>
          <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 	         <div class='form-group field-wrap position-relative' id='cp_box'>
 		         ".PrismaFormFields::control('cp', 'Codi postal', 'text', true, 'cp_erroni', ['maxlength' => 50, 'autocomplete' => 'off'], true)."
@@ -542,9 +542,9 @@ class BescanviaRegal {
 
 	  $mostrar .= "<h3>Dades curriculars</h3>";
 
-		$mostrar .= "<div class='d-flex flex-column algin-items-center justify-content-center'>";
+		$mostrar .= "<div class='d-flex flex-column align-items-center justify-content-center'>";
 
-		$mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
+		$mostrar .= "<div class='d-flex flex-column flex-md-row align-items-start justify-content-center'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				".PrismaFormFields::selector('perfil', 'Estic treballant a', "
 							<li class='border-bottom m-0' id='perfil-edInfantil03'>
@@ -621,7 +621,7 @@ class BescanviaRegal {
       $mostrar .= "<h3>Dades del curs</h3>";
 
       $mostrar .= "<div id='dates_curs'>
-			<div class='d-flex flex-row algin-items-center justify-content-center'>
+			<div class='d-flex flex-row align-items-center justify-content-center'>
 				<div class='col-12 pl-0 pr-0'>
 					".PrismaFormFields::selector('dates', 'Durant quines dates vols realitzar el curs? Tria l\'edició', $this->__buscarEdicions(), '', 'dates_erroni', true)."
 				</div>
