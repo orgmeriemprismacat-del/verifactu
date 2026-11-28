@@ -108,6 +108,17 @@ final class GiftRedemptionTrustedContextResolver
             throw SifException::conflict('Committed gift edition is incomplete');
         }
 
+        // An unconsumed provisional row must still be eligible at execution.
+        // Never apply a current deadline to a consumed right being reconciled.
+        if (($enrollment['OBSERVACIONS'] ?? null) === LegacyGiftUsageReconciler::PENDING_MARKER
+            && $status !== 'CONSUMED'
+        ) {
+            $this->assertOpenDestination(
+                $legacyDb, $productCode, (int) $year, $month,
+                $this->legacyCourseHours($legacyDb, $enrollment)
+            );
+        }
+
         $currency = strtoupper(trim((string) ($entitlement['CURRENCY'] ?? '')));
         if (!preg_match('/^[A-Z]{3}$/D', $currency)) {
             throw SifException::conflict('Gift entitlement currency is invalid');
@@ -180,6 +191,12 @@ final class GiftRedemptionTrustedContextResolver
             $legacyDb, $enrollment, $this->purchasedGiftTarget($entitlement, $gift), $course
         );
 
+        $this->assertOpenDestination($legacyDb, $course, $year, $month, $hours);
+    }
+
+    private function assertOpenDestination(
+        \PDO $legacyDb, string $course, int $year, string $month, int $hours
+    ): void {
         // Exact course override, then exact hour category; never match a
         // substring of another rule. Same current-time window as selection.
         $rule = $this->one(
