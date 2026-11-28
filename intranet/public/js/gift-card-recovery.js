@@ -51,5 +51,56 @@
     catch(e){setStatus(e.message+' Si reintentes aquesta ordre, es conservarà el mateix identificador.');}
     finally{busy=false;buttons();}
   });
+  const recoveryForm=$('gift-redemption-search');
+  if (recoveryForm) {
+    const gift=$('redemption-gift-id'), enrollment=$('redemption-enrollment-id');
+    const review=$('redemption-confirm'), retry=$('redemption-retry');
+    const panel=$('redemption-details'), message=$('redemption-status');
+    let inspected=null, recoveryBusy=false;
+    const pair=()=>({gift_id:Number(gift.value),enrollment_id:Number(enrollment.value)});
+    const matches=(a,b)=>a!==null&&b!==null&&a.gift_id===b.gift_id&&a.enrollment_id===b.enrollment_id;
+    const valid=p=>Number.isSafeInteger(p.gift_id)&&p.gift_id>0&&p.gift_id<=2147483647
+      &&Number.isSafeInteger(p.enrollment_id)&&p.enrollment_id>0&&p.enrollment_id<=2147483647;
+    const recoveryButtons=()=>{
+      retry.disabled=recoveryBusy||!review.checked||!matches(inspected,pair());
+      recoveryForm.querySelector('button').disabled=recoveryBusy;
+      gift.disabled=enrollment.disabled=recoveryBusy;
+    };
+    const resetRecovery=()=>{inspected=null;review.checked=false;panel.hidden=true;message.textContent='';recoveryButtons();};
+    gift.addEventListener('input',resetRecovery);
+    enrollment.addEventListener('input',resetRecovery);
+    review.addEventListener('change',recoveryButtons);
+    recoveryForm.addEventListener('submit',async e=>{
+      e.preventDefault();if(recoveryBusy||!valid(pair()))return;
+      resetRecovery();const original=pair();recoveryBusy=true;recoveryButtons();
+      message.textContent='Consultant la matrícula original…';
+      try {
+        const response=await request({action:'inspect_recovery',...original});
+        const data=await response.json();
+        if(data.ok!==true||!matches(data,original)||!matches(original,pair())
+          ||data.status!=='RECOVERY_REQUIRES_CONFIRMATION')throw Error('Consulta no disponible.');
+        inspected=original;panel.hidden=false;
+        const state=({ISSUED:'Sense consum',ACTIVE:'Sense consum',RESERVED:'Reservat',CONSUMED:'Consum registrat'})[data.entitlement_status]??'Per revisar';
+        message.textContent=state+' · '+(data.legacy_link_status==='LINKED'?'Relació WEB registrada':'Conciliació WEB pendent')+'. Cal verificar la titularitat abans de recuperar.';
+      } catch(e) {message.textContent=e.message;} finally {recoveryBusy=false;recoveryButtons();}
+    });
+    retry.addEventListener('click',async()=>{
+      if(retry.disabled||!matches(inspected,pair()))return;
+      const original=inspected;recoveryBusy=true;recoveryButtons();
+      message.textContent='Recuperant la mateixa matrícula…';
+      try {
+        const response=await request({action:'recover_redemption',...original,confirmation:'RECOVER_VERIFIED_GIFT_ENROLLMENT'});
+        const data=await response.json();
+        if(data.ok!==true||!matches(data,original)||data.status!=='RECONCILED'||data.entitlement_status!=='CONSUMED'
+          ||data.legacy_link_status!=='LINKED'||data.notification_count!==6)throw Error('Resultat encara no acreditat.');
+        resetRecovery();
+        message.textContent='Bescanvi conciliat. Sis notificacions registrades o recuperades; no acredita enviament SMTP.';
+      } catch(e) {
+        message.textContent='Resultat pendent de conciliació. Consulta de nou la mateixa matrícula abans de reintentar.';
+        inspected=null;review.checked=false;panel.hidden=true;
+      } finally {recoveryBusy=false;recoveryButtons();}
+    });
+    recoveryButtons();
+  }
   buttons();
 })();
