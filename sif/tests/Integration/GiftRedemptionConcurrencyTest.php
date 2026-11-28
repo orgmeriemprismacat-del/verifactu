@@ -424,7 +424,8 @@ final class GiftRedemptionConcurrencyTest
                 FACTURA_RELACIONADA VARCHAR(30) NULL,
                 pag_observacions VARCHAR(255) NULL,
                 IDPAG INT NOT NULL,
-                OBSERVACIONS VARCHAR(255) NULL
+                OBSERVACIONS VARCHAR(255) NULL,
+                `INSC CURS` VARCHAR(1) NULL DEFAULT NULL
             ) ENGINE=InnoDB'
         );
 

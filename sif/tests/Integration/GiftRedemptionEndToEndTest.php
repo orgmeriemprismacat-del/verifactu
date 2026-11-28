@@ -254,7 +254,8 @@ final class GiftRedemptionEndToEndTest
                 FACTURA_RELACIONADA INT NULL,
                 pag_observacions VARCHAR(255) NULL,
                 IDPAG INT NOT NULL,
-                OBSERVACIONS VARCHAR(255) NULL
+                OBSERVACIONS VARCHAR(255) NULL,
+                `INSC CURS` VARCHAR(1) NULL DEFAULT NULL
             )'
         );
     }

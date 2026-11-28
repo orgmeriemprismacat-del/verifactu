@@ -18,7 +18,11 @@ final class GiftRedemptionRecoveryCliBoundaryTest
 
         Assert::stringContainsString('GiftRedemptionOrchestrator', $source);
         Assert::stringContainsString("'--enrollment-id='", $source);
-        Assert::stringContainsString('SELECT pag_observacions FROM inscripcions WHERE ID = ?', $source);
+        Assert::stringContainsString('FROM inscripcions WHERE ID = ?', $source);
+        Assert::stringContainsString("'--apply'", $source);
+        Assert::stringContainsString('if (!$apply)', $source);
+        Assert::stringContainsString('GiftRedemptionNotificationBundleService', $source);
+        Assert::same(false, str_contains($source, '$exception->getMessage()'));
         Assert::same(false, str_contains($source, '--gift-code='));
         Assert::same(false, str_contains($source, 'holder_party_key'));
         Assert::same(false, str_contains($source, 'trusted_price_snapshot'));

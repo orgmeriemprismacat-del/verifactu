@@ -265,7 +265,8 @@ final class GiftRedemptionTrustedContextResolverTest
                 A_PAGAR DECIMAL(12,2) NOT NULL,
                 FACTURA_RELACIONADA VARCHAR(30) NULL,
                 pag_observacions VARCHAR(255) NULL,
-                OBSERVACIONS VARCHAR(255) NULL
+                OBSERVACIONS VARCHAR(255) NULL,
+                `INSC CURS` VARCHAR(1) NULL DEFAULT NULL
             )'
         );
         $db->exec(

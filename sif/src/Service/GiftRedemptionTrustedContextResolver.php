@@ -36,7 +36,7 @@ final class GiftRedemptionTrustedContextResolver
         $enrollment = $this->one(
             $legacyDb,
             'SELECT ID, ANY, MES, CURS, DNI, A_PAGAR, FACTURA_RELACIONADA,
-                    pag_observacions, OBSERVACIONS
+                    pag_observacions, OBSERVACIONS, `INSC CURS` AS INSC_CURS
              FROM inscripcions WHERE ID = ?',
             [$enrollmentId]
         );
@@ -106,6 +106,17 @@ final class GiftRedemptionTrustedContextResolver
         $month = trim((string) ($enrollment['MES'] ?? ''));
         if ($year === '' || $month === '') {
             throw SifException::conflict('Committed gift edition is incomplete');
+        }
+
+        // An unconsumed provisional row must still be eligible at execution.
+        // Never apply a current deadline to a consumed right being reconciled.
+        if (($enrollment['OBSERVACIONS'] ?? null) === LegacyGiftUsageReconciler::PENDING_MARKER
+            && $status !== 'CONSUMED'
+        ) {
+            $this->assertOpenDestination(
+                $legacyDb, $productCode, (int) $year, $month,
+                $this->legacyCourseHours($legacyDb, $enrollment)
+            );
         }
 
         $currency = strtoupper(trim((string) ($entitlement['CURRENCY'] ?? '')));
@@ -180,6 +191,12 @@ final class GiftRedemptionTrustedContextResolver
             $legacyDb, $enrollment, $this->purchasedGiftTarget($entitlement, $gift), $course
         );
 
+        $this->assertOpenDestination($legacyDb, $course, $year, $month, $hours);
+    }
+
+    private function assertOpenDestination(
+        \PDO $legacyDb, string $course, int $year, string $month, int $hours
+    ): void {
         // Exact course override, then exact hour category; never match a
         // substring of another rule. Same current-time window as selection.
         $rule = $this->one(
@@ -349,7 +366,7 @@ final class GiftRedemptionTrustedContextResolver
             || trim((string) ($enrollment['pag_observacions'] ?? '')) !== $giftCode
             || (string) ($enrollment['FACTURA_RELACIONADA'] ?? '')
                 !== (string) ($gift['FACT_REL'] ?? '')
-            || stripos((string) ($enrollment['OBSERVACIONS'] ?? ''), 'CURS REGAL') === false
+            || !LegacyGiftUsageReconciler::isGiftEnrollment($enrollment)
         ) {
             throw SifException::conflict(
                 'Committed enrollment does not satisfy the gift redemption contract'

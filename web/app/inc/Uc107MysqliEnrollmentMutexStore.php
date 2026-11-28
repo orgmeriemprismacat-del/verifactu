@@ -159,7 +159,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
         // connection already holds a REPEATABLE READ snapshot. No personal data returned.
         $stmt = $this->db->prepare(
             "SELECT ID FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=?\n" .
-            "AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 1 FOR UPDATE"
+            "AND (`INSC CURS`='0' OR `INSC CURS`='1' OR (`INSC CURS` IS NULL AND OBSERVACIONS='REGAL SIF PENDENT')) LIMIT 1 FOR UPDATE"
         );
         if ($stmt === false) {
             throw new RuntimeException('UC107_LOOKUP_PREPARE_FAILED');
@@ -194,7 +194,7 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
         $stmt = $this->db->prepare(
             "SELECT TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT FROM inscripcions " .
             "WHERE DNI=? AND CURS=? AND ANY=? AND MES=? " .
-            "AND (`INSC CURS`='0' OR `INSC CURS`='1') " .
+            "AND (`INSC CURS`='0' OR `INSC CURS`='1' OR (`INSC CURS` IS NULL AND OBSERVACIONS='REGAL SIF PENDENT')) " .
             "LIMIT 2 FOR UPDATE"
         );
         if ($stmt === false) throw new RuntimeException('UC087_COLLISION_LOOKUP_PREPARE_FAILED');
