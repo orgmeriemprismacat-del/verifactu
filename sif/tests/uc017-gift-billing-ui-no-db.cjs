@@ -18,7 +18,16 @@ for (const [source, target] of files) {
 }
 const page=read(files[0][0]), service=read(files[1][0]);
 for (const marker of ['billing-progress','billing-review-grid','billing-edit-form','billing-final-review-form','Modificar dades fiscals','/regal/efectuarPagamentSif/','/confirmarFacturacioRegal/','GiftBillingConfirmation::reopenForEdit','GiftBillingConfirmation::confirm','GiftBillingScopeReader::read','SIF_REDSYS_GIFT_CUTOVER_ENABLED','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED','fresh_authorization','gift_billing_nonce','billing_csrf',"form-action 'self'","default-src 'none'"]) assert.ok(page.includes(marker),marker);
-assert.ok(!page.includes('<script'));
+assert.ok(page.includes("script-src 'self'"));
+assert.ok(page.includes('data-prisma-shell="fallback"'));
+for (const marker of ['billing-initial-summary','billing-editable-fields','billing-edit-toggle','billing-summary-province','billing-province-hint','billing-client-error','billing-edit-message','data-billing-input-error','pay-billing-confirmation-shell.js','billing_final_action']) assert.ok(page.includes(marker),marker);
+const shell=read(mirror+'js1619773569/pay-billing-confirmation-shell.js');
+assert.ok(shell.includes('spanishProvincePrefix'));
+assert.ok(shell.includes('lastAutomaticProvince'));
+assert.ok(shell.indexOf('initializeFiscalControls();') < shell.indexOf("document.body.dataset.prismaShell !== 'enabled'"));
+assert.ok(shell.includes('fields.hidden = false'));
+const shellEntry=manifest.files.find(f=>f.path==='js1619773569/pay-billing-confirmation-shell.js');
+assert.equal(shellEntry.sha256,crypto.createHash('sha256').update(shell).digest('hex'));
 const edit=service.slice(service.indexOf('public static function reopenForEdit'),service.indexOf('private static function assertGift'));
 for (const marker of ['self::assertGift','self::matches','hash_equals','nonce_hash','gift_scope','unset($_SESSION[self::KEY][\'confirmed\'])','random_bytes(32)','session_write_close()']) assert.ok(edit.includes(marker),marker);
 assert.ok(!edit.includes("['expires_at'] ="));
