@@ -43,6 +43,28 @@ final class GiftReservationNotificationBoundaryTest
         Assert::same(true, $cutover !== false && $governed !== false && $cutover < $governed);
     }
 
+    public function testCurrentReservationMailBindsRecipientAndSeparatesInternalCopy(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $mirror = $this->read('sif/private/checkout-release/RegalCurs.php');
+        $client = $this->read('web/app/inc/SifGiftReservationNotificationClient.php');
+        $endpoint = $this->read('sif/public/api/gifts/reservation/notifications.php');
+        Assert::same($writer, $mirror);
+        Assert::same($client, $this->read('sif/private/checkout-release/inc/SifGiftReservationNotificationClient.php'));
+        Assert::stringContainsString('->claim($uuidNotification, $messageCode, $recipient)', $writer);
+        Assert::stringContainsString('$factory($recipient)', $writer);
+        Assert::stringContainsString('$recipient, $subject, $missatgeGestio', $writer);
+        Assert::stringContainsString("hash('sha256', " . '$recipient)', $client);
+        Assert::stringContainsString('$recipientHash, $messageCode)', $endpoint);
+        $start = strpos($writer, '$missatgeGestio =');
+        $end = $start === false ? false : strpos($writer, 'if (getenv', $start);
+        Assert::same(true, $start !== false && $end !== false);
+        $internal = substr($writer, $start, $end - $start);
+        foreach (['$urlIdPag', '$hashIdPag', '$codiRegalBD'] as $credential) {
+            Assert::same(false, str_contains($internal, $credential));
+        }
+    }
+
     public function testGiftPreflightRequiresReservationNotificationBridge(): void
     {
         $source = $this->read('sif/scripts/preflight-redsys-gift.php');
