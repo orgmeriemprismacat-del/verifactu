@@ -156,11 +156,11 @@ class BescanviaRegal {
 					<div class='d-flex flex-row align-items-center justify-content-center w-100'>
 						<div class='cnt-besc'>
 							<div class='form-group field-wrap position-relative'>
-								<label class='position-absolute mb-0'>
+								<label class='position-absolute mb-0' for='codiRegal'>
 									<span class='camp'>Codi regal</span>
 									<span class='req font-weight-bold'>*</span>
 								</label>
-								<input type='text' class='form-control' id='codiRegal' name='codiRegal' value=''>
+								<input required aria-required='true' aria-describedby='codiRegal_erroni' type='text' class='form-control' id='codiRegal' name='codiRegal' value=''>
 								<span id='codiRegal_erroni' class='d-flex justify-content-center
 									align-items-center px-2 position-absolute text-center text-white'></span>
 							</div>
@@ -507,22 +507,22 @@ class BescanviaRegal {
       $mostrar .= "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<label class='position-absolute mb-0'>
+					<label class='position-absolute mb-0' for='nom'>
 						<span class='camp'>Nom</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='text' class='form-control' id='nom' name='nom' autofocus>
+					<input required aria-required='true' aria-describedby='nom_cognom_erroni' type='text' class='form-control' id='nom' name='nom' autofocus>
 					<span id='nom_cognom_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<label class='position-absolute mb-0'>
+					<label class='position-absolute mb-0' for='cog'>
 						<span class='camp'>Cognoms</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='text' class='form-control' id='cog' name='cog' >
+					<input required aria-required='true' aria-describedby='cognom_erroni' type='text' class='form-control' id='cog' name='cog' >
 					<span id='cognom_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
@@ -544,22 +544,22 @@ class BescanviaRegal {
 			</div>
 	      <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
 		      <div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
+			      <label class='position-absolute mb-0' for='nif'>
 						<span class='camp'>DNI amb lletra</span>
 				      <span class='req font-weight-bold'>*</span>
 					</label>
-			      <input type='text' class='form-control' id='nif' name='nif'>
+			      <input required aria-required='true' aria-describedby='dni_erroni' type='text' class='form-control' id='nif' name='nif'>
 			      <span id='dni_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 	      <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 	      	<div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
+			      <label class='position-absolute mb-0' for='telf'>
 						<span class='camp'>Telèfon de contacte</span>
 				      <span class='req font-weight-bold'>*</span>
 					</label>
-			      <input type='tel' class='form-control' id='telf' name='telf'
+			      <input required aria-required='true' aria-describedby='telf_erroni' type='tel' class='form-control' id='telf' name='telf'
 						pattern='[6-9]{1}[0-9]{8}' maxlength='9' >
 			      <span id='telf_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
@@ -571,22 +571,22 @@ class BescanviaRegal {
       $mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
 	      <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 		      <div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
+			      <label class='position-absolute mb-0' for='email'>
 						<span class='camp'>Correu electrònic</span>
 				      <span class='req font-weight-bold'>*</span>
 					</label>
-			      <input type='email' class='form-control' id='email' name='email' >
+			      <input required aria-required='true' aria-describedby='correu_erroni' type='email' class='form-control' id='email' name='email' >
 			      <span id='correu_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
 	      <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 		      <div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
+			      <label class='position-absolute mb-0' for='email_conf'>
 						<span class='camp'>Confirmaci&oacute del correu electrònic</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-			      <input type='email' class='form-control' id='email_conf' name='email_conf' >
+			      <input required aria-required='true' aria-describedby='correu_conf_erroni' type='email' class='form-control' id='email_conf' name='email_conf' >
 			      <span id='correu_conf_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
@@ -596,11 +596,11 @@ class BescanviaRegal {
       $mostrar .= "<div class='d-flex flex-row algin-items-center justify-content-center'>
 	      <div class='col-12 pr-0 pl-0'>
 		      <div class='form-group field-wrap position-relative'>
-			      <label class='position-absolute mb-0'>
+			      <label class='position-absolute mb-0' for='adreca'>
 						<span class='camp'>Adreça (carrer, número...)</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-			      <input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' >
+			      <input required aria-required='true' aria-describedby='adreca_erroni' type='text' class='form-control' id='adreca' name='adreca' maxlength='150' >
 			      <span id='adreca_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
@@ -610,22 +610,22 @@ class BescanviaRegal {
       $mostrar .= "<div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
          <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 	         <div class='form-group field-wrap position-relative' id='cp_box'>
-		         <label class='position-absolute mb-0'>
+		         <label class='position-absolute mb-0' for='cp'>
 						<span class='camp'>Codi postal</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-		         <input type='text' class='form-control' id='cp' name='cp' maxlength='5' >
+		         <input required aria-required='true' aria-describedby='cp_erroni' type='text' class='form-control' id='cp' name='cp' maxlength='5' >
 		         <span id='cp_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
          <div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>
 	         <div class='form-group field-wrap cnt-poble' id='poble_box'>
-		         <label class='position-absolute mb-0'>
+		         <label class='position-absolute mb-0' for='poble'>
 						<span class='camp'>Poblaci&oacute</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-		         <input type='text' class='form-control' id='poble' name='poble' maxlength='50'>
+		         <input required aria-required='true' aria-describedby='poble_erroni' type='text' class='form-control' id='poble' name='poble' maxlength='50'>
 		         <span id='poble_erroni' class='d-flex justify-content-center
 						align-items-center px-2 position-absolute text-center text-white'></span>
 		         <ul id='llistat_poblacions' style='display: none'
@@ -727,7 +727,7 @@ class BescanviaRegal {
 		<div id='titulacions-estudiant'></div>
 		<div>
 			<div class='form-group field-wrap position-relative'>
-				<label class='position-absolute mb-0'>
+				<label class='position-absolute mb-0' for='titol_de'>
 					<span class='camp'>També tinc la titulaci&oacute de</span>
 				</label>
 				<input type='text' class='form-control' id='titol_de' name='titol_de' maxlength='150' >
@@ -926,10 +926,10 @@ class BescanviaRegal {
 
       $mostrar .= "<div>
 			<div class='form-group field-wrap position-relative'>
-				<label class='position-absolute mb-0'>
+				<label class='position-absolute mb-0' for='comentaris'>
 					<span class='camp'>Comentaris</span>
 				</label>
-				<textarea class='form-control' id='comentaris' ></textarea>
+				<textarea class='form-control' id='comentaris' name='comentaris' ></textarea>
 			</div>
 		</div>
       <div class='d-flex cnt_enviar_dades border-0 justify-content-center'>
