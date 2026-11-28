@@ -31,6 +31,45 @@ try {
     expectGiftSmtp(Worker::GIFT_RECEIPT_CODES === ['GIFT_PAYMENT_CONFIRMED', 'GIFT_CARD_RESEND'], 'REGAL exact scope');
     expectGiftSmtp(!array_intersect(Worker::GIFT_RECEIPT_CODES, Worker::PAYMENT_RECEIPT_CODES), 'REGAL excluded from PACK/GRUP scope');
     expectGiftSmtp(Worker::giftSmtpReady(), 'DEV with matching QA recipient and explicit gates');
+    expectGiftSmtp(!Worker::legacyGiftReceiptMode(), 'cutover ON cannot fall back to old receipt route');
+    putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=0');
+    putenv('SIF_POSTPAYMENT_GIFT_SMTP_ENABLED=0');
+    putenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED=0');
+    expectGiftSmtp(Worker::legacyGiftReceiptMode(), 'old DEV receipt route does not require new cutover/drain/cron flags');
+    expectGiftSmtp(!Worker::giftSmtpReady(), 'dedicated REGAL cron remains blocked with cutover OFF');
+    putenv('SIF_NOTIFICATION_SMTP_ENABLED=0');
+    expectGiftSmtp(!Worker::legacyGiftReceiptMode(), 'old route never bypasses global SMTP authorization');
+    putenv('SIF_NOTIFICATION_SMTP_ENABLED=1');
+    foreach (['preproduction', 'production'] as $env) {
+        putenv('SIF_ENV=' . $env);
+        expectGiftSmtp(!Worker::legacyGiftReceiptMode(), $env . ' legacy route requires existing explicit authorization');
+        putenv('SIF_NOTIFICATION_ALLOW_PRODUCTION=1');
+        expectGiftSmtp(Worker::legacyGiftReceiptMode(), $env . ' legacy route preserves existing authorization');
+        expectGiftSmtp(!Worker::giftSmtpReady(), $env . ' new REGAL scope still disabled');
+        putenv('SIF_NOTIFICATION_ALLOW_PRODUCTION=0');
+    }
+    foreach (['test', 'local'] as $env) {
+        putenv('SIF_ENV=' . $env);
+        expectGiftSmtp(!Worker::legacyGiftReceiptMode(), $env . ' old route blocked');
+    }
+    putenv('SIF_ENV=development');
+    putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=invalid');
+    expectGiftSmtp(!Worker::legacyGiftReceiptMode(), 'invalid cutover flag cannot authorize legacy route');
+    putenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED=1');
+    putenv('SIF_POSTPAYMENT_GIFT_SMTP_ENABLED=1');
+    putenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED=1');
+    // Pure structural guard: the exact same provenance filter must be used
+    // both before batch LIMIT and before a UUID claim. MySQL execution is
+    // covered separately in deployment QA.
+    $source = file_get_contents(__DIR__ . '/../src/Service/PrivatePaymentNotificationWorker.php');
+    expectGiftSmtp(is_string($source)
+        && substr_count($source, 'self::legacyGiftReceiptPredicate()') === 2,
+        'batch and UUID share provenance predicate');
+    expectGiftSmtp(str_contains($source, "JSON_CONTAINS_PATH(i.SNAPSHOT_JSON, 'one'")
+        && str_contains($source, 'confirmed_gift_scope')
+        && str_contains($source, 'fiscal_checkout_evidence'),
+        'frozen cutover evidence prevents fallback');
+
     foreach (['SIF_POSTPAYMENT_GIFT_SMTP_ENABLED','SIF_REDSYS_GIFT_CUTOVER_ENABLED','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED','SIF_NOTIFICATION_SMTP_ENABLED'] as $key) {
         putenv($key . '=0');
         expectGiftSmtp(!Worker::giftSmtpReady(), $key . ' OFF blocks');
