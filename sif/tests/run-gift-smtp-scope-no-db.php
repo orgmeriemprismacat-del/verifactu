@@ -28,7 +28,7 @@ foreach ($vars as $key => $value) {
     putenv($key . '=' . $value);
 }
 try {
-    expectGiftSmtp(Worker::GIFT_RECEIPT_CODES === ['GIFT_PAYMENT_CONFIRMED', 'GIFT_CARD_RESEND'], 'REGAL exact scope');
+    expectGiftSmtp(Worker::GIFT_RECEIPT_CODES === ['GIFT_PAYMENT_CONFIRMED', 'GIFT_CARD_RESEND', 'GIFT_PAYMENT_RESGUARD'], 'REGAL exact scope');
     expectGiftSmtp(!array_intersect(Worker::GIFT_RECEIPT_CODES, Worker::PAYMENT_RECEIPT_CODES), 'REGAL excluded from PACK/GRUP scope');
     expectGiftSmtp(Worker::giftSmtpReady(), 'DEV with matching QA recipient and explicit gates');
     expectGiftSmtp(!Worker::legacyGiftReceiptMode(), 'cutover ON cannot fall back to old receipt route');
