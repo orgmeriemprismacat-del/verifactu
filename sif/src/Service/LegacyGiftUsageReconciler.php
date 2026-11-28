@@ -7,14 +7,49 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 
 /**
- * Final UC-018 legacy reconciliation.
- *
- * This runs only after the SIF redemption has committed. A failure here is
- * retriable: the SIF operation/entitlement/fund movement are idempotent and
- * the next request can safely attempt the same compare-and-set again.
+ * Final UC-018 legacy reconciliation, only after the SIF consume commits.
+ * Usage and activation share one legacy transaction. Retrying never creates
+ * another enrollment and never rewrites an already active historical row.
  */
 final class LegacyGiftUsageReconciler
 {
+    public const PENDING_MARKER = 'REGAL SIF PENDENT';
+
+    public static function isGiftEnrollment(array $row): bool
+    {
+        $marker = (string) ($row['OBSERVACIONS'] ?? '');
+        if ($marker === self::PENDING_MARKER) {
+            return array_key_exists('INSC_CURS', $row) && $row['INSC_CURS'] === null;
+        }
+        return stripos($marker, 'CURS REGAL') !== false;
+    }
+
+    /** Read-only release fence, required BEFORE staging/consuming at SIF. */
+    public static function assertTransactionalStorage(\PDO $legacyDb): void
+    {
+        $q = $legacyDb->query(
+            "SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES
+             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('regal','inscripcions')"
+        );
+        if ($q === false) {
+            throw SifException::unavailable('Gift storage preflight unavailable');
+        }
+        $engines = [];
+        foreach ($q->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $name = $row['TABLE_NAME'] ?? null;
+            if (!in_array($name, ['regal','inscripcions'], true)
+                || isset($engines[$name])
+                || strcasecmp((string) ($row['ENGINE'] ?? ''), 'InnoDB') !== 0
+            ) {
+                throw SifException::unavailable('Gift storage is not transactional');
+            }
+            $engines[$name] = true;
+        }
+        if (count($engines) !== 2) {
+            throw SifException::unavailable('Gift storage is not transactional');
+        }
+    }
+
     public function reconcile(
         \PDO $legacyDb,
         string $giftCode,
@@ -24,76 +59,84 @@ final class LegacyGiftUsageReconciler
         if ($giftCode === '' || strlen($giftCode) > 200 || $enrollmentId < 1) {
             throw SifException::validation('Invalid legacy gift reconciliation input');
         }
-
         if ($legacyDb->inTransaction()) {
-            throw new \LogicException(
-                'Legacy gift reconciliation must start its own transaction'
-            );
+            throw new \LogicException('Legacy gift reconciliation must start its own transaction');
         }
 
-        $legacyDb->beginTransaction();
+        self::assertTransactionalStorage($legacyDb);
+        if (!$legacyDb->beginTransaction()) {
+            throw SifException::unavailable('Gift reconciliation transaction unavailable');
+        }
         try {
             $statement = $legacyDb->prepare(
                 'SELECT ID, USAT FROM regal WHERE CODI = ? FOR UPDATE'
             );
-            $statement->execute([$giftCode]);
-            $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
-
-            if (count($rows) !== 1) {
-                throw SifException::conflict(
-                    'Expected exactly one legacy gift during reconciliation'
-                );
+            if (!$statement || !$statement->execute([$giftCode])) {
+                throw SifException::unavailable('Gift reconciliation lookup unavailable');
             }
-
+            $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+            if (count($rows) !== 1) {
+                throw SifException::conflict('Expected exactly one legacy gift during reconciliation');
+            }
             $giftId = (int) $rows[0]['ID'];
             $usedBy = $rows[0]['USAT'] ?? null;
 
-            if ($usedBy !== null && $usedBy !== '' && (int) $usedBy !== 0) {
-                if ((int) $usedBy !== $enrollmentId) {
-                    throw SifException::conflict(
-                        'Legacy gift is linked to another enrollment'
-                    );
-                }
-
-                $legacyDb->commit();
-
-                return [
-                    'gift_id' => $giftId,
-                    'enrollment_id' => $enrollmentId,
-                    'status' => 'RECONCILED',
-                    'idempotency_reused' => true,
-                ];
-            }
-
-            $update = $legacyDb->prepare(
-                'UPDATE regal
-                 SET USAT = ?
-                 WHERE CODI = ?
-                   AND (USAT IS NULL OR USAT = 0)'
+            $enrollmentQuery = $legacyDb->prepare(
+                'SELECT ID, pag_observacions, A_PAGAR, OBSERVACIONS, `INSC CURS` AS INSC_CURS
+                 FROM inscripcions WHERE ID = ? FOR UPDATE'
             );
-            $update->execute([$enrollmentId, $giftCode]);
+            if (!$enrollmentQuery || !$enrollmentQuery->execute([$enrollmentId])) {
+                throw SifException::unavailable('Gift enrollment reconciliation lookup unavailable');
+            }
+            $enrollment = $enrollmentQuery->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($enrollment)
+                || (int) $enrollment['ID'] !== $enrollmentId
+                || trim((string) $enrollment['pag_observacions']) !== $giftCode
+                || !is_numeric($enrollment['A_PAGAR'])
+                || (float) $enrollment['A_PAGAR'] !== 0.0
+                || !self::isGiftEnrollment($enrollment)
+            ) {
+                throw SifException::conflict('Gift enrollment cannot be reconciled');
+            }
+            $activate = $enrollment['OBSERVACIONS'] === self::PENDING_MARKER;
+            $alreadyLinked = $usedBy !== null && $usedBy !== '' && (int) $usedBy !== 0;
+            if ($alreadyLinked && (int) $usedBy !== $enrollmentId) {
+                throw SifException::conflict('Legacy gift is linked to another enrollment');
+            }
 
-            if ($update->rowCount() !== 1) {
-                $verify = $legacyDb->prepare(
-                    'SELECT USAT FROM regal WHERE CODI = ? FOR UPDATE'
+            if (!$alreadyLinked) {
+                $update = $legacyDb->prepare(
+                    'UPDATE regal SET USAT = ?
+                     WHERE ID = ? AND CODI = ? AND (USAT IS NULL OR USAT = 0)'
                 );
-                $verify->execute([$giftCode]);
-                $current = $verify->fetchColumn();
-
-                if ($current === false || (int) $current !== $enrollmentId) {
-                    throw SifException::conflict(
-                        'Legacy gift usage changed concurrently'
-                    );
+                if (!$update || !$update->execute([$enrollmentId, $giftId, $giftCode])
+                    || $update->rowCount() !== 1
+                ) {
+                    throw SifException::conflict('Legacy gift usage changed concurrently');
                 }
             }
 
-            $legacyDb->commit();
+            if ($activate) {
+                $activation = $legacyDb->prepare(
+                    "UPDATE inscripcions SET OBSERVACIONS = 'CURS REGAL', `INSC CURS` = '0'
+                     WHERE ID = ? AND pag_observacions = ? AND A_PAGAR = 0
+                       AND OBSERVACIONS = ? AND `INSC CURS` IS NULL"
+                );
+                if (!$activation || !$activation->execute([$enrollmentId, $giftCode, self::PENDING_MARKER])
+                    || $activation->rowCount() !== 1
+                ) {
+                    throw SifException::conflict('Gift enrollment activation changed concurrently');
+                }
+            }
 
+            if (!$legacyDb->commit()) {
+                throw SifException::unavailable('Gift reconciliation commit uncertain');
+            }
             return [
                 'gift_id' => $giftId,
                 'enrollment_id' => $enrollmentId,
                 'status' => 'RECONCILED',
-                'idempotency_reused' => false,
+                'idempotency_reused' => $alreadyLinked && !$activate,
             ];
         } catch (\Throwable $exception) {
             if ($legacyDb->inTransaction()) {
