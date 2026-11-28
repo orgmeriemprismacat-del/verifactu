@@ -6,10 +6,12 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\LegacyGiftSnapshotRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 use Prisma\Sif\Repository\RedsysNotificationRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\LegacyGiftInvoicePayloadBuilder;
+use Prisma\Sif\Service\GiftPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackService;
 use Prisma\Sif\Service\RedsysCallbackWorker;
@@ -91,7 +93,9 @@ final class RedsysGiftWorkerEndToEndTest
             new LegacyGiftSnapshotRepository(),
             new LegacyGiftInvoicePayloadBuilder(),
             new RedsysInvoicePayloadBuilder($notifications),
-            IssueInvoiceTest::serviceFor($db)
+            IssueInvoiceTest::serviceFor($db),
+            null,
+            new GiftPaymentNotificationService(new NotificationOutboxRepository(new UuidGenerator()))
         );
         // Same amount is not proof of ownership of the bank receipt.
         $storedIntent = (new RedsysPaymentIntentRepository())->findByDsOrder($db, $dsOrder);
@@ -110,6 +114,8 @@ final class RedsysGiftWorkerEndToEndTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_entitlement')->fetchColumn());
+
+        Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM notification_outbox WHERE TEMPLATE_CODE='GIFT_PAYMENT_CONFIRMED'")->fetchColumn());
 
         $worker = new RedsysCallbackWorker(
             $queue,
@@ -162,6 +168,10 @@ final class RedsysGiftWorkerEndToEndTest
             )->fetchColumn()
         );
 
+        $notice = $this->assertGiftNotice($db, $dsOrder, $first);
+        Assert::same(false, $first['notification_outbox']['idempotency_reused']);
+        Assert::same($notice['UUID_NOTIFICATION'], $first['notification_outbox']['uuid_notification']);
+
         $status = (new RedsysGiftPaymentStatusService(
             new RedsysPaymentIntentRepository(),
             $notifications,
@@ -209,6 +219,11 @@ final class RedsysGiftWorkerEndToEndTest
             "SELECT COUNT(*) FROM commercial_entitlement_event WHERE ACTION='ISSUE'"
         )->fetchColumn());
 
+        $replayedNotice = $this->assertGiftNotice($db, $dsOrder, $second);
+        Assert::same($notice['UUID_NOTIFICATION'], $replayedNotice['UUID_NOTIFICATION']);
+        Assert::same($notice['PAYLOAD_JSON'], $replayedNotice['PAYLOAD_JSON']);
+        Assert::same(true, $second['notification_outbox']['idempotency_reused']);
+
         $after = $db->query(
             'SELECT STATUS, ATTEMPTS, UUID_FACTURA, UUID_PAYMENT FROM redsys_callback_queue'
         )->fetch(\PDO::FETCH_ASSOC);
@@ -220,6 +235,32 @@ final class RedsysGiftWorkerEndToEndTest
         Assert::same((string) $intent['uuid_intent'], (string) (
             $db->query('SELECT UUID_INTENT FROM redsys_payment_intent')->fetchColumn()
         ));
+    }
+
+    /** The notification is part of the confirmed purchase replay, never a second purchase. */
+    private function assertGiftNotice(\PDO $db, string $dsOrder, array $result): array
+    {
+        $stmt = $db->prepare("SELECT * FROM notification_outbox WHERE TEMPLATE_CODE='GIFT_PAYMENT_CONFIRMED'");
+        $stmt->execute();
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        Assert::same(1, count($rows));
+        $notice = $rows[0];
+        Assert::same('NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:' . $dsOrder, $notice['IDEMPOTENCY_KEY']);
+        Assert::same('COMPRADOR', $notice['RECIPIENT_TYPE']);
+        Assert::same(hash('sha256', 'compradora@example.test'), $notice['RECIPIENT_HASH']);
+        Assert::same($result['uuid_factura'], $notice['UUID_FACTURA']);
+        Assert::same($result['uuid_payment'], $notice['UUID_PAYMENT']);
+        Assert::same('PENDING', $notice['STATUS']);
+        $payload = json_decode($notice['PAYLOAD_JSON'], true, 32, JSON_THROW_ON_ERROR);
+        Assert::same('REGAL', $payload['source_type']);
+        Assert::same(77, $payload['gift_id']);
+        Assert::same($dsOrder, $payload['ds_order']);
+        Assert::same($result['gift_entitlement']['uuid_entitlement'], $payload['uuid_entitlement']);
+        Assert::same(false, $payload['gift_code_in_payload']);
+        Assert::same(false, str_contains($notice['PAYLOAD_JSON'], 'REGAL-77'));
+        Assert::same(false, str_contains($notice['PAYLOAD_JSON'], 'compradora@example.test'));
+        Assert::same(false, str_contains($notice['PAYLOAD_JSON'], 'Dedicatoria'));
+        return $notice;
     }
 
     private function snapshot(): array
@@ -241,6 +282,8 @@ final class RedsysGiftWorkerEndToEndTest
                 'ORIGEN' => 'Compradora Regal',
                 'DESTI' => 'Destinatari Regal',
                 'OBSERVACIONS' => 'Dedicatoria',
+                'ESTIL' => 1,
+                'DEDICATORIA' => 'Dedicatoria',
             ],
         ];
     }
