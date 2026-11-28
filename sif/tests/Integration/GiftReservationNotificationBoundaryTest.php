@@ -100,6 +100,21 @@ final class GiftReservationNotificationBoundaryTest
         Assert::stringContainsString('findByIdempotencyKey($db, $gestioShortKey)', $service);
     }
 
+    public function testReservationUsesOriginalConfirmationAndSharedSmtpTransport(): void
+    {
+        $writer = $this->read('web/app/RegalCurs.php');
+        $method = $this->reservationMethod($writer);
+        Assert::stringContainsString('GIFT_SMTP_CREDENTIALS_UNAVAILABLE', $method);
+        Assert::stringContainsString('$stmtSmtp->num_rows !== 1', $method);
+        Assert::same(true, strpos($method, 'GIFT_SMTP_CREDENTIALS_UNAVAILABLE')
+            < strpos($method, 'INSERT INTO regal'));
+        Assert::same(false, str_contains($method, 'new Mail()'));
+        Assert::stringContainsString('getTemplate_Inscripcions_EnviamentRegal(0, 0, true)', $method);
+        Assert::stringContainsString("'[TEXT_MANERES_PAGAR]' => " . '$internalPayment', $method);
+        Assert::stringContainsString("'[TEXT_ALERT_CONF_INSCR]' => ''", $method);
+        Assert::stringContainsString('$internalSubject, $internalBody', $method);
+    }
+
     public function testGiftCutoverOrderMailOffersOnlySupportedCardPayment(): void
     {
         $root = dirname(__DIR__, 3);
