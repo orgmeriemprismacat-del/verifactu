@@ -199,6 +199,24 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $command);
     }
 
+    /** Separate UC-018 HMAC key; never expose this capability to the browser. */
+    public function recoverGiftConfirmation(string $actorId, array $roles, array $command): array
+    {
+        $path = '/api/gifts/redemption/confirmation-recovery.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $key = (string) getenv('SIF_UC018_RECOVERY_KEY_ID');
+        $secret = (string) getenv('SIF_UC018_RECOVERY_SECRET');
+        if (getenv('SIF_ENV') !== 'development'
+            || $url !== 'https://pay-dev.prisma.cat'.$path
+            || $key === '' || strlen($secret) < 32
+            || $key === (string)getenv('SIF_INTERNAL_API_KEY_ID')
+            || hash_equals((string)getenv('SIF_INTERNAL_API_SECRET'), $secret)
+            || $this->keyId !== $key || !hash_equals($this->secret, $secret)) {
+            throw new RuntimeException('Gift confirmation recovery unavailable', 503);
+        }
+        return $this->requestTo($url, $path, $actorId, $roles, $command);
+    }
+
     public function previewUc049InvoiceMail(
         string $actorId, array $roles, int $documentId
     ): array {
