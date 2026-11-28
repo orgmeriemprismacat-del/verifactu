@@ -114,8 +114,8 @@ $uc017GiftCsrf = htmlspecialchars($_SESSION['uc017_gift_csrf'], ENT_QUOTES, 'UTF
       $('head').append(headerCSS);
       $('head').append(footerCSS);
    </script>
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/regal.min.css?ver=1.4' />
-   <script async src="/js1619773569/mostrarRegal.min.js?ver=pay-2-web-flow-20261030"></script>
+   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/regal.min.css?ver=uc087-regal-doc-20261128' />
+   <script async src="/js1619773569/mostrarRegal.min.js?ver=uc087-regal-doc-20261128"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/obrirTancar.min.js?ver=1.0"></script>
    <script async src="<?= PrismaPayUrls::webBase() ?>/js1619773569/lazysizes.min.js?ver=1.0"></script>
    <script async src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
