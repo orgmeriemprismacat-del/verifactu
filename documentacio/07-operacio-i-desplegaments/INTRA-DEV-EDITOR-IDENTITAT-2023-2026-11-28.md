@@ -24,3 +24,10 @@ Aquest protocol és una proposta d'implementació, no una decisió fiscal ni un 
 ## QA pendent
 
 Històrics sense classificació, tipus/país coincidents amb número igual, DNI/NIE checksum, caràcters i capacitat real, correu compartit, ID de matrícula obsolet, permisos READ/WRITE/CSRF, canvi d'alumne amb AJAX en vol, PACK/GRUP, REGAL, pagador tercer, intents en curs, factura emesa, A→B→A, DDL, concurrència real de writers, fallada inter-BD, auditoria i recuperació. No activar ni desplegar fins acceptació.
+
+
+## Confirmació del motor de les taules — 29/11/2026
+
+La responsable del projecte confirma expressament el 29/11/2026: «totes les taules son innodb». Per tant, les referències anteriors a MyISAM descriuen únicament l'esquema històric i no el motor de les taules actuals. Es retira la migració de motor com a possible prerequisit de #2023; es manté InnoDB com a base del disseny i la comprovació defensiva a runtime. La confirmació de la responsable no equival a una inspecció SQL executada en aquesta sessió.
+
+Es poden emprar transaccions locals, SELECT FOR UPDATE i rollback a WEB i SIF, amb connexions i límits transaccionals explícits. Això no converteix les dues connexions/BD en una transacció distribuïda: es manté el journal durable, la idempotència, la verificació de revisió i el bloqueig fins a reconciliació. No cal cap ALTER ENGINE. Continuen pendents el coordinador, els guards de relacions/intents, la conciliació terminal i QA. No s'autoritza cap DDL, flag ni desplegament amb aquesta confirmació.
