@@ -20,7 +20,8 @@ final class AcademicIdentityChangeJournal
 
     private static function assertConfiguration(PDO $db): void
     {
-        if (!self::enabled() || getenv('SIF_ENV') !== 'development'
+        if ($db->getAttribute(PDO::ATTR_ERRMODE) !== PDO::ERRMODE_EXCEPTION
+            || !self::enabled() || getenv('SIF_ENV') !== 'development'
             || getenv('SIF_PAYMENT_ACADEMIC_REVISION_ENABLED') !== '1'
             || $db->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev') {
             throw SifException::unavailable('Academic identity change journal unavailable');
