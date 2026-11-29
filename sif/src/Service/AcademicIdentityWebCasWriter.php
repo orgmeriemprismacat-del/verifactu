@@ -85,7 +85,8 @@ final class AcademicIdentityWebCasWriter
     public static function apply(PDO $sif, PDO $web, string $uuid, string $scope,
         int $id, int $idpag, string $revision, array $before, array $after): string
     {
-        if (getenv('SIF_ENV')!=='development'
+        if ($web->getAttribute(PDO::ATTR_ERRMODE)!==PDO::ERRMODE_EXCEPTION
+            || getenv('SIF_ENV')!=='development'
             || getenv('SIF_ACADEMIC_IDENTITY_WRITE_CANDIDATE_ENABLED')!=='1'
             || $web->inTransaction()
             || $web->query('SELECT DATABASE()')->fetchColumn()!=='web_dev'
