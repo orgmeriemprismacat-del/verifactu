@@ -175,6 +175,27 @@ final class AcademicIdentityChangeJournal
         }
     }
 
+    /** Require the exact persisted preparation before an internal WEB CAS. */
+    public static function assertPrepared(PDO $db, string $uuid, int $id, int $idpag,
+        string $scope, string $revision, string $before, string $after): void
+    {
+        self::assertConfiguration($db);
+        self::uuid($uuid);
+        self::assertLocks($db,$id);
+        self::revision($revision);
+        if ($db->inTransaction()) throw SifException::conflict('Independent journal boundary required');
+        $stmt=$db->prepare("SELECT REQUEST_SCOPE,EXPECTED_REVISION,BEFORE_HMAC,AFTER_HMAC,STATUS
+            FROM academic_identity_change WHERE UUID_CHANGE=? AND ID_INSC=? AND IDPAG=?");
+        $stmt->execute([$uuid,$id,$idpag]);
+        $row=$stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row===false || $row['STATUS']!=='PREPARED' || $row['REQUEST_SCOPE']!==$scope
+            || (string)$row['EXPECTED_REVISION']!==$revision
+            || !hash_equals((string)$row['BEFORE_HMAC'],$before)
+            || !hash_equals((string)$row['AFTER_HMAC'],$after)) {
+            throw SifException::conflict('Academic identity preparation does not match');
+        }
+    }
+
     /**
      * Compare a trusted WEB readback, not a browser success claim.
      * PREPARED + exact new fingerprint + expected revision+1 -> WEB_APPLIED.
