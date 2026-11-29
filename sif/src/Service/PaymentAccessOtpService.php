@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 
 use PDO;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\AcademicIdentityChangeJournal;
 
 /**
  * UC-1764. SIF-owned CURS email challenge, strictly separate from invoicing.
@@ -178,6 +179,9 @@ final class PaymentAccessOtpService
         }
         $insc = $rows[0];
         $source = ($insc['TIPUS_INSC'] ?? null) === 'T' ? 'TALLER' : 'CURS';
+        if ($source === 'CURS') {
+            AcademicIdentityChangeJournal::assertNotBlocked($this->sif, $claims['id_insc'], $claims['idpag']);
+        }
         $academicRevision = null;
         if ($source === 'CURS' && $revisionEnabled) {
             $academicRevision = (string) ($insc['ACADEMIC_IDENTITY_REVISION'] ?? '');
