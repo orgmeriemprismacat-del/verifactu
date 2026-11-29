@@ -71,3 +71,10 @@ La #2071 presenta conflictes i divergència (390 commits darrere al contrast); a
 - Prova pura preparada de 22 comprovacions: `sif/tests/academic_identity_change_journal_no_db.php`, no executada. Calen MySQL concurrència/índexs/trigger, pèrdua de resposta, permisos i revisió de totes les rutes d'intent i de la col·lisió UC107. Les proves i Actions segueixen ajornades.
 
 **Límits:** el SIF no té configuració de writer WEB per aquest flux; no ampliar els grants de la connexió de lectura. El futur coordinador ha de derivar actor i scope del servidor, validar snapshot i documents, adquirir i alliberar els locks, comprovar relacions i pagaments reals, recuperar idempotentment i aportar prova de conciliació. #2111 encara no invoca el journal. Cap escriptura de dades real, ni factures, ni desplegament. NO-GO i #2023 oberta.
+
+
+## Confirmació del motor de les taules — 29/11/2026
+
+La responsable del projecte confirma expressament el 29/11/2026: «totes les taules son innodb». Per tant, les referències anteriors a MyISAM descriuen únicament l'esquema històric i no el motor de les taules actuals. Es retira la migració de motor com a possible prerequisit de #2023; es manté InnoDB com a base del disseny i la comprovació defensiva a runtime. La confirmació de la responsable no equival a una inspecció SQL executada en aquesta sessió.
+
+Es poden emprar transaccions locals, SELECT FOR UPDATE i rollback a WEB i SIF, amb connexions i límits transaccionals explícits. Això no converteix les dues connexions/BD en una transacció distribuïda: es manté el journal durable, la idempotència, la verificació de revisió i el bloqueig fins a reconciliació. No cal cap ALTER ENGINE. Continuen pendents el coordinador, els guards de relacions/intents, la conciliació terminal i QA. No s'autoritza cap DDL, flag ni desplegament amb aquesta confirmació.
