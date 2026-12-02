@@ -281,4 +281,48 @@ foreach ($invalid as $case) {
     }
 }
 
+// Pause is not a global alert mute. Legacy/active behavior stays unchanged.
+$paused = array_replace_recursive($healthy, [
+    'counts' => ['PENDING' => 1000],
+    'due' => 1000,
+    'previously_attempted_pending' => 0,
+    'unreconciled_attempts' => 0,
+]);
+$pauseCases = [
+    ['ordinary_backlog_paused', $paused, false, []],
+    ['ordinary_backlog_resumed', $paused, true, ['DUE_QUEUE_THRESHOLD']],
+    ['previous_attempt_below_threshold', array_replace($paused, [
+        'due' => 0, 'previously_attempted_pending' => 1,
+    ]), false, ['AEAT_PREVIOUS_ATTEMPT_PENDING']],
+    ['open_attempt', array_replace($paused, ['unreconciled_attempts' => '1']),
+        false, ['AEAT_ATTEMPT_RECONCILIATION_REQUIRED']],
+    ['processing_while_paused', array_replace($paused, ['head' => $processingHead]),
+        false, ['AEAT_PROCESSING_DURING_PAUSE']],
+    ['all_real_holds', array_replace_recursive($paused, [
+        'counts' => ['REVIEW' => 1, 'DEAD_LETTER' => 1, 'RETRY' => 1],
+        'head' => array_replace($reviewHead, ['status' => 'RETRY', 'attempts' => 3]),
+        'unreconciled_attempts' => 1, 'stale_locks' => 1, 'flow_control_hold' => true,
+    ]), false, ['DEAD_LETTER_THRESHOLD', 'AEAT_REVIEW_REQUIRED', 'AEAT_HEAD_ATTEMPTS_EXHAUSTED',
+        'AEAT_PREVIOUS_ATTEMPT_PENDING', 'AEAT_ATTEMPT_RECONCILIATION_REQUIRED',
+        'STALE_WORKER_LOCK', 'AEAT_FLOW_CONTROL_HOLD']],
+];
+foreach ($pauseCases as [$name, $metrics, $enabled, $expected]) {
+    if ($policy->evaluate($metrics, 1, 100, 3, $enabled) !== $expected) {
+        fwrite(STDERR, '[FAIL] UC054 pause ' . $name . PHP_EOL);
+        $failed++;
+    } else {
+        echo '[PASS] UC054 pause ' . $name . PHP_EOL;
+    }
+}
+foreach ([$healthy, array_replace($paused, ['unreconciled_attempts' => false]),
+    array_replace($paused, ['previously_attempted_pending' => -1])] as $badPaused) {
+    try {
+        $policy->evaluate($badPaused, 1, 100, 3, false);
+        fwrite(STDERR, '[FAIL] UC054 invalid paused snapshot accepted' . PHP_EOL);
+        $failed++;
+    } catch (InvalidArgumentException) {
+        echo '[PASS] UC054 invalid paused snapshot rejected' . PHP_EOL;
+    }
+}
+
 exit($failed === 0 ? 0 : 1);

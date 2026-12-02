@@ -17,6 +17,7 @@ use Prisma\Sif\Service\{
     AeatEvidenceReconciliationService,
     AeatPreflight,
     AeatQueueOperationalAlerts,
+    FiscalRuntimeFlags,
     AeatQueueIdInput,
     AeatQueueHeadJsonProjection,
     AeatReviewReconciliationService,
@@ -109,6 +110,7 @@ try {
         return;
     }
     if ($action === 'preflight') {
+        $aeatEnabled = FiscalRuntimeFlags::aeatEnabled();
         $aeatPreflight = (new AeatPreflight())->check((array) ($config['aeat'] ?? []));
         $schemaChecks = (new MigrationRunner(dirname(__DIR__, 3) . '/database'))->inspect($db);
         $schemaReady = !in_array(false, $schemaChecks, true);
@@ -126,14 +128,16 @@ try {
         if ($schemaReady && $scopeReady) {
             $queueMetrics = (new FiscalQueueMetricsRepository())->snapshot(
                 $db,
-                AeatQueueOperationalAlerts::staleLockSeconds(getenv('SIF_AEAT_STALE_LOCK_SECONDS'))
+                AeatQueueOperationalAlerts::staleLockSeconds(getenv('SIF_AEAT_STALE_LOCK_SECONDS')),
+                $aeatEnabled
             );
             $queueHead = AeatQueueHeadJsonProjection::project($queueMetrics['head'] ?? null);
             $queueAlerts = (new AeatQueueOperationalAlerts())->evaluate(
                 $queueMetrics,
                 AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DEAD_LETTER_ALERT'), 1),
                 AeatQueueOperationalAlerts::positiveThreshold(getenv('SIF_AEAT_DUE_ALERT'), 100),
-                $config['aeat']['max_attempts'] ?? 3
+                $config['aeat']['max_attempts'] ?? 3,
+                $aeatEnabled
             );
             $queueReady = $queueAlerts === [];
         }
@@ -153,7 +157,9 @@ try {
                 'ready' => ($aeatPreflight['ready'] ?? false) === true
                     && $schemaReady
                     && $scopeReady
-                    && $queueReady,
+                    && $queueReady
+                    && $aeatEnabled,
+                'aeat_send_enabled' => $aeatEnabled,
                 'checks' => $checks,
                 'queue_alerts' => $queueAlerts,
                 'queue_head' => $queueHead,

@@ -309,11 +309,17 @@
                 '</code> · Intents <code>' + esc(head.attempts) +
                 '</code></p>'
             : '<p class="text-muted">Cap capçal pendent informat.</p>';
+        const pausedNotice = data.aeat_send_enabled === false
+            ? '<div class="alert alert-info">Enviament AEAT pausat voluntàriament. Els registres pendents es conserven; les incidències i conciliacions continuen visibles.</div>'
+            : '';
         document.getElementById('sif-aeat-preflight-body').innerHTML =
             '<div class="mb-3">' + (data.ready === true
                 ? '<div class="alert alert-success">Comprovacions de preflight satisfetes; no implica acceptació AEAT.</div>'
-                : '<div class="alert alert-warning">Preflight no preparat. No es pot forçar cap enviament.</div>') +
-            '</div><div class="table-responsive"><table class="table table-sm"><tbody>' + rows +
+                : (data.aeat_send_enabled === false && queueAlerts !== null && queueAlerts.length === 0
+                    && [...requiredChecks].every(key => checks[key] === true)
+                    ? ''
+                    : '<div class="alert alert-warning">Preflight no preparat. No es pot forçar cap enviament.</div>')) +
+            '</div>' + pausedNotice + '<div class="table-responsive"><table class="table table-sm"><tbody>' + rows +
             '</tbody></table></div><h3 class="h6 mt-3">Bloquejos de cua AEAT</h3>' +
             alertItems + headDetail;
         bootstrap.Modal.getOrCreateInstance(document.getElementById('sif-aeat-preflight-modal')).show();

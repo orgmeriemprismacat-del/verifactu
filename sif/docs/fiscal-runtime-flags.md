@@ -18,3 +18,9 @@ Proves candidates: php sif/tests/run-fiscal-runtime-flags-no-db.php; php sif/tes
 ## Segona capa de protecció
 
 Els workers serial/lot20 i FiscalQueueProcessor també retornen sense accés SQL ni recuperació de bloquejos amb AEAT desactivat. El cron lot20 registra AEAT_SEND_DISABLED. El model de consulta verifica el hash de l'ALTA original (no l'últim registre correctiu) i retorna `fiscal_qr_enabled=false` i `qr=null` quan correspon, independentment del runtime actual. El runner sense BD inclou les quatre combinacions i sentinelles contra accés SQL/transport. La prova d'integració del model comprova reactivació posterior. Proves pendents d'execució; no és autorització de desplegament.
+
+## Pausa voluntària i alertes operatives (punt 04)
+
+Amb `SIF_AEAT_ENABLED=0`, el preflight CLI/API no aplica el llindar ordinari `DUE_QUEUE_THRESHOLD` (es conserva el recompte due). No significa que els registres estiguin acceptats ni que es puguin enviar en reactivar el flag. La lectura de cua continua activa: reintents i PENDING amb intents previs, intents STARTED/UNCERTAIN més recents, PROCESSING, REVIEW, DEAD_LETTER, intents esgotats, locks caducats i flow-control HOLD mantenen avisos. Les mètriques de pausa són obligatòries per no silenciar una cua desconeguda. Els avisos persistits d'integritat, publicació al panell i correu de suport són independents i no es desactiven.
+
+CLI: `ok` reflecteix la comprovació tècnica i d'incidències, `ready_to_send=false` durant la pausa; el report privat DEV mostra `AEAT_SEND_PAUSED` només si no hi ha errors. API: `ready=false` i `aeat_send_enabled=false`; el panell mostra un avís informatiu separat. Un error real manté el preflight KO. Amb flag actiu es recupera la política original de llindars. Cap mutació de cua, ledger ni configuració real. Pendent validar en MySQL 8 i coordinar la integració amb els altres punts de la PR #2000; no s'autoritza cap reactivació automàtica.

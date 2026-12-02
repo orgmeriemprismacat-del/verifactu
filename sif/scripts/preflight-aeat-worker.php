@@ -2,7 +2,7 @@
 
 use Prisma\Sif\Database\{ConnectionFactory, MigrationRunner, AeatOperationalReadinessInspector};
 use Prisma\Sif\Repository\FiscalQueueMetricsRepository;
-use Prisma\Sif\Service\{AeatPreflight, AeatQueueOperationalAlerts};
+use Prisma\Sif\Service\{AeatPreflight, AeatQueueOperationalAlerts, FiscalRuntimeFlags};
 use Prisma\Sif\Service\InvoiceTypeCoverageAuditService;
 
 if (PHP_SAPI !== 'cli') {
@@ -55,10 +55,12 @@ $saveDevReport = static function (array $result): bool {
         'aeat_mode' => ($result['aeat_mode'] ?? null) === 'test' ? 'test' : 'NOT_TEST_OR_UNAVAILABLE',
         'ok' => ($result['ok'] ?? false) === true,
         'ready_to_send' => ($result['ready_to_send'] ?? false) === true,
+        'aeat_send_enabled' => is_bool($result['aeat_send_enabled'] ?? null) ? $result['aeat_send_enabled'] : null,
         'status' => ($result['ready_to_send'] ?? false) === true && ($result['ok'] ?? false) === true
             ? (($result['migration_audit_checked'] ?? false) === true
                 ? 'READY_NO_SEND' : 'AEAT_OPERATIONAL_READY_NO_SEND')
-            : 'REVIEW_REQUIRED',
+            : ((($result['ok'] ?? false) === true && ($result['aeat_send_enabled'] ?? null) === false)
+                ? 'AEAT_SEND_PAUSED' : 'REVIEW_REQUIRED'),
         'migration_audit_checked' => ($result['migration_audit_checked'] ?? false) === true,
         'aeat_operational_ready' => ($result['checks']['aeat_operational_ready'] ?? false) === true,
         'checks' => $checks,
@@ -85,7 +87,7 @@ $saveDevReport = static function (array $result): bool {
             }
         }
         foreach (['due', 'stale_locks', 'unresolved_dead_letter', 'resolved_terminal',
-            'continued_terminal', 'blocked_terminal'] as $key) {
+            'continued_terminal', 'blocked_terminal', 'previously_attempted_pending', 'unreconciled_attempts'] as $key) {
             $count = $queue[$key] ?? null;
             if (is_int($count) && $count >= 0) {
                 $safe[$key] = $count;
@@ -180,6 +182,7 @@ try {
     require dirname(__DIR__) . '/config/load-runtime-secrets.php';
     $config = require dirname(__DIR__) . '/config/sif.php';
     $config['aeat']['evidence_directory'] = getenv('SIF_AEAT_EVIDENCE_DIR') ?: '';
+    $aeatEnabled = FiscalRuntimeFlags::aeatEnabled();
     $preflight = (new AeatPreflight())->check($config['aeat'] ?? []);
     $staleLockSeconds = AeatQueueOperationalAlerts::staleLockSeconds(getenv('SIF_AEAT_STALE_LOCK_SECONDS'));
 } catch (\Throwable $exception) {
@@ -199,6 +202,7 @@ $result = [
     'ok' => false,
     // Remain fail-closed until all database, fiscal-scope and queue checks complete.
     'ready_to_send' => false,
+    'aeat_send_enabled' => $aeatEnabled,
     // Database structure is unknown until the read-only migration audit succeeds.
     'checks' => array_merge($preflight['checks'], ['schema_ready' => false]),
     'configuration_failed_checks' => array_values(array_slice(array_filter(
@@ -265,7 +269,8 @@ try {
     $stage = 'QUEUE_READ';
     $metrics = (new FiscalQueueMetricsRepository())->snapshot(
         $db,
-        $staleLockSeconds
+        $staleLockSeconds,
+        $aeatEnabled
     );
     $result['queue'] = $metrics;
 
@@ -291,13 +296,13 @@ try {
 
     $result['alerts'] = array_merge(
         $result['alerts'],
-        (new AeatQueueOperationalAlerts())->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)
+        (new AeatQueueOperationalAlerts())->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts, $aeatEnabled)
     );
 
     $result['ok'] = $preflight['ready']
         && ($result['checks']['aeat_operational_ready'] ?? false) === true
         && $result['alerts'] === [];
-    $result['ready_to_send'] = $result['ok'];
+    $result['ready_to_send'] = $result['ok'] && $aeatEnabled;
 } catch (\Throwable $exception) {
     // Never return DB/schema/credential details in an exportable diagnostic.
     if (($stage ?? '') === 'AEAT_OPERATIONAL_AUDIT') {
