@@ -147,13 +147,15 @@ try {
             ['schema_ready', 'declared_invoice_scope_valid', 'queue_operationally_ready']
         )));
 
+        $technicalReady = ($aeatPreflight['technical_ready'] ?? false) === true
+            && $schemaReady
+            && $scopeReady
+            && $queueReady;
         JsonResponse::send([
             'ok' => true,
-            'data' => [
-                'ready' => ($aeatPreflight['ready'] ?? false) === true
-                    && $schemaReady
-                    && $scopeReady
-                    && $queueReady,
+            'data' => AeatPreflight::readiness(
+                $technicalReady, ($aeatPreflight['aeat_send_enabled'] ?? false) === true
+            ) + [
                 'checks' => $checks,
                 'queue_alerts' => $queueAlerts,
                 'queue_head' => $queueHead,

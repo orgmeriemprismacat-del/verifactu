@@ -33,7 +33,9 @@ final class AeatWorkerPreflightScriptTest
         Assert::stringContainsString('F3_OUT_OF_DECLARED_SCOPE', $source);
 
         Assert::stringContainsString("'ready_to_send' => false", $source);
-        Assert::stringContainsString("\$result['ready_to_send'] = \$result['ok'];", $source);
+        Assert::stringContainsString("\$result['ready_to_send'] = \$result['technical_ready']", $source);
+        Assert::stringContainsString("&& \$result['aeat_send_enabled'] === true", $source);
+        Assert::stringContainsString("'AEAT_SEND_DISABLED'", $source);
         Assert::stringContainsString('DATABASE_OR_SCHEMA_CHECK_FAILED', $source);
         Assert::stringContainsString("'configuration_error' => 'AEAT_CONFIGURATION_CHECK_FAILED'", $source);
         Assert::stringContainsString("'alerts' => ['CONFIGURATION_INVALID']", $source);
