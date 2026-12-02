@@ -187,11 +187,17 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
     private function imageRows(string $imageListing, bool $allowEmpty = false): array
     {
         $rows = [];
+        if ($allowEmpty && preg_match('/^\s*page\s+num\s+type\s+width\s+height\b/mi', $imageListing) !== 1) {
+            throw SifException::conflict('Invalid PDF embedded image listing for QR absence verification');
+        }
         foreach (preg_split('/\\R/', $imageListing) ?: [] as $line) {
             $parts = preg_split('/\\s+/', trim($line));
             if (!is_array($parts) || count($parts) < 14
                 || !ctype_digit((string) $parts[0])
                 || !ctype_digit((string) $parts[1])) {
+                if ($allowEmpty && preg_match('/^\s*\d/', $line) === 1) {
+                    throw SifException::conflict('Malformed embedded image row in QR absence verification');
+                }
                 continue;
             }
             $width = filter_var($parts[3], FILTER_VALIDATE_INT);
@@ -302,7 +308,7 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
             // Deliberately avoid exposing internal filesystem paths or invoice URLs.
             throw SifException::conflict('Independent final PDF verification tool failed');
         }
-        if (!is_string($stdout)) {
+        if (!is_string($stdout) || ($allowNoQr && rtrim($stdout, "\r\n") === '')) {
             throw SifException::conflict('Independent final PDF verification tool returned no output');
         }
 

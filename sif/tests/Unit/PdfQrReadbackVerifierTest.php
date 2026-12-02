@@ -77,7 +77,7 @@ final class PdfQrReadbackVerifierTest
                 Assert::same(null, $result['decoded_url_matches']);
                 Assert::same(hash('sha256', '%PDF-1.7 synthetic'), $result['pdf_hash']);
             }
-            foreach (['pass', 'page_only', 'embedded_only', 'decoder_error', 'missing_image', 'raster_error'] as $case) {
+            foreach (['pass', 'page_only', 'embedded_only', 'decoder_error', 'missing_image', 'raster_error', 'empty_success', 'bad_listing'] as $case) {
                 putenv('SIF_READBACK_TEST_CASE=' . $case);
                 Assert::throws(SifException::class, function () use ($dir): void {
                     $this->verifier($dir)->verifyWithoutFiscalQr('%PDF-1.7 synthetic');
@@ -124,6 +124,10 @@ if ($name === 'pdfimages') {
         }
         exit(0);
     }
+    if ($mode === 'bad_listing') {
+        echo "invalid listing\n";
+        exit(0);
+    }
     echo "page num type width height color comp bpc enc interp object ID x-ppi y-ppi size ratio\n";
     if ($mode === 'no_images') {
         exit(0);
@@ -151,6 +155,10 @@ if ($name === 'zbarimg') {
     $input = file_get_contents($argv[count($argv) - 1]);
     if ($mode === 'decoder_error') {
         exit(2);
+    }
+    if ($mode === 'empty_success') {
+        echo "\n";
+        exit(0);
     }
     if ($mode === 'no_images' || $mode === 'none'
         || ($mode === 'page_only' && $input === 'EMBEDDED-QR')
