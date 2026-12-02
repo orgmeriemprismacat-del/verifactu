@@ -14,7 +14,7 @@ $ini = match ($mode) {
     'off' => "SIF_AEAT_ENABLED=\"0\"\nSIF_FISCAL_QR_ENABLED=\"0\"\n",
     'legacy' => "; no fiscal flags\n",
     'invalid' => "SIF_AEAT_ENABLED=\"invalid\"\n",
-    'malformed' => "SIF_AEAT_ENABLED=\"\n",
+    'malformed' => "[broken\n",
     default => throw new InvalidArgumentException('Unknown test scenario'),
 };
 $file = tempnam(sys_get_temp_dir(), 'sif-flags-');
