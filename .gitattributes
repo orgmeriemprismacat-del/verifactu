@@ -14,3 +14,8 @@ web/regal/dompdf/vendor/** -text
 web/vendor/phpmailer/** -text
 # Keep verbatim legacy/template whitespace during selective promotion.
 web/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab,cr-at-eol
+# UC-017: identical Dompdf Gobold metrics in WEB and private PAY checkout.
+web/vendor/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_*.ufm text eol=lf
+web/vendor/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_*.ufm.json text eol=lf
+sif/private/checkout-release/regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_*.ufm text eol=lf
+sif/private/checkout-release/regal/dompdf/vendor/dompdf/dompdf/lib/fonts/gobold_*.ufm.json text eol=lf

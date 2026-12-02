@@ -44,6 +44,15 @@ final class PaymentAccessOtpService
             && in_array(getenv('SIF_ENV'), ['development', 'preproduction'], true);
     }
 
+    /** Recovered REGAL access: PRE may opt in after its own schema/QA gate. */
+    public static function giftEnabled(): bool
+    {
+        return self::enabled()
+            && getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') === '1'
+            && filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+            && filter_var(getenv('SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED') ?: '0', FILTER_VALIDATE_BOOLEAN);
+    }
+
     public static function assertEnabled(): void
     {
         if (!self::enabled()) {
@@ -61,15 +70,14 @@ final class PaymentAccessOtpService
         self::assertEnabled();
         // REGAL uses the signed existing GiftCheckoutToken format.
         if (preg_match('/^([1-9][0-9]*)\\.([1-9][0-9]*)\\.([A-Za-z0-9_-]{43})$/D', $token, $gift) === 1) {
-            if (getenv('SIF_ENV') !== 'development'
-                || getenv('SIF_PAYMENT_GIFT_ACCESS_CODE_ENABLED') !== '1'
+            if (!self::giftEnabled()
                 || (string)(int)$gift[1] !== $gift[1]
                 || (string)(int)$gift[2] !== $gift[2]) {
                 throw new \RuntimeException('PAYMENT_OTP_GIFT_NOT_AVAILABLE', 403);
             }
-            $secret = (string)getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET');
+            $secret = trim((string)getenv('SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'));
             if ($secret === '') $secret = (string)getenv('UC017_GIFT_CHECKOUT_HMAC_SECRET');
-            if (strlen($secret) < 32) {
+            if (strlen($secret) < 32 || str_contains($secret, '<') || str_contains($secret, '>')) {
                 throw new \RuntimeException('PAYMENT_OTP_SECRET_MISSING', 503);
             }
             $payload = $gift[1] . '.' . $gift[2];
@@ -127,11 +135,13 @@ final class PaymentAccessOtpService
             $q->execute([$claims['idpag']]);
             $rows = $q->fetchAll(PDO::FETCH_ASSOC);
             if (count($rows) !== 1 || (int)$rows[0]['ID'] !== $claims['id_insc']
-                || (int)($rows[0]['FACT_REL'] ?? 0) > 0
+                || !in_array(trim((string)($rows[0]['FACT_REL'] ?? '')), ['', '0'], true)
                 || !is_numeric($rows[0]['IMPORT'] ?? null)
                 || (float)$rows[0]['IMPORT'] <= 0) {
                 throw new \RuntimeException('PAYMENT_OTP_SCOPE_NOT_PAYABLE', 403);
             }
+            // A stale WEB projection cannot authorize access to a paid gift.
+            RedsysGiftPaymentIntentService::assertNoCoveredPurchase($this->sif, $claims['idpag']);
             $row = $rows[0];
             $email = strtolower(trim((string)$row['MAILC']));
             $name = trim((string)$row['NOMC']);

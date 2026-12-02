@@ -23,17 +23,28 @@ final class SignedDeniedCourseIntentProof
      */
     public function verify(\PDO $db, array $intent): array
     {
+        return $this->verifyForSource($db,$intent,'CURS');
+    }
+
+    /** Same signed bank and money proof, but REGAL deliberately has no IDPAG. */
+    public function verifyGift(\PDO $db,array $intent): array
+    {
+        return $this->verifyForSource($db,$intent,'REGAL');
+    }
+
+    private function verifyForSource(\PDO $db,array $intent,string $source): array
+    {
         if (!$db->inTransaction()
-            || ($intent['SOURCE_TYPE'] ?? null) !== 'CURS'
+            || ($intent['SOURCE_TYPE'] ?? null) !== $source
             || !in_array($intent['STATUS'] ?? null, ['PENDING', 'CANCELLED'], true)
             || !is_string($intent['DS_ORDER'] ?? null)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $intent['DS_ORDER']) !== 1
             || !is_string($intent['UUID_INTENT'] ?? null)
             || !preg_match('/^[1-9][0-9]*$/D', (string) ($intent['SOURCE_ID'] ?? ''))
-            || (int) ($intent['IDPAG'] ?? 0) < 1
+            || ($source === 'REGAL' ? (!array_key_exists('IDPAG',$intent) || $intent['IDPAG'] !== null) : (int) ($intent['IDPAG'] ?? 0) < 1)
             || (string) ($intent['CURRENCY'] ?? '') !== 'EUR'
         ) {
-            throw SifException::conflict('Signed denial retirement requires locked CURS identity');
+            throw SifException::conflict('Signed denial retirement requires locked source identity');
         }
         $order = $intent['DS_ORDER'];
         $bank = $this->all($db,

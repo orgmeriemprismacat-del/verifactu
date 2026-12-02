@@ -99,6 +99,23 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
         $destination = ($this->config['env'] ?? '') === 'development'
             ? (string) $this->config['dev_test_recipient']
             : $recipient;
+        $giftResguard = str_starts_with($messageKey, 'NOTIFY|' . GiftPaymentResguard::CODE . '|ORDER:');
+        $giftCard = str_starts_with($messageKey, 'NOTIFY|GIFT_PAYMENT_CONFIRMED|ORDER:')
+            || str_starts_with($messageKey, 'UC017|GIFT_CARD_RESEND|');
+        if ($giftResguard && (!GiftPaymentResguard::smtpAllowed()
+            || ($this->config['env'] ?? '') !== getenv('SIF_ENV')
+            || !PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || ($message['attachments'] ?? null) !== []
+            || ($message['archive_payment_copy'] ?? null) !== false
+            || (($this->config['env'] ?? '') === 'development'
+                && PaymentResguardCopyPolicy::matchesRecipient($destination)))) {
+            throw new \RuntimeException('Unsafe gift resguard envelope');
+        }
+        if ($giftCard && (($message['archive_payment_copy'] ?? false) !== false
+            || PaymentResguardCopyPolicy::matchesRecipient($recipient)
+            || PaymentResguardCopyPolicy::matchesRecipient($destination))) {
+            throw new \RuntimeException('Gift card cannot be delivered to payment archive');
+        }
         $toName = (string)($message['to_name'] ?? '');
         if (strpbrk($toName, "\r\n\0") !== false) {
             throw new \RuntimeException('Invalid notification recipient name');
@@ -175,6 +192,13 @@ final class NotificationPhpMailerTransport implements NotificationMailTransportI
             throw new \RuntimeException('SMTP did not confirm acceptance');
         }
 
-        return substr($mail->getLastMessageID() ?: $mail->MessageID, 0, 120);
+        $providerRef = $mail->getLastMessageID() ?: $mail->MessageID;
+        // The delivery ledger retains the explicit QA/real-envelope distinction.
+        // SMTP acceptance is not evidence that a human received/read the mail.
+        if ($giftResguard) {
+            $providerRef = (($this->config['env'] ?? '') === 'development'
+                ? 'QA:' : 'RESGUARD:') . $providerRef;
+        }
+        return substr($providerRef, 0, 120);
     }
 }
