@@ -4441,3 +4441,13 @@ Decisió detallada: DEC-UC118-GRUP-CONFIRMACIO-PAGAMENT-2026-11-17-01.md. IMPLEM
 
 ## 2026-11-28 · DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01 — Paritat documental REGAL amb CURS
 **ACORDADA expressament** en la disposició de la interfície: fila 3/3/2/4 (tipus, número, país emissor, telèfon) en escriptori, vertical en mòbil; la responsable confirma continuar. Mateix contracte UC087, preservació #2012, mutex UC107 i separació comprador/PAYER/receptor fiscal. [Decisió i límits](DEC-UC017-UC018-DOCUMENT-UI-CURS-2026-11-28-01.md). Candidata reconciliada en branca; cap autorització de merge, DDL, desplegament o canvi de flags. #2062/#2067.
+
+
+## 2026-12-02 — DEC-DOC-QR-ABSENCIA-2026-12-02-01 · Verificació de factures amb i sense QR
+
+**ACORDADA** expressament per la responsable: verificar amb QR exactament un QR fiscal correcte; sense QR, absència acreditada per ALTA immutable. [Contracte, límits i proves](DEC-DOC-QR-ABSENCIA-2026-12-02-01.md). Complement de DEC-DOC-2026-10-12-01, PR #2000. Codi candidat, proves i desplegament pendents.
+
+
+## 2026-12-02 · DEC-AEAT-FLOW-GUARD-2026-12-02-01 — Barrera pròpia de FlowControlledTransport
+
+**ACORDADA tècnicament** per instrucció expressa de la responsable (auditoria 01: comprovar `FiscalRuntimeFlags::aeatEnabled()` abans de qualsevol SQL o delegació). A la PR #2000 es corregeix el bypass de la pausa AEAT en invocació directa: excepció `AeatNotSentException('AEAT_SEND_DISABLED')` abans del HOLD i fora de les captures. Es descarta confiar únicament en el worker o SOAP perquè el primer UPDATE ja hauria ocorregut. Es preserven DEC-UC077-WORKER-2026-10-26-01, els gates, l'espera, el QR independent i els registres immutables. [Contracte i proves candidates](../../sif/docs/fiscal-runtime-flags.md#auditoria-01--barrera-pròpia-de-flowcontrolledtransport-02122026). Implementat en candidata; proves pendents, sense autorització fiscal nova, merge, activació o desplegament. La política del backlog transitori resta pendent.

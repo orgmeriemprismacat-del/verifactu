@@ -59,6 +59,9 @@ final class SoapTransport implements AeatTransport
 
     public function send(array $fiscalPayload): array
     {
+        if (!\Prisma\Sif\Service\FiscalRuntimeFlags::aeatEnabled()) {
+            throw new AeatNotSentException('AEAT_SEND_DISABLED');
+        }
         $remoteStarted = false;
         try {
             if ($this->targetEnvironment === 'production') {

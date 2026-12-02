@@ -32,12 +32,28 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
 
     public function verify(string $pdfBytes, string $expectedUrl, int $expectedSizeMm): array
     {
+        return $this->verifyExpected($pdfBytes, $expectedUrl, $expectedSizeMm);
+    }
+
+    /**
+     * Only call after verifying the original ALTA explicitly disables fiscal QR.
+     * The current invoice layout has no other QR: reject any decoded QR rather
+     * than risk misclassifying a fiscal URL. Optical absence is not provenance.
+     */
+    public function verifyWithoutFiscalQr(string $pdfBytes): array
+    {
+        return $this->verifyExpected($pdfBytes, null, null);
+    }
+
+    private function verifyExpected(string $pdfBytes, ?string $expectedUrl, ?int $expectedSizeMm): array
+    {
+        $requiresQr = $expectedUrl !== null;
         if (!str_starts_with($pdfBytes, '%PDF-') || strlen($pdfBytes) > 20971520) {
             throw SifException::validation('Invalid or oversized final PDF for QR verification');
         }
-        if ($expectedUrl === '' || !str_starts_with($expectedUrl, 'https://')
+        if ($requiresQr && ($expectedUrl === '' || !str_starts_with($expectedUrl, 'https://')
             || preg_match('//u', $expectedUrl) !== 1
-            || $expectedSizeMm < 30 || $expectedSizeMm > 40) {
+            || $expectedSizeMm === null || $expectedSizeMm < 30 || $expectedSizeMm > 40)) {
             throw SifException::validation('Invalid PDF QR readback expectations');
         }
 
@@ -65,10 +81,15 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
             // Extract actual embedded images as well: a 35-mm logo on another
             // page must never be mistaken for a correctly sized QR.
             $images = $this->command([$this->pdfimages, '-list', $file]);
-            $imageRows = $this->imageRows($images);
+            $imageRows = $this->imageRows($images, !$requiresQr);
             $embeddedPrefix = $directory . '/embedded';
             $this->command([$this->pdfimages, '-png', $file, $embeddedPrefix]);
-            $matchedImage = $this->findEncodedQrImage($imageRows, $embeddedPrefix, $expectedUrl, $expectedSizeMm);
+            $matchedImage = $requiresQr
+                ? $this->findEncodedQrImage($imageRows, $embeddedPrefix, $expectedUrl, $expectedSizeMm)
+                : null;
+            if (!$requiresQr) {
+                $this->assertNoEmbeddedQr($imageRows, $embeddedPrefix);
+            }
 
             $decodedPages = [];
             for ($page = 1; $page <= $pages; $page++) {
@@ -97,10 +118,31 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
                 if ($decoded === '') {
                     continue;
                 }
+                if (!$requiresQr) {
+                    throw SifException::conflict('Unexpected QR in final PDF issued without fiscal QR');
+                }
                 if (preg_match('//u', $decoded) !== 1 || !hash_equals($expectedUrl, $decoded)) {
                     throw SifException::conflict('Final PDF QR is not the exact expected UTF-8 URL');
                 }
                 $decodedPages[] = $page;
+            }
+
+            if (!$requiresQr) {
+                return [
+                    'ok' => true,
+                    'fiscal_qr_enabled' => false,
+                    'qr_absence_verified' => true,
+                    'decoded_url_matches' => null,
+                    'page_count' => $pages,
+                    'qr_page' => null,
+                    'qr_size_mm' => null,
+                    'expected_size_mm' => null,
+                    'raster_dpi' => 300,
+                    'payload_hash' => null,
+                    'pdf_hash' => hash('sha256', $pdfBytes),
+                    'reader' => 'poppler-pdftoppm/zbarimg',
+                    'measurement' => null,
+                ];
             }
 
             if (count($decodedPages) !== 1) {
@@ -112,6 +154,8 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
 
             return [
                 'ok' => true,
+                'fiscal_qr_enabled' => true,
+                'qr_absence_verified' => false,
                 'decoded_url_matches' => true,
                 'page_count' => $pages,
                 'qr_page' => $decodedPages[0],
@@ -140,7 +184,7 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
      * Enumerate images in the order pdfimages uses for embedded-000.png etc.
      * Index 0 is not necessarily image num 0 on a later page.
      */
-    private function imageRows(string $imageListing): array
+    private function imageRows(string $imageListing, bool $allowEmpty = false): array
     {
         $rows = [];
         foreach (preg_split('/\\R/', $imageListing) ?: [] as $line) {
@@ -161,11 +205,31 @@ final class PdfQrReadbackVerifier implements PdfQrReadbackVerifierInterface
                 'mm_y' => $height !== false && $yPpi > 0 ? $height * 25.4 / $yPpi : 0,
             ];
         }
-        if ($rows === [] || count($rows) > 250) {
+        if ((!$allowEmpty && $rows === []) || count($rows) > 250) {
             throw SifException::conflict('No bounded set of PDF embedded images is available for QR measurement');
         }
 
         return $rows;
+    }
+
+    private function assertNoEmbeddedQr(array $rows, string $prefix): void
+    {
+        foreach ($rows as $index => $row) {
+            if ($row['type'] !== 'image') {
+                continue;
+            }
+            $pngPath = $prefix . '-' . str_pad((string) $index, 3, '0', STR_PAD_LEFT) . '.png';
+            if (!is_file($pngPath) || filesize($pngPath) === 0) {
+                throw SifException::conflict('Missing extracted image in PDF QR absence verification');
+            }
+            $decoded = rtrim($this->command(
+                [$this->zbarimg, '--quiet', '--raw', '-Sdisable', '-Sqrcode.enable', $pngPath],
+                true
+            ), "\r\n");
+            if ($decoded !== '') {
+                throw SifException::conflict('Unexpected embedded QR in PDF issued without fiscal QR');
+            }
+        }
     }
 
     private function findEncodedQrImage(
