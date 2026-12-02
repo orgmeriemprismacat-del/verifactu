@@ -32,7 +32,7 @@ final class AeatPreflightTest
             $rejected = false;
             try {
                 (new AeatPreflight())->check([]);
-            } catch (\\InvalidArgumentException) {
+            } catch (\InvalidArgumentException) {
                 $rejected = true;
             }
             Assert::same(true, $rejected);
