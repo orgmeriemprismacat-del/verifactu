@@ -22,3 +22,18 @@ Els workers serial/lot20 i FiscalQueueProcessor també retornen sense accés SQL
 ## Auditoria 01 — barrera pròpia de FlowControlledTransport (02/12/2026)
 
 `send()` comprova `FiscalRuntimeFlags::aeatEnabled()` abans del HOLD persistent, de qualsevol SQL i de delegar al transport. Si està desactivat, llança `AeatNotSentException('AEAT_SEND_DISABLED')` fora dels blocs de captura: no modifica `NEXT_SEND_AT`, no aplica el delay de 60 s i no envia. Configuració invàlida també falla abans dels efectes. Amb AEAT habilitada es preserva el control de flux UC-077, inclosos HOLD, espera i tractament de respostes incertes. El QR és independent. Proves de regressió candidates amb PDO i transport sentinella; execució pendent. No autoritza reactivació, merge ni desplegament.
+
+## Inicialització privada en invocacions directes
+
+`FiscalRuntimeFlags` carrega el mateix `config/load-runtime-secrets.php` que el bootstrap normal, abans de llegir qualsevol flag runtime, fins i tot si el consumidor només ha carregat l'autoloader. Es manté la resolució existent (fitxer explícit, PAY pla o niat), una única càrrega per procés i el comportament anterior si no hi ha fitxer o flag. La càrrega incompleta o un valor invàlid no poden donar pas a l'enviament. La lectura del marcador immutable de QR històric no depèn de l'entorn actual. Els release gates no canvien.
+
+Proves de regressió a executar en processos CLI independents (sense BD ni HTTP):
+
+```sh
+php sif/tests/run-fiscal-runtime-private-bootstrap-no-db.php off
+php sif/tests/run-fiscal-runtime-private-bootstrap-no-db.php legacy
+php sif/tests/run-fiscal-runtime-private-bootstrap-no-db.php invalid
+php sif/tests/run-fiscal-runtime-private-bootstrap-no-db.php malformed
+```
+
+No implica canviar els valors reals ni autoritzar el desplegament.
