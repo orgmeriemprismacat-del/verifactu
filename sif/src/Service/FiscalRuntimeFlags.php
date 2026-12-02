@@ -30,6 +30,15 @@ final class FiscalRuntimeFlags
 
     private static function read(string $name): bool
     {
+        // Direct consumers may have loaded only src/autoload.php. Resolve the
+        // same private configuration as config/sif.php before reading any flag.
+        require_once dirname(__DIR__, 2) . '/config/load-runtime-secrets.php';
+        // require_once can skip a file whose first execution threw. Never
+        // fall back to enabled after an incomplete configuration load.
+        if (!defined('PRISMA_SIF_RUNTIME_CONFIGURATION_INITIALIZED')) {
+            throw new \RuntimeException('Private fiscal runtime configuration was not initialized.');
+        }
+
         // Preserve the deployed behavior until a switch is explicitly configured.
         // This is an extra stop switch, not an authorization to contact AEAT.
         $value = getenv($name);
