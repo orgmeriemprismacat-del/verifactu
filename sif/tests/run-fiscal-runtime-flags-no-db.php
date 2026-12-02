@@ -12,6 +12,9 @@ function check(bool $result, string $label): void {
     echo "PASS: ", $label, PHP_EOL;
 }
 
+// Initialize once before overriding flags for this process-only matrix.
+require_once dirname(__DIR__) . '/config/load-runtime-secrets.php';
+
 foreach (['SIF_AEAT_ENABLED', 'SIF_FISCAL_QR_ENABLED'] as $name) {
     $old = getenv($name);
     $read = $name === 'SIF_AEAT_ENABLED'
