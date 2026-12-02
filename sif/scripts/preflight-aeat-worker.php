@@ -54,11 +54,10 @@ $saveDevReport = static function (array $result): bool {
         'environment' => 'development',
         'aeat_mode' => ($result['aeat_mode'] ?? null) === 'test' ? 'test' : 'NOT_TEST_OR_UNAVAILABLE',
         'ok' => ($result['ok'] ?? false) === true,
+        'technical_ready' => ($result['technical_ready'] ?? false) === true,
+        'aeat_send_enabled' => $result['aeat_send_enabled'] ?? null,
         'ready_to_send' => ($result['ready_to_send'] ?? false) === true,
-        'status' => ($result['ready_to_send'] ?? false) === true && ($result['ok'] ?? false) === true
-            ? (($result['migration_audit_checked'] ?? false) === true
-                ? 'READY_NO_SEND' : 'AEAT_OPERATIONAL_READY_NO_SEND')
-            : 'REVIEW_REQUIRED',
+        'status' => $result['status'],
         'migration_audit_checked' => ($result['migration_audit_checked'] ?? false) === true,
         'aeat_operational_ready' => ($result['checks']['aeat_operational_ready'] ?? false) === true,
         'checks' => $checks,
@@ -162,13 +161,22 @@ $saveDevReport = static function (array $result): bool {
 };
 
 $finishPreflight = static function (array $result) use ($saveDevReport): never {
+    $result['status'] = ($result['technical_ready'] ?? false) !== true
+        ? 'REVIEW_REQUIRED'
+        : (($result['aeat_send_enabled'] ?? null) === false
+            ? 'AEAT_SEND_DISABLED'
+            : (($result['ready_to_send'] ?? false) === true
+                ? (($result['migration_audit_checked'] ?? false) === true
+                    ? 'READY_NO_SEND' : 'AEAT_OPERATIONAL_READY_NO_SEND')
+                : 'REVIEW_REQUIRED'));
     $saved = $saveDevReport($result);
     if (!$saved) {
         fwrite(STDERR, "AEAT_PREFLIGHT_PRIVATE_REPORT_UNAVAILABLE\n");
     }
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
         | JSON_UNESCAPED_SLASHES), PHP_EOL;
-    exit(($result['ok'] ?? false) === true && $saved ? 0 : 1);
+    // Preserve the conservative exit-code contract for existing send gates.
+    exit(($result['ready_to_send'] ?? false) === true && $saved ? 0 : 1);
 };
 
 set_error_handler(static function (int $severity): never {
@@ -185,6 +193,8 @@ try {
 } catch (\Throwable $exception) {
     $finishPreflight([
         'ok' => false,
+        'technical_ready' => false,
+        'aeat_send_enabled' => null,
         'ready_to_send' => false,
         'checks' => ['config_ready' => false, 'schema_ready' => false],
         'queue' => null,
@@ -197,6 +207,8 @@ try {
 }
 $result = [
     'ok' => false,
+    'technical_ready' => false,
+    'aeat_send_enabled' => $preflight['aeat_send_enabled'],
     // Remain fail-closed until all database, fiscal-scope and queue checks complete.
     'ready_to_send' => false,
     // Database structure is unknown until the read-only migration audit succeeds.
@@ -294,10 +306,12 @@ try {
         (new AeatQueueOperationalAlerts())->evaluate($metrics, $deadLetterThreshold, $dueThreshold, $maxAttempts)
     );
 
-    $result['ok'] = $preflight['ready']
+    $result['technical_ready'] = $preflight['technical_ready']
         && ($result['checks']['aeat_operational_ready'] ?? false) === true
         && $result['alerts'] === [];
-    $result['ready_to_send'] = $result['ok'];
+    $result['ready_to_send'] = $result['technical_ready']
+        && $result['aeat_send_enabled'] === true;
+    $result['ok'] = $result['ready_to_send'];
 } catch (\Throwable $exception) {
     // Never return DB/schema/credential details in an exportable diagnostic.
     if (($stage ?? '') === 'AEAT_OPERATIONAL_AUDIT') {

@@ -310,9 +310,17 @@
                 '</code></p>'
             : '<p class="text-muted">Cap capçal pendent informat.</p>';
         document.getElementById('sif-aeat-preflight-body').innerHTML =
-            '<div class="mb-3">' + (data.ready === true
-                ? '<div class="alert alert-success">Comprovacions de preflight satisfetes; no implica acceptació AEAT.</div>'
-                : '<div class="alert alert-warning">Preflight no preparat. No es pot forçar cap enviament.</div>') +
+            '<div class="mb-3">' + (data.technical_ready === true
+                ? '<div class="alert alert-success">Preparació tècnica correcta.</div>'
+                : '<div class="alert alert-warning">Preparació tècnica no confirmada.</div>') +
+            (data.aeat_send_enabled === false
+                ? '<div class="alert alert-info">Enviament fiscal desactivat (SIF_AEAT_ENABLED=0). No es pot enviar.</div>'
+                : data.aeat_send_enabled === true
+                    ? '<div class="alert alert-info">Flag d’enviament fiscal activat. No autoritza cap remissió per si sol.</div>'
+                    : '<div class="alert alert-warning">Estat del flag d’enviament fiscal desconegut.</div>') +
+            (data.ready_to_send === true && data.technical_ready === true && data.aeat_send_enabled === true
+                ? '<p>Preflight satisfet; no implica acceptació AEAT ni autoritza reenviaments.</p>'
+                : '<p>No es pot considerar el sistema preparat per enviar.</p>') +
             '</div><div class="table-responsive"><table class="table table-sm"><tbody>' + rows +
             '</tbody></table></div><h3 class="h6 mt-3">Bloquejos de cua AEAT</h3>' +
             alertItems + headDetail;

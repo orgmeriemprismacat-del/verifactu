@@ -37,3 +37,7 @@ php sif/tests/run-fiscal-runtime-private-bootstrap-no-db.php malformed
 ```
 
 No implica canviar els valors reals ni autoritzar el desplegament.
+
+## Auditoria 03 · preflight i enviament independent (02/12/2026)
+
+`technical_ready` conserva totes les comprovacions prèvies de cada canal; `aeat_send_enabled` reflecteix el flag del PAY/SIF; `ready_to_send` exigeix ambdós. `ready` legacy del servei/API i `ok`/exit 0 del CLI continuen conservadors per evitar falsos GO. El CLI amb preparació correcta i flag 0 retorna `AEAT_SEND_DISABLED`, exit 1 i diagnòstic tècnic correcte. El JSON privat canònic i el resum Comvive preserven les dues dimensions. El probe de logs no acredita preparació tècnica; els helpers web només comproven configuració/certificat i sempre retornen ready_to_send=false. La Intranet no infereix l'activació si falta el camp (API antiga). Cap diagnòstic autoritza una remissió, ni relaxa gates de cron, schema, cadena, F3, HOLD o release; flag malformat continua fail-closed. No s'ha decidit el backlog transitori. Proves candidates: AeatPreflightTest, AeatWorkerPreflightScriptTest, AeatOperationsPreflightContractTest i matriu CLI/API/Comvive/Intranet amb flag 0/1 i error tècnic. No executades.
