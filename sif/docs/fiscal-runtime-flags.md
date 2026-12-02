@@ -37,3 +37,9 @@ php sif/tests/run-fiscal-runtime-private-bootstrap-no-db.php malformed
 ```
 
 No implica canviar els valors reals ni autoritzar el desplegament.
+
+## Pausa voluntària i alertes operatives (punt 04)
+
+Amb `SIF_AEAT_ENABLED=0`, el preflight CLI/API no aplica el llindar ordinari `DUE_QUEUE_THRESHOLD` (es conserva el recompte due). No significa que els registres estiguin acceptats ni que es puguin enviar en reactivar el flag. La lectura de cua continua activa: reintents i PENDING amb intents previs, intents STARTED/UNCERTAIN més recents, PROCESSING, REVIEW, DEAD_LETTER, intents esgotats, locks caducats i flow-control HOLD mantenen avisos. Les mètriques de pausa són obligatòries per no silenciar una cua desconeguda. Els avisos persistits d'integritat, publicació al panell i correu de suport són independents i no es desactiven.
+
+CLI: `ok` reflecteix la comprovació tècnica i d'incidències, `ready_to_send=false` durant la pausa; el report privat DEV mostra `AEAT_SEND_PAUSED` només si no hi ha errors. API: `ready=false` i `aeat_send_enabled=false`; el panell mostra un avís informatiu separat. Un error real manté el preflight KO. Amb flag actiu es recupera la política original de llindars. Cap mutació de cua, ledger ni configuració real. Pendent validar en MySQL 8 i coordinar la integració amb els altres punts de la PR #2000; no s'autoritza cap reactivació automàtica.

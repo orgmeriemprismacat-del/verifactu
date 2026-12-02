@@ -4,7 +4,7 @@ namespace Prisma\Sif\Repository;
 
 final class FiscalQueueMetricsRepository
 {
-    public function snapshot(\PDO $db, int $staleLockSeconds = 900): array
+    public function snapshot(\PDO $db, int $staleLockSeconds = 900, bool $aeatEnabled = true): array
     {
         if ($staleLockSeconds < 60) {
             throw new \InvalidArgumentException('Stale lock threshold must be at least 60 seconds.');
@@ -110,6 +110,28 @@ final class FiscalQueueMetricsRepository
             && array_key_exists('blocked', $terminal)) {
             $summary['continued_terminal'] = $terminal['continued'];
             $summary['blocked_terminal'] = $terminal['blocked'];
+        }
+        if (!$aeatEnabled) {
+            // A RETRY or a PENDING row with prior claim/ledger evidence is not
+            // ordinary paused backlog, even if its retry deadline is in the future.
+            $summary['previously_attempted_pending'] = $this->nonNegativeInteger($db->query(
+                "SELECT COUNT(*) FROM fiscal_queue q
+                 WHERE q.STATUS IN ('PENDING', 'RETRY')
+                   AND (q.STATUS = 'RETRY' OR q.ATTEMPTS > 0 OR EXISTS (
+                       SELECT 1 FROM aeat_submission_attempt a WHERE a.FISCAL_QUEUE_ID = q.ID
+                   ))"
+            )->fetchColumn());
+            // Only the latest attempt can require reconciliation. A historical
+            // uncertain attempt superseded by a later attempt remains in the ledger.
+            $summary['unreconciled_attempts'] = $this->nonNegativeInteger($db->query(
+                "SELECT COUNT(*) FROM aeat_submission_attempt a
+                 WHERE a.STATUS IN ('STARTED', 'UNCERTAIN')
+                   AND NOT EXISTS (
+                       SELECT 1 FROM aeat_submission_attempt newer
+                       WHERE newer.FISCAL_QUEUE_ID = a.FISCAL_QUEUE_ID
+                         AND newer.ATTEMPT_NO > a.ATTEMPT_NO
+                   )"
+            )->fetchColumn());
         }
         return $summary;
     }
