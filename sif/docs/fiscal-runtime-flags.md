@@ -37,3 +37,18 @@ php sif/tests/run-fiscal-runtime-private-bootstrap-no-db.php malformed
 ```
 
 No implica canviar els valors reals ni autoritzar el desplegament.
+
+## Auditoria 05 — cua acumulada i activació fiscal (02/12/2026)
+
+Decisió: [#2119](https://github.com/orgmeriemprismacat-del/verifactu/issues/2119) recull la feina ajornada fins a la preparació de l'activació definitiva de VeriFactu. No s'ha de mantenir l'AEAT TEST activa durant el transitori. Es preveu estudiar una validació puntual a TEST just abans del tall fiscal, preferiblement en una còpia aïllada si és viable. No s'autoritza ara enviar dades reals a TEST ni habilitar TEST des de PROD.
+
+Configuració de referència segura per al transitori PROD:
+
+```ini
+SIF_AEAT_ENABLED="0"
+SIF_FISCAL_QR_ENABLED="0"
+SIF_AEAT_PRODUCTION_ENABLED="0"
+SIF_POSTPAYMENT_AEAT_PRODUCTION_CRON_ENABLED="0"
+```
+
+Els registres, hashes i la cua es continuen generant sense modificar el FIFO, els repositoris ni els estats. Les barreres existents de release i cron es mantenen. L'activació de l'enviament per si sola no és una classificació fiscal: **NO-GO per a la reactivació fiscal de PROD fins a tancar #2119**, definir la cadena, conciliar intents previs i acreditar la política del backlog i la separació TEST/PROD. No marcar registres com SENT fictíciament ni eliminar-los. No modificar els secrets desplegats. Aquesta decisió no aixeca els altres controls de la PR #2000 ni autoritza el seu merge o desplegament sense acceptació tècnica. Els exemples no són un mecanisme persistent de bloqueig del backlog; aquesta protecció específica queda a #2119.
