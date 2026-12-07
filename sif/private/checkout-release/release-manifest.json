@@ -911,7 +911,7 @@
     },
     {
       "path": "ajax/enviarInscripcioBescanvia.php",
-      "sha256": "3161388850946b60f40d8379ae14a350b12218915d080ea7da8d6c4b8ca08eb3"
+      "sha256": "d7ef07c974616ed296e148222d688cc27e91c4359b5c7f676d62ebd1ad9ab789"
     },
     {
       "path": "ajax/enviarInscripcioRegal.php",
@@ -1427,7 +1427,7 @@
     },
     {
       "path": "inc/ExistingCoursePaymentAccess.php",
-      "sha256": "5b3fbd2e2a603208ad7835abf9ea1adbd604239f3be8e724a84e16caf9f63544"
+      "sha256": "164bae2ad6eb7b860ebd4a903a6b50d0e28da06010ead3f963d2fa9d9786e5c3"
     },
     {
       "path": "inc/FiscalRecipientIdentification.php",
@@ -1667,7 +1667,7 @@
     },
     {
       "path": "inc/Uc106VerifiedCampusAccess.php",
-      "sha256": "1cbb68efa6504a838ae83417e01cad7c73b0f519e6a8b0a9ddddc18bcc2947ac"
+      "sha256": "c05bf33ff31ff9c037a0071652c53a292a247ceffd9c6b2fd7074801b0654407"
     },
     {
       "path": "inc/Uc107ConfirmationRecovery.php",
@@ -1747,7 +1747,7 @@
     },
     {
       "path": "inc/buscarAlumnePrisMa.php",
-      "sha256": "d25ee86fe54fd1d544209555d96e061b38a839e69dd4ca0b9997e2e9a2852e4e"
+      "sha256": "71aa94a0530e0c30dcfca1fc691c223afc8da39c567d81a05270395ae661749a"
     },
     {
       "path": "inc/buscarMetaTags.php",

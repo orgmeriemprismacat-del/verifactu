@@ -13,11 +13,11 @@
  */
 $consAlumnePrisMa = "SELECT ID FROM inscripcions WHERE DNI=? AND
                      ((A_PAGAR>0 AND PAGAMENT>0) OR
-                      (A_PAGAR=0 AND OBSERVACIONS LIKE '%CURS REGAL%') OR
+                      (A_PAGAR=0 AND (TIPUS_INSC = 'R' OR OBSERVACIONS LIKE '%CURS REGAL%')) OR
                       (GENERAT=1))
                      AND UPPER(`INSC CURS`)!='D'
                      AND UPPER(`INSC CURS`)!='M' AND (
-                    COALESCE(inscripcions.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%'
+                    (COALESCE(inscripcions.TIPUS_INSC, '') <> 'R' AND COALESCE(inscripcions.OBSERVACIONS, '') NOT LIKE '%CURS REGAL%')
                     OR (inscripcions.A_PAGAR = 0 AND
                         (SELECT COUNT(*) = 1 AND COALESCE(SUM(CASE WHEN g.USAT = inscripcions.ID
                             AND g.FACT_REL <=> inscripcions.FACTURA_RELACIONADA THEN 1 ELSE 0 END), 0) = 1

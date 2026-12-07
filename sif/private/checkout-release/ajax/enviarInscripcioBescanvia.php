@@ -489,10 +489,11 @@ de les edicions del curs al Departament d'Educació. Tan bon
 		$candidateFactRel = null;
 		$candidateGiftCode = '';
 		$candidateObservations = '';
+		$candidateType = '';
 
 		if ((int) $giftUsedEnrollmentId > 0) {
 			$cnsExisting = "SELECT ID, CURS, DNI, A_PAGAR, FACTURA_RELACIONADA,
-				pag_observacions, OBSERVACIONS
+				pag_observacions, OBSERVACIONS, TIPUS_INSC
 				FROM inscripcions WHERE ID=? FOR UPDATE";
 			$stmt=$connexio->prepare($cnsExisting);
 			$stmt->bind_param("d", $giftUsedEnrollmentId);
@@ -504,7 +505,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 				$candidateAmount,
 				$candidateFactRel,
 				$candidateGiftCode,
-				$candidateObservations
+				$candidateObservations, $candidateType
 			);
 			$existingFound = $stmt->fetch();
 			$connexio->closeStmt();
@@ -514,7 +515,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 		}
 		else {
 			$cnsExisting = "SELECT ID, CURS, DNI, A_PAGAR, FACTURA_RELACIONADA,
-				pag_observacions, OBSERVACIONS
+				pag_observacions, OBSERVACIONS, TIPUS_INSC
 				FROM inscripcions
 				WHERE pag_observacions=?
 				ORDER BY ID DESC LIMIT 2 FOR UPDATE";
@@ -535,7 +536,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 					$candidateAmount,
 					$candidateFactRel,
 					$candidateGiftCode,
-					$candidateObservations
+					$candidateObservations, $candidateType
 				);
 				$stmt->fetch();
 			}
@@ -555,7 +556,7 @@ de les edicions del curs al Departament d'Educació. Tan bon
 				|| number_format((float) $candidateAmount, 2, '.', '') !== '0.00'
 				|| (string) $candidateFactRel !== (string) $factRel
 				|| trim((string) $candidateGiftCode) !== trim((string) $codiRegalBD)
-				|| stripos((string) $candidateObservations, 'CURS REGAL') === false
+				|| ((string) $candidateType !== 'R' && stripos((string) $candidateObservations, 'CURS REGAL') === false)
 			) {
 				throw new Exception('La inscripció existent del regal és contradictòria', 409);
 			}
@@ -648,8 +649,8 @@ de les edicions del curs al Departament d'Educació. Tan bon
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, INSC_MAILING, IDPAG,
-					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 A_PAGAR, FACTURA_RELACIONADA,pag_observacions, USUARI, PERENNE, CONEGUT, PAIS_DOMICILI, TIPUS_INSC)
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'R')";
 			$stmt=$connexio->prepare($insertBD);
 			$stmt->bind_param("dsssssssssssssdsssdddsdsss",
 				$any, $edicioBD, $codiCursBD, $nomBD, $cogBD, $emailBD, $documentacioBD,
