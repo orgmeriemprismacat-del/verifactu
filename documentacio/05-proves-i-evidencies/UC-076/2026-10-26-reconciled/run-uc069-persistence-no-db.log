@@ -1,0 +1,24 @@
+[PASS] atomic first confirmation inserts one version and audit
+[PASS] exact retry does not duplicate evidence
+[PASS] retry without historical evidence fails closed
+[PASS] different recipient on retry conflicts
+[PASS] initial issuance cannot overwrite version
+[PASS] corrupted historic snapshot blocks a retry
+[PASS] missing or duplicate audit blocks replay
+[PASS] audit failure rolls back the profile
+[PASS] invalid invoice result cannot add evidence
+[PASS] tampered confirmation digest fails before inserts
+[PASS] commit postcondition matches profile and audit
+[PASS] empty callback cannot authorize invoice
+[PASS] profile alone cannot authorize invoice
+[PASS] duplicate audit cannot authorize invoice
+[PASS] wrong snapshot digest cannot authorize invoice
+[PASS] central issuer wrapper rejects a no-op acceptance callback
+[PASS] central issuer wrapper accepts exact persisted evidence
+[PASS] central issuer wrapper forbids missing acceptance outside synthetic test
+[PASS] Profile and replay preserve fiscal domicile and explicit document classification
+[PASS] Changed document jurisdiction cannot rewrite a stored acceptance
+[PASS] real TransactionRunner commits exact fiscal evidence
+[PASS] real TransactionRunner rolls back on audit failure
+[PASS] real TransactionRunner keeps evidence unchanged on bad replay
+UC-069 persistence seam: 23 PASS / 0 FAIL

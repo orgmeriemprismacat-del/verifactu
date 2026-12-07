@@ -1,0 +1,94 @@
+name: UC020cd atomic stacked WEB to PAY offline
+on:
+  pull_request:
+    paths:
+      - 'web/ajax/enviarInscripcio.php'
+      - 'web/inc/CourseRegistrationPriceGuard.php'
+      - 'web/inc/CourseRegistrationPromotionGuard.php'
+      - 'web/inc/CourseTemporal*'
+      - 'web/inc/CoursePromotion*'
+      - 'web/js1619773569/mostrarInscripcions.min.js'
+      - 'sif/src/Repository/TemporalCourse*'
+      - 'sif/src/Service/TemporalCourse*'
+      - 'sif/src/Repository/LegacyCourseSnapshotRepository.php'
+      - 'sif/src/Service/LegacyCourseInvoicePayloadBuilder.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'web/database/migrations/2026_10_1*_course_enrollment_*'
+      - 'web/tests/uc020cd*'
+      - 'sif/tests/Offline/Uc020cStacked*'
+      - '.github/workflows/uc020cd-stacked-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pure-atomic-stacked:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: none
+          coverage: none
+          extensions: pdo
+      - name: Syntax-check exact WEB, SIF and test sources
+        run: |
+          set -eu
+          for f in \
+            web/ajax/enviarInscripcio.php \
+            web/inc/CourseRegistrationPriceGuard.php \
+            web/inc/CourseRegistrationPromotionGuard.php \
+            web/inc/CoursePromotionSequentialQuote.php \
+            web/inc/CoursePromotionClaimFingerprint.php \
+            web/inc/CourseTemporalPromotionProof.php \
+            web/inc/CourseTemporalPromotionEnrollment.php \
+            web/inc/CourseTemporalStackedEvidence.php \
+            web/inc/CourseTemporalStackedSnapshotEnrollment.php \
+            web/tests/uc020cd_stacked_claim_mysqli_offline_test.php \
+            sif/src/Repository/LegacyCourseSnapshotRepository.php \
+            sif/src/Repository/TemporalCourseSnapshotReader.php \
+            sif/src/Repository/TemporalCourseSnapshotPolicy.php \
+            sif/src/Repository/TemporalCourseStackedSnapshotReader.php \
+            sif/src/Repository/TemporalCourseStackedSnapshotPolicy.php \
+            sif/src/Service/TemporalCourseInvoiceSnapshotGuard.php \
+            sif/src/Service/LegacyCourseInvoicePayloadBuilder.php \
+            sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php \
+            sif/tests/Offline/Uc020cStackedLedgerCoverageRegressionOfflineTest.php \
+            sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
+          do php -l "$f"; done
+          node --check web/js1619773569/mostrarInscripcions.min.js
+          node --check web/tests/uc020cd_end_to_end_source_contract_test.cjs
+          node --check web/tests/uc020cd_legacy_price_precedence_contract_test.cjs
+      - name: Execute owner pure sequential arithmetic 100 to 80 to 72
+        run: php web/tests/uc020c_sequential_quote_offline_test.php
+      - name: Execute exact atomic ACUM1 claim against fake mysqli
+        run: php -n web/tests/uc020cd_stacked_claim_mysqli_offline_test.php
+      - name: Execute paired immutable WEB writer against fake mysqli
+        run: php -n web/tests/uc020c_stacked_writer_mysqli_offline_test.php
+      - name: Execute dual WEB/PAY fingerprint parity
+        run: php sif/tests/Offline/Uc020cStackedSnapshotParityOfflineTest.php
+      - name: Execute strict PDO dual snapshot reading
+        run: php sif/tests/Offline/Uc020cStackedSnapshotReaderOfflineTest.php
+      - name: Execute SIF real repository routing with PDO spy
+        run: php sif/tests/Offline/Uc020cStackedRepositoryRoutingOfflineTest.php
+      - name: Execute fiscal final guard, installment and denial fixtures
+        run: php sif/tests/Offline/Uc020cStackedFiscalGuardOfflineTest.php
+      - name: Reject invalid cumulative paid-before coverage at fiscal boundary
+        run: php -n sif/tests/Offline/Uc020cStackedLedgerCoverageRegressionOfflineTest.php
+      - name: Execute exact cents projected split and installment allocator
+        run: php sif/tests/Offline/Uc020cSequentialFiscalProjectionOfflineTest.php
+      - name: Execute exact production browser quote with synthetic DOM (ACUM0/1)
+        run: node web/tests/uc020cd_browser_quote_synthetic_test.cjs
+      - name: Contrast ACUM and TIPUS15 against preserved original and codi-drive
+        run: node web/tests/uc020cd_legacy_price_precedence_contract_test.cjs
+      - name: Regress main-preserving atomic source integration
+        run: node web/tests/uc020cd_end_to_end_source_contract_test.cjs
+      - name: Run owner UC020d PHP pure suite (454 expected assertions)
+        run: php web/tests/run-uc020d-pure.php
+      - name: Confirm owner atomic claim and course price structural contracts
+        run: |
+          node web/tests/uc020d_main_forwardport_contract_test.cjs
+          node web/tests/uc020d_base_tariff_wiring_contract_test.cjs
+      - name: Confirm SIF fiscal route source contract
+        run: node web/tests/uc020c_stacked_fiscal_route_contract_test.cjs

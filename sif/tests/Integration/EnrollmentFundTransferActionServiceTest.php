@@ -54,7 +54,7 @@ final class EnrollmentFundTransferActionServiceTest
         Assert::same('FUND|TRANSFER|AUDIT|A-B|60', $rows[0]['PAYMENT_IDEMPOTENCY_KEY']);
     }
 
-    public function testFailedAuditedTransferRollsBackAndWritesFailed(): void
+    public function testRejectedAuditedTransferRollsBackAndWritesRejected(): void
     {
         $db = TestDatabase::fresh();
         $this->seedExternalFunds($db, 510, '100.00', 2);
@@ -80,7 +80,7 @@ final class EnrollmentFundTransferActionServiceTest
 
         Assert::same(2, count($rows));
         Assert::same('REQUESTED', $rows[0]['RESULT']);
-        Assert::same('FAILED', $rows[1]['RESULT']);
+        Assert::same('REJECTED', $rows[1]['RESULT']);
         Assert::same(1, (int) $rows[1]['IS_TERMINAL']);
         Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM enrollment_fund_movement

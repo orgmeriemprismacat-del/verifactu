@@ -1,0 +1,52 @@
+name: UC087 shared fiscal pure contract
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Aeat/AeatRecipientCountryCatalog.php"
+      - "sif/src/Service/FiscalRecipientIdentificationBoundary.php"
+      - "sif/src/Service/FiscalTextXmlGuard.php"
+      - "sif/src/Service/SpanishNifControlDiagnostic.php"
+      - "sif/tests/run-uc087-recipient-no-db.php"
+      - "sif/tests/run-uc087-country-xsd-no-db.php"
+      - "sif/tests/run-uc087-xml-text-pure.php"
+      - "sif/tests/run-uc087-nif-control-diagnostic-no-db.php"
+      - ".github/workflows/uc087-shared-pure-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pure-contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+      - name: PHP lint for exact imported sources and tests
+        run: |
+          for p in \
+            sif/src/Aeat/AeatRecipientCountryCatalog.php \
+            sif/src/Service/FiscalRecipientIdentificationBoundary.php \
+            sif/src/Service/FiscalTextXmlGuard.php \
+            sif/src/Service/SpanishNifControlDiagnostic.php \
+            sif/tests/run-uc087-recipient-no-db.php \
+            sif/tests/run-uc087-country-xsd-no-db.php \
+            sif/tests/run-uc087-xml-text-pure.php \
+            sif/tests/run-uc087-nif-control-diagnostic-no-db.php; do
+            php -l "$p"
+          done
+      - name: UC087 no-DB and no-mbstring contract regressions
+        run: |
+          php -n sif/tests/run-uc087-recipient-no-db.php
+          php -n sif/tests/run-uc087-country-xsd-no-db.php
+          php -n sif/tests/run-uc087-xml-text-pure.php
+          php -n sif/tests/run-uc087-nif-control-diagnostic-no-db.php

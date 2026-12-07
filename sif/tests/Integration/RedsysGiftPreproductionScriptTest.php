@@ -31,9 +31,10 @@ final class RedsysGiftPreproductionScriptTest
         Assert::stringContainsString('legacy_sync_executed', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
 
-        if (str_contains($source, 'LegacySyncService')) {
-            Assert::fail('Gift processor must not sync legacy FACT_REL in this cut.');
-        }
+        // The current baseline permits only the explicit UC-047 opt-in path.
+        Assert::stringContainsString("if (\$syncLegacy)", $source);
+        Assert::stringContainsString('Uc047LegacyWebWriterConnection::open($config, $legacyDb)', $source);
+        Assert::stringContainsString('UC-047 REGAL summary has no verified durable checkpoint', $source);
 
         if (str_contains($source, 'RedsysSignatureValidator')) {
             Assert::fail('Manual gift processor must consume an already validated notification, not re-parse Redsys POST.');

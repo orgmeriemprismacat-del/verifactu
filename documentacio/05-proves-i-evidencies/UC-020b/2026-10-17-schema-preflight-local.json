@@ -1,0 +1,65 @@
+{
+  "scope": "UC-020b / read-only WEB physical schema readiness",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "main_sha_reviewed": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "pr_sha_before_documentation": "c85b9a0aa5da1f331ae822ede16c14d7b3bac7fa",
+  "php_version": "8.4.24 CLI",
+  "exact_git_blobs": {
+    "web/inc/UC020bPendingSchemaReadiness.php": "7be965bc37e741acc06660b6332250f537b08f43",
+    "web/scripts/preflight-uc020b-pending-readonly.php": "2ebede9a92d584a500536041c0e4f90a5bdbffae",
+    "web/tests/uc020b_schema_readiness_fakepdo.php": "351b596135557ff14bf95023123a867f48b06375",
+    "web/tests/uc020b_schema_readiness_cli_offline.php": "785bd8a2d7f995b6202a2b0022661dbff3de78ba"
+  },
+  "verified_against_local_git_hash_object": true,
+  "executed": [
+    {
+      "command": "php web/tests/uc020b_schema_readiness_fakepdo.php",
+      "pass": 34,
+      "fail": 0,
+      "kind": "fake PDO metadata and negative scenarios"
+    },
+    {
+      "command": "php web/tests/uc020b_schema_readiness_cli_offline.php",
+      "pass": 10,
+      "fail": 0,
+      "kind": "CLI refusal before DB access"
+    },
+    {
+      "command": "php -l [four exact PHP files]",
+      "pass": 4,
+      "fail": 0,
+      "kind": "syntax lint"
+    }
+  ],
+  "scope_of_static_revalidation": {
+    "base_bootstrap_file": "web/database/bootstrap/web_dev_2026-10-10.sql",
+    "base_bootstrap_blob": "3bd79d719f7fea584112a419430c0820b1aed395",
+    "observation": "legacy inscripcions ENGINE=MyISAM in bootstrap; effective physical engine is unknown",
+    "case_insensitive_mysql_columns": "Poblacio and usuari accepted",
+    "no_database_connection_performed": true
+  },
+  "registered_uc020b_offline_runners": 33,
+  "complete_suite_executed": false,
+  "not_executed": [
+    "physical WEB DEV MySQL metadata",
+    "MySQL locks and writes",
+    "DDL migrations",
+    "HTTP/HMAC/UC116",
+    "SMTP",
+    "Redsys",
+    "PDF/AEAT",
+    "full end-to-end tests",
+    "deployment"
+  ],
+  "authorization": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "migrate": false,
+    "activate_flags": false,
+    "issue_invoices": false
+  },
+  "outcome": "IMPLEMENTED_AND_LOCALLY_TESTED_ON_DRAFT_BRANCH_ONLY; UC020B_PARTIAL_NO_GO"
+}

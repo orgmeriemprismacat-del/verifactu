@@ -1,0 +1,55 @@
+{
+  "uc": "UC-107",
+  "increment": "21",
+  "date": "2026-10-17",
+  "environment": {
+    "runtime": "PHP CLI 8.4.24",
+    "flags": "no application flags enabled",
+    "database": false,
+    "network": false,
+    "credentials": "synthetic only",
+    "executable": "php -n"
+  },
+  "sources": {
+    "baseline_main": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+    "source_before_blob": "3b4c45b6fb45566b6b0b4d95d24dd571c9e94169",
+    "source_after_blob": "48b0a55929bcffecb5571d5e2acbe76fb0e8dc5e",
+    "test_blob": "db6bc0d2ac42c01eb6df38188950e92543c3dabc"
+  },
+  "evidence": {
+    "verified_exact_git_blobs": true,
+    "lint_source": "PASS",
+    "lint_test": "PASS",
+    "before": {
+      "result": "FAIL reproduced as expected",
+      "exit_status": 255,
+      "reason": "UC107_HMAC_TEST_FAILED: accepted 32 blank bytes on signing",
+      "secret_provenance": "synthetic 32 whitespace bytes"
+    },
+    "after": {
+      "result": "PASS",
+      "exit_status": 0,
+      "checks_pass": 15,
+      "checks_fail": 0
+    },
+    "scope": "Pure PHP sign/verify protocol, no DB, no HTTP, no Moodle or real secrets"
+  },
+  "deferred": {
+    "uc107_final_tests": "UC107-FIN-01..17 NOT EXECUTED (explicitly postponed)",
+    "mysql": "NOT EXECUTED",
+    "http": "NOT EXECUTED",
+    "smtp": "NOT EXECUTED",
+    "redsys": "NOT EXECUTED",
+    "aeat": "NOT EXECUTED",
+    "e2e": "NOT EXECUTED",
+    "github_actions": "Not asserted green; workflow prepared; jobs may fail before steps"
+  },
+  "operations": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "migrations": false,
+    "flags": false,
+    "secrets": false
+  }
+}

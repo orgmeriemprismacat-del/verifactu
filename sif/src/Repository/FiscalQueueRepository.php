@@ -5,9 +5,24 @@ namespace Prisma\Sif\Repository;
 use Prisma\Sif\Contract\PayloadIdempotencyValidatorInterface;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\AeatRejectedHeadPolicy;
 
 final class FiscalQueueRepository
 {
+    private FiscalQueueSchedulingHead $schedulingHead;
+
+    public function __construct(?AeatRejectedHeadPolicy $continuationPolicy = null, array $context = [])
+    {
+        $this->schedulingHead = new FiscalQueueSchedulingHead($continuationPolicy, $context);
+    }
+
+    public function headForWorker(\PDO $db, ?int $afterId = null): ?array
+    {
+        $row = $this->schedulingHead->next($db, false, $afterId);
+        if ($row !== null) $row['DUE'] = $row['IS_DUE']; // Preserve the UC030 caller projection.
+        return $row;
+    }
+
     public function recoverStaleLocks(\PDO $db, string $lockedBefore): int
     {
         $stmt = $db->prepare(
@@ -21,22 +36,14 @@ final class FiscalQueueRepository
         return $stmt->rowCount();
     }
 
-    public function claimNext(\PDO $db, int $maxAttempts): ?array
+    public function claimNext(\PDO $db, int $maxAttempts, ?int $afterId = null): ?array
     {
-        // The AEAT chain is global and serial. Never leapfrog a REVIEW,
-        // PROCESSING, RETRY-not-due or DEAD_LETTER item: later records are
-        // chained after it and must wait until the earlier outcome is resolved.
-        $stmt = $db->query(
-            "SELECT *,
-                    (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW()) AS IS_DUE
-             FROM fiscal_queue
-             WHERE STATUS <> 'SENT'
-             ORDER BY ID
-             LIMIT 1
-             FOR UPDATE"
-        );
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false
+        // Re-evaluate under queue locks. An approved correction or a separately
+        // proven, definitive AEAT rejection can unblock DELIVERY scheduling.
+        // Neither path rewrites the original DEAD_LETTER or closes its incident.
+        // All actionable obligations retain their fiscal generation order.
+        $row = $this->schedulingHead->next($db, true, $afterId);
+        if ($row === null
             || !in_array((string) $row['STATUS'], ['PENDING', 'RETRY'], true)
             || (int) $row['ATTEMPTS'] >= $maxAttempts
             || (int) $row['IS_DUE'] !== 1
@@ -61,6 +68,18 @@ final class FiscalQueueRepository
         $row['CLAIM_TOKEN'] = $claimToken;
 
         return $row;
+    }
+
+    public function assertClaimOwnership(\PDO $db, array $queueItem): void
+    {
+        $ownership = $db->prepare(
+            "SELECT CLAIM_TOKEN FROM fiscal_queue WHERE ID = ? AND STATUS = 'PROCESSING' FOR UPDATE"
+        );
+        $ownership->execute([$queueItem['ID']]);
+        $currentToken = $ownership->fetchColumn();
+        if (!is_string($currentToken) || !hash_equals($this->claimToken($queueItem), $currentToken)) {
+            throw new \RuntimeException('Fiscal queue ownership was lost before payload verification.');
+        }
     }
 
     public function assertImmutablePayload(
@@ -122,13 +141,16 @@ final class FiscalQueueRepository
         array $response,
         ?string $requestXml
     ): void {
+        if (!in_array($aeatStatus, ['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED'], true)) {
+            throw SifException::conflict('Invalid terminal AEAT response');
+        }
         $payload = $this->payload($queueItem);
         $responseJson = $this->encode($response);
 
         $queue = $db->prepare(
             "UPDATE fiscal_queue
              SET AEAT_CSV = ?, AEAT_ERROR_CODE = ?, AEAT_ERROR_MESSAGE = ?, FLOW_WAIT_SECONDS = ?,
-                 STATUS = 'SENT', SENT_AT = NOW(), LOCKED_AT = NULL, CLAIM_TOKEN = NULL,
+                 STATUS = ?, SENT_AT = NOW(), LOCKED_AT = NULL, CLAIM_TOKEN = NULL,
                  NEXT_RETRY_AT = NULL, LAST_ERROR = NULL
              WHERE ID = ? AND STATUS = 'PROCESSING' AND CLAIM_TOKEN = ?"
         );
@@ -137,6 +159,7 @@ final class FiscalQueueRepository
             isset($response['error_code']) ? mb_substr((string) $response['error_code'], 0, 80, 'UTF-8') : null,
             isset($response['error_message']) ? mb_substr((string) $response['error_message'], 0, 500, 'UTF-8') : null,
             $response['flow_wait_seconds'] ?? null,
+            $aeatStatus === 'REJECTED' ? 'DEAD_LETTER' : 'SENT',
             $queueItem['ID'],
             $this->claimToken($queueItem),
         ]);
@@ -162,6 +185,7 @@ final class FiscalQueueRepository
 
         $db->prepare('UPDATE factura SET ESTAT_AEAT = ? WHERE UUID_FACTURA = ?')
             ->execute([$aeatStatus, $queueItem['UUID_FACTURA']]);
+        (new FiscalQueueIncidentRepository())->terminalResponse($db, $queueItem, $aeatStatus, $response);
     }
 
     public function fail(
@@ -245,7 +269,7 @@ final class FiscalQueueRepository
         $queue = $db->prepare(
             "UPDATE fiscal_queue
              SET AEAT_CSV = ?, AEAT_ERROR_CODE = ?, AEAT_ERROR_MESSAGE = ?, FLOW_WAIT_SECONDS = ?,
-                 STATUS = 'SENT', SENT_AT = COALESCE(SENT_AT, NOW()), LOCKED_AT = NULL,
+                 STATUS = ?, SENT_AT = COALESCE(SENT_AT, NOW()), LOCKED_AT = NULL,
                  CLAIM_TOKEN = NULL, NEXT_RETRY_AT = NULL, LAST_ERROR = NULL
              WHERE ID = ? AND STATUS = 'REVIEW'"
         );
@@ -254,6 +278,7 @@ final class FiscalQueueRepository
             isset($response['error_code']) ? mb_substr((string) $response['error_code'], 0, 80, 'UTF-8') : null,
             isset($response['error_message']) ? mb_substr((string) $response['error_message'], 0, 500, 'UTF-8') : null,
             $response['flow_wait_seconds'] ?? null,
+            $aeatStatus === 'REJECTED' ? 'DEAD_LETTER' : 'SENT',
             $queueItem['ID'],
         ]);
         if ($queue->rowCount() !== 1) {
@@ -278,6 +303,7 @@ final class FiscalQueueRepository
 
         $db->prepare('UPDATE factura SET ESTAT_AEAT = ? WHERE UUID_FACTURA = ?')
             ->execute([$aeatStatus, $queueItem['UUID_FACTURA']]);
+        (new FiscalQueueIncidentRepository())->terminalResponse($db, $queueItem, $aeatStatus, $response);
     }
 
     public function exhaust(\PDO $db, array $queueItem, string $reason): void

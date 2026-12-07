@@ -1,0 +1,94 @@
+{
+  "case": "UC107/25_PRIVATE_RECOVERY_CURL_SETUP_FAILCLOSED",
+  "review_date": "2026-10-17",
+  "baseline": {
+    "main": "e61fb18b00840cf59219fb6d20077e73304e186c",
+    "source": "web/inc/Uc107RecoveryPrivateClient.php",
+    "git_blob": "d9bed05e7176f02995664471981421358d65b2a2"
+  },
+  "candidate": {
+    "branch": "fix/uc107-private-recovery-curl-setup-failclosed-20261017",
+    "source_blob": "2cdad14c827576fd6de1a742a67f4a1e9f52a421",
+    "test": "web/tests/uc107_recovery_curl_setup_offline_test.php",
+    "test_blob": "303c528db71fdf0a4a2d27d7e432418009fe5f29",
+    "independent_dependencies": [
+      {
+        "path": "web/inc/Uc107RecoverySignedProtocol.php",
+        "sha": "3b4c45b6fb45566b6b0b4d95d24dd571c9e94169"
+      },
+      {
+        "path": "web/inc/PrismaPayUrls.php",
+        "sha": "f430a9e5b4630ab2e2c471cad641d47792e8945e"
+      }
+    ]
+  },
+  "native_local": {
+    "runtime": "PHP 8.4.24 CLI -n, synthetic curl userland functions; four GitHub file blobs exactly matched local git hash-object",
+    "baseline_red": {
+      "expected": true,
+      "exit": 255,
+      "reason": "UC107_CURL_SETUP_FAIL: first option rejects BEFORE network execution; original code called curl_exec despite failed curl_setopt_array"
+    },
+    "candidate_green": {
+      "exit": 0,
+      "passed": 33,
+      "failed": 0,
+      "stdout": "UC107 private cURL setup: 33 PASS, 0 FAIL (synthetic/no network)"
+    },
+    "php_lints": {
+      "count": 4,
+      "passed": 4,
+      "files": [
+        "web/inc/Uc107RecoveryPrivateClient.php",
+        "web/inc/Uc107RecoverySignedProtocol.php",
+        "web/inc/PrismaPayUrls.php",
+        "web/tests/uc107_recovery_curl_setup_offline_test.php"
+      ]
+    }
+  },
+  "scenarios": [
+    "portal and secretary requests succeed with complete configuration",
+    "HMAC channel and signature survive",
+    "WEB/PAY domains belong to matching environment",
+    "SSL peer and hostname verification",
+    "HTTPS-only no redirects, timeouts and bounded body",
+    "first POST option failure",
+    "SSL peer verification failure",
+    "SSL hostname verification failure",
+    "CURLPROTO_HTTPS setup failure",
+    "bounded-response callback setup failure",
+    "no curl_exec and handle closed on every setup failure",
+    "real 403/503 upstream refusal",
+    "oversized reply",
+    "wrong PAY environment response"
+  ],
+  "deferred": {
+    "uc107_final_tests_executed": 0,
+    "uc107_final_tests_deferred": 17,
+    "real_curl_http": false,
+    "mysql": false,
+    "moodle": false,
+    "smtp": false,
+    "redsys": false,
+    "aeat": false,
+    "e2e": false
+  },
+  "deployment": {
+    "merge": false,
+    "ddl_applied": false,
+    "flags_activated": false,
+    "secrets_changed": false,
+    "ftp": false,
+    "deployed": false
+  },
+  "result": "PATCH_PUBLISHED_IN_BRANCH; FIN/ENV_NO_GO",
+  "ci_observation": {
+    "source_commit": "22adb9b39a5e70d0c699478ada3ad4ac738e192c",
+    "workflow": "UC107 private recovery cURL options (offline)",
+    "run_id": 39045999048,
+    "job_id": 117434726926,
+    "conclusion": "failure",
+    "retrieved_steps": 0,
+    "interpretation": "No test step execution accredited; do not attribute failure to PHP and do not claim CI green."
+  }
+}

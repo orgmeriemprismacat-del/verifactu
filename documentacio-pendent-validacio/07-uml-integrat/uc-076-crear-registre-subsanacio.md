@@ -1,5 +1,12 @@
 # UC-76 · Crear un registre fiscal de subsanació sense alterar la factura original
 
+> **Fotografia tècnica SUPERADA PER la revalidació de 26/10/2026:**
+> [dossier, regles i proves UC-076](../../documentacio/04-casos-us/UC-076/README.md)
+> i [UML contrastat](../../documentacio/04-casos-us/UC-076/02-uml-revalidat-2026-10-26.md).
+> En particular, el codi vigent genera `RegistroAlta`, admet quatre modalitats
+> i comprova transicions; l'aprovació UC-074 completa continua pendent.
+> Històric preservat, no certificat com a producció.
+
 **Objectiu canònic:** conservar el registre fiscal anterior, afegir el corrector amb els indicadors corresponents i preservar hash, intents i resposta de l'AEAT. **Estat del catàleg: [DISSENY/BLOQUEJANT], però existeix un executor PHP de subsanació**; el criteri de quan procedeix, l'autorització i la comprovació de conformitat del missatge extern encara requereixen validació. No confondre amb rectificar una prestació o un import.
 
 ## 1. Implementació PHP contrastada

@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Repository\UsocFinancingCaseRepository;
 
 final class UsocLifecycleGuardService
@@ -64,7 +65,7 @@ final class UsocLifecycleGuardService
                     'invoice_uuid' => null,
                     'invoice_status' => 'NOT_ISSUED',
                     'payment_status' => 'PENDING',
-                    'total' => number_format((float) ($case['ENTITY_AMOUNT'] ?? 0), 2, '.', ''),
+                    'total' => DecimalAmount::format($this->cents($case['ENTITY_AMOUNT'] ?? null)),
                     'charged' => '0.00',
                     'refunded' => '0.00',
                     'net_paid' => '0.00',
@@ -107,20 +108,31 @@ final class UsocLifecycleGuardService
         $payments->execute([$uuidInvoice]);
         $money = $payments->fetch(\PDO::FETCH_ASSOC) ?: [];
 
-        $charged = number_format((float) ($money['CHARGED'] ?? 0), 2, '.', '');
-        $refunded = number_format((float) ($money['REFUNDED'] ?? 0), 2, '.', '');
-        $netPaid = number_format(max(0, (float) $charged - (float) $refunded), 2, '.', '');
+        $chargedCents = $this->cents($money['CHARGED'] ?? null);
+        $refundedCents = $this->cents($money['REFUNDED'] ?? null);
+        $charged = DecimalAmount::format($chargedCents);
+        $refunded = DecimalAmount::format($refundedCents);
+        $netPaid = DecimalAmount::format(max(0, $chargedCents - $refundedCents));
 
         return [
             'role' => $role,
             'invoice_uuid' => (string) $invoice['UUID_FACTURA'],
             'invoice_status' => strtoupper(trim((string) $invoice['ESTAT_FACTURA'])),
             'payment_status' => strtoupper(trim((string) $invoice['ESTAT_COBRAMENT'])),
-            'total' => number_format((float) $invoice['TOTAL'], 2, '.', ''),
+            'total' => DecimalAmount::format($this->cents($invoice['TOTAL'] ?? null)),
             'charged' => $charged,
             'refunded' => $refunded,
             'net_paid' => $netPaid,
         ];
+    }
+
+    private function cents(mixed $amount): int
+    {
+        if (!is_string($amount) && !is_int($amount)) throw SifException::conflict('Invalid stored USOC amount');
+        try { $cents = DecimalAmount::cents($amount); }
+        catch (\InvalidArgumentException) { throw SifException::conflict('Invalid stored USOC amount'); }
+        if ($cents < 0) throw SifException::conflict('Negative stored USOC amount');
+        return $cents;
     }
 
     private function findUsocFiscalEvidence(\PDO $db, int $idInsc, int $idpag): ?array

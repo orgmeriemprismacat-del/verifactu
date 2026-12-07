@@ -1,0 +1,65 @@
+{
+  "uc": "UC-080",
+  "observed_date": "2026-10-27",
+  "candidate_pr": 1373,
+  "base_main": "e9ef6ea38dc612a1b32ca40f6874dce5f9c0579c",
+  "status": "STATIC_CONTRACT_ONLY_NOT_PHP_CI_OR_MYSQL_VALIDATION",
+  "executed_static_checks": {
+    "passed": 11,
+    "total": 11,
+    "names": [
+      "nine production runtime/schema files present in PAY allowlist",
+      "identity binding table ordered before grant with FK",
+      "CAS UPDATE JOIN protects grant plus identity revocation",
+      "issuer compares frozen billing NIF and persists bearer hash before commit",
+      "SIF identity resolver checks active nonrevoked time-limited evidence",
+      "existing fiscal audit writer receives only irreversible token fingerprint",
+      "staff-only admin HMAC key and OFF feature flag",
+      "separate portal HMAC key EXTERNAL_CAMPUS and OFF feature flag",
+      "campus form puts bearer only into POST JSON body",
+      "campus proxy requires live Moodle principal, sesskey, verified PDF envelope",
+      "workflow references all five external test runners"
+    ]
+  },
+  "checked_sources": [
+    {
+      "path": "sif/src/Service/InvoiceDocumentAccessService.php",
+      "sha": "0f879760240d764556902ac40f8656c9ce50c415"
+    },
+    {
+      "path": "sif/src/Service/ExternalDocumentGrantIssuer.php",
+      "sha": "684a1a6d9368390e665fb77de40e98c558ea9de5"
+    },
+    {
+      "path": "sif/src/Service/ExternalDocumentPrincipalResolver.php",
+      "sha": "3a44bec808bc626f5431b60bb4517d0bd47fe630"
+    },
+    {
+      "path": "sif/src/Repository/ExternalDocumentGrantRepository.php",
+      "sha": "9d95e9f9747335682348fad996e1236167292bac"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "sha": "7f7df031f2d5373290285b1e5e7e4949f7912267"
+    }
+  ],
+  "workflow_observed": {
+    "run_id": 40470251184,
+    "status": "completed",
+    "conclusion": "failure",
+    "job": "document-access-no-db",
+    "steps": null,
+    "meaning": "No PHP steps evidenced; not a code FAIL or PASS"
+  },
+  "deliberately_not_run": [
+    "new PHP suites on checkout",
+    "MySQL8 migration and transaction tests",
+    "external HMAC across actual hosts",
+    "Moodle browser and corporate representation permissions",
+    "real PDF/QR optical acceptance"
+  ],
+  "feature_flags": "OFF in both PAY and campus",
+  "migration_applied": false,
+  "merge_performed": false,
+  "conclusion": "CANDIDATE_NOT_CERTIFIED_MERGE_READY"
+}

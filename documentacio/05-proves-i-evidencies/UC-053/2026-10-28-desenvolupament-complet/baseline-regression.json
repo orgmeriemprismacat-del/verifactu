@@ -1,0 +1,176 @@
+{
+  "baseline_sha": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+  "recorded_at": "2026-10-28T01:11:04.322467+00:00",
+  "runs": [
+    {
+      "label": "red-probe",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "status": "EXPECTED_BASELINE_FAIL",
+      "summary": {
+        "pass": 1,
+        "fail": 5,
+        "scope": "canonical producer baseline probe; PDO doubles"
+      }
+    },
+    {
+      "label": "green-probe",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "status": "PASS",
+      "summary": {
+        "pass": 6,
+        "fail": 0,
+        "scope": "canonical producer baseline probe; PDO doubles"
+      }
+    },
+    {
+      "label": "canonical-v3",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "status": "PASS",
+      "summary": {
+        "pass": 71,
+        "fail": 0,
+        "php": "8.3.6",
+        "scope": "real canonical comparator/workflow/classifier/gateway/repositories; PDO doubles; no MySQL or environment"
+      }
+    },
+    {
+      "label": "canonical-v3-recovery",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "status": "PASS",
+      "summary": {
+        "pass": 14,
+        "fail": 0,
+        "php": "8.3.6",
+        "scope": "real canonical V3 workflow/readers/audit; PDO and UC047 mutation doubles; no MySQL, WEB writes or environment"
+      }
+    },
+    {
+      "label": "canonical-v2-regression",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "status": "PASS",
+      "summary": {
+        "pass": 61,
+        "fail": 0,
+        "php": "8.3.6",
+        "scope": "real Workflow; PDO/comparison/audit/gateway doubles; no database or environment"
+      }
+    },
+    {
+      "label": "canonical-uc047-composition",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "status": "PASS",
+      "summary": {
+        "pass": 17,
+        "fail": 0,
+        "php": "8.3.6",
+        "scope": "real UC053 and UC047 services/repositories/gateway; PDO protocol doubles only; no MySQL/environment"
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "blob_sha": "a5dffd6355ece4613e9c60d73cf98fcac82c8fc0",
+      "sha256": "71650e6bcbb7d3b623343288d8b4a1c9af73cea8ad4d7aacfa05278f9f7ca958",
+      "bytes": 17656,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationComparisonService.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "blob_sha": "b545bdfc2f46120c849665dfed19c46ff6c4dc24",
+      "sha256": "40f35e20b0706ce6c11b25178a61db98bf947e3227b3220730c9e578c35e5b48",
+      "bytes": 37667,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationWorkflow.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "blob_sha": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "sha256": "382811cee28877c868be017dad66b10263215f326db93652db7820da9cfe9ba6",
+      "bytes": 680,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationEvidence.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "blob_sha": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "sha256": "1d954171ed7d45529fcee84bec89ce44d3e8508746f3d580692c5f5f6f1870b0",
+      "bytes": 21009,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyReconciliationSummaryReader.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "blob_sha": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "sha256": "eaa722bc8b10231bbabf395d06ecd8b8f4bfd34dfb2e54525c719c4686a3ac45",
+      "bytes": 7862,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/src/Service/LegacyVersionedSummaryEvidence.php\n"
+    },
+    {
+      "path": "sif/tests/Support/Uc053CanonicalPdo.php",
+      "blob_sha": "ee7aad3e9628a57b8d4533595f8e5c36baa28c43",
+      "sha256": "3567277f921cd30bea65d2530504a207f64327b3890483c639c7f0c998fb4c31",
+      "bytes": 15289,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/Support/Uc053CanonicalPdo.php\n"
+    },
+    {
+      "path": "sif/tests/Support/Uc053SummaryCompositionPdo.php",
+      "blob_sha": "f6482a1343f0ddecb322b248fa28bacecf822cff",
+      "sha256": "84f65e03ae2fdfaeccf3d37864212d549fafbfe1c10862498cf41488c0e63b88",
+      "bytes": 10078,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/Support/Uc053SummaryCompositionPdo.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-no-db.php",
+      "blob_sha": "8f27af3ad4668abbf05d7553b03d199955318624",
+      "sha256": "72067f92216495dfe5e5975ce902879e759a698984730308e197a70101ccc3ce",
+      "bytes": 23980,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-canonical-v3-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-recovery-no-db.php",
+      "blob_sha": "dd910ecc6f91fb602684e79508fa172bdfcf7405",
+      "sha256": "bd5d7e7f9e5892aaaa5d6a3ad815f5a79ce8dbcb190a54c1000745cbfd94f584",
+      "bytes": 8424,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-canonical-v3-recovery-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-uc047-composition-no-db.php",
+      "blob_sha": "fc3e830dedf042fb76ca09eb8df61e17df6088c5",
+      "sha256": "14bba91ac6ffb9e06c17416fd6ed345a0ac65ddf2737c5251819a0dd0a85d76d",
+      "bytes": 10085,
+      "lint_exit": 0,
+      "lint_output": "No syntax errors detected in /workspace/scratch/9cccecca5e45/verifactu/sif/tests/run-uc053-canonical-uc047-composition-no-db.php\n"
+    }
+  ],
+  "command": [
+    "/tmp/uc028-php-runtime/root/usr/bin/php8.3",
+    "-d",
+    "extension=/tmp/uc028-php-runtime/root/usr/lib/php/20230831/pdo.so",
+    "-d",
+    "extension=/tmp/uc028-php-runtime/root/usr/lib/php/20230831/ctype.so",
+    "-d",
+    "extension=/tmp/uc028-php-runtime/root/usr/lib/php/20230831/mbstring.so"
+  ],
+  "runtime_hashes": {
+    "/tmp/uc028-php-runtime/root/usr/bin/php8.3": "7f1ac2fe89d267364311651c0e7e6651d32ea006c9a701c0cab68eb2394a67d7",
+    "/tmp/uc028-php-runtime/root/usr/lib/php/20230831/pdo.so": "99ba883ac4b5aad550b8dea87a34d2a355de6deb02631035eaf29d5aed003161",
+    "/tmp/uc028-php-runtime/root/usr/lib/php/20230831/ctype.so": "dd6d5d015f113429187d127656b60560562f67c6898e407df7ba6777d9e5c8c5",
+    "/tmp/uc028-php-runtime/root/usr/lib/php/20230831/mbstring.so": "fb73a4b0b7ebe32e195b0dc3fc6193d3943a69f3fd37233623719054180e26d4"
+  },
+  "environment_tests": "NOT_EXECUTED",
+  "independent_static_review": "origin_consolidation: no material defect after DV05 correction",
+  "publication": "root-owned; local candidate pending publication"
+}

@@ -1,0 +1,136 @@
+{
+  "scope": "UC-009 selective menu consolidation; not operational closure",
+  "date": "2026-10-14",
+  "reviewed_main": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "runtime": {
+    "php": "8.4.24 CLI",
+    "snapshot": "partial, exact selected Git blobs",
+    "mysqli": false,
+    "pdo_mysql": false,
+    "mbstring": false,
+    "database_used": false,
+    "network_used_by_tests": false
+  },
+  "execution_blobs": {
+    "intranet/ConnexioIntranet.php": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+    "intranet/InvoiceReadDatabaseConnection.php": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+    "intranet/SifAeatMenuDiscovery.php": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
+    "intranet/ajax/sif/sifAeat.php": "a8f1ad5e1b09419516a772a342e8587b88dbd4dd",
+    "intranet/preflight-sif-registres-aeat-menu.php": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66",
+    "intranet/sif-registres-aeat.php": "7d8650c84bd7628630a7b6667afc2d17160fe65d",
+    "intranet/tests/run-uc009-panel-disabled.php": "8088a01ae01dff2667702540c35e5c1e9dcbeb4a",
+    "intranet/tests/test-uc009-menu-discovery.php": "c7781f48baef6330616492c41cfb0be802440a79",
+    "sif/src/Aeat/FlowControlledTransport.php": "824ec64258d922f85beadc42773835bfd986221a",
+    "sif/src/Contract/AeatTransport.php": "aa4e35a3dbd57f54f95caebb2f2fe82fd0a71f67",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/tests/Unit/FlowControlledTransportFailClosedTest.php": "8358cd43ca994065924f1fd80ec1ab8de1f793f6"
+  },
+  "source_menu": {
+    "path": "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php",
+    "git_blob": "8582d4dc05a6ec33b17ec71374003ea950709375",
+    "changed": false
+  },
+  "results": {
+    "menu": {
+      "status": "PASS",
+      "scenarios": 41,
+      "checks": 188,
+      "includes_real_reader_rejected_config_cli_cases": 5,
+      "positive_mysql_cases": 0
+    },
+    "existing_panel_barrier": {
+      "status": "PASS",
+      "cases": 8,
+      "mode": "CLI include of exact complete page and bridge; no HTTP/session/SQL"
+    },
+    "existing_flow_control": {
+      "status": "PASS",
+      "methods": 3,
+      "mode": "existing tests, fake PDO and transport"
+    },
+    "baseline_source": {
+      "status": "FAIL reproduced before adaptation",
+      "cases": 2,
+      "mode": "exact source with synthetic connection double; not a live incident",
+      "criteria": [
+        "execute=false must not report discovery success",
+        "driver exception must not disclose its message"
+      ],
+      "observations": [
+        {
+          "source_blob": "8582d4dc05a6ec33b17ec71374003ea950709375",
+          "fault": "execute_false",
+          "criterion_status": "FAIL in source (reproduced)",
+          "exit_code": 0,
+          "source_output": {
+            "ok": true,
+            "scope": "uc-009-intranet-menu-discovery",
+            "read_only": true,
+            "target_url": "/sif-registres-aeat.php",
+            "existing_target": [],
+            "candidates": [],
+            "existing_target_count": 0,
+            "candidate_count": 0,
+            "status": "CONFIRM_PARENT_ROLES_ORDER_BEFORE_INSERT"
+          },
+          "infrastructure": "PHP 8.4, synthetic connection, no mysqli/server"
+        },
+        {
+          "source_blob": "8582d4dc05a6ec33b17ec71374003ea950709375",
+          "fault": "throw",
+          "criterion_status": "FAIL in source (reproduced)",
+          "exit_code": 1,
+          "source_output": {
+            "ok": false,
+            "scope": "uc-009-intranet-menu-discovery",
+            "read_only": true,
+            "target_url": "/sif-registres-aeat.php",
+            "existing_target": [],
+            "candidates": [],
+            "error": "SYNTHETIC_PRIVATE_DSN_PASSWORD"
+          },
+          "infrastructure": "PHP 8.4, synthetic connection, no mysqli/server"
+        }
+      ]
+    },
+    "full_uc009_runner": {
+      "status": "NO EXECUTAT",
+      "reason": "missing PDO MySQL, mbstring, MySQL and complete checkout; no schema creation authorized"
+    },
+    "environment": {
+      "status": "NO EXECUTAT",
+      "scope": [
+        "MySQL success and concurrency",
+        "real session/RBAC/CSRF",
+        "AEAT TEST/certificate",
+        "private request-response reconciliation",
+        "PDF/QR",
+        "notification projection",
+        "SMTP",
+        "hosting/PRE/PROD"
+      ]
+    },
+    "ci": {
+      "status": "NOT ACCREDITED BY LOCAL TESTS"
+    },
+    "php_lint": {
+      "status": "PASS",
+      "files": 13,
+      "scope": "12 pinned files plus evidence replay script"
+    },
+    "snapshot_drift": {
+      "status": "PASS",
+      "exit_code": 2,
+      "executed_sources": false
+    }
+  },
+  "limits": [
+    "No main write or merge",
+    "No deployment/FTP, DB migration, data, secret or flag change",
+    "Panel remains unconditionally HTTP 503",
+    "Discovery exit 0 does not authorize activation",
+    "Five rejected-config CLI cases are included in the 41 menu scenarios, not additional tests"
+  ],
+  "publication_base": "7cb5a00398477989263df7ad8bc51eb1a85dcbe8",
+  "base_revalidation": "One direct descendant commit, eight GRUP V1 paths, no overlap with UC-009 lot or tested sources."
+}

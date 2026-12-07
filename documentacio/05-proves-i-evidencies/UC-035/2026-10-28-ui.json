@@ -1,0 +1,122 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "new_files": [
+    {
+      "path": "intranet/SifFiscalAuditRuntimeGate.php",
+      "git_blob": "49d7e6d5ae891fd00eb494d663c688edcbf9b6cf",
+      "sha256": "23dfe7e3307686b5e4f421f257ba4c03e142ee63de2d4f97cfd6b8076565fb51",
+      "bytes": 3136
+    },
+    {
+      "path": "intranet/SifFiscalAuditClient.php",
+      "git_blob": "a65f535465a601a1762e966aadb9b9c551d125d2",
+      "sha256": "1bd91bf8ea05d6889643cf3d702f27c64709b13038ff86169cc1f323d87765a8",
+      "bytes": 2424
+    },
+    {
+      "path": "intranet/sif-registre-fiscal.php",
+      "git_blob": "66442bbd09e5b45e44e465dc8a8383cf9c222e5c",
+      "sha256": "ad1dc2fe64a48f83270ff4ad12569784b3e3c022eaef4441f168bf5d9deaa7f5",
+      "bytes": 3607
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAudit.php",
+      "git_blob": "c9b1db24ea29909f2926cc1080e101db09fc0607",
+      "sha256": "cd22fa035af0903e2c634589ff397f98d9bc0a5111a174fc4ce04ae7e4712097",
+      "bytes": 2728
+    },
+    {
+      "path": "intranet/js/sif-registre-fiscal.js",
+      "git_blob": "28a67140e5a5269a285966716e57e501988efd0c",
+      "sha256": "a5a92ed486cc325156a24dc3db9f0526a89b664f5ef5b1b714dd6aacf331558b",
+      "bytes": 13640
+    },
+    {
+      "path": "intranet/css/sif-registre-fiscal.css",
+      "git_blob": "7b5808a57bb19380ee82f51c2c09116b4fe71324",
+      "sha256": "b7b2cb29e309ff22363b7bbb199c9d5d16837c977c38b96377dc0cfd1b774a45",
+      "bytes": 2851
+    },
+    {
+      "path": "intranet/tests/run-uc035-channel-no-db.php",
+      "git_blob": "3f4106bc7a202a24fe6c0c6c1473d0fa2986d3cc",
+      "sha256": "bf5819018e1325444950c7d0ba135eedbbfef20753763384a297e8de8b638853",
+      "bytes": 6904
+    },
+    {
+      "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+      "git_blob": "35128992b77e72f919368948dfbc314e6e037eb9",
+      "sha256": "ae359a97be6e2fe8a97dd9fc6ff130e89d8769fa20869249d2051739ebd74cb7",
+      "bytes": 4712
+    },
+    {
+      "path": "intranet/tests/test_uc035_channel_http.py",
+      "git_blob": "3e4ec2f7b2e430bd7867693f94c59672cf3f80d0",
+      "sha256": "cf5a911a03d462a6e48422d29f22cfc2290e7b52f040f53043ce1f7a7ca0d40f",
+      "bytes": 12286
+    },
+    {
+      "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+      "git_blob": "3cc453a6df44c2f3ebd0d6e240af0e0776d3a152",
+      "sha256": "c9d223c78b31e525a39fe275d538c7a249b436bcd57404001776220e13e148a7",
+      "bytes": 12678
+    },
+    {
+      "path": "sif/tests/export-uc035-projector-ui-fixtures.php",
+      "git_blob": "c8178231b2f91f4c23ec7d0e97cc2ecc0ac41c11",
+      "sha256": "a5d316bf687c59a65e175006f7a4e8e4f4b9b527303467ae116e75f0aceb1e5c",
+      "bytes": 6667
+    },
+    {
+      "path": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+      "git_blob": "ba3a7abf94add3c6f0cc28fea0b87c6d3a7f3889",
+      "sha256": "24b93fa227d0d31355d8930914abef1ee7de9a52e628bb4b75095d2505d332b7",
+      "bytes": 3356
+    }
+  ],
+  "tests": [
+    {
+      "command": "php intranet/tests/run-uc035-channel-no-db.php",
+      "pass": 61,
+      "fail": 0,
+      "scope": "native PHP 8.3.6; gate, fixed target, CSRF; no HTTP/SQL"
+    },
+    {
+      "command": "php intranet/tests/run-uc035-client-contract-no-db.php",
+      "pass": 16,
+      "fail": 0,
+      "scope": "full wrapper, existing HMAC transport doubled; no network"
+    },
+    {
+      "command": "python3 intranet/tests/test_uc035_channel_http.py --php /tmp/uc035-php-runtime/bin/php",
+      "pass": 105,
+      "fail": 0,
+      "scope": "loopback PHP server; real page/bridge/wrapper/CSRF; shared identity and transport doubles; no SQL"
+    },
+    {
+      "command": "node intranet/tests/run-uc035-browser-contract-no-db.cjs",
+      "pass": 33,
+      "fail": 0,
+      "scope": "real UI JavaScript; DOM/fetch doubles; no browser"
+    },
+    {
+      "command": "node intranet/tests/run-uc035-browser-contract-no-db.cjs /tmp/uc035-ui.json",
+      "pass": 39,
+      "fail": 0,
+      "scope": "same 33 plus 6 actual projector DTOs; repository-contained generator, no DB/HTTP",
+      "prepare": "php sif/tests/export-uc035-projector-ui-fixtures.php > /tmp/uc035-ui.json",
+      "log": "uc035-ui/logs/projector-ui-contract.log"
+    }
+  ],
+  "shared_panel": {
+    "existing_test_pass": 15,
+    "existing_test_fail": 0,
+    "additional_race_probe_pass": 0,
+    "additional_race_probe_fail": 2,
+    "changed": false,
+    "probe_command": "node intranet/tests/probe-uc035-shared-panel-races.cjs",
+    "probe_log": "uc035-ui/logs/shared-panel-races.log",
+    "expected_exit": 1,
+    "automatic_pass_gate": false
+  }
+}

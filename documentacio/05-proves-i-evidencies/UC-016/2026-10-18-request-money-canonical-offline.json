@@ -1,0 +1,44 @@
+{
+  "id": "UC016-REQUEST-MONEY-LITERAL-2026-10-18",
+  "date": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "owner_source_sha": "2bccc1d1726b355ce658f894995918f5fe8e542c",
+  "owner_test_sha": "08c032544c227f320148f5c2fa78785103a0653b",
+  "integrator_main_base": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "change": "positiveMoney() requires positive canonical EUR string, no mixed-to-string coercion; legacy snapshot moneyToCents unchanged",
+  "native_isolated_php_8_4_24": {
+    "checks": 19,
+    "pass": 19,
+    "fail": 0,
+    "inputs": {
+      "accept": 3,
+      "reject": 16
+    },
+    "execution": [
+      "php -l /tmp/uc016_amount_probe.php",
+      "php /tmp/uc016_amount_probe.php",
+      "php -n /tmp/uc016_amount_probe.php"
+    ],
+    "method_reproduction": true,
+    "whole_repository_runner": false
+  },
+  "cumulative_isolated_checks": {
+    "confirmed_ledger_and_reuse": 22,
+    "idpag_identity": 18,
+    "request_amount": 19,
+    "total": 59
+  },
+  "not_executed": [
+    "sif/tests/run-uc016-group-intent-confirmed-balance-no-db.php with full repo autoload",
+    "MySQL8 multi-session callback",
+    "REDSYS sandbox HTTP/HMAC",
+    "full workflow CI steps",
+    "production environment"
+  ],
+  "no_merge": true,
+  "no_deploy": true,
+  "no_schema_migration": true,
+  "status": "DRAFT_NO_GO"
+}

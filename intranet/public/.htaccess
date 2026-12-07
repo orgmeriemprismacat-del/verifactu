@@ -1,0 +1,35 @@
+# Staging: validar compatibilitat d'Apache abans de desplegar.
+Options -Indexes -MultiViews
+RewriteEngine On
+RewriteBase /
+DirectoryIndex index.php
+RewriteRule (^|/)\.(?!well-known/acme-challenge/) - [R=404,END]
+RewriteRule ^(?:app|inc|templates|config|private|database|cli|tests|tools|scripts|integration|legacy-idpag|prototypes|uc130)(?:/|$) - [R=404,END,NC]
+# No PHP execution from static asset trees, even if copied there by mistake.
+RewriteRule ^(?:assets|css|js|img)(?:/|$).*\.php(?:/|$) - [R=404,END,NC]
+RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z|md|csv)(?:$|/) - [R=404,END,NC]
+RewriteRule \.php_[0-9]{4}-[0-9]{2}-[0-9]{2} - [R=404,END,NC]
+# Els controladors PHP del domini no són endpoints web; no exposar-los si es copien per FTP.
+RewriteRule ^(?:Intranet|Connexio|InvoiceRead|Legacy|Text|Usuari|Date)[^/]*\.php$ - [R=404,END,NC]
+
+# Explicit allowlisted legacy deep links. These controllers retain private auth/RBAC.
+# Do not expose catch-all legacy routes or private PHP directories.
+RewriteRule ^home/?$ index.php [END,QSA]
+RewriteRule ^perfil/mostra-perfil/?$ index.php?vista=perfil [END,QSA]
+# Notificacions: URL de l'apartat sense .php, resolta pel dispatcher autenticat.
+RewriteRule ^notificacions/?$ index.php?vista=notificacions [END,QSA]
+# SUPERADMIN té URL neta, però manté un controlador PHP fix i privat.
+# Subapartat dins de Developer; la ruta anterior continua com a àlies temporal.
+RewriteRule ^developer/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
+RewriteRule ^superadministracio/gestionar-accessos/?$ gestionar-accessos.php [END,QSA]
+RewriteRule ^alumnes/mostrar-alumne/?$ alumnes-mostrar-alumne.php [END,QSA]
+RewriteRule ^alumnes/factura/?$ alumnes-factura.php [END,QSA]
+RewriteRule ^regals/gestio/?$ regals-gestio.php [END,QSA]
+RewriteRule ^alumnes/pagaments/?$ alumnes-pagaments.php [END,QSA]
+# Validar descomptes: ruta historica amb gateway autenticat a public/.
+RewriteRule ^alumnes/validar-descomptes/?$ alumnes-validar-descomptes.php [END,QSA]
+RewriteRule ^alumnes/validar-descomptes-alternatiu/?$ alumnes-validar-descomptes-alternatiu.php [END,QSA]
+# L'historic te una politica READ propia a apartats, fora de la validacio activa.
+RewriteRule ^dades/historic/validacio-descomptes/?$ dades-historic-validacio-descomptes.php [END,QSA]
+# UC-006/021: nested Facturacio URL, same authenticated fixed PHP gateway.
+RewriteRule ^facturacio/gestio-pagaments/anullar-enllac-pagament/?$ facturacio-sif-bloquejar-enllac.php [END,QSA]

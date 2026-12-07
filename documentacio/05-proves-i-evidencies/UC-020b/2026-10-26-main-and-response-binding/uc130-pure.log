@@ -1,0 +1,21 @@
+UC130 PAY package routes/dependencies: 25 PASS (actual router/loader; no runtime handlers)
+[PASS] testConfirmedAgreedPriceMarksPaidWithoutRewritingHistoricalPrice
+[PASS] testReceiptBelowFrozenCommercialTotalRemainsPartiallyPaid
+[PASS] testConfirmedCommercialIncreaseIsNotCappedAtHistoricalPrice
+[PASS] testProjectionRejectsOriginalIdpagMismatch
+[PASS] testProjectionRejectsUnsettledOrUnallocatedReceipt
+[PASS] testProjectionRejectsChangedHistoricalWebPrice
+[PASS] testProjectionRejectsExistingDifferentFrozenSifObligation
+[PASS] testProjectionRejectsUnprovenSharedReceipt
+[PASS] testSharedIdpagCountsOnlyExactFundedCurrentEnrollment
+[PASS] testProjectionRejectsSiblingFromAnotherGroupVersionOrRecipient
+[PASS] testSiblingFromAnotherSubsetOfSameFrozenGroupDoesNotInflatePayment
+[PASS] testProjectionRejectsSiblingWithoutExclusiveFullEnrollmentFunding
+[PASS] testProjectionRejectsUnattributedCurrentEnrollmentReceipt
+[PASS] testProjectionRejectsCorruptOrMissingOwnerSnapshot
+[PASS] testProjectionRejectsReceiptDifferentFromImmutableIntent
+[PASS] testGroupEnrollmentCallbackBuildsInvoiceFromFrozenCommercialPrice
+[PASS] testCanonicalInvoiceWorkerProjectionRemainsAConfirmedReceipt
+[PASS] testDamagedWorkerProjectionCannotBecomeConfirmed
+UC130 frozen fiscal projection: 18 PASS / 0 FAIL
+PASS UC130 native checkout launch: 20 offline checks; no bank calls

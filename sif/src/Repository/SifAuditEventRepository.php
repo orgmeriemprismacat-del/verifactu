@@ -47,7 +47,7 @@ final class SifAuditEventRepository
             ? $this->nullableHash($event['after_hash'])
             : $this->snapshotHash($event['after_snapshot'] ?? null);
 
-        $db->prepare(
+        $statement = $db->prepare(
             'INSERT INTO sif_audit_event (
                 UUID_EVENT, REQUEST_ID, CORRELATION_ID, CAUSATION_ID,
                 ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
@@ -55,7 +55,8 @@ final class SifAuditEventRepository
                 ACTOR_ROLE, REASON_CODE, BEFORE_HASH, AFTER_HASH,
                 CHANGESET_JSON, ERROR_CODE, OCCURRED_AT
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+        );
+        if ($statement === false || !$statement->execute([
             $uuid,
             trim($event['request_id']),
             trim($event['correlation_id']),
@@ -75,7 +76,11 @@ final class SifAuditEventRepository
             $changesetJson,
             $this->nullableUpper($event['error_code'] ?? null),
             $occurredAt,
-        ]);
+        ])) {
+            // The SIF audit event is not durable when PDO is in silent mode.
+            // Never return a fabricated event UUID on a failed INSERT.
+            throw SifException::unavailable('SIF audit persistence failed');
+        }
 
         return $uuid;
     }

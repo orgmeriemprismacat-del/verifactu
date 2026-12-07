@@ -1,0 +1,47 @@
+{
+  "title": "UC-023 -> UC-047 -> UC-058 original payment postcommit recovery",
+  "date": "2026-10-26",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc002-903-1167-1214-snapshot-20261021",
+  "sourceBlobs": {
+    "sif/scripts/recover-uc023-web-family.php": "4496b3a323d286fa274df3f145ca318ddf6f0585",
+    "sif/src/Service/Uc023FamilyPostcommitRecovery.php": "3c1be2b1e6b6c9d13cba468da58e05923f899c66",
+    "sif/tests/run-uc023-family-postcommit-recovery-no-db.php": "510bcec88d76ec461e0f9110506600f6014e017e",
+    "documentacio/04-casos-us/UC-002/2026-10-26-recuperacio-postcommit-uc023-047-058.md": "2e3f754ece576078b6bb61437da2ce2af039f1da"
+  },
+  "classification": "JS/V8 structural source inspections only: NOT executable PHP tests, MySQL, SMTP or end-to-end proof",
+  "verified": [
+    "CLI WEB projection runs before UC047/UC058 recovery",
+    "WEB ACK has exact enrollment and ok=true",
+    "PROJECTED typed recovery status distinct from academic payment status",
+    "No new fiscal/payment issuer or SMTP call in CLI",
+    "Full candidate batch verified before UC047/UC058 effects",
+    "Source SELECT-only, max 100 original receipts",
+    "Single original allocation/fund and exact cents",
+    "F1/A INTRANET manual/transfer receipt gates",
+    "UC047 receives typed PROJECTED ACK via array_replace",
+    "UC058 enqueue guarded by typed VERIFIED summary",
+    "Original UUID_PAYMENT + UUID_FACTURA + inscription_id propagated",
+    "Reused SENDING/SENT observed, never SMTP/retry",
+    "Original payment UUID and invoice family membership validated",
+    "Pure regression runner uses PDO sentinel",
+    "Dossier separates source-only evidence from environment validation"
+  ],
+  "result": {
+    "passed": 15,
+    "failed": 0
+  },
+  "not_executed": [
+    "php -l",
+    "native PHP regression runner",
+    "MySQL 8",
+    "two-connection race",
+    "HTTP/ACL/CSRF",
+    "SMTP sink",
+    "Redsys",
+    "DEV FTP/deployment",
+    "E2E"
+  ],
+  "releaseState": "DRAFT_NO_GO",
+  "notes": "Branch #1218 is historically divergent and does not contain all UC047/UC058 runtime dependencies until joint composition; no merge, DDL, flags or money reissue."
+}

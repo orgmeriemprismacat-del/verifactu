@@ -1,0 +1,61 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-20",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "main_at_cut": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "status": "CODE_IN_DRAFT_BRANCH_ONLY",
+  "test_type": "NATIVE_PHP_VERSIONED_NO_DB",
+  "executed": {
+    "result": "PASS",
+    "php_version": "8.4.24",
+    "runner": "sif/tests/run-uc015-historical-pack-worker-denial-no-db.php",
+    "command": "php sif/tests/run-uc015-historical-pack-worker-denial-no-db.php",
+    "assertions": 48,
+    "passed": 48,
+    "failed": 0,
+    "php_lint": {
+      "executed": 4,
+      "passed": 4,
+      "failed": 0
+    },
+    "source_blobs_verified_by_git_hash_object": [
+      {
+        "path": "sif/src/Service/SharedSingleRecipientWorkerBoundary.php",
+        "sha": "441af643f3fb78c0615cee60d1497c89588fa754"
+      },
+      {
+        "path": "sif/tests/run-uc015-historical-pack-worker-denial-no-db.php",
+        "sha": "2463fe84c76d1d5ba327472bef04a1bac301a359"
+      },
+      {
+        "path": "sif/src/Exception/SifException.php",
+        "sha": "666b776e462322f5112b52908a178e9a026cc979"
+      },
+      {
+        "path": "sif/src/autoload.php",
+        "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+      }
+    ],
+    "cases": "valid single-F1 PACK, 11 forbidden root maps, 11 confirmed pack scope maps, 12 item maps, 12 nested inscription maps, valid GRUP control",
+    "test_environment": "isolated local subtree containing only four exact versioned PHP files; no mysqli/PDO services, no network, no credentials or real tax data"
+  },
+  "not_executed": [
+    "Real SharedReceiptWorkerBridge::settle and InvoiceService transaction",
+    "MySQL8 TestDatabase::fresh() or locking/concurrency tests",
+    "Redsys signed callback, payout/replay and CHARGE",
+    "N fiscal F1 issuance, invoicing receipts, AEAT/PDF/QR",
+    "SMTP outbox and E2E WEB/PAY/DEV/PRE"
+  ],
+  "code_scope": "Additional PACK-only denial of untrusted historical fiscal beneficiary maps within root, confirmed_pack_scope, items and nested inscription; GRUP existing single-recipient semantics retained",
+  "blocking_condition": "NO_GO_MULTIRECIPIENT: SharedSingleRecipientWorkerBoundary still refuses recipient partitions until a fiscal N-F1 one-CHARGE executor is implemented and validated",
+  "restrictions_observed": [
+    "no merge",
+    "no deployment",
+    "no migrations",
+    "no flags",
+    "no bank activity",
+    "no AEAT",
+    "no SMTP"
+  ]
+}

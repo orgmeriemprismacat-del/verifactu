@@ -30,13 +30,16 @@ final class InternalInvoiceBeforePaymentScopeResolver
         }
 
         $roles = $this->normalizeRoles($roles);
-        if (array_intersect($roles, $this->writeRoles) === []) {
+        $authorizedWriteRoles = array_values(array_intersect($roles, $this->writeRoles));
+        if ($authorizedWriteRoles === []) {
             throw SifException::forbidden('Invoice-before-payment write role is not authorized');
         }
 
         $resolved = $authenticatedActor;
         $resolved['actor_id'] = $actorId;
         $resolved['roles'] = $roles;
+        // Auditing the first arbitrary user role could misstate the permission.
+        $resolved['invoice_before_payment_write_role'] = $authorizedWriteRoles[0];
         $resolved['invoice_before_payment_scope'] = [
             'issue' => true,
             'preview' => true,

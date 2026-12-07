@@ -1,0 +1,25 @@
+[PASS] local real PHP HTTP server ready
+[PASS] signed request returns exact original private bytes
+[PASS] PDF HTTP representation matches document
+[PASS] download is uncacheable with nosniff
+[PASS] independent optical QR readback of exact HTTP-downloaded PDF
+[PASS] MySQL audit ALLOWED/OK
+[PASS] real MySQL replay claim rejects identical signed request
+[PASS] replay does not add another access event
+[PASS] tampered body rejected by real HMAC
+[PASS] authentication errors are uncacheable
+[PASS] signed minimal role cannot obtain bytes
+[PASS] authorization errors are uncacheable
+[PASS] MySQL audit DENIED/INVOICE_SCOPE
+[PASS] signed noncanonical ID rejected
+[PASS] HTTP document state CREATED
+[PASS] MySQL audit FAILED/DOCUMENT_STATUS
+[PASS] HTTP document state ARCHIVED
+[PASS] MySQL audit ALLOWED/OK
+[PASS] real HTTP hash mismatch fails closed
+[PASS] MySQL audit FAILED/HASH_MISMATCH
+[PASS] real HTTP missing bytes fails closed
+[PASS] MySQL audit FAILED/STORAGE_UNAVAILABLE
+[PASS] MySQL audit failure blocks HTTP delivery
+[PASS] download never issues another invoice
+24 passed, 0 failed

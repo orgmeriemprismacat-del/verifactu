@@ -1,0 +1,23 @@
+{
+  "scope": "Python source/model only; native PHP fixture prepared, not executed",
+  "tests_run": 15,
+  "successful": true,
+  "failures": 0,
+  "errors": 0,
+  "native_php_node_sql_db_http_ddl_executed": false,
+  "sources": {
+    "sif/src/Repository/StudentEconomicReadRepository.php": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba",
+    "sif/src/Service/StudentEconomicReadService.php": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7",
+    "sif/tests/run-uc087-economic-document-classification-no-db.php": "63f1d08e9a75cc80e58e28d87872f02f1ca68ee101ddbc13b39a0ce506c7e6a9",
+    "sif/tests/uc087_economic_document_classification_source_model.py": "15975eb4caaf139f48f4d458dfde274a5e6d2b08a30bfb141541244c23cadce4"
+  },
+  "output": "test_anchor_is_checked_even_if_missing_from_returned_rows (__main__.EconomicDocumentSourceModel.test_anchor_is_checked_even_if_missing_from_returned_rows) ... ok\ntest_conflicting_issuer_across_courses (__main__.EconomicDocumentSourceModel.test_conflicting_issuer_across_courses) ... ok\ntest_conflicting_type_across_courses (__main__.EconomicDocumentSourceModel.test_conflicting_type_across_courses) ... ok\ntest_failure_prevents_following_economic_queries (__main__.EconomicDocumentSourceModel.test_failure_prevents_following_economic_queries) ... ok\ntest_guard_does_not_admit_or_reclassify_country_codes (__main__.EconomicDocumentSourceModel.test_guard_does_not_admit_or_reclassify_country_codes) ... ok\ntest_legacy_anchor_does_not_hide_two_conflicting_known_pairs (__main__.EconomicDocumentSourceModel.test_legacy_anchor_does_not_hide_two_conflicting_known_pairs) ... ok\ntest_legacy_only_typed_plus_legacy_and_identical_pairs (__main__.EconomicDocumentSourceModel.test_legacy_only_typed_plus_legacy_and_identical_pairs) ... ok\ntest_partial_or_noncanonical_classification_is_not_legacy (__main__.EconomicDocumentSourceModel.test_partial_or_noncanonical_classification_is_not_legacy) ... ok\ntest_partial_physical_schema_and_missing_selected_fields_fail_closed (__main__.EconomicDocumentSourceModel.test_partial_physical_schema_and_missing_selected_fields_fail_closed) ... ok\ntest_prepared_native_fixture_has_no_real_database (__main__.EconomicDocumentSourceModel.test_prepared_native_fixture_has_no_real_database) ... ok\ntest_production_anchor_pair_set_and_output_stripping (__main__.EconomicDocumentSourceModel.test_production_anchor_pair_set_and_output_stripping) ... ok\ntest_production_query_branch_and_constant_suffix (__main__.EconomicDocumentSourceModel.test_production_query_branch_and_constant_suffix) ... ok\ntest_production_reads_require_explicit_complete_status_and_cursor_close (__main__.EconomicDocumentSourceModel.test_production_reads_require_explicit_complete_status_and_cursor_close) ... ok\ntest_schema0_compatibility_and_email_name_independence (__main__.EconomicDocumentSourceModel.test_schema0_compatibility_and_email_name_independence) ... ok\ntest_service_guard_still_precedes_economic_aggregation (__main__.EconomicDocumentSourceModel.test_service_guard_still_precedes_economic_aggregation) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 0.001s\n\nOK\n",
+  "baseline_commit": "1ecba03b842b4b087b637ffa34e9d0254b175873",
+  "economic_queries_byte_identical": true,
+  "service_byte_identical": true,
+  "first_usoc_lot_untouched": true,
+  "prepared_php_checks": 73,
+  "prepared_php_transport_fault_cases": 48,
+  "legacy_null_ambiguity": "remains an identity-policy debt; no partition, identity or credit metadata inferred",
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+}

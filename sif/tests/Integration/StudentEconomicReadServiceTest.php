@@ -125,7 +125,7 @@ final class StudentEconomicReadServiceTest
         }
     }
 
-    public function testMissingEconomicScopeFailsClosedBeforeAudit(): void
+    public function testMissingEconomicScopeFailsClosedAndAuditsRejection(): void
     {
         $db = TestDatabase::fresh();
         $this->createLegacyEnrollmentFixture($db);
@@ -150,6 +150,9 @@ final class StudentEconomicReadServiceTest
                  WHERE ACTION = 'STUDENT_ECONOMIC_VIEW'"
             )->fetchColumn()
         );
+        Assert::same(['REQUESTED', 'REJECTED'], $db->query(
+            "SELECT RESULT FROM payment_action_event WHERE ACTION = 'SEARCH' ORDER BY ID"
+        )->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     public function testStrongDocumentIdentityDoesNotMergeSameEmailWithDifferentDocument(): void

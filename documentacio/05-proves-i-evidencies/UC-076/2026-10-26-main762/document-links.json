@@ -1,0 +1,24 @@
+{
+  "checked": 422,
+  "valid": 418,
+  "missing_new": [],
+  "missing_inherited_main": [
+    {
+      "file": "00-control/01-governanca/registre-decisions.md",
+      "target": "DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07.md"
+    },
+    {
+      "file": "00-control/01-governanca/registre-decisions.md",
+      "target": "../../documentacio/04-casos-us/UC-130/21-resolucio-dependencies-migracions-2026-10-25.md"
+    },
+    {
+      "file": "intranet/README.md",
+      "target": "../documentacio/04-casos-us/UC-001/16-rol-lector-vs-editor-i-get-only-2026-10-10.md"
+    },
+    {
+      "file": "intranet/README.md",
+      "target": "../documentacio/04-casos-us/UC-001/16-gate-assets-navegador-2026-10-10.md"
+    }
+  ],
+  "scope": "relative files only; anchors/external URLs and Mermaid rendering not asserted"
+}

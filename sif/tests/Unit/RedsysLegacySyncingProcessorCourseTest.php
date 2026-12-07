@@ -13,15 +13,21 @@ final class RedsysLegacySyncingProcessorCourseTest
 {
     public function testCourseJobProjectsConfirmedPaymentToLegacy(): void
     {
+        $previousUc047 = getenv('SIF_UC047_WEB_WRITE_ENABLED');
+        putenv('SIF_UC047_WEB_WRITE_ENABLED=1');
+        try {
         $sif = new RedsysLegacySyncingProcessorSifPdo('95.50');
         $legacy = new RedsysLegacySyncingProcessorLegacyPdo('95.50');
         $inner = new RedsysLegacySyncingProcessorInner();
+        $summaryWriter = new RedsysLegacySyncingProcessorLegacyPdo('95.50');
 
         $processor = new RedsysLegacySyncingProcessor(
             $inner,
             $legacy,
             new LegacySyncService(new LegacySyncRepository()),
-            new CourseLegacyPaymentSyncService()
+            new CourseLegacyPaymentSyncService(),
+            null,
+            $summaryWriter
         );
 
         $job = [
@@ -38,6 +44,13 @@ final class RedsysLegacySyncingProcessorCourseTest
         Assert::same('95.50', $result['legacy_payment_sync']['projected_payment']);
         Assert::same('PAID', $result['legacy_payment_sync']['status']);
         Assert::same('95.50', $legacy->updatedPayment);
+        Assert::same(null, $summaryWriter->updatedPayment);
+        Assert::same('VERIFIED', $result['legacy_summary_projection']['status']);
+        Assert::same('PAID', $result['legacy_summary_projection']['invoices'][0]['estat_cobrament']);
+        } finally {
+            if ($previousUc047 === false) putenv('SIF_UC047_WEB_WRITE_ENABLED');
+            else putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $previousUc047);
+        }
     }
 }
 
@@ -54,18 +67,16 @@ final class RedsysLegacySyncingProcessorInner implements RedsysJobProcessor
     }
 }
 
-final class RedsysLegacySyncingProcessorSifPdo extends \PDO
+final class RedsysLegacySyncingProcessorSifPdo extends \Prisma\Sif\Tests\Support\Uc047JournalPdo
 {
-    public function __construct(private string $sum) {}
-    public function inTransaction(): bool { return false; }
-
-    public function prepare(string $query, array $options = []): \PDOStatement|false
-    {
-        // The real CURS projection uses the settlement's advisory mutex.
-        if (str_contains($query, 'GET_LOCK') || str_contains($query, 'RELEASE_LOCK')) {
-            return new RedsysLegacySyncingProcessorSifStatement('1');
-        }
-        return new RedsysLegacySyncingProcessorSifStatement($this->sum);
+    public function __construct(private string $sum) {
+        parent::__construct();
+        $this->invoice['NUM_VISIBLE'] = 'A2026/000001';
+        $this->sources = [['SOURCE_TYPE'=>'INSCRIPCIO', 'SOURCE_ID'=>'410', 'FACTURA_RELACIONADA'=>null]];
+    }
+    public function prepare(string $query, array $options = []): \PDOStatement|false {
+        if (str_contains($query, 'SELECT COALESCE(SUM')) return new RedsysLegacySyncingProcessorSifStatement($this->sum);
+        return parent::prepare($query, $options);
     }
 }
 
@@ -76,63 +87,10 @@ final class RedsysLegacySyncingProcessorSifStatement extends \PDOStatement
     public function fetchColumn(int $column = 0): mixed { return $this->sum; }
 }
 
-final class RedsysLegacySyncingProcessorLegacyPdo extends \PDO
+final class RedsysLegacySyncingProcessorLegacyPdo extends \Prisma\Sif\Tests\Support\Uc047WebPdo
 {
-    public ?string $updatedPayment = null;
-    private int $prepareCount = 0;
-    private bool $active = false;
-
-    public function __construct(private string $contractTotal) {}
-    public function inTransaction(): bool { return $this->active; }
-    public function beginTransaction(): bool { $this->active = true; return true; }
-    public function commit(): bool { $this->active = false; return true; }
-    public function rollBack(): bool { $this->active = false; return true; }
-
-    public function prepare(string $query, array $options = []): \PDOStatement|false
-    {
-        $this->prepareCount++;
-        if ($this->prepareCount === 1) {
-            return new RedsysLegacySyncingProcessorLegacySelectStatement($this->contractTotal);
-        }
-
-        return new RedsysLegacySyncingProcessorLegacyUpdateStatement($this);
-    }
-}
-
-final class RedsysLegacySyncingProcessorLegacySelectStatement extends \PDOStatement
-{
-    public function __construct(private string $contractTotal) {}
-    public function execute(?array $params = null): bool { return true; }
-
-    public function fetch(
-        int $mode = \PDO::FETCH_DEFAULT,
-        int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
-        int $cursorOffset = 0
-    ): mixed {
-        return [
-            'A_PAGAR' => $this->contractTotal,
-            'PAGAMENT' => '0.00',
-            'FRACCIO' => '',
-            'INSC CURS' => '0',
-        ];
-    }
-}
-
-final class RedsysLegacySyncingProcessorLegacyUpdateStatement extends \PDOStatement
-{
-    private int $rows = 0;
-
-    public function __construct(private RedsysLegacySyncingProcessorLegacyPdo $db) {}
-
-    public function execute(?array $params = null): bool
-    {
-        $this->db->updatedPayment = (string) ($params[0] ?? '');
-        $this->rows = 1;
-        return true;
-    }
-
-    public function rowCount(): int
-    {
-        return $this->rows;
+    public function __construct(string $total) {
+        parent::__construct([410 => ['IDPAG'=>400, 'A_PAGAR'=>$total, 'PAGAMENT'=>'0.00', 'FRACCIO'=>'',
+            'INSC CURS'=>'0', 'FACTURA_RELACIONADA'=>null, 'OBSERVACIONS'=>'']]);
     }
 }

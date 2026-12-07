@@ -49,8 +49,13 @@ $checks = [
     'internal_api_secret' => false,
     'internal_api_usoc_signed_path' => false,
     'usoc_manage_roles' => false,
-    'usoc_entity_billing_name' => false,
-    'usoc_entity_billing_nif' => false,
+    'course_change_execution_enabled' => false,
+    'course_change_write_roles' => false,
+    'uc005_rectification_enabled' => false,
+    'uc005_write_roles' => false,
+    'uc074_policy_version' => false,
+    'course_change_actor_role_available' => false,
+    'scoped_fund_transfer_columns' => false,
     'usoc_aeat_exemption_reason' => false,
     'issuer_nif_non_placeholder' => false,
     'issuer_name' => false,
@@ -58,7 +63,7 @@ $checks = [
     'aeat_system_id' => false,
     'aeat_system_version' => false,
     'aeat_installation_id' => false,
-    'official_aeat_payload_policy' => false,
+    'central_fiscal_payload_pipeline' => false,
     'target_resolver_service' => false,
     'fund_plan_service' => false,
     'preview_service' => false,
@@ -66,12 +71,12 @@ $checks = [
     'destination_binding_service' => false,
     'legacy_handoff_service' => false,
     'execution_service' => false,
+    'fiscal_capabilities_service' => false,
+    'fiscal_approval_service' => false,
     'usoc_api_endpoint_file' => false,
-    'intranet_preview_endpoint_file' => false,
-    'intranet_prepare_endpoint_file' => false,
-    'intranet_course_change_endpoint_file' => false,
+    'intranet_usoc_proxy_file' => false,
     'intranet_usoc_client_file' => false,
-    'intranet_pricing_resolver_file' => false,
+    'authoritative_pricing_reader_file' => false,
     'intranet_course_change_ui_file' => false,
     'intranet_runtime_preflight_file' => false,
     'preflight_evidence_comparator_file' => false,
@@ -112,12 +117,16 @@ try {
             );
     }
 
+    $checks['scoped_fund_transfer_columns'] = rowExists($db,
+        "SELECT COUNT(*) = 2 FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'enrollment_fund_movement'
+           AND COLUMN_NAME IN ('SOURCE_UUID_FACTURA','DESTINATION_UUID_FACTURA')");
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $db,
         'SELECT COUNT(*) FROM fiscal_chain_state WHERE ID = 1'
     );
 } catch (Throwable $exception) {
-    $errors['sif_database'] = $exception->getMessage();
+    $errors['sif_database'] = 'Connection or schema check failed (' . get_class($exception) . ')' ;
 }
 
 $legacy = $config['legacy_db'] ?? [];
@@ -129,11 +138,11 @@ if ($checks['legacy_web_database_configured']) {
         $legacyDb = ConnectionFactory::makeLegacy($config);
         $checks['legacy_web_database_connectivity'] =
             (int) $legacyDb->query('SELECT 1')->fetchColumn() === 1;
-        foreach (['inscripcions', 'curs', 'jornades', 'preu', 'descomptes'] as $table) {
+        foreach (['inscripcions', 'curs', 'jornades', 'preu', 'descomptes', 'usoc_enrollment_contract_quote', 'usoc_enrollment_quote_revocation'] as $table) {
             $checks['legacy_' . $table . '_table'] = tableExists($legacyDb, $table);
         }
     } catch (Throwable $exception) {
-        $errors['legacy_web_database'] = $exception->getMessage();
+        $errors['legacy_web_database'] = 'Connection or schema check failed (' . get_class($exception) . ')' ;
     }
 }
 
@@ -148,7 +157,7 @@ if ($checks['legacy_intranet_database_configured']) {
             (int) $legacyIntranetDb->query('SELECT 1')->fetchColumn() === 1;
         $checks['legacy_params_table'] = tableExists($legacyIntranetDb, 'params');
     } catch (Throwable $exception) {
-        $errors['legacy_intranet_database'] = $exception->getMessage();
+        $errors['legacy_intranet_database'] = 'Connection or schema check failed (' . get_class($exception) . ')' ;
     }
 }
 
@@ -163,13 +172,16 @@ $checks['internal_api_usoc_signed_path'] =
 $usoc = $config['usoc'] ?? [];
 $manageRoles = normalizedRoles((array) ($usoc['manage_roles'] ?? []));
 $checks['usoc_manage_roles'] = $manageRoles !== [];
-$billing = is_array($usoc['entity_billing'] ?? null)
-    ? $usoc['entity_billing']
-    : [];
-$checks['usoc_entity_billing_name'] =
-    trim((string) ($billing['name'] ?? '')) !== '';
-$checks['usoc_entity_billing_nif'] =
-    trim((string) ($billing['nif'] ?? '')) !== '';
+$checks['course_change_execution_enabled'] = ($usoc['course_change_execution_enabled'] ?? false) === true;
+$checks['course_change_write_roles'] = normalizedRoles((array) ($usoc['course_change_write_roles'] ?? [])) !== [];
+$checks['uc005_rectification_enabled'] = ($config['rectification']['enabled'] ?? false) === true;
+$checks['uc005_write_roles'] = normalizedRoles((array) ($config['rectification']['write_roles'] ?? [])) !== [];
+$checks['uc074_policy_version'] = trim((string) ($config['fiscal_correction']['policy_version'] ?? '')) !== '';
+$checks['course_change_actor_role_available'] = array_intersect(
+    $manageRoles,
+    normalizedRoles((array) ($usoc['course_change_write_roles'] ?? [])),
+    normalizedRoles((array) ($config['rectification']['write_roles'] ?? []))
+) !== [];
 $exemptionReason = strtoupper(trim((string) ($usoc['aeat_exemption_reason'] ?? '')));
 $checks['usoc_aeat_exemption_reason'] = in_array(
     $exemptionReason,
@@ -188,8 +200,10 @@ $checks['aeat_system_name'] = trim((string) ($aeat['system_name'] ?? '')) !== ''
 $checks['aeat_system_id'] = trim((string) ($aeat['system_id'] ?? '')) !== '';
 $checks['aeat_system_version'] = trim((string) ($aeat['system_version'] ?? '')) !== '';
 $checks['aeat_installation_id'] = trim((string) ($aeat['installation_id'] ?? '')) !== '';
-$checks['official_aeat_payload_policy'] =
-    class_exists(\Prisma\Sif\Service\OfficialAeatInvoicePayloadPolicy::class);
+$checks['central_fiscal_payload_pipeline'] =
+    class_exists(\Prisma\Sif\Aeat\FiscalSnapshotFactory::class)
+    && class_exists(\Prisma\Sif\Aeat\FiscalMapper::class)
+    && class_exists(\Prisma\Sif\Service\UsocCourseChangeFiscalService::class);
 
 
 $checks['target_resolver_service'] =
@@ -206,23 +220,20 @@ $checks['legacy_handoff_service'] =
     class_exists(UsocCourseChangeLegacyHandoffService::class);
 $checks['execution_service'] =
     class_exists(UsocCourseChangeExecutionService::class);
+$checks['fiscal_capabilities_service'] = class_exists(\Prisma\Sif\Service\UsocCourseChangeCapabilities::class);
+$checks['fiscal_approval_service'] = class_exists(\Prisma\Sif\Service\UsocCourseChangeFiscalApprovalService::class);
 
 $files = [
     'usoc_api_endpoint_file' => 'sif/public/api/usoc/manage.php',
-    'intranet_preview_endpoint_file' =>
-        'codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePreview.php',
-    'intranet_prepare_endpoint_file' =>
-        'codi-drive/intranet-actual/ajax/alumnes/sifUsocCourseChangePrepare.php',
-    'intranet_course_change_endpoint_file' =>
-        'codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php',
+    'intranet_usoc_proxy_file' => 'intranet/ajax/alumnes/sifUsoc.php',
     'intranet_usoc_client_file' =>
-        'codi-drive/intranet-actual/SifInternalUsocClient.php',
-    'intranet_pricing_resolver_file' =>
-        'codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php',
+        'intranet/SifInternalUsocClient.php',
+    'authoritative_pricing_reader_file' =>
+        'sif/src/Repository/UsocCourseChangePricingReader.php',
     'intranet_course_change_ui_file' =>
-        'codi-drive/intranet-actual/js/alumnes-usoc-lifecycle-preview.js',
+        'intranet/js/alumnes-usoc-canvi-curs.js',
     'intranet_runtime_preflight_file' =>
-        'codi-drive/intranet-actual/preflight-sif-usoc-runtime.php',
+        'intranet/preflight-sif-usoc-runtime.php',
     'preflight_evidence_comparator_file' =>
         'sif/scripts/compare-usoc-preflight-evidence.php',
 ];
@@ -239,6 +250,7 @@ $failed = array_keys(array_filter(
 $result = [
     'ok' => $failed === [],
     'scope' => 'sif_course_change',
+    'readiness_scope' => 'Fiscal backend configuration only; academic enrollment/Moodle orchestration and per-invoice UC074 approval require separate evidence. This report does not authorize deployment.',
     'environment' => $env,
     'checks' => $checks,
     'failed' => $failed,
@@ -248,14 +260,13 @@ $result = [
         'internal_api_usoc_signed_path' =>
             trim((string) ($internalApi['usoc_signed_path'] ?? '')),
         'usoc_manage_roles' => $manageRoles,
-        'entity_billing_name_present' =>
-            trim((string) ($billing['name'] ?? '')) !== '',
-        'entity_billing_nif_present' =>
-            trim((string) ($billing['nif'] ?? '')) !== '',
+        'course_change_write_roles' => normalizedRoles((array) ($usoc['course_change_write_roles'] ?? [])),
+        'uc005_write_roles' => normalizedRoles((array) ($config['rectification']['write_roles'] ?? [])),
     ],
     'required_evidence_comparator' => 'sif/scripts/compare-usoc-preflight-evidence.php',
+    'academic_schema_preflight' => 'intranet/preflight-usoc-academic.php',
     'required_external_preflight' => [
-        'codi-drive/intranet-actual/preflight-sif-usoc-runtime.php',
+        'intranet/preflight-sif-usoc-runtime.php',
     ],
     'required_intranet_env' => [
         'SIF_INTERNAL_USOC_URL',
@@ -265,12 +276,14 @@ $result = [
         'SIF_INTERNAL_API_SECRET',
         'SIF_USOC_MENU_ROLES',
         'SIF_USOC_UI_ENABLED',
-        'SIF_COURSE_CHANGE_ORCHESTRATOR_ENABLED',
     ],
     'required_sif_env' => [
         'SIF_USOC_MANAGE_ROLES',
-        'SIF_USOC_ENTITY_NAME',
-        'SIF_USOC_ENTITY_NIF',
+        'SIF_USOC_COURSE_CHANGE_EXECUTION_ENABLED',
+        'SIF_USOC_COURSE_CHANGE_WRITE_ROLES',
+        'SIF_UC005_RECTIFICATION_ENABLED',
+        'SIF_RECTIFICATION_WRITE_ROLES',
+        'SIF_UC074_POLICY_VERSION',
         'SIF_USOC_AEAT_EXEMPTION_REASON',
         'SIF_ISSUER_NIF',
         'SIF_ISSUER_NAME',

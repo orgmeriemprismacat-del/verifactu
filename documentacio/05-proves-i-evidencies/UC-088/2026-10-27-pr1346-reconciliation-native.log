@@ -1,0 +1,219 @@
+RUN sif/tests/run-uc088-first-split-with-unconfirmed-recipients-no-db.php
+UC088 selected first PACK split with future fiscal recipients unconfirmed: 24 PASS (pure, no DB).
+RUN sif/tests/run-uc088-fiscal-document-reader-no-db.php
+PASS N invoice document projection
+PASS all fiscal invoices reread under row locks
+PASS queue retains anchor and one CHARGE
+PASS single invoice remains compatible
+PASS requires active transaction
+PASS missing second invoice aborts settlement
+PASS mismatched receipt amount aborts settlement
+PASS duplicate invoice aborts settlement
+PASS non-issued invoice aborts settlement
+PASS bad invoice UUID rejected
+UC-088 precommit fiscal reader: 10 PASS / 0 FAIL (simulated PDO, no DB)
+RUN sif/tests/run-uc088-historical-allocation-projection-no-db.php
+UC088 invoice-to-line payment projection: 18/18 PASS (pure, no DB).
+RUN sif/tests/run-uc088-multiconcept-decision-no-db.php
+UC-088 multiconcept decision and central boundaries: 80 PASS (no database/network).
+RUN sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php
+UC088 SIF locked first PACK split: 50 checks PASS (fake PDO, no bank).
+RUN sif/tests/run-uc088-pack-old-intent-scoped-consent-rejection-no-db.php
+UC088 legacy PACK writer rejects recipient-scoped fields: 14/14 PASS; PDO untouched.
+RUN sif/tests/run-uc088-pack-party-reference-integrity-no-db.php
+UC088 complete SIF-locked payer/recipient references: 26 PASS (no DB).
+RUN sif/tests/run-uc088-pack-recipient-binding-mutation-guard-no-db.php
+UC088 fiscal binding mutation guard: 33 PASS (real pure PHP, no DB).
+RUN sif/tests/run-uc088-pack-recipient-commercial-party-preparation-no-db.php
+UC088 selected fiscal commercial party preparation: 32 PASS (pure; NO DB/writes).
+RUN sif/tests/run-uc088-pack-recipient-scoped-consent-no-db.php
+UC088 one fiscal recipient per confirmed payment: 31 PASS (pure/no DB).
+RUN sif/tests/run-uc088-pack-subsequent-recipient-ledger-no-db.php
+UC088 subsequent single-recipient ledger: 43 PASS (pure, no DB/bank).
+RUN sif/tests/run-uc088-party-locked-preview-integrity-no-db.php
+UC088 locked complete commercial party reference preview: 28 PASS (fake PDO, no DB).
+RUN sif/tests/run-uc088-payment-single-recipient-no-db.php
+[PASS] Same recipient in several invoices is allowed with deterministic lock order
+[PASS] Recipient comparison is read-only
+[PASS] Different recipients cannot share a CHARGE
+[PASS] Rejected mixed CHARGE has no writes
+[PASS] Direct repository writer enforces recipient separation
+[PASS] Repository refuses before INSERT or receipt claims
+[PASS] MySQL case-insensitive CHARGE cannot bypass repository guard
+[PASS] Whitespace CHARGE cannot bypass repository guard
+[PASS] Postal country and NIF presentation do not change recipient
+[PASS] Incomplete or ambiguous fiscal evidence is closed: missing
+[PASS] Incomplete or ambiguous fiscal evidence is closed: malformed
+[PASS] Incomplete or ambiguous fiscal evidence is closed: mismatch
+[PASS] Incomplete or ambiguous fiscal evidence is closed: unclassified
+[PASS] Existing foreign identity compares full frozen tuple without an issuance flag
+[PASS] Equal foreign document numbers from different countries are different recipients
+[PASS] Plural recipient check requires transaction
+[PASS] Single invoice keeps its existing recipient contract
+[PASS] Unexecuted explicit root payment scope is rejected: recipient_payment_scope
+[PASS] Unexecuted allocation payment scope is rejected: recipient_payment_scope
+[PASS] Unexecuted explicit root payment scope is rejected: confirmed_recipient_payment_scope
+[PASS] Unexecuted allocation payment scope is rejected: confirmed_recipient_payment_scope
+[PASS] Unexecuted explicit root payment scope is rejected: selected_inscription_ids
+[PASS] Unexecuted allocation payment scope is rejected: selected_inscription_ids
+[PASS] Unexecuted explicit root payment scope is rejected: recipient_key
+[PASS] Unexecuted allocation payment scope is rejected: recipient_key
+[PASS] REFUND retains its separate contract
+[PASS] COMPENSATION retains its separate contract
+[PASS] Idempotent replay cannot certify an old mixed-recipient CHARGE
+[PASS] Mixed replay neither repairs aliases nor invokes callback
+[PASS] Replay cannot ignore an allocation-level selected recipient scope
+[PASS] Unsupported replay scope is rejected before lookup
+[PASS] Even matching fingerprint cannot hide a second stored invoice allocation
+[PASS] Empty replay allocation family cannot hide stored recipient assignments
+
+33 passed, 0 failed
+RUN sif/tests/run-uc088-recipient-api-no-db.php
+UC088 authenticated recipient API contracts: 28 PASS (no DB/network).
+RUN sif/tests/run-uc088-recipient-notification-no-db.php
+UC088 scoped recipient notifications and return status: 69 PASS (synthetic PDO, no SMTP/network).
+RUN sif/tests/run-uc088-recipient-separated-payment-slices-no-db.php
+DEC-UC088 separated PACK payment slice pure: 51 PASS (no DB/REDSYS).
+RUN sif/tests/run-uc088-retired-one-charge-multirecipient-no-db.php
+UC088 retired single-CHARGE multi-recipient planner: 4/4 PASS (no SQL).
+RUN sif/tests/run-uc088-scoped-settlement-contract-no-db.php
+PASS one receipt freezes exactly its selected enrollment
+PASS recipient comes from confirmed fiscal identity
+PASS declared payer is independent of invoice recipient
+PASS an explicit invalid protocol cannot fall back to the old worker
+PASS frozen intent hash survives JSON object key ordering
+PASS a one-participant group keeps its supported contract
+PASS protocol null
+PASS different recipient
+PASS scope selection changed
+PASS selected outside family
+PASS duplicate family
+PASS wrong allocation amount
+PASS foreign allocation enrollment
+PASS malformed allocation line
+PASS missing scope hash
+PASS missing request identity
+PASS missing confirmation time
+PASS ambiguous declared payer
+PASS missing fiscal postal data
+PASS changed operation
+PASS invalid bank intent field DS_ORDER
+PASS invalid bank intent field CURRENCY
+PASS invalid bank intent field UUID_INTENT
+PASS invalid bank intent field EXPECTED_AMOUNT
+PASS invalid bank intent field SOURCE_ID
+PASS invalid bank intent field TERMINAL
+PASS invalid bank intent field EXPIRES_AT
+PASS first scoped receipt invoices only real uncovered money
+PASS new fiscal payload matches the exact receipt
+PASS new document relations do not claim unselected enrollments
+PASS older coverage pays only the selected share of a multiline invoice
+PASS mixed receipt emits only the twenty uncovered cents
+PASS another selected-out enrollment never consumes the receipt
+PASS new exact net link remains quantitative
+PASS existing invoice from another recipient is rejected
+PASS receipt cannot exceed selected commercial pending cents
+PASS unattributed prior coverage cannot be silently invoiced twice
+PASS selected receiver cannot change after bank confirmation
+PASS selected enrollment cannot change after bank confirmation
+PASS missing discount provenance blocks before the bank opens
+PASS discount cumulative cents use the established fiscal builder
+PASS gross and discount remain separate fiscal lines
+PASS ownership provenance covers only this receipt selection
+PASS money owner follows declared payer, not invoice identity
+PASS owner evidence is stable under frozen JSON object ordering
+UC088 scoped settlement contract: 45 PASS (native PHP, no database/bank).
+RUN sif/tests/run-uc088-shared-fiscal-documents-no-db.php
+PASS single invoice scalar compatibility
+PASS one charge multiple preissued invoices
+PASS mixed old and new fiscal coverage
+PASS no allocations
+PASS allocation array malformed
+PASS duplicate invoice allocation
+PASS missing fiscal document
+PASS extra fiscal document
+PASS sum underpayment
+PASS sum overpayment
+PASS float money rejected
+PASS subcent rejected
+PASS scientific notation rejected
+PASS zero allocation rejected
+PASS foreign new F1 rejected
+PASS unissued invoice rejected
+PASS missing visible number rejected
+PASS invalid uuid rejected
+PASS missing AEAT status rejected
+PASS duplicate fiscal document rejected
+PASS canonical uppercase UUID projection
+UC-088 fiscal document projection: 21 PASS, 0 FAIL (pure, no DB)
+RUN sif/tests/run-uc088-subsequent-invoice-level-bridge-no-db.php
+UC088 subsequent receipt from SIF invoice-level history: 15/15 PASS (pure/no DB).
+RUN sif/tests/run-uc088-worker-result-classifier-no-db.php
+PASS single receipt PROCESSED without status-array cast
+PASS single invoice has its fiscal status separately
+PASS one CHARGE two existing F1 remains PROCESSED
+PASS multiple invoices remain individually identifiable
+PASS queue compatibility retains scalar invoice anchor
+PASS mixed old and new F1 selects new anchor for legacy queue
+PASS incident string terminal contract stays available
+PASS retry string terminal contract stays available
+PASS success without UUID payment still rejected
+UC-088 Redsys terminal + fiscal projection: 9 PASS, 0 FAIL (pure no DB)
+RUN sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+PASS existing single-receiver PACK unchanged
+PASS existing single-receiver GRUP unchanged
+PASS top-level confirmed_pack_recipients
+PASS top-level confirmed_group_recipients
+PASS top-level confirmed_recipients
+PASS top-level confirmed_fiscal_recipients
+PASS top-level billing_recipients
+PASS top-level recipient_partitions
+PASS top-level recipient_map
+PASS nested PACK recipients
+PASS nested GRUP recipients
+PASS nested PACK billing_recipients
+PASS nested GRUP billing_recipients
+PASS nested PACK recipient_partitions
+PASS nested GRUP recipient_partitions
+PASS nested PACK recipient_map
+PASS nested GRUP recipient_map
+PASS item billing_recipient
+PASS item fiscal_recipient
+PASS item recipient_key
+PASS frozen root selected payment recipient_payment_scope
+PASS frozen nested selected payment recipient_payment_scope
+PASS frozen item selected payment recipient_payment_scope
+PASS frozen inscription selected payment recipient_payment_scope
+PASS frozen root selected payment confirmed_recipient_payment_scope
+PASS frozen nested selected payment confirmed_recipient_payment_scope
+PASS frozen item selected payment confirmed_recipient_payment_scope
+PASS frozen inscription selected payment confirmed_recipient_payment_scope
+PASS frozen root selected payment selected_inscription_ids
+PASS frozen nested selected payment selected_inscription_ids
+PASS frozen item selected payment selected_inscription_ids
+PASS frozen inscription selected payment selected_inscription_ids
+PASS frozen root selected payment recipient_key
+PASS frozen nested selected payment recipient_key
+PASS frozen item selected payment recipient_key
+PASS frozen inscription selected payment recipient_key
+PASS frozen root selected payment fiscal_recipients
+PASS frozen nested selected payment fiscal_recipients
+PASS frozen item selected payment fiscal_recipients
+PASS frozen inscription selected payment fiscal_recipients
+PASS frozen null items cannot bypass inspection
+PASS invalid frozen items
+PASS invalid item entry
+PASS invalid source type
+PASS nested PACK explicit confirmed_pack_recipients
+PASS nested GRUP explicit confirmed_pack_recipients
+PASS nested PACK explicit confirmed_group_recipients
+PASS nested GRUP explicit confirmed_group_recipients
+PASS nested PACK explicit confirmed_fiscal_recipients
+PASS nested GRUP explicit confirmed_fiscal_recipients
+PASS nested inscription billing_recipient
+PASS nested inscription fiscal_recipient
+PASS nested inscription recipient_key
+PASS malformed nested inscription
+UC-088 worker fiscal scope guard: 54 PASS, 0 FAIL (pure, no DB)
+RUN web/tests/uc088_recipient_checkout_test.php
+UC088 recipient checkout: 69 PASS (sessions, signed client, selection and return; no network/database).

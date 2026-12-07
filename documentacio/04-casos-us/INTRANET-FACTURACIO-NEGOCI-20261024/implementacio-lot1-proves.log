@@ -1,0 +1,169 @@
+2026-10-24 | PHP 8.4.27; Node 24; Chromium local
+Scope: no live DB / fixture session and SIF; no operational activation
+
+PHP
+PASS valid lookup forwards normalized UUID only once
+PASS invalid UUID #0 rejected before callback
+PASS invalid UUID #1 rejected before callback
+PASS invalid UUID #2 rejected before callback
+PASS invalid UUID #3 rejected before callback
+PASS invalid UUID #4 rejected before callback
+PASS invalid UUID #5 rejected before callback
+PASS invalid UUID #6 rejected before callback
+PASS invalid UUID #7 rejected before callback
+PASS invalid UUID #8 rejected before callback
+PASS rejects browser field action before callback
+PASS rejects browser field roles before callback
+PASS rejects browser field actor before callback
+PASS rejects browser field approval before callback
+PASS rejects browser field correction before callback
+PASS rejects browser field facts before callback
+PASS rejects browser field return_amount before callback
+PASS rejects browser field uuid_factura_other before callback
+PASS missing UUID and list-shaped request rejected
+PASS output allowlist omits raw fiscal XML, private billing and payments
+PASS unknown or redacted amounts are never inferred from payments
+PASS retains exact decimal string 0.00
+PASS retains exact decimal string -12.30
+PASS retains exact decimal string 999999999999.99
+PASS wrong response invoice cannot be displayed
+PASS malformed response #0 cannot be displayed
+PASS malformed response #1 cannot be displayed
+PASS malformed response #2 cannot be displayed
+PASS malformed response #3 cannot be displayed
+PASS upstream failure 401 cannot return invoice data
+PASS upstream failure 403 cannot return invoice data
+PASS upstream failure 404 cannot return invoice data
+PASS upstream failure 409 cannot return invoice data
+PASS upstream failure 500 cannot return invoice data
+PASS missing history does not infer NO_FISCAL_EFFECT or authority
+PASS recorded history cannot grant authority: executed=false
+PASS recorded history cannot grant authority: executed=true
+PASS recorded history cannot grant authority: executed='true'
+PASS all error messages omit driver messages and internal details
+PASS disabled or ambiguous read flags fail before session bootstrap
+Invoice treatment review backend: 40 PASS / 0 FAIL; pure adapter and deny-mode, no DB or HTTP
+
+BROWSER
+PASS identifier validation rejects malformed, nil, unsupported version/variant and non-scalar values
+PASS invalid lookup sends no HTTP and shows no stale detail
+PASS fixed POST lookup sends only UUID with required AJAX header and renders hostile values as text
+PASS proposal and confirmation stay blocked; economics separate and query link bound to invoice
+PASS facts remain transient without network, storage, or URL changes
+PASS declining clear preserves the unsent draft and invoice
+PASS declining new lookup preserves draft and sends no new request
+PASS accepted invoice change discards facts instead of submitting them
+PASS draft cancellation confirms discard without altering invoice or requesting mutation
+PASS authorization failure clears previous invoice and does not echo backend details
+PASS wrong-invoice server response is rejected before display
+PASS recorded execution displayed only as history; capability booleans cannot enable fiscal actions
+PASS accepted clear removes invoice and draft
+PASS unknown total is explicitly unavailable; zero total remains visible without phantom currency
+PASS new lookup aborts old request and ignores a late old success even if transport ignores abort
+PASS clear immediately removes previous data and late completion cannot restore it
+16 PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only
+
+HTTP
+PASS real Chromium + PHP page/proxy/gate composition; fixture session and upstream
+22 PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation
+
+LINT
+No syntax errors detected in intranet/InvoiceTreatmentReview.php
+No syntax errors detected in intranet/InvoiceTreatmentReviewRuntime.php
+No syntax errors detected in intranet/factura-tractament.php
+No syntax errors detected in intranet/ajax/alumnes/sifTractamentFactura.php
+No syntax errors detected in intranet/tests/test-invoice-treatment-review.php
+
+RETIREMENT
+No syntax errors detected in intranet/Intranet.php
+No syntax errors detected in intranet/IntranetProva.php
+No syntax errors detected in intranet/LegacyConnexioWeb.php
+No syntax errors detected in intranet/tests/test-uc001-retired-class-methods.php
+PASS Intranet::generarFacturaElectronica_Alumnes case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::anularFactura case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::anularFactura case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=2 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=3 flags=0 state=uninitialised: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=0 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=1 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=0 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=1 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::anularFactura case=0 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::anularFactura case=1 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=0 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=1 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=2 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=3 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::anularFactura case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::anularFactura case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=0 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=1 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=2 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=3 flags=0 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=0 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=1 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=0 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=1 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::anularFactura case=0 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::anularFactura case=1 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=0 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=1 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=2 flags=0 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=3 flags=0 state=constructed: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::anularFactura case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::anularFactura case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=2 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generaFactura case=3 flags=1 state=uninitialised: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=0 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generarFacturaElectronica_Alumnes case=1 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=0 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::guardarDadesFactura_Factures case=1 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::anularFactura case=0 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::anularFactura case=1 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=0 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=1 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=2 flags=1 state=constructed: retired before dependencies/output
+PASS Intranet::generaFactura case=3 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::anularFactura case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::anularFactura case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=0 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=1 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=2 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generaFactura case=3 flags=1 state=uninitialised: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=0 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generarFacturaElectronica_Alumnes case=1 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=0 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::guardarDadesFactura_Factures case=1 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::anularFactura case=0 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::anularFactura case=1 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=0 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=1 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=2 flags=1 state=constructed: retired before dependencies/output
+PASS IntranetProva::generaFactura case=3 flags=1 state=constructed: retired before dependencies/output
+UC-001 retired class methods: 80 PASS / 0 FAIL (complete classes; no DB or SIF)
+PASS guardarDadesFactura_Factures.php [GET]: 410 + JSON + no mutation
+PASS guardarDadesFactura_Factures.php [POST]: 410 + JSON + no mutation
+PASS guardarDadesFactura_Factures.php [PUT]: 410 + JSON + no mutation
+PASS anularFactura_Factures.php [GET]: 410 + JSON + no mutation
+PASS anularFactura_Factures.php [POST]: 410 + JSON + no mutation
+PASS anularFactura_Factures.php [PUT]: 410 + JSON + no mutation
+UC-001 retired endpoints: 6/6 successful method tests (PHP CLI only)

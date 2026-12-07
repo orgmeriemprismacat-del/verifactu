@@ -1,0 +1,19 @@
+[PASS] testLoadErrorIsFailedAndIndependentTestsStillExecute
+[PASS] testParseErrorDoesNotHideIndependentResults
+[PASS] testConstructorErrorIsFailedAndOtherClassesStillExecute
+[PASS] testMethodFailureStillFailsTheSuite
+[PASS] testHealthySuitePassesAndAbstractCasesAreNotInstantiated
+[PASS] testEmptySuiteCannotReportSuccess
+[PASS] testInfrastructureFailureStopsBeforeLoadingTests
+[PASS] testGlobalClassesFromDifferentFilesAreIsolated
+[PASS] testUncatchableFatalErrorIsFailedAndOtherFilesStillRun
+[PASS] testPrematureSuccessfulExitCannotTurnIntoPass
+[PASS] testWorkerRequiresParentSuiteLock
+[PASS] testExplicitFixtureDependencyDoesNotExecuteItsTestsTwice
+{"suite":"SIF_TEST_RUNNER_FAILURE_ISOLATION","passed":12,"failed":0,"mysql_executed":false,"test_database_bootstrap":"synthetic child fixture"}
+
+No syntax errors detected in sif/tests/run-tests.php
+No syntax errors detected in sif/tests/run-test-file.php
+No syntax errors detected in sif/tests/run-test-runner-no-db.php
+No syntax errors detected in sif/tests/Unit/TestRunnerFailureIsolationTest.php
+No syntax errors detected in sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php

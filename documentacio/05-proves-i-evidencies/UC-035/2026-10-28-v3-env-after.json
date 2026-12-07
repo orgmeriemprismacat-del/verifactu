@@ -1,0 +1,14 @@
+{
+    "fixture": "SQLite :memory:, synthetic data only; no production connection",
+    "source": "/workspace/scratch/76ded8f0943b/verifactu/sif/src/Service/FiscalAuditGrantService.php",
+    "source_blob": "3daedfbb39d8bc10c1c474ee44eaccafba2b9c2c",
+    "config_environment": "production",
+    "synthetic_grants_enabled": true,
+    "expected_status": 503,
+    "observed": {
+        "status": 503,
+        "released_token": false
+    },
+    "persisted_grants": 0,
+    "result": "PASS"
+}

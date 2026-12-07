@@ -27,15 +27,20 @@ final class UsocLifecycleExecutionRepository
         $requestHash = $this->hash($request);
         $planHash = $this->hash($plan);
 
-        $existing = $this->findByRequestId($db, $requestId, true);
+        // Do not gap-lock an absent request before the parent case row. Two
+        // creators otherwise invert locks (request gap -> case vs case -> gap).
+        $existing = $this->findByRequestId($db, $requestId);
         if ($existing !== null) {
+            $existing = $this->findByRequestId($db, $requestId, true)
+                ?? throw SifException::conflict('USOC lifecycle request disappeared');
             $this->assertSameRequest(
                 $existing,
                 $idInsc,
                 $idpag,
                 $operation,
                 $actorId,
-                $requestHash
+                $requestHash,
+                $request
             );
             return $existing;
         }
@@ -43,6 +48,14 @@ final class UsocLifecycleExecutionRepository
         // The unique USOC financing case row serializes different request IDs
         // for one enrollment/payer pair, even before a lifecycle row exists.
         $this->assertNoCompetingRequest($db, $idInsc, $idpag, $requestId);
+
+        // A same-ID creator may have committed while this caller waited for
+        // the case lock. Re-read with current locking semantics before INSERT.
+        $existing = $this->findByRequestId($db, $requestId, true);
+        if ($existing !== null) {
+            $this->assertSameRequest($existing, $idInsc, $idpag, $operation, $actorId, $requestHash, $request);
+            return $existing;
+        }
 
         $stmt = $db->prepare(
             'INSERT INTO usoc_lifecycle_execution (
@@ -93,7 +106,8 @@ final class UsocLifecycleExecutionRepository
                 $idpag,
                 $operation,
                 $actorId,
-                $requestHash
+                $requestHash,
+                $request
             );
             return $raced;
         }
@@ -122,14 +136,15 @@ final class UsocLifecycleExecutionRepository
         );
         $parent->execute([$idInsc, $idpag]);
         if ($parent->fetchColumn() === false) {
-            throw SifException::conflict('USOC financing case disappeared before cancellation');
+            throw SifException::conflict('USOC financing case disappeared before lifecycle preparation');
         }
 
         $other = $db->prepare(
             "SELECT REQUEST_ID, STATE
              FROM usoc_lifecycle_execution
              WHERE ID_INSC = ? AND IDPAG = ?
-               AND OPERATION = 'CANCELLATION'
+               AND (OPERATION = 'CANCELLATION'
+                    OR (OPERATION = 'COURSE_CHANGE' AND STATE IN ('REQUESTED', 'REVIEW_REQUIRED')))
                AND REQUEST_ID <> ?
              ORDER BY ID
              LIMIT 1 FOR UPDATE"
@@ -137,7 +152,7 @@ final class UsocLifecycleExecutionRepository
         $other->execute([$idInsc, $idpag, $requestId]);
         if (is_array($other->fetch(\PDO::FETCH_ASSOC))) {
             throw SifException::conflict(
-                'Another USOC cancellation request already exists for this enrollment; reconcile before creating a new one'
+                'Another USOC lifecycle request already exists for this enrollment; reconcile before creating a new one'
             );
         }
     }
@@ -299,20 +314,82 @@ final class UsocLifecycleExecutionRepository
         return is_array($row) ? $row : null;
     }
 
+    /** Caller owns the transaction; binding never overwrites an existing phase. */
+    public function recordRequestedResult(\PDO $db, string $requestId, array $result): array
+    {
+        return $this->changeRequestedResult($db, $requestId, null, $result);
+    }
+
+    public function advanceRequestedResult(\PDO $db, string $requestId, string $expectedPhase, array $result): array
+    {
+        return $this->changeRequestedResult($db, $requestId, $expectedPhase, $result);
+    }
+
+    private function changeRequestedResult(\PDO $db, string $requestId, ?string $expectedPhase, array $result): array
+    {
+        if (!$db->inTransaction()) throw new \LogicException('USOC phase transition requires an active transaction');
+        $existing = $this->findByRequestId($db, $requestId, true);
+        if ($existing === null || $existing['STATE'] !== 'REQUESTED' || $existing['OPERATION'] !== 'COURSE_CHANGE') {
+            throw SifException::conflict('USOC course change checkpoint is unavailable');
+        }
+        $raw = trim((string) ($existing['RESULT_JSON'] ?? ''));
+        $stored = $raw === '' ? null : json_decode($raw, true);
+        if ($raw !== '' && !is_array($stored)) throw SifException::conflict('Malformed USOC phase checkpoint');
+        $phase = $result['phase'] ?? null;
+        $allowed = [null => 'DESTINATION_RESERVED', 'DESTINATION_RESERVED' => 'LEGACY_COMPLETED', 'LEGACY_COMPLETED' => 'FISCAL_EXECUTING'];
+        if (($allowed[$expectedPhase ?? ''] ?? null) !== $phase) throw SifException::validation('Unsupported USOC phase transition');
+        if ($stored !== null && ($stored['phase'] ?? '') === $phase) {
+            if ($this->canonicalResult($stored) !== $this->canonicalResult($result)) {
+                throw SifException::conflict('USOC phase replay payload differs');
+            }
+            return $existing;
+        }
+        if (($stored['phase'] ?? null) !== $expectedPhase) throw SifException::conflict('USOC checkpoint is not in expected phase');
+        $statement = $db->prepare("UPDATE usoc_lifecycle_execution SET RESULT_JSON = ? WHERE REQUEST_ID = ? AND STATE = 'REQUESTED'");
+        $statement->execute([json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), $requestId]);
+        if ($statement->rowCount() !== 1) throw SifException::conflict('USOC checkpoint transition lost');
+        return $this->findByRequestId($db, $requestId, true) ?? throw SifException::conflict('USOC checkpoint disappeared');
+    }
+
+    private function canonicalResult(array $value): array
+    {
+        if (!array_is_list($value)) ksort($value, SORT_STRING);
+        foreach ($value as $key => $item) if (is_array($item)) $value[$key] = $this->canonicalResult($item);
+        return $value;
+    }
+
+    public function findActiveCourseChange(\PDO $db, int $idInsc, int $idpag, bool $forUpdate = false): ?array
+    {
+        $sql = "SELECT * FROM usoc_lifecycle_execution
+                WHERE ID_INSC = ? AND IDPAG = ? AND OPERATION = 'COURSE_CHANGE'
+                  AND STATE IN ('REQUESTED', 'REVIEW_REQUIRED') ORDER BY ID LIMIT 1";
+        if ($forUpdate) $sql .= ' FOR UPDATE';
+        $statement = $db->prepare($sql);
+        $statement->execute([$idInsc, $idpag]);
+        $row = $statement->fetch(\PDO::FETCH_ASSOC);
+        return is_array($row) ? $row : null;
+    }
+
     private function assertSameRequest(
         array $existing,
         int $idInsc,
         int $idpag,
         string $operation,
         string $actorId,
-        string $requestHash
+        string $requestHash,
+        ?array $request = null
     ): void {
+        $samePayload = (string) $existing['REQUEST_HASH'] === $requestHash;
+        if (!$samePayload && $request !== null) {
+            $stored = json_decode((string) ($existing['REQUEST_JSON'] ?? ''), true);
+            $samePayload = is_array($stored) && $this->canonicalResult($stored) === $this->canonicalResult($request);
+        }
         if (
             (int) $existing['ID_INSC'] !== $idInsc
             || (int) $existing['IDPAG'] !== $idpag
             || (string) $existing['OPERATION'] !== $operation
             || (string) $existing['ACTOR_ID'] !== $actorId
-            || (string) $existing['REQUEST_HASH'] !== $requestHash
+            || !$samePayload
         ) {
             throw SifException::conflict(
                 'USOC lifecycle request id already exists with different payload'

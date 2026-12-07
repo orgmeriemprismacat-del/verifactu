@@ -1,0 +1,1194 @@
+{
+  "schema": "UC128_COMPLETION_EVIDENCE_V1",
+  "date": "2026-10-28",
+  "timezone": "Europe/Madrid",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "main_tree": "60d4e64bfb154c302c0308201e93bf0f9b494949",
+  "candidate_pr": 1387,
+  "candidate_branch": "audit/uc128-consent-recovery-20261028",
+  "candidate_parent": "11aa8c8d4873af73c5ee588b01356a23fe7a0ff9",
+  "canonical_development": "PENDENT INTEGRACIO A MAIN; DEC-GOV-UC-DEV-2026-10-16-01",
+  "candidate_implementation": "COMPLETED_WITHIN_EXPLICIT_MINIMUM_FISCAL_SCOPE_BY_STATIC_REVIEW",
+  "owners": [
+    {
+      "pr": 1370,
+      "branch": "integration/uc118-uc091-uc016-current-owner-20261027",
+      "old_head": "99f5d0fbd5ccedc6a0a23b599f5eaea64c1a0528",
+      "published_commit": "0ee99d0ffc890e85330954f2578209e527166249",
+      "tree": "b99d7c588b52307006ece1a7272e548cd82a3f42",
+      "changed_files": [
+        {
+          "path": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-grup.md",
+          "blob": "7cc92081221546f5044257245f02463cf367bd10"
+        },
+        {
+          "path": "web/inc/GroupBillingConfirmation.php",
+          "blob": "1f3da273b6171a52dd066a3fb2407fd8f698e994"
+        },
+        {
+          "path": "web/pagina_confirmar_facturacio_grup.php",
+          "blob": "6a689af76e770c0bcecd26b86ef11320532769eb"
+        },
+        {
+          "path": "web/tests/uc016_group_billing_session_isolation_no_db.php",
+          "blob": "5568dd81c867a363784632156a316b35f29a6a4c"
+        }
+      ]
+    },
+    {
+      "pr": 1006,
+      "branch": "feat/uc015-pack-verified-return-status-20261016",
+      "old_head": "216f17599a2671ea12de5660270723475bafe95d",
+      "published_commit": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+      "tree": "ca308b5273dfc4bf8ce07eaaef70e5eb9679bdcc",
+      "changed_files": [
+        {
+          "path": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-pack.md",
+          "blob": "21ad1716aea096520b9e1df275b45de4a252ade5"
+        },
+        {
+          "path": "web/inc/PackBillingConfirmation.php",
+          "blob": "181ae2f00cd0d23ec69dcecc9934f3329cba002c"
+        },
+        {
+          "path": "web/pagina_confirmar_facturacio_pack.php",
+          "blob": "feb4bfd1a13f60d3ce7e8a66f0f995d4ffa1a415"
+        },
+        {
+          "path": "web/tests/uc015_pack_billing_confirmation_test.php",
+          "blob": "9b311381612c9d29df0fa0ab1f020cbd5b99e23a"
+        }
+      ]
+    },
+    {
+      "pr": 945,
+      "branch": "audit/uc-128-postal-boundary-20261016",
+      "old_head": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+      "published_commit": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+      "tree": "2c1dc81c4a4d406cfd6847cc648a0e85c4f588ea",
+      "changed_files": [
+        {
+          "path": "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md",
+          "blob": "48d4eed4b4de75305ae526f659b20965ab72f0e7"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-curs.md",
+          "blob": "632931c6e26e1e595e435e660f6737c7405713ae"
+        },
+        {
+          "path": "web/inc/CourseBillingConfirmation.php",
+          "blob": "9e7bb039e43cd8a3d5f1563a4991199527c8bdf9"
+        },
+        {
+          "path": "web/pagina_confirmar_facturacio_automatic.php",
+          "blob": "38690ddd44df8be4e2c4b946dab3d7334424d15e"
+        },
+        {
+          "path": "web/tests/uc128_billing_forms_csp_test.cjs",
+          "blob": "038662223899e9df5b0fc15db8932665f5279821"
+        },
+        {
+          "path": "web/tests/uc128_form_recovery_test.py",
+          "blob": "98e616315b731fb7e2a127b37ee95a01f7997a66"
+        }
+      ]
+    },
+    {
+      "pr": 1182,
+      "branch": "audit/uc128-main-registry-consolidacio-20261019",
+      "old_head": "a257e2723440552191de29efacba5ab47d498191",
+      "published_commit": "576e06c5ff4d778e33b8518ca13fcd469f4a8bae",
+      "tree": "c1ecc90d17fd2592ea66975c1186813fb1c5fddd",
+      "changed_files": [
+        {
+          "path": "documentacio/04-casos-us/UC-128/README.md",
+          "blob": "20b0f930c3f48b211288b1aa3649251bc6cf34fe"
+        }
+      ]
+    }
+  ],
+  "files_excluding_this_self_referential_evidence": [
+    {
+      "path": ".github/workflows/uc128-decision-preservation-no-db.yml",
+      "candidate_blob": "8b25c183f39ee72b61034385b8e62d67bcd1ff64",
+      "bytes": 1177,
+      "main_blob": null,
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1182,
+        "commit": "576e06c5ff4d778e33b8518ca13fcd469f4a8bae",
+        "blob": "8b25c183f39ee72b61034385b8e62d67bcd1ff64"
+      }
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC128-COMPLECIO-2026-10-28-01.md",
+      "candidate_blob": "4281db19656662680cdaa906a2d6389310172432",
+      "bytes": 4251,
+      "main_blob": null,
+      "classification": "new or adapted in candidate",
+      "owner": null
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md",
+      "candidate_blob": "48d4eed4b4de75305ae526f659b20965ab72f0e7",
+      "bytes": 11218,
+      "main_blob": "898e89228101ed05b3019f1452acf93488367a8d",
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 945,
+        "commit": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+        "blob": "48d4eed4b4de75305ae526f659b20965ab72f0e7"
+      }
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "candidate_blob": "30c5170b6cea985b0504a95c8f5ce63d8dcadff8",
+      "bytes": 390071,
+      "main_blob": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+      "classification": "new or adapted in candidate",
+      "owner": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/README.md",
+      "candidate_blob": "20b0f930c3f48b211288b1aa3649251bc6cf34fe",
+      "bytes": 12698,
+      "main_blob": "d2ad66f592243d5231c608021049089298e648f2",
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1182,
+        "commit": "576e06c5ff4d778e33b8518ca13fcd469f4a8bae",
+        "blob": "20b0f930c3f48b211288b1aa3649251bc6cf34fe"
+      }
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-auditoria-consolidacio-receptor.md",
+      "candidate_blob": "551c4943c5895fc99eb32aa75c1920feb6847317",
+      "bytes": 21488,
+      "main_blob": null,
+      "classification": "new or adapted in candidate",
+      "owner": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-complecio-implementacio.md",
+      "candidate_blob": "9a01441743de22efe155bc2d42a82757f12082b3",
+      "bytes": 16433,
+      "main_blob": null,
+      "classification": "new or adapted in candidate",
+      "owner": null
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-grup.md",
+      "candidate_blob": "7cc92081221546f5044257245f02463cf367bd10",
+      "bytes": 3517,
+      "main_blob": null,
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1370,
+        "commit": "0ee99d0ffc890e85330954f2578209e527166249",
+        "blob": "7cc92081221546f5044257245f02463cf367bd10"
+      }
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-pack.md",
+      "candidate_blob": "21ad1716aea096520b9e1df275b45de4a252ade5",
+      "bytes": 3780,
+      "main_blob": null,
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1006,
+        "commit": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+        "blob": "21ad1716aea096520b9e1df275b45de4a252ade5"
+      }
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-curs.md",
+      "candidate_blob": "632931c6e26e1e595e435e660f6737c7405713ae",
+      "bytes": 4522,
+      "main_blob": null,
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 945,
+        "commit": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+        "blob": "632931c6e26e1e595e435e660f6737c7405713ae"
+      }
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-128/2026-10-28-consolidacio.json",
+      "candidate_blob": "340d0d36070fd6702e570a6f59b2a2692cebb9ab",
+      "bytes": 18356,
+      "main_blob": null,
+      "classification": "preserved byte-exact from first published PR1387 commit",
+      "owner": null
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-128/2026-10-28-procedencia.json",
+      "candidate_blob": "06784a85981888d6f54993bcea013dc635e272fd",
+      "bytes": 17444,
+      "main_blob": null,
+      "classification": "preserved byte-exact from first published PR1387 commit",
+      "owner": null
+    },
+    {
+      "path": "sif/scripts/check-uc128-decision-register.py",
+      "candidate_blob": "c9713c782ab6d25dce71926ea62e01f83976ff74",
+      "bytes": 4521,
+      "main_blob": null,
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1182,
+        "commit": "576e06c5ff4d778e33b8518ca13fcd469f4a8bae",
+        "blob": "c9713c782ab6d25dce71926ea62e01f83976ff74"
+      }
+    },
+    {
+      "path": "sif/tests/test-uc128-decision-register.py",
+      "candidate_blob": "ddd0008a7896ae76b51f198277e8a1d990d462de",
+      "bytes": 4927,
+      "main_blob": null,
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1182,
+        "commit": "576e06c5ff4d778e33b8518ca13fcd469f4a8bae",
+        "blob": "ddd0008a7896ae76b51f198277e8a1d990d462de"
+      }
+    },
+    {
+      "path": "web/inc/RecipientScopedBillingConfirmation.php",
+      "candidate_blob": "e062372d49d34e64cbc0ca30535fe703c874dc41",
+      "bytes": 13595,
+      "main_blob": "2e7d3389232d6af550ca78421755d49e1db1c8ed",
+      "classification": "preserved byte-exact from first published PR1387 commit",
+      "owner": null
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_receptor.php",
+      "candidate_blob": "e2d00c56f650227c756159cce5d61b18581eb444",
+      "bytes": 14307,
+      "main_blob": "7dd3a1e5dcd8d55748c44190495e85a25faba3df",
+      "classification": "preserved byte-exact from first published PR1387 commit",
+      "owner": null
+    },
+    {
+      "path": "web/inc/GroupBillingConfirmation.php",
+      "candidate_blob": "1f3da273b6171a52dd066a3fb2407fd8f698e994",
+      "bytes": 10429,
+      "main_blob": "37c6d614142d5adabd775cbde7e40361a29a2ddc",
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1370,
+        "commit": "0ee99d0ffc890e85330954f2578209e527166249",
+        "blob": "1f3da273b6171a52dd066a3fb2407fd8f698e994"
+      }
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_grup.php",
+      "candidate_blob": "6a689af76e770c0bcecd26b86ef11320532769eb",
+      "bytes": 11293,
+      "main_blob": "5a3acb2d21f19d9e8bd5f82f84ed1178ad52c3fa",
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1370,
+        "commit": "0ee99d0ffc890e85330954f2578209e527166249",
+        "blob": "6a689af76e770c0bcecd26b86ef11320532769eb"
+      }
+    },
+    {
+      "path": "web/inc/PackBillingConfirmation.php",
+      "candidate_blob": "181ae2f00cd0d23ec69dcecc9934f3329cba002c",
+      "bytes": 11501,
+      "main_blob": "7ae552373cf04f981f6d4a3782d21846d178e9d5",
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1006,
+        "commit": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+        "blob": "181ae2f00cd0d23ec69dcecc9934f3329cba002c"
+      }
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_pack.php",
+      "candidate_blob": "86c1a078be805d0bcab01c18c01b09aba4db3432",
+      "bytes": 12037,
+      "main_blob": "bdfee9c4e926711c0f7724e3c2fc842ad5086944",
+      "classification": "same-owner correction adapted to preserve newer main",
+      "owner": {
+        "pr": 1006,
+        "commit": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+        "blob": "feb4bfd1a13f60d3ce7e8a66f0f995d4ffa1a415"
+      },
+      "adaptation": "Preserve main UC088 dispatch and current per-recipient prose; same owner correction logic."
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "candidate_blob": "048805b73e5d556dafd385ac1d0f589570bbafce",
+      "bytes": 15254,
+      "main_blob": "dc2093759b5cfb30fa01f777df46d3b4535cd0af",
+      "classification": "same-owner correction adapted to preserve newer main",
+      "owner": {
+        "pr": 945,
+        "commit": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+        "blob": "38690ddd44df8be4e2c4b946dab3d7334424d15e"
+      },
+      "adaptation": "Only same UC019 boolean/order fix on current main page; preserve academic document and current CourseBillingConfirmation class."
+    },
+    {
+      "path": "web/tests/uc128_recipient_confirmation_recovery_test.php",
+      "candidate_blob": "ab9d56c6747e2ec5f0a488d2f94dec49fb90bb64",
+      "bytes": 14431,
+      "main_blob": null,
+      "classification": "preserved byte-exact from first published PR1387 commit",
+      "owner": null
+    },
+    {
+      "path": "web/tests/uc016_group_billing_session_isolation_no_db.php",
+      "candidate_blob": "5568dd81c867a363784632156a316b35f29a6a4c",
+      "bytes": 11514,
+      "main_blob": "51841e0e395ddf9e19da19bc55ade29d315bf224",
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1370,
+        "commit": "0ee99d0ffc890e85330954f2578209e527166249",
+        "blob": "5568dd81c867a363784632156a316b35f29a6a4c"
+      }
+    },
+    {
+      "path": "web/tests/uc015_pack_billing_confirmation_test.php",
+      "candidate_blob": "9b311381612c9d29df0fa0ab1f020cbd5b99e23a",
+      "bytes": 11662,
+      "main_blob": "905c4954eccba45fcc733ea8a0901c0535639b7e",
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 1006,
+        "commit": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+        "blob": "9b311381612c9d29df0fa0ab1f020cbd5b99e23a"
+      }
+    },
+    {
+      "path": "web/tests/uc128_billing_forms_csp_test.cjs",
+      "candidate_blob": "038662223899e9df5b0fc15db8932665f5279821",
+      "bytes": 6300,
+      "main_blob": null,
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 945,
+        "commit": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+        "blob": "038662223899e9df5b0fc15db8932665f5279821"
+      }
+    },
+    {
+      "path": "web/tests/uc128_form_recovery_test.py",
+      "candidate_blob": "98e616315b731fb7e2a127b37ee95a01f7997a66",
+      "bytes": 39824,
+      "main_blob": null,
+      "classification": "promoted exact same-owner file",
+      "owner": {
+        "pr": 945,
+        "commit": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+        "blob": "98e616315b731fb7e2a127b37ee95a01f7997a66"
+      }
+    }
+  ],
+  "verification": [
+    {
+      "command": "node web/tests/uc087_uc128_three_checkout_static.cjs",
+      "status": "PASS",
+      "checks": 30,
+      "scope": "Static source contracts; no PHP"
+    },
+    {
+      "command": "node web/tests/uc128_billing_forms_csp_test.cjs",
+      "status": "PASS",
+      "page_contracts": 5,
+      "scope": "Five PHP page sources; no browser CSP or PHP"
+    },
+    {
+      "command": "python sif/tests/test-uc128-decision-register.py",
+      "status": "PASS",
+      "checks": 20,
+      "scope": "Pure Python governance regressions"
+    },
+    {
+      "command": "python sif/scripts/check-uc128-decision-register.py --main MAIN_PINNED_REGISTRY --candidate 00-control/01-governanca/registre-decisions.md",
+      "status": "PASS",
+      "scope": "Actual candidate preserves canonical register; new entry appended, no removals"
+    },
+    {
+      "command": "ast.parse(Path(\"web/tests/uc128_form_recovery_test.py\").read_text())",
+      "status": "PASS",
+      "scope": "Python syntax only; no PHP subprocess"
+    },
+    {
+      "command": "php web/tests/uc016_group_billing_session_isolation_no_db.php",
+      "status": "NO EXECUTAT",
+      "reason": "Express deferral #1150"
+    },
+    {
+      "command": "php web/tests/uc015_pack_billing_confirmation_test.php",
+      "status": "NO EXECUTAT",
+      "reason": "Express deferral #1150"
+    },
+    {
+      "command": "php web/tests/uc128_recipient_confirmation_recovery_test.php",
+      "status": "NO EXECUTAT",
+      "reason": "Express deferral #1150"
+    },
+    {
+      "command": "python web/tests/uc128_form_recovery_test.py",
+      "status": "NO EXECUTAT",
+      "reason": "Invokes native PHP; express deferral #1150"
+    }
+  ],
+  "source_review_group_pack": {
+    "kind": "STATIC_SOURCE_CHECKS_NOT_PHP_EXECUTION",
+    "main": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "owners": {
+      "grup": {
+        "pr": 1370,
+        "head": "99f5d0fbd5ccedc6a0a23b599f5eaea64c1a0528"
+      },
+      "pack": {
+        "pr": 1006,
+        "head": "216f17599a2671ea12de5660270723475bafe95d"
+      }
+    },
+    "checks": [
+      {
+        "label": "grup: begin/private/token/recovery methods preserved byte-exactly",
+        "pass": true
+      },
+      {
+        "label": "grup: CSRF authentication precedes revocation and action guard",
+        "pass": true
+      },
+      {
+        "label": "grup: default-compatible sixth action flag",
+        "pass": true
+      },
+      {
+        "label": "grup: correction challenge and marker classified",
+        "pass": true
+      },
+      {
+        "label": "grup: no field or payer cast before owner invocation",
+        "pass": true
+      },
+      {
+        "label": "grup: 422 requires well-shaped fields and valid action",
+        "pass": true
+      },
+      {
+        "label": "grup: existing false-CSRF error remains",
+        "pass": true
+      },
+      {
+        "label": "pack: begin/private/token/recovery methods preserved byte-exactly",
+        "pass": true
+      },
+      {
+        "label": "pack: CSRF authentication precedes revocation and action guard",
+        "pass": true
+      },
+      {
+        "label": "pack: default-compatible sixth action flag",
+        "pass": true
+      },
+      {
+        "label": "pack: correction challenge and marker classified",
+        "pass": true
+      },
+      {
+        "label": "pack: no field or payer cast before owner invocation",
+        "pass": true
+      },
+      {
+        "label": "pack: 422 requires well-shaped fields and valid action",
+        "pass": true
+      },
+      {
+        "label": "pack: existing false-CSRF error remains",
+        "pass": true
+      },
+      {
+        "label": "GRUP: strict stage-2 origin used for every correction",
+        "pass": true
+      },
+      {
+        "label": "PACK: canonical forwardport differs only by main dispatch and current text",
+        "pass": true
+      }
+    ],
+    "files": [
+      {
+        "owner": "grup",
+        "path": "web/inc/GroupBillingConfirmation.php",
+        "base_blob": "37c6d614142d5adabd775cbde7e40361a29a2ddc",
+        "owner_fix_blob": "1f3da273b6171a52dd066a3fb2407fd8f698e994",
+        "canonical_blob": "1f3da273b6171a52dd066a3fb2407fd8f698e994",
+        "canonical_byte_equal_to_owner_fix": true
+      },
+      {
+        "owner": "grup",
+        "path": "web/pagina_confirmar_facturacio_grup.php",
+        "base_blob": "5a3acb2d21f19d9e8bd5f82f84ed1178ad52c3fa",
+        "owner_fix_blob": "6a689af76e770c0bcecd26b86ef11320532769eb",
+        "canonical_blob": "6a689af76e770c0bcecd26b86ef11320532769eb",
+        "canonical_byte_equal_to_owner_fix": true
+      },
+      {
+        "owner": "grup",
+        "path": "web/tests/uc016_group_billing_session_isolation_no_db.php",
+        "base_blob": "51841e0e395ddf9e19da19bc55ade29d315bf224",
+        "owner_fix_blob": "5568dd81c867a363784632156a316b35f29a6a4c",
+        "canonical_blob": "5568dd81c867a363784632156a316b35f29a6a4c",
+        "canonical_byte_equal_to_owner_fix": true
+      },
+      {
+        "owner": "pack",
+        "path": "web/inc/PackBillingConfirmation.php",
+        "base_blob": "7ae552373cf04f981f6d4a3782d21846d178e9d5",
+        "owner_fix_blob": "181ae2f00cd0d23ec69dcecc9934f3329cba002c",
+        "canonical_blob": "181ae2f00cd0d23ec69dcecc9934f3329cba002c",
+        "canonical_byte_equal_to_owner_fix": true
+      },
+      {
+        "owner": "pack",
+        "path": "web/pagina_confirmar_facturacio_pack.php",
+        "base_blob": "7509c012d0391acb295c96a947b8bbd811f8158d",
+        "owner_fix_blob": "feb4bfd1a13f60d3ce7e8a66f0f995d4ffa1a415",
+        "canonical_blob": "86c1a078be805d0bcab01c18c01b09aba4db3432",
+        "canonical_byte_equal_to_owner_fix": false
+      },
+      {
+        "owner": "pack",
+        "path": "web/tests/uc015_pack_billing_confirmation_test.php",
+        "base_blob": "905c4954eccba45fcc733ea8a0901c0535639b7e",
+        "owner_fix_blob": "9b311381612c9d29df0fa0ab1f020cbd5b99e23a",
+        "canonical_blob": "9b311381612c9d29df0fa0ab1f020cbd5b99e23a",
+        "canonical_byte_equal_to_owner_fix": true
+      }
+    ],
+    "native_tests": "NOT_EXECUTED_explicitly_deferred_1150",
+    "independent_review": {
+      "agent": "uc128_gap_review",
+      "result": "NO_BLOCKER_STATIC",
+      "scope": "four production diffs and two expanded PHP test sources; no native execution",
+      "note": "clarified origin/stage authentication comment separately from session CSRF/scope"
+    }
+  },
+  "source_review_course": {
+    "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "owner945_sha": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+    "type": "static source comparison; no PHP or checkout execution",
+    "checks": {
+      "candidate_delta_only_uc019_action_guard": true,
+      "same_confirmation_pipeline_in_owner_and_candidate": true,
+      "no_early_uc019_assert_in_candidate": true,
+      "owner_no_new_academic_dependency": true,
+      "candidate_keeps_academic_dependency": true,
+      "action_valid_forwarded": true,
+      "editable_error_typed": true
+    },
+    "source_blobs": {
+      "candidate/web/pagina_confirmar_facturacio_automatic.php": "048805b73e5d556dafd385ac1d0f589570bbafce",
+      "owner945/web/pagina_confirmar_facturacio_automatic.php": "38690ddd44df8be4e2c4b946dab3d7334424d15e",
+      "owner945/web/inc/CourseBillingConfirmation.php": "9e7bb039e43cd8a3d5f1563a4991199527c8bdf9",
+      "owner945-base/web/pagina_confirmar_facturacio_automatic.php": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+      "owner945-base/web/inc/CourseBillingConfirmation.php": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21"
+    }
+  },
+  "dependency_review": {
+    "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "production_files": [
+      {
+        "path": "web/inc/RecipientScopedBillingConfirmation.php",
+        "main_blob": "2e7d3389232d6af550ca78421755d49e1db1c8ed",
+        "candidate_blob": "e062372d49d34e64cbc0ca30535fe703c874dc41",
+        "manifest": true,
+        "direct_requires": [
+          {
+            "path": "web/inc/RecipientScopedCheckout.php",
+            "main_blob": "a9492eef34936089c1d05c0f62bf8cdefba52d73",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/CourseBillingConfirmation.php",
+            "main_blob": "41771bb48da9a7905ba04f222c558df648ea8a6b",
+            "manifest": true,
+            "exists": true
+          }
+        ]
+      },
+      {
+        "path": "web/pagina_confirmar_facturacio_receptor.php",
+        "main_blob": "7dd3a1e5dcd8d55748c44190495e85a25faba3df",
+        "candidate_blob": "e2d00c56f650227c756159cce5d61b18581eb444",
+        "manifest": true,
+        "direct_requires": [
+          {
+            "path": "web/inc/PrismaPayUrls.php",
+            "main_blob": "97aa6fe16ad60fd489527b3ad6ff934d479b18da",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/RecipientScopedCheckout.php",
+            "main_blob": "a9492eef34936089c1d05c0f62bf8cdefba52d73",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/RecipientScopedBillingConfirmation.php",
+            "main_blob": "2e7d3389232d6af550ca78421755d49e1db1c8ed",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/RecipientScopedReturnContext.php",
+            "main_blob": "5300d5c7010274016f1e64dae7a234efa07ac677",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/SifRecipientPaymentIntentClient.php",
+            "main_blob": "23f9580e4490d4722b078fe1ad2c9408db94bdaa",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/FiscalRecipientIdentification.php",
+            "main_blob": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
+            "manifest": true,
+            "exists": true
+          }
+        ]
+      },
+      {
+        "path": "web/inc/GroupBillingConfirmation.php",
+        "main_blob": "37c6d614142d5adabd775cbde7e40361a29a2ddc",
+        "candidate_blob": "1f3da273b6171a52dd066a3fb2407fd8f698e994",
+        "manifest": true,
+        "direct_requires": []
+      },
+      {
+        "path": "web/pagina_confirmar_facturacio_grup.php",
+        "main_blob": "5a3acb2d21f19d9e8bd5f82f84ed1178ad52c3fa",
+        "candidate_blob": "6a689af76e770c0bcecd26b86ef11320532769eb",
+        "manifest": true,
+        "direct_requires": [
+          {
+            "path": "web/inc/RecipientScopedCheckout.php",
+            "main_blob": "a9492eef34936089c1d05c0f62bf8cdefba52d73",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/pagina_confirmar_facturacio_receptor.php",
+            "main_blob": "7dd3a1e5dcd8d55748c44190495e85a25faba3df",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/PrismaPayUrls.php",
+            "main_blob": "97aa6fe16ad60fd489527b3ad6ff934d479b18da",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/GroupCheckoutToken.php",
+            "main_blob": "f721e0bebecc0c2d9e93e9271332b48363a46500",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/GroupBillingScopeReader.php",
+            "main_blob": "4e8b6ed948bf3d81b4f55d1540a992604ec5fc34",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/GroupBillingHandoffPolicy.php",
+            "main_blob": "26d5eba139eb9de3cf0dfc1f3e205c7731e22631",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/CourseBillingConfirmation.php",
+            "main_blob": "41771bb48da9a7905ba04f222c558df648ea8a6b",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/GroupBillingConfirmation.php",
+            "main_blob": "37c6d614142d5adabd775cbde7e40361a29a2ddc",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/ConnexioBBDD_PreparedStatment.php",
+            "main_blob": "42776e8d4d7967203fdb254c3fdbac3ec254749d",
+            "manifest": true,
+            "exists": true
+          }
+        ]
+      },
+      {
+        "path": "web/inc/PackBillingConfirmation.php",
+        "main_blob": "7ae552373cf04f981f6d4a3782d21846d178e9d5",
+        "candidate_blob": "181ae2f00cd0d23ec69dcecc9934f3329cba002c",
+        "manifest": true,
+        "direct_requires": []
+      },
+      {
+        "path": "web/pagina_confirmar_facturacio_pack.php",
+        "main_blob": "bdfee9c4e926711c0f7724e3c2fc842ad5086944",
+        "candidate_blob": "86c1a078be805d0bcab01c18c01b09aba4db3432",
+        "manifest": true,
+        "direct_requires": [
+          {
+            "path": "web/inc/RecipientScopedCheckout.php",
+            "main_blob": "a9492eef34936089c1d05c0f62bf8cdefba52d73",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/pagina_confirmar_facturacio_receptor.php",
+            "main_blob": "7dd3a1e5dcd8d55748c44190495e85a25faba3df",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/PrismaPayUrls.php",
+            "main_blob": "97aa6fe16ad60fd489527b3ad6ff934d479b18da",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/PackCheckoutToken.php",
+            "main_blob": "5a59f3bab1e3f325b950d902dab311ed635de0f5",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/PackBillingScope.php",
+            "main_blob": "5dc207513bf83b78d6b68dbb44902f3127a3765d",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/PackPaymentGate.php",
+            "main_blob": "38e98f5f2ccc29cf60599626bd08e3ec550f8ceb",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/FiscalRecipientIdentification.php",
+            "main_blob": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/CourseBillingConfirmation.php",
+            "main_blob": "41771bb48da9a7905ba04f222c558df648ea8a6b",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/PackBillingConfirmation.php",
+            "main_blob": "7ae552373cf04f981f6d4a3782d21846d178e9d5",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/ConnexioBBDD_PreparedStatment.php",
+            "main_blob": "42776e8d4d7967203fdb254c3fdbac3ec254749d",
+            "manifest": true,
+            "exists": true
+          }
+        ]
+      },
+      {
+        "path": "web/pagina_confirmar_facturacio_automatic.php",
+        "main_blob": "dc2093759b5cfb30fa01f777df46d3b4535cd0af",
+        "candidate_blob": "048805b73e5d556dafd385ac1d0f589570bbafce",
+        "manifest": true,
+        "direct_requires": [
+          {
+            "path": "web/inc/PrismaPayUrls.php",
+            "main_blob": "97aa6fe16ad60fd489527b3ad6ff934d479b18da",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/CourseCheckoutToken.php",
+            "main_blob": "29e6da71b943837fe7c6d281931829a1bdcde12b",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/CourseCheckoutPostGuard.php",
+            "main_blob": "e94da56d903ffac3cfd7cea1fa97e6c0c1015845",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/CourseBillingConfirmation.php",
+            "main_blob": "41771bb48da9a7905ba04f222c558df648ea8a6b",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/Uc087StudentDocument.php",
+            "main_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/Uc019DeniedOfferConsentPolicy.php",
+            "main_blob": "856359889f077a8bffb3c0b58ccf3fb97801b25f",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/ConnexioBBDD_PreparedStatment.php",
+            "main_blob": "42776e8d4d7967203fdb254c3fdbac3ec254749d",
+            "manifest": true,
+            "exists": true
+          },
+          {
+            "path": "web/inc/JasomNovicePaymentGate.php",
+            "main_blob": "8375e7e815315ef9458c09de512f4141af242c64",
+            "manifest": true,
+            "exists": true
+          }
+        ]
+      }
+    ],
+    "direct_unique_dependencies": [
+      {
+        "path": "web/inc/RecipientScopedCheckout.php",
+        "main_blob": "a9492eef34936089c1d05c0f62bf8cdefba52d73",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/CourseBillingConfirmation.php",
+        "main_blob": "41771bb48da9a7905ba04f222c558df648ea8a6b",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/PrismaPayUrls.php",
+        "main_blob": "97aa6fe16ad60fd489527b3ad6ff934d479b18da",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/RecipientScopedBillingConfirmation.php",
+        "main_blob": "2e7d3389232d6af550ca78421755d49e1db1c8ed",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/RecipientScopedReturnContext.php",
+        "main_blob": "5300d5c7010274016f1e64dae7a234efa07ac677",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/SifRecipientPaymentIntentClient.php",
+        "main_blob": "23f9580e4490d4722b078fe1ad2c9408db94bdaa",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/FiscalRecipientIdentification.php",
+        "main_blob": "734079d3f0c827bb294afbab4760e8bb6eb56ddc",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/pagina_confirmar_facturacio_receptor.php",
+        "main_blob": "7dd3a1e5dcd8d55748c44190495e85a25faba3df",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/GroupCheckoutToken.php",
+        "main_blob": "f721e0bebecc0c2d9e93e9271332b48363a46500",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/GroupBillingScopeReader.php",
+        "main_blob": "4e8b6ed948bf3d81b4f55d1540a992604ec5fc34",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/GroupBillingHandoffPolicy.php",
+        "main_blob": "26d5eba139eb9de3cf0dfc1f3e205c7731e22631",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/GroupBillingConfirmation.php",
+        "main_blob": "37c6d614142d5adabd775cbde7e40361a29a2ddc",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/ConnexioBBDD_PreparedStatment.php",
+        "main_blob": "42776e8d4d7967203fdb254c3fdbac3ec254749d",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/PackCheckoutToken.php",
+        "main_blob": "5a59f3bab1e3f325b950d902dab311ed635de0f5",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/PackBillingScope.php",
+        "main_blob": "5dc207513bf83b78d6b68dbb44902f3127a3765d",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/PackPaymentGate.php",
+        "main_blob": "38e98f5f2ccc29cf60599626bd08e3ec550f8ceb",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/PackBillingConfirmation.php",
+        "main_blob": "7ae552373cf04f981f6d4a3782d21846d178e9d5",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/CourseCheckoutToken.php",
+        "main_blob": "29e6da71b943837fe7c6d281931829a1bdcde12b",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/CourseCheckoutPostGuard.php",
+        "main_blob": "e94da56d903ffac3cfd7cea1fa97e6c0c1015845",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/Uc087StudentDocument.php",
+        "main_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/Uc019DeniedOfferConsentPolicy.php",
+        "main_blob": "856359889f077a8bffb3c0b58ccf3fb97801b25f",
+        "manifest": true,
+        "exists": true
+      },
+      {
+        "path": "web/inc/JasomNovicePaymentGate.php",
+        "main_blob": "8375e7e815315ef9458c09de512f4141af242c64",
+        "manifest": true,
+        "exists": true
+      }
+    ],
+    "limit": "Changed production files and literal __DIR__ direct require edges only; not full transitive release proof."
+  },
+  "runtime": {
+    "node": "v24.22.1",
+    "python": "Python 3.12.14",
+    "php": "NOT EXECUTED"
+  },
+  "recovery_test_limits": [
+    "Real templates, token classes, sessions and confirmators",
+    "DB/readers, course authorization wrapper and URL resolver are doubles",
+    "No HTTP server, browser, real MySQL, HMAC endpoint transport or payment services exercised",
+    "Nonce rejection requires precise expected error; unrelated exception cannot PASS"
+  ],
+  "preservation": [
+    "main CourseBillingConfirmation.php blob41771bb48da9a7905ba04f222c558df648ea8a6b unchanged in canonical candidate",
+    "GRUP/PACK begin/private/token/requireConfirmed methods preserved",
+    "Immutable attempted shared request and request_key preserved",
+    "No original or codi-drive mutation",
+    "No production manifest/router/schema/config changes",
+    "No bank, AEAT, SMTP, FTP, deployment or flags"
+  ],
+  "known_static_defects": [
+    {
+      "id": "1386-GRUP",
+      "baseline": "FAIL by source trace",
+      "candidate": "CORRECTED; native pending"
+    },
+    {
+      "id": "1386-PACK",
+      "baseline": "FAIL by source trace",
+      "candidate": "CORRECTED; native pending"
+    },
+    {
+      "id": "UC019-CURS-EARLY-CONSENT",
+      "baseline": "FAIL by source trace",
+      "candidate": "CORRECTED; native pending"
+    },
+    {
+      "id": "UC088-RECIPIENT-CORRECTION",
+      "baseline": "FAIL by source trace",
+      "candidate": "Prior PR1387 correction preserved; native pending"
+    }
+  ],
+  "outstanding": [
+    "Express authorization to integrate candidate into main; reread resulting main SHA before canonical complete status",
+    "Native PHP, full suites, HTTP/browser, MySQL/concurrency and hosting postponed #1150",
+    "Advanced postal service and special fiscal eligibility remain outside approved minimum phase",
+    "Real PDF/QR, AEAT, Redsys and SMTP verification remains separate"
+  ],
+  "self_reference": "This evidence file is identified by the published commit/tree; no fabricated self hash or final commit SHA.",
+  "notes": [
+    "Owner published commits are single-parent commits on existing owner branches; no merges performed",
+    "Candidate uses same-owner changes only, with scoped current-main adaptations, never whole stale branch trees",
+    "README final link is branch-qualified to candidate dossier so old owner branch does not require unpromoted historical or cross-owner documents",
+    "Agent source-review snapshots describe their local-only stage; owner publication records above are authoritative for subsequent remote writes",
+    "Transport-added terminal LF normalized only when exact Git blob hash verified; unrelated main content not rewritten"
+  ],
+  "prepublication_checks": {
+    "exact_blob_checks": {
+      "web/inc/CourseBillingConfirmation.php": "41771bb48da9a7905ba04f222c558df648ea8a6b",
+      "web/inc/RecipientScopedBillingConfirmation.php": "e062372d49d34e64cbc0ca30535fe703c874dc41",
+      "web/pagina_confirmar_facturacio_receptor.php": "e2d00c56f650227c756159cce5d61b18581eb444",
+      "web/inc/GroupBillingConfirmation.php": "1f3da273b6171a52dd066a3fb2407fd8f698e994",
+      "web/pagina_confirmar_facturacio_grup.php": "6a689af76e770c0bcecd26b86ef11320532769eb",
+      "web/inc/PackBillingConfirmation.php": "181ae2f00cd0d23ec69dcecc9934f3329cba002c",
+      "web/pagina_confirmar_facturacio_pack.php": "86c1a078be805d0bcab01c18c01b09aba4db3432",
+      "web/pagina_confirmar_facturacio_automatic.php": "048805b73e5d556dafd385ac1d0f589570bbafce",
+      "web/tests/uc128_billing_forms_csp_test.cjs": "038662223899e9df5b0fc15db8932665f5279821",
+      "web/tests/uc128_form_recovery_test.py": "98e616315b731fb7e2a127b37ee95a01f7997a66",
+      "sif/scripts/check-uc128-decision-register.py": "c9713c782ab6d25dce71926ea62e01f83976ff74",
+      "sif/tests/test-uc128-decision-register.py": "ddd0008a7896ae76b51f198277e8a1d990d462de",
+      ".github/workflows/uc128-decision-preservation-no-db.yml": "8b25c183f39ee72b61034385b8e62d67bcd1ff64",
+      "documentacio/04-casos-us/UC-128/README.md": "20b0f930c3f48b211288b1aa3649251bc6cf34fe"
+    },
+    "whitespace_checks": [
+      {
+        "path": ".github/workflows/uc128-decision-preservation-no-db.yml",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "sif/scripts/check-uc128-decision-register.py",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "sif/tests/test-uc128-decision-register.py",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/inc/RecipientScopedBillingConfirmation.php",
+        "rc": 0,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/pagina_confirmar_facturacio_receptor.php",
+        "rc": 0,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/inc/GroupBillingConfirmation.php",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/pagina_confirmar_facturacio_grup.php",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/inc/PackBillingConfirmation.php",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/pagina_confirmar_facturacio_pack.php",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/pagina_confirmar_facturacio_automatic.php",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/tests/uc128_recipient_confirmation_recovery_test.php",
+        "rc": 0,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/tests/uc016_group_billing_session_isolation_no_db.php",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/tests/uc015_pack_billing_confirmation_test.php",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/tests/uc128_billing_forms_csp_test.cjs",
+        "rc": 1,
+        "whitespace_output": ""
+      },
+      {
+        "path": "web/tests/uc128_form_recovery_test.py",
+        "rc": 1,
+        "whitespace_output": ""
+      }
+    ],
+    "register_existing_bytes_preserved": true
+  },
+  "remote_owner_publication_verification": [
+    {
+      "pr": 1370,
+      "parent": "99f5d0fbd5ccedc6a0a23b599f5eaea64c1a0528",
+      "head": "0ee99d0ffc890e85330954f2578209e527166249",
+      "ahead": 1,
+      "behind": 0,
+      "files": 4,
+      "status": "PASS_EXACT_REMOTE_TREE_COMPARE"
+    },
+    {
+      "pr": 1006,
+      "parent": "216f17599a2671ea12de5660270723475bafe95d",
+      "head": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+      "ahead": 1,
+      "behind": 0,
+      "files": 4,
+      "status": "PASS_EXACT_REMOTE_TREE_COMPARE"
+    },
+    {
+      "pr": 945,
+      "parent": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+      "head": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+      "ahead": 1,
+      "behind": 0,
+      "files": 6,
+      "status": "PASS_EXACT_REMOTE_TREE_COMPARE"
+    },
+    {
+      "pr": 1182,
+      "parent": "a257e2723440552191de29efacba5ab47d498191",
+      "head": "576e06c5ff4d778e33b8518ca13fcd469f4a8bae",
+      "ahead": 1,
+      "behind": 0,
+      "files": 1,
+      "status": "PASS_EXACT_REMOTE_TREE_COMPARE"
+    }
+  ],
+  "main_recheck_before_publication": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "checkout_limit": "Selective local source snapshot; full remote main tree is preserved as commit base. A physical complete checkout and a real release package have not been built."
+}

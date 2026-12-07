@@ -1,0 +1,49 @@
+{
+  "schema": "uc020b-original-price-validation-reconciliation-v1",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "main_sha": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "previous_branch_sha": "6fa59be8f26cdfe37bc7e76a8d3558ab4ca41ffd",
+  "original_source_sha": {
+    "original/web/ajax/calcularPreu.php": "8f532306a16cbaa97684c0286ba89afbfb0f9ab3",
+    "original/intranet/Intranet.php": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13",
+    "original/web/ajax/enviarInscripcio.php": "2c730d9193ff36b698d341e329a8f77273e3f089",
+    "original/web/ajax/obtenirDadesPromo.php": "be54e211f7f05af64d3de3232140925b7af00d61",
+    "web/database/bootstrap/web_dev_2026-10-10.sql": "3bd79d719f7fea584112a419430c0820b1aed395"
+  },
+  "patched_source_and_test_git_blob_sha": {
+    "sif/src/Service/SensitiveDiscountCaseIntakeAuthority.php": "896afb8ed2f8675406f5431ef9c9903924b42af8",
+    "sif/src/Service/SensitiveDiscountPendingCommercialStager.php": "66d59b1549f7c2b6c29dfa6520658beec56dd4a8",
+    "web/inc/UC020bPendingEnrollmentWriter.php": "9756858e76345e46513d446b5066d51226bc8a2f",
+    "sif/tests/run-uc020b-case-intake-authority-fakepdo.php": "67b69133bb9857410abd2a49c6b009092b0375f3",
+    "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php": "7174d4725d7ef6dd71e18f5dff7a9fd6751ff0d1",
+    "web/tests/uc020b_pending_enrollment_writer_fakepdo.php": "010f9ff8ecdc380734c0b4e5a38a6e7045d89695"
+  },
+  "behavior": {
+    "0": "base price in WEB discount calculator; gift separate",
+    "1": "PrisMa student eligibility by prior enrollment and active WEB tariff",
+    "2": "Carnet Jove remote check",
+    "3": "related paid/gifted jornada history",
+    "4": "USOC manually reviewed",
+    "5": "disability manually reviewed",
+    "6": "large family manually reviewed",
+    "7": "single-parent family manually reviewed",
+    "8": "gender violence manually reviewed",
+    "11-99": "temporary discount types under descomptes table, including special type 15",
+    "promocions": "code-based campaign table with independent ACUM"
+  },
+  "tested": false,
+  "test_added_cases": 4,
+  "offline_runner_execution": "NOT_EXECUTED",
+  "php_lint": "NOT_EXECUTED",
+  "no_environment_mutations": true,
+  "assumption_correction": "Allow explicit TOTS policy at all three UC020b scopes while retaining active WEB tariff checks and per-case grants.",
+  "schema_findings": {
+    "descomptes": "TIPUS 1-10 reserved, 11-99 promotional; PERCENTATGE and PREU, active ID_PREU/CURS/MES",
+    "promocions": "Separate code-scoped table, ACUM=0/1, TIPUS_CALC and prices",
+    "pricing": "Legacy calculator reads PREU (final tariff), percentage is stored metadata"
+  },
+  "tests_of_doc_update": "NOT_EXECUTED"
+}

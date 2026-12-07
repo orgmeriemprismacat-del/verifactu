@@ -1,0 +1,49 @@
+{
+  "uc": "UC-118",
+  "date": "2026-10-24",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc118-prebilling-minimum-20261024",
+  "pr": 1287,
+  "objective": "Invalidate WEB group price quote when member/contact changes; prevent duplicate member and accidental resubmission",
+  "source_blobs": {
+    "web/DescompteGrup.php": "916dbd26b691c0ba9656e739c8c208db4d0f8943",
+    "web/ajax/afegirAlumne_desompteGrup.php": "08c523515f46429d71440cf7c9c47b98dce602f4",
+    "web/ajax/enviaDades_DescompteGrup.php": "a2176b1de6d27a3cc45b2ef89051975867e800cb",
+    "web/js1619773569/mostrarDescompteGrup.min.js": "75ceca9ce0c6e73002b737f32c1bd5c4e74f53c7",
+    "web/tests/uc118_group_minimum_no_db.php": "3ed0f57612cfb9e380d7e2687b5a5109977f7945",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "aabad13bae12698c32a077cd5ec52a2072508a0c"
+  },
+  "executed": {
+    "kind": "Exact CJS contract run in V8 on GitHub source blobs using read-only fs/path/assert adapters; not Node CLI or PHP runtime",
+    "result": "PASS",
+    "assertions": 120,
+    "failures": 0,
+    "observed": [
+      "group changes clear accepted price ID and snapshot hash",
+      "quote fingerprint captured after preview price validation",
+      "new enrollment quote compared after committed replay but before IDPAG and SMTP",
+      "duplicate document and already committed group rejected before member append",
+      "server rejects duplicate or committed group with HTTP 409 and empty document with 422",
+      "browser local members updated only after 200 OK acknowledgment",
+      "browser does not auto retry uncertain POST",
+      "legacy confirmed replay remains read-only",
+      "Member count displayed on group edit page derives from server-side session data, not GET numAlumnes",
+      "Browser resets local member count from returned server-rendered #num-alumnes and does not rely on local array fields",
+      "Uncertain member request triggers re-fetch of the group page, not resubmission of participant POST"
+    ]
+  },
+  "prepared_not_run": {
+    "php_native": "web/tests/uc118_group_minimum_no_db.php with five new cases: quote invalidation, duplicate document, missing document, already committed mutation, changed fingerprint",
+    "mysql": "No MySQL, real member sessions, duplicate persistence or concurrency executed",
+    "browser": "No browser/HTTP/SMTP/E2E run; two-stage page4 refresh and POST timeout simulation still pending",
+    "node_cli": "CJS run with Node CLI not executed"
+  },
+  "gaps": [
+    "member dedup in session is not documentary authenticity or UC-107 persistent enrollment duplicate check",
+    "no real PHP syntax lint for whole DescompteGrup.php or final-run PHP tests",
+    "pricing writer phantom/range protection and UC-016 payment remain unverified",
+    "Page-4 refresh GET can also update session contact/quote state through the existing controller; it has no payment/INSERT effects but is not a purely read-only session operation",
+    "No real browser or network timeout simulation has validated server-side member counter recovery"
+  ],
+  "status": "IMPLEMENTED ON DRAFT PR / NO MERGE / NO DDL / NO DEPLOY"
+}

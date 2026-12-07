@@ -1,0 +1,8 @@
+[PASS] valid test database
+[PASS] valid base test database
+[PASS] production invoice database denied
+[PASS] dev invoice database denied
+[PASS] noncanonical test database denied
+[PASS] missing database denied
+[PASS] runtime switched from test to production denied
+UC-074 live PDO test-capability gate: 7 PASS / 0 FAIL

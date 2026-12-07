@@ -1,0 +1,170 @@
+{
+  "date": "2026-11-12",
+  "candidate_pr": 1691,
+  "base_main": "eacb2202ac28a270217e9113867dae39846706ab",
+  "previous_candidate_head": "344d70f36573dc7e36cb6c6241e3207384bddfd2",
+  "environment": {
+    "php": "8.4.24",
+    "mysql": "8.4.13 (disposable Docker, loopback only)",
+    "browser": "local Chromium, Playwright",
+    "data": "synthetic only"
+  },
+  "checks": [
+    {
+      "suite": "PHP lint, all PHP changed vs main",
+      "passed": 34,
+      "failed": 0
+    },
+    {
+      "suite": "journal/recovery/file concurrency/HMAC",
+      "passed": 40,
+      "failed": 0
+    },
+    {
+      "suite": "WEB and INTRANET byte-identical hook fixtures",
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "suite": "real MySQL integration",
+      "passed": 26,
+      "failed": 0
+    },
+    {
+      "suite": "real CLI worker with MySQL",
+      "passed": 7,
+      "failed": 0
+    },
+    {
+      "suite": "loopback HTTP with actual APIs and session bootstrap",
+      "passed": 26,
+      "failed": 0
+    },
+    {
+      "suite": "Chromium actual view/JS/API",
+      "passed": 12,
+      "failed": 0
+    },
+    {
+      "suite": "existing non-DB service",
+      "passed": 26,
+      "failed": 0
+    },
+    {
+      "suite": "existing producer",
+      "passed": 18,
+      "failed": 0
+    },
+    {
+      "suite": "existing SIF bridge",
+      "passed": 16,
+      "failed": 0
+    },
+    {
+      "suite": "SIF projection and cursor",
+      "status": "PASS"
+    },
+    {
+      "suite": "notification shell static",
+      "passed": 34,
+      "failed": 0
+    },
+    {
+      "suite": "history/menu/shell SQLite fixture",
+      "passed": 41,
+      "failed": 0
+    },
+    {
+      "suite": "payment-link menu static",
+      "passed": 22,
+      "failed": 0
+    },
+    {
+      "suite": "home visual contract",
+      "passed": 34,
+      "failed": 0
+    },
+    {
+      "suite": "legacy WEB logger",
+      "status": "PASS"
+    },
+    {
+      "suite": "JS syntax production/client and browser test",
+      "status": "PASS"
+    }
+  ],
+  "existing_failures_reproduced_on_main": [
+    {
+      "suite": "test-access-manager-shared-shell.php",
+      "failures": [
+        "same sidebar and heading"
+      ],
+      "note": "Literal self::tree($sections) obsolete on main; source still uses shared sidebar."
+    },
+    {
+      "suite": "test-dev-validar-descomptes-entry.php",
+      "failure_count": 11,
+      "note": "Old expectations superseded by main discount-table/history layout. Identical 65 checks / 11 failures in main and candidate."
+    }
+  ],
+  "limits": [
+    "Local HTTP router simulates HTTPS metadata; browser routes through loopback.",
+    "Session is seeded with synthetic credentials; real session bootstrap is executed.",
+    "No real hosting TLS, DNS, Apache rewrite, corporate login, HMAC WEB/SIF cross-host, SMTP or FTP validation.",
+    "No hosting database mutation, role grant, secrets, feature activation, cron scheduling, main merge or deployment."
+  ],
+  "source_git_blobs": {
+    "intranet/app/ApplicationErrorNotificationFeedProtocol.php": "360b38c2bc7d26adc51a999ee18fe8eff368287e",
+    "intranet/app/ApplicationErrorNotificationImporter.php": "dadbf04eff81a66964049c493656e2f662dc07a9",
+    "intranet/app/ApplicationErrorNotificationJournal.php": "c93d2780bc591b052b5ef996939b07dd63963480",
+    "intranet/app/IntranetDevAccess.php": "7643ed224fc538ddfdaa88d999829514865d473a",
+    "intranet/app/IntranetDevHome.php": "177373c338385ec16251ec80742eb150c84351fc",
+    "intranet/app/IntranetErrorNotificationLogger.php": "36474e3b187812989f74e58b1f5a118e866eeeb3",
+    "intranet/app/IntranetErrorNotificationProducer.php": "c180d7e58cd5ecbfa484d61d9e5112a75fc09c7b",
+    "intranet/app/IntranetRuntimeEnvironment.php": "b56731e10f4cabf46f73d0a1aabaa7ff87f61971",
+    "intranet/app/NotificacionsService.php": "8ace48c319264119b788d68dc98fdcb86bc0cf50",
+    "intranet/app/NotificationAudienceResolver.php": "dfa97c46d37c68c38bfb614835eb0b41f41a4f3a",
+    "intranet/app/SifIncidentSyncApplication.php": "5d100014234d6d68528221e377b017d26452bfb0",
+    "intranet/app/WebErrorNotificationClient.php": "74c5f2ac864e9e8772732190792653dd5f5cf0af",
+    "intranet/app/ajax/menu.php": "cea820ec8b8e167b0a4347910f5a7f832dfcc7c8",
+    "intranet/app/ajax/notificacions.php": "0f9aa9bd2e7df88c98b6cbe91c50a8cba7457ce4",
+    "intranet/app/ajax/syncSifNotificacions.php": "661187afb94f9b84d124f0fdf49187510b312d82",
+    "intranet/app/inc/missatgesError.php": "a7fff642a248f4d9545df0b7a6d7b84f7e5d7768",
+    "intranet/app/pages/notificacions.php": "abf7d43e4bcbd6719ec6a29bf905d6ff4974767b",
+    "intranet/cli/sync-application-error-notificacions.php": "ad46610bba7f86d017b12222cf174e9e245f33f6",
+    "intranet/cli/sync-sif-notificacions.php": "3c96aa0ec291b17d6f1e421538a06bd9e878c52d",
+    "intranet/config/notifications.runtime.example.ini": "4f184bbf30269402a769b98ebde54d62cb86f7c8",
+    "intranet/database/diagnostics/2026_11_11_intra_notifications_cutover_readonly.sql": "9de8dc1295ef95cdb0baf2028046894126a29856",
+    "intranet/database/diagnostics/2026_11_11_intra_notifications_role_parity_readonly.sql": "6fa2f95a7de626157b018e3e2c66d3c6083a71ca",
+    "intranet/database/migrations/2026_11_11_000001_add_notifications_menu_dev.sql": "d4bbab07c3ef4d650d8f979548a4a90006b028d0",
+    "intranet/public/css/notificacions.css": "ba58991f3c75bff8e952984c22d42a7983527aec",
+    "intranet/public/js/notificacions.js": "cafac65879693f7f5834445fd728bf5e60aa1a2b",
+    "intranet/public/notificacions.php": "afa761e6258764ca7b47f8c3e0f04684ab280c97",
+    "intranet/tests/notifications/database.php": "dddc0dce425a9e96ce145b92c4e234b433734b8e",
+    "intranet/tests/notifications/http-fixture.php": "443bb0044481dc658610ba5067a9d3780b59a149",
+    "intranet/tests/notifications/http-router.php": "02b5b573ed1017e1ddd878f5797c25611c000ead",
+    "intranet/tests/run-notifications-offline.sh": "72440e64f379e800b609de6008a2be9bd40080af",
+    "intranet/tests/test-application-error-journal.php": "65f0ddf9192e0b50ffae34795baf4fd9e2467e07",
+    "intranet/tests/test-application-error-notification-producer.php": "df86a99924a9ea830c3da45b92d447f1a3d73e6b",
+    "intranet/tests/test-intra-notifications-shell-static.php": "b699ad39706d42198f79461419fb9d9126a24f45",
+    "intranet/tests/test-notification-error-hooks.php": "373675cdc3e453e77bf1c3bfeaa1a4639db983a1",
+    "intranet/tests/test-notification-worker.php": "749272686285575441051c8a45ecaee9dad3968d",
+    "intranet/tests/test-notifications-browser.cjs": "0ee7a8a58a58a5e63cfe8b1d3a192e6d932e3561",
+    "intranet/tests/test-notifications-http.py": "a8ba36d40caf1e8aa41547cb6f697afed8f27051",
+    "intranet/tests/test-notifications-mysql.php": "f50eb84384ddba27761ffda9f20c5a660623c717",
+    "web/app/inc/ApplicationErrorNotificationFeedProtocol.php": "360b38c2bc7d26adc51a999ee18fe8eff368287e",
+    "web/app/inc/ApplicationErrorNotificationJournal.php": "c93d2780bc591b052b5ef996939b07dd63963480",
+    "web/app/inc/LegacyWebErrorLogger.php": "ff5c425abe11c015d5d3478c8aa26448478f6098",
+    "web/app/inc/WebErrorNotificationLogger.php": "5a3779130c1290a7e429b9e289aadf75944948c1",
+    "web/config/error-notifications.runtime.example.ini": "1b67b3fc605d879bffb72b75643665dfc0a47f5c",
+    "web/public/ajax/errorNotificationsFeed.php": "702eb5df19c837449db5f9f45464aa67a6125ff2"
+  },
+  "last_reconciled_main": "05f5698ae8f7799cc61aac17b969091a90595240",
+  "last_reconciliation_checks": {
+    "notification_runtime_unchanged_since": "00806255483cf133fe030aee0fad39c4373490d5",
+    "offline_notifications": "PASS",
+    "main_discount_queue_real_bootstrap_synthetic": 51,
+    "main_discount_table_dom_synthetic": 93,
+    "hosting_verified": false
+  }
+}

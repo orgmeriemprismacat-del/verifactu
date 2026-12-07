@@ -1,5 +1,13 @@
 # Còpies de codi PrisMa per contrastar la integració SIF
 
+## Avís de vigència — 14/10/2026
+
+**Document de contrast, amb inventaris i conclusions històrics; no és una certificació de l'estat actual ni del desplegament.** El recompte de fitxers i PHP de l'apartat «Tall d'inventari» és exclusivament la fotografia del **15/09/2026**. La comparació inicial dels 25 fitxers i les qualificacions de les carpetes descriuen aquell tall: no s'han de reutilitzar com si fossin una auditoria del `main` actual.
+
+En particular, la denominació d'`intranet-actual` com a «sense canvis VERI*FACTU» a la taula següent **ha quedat superada com a descripció vigent**: en revisions posteriors s'hi han observat clients SIF. Això no acredita que tots els circuits estiguin connectats, provats de cap a cap o desplegats. Per a les implementacions desenvolupades, contrastar `intranet/`, `web/` i `sif/`, el commit revisat, els dossiers UC i les proves; per a la versió real en producció, exigir evidència independent de l'entorn.
+
+Les dades i afirmacions datades de més avall **es conserven deliberadament** per traçabilitat; no s'ha recalculat l'inventari. La documentació històrica pendent de revalidació és a [`documentacio-pendent-validacio/`](../documentacio-pendent-validacio/README.md); la documentació revisada s'organitza a [`documentacio/`](../documentacio/README.md).
+
 Aquest directori conserva còpies locals de diferents aplicacions PrisMa. No és el nou nucli SIF i no s'ha de desplegar directament des d'aquí. Serveix per identificar els punts de pagament i facturació que s'han d'adaptar al SIF centralitzat a `pay.prisma.cat`.
 
 ## Rol dins del projecte

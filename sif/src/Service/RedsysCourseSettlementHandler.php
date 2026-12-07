@@ -165,8 +165,21 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
             throw SifException::conflict('Corrupted frozen course prior-invoice UUID');
         }
 
+        // A signed callback must not bypass the fiscal billing continuity
+        // decision when the original intent was created by an older PAY node.
+        // This does not overwrite the immutable invoice or confirmed payer.
+        (new CourseInstallmentBillingContinuityGuard())->check(
+            $db, $idInsc, $idpag,
+            is_array($snapshot['confirmed_billing'] ?? null)
+                ? $snapshot['confirmed_billing'] : []
+        );
+
         $priorAdvance = $this->hasPriorAdvance($db, $idInsc);
-        $plan = $this->selectReceiptPlan($db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents, $confirmedCents);
+        $plan = $this->selectReceiptPlan(
+            $db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents,
+            $confirmedCents, is_array($snapshot['confirmed_billing'] ?? null)
+                ? $snapshot['confirmed_billing'] : null
+        );
         $collectionGuard->assertFrozenRoute($claimedPriorInvoice, $frozenPriorInvoice, $plan, $amountCents);
         $allocations = $plan['invoice_allocations'];
         $newAmount = $plan['new_invoice_amount'];
@@ -350,10 +363,11 @@ final class RedsysCourseSettlementHandler implements RedsysIntentHandler
         }
     }
 
-    private function selectReceiptPlan(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents): array
+    private function selectReceiptPlan(\PDO $db, int $idInsc, int $idpag, string $dsOrder, int $amountCents, int $contractCents, int $confirmedCents, ?array $confirmedBilling): array
     {
         return (new CourseReceiptCoveragePlanner())->selectReceiptPlan(
-            $db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents, $confirmedCents
+            $db, $idInsc, $idpag, $dsOrder, $amountCents, $contractCents,
+            $confirmedCents, $confirmedBilling
         );
     }
 

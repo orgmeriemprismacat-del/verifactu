@@ -1,0 +1,62 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "php": "8.3.6",
+  "execution": {
+    "distinct_cases": 138,
+    "timezones": [
+      "UTC",
+      "Europe/Madrid",
+      "Asia/Tokyo"
+    ],
+    "pass": 414,
+    "fail": 0,
+    "pdo": "row doubles; real shared coverage reader, no MySQL"
+  },
+  "owner_reuse_execution": {
+    "852": 7,
+    "856": 8,
+    "timezones": 3,
+    "pass": 45,
+    "scope": "Reflection reuse methods; not public checkout"
+  },
+  "cli_production_refusal": {
+    "pass": 2,
+    "before": "config and DB"
+  },
+  "not_executed": [
+    "DDL",
+    "MySQL concurrency rollback",
+    "bank verification",
+    "CLI apply",
+    "HTTP checkout",
+    "Redsys callbacks",
+    "full worker",
+    "PDF",
+    "SMTP",
+    "AEAT",
+    "deployment"
+  ],
+  "blob_sha1": {
+    ".github/workflows/uc112-intent-expiry-offline.yml": "9f598942118bad508a9b25c5f8eae98d496f634f",
+    "sif/src/Repository/RedsysPaymentIntentRepository.php": "735edecb4cd2247693c1fd6e1a6786937d054204",
+    "sif/src/Service/VerifiedCourseIntentRetirementService.php": "60b25b66ce8aae52022557544fdb85835ca675f0",
+    "sif/src/Service/VerifiedIntentRetirementService.php": "6e2ca59e8f9e8cc1ae9a2f76de3ae591a954f988",
+    "sif/src/Service/VerifiedSharedIntentRetirementService.php": "7513656a93da9d78ac3a526f24021829b150ee03",
+    "sif/src/Service/VerifiedSharedIntentRetirementPolicy.php": "277ac4990adae45d34c5c758f57bfbb229c36a87",
+    "sif/scripts/retire-verified-course-intent.php": "9760efc5968699e24638ea68449390a35e043b77",
+    "sif/scripts/retire-verified-shared-intent.php": "0dbf097812a0a4db9529f1ff0ef1d1ecf66f4e1f",
+    "sif/scripts/lib/verified-intent-retirement-cli.php": "11ca374024bcf270c085177414f91c0c49ebb89d",
+    "sif/tests/Unit/Uc112VerifiedCourseIntentRetirementTest.php": "dbc82b8b535e3b8a629f96533a9759414dc6751c",
+    "sif/tests/Unit/Uc112VerifiedSharedIntentRetirementTest.php": "8b2cb41302f3ab4c82c497e70339bd51b3335412",
+    "sif/tests/run-uc112-verified-shared-retirement-offline.php": "563c0f447bd34edf34471f617c0205dd805449ee",
+    "sif/database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql": "27ad8e1933a08df99e26fd48013061e629dc9437",
+    "00-control/01-governanca/DEC-UC112-RENEWAL-2026-10-16-01.md": "df79bd23b0ca882f40330ec87be2b6e4878c01cd",
+    "00-control/01-governanca/registre-decisions.md": "d10891ff1df42758fd5ae174dfcb5ea90a753da7",
+    "documentacio/04-casos-us/UC-112/README.md": "cf77dd12b8848fc07c021a4e9e82bee537203c70",
+    "documentacio/04-casos-us/UC-112/24-recuperacio-grup-pack-2026-10-16.md": "64bb7183324a8812e6c1193efdcbddbd38e7475c"
+  },
+  "shared_cases": 26,
+  "pack_legacy_shape": "No payment block; full first unissued receipt only, validate exact item IDPAG, distinct IDs/ordinals/line UUIDs and locked contract totals"
+}

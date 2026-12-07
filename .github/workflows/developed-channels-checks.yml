@@ -89,6 +89,9 @@ jobs:
       - name: UC-108 backend submission boundary (unit)
         run: bash web/tests/run_uc108_backend_boundary_checks.sh
 
+      - name: UC-023 invoice family and operation date UI (no DB)
+        run: node intranet/tests/uc023-invoice-family-operation-date.test.cjs
+
       - name: UC-111 request memo unit
         run: php intranet/tests/uc111-decision-request-memo-unit-test.php
 

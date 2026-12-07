@@ -1,0 +1,19 @@
+-- UC-107 / 16 Oct 2026. ADDITIVE PREPARED DDL; NOT EXECUTED.
+-- WEB selected schema only. No USE, fiscal mutation, bearer, DNI or email.
+-- A unique signed request hash defeats backend replay for BOTH channels.
+CREATE TABLE IF NOT EXISTS uc107_confirmation_reissue_audit (
+  AUDIT_ID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  REQUEST_HASH CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  CHANNEL VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  ENROLLMENT_ID BIGINT UNSIGNED NOT NULL,
+  ACTOR_ID VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  VERIFICATION_REF VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  TOKEN_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  CREATED_AT DATETIME(6) NOT NULL,
+  PRIMARY KEY (AUDIT_ID),
+  UNIQUE KEY uc107_reissue_request (REQUEST_HASH),
+  KEY uc107_reissue_enrollment_time (ENROLLMENT_ID, CREATED_AT),
+  KEY uc107_reissue_actor_time (ACTOR_ID, CREATED_AT),
+  CONSTRAINT chk_uc107_reissue_channel CHECK (CHANNEL IN ('PORTAL','SECRETARIA')),
+  CONSTRAINT chk_uc107_reissue_enrollment CHECK (ENROLLMENT_ID > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

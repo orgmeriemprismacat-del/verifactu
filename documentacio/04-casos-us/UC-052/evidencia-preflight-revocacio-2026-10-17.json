@@ -1,0 +1,62 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-17",
+  "base_main_sha": "e61fb18b00840cf59219fb6d20077e73304e186c",
+  "source": "sif/scripts/preflight-redsys-callback-queue.php",
+  "source_git_blob": "6e1b68476d5aa0aaf2e1ce2874ab6a1ac6a8e447",
+  "runner": "sif/tests/run-uc052-preflight-exact-tables-no-db.php",
+  "runner_git_blob": "4b27d8314c8fe03d8353d47c7d2a147f9ec05c42",
+  "release_runner": "sif/tests/run-uc052-release-manifest-contract.php",
+  "release_runner_git_blob": "88865c20ab943b1b3e7afc1c6e74452d83c6f7cd",
+  "discovered_defect": {
+    "code_owner": "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php",
+    "call_site": "RedsysCallbackWorker->assertWorkerMaySettle()",
+    "missing_requirement": "LEFT JOIN redsys_payment_intent_revocation ON UUID_INTENT, always executed before settlement",
+    "canonical_ddl": "sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql",
+    "impact": "Preflight could report structural readiness with the mandatory revocation table missing or its UUID_INTENT column absent.",
+    "corrective_change": "Require an exact BASE TABLE named redsys_payment_intent_revocation in DATABASE() and its UUID_INTENT column; reject mismatch with no write or replay."
+  },
+  "performed_locally": {
+    "php_cli_version": "8.4.24",
+    "preflight_lint": "PASS",
+    "fixture_runner_lint": "PASS",
+    "release_lint": "PASS",
+    "hashes_identical_to_github": true,
+    "preflight_fixture_tests": {
+      "pass": 24,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "release_manifest_fixture_tests": {
+      "pass": 7,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "new_regressions": [
+      "missing redsys_payment_intent_revocation table",
+      "missing revocation UUID_INTENT join column"
+    ],
+    "database_accessed": false,
+    "secrets_loaded": false,
+    "real_web_requests": false,
+    "economic_or_fiscal_effects": false
+  },
+  "historic_evidence": "22/22 synthetic checks before the revocation dependency test. SUPERADA PARCIALMENT as current test count.",
+  "not_executed": [
+    "Actual MySQL8 schema check",
+    "Two-worker concurrency",
+    "Postcommit recovery",
+    "Redsys sandbox/HTTP",
+    "Physical PAY release bundle",
+    "AEAT/PDF/SMTP",
+    "Hosting and cron"
+  ],
+  "other_owner_dependencies": [
+    "#1043 (UC-003 worker cleanup)",
+    " #968 (UC-051 receptor)",
+    "#976 (UC-016 GROUP composition)"
+  ],
+  "manual_incident_replay": "PENDING_DECISION; no mutation implemented",
+  "merged_to_main": false,
+  "deployed": false
+}

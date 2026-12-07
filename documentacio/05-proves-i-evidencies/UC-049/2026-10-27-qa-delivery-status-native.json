@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-27",
+  "scope": "UC-049 manual DEV QA delivery status, authenticated read-only",
+  "git_blobs": {
+    "service": "57b2971779c3eed800a7b6a5213b5fe0efaddd51",
+    "endpoint": "eef8e525d6eb9a498b5e56c364270df4228922d1",
+    "test": "207b040a1a77ea17e4afc66768a9b8d679840438"
+  },
+  "native_tests": {
+    "php_version": "8.4.24",
+    "command": "php sif/tests/run-uc049-qa-delivery-status-no-db.php",
+    "path": "sif/tests/run-uc049-qa-delivery-status-no-db.php",
+    "passed": 31,
+    "failed": 0,
+    "exit_code": 0,
+    "source_blobs_match_remote": true,
+    "environment": "isolated local workspace with real status service and fake NotificationOutboxRepository/PDO, no DB/network/SMTP",
+    "categories": [
+      "pending/SENT/ambiguous/failed/cancelled",
+      "SMTP attempt and provider-ref consistency",
+      "actor hash, idempotency and frozen invoice scope",
+      "invalid template/payload/recipient/UUID",
+      "transaction, PDO failure and environment denials",
+      "strict invoice UUID, fiscal scope and contact evidence enums; zero-string payment references"
+    ],
+    "lint_passed": [
+      "sif/src/Service/Uc049QaDeliveryStatusService.php",
+      "sif/public/api/notifications/uc049-status-dev.php",
+      "sif/tests/run-uc049-qa-delivery-status-no-db.php"
+    ]
+  },
+  "source_static": {
+    "passed": 20,
+    "failed": 0,
+    "kind": "exact branch GitHub file-content assertions including HMAC, CSRF, outbox, manifest and CI linkage"
+  },
+  "expected_http": {
+    "path": "POST /api/notifications/uc049-status-dev.php",
+    "body": {
+      "command_id": "UUIDv4"
+    },
+    "auth": "internal HMAC actor with FULL fiscal read; DEV only",
+    "status_states": [
+      "PENDING",
+      "AMBIGUOUS_REVIEW",
+      "SENT",
+      "FAILED_REVIEW",
+      "CANCELLED"
+    ],
+    "important_semantics": "SENT = committed SMTP acceptance with latest SENT delivery attempt and nonempty provider reference; not mailbox receipt or read."
+  },
+  "limits": [
+    "No MySQL real transaction, HMAC HTTP/hosting, SMTP, E2E",
+    "DEV QA only; no customer recipient authorization",
+    "CI workflow remote state not treated as PASS",
+    "No merge, no deployment, no runtime flags or real email sent",
+    "Entire UC-049 not yet development-complete because full real-recipient manual policy is unresolved"
+  ]
+}

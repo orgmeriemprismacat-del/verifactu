@@ -1,0 +1,645 @@
+{
+  "date": "2026-11-17",
+  "scope": "local_native_php_synthetic_pdo_and_captured_mail_only",
+  "development_base": "f494190f12b7027726d143bed3853678520e4786",
+  "reconciled_main": "7366a68bbacbf94f052ad44bccc77b0cc9d22ffa",
+  "tested_code_commit": "93f55e66cf5c429aaec3b54e52cdaaa0a13ab542",
+  "php": "8.4 (mysqli, pdo_mysql); network disabled",
+  "hosting_verified": false,
+  "database_migrations_applied": false,
+  "real_mail_sent": false,
+  "deployed": false,
+  "focal_checks": {
+    "pre_runtime_mail": 71,
+    "pre_private_bootstrap": 17,
+    "uc130_native_checkout": 28,
+    "course_return_mirror": 20
+  },
+  "lint": {
+    "php_files": 270,
+    "failures": []
+  },
+  "private_package": {
+    "ok": true,
+    "scope": "local_package_bytes_only",
+    "checked_files": 957,
+    "mismatches": [],
+    "unexpected_files": []
+  },
+  "private_manifest_sha256": "cb958ceecabf296405bd9003ac9e56f64cf4f04a5944add049d88ca0614e117b",
+  "literal_includes": {
+    "ok": true,
+    "scope": "literal_include_statics_only",
+    "include_operations": 1819,
+    "dynamic_includes_pending": 17,
+    "dynamic_include_sources": [
+      {
+        "source": "scripts/process-uc111-jasom-stage.php",
+        "line": 56
+      },
+      {
+        "source": "scripts/process-uc111-jasom-stage.php",
+        "line": 69
+      },
+      {
+        "source": "scripts/process-uc111-jasom-stage.php",
+        "line": 70
+      },
+      {
+        "source": "scripts/process-uc111-jasom-stage.php",
+        "line": 71
+      },
+      {
+        "source": "scripts/process-uc111-jasom-stage.php",
+        "line": 72
+      },
+      {
+        "source": "scripts/process-uc111-jasom-stage.php",
+        "line": 73
+      },
+      {
+        "source": "scripts/process-uc111-jasom-stage.php",
+        "line": 74
+      },
+      {
+        "source": "scripts/process-uc111-jasom-stage.php",
+        "line": 75
+      },
+      {
+        "source": "scripts/inspect-uc111-jasom-recovery.php",
+        "line": 29
+      },
+      {
+        "source": "scripts/inspect-uc111-jasom-recovery.php",
+        "line": 34
+      },
+      {
+        "source": "scripts/inspect-uc111-jasom-recovery.php",
+        "line": 35
+      },
+      {
+        "source": "scripts/inspect-uc111-jasom-recovery.php",
+        "line": 36
+      },
+      {
+        "source": "regal/dompdf/vendor/dompdf/dompdf/src/FontMetrics.php",
+        "line": 133
+      },
+      {
+        "source": "regal/dompdf/vendor/composer/ClassLoader.php",
+        "line": 571
+      },
+      {
+        "source": "regal/dompdf/vendor/composer/InstalledVersions.php",
+        "line": 329
+      },
+      {
+        "source": "inc/PublicTastetsOriginalLayout.php",
+        "line": 227
+      },
+      {
+        "source": "inc/PublicPrismaShell.php",
+        "line": 140
+      }
+    ],
+    "checked_php_files": 721,
+    "missing_count": 0,
+    "missing": []
+  },
+  "regressions": {
+    "passed": 107,
+    "total": 119,
+    "new_failures": [],
+    "results": [
+      {
+        "test": "sif/tests/preproduction-runtime-mail-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/payment_access_otp_policy_no_db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/database-credentials-environment.test.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc058-legacy-web-params-smtp-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-discount-secretaria-smtp-profile-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc058-course-legacy-smtp-gate-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "web/tests/public_contact_mail_identity_no_db.php",
+        "exit": 0
+      },
+      {
+        "test": "web/tests/course_dev_smtp_mock_test.php",
+        "exit": 0
+      },
+      {
+        "test": "web/tests/course_dev_smtp_redirect_test.php",
+        "exit": 0
+      },
+      {
+        "test": "web/tests/uc088_recipient_checkout_test.php",
+        "exit": 0
+      },
+      {
+        "test": "web/tests/uc015_pack_full_single_recipient_no_db.php",
+        "exit": 0
+      },
+      {
+        "test": "web/tests/uc019_denied_web_offer_guard_simulated.php",
+        "exit": 0
+      },
+      {
+        "test": "web/tests/uc020b_pending_enrollment_writer_fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "web/tests/uc020b_schema_readiness_fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "web/tests/uc020b_pending_stage_recovery_fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-documentary-ap-decision-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-delivery-source-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-intake-policy-shapes-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-projection-finalizer-fakepdo.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc088-worker-result-classifier-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-single-recipient-payment-fraction-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-payment-single-recipient-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-affiliate-discount-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-recipient-scope-diagnostics-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-discounted-financing-contract-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-invoice-money-boundary-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-scoped-settlement-contract-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-snapshot-identity-range-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-party-reference-integrity-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-affiliate-validation-post-gate-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-projection-payload-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-approved-amount-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-recipient-runtime-bootstrap-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-entity-approved-quote-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-enrollment-evidence-gates-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-web-model-reader-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-combined-review-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-entity-legacy-identity-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-retired-one-charge-multirecipient-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-denied-ap-route-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-sensitive-invoice-projection-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-serialization-policy-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-pending-receipt-integrity-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-original-mail-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-legacy-preparation-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-projection-coordinator-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-projection-preflight-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-commercial-stager-quote-guard-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-projection-journal-fakepdo.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc019-approved-quote-readonly-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-case-registration-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-authorized-projection-adapter-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-denied-offer-checkout-proof-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-denied-ap-decision-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-supplemental-pure.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-recipient-api-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-denial-offer-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-fiscal-document-reader-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-recipient-notification-no-db.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc088-subsequent-invoice-level-bridge-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-funded-course-amounts-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-denial-offer-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-fraction-ingress-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-uc116-projection-php-syntax-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-canonical-backend-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-historical-allocation-projection-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-web-datetime-1525-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-projection-recovery-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-pending-queue-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-payment-renewal-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-multiconcept-decision-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-recipient-scoped-consent-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-party-locked-preview-integrity-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-denied-ordinary-price-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-redsys-exact-money-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-first-split-with-unconfirmed-recipients-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-outbox-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-recipient-separated-payment-slices-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-subsequent-recipient-ledger-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-recipient-commercial-party-preparation-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-entity-unit-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-case-intake-authority-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-neutral-notification-plan-pure.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc019-affiliate-frozen-snapshot-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-student-invoice-link-exact-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-legacy-key-length-compatibility-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-recipient-binding-mutation-guard-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-shared-fiscal-documents-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc088-group-consent-boundary-no-db.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc020b-public-line-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-financing-terms-identity-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-request-boundary-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-postdone-notification-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-stage-default-products-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-factory-flow-fakepdo.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc019-secretaria-payment-access-no-db.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc088-first-unbilled-locked-scope-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-legacy-inspector-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc019-affiliate-tariff-scope-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-old-intent-scoped-consent-rejection-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+        "exit": 0
+      },
+      {
+        "test": "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+        "exit": 255,
+        "baseline_exit": 255
+      },
+      {
+        "test": "sif/tests/run-uc020b-projection-diagnostics-no-db.php",
+        "exit": 0
+      },
+      {
+        "test": "intranet/tests/UC090SecretaryProofDeliveryGatePureTest.php",
+        "exit": 0
+      },
+      {
+        "test": "intranet/tests/Uc090InternalFiscalClientPureTest.php",
+        "exit": 0
+      },
+      {
+        "test": "intranet/tests/Uc090InternalRequestClientPureTest.php",
+        "exit": 0
+      },
+      {
+        "test": "intranet/tests/Uc090FamilyScopeHmacContractTest.php",
+        "exit": 0
+      },
+      {
+        "test": "intranet/tests/uc020b-secretaria-evidence-gate-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "intranet/tests/uc116-secretary-access-pure.php",
+        "exit": 0
+      },
+      {
+        "test": "intranet/tests/test-uc076-identity-environments.php",
+        "exit": 2,
+        "baseline_exit": 255
+      }
+    ]
+  },
+  "additional_runners": [
+    {
+      "test": "sif/tests/run-uc111-jasom-recovery-offline.php",
+      "exit": 0
+    },
+    {
+      "test": "sif/tests/run-uc111-smtp-recipient-pure.php",
+      "exit": 0
+    },
+    {
+      "test": "sif/tests/run-uc130-checkout-launch-pure.php",
+      "exit": 0
+    },
+    {
+      "test": "intranet/tests/uc130_owner_runtime_test.php",
+      "exit": 0
+    },
+    {
+      "test": "intranet/tests/uc111-novice-client-host-contract.php",
+      "exit": 0
+    },
+    {
+      "test": "web/tests/uc118_group_contact_document_no_db.php",
+      "exit": 255,
+      "baseline_exit": 255,
+      "baseline_reason": "preexisting strict array key-order comparison; reproduced on development_base"
+    },
+    {
+      "test": "web/tests/uc118_group_contact_schema_guard_no_db.php",
+      "exit": 0
+    },
+    {
+      "test": "web/tests/uc107_course_failure_diagnostic_test.php",
+      "exit": 0
+    }
+  ],
+  "upstream_batch20_offline_checks": {
+    "policy": 20,
+    "static_contract": 16,
+    "xsd_and_response": 14
+  }
+}

@@ -27,6 +27,37 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
+        // Preserve createInternal()'s accepted PACK spelling, but reject a
+        // foreign/invalid source type before UC-130 consults owner authority.
+        if (!is_string($input['source_type'] ?? null)
+            || strtoupper(trim($input['source_type'])) !== 'PACK') {
+            throw SifException::validation('PACK payment intent requires source_type PACK');
+        }
+        // Ordinary PACK cannot defer rejection of a selected recipient until
+        // after UC-130 has acquired ownership/checkout locks.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
+        return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag($db,$input['idpag']??null,
+            fn():array=>$this->createInternal($db,$input));
+    }
+
+    /** Separate UC-088 command; the legacy create() keeps rejecting selectors. */
+    public function createRecipientScoped(\PDO $db, array $input, array $authoritativeSnapshot): array
+    {
+        if (($input['source_type'] ?? null) !== 'PACK') {
+            throw SifException::validation('PACK recipient intent requires source_type PACK');
+        }
+        return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag(
+            $db, $input['idpag'] ?? null,
+            fn (): array => (new SharedRecipientPaymentIntentService($this->intents))
+                ->create($db, $input, $authoritativeSnapshot)
+        );
+    }
+
+    private function createInternal(\PDO $db,array $input): array
+    {
+        // Never collapse a nested fiscal selection into a legacy whole-PACK CHARGE.
+        // The UC088_V1 command enters through createRecipientScoped() instead.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
         if ($sourceType !== 'PACK') {
             throw SifException::validation('PACK payment intent requires source_type PACK');
@@ -46,10 +77,26 @@ final class RedsysPackPaymentIntentService
             throw SifException::validation('Invalid PACK Redsys terminal');
         }
 
+        // The existing writer covers ONE verified fiscal recipient per
+        // bank charge. Per-recipient payment scopes must be processed by
+        // a separately reconciled writer, never silently discarded here.
+        foreach (['recipient_payment_scope', 'confirmed_recipient_payment_scope',
+                  'selected_inscription_ids', 'recipient_key'] as $field) {
+            if (array_key_exists($field, $input)) {
+                throw SifException::conflict(
+                    'PACK per-recipient payment requires separate SIF intent staging'
+                );
+            }
+        }
         $snapshot = $input['snapshot'] ?? null;
         if (!is_array($snapshot) || $snapshot === []) {
             throw SifException::validation('PACK payment intent snapshot is required');
         }
+        // F-01 / DEC-UC088: PAY cannot inject per-inscription fiscal
+        // recipients. One verified fiscal recipient is bound to each CHARGE.
+        // Mixed recipients require distinct payments, not a shared intent.
+        SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, 'PACK');
+        self::assertNoUntrustedFiscalRecipients($snapshot);
         $pack = $snapshot['pack'] ?? null;
         if (!is_array($pack)) {
             throw SifException::validation('PACK snapshot requires pack metadata');
@@ -122,6 +169,12 @@ final class RedsysPackPaymentIntentService
                 $createdBy
             );
 
+            (new LateDiscountPendingReviewFence())->assertReady(
+                $db, (string) $staged['uuid_operation']
+            );
+            (new LateDiscountPendingReviewFence())->assertSnapshotItemsReady(
+                $db, $snapshot['items'] ?? [], $idpag
+            );
             $snapshot = $this->withCommercialReferences(
                 $snapshot,
                 (string) $staged['uuid_operation'],
@@ -229,6 +282,10 @@ final class RedsysPackPaymentIntentService
                 $db, $snapshot, $idpag, $contractTotal, $createdBy
             );
             $operation = strtolower((string) $staged['uuid_operation']);
+            (new LateDiscountPendingReviewFence())->assertReady($db, $operation);
+            (new LateDiscountPendingReviewFence())->assertSnapshotItemsReady(
+                $db, $snapshot['items'] ?? [], $idpag
+            );
             $snapshot = $this->withCommercialReferences(
                 $snapshot, $operation, (array) $staged['line_uuids_by_ordinal']
             );
@@ -242,6 +299,12 @@ final class RedsysPackPaymentIntentService
             if ($this->strictCents($fiscal['contract_total']) !== $contract) {
                 throw SifException::conflict('Frozen PACK contract differs from SIF commercial obligation');
             }
+            // Checked against locked fiscal coverage; an unchanged legacy
+            // WEB projection is not proof of a previous CHARGE or valid F1.
+            PackSharedProjectedBalanceGuard::assertMatches(
+                $snapshot, (string) $fiscal['contract_total'],
+                (string) $fiscal['paid_before'], $requestedAmount
+            );
             // Never charge Redsys if the current single-recipient SIF
             // issuer cannot honor the PAY-confirmed fiscal identity.
             if (isset($snapshot['confirmed_billing'])) {
@@ -256,15 +319,10 @@ final class RedsysPackPaymentIntentService
                 'PACK_INTENT_PREFLIGHT:' . $idpag, 'ON_RECEIPT'
             );
 
-            $pendingStmt = $db->prepare(
-                "SELECT i.* FROM redsys_payment_intent i
-                 LEFT JOIN redsys_notifications n ON n.DS_ORDER = i.DS_ORDER
-                 WHERE i.SOURCE_TYPE = 'PACK' AND i.IDPAG = ? AND i.SOURCE_ID = ?
-                   AND n.ID IS NULL
-                 ORDER BY i.DS_ORDER FOR UPDATE"
+            // Same exact retirement ledger as CURS/GRUP; retain purchaser scope and locks.
+            $pending = $this->intentRecords->findUnnotifiedBySource(
+                $db, 'PACK', (string) $packId, true, $idpag, true
             );
-            $pendingStmt->execute([$idpag, (string) $packId]);
-            $pending = $pendingStmt->fetchAll(\PDO::FETCH_ASSOC);
             if (count($pending) > 1) {
                 throw SifException::conflict('Multiple outstanding Redsys intents for one PACK');
             }
@@ -385,12 +443,15 @@ final class RedsysPackPaymentIntentService
             );
         }
 
-        $dsOrder = trim((string) ($intent['DS_ORDER'] ?? ''));
-        if ($dsOrder === '') {
-            throw SifException::conflict('Staged PACK intent has no DS_ORDER');
+        // Never trim or silently normalize a bank identifier already frozen
+        // in SIF: merchant signature and signed callback demand exact bytes.
+        $dsOrder = $intent['DS_ORDER'] ?? null;
+        if (!is_string($dsOrder)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder) !== 1) {
+            throw SifException::conflict('Staged PACK intent has an invalid DS_ORDER');
         }
 
-        $notification = $this->notifications->findByDsOrder($db, $dsOrder);
+        $notification = $this->notifications->findByDsOrder($db, $dsOrder, true);
         if ($notification !== null) {
             throw SifException::conflict(
                 'PACK purchase already has a Redsys callback and requires reconciliation'
@@ -404,15 +465,32 @@ final class RedsysPackPaymentIntentService
             );
         }
 
-        $expiresAt = trim((string) ($intent['EXPIRES_AT'] ?? ''));
-        if ($expiresAt !== '') {
-            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt);
-            if (!$expiry instanceof \DateTimeImmutable || $expiry <= new \DateTimeImmutable('now')) {
+        // Only an explicit SQL NULL is the historical no-TTL contract.
+        // Empty/malformed dates must never silently reopen a Redsys checkout.
+        if (!array_key_exists('EXPIRES_AT', $intent)) {
+            throw SifException::conflict('Existing Redsys intent has no expiry field');
+        }
+        $expiresAt = $intent['EXPIRES_AT'];
+        if ($expiresAt !== null) {
+            if (!is_string($expiresAt)) {
+                throw SifException::conflict('Existing Redsys intent has an invalid expiry');
+            }
+            // Reuse must respect the exact UTC deadline, never the server timezone.
+            $utc = new \DateTimeZone('UTC');
+            $expiry = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $expiresAt, $utc);
+            if (!$expiry instanceof \DateTimeImmutable
+                || $expiry->format('Y-m-d H:i:s') !== $expiresAt
+                || $expiry <= new \DateTimeImmutable('now', $utc)) {
                 throw SifException::conflict(
                     'PACK payment intent expired and requires reconciliation before retry'
                 );
             }
         }
+
+        // A signed Redsys payload can commit to the journal before the
+        // legacy notification transaction starts. PENDING + no callback
+        // notification therefore does not prove this bank order is reusable.
+        $this->assertNoBankEvidenceForReuse($db, $intent);
 
         return [
             'uuid_intent' => (string) $intent['UUID_INTENT'],
@@ -430,6 +508,63 @@ final class RedsysPackPaymentIntentService
                 (array) $staged['line_uuids_by_ordinal']
             ),
         ];
+    }
+
+    /**
+     * An archived signed bank callback can predate redsys_notifications.
+     * The commercial operation and candidate intent are locked by the caller.
+     * Reject every durable bank/claim/queue row before reusing that order.
+     */
+    private function assertNoBankEvidenceForReuse(\PDO $db, array $intent): void
+    {
+        $order = $intent['DS_ORDER'] ?? null;
+        $uuid = $intent['UUID_INTENT'] ?? null;
+        if (!$db->inTransaction()
+            || !is_string($order)
+            || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($uuid) || trim($uuid) === '') {
+            throw SifException::conflict('PACK bank identity must be locked before reuse');
+        }
+
+        // No "table missing => empty" fallback. A partial deployment must
+        // never reoffer an order with potentially unsettled Redsys evidence.
+        foreach ([
+            'redsys_signed_callback_evidence',
+            'payment_transaction',
+        ] as $table) {
+            $stmt = $db->prepare(
+                'SELECT 1 FROM ' . $table
+                . ' WHERE DS_ORDER = ? AND BINARY DS_ORDER = BINARY ? LIMIT 1 FOR UPDATE'
+            );
+            $stmt->execute([$order, $order]);
+            if ($stmt->fetchColumn() !== false) {
+                throw SifException::conflict(
+                    'PACK bank evidence exists and requires reconciliation'
+                );
+            }
+        }
+
+        $claim = $db->prepare(
+            'SELECT 1 FROM payment_external_receipt_claim'
+            . ' WHERE RECEIPT_KEY = ? LIMIT 1 FOR UPDATE'
+        );
+        $claim->execute(['DS_ORDER|' . $order]);
+        if ($claim->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'PACK external bank receipt claim requires reconciliation'
+            );
+        }
+
+        $queued = $db->prepare(
+            'SELECT 1 FROM redsys_callback_queue'
+            . ' WHERE UUID_INTENT = ? LIMIT 1 FOR UPDATE'
+        );
+        $queued->execute([$uuid]);
+        if ($queued->fetchColumn() !== false) {
+            throw SifException::conflict(
+                'PACK receipt queue requires reconciliation before retry'
+            );
+        }
     }
 
     private function withCommercialReferences(
@@ -508,10 +643,59 @@ final class RedsysPackPaymentIntentService
         return true;
     }
 
+    private static function assertNoUntrustedFiscalRecipients(array $snapshot): void
+    {
+        foreach ([
+            'confirmed_pack_recipients', 'confirmed_recipients',
+            'fiscal_recipients', 'billing_by_inscription',
+            'recipient_by_inscription', 'billing_recipients',
+            'recipient_partitions', 'recipient_map', 'recipients',
+            'recipient_payment_scope', 'confirmed_recipient_payment_scope',
+            'selected_inscription_ids', 'recipient_key',
+        ] as $field) {
+            if (array_key_exists($field, $snapshot)) {
+                throw SifException::conflict(
+                    'PACK multi-recipient snapshot is not authorized'
+                );
+            }
+        }
+        $forbidden = [
+            'billing', 'billing_recipient', 'fiscal_recipient', 'recipient',
+            'recipient_key', 'recipient_map', 'recipient_partitions',
+            'billing_recipients', 'fiscal_recipients',
+            'billing_by_inscription', 'recipient_by_inscription',
+        ];
+        foreach ((array) ($snapshot['items'] ?? []) as $item) {
+            if (!is_array($item)) {
+                continue; // The existing commercial validator rejects it.
+            }
+            // PackPaymentGate freezes member details under 'inscription'.
+            // No per-member fiscal identity can originate at either level.
+            foreach ([$item, $item['inscription'] ?? null] as $member) {
+                if (!is_array($member)) {
+                    continue;
+                }
+                foreach ($forbidden as $field) {
+                    if (array_key_exists($field, $member)) {
+                        throw SifException::conflict(
+                            'PACK item fiscal recipient requires SIF confirmation'
+                        );
+                    }
+                }
+            }
+        }
+    }
+
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $raw = ltrim(trim((string) $value), '0');
+        $limit = (string) PHP_INT_MAX;
+        if ($raw === '' || !ctype_digit($raw)
+            || strlen($raw) > strlen($limit)
+            || (strlen($raw) === strlen($limit) && strcmp($raw, $limit) > 0)) {
             throw SifException::validation('Invalid ' . $label);
         }
 
@@ -520,7 +704,10 @@ final class RedsysPackPaymentIntentService
 
     private function positiveMoney(mixed $value, string $label): string
     {
-        $raw = trim(str_replace(',', '.', (string) $value));
+        if (!is_string($value)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $raw = trim(str_replace(',', '.', $value));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
             throw SifException::validation('Invalid ' . $label);
         }

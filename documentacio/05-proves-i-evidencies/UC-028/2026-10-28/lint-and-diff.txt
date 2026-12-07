@@ -1,0 +1,6 @@
+No syntax errors detected in sif/src/Service/ManualRefundService.php
+No syntax errors detected in sif/src/Service/ManualRefundActionService.php
+No syntax errors detected in sif/tests/Unit/ManualRefundTransactionBoundaryTest.php
+No syntax errors detected in sif/tests/run-uc028-refund-transaction-no-db.php
+git diff --check: PASS
+Explicit publication allowlist: whitespace and final newlines PASS; Markdown links resolve against local candidates or main tree PASS; baseline service blobs PASS.

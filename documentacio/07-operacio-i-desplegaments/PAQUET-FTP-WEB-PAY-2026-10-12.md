@@ -1,3 +1,12 @@
+> **Actualització de layout WEB-DEV · PR #1439 (30/10/2026):** les instruccions
+> antigues de copiar WEB directament a `htdocs/` queden **SUPERADES** per la
+> [migració física public/app/vendor](WEB-DEV-ARBRE-PUBLIC-PRIVAT-2026-10-30.md). El builder FTP canònic
+> selecciona `htdocs/public/` com a DocumentRoot WEB; les fonts reals viuen a
+> `web/public/`, `web/app/` i `web/vendor/`. El checkout PAY privat conserva el seu
+> contracte. SIF ja està instal·lat: no se'n demana reinstal·lació ni nova pujada.
+> La validació local de codi no resol els recursos absents de #688 ni acredita
+> hosting/E2E; els recomptes i pendents datats següents són històrics.
+
 # Paquet FTP WEB/PAY DEV i verificació física
 
 **Procediment per a la responsable (12/10/2026): NOMÉS FTPS + navegador + panell de hosting/phpMyAdmin, sense SSH ni Bash.** Les ordres Node/PHP d'aquesta guia són exclusivament per a qui prepara i verifica el paquet **fora del servidor**; no són passos que hagi d'executar la responsable. La prova de preflight UC-014 temporal es detalla a [la fitxa E2E FTPS](../04-casos-us/UC-014/09-verificacio-e2e-checkout-pay-2026-10-12.md). No considerar PASS cap prova CLI que no s'hagi executat.
@@ -40,7 +49,7 @@ Copiar el **contingut** de les carpetes indicades: no crear `public/public` ni `
 
 PAY carrega `htdocs/private/config/runtime-secrets.ini`. Integrar-hi les claus de les plantilles `config/environments/development.runtime-secrets.example.ini` i `configuration/pay-domain.development.runtime-secrets.example.ini`, preservant els secrets existents. Confirmar `SIF_ENV=development`, BD fiscal `sif_dev`, `SIF_PAY_WEB_ROOT` absolut i rutes privades de documents/certificats/evidència. Les claus de cutover, drain i autorització fiscal conserven el seu estat.
 
-**El carregador INI només importa `SIF_*`.** Configurar `WEB_DB_*` al procés PHP de WEB **i de PAY** amb `WEB_DB_NAME=web_dev`. Una variable escrita a un fitxer d'exemple no és configuració efectiva. `configuration/web-process.environment.example.txt` enumera les claus sense secrets. Els adaptadors SIF que consulten WEB usen també `SIF_LEGACY_DB_*`; comprovar que apunten a la mateixa BD DEV. Consultar `inventory/runtime-variable-consumers.json` per tots els consumidors literals de `getenv()`; les variables construïdes dinàmicament no queden cobertes per aquest inventari.
+**El carregador privat PAY importa `SIF_*`, quatre variables `REDSYS_*` autoritzades i els namespaces auxiliars `GROUPED_PAYMENT_*`, `WEB_*` (excepte `WEB_DB_*`), `PRISMA_CAMPUS_*` i `UCnnn_*`.** Això no substitueix les credencials del procés: configurar `WEB_DB_*` al procés PHP de WEB **i de PAY** amb `WEB_DB_NAME=web_dev`. Una variable escrita a un fitxer d'exemple no és configuració efectiva. `configuration/web-process.environment.example.txt` enumera les claus sense secrets. Els adaptadors SIF que consulten WEB usen també `SIF_LEGACY_DB_*`; comprovar que apunten a la mateixa BD DEV. Consultar `inventory/runtime-variable-consumers.json` per tots els consumidors literals de `getenv()`; les variables construïdes dinàmicament no queden cobertes per aquest inventari.
 
 WEB requereix mysqli, openssl, mbstring, dom, iconv i les extensions estàndard; SIF requereix també pdo_mysql i les extensions del preflight. Apache necessita rewrite/headers i compatibilitat amb les directives de les dues `.htaccess` (inclosa la regla legacy Order/Allow/Deny de WEB). Confirmar PHP handler, AllowOverride, TLS i DNS. No instal·lar una plantilla de vhost amb paths TLS ficticis.
 

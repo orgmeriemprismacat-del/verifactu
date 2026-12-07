@@ -1,0 +1,301 @@
+{
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "baseline": "f991ed90ea298e9c47cd227d9ccea80f637181c7",
+  "protected": [
+    {
+      "path": "sif/src/Service/DiscountEvidenceAcceptancePreflight.php",
+      "blob": "68eefa24e2422d11891c6c2ddaa1b3f66ad07c33",
+      "original_blob": "68eefa24e2422d11891c6c2ddaa1b3f66ad07c33",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCaseAccess.php",
+      "blob": "0689a40a84a3bd61d40396b185d89c664fabe3ea",
+      "original_blob": "0689a40a84a3bd61d40396b185d89c664fabe3ea",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php",
+      "blob": "c250a0e6420c35afbb72ba3b3013b9a955ef006a",
+      "original_blob": "c250a0e6420c35afbb72ba3b3013b9a955ef006a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "blob": "a0937871a3dac0c55f54301c7fabef2b6630ae0c",
+      "original_blob": "a0937871a3dac0c55f54301c7fabef2b6630ae0c",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php",
+      "blob": "9d2ed4f5a48b0d1e2ee6eb21d8327fb18f02664e",
+      "original_blob": "9d2ed4f5a48b0d1e2ee6eb21d8327fb18f02664e",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionPolicy.php",
+      "blob": "ee5da02a0f841999d13226a0a3a80c13cbe43491",
+      "original_blob": "ee5da02a0f841999d13226a0a3a80c13cbe43491",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+      "blob": "4172f04e93555b3d14af714378aa857580df0b71",
+      "original_blob": "4172f04e93555b3d14af714378aa857580df0b71",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceContentService.php",
+      "blob": "a6139bb4f606ce7c5c36282f9b993ef8abbc69dd",
+      "original_blob": "a6139bb4f606ce7c5c36282f9b993ef8abbc69dd",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceDenialAcceptancePolicy.php",
+      "blob": "946c66578f3dca518a1b956b6133cb30c6f94e09",
+      "original_blob": "946c66578f3dca518a1b956b6133cb30c6f94e09",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentPolicy.php",
+      "blob": "fc51e87bd814a006eec56a4aaf4f494bc20df35a",
+      "original_blob": "fc51e87bd814a006eec56a4aaf4f494bc20df35a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentStager.php",
+      "blob": "870f18b80ef432091cfb92fc9ea6d245b979140a",
+      "original_blob": "870f18b80ef432091cfb92fc9ea6d245b979140a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentWebConnection.php",
+      "blob": "2262184afe6bb0f3f7b42b1e8effbe6c1c5ab026",
+      "original_blob": "2262184afe6bb0f3f7b42b1e8effbe6c1c5ab026",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceGrantAdminService.php",
+      "blob": "e067b8721b1eebde4f9fd48a80fb1d70f319277d",
+      "original_blob": "e067b8721b1eebde4f9fd48a80fb1d70f319277d",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceIntegrityInspector.php",
+      "blob": "9a33eeb15aafea8e8a2b41690afbff3cacaaeca5",
+      "original_blob": "9a33eeb15aafea8e8a2b41690afbff3cacaaeca5",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeContent.php",
+      "blob": "7d0b6bc0e934629b1cbd0a0f4bbad94355590260",
+      "original_blob": "7d0b6bc0e934629b1cbd0a0f4bbad94355590260",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeDeliverySource.php",
+      "blob": "f9f71f307f4f18e84df01fda74ec9ff9fefb5c0d",
+      "original_blob": "f9f71f307f4f18e84df01fda74ec9ff9fefb5c0d",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticePlan.php",
+      "blob": "54b5c9bd93d99a12475496ee77641868931e527b",
+      "original_blob": "54b5c9bd93d99a12475496ee77641868931e527b",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeQueueService.php",
+      "blob": "645c8d2ab93fad2ff88e16a5b264a2ffa83015af",
+      "original_blob": "645c8d2ab93fad2ff88e16a5b264a2ffa83015af",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidencePrivateStorage.php",
+      "blob": "2a7eb484be5c95aa1df2387525323a016fb1c6e9",
+      "original_blob": "2a7eb484be5c95aa1df2387525323a016fb1c6e9",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidencePurgeService.php",
+      "blob": "b4c65baba8679c0c0d8f22ac6241e8691195a509",
+      "original_blob": "b4c65baba8679c0c0d8f22ac6241e8691195a509",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceResolutionService.php",
+      "blob": "34ca55dafa8a8ef7634ad05c66ddc31c5465857a",
+      "original_blob": "34ca55dafa8a8ef7634ad05c66ddc31c5465857a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceRetentionGate.php",
+      "blob": "cba0e54466aa39833d7687b029031d76f8e31791",
+      "original_blob": "cba0e54466aa39833d7687b029031d76f8e31791",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceReviewGate.php",
+      "blob": "f701560fe2412d392d01f11fe556afd553c6312b",
+      "original_blob": "f701560fe2412d392d01f11fe556afd553c6312b",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceServices.php",
+      "blob": "35e5a26337619cf44cb73a3aab11137933cfe38e",
+      "original_blob": "35e5a26337619cf44cb73a3aab11137933cfe38e",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceSubmissionService.php",
+      "blob": "dbdf4cd6caa8b3ef5a4a080f1b413294f376212a",
+      "original_blob": "dbdf4cd6caa8b3ef5a4a080f1b413294f376212a",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceWebWriterConnection.php",
+      "blob": "d379eefd0a74876925a3e774ea02fee9fd79a9be",
+      "original_blob": "d379eefd0a74876925a3e774ea02fee9fd79a9be",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CoursePromotionClaimAudit.php",
+      "blob": "a05a348830bf186e01ba5294537f2193bb1cc82b",
+      "original_blob": "a05a348830bf186e01ba5294537f2193bb1cc82b",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CoursePromotionClaimFingerprint.php",
+      "blob": "133cccc06099b726816b802cb5e5f01d4801b94d",
+      "original_blob": "133cccc06099b726816b802cb5e5f01d4801b94d",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CoursePromotionMailDescription.php",
+      "blob": "cb129abf22014b3857dadae6de76ac12a4f86edf",
+      "original_blob": "cb129abf22014b3857dadae6de76ac12a4f86edf",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CoursePromotionSequentialQuote.php",
+      "blob": "f6741feec6675bfd846b310fa14b742205ae68d6",
+      "original_blob": "f6741feec6675bfd846b310fa14b742205ae68d6",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseRegistrationDevActivation.php",
+      "blob": "2162de8109bf4096112dc798bf18289e35ca23fc",
+      "original_blob": "2162de8109bf4096112dc798bf18289e35ca23fc",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseRegistrationPriceGuard.php",
+      "blob": "a93838b21c45f6adc4bb965477bf85d80811e935",
+      "original_blob": "a93838b21c45f6adc4bb965477bf85d80811e935",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseRegistrationPromotionGuard.php",
+      "blob": "dafb92f3216ce27de2c1fef523d5559caca3f7e6",
+      "original_blob": "dafb92f3216ce27de2c1fef523d5559caca3f7e6",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionAccumulationPolicy.php",
+      "blob": "54269abcc42910353d94759badba242317180fa2",
+      "original_blob": "54269abcc42910353d94759badba242317180fa2",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionEnrollment.php",
+      "blob": "0c9bc9b3823daffde7fdb8b9d9ea383bb176a1eb",
+      "original_blob": "0c9bc9b3823daffde7fdb8b9d9ea383bb176a1eb",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionProof.php",
+      "blob": "6bd0a3ec2954b480bf28404fa54d1c6e6ff07178",
+      "original_blob": "6bd0a3ec2954b480bf28404fa54d1c6e6ff07178",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalStackedEvidence.php",
+      "blob": "57aa2b7fb892fb852dd2537c0bfde8e5d47cc498",
+      "original_blob": "57aa2b7fb892fb852dd2537c0bfde8e5d47cc498",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/CourseTemporalStackedSnapshotEnrollment.php",
+      "blob": "4c668196e4bc9cb18856a83fe5e0d9e2ad1acb06",
+      "original_blob": "4c668196e4bc9cb18856a83fe5e0d9e2ad1acb06",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/JasomNovicePaymentGate.php",
+      "blob": "8375e7e815315ef9458c09de512f4141af242c64",
+      "original_blob": "8375e7e815315ef9458c09de512f4141af242c64",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107ConfirmationRecovery.php",
+      "blob": "991866b91c9ab70387aa068f64257fe0eeedc495",
+      "original_blob": "991866b91c9ab70387aa068f64257fe0eeedc495",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107ConfirmationTokenV2.php",
+      "blob": "f9afc141ca21cc07753d1721a58da12675d132f3",
+      "original_blob": "f9afc141ca21cc07753d1721a58da12675d132f3",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107DuplicateCandidateClassifier.php",
+      "blob": "e9dc34da68a8193abaefc25e22df689e59ec88fd",
+      "original_blob": "e9dc34da68a8193abaefc25e22df689e59ec88fd",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentBatchScope.php",
+      "blob": "e83614c81025f0de9d4104279b2bfcb3c912851b",
+      "original_blob": "e83614c81025f0de9d4104279b2bfcb3c912851b",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentMutex.php",
+      "blob": "91ef62c3eff6df2da0b299e7148eef20066b2c7a",
+      "original_blob": "91ef62c3eff6df2da0b299e7148eef20066b2c7a",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentReceipt.php",
+      "blob": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917",
+      "original_blob": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentWriteScope.php",
+      "blob": "a9acbb90964046f2c0ce3380ddb7f3797bc34b8c",
+      "original_blob": "a9acbb90964046f2c0ce3380ddb7f3797bc34b8c",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+      "blob": "c69f916e4f1f1643da1b1f447ecaac2ea40d7d01",
+      "original_blob": "c69f916e4f1f1643da1b1f447ecaac2ea40d7d01",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107RecoveryPrivateClient.php",
+      "blob": "2cdad14c827576fd6de1a742a67f4a1e9f52a421",
+      "original_blob": "2cdad14c827576fd6de1a742a67f4a1e9f52a421",
+      "unchanged": true
+    },
+    {
+      "path": "web/inc/Uc107RecoverySignedProtocol.php",
+      "blob": "48b0a55929bcffecb5571d5e2acbe76fb0e8dc5e",
+      "original_blob": "48b0a55929bcffecb5571d5e2acbe76fb0e8dc5e",
+      "unchanged": true
+    }
+  ],
+  "main_manifest_preserved": true
+}

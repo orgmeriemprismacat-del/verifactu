@@ -1,0 +1,90 @@
+{
+  "uc": "UC-020b",
+  "date": "2026-10-17",
+  "owner_pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "purpose": "server authenticated case-specific documentary quote projection, without inventing business/fiscal approval",
+  "source_blobs": {
+    "sif/public/api/discount-sensitive/projection.php": "f6f34fd22d4a687cbe60080246a578e7943abe13",
+    "sif/config/uc020b-projection.php": "9653042b1f5cf5af5288b0050119bff225cbc6a3",
+    "sif/config/uc020b-projection-hooks.example.php": "84c176a3785c6bf8a85ba392f4a7e7f525a0851e",
+    "sif/src/Service/SensitiveDiscountProjectionCaseAuthority.php": "5364c6dc16b2e753373be9607e7435506e36a167",
+    "sif/src/Service/SensitiveDiscountProjectionApplication.php": "51b15db0e37a63e80dac20044c26494bc8cc30c4",
+    "sif/src/Service/SensitiveDiscountProjectionServiceFactory.php": "c22a3fb2b2c8d040733e6b8de7e9da1742e3cf73",
+    "sif/src/Service/SensitiveDiscountProjectionWebConnection.php": "ce8d40df2f2272732408a8bb4304f4138bb4cc2a",
+    "sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php": "a4ebe6bd94a5b4e52cc6fa2837d920b9e371c2fe",
+    "sif/tests/run-uc020b-projection-route-config-offline.php": "21c05a485337b6258cfe10328b8ed6c5bd6eb0ef",
+    "sif/tests/run-uc020b-offline-suite.php": "ba2b31b393a2d44aed2d451704ff7c5e65b2dc9f",
+    ".github/workflows/uc020b-offline-no-db.yml": "0c2ed47cb1077056fe584ec05d59c76b961e2fed"
+  },
+  "verified_execution": {
+    "php_version": "8.4.24 CLI",
+    "exact_git_blob": "9653042b1f5cf5af5288b0050119bff225cbc6a3",
+    "git_hash_object_matched": true,
+    "command": "php -l sif/config/uc020b-projection.php",
+    "syntax_ok": true,
+    "cases": [
+      {
+        "name": "flag not set",
+        "expected": "HTTP-equivalent 503",
+        "observed": "RuntimeException code 503",
+        "pass": true
+      },
+      {
+        "name": "production environment with enabled DEV flag",
+        "expected": "RuntimeException 503",
+        "observed": "RuntimeException code 503",
+        "pass": true
+      },
+      {
+        "name": "development enabled without grants/policy/web writer",
+        "expected": "RuntimeException 503",
+        "observed": "RuntimeException code 503",
+        "pass": true
+      }
+    ],
+    "passed": 3,
+    "failed": 0,
+    "touched_real_database": false
+  },
+  "versioned_unexecuted": [
+    "FakePDO 5-phase app and per-case grant runner",
+    "Static endpoint and DEV config runner",
+    "37-runner global offline suite",
+    "All new PHP source lints except exact config file",
+    "GitHub Actions job at final HEAD"
+  ],
+  "authorization_dependencies": {
+    "case_scope": "INSCRIPCIO",
+    "approved_action_grants": "Not configured; UC020B_* explicit and per-case",
+    "uc116_existing_grant_admin_scope": "UC116_DOC only; must not inherit",
+    "trusted_quote_hooks": "Private non-versioned provider absent unless approved and installed",
+    "payment_fence": "Strict hook to prove all-channel physical fence, not inferred from presence of PR #996",
+    "preview_sensitive_category_exposed": false
+  },
+  "no_go": [
+    "No SIF/WEB SQL execution or grants inserted",
+    "No real HTTP HMAC",
+    "No explicit pricing policy/version or live AP eligibility",
+    "No verified WEB-DEV InnoDB/collations",
+    "No Stripe/Redsys, SMTP, AEAT, PDF or invoice",
+    "No DDL/flags/FTP/deployment/merge"
+  ],
+  "state": "ENDPOINT_CODE_PUBLISHED_IN_DRAFT_PR; EXACT_CONFIGURATION_3_PASS; TOTAL_UC_PARTIAL_NO_GO",
+  "static_inspection": {
+    "checked_exact_github_blobs": true,
+    "checks": 23,
+    "passed": 23,
+    "failed": 0,
+    "not_runtime_php": true,
+    "includes": [
+      "HMAC before WEB writer",
+      "UC020B scoped case grants and FOR SHARE",
+      "server-only preflight quote",
+      "no sensitive category in preview",
+      "fixed private hooks",
+      "disabled feature gate",
+      "37 distinct runner registrations and CI flag OFF"
+    ]
+  }
+}

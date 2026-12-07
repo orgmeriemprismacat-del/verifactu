@@ -1,0 +1,20 @@
+[
+  {
+    "file": "web/tests/uc020b_pending_enrollment_writer_fakepdo.php",
+    "baseline": "278fe7bfc1c5c673a645cb395a423537661fca8d",
+    "exit": 255,
+    "log": "baseline-uc020b_pending_enrollment_writer_fakepdo.php.log"
+  },
+  {
+    "file": "sif/tests/run-uc116-review-retention-pure.php",
+    "baseline": "278fe7bfc1c5c673a645cb395a423537661fca8d",
+    "exit": 1,
+    "log": "baseline-run-uc116-review-retention-pure.php.log"
+  },
+  {
+    "file": "sif/tests/run-uc116-commercial-projection-policy-pure.php",
+    "baseline": "278fe7bfc1c5c673a645cb395a423537661fca8d",
+    "exit": 255,
+    "log": "baseline-run-uc116-commercial-projection-policy-pure.php.log"
+  }
+]

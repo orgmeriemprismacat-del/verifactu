@@ -1,5 +1,17 @@
 # WEB — esquemes greenfield
 
+**UC-087 · complement obligatori abans del backend tipat (#1307, en branca):**
+els SQL datats conserven la seva baseline `inscripcions.DNI VARCHAR(10)`.
+No són un esquema complet per al nou codi. Després de crear una BD buida i
+aplicar les migracions pròpies, cal aplicar separadament
+[`2026_10_24_uc087_student_document_type.sql`](../migrations/2026_10_24_uc087_student_document_type.sql)
+amb preflight/postflight i autorització, abans de desplegar els nous handlers.
+La promoció futura `web_pre → web` ha d'exportar l'estructura **real validada**,
+amb aquesta ampliació i les dues columnes nullable; no copiar el dump datat
+sense complements. [Procediment UC-087](../../../documentacio/07-operacio-i-desplegaments/UC087-MIGRACIO-DOCUMENTS-WEB-2026-10-25.md).
+**Cap DDL ni comprovació MySQL executada en aquesta revisió.**
+
+
 **Correcció SQL #1253 (10/10/2026):** els scripts d'aquest directori ja NO tenen `COLLATE=latin1_spanish_ci` quan la taula utilitza `utf8mb4`. `calendari_moduls` està exclosa de WEB. **Descarrega la versió corregida de `main`; descarta el ZIP anterior.**
 
 

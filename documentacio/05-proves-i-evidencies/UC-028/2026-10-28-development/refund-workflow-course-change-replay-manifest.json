@@ -1,0 +1,166 @@
+{
+  "validation_cut": "UC028-course-change-immutable-replay",
+  "reviewed_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "client_review_date": "2026-10-28",
+  "command": [
+    "/tmp/uc028-php-runtime/bin/php",
+    "sif/tests/run-uc028-workflow-no-db.php"
+  ],
+  "php_version": "8.3.6",
+  "passed": 54,
+  "failed": 0,
+  "exit_code": 0,
+  "initial_tests_preserved": 44,
+  "new_tests": 10,
+  "execution_scope": "Production UC028 services, canonical executeTransfer/executeCredit methods and repositories; strict simulated PDO. UC071 fiscal/academic records are modeled, not executed.",
+  "not_executed": [
+    "MySQL",
+    "real locks/concurrency",
+    "migrations",
+    "deployment",
+    "provider calls",
+    "SMTP",
+    "full UC071/UC074 request"
+  ],
+  "financial_dependency": "Shared indirect REFUND_EXIT replay is blocked on main and owner #903 until its restricted interoperability change is integrated. No shared writer changed.",
+  "log_path": "/workspace/scratch/3cecccf2c6dc/uc028-workflow-test-logs/refund-workflow-course-change-replay-no-db.txt",
+  "log_sha256": "b95244b80a314bbd4120b5802845aba439b482ff0931bfb4455ddf71c64c94bf",
+  "lint_passed": 13,
+  "lint_failed": 0,
+  "source_stable_during_execution": true,
+  "owned_files": [
+    {
+      "path": "sif/src/Service/RefundRegistrationRequest.php",
+      "blob_sha": "836892580c02a45f69a058ed79ed0cb3cd4350ac",
+      "sha256": "9a97115890d1732852edcf42a6e26a066880f8c9d2a61efc4f27b5e6e654507f",
+      "changed_since_initial_44": false
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "blob_sha": "61dd47c330530ce2804b7e2ad189fb2af3891605",
+      "sha256": "8a81f1a7fdc09262d1c261e838aca24f43650c49cf71b62a23dc105e4e3bc5e4",
+      "changed_since_initial_44": false
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationJournal.php",
+      "blob_sha": "49b3873a38e967eef8ebb1f27f246bab9cca2a53",
+      "sha256": "76feef06f7d9a07b83e95605f03fb208f8354de06ab8cd99bd6f9e045359c3ec",
+      "changed_since_initial_44": false
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationSourceResolver.php",
+      "blob_sha": "2161e185bdd5dc12cfc97fc496942c919eb88f3a",
+      "sha256": "c258968f16237d49e7e08d794909d1ba2d798e4e62bd429ee9c2200b4d932329",
+      "changed_since_initial_44": true
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationCreditConsumer.php",
+      "blob_sha": "73a02b998faa9e0853525b1e8d7e45a872396c95",
+      "sha256": "1400693917c20deea31707336c4a9f5fbddafb4103aec273cab8fb13e4eeffe5",
+      "changed_since_initial_44": true
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationWorkflow.php",
+      "blob_sha": "c6afcc401660950c0aee6513aa276ab43c33aa60",
+      "sha256": "fc02e0eb136f5d5d3bf3007c3f383b3a433fc7d86c8fc257ec1aed032183db06",
+      "changed_since_initial_44": true
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationMonetaryLineage.php",
+      "blob_sha": "8392fceb02525d5a74ede0d724cf19daf552cd4b",
+      "sha256": "9cb5dd807cc6cfdffbbb507af07ec3fa5796f0a079093dc31455ac39b0232c41",
+      "changed_since_initial_44": true
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationFundWriter.php",
+      "blob_sha": "5710a4107857e8bb7d4b86f48d6ef86632803942",
+      "sha256": "384a7dfb6905844a3e5229ea945ad25ebb9bce345115c63cc563e8e827ee369b",
+      "changed_since_initial_44": false
+    },
+    {
+      "path": "sif/tests/Support/RefundWorkflowPdo.php",
+      "blob_sha": "20b0bb208cd5034ce6a38dd33288fa058dc579c0",
+      "sha256": "8c22a1ba1b27c20bbd6cde0279857554c8f38f5145bb5be82bca9cbca12aa89c",
+      "changed_since_initial_44": true
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationWorkflowTest.php",
+      "blob_sha": "3217461b421365313eb2bbb14119844764cf279c",
+      "sha256": "014e3239f0a9167df0388931e69fc1a4caffed8a39cb08f7b3e4782115814e32",
+      "changed_since_initial_44": true
+    },
+    {
+      "path": "sif/tests/run-uc028-workflow-no-db.php",
+      "blob_sha": "bdcb0238ab49b9140ab8b04052826e7eb17916af",
+      "sha256": "8d6d0804e2c08b725064f0398b03ef94ae830290ef685995940164991a4bd929",
+      "changed_since_initial_44": true
+    }
+  ],
+  "read_dependencies": [
+    {
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "blob_sha": "a2297a43bbc4611c038b8fdcfff46e222cfa98f5",
+      "sha256": "17b2761b3abdff0d90e7d4caee41a8fa927aeb5026ea44353af612cf4230a529"
+    },
+    {
+      "path": "sif/tests/Support/RefundCourseChangeFixture.php",
+      "blob_sha": "88802479dd42bb0fc9bb7d1fb42ffb85f63227b8",
+      "sha256": "3fd847e96ff9c40ff8bf829d5dec7b47683174525f093fa94d2689a92646c4db"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "blob_sha": "04e50fdf450f37054631b8b66eace2fd3923f254",
+      "sha256": "f701f4603510e742a5a6adb1798b57f69cf3894022b12fe1cfab9ceee0a1f4fa"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "blob_sha": "8ded7e14b245c5884da78066fe63e5d212caedc3",
+      "sha256": "5a3e2832a5dfa0b6f6878b84b85e221853f82e87c6c91f4fdc942fb3746f8201"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "blob_sha": "14584b120aceabf29fde787ef63731947d6e5d1e",
+      "sha256": "497f3749773ace9e7104fd85c86b28efe6a07287c44acc6c6f7025cf6efb21c3"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeImpactClassifier.php",
+      "blob_sha": "9c8fc42e94b8106876ac2bddc412a29ec916a920",
+      "sha256": "855694aacfba9f08e5dc8da015fc58c9fa5e234a0f6010ec2eb249839b4e0c4b"
+    },
+    {
+      "path": "sif/src/Service/CreditBalanceService.php",
+      "blob_sha": "9263f702bec5cb96f79267f8b5eb9160a0c97120",
+      "sha256": "f3e3e05c5ac8f2907a05eb6c270ced2b8ec9c988bbc9382106bba0ceadb77eef"
+    },
+    {
+      "path": "sif/src/Service/CreditBalancePayloadBuilder.php",
+      "blob_sha": "5bcfdc83e797719b17fe415805673e92890b7926",
+      "sha256": "3ef2432254f7b94669d5ab5f75ae44b8ae09b12545062a0d316587f45f7c69f5"
+    },
+    {
+      "path": "sif/src/Repository/CreditBalanceRepository.php",
+      "blob_sha": "6b9044b354c59ee2ed1b4e45bc3b108929e268fa",
+      "sha256": "4c9ce71a3e40ae5803ad9495c4a177e1030a514d44859cc56b0f3c91814f30c3"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "blob_sha": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+      "sha256": "a9e81dbe1b883b90725f9945eec3ba06a42a92086b8762b9a36137707a72d4a8"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "blob_sha": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c",
+      "sha256": "8b2b9f30e119b9eaf7512a38bef0feab3a2f90ec4278312684753ac917a1c947"
+    },
+    {
+      "path": "sif/src/Service/ManualCliMoneyAmount.php",
+      "blob_sha": "656990e56005fb2f836ccb3fc45fcbd88575a166",
+      "sha256": "b0a5d13412f4cc3efbb06502b9b8550172046d9f657f6a5186e7fa0fc7d213f7"
+    }
+  ],
+  "previous_cut": {
+    "passed": 52,
+    "manifest_sha256": "b5770d4529966c35a27fd5b44d95bb34fd7ad7832e5256ee2fbfb0afe21472a4"
+  },
+  "source_binding_contract": "COMPLETED.source_binding_hashes: part identity -> producer binding identity -> immutable binding_hash. SourceResolver::verifyRecorded compares on every completed read; missing map is compatible only when current map is empty."
+}

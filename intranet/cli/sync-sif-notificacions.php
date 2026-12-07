@@ -13,10 +13,12 @@ $root = dirname(__DIR__);
 chdir($root);
 require_once $root . '/ConnexioIntranet.php';
 require_once $root . '/SifIncidentSyncApplication.php';
+require_once $root . '/app/IntranetRuntimeEnvironment.php';
 
 $connection = null;
 $exitCode = 0;
 try {
+    IntranetRuntimeEnvironment::load();
     $connection = new ConnexioIntranet();
     $connection->connectarBD();
     if (!$connection->connexio instanceof mysqli) {

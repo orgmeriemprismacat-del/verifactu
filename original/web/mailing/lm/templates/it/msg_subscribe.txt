@@ -1,0 +1,12 @@
+﻿Salve,
+
+Qualcuno ha richiesto di aggiungere alla nostra mailing list [LIST] il seguente indirizzo di email: [EMAIL]
+
+Per prevenire qualsiasi abuso del sistema, ti abbiamo inviato il presente messaggio affinché tu possa decidere cosa fare. Se desideri abbonarti alla mailing list, fai clic sul link seguente (oppure copia e incollalo nel tuo browser):
+
+[CONFIRM_URL]
+
+Se non desideri abbonarti alla mailing list, basta ignorare il presente messaggio: non verrà intrapresa alcuna azione, e non verrai aggiunto alla mailing list.
+
+-- 
+[SIGNATURE]

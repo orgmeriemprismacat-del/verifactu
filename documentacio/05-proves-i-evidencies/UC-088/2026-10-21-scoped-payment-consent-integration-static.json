@@ -1,0 +1,82 @@
+{
+  "uc": "UC-088",
+  "date": "2026-10-21",
+  "main_decision": "DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01",
+  "status": "PR_1099_BRANCH_ONLY; MAIN_PURE_POLICY_IMPORTED_AND_INTEGRATION_ADAPTED; NO_BANK_WRITER",
+  "summary": "Canonical pure consent requires recipient_payment_scope, but integrator PACK billing normalization rejected that same field. Pure binder now temporarily excludes ONLY recipient_payment_scope when calling ordinary billing validation and checks original scope strictly against SIF-locked planner output. Bank intent ingress remains fail-closed.",
+  "files": [
+    {
+      "path": "sif/src/Service/PackRecipientScopedPaymentConsentPolicy.php",
+      "sha": "7690c9a632dd7993d5b257e86cddbd0da6e21931"
+    },
+    {
+      "path": "sif/src/Service/PackBillingConfirmationPolicy.php",
+      "sha": "c5cd80fb83f7d1972e3c1d878dab6aa8c4a30e81"
+    },
+    {
+      "path": "sif/src/Service/SharedPaymentFractionIngressBoundary.php",
+      "sha": "b295c53eeebe27b793b6eefd10992f3d150406ce"
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "sha": "b66e9f6bdecffa51ddc95b2202520b8e36add3c2"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "sha": "18b3bb9c05c3ce39a0f4a9ba8729a7a73442b68e"
+    },
+    {
+      "path": "sif/tests/run-uc088-scoped-consent-ingress-isolation-static.cjs",
+      "sha": "625f5fce58d7015e5060bd0502fe830387c71977"
+    },
+    {
+      "path": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+      "sha": "a7950f02a2221af90bf0e987a3b2dbd2bd4d05fa"
+    }
+  ],
+  "inspection": {
+    "method": "Read exact GitHub SHA blobs and check contract invariants in isolated V8 JS",
+    "result": "PASS_STATIC",
+    "checks": 12,
+    "failed": 0,
+    "notNativeNode": true,
+    "checks_include": [
+      "scoped consent preserved in original raw confirmation",
+      "only auxiliary scope removed before ordinary billing normalization",
+      "normalization still checks canonical names/NIF/XML",
+      "original scope matched strictly with SIF-locked planner output",
+      "SIF frozen candidate stores validated scope and SHA",
+      "PACK bank intent still rejects user-supplied scope before staging",
+      "SIF deployment manifest includes consent validator exactly once",
+      "no bank or invoice method calls from pure binder"
+    ]
+  },
+  "notExecuted": [
+    "published JS runner with Node.js",
+    "native PHP scoped-consent suite",
+    "signed PAY checkout→SIF API",
+    "persistent immutable fiscal party per enrollment",
+    "bank intent and settlement under locks",
+    "MySQL concurrency",
+    "Redsys, AEAT, PDF/QR, SMTP, production"
+  ],
+  "safety": "No changes to public Redsys ingress authorization, no flags, DDL, bank charge, merge or deployment.",
+  "post_reconciliation": {
+    "date": "2026-10-21",
+    "main_sha": "a86f243558f586bfae411899a00cade77d7a977a",
+    "candidate_before_evidence": "c3652608c5f10a67a7aac2bb145ceb3240bf34a8",
+    "static_source_crosscheck": {
+      "pass": 16,
+      "fail": 0,
+      "notes": "GitHub exact blobs, checks of three manifest arrays, no missing main files, singleton dependency paths, PACK prebank gate, pure scoped billing selector comparison, two locked first-split readers and retirement of old N-recipients/one-charge path"
+    },
+    "native_php_tests": "NOT_EXECUTED for newly revised first-unbilled UUID_INTENT fake PDO or scoped PAY billing consent",
+    "functional_status": "NO-GO: customer checkout selection, immutable per-line fiscal party producer, authorized per-recipient Redsys intent/DS_ORDER and atomic settlement not implemented end to end",
+    "package": {
+      "mainSifFiles": 965,
+      "candidateSifFiles": 976,
+      "mainFilesLost": 0,
+      "latestManifestBlob": "18b3bb9c05c3ce39a0f4a9ba8729a7a73442b68e"
+    }
+  }
+}

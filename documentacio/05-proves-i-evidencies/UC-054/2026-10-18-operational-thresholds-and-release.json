@@ -1,0 +1,94 @@
+{
+  "uc": "UC-054",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_reviewed": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "branch": "audit/uc054-queue-review-preflight-20261015",
+  "scope": "strict configuration thresholds and PAY release manifest dependency; no DB or AEAT",
+  "source_blobs": {
+    "sif/src/Service/AeatQueueOperationalAlerts.php": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a",
+    "sif/tests/run-uc054-queue-alerts-pure.php": "8056fbc95385cc1cdf1ac81ee20a1c2fc298e502",
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": "dc238160b92ff5ad92592bac650c758e9d8f6cc7",
+    "sif/tests/run-uc054-queue-head-no-db.php": "e5fd98de8e9e7126aadb295c21e615f1692fb508",
+    "sif/scripts/preflight-aeat-worker.php": "a0374b1ca12b8f51f51ac845cc8eb34c1b9f2ec8",
+    "sif/public/api/aeat/operations.php": "596ba0a0fc0f4cf7bdc4d071623e184fe2345874",
+    "sif/tests/Integration/AeatOperationsPreflightContractTest.php": "e9dffc7edcf4eb636a152e2d7871ea7a0f93fe9a",
+    "sif/tests/run-uc054-preflight-contract-no-db.php": "2ed9d0f8f223f259784b419227c984db7006d871",
+    "sif/tests/run-uc054-release-manifest-no-db.cjs": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7"
+  },
+  "executed": [
+    {
+      "type": "native PHP, SHA-exact local copies",
+      "command": "php tests/run-uc054-queue-alerts-pure.php",
+      "pass": 45,
+      "fail": 0,
+      "exit": 0,
+      "stderr_bytes": 0,
+      "details": "36 pre-existing queue/flow outcomes and 9 new strict-threshold cases"
+    },
+    {
+      "type": "native PHP, SHA-exact local copies",
+      "command": "php tests/run-uc054-queue-head-no-db.php",
+      "pass": 6,
+      "fail": 0,
+      "exit": 0,
+      "details": "PDO doubles, no SQL writes"
+    },
+    {
+      "type": "Node 22.16, SHA-exact local copy",
+      "command": "node tests/run-uc054-release-manifest-no-db.cjs --self-test",
+      "pass": 5,
+      "fail": 0,
+      "exit": 0
+    },
+    {
+      "type": "local syntax exact policy+runner",
+      "command": "php -l src/Service/AeatQueueOperationalAlerts.php; php -l tests/run-uc054-queue-alerts-pure.php",
+      "pass": 2,
+      "fail": 0
+    },
+    {
+      "type": "local Node source syntax exact file",
+      "command": "node --check tests/run-uc054-release-manifest-no-db.cjs",
+      "pass": 1,
+      "fail": 0
+    },
+    {
+      "type": "GitHub connected source-inspection, not PHP execution",
+      "command": "9 source wiring assertions across API, CLI, class, contract and runner",
+      "pass": 9,
+      "fail": 0
+    }
+  ],
+  "fail_expected": {
+    "name": "PAY release inventory",
+    "code": "UC054_RELEASE_MANIFEST_MISSING_RUNTIME",
+    "missing": "src/Service/AeatQueueOperationalAlerts.php",
+    "evidence": "main manifest 963 sifFiles; #924 branch manifest 856 sifFiles; missing in both, verified through GitHub connected API",
+    "gate_status": "NO-GO until manifest-owning integration adds entry while preserving current main entries"
+  },
+  "dependent_integrator": {
+    "pr": 1147,
+    "head_reviewed": "04ae0c0eabc232dbe9a5fd55a60c289636cf065e",
+    "status": "DRAFT, nonmerged, older UC-054 blobs; selective reconciliation required"
+  },
+  "not_executed": [
+    "full eight PHP source contract methods on exact latest branch snapshot",
+    "PHP lint on full API and CLI exact blobs",
+    "MySQL 8 schema/transactions/two workers",
+    "HTTP RBAC/HMAC/CSRF",
+    "AEAT SOAP/certificate/evidence",
+    "GitHub Actions functional job steps",
+    "PRE/PROD/deployment"
+  ],
+  "changes_prohibited": [
+    "no merge",
+    "no FTP",
+    "no database migrations",
+    "no flags",
+    "no actual AEAT calls",
+    "no changes to original/codi-drive",
+    "no competing edits to shared PAY manifest or intranet JS"
+  ],
+  "decision": "Threshold parsing is defensive implementation (unset preserves 1/100/900, explicit invalid values fail closed); aggregate DEAD_LETTER policy for non-head items still requires ratification."
+}

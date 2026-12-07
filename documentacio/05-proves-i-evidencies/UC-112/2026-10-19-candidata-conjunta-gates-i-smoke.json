@@ -1,0 +1,66 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-19",
+  "candidate_pr": 1181,
+  "candidate_sha": "a65ecfde57c9263a34a0c284a087f0f734b94c8c",
+  "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "sources": {
+    "uc112_owner_pr": 1096,
+    "head": "bb888f1ad602427516e4ec8df9f362eab66903e2",
+    "bank_owner_pr": 1098,
+    "bank_owner_head": "e8bec1c9b6cfe0c4e2aadc19bac99bd47ae42c75"
+  },
+  "source_checks": [
+    {
+      "kind": "source contract pre-TPV",
+      "runner": "sif/tests/run-uc112-pre-tpv-acceptance-source.cjs",
+      "executed_as": "V8 with GitHub-blob-backed virtual filesystem, not Node CLI",
+      "pass": 11,
+      "fail": 0,
+      "not_executed": 0
+    },
+    {
+      "kind": "source contract checkout and journal",
+      "runner": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "executed_as": "V8 with GitHub-blob-backed virtual filesystem, not Node CLI",
+      "pass": 52,
+      "fail": 0
+    },
+    {
+      "kind": "synthetic fixtures",
+      "runner": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs --self-test",
+      "executed_as": "V8, stub assert.equal",
+      "pass": 6,
+      "fail": 0
+    }
+  ],
+  "comparison": {
+    "course_main_blob": "f648618e9255a8a7a27aba44d4fe32b8328ff205",
+    "course_candidate_blob": "d243060dd3080517e256c20a4bfbc1152e382cca",
+    "course_delta": "Only 2 bank-guard call snippets, main otherwise byte-identical",
+    "generic_main_blob": "516fd963e7b4d9b43b50977a4219a53ed23cd01c",
+    "generic_candidate_blob": "f7c61ef265e863d51b09a236f702074f43733723",
+    "generic_delta": "Only one public wrapper method, original generic implementation otherwise byte-identical",
+    "course_owner_validator_blob": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
+    "course_owner_stager_blob": "199970d1217543f5f30ff684262428f27803157c"
+  },
+  "php_isolated_smoke": {
+    "runtime": "PHP CLI 8.4.24",
+    "approach": "Locally hand-transcribed focused public wrapper and existing private five-source method with synthetic PDO and locked-row repository stub; does not run original complete PHP service/classes and is not proven byte-identical",
+    "lint": "PASS",
+    "pass": 24,
+    "fail": 0,
+    "coverage": "CURS and USOC_ALUMNE: clean replay, each of 5 bank sources, SQL exception propagation, changed IDPAG/UUID/snapshot/status and missing transaction"
+  },
+  "unexecuted": [
+    "php -l full candidate four production classes",
+    "published run-uc112-specialized-bank-reuse-no-db.php runner on complete checkout",
+    "34-process UC112 offline suite on full checkout",
+    "MySQL8 two-session journal/notification/claim/queue concurrency",
+    "Redsys signature/bank",
+    "CHARGE/invoice/AEAT/PDF/SMTP",
+    "DEV/PRE/PROD and physical release"
+  ],
+  "interpretation": "CANDIDATE SOURCE CHECKS PASS; FUNCTIONAL FULL-CLASS AND ENVIRONMENT VERIFICATION NOT EXECUTED",
+  "safety": "No merge into main, schema/data writes, FTP, bank action, flags or deployment"
+}

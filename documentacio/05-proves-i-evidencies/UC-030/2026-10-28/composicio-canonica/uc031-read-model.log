@@ -1,0 +1,11 @@
+[PASS] UC031 read model: uncorrected rejection remains blocking
+[PASS] UC031 read model: approved correction changes operational head and retains history
+[PASS] UC031 read model: operations detail exposes verified link without acceptance or incident closure
+[PASS] UC031 read model: summary retains open incident and projects exact head ID
+[PASS] UC031 read model: missing certificate makes metrics and detail block again
+[PASS] UC031 read model: correction review preserves operational review alert
+[PASS] UC031 read model: global HOLD remains visible with a resolved terminal
+[PASS] UC031 read model: later accepted correction keeps original history verifiable
+[PASS] UC031 read model: all read models remain read-only and acquire no row locks
+[PASS] UC031 read model: audit storage failure propagates as unavailable instead of ready
+10 cases, 0 failures (SQLite compatibility; no MySQL/network qualification)

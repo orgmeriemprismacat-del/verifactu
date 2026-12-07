@@ -1,0 +1,119 @@
+{
+  "base_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "runtime": "/tmp/uc031-php-runtime/bin/php (PHP 8.3.6)",
+  "results": [
+    {
+      "runner": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "started_utc": "2026-10-28T00:41:12.220556+00:00",
+      "exit_code": 0,
+      "pass": 43,
+      "fail": 0,
+      "missing": 0,
+      "failures": [],
+      "log": "/tmp/uc031-worker-tests/final/test-uc076-subsanation-workflow.php.log",
+      "log_sha256": "76ffe9c7aeb5652d663ef45044f6039b918c07eb266e5b6789a82e6e409511a8",
+      "runner_git_blob_sha": "c07d230e0f5b2eef08b1a90bba133c80ba742dff",
+      "runner_sha256": "747639cedbe006ea6807ec2556e3f6880859cdae97bad519a8a729118db3cfd7"
+    },
+    {
+      "runner": "intranet/tests/test-uc076-invoice-selection.php",
+      "started_utc": "2026-10-28T00:41:12.220941+00:00",
+      "exit_code": 0,
+      "pass": 26,
+      "fail": 0,
+      "missing": 0,
+      "failures": [],
+      "log": "/tmp/uc031-worker-tests/final/test-uc076-invoice-selection.php.log",
+      "log_sha256": "de52555446ddbe087968382077e40e88ea62e013da8cab1424b18c8fe052b692",
+      "runner_git_blob_sha": "88fbf873c0b9100259c99130bb48412199ffb577",
+      "runner_sha256": "96d281291f7549254c3a005e44ee89069dd55154880c4216888203560d7984ee"
+    },
+    {
+      "runner": "sif/tests/run-uc054-queue-alerts-pure.php",
+      "started_utc": "2026-10-28T00:41:12.221211+00:00",
+      "exit_code": 0,
+      "pass": 76,
+      "fail": 0,
+      "missing": 0,
+      "failures": [],
+      "log": "/tmp/uc031-worker-tests/final/run-uc054-queue-alerts-pure.php.log",
+      "log_sha256": "a08b126f0988458813226201b85472a228670e699493c94c167861c125e37239",
+      "runner_git_blob_sha": "846e9cb298f47622ae157e01449d679951839678",
+      "runner_sha256": "06a28097254ded4f55c7f84efef207321870fe60c39a43ede2613f06154e0a71"
+    },
+    {
+      "runner": "sif/tests/run-uc054-queue-head-no-db.php",
+      "started_utc": "2026-10-28T00:41:12.221966+00:00",
+      "exit_code": 0,
+      "pass": 6,
+      "fail": 0,
+      "missing": 0,
+      "failures": [],
+      "log": "/tmp/uc031-worker-tests/final/run-uc054-queue-head-no-db.php.log",
+      "log_sha256": "98c3f61e0badff7e67467b604781fae431d62acbfde0cf8c014f1369ea0f46a1",
+      "runner_git_blob_sha": "a6c2c2de75f2c3837cb65ebd7a3f1f631d7784fe",
+      "runner_sha256": "b6fd496aa33df38b8f8ea822be88d821adaa8b7b87b8b0c7af3ec776dca0af68"
+    },
+    {
+      "runner": "sif/tests/run-uc077-queue-sqlite.php",
+      "started_utc": "2026-10-28T00:41:12.222835+00:00",
+      "exit_code": 0,
+      "pass": 18,
+      "fail": 0,
+      "missing": 0,
+      "failures": [],
+      "log": "/tmp/uc031-worker-tests/final/run-uc077-queue-sqlite.php.log",
+      "log_sha256": "d80de192ab9096febd0e110204120bef1210f3562220c256d2fe64e6760314f1",
+      "runner_git_blob_sha": "e5d389557bd3396765fb46f13c3137d9a7c83807",
+      "runner_sha256": "9ef733dd1801895ca30ce61975723781ae4017ebb8b8000717c7bb679f0a22e2"
+    },
+    {
+      "runner": "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "started_utc": "2026-10-28T00:41:12.223222+00:00",
+      "exit_code": 0,
+      "pass": 12,
+      "fail": 0,
+      "missing": 0,
+      "failures": [],
+      "log": "/tmp/uc031-worker-tests/final/run-uc077-recovery-clock-no-db.php.log",
+      "log_sha256": "031d08903f9e201713618ebab30cd56b5473cf773c217369c739d690b46f811f",
+      "runner_git_blob_sha": "809435981824f7caa6eb3b748fc007baac81320a",
+      "runner_sha256": "71e8c84a1fe6cbf6f400a40f71b02b0ccea458ad62974b756dfa80d4a8d8f1c0"
+    },
+    {
+      "runner": "sif/tests/run-uc077-retry-clock-no-db.php",
+      "started_utc": "2026-10-28T00:41:12.223817+00:00",
+      "exit_code": 0,
+      "pass": 11,
+      "fail": 0,
+      "missing": 0,
+      "failures": [],
+      "log": "/tmp/uc031-worker-tests/final/run-uc077-retry-clock-no-db.php.log",
+      "log_sha256": "2e5762c944858c4315ae10036c0d54d37358c895224ec58a6ba88e506394d0af",
+      "runner_git_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff",
+      "runner_sha256": "b35b4ac7144ac6e9baed110867dae14cc60d69e4968041a4e995b6daf37d6f91"
+    }
+  ],
+  "totals": {
+    "runners": 7,
+    "pass": 192,
+    "fail": 0,
+    "missing": 0,
+    "nonzero_exit": 0
+  },
+  "lint": {
+    "path": "sif/tests/run-uc077-queue-sqlite.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/tests/run-uc077-queue-sqlite.php\n",
+    "log": "/tmp/uc031-worker-tests/final/lint.log"
+  },
+  "fingerprinted_files": 123,
+  "source_changed_during_execution": [],
+  "qualification": [
+    "SQLite synthetic in-memory data only",
+    "GET_LOCK/RELEASE_LOCK substitutions always succeed; no qualification of MySQL advisory/row locks, isolation or concurrency",
+    "Clock SQL compatibility only; clock regressions use fake PDO",
+    "SerialWorker and real service/repository path tested with synthetic transport; no SOAP/AEAT request",
+    "No MySQL, remote services, hosting, migrations, deployment, flags or real data"
+  ]
+}

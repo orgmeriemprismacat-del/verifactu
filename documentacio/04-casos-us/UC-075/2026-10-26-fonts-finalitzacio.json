@@ -1,0 +1,3467 @@
+{
+  "main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "prior_candidate": "5df0d1d717221fb590f512f966e80c61974376b6",
+  "source_1316": "8e888c791caeab0a881b5202a217b3f07411905b",
+  "source_1333": "3eb803f4afe9c1358d36ea2b6d21f5762ed3db10",
+  "status": "CANDIDATA; no main ni desplegament",
+  "scope": "UC075 i dependències consumides, inventari inicial revalidat + increments de contracte; la clausura física PAY es prova amb el checker existent",
+  "original_and_codi_drive_unchanged": true,
+  "file_count": 169,
+  "files": [
+    {
+      "destination": "00-control/01-governanca/DEC-GOV-UC-DEV-2026-10-16-01.md",
+      "main_blob": "19f5d06c68f4a5d40f055a6a1767f2c16023f4bc",
+      "prior_candidate_blob": "19f5d06c68f4a5d40f055a6a1767f2c16023f4bc",
+      "candidate_blob": "19f5d06c68f4a5d40f055a6a1767f2c16023f4bc",
+      "sha256": "4840447c8142820b111bc6994d24b6bc0435435e4d06fa6fc411f6e8df578093",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "main_blob": "1138901b8c50c0509c0cb8d7f348af2787dd7a06",
+      "prior_candidate_blob": "1138901b8c50c0509c0cb8d7f348af2787dd7a06",
+      "candidate_blob": "1138901b8c50c0509c0cb8d7f348af2787dd7a06",
+      "sha256": "7c51c0b02b2b664d7ac15e4a543057687dcb2ad4057b8c4a4983cc76a7d3302d",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "main_blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "prior_candidate_blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "candidate_blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "sha256": "407ed96a64f2a91adedb5b1c84610096fb13effdc61cf7b33e7e92cb4580aaa5",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "00-control/01-governanca/registre-decisions.md",
+      "main_blob": "59e2f399581eaf3ec36d48753f8f3d21cacb9981",
+      "prior_candidate_blob": "a865c627283ff628cc9ade70a2182c8349d7441f",
+      "candidate_blob": "907488ef8403e731de1ea4466b67adc1d103e782",
+      "sha256": "18bd00c9ea796c0bd9c6c641de3b07fe2ce44e2b0cbe5e87d39af7dcded1d8b4",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "AGENTS.md",
+      "main_blob": "8ece6077a291e927a528219a3fc70a4564fadaef",
+      "prior_candidate_blob": "8ece6077a291e927a528219a3fc70a4564fadaef",
+      "candidate_blob": "8ece6077a291e927a528219a3fc70a4564fadaef",
+      "sha256": "5d64caa98babfd6b2ee10c52862067f4f3e3ddccf3950e386ab75af67209afa5",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "README.md",
+      "main_blob": "387f259d868d93c534b7522287ea178b8d3a6de0",
+      "prior_candidate_blob": "387f259d868d93c534b7522287ea178b8d3a6de0",
+      "candidate_blob": "387f259d868d93c534b7522287ea178b8d3a6de0",
+      "sha256": "15146ef8fcedc515efcb53f92eb7b56a789687908b645140f9df0a3aec9f483f",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-075.md",
+      "main_blob": "52442b4c9a4f3ff2f06a58fb3ff66a142f630d30",
+      "prior_candidate_blob": "8125c7120ce65ea2ce156e48cc3f201bfc2b34b1",
+      "candidate_blob": "8125c7120ce65ea2ce156e48cc3f201bfc2b34b1",
+      "sha256": "269dc833d44c33c816cfba2fe7e07350fd25c81645c8bb246f9b6b1b499344a9",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "documentacio-pendent-validacio/07-uml-integrat/uc-075-crear-registre-anullacio.md",
+      "main_blob": "c6682f9a1f9b60974b0bf710b8373f62b8dc830d",
+      "prior_candidate_blob": "9ee01466af0415c2a16593d2aa04fb0a41b68316",
+      "candidate_blob": "9ee01466af0415c2a16593d2aa04fb0a41b68316",
+      "sha256": "7bfea9095482a312c7b36eebf898857c543bb7602bf0f8120ae1e4a94eba77ec",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "main_blob": "26603feaabc60bf5200c7cc8701dc47ebab6ceb2",
+      "prior_candidate_blob": "4cc155d893780902b081787d28900b0aa2ea0300",
+      "candidate_blob": "4cc155d893780902b081787d28900b0aa2ea0300",
+      "sha256": "ab7f58a00966a50ca1c900265dfc9635b680bd44de6f574eb02dae800a090353",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "documentacio/README.md",
+      "main_blob": "cf5059e72b671ab1f09be400bbef22e6bbce59f1",
+      "prior_candidate_blob": "eda51ca8713294ea56cddd8e21956f758891e39d",
+      "candidate_blob": "cf5059e72b671ab1f09be400bbef22e6bbce59f1",
+      "sha256": "7c4248e42310ce313c090b40ecccef614cc112cf3dcecfa3efb55d59fd8c6bc1",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/Intranet.php",
+      "main_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "prior_candidate_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "candidate_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "sha256": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84",
+      "classification": "substituït",
+      "promotion": "ja main",
+      "action": "Preservar retirada i consumidor nou; no restaurar writer/endpoint antic",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/Intranet.php",
+          "blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/Intranet.php",
+          "blob": "2aa4eeb9ced56f196c6119463623752e74c73356",
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/InvoiceFiscalCaseAccess.php",
+      "main_blob": "210b3978748603cff261e05539969f6f006a35e6",
+      "prior_candidate_blob": null,
+      "candidate_blob": "210b3978748603cff261e05539969f6f006a35e6",
+      "sha256": "fae8a003d289f81a83097747efd89e3c9fb1ef795183e61d5dce5e23359514ff",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/InvoiceFiscalCaseClient.php",
+      "main_blob": "0f0e63f33beb8f506629b732b4e190bac2e2449a",
+      "prior_candidate_blob": null,
+      "candidate_blob": "0f0e63f33beb8f506629b732b4e190bac2e2449a",
+      "sha256": "60381a72655125f0f0a259f4651ddd86d9100495a75dcc56b026db48322a34ff",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/InvoiceFiscalCaseRequest.php",
+      "main_blob": "4651c1ecbd0dcc6a6dd96c06d102499dee4ff521",
+      "prior_candidate_blob": null,
+      "candidate_blob": "4651c1ecbd0dcc6a6dd96c06d102499dee4ff521",
+      "sha256": "98c06658e5cb5fab5806e740ed420edab9d62ce5d622ae692070f78b5f1aa11d",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/InvoiceTreatmentContextProjection.php",
+      "main_blob": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "prior_candidate_blob": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "candidate_blob": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "sha256": "03c353b8d44ef6914c7ed40cb1a67d34d90da775b260893e33c9c6f23ea02332",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/InvoiceTreatmentReview.php",
+      "main_blob": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "prior_candidate_blob": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "candidate_blob": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+      "sha256": "632417c8488929deb027186629427068f90a107c2848cc8a81930c7fce9e9536",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/InvoiceTreatmentReviewRuntime.php",
+      "main_blob": "51deae526717fa233265a39c8a3dd305184a0c67",
+      "prior_candidate_blob": "51deae526717fa233265a39c8a3dd305184a0c67",
+      "candidate_blob": "51deae526717fa233265a39c8a3dd305184a0c67",
+      "sha256": "958cff04b434daaf5b0d4c72d5a9c35988d6e2db3c1060b1eb7c73bbddbad7d3",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/InvoiceTreatmentWorkflow.php",
+      "main_blob": null,
+      "prior_candidate_blob": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+      "candidate_blob": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+      "sha256": "9754b414cea5e02e50840fbf7d09aa768a59874373deecb6411ef600151dccfe",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/InvoiceTreatmentWorkflowRuntime.php",
+      "main_blob": null,
+      "prior_candidate_blob": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "candidate_blob": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "sha256": "c31b1d5663075d226a9ab8385b07de0918a8c34fa00c59a5c7a3b3a522f80407",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/README.md",
+      "main_blob": "811960e2567539034b1f99be166f85ee4f62612f",
+      "prior_candidate_blob": "c16e415f8e44c018785bc73719084ba1aff76c22",
+      "candidate_blob": "c16e415f8e44c018785bc73719084ba1aff76c22",
+      "sha256": "0719a979de39fd77c6edcd982efe569c7ccc0315421c558c6501af9fb5018370",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/README.md",
+          "blob": null,
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/README.md",
+          "blob": null,
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/SifAeatAccess.php",
+      "main_blob": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
+      "prior_candidate_blob": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
+      "candidate_blob": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
+      "sha256": "80ae6f97b4469697e4ef47d83573c7359b5d0d46adee468ed91ffc8131e2c53b",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/SifAeatAccess.php",
+          "blob": null,
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/SifAeatAccess.php",
+          "blob": null,
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/SifAeatMenuDiscovery.php",
+      "main_blob": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
+      "prior_candidate_blob": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
+      "candidate_blob": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
+      "sha256": "f1fe7954f2dc1f7fa410cc5e2033d02876d0ed62d3efcc8f01872052254cadee",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/SifAeatMenuDiscovery.php",
+          "blob": null,
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/SifAeatMenuDiscovery.php",
+          "blob": null,
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/Uc075CancellationAccess.php",
+      "main_blob": null,
+      "prior_candidate_blob": "40c81f773ba5886bd6946c6133ba8bfc4368190b",
+      "candidate_blob": "40c81f773ba5886bd6946c6133ba8bfc4368190b",
+      "sha256": "b2723bbf7b06c144468537079618ce66995436300b1476c9fe6ef5b30df0049a",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/Uc075CancellationConfig.php",
+      "main_blob": null,
+      "prior_candidate_blob": "c9f673e38ad71af4cb9e7c4babca616116e34132",
+      "candidate_blob": "b13c2534ab03f7162428ebce2ec2eebfa34d3b65",
+      "sha256": "6cdabd350646418e30d601ca2f1cd7b8ada7ac175a67239747c32dc360b101b0",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/Uc075CancellationWorkflow.php",
+      "main_blob": null,
+      "prior_candidate_blob": "734be96f028ed5de5e5555dd98913c05c8571f70",
+      "candidate_blob": "1367dda0f16b69ff0f3ff31295e2e8e5f1bee045",
+      "sha256": "e47ae8f576d4895837ead08d5d598b3c39bfe7739bf894baed7af1d5588a7603",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/ajax/alumnes/anularFactura_Factures.php",
+      "main_blob": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "prior_candidate_blob": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "candidate_blob": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "sha256": "a9046b67eff0ae6a9003844555e0bfa49661b7f87244cc7adf932ad169a2e81c",
+      "classification": "substituït",
+      "promotion": "ja main",
+      "action": "Preservar retirada i consumidor nou; no restaurar writer/endpoint antic",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/anularFactura_Factures.php",
+          "blob": "3b9828ad37771a1b465dd14e0188f2107472ddeb",
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/ajax/alumnes/anularFactura_Factures.php",
+          "blob": "3b619093356a8de0f20f68bd71b4d93fb5ae20f9",
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/ajax/alumnes/uc075-registre-anullacio.php",
+      "main_blob": null,
+      "prior_candidate_blob": "03a76a7c235cb3e7f30227f8e3ee37192c2688e9",
+      "candidate_blob": "9dcf243e68a9f5110d7aed81f0bbe7dfb97394f2",
+      "sha256": "b905ee54a1ed86deb4f14ba7ae4e9f02bafce5b9dba702df9ddb189537833ee3",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/ajax/sif/sifAeat.php",
+      "main_blob": "96d9c021fe117d8013e16e52d09b4955a64579d9",
+      "prior_candidate_blob": "96d9c021fe117d8013e16e52d09b4955a64579d9",
+      "candidate_blob": "96d9c021fe117d8013e16e52d09b4955a64579d9",
+      "sha256": "78223691fdd9b1f8aaad2852de84b55609d49e8058b5a449a24f92465298f8c6",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/ajax/sif/sifAeat.php",
+          "blob": "402c67bf92838c0bcc339e7a35c0f135f5206b3c",
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/ajax/sif/sifAeat.php",
+          "blob": null,
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/alumnes-factura.php",
+      "main_blob": "d05d8dd086913b6547384f1a1b6441b380c58b8d",
+      "prior_candidate_blob": "d05d8dd086913b6547384f1a1b6441b380c58b8d",
+      "candidate_blob": "d05d8dd086913b6547384f1a1b6441b380c58b8d",
+      "sha256": "69cad71546e28ca76d25f33bf443fbe9a45efff0af082b48ba9ffe9a53e6b2d1",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/alumnes-factura.php",
+          "blob": "46c272b09ac4a0cd288e5c31d1dcf4ae208fa4cc",
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/alumnes-factura.php",
+          "blob": "ce505f9bf1e61ae46cac804a5a69fdbe8d18e5c9",
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/css/invoice-treatment-review.css",
+      "main_blob": "b523136407043deadfd18717fe21ba3f7b82f3bc",
+      "prior_candidate_blob": "770e1e1f375e88362f47ae0f019abb633f2735ca",
+      "candidate_blob": "b523136407043deadfd18717fe21ba3f7b82f3bc",
+      "sha256": "ca7bd7a1f7c4f8c3ebc1b8bf9e29433dcf59ce51c3c5b95b0b24e9ab482082d4",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/css/uc075-registre-anullacio.css",
+      "main_blob": null,
+      "prior_candidate_blob": "72f06b1055135e0afb1cd2cfecfce5621f7cea23",
+      "candidate_blob": "72f06b1055135e0afb1cd2cfecfce5621f7cea23",
+      "sha256": "df31141d4a06415ed458ab29facd4e4c87f71a6f547248fc89fda7d6da436d3f",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/factura-tractament.php",
+      "main_blob": "97f56bd1a64caec0bd40e1f63dfbe92a90575088",
+      "prior_candidate_blob": "32680745a928a9e2dac652789fc13511d4166e23",
+      "candidate_blob": "21cb8656e285533f749e060e788c8f5d5cb27b7a",
+      "sha256": "3a6f6da80881cf921c789cb14ed624f0fd6e77a1e5519b47e8752583fd4452a6",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/js/alumnes-factura.js",
+      "main_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "prior_candidate_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "candidate_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "sha256": "d2061c6dcbb28afb8bcc797bdf324dfcdd89729a6e29bd4b15a8e5179181a0b8",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/js/alumnes-factura.js",
+          "blob": "967395873d063b2b6564c331878c4b9e6a7a02bf",
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/js/alumnes-factura.js",
+          "blob": "4bbe64ccd7434c8aa907d04cb26c8a096be58422",
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/js/invoice-fiscal-case.js",
+      "main_blob": "f6217a7257cf9b096870dc23ab508785945470d5",
+      "prior_candidate_blob": null,
+      "candidate_blob": "bb15372875b3ccbd1059b1c5003a9ce75602f042",
+      "sha256": "dc012c71cebd2100d117c2a0c6fa7db9d15ac5895da784485ecfc0b9c1a7f77b",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/js/invoice-treatment-review.js",
+      "main_blob": "8197e4200f3b6242c1c614a9e54ef38388a25ba0",
+      "prior_candidate_blob": "ba9dc99e21f6bbe0965551af89847f1338bb48e6",
+      "candidate_blob": "3abbcb28f83e1888ed233752940da195566c9082",
+      "sha256": "6f9c70f2c60620f043ffc7587fd755a5147c5c9c4fade9febe440803a9a508d5",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/js/sif-registres-aeat.js",
+      "main_blob": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "prior_candidate_blob": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "candidate_blob": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "sha256": "62a678c76c727b9bf1a1c6cbfe35b94ae7e26588d1ff5601f9b775f71d08092c",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+          "blob": "7c3cfbabfa1ab472c1d29429ea0500493969b141",
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/js/sif-registres-aeat.js",
+          "blob": null,
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/js/uc075-registre-anullacio.js",
+      "main_blob": null,
+      "prior_candidate_blob": "ed393f0d2df28b590f79cf3fc15f8c8772e3a699",
+      "candidate_blob": "c8dbe20914b6a3b107b931ea1990ccd0a44e3f10",
+      "sha256": "f31120c549a6762daef5b9fde4cdd39d1e40d4d04e87d671959ab84511c5d665",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/sif-registres-aeat.php",
+      "main_blob": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+      "prior_candidate_blob": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+      "candidate_blob": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+      "sha256": "40fdcd6cefd271f73d33d6b4a0d6123add7e55d3dde6bc37dfa0311efacca386",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": {
+          "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+          "blob": "30608ac6bade61f2192743ebb5ffaa575b951300",
+          "canonical_equal": false
+        },
+        "comparison_original": {
+          "path": "original/intranet/sif-registres-aeat.php",
+          "blob": null,
+          "canonical_equal": false
+        }
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/test-uc075-cancellation-access.php",
+      "main_blob": null,
+      "prior_candidate_blob": "d3e27a7882188c71ee487b8c938c62d5a541efa3",
+      "candidate_blob": "d3e27a7882188c71ee487b8c938c62d5a541efa3",
+      "sha256": "7b4df4e8602824e11ab45b9621bc7d54f2199dc1cc9d8888b938231b77f2c101",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/test-uc075-cancellation-browser.cjs",
+      "main_blob": null,
+      "prior_candidate_blob": "5f8a726ff85435e865f281edfcd83d07c2aed223",
+      "candidate_blob": "5ae2db29bb627c4398032b9ed3121977dfc7169c",
+      "sha256": "e66b92e0beadcbc43a2ae7ab9f8a351cb7b8c3b4626e57ccdb1e391e96c065b1",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/test-uc075-cancellation-environment.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": "ee5f79c83942f158568bec10484ce6e67c849005",
+      "sha256": "47974a10a950878a5e7cf99abe8e5e72bfc4216603c574ba975f7e202eeba754",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/test-uc075-cancellation-readback.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": "be20e7bc03fbf9c9bd475c322aa7129447a033ef",
+      "sha256": "cafc0170b091907b54b7b6f41f81bd42a0f696de2ac54a928eec3278d06aa2cf",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/test-uc075-cancellation-services.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": "eea07078f0557425dd4941fe24e2f9e5037adafa",
+      "sha256": "8f9eb320f68172817d9df08559aa6f5305a4c72188c324875dfc2708ced621d7",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/test-uc075-cancellation-workspace.php",
+      "main_blob": null,
+      "prior_candidate_blob": "3aefb07d39918884a3e5ce897953e4d867e2b679",
+      "candidate_blob": "612ee94adac7d916089ad7ed62e090f26cf737ba",
+      "sha256": "5d70a077319e929525530a1332f4af884497a93e967992e92fe426531da3a2ca",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/test-uc075-client-loopback.php",
+      "main_blob": null,
+      "prior_candidate_blob": "caa395cb3f100258a5f943f42dabe85e19f7037d",
+      "candidate_blob": "caa395cb3f100258a5f943f42dabe85e19f7037d",
+      "sha256": "33bfb6a4bc5200d4ee56b931702ab221096a8cf1e452ddc32fb3a707d7297b70",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/test-uc075-invoice-selection.php",
+      "main_blob": null,
+      "prior_candidate_blob": "6256c02a62f78ddba4e1e7f8a867ad2800b0921e",
+      "candidate_blob": "6256c02a62f78ddba4e1e7f8a867ad2800b0921e",
+      "sha256": "5b445e593fa8651f54798373cc77852ff11d552dc26d6d9099c0e51a25c77ecd",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/test-uc075-session-durability.php",
+      "main_blob": null,
+      "prior_candidate_blob": "fdabd1869e50b0d31d54359dc40417a991914802",
+      "candidate_blob": "fdabd1869e50b0d31d54359dc40417a991914802",
+      "sha256": "cadcf2258c1e1fb481945f42fbada73e70c6a03846daba4464af3e017ba01dc6",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/tests/uc075-common-consumers.test.cjs",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": "8952f68082c9efdf0da2d919b87badf6afd98e95",
+      "sha256": "615344cf455a29d1f7e5980ee74cef00685264f9d8d8ad3462b17e985a4dc798",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "intranet/uc075-registre-anullacio.php",
+      "main_blob": null,
+      "prior_candidate_blob": "cea11d3da7c4c0d600049f174edeb7d89217f3ca",
+      "candidate_blob": "4ffbc1c8649433e6bd27259223ad2774cd800ea3",
+      "sha256": "d115fd436c0d6467430d69cd7a1c14e4ac03c40a40652b263c6f10a48cd27807",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/README.md",
+      "main_blob": "85ede1024097b3d808c14f8f69a16ef36cd0dd00",
+      "prior_candidate_blob": "85ede1024097b3d808c14f8f69a16ef36cd0dd00",
+      "candidate_blob": "85ede1024097b3d808c14f8f69a16ef36cd0dd00",
+      "sha256": "d15f00b3594c28d326e2271a3f406e2f82bf9c949748c8edeca43a5c6b47c35e",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/config/ENVIRONMENTS.md",
+      "main_blob": "fb5967509abdd37b9bb6e362d5d724fcdc63d53e",
+      "prior_candidate_blob": "fb5967509abdd37b9bb6e362d5d724fcdc63d53e",
+      "candidate_blob": "fb5967509abdd37b9bb6e362d5d724fcdc63d53e",
+      "sha256": "c6744390dad02440a320e2367197e10380a8203d27d849f86770d988fae1819b",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/config/pay-domain-deployment.json",
+      "main_blob": "5ecb7b531e37cededb87efc31e353a906d70e1cd",
+      "prior_candidate_blob": "4969e97a9176318926b0b82e138e432ea39cebda",
+      "candidate_blob": "8936d6a9928cac6ea5a9e8cc51ceb7053fc15228",
+      "sha256": "7b20e420c28b7e859e559a21c182b6473203921e339d23a47e3c243b78190dfd",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/config/sif.php",
+      "main_blob": "33e23af7791ab95618a35dfe62d97d17fb41aea3",
+      "prior_candidate_blob": "096404e71dca7b90783eb1513fbc94546359ef3c",
+      "candidate_blob": "33e23af7791ab95618a35dfe62d97d17fb41aea3",
+      "sha256": "eb466f26d5d86282ceaab74f940079457f1c277c34101f74accaa0e4fbea0548",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/config/uc074-fiscal-record.php",
+      "main_blob": null,
+      "prior_candidate_blob": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "candidate_blob": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "sha256": "a54f69bddd59398c7d9f45fed47557aec57c7102e02083b09a9245d8e5adeddb",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql",
+      "main_blob": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
+      "prior_candidate_blob": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
+      "candidate_blob": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
+      "sha256": "1c132b701622accfbc15b9a2483175da1b37fa93f251c69ebc853e18241f64bd",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+      "main_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "prior_candidate_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "candidate_blob": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "sha256": "5e6cd5b8a52904f6fb919f0d25e74aefde6286c3a878a41d4b3cec8768785cc9",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql",
+      "main_blob": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "prior_candidate_blob": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "candidate_blob": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "sha256": "68282c6ea16051372a74a4ca86ba7b6f00f823d895086959db89d115a6d289b5",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/database/migrations/2026_09_23_000008_add_aeat_flow_control.sql",
+      "main_blob": "1949a363e228f8e880e7842b46720d5b4c9b7275",
+      "prior_candidate_blob": "1949a363e228f8e880e7842b46720d5b4c9b7275",
+      "candidate_blob": "1949a363e228f8e880e7842b46720d5b4c9b7275",
+      "sha256": "3700728e26108367f1c029104e7c6b417b23c8b623fffec864e72f8d88d18458",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/database/migrations/2026_09_29_000010_add_aeat_queue_claim_token.sql",
+      "main_blob": "4e45edf45d28418bbc0f45f5eb9c0781e82d8e61",
+      "prior_candidate_blob": "4e45edf45d28418bbc0f45f5eb9c0781e82d8e61",
+      "candidate_blob": "4e45edf45d28418bbc0f45f5eb9c0781e82d8e61",
+      "sha256": "fa8ecd949a2b38a9a6946729926855627206f41484aacb1fe12d195d0ac05934",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/database/migrations/2026_10_04_000033_add_aeat_attempt_evidence_id.sql",
+      "main_blob": "4685043907a3928fe099a7c4fb452fe20e43b164",
+      "prior_candidate_blob": "4685043907a3928fe099a7c4fb452fe20e43b164",
+      "candidate_blob": "4685043907a3928fe099a7c4fb452fe20e43b164",
+      "sha256": "d0dc1e46137214f907f60a99378c834503fb317672fbb431904635ef15dd3014",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/database/migrations/2026_10_04_000034_anchor_aeat_evidence_response.sql",
+      "main_blob": "d660dae18fbe71a32fd155cd5baf625c5b89814a",
+      "prior_candidate_blob": "d660dae18fbe71a32fd155cd5baf625c5b89814a",
+      "candidate_blob": "d660dae18fbe71a32fd155cd5baf625c5b89814a",
+      "sha256": "82556a5e5683ed71872031dc0751de80d0847bf4a7896a4b7f7a3b393063e940",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql",
+      "main_blob": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+      "prior_candidate_blob": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+      "candidate_blob": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+      "sha256": "d90ede3d48f167cf498c61ae54e479f9c3bc77980a90fb173619b42719038bd9",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/database/migrations/2026_10_11_000001_index_uc074_approval_lookup.sql",
+      "main_blob": "bf0e1c3c52c25ce8b5097168cebecb23b5c95d5c",
+      "prior_candidate_blob": "bf0e1c3c52c25ce8b5097168cebecb23b5c95d5c",
+      "candidate_blob": "bf0e1c3c52c25ce8b5097168cebecb23b5c95d5c",
+      "sha256": "0b113aa68d5f83bc794ee74c37d13220f296072fc966fb4ebd0404aa1e344512",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/public/api/aeat/operations.php",
+      "main_blob": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "prior_candidate_blob": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "candidate_blob": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "sha256": "3ba036d3c177bfcadb4f9ff1282c5216e9b0d7c6fa2a331d209a2d148b10104b",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Database\\",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Http\\JsonResponse",
+        "Prisma\\Sif\\Repository\\",
+        "Prisma\\Sif\\Service\\"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/public/api/factures/fiscal-record-correction.php",
+      "main_blob": null,
+      "prior_candidate_blob": "e052fde5722d3523d6883c0272bc7520e61efe80",
+      "candidate_blob": "10597c9e608a204cfbe5bb629c97eeb8b9b9679f",
+      "sha256": "e206d2cd1c4d0a285615679bafe5210e0a474f02f1cf396a2766530da664f5ff",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Database\\ConnectionFactory",
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Domain\\HashCalculator",
+        "Prisma\\Sif\\Domain\\UuidGenerator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Http\\JsonResponse",
+        "Prisma\\Sif\\Repository\\FiscalRecordRepository",
+        "Prisma\\Sif\\Repository\\InternalApiRequestRepository",
+        "Prisma\\Sif\\Repository\\ManualPaymentInvoiceRepository",
+        "Prisma\\Sif\\Repository\\SifAuditEventRepository",
+        "Prisma\\Sif\\Service\\FiscalCorrectionSourceFingerprint",
+        "Prisma\\Sif\\Service\\FiscalRecordPayloadBuilder",
+        "Prisma\\Sif\\Service\\FiscalRecordService",
+        "Prisma\\Sif\\Service\\FiscalRecordUc074ApiRequest",
+        "Prisma\\Sif\\Service\\FiscalRecordUc074ApprovalService",
+        "Prisma\\Sif\\Service\\FiscalRecordUc074EvidenceGuard",
+        "Prisma\\Sif\\Service\\FiscalRecordUc074Fingerprint",
+        "Prisma\\Sif\\Service\\InternalApiAuthenticator",
+        "Prisma\\Sif\\Service\\InternalFiscalRecordApprovalScopeResolver",
+        "Prisma\\Sif\\Service\\InternalFiscalRecordExecutionScopeResolver"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/resources/aeat/RespuestaSuministro.xsd",
+      "main_blob": "7268573de5ee475e014154a777d28823c018171f",
+      "prior_candidate_blob": "7268573de5ee475e014154a777d28823c018171f",
+      "candidate_blob": "7268573de5ee475e014154a777d28823c018171f",
+      "sha256": "82acf80f785643caac13087aae66808ed721a13f08ca5218cf8ae81b695549ef",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/resources/aeat/SistemaFacturacion.wsdl",
+      "main_blob": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "prior_candidate_blob": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "candidate_blob": "3d40d898b9af1d5a592da25f3d5c7d3d1669d3e1",
+      "sha256": "69cec5e85f39d1ca9f0a6b85b68419996c2945f9bc8354e42135bd6236e66226",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/resources/aeat/SuministroInformacion.xsd",
+      "main_blob": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "prior_candidate_blob": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "candidate_blob": "4f1dff055944561b500db64d4a31921ae15a31d4",
+      "sha256": "ee4c1655175644de44c4c25055ffeb8e5f4bb4bc3834ce8254d4222ef18c8aa1",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/resources/aeat/SuministroLR.xsd",
+      "main_blob": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "prior_candidate_blob": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "candidate_blob": "0800e246cd7d6533202f15d955255c098b46c30d",
+      "sha256": "cbdac8d427cc5ab5d77ca48974cab0f35d6bb819c4c66db361681e3710aeba36",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/resources/aeat/manifest.json",
+      "main_blob": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "prior_candidate_blob": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "candidate_blob": "456063c15682c3eecda59ab0b073ad88ab029a24",
+      "sha256": "ce595d2d3721aafc55f20b13c1d60963e0aea10745ea0355b9cf63d956f5567e",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/resources/aeat/xmldsig-core-schema.xsd",
+      "main_blob": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "prior_candidate_blob": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "candidate_blob": "fde79bfc8077d847ce26cdf04a5e6c646588cb75",
+      "sha256": "d102ad3df7664c307e0c2c776ba4a90513b1969974d8a940bae1a77f9f21e15d",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/scripts/preview-fiscal-record.php",
+      "main_blob": "93c49f68043ae687448bf71ed4eeff6552033e04",
+      "prior_candidate_blob": "5ac7a8fe56996fa3b970826355e81e3729f72bce",
+      "candidate_blob": "93c49f68043ae687448bf71ed4eeff6552033e04",
+      "sha256": "a2d3f07582e9ef3c98c07cecc4e84fda899a087e089c6d8629744ab975094e36",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\XmlCodec",
+        "Prisma\\Sif\\Cli\\FiscalRecordArguments",
+        "Prisma\\Sif\\Database\\ConnectionFactory",
+        "Prisma\\Sif\\Domain\\HashCalculator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\FiscalRecordRepository",
+        "Prisma\\Sif\\Repository\\ManualPaymentInvoiceRepository",
+        "Prisma\\Sif\\Service\\FiscalRecordPayloadBuilder",
+        "Prisma\\Sif\\Service\\FiscalRecordTransitionValidator"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/scripts/process-fiscal-record.php",
+      "main_blob": "d199eee3e79e4db25e3ef2ac05e6aa448f7e64ce",
+      "prior_candidate_blob": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "candidate_blob": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "sha256": "8c291064998e6d2f66d9a2529419491c078c0ea0fd3a4cbff1e7618ea3f1ed3a",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Cli\\FiscalRecordArguments",
+        "Prisma\\Sif\\Database\\ConnectionFactory",
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Domain\\HashCalculator",
+        "Prisma\\Sif\\Repository\\FiscalRecordRepository",
+        "Prisma\\Sif\\Repository\\ManualPaymentInvoiceRepository",
+        "Prisma\\Sif\\Service\\FiscalRecordLegacyCliWriteGate",
+        "Prisma\\Sif\\Service\\FiscalRecordLegacyTestAuthorization",
+        "Prisma\\Sif\\Service\\FiscalRecordPayloadBuilder",
+        "Prisma\\Sif\\Service\\FiscalRecordService"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/scripts/run-aeat-worker.php",
+      "main_blob": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3",
+      "prior_candidate_blob": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3",
+      "candidate_blob": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3",
+      "sha256": "d3643d5686d960d2ed99972480017f20c0b03d8e3350ead28d3366d734f12b2c",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\",
+        "Prisma\\Sif\\Database\\",
+        "Prisma\\Sif\\Service\\"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/AeatReleaseGate.php",
+      "main_blob": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+      "prior_candidate_blob": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+      "candidate_blob": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+      "sha256": "3a30329fbb27007c2920c3ae2d85bb7fa6a5310057965e3112944093c747601e",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/ClientCertificate.php",
+      "main_blob": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "prior_candidate_blob": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "candidate_blob": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "sha256": "5ecca1e21517f99f982111705ba4ef3696e8f26c227b8d970d57bf6b9fa7c41a",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/EvidenceStore.php",
+      "main_blob": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "prior_candidate_blob": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "candidate_blob": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "sha256": "1376e3ee3cb3add435b82154436d8a38c0a755bf7820218cbb0a9e5a21e24ee3",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/EvidenceVerifier.php",
+      "main_blob": "3aa078028acb9212f20ea8e0e84b415e9d680698",
+      "prior_candidate_blob": "3aa078028acb9212f20ea8e0e84b415e9d680698",
+      "candidate_blob": "3aa078028acb9212f20ea8e0e84b415e9d680698",
+      "sha256": "cf9743ce6fc525e63ff934d52dffe465324efeb26dceae4c6c892d3a6515d18c",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/FlowControlledTransport.php",
+      "main_blob": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "prior_candidate_blob": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "candidate_blob": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+      "sha256": "3dca07912a37776c457767aeca6b6b04ac0512d4d31577328a71cf8c932d872f",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat",
+        "Prisma\\Sif\\Contract\\AeatTransport"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/RecordFactory.php",
+      "main_blob": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "prior_candidate_blob": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "candidate_blob": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "sha256": "5ad9ac224944b3b68c0f35f8a5012f4372075f3626fc9ded3accead7287f576a",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/RecordHash.php",
+      "main_blob": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "prior_candidate_blob": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "candidate_blob": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "sha256": "e0bbe8468a6004e7cf4cc35da638c0c7e00ad53b2a5e66a84f08909faa77f198",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/RegistrationSnapshot.php",
+      "main_blob": "add111be29912d637bf6a1350acb7d26f799d164",
+      "prior_candidate_blob": "add111be29912d637bf6a1350acb7d26f799d164",
+      "candidate_blob": "add111be29912d637bf6a1350acb7d26f799d164",
+      "sha256": "078c3305dce0ad0d605c7bf0a505078899ad598f0c09cbaccc0e49440753cb5c",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/ResponseParser.php",
+      "main_blob": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "prior_candidate_blob": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "candidate_blob": "8d2f43ade67d5b94778e089ce733c1789811747d",
+      "sha256": "1849ac858b85f2defa74e1629dac612b6dc52491a17ea26f083a3b2ef93fa6d3",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/SchemaManifest.php",
+      "main_blob": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "prior_candidate_blob": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "candidate_blob": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "sha256": "cb009eb51bb361fead6696533e9298ea806433f7c514f2e11868a369eedf120f",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/SerialWorker.php",
+      "main_blob": "30b2a357f019eef56ca4cc4e6b28af666413df33",
+      "prior_candidate_blob": "30b2a357f019eef56ca4cc4e6b28af666413df33",
+      "candidate_blob": "30b2a357f019eef56ca4cc4e6b28af666413df33",
+      "sha256": "b35d740f6af6c2e89c1d8d846850d3fbd67ef7413939beba768d63a91dee89aa",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat",
+        "Prisma\\Sif\\Contract\\AeatTransport",
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Repository\\",
+        "Prisma\\Sif\\Service\\FiscalQueueProcessor"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/SoapTransport.php",
+      "main_blob": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "prior_candidate_blob": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "candidate_blob": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+      "sha256": "2776d04928a83a15760f565914eb9f3cc6d398da28ea081e235b774e64c69c98",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat",
+        "Prisma\\Sif\\Contract\\AeatTransport",
+        "Prisma\\Sif\\Exception\\AeatDeliveryUncertainException"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Aeat/XmlCodec.php",
+      "main_blob": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "prior_candidate_blob": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "candidate_blob": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "sha256": "c43976b9604ae82ea2bb2081fbd97a6aba4422336ef1352f45a356f53a889b45",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Cli/FiscalRecordArguments.php",
+      "main_blob": "385562f9a599715de06393796c35f95b81b02432",
+      "prior_candidate_blob": "385562f9a599715de06393796c35f95b81b02432",
+      "candidate_blob": "385562f9a599715de06393796c35f95b81b02432",
+      "sha256": "6cf8725ca684d130204b5e88f1a189cff5e0437d5cbeecdb06413b8b7f246e11",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Cli"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Contract/AeatTransport.php",
+      "main_blob": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "prior_candidate_blob": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "candidate_blob": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+      "sha256": "616ae2e362e2cdf16e768e1ab3c1cca0092a67bd669c7bd122a51cedc233d792",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Contract"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+      "main_blob": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "prior_candidate_blob": null,
+      "candidate_blob": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "sha256": "74d596b131d11bee35866df4303281175a4367f622be64b2da1fcfd21fb8dcf6",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Contract/FiscalCorrectionCaseSourceInterface.php",
+      "main_blob": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "prior_candidate_blob": null,
+      "candidate_blob": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "sha256": "af410e4843b54d56fea56e6ae44814220da215b285b3a33e798183d2f1635617",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Contract/FiscalCorrectionCaseStoreInterface.php",
+      "main_blob": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "prior_candidate_blob": null,
+      "candidate_blob": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "sha256": "ca11d2e2b28913b32144aa62e8e4c233263cfb0190912f4992b5e128dcfb7808",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Database/ConnectionFactory.php",
+      "main_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "prior_candidate_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "candidate_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "sha256": "91e381ffcb295a19596caa6168bbdfe6dafa6e599b1b85a7485fe2e2f1d7a46f",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Database"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Database/TransactionRunner.php",
+      "main_blob": "2e4b1cb3474ab65ca0bcca6970e4a243331d8e6b",
+      "prior_candidate_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "candidate_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "sha256": "abb4e67062b9d1d41df6646f820ef78a10ad438f6a138a17470a8b211c113b7f",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Database"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Domain/HashCalculator.php",
+      "main_blob": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "prior_candidate_blob": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "candidate_blob": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "sha256": "a36f4df5e2662a11e063c4aed1ac615b2d24af780dded8a1eacb2f956bff4010",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Domain"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Domain/UuidGenerator.php",
+      "main_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "prior_candidate_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "candidate_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "sha256": "8e797b0a4c0a2be7c7548503533c1c61762c92920c1da52128772afaaaea47d7",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Domain"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Exception/AeatDeliveryUncertainException.php",
+      "main_blob": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+      "prior_candidate_blob": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+      "candidate_blob": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+      "sha256": "fb3445534c54e592256abd2b48ed7e7b349a90dfabc778befa76c48788e6e196",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Exception/SifException.php",
+      "main_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "prior_candidate_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "candidate_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "main_blob": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "prior_candidate_blob": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "candidate_blob": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "sha256": "06fc7460003302ff7fdd840dee1847ec2153ae7ff4cce868f22552132c051538",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+      "main_blob": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "prior_candidate_blob": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "candidate_blob": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "sha256": "0aa47e0bbfa3d48cf3c9cc05355c1742053fe8d41cc366349bdbaa3a3d20a365",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\",
+        "Prisma\\Sif\\Repository"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/FiscalCorrectionCaseRepository.php",
+      "main_blob": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+      "prior_candidate_blob": null,
+      "candidate_blob": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+      "sha256": "e5fb7892b7d83e45113a515392fe24909443d84e496e3dc84ae7b1e80c0dd209",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "main_blob": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+      "prior_candidate_blob": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+      "candidate_blob": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+      "sha256": "630b3a68bd48e31f71f64149dc41b543d6584e7654c5ea4c47ff6acbe383ab81",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Repository"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/FiscalQueueRepository.php",
+      "main_blob": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+      "prior_candidate_blob": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+      "candidate_blob": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+      "sha256": "764a49c602818f59c7cbce6785e5bab03fe0b985e6806ac8ce93a22ff5235bf5",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Contract\\PayloadIdempotencyValidatorInterface",
+        "Prisma\\Sif\\Domain\\HashCalculator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/FiscalRecordRepository.php",
+      "main_blob": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+      "prior_candidate_blob": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+      "candidate_blob": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+      "sha256": "7b0585c235a0bbe6ec6369a26946f9751743d14d145eabefb16bbdd1c220950f",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\RecordFactory",
+        "Prisma\\Sif\\Aeat\\RegistrationSnapshot",
+        "Prisma\\Sif\\Domain\\HashCalculator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/IncidentRepository.php",
+      "main_blob": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "prior_candidate_blob": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "candidate_blob": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "sha256": "4a41c4f6f66c94a53348bc36bcd5bee9ae25321de7179031362f72b223924d3b",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Domain\\UuidGenerator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository",
+        "Prisma\\Sif\\Service\\PayloadIdempotencyValidator"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/InternalApiRequestRepository.php",
+      "main_blob": "c83cc6d7706b01150a90e37593b4e04096ac102e",
+      "prior_candidate_blob": "c83cc6d7706b01150a90e37593b4e04096ac102e",
+      "candidate_blob": "c83cc6d7706b01150a90e37593b4e04096ac102e",
+      "sha256": "c6ebdaa9a86b4119904ebd226b17022e5b7f1acabd6f086abd6a29ba92d592c1",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "main_blob": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "prior_candidate_blob": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "candidate_blob": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "sha256": "ff43870ebbb744020b1af80c021b33f53f2264fa82d30d99133f0e486f119f5d",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Repository"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/OperationalEventRepository.php",
+      "main_blob": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+      "prior_candidate_blob": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+      "candidate_blob": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+      "sha256": "becf9e42840414d755168c22fac1bfec5256d3c0e8d2fefeada7080cf65eed09",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Domain\\UuidGenerator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Repository/SifAuditEventRepository.php",
+      "main_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+      "prior_candidate_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+      "candidate_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+      "sha256": "932d9ce10bb1baf206de483a1641f64aae9aefd71483b5d078bfd3d9117db190",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Domain\\UuidGenerator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/AeatEvidenceReconciliationService.php",
+      "main_blob": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+      "prior_candidate_blob": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+      "candidate_blob": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+      "sha256": "be378b6110e53d56454d93b05b4abf3e54fcf1e17639b14c124ed2edf5f86b45",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\",
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Domain\\UuidGenerator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/AeatFiscalCorrectionService.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": null,
+      "sha256": null,
+      "classification": "substituït",
+      "promotion": "substituït",
+      "action": "No reintroduir la font absent/retirada; equivalents canònics i límits al dossier",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "FiscalRecordService",
+        "FiscalMapper",
+        "UC-074 approval"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/AeatInvoiceRecordMapper.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": null,
+      "sha256": null,
+      "classification": "substituït",
+      "promotion": "substituït",
+      "action": "No reintroduir la font absent/retirada; equivalents canònics i límits al dossier",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "FiscalRecordService",
+        "FiscalMapper",
+        "UC-074 approval"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "main_blob": "50df73477038927355e7367ee51fa92d39b57e55",
+      "prior_candidate_blob": "50df73477038927355e7367ee51fa92d39b57e55",
+      "candidate_blob": "50df73477038927355e7367ee51fa92d39b57e55",
+      "sha256": "d9f2b23f407e2d9324ada3ec3891d3716b95774a7bdc1ef14022321399cb6a84",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/AeatQueueOperationalAlerts.php",
+      "main_blob": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
+      "prior_candidate_blob": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
+      "candidate_blob": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
+      "sha256": "3750acd1acf25ebb34e275a5a5ad8e360b619dc7d687dc7549804e8550c74276",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "main_blob": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "prior_candidate_blob": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "candidate_blob": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "sha256": "de625bb331e120b40475a57a406d51be21176ee31b953597b3b7f73f06d7ed01",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\FiscalQueueRepository",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/AeatReviewReconciliationService.php",
+      "main_blob": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+      "prior_candidate_blob": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+      "candidate_blob": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+      "sha256": "4a5ca0c33763e426dae8c42b7d158a994a85692462fbadc79ed1968599bddc21",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\XmlCodec",
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Domain\\UuidGenerator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "main_blob": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "prior_candidate_blob": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "candidate_blob": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "sha256": "65f13b612451226c743dd05273782185fb6eadaa347c3106060f4538da981576",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCancellationExecutionEvidence.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": "19989c92d7a18539b672e5f2bcd79f64d7b356ce",
+      "sha256": "b7c91df0bdaaa6451b6b439beaab6fb8884be1b3a54b565b71ce8b14ac445cf2",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCancellationWorkflow.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": "83d717796fdf0efedee1f9a6ada6ddcdfbab571b",
+      "sha256": "29c27aa6a1a20ed59f3683973d10f1d98839ca2a2cea89545f7709e14758c435",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+      "main_blob": "3f2a89575b8a14b2ddce6cedab3d60fe1dcca0c7",
+      "prior_candidate_blob": null,
+      "candidate_blob": "f97b7d6ccdaedaa9a2c791e05d3e3faea6565c5e",
+      "sha256": "b7547792d8919b7f758a299ccb2a792ada30237d1b16239ca56f4e9d40d9a68f",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCorrectionCaseNoEffectVerifier.php",
+      "main_blob": "8e13431ea5077b6255829db945680d19eb8e0265",
+      "prior_candidate_blob": null,
+      "candidate_blob": "8e13431ea5077b6255829db945680d19eb8e0265",
+      "sha256": "0cbe7e43ac3ddcbbda38610a7af71233e6ae7bbde584d56cd21c81851051471e",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+      "main_blob": "a9f79447f996bba1860964a32dc442549b20249c",
+      "prior_candidate_blob": null,
+      "candidate_blob": "2e604a2b139df318c2469dff71728b687dd40c05",
+      "sha256": "d8c611140ac22a017ea112b02681d44988d526edd7d225c2948c3319758c6a65",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCorrectionCaseService.php",
+      "main_blob": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+      "prior_candidate_blob": null,
+      "candidate_blob": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+      "sha256": "2311421033e45ddfd22c14a0826ae4d113c1143d44aed605344f6f28132336fc",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "main_blob": "0f4796866970a943d77cb796fe2cecdcf87644af",
+      "prior_candidate_blob": null,
+      "candidate_blob": "ace3df61805bec4577deb6071cc2adb9492d51f7",
+      "sha256": "d1818ef80a712b2db3fbaa4c23ffc6fdb1f8b4b1bf04c639618ebc65fd44e12c",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+      "main_blob": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "prior_candidate_blob": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "candidate_blob": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "sha256": "4698d9d1ed249bb60351e6372d0800e189b727a8af63228b9fd206598a3c11c8",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalQueueProcessor.php",
+      "main_blob": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "prior_candidate_blob": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "candidate_blob": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+      "sha256": "94c8a93284a09448c47f52166272e8a786e16f6fd814678c0f11e0688e4044ef",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Contract\\AeatTransport",
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Exception\\AeatDeliveryUncertainException",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordExecutionObserver.php",
+      "main_blob": null,
+      "prior_candidate_blob": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "candidate_blob": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "sha256": "994308ee41e928a0bc0b66d455d2b20cdb08f61ad64b61360d7872f74b89ec92",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "main_blob": null,
+      "prior_candidate_blob": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "candidate_blob": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "sha256": "a378f5debe223c186c853eafad63b8fb8e81dcc54cd6d27e2efdf1bd60248ebe",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "main_blob": null,
+      "prior_candidate_blob": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "candidate_blob": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "sha256": "8891835dbf4f8914f7ca5245c3160db3a65dd0238c43b0777bc54cf1dad40988",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "main_blob": "b0481a585290d0091a7a1fab49f9cdf36687d284",
+      "prior_candidate_blob": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+      "candidate_blob": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+      "sha256": "e327cccd7fef1db5532b757c8023cfa156f04ac23c682d8f3e1b48894b89dea1",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordService.php",
+      "main_blob": "1e28643005bd11be62ba86067c1307d188734d22",
+      "prior_candidate_blob": "91bb0cfcc3a223f144da5c9c1a2326f48745038a",
+      "candidate_blob": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+      "sha256": "a39311091b20f951e5faf4b9cfeac387f82b53d18e5cad3e5e20037d6f3b2b1e",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\FiscalRecordRepository",
+        "Prisma\\Sif\\Repository\\ManualPaymentInvoiceRepository",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "main_blob": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+      "prior_candidate_blob": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+      "candidate_blob": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+      "sha256": "343afa0f8dd4c06b95fc0e493eeb18d4a6aa6d504980b349e9ba13d780d806f7",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "main_blob": null,
+      "prior_candidate_blob": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "candidate_blob": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "sha256": "7d5a5a2c6870288cef4fe66af052a11c097cb3b664ae2245a04bcaa9f2f02709",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "main_blob": null,
+      "prior_candidate_blob": "d0e3a846373f2bb4e23d426cbfda2737fba474d4",
+      "candidate_blob": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+      "sha256": "bfc60daf57c603160619d980e3fba1eb3440fb51d73b3e884f67f65e926f1f09",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "main_blob": null,
+      "prior_candidate_blob": "ec39103b4ce24c3e904fc47ddb1e8cd5b8cff3d9",
+      "candidate_blob": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "sha256": "b1715d4dff6332e530000311b1450953a47d7b6121415333d7184f7923c38503",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\FiscalRecordRepository",
+        "Prisma\\Sif\\Repository\\ManualPaymentInvoiceRepository",
+        "Prisma\\Sif\\Repository\\SifAuditEventRepository",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "main_blob": null,
+      "prior_candidate_blob": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "candidate_blob": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "sha256": "155df2efba3bc4706f28671d795125e2ffacc15ab9fa38e1496d110e68fa7bdf",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "main_blob": null,
+      "prior_candidate_blob": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "candidate_blob": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "sha256": "7e9735ccdb6025943698c777900bdc9563aea82e9fd84b56e4ee25b1df93b29a",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "main_blob": null,
+      "prior_candidate_blob": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "candidate_blob": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "sha256": "5998150270939ea4e40d621f272488a8175e839e2fec0e1866da6a47224689f0",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "main_blob": null,
+      "prior_candidate_blob": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "candidate_blob": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "sha256": "cda4d01960cb3df8a572a1ea44b77c347656ca953707f3b997d60cc632b547b5",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "main_blob": null,
+      "prior_candidate_blob": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "candidate_blob": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "sha256": "c76c6868ecc5a6d2b01fa0dc97b911ce3f856edcafb29e4222ed190ea340624e",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+      "main_blob": null,
+      "prior_candidate_blob": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "candidate_blob": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "sha256": "24428664119d4f1672ff56f61577657d31ec473631f8f8e1b64c9a68a67f7fec",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/InternalApiAuthenticator.php",
+      "main_blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "prior_candidate_blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "candidate_blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "sha256": "9903a218caea5e564b92aa27cd1135a2c9d67b475d9e9b1bbe5cffc561f3a96b",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\InternalApiRequestRepository",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "main_blob": null,
+      "prior_candidate_blob": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "candidate_blob": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "sha256": "7ca54fd8f57d1845508fdf337d7e3f295aafd6ff52f828a7a0164bbe3cd66b51",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "main_blob": null,
+      "prior_candidate_blob": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "candidate_blob": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "sha256": "b5421d829b6a0ca4092188748a640c0988693ca0740f1d4b3bac7772ca14e16b",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "main_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "prior_candidate_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "candidate_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "sha256": "7f839638af5f12079d7c16e1c28e0b85a01b9c8d7a3d81eb1fb0f3c17032de0b",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Contract\\PayloadIdempotencyValidatorInterface",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/RectificationSourceAeatSendGuard.php",
+      "main_blob": "c74813024619fd63d7e7b52d84396f3466a24e64",
+      "prior_candidate_blob": "c74813024619fd63d7e7b52d84396f3466a24e64",
+      "candidate_blob": "c74813024619fd63d7e7b52d84396f3466a24e64",
+      "sha256": "adc025d30ed8a75e97455d9ce84718e5d08a82fb3d2d38c7b780347314b41521",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\ManualPaymentInvoiceRepository",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/Service/RectificationSourceAeatStatePolicy.php",
+      "main_blob": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+      "prior_candidate_blob": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+      "candidate_blob": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+      "sha256": "661818c336bac1d49f6649292a5e452415eac7d26dced36d1f28356db469d513",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/src/autoload.php",
+      "main_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "prior_candidate_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "candidate_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Integration/AeatWorkflowTest.php",
+      "main_blob": "8ddb177e14869545f23bb31107f4903af2633d4a",
+      "prior_candidate_blob": "2ebf254ab2e197950cbab72ebc1f8dd301ca7085",
+      "candidate_blob": "2ebf254ab2e197950cbab72ebc1f8dd301ca7085",
+      "sha256": "e4bc9a20784591ce17f992ce153fd1dfbd95e9688a6efade7bd27c7d1ebfd84f",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\",
+        "Prisma\\Sif\\Contract\\AeatTransport",
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Domain\\HashCalculator",
+        "Prisma\\Sif\\Exception\\AeatDeliveryUncertainException",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\",
+        "Prisma\\Sif\\Service\\",
+        "Prisma\\Sif\\Tests\\Integration",
+        "Prisma\\Sif\\Tests\\Support\\"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+      "main_blob": "50cc8197f7241289847cb50a59324c7d848ea7fc",
+      "prior_candidate_blob": "d93d9f4bcb079ef0d70a1b3f7212e705df1fdf4b",
+      "candidate_blob": "d93d9f4bcb079ef0d70a1b3f7212e705df1fdf4b",
+      "sha256": "b09ccd0d2641712ab579c0022fa566edd5a2d3065b1d5bf88fd3b9e4cb6700ef",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Contract\\AeatTransport",
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Domain\\HashCalculator",
+        "Prisma\\Sif\\Exception\\AeatDeliveryUncertainException",
+        "Prisma\\Sif\\Repository\\FiscalQueueRepository",
+        "Prisma\\Sif\\Repository\\FiscalRecordRepository",
+        "Prisma\\Sif\\Repository\\ManualPaymentInvoiceRepository",
+        "Prisma\\Sif\\Repository\\RectificationRepository",
+        "Prisma\\Sif\\Service\\FiscalQueueProcessor",
+        "Prisma\\Sif\\Service\\FiscalRecordPayloadBuilder",
+        "Prisma\\Sif\\Service\\FiscalRecordService",
+        "Prisma\\Sif\\Service\\ManualRectificationPayloadBuilder",
+        "Prisma\\Sif\\Service\\ManualRectificationService",
+        "Prisma\\Sif\\Tests\\Integration",
+        "Prisma\\Sif\\Tests\\Support\\Assert",
+        "Prisma\\Sif\\Tests\\Support\\Fixtures",
+        "Prisma\\Sif\\Tests\\Support\\TestDatabase"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Integration/FiscalRecordCliTest.php",
+      "main_blob": "af0070f9f4a338319504eaf149e2ac772e5985fc",
+      "prior_candidate_blob": "0f6eb115d5146f2bc3ee7006405eda2637b75cab",
+      "candidate_blob": "0f6eb115d5146f2bc3ee7006405eda2637b75cab",
+      "sha256": "261c4c19e975767107e95faef6e5e4c6037ddaffcbdd55f4b2237ff9ca07481f",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Tests\\Integration",
+        "Prisma\\Sif\\Tests\\Support\\"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Integration/FiscalRecordScriptsTest.php",
+      "main_blob": "2b0fe44ef44bf50a2a62e4b2c3f833a461a4c5cf",
+      "prior_candidate_blob": "2b0fe44ef44bf50a2a62e4b2c3f833a461a4c5cf",
+      "candidate_blob": "2b0fe44ef44bf50a2a62e4b2c3f833a461a4c5cf",
+      "sha256": "bb14b8556ce837d694b10bf1e1e694e9f00cbc80ce97aeb1ad9fb988e2d2977f",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Tests\\Integration",
+        "Prisma\\Sif\\Tests\\Support\\Assert"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Integration/FiscalRecordServiceTest.php",
+      "main_blob": "cb406a4922b6ea85d8d923103d1841ef07bf7e61",
+      "prior_candidate_blob": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "candidate_blob": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "sha256": "da9405c3b536028e839710fb33f960e751965ded8eb7c7b7f10195545d6d77c3",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Database\\TransactionRunner",
+        "Prisma\\Sif\\Domain\\HashCalculator",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Repository\\FiscalRecordRepository",
+        "Prisma\\Sif\\Repository\\ManualPaymentInvoiceRepository",
+        "Prisma\\Sif\\Service\\FiscalRecordLegacyTestAuthorization",
+        "Prisma\\Sif\\Service\\FiscalRecordPayloadBuilder",
+        "Prisma\\Sif\\Service\\FiscalRecordService",
+        "Prisma\\Sif\\Tests\\Integration",
+        "Prisma\\Sif\\Tests\\Support\\Assert",
+        "Prisma\\Sif\\Tests\\Support\\Fixtures",
+        "Prisma\\Sif\\Tests\\Support\\TestDatabase"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Support/AeatFixtures.php",
+      "main_blob": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+      "prior_candidate_blob": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+      "candidate_blob": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+      "sha256": "652e580623eee62ddabd43043c4c0890a2dc04e6d71ee51e837678bb82352706",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\RecordFactory",
+        "Prisma\\Sif\\Aeat\\XmlCodec",
+        "Prisma\\Sif\\Tests\\Support"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Support/Assert.php",
+      "main_blob": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "prior_candidate_blob": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "candidate_blob": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "sha256": "3460da2b8c16eee7ff9b98ed7fc449efaaa95d109aeb79e61d4dcaf7fab490c5",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Tests\\Support"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Support/Uc075ExecutionPdo.php",
+      "main_blob": null,
+      "prior_candidate_blob": "3acc70c218ee4da54470506874f0afe78fee0329",
+      "candidate_blob": "3acc70c218ee4da54470506874f0afe78fee0329",
+      "sha256": "c81f79ce891f634a3574160dd4e37859887ea35f5edd5ac1599cffcd27fb5eec",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Support/Uc075RecoveryFixture.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": "be499ab64fc6acf43a86300d8f462e259ab0eb68",
+      "sha256": "5ea193e5a8120ff99a41e03aca4285b790d5d818a90bc5914347095775903e22",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Unit/AeatCorrectionPolicyTest.php",
+      "main_blob": "191273fdbac5869978b5b9200ed371a845004763",
+      "prior_candidate_blob": "191273fdbac5869978b5b9200ed371a845004763",
+      "candidate_blob": "191273fdbac5869978b5b9200ed371a845004763",
+      "sha256": "c755f76d424bad9ec61d4e728988ab96bbcc31eeae8306014a97654f0cf0ed69",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\RecordFactory",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service\\FiscalRecordTransitionValidator",
+        "Prisma\\Sif\\Service\\InvoicePayloadValidator",
+        "Prisma\\Sif\\Tests\\Support\\AeatFixtures",
+        "Prisma\\Sif\\Tests\\Support\\Assert",
+        "Prisma\\Sif\\Tests\\Support\\Fixtures",
+        "Prisma\\Sif\\Tests\\Unit"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Unit/AeatProtocolTest.php",
+      "main_blob": "4618c3a92d274aa4a449a82dfcc4b900ac51ad63",
+      "prior_candidate_blob": "4618c3a92d274aa4a449a82dfcc4b900ac51ad63",
+      "candidate_blob": "4618c3a92d274aa4a449a82dfcc4b900ac51ad63",
+      "sha256": "c21711ea55dce19e41cece27db19d18360e5a3287785d873749f8ddf94f27679",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\",
+        "Prisma\\Sif\\Tests\\Support\\",
+        "Prisma\\Sif\\Tests\\Unit"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Unit/FiscalRecordArgumentsTest.php",
+      "main_blob": "f41ad730dc36b6eb4dc1c30cbf3acde551c54776",
+      "prior_candidate_blob": "f41ad730dc36b6eb4dc1c30cbf3acde551c54776",
+      "candidate_blob": "f41ad730dc36b6eb4dc1c30cbf3acde551c54776",
+      "sha256": "14f16b6b5097e3c3ec0cc50b55cafaff384151f43d486ec84d5972d6f4399eb9",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Cli\\FiscalRecordArguments",
+        "Prisma\\Sif\\Tests\\Support\\Assert",
+        "Prisma\\Sif\\Tests\\Unit"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/Unit/FiscalRecordCancellationTest.php",
+      "main_blob": null,
+      "prior_candidate_blob": "c27fa6593ec74eedb6747366c6df420e1897610f",
+      "candidate_blob": "c27fa6593ec74eedb6747366c6df420e1897610f",
+      "sha256": "87dc55785a0aa9ac80f7f810f516161fec43a39d2f38f4f0e48934e6a6b3e9b5",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Aeat\\",
+        "Prisma\\Sif\\Exception\\SifException",
+        "Prisma\\Sif\\Service\\",
+        "Prisma\\Sif\\Tests\\Support\\",
+        "Prisma\\Sif\\Tests\\Unit"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/bootstrap.php",
+      "main_blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "prior_candidate_blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "candidate_blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "sha256": "22b3f5190751fa1265651af259d6f7371d8b7d6c1fdc1786122b49719938890e",
+      "classification": "ja consolidat",
+      "promotion": "ja main",
+      "action": "Conservar els bytes integrats; validar les fronteres consumides",
+      "origin": "main",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/run-uc075-approved-command-no-db.php",
+      "main_blob": null,
+      "prior_candidate_blob": "1fc9014105cda521001c30f68c93479b188cd839",
+      "candidate_blob": "1fc9014105cda521001c30f68c93479b188cd839",
+      "sha256": "2e49eec209773e7508348bf0f1883d79984d6b3a131894532b46663191a52396",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/run-uc075-cancellation-no-db.php",
+      "main_blob": null,
+      "prior_candidate_blob": "871f6771af32357a5fe128b11ba3210a3b71645e",
+      "candidate_blob": "871f6771af32357a5fe128b11ba3210a3b71645e",
+      "sha256": "a31ad0f46b3b2a07f530d049a8ca24156f67ee5a111cac1e5608ec39209e1073",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [
+        "Prisma\\Sif\\Tests\\Integration\\FiscalRecordScriptsTest",
+        "Prisma\\Sif\\Tests\\Unit\\AeatCorrectionPolicyTest",
+        "Prisma\\Sif\\Tests\\Unit\\AeatProtocolTest",
+        "Prisma\\Sif\\Tests\\Unit\\FiscalRecordArgumentsTest",
+        "Prisma\\Sif\\Tests\\Unit\\FiscalRecordCancellationTest"
+      ],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/run-uc075-cancellation-origin-no-db.php",
+      "main_blob": null,
+      "prior_candidate_blob": "22299123970ed822d8038e99712add02dcf85db2",
+      "candidate_blob": "22299123970ed822d8038e99712add02dcf85db2",
+      "sha256": "ff008c0fcc892c5d5a752bfeea65709a9ab572804ee16e1a087fb6e57a3834c2",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/run-uc075-common-case-no-db.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": "3ccff7b08312d5b7574483e1e5f0b20a9929d7de",
+      "sha256": "9817a2a170109b0a6295f170b8a8ef70477b621a4693a0389cadb6083d6bf16e",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/run-uc075-execution-context-no-db.php",
+      "main_blob": null,
+      "prior_candidate_blob": "0132eb591f1e52af9c85831537693a0c2f4b1444",
+      "candidate_blob": "0132eb591f1e52af9c85831537693a0c2f4b1444",
+      "sha256": "93a20febe704a3921b66d08ed8abd870b36d7bc30398e9ac4d0cc0f33f5dd117",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/run-uc075-recovery-status-no-db.php",
+      "main_blob": null,
+      "prior_candidate_blob": null,
+      "candidate_blob": "1f43f620a304b1ab37595a65ea345d333ab7dd22",
+      "sha256": "92cca6c1aad670413c489e12178e791843909db6b063dc2e2fe02ce78a24672e",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    },
+    {
+      "destination": "sif/tests/run-uc075-shared-callers-no-db.php",
+      "main_blob": null,
+      "prior_candidate_blob": "efdff19f2c7728ef959985380113b66b53d93cd4",
+      "candidate_blob": "efdff19f2c7728ef959985380113b66b53d93cd4",
+      "sha256": "e1a38502d2a94d50514014236a2ae0321d2adf45a0542de43fbafeb768a41b9b",
+      "classification": "adaptat",
+      "promotion": "pendent de promoció",
+      "action": "Consolidat en candidata existent #1332; pendent de promoció autoritzada a main",
+      "origin": "#1332 / fonts propietàries #1316 i #1333, amb adaptació UC075 d’aquesta continuació",
+      "comparisons": {
+        "comparison_codi_drive": null,
+        "comparison_original": null
+      },
+      "origin_note": "Diferent de l’origen no implica incorrecte; codi natiu sense homòleg no s’ha de copiar de legacy.",
+      "dependencies": [],
+      "evidence": "2026-10-26-finalitzacio-implementacio.md / ../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md"
+    }
+  ],
+  "retired_reference_note": "Les fonts substituïdes de #180 i els mutadors legacy es conserven a l’inventari històric; cap restauració",
+  "undetermined": "causes/fonts jurídiques, codis de rol i configuració/aprovacions reals, separats de la implementació",
+  "new_runtime": [
+    "sif/src/Service/FiscalCancellationWorkflow.php",
+    "sif/src/Service/FiscalCancellationExecutionEvidence.php"
+  ]
+}

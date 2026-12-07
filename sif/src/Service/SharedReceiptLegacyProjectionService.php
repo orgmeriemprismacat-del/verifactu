@@ -20,11 +20,41 @@ final class SharedReceiptLegacyProjectionService
         $uuidOperation = strtolower(trim((string) ($sync['uuid_operation'] ?? '')));
         $dsOrder = trim((string) ($sync['ds_order'] ?? ''));
         $type = (string) ($sync['source_type'] ?? '');
-        $idpag = (int) ($sync['idpag'] ?? 0);
+        $idpag = $this->canonicalPositiveId($sync['idpag'] ?? null);
+        if ($idpag === null) {
+            throw SifException::validation('Invalid shared legacy IDPAG');
+        }
         $movementDate = trim((string) ($sync['movement_date'] ?? ''));
         if (!in_array($type, ['PACK','GRUP'], true) || $idpag <= 0 || $dsOrder === ''
             || $movementDate === '' || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuidOperation)) {
             throw SifException::validation('Invalid shared legacy reconciliation identity');
+        }
+        $selectedIds = null;
+        $scopedPayment = null;
+        if (array_key_exists('recipient_scoped_protocol', $sync)) {
+            if ($sync['recipient_scoped_protocol'] !== RecipientScopedReceiptContract::PROTOCOL) {
+                throw SifException::conflict('Unknown recipient legacy projection protocol');
+            }
+            $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+            if (!is_array($intent)) throw SifException::conflict('Recipient legacy projection lost its frozen intent');
+            $receipt = RecipientScopedReceiptContract::fromIntent($intent);
+            if ($receipt['uuid_operation'] !== $uuidOperation || $receipt['source_type'] !== $type
+                || $receipt['idpag'] !== $idpag
+                || ($sync['selected_inscription_ids'] ?? null) !== $receipt['selected_inscription_ids']) {
+                throw SifException::conflict('Recipient legacy projection differs from the selected frozen receipt');
+            }
+            $requestStmt = $sifDb->prepare(
+                'SELECT STATUS, UUID_PAYMENT, SNAPSHOT_SHA256 FROM shared_recipient_payment_request WHERE REQUEST_KEY = ?'
+            );
+            $requestStmt->execute([$receipt['request_key']]);
+            $request = $requestStmt->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($request) || $request['STATUS'] !== 'SETTLED'
+                || !is_string($request['UUID_PAYMENT'])
+                || !hash_equals($receipt['snapshot_sha256'], (string) $request['SNAPSHOT_SHA256'])) {
+                throw SifException::conflict('Recipient legacy projection has no committed scoped settlement');
+            }
+            $selectedIds = $receipt['selected_inscription_ids'];
+            $scopedPayment = $request['UUID_PAYMENT'];
         }
         $payment = $sifDb->prepare(
             "SELECT UUID_PAYMENT FROM payment_transaction
@@ -35,6 +65,9 @@ final class SharedReceiptLegacyProjectionService
         $uuidPayment = $payment->fetchColumn();
         if (!is_string($uuidPayment) || $uuidPayment === '' || $payment->fetchColumn() !== false) {
             throw SifException::conflict('Shared legacy projection requires exactly one confirmed charge');
+        }
+        if ($scopedPayment !== null && $uuidPayment !== $scopedPayment) {
+            throw SifException::conflict('Recipient legacy projection has a different original CHARGE');
         }
         $operationStmt = $sifDb->prepare(
             'SELECT SOURCE_TYPE, SOURCE_ID, NET_AMOUNT FROM commercial_operation
@@ -62,9 +95,10 @@ final class SharedReceiptLegacyProjectionService
         $contract = 0;
         foreach ($lineStmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $snapshot = json_decode((string) $row['SNAPSHOT_JSON'], true);
-            $id = is_array($snapshot) ? (int) ($snapshot['source_id'] ?? 0) : 0;
+            $id = is_array($snapshot)
+                ? $this->canonicalPositiveId($snapshot['source_id'] ?? null) : null;
             $cap = $this->cents($row['NET_AMOUNT']);
-            if ($id <= 0 || isset($targets[$id]) || $cap <= 0
+            if ($id === null || isset($targets[$id]) || $cap <= 0
                 || ($snapshot['source_type'] ?? null) !== 'INSCRIPCIO') {
                 throw SifException::conflict('Shared projection has ambiguous enrollment lines');
             }
@@ -135,14 +169,16 @@ final class SharedReceiptLegacyProjectionService
             $lots[] = [
                 'uuid_payment' => (string) $row['UUID_PAYMENT'],
                 'uuid_factura' => (string) $row['UUID_FACTURA'],
-                'invoice_line_id' => (int) $row['ID_FACTURA_LINIA'],
-                'id_insc' => (int) $row['ID_INSC_DESTI'],
+                // Preserve SQL source types through the fiscal guard.
+                // Casting here would hide e.g. "701suffix" or "0701".
+                'invoice_line_id' => $row['ID_FACTURA_LINIA'] ?? null,
+                'id_insc' => $row['ID_INSC_DESTI'] ?? null,
                 'amount' => (string) $row['IMPORT'],
                 'movement_type' => (string) $row['MOVEMENT_TYPE'],
                 'owner_evidence' => (string) ($row['OWNER_EVIDENCE'] ?? ''),
                 'owner_source_type' => (string) ($row['OWNER_SOURCE_TYPE'] ?? ''),
                 'fiscal_source_type' => (string) ($row['FISCAL_SOURCE_TYPE'] ?? ''),
-                'fiscal_source_id' => (int) $row['FISCAL_SOURCE_ID'],
+                'fiscal_source_id' => $row['FISCAL_SOURCE_ID'] ?? null,
                 'line_operation' => (string) ($row['LINE_OPERATION'] ?? ''),
                 'link_type' => (string) ($row['LINK_TYPE'] ?? ''),
             ];
@@ -169,6 +205,19 @@ final class SharedReceiptLegacyProjectionService
             throw SifException::conflict('Shared legacy projection has unsupported historical adjustments');
         }
 
+        // Reconcile the entire immutable fiscal family before narrowing the WEB
+        // projection to the precisely authorized UC-088 recipient scope.
+        if ($selectedIds !== null) {
+            $selectedTargets = [];
+            foreach ($selectedIds as $id) {
+                if (!isset($targets[$id])) {
+                    throw SifException::conflict('Selected legacy enrollment left its commercial family');
+                }
+                $selectedTargets[$id] = $targets[$id];
+            }
+            $targets = $selectedTargets;
+        }
+
         ksort($targets, SORT_NUMERIC);
         $owns = !$legacyDb->inTransaction();
         if ($owns) {
@@ -183,7 +232,8 @@ final class SharedReceiptLegacyProjectionService
                 );
                 $stmt->execute([$id]);
                 $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-                if (!is_array($row) || (int) $row['IDPAG'] !== $idpag
+                if (!is_array($row)
+                    || $this->canonicalPositiveId($row['IDPAG'] ?? null) !== $idpag
                     || (string) $row['TIPUS_INSC'] !== ($type === 'GRUP' ? 'G' : 'P')
                     || $this->cents((string) $row['A_PAGAR']) !== $target['cap']
                     || $this->cents((string) $row['PAGAMENT']) > $target['paid']) {
@@ -192,10 +242,13 @@ final class SharedReceiptLegacyProjectionService
                 if ($target['paid'] !== $target['cap']) {
                     $fullyPaid = false;
                 }
+                // WEB inscripcions.`DATA PAG` is nullable DATETIME, not VARCHAR.
+                // Comparing it with an empty string causes MySQL 1525;
+                // retain the original date, or fill it on full settlement.
                 $legacyDb->prepare(
                     "UPDATE inscripcions SET PAGAMENT = ?,
                        `DATA PAG` = CASE WHEN ? >= A_PAGAR
-                            THEN COALESCE(NULLIF(`DATA PAG`, ''), ?)
+                            THEN COALESCE(`DATA PAG`, ?)
                             ELSE `DATA PAG` END,
                        `INSC CURS` = CASE WHEN ? >= A_PAGAR AND `INSC CURS` = 'M'
                             THEN '1' ELSE `INSC CURS` END
@@ -215,7 +268,25 @@ final class SharedReceiptLegacyProjectionService
             }
             throw $e;
         }
-        return ['ok' => true, 'inscription_count' => count($targets), 'fully_paid' => $fullyPaid];
+        return [
+            'ok' => true, 'inscription_count' => count($targets), 'fully_paid' => $fullyPaid,
+            'projection_scope' => $selectedIds === null ? 'COMMERCIAL_FAMILY' : 'SELECTED_ENROLLMENTS',
+        ];
+    }
+
+    /**
+     * Fiscal and legacy commercial identifiers must not accept numeric aliases
+     * (e.g. "1500junk", "01500", exponent notation or overflow) before
+     * they can select a bank charge or receive confirmed SIF funds.
+     */
+    private function canonicalPositiveId(mixed $raw): ?int
+    {
+        if ((!is_int($raw) && !is_string($raw))
+            || preg_match('/^[1-9][0-9]*$/D', (string) $raw) !== 1
+            || filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            return null;
+        }
+        return (int) $raw;
     }
 
     private function cents(mixed $value): int

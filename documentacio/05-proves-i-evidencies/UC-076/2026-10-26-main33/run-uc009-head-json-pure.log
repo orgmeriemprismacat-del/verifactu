@@ -1,0 +1,11 @@
+[PASS] empty head
+[PASS] minimum positive ID
+[PASS] over JS safe integer
+[PASS] PHP INT MAX
+[PASS] zero ID rejected rejected
+[PASS] negative ID rejected rejected
+[PASS] string input rejected rejected
+[PASS] float input rejected rejected
+[PASS] missing ID rejected rejected
+[PASS] null ID rejected rejected
+UC009 queue head JSON projection: 10 PASS / 0 FAIL

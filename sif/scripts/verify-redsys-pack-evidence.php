@@ -31,6 +31,7 @@ if ($dsOrder === '') {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'verify-redsys-pack-evidence', 'EXPORT');
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $result = (new RedsysPackEvidenceVerifier())->verify($sifDb, $legacyDb, $dsOrder);
 

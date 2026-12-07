@@ -1,0 +1,14 @@
+/* Browser error states in INTRA DEV's real unauthenticated login layout.
+ * Layout, background image, card header, fonts and buttons come from
+ * /assets/css/access.css + /css/intra-dev-access.css. This file only
+ * adjusts the content of that existing card. No WEB/PAY styles or assets.
+ */
+.intra-error-page .intra-error-card .card-body{text-align:center}
+.intra-error-page .intra-error-card .card-header h1{color:#fff;font-size:1.14rem;line-height:1.4;margin:0;padding:4px 0;text-align:center;text-transform:uppercase}
+.intra-error-page .intra-error-message{font-size:1rem;line-height:1.6;color:var(--darkGray2);margin:12px 0 14px}
+.intra-error-page .intra-error-section{color:var(--gray2);font-size:.8rem;font-weight:400;margin:0 0 22px}
+.intra-error-page .intra-error-card .intra-error-action.button{margin:0 auto;text-decoration:none;min-height:44px;align-content:center}
+.intra-error-page .intra-error-card .intra-error-action.button:hover{color:#fff;background:var(--blauFosc1);text-decoration:none}
+.intra-error-page .intra-error-card .intra-error-action.button:focus-visible{outline:3px solid var(--orangeText1);outline-offset:3px}
+.intra-error-page .intra-error-help{margin:20px 0 0;font-size:.82rem;line-height:1.5;color:var(--gray2)}
+@media(max-width:560px){.intra-error-page .auth-frame{width:100%;max-width:450px}.intra-error-page .intra-error-card .card-header h1{font-size:1.08rem}}

@@ -4,7 +4,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Tests\Support\Assert;
 
-require_once dirname(__DIR__, 3) . '/codi-drive/intranet-actual/SifInternalApiClient.php';
+require_once dirname(__DIR__, 3) . '/intranet/SifInternalApiClient.php';
 
 final class SifInternalApiClientTest
 {

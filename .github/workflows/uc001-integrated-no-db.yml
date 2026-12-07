@@ -1,0 +1,44 @@
+name: UC-001 integrated no-DB boundary
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/InternalInvoiceIssuePayloadPolicy.php'
+      - 'sif/src/Repository/InvoiceRepository.php'
+      - 'sif/src/Service/WebInvoiceRelation*.php'
+      - 'sif/src/Service/WebSifInvoiceBridgePlanner.php'
+      - 'intranet/SifInternalDocumentClient.php'
+      - 'intranet/tests/test-uc001-document*.php'
+      - 'sif/tests/run-uc001-integrated-no-db.sh'
+      - 'sif/tests/run-uc001-code-complete-no-db.sh'
+      - 'intranet/Uc001Historical*.php'
+      - 'intranet/Uc001LegacyRelationProfile.php'
+      - 'intranet/SifLegacyInvoiceMutationGuard.php'
+      - 'intranet/factures-historiques.php'
+      - 'intranet/ajax/alumnes/sifDocumentsHistorics.php'
+      - 'intranet/tests/run-uc001-historical-documents.sh'
+      - 'intranet/tests/run-uc001-retired-methods.sh'
+      - 'intranet/tests/run-uc007-legacy-relation-mysqli.sh'
+      - 'intranet/tests/test-uc001-historical-full-read-gate.php'
+      - '.github/workflows/uc001-integrated-no-db.yml'
+  workflow_dispatch:
+
+jobs:
+  unit-boundary:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, curl, pdo_mysql, mysqli
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: UC-001 combined offline code tests (local loopback only)
+        run: bash sif/tests/run-uc001-code-complete-no-db.sh

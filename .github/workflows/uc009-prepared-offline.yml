@@ -1,0 +1,51 @@
+name: UC-009 prepared offline controls
+
+on:
+  pull_request:
+    paths:
+      - 'intranet/SifAeatAccess.php'
+      - 'intranet/SifAuthenticatedActor.php'
+      - 'intranet/LegacyInvoiceReadContext.php'
+      - 'intranet/sif-registres-aeat.php'
+      - 'intranet/ajax/sif/sifAeat.php'
+      - 'intranet/css/sif-registres-aeat.css'
+      - 'intranet/js/sif-registres-aeat.js'
+      - 'intranet/tests/*uc009*'
+      - 'sif/src/Aeat/**'
+      - 'sif/config/environments/*.runtime-secrets.example.ini'
+      - 'sif/tests/Unit/AeatRuntimeTemplatesTest.php'
+      - 'sif/tests/Unit/AeatReleaseGateTest.php'
+      - 'sif/tests/Unit/FlowControlledTransportFailClosedTest.php'
+      - 'sif/tests/Integration/AeatIntranetUiContractTest.php'
+      - 'sif/tests/Integration/AeatWorkerGateContractTest.php'
+      - 'sif/tests/Integration/AeatOperationsPreflightContractTest.php'
+      - 'sif/tests/run-uc009-release-controls-no-db.php'
+      - '.github/workflows/uc009-prepared-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepared-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: openssl
+          coverage: none
+      - name: Offline PHP controls
+        run: |
+          php sif/tests/run-uc009-release-gate-pure.php
+          php sif/tests/run-uc009-release-controls-no-db.php
+          php intranet/tests/test-uc009-access-context.php
+          php intranet/tests/test-uc009-prepared-page.php
+          php intranet/tests/run-uc009-panel-disabled.php
+          php intranet/tests/test-uc009-panel-static.php
+      - name: Prepared bridge on loopback with doubles
+        run: python3 intranet/tests/uc009_prepared_bridge_test.py
+      - name: JavaScript syntax
+        run: node --check intranet/js/sif-registres-aeat.js

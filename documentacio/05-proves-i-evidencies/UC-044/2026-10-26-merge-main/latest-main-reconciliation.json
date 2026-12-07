@@ -1,0 +1,41 @@
+{
+  "latest_main": "688bbd7051c5f448f3a94c363bf317fbb64f0caa",
+  "latest_integration_commit": "fb2b3ee869cf5ab87fa99e8327513f1ecbabab90",
+  "reason": "main advanced with UC077 #1340 during UC044 preparation",
+  "uc044_runtime_paths_unchanged_from_source": [
+    "intranet/SifFactRelationAccess.php",
+    "intranet/ajax/sif/sifFactRelations.php",
+    "intranet/facturacio-relacions.php",
+    "intranet/js/facturacio-relacions.js",
+    "sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql",
+    "sif/public/api/fact-relations/manage.php",
+    "sif/scripts/inspect-fact-relations-uc044.php",
+    "sif/src/Contract/FactRelationMaintenanceStore.php",
+    "sif/src/Repository/PdoFactRelationMaintenanceStore.php",
+    "sif/src/Service/FactRelationAuditPolicy.php",
+    "sif/src/Service/FactRelationMaintenancePolicy.php",
+    "sif/src/Service/FactRelationMaintenanceService.php",
+    "sif/src/Service/WebSifInvoiceBridgePlanner.php",
+    "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql"
+  ],
+  "uc044_runtime_byte_identical": true,
+  "main_changes_preserved": true,
+  "full_suite_comparison_main": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+  "full_suite_rerun_after_uc077": false,
+  "full_suite_scope_note": "The global 3050/383 vs 3053/383 comparison remains tied to cf062bcf0. UC077 changes preserved; UC044 runtime unchanged; focal and runner rerun on latest main.",
+  "latest_focal": {
+    "passed": 138,
+    "failed": 0
+  },
+  "latest_runner": {
+    "passed": 12,
+    "failed": 0
+  },
+  "latest_source_manifest_files": 2912,
+  "source_hashes_unchanged_during_focal": true,
+  "logs_sha256": {
+    "latest-offline.log": "1df476e98fde53c293082c9f8f98016477679ab44a8fd0986dbc0df12b2fc824",
+    "latest-ui.log": "ff7443125dcd80633fb47c9227daf45b3447e21821f8c4de36b462f80000d12e",
+    "latest-native.log": "28d0db7ba5acb5b0db0c6c3331b5f8b59ac7dd0ad896de4b8acdd4edef3b92eb"
+  }
+}

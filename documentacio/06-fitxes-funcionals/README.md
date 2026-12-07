@@ -1,5 +1,7 @@
 # Fitxes funcionals del SIF
 
+**UC-116 (17/10/2026):** [fitxa consolidada postmerge](uc-116.md), [UML](../07-uml-integrat/uc-116-custodiar-evidencies-descompte.md) i [activitats ACTUAL/FINAL](../07-uml-integrat/uc-116-activitats-pagines-justificants-actual-final.md). La fitxa històrica de setembre roman a `documentacio-pendent-validacio/`; la integració del nucli no acredita validació d'entorn ni desplegament.
+
 Catàleg navegable dels **142 IDs/variants UC canònics**. Les fitxes són una capa funcional del projecte i s'han de contrastar amb el codi real, les dades, les decisions, els diagrames i les proves.
 
 Una fitxa pot estar molt detallada documentalment i continuar pendent d'implementació o verificació. Per això l'estat correcte d'un UC no s'ha de reduir a una sola etiqueta: cal distingir **documentat, implementat, provat, evidenciat i desplegat**.
@@ -148,7 +150,7 @@ Objectiu per UC, quan aplica: fitxa funcional + fitxa integrada + classes A/F + 
 | UC-113 | Importar o crear inscripcions manualment o en lot sense inventar cobrament | cicle de vida comercial, acadèmic i documental | `[LEGACY/DISSENY/BLOQUEJANT]` | [uc-113.md](./uc-113.md) |
 | UC-114 | Versionar canvis de producte o edició amb operacions obertes | cicle de vida comercial, acadèmic i documental | `[LEGACY/DISSENY/BLOQUEJANT]` | [uc-114.md](./uc-114.md) |
 | UC-115 | Reservar i alliberar places amb aforament, caducitat i concurrència | cicle de vida comercial, acadèmic i documental | `[LEGACY/DISSENY/BLOQUEJANT]` | [uc-115.md](./uc-115.md) |
-| UC-116 | Custodiar i revisar evidències sensibles de descompte | cicle de vida comercial, acadèmic i documental | `[LEGACY/DISSENY/BLOQUEJANT]` | [uc-116.md](./uc-116.md) |
+| UC-116 | Custodiar i revisar evidències sensibles de descompte | cicle de vida comercial, acadèmic i documental | `[NUCLI MAIN / CONSULTA GENERAL PARCIAL / VALIDACIÓ I DESPLEGAMENT PENDENTS]` | [uc-116.md](./uc-116.md) |
 | UC-117 | Gestionar el cicle de vida d'un codi promocional o dret futur | cicle de vida comercial, acadèmic i documental | `[LEGACY/DISSENY/BLOQUEJANT]` | [uc-117.md](./uc-117.md) |
 | UC-118 | Gestionar un grup abans d'emetre o cobrar | cicle de vida comercial, acadèmic i documental | `[LEGACY/DISSENY/BLOQUEJANT]` | [uc-118.md](./uc-118.md) |
 | UC-119 | Gestionar el cicle complet d'un regal o codi de bescanvi | cicle de vida comercial, acadèmic i documental | `[LEGACY/DISSENY/BLOQUEJANT]` | [uc-119.md](./uc-119.md) |

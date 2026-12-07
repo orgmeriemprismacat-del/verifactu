@@ -1,0 +1,6 @@
+[PASS] Completed rectification sends both invoice and classification evidence
+[PASS] Ordinary cancellation sends one economic operation then academic completion
+[PASS] Review-required economic result never invokes academic endpoint
+[PASS] Reopened Moodle review reuses frozen decision and survives an uncertain finalizer
+[PASS] Concurrent clicks do not send duplicate in-flight commands
+UC006 browser: 5 PASS / 0 FAIL

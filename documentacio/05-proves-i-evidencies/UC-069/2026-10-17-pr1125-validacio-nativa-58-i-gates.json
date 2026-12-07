@@ -1,0 +1,133 @@
+{
+  "name": "uc069-pr1125-native-and-source-audit-2026-10-17",
+  "audit_target": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc069-unified-on-main-20261017",
+  "revision_before_this_report": "b19433d7122a5e20d27f43aacf724b1b554859ba",
+  "source_prs": {
+    "944": {
+      "exact": 75,
+      "total": 98,
+      "divergent": 19,
+      "omitted": 4
+    },
+    "1067": {
+      "exact": 89,
+      "total": 100,
+      "divergent": 7,
+      "omitted": 4
+    },
+    "1069": {
+      "exact": 6,
+      "total": 14,
+      "divergent": 6,
+      "omitted": 2
+    },
+    "1070": {
+      "exact": 5,
+      "total": 6,
+      "divergent": 0,
+      "omitted": 1
+    },
+    "1072": {
+      "exact": 5,
+      "total": 9,
+      "divergent": 3,
+      "omitted": 1
+    },
+    "1073": {
+      "exact": 57,
+      "total": 63,
+      "divergent": 6,
+      "omitted": 0
+    },
+    "1083": {
+      "exact": 19,
+      "total": 20,
+      "divergent": 1,
+      "omitted": 0
+    },
+    "1108": {
+      "exact": 2,
+      "total": 2,
+      "divergent": 0,
+      "omitted": 0
+    }
+  },
+  "native_php": {
+    "runtime": "PHP 8.4.24 CLI, Linux",
+    "tests": [
+      {
+        "path": "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+        "git_blob": "34931684362d06c39f271065af90eb626f49f66d",
+        "local_git_hash_matches": true,
+        "lint": "PASS",
+        "checks_pass": 20,
+        "checks_fail": 0,
+        "mode": "real class + dependency stubs + reflection over private test-SAPI decision"
+      },
+      {
+        "path": "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+        "git_blob": "fccfa294df1a73667da7873f5b6bebe1958afe4a",
+        "local_git_hash_matches": true,
+        "lint": "PASS",
+        "checks_pass": 38,
+        "checks_fail": 0,
+        "mode": "real class + dependency stubs + fixed synthetic fiscal preview and hash"
+      }
+    ],
+    "total_pass": 58,
+    "total_fail": 0,
+    "harness_saved_in_git": false,
+    "limitations": [
+      "No MySQL connection, HTTP transport, AEAT or full autoloaded dependency graph",
+      "One synthetic harness expectation was corrected for trim of trailing newline before final 38 PASS",
+      "PDO class available, pdo_mysql driver absent"
+    ]
+  },
+  "static_audit": {
+    "assertions_pass": 26,
+    "assertions_fail": 0,
+    "runner_checks": 59,
+    "runner_paths_present": 58,
+    "runner_intrinsic_php_r": 1,
+    "missing_paths": [],
+    "php_version_matrix": [
+      "8.2",
+      "8.4"
+    ],
+    "workflow_both_modes_wired": true,
+    "runner_script_sha": "ce02b966f3069d849d6b50690faae7a7c0374cf2",
+    "workflow_sha": "0012a13ee5350d0f2aa02d356f15dac09d8e7e9c"
+  },
+  "pay_deployment_manifest": {
+    "target_manifest_blob": "63ceaac7b7af98a474d58a39c9fb898f425a3ed4",
+    "owner_pr": 976,
+    "owner_head": "828ee0d9aa75c7b1e8f2277bdcc3bc63751a721a",
+    "owner_blob": "f0b8b476ca640453ebb51fa764f85fff8e6018dd",
+    "runtime_modified_sif": 20,
+    "present": 14,
+    "missing": 6,
+    "paths": [
+      "src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+      "src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php",
+      "src/Service/InvoiceBeforePaymentFiscalConfirmation.php",
+      "src/Service/InvoiceBeforePaymentFiscalConsentGate.php",
+      "src/Service/InvoiceBeforePaymentProvinceInput.php",
+      "src/Service/InvoiceBeforePaymentRecipientInput.php"
+    ],
+    "notified_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6240358684"
+  },
+  "not_executed": [
+    "full checkout bash sif/scripts/run-uc069-offline.sh --quick and --all",
+    "MySQL8 concurrency/locks/replay",
+    "HMAC/CSRF and role HTTP",
+    "PDF/QR/XML AEAT, Redsys, SMTP and hosting",
+    "Release manifest materialization/deploy"
+  ],
+  "merge_performed": false,
+  "source_prs_closed": false,
+  "db_migrations_performed": false,
+  "flags_activated": false,
+  "deploy_performed": false,
+  "overall": "PARTIAL_VALIDATION_NO_RELEASE_GO"
+}

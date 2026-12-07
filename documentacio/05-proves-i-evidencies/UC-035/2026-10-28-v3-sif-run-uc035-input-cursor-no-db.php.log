@@ -1,0 +1,94 @@
+PASS search defaults are canonical and idempotent
+PASS search normalizes UUID, dates, state, Unicode number and filter key order
+PASS history preserves safe cursor and uses explicit bounded limit
+PASS record has independent queue and attempt continuation
+PASS chain has no implicit user scope
+PASS export normalizes supported query and requires a meaningful reason
+PASS inclusive one-day date range is valid
+PASS Unicode lengths count codepoints, not bytes
+PASS every canonical AEAT state is accepted
+PASS input rejects missing action
+PASS input rejects action is case sensitive
+PASS input rejects action is not coercible
+PASS input rejects browser cannot set actor
+PASS input rejects browser cannot set roles
+PASS input rejects browser cannot set grant
+PASS input rejects browser cannot set global scope
+PASS input rejects unknown filter
+PASS input rejects filter list
+PASS input rejects null filters
+PASS input rejects numeric limit string
+PASS input rejects float limit
+PASS input rejects boolean limit
+PASS input rejects null limit
+PASS input rejects zero limit
+PASS input rejects excessive limit
+PASS input rejects missing history UUID
+PASS input rejects invalid UUID version
+PASS input rejects invalid UUID variant
+PASS input rejects noncanonical UUID padding
+PASS input rejects missing record ID
+PASS input rejects integer record ID
+PASS input rejects float record ID
+PASS input rejects zero record ID
+PASS input rejects leading zero record ID
+PASS input rejects negative record ID
+PASS input rejects exponent record ID
+PASS input rejects overflow record ID
+PASS input rejects invalid leap date
+PASS input rejects date time is not a date
+PASS input rejects noncanonical date
+PASS input rejects year zero
+PASS input rejects reversed date range
+PASS input rejects unknown AEAT state
+PASS input rejects empty number
+PASS input rejects oversized Unicode number
+PASS input rejects number contains control
+PASS input rejects number contains invalid UTF-8
+PASS input rejects null cursor
+PASS input rejects empty cursor
+PASS input rejects URL cursor
+PASS input rejects padded cursor
+PASS input rejects oversized cursor
+PASS input rejects shared record cursor
+PASS input rejects missing export reason
+PASS input rejects blank export reason
+PASS input rejects control in export reason
+PASS input rejects C1 control in export reason
+PASS input rejects oversized export reason
+PASS input rejects nested export
+PASS input rejects chain export
+PASS input rejects identity inside export query
+PASS cursor round-trip retains exact BIGINT strings and JSON-safe state
+PASS cursor canonicalization ignores map order and role order/duplicates
+PASS padded secret uses the canonical internal API secret
+PASS UTF-8 120-character actor is accepted without byte truncation
+PASS cursor is valid through second 899 and expires exactly at 900
+PASS future-issued cursor is not usable
+PASS wall-clock default can issue and read
+PASS cursor cannot cross actor binding
+PASS cursor cannot cross roles binding
+PASS cursor cannot cross environment binding
+PASS cursor cannot cross action binding
+PASS cursor cannot cross filter binding
+PASS cursor cannot cross secret or HMAC purpose
+PASS tampered state cannot retain the original signature
+PASS tampered and truncated signatures are rejected
+PASS noncanonical base64 trailing bits are rejected
+PASS cursor malformed envelope 0
+PASS cursor malformed envelope 1
+PASS cursor malformed envelope 2
+PASS cursor malformed envelope 3
+PASS cursor malformed envelope 4
+PASS cursor malformed envelope 5
+PASS cursor signed malformed unknown version
+PASS cursor signed malformed string version
+PASS cursor signed malformed string issued timestamp
+PASS cursor signed malformed wrong TTL
+PASS cursor signed malformed scalar state
+PASS cursor signed malformed unrecognized envelope field
+PASS cursor list order is meaningful
+PASS cursor state is bounded and cannot serialize arbitrary objects
+PASS cursor rejects missing or whitespace protection secret
+PASS cursor rejects malformed server binding and invalid test clock
+RESULT 93 PASS / 0 FAIL

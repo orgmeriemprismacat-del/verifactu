@@ -1,0 +1,8 @@
+{
+  "sif/public/api/documents/download.php": "e942e5dad91610b95603a34850dcde20770cca6e36944c31490e8ca924bb8d62",
+  "sif/src/Service/PrivateDocumentStore.php": "a285e4dd93830f97c0abf3a1ac84f7be0ed146ece446287912710a9dd368356d",
+  "sif/tests/run-uc036-documents-mysql.php": "d7a284f87c0eebe86a693200677a36cc1f57c79d75977d68f9e6607083ee2531",
+  "sif/tests/run-uc036-signed-download-mysql-http.php": "d6a42effcc2bbd4f12b8ccb546e018408b5d3a88d07348a67bf0676af7ebe5b1",
+  "sif/tests/run-uc036-document-access-sqlite.php": "65929fe4a94825219b0209aeebd3b742dc40c3022536cb86b9c943c08907cc87",
+  ".github/workflows/uc036-document-id.yml": "8b6fda277bba35fc17bf3d8d86d81434c46c9561f250640f5110d6e2c359cd62"
+}

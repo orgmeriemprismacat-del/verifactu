@@ -1,0 +1,22 @@
+[PASS] integer 1
+[PASS] decimal string
+[PASS] leading zeroes
+[PASS] trimmed decimal
+[PASS] maximum platform integer
+[PASS] zero int rejected 422
+[PASS] zero string rejected 422
+[PASS] negative int rejected 422
+[PASS] negative string rejected 422
+[PASS] scientific notation rejected 422
+[PASS] decimal fraction rejected 422
+[PASS] float number rejected 422
+[PASS] null input rejected 422
+[PASS] boolean rejected 422
+[PASS] array input rejected 422
+[PASS] empty string rejected 422
+[PASS] whitespace only rejected 422
+[PASS] overflow decimal rejected 422
+[PASS] unicode digits rejected 422
+[PASS] unsigned plus rejected 422
+[PASS] hex notation rejected 422
+UC009 queue id input: 21/21 passed

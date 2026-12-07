@@ -1,0 +1,102 @@
+{
+    "passed": 16,
+    "total": 16,
+    "results": [
+        {
+            "file": "web/tests/uc107_confirmation_token_v2_no_db_test.php",
+            "exit": 0,
+            "stdout": "UC107 AEAD confirmation V2: 32 checks PASS (synthetic only)",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc107_confirmation_recovery_no_db.php",
+            "exit": 0,
+            "stdout": "UC107 automatic Moodle username V2 model: 38 PASS (synthetic only)",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc107_recovery_hmac_whitespace_no_db.php",
+            "exit": 0,
+            "stdout": "UC107 HMAC configuration: 15 PASS, 0 FAIL (offline)",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc108_legacy_registration_read_model_test.php",
+            "exit": 0,
+            "stdout": "PASS no match is NOT approval to insert\nPASS course code resolved by DB\nPASS three read queries only\nPASS every statement closed\nPASS all query texts select-only\nPASS route bound not interpolated\nPASS URL ID integer bound\nPASS NIF normalized and bound as string\nPASS normalization in query consistent with legacy\nPASS original command unchanged\nPASS missing amigable entry\nPASS two matching amigable entries\nPASS no active course\nPASS ambiguous active course\nPASS active existing enrollment\nPASS inactive historical enrollment\nPASS unexpected enrollment state\nPASS multiple historical rows\nPASS wrong browser-claimed course rejected\nPASS omitted claimed course permitted for DB resolution\nPASS alternate ID permits read-only lookup\nPASS alternate ID query is exact-match\nPASS untrusted route fails before SQL\nPASS unknown document type fails before SQL\nPASS SQL bind failure propagates\nPASS statement closed after bind failure\nPASS SQL execute failure propagates\nPASS statement closed after execute failure\nPASS SQL store failure propagates\nPASS statement closed after store failure\nPASS SQL result-bind failure propagates\nPASS statement closed after result-bind failure\nPASS SQL fetch failure propagates\nPASS statement closed after fetch failure\nUC-108 legacy registration read model: 34/34 checks",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc087_student_document_no_db.php",
+            "exit": 0,
+            "stdout": "PASS: valid student document 0\nPASS: valid student document 1\nPASS: valid student document 2\nPASS: valid student document 3\nPASS: valid student document 4\nPASS: valid student document 5\nPASS: valid student document 6\nPASS: valid student document 7\nPASS: valid student document 8\nPASS: valid student document 9\nPASS: valid student document 10\nPASS: valid student document 11\nPASS: canonical document number matches WEB text_maj and UC107\nPASS: canonical issuers exposed to the forms\nPASS: issuer list has sequential indexes\nPASS: academic issuer catalog covers all ISO-3166-1 countries and territories\nPASS: academic-only ISO issuer included: AX\nPASS: academic-only ISO issuer accepted and normalized: AX/PASSAPORT\nPASS: academic-only ISO issuer accepted and normalized: AX/DOC_ID_ESTRANGER\nPASS: academic-only ISO issuer accepted and normalized: AX/ALTRE_ACREDITATIU\nPASS: academic-only ISO issuer included: BL\nPASS: academic-only ISO issuer accepted and normalized: BL/PASSAPORT\nPASS: academic-only ISO issuer accepted and normalized: BL/DOC_ID_ESTRANGER\nPASS: academic-only ISO issuer accepted and normalized: BL/ALTRE_ACREDITATIU\nPASS: academic-only ISO issuer included: EH\nPASS: academic-only ISO issuer accepted and normalized: EH/PASSAPORT\nPASS: academic-only ISO issuer accepted and normalized: EH/DOC_ID_ESTRANGER\nPASS: academic-only ISO issuer accepted and normalized: EH/ALTRE_ACREDITATIU\nPASS: academic-only ISO issuer included: GF\nPASS: academic-only ISO issuer accepted and normalized: GF/PASSAPORT\nPASS: academic-only ISO issuer accepted and normalized: GF/DOC_ID_ESTRANGER\nPASS: academic-only ISO issuer accepted and normalized: GF/ALTRE_ACREDITATIU\nPASS: academic-only ISO issuer included: GP\nPASS: academic-only ISO issuer accepted and normalized: GP/PASSAPORT\nPASS: academic-only ISO issuer accepted and normalized: GP/DOC_ID_ESTRANGER\nPASS: academic-only ISO issuer accepted and normalized: GP/ALTRE_ACREDITATIU\nPASS: academic-only ISO issuer included: MF\nPASS: academic-only ISO issuer accepted and normalized: MF/PASSAPORT\nPASS: academic-only ISO issuer accepted and normalized: MF/DOC_ID_ESTRANGER\nPASS: academic-only ISO issuer accepted and normalized: MF/ALTRE_ACREDITATIU\nPASS: academic-only ISO issuer included: MQ\nPASS: academic-only ISO issuer accepted and normalized: MQ/PASSAPORT\nPASS: academic-only ISO issuer accepted and normalized: MQ/DOC_ID_ESTRANGER\nPASS: academic-only ISO issuer accepted and normalized: MQ/ALTRE_ACREDITATIU\nPASS: academic-only ISO issuer included: SJ\nPASS: academic-only ISO issuer accepted and normalized: SJ/PASSAPORT\nPASS: academic-only ISO issuer accepted and normalized: SJ/DOC_ID_ESTRANGER\nPASS: academic-only ISO issuer accepted and normalized: SJ/ALTRE_ACREDITATIU\nPASS: invalid issuer excluded: QU\nPASS: invalid issuer rejected: QU\nPASS: invalid issuer excluded: XB\nPASS: invalid issuer rejected: XB\nPASS: invalid issuer excluded: XU\nPASS: invalid issuer rejected: XU\nPASS: invalid issuer excluded: XN\nPASS: invalid issuer rejected: XN\nPASS: invalid issuer excluded: XG\nPASS: invalid issuer rejected: XG\nPASS: invalid issuer excluded: XX\nPASS: invalid issuer rejected: XX\nPASS: invalid issuer excluded: ZZ\nPASS: invalid issuer rejected: ZZ\nPASS: invalid issuer excluded: \nPASS: invalid issuer rejected: \nPASS: invalid student document 0\nPASS: invalid student document 1\nPASS: invalid student document 2\nPASS: invalid student document 3\nPASS: invalid student document 4\nPASS: invalid student document 5\nPASS: invalid student document 6\nPASS: invalid student document 7\nPASS: invalid student document 8\nPASS: invalid student document 9\nPASS: invalid student document 10\nPASS: invalid student document 11\nPASS: invalid student document 12\nPASS: invalid student document 13\nPASS: invalid student document 14\nPASS: invalid student document 15\nPASS: invalid student document 16\nPASS: invalid student document 17\nPASS: invalid student document 18\nPASS: invalid student document 19\nPASS: invalid student document 20\nPASS: invalid student document 21\nPASS: invalid student document 22\nPASS: invalid student document 23\nPASS: invalid student document 24",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc087_student_collision_no_db.php",
+            "exit": 0,
+            "stdout": "PASS same classified academic document uses ordinary UC107 duplicate rule\nPASS legacy NULL fields remain an ordinary duplicate; no manual review\nPASS different or malformed classification rejected 0\nPASS different or malformed classification rejected 1\nPASS different or malformed classification rejected 2\nPASS different or malformed classification rejected 3\nPASS different or malformed classification rejected 4\nPASS different or malformed classification rejected 5\nUC087 academic collision pure contract: 8 PASS; PHP/DB integration not executed.",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc087_legacy_student_account_no_db.php",
+            "exit": 0,
+            "stdout": "UC087 legacy numeric account: 46 PASS; no live DB/HTTP/SMTP.",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc015_pack_confirmation_post_no_db.php",
+            "exit": 0,
+            "stdout": "UC015 PACK confirmed POST transport: 20 PASS / 0 FAIL (no DB)",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc015_pack_enrollment_money_no_db.php",
+            "exit": 0,
+            "stdout": "UC015 PACK enrollment integer-money: 44 PASS / 0 FAIL (no DB)",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc016_group_source_id_no_db.php",
+            "exit": 0,
+            "stdout": "UC-016 group source-ID contract: PASS 22 / FAIL 0",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc016_group_same_origin_preflight_no_db.php",
+            "exit": 0,
+            "stdout": "UC016 group origin preflight: PASS 14 / FAIL 0",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc016_group_origin_preflight_no_db.php",
+            "exit": 0,
+            "stdout": "UC016 PAY origin preflight: PASS 24 / FAIL 0",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc017_gift_billing_confirmation_test.php",
+            "exit": 0,
+            "stdout": "UC017 gift billing confirmation 30 checks PASS",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/usoc_financing_tariff_test.php",
+            "exit": 0,
+            "stdout": "PASS 31 tariff checks (fake DB, no MySQL)",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/uc014_taller_security_contract_test.php",
+            "exit": 0,
+            "stdout": "TALLER V1 secure REVIEW inbox: PASS (no DB or SIF E2E)",
+            "stderr": ""
+        },
+        {
+            "file": "web/tests/pay_legacy_token_consumers_test.php",
+            "exit": 0,
+            "stdout": "PASS: legacy MAC/ciphertext/shape rejection and 3 PAY cookie consumers, synthetic only",
+            "stderr": ""
+        }
+    ]
+}

@@ -1,0 +1,33 @@
+[PASS] opening an empty page sends no command
+[PASS] discovery needs no identifiers and fills the server-proven review without creating a command
+[PASS] discovered evidence still requires explicit human confirmation and the same fingerprint
+[PASS] approved cancellation after a rejected SUBSANACIO is reviewable without authorizing another subsanation
+[PASS] discovery reports EMPTY without preparing a mutation
+[PASS] discovery reports HEAD_NOT_TERMINAL without preparing a mutation
+[PASS] discovery reports NO_APPROVED_SUCCESSOR without preparing a mutation
+[PASS] discovery rejects coercions, mismatched head observations, unknown reasons and unsolicited receipts
+[PASS] busy discovery cannot race another discovery or manual preview
+[PASS] ambiguous discovery error invalidates the old preview without creating a command
+[PASS] preview uses fixed same-origin POST, CSRF and server-owned identity
+[PASS] human reviews invoice, predecessor, successor, approval and response evidence
+[PASS] explicit checkbox and meaningful reason required before any confirm HTTP
+[PASS] command persisted before HTTP; receipt is not described as AEAT acceptance
+[PASS] concurrent clicks send one immutable command
+[PASS] unknown result preserves command and forbids discovery or another confirm before readback
+[PASS] absent receipt requires fresh same-proof preview then exact replay without a new identity
+[PASS] another operation can start only after known recorded outcome
+[PASS] reload recovers the original command by status, without confirmation or new UUID
+[PASS] proof drift on recovery cannot replace or replay the old command
+[PASS] another browser recovers receipt using only head identity
+[PASS] absent readback is not presented as reviewed or ready to send
+[PASS] editing identities invalidates the previous preview
+[PASS] wrong identity, invalid fingerprint, unknown envelope and missing review fail closed
+[PASS] untrusted evidence is rendered only as text
+[PASS] remote errors cannot inject HTML
+[PASS] unsafe JavaScript integer cannot silently target a rounded queue ID
+[PASS] HOLD remains visible after a receipt and no global readiness is claimed
+[PASS] unavailable durable tab storage blocks confirmation but permits status reads
+[PASS] corrupt recovery data is not discarded to create another command
+[PASS] another authenticated actor does not inherit the previous actor command
+[PASS] readback for another command cannot acknowledge the pending operation
+UC030 browser contract: 32 PASS / 0 FAIL (Node VM; DOM/HTTP/storage doubles)

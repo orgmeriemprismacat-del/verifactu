@@ -1,0 +1,23 @@
+{
+  "uc": "UC-088/UC-087",
+  "date": "2026-10-23",
+  "base_main": "e716fea73fd1f47aaa237a0f73f4d4a0aa347ebe",
+  "owner_pr": 856,
+  "blobs": {
+    "ledger": "f6d74e0a2637f12e32fa1bc4c1b45283ab3777af",
+    "bridge_native_runner": "a9cc14d917183bdad5179e684c922680289d22cb",
+    "static_runner": "b71a8f220a47c286e7ec26b9d1cef47cf1fc8fc0",
+    "projector_main": "17b5d88c3d47a25961ecf528ab976f7ce47086b4"
+  },
+  "static": {
+    "passed": 16,
+    "total": 16,
+    "fail": 0,
+    "method": "Exact JS static runner in isolated V8 over five GitHub blobs; not native Node/PHP."
+  },
+  "native_php": "NOT EXECUTED / DEFERRED",
+  "mysql_redsys_e2e": "NOT EXECUTED / DEFERRED",
+  "guard": "Complete invoice links exactly equal invoice coverage before expanding invoice-level payment allocations into line-level form; refuse multiline ambiguity.",
+  "operation": "No payment IDs, invoice issuance, fiscal entitlement, SQL writes, flags, DDL, FTP or deployment.",
+  "global": "NO-GO independent recipient payment executor absent."
+}

@@ -1,0 +1,94 @@
+{
+  "format": "PRISMA_UC010_NATIVE_PHP_EVIDENCE_SNAPSHOT_GUARD_V1",
+  "date": "2026-10-29",
+  "uc010_pr": 873,
+  "branch_head_when_test_evidence_was_written": "e2cc6766dfa121286c274ec06f06af09e9635652",
+  "php_runtime": "8.4.24 CLI, isolated model container",
+  "mode": "Native PHP CLI, using byte-identical Git blob sources and real repository autoload/Assert/SifException, local temporary synthetic documents; no SQL connections",
+  "command": "php sif/tests/run-uc010-evidence-snapshot-no-db.php (assembled at the equivalent local isolated paths)",
+  "source_git_blobs": [
+    {
+      "path": "sif/src/autoload.php",
+      "blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/src/Service/Uc010EvidenceSnapshotGuard.php",
+      "blob_sha": "eb02b577658db56ddfd8e64f4b372e34ac9c2811"
+    },
+    {
+      "path": "sif/tests/Unit/Uc010EvidenceSnapshotGuardTest.php",
+      "blob_sha": "effd062ecf7da83dd92695ff20927fc8ec6a3939"
+    },
+    {
+      "path": "sif/tests/run-uc010-evidence-snapshot-no-db.php",
+      "blob_sha": "6e55a957cc4fd6e89dcd73f30b48b31f61f44fd3"
+    }
+  ],
+  "production_service_blob_not_executed_in_this_native_test": "ce836154eea01e40d632cb19577f528c8ba5d880",
+  "lint": [
+    "Uc010EvidenceSnapshotGuard.php PASS",
+    "Uc010EvidenceSnapshotGuardTest.php PASS",
+    "run-uc010-evidence-snapshot-no-db.php PASS"
+  ],
+  "test_results": [
+    {
+      "name": "testUnchangedRuntimeIsAccepted",
+      "status": "PASS"
+    },
+    {
+      "name": "testChangedMaterialRuntimeEvidenceIsRejected",
+      "status": "PASS"
+    },
+    {
+      "name": "testIncompleteOrUnverifiedRuntimeIsRejected",
+      "status": "PASS"
+    },
+    {
+      "name": "testMissingOrInvalidRuntimeFieldsAreRejected",
+      "status": "PASS"
+    },
+    {
+      "name": "testUnchangedDocumentSnapshotIsAccepted",
+      "status": "PASS"
+    },
+    {
+      "name": "testSameLengthDocumentMutationFailsByHash",
+      "status": "PASS"
+    },
+    {
+      "name": "testDifferentPathWithIdenticalContentIsRejected",
+      "status": "PASS"
+    },
+    {
+      "name": "testMissingOrCorruptDocumentSnapshotIsRejected",
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
+  },
+  "system_test_limits": {
+    "native_node_executed": false,
+    "full_php_checkout_executed": false,
+    "mysql8_executed": false,
+    "real_transaction_service_executed": false,
+    "http_browser_executed": false,
+    "production_environment_verified": false,
+    "github_actions_success": false,
+    "workflow_edit_status": "Attempted to add a dedicated step, but publication controls blocked the workflow update. New test was registered in the existing UC-010 selective test runner instead."
+  },
+  "no_real_data": true,
+  "no_fiscal_writes": true,
+  "no_migrations_or_deployment": true,
+  "production_authorized": false
+}

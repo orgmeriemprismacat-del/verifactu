@@ -1,0 +1,84 @@
+h2,.h2{font-size:1.71rem;line-height:2.33rem}h2 .nom-curs{color:var(--text-gray);font-weight:400}h3{font-size:1.33rem}.prisma-container{font-family:'Roboto'}.prisma-container .req{color:#8d9cb7;margin-left:1px;font-weight:700}.prisma-container .form-group:focus-within label{color:var(--color-label-input-focus);font-weight:500}.prisma-container label{color:var(--color-label-input);left:13px;margin-top:6px;pointer-events:none;position:absolute;transition:all 0.25s ease;-webkit-backface-visibility:hidden}.prisma-container label.active{color:var(--color-label-active);background:var(--bg-white);font-size:.8rem;left:6px;line-height:10px;margin-bottom:0;-webkit-transform:translateY(-10px);transform:translateY(-10px)}.prisma-container label.active .fons{background:var(--bg-body-color);display:block;height:5px;position:absolute;width:100%;z-index:-2}.prisma-container label.active .camp{padding:0 5px}.prisma-container label.active .req{display:none}.select{background-color:var(--bg-white);border:1px solid var(--border-input);box-shadow:none;color:var(--color-label-input);cursor:pointer;height:35px;padding-left:13px}.select .element-selected{display:block;font-weight:500}.select i{color:var(--text-gray);right:20px;width:0}.select>ul,#poble_box>ul{background:var(--bg-white);border:1px solid #d4d0d0;border-top:0;box-shadow:var(--box-shadow-curs) 0 7px 12px -4px;display:none;left:-1px;margin-left:0;margin-top:34px;overflow:hidden;padding-left:0;text-indent:.33rem;top:0;width:100%;z-index:10}.col-3 .select>ul{width:100.8%}.col-6 .select>ul{width:100.4%}.select>ul>li,#poble_box>ul>li{cursor:pointer;display:block;line-height:15px;list-style:outside none none;padding:.7em .3em}.select>ul>li:hover,#poble_box>ul>li:hover{background:var(--bg-body-destacat-color)}.select>ul>li>a,#poble_box>ul>li>a{color:var(--text-dark-gray)}#poble_box>ul{z-index:20;left:0;top:-1px;border:1px solid #d4d0d0}#poble_box{padding-left:0;background:transparent;border:0}.preuTatxat{color:var(--text-light-gray);text-decoration:line-through}.desabilitat,.preuTatxat{color:var(--text-light-gray)}.preu,.textMsgPreu{font-weight:700}.textMsgPreu{color:var(--text-blue-link)}.carnetWrong{color:var(--color-danger)}.carnetOk{color:var(--color-success)}.mailing{position:relative;line-height:30px}.mailing input{margin-left:10px}.mailing span{margin-left:5px}.mailing .mailing_erroni{background-color:var(--bg-danger);border-radius:6px;padding:5px 8px;margin-left:10px}.erroni{background-color:var(--bg-danger);border-radius:6px;padding:5px 8px;position:absolute;top:0;right:0;z-index:1}.erroni:after{content:"";border-color:transparent var(--bg-danger) transparent transparent;border-style:solid;border-width:5px;margin-top:-5px;position:absolute;right:100%;top:50%}.select_erroni.erroni{top:-38px}.select_erroni.erroni:after{border-color:var(--bg-danger) transparent transparent transparent;margin-top:17px;right:50%}#modalLoading .modal-content{background:transparent}#loading-wrapper{align-items:center;display:flex;justify-content:center;min-height:246px}#loading-text{color:var(--bg-white);display:block;font-family:'Roboto','PT Sans Narrow',sans-serif;font-size:1.13rem;height:30px;left:50%;margin:-7px 0 0 -45px;position:absolute;text-align:center;top:50%;width:100px}#loading-content{height:160px;width:160px}#loading-content:after{bottom:15px;content:"";left:15px;position:absolute;right:15px;top:15px}#loading-content:before{bottom:5px;content:"";left:5px;right:5px;top:5px;position:absolute}#loading-content{-webkit-animation:loader 2s linear infinite;-moz-animation:loader 2s linear infinite;-o-animation:loader 2s linear infinite;animation:loader 2s linear infinite;border:5px solid transparent;border-top-color:var(--loading-color-1);border-bottom-color:var(--loading-color-1);border-radius:50%}#loading-content:before{-webkit-animation:loader 3s linear infinite;-moz-animation:loader 2s linear infinite;-o-animation:loader 2s linear infinite;animation:loader 3s linear infinite;border:5px solid transparent;border-top-color:var(--loading-color-2);border-bottom-color:var(--loading-color-2);border-radius:50%}#loading-content:after{-webkit-animation:loader 1.5s linear infinite;animation:loader 1.5s linear infinite;-moz-animation:loader 2s linear infinite;-o-animation:loader 2s linear infinite;border:5px solid transparent;border-top-color:var(--loading-color-3);border-bottom-color:var(--loading-color-3);border-radius:50%}@-webkit-keyframes loaders{0%{-webkit-transform:rotate(0deg);-ms-transform:rotate(0deg);transform:rotate(0deg)}100%{-webkit-transform:rotate(360deg);-ms-transform:rotate(360deg);transform:rotate(360deg)}}@keyframes loader{0%{-webkit-transform:rotate(0deg);-ms-transform:rotate(0deg);transform:rotate(0deg)}100%{-webkit-transform:rotate(360deg);-ms-transform:rotate(360deg);transform:rotate(360deg)}}.modal-prisma{max-width:330px}.modal-prisma,#modalCorreuValid .modal-dialog{max-width:500px}.modal-prisma span{font-weight:700}.modal-prisma .close{font-size:1.8rem;margin:-1rem -1rem -1rem auto;padding:1rem 1rem;position:absolute;right:11px;top:8px}.modal-prisma .modal-title{border-bottom:1px solid var(--border-input);font-size:1.1rem;padding:15px 0 15px 0;color:var(--text-blue-link);font-weight:700;width:-webkit-fill-available}#modalInscripcioDuplicada .boto-blau{width:45%}.boto-blau-disable{background:#EFF1F6;color:#505050;font-weight:400;margin:10px auto .33rem auto;position:relative;text-transform:uppercase;padding:8px 20px;width:50%;z-index:1}.boto-blau-disable:before{background:#e6eaf5;border-radius:2px;color:#fff;content:"";height:0;bottom:0;position:absolute;left:0;-moz-transition:all .3s ease;-o-transition:all .3s ease;-webkit-transition:all .3s ease;transition:all .3s ease;width:100%;z-index:-1}.boto-blau-disable:hover:before{height:100%}.btn-danger,.btn-warning{font-weight:400;margin:2px auto 5px auto;padding:5px 0;position:relative;text-transform:uppercase;width:202px;z-index:1}.btn-danger{background:var(--bg-danger)}.btn-warning{background:var(--bg-warning)}.btn-danger:before,.btn-warning:before{content:"";height:0;border-radius:2px;bottom:0;position:absolute;left:0;width:100%;z-index:-1;-moz-transition:all .3s ease;-o-transition:all .3s ease;-webkit-transition:all .3s ease;transition:all .3s ease}.btn-danger:before{background:var(--bg-danger-hover)}.btn-warning:before{background:var(--bg-warning-hover)}.btn-danger:hover:before,.btn-warning:hover:before{height:100%}
+
+/* WEB registration layout: keep these rules scoped to the four enrollment forms. */
+.prisma-container .prisma-issuer-field label.active{max-width:calc(100% - 12px);white-space:nowrap;z-index:1}
+.prisma-container .prisma-issuer-field label.active .req{display:inline}
+.prisma-container .prisma-issuer-field #pais_emissor_document[readonly]{background:var(--bg-blue-extra-light,#F4F5F8)}
+/* UC087: issuer feedback belongs to issuer field, not a floating passport tooltip. */
+.prisma-container .prisma-issuer-field .prisma-issuer-error{display:none}
+.prisma-container .prisma-issuer-field .prisma-issuer-error.erroni{display:block;position:static;top:auto;right:auto;margin-top:6px;padding:6px 8px;line-height:1.35;font-size:.77rem;white-space:normal;text-align:left!important}
+.prisma-container .prisma-issuer-field .prisma-issuer-error.erroni:after{display:none}
+.prisma-container #credit_saldo_bloc{border:1px solid var(--border-table-prices,#DBE4F2);border-radius:8px;background:var(--bg-white,#fff);padding:20px 22px;color:var(--text-dark-gray,#505050)}
+.prisma-container #credit_saldo_bloc label{position:static;left:auto;margin:0;padding:0;pointer-events:auto;transform:none;transition:none;background:none}
+.prisma-container #credit_saldo_bloc .credit-saldo-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--border-table-prices,#DBE4F2);padding-bottom:14px}
+.prisma-container #credit_saldo_bloc .credit-saldo-title{font-size:1.18rem;font-weight:600;line-height:1.4;margin:0;color:var(--text-blue-link,#496BAA)}
+.prisma-container #credit_saldo_bloc .credit-saldo-badge{display:inline-block;background:var(--bg-capcalera-marcada,#E6EAF4);color:var(--text-blue-active,#3D5A92);border-radius:12px;padding:3px 9px;font-size:.74rem;font-weight:600;line-height:1.4}
+.prisma-container #credit_saldo_bloc .credit-saldo-available{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:16px 0}
+.prisma-container #credit_saldo_bloc .credit-saldo-available strong{font-weight:700}
+.prisma-container #credit_saldo_bloc .credit-saldo-toggle{background:var(--bg-blue-extra-light,#F4F5F8);border:1px solid var(--border-table-prices,#DBE4F2);border-radius:5px;padding:12px 14px}
+.prisma-container #credit_saldo_bloc .credit-saldo-check{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer;font-size:.96rem;line-height:1.4}
+.prisma-container #credit_saldo_bloc #aplicar_saldo_credit{position:static;flex:0 0 auto;width:17px;height:17px;margin:0;cursor:pointer}
+.prisma-container #credit_saldo_bloc .credit-saldo-amount{padding:16px 2px 2px}
+.prisma-container #credit_saldo_bloc .credit-saldo-fixture{padding:10px 2px 14px;margin-bottom:12px}
+.prisma-container #credit_saldo_bloc .credit-saldo-amount-label{display:block;margin:0 0 7px;font-size:.94rem;font-weight:500}
+.prisma-container #credit_saldo_bloc .credit-saldo-amount-entry{display:flex;align-items:stretch;width:210px;max-width:100%;overflow:hidden;border:1px solid var(--border-input,#ccc);border-radius:4px;background:var(--bg-white,#fff)}
+.prisma-container #credit_saldo_bloc .credit-saldo-amount-entry:focus-within{border-color:var(--color-label-input-focus,#60759A);box-shadow:0 0 0 2px rgba(73,107,170,.12)}
+.prisma-container #credit_saldo_bloc .credit-saldo-amount-entry input{min-width:0;width:100%;border:0;border-radius:0;box-shadow:none;text-align:right;background:transparent}
+.prisma-container #credit_saldo_bloc .credit-saldo-amount-entry>span{display:flex;align-items:center;justify-content:center;padding:0 12px;border-left:1px solid var(--border-input,#ccc);background:var(--bg-blue-extra-light,#F4F5F8)}
+.prisma-container #credit_saldo_bloc #credit_saldo_error:not(:empty){margin-top:7px}
+.prisma-container #credit_saldo_bloc .credit-saldo-summary{margin-top:17px;padding-top:12px;border-top:1px solid var(--border-table-prices,#DBE4F2)}
+.prisma-container #credit_saldo_bloc .credit-saldo-summary-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:baseline;padding:6px 0;line-height:1.4}
+.prisma-container #credit_saldo_bloc .credit-saldo-summary-row>:last-child{white-space:nowrap;text-align:right}
+.prisma-container #credit_saldo_bloc .credit-saldo-summary-total{margin-top:7px;padding-top:13px;border-top:1px solid var(--border-table-prices,#DBE4F2);color:var(--text-blue-link,#496BAA)}
+.prisma-container #credit_saldo_bloc .credit-saldo-notice{font-size:.86rem;line-height:1.55;margin:16px 0 0;padding:10px 12px;border-left:3px solid var(--border-separacio-apartats-fixos,#C3CADB);background:var(--bg-blue-extra-light,#F4F5F8);color:var(--text-dark-gray,#505050)}
+@media(max-width:575.98px){.prisma-container #credit_saldo_bloc{padding:16px}.prisma-container #credit_saldo_bloc .credit-saldo-summary-row{grid-template-columns:1fr;gap:2px}.prisma-container #credit_saldo_bloc .credit-saldo-summary-row>:last-child{justify-self:end}}
+/* The site's selective Bootstrap build has no .col-md-2 rule.
+   Correct the issuer width only in the enrollment layouts, not globally. */
+@media (min-width:768px){
+  .prisma-container .form-dades .prisma-issuer-column{
+    -ms-flex:0 0 16.666667%;
+    flex:0 0 16.666667%;
+    max-width:16.666667%;
+    min-width:0
+  }
+}
+
+.prisma-container #credit_saldo_dev_actions .credit-saldo-dev-buttons{display:flex;flex-wrap:wrap;gap:9px}
+.prisma-container #credit_saldo_dev_actions button{padding:8px 12px;border:1px solid #496baa;border-radius:4px;background:#fff;color:#244477;cursor:pointer}
+.prisma-container #credit_saldo_dev_actions button:disabled{opacity:.6;cursor:not-allowed}
+.prisma-container #credit_saldo_dev_test_key{max-width:330px}
+.prisma-container #credit_saldo_dev_result{overflow-wrap:anywhere}
+
+/* UC020b: keep only the document-upload label and file control in normal flow. */
+.prisma-container #cnt_input_carnet[data-uc020b-evidence-upload='1'] > label#text_carnet{
+  position:static;
+  display:block;
+  left:auto;
+  margin:0 0 .6rem;
+  padding:0;
+  pointer-events:auto;
+  transform:none;
+  -webkit-transform:none;
+  transition:none;
+  font-size:.95rem;
+  font-weight:600;
+  line-height:1.45;
+}
+.prisma-container #cnt_input_carnet[data-uc020b-evidence-upload='1'] > input#carnet[type=file]{
+  display:block;
+  position:static;
+  width:100%;
+  max-width:100%;
+  min-height:44px;
+  height:auto;
+  box-sizing:border-box;
+  padding:.5rem;
+  margin:0;
+  font-size:.9rem;
+  line-height:1.4;
+}
+.prisma-container #cnt_input_carnet[data-uc020b-evidence-upload='1'] > p{
+  position:static;
+  margin:.65rem 0 0;
+  line-height:1.5;
+}

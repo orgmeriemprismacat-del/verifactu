@@ -1,0 +1,198 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "scope": "UC031 conditional legacy identity bootstrap: top-level class loading only; no legacy business-method audit, auth redesign, configuration mutation or runtime calls",
+  "canonical_load_closure": [
+    {
+      "path": "intranet/Intranet.php",
+      "main_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "snapshot_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "snapshot_exact": true,
+      "base_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "main_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "snapshot_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "snapshot_exact": true,
+      "base_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/LegacyConnexioWeb.php",
+      "main_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "snapshot_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "snapshot_exact": true,
+      "base_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "main_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "snapshot_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "snapshot_exact": true,
+      "base_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadAuthorization.php",
+      "main_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "snapshot_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "snapshot_exact": true,
+      "base_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "main_blob_sha": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "snapshot_blob_sha": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "snapshot_exact": true,
+      "base_blob_sha": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "main_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "snapshot_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "snapshot_exact": true,
+      "base_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "main_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "snapshot_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "snapshot_exact": true,
+      "base_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "main_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "snapshot_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "snapshot_exact": true,
+      "base_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/IntranetIdentityEnvironment.php",
+      "main_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "snapshot_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "snapshot_exact": true,
+      "base_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/Text.php",
+      "main_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "snapshot_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "snapshot_exact": true,
+      "base_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "base_exact": true
+    },
+    {
+      "path": "intranet/Usuari.php",
+      "main_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "snapshot_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "snapshot_exact": true,
+      "base_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "base_exact": true
+    }
+  ],
+  "newly_materialized": [
+    "intranet/IntranetProva.php",
+    "intranet/LegacyConnexioWeb.php"
+  ],
+  "provenance": [
+    {
+      "canonical": "intranet/IntranetProva.php",
+      "main_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "codi_drive": "codi-drive/intranet-actual/IntranetProva.php",
+      "codi_drive_blob_sha": "46bf0785001a1bad3825c76a26afe3412e4e60b2",
+      "original": "original/intranet/IntranetProva.php",
+      "original_blob_sha": "00125022362bdb90baec18b1560fa9c860de0889",
+      "classification": "adaptat",
+      "evidence": "Canonical has explicit top-level require_once __DIR__/LegacyConnexioWeb.php; both references declare IntranetProva without that top-level require. Not instantiated by LegacyInvoiceReadContext. No __wakeup/__unserialize/destructor in inspected class."
+    },
+    {
+      "canonical": "intranet/LegacyConnexioWeb.php",
+      "main_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "codi_drive": "codi-drive/intranet-actual/ConnexioWeb.php",
+      "codi_drive_blob_sha": "052103d697b65c2836695a35acfb3344ad756d9f",
+      "original": "original/intranet/ConnexioWeb.php",
+      "original_blob_sha": "62b53e6c00cef453daacee36ad28129ca2bc0eb9",
+      "classification": "adaptat",
+      "evidence": "Legacy connector isolated under distinct class name; canonical identity bootstrap keeps new SELECT-only ConnexioWeb. Parameter include changed from relative include to required __DIR__ path inside constructor; constructor is not reached by inspected route."
+    }
+  ],
+  "load_edges": [
+    {
+      "from": "LegacyInvoiceReadContext::open",
+      "to": "inc/comprovarSessio.php",
+      "when": "conditional legacy identity bootstrap; session validation"
+    },
+    {
+      "from": "inc/comprovarSessio.php",
+      "to": [
+        "ConnexioIntranet.php",
+        "ConnexioWeb.php",
+        "Text.php",
+        "Usuari.php"
+      ],
+      "when": "session bootstrap"
+    },
+    {
+      "from": [
+        "ConnexioIntranet.php",
+        "ConnexioWeb.php"
+      ],
+      "to": "InvoiceReadDatabaseConnection.php",
+      "when": "class definition require_once"
+    },
+    {
+      "from": "InvoiceReadDatabaseConnection::connectarBD",
+      "to": "IntranetIdentityEnvironment.php",
+      "when": "preproduction/production read-connection configuration only"
+    },
+    {
+      "from": "LegacyInvoiceReadContext::open",
+      "to": [
+        "Intranet.php",
+        "LegacyInvoiceReadAuthorization.php"
+      ],
+      "when": "after session validated; before bounded unserialize"
+    },
+    {
+      "from": "Intranet.php",
+      "to": [
+        "IntranetProva.php",
+        "LegacyConnexioWeb.php"
+      ],
+      "when": "top-level require_once"
+    },
+    {
+      "from": "IntranetProva.php",
+      "to": "LegacyConnexioWeb.php",
+      "when": "top-level require_once"
+    }
+  ],
+  "out_of_path_configuration": {
+    "path": "intranet/parametres-connexio-web.php",
+    "exists_in_canonical_tree": false,
+    "required_by": "LegacyConnexioWeb::__construct only",
+    "reachable_in_inspected_read_bootstrap": false,
+    "action": "Do not promote secrets or restore historical configuration; not a missing source needed for this UC031 load path."
+  },
+  "checks": {
+    "git_blob_exact": true,
+    "canonical_paths_found": 12,
+    "unexpected_missing_load_dependency": [],
+    "php_runtime": "NOT_RUN",
+    "hosting_login_db": "NOT_RUN"
+  },
+  "limitations": [
+    "Top-level and conditional dependencies inspected only for the UC031 read/identity bootstrap.",
+    "Loading a legacy monolith is not validation of its unrelated business methods or retired writers.",
+    "No code, docs or ref mutation beyond exact local read snapshots. No historical code or secret configuration restored."
+  ]
+}

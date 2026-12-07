@@ -1,0 +1,335 @@
+{
+  "date": "2026-10-28",
+  "main": "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+  "parent_candidate": "c8d053bf80b677d670e1675f3775125bacf6e28a",
+  "runtime": {
+    "php": "8.3.6",
+    "sqlite": "3.45.1",
+    "node": "v24.22.1",
+    "database": "SQLite memory and strict PDO doubles only"
+  },
+  "core_runners": [
+    {
+      "path": "sif/tests/run-uc075-cancellation-no-db.php",
+      "PASS": 24,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc075-cancellation-origin-no-db.php",
+      "PASS": 20,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc075-approved-command-no-db.php",
+      "PASS": 20,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc075-execution-context-no-db.php",
+      "PASS": 20,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc075-recovery-status-no-db.php",
+      "PASS": 36,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+      "PASS": 8,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+      "PASS": 15,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "intranet/tests/test-uc075-cancellation-access.php",
+      "PASS": 6,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "intranet/tests/test-uc075-cancellation-workspace.php",
+      "PASS": 33,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "intranet/tests/test-uc075-cancellation-readback.php",
+      "PASS": 26,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "intranet/tests/test-uc075-invoice-selection.php",
+      "PASS": 14,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "intranet/tests/test-uc075-session-durability.php",
+      "PASS": 3,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-rejected-cancellation-boundary-no-db.php",
+      "PASS": 25,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc075-common-case-no-db.php",
+      "PASS": 18,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-review-api-no-db.php",
+      "PASS": 33,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-reviewed-continuation-no-db.php",
+      "PASS": 55,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-discovery-no-db.php",
+      "PASS": 22,
+      "FAIL": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-031-composition-no-db.php",
+      "PASS": 18,
+      "FAIL": 0,
+      "exit_code": 0
+    }
+  ],
+  "executions": [
+    {
+      "log": "offline.log",
+      "command": [
+        "/workspace/scratch/a9184ab7fcec/uc030-runtime/bin/php",
+        "sif/tests/run-uc030-offline.php",
+        "--require-recovery"
+      ],
+      "started_utc": "2026-10-28T02:08:36.284881+00:00",
+      "finished_utc": "2026-10-28T02:09:00.993356+00:00",
+      "exit_code": 0,
+      "log_sha256": "81a0f38aa505da4d5883bfc79c46c2fce399bb1001c7af82ccff9f33e6fb9b14",
+      "pass_labels": 396,
+      "fail_labels": 0
+    },
+    {
+      "log": "uc031-terminal.log",
+      "command": [
+        "/workspace/scratch/a9184ab7fcec/uc030-runtime/bin/php",
+        "sif/tests/run-uc031-terminal-recovery.php"
+      ],
+      "started_utc": "2026-10-28T02:06:05.836715+00:00",
+      "finished_utc": "2026-10-28T02:06:11.611703+00:00",
+      "exit_code": 0,
+      "log_sha256": "90a4eddf7e78e642d2adb89b5318917158831fadba4938178a0c06842bb3d70c",
+      "pass_labels": 40,
+      "fail_labels": 0
+    },
+    {
+      "log": "uc031-read-model.log",
+      "command": [
+        "/workspace/scratch/a9184ab7fcec/uc030-runtime/bin/php",
+        "sif/tests/run-uc031-read-model.php"
+      ],
+      "started_utc": "2026-10-28T02:06:11.611835+00:00",
+      "finished_utc": "2026-10-28T02:06:13.044844+00:00",
+      "exit_code": 0,
+      "log_sha256": "18b9111edcc4ed5487b32a5bb9bcde9f1810be07a381a68f31fb114c9c5e5fb1",
+      "pass_labels": 10,
+      "fail_labels": 0
+    },
+    {
+      "log": "uc077-queue.log",
+      "command": [
+        "/workspace/scratch/a9184ab7fcec/uc030-runtime/bin/php",
+        "sif/tests/run-uc077-queue-sqlite.php"
+      ],
+      "started_utc": "2026-10-28T02:06:13.044911+00:00",
+      "finished_utc": "2026-10-28T02:06:13.390815+00:00",
+      "exit_code": 0,
+      "log_sha256": "d80de192ab9096febd0e110204120bef1210f3562220c256d2fe64e6760314f1",
+      "pass_labels": 18,
+      "fail_labels": 0
+    },
+    {
+      "log": "uc054-head.log",
+      "command": [
+        "/workspace/scratch/a9184ab7fcec/uc030-runtime/bin/php",
+        "sif/tests/run-uc054-queue-head-no-db.php"
+      ],
+      "started_utc": "2026-10-28T02:06:13.390880+00:00",
+      "finished_utc": "2026-10-28T02:06:13.407253+00:00",
+      "exit_code": 0,
+      "log_sha256": "98c3f61e0badff7e67467b604781fae431d62acbfde0cf8c014f1369ea0f46a1",
+      "pass_labels": 6,
+      "fail_labels": 0
+    },
+    {
+      "log": "uc054-alerts.log",
+      "command": [
+        "/workspace/scratch/a9184ab7fcec/uc030-runtime/bin/php",
+        "sif/tests/run-uc054-queue-alerts-pure.php"
+      ],
+      "started_utc": "2026-10-28T02:06:13.407352+00:00",
+      "finished_utc": "2026-10-28T02:06:13.421371+00:00",
+      "exit_code": 0,
+      "log_sha256": "a08b126f0988458813226201b85472a228670e699493c94c167861c125e37239",
+      "pass_labels": 76,
+      "fail_labels": 0
+    },
+    {
+      "log": "intranet-access.log",
+      "command": [
+        "/workspace/scratch/a9184ab7fcec/uc030-runtime/bin/php",
+        "intranet/tests/test-uc030-rejected-head-access.php"
+      ],
+      "started_utc": "2026-10-28T02:06:05.858485+00:00",
+      "finished_utc": "2026-10-28T02:06:05.889340+00:00",
+      "exit_code": 0,
+      "log_sha256": "fb2148a78ca4cffb4d45444d959a096608cdbadda322a82d57b20b711c19fac2",
+      "pass_labels": 41,
+      "fail_labels": 0
+    },
+    {
+      "log": "intranet-browser.log",
+      "command": [
+        "node",
+        "intranet/tests/test-uc030-rejected-head-browser.cjs"
+      ],
+      "started_utc": "2026-10-28T02:06:05.889441+00:00",
+      "finished_utc": "2026-10-28T02:06:05.969224+00:00",
+      "exit_code": 0,
+      "log_sha256": "0f305014ec0c54c3faaafb0994c6a742b6cb89c530cb2c474f5c58d8fdd025ab",
+      "pass_labels": 32,
+      "fail_labels": 0
+    },
+    {
+      "log": "uc075-browser.log",
+      "command": [
+        "node",
+        "intranet/tests/test-uc075-cancellation-browser.cjs"
+      ],
+      "started_utc": "2026-10-28T02:06:05.969294+00:00",
+      "finished_utc": "2026-10-28T02:06:06.014316+00:00",
+      "exit_code": 0,
+      "log_sha256": "6660e8a453d167ba0eeb36ca1317ad5ffff9bdd17e41344a6eb8fa81fa3edc0a",
+      "pass_labels": 11,
+      "fail_labels": 0
+    }
+  ],
+  "PHP_PASS": 587,
+  "JavaScript_PASS": 43,
+  "FAIL": 0,
+  "php_lint": [
+    {
+      "path": "intranet/uc030-revisio-capcal.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/public/api/aeat/rejected-head-review.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/AeatEffectiveQueueHead.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/AeatRejectedHeadProof.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/AeatRejectedHeadReviewService.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/src/Service/AeatReviewedHeadReceipt.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Support/Uc030RejectedHeadFixture.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-031-composition-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-discovery-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-offline.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-review-api-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-reviewed-continuation-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc031-terminal-recovery.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc030-rejected-cancellation-boundary-no-db.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc075-common-case-no-db.php",
+      "exit_code": 0
+    }
+  ],
+  "counting": "PASS labels at each runner’s granularity; not independent business scenarios. Composition 18 is included in core396, never counted twice; standalone predecessor9 is diagnostic overlap and excluded. Historical client26 PASS at c8d053bf is not reattributed to this execution.",
+  "not_executed": [
+    "MySQL/InnoDB locks, deadlocks, concurrency or durability",
+    "Real hosting/session/RBAC and cross-host TLS/HMAC",
+    "Native Chromium browser",
+    "cURL transport path (extension unavailable)",
+    "Private evidence storage and real configuration",
+    "AEAT TEST/PRE/PROD, certificates and real submissions",
+    "SMTP, PDF/QR environment checks",
+    "Release build, deployment, FTP, migrations or flag activation"
+  ],
+  "initial_failures": [
+    "before/offline-first-composition.log:16 runner PASS/2 FAIL; stale SQL double and UC076 PENDING expectation corrected without restoring old behavior",
+    "before/fixture-incompatibility.json:duplicate XML_PAYLOAD in synthetic adapter; canonical seed preserved",
+    "before/api-private-config.json:private configuration not loaded before gate; corrected with three regression assertions",
+    "before/subsanacio-predecessor-before.log:canonical SUBSANACIO predecessor rejected by UC030; corrected and covered by composition18"
+  ]
+}

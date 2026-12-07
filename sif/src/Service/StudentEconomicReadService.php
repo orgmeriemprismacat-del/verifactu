@@ -24,6 +24,31 @@ final class StudentEconomicReadService
         int $anchorEnrollmentId,
         array $auditContext
     ): array {
+        $context = array_merge($auditContext, [
+            'action' => 'SEARCH',
+            'actor_id' => $actor['actor_id'] ?? null,
+            'actor_role' => $actor['student_economic_scope_role'] ?? null,
+            'reason_code' => 'UC42_ECONOMIC_SEARCH',
+        ]);
+        $result = (new PaymentActionGateway(
+            $this->sifDb, new \Prisma\Sif\Database\TransactionRunner($this->sifDb), $this->paymentEvents
+        ))->run($context, function () use ($actor, $anchorEnrollmentId, $auditContext): array {
+            $result = $this->viewWithAudit($actor, $anchorEnrollmentId, $auditContext);
+            $result['payment_audit_changeset'] = [
+                'read_model' => 'STUDENT_ECONOMIC',
+                'payment_count' => count($result['payments']),
+            ];
+            return $result;
+        });
+        unset($result['payment_audit_changeset']);
+        return $result;
+    }
+
+    private function viewWithAudit(
+        array $actor,
+        int $anchorEnrollmentId,
+        array $auditContext
+    ): array {
         $projection = $this->projection($actor);
         $person = $this->reads->findPersonEnrollmentSet(
             $this->legacyDb,

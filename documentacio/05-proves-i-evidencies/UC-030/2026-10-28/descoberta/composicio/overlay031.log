@@ -1,0 +1,13 @@
+[PASS] Imported synthetic fixture has no foreign-key violation
+[PASS] Saved UC030 receipt and fiscal state are byte-equivalent across both class universes
+[PASS] Canonical UC030 receipt is present
+[PASS] Canonical UC030 receipt remains fully valid in this class universe
+[PASS] UC031 certificate reader does not interpret a UC030 receipt as its own certificate
+[PASS] Literal UC031 selector replacement returns rejected physical head despite valid UC030 receipt
+[PASS] Literal UC031 transactional claim returns null on the same reviewed UC030 state
+[PASS] Rolled-back claim and both selector reads preserve exact fixture state
+[PASS] Literal UC031 worker returns HEAD_REQUIRES_REVIEW, queue=head, transport=0
+[PASS] Blocked UC031 replacement preserves all fiscal, queue, attempt, receipt and worker rows
+[PASS] Original rejected head remains immutable and DEAD_LETTER
+[PASS] Original UC030 review receipt is unchanged
+{"mode":"overlay031","fixture_state_sha256":"7c567282ed292bb3085916c3acefc0ea289de29e68238e8d956ab83ce34a3a32","head_queue_id":2,"successor_queue_id":3,"receipt_valid":true,"selected_queue_id":2,"claimed_queue_id":null,"worker_result":{"ok":false,"processed":false,"reason":"HEAD_REQUIRES_REVIEW","queue_id":2},"transport_calls":0,"head_status":"DEAD_LETTER","successor_status":"PENDING","passes":12,"failures":0}

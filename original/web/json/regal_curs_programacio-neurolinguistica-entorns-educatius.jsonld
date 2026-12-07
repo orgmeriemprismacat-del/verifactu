@@ -1,0 +1,15 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/regal/programacio-neurolinguistica-entorns-educatius",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/programacio-neurolinguistica-entorns-educatius.jpg",
+	"name": "La Programació Neurolingüística en Entorns Educatius",
+	"description": "La Programació Neurolingüística (PNL) ens fa reflexionar sobre com actuem, com prenem les decisions a partir de les creences, com ens relacionem, com recollim la informació de l'entorn, etc. Les habilitats i competències que podem desenvolupar a partir de l'estudi de la PNL i de l'aplicació de les seves tècniques encaixen bé en un món que posa cada vegada més èmfasi en la qualitat de l'educació i en la responsabilitat de la tasca d'educar.",
+	"courseCode": "PNL",
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	}
+}

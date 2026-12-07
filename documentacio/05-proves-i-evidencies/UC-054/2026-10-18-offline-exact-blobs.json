@@ -1,0 +1,93 @@
+{
+  "uc": "UC-054",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "canonical_main_reviewed": "569ab4a566a066a446ffef265636c451f74da4ee",
+  "working_branch": "audit/uc054-queue-review-preflight-20261015",
+  "evidence_type": "reproduced-offline-exact-github-blob",
+  "execution_environment": {
+    "php": "8.4.24 CLI",
+    "db_connected": false,
+    "aeat_connected": false,
+    "credentials_accessed": false
+  },
+  "source_verification": {
+    "method": "git hash-object of reconstituted exact LF UTF-8 source equals GitHub fetch_file blob sha",
+    "files": {
+      "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sif/src/Service/AeatQueueOperationalAlerts.php": "1ecfe872af6c9d8866e05a3025d41642dffa9f40",
+      "sif/tests/run-uc054-queue-alerts-pure.php": "bca66ab936948a6b580cab88803e68fafc9b04f0",
+      "sif/tests/run-uc054-preflight-contract-no-db.php": "485bca39efccca6047af1e57dbc044d0bdb77808",
+      "sif/tests/Integration/AeatOperationsPreflightContractTest.php": "9b98e12a45bb426f83fa6c66e27fbf3b4f6c3d85",
+      "sif/tests/Integration/AeatWorkerPreflightScriptTest.php": "d2a03be6c64cedef2959f799ef2b8be9243b3732",
+      "sif/public/api/aeat/operations.php": "4eebcb599067a928f9230cfc70ebb0e22de72af3",
+      "sif/scripts/preflight-aeat-worker.php": "2db32a55f9ccda82af52b152e8e6512586b4caea",
+      "sif/scripts/run-aeat-worker.php": "eae36bc415181f69ac015cfa9942ceea0058589c",
+      "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "sif/tests/bootstrap.php": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    }
+  },
+  "executed": [
+    {
+      "command": "php -l <each of the 11 matched source files>",
+      "classification": "PHP syntax",
+      "pass": 11,
+      "fail": 0
+    },
+    {
+      "command": "php sif/tests/run-uc054-queue-alerts-pure.php",
+      "classification": "PHP pure queue policy",
+      "pass": 12,
+      "fail": 0,
+      "details": [
+        "healthy and REVIEW=1,due=0",
+        "multiple alerts",
+        "custom thresholds",
+        "invalid thresholds",
+        "malformed and missing metrics"
+      ]
+    },
+    {
+      "command": "php sif/tests/run-uc054-preflight-contract-no-db.php",
+      "classification": "PHP read-only source contracts",
+      "pass": 5,
+      "fail": 0,
+      "details": [
+        "CLI queue metrics and alerts, no SOAP",
+        "worker app mode vs AEAT mode",
+        "API schema and F3 gating",
+        "API queue policy, no SOAP or migration",
+        "API secret redaction"
+      ]
+    },
+    {
+      "command": "read-only source checks on branch via connected GitHub",
+      "classification": "static source inspections, not PHP tests",
+      "pass": 11,
+      "fail": 0
+    }
+  ],
+  "not_executed": [
+    "full MySQL suite sif/tests/run-uc009-tests.php (fixtures recreate SIF test DB)",
+    "real DB locks and concurrency, uncertain delivery",
+    "real SOAP transport/certificate TEST and end-to-end evidence validation",
+    "HTTP HMAC/role/CSRF/UI 503 cutover, PRE/PROD qualification",
+    "new-head GitHub Actions functional execution"
+  ],
+  "prior_ci_observation": {
+    "head": "6a1314e369c82f8cf00d146f9a5223a9c45090bc",
+    "reported_failures": 11,
+    "steps_for_uc009_job": [],
+    "logs": "404 BlobNotFound",
+    "cause": "not established; do not interpret as code test failures or green"
+  },
+  "prohibitions_followed": [
+    "no main merge",
+    "no deployment/FTP",
+    "no DB migrations",
+    "no AEAT calls",
+    "no flags activated",
+    "no edits to codi-drive/original"
+  ],
+  "conclusion": "Code correction and updated docs published on draft PR branch only; UC-054 not environment-verified or complete."
+}

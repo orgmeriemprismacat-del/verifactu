@@ -1,0 +1,101 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "main_reviewed_at_start": "89859625f94629c56d83649cf7c62358a962f22d",
+  "candidate_head_before_evidence": "0d921c498c6b548eea6eae3518f52bf661312446",
+  "key_blobs": {
+    "web/inc/Uc106VerifiedCampusAccess.php": "e08f5e5f4c444cc146a4e7ff1b541199698f99db",
+    "intranet-alumne/tests/course_payment_verified_binding_test.php": "b53e5aa5055429002a19b8158415889f463f2d33",
+    "web/tests/uc106_verified_binding_contract_test.cjs": "35e50536982de9054ea0f9c4e9a26953f4b66b4b",
+    "web/tests/uc106_verified_binding_sqlite_model_test.py": "24eb1f924ea6d6e47c29dafad764fa8630dd705f",
+    "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql": "43ae136989621424309e1da140bbb31c23ee605d"
+  },
+  "source_contract": {
+    "original_academic_owner": "web/ajax/enviarInscripcio.php derives WEB.inscripcions.USUARI from digits of document; legacy WEB DDL declares INT",
+    "campus_authentication": "Current Moodle session -> Moodle user ID and CFG wwwroot plus username",
+    "relation": "No verified mapping can be inferred from code alone. A separate, explicit, reviewed enrollment-to-Moodle-account link is required.",
+    "rights": "SELECT only for portal. Secretary separate legacy permission.",
+    "attestation": "Verified enrollment ID + original IDPAG + owner snapshot; exact Moodle origin + ID; verification proof hash and verifier; revocation",
+    "unverified_or_absent": "Fail closed; no automatic mapping"
+  },
+  "executed": [
+    {
+      "name": "V8 real CJS static contract using exact private GitHub source blobs with simulated fs/path/assert",
+      "status": "PASS",
+      "assertions": 39,
+      "errors": 0,
+      "test_blob": "35e50536982de9054ea0f9c4e9a26953f4b66b4b",
+      "limits": "Not native Node CLI; not PHP or MySQL"
+    },
+    {
+      "name": "Local SQLite in-memory synthetic verified-binding security model",
+      "status": "PASS",
+      "assertions": 16,
+      "errors": 0,
+      "limits": "Not literal MySQL production query, not real WEB/Moodle identities; versioned test not natively run byte-for-byte"
+    }
+  ],
+  "prepared_not_executed": [
+    {
+      "name": "php -n intranet-alumne/tests/course_payment_verified_binding_test.php",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "name": "php intranet-alumne/tests/course_payment_runtime_test.php",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "name": "node web/tests/uc106_verified_binding_contract_test.cjs",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "name": "python3 web/tests/uc106_verified_binding_sqlite_model_test.py",
+      "status": "NOT_EXECUTED_IN_REPO"
+    },
+    {
+      "name": "GitHub Actions offline workflow",
+      "status": "NOT_VERIFIED"
+    }
+  ],
+  "physical_not_verified": [
+    "WEB MySQL schema and grants",
+    "Approval by authorized registrar",
+    "Actual Moodle account IDs vs enrollment records",
+    "New identity table existence",
+    "Browser authentication",
+    "WEB-PAY-SIF flow",
+    "SMTP/Redsys/AEAT/E2E"
+  ],
+  "not_done": [
+    "database DDL",
+    "INSERT / UPDATE mapping",
+    "host configuration",
+    "FTP/deploy",
+    "flags",
+    "secrets"
+  ],
+  "outstanding": [
+    "Authorized identity verification and binding provisioning procedure awaiting explicit actor/evidence policy",
+    "Revocation of previously minted 30-minute bearer access tokens not supported",
+    "Separate UC107 confirmation issuer still uses username and can deny alphanumeric verified accounts",
+    "Real account mapping and hosting must be checked later"
+  ],
+  "state": "CODE_IN_MAIN_PHYSICAL_IDENTITIES_NOT_VERIFIED_NO_GO",
+  "merge_status": {
+    "state": "MERGED_TO_MAIN",
+    "pr": 1048,
+    "commit": "1d8538ad50af6da47e3db4f64a36acf041528d50",
+    "verified_built_code_blob": "e08f5e5f4c444cc146a4e7ff1b541199698f99db",
+    "runtime_mapping_records_created": 0,
+    "migration_executed": false,
+    "real_moodle_web_correspondence_verified": false
+  },
+  "ci": {
+    "status": "CI_NOT_ACREDITED",
+    "workflow_run": 38978376720,
+    "job": 117233161928,
+    "conclusion": "failure",
+    "steps_available": 0,
+    "meaning": "No evidence that native PHP/Node tests ran; cannot claim test regression or PASS"
+  }
+}

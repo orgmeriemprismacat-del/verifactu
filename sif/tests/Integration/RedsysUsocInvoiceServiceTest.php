@@ -26,80 +26,41 @@ final class RedsysUsocInvoiceServiceTest
             $service->issueFromIntentSnapshot($sifDb, 'ORDERUSOCINVALID', ['usoc' => []]);
         }, 422);
 
-        Assert::same('Invalid Redsys USOC entity amount snapshot', $exception->getMessage());
+        Assert::same('Invalid Redsys USOC entity amount snapshot: exact cents required', $exception->getMessage());
     }
 
     public function testLegacySplitWithoutApprovedTotalIsRejectedBeforeIssuance(): void
     {
         $db=TestDatabase::fresh();
-        $legacy=new RedsysUsocLegacySpyPdo([$this->inscriptionRow(),$this->courseRow()]);
+        $legacy=\Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($db);
+        $legacy->exec('DELETE FROM usoc_enrollment_contract_quote');
         $notifications=new RedsysNotificationRepository();
-        $notifications->recordReceived($db,'ORDERUSOC980',980,'75.00','0000',true,['source'=>'usoc-test'],'VALIDATED');
+        $notifications->recordReceived($db,'ORDERUSOC980',980,'10.00','0000',true,['source'=>'usoc-test'],'VALIDATED');
         Assert::throws(SifException::class,fn()=> $this->service($notifications,$db)
-            ->issueStudentFromValidatedNotification($db,$legacy,'ORDERUSOC980','25.00',880),409);
+            ->issueStudentFromValidatedNotification($db,$legacy,'ORDERUSOC980','90.00',880),409);
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
     public function testStudentInvoiceRejectsUnrelatedRedsysIntentAmountOrCurrency(): void
     {
-        foreach ([
-            ['expected_amount' => '99.00', 'currency' => 'EUR', 'ds_order' => '980000000021'],
-            ['expected_amount' => '75.00', 'currency' => 'USD', 'ds_order' => '980000000022'],
-        ] as $case) {
-            $sifDb = TestDatabase::fresh();
-            $notifications = new RedsysNotificationRepository();
-
-            (new RedsysPaymentIntentService(
-                new RedsysPaymentIntentRepository(),
-                new UuidGenerator()
-            ))->create($sifDb, [
-                'ds_order' => $case['ds_order'],
-                'idpag' => 980,
-                'source_type' => 'USOC_ALUMNE',
-                'source_id' => '880',
-                'expected_amount' => $case['expected_amount'],
-                'currency' => $case['currency'],
-                'terminal' => '1',
-                'snapshot' => ['source' => 'controlled-usoc-intent-mismatch'],
-                'created_by' => 'test',
-            ]);
-
-            $notifications->recordReceived(
-                $sifDb,
-                $case['ds_order'],
-                980,
-                '75.00',
-                '0000',
-                true,
-                ['source' => 'controlled-usoc-test'],
-                'VALIDATED'
-            );
-
-            $legacyDb = new RedsysUsocLegacySpyPdo([
-                $this->inscriptionRow(),
-                $this->courseRow(),
-            ]);
-            Assert::throws(SifException::class, function () use (
-                $sifDb, $legacyDb, $notifications, $case
-            ): void {
-                $this->service($notifications, $sifDb)->issueStudentFromValidatedNotification(
-                    $sifDb,
-                    $legacyDb,
-                    $case['ds_order'],
-                    '25.00',
-                    880
-                );
-            }, 409);
-
-            // Commercial staging must roll back when the intent cannot
-            // be bound. A new fiscal invoice must never be numbered.
-            Assert::same(0, (int) $sifDb->query(
-                'SELECT COUNT(*) FROM commercial_operation'
-            )->fetchColumn());
-            Assert::same(0, (int) $sifDb->query(
-                'SELECT COUNT(*) FROM factura'
-            )->fetchColumn());
+        foreach ([['9.00','EUR'],['10.00','USD']] as [$amount,$currency]) {
+            $db=TestDatabase::fresh();
+            $web=\Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($db);
+            $snapshot=(new LegacyUsocSnapshotRepository())->loadByIdpag($web,980,'10.00','90.00',880);
+            (new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(),new UuidGenerator()))->create($db,[
+                'ds_order'=>'980000000021','idpag'=>980,'source_type'=>'USOC_ALUMNE','source_id'=>'880',
+                'expected_amount'=>'10.00','currency'=>'EUR','terminal'=>'1','snapshot'=>$snapshot,'created_by'=>'test']);
+            // Simulate drift after a valid intent was frozen; the emission
+            // boundary must reject it and roll back commercial staging.
+            $stmt=$db->prepare('UPDATE redsys_payment_intent SET EXPECTED_AMOUNT=?,CURRENCY=?'); $stmt->execute([$amount,$currency]);
+            $notifications=new RedsysNotificationRepository();
+            $notifications->recordReceived($db,'980000000021',980,'10.00','0000',true,['source'=>'synthetic-usoc'],'VALIDATED');
+            Assert::throws(SifException::class,fn()=> $this->service($notifications,$db)
+                ->issueStudentFromValidatedNotification($db,$web,'980000000021','90.00',880),409);
+            Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+            Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
         }
     }
 

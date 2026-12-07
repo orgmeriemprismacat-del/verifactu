@@ -1,0 +1,34 @@
+# UC-044 · Consulta i manteniment de relacions d'origen
+
+**Vista vigent (fusió autoritzada, 26/10/2026):** [reconciliació amb main 688bbd705 i autorització de fusió #1329](11-autoritzacio-fusio-main-2026-10-26.md). 138 PASS focals i 12 del carregador repetits amb UC077 preservada. Comparació global al tall cf062bcf0: candidata 3.053/383 davant main instrumentat 3.050/383, mateix conjunt de fallades. Integració autoritzada; hosting i desplegament pendents.
+
+**Vista anterior (suite global, 26/10/2026):** [carregador aïllat, 2.963 PASS / 389 FAIL, mateixes fallades que main](10-suite-global-aillada-i-comparacio-main-2026-10-26.md). Fotografia del main c9cea2863.
+
+**Vista anterior (continuació 26/10/2026):** [revisió d’integració, #1293 corregit i 138 PASS focals; suite global i hosting bloquejats](09-revisio-integracio-i-dependencia-1293-2026-10-26.md).
+
+**Vista anterior (26/10/2026):** [consolidació sobre main, bloquejos amb permisos mínims i 125 proves locals PASS, incloent MySQL/HTTP reals](08-consolidacio-main-i-proves-natives-2026-10-26.md). Implementat en candidata; integració i hosting pendents.
+
+**Vista històrica (reauditoria de codi i dependències, 24/10/2026):** [main, 37 paths, tests acreditats, issue #1293 i NO-GO operatiu](07-reauditoria-code-complete-candidate-2026-10-24.md).
+**Vista anterior (21/10/2026):** [validació PHP V2 nativa i recuperació aïllada](06-validacio-nativa-uuid-i-context-2026-10-21.md).
+
+**Vista històrica (PHP V2 natiu i recuperació aïllada, 21/10/2026):** [11 PASS PHP, protecció d'UUID antics, reintents actor/PAY i límits](06-validacio-nativa-uuid-i-context-2026-10-21.md).
+**Consolidació de codi anterior (21/10/2026):** [implementació de la candidata, política V2, regressions i validacions ajornades](05-consolidacio-final-codi-2026-10-21.md).
+
+**Vista històrica (compatibilitat i permisos, 18/10/2026):** [composició sobre main i correcció de reintents amb privilegis mínims](04-compat-main-idempotencia-permisos-2026-10-18.md).
+**Continuació anterior (guard de rectificatives):** [codi, proves PHP i límits](03-continuacio-rectificatives-policy-2026-10-18.md).
+**Reauditoria anterior (16/10/2026):** [SHAs, procedència i recorregut històrics](02-reauditoria-main-d86dbe-2026-10-16.md).
+**Contracte de la candidata:** [implementació de consulta, mapping WEB i recuperació](01-manteniment-mapping-web-2026-10-16.md).
+**Estat:** implementació procedent de #930, reconciliada amb main 688bbd705; 138 proves focals PASS i correcció #1293. Fusió autoritzada a #1329; estat/SHA efectius a la PR. Comparació global al tall cf062bcf0 sense noves fallades. Hosting i desplegament pendents; vegeu dossier 11.
+
+- [Auditoria i procedència, amb addendes històriques](00-auditoria-consolidacio-2026-10-15.md).
+- [Evidència PHP intranet: 12 PASS / 0 FAIL (ACL, CSRF, URL)](../../05-proves-i-evidencies/UC-044/2026-10-21-intranet-access-php-12-pass.log).
+- [Evidència PHP V2 natiu: 11 PASS / 0 FAIL, i scope de reintents](../../05-proves-i-evidencies/UC-044/2026-10-21-policy-v2-php-11-pass-storage-scope.log).
+- [Evidència V8 UI: 10 PASS, 0 FAIL](../../05-proves-i-evidencies/UC-044/2026-10-21-ui-v8-storage-csp.md).
+- [Evidència estàtica de compatibilitat: 10 PASS, no és execució PHP/MySQL](../../05-proves-i-evidencies/UC-044/2026-10-18-grant-main-compat-static.json).
+- [Evidència PHP 18/10: 8 PASS amb blobs exactes](../../05-proves-i-evidencies/UC-044/2026-10-18-policy-smoke-php84.log).
+- [Evidència local anterior (16/10)](../../05-proves-i-evidencies/UC-044/2026-10-16-maintenance-local.log).
+- [Contracte grup↔document WEB](../../05-bases-de-dades/CONTRACTE-WEB-FACT-RELS-GRUP-FACTURA-SIF-2026-10-11.md).
+
+UC-044 permet a l'operador autoritzat consultar les relacions SIF i mantenir el **vincle documental WEB** amb motiu, preview, confirmació i historial. No és un editor de la factura emesa, una assignació d'euros per matrícula ni una autorització de descàrrega per a un alumne.
+
+Els vincles WEB absents continuen corresponent al writer/outbox integrat de #838. Els errors de font fiscal real es classifiquen amb UC-074; la conciliació de lots i les projeccions del resum llegat són UC-053/082 i UC-047. No es reimplementen aquests fronts.

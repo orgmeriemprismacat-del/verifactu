@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__.'/../Uc108Validation.php';
+require_once __DIR__.'/../app/Uc108Validation.php';
 
 $tests = [
 	['NIF vàlid', Uc108Validation::validarNifNie('12345678Z') === true],

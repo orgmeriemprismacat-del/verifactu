@@ -1,0 +1,114 @@
+{
+  "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "parent_commit": "9159449ec3c09f5e6340a15ed5b4ba2960093cdc",
+  "parent_source_manifest": "../continuacio/source-manifest.json",
+  "note": "Delta over the exact published parent; unchanged sources retain its provenance and hashes. No code promoted from original or codi-drive.",
+  "changed_code_and_tests": [
+    {
+      "path": "intranet/Uc030RejectedHeadAccess.php",
+      "parent_blob": "ced17a7e533d7d3e784ca07c1d98e3a0bf651ff3",
+      "blob": "bd9da8a878dd8ae7bf0ad7b999bde997992b37fa",
+      "sha256": "228bd948b88498f91b59c8b617c96eb1c074318ea7ae04b732d4f4c773911884",
+      "bytes": 7116,
+      "classification": "adaptat",
+      "action": "extend own canonical UC030 discovery/consumer/test contract"
+    },
+    {
+      "path": "intranet/Uc030RejectedHeadClient.php",
+      "parent_blob": "cf343123c03f3090187dbb99797cb1359a575165",
+      "blob": "cc6498b6ac29fb767cf544cc022336552da97c82",
+      "sha256": "ab444bbfba2fb3db6ce80c2ed394774492e35559ddf4572314806f9d58ef8fdb",
+      "bytes": 7389,
+      "classification": "adaptat",
+      "action": "extend own canonical UC030 discovery/consumer/test contract"
+    },
+    {
+      "path": "intranet/js/uc030-revisio-capcal.js",
+      "parent_blob": "13ae535117981520ca39bf50eec4a220a5d53b76",
+      "blob": "407a1bdece11c026f174c0124092e272aacce4d9",
+      "sha256": "e48845277ef36909ef27b1f1541daf67bdb191a16acb15f6271b0a18cdea2d6b",
+      "bytes": 22891,
+      "classification": "adaptat",
+      "action": "extend own canonical UC030 discovery/consumer/test contract"
+    },
+    {
+      "path": "intranet/tests/test-uc030-rejected-head-access.php",
+      "parent_blob": "993c27ad2029e9ee070684b884f6b03f39759c4a",
+      "blob": "275ef6abccf0702ac1260f85e333e2e63c7a63c0",
+      "sha256": "5918e5778c59e8888d5e95515f2f2ddbd0fff3179a0b52cccc0595029c9964b5",
+      "bytes": 8516,
+      "classification": "adaptat",
+      "action": "extend own canonical UC030 discovery/consumer/test contract"
+    },
+    {
+      "path": "intranet/tests/test-uc030-rejected-head-browser.cjs",
+      "parent_blob": "74236f3305eac7cbff3c65449efbc8d7275f1aa6",
+      "blob": "141a32ec8ec2b6b96af21148c0043f734f6f1ee6",
+      "sha256": "23efd06fb27c6d332fab7ace285b05db3e7f5900464fe17aea6c0fc4892a08c9",
+      "bytes": 18550,
+      "classification": "adaptat",
+      "action": "extend own canonical UC030 discovery/consumer/test contract"
+    },
+    {
+      "path": "intranet/tests/test-uc030-rejected-head-client.php",
+      "parent_blob": "b38cdf8ac4cdcb7fe6bbb8bfebc9135344798287",
+      "blob": "ebb986c8ec7c8126ad719d92fd0bb6693afd219e",
+      "sha256": "ae1685eb2fab85763366ba8cb5e62a56e5432bc7094cd9e2786bd780cf2a2613",
+      "bytes": 7749,
+      "classification": "adaptat",
+      "action": "extend own canonical UC030 discovery/consumer/test contract"
+    },
+    {
+      "path": "intranet/uc030-revisio-capcal.php",
+      "parent_blob": "786e195e68706f4f9fb5faf2652e99b29997b207",
+      "blob": "725dc887177db675ebc1e4c4a51237b18fdb760b",
+      "sha256": "ad9587d5387cb89b18781c22c4f5a89a2d3d866097b32399a00f507fd88c0b18",
+      "bytes": 5040,
+      "classification": "adaptat",
+      "action": "extend own canonical UC030 discovery/consumer/test contract"
+    },
+    {
+      "path": "sif/src/Service/AeatRejectedHeadReviewService.php",
+      "parent_blob": "a76d144d2a1e15af953db5c888045e599af657c0",
+      "blob": "973bd5b1c8ba06dbc65447140d14a80fddefa35a",
+      "sha256": "be0c1e03e5d1cb5bf49fa83c57945cfd2853e9bf677ff0c6b9c01017e35d2c88",
+      "bytes": 19074,
+      "classification": "adaptat",
+      "action": "extend own canonical UC030 discovery/consumer/test contract"
+    },
+    {
+      "path": "sif/tests/run-uc030-discovery-no-db.php",
+      "parent_blob": null,
+      "blob": "6f1e43c296796bc1ba4685bf8b9d66f64dcd3c88",
+      "sha256": "872395242001db3b9aa0cd93d5b8df1daa66b0f251f1cdd548379b35dca31f75",
+      "bytes": 16964,
+      "classification": "adaptat",
+      "action": "new canonical focused discovery test"
+    },
+    {
+      "path": "sif/tests/run-uc030-offline.php",
+      "parent_blob": "d5e01778f4f74aa19385fa3d3407c3c7f9e913a7",
+      "blob": "0237ead854ed1071c4999af9c7646d68e8942c1c",
+      "sha256": "a08e9f80fe9b8b9d82395061ba07bd5b885cbd504de8925ec199191954c37e87",
+      "bytes": 3831,
+      "classification": "adaptat",
+      "action": "extend own canonical UC030 discovery/consumer/test contract"
+    }
+  ],
+  "unchanged_shared_runtime": [
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "blob": "5ddf7aff2c518169aaddce2bf4ff6790453a78cb",
+      "matches_parent": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "blob": "3e5cc47a8d76f6f92fcf373224d1f8db065dceb8",
+      "matches_parent": true
+    }
+  ],
+  "last_observed_main": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "main_recheck": "main-recheck.json",
+  "canonical_development_status": "PENDENT_CONSOLIDACIO_I_INTEGRACIO",
+  "candidate_implementation_status": "IMPLEMENTAT_I_PROVAT"
+}

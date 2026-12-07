@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "command": [
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+    "sif/tests/check-uc035-package.py"
+  ],
+  "strict": true,
+  "allow_audited_metadata": false,
+  "exit_code": 0,
+  "stdout": "PASS manifest preserves 1294 original paths/order and appends exactly 18 UC035 paths\nPASS unrelated manifest fields, WEB inventories and reviewed baseline remain unchanged\nPASS 33 SIF sources/schema exist and the invoked namespace/include closure is in the manifest\nPASS shared SIF runtime dependency bytes match their reviewed main blobs\nPASS every new canonical SIF/Intranet runtime file, direct PHP include and referenced local asset exists\nPASS all 15 audited legacy runtime sources match their canonical main blobs\nPASS navigation is exactly additive; the remaining UC009 bytes equal reviewed main and owner #995\nPASS UC035 package/source consolidation; NO EXECUTAT: hosting, credentials, real sessions, MySQL, deployment or flags\n",
+  "stderr": "",
+  "verified_at": "2026-10-28T02:17:31.100244+00:00",
+  "base_main_sha": "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+  "shared_manifest_blob": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+  "manifest": {
+    "total": 1312,
+    "original": 1294,
+    "uc035_additions": 18
+  },
+  "inert_reference_flags": {
+    "SIF_UC035_READ_ENABLED": "0",
+    "SIF_UC035_GRANTS_ENABLED": "0",
+    "SIF_INTERNAL_API_ALLOW_HTTP": "0"
+  },
+  "operational_change_performed": false,
+  "grant_ddl_executed": false,
+  "operational_inert": true,
+  "scope": "Read-only source/package validation; no runtime config or private parameter files executed, no external services"
+}

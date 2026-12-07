@@ -1,0 +1,36 @@
+PASS all records survive another invoice between their global fiscal orders
+PASS legacy JSON digest does not claim an AEAT huella
+PASS frozen payload corruption remains visible
+PASS the previous record is global rather than the previous row of this invoice
+PASS previous global payload is itself hashed before trusting its link
+PASS AEAT huella corruption is detected even when the local JSON digest was recomputed
+PASS AEAT previous identity must match even if its huella string matches
+PASS ANULACIO cannot be presented using an alta snapshot
+PASS SUBSANACIO requires its frozen subsanation flag
+PASS first global record cannot claim a previous JSON digest
+PASS head must match the actual latest row and its frozen digest
+PASS head cannot remain behind a displayed record
+PASS latest payload corruption is checked independently of selected invoice
+PASS malformed JSON produces a visible INVALID result without echoing bytes
+PASS non finite JSON numbers cannot masquerade as the digest of an empty encoding
+PASS non initial predecessor cannot restart the JSON chain with a null previous hash
+PASS all response outcomes remain separate from queue status
+PASS historical SENT plus REJECTED never becomes ACCEPTED
+PASS SENT with no response is explicitly uncertain
+PASS terminal summary with missing response does not fabricate evidence
+PASS contradictory response and record state are reported
+PASS queue payload from another invoice is not attributed by fiscal order alone
+PASS queue with changed payload cannot attach even with matching UUID and order
+PASS JSON object key order does not break equivalent immutable binding
+PASS attempt must agree with both its record and its validated queue
+PASS unmapped record and queue are never silently discarded as clean evidence
+PASS duplicate record and queue identifiers cannot cause ambiguous attribution
+PASS group participants, XML, tokens and private response errors never leave the projector
+PASS unsafe text in codes is redacted rather than copied
+PASS non fiscal and historical invoices without registers are not missing fiscal data
+PASS ordinary invoice with no registers is a visible failure
+PASS BIGINT orders and IDs remain exact decimal strings beyond JavaScript precision
+PASS float exponent leading zero and overflow identifiers are never truncated
+PASS query result order is normalised without numeric rounding
+PASS malformed collection shapes are rejected before projection
+UC035 projector: 35 PASS / 0 FAIL

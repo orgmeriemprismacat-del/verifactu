@@ -1,0 +1,10 @@
+# DEC-UI-NIF-ETIQUETES-FISCALS-2026-11-17-01 — Una única etiqueta «NIF» als formularis fiscals de PrisMa
+
+- **Data i aprovació:** 17/11/2026; acord exprés de la responsable del projecte en conversa: «en tots els formularis que estem posant DNI/NIF hauria de ser NIF i ja està», confirmat amb «exacte femho».
+- **Estat de la decisió:** ACORDADA.
+- **Motiu:** «DNI/NIF» i «NIF/CIF» són denominacions redundants per a un camp d'identificació fiscal. Alternativa descartada: mantenir etiquetes diferents segons CURS, PACK, GRUP o intranet.
+- **Regla visual:** mostrar **NIF** al camp d'identificació fiscal i als missatges de validació relacionats; també a les pantalles de consulta fiscal que mostraven «NIF/CIF». Un camp explícit del pagador declarat pot mostrar «NIF del pagador declarat» per distingir-ne el titular.
+- **Abast:** confirmació fiscal WEB (CURS, PACK, GRUP, receptor compartit i REGAL), els miralls privats PAY dels mateixos fitxers, validació client de la confirmació i pantalles fiscals i consultes de la intranet (incloses UC-002, UC-007, UC-023, UC-074 i USOC).
+- **Límits:** canvi exclusivament textual; no canviar `dni`, `nif`, `billing_nif`, `holder_nif_cif` ni cap altre camp intern; no modificar BD, payload, normalització, validació, idempotència, SIF, Redsys o AEAT. DNI i NIE fiscalment vàlids continuen admesos segons la lògica existent. Els documents fiscals estrangers conserven els controls complementaris de tipus i país, sense atribuir-los automàticament la condició de NIF espanyol. No canviar les etiquetes de **document d'identitat no fiscal** d'altres processos.
+- **Traçabilitat:** mateixa PR que la implementació; codi `web/public/pagina_confirmar_facturacio_*.php`, `web/public/js1619773569/pay-billing-confirmation-shell.js`, els seus miralls `sif/private/checkout-release/`, `intranet/app/pages/alumnes-usoc-financament.php` i JS de la intranet.
+- **Estat de lliurament:** DOCUMENTAT i IMPLEMENTAT a la branca/PR; contrast estàtic de substitucions; proves natives PHP, navegació real, WEB/PAY/INTRA DEV i desplegament FTP **pendents**. No pressuposa E2E ni desplegament.

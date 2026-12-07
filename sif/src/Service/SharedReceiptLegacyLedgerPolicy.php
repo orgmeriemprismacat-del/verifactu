@@ -17,7 +17,7 @@ final class SharedReceiptLegacyLedgerPolicy
 {
     /**
      * @param array<int,array{uuid_payment:string,uuid_factura:string,amount:string,receipt_amount:string,global_allocated:string,status:string,movement_type:string}> $allocations
-     * @param array<int,array{uuid_payment:string,uuid_factura:string,amount:string,id_insc:int,invoice_line_id:int,movement_type:string,owner_evidence:string,owner_source_type:string,fiscal_source_type:string,fiscal_source_id:int,line_operation:string,link_type:string}> $lots
+     * @param array<int,array{uuid_payment:string,uuid_factura:string,amount:string,id_insc:int|string,invoice_line_id:int|string,movement_type:string,owner_evidence:string,owner_source_type:string,fiscal_source_type:string,fiscal_source_id:int|string,line_operation:string,link_type:string}> $lots
      * @param array<int,array{cap:int,paid:int}> $enrollments
      * @return array{paid_by_enrollment:array<int,int>,payment_count:int,lot_count:int}
      */
@@ -77,13 +77,13 @@ final class SharedReceiptLegacyLedgerPolicy
             }
             $payment = $this->uuid($row['uuid_payment'] ?? null);
             $invoice = $this->uuid($row['uuid_factura'] ?? null);
-            $line = (int) ($row['invoice_line_id'] ?? 0);
-            $idInsc = (int) ($row['id_insc'] ?? 0);
-            $sourceId = (int) ($row['fiscal_source_id'] ?? 0);
+            $line = $this->canonicalPositiveId($row['invoice_line_id'] ?? null);
+            $idInsc = $this->canonicalPositiveId($row['id_insc'] ?? null);
+            $sourceId = $this->canonicalPositiveId($row['fiscal_source_id'] ?? null);
             $amount = $this->cents($row['amount'] ?? null);
             $key = $payment . '|' . $invoice;
             $lotKey = $key . '|' . $line . '|' . $idInsc;
-            if ($line <= 0 || $idInsc <= 0 || $sourceId !== $idInsc
+            if ($line === null || $idInsc === null || $sourceId === null || $sourceId !== $idInsc
                 || !isset($enrollments[$idInsc]) || $amount <= 0
                 || !isset($expected[$key]) || isset($seenLots[$lotKey])) {
                 throw SifException::conflict('Duplicated or foreign shared enrollment payment lot');
@@ -129,6 +129,17 @@ final class SharedReceiptLegacyLedgerPolicy
             'payment_count' => count($receipts),
             'lot_count' => count($lots),
         ];
+    }
+
+    /** A fund lot must not coerce an alien fiscal or enrollment ID into an existing one. */
+    private function canonicalPositiveId(mixed $raw): ?int
+    {
+        if ((!is_int($raw) && !is_string($raw))
+            || preg_match('/^[1-9][0-9]*$/D', (string) $raw) !== 1
+            || filter_var($raw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            return null;
+        }
+        return (int) $raw;
     }
 
     private function uuid(mixed $raw): string

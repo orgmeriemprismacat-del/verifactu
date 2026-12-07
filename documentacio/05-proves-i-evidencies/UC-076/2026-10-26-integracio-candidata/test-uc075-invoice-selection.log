@@ -1,0 +1,15 @@
+[PASS] exact unique number resolves authoritative invoice UUID
+[PASS] ambiguous/incomplete/nonexact search fails closed 1
+[PASS] ambiguous/incomplete/nonexact search fails closed 2
+[PASS] ambiguous/incomplete/nonexact search fails closed 3
+[PASS] ambiguous/incomplete/nonexact search fails closed 4
+[PASS] ambiguous/incomplete/nonexact search fails closed 5
+[PASS] view cannot switch to a different UUID
+[PASS] view must retain exact searched number
+[PASS] inadmissible invoice/mode state rejected 8
+[PASS] inadmissible invoice/mode state rejected 9
+[PASS] inadmissible invoice/mode state rejected 10
+[PASS] inadmissible invoice/mode state rejected 11
+[PASS] partial invoice projection cannot be presented as reviewed
+[PASS] ambiguous client invoice selectors rejected
+UC-075 invoice selection: 14 PASS / 0 FAIL (query/view transport doubles)

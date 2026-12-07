@@ -6,11 +6,21 @@ on:
       - "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php"
       - "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php"
       - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/tests/run-uc015-pack-sif-input-shape-no-db.php"
+      - "sif/tests/run-uc112-pack-retirement-owner-no-db.php"
+      - "sif/tests/run-uc112-pack-intent-reuse-probe.php"
+      - "sif/tests/run-uc112-pack-bank-evidence-no-db.php"
+      - "sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php"
       - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
       - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
       - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
+      - "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php"
+      - "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php"
       - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
+      - "sif/tests/run-uc015-pack-atomic-result-scalar-no-db.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
+      - "sif/tests/run-uc087-f01-nif-shape-no-db.php"
       - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
       - "sif/tests/run-pack-multi-recipient-mysql.php"
       - ".github/workflows/uc015-pack-multi-recipient-preflight.yml"
@@ -20,11 +30,21 @@ on:
       - "sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php"
       - "sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php"
       - "sif/src/Service/PackMultiRecipientLockedPreflightService.php"
+      - "sif/src/Service/RedsysPackPaymentIntentService.php"
+      - "sif/tests/run-uc015-pack-sif-input-shape-no-db.php"
+      - "sif/tests/run-uc112-pack-retirement-owner-no-db.php"
+      - "sif/tests/run-uc112-pack-intent-reuse-probe.php"
+      - "sif/tests/run-uc112-pack-bank-evidence-no-db.php"
+      - "sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php"
       - "sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php"
       - "sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php"
       - "sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php"
+      - "sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php"
+      - "sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php"
       - "sif/src/Service/PackMultiRecipientAtomicResultGuard.php"
+      - "sif/tests/run-uc015-pack-atomic-result-scalar-no-db.php"
       - "sif/tests/run-pack-multi-recipient-no-db.php"
+      - "sif/tests/run-uc087-f01-nif-shape-no-db.php"
       - "sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php"
       - "sif/tests/run-pack-multi-recipient-mysql.php"
 
@@ -38,12 +58,40 @@ jobs:
           php -l sif/src/Repository/PackMultiRecipientLockedCoverageRepository.php
           php -l sif/src/Service/PackMultiRecipientReceiptPartitionPlanner.php
           php -l sif/src/Service/PackMultiRecipientLockedPreflightService.php
+          php -l sif/src/Service/PackMultiRecipientFrozenRecipientGuard.php
+          php -l sif/tests/Unit/PackMultiRecipientFrozenRecipientGuardTest.php
           php -l sif/src/Service/PackMultiRecipientAtomicResultGuard.php
+          php -l sif/tests/run-uc015-pack-atomic-result-scalar-no-db.php
           php -l sif/tests/Unit/PackMultiRecipientReceiptPartitionPlannerTest.php
           php -l sif/tests/Unit/PackMultiRecipientLockedCoverageRepositoryTest.php
           php -l sif/tests/Unit/PackMultiRecipientAtomicResultGuardTest.php
           php -l sif/tests/run-pack-multi-recipient-no-db.php
+          php -l sif/tests/run-uc087-f01-nif-shape-no-db.php
           php -l sif/tests/Integration/PackMultiRecipientLockedPreflightMysqlTest.php
           php -l sif/tests/run-pack-multi-recipient-mysql.php
+          php -l sif/src/Service/RedsysPackPaymentIntentService.php
+          php -l sif/tests/run-uc015-pack-sif-input-shape-no-db.php
+          php -l sif/tests/run-uc112-pack-retirement-owner-no-db.php
+          php -l sif/tests/run-uc112-pack-bank-evidence-no-db.php
+          php -l sif/tests/run-uc112-pack-intent-reuse-probe.php
+          php -l sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php
+      - name: UC015 atomic proposed-result typed money and charge identity (no DB)
+        run: php sif/tests/run-uc015-pack-atomic-result-scalar-no-db.php
       - name: Run pure partition and locked-reader contracts
         run: php sif/tests/run-pack-multi-recipient-no-db.php
+      - name: UC087 official nine-character NIF in multi-recipient consent (no DB)
+        run: |
+          php sif/tests/run-uc087-f01-nif-shape-no-db.php
+          php -n sif/tests/run-uc087-f01-nif-shape-no-db.php
+      - name: UC015 PACK typed SIF staging IDs and money (no DB)
+        run: php sif/tests/run-uc015-pack-sif-input-shape-no-db.php
+      - name: UC112 PACK bank-verified intent reuse and payer scope (no DB)
+        run: php sif/tests/run-uc112-pack-retirement-owner-no-db.php
+      - name: UC112 PACK signed bank evidence before reuse (no DB)
+        run: php sif/tests/run-uc112-pack-bank-evidence-no-db.php
+      - name: UC112 PACK original full-class expiry tests in 3 zones (no DB)
+        run: |
+          set -e
+          for timezone in UTC Europe/Madrid Asia/Tokyo; do
+            php -d "date.timezone=$timezone" sif/tests/run-uc112-pack-intent-reuse-probe.php
+          done

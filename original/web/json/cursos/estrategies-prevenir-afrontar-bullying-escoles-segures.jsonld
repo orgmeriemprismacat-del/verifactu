@@ -1,0 +1,88 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying",
+  "url": "https://www.prisma.cat/cursos/estrategies-prevenir-afrontar-bullying-escoles-segures",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg",
+  "description": "Curs en línia que proporciona coneixements i eines pràctiques per prevenir, detectar i afrontar situacions d’assetjament escolar. Inclou estratègies de sensibilització, protocols d’actuació i recursos per fomentar una cultura de bon tracte i convivència als centres educatius.",
+  "about": [
+    "Bullying i convivència escolar",
+    "Prevenció de l'assetjament escolar",
+    "Gestió de conflictes a l'escola",
+    "Benestar i seguretat educativa",
+    "Convivència i bon tracte"
+  ],
+  "educationalCredentialAwarded": [
+    "Certificat de formació permanent per al professorat",
+    "Compta per acreditar el perfil professional Atenció a la diversitat de l'alumnat"
+  ],
+  "educationalLevel": [
+    "Primària",
+    "Secundària"
+  ],
+  "courseWorkload": "PT40H",
+  "learningResourceType": [
+    "Curs en línia",
+    "Formació per a professionals de l’educació"
+  ],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": [
+      "teacher",
+      "school administrator",
+      "educational professional"
+    ]
+  },
+  "teaches": [
+    "Comprendre les causes i dinàmiques del bullying",
+    "Detectar situacions d’assetjament escolar",
+    "Aplicar protocols d’actuació davant situacions de violència",
+    "Implementar estratègies de prevenció del maltractament",
+    "Fomentar una cultura de convivència i bon tracte al centre",
+    "Aplicar eines d'intervenció com el mètode Pikas"
+  ],
+  "video": {
+    "@type": "VideoObject",
+    "name": "Escoles Segures: Estratègies per Prevenir i Afrontar el Bullying",
+    "description": "Un 25% dels alumnes són víctimes de violència o assetjament escolar. Aquest curs ofereix eines pràctiques per detectar, prevenir i actuar davant situacions de bullying, promovent el bon tracte i la convivència dins la comunitat educativa.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/estrategies-prevenir-afrontar-bullying-escoles-segures.jpg",
+    "contentUrl": "https://www.youtube.com/watch?v=XCt29q9Ofrw",
+    "embedUrl": "https://www.youtube.com/watch?v=XCt29q9Ofrw",
+    "uploadDate": "2019-09-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Maria Elena Furió i Fuertes",
+        "jobTitle": "Psicopedagoga i formadora docent",
+        "description": "Mestra, llicenciada en Dret i Psicopedagogia amb experiència en educació inclusiva i assessorament psicopedagògic. Treballa en un Equip d'Assessorament i Orientació Psicopedagògica del Departament d'Educació i col·labora com a docent a la UOC.",
+        "image": "https://www.prisma.cat/img/docents/maria-elena-furio-fuertes-large.png"
+      },
+      {
+        "@type": "Person",
+        "name": "Laia Moix Gómez",
+        "jobTitle": "Psicopedagoga i formadora d'inclusió educativa",
+        "description": "Psicopedagoga amb àmplia experiència en assessorament educatiu i inclusió. Treballa en un EAP del Departament d'Educació i col·labora com a docent universitària en formació de professionals de l'educació.",
+        "image": "https://www.prisma.cat/img/docents/laia-moix-gomez-large.png"
+      }
+    ]
+  },
+  "offers": {
+    "@type": "Offer",
+    "url": "https://www.prisma.cat/cursos/estrategies-prevenir-afrontar-bullying-escoles-segures",
+    "priceCurrency": "EUR",
+    "price": "90",
+    "availability": "https://schema.org/InStock"
+  }
+}

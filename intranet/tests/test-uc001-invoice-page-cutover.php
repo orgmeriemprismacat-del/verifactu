@@ -38,7 +38,7 @@ $inspect = static fn (array $settings): array =>
     Uc001InvoicePageCutoverGate::inspect($root, $settings);
 
 $write = static function (string $relative, string $body) use ($root): void {
-    $path = $root . '/' . $relative;
+    $path = $root . '/' . (preg_match('~^(?:css|js|img)/~', $relative) === 1 ? 'public/' . $relative : $relative);
     if (!is_dir(dirname($path)) && !mkdir(dirname($path), 0700, true)
         && !is_dir(dirname($path))) {
         throw new RuntimeException('Cannot prepare fixture directory');
@@ -50,7 +50,8 @@ $write = static function (string $relative, string $body) use ($root): void {
 };
 
 $fixturePinned = [
-    'js/alumnes-factura.js' => 'intranet/js/alumnes-factura.js',
+    'js/alumnes-factura.js' => 'intranet/public/js/alumnes-factura.js',
+    'js/uc001-read-ui.js' => 'intranet/public/js/uc001-read-ui.js',
     'ajax/alumnes/guardarDadesFactura_Factures.php'
         => 'intranet/ajax/alumnes/guardarDadesFactura_Factures.php',
     'ajax/alumnes/anularFactura_Factures.php'
@@ -76,12 +77,13 @@ try {
     $check('missing files fail closed', !$empty['ready_for_authenticated_runtime']);
     $check('missing files state NO_GO', $empty['state'] === 'NO_GO_INCOMPLETE_PAGE');
     $check('SIF proxy required', in_array('ajax/alumnes/sifFactures.php', $empty['missing_files'], true));
+    $check('FULL reader helper required', in_array('Uc001HistoricalFullReadGate.php', $empty['missing_files'], true));
     $check('UC005 proxy required', in_array('ajax/alumnes/sifRectificarFactura.php', $empty['missing_files'], true));
     $check('session bootstrap required', in_array('inc/comprovarSessio.php', $empty['missing_files'], true));
     $check('staged JS required', in_array('js/alumnes-factura.js', $empty['missing_files'], true));
     foreach ([
         'ajax/mostrarMain.php',
-        'js/general.js',
+        'js/uc001-read-ui.js',
         'css/general.min.css',
         'css/forms.min.css',
         'css/table.css',
@@ -112,9 +114,21 @@ try {
     $check('static ready still E2E required', $complete['state'] === 'AUTHORIZATION_AND_E2E_REQUIRED');
     $check('never grants production approval', $complete['safe_to_deploy'] === false);
     $check('no missing files in populated fixture', $complete['missing_files'] === []);
+    // A valid 44/46-file page must not pass when the transitive FULL helper
+    // for the three WEB/GESTIO invoice search adapters is missing.
+    $fullHelper = $root . '/Uc001HistoricalFullReadGate.php';
+    $helperContents = file_get_contents($fullHelper);
+    if (!is_string($helperContents) || !unlink($fullHelper)) {
+        throw new RuntimeException('Cannot remove FULL helper fixture');
+    }
+    $withoutFullHelper = $inspect($flags);
+    $check('missing FULL lookup helper blocks page before session',
+        !$withoutFullHelper['ready_for_authenticated_runtime']
+        && in_array('Uc001HistoricalFullReadGate.php', $withoutFullHelper['missing_files'], true));
+    $write('Uc001HistoricalFullReadGate.php', $helperContents);
     $check('no mismatched blobs in populated fixture', $complete['mismatched_blobs'] === []);
-    $check('all six blobs checked, including both read contexts',
-        count($complete['observed_blobs']) === 6);
+    $check('all seven blobs checked, including both read contexts',
+        count($complete['observed_blobs']) === 7);
     $check('staged SHA pinned', ($complete['observed_blobs']['js/alumnes-factura.js'] ?? '')
         === Uc001InvoicePageCutoverGate::INVOICE_JS_BLOB);
 
@@ -175,8 +189,8 @@ try {
     $report = $inspect($viewOnly);
     $check('UC007 works with UC005 disabled', $report['ready_for_authenticated_runtime'] === true);
     $check('UC005 disabled reports false', $report['rectification_enabled'] === false);
-    $check('UC005 disabled requires 42 files', $report['required_file_count'] === 42);
-    $check('UC005 enabled requires 44 files', $complete['required_file_count'] === 44);
+    $check('UC005 disabled requires 46 files', $report['required_file_count'] === 46);
+    $check('UC005 enabled requires 48 files', $complete['required_file_count'] === 48);
 
     $viewOnly['SIF_UC005_RECTIFICATION_UI_ENABLED'] = '';
     $check('empty UC005 flag is disabled', $inspect($viewOnly)['ready_for_authenticated_runtime'] === true);
@@ -225,7 +239,7 @@ try {
     $check('missing release SHA fails closed', !$inspect($noPin)['ready_for_authenticated_runtime']);
 
     foreach (array_keys($fixturePinned) as $path) {
-        $valid = file_get_contents($root . '/' . $path);
+        $valid = file_get_contents($root . '/' . (str_starts_with($path, 'js/') ? 'public/' . $path : $path));
         if (!is_string($valid)) {
             throw new RuntimeException('Cannot read temporary fixture');
         }

@@ -1,0 +1,41 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "scope": "WEB legacy GRUP/PACK preview only, no economic writes",
+  "source_branch": "integration/uc016-consolidacio-selectiva-20261017",
+  "files": {
+    "web/PagamentGrupAutomatic.php": "e4e2018b4ae6582ff9c556d77da7ef300fe4d026",
+    "web/tests/uc016_group_pack_preview_scope_no_db.php": "3894095497e5075166d6af5aea71f01b5c913541"
+  },
+  "schema_readonly": "web/database/bootstrap/web_dev_2026-10-10.sql (info_pack.ID_PACK INT, inscripcions.IDPAG INT)",
+  "real_php_8_4_24": {
+    "scope": "source-exact private packIdFromLegacyObservations() extracted into an isolated surrogate class",
+    "method_bytes": 1095,
+    "method_fnv1a32": 2274591016,
+    "source_fingerprint_verified": true,
+    "executable_syntax": "PASS php -l",
+    "runtime_assertions": 16,
+    "result": "PASS",
+    "cases": "six valid and ten rejected marker inputs, including whitespace, duplicate, conflicting, absent, malformed and out-of-INT-range IDs",
+    "excluded": "complete canonical class constructor/preview, mysqli, HTTP, SIF, callback and browser"
+  },
+  "static_github_check": {
+    "executed": "read exact GitHub blobs and check 14 preview/parser/DDL conditions",
+    "passed": 14,
+    "failed": 0,
+    "facts": [
+      "PACK marker parser called before info_pack title lookup and bound as mysqli i",
+      "GRUP active G-only COUNT(*) member count and COUNT(DISTINCT ANY,MES,CURS)",
+      "all group members checked against cap 2000 including one-course case",
+      "multi-course detail SELECT still bounded LIMIT 2001",
+      "no old observations explode indexing or inferred PACK ID"
+    ]
+  },
+  "not_executed": [
+    "branch checkout php -l on full PagamentGrupAutomatic.php and all three WEB tests",
+    "real mysqli/MySQL 8 with single and multi-course group data",
+    "Redsys/AEAT/PDF/SMTP or concurrency tests",
+    "PRE/PROD, migrations, FTP, flags and merge"
+  ],
+  "integration": "PR #1099 DRAFT, no merge or deployment; case overall PARTIAL/NO-GO"
+}

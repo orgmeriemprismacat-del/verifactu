@@ -1,0 +1,100 @@
+{
+  "uc": "UC-036",
+  "date": "2026-10-19",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "scope": "INTRANET read-only modal: availability and canonical document id before showing download action",
+  "main_js_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+  "candidate_js_blob": "daf5fe96eaaafc4fa964873181ef10512a23c21c",
+  "backend": "InvoiceDocumentAccessService.php@b9d7641ffa1d684f978fcf8c7671eff0b80acba7",
+  "id_parser": "DocumentDownloadId.php@cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+  "execution": {
+    "runtime": "V8 JavaScript isolated function evaluation",
+    "mode": "extract exact uc007RenderFacturaSif function from fetched GitHub blobs; stub display helpers only; no DOM or network",
+    "case_count": 20,
+    "main_before": {
+      "pass": 9,
+      "fail": 11
+    },
+    "candidate": {
+      "pass": 20,
+      "fail": 0
+    },
+    "failed_cases_on_main": [
+      "CREATED renders download action",
+      "leading zero ID accepted",
+      "alphanumeric ID accepted",
+      "overflow ID accepted",
+      "space ID accepted",
+      "decimal string accepted",
+      "fractional number accepted",
+      "zero ID lacks unavailable notice",
+      "negative ID lacks unavailable notice",
+      "null ID lacks unavailable notice",
+      "boolean ID lacks unavailable notice"
+    ]
+  },
+  "published_tests": {
+    "path": "intranet/tests/uc036-document-download-ui.test.cjs",
+    "runner_executed_in_full_checkout": false,
+    "workflow": ".github/workflows/uc036-document-ui.yml",
+    "remote_ci": "NO EXECUTAT/NO ACREDITAT"
+  },
+  "limits": [
+    "not an E2E browser test",
+    "no real HMAC or SIF access",
+    "no storage/SQL/SMTP/AEAT",
+    "no production bundle or hosting inspection",
+    "no recovery crash test #696"
+  ],
+  "other_prs": {
+    "merges_integrated": [
+      1170,
+      1177,
+      1178
+    ],
+    "original_owner_prs_closed_without_direct_merge": [
+      923,
+      876,
+      921
+    ]
+  },
+  "restrictions": "No merge, deployment, FTP, DB migrations or flags",
+  "published_runner_exact_execution": {
+    "test_blob": "21a51ba0be46524ed9fba4ca65831a50fd2fc169",
+    "test_path": "intranet/tests/uc036-document-download-ui.test.cjs",
+    "runtime": "isolated V8 execution with Node fs/path/vm module shims; exact GitHub test script and exact GitHub canonical JS bytes; not a full native Node process",
+    "main": {
+      "js_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "exit": 1,
+      "pass": 9,
+      "fail": 11
+    },
+    "candidate": {
+      "js_blob": "daf5fe96eaaafc4fa964873181ef10512a23c21c",
+      "exit": 0,
+      "pass": 20,
+      "fail": 0
+    }
+  },
+  "remote_ci_observation": {
+    "run_id": 39316590722,
+    "job_id": 118279547306,
+    "conclusion": "failure",
+    "steps": [],
+    "interpretation": "No runner test steps evidenced, so CI neither PASS nor functional FAIL accredited."
+  },
+  "owning_pr": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1183",
+  "asset_pin": {
+    "page": "intranet/alumnes-factura.php",
+    "page_blob": "ce4886742b087eae8c02351a18b9d8542081e42b",
+    "candidate_js_blob": "daf5fe96eaaafc4fa964873181ef10512a23c21c",
+    "expected_version": "daf5fe96eaaafc4fa964873181ef10512a23c21c",
+    "matching_script_references": 1,
+    "remote_static_check": "PASS",
+    "regression_runner": "intranet/tests/uc036-document-asset-pin.test.cjs",
+    "runner_blob": "a0b2429095e73b91be97068bfc8c7c34fe8d37a5",
+    "native_node_runner_execution": "NO EXECUTAT",
+    "workflow_blob": "5087479b2696f70db4aa5fdb1239561655b44fa6",
+    "deployment_status": "NO FTP/NO deploy"
+  }
+}

@@ -1,0 +1,55 @@
+[
+  {
+    "suite": "UC044_POLICY_SMOKE_NO_DB",
+    "passed": 11,
+    "failed": 0,
+    "mysql_executed": false,
+    "http_executed": false
+  },
+  {
+    "suite": "UC044_MAINTENANCE_PDO_SIMULATED",
+    "passed": 43,
+    "failed": 0,
+    "mysql_executed": false
+  },
+  {
+    "suite": "UC044_INTRANET_ACCESS_NO_DB",
+    "passed": 12,
+    "failed": 0,
+    "http_executed": false
+  },
+  {
+    "suite": "UC044_ENTRY_GATES_NO_DB",
+    "passed": 4,
+    "failed": 0,
+    "http_executed": false,
+    "mysql_executed": false
+  },
+  {
+    "suite": "UC044_RELATIONS_NO_DB",
+    "passed": 13,
+    "failed": 0,
+    "mysql_executed": false
+  },
+  {
+    "suite": "UC044_CLI_NO_DB",
+    "passed": 10,
+    "failed": 0,
+    "pdo_simulated": true,
+    "mysql_executed": false
+  },
+  {
+    "suite": "UC011_WEB_SIF_GROUP_BRIDGE_OFFLINE",
+    "passed": 10,
+    "failed": 0,
+    "mysql_executed": false,
+    "ftp_executed": false
+  },
+  {
+    "suite": "SIF_TEST_RUNNER_FAILURE_ISOLATION",
+    "passed": 12,
+    "failed": 0,
+    "mysql_executed": false,
+    "test_database_bootstrap": "synthetic child fixture"
+  }
+]

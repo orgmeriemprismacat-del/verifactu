@@ -1,0 +1,156 @@
+h2 {
+	font-size: 1.6rem;
+	margin-bottom: 8px;
+}
+
+h3 {
+	font-size: 1.2rem;
+	margin-bottom: 20px;
+	margin-top: 0
+}
+
+.diversitat {
+	color: var(--text-diversitat)
+}
+
+.biblioteca {
+	color: var(--text-biblioteca)
+}
+
+.immersio {
+	color: var(--text-immersio)
+}
+
+.plastica {
+	color: var(--text-plastica)
+}
+
+.competencia_digital {
+	color: var(--text-competencia)
+}
+
+.metodes {
+	color: var(--text-metodes)
+}
+
+.nou.cdd{background:var(--bg-cdd)!important}
+
+table {
+	border: 1px solid var(--bg-accord);
+	border-collapse: collapse;
+	border-spacing: 0
+}
+
+.table>thead>tr>th {
+	vertical-align: middle
+}
+
+tr td, tr th {
+	text-align: center
+}
+
+tr td:first-child, tr th:first-child {
+	padding-left: 15px !important;
+	text-align: left
+}
+
+thead tr {
+	background: var(--bg-accord-thead)
+}
+
+.table-striped>tbody>tr:nth-of-type(odd) {
+	background: var(--bg-body-white)
+}
+
+.table-striped>tbody>tr:nth-of-type(even) {
+	background: var(--table-striped-even)
+}
+
+.table-hover>tbody>tr:hover {
+	background: var(--table-hover)
+}
+
+.table>tbody>tr>td, .table>thead>tr>th {
+	padding: 8px;
+	line-height: 1.43;
+	border-top: 1px solid var(--border-capcalera)
+}
+
+.table>thead:first-child>tr:first-child>th {
+	border-top: 0
+}
+
+/* Professional accreditation detail: keep original palette and heading states.
+ * Bootstrap toggles .collapsed on the button.panel-heading itself. */
+.prisma-perfil-detall .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  width: 100%;
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  text-align: left;
+  color: inherit;
+  appearance: none;
+}
+.prisma-perfil-detall .panel-heading.collapsed {
+  background: var(--bg-mes-info);
+  color: var(--text-dark-gray);
+}
+.prisma-perfil-detall .panel-heading:not(.collapsed) {
+  background: var(--bg-accord);
+  color: var(--text-capcalera-marcada);
+}
+.prisma-perfil-detall .panel-heading .panel-title {
+  display: block;
+  flex: 1;
+  line-height: 1.4;
+}
+.prisma-perfil-detall .panel-heading::after {
+  content: "";
+  width: .65rem;
+  height: .65rem;
+  flex: 0 0 .65rem;
+  margin-right: .25rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(225deg);
+  transition: transform .16s ease;
+}
+.prisma-perfil-detall .panel-heading.collapsed::after {
+  transform: rotate(45deg);
+}
+.prisma-perfil-detall .panel-heading:focus-visible,
+.prisma-perfil-detall .table-responsive:focus-visible {
+  outline: 3px solid var(--text-blue-link);
+  outline-offset: 2px;
+}
+.prisma-perfil-detall .panel-group {
+  margin-bottom: 1.4rem;
+}
+.prisma-perfil-detall .panel-group + h2 {
+  margin-top: 1.75rem;
+}
+.prisma-perfil-detall .table-responsive {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.prisma-perfil-detall .table {
+  min-width: 560px;
+  margin-bottom: 0;
+}
+.prisma-perfil-detall .mostrar-perfils-professionals {
+  border-top: 1px solid var(--border-separacio-apartats);
+  padding-top: 1rem;
+}
+@media (max-width: 575px) {
+  .prisma-perfil-detall .panel-heading {
+    padding: .8rem .85rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prisma-perfil-detall .panel-heading::after {
+    transition: none;
+  }
+}

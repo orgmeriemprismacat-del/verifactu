@@ -1,0 +1,28 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-26",
+  "pr": 1334,
+  "runner": "sif/tests/run-uc016-shared-projection-caller-no-db.php",
+  "runner_blob": "5ec1a7510c49f74acebc1ad1a0aaf687000a2666",
+  "source_blobs": {
+    "SharedReceiptLegacyProjectionService": "3a2277c453895b87bd6732d5da35fde256777aa5",
+    "SharedReceiptLegacyLedgerPolicy": "b35818c2047d26192b94dc2561cd806deaa5dab9"
+  },
+  "cases_authored": 18,
+  "added_cases": 3,
+  "added_coverage": [
+    "malformed ID_INSC_DESTI no longer aliases a real enrollment",
+    "malformed FISCAL_SOURCE_ID cannot be coerced into valid fiscal identity",
+    "malformed ID_FACTURA_LINIA blocks projection before WEB writes"
+  ],
+  "verification": {
+    "git_source_inspection": "PASS",
+    "runner_execution_php": "NOT_EXECUTED_ON_EXACT_18_CASE_BLOB",
+    "runner_lint": "NOT_EXECUTED",
+    "mysql": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "e2e": "NOT_EXECUTED"
+  },
+  "note": "Four different pure/offline runners 61/61 PASS belong to prior execution; do not include these 18 scenarios in PASS counts until PHP execution",
+  "release": "DRAFT_NO_MERGE_NO_DEPLOY"
+}

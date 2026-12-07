@@ -1,0 +1,98 @@
+{
+  "started_utc": "2026-10-28T02:13:51.382761+00:00",
+  "finished_utc": "2026-10-28T02:13:51.484996+00:00",
+  "baseline_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "runtime": "/tmp/uc028-php-runtime/bin/php",
+  "command": [
+    "/tmp/uc028-php-runtime/bin/php",
+    "sif/tests/run-uc028-course-change-binding-no-db.php"
+  ],
+  "exit_code": 0,
+  "pass": 42,
+  "fail": 0,
+  "lint": [
+    {
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Support/RefundCourseChangeFixture.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Support/RefundCourseChangePdo.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationCourseChangeBindingTest.php",
+      "exit_code": 0
+    },
+    {
+      "path": "sif/tests/run-uc028-course-change-binding-no-db.php",
+      "exit_code": 0
+    }
+  ],
+  "files": [
+    {
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "bytes": 40345,
+      "git_blob": "a2297a43bbc4611c038b8fdcfff46e222cfa98f5",
+      "sha256": "17b2761b3abdff0d90e7d4caee41a8fa927aeb5026ea44353af612cf4230a529"
+    },
+    {
+      "path": "sif/tests/Support/RefundCourseChangeFixture.php",
+      "bytes": 15806,
+      "git_blob": "88802479dd42bb0fc9bb7d1fb42ffb85f63227b8",
+      "sha256": "3fd847e96ff9c40ff8bf829d5dec7b47683174525f093fa94d2689a92646c4db"
+    },
+    {
+      "path": "sif/tests/Support/RefundCourseChangePdo.php",
+      "bytes": 3217,
+      "git_blob": "35c41a55ba16162cf4ea32d65194d06a97c9cefa",
+      "sha256": "3ed42d0ecf0afb375667a1397d69dcae40b9c6ae53f6eb5814bbd61f76a3e86d"
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationCourseChangeBindingTest.php",
+      "bytes": 20667,
+      "git_blob": "efdfe8a5554228e28512d15c2d4bab0d3b616826",
+      "sha256": "10834074220b036397a4c05084dccf34bf71f5ce58471ab9a69d4ec1a61ed6ed"
+    },
+    {
+      "path": "sif/tests/run-uc028-course-change-binding-no-db.php",
+      "bytes": 1201,
+      "git_blob": "b2767cb612c40f50049d15e68040177bd70152ca",
+      "sha256": "dcdd56524121ee199afe26dd8c2a4add7cb67a0c6b4b07cc3a57a22a9c2935c1"
+    }
+  ],
+  "log_sha256": "f35b737bd41c273d647476194611eb5126745f8402d387d599e21caf1707d188",
+  "scope": "Read-only production binding + canonical CourseChangeEconomicPlanner and CourseChangeImpactClassifier. SQL-simulated PDO; synthetic persisted economic/fiscal/audit rows. No database, migrations, network, real fiscal execution, bank or SMTP. Real executeTransfer/executeCredit workflow validation is recorded separately by core agent.",
+  "limits": [
+    "Legacy BEFORE/AFTER hashes are retained as producer metadata; normalized MySQL JSON content is validated semantically and frozen with a canonical hash. Original producer serialization bytes are not reconstructed.",
+    "No protection against a coordinated administrator rewrite of all source/audit records.",
+    "No owner #903/#927 files modified; shared compatibility gate remains active.",
+    "Only explicit signed UUID-specific credit claims establish the economic owner; fiscal identity is an integrity label, never an owner alias."
+  ],
+  "canonical_dependencies": [
+    {
+      "path": "sif/src/Repository/CourseChangeRepository.php",
+      "git_blob": "dc9a86b321c8192997a2f17d1909c784507b8fbb"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeCommandService.php",
+      "git_blob": "731a89036109fe44f0b14239d4f5bf78ca2963e2"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeTargetInvoiceBindingService.php",
+      "git_blob": "0c42333abb3164221cb38aee957b09fa2c6aa617"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicPlanner.php",
+      "git_blob": "f8a952102398703cda74492ed2f240c2bfdabce9"
+    },
+    {
+      "path": "sif/src/Service/CourseChangeImpactClassifier.php",
+      "git_blob": "e52114a6c64b20e34d8bcff033cd03654785bcd2"
+    }
+  ],
+  "materialization_note": "One redundant EOF newline from the download materialization was removed from these five dependency copies after pin verification. No producer logic changed; this run uses exact canonical dependency bytes."
+}

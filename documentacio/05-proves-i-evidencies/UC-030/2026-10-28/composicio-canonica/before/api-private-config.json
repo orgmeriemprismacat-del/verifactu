@@ -1,0 +1,16 @@
+{
+  "source_commit": "c8d053bf80b677d670e1675f3775125bacf6e28a",
+  "scope": "synthetic private INI; actual endpoint; no database or network",
+  "expected_status": 415,
+  "actual": {
+    "status": 403,
+    "body": {
+      "ok": false,
+      "error": "Rejected-head review is disabled"
+    },
+    "runtime_config_loaded": false
+  },
+  "exit": 0,
+  "stderr": "",
+  "classification": "FAIL: configured private gate was not loaded before evaluation"
+}

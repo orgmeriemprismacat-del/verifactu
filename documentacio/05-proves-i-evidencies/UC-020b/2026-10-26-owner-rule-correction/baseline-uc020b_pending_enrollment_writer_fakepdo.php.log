@@ -1,0 +1,15 @@
+
+Warning: Undefined array key 11 in /workspace/work/uc020-rule-baseline/web/tests/uc020b_pending_enrollment_writer_fakepdo.php on line 97
+[PASS] receipt is pending SIF, not a payment
+[PASS] only one pending WEB enrollment
+[PASS] enrollment and receipt committed in same transaction
+[PASS] academic named lock and transaction released on success
+[PASS] no Moodle account or private reason created
+[PASS] opaque receipt stores no plaintext PII
+
+Fatal error: Uncaught RuntimeException: UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED in /workspace/work/uc020-rule-baseline/web/inc/UC020bPendingEnrollmentWriter.php:128
+Stack trace:
+#0 /workspace/work/uc020-rule-baseline/web/tests/uc020b_pending_enrollment_writer_fakepdo.php(156): UC020bPendingEnrollmentWriter->submit(Array)
+#1 {main}
+  thrown in /workspace/work/uc020-rule-baseline/web/inc/UC020bPendingEnrollmentWriter.php on line 128
+[FAIL] canonical IDPAG reserved without payment intent

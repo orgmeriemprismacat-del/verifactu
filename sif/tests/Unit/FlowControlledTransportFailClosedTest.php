@@ -32,7 +32,7 @@ final class FlowControlledTransportFailClosedTest
         $db->failOnUpdate = 1;
         $remote = new FakeAcceptedFlowTransport();
 
-        Assert::throws(\PDOException::class, static fn () =>
+        Assert::throws(\Prisma\Sif\Exception\AeatNotSentException::class, static fn () =>
             (new FlowControlledTransport($db, $remote))->send(['test' => 'synthetic'])
         );
         Assert::same(0, $remote->calls);

@@ -1,0 +1,219 @@
+[PASS] sif/tests/run-uc020b-economic-effects-offline.php: UC020b economic ledger guard: 105 PASS / 0 FAIL (synthetic PDO, no DB)
+[PASS] sif/tests/run-uc020b-commit-acknowledgement-offline.php: UC020b commit acknowledgement: 23 PASS / 0 FAIL (no database)
+[PASS] sif/tests/run-uc020b-sensitive-invoice-projection-pure.php: UC-020b invoice projection: 7 passed, 0 failed; no DB/HTTP/SMTP
+[PASS] sif/tests/run-uc020b-case-registration-fakepdo.php: UC020b case-registration: 30 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-approved-amount-fakepdo.php: UC020b approved amount: 56 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-denial-offer-pure.php: UC020b denial offer: 20 PASS / 0 FAIL
+[FAIL] sif/tests/run-uc020b-projection-preflight-fakepdo.php exit=1
+[FAIL] preflight never authorizes side effects
+llment ambiguous
+[PASS] private evidence not READY
+[PASS] evidence hash changed
+[PASS] multiple active evidence versions blocked
+[PASS] unconfirmed commercial quote denied
+[PASS] changed quoted net blocked
+[PASS] fractions of cents blocked
+[PASS] unstructured private extra fields denied
+[PASS] obsolete rule quote denied
+[PASS] SIF preflight row fetch PDOException fails closed
+[PASS] SIF row fetch failure cannot mutate either DB
+[PASS] WEB preflight set fetch PDOException fails closed
+[PASS] WEB set fetch failure cannot mutate either DB
+[PASS] SIF preflight SELECT execute(false) fails closed
+[PASS] SIF SELECT failure cannot mutate either DB
+[PASS] WEB preflight SELECT execute(false) fails closed
+[PASS] WEB SELECT failure cannot mutate either DB
+[PASS] preflight cannot be mistaken for writer lock
+[PASS] unbound approved result denied
+[PASS] missing trusted pending-rule snapshot blocked
+[PASS] private rule public text blocked
+[PASS] foreign documentary rule blocked
+[PASS] floating point quote rejected
+[PASS] no default status grants
+[PASS] ledger effect blocks permissive preflight
+[PASS] no mutation on ledger conflict
+[PASS] ledger effect blocks permissive preflight
+[PASS] no mutation on ledger conflict
+[PASS] ledger effect blocks permissive preflight
+[PASS] no mutation on ledger conflict
+[PASS] ledger effect blocks permissive preflight
+[PASS] no mutation on ledger conflict
+[PASS] WEB payment or unknown state blocks repricing
+[PASS] WEB payment or unknown state blocks repricing
+[PASS] WEB payment or unknown state blocks repricing
+UC-020b projection preflight: 59 PASS / 1 FAIL
+[PASS] sif/tests/run-uc020b-projection-payload-pure.php: UC020b canonical projection payload: 22 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-journal-fakepdo.php: UC-020b projection journal: 50 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php: UC-020b projection reconfirmation: 33 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-recovery-pure.php: UC020b projection recovery policy: 26 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-web-projection-writer-fakepdo.php: UC020b WEB projection: 75 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-projection-finalizer-fakepdo.php: UC020b projection finalizer: 57 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-public-line-pure.php: UC020b public line: 26 PASS / 0 FAIL
+[FAIL] sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php exit=255
+
+Fatal error: Uncaught Error: Class "Prisma\Sif\Service\SensitiveDiscountProjectionPayload" not found in /workspace/work/uc020/sif/src/Service/SensitiveDiscountWebReceiptVerifier.php:50
+Stack trace:
+#0 /workspace/work/uc020/sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php(101): Prisma\Sif\Service\SensitiveDiscountWebReceiptVerifier->verify(Object(Uc020bVerifierPdo), Array, Array, Array)
+#1 /workspace/work/uc020/sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php(103): verify(Object(Uc020bVerifierPdo))
+#2 {main}
+  thrown in /workspace/work/uc020/sif/src/Service/SensitiveDiscountWebReceiptVerifier.php on line 50
+[PASS] sif/tests/run-uc020b-projection-coordinator-pure.php: UC020b projection coordinator: 63 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-authorized-projection-adapter-pure.php: UC020b authorized projection adapter: 14 PASS / 0 FAIL
+[FAIL] sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php exit=255
+
+Fatal error: Uncaught Prisma\Sif\Exception\SifException: UC020b backend proposal is not an exact nonbillable offer. in /workspace/work/uc020/sif/src/Exception/SifException.php:14
+Stack trace:
+#0 /workspace/work/uc020/sif/src/Service/SensitiveDiscountProjectionApplication.php(143): Prisma\Sif\Exception\SifException::conflict('UC020b backend ...')
+#1 /workspace/work/uc020/sif/src/Service/SensitiveDiscountProjectionApplication.php(88): Prisma\Sif\Service\SensitiveDiscountProjectionApplication::assertFreshProposal(Array, '22222222-2222-4...')
+#2 /workspace/work/uc020/sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php(151): Prisma\Sif\Service\SensitiveDiscountProjectionApplication->handle(Object(BoundaryPdo), Object(BoundaryPdo), Array, Array)
+#3 {main}
+  thrown in /workspace/work/uc020/sif/src/Exception/SifException.php on line 14
+[PASS] sif/tests/run-uc020b-factory-flow-fakepdo.php: UC020b real factory flow: 58 PASS / 0 FAIL
+[FAIL] sif/tests/run-uc020b-projection-route-config-offline.php exit=1
+[FAIL] private hooks are seven closures
+[FAIL] business request passed to approved consent provider
+[FAIL] private hook example requires actor, business request ID, proposal and proof
+[PASS] endpoint explicitly DEV-only disabled by default
+[PASS] HMAC signer before application and WEB account
+[PASS] request body bounded before HMAC
+[PASS] exact signed URI; no fallback payment path
+[PASS] POST-only and JSON-only internal route
+[PASS] no request parameter can select factory path
+[PASS] no public exception message printed
+[PASS] signed identity never comes from projection JSON
+[PASS] client-supplied price not accepted
+[PASS] never permit payment in response
+[PASS] WEB writer has physically verified schema name
+[PASS] WEB writer requires autocommit
+[PASS] write/finalize fences not deduced from client
+[PASS] no environment enablement refuses runtime
+[PASS] production cannot enable projection route
+[PASS] DEV without explicit grants and policies refuses runtime
+UC020b projection route/config no-DB: 16 PASS / 3 FAIL
+[PASS] sif/tests/run-uc020b-postdone-notification-pure.php: UC020b post-DONE outbox coordinator: 57 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-neutral-notification-plan-pure.php: UC020b neutral notification plan: 37 PASS / 0 FAIL
+[FAIL] sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php exit=255
+
+Fatal error: Uncaught Error: Call to undefined method Prisma\Sif\Service\SensitiveDiscountProjectionPayload::authorizationDigest() in /workspace/work/uc020/sif/src/Service/SensitiveDiscountWebReceiptVerifier.php:50
+Stack trace:
+#0 /workspace/work/uc020/sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php(133): Prisma\Sif\Service\SensitiveDiscountWebReceiptVerifier->verify(Object(OutboxWebPdo), Array, Array, Array)
+#1 /workspace/work/uc020/sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php(215): Prisma\Sif\Service\SensitiveDiscountNeutralNotificationOutboxService->enqueue(Object(OutboxSifPdo), Object(OutboxWebPdo), 'operator', 'price:project:r...')
+#2 /workspace/work/uc020/sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php(217): send(Object(Prisma\Sif\Service\SensitiveDiscountNeutralNotificationOutboxService), Object(OutboxSifPdo), Object(OutboxWebPdo))
+#3 {main}
+  thrown in /workspace/work/uc020/sif/src/Service/SensitiveDiscountWebReceiptVerifier.php on line 50
+[PASS] intranet/tests/uc020b-secretaria-evidence-gate-pure.php: UC020b secretary evidence gate: 60 PASS / 0 FAIL
+[FAIL] intranet/tests/uc020b-secretaria-page-static.php exit=1
+[FAIL] projection cannot collect raw sensitive category or price
+[FAIL] projection phases begin disabled
+rrent intake or preview role
+[PASS] page mints session CSRF
+[PASS] nonce CSP limits inline scripts
+[PASS] page connects same-origin only
+[PASS] page has no GET mutation
+[PASS] page uses safe DOM textContent
+[PASS] page never injects HTML
+[PASS] page has no browser persistence
+[PASS] download gated by preview hash
+[PASS] content hash validated in browser
+[PASS] explicit review checkbox before decision
+[PASS] download object URL revoked
+[PASS] handler forces attachment disposition
+[PASS] handler validates downloaded SHA
+[PASS] preview required to decide
+[PASS] submit keeps one stable requestId
+[PASS] resolve keeps one stable requestId bound to intent
+[PASS] no original filename sent
+[PASS] handler checks feature gate
+[PASS] handler checks POST
+[PASS] handler uses current session roles
+[PASS] handler checks CSRF
+[PASS] handler signs via UC116 client
+[PASS] handler strips private output
+[PASS] handler sends no private exception text
+[PASS] case intake UI exists
+[PASS] case intake keeps stable request id
+[PASS] case intake has no price fields
+[PASS] case intake refuses payment
+[PASS] handler independently requests case-scoped signed preview
+[PASS] handler checks preview before binary download
+[PASS] handler rejects mismatched preview before decoding document
+[PASS] handler binds resolve response to submitted decision
+[PASS] handler does not activate P05 legacy
+[PASS] projection fieldset has a stable case-bound request id
+[PASS] approved amount binding is an explicit disabled action
+[PASS] projection JS uses CSP nonce and local path
+UC020b secretary page static: 39 PASS / 2 FAIL
+[PASS] sif/tests/run-uc020b-case-intake-authority-fakepdo.php: UC020b case intake authority: 29 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php: UC020b pending WEB intake: 42 PASS / 0 FAIL
+[PASS] sif/tests/run-uc020b-intake-surface-static.php: UC020b intake wiring: 29 PASS / 0 FAIL
+[PASS] intranet/tests/uc020b-signed-case-intake-pure.php: UC020b signed intake client: 21 PASS / 0 FAIL
+[PASS] web/tests/uc020b_sensitive_admission_pure.php: UC-020b admission: 20 cases, 0 failures
+[PASS] web/tests/uc020b_pending_enrollment_writer_fakepdo.php: UC020b pending WEB enrollment writer: 92 PASS / 0 FAIL
+[PASS] web/tests/uc020b_pending_selection_pure.php: UC020b pending selection guard: 51 PASS / 0 FAIL
+[FAIL] web/tests/uc020b_pending_stage_recovery_fakepdo.php exit=255
+
+Deprecated: Return type of Uc020bRecoveryFakeStmt::fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array|false should either be compatible with PDOStatement::fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array, or the #[\ReturnTypeWillChange] attribute should be used to temporarily suppress the notice in /workspace/work/uc020/web/tests/uc020b_pending_stage_recovery_fakepdo.php on line 100
+
+Fatal error: Uncaught RuntimeException: UC020B_RECOVERY_PENDING_BINDING_CONFLICT in /workspace/work/uc020/web/inc/UC020bPendingStageRecovery.php:81
+Stack trace:
+#0 /workspace/work/uc020/web/tests/uc020b_pending_stage_recovery_fakepdo.php(125): UC020bPendingStageRecovery->scan()
+#1 {main}
+  thrown in /workspace/work/uc020/web/inc/UC020bPendingStageRecovery.php on line 81
+[PASS] web/tests/uc020b_pending_stage_recovery_cli_offline.php: UC020b recovery CLI offline: 17 PASS / 0 FAIL
+[PASS] web/tests/uc020b_schema_readiness_fakepdo.php: UC020b schema preflight: 34 PASS / 0 FAIL
+[PASS] web/tests/uc020b_schema_readiness_cli_offline.php: UC020b schema CLI offline: 10 PASS / 0 FAIL
+[FAIL] sif/tests/run-uc020b-web-commercial-stager-fakepdo.php exit=255
+
+Fatal error: Uncaught Prisma\Sif\Exception\SifException: UC020b WEB request no longer pending or trusted. in /workspace/work/uc020/sif/src/Exception/SifException.php:14
+Stack trace:
+#0 /workspace/work/uc020/sif/src/Service/SensitiveDiscountPendingCommercialStager.php(124): Prisma\Sif\Exception\SifException::conflict('UC020b WEB requ...')
+#1 /workspace/work/uc020/sif/tests/run-uc020b-web-commercial-stager-fakepdo.php(166): Prisma\Sif\Service\SensitiveDiscountPendingCommercialStager->stage(Object(Uc020bStageFakeDb), Object(Uc020bStageFakeDb), 'web-server', Array, 712, 'aaaaaaaaaaaaaaa...')
+#2 /workspace/work/uc020/sif/tests/run-uc020b-web-commercial-stager-fakepdo.php(168): run(Array)
+#3 {main}
+  thrown in /workspace/work/uc020/sif/src/Exception/SifException.php on line 14
+[FAIL] sif/tests/run-uc020b-pending-receipt-integrity-pure.php exit=255
+
+Fatal error: Uncaught Prisma\Sif\Exception\SifException: UC020b WEB receipt identity is not canonical. in /workspace/work/uc020/sif/src/Exception/SifException.php:14
+Stack trace:
+#0 /workspace/work/uc020/sif/src/Service/SensitiveDiscountPendingReceiptIntegrity.php(40): Prisma\Sif\Exception\SifException::conflict('UC020b WEB rece...')
+#1 /workspace/work/uc020/sif/tests/run-uc020b-pending-receipt-integrity-pure.php(58): Prisma\Sif\Service\SensitiveDiscountPendingReceiptIntegrity::assertMatches('aaaaaaaaaaaaaaa...', Array, Array, '100.00', '80.00')
+#2 {main}
+  thrown in /workspace/work/uc020/sif/src/Exception/SifException.php on line 14
+[PASS] web/tests/uc020b_web_stage_hmac_pure.php: UC020b WEB stage HMAC: 32 PASS / 0 FAIL
+[PASS] web/tests/uc020b_web_stage_curl_failclosed_pure.php: UC020b cURL failclosed mock: 15 PASS / 0 FAIL
+[PASS] web/tests/uc020b_pending_ui_static.php: UC020b pending enrollment UI: 24 PASS / 0 FAIL
+[FAIL] intranet/tests/uc020b-projection-transport-pure.php exit=255
+[PASS] transport remains disabled without explicit DEV flag
+[PASS] production cannot enable projection
+[PASS] unsigned HTTP destination refused
+[PASS] production PAY destination refused
+[PASS] transport accepts only signed case/action/request identifiers
+[PASS] roles deduplicated before HMAC
+[PASS] HMAC matches the server canonical request contract
+[PASS] proof prohibited on inspection
+[PASS] reject consent control byte 0
+[PASS] reject consent control byte 13
+[PASS] reject consent control byte 10
+[PASS] Secretary and HMAC payloads share the same allowlist
+[PASS] browser cannot supply a price
+
+Fatal error: Uncaught RuntimeException: UC020b quote preview not verified. in /workspace/work/uc020/intranet/UC020bSecretaryProjectionGate.php:86
+Stack trace:
+#0 /workspace/work/uc020/intranet/tests/uc020b-projection-transport-pure.php(70): UC020bSecretaryProjectionGate::publicResult('inspect', Array, '22222222-2222-4...')
+#1 {main}
+  thrown in /workspace/work/uc020/intranet/UC020bSecretaryProjectionGate.php on line 86
+UC020b offline suite: 32 runners PASS / 11 FAIL
+[FAIL] intranet/tests/uc020b-projection-curl-pure.php exit=255
+[PASS] partial cURL configuration cannot perform a request
+[PASS] failed cURL options close handle without executing
+[PASS] verified TLS, HTTPS and no redirects are required
+[PASS] matching bind-approved-amount request accepted
+[PASS] missing or foreign bind-approved-amount request rejected
+[PASS] missing or foreign bind-approved-amount request rejected
+
+Fatal error: Uncaught RuntimeException: UC020b response contract inconsistent. in /workspace/work/uc020/intranet/SifInternalUC020bProjectionClient.php:135
+Stack trace:
+#0 /workspace/work/uc020/intranet/tests/uc020b-projection-curl-pure.php(55): SifInternalUC020bProjectionClient->call('operator', Array, 'prepare', '22222222-2222-4...', 'uc020b:business...', NULL)
+#1 /workspace/work/uc020/intranet/tests/uc020b-projection-curl-pure.php(73): {closure:/workspace/work/uc020/intranet/tests/uc020b-projection-curl-pure.php:55}('prepare')
+#2 {main}
+  thrown in /workspace/work/uc020/intranet/SifInternalUC020bProjectionClient.php on line 135

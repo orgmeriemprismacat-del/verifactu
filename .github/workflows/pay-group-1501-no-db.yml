@@ -1,0 +1,74 @@
+name: PAY GRUP 1501 view and private mirror (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'web/app/Curs.php'
+      - 'web/app/EdicioPack.php'
+      - 'sif/private/checkout-release/EdicioPack.php'
+      - 'sif/tests/run-pay-pack-info-render-no-db.php'
+      - 'web/app/ConnexioBBDD_PreparedStatment.php'
+      - 'sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php'
+      - 'web/public/pagina_pagament_grup_automatic.php'
+      - 'sif/private/checkout-release/pagina_pagament_grup_automatic.php'
+      - 'web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js'
+      - 'sif/private/checkout-release/js1619773569/mostrarPagamentGrupAutomatic.min.js'
+      - 'web/public/ajax/mostrar_pagina_pagament_grup_automatic.php'
+      - 'sif/private/checkout-release/Curs.php'
+      - 'sif/private/checkout-release/ajax/mostrar_pagina_pagament_grup_automatic.php'
+      - 'sif/private/checkout-release/release-manifest.json'
+      - 'sif/tests/run-pay-curs-double-close-no-db.cjs'
+      - 'sif/tests/run-pay-group-1501-diagnostics-no-db.cjs'
+      - 'sif/tests/run-pay-group-1501-native-gate.cjs'
+      - 'sif/tests/run-pay-group-page-mirror-no-db.cjs'
+      - 'sif/tests/run-pay-group-readonly-duplicate-close-no-db.php'
+      - '.github/workflows/pay-group-1501-no-db.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'web/app/Curs.php'
+      - 'web/app/EdicioPack.php'
+      - 'sif/private/checkout-release/EdicioPack.php'
+      - 'sif/tests/run-pay-pack-info-render-no-db.php'
+      - 'web/app/ConnexioBBDD_PreparedStatment.php'
+      - 'sif/private/checkout-release/ConnexioBBDD_PreparedStatment.php'
+      - 'web/public/pagina_pagament_grup_automatic.php'
+      - 'sif/private/checkout-release/pagina_pagament_grup_automatic.php'
+      - 'web/public/js1619773569/mostrarPagamentGrupAutomatic.min.js'
+      - 'sif/private/checkout-release/js1619773569/mostrarPagamentGrupAutomatic.min.js'
+      - 'web/public/ajax/mostrar_pagina_pagament_grup_automatic.php'
+      - 'sif/private/checkout-release/Curs.php'
+      - 'sif/private/checkout-release/ajax/mostrar_pagina_pagament_grup_automatic.php'
+      - 'sif/private/checkout-release/release-manifest.json'
+      - 'sif/tests/run-pay-curs-double-close-no-db.cjs'
+      - 'sif/tests/run-pay-group-1501-diagnostics-no-db.cjs'
+      - 'sif/tests/run-pay-group-1501-native-gate.cjs'
+      - 'sif/tests/run-pay-group-page-mirror-no-db.cjs'
+      - 'sif/tests/run-pay-group-readonly-duplicate-close-no-db.php'
+      - '.github/workflows/pay-group-1501-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pay-group-1501-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-and-syntax:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Lint the grouped payment pages/readers and prove private PAY parity
+        run: node sif/tests/run-pay-group-1501-native-gate.cjs

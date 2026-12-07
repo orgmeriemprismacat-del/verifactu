@@ -1,0 +1,4 @@
+[REPRODUCED] Prisma\Sif\Tests\Integration\AeatWorkflowTest::service -> legacy call 403 before DB; test fixture not migrated
+[REPRODUCED] Prisma\Sif\Tests\Integration\FiscalLifecycleCoverageTest::fiscalRecordService -> legacy call 403 before DB; test fixture not migrated
+[REPRODUCED] InvoiceQueryService hides REGISTER_SUBSANATION without correction_fingerprint
+3 gaps reproduced; MySQL/HTTP/AEAT NO EXECUTAT; no production data

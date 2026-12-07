@@ -1,0 +1,74 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Course",
+  "name": "Encanteris Literaris per Despertar el Gust per la Lectura",
+  "url": "https://www.prisma.cat/cursos/encanteris-literaris-despertar-gust-lectura",
+  "thumbnailUrl": "https://www.prisma.cat/img/cursos/encanteris-literaris-despertar-gust-lectura.jpg",
+  "description": "Aquest curs ofereix estratègies, criteris i recursos per despertar el gust per la lectura en infants. A través de la reflexió pedagògica i de propostes pràctiques, els participants aprendran a seleccionar llibres de qualitat, crear ambients lectors inspiradors i dinamitzar converses literàries que ajudin els nens a construir el seu vincle amb els llibres i desenvolupar l'hàbit lector.",
+  "about": [
+      "Foment de la lectura",
+      "Educació literària",
+      "Animació lectora",
+      "Didàctica de la lectura"
+   ],
+   "educationalCredentialAwarded": [
+     "Certificat de formació permanent per al professorat",
+     "Compta per acreditar el perfil professional Lectura i biblioteca escolar"
+   ],
+  "educationalLevel": ["Infantil", "Primària"],
+  "learningResourceType": ["Curs en línia", "Formació permanent del professorat"],
+  "inLanguage": "ca",
+  "provider": {
+    "@type": "Organization",
+    "name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+    "sameAs": "https://www.prisma.cat/",
+    "logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+  },
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "teacher"
+  },
+  "teaches": [
+    "Foment del gust per la lectura",
+    "Creació d'hàbits lectors en infants",
+    "Selecció crítica de llibres infantils",
+    "Literatura infantil i juvenil (LIJ)",
+    "Mediació lectora a l'aula",
+    "Conversa literària amb infants",
+    "Criteris de qualitat en la literatura infantil",
+    "Creació d'espais lectors a l'escola",
+    "Estratègies per dinamitzar la lectura",
+    "Desenvolupament del vincle lector"
+  ],
+  "courseWorkload": "PT40H",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Presentació del curs Encanteris Literaris per Despertar el Gust per la Lectura",
+    "description": "Com podem despertar en els nens l'amor pels llibres? En aquest curs descobriràs estratègies, criteris i recursos per crear les condicions que permetin desenvolupar l'hàbit lector i el vincle amb la lectura. Aprendràs a seleccionar llibres de qualitat, crear espais lectors inspiradors i utilitzar la conversa literària com una eina educativa per ajudar els infants a estimar els llibres.",
+    "thumbnailUrl": "https://www.prisma.cat/img/covers/encanteris-literaris-despertar-gust-lectura.jpg",
+    "embedUrl": "https://www.youtube.com/embed/rwOShHBT2yw",
+    "contentUrl": "https://www.youtube.com/watch?v=rwOShHBT2yw",
+ "uploadDate": "2024-05-16T08:00:00+08:00"
+  },
+  "hasCourseInstance": {
+    "@type": "CourseInstance",
+    "courseMode": "Online",
+    "timeRequired": "PT40H",
+    "instructor": [
+      {
+        "@type": "Person",
+        "name": "Albert Periche Verdiell",
+        "jobTitle": "Mestre i mediador literari",
+        "image": "https://www.prisma.cat/img/docents/albert-periche-verdiell-large.png",
+        "description": "Mestre i psicopedagog especialitzat en didàctica de la llengua i la literatura infantil i juvenil. Després de deu anys exercint com a mestre en diferents escoles, es va especialitzar en mediació lectora i educació literària. Actualment imparteix formacions per a docents i professionals de l'educació arreu de Catalunya amb l'objectiu de fomentar el gust per la lectura."
+      }
+    ],
+    "offers": {
+      "@type": "Offer",
+      "url": "https://www.prisma.cat/cursos/encanteris-literaris-despertar-gust-lectura",
+      "price": "90",
+      "priceCurrency": "EUR",
+      "availability": "https://schema.org/InStock"
+    }
+  }
+}

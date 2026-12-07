@@ -1,0 +1,79 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-16",
+  "state": {
+    "code": "INTEGRATED_MAIN",
+    "functional": "PARTIAL",
+    "environment": "NO-GO",
+    "deployment": "NOT DEPLOYED"
+  },
+  "main_sha": "070d8827d0d6353c3694fcaa6d0a2895b8756e6b",
+  "pr_merged": {
+    "number": 981,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/981",
+    "merged": true,
+    "sha": "070d8827d0d6353c3694fcaa6d0a2895b8756e6b"
+  },
+  "pr_superseded": {
+    "number": 935,
+    "closed_without_merge": true,
+    "reason": "15/15 file paths integrated/adapted in #981; full audit history preserved"
+  },
+  "code_sha": {
+    "sif/src/Service/RedsysGroupPaymentIntentService.php": "30e1145dc096758e534c42cfd90e0501403f7e94",
+    "sif/src/Service/RedsysPackPaymentIntentService.php": "fd3acea2b09ab81a5836b5e419685b688381cb32"
+  },
+  "owner_prs_not_merged": [
+    852,
+    856,
+    862,
+    960
+  ],
+  "owner_coordination_comments": [
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/852#issuecomment-6207393766",
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/856#issuecomment-6207394232",
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/862#issuecomment-6207394670",
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/960#issuecomment-6207395171"
+  ],
+  "local_pass": {
+    "php": "8.4.24",
+    "suites": 4,
+    "unique_cases": 36,
+    "zones": [
+      "UTC",
+      "Europe/Madrid",
+      "Asia/Tokyo"
+    ],
+    "total": 108,
+    "passed": 108,
+    "failed": 0,
+    "php_files_linted": 19
+  },
+  "ci": {
+    "pr981_workflow": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38845183075",
+    "jobs": [
+      {
+        "id": 116793988968,
+        "php": "8.2",
+        "conclusion": "failure",
+        "steps": []
+      },
+      {
+        "id": 116793989333,
+        "php": "8.4",
+        "conclusion": "failure",
+        "steps": []
+      }
+    ],
+    "classification": "CI_BLOCKED; no runner steps executed; no PHP PASS or FAIL from Actions"
+  },
+  "not_executed": [
+    "MySQL 8 real races and locks",
+    "Redsys signed real callback/late authorization/replay",
+    "PDF/QR and archival customer-facing",
+    "AEAT fiscal emission and settlement",
+    "Notification outbox transport",
+    "E2E DEV/PRE/PROD"
+  ],
+  "restrictions": "No FTP, migrations, deployments, feature flags or release activations authorized for this integration."
+}

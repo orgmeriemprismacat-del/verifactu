@@ -1,0 +1,181 @@
+{
+  "audited_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "final_base_sha": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "final_base_tree": "cf376c31b73d6cbde0b708eda6d5b31809a7daaf",
+  "prior_candidate_sha": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+  "concurrent_commits": [
+    {
+      "sha": "11aa8c8d4873af73c5ee588b01356a23fe7a0ff9",
+      "message": "fix(UC-128): autenticar correccions abans de reprendre el consentiment [skip ci]"
+    },
+    {
+      "sha": "cc972ed14c55e95c6f331f006eb7349dbd087899",
+      "message": "fix(UC-128): completar consentiment i consolidar fronts propietaris [skip ci]"
+    },
+    {
+      "sha": "5b2cf1979d1b1b57a737e74da695b36e67934846",
+      "message": "docs(UC-128): registrar autorització expressa de merge [skip ci]"
+    },
+    {
+      "sha": "e81663f6bbb10e00414387eda3bda74c0c562bf8",
+      "message": "Merge UC-128: completar consentiment fiscal i consolidació [skip ci]"
+    },
+    {
+      "sha": "cce2edbfe4ae039e864f649034a84c79200f27aa",
+      "message": "docs(UC-128): acreditar desenvolupament complet després de merge [skip ci]"
+    },
+    {
+      "sha": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+      "message": "Merge UC-128: acreditar desenvolupament complet a main [skip ci]"
+    }
+  ],
+  "concurrent_files": [
+    {
+      "path": ".github/workflows/uc128-decision-preservation-no-db.yml",
+      "sha": "8b25c183f39ee72b61034385b8e62d67bcd1ff64",
+      "status": "added"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC128-COMPLECIO-2026-10-28-01.md",
+      "sha": "4281db19656662680cdaa906a2d6389310172432",
+      "status": "added"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC128-INTEGRACIO-2026-10-28-01.md",
+      "sha": "86680d940867a0c69604857c4e40ecc65ce24564",
+      "status": "added"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md",
+      "sha": "48d4eed4b4de75305ae526f659b20965ab72f0e7",
+      "status": "modified"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "sha": "f87494b52768ef306c43a3897c78a025502de312",
+      "status": "modified"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-auditoria-consolidacio-receptor.md",
+      "sha": "551c4943c5895fc99eb32aa75c1920feb6847317",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-complecio-implementacio.md",
+      "sha": "0c214b5c1b8c0909d71f1a0672f8ca193e0624e7",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-curs.md",
+      "sha": "632931c6e26e1e595e435e660f6737c7405713ae",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-grup.md",
+      "sha": "7cc92081221546f5044257245f02463cf367bd10",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/2026-10-28-correccio-consentiment-pack.md",
+      "sha": "21ad1716aea096520b9e1df275b45de4a252ade5",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-128/README.md",
+      "sha": "134f3ebf38c9c6d43f1dc0784de0c8edd7793b74",
+      "status": "modified"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-128/2026-10-28-complecio-implementacio.json",
+      "sha": "97c3bc4e7a1a04e671f9fb34d4c2e9a6b21a870d",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-128/2026-10-28-consolidacio.json",
+      "sha": "340d0d36070fd6702e570a6f59b2a2692cebb9ab",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-128/2026-10-28-procedencia.json",
+      "sha": "06784a85981888d6f54993bcea013dc635e272fd",
+      "status": "added"
+    },
+    {
+      "path": "sif/scripts/check-uc128-decision-register.py",
+      "sha": "c9713c782ab6d25dce71926ea62e01f83976ff74",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/test-uc128-decision-register.py",
+      "sha": "ddd0008a7896ae76b51f198277e8a1d990d462de",
+      "status": "added"
+    },
+    {
+      "path": "web/inc/GroupBillingConfirmation.php",
+      "sha": "1f3da273b6171a52dd066a3fb2407fd8f698e994",
+      "status": "modified"
+    },
+    {
+      "path": "web/inc/PackBillingConfirmation.php",
+      "sha": "181ae2f00cd0d23ec69dcecc9934f3329cba002c",
+      "status": "modified"
+    },
+    {
+      "path": "web/inc/RecipientScopedBillingConfirmation.php",
+      "sha": "e062372d49d34e64cbc0ca30535fe703c874dc41",
+      "status": "modified"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "sha": "048805b73e5d556dafd385ac1d0f589570bbafce",
+      "status": "modified"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_grup.php",
+      "sha": "6a689af76e770c0bcecd26b86ef11320532769eb",
+      "status": "modified"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_pack.php",
+      "sha": "86c1a078be805d0bcab01c18c01b09aba4db3432",
+      "status": "modified"
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_receptor.php",
+      "sha": "e2d00c56f650227c756159cce5d61b18581eb444",
+      "status": "modified"
+    },
+    {
+      "path": "web/tests/uc015_pack_billing_confirmation_test.php",
+      "sha": "9b311381612c9d29df0fa0ab1f020cbd5b99e23a",
+      "status": "modified"
+    },
+    {
+      "path": "web/tests/uc016_group_billing_session_isolation_no_db.php",
+      "sha": "5568dd81c867a363784632156a316b35f29a6a4c",
+      "status": "modified"
+    },
+    {
+      "path": "web/tests/uc128_billing_forms_csp_test.cjs",
+      "sha": "038662223899e9df5b0fc15db8932665f5279821",
+      "status": "added"
+    },
+    {
+      "path": "web/tests/uc128_form_recovery_test.py",
+      "sha": "98e616315b731fb7e2a127b37ee95a01f7997a66",
+      "status": "added"
+    },
+    {
+      "path": "web/tests/uc128_recipient_confirmation_recovery_test.php",
+      "sha": "ab9d56c6747e2ec5f0a488d2f94dec49fb90bb64",
+      "status": "added"
+    }
+  ],
+  "strategy": "Single-parent candidate based on current main; retain earlier audit blob delta; no merge into main; lease-protected update of our own candidate branch.",
+  "shared_document": "00-control/01-governanca/registre-decisions.md",
+  "registry_current_main_blob": "f87494b52768ef306c43a3897c78a025502de312",
+  "registry_full_current_main_prefix_preserved": true,
+  "runtime_overlap": [],
+  "observed_at_utc": "2026-10-28T01:22:55.928458+00:00",
+  "tested_code_unchanged": true
+}

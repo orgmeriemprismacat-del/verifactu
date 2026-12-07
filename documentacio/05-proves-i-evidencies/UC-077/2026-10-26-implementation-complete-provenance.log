@@ -1,0 +1,17 @@
+[PASS] valid explicit candidate retains historical identity
+[PASS] changed release bytes rejected
+[PASS] deleted release source rejected
+[PASS] same count different release path rejected
+[PASS] omitted historical source rejected
+[PASS] replaced historical origin rejected
+[PASS] missing adaptation reason rejected
+[PASS] adaptation disguised as unchanged rejected
+[PASS] adaptation disguised as integrated main rejected
+[PASS] unknown action rejected
+[PASS] unbound historical manifest rejected
+[PASS] different main base rejected
+[PASS] invented approval rejected
+[PASS] wrong release inventory rejected
+[PASS] symlink file rejected
+[PASS] symlink directory rejected
+UC077 provenance: 16 passed, 0 failed; synthetic filesystem only

@@ -1,0 +1,97 @@
+name: UC-088 native and static contracts
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/**"
+      - "sif/database/**"
+      - "sif/tests/run-uc088-*"
+      - "sif/tests/Integration/PaymentSingleRecipientTest.php"
+      - "sif/tests/Integration/RecipientScoped*"
+      - "sif/tests/Integration/SharedRecipient*"
+      - "sif/tests/Support/**"
+      - "web/**"
+      - "documentacio/04-casos-us/UC-088/**"
+      - ".github/workflows/uc088-shared-worker-failclosed.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc088-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, pdo_mysql, pdo_sqlite, openssl
+          tools: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Native PHP contracts without a database
+        shell: bash
+        run: |
+          set -euo pipefail
+          tests=(sif/tests/run-uc088-*-no-db.php)
+          test -f "${tests[0]}"
+          for test_file in "${tests[@]}"; do
+            php -l "$test_file"
+            php -d date.timezone=Europe/Madrid "$test_file"
+          done
+      - name: Static source contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          tests=(sif/tests/run-uc088-*-static.cjs)
+          test -f "${tests[0]}"
+          for test_file in "${tests[@]}"; do
+            node "$test_file"
+          done
+      - name: PAY checkout and browser return contracts
+        run: |
+          php web/tests/uc088_recipient_checkout_test.php
+          node web/tests/uc088_recipient_return_browser_test.cjs
+
+  uc088-mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: sif_test_uc088
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=sif_test_uc088;charset=utf8mb4'
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql, mbstring, openssl, pcntl
+          tools: none
+      - name: Recipient checkout, callback, persistence and concurrency on disposable MySQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          tests=(sif/tests/run-uc088-*-mysql.php)
+          test -f "${tests[0]}"
+          for test_file in "${tests[@]}"; do
+            php -l "$test_file"
+            php -d date.timezone=Europe/Madrid "$test_file"
+          done

@@ -1,0 +1,58 @@
+{
+  "uc": "UC-051",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 968,
+  "head_reconciled_commit": "871a3c79ceb94ee7fbcc37edc0b712903f64e79a",
+  "main_inspected": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "blob": "ed6511e40884ec3a30455ffbce048158e8d9900f",
+    "sifFiles": 891,
+    "present": [
+      "public/api/redsys/callback.php",
+      "public/api/redsys/intents/create.php"
+    ],
+    "missing": [
+      "src/Service/RedsysSignedCallbackReviewService.php",
+      "src/Service/RedsysGenericIntentSourceGuard.php"
+    ],
+    "inspection": "parsed main manifest via connected repository read; exact paths not declared"
+  },
+  "builder": {
+    "path": "sif/scripts/build-pay-dev-overlay.cjs",
+    "behavior": "rejects undeclared PHP runtime under sif/src with FTP manifest missing SIF runtime",
+    "executed": false
+  },
+  "owner": {
+    "open_pr": 976,
+    "release_merged_pr": 1045,
+    "comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976#issuecomment-6226465128"
+  },
+  "test": {
+    "path": "sif/tests/run-uc051-release-manifest-contract.php",
+    "blob": "f9f2c87bd7324d8eea24a1d101a5c83c24661d98",
+    "local_runtime": "PHP 8.4.24",
+    "local_synthetic_missing": {
+      "exit": 1,
+      "result": "FAIL expected for two missing service paths"
+    },
+    "local_synthetic_complete": {
+      "exit": 0,
+      "result": "PASS expected when four paths declared"
+    },
+    "against_actual_main_manifest": "NOT EXECUTED; static read confirms missing entries",
+    "workflow": ".github/workflows/uc051-callback-offline.yml",
+    "status": "UNSATISFIED until release-owner updates manifest"
+  },
+  "restrictions": {
+    "manifest_edited": false,
+    "merge": false,
+    "build_complete": false,
+    "ftp": false,
+    "deploy": false,
+    "sql": false,
+    "flags": false
+  },
+  "conclusion": "NO-GO PAY release composition for PR #968 until owner adds both services without losing main paths"
+}

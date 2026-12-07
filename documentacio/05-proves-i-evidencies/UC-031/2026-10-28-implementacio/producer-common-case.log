@@ -1,0 +1,70 @@
+{
+    "suite": "UC031 through canonical common UC074 case",
+    "php": "8.3.6",
+    "storage": "SQLite in memory",
+    "remote_services_called": false,
+    "mysql_locks_concurrency_http_hosting": "NO EXECUTAT",
+    "summary": {
+        "PASS": 6,
+        "FAIL": 0
+    },
+    "results": [
+        {
+            "id": "common_initial_rejection_uses_x_and_commits_certificate",
+            "status": "PASS",
+            "common_state": "COMPLETED",
+            "flags": [
+                "S",
+                "X"
+            ],
+            "certificate_count": 1,
+            "invoice_and_origin_preserved": true,
+            "local_xml_xsd": "PASS"
+        },
+        {
+            "id": "common_accepted_origin_uses_n_without_terminal_certificate",
+            "status": "PASS",
+            "flags": [
+                "S",
+                "N"
+            ],
+            "certificate_count": 0
+        },
+        {
+            "id": "common_rejected_subsanation_with_registered_history_uses_s",
+            "status": "PASS",
+            "flags": [
+                "S",
+                "S"
+            ],
+            "remote_presence": "EXISTS",
+            "certificate_count": 1
+        },
+        {
+            "id": "common_repeated_rejection_without_registered_history_keeps_x",
+            "status": "PASS",
+            "flags": [
+                "S",
+                "X"
+            ],
+            "remote_presence": "ABSENT",
+            "certificate_count": 2
+        },
+        {
+            "id": "common_pending_zero_becomes_durable_manual_review",
+            "status": "PASS",
+            "common_state": "REVIEW_REQUIRED",
+            "confirmation_http_status": 409,
+            "fiscal_records": 1,
+            "manual_review_events": 1
+        },
+        {
+            "id": "common_confirmation_and_canonical_reconciliation_are_idempotent",
+            "status": "PASS",
+            "common_state": "COMPLETED",
+            "canonical_replay": true,
+            "fiscal_records": 2,
+            "duplicate_audit_events": 0
+        }
+    ]
+}

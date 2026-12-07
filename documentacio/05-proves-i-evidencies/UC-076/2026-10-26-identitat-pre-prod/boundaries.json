@@ -1,0 +1,18 @@
+{
+  "published_code_commit": "eba9b7a00c9841f9f32ffa87ef16dfd2ff766a1b",
+  "code_tree": "81f0a4d98b6e2594af8f84ed46754090303a99cd",
+  "source_owner_commit": "8e888c791caeab0a881b5202a217b3f07411905b",
+  "candidate_base_main": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+  "main_reconsulted": "76261957de7c39f780273b360e017fcf69965779",
+  "protected_delta_paths_unchanged": {
+    "original": true,
+    "codi-drive": true,
+    "sif/database": true,
+    "intranet/inc/comprovarSessio.php": true,
+    "intranet/ConnexioWeb.php": true,
+    "intranet/ConnexioIntranet.php": true
+  },
+  "runtime_capability_off_in_task_process": true,
+  "real_credentials_or_operational_source_approvals_written": false,
+  "merge_deploy_ftp_migrations_flags_real_services": false
+}

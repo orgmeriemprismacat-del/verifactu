@@ -1,0 +1,19 @@
+[PASS] test isolated with explicit opt-in
+[PASS] test suffixed isolation
+[PASS] local even opted-in
+[PASS] development even opted-in
+[PASS] preproduction even opted-in
+[PASS] production even opted-in
+[PASS] test without opt-in
+[PASS] test with zero
+[PASS] test with yes
+[PASS] test with true
+[PASS] test with extra spaces
+[PASS] missing env
+[PASS] remote MySQL rejected
+[PASS] production database rejected
+[PASS] local non-test db rejected
+[PASS] SQLite rejected
+[PASS] duplicate DSN host rejected
+[PASS] socket override rejected
+UC-074 legacy CLI: 18 PASS / 0 FAIL

@@ -188,8 +188,16 @@ final class IncidentRepository
         array $actor = []
     ): array {
         $ownsTransaction = !$db->inTransaction();
+        // When the worker owns a wider transaction, do not leave a newly
+        // inserted incident without its OPEN journal if it catches an error
+        // and decides to continue unrelated work. Keep its earlier writes.
+        // Unique identifier avoids replacing a savepoint created by a caller.
+        $savepoint = null;
         if ($ownsTransaction) {
             $db->beginTransaction();
+        } else {
+            $savepoint = 'uc081_open_' . bin2hex(random_bytes(8));
+            $db->exec('SAVEPOINT ' . $savepoint);
         }
 
         try {
@@ -241,12 +249,19 @@ final class IncidentRepository
 
             if ($ownsTransaction) {
                 $db->commit();
+            } elseif ($savepoint !== null) {
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
             }
 
             return $result;
         } catch (\Throwable $exception) {
-            if ($ownsTransaction && $db->inTransaction()) {
-                $db->rollBack();
+            if ($db->inTransaction()) {
+                if ($ownsTransaction) {
+                    $db->rollBack();
+                } elseif ($savepoint !== null) {
+                    $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                    $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+                }
             }
             throw $exception;
         }
@@ -444,19 +459,96 @@ final class IncidentRepository
 
     public function resolveAeatQueueReview(\PDO $db, string $uuidFactura, int $queueId): int
     {
-        $prefix = 'Queue ID ' . $queueId . ':%';
-        $stmt = $db->prepare(
-            "UPDATE errors_verifactu
-             SET ESTAT = 'RESOLVED', RESOLVED_AT = COALESCE(RESOLVED_AT, NOW(6)),
-                 RESOLUTION_NOTES = COALESCE(RESOLUTION_NOTES, 'AEAT queue reconciled without resend')
-             WHERE UUID_FACTURA = ?
-               AND ESTAT IN ('OPEN', 'IN_PROGRESS')
-               AND TIPUS_INCIDENCIA LIKE 'AEAT_%'
-               AND DETAILS LIKE ?"
-        );
-        $stmt->execute([$uuidFactura, $prefix]);
-
-        return $stmt->rowCount();
+        if ($queueId < 1 || trim($uuidFactura) === '' || strlen($uuidFactura) > 36) {
+            throw SifException::validation('Invalid AEAT incident reconciliation identity');
+        }
+        // The caller owns the AEAT terminal-evidence decision. This method only
+        // closes the matching incident and its journal, never sends to AEAT.
+        // The literal AEAT_ prefix is mandatory: LIKE 'AEAT_%' would treat
+        // '_' as a wildcard and can accidentally close AEATX_* incidents.
+        $ownsTransaction = !$db->inTransaction();
+        $savepoint = null;
+        if ($ownsTransaction) {
+            $db->beginTransaction();
+        } else {
+            // A fixed name could replace the caller's own SAVEPOINT, and the
+            // release below would silently destroy the caller's recovery mark.
+            $savepoint = 'uc081_aeat_' . bin2hex(random_bytes(8));
+            $db->exec('SAVEPOINT ' . $savepoint);
+        }
+        try {
+            $stmt = $db->prepare(
+                "SELECT * FROM errors_verifactu
+                 WHERE UUID_FACTURA = ?
+                   AND ESTAT IN ('OPEN', 'IN_PROGRESS')
+                   AND LEFT(TIPUS_INCIDENCIA, 5) = 'AEAT_'
+                   AND DETAILS LIKE ?
+                 ORDER BY ID ASC FOR UPDATE"
+            );
+            $stmt->execute([$uuidFactura, 'Queue ID ' . $queueId . ':%']);
+            $incidents = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            $actions = new IncidentActionRepository();
+            foreach ($incidents as $incident) {
+                $incidentId = (int) $incident['ID'];
+                $latest = $db->prepare(
+                    'SELECT ID, NEW_STATUS FROM sif_incident_action
+                     WHERE INCIDENT_ID = ? ORDER BY ID DESC LIMIT 1 FOR UPDATE'
+                );
+                $latest->execute([$incidentId]);
+                $lastAction = $latest->fetch(\PDO::FETCH_ASSOC);
+                // Legacy headers can be out of sync with an old journal
+                // (for example an unjournaled reopen after a RESOLVE).
+                // Do not append a second synthetic RESOLVE to conceal it.
+                if (is_array($lastAction)
+                    && (string) ($lastAction['NEW_STATUS'] ?? '') !== (string) $incident['ESTAT']) {
+                    throw SifException::conflict(
+                        'Incident header and action journal diverged before AEAT reconciliation'
+                    );
+                }
+                $previousActionId = is_array($lastAction) ? (int) $lastAction['ID'] : 0;
+                $notes = $incident['RESOLUTION_NOTES'] ?? 'AEAT queue reconciled without resend';
+                $criteria = 'AEAT review reconciled from terminal evidence by the calling service';
+                $actions->append($db, [
+                    'incident_id' => $incidentId,
+                    'action_type' => 'RESOLVE',
+                    'previous_status' => (string) $incident['ESTAT'],
+                    'new_status' => 'RESOLVED',
+                    'severity' => (string) $incident['SEVERITY'],
+                    'assignee_id' => $incident['ASSIGNED_TO'] ?? null,
+                    'actor_id' => 'sif-system',
+                    'actor_role' => 'SYSTEM',
+                    'reason_code' => 'AEAT_QUEUE_RECONCILED',
+                    'details' => $notes,
+                    'closure_criteria' => $criteria,
+                    'evidence' => ['queue_id' => $queueId, 'uuid_factura' => $uuidFactura],
+                    'correlation_id' => 'AEAT_QUEUE:' . $queueId,
+                    'idempotency_key' => 'INCIDENT|AEAT_CLOSE|' . hash('sha256',
+                        $incidentId . '|' . $queueId . '|' . $previousActionId),
+                ]);
+                $this->updateLifecycle(
+                    $db, $incidentId, 'RESOLVED', (string) $incident['SEVERITY'],
+                    $incident['ASSIGNED_TO'] ?? null,
+                    $incident['RESOLVED_AT'] ?? (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s.u'),
+                    $notes, $criteria
+                );
+            }
+            if ($ownsTransaction) {
+                $db->commit();
+            } elseif ($savepoint !== null) {
+                $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+            }
+            return count($incidents);
+        } catch (\Throwable $exception) {
+            if ($db->inTransaction()) {
+                if ($ownsTransaction) {
+                    $db->rollBack();
+                } elseif ($savepoint !== null) {
+                    $db->exec('ROLLBACK TO SAVEPOINT ' . $savepoint);
+                    $db->exec('RELEASE SAVEPOINT ' . $savepoint);
+                }
+            }
+            throw $exception;
+        }
     }
 
     private function findByIdempotencyKey(\PDO $db, string $key, bool $currentRead = false): ?array
@@ -468,8 +560,17 @@ final class IncidentRepository
         $stmt = $db->prepare($sql);
         $stmt->execute([$key]);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return is_array($row) ? $row : null;
+        if (!is_array($row)) {
+            return null;
+        }
+        // As with sif_incident_action, the VARCHAR unique lookup may be
+        // case-insensitive. An incident OPEN replay must not reuse an
+        // idempotency key with different persisted bytes.
+        if (!is_string($row['IDEMPOTENCY_KEY'] ?? null)
+            || !hash_equals($key, $row['IDEMPOTENCY_KEY'])) {
+            throw SifException::conflict('Incident open idempotency key collision requires review');
+        }
+        return $row;
     }
 
     private function nullable(array $input, string $field, int $maxLength): ?string

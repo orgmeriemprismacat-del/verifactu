@@ -1,0 +1,47 @@
+Isabel	López Suárez	INSCRIPCIONS	u1033061@gmail.com																					1	0	NULL
+Joan	Roca Plovins	INSCRIPCIONS	jroca242@xtec.cat																					1	0	NULL
+Gisela	Buixeda Turet	INSCRIPCIONS	giselabuixeda@gmail.com																					1	0	NULL
+Isabel	López Suárez	INSCRIPCIONS	suport@prisma.cat																					1	0	NULL
+Jordi	Lorca Vidal	INSCRIPCIONS	jlorca2@xtec.cat																					1	0	NULL
+Montserrat	Collell Jordà	INSCRIPCIONS	mcollellj@gmail.com																					1	0	NULL
+Concepción	Vidal Nieto	INSCRIPCIONS	cvidal29@xtec.cat																					1	0	NULL
+Jorgina	Sanjuan Serra	INSCRIPCIONS	jsanju4@xtec.cat																					1	0	NULL
+Raquel	Fernández Redondo	INSCRIPCIONS	rfern7@xtec.cat																					1	0	NULL
+Mercè	Celma Tafalla	INSCRIPCIONS	mercecelma@gmail.com																					1	0	NULL
+Roser	Viñolas Marti	INSCRIPCIONS	roser.vinyolas@gmail.com																					1	0	NULL
+Neus	Gubau Forné	INSCRIPCIONS	neus@gubau.com																					1	0	NULL
+Mariluz	Luque Crespo	INSCRIPCIONS	mariluzluque@hotmail.com																					1	0	NULL
+Regina	Luzarraga Guerrero	INSCRIPCIONS	rluzarra@xtec.cat																					1	0	NULL
+Elena	Perera Leg	INSCRIPCIONS	epereraleg@hotmail.com																					1	0	NULL
+Joan	Espí Bardisa	INSCRIPCIONS	joanesbar@gmail.com																					1	0	NULL
+M. Magdalena	Moll Capó	INSCRIPCIONS	magdalena.moll.capo@gmail.com																					1	0	NULL
+Antonio	Angulo Izquierdo	INSCRIPCIONS	aangulo4@xtec.cat																					1	0	NULL
+M. Magdalena	Moll Capó	INSCRIPCIONS	magdalena.moll.capo@gmail.com																					1	0	NULL
+Maria Antònia	Massanet Mayol	INSCRIPCIONS	mmassa23@xtec.cat																					1	0	NULL
+Gemma	Ripollès Plassa	INSCRIPCIONS	gemmetarp1986h@gmail.com																					1	0	NULL
+Francesc Xavier	Bosch Torrent	INSCRIPCIONS	francescboschtorrent@gmail.com																					1	0	NULL
+Eva	Mesa Salgado	INSCRIPCIONS	emesa4@xtec.cat																					1	0	NULL
+Judit	Pacheco Formiga	INSCRIPCIONS	jpachec4@xtec.cat																					1	0	NULL
+Mari Carmen	Traver Cucala	INSCRIPCIONS	travereta@hotmail.com																					1	0	NULL
+Natalia	Garcia Pérez	INSCRIPCIONS	nata_gp@hotmail.es																					1	0	NULL
+Joan	Espí Bardisa	INSCRIPCIONS	joanesbar@gmail.com																					1	0	NULL
+Rafi	Solís Gallego	INSCRIPCIONS	rsolis4@xtec.cat																					1	0	NULL
+Marta	Feliu Sitjas	INSCRIPCIONS	martafeliusitjas78@gmail.com																					1	0	NULL
+Ana Maria	Solano Moreno	INSCRIPCIONS	angdax@wanadoo.es																					1	0	NULL
+Anna	Serrà Porqueras	INSCRIPCIONS	aserra86@xtec.cat																					1	0	NULL
+Laura	Roger Ricart	INSCRIPCIONS	lauraroger09@gmail.com																					1	0	NULL
+Cristina	Muñoz Gomez	INSCRIPCIONS	mafiosapelirroja@hotmail.com
+Núria	Fogueras Bayarri	INSCRIPCIONS	nuriafo@msn.com
+Sònia	Martínez Alonso	INSCRIPCIONS	soniamartineza@hotmail.com
+Alba	Cornellà Just	INSCRIPCIONS	albacornella90@gmail.com
+Elisabeth	Navarro Higuero	INSCRIPCIONS	elinavarroh@gmail.com
+Irene	Gómez Munuera	INSCRIPCIONS	eneri52@hotmail.es
+Georgina	Macarrón Fort	INSCRIPCIONS	ginamf@gmail.com
+Marta	Borrell Vidal	INSCRIPCIONS	martaborrellv@yahoo.es
+Sonia	Hurtado Perez	INSCRIPCIONS	sonia.hurtado.perez@gmail.com
+Susagna	Sureda Gubau	INSCRIPCIONS	susagnasureda@gmail.com
+Anna	Gabarró Petanàs	INSCRIPCIONS	agabarr7@xtec.cat
+Mª Josefa	Entrena Tiscar	INSCRIPCIONS	entismj@hotmail.com
+Misericòrdia	Virgili Vidal	INSCRIPCIONS	covirgi@mariarosamolas.org
+Esther	Fortea Fornas	INSCRIPCIONS	efortea3@xtec.cat
+Esther	Fortea Fornas	INSCRIPCIONS	efortea3@xtec.cat

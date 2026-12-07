@@ -133,7 +133,7 @@ final class PublicWebMutationAuthorizationTest
         string $allowedOrigins = 'https://www.prisma.cat;https://prisma.cat'
     ): void {
         require_once dirname(__DIR__, 3)
-            . '/web/inc/PublicWebMutationAuthorization.php';
+            . '/web/app/inc/PublicWebMutationAuthorization.php';
 
         $oldAllowed = getenv('WEB_ALLOWED_ORIGINS');
         $oldOrigin = $_SERVER['HTTP_ORIGIN'] ?? null;

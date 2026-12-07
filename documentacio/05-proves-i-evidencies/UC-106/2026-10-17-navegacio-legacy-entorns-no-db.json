@@ -1,0 +1,95 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1054,
+  "candidate_code_head": "462722ff5b096bfef41544c9d932476ad7ace3b9",
+  "main_revalidated": "7c26dde0f0887350b9d6a53cdb06354c2c826316",
+  "code_blobs": {
+    "intranet-alumne/meus-cursos.php": "ba1ca0a502d4d2c6263744cc8182d4516c9a4de0",
+    "web/tests/uc106_verified_binding_contract_test.cjs": "181679e935e357138a04771b71f59edb7fb334fb",
+    "intranet-alumne/tests/course_payment_canonical_layout_test.py": "412157dcef23d6e8b5d7338aedf3d8055c0b045a",
+    "web/inc/Uc106VerifiedCampusAccess.php (main)": "8bfa6716f21d95dc25ba9ccb67693c07aa7792c9",
+    "web/ajax/mostrar_pagina_pagament_automatic.php (main)": "3a3ffaa2982ef66b0c838809a2e1eea947a07e47",
+    "original/intranet-alumne/meus-cursos.php": "f409d45f582c9b51a36d82caff2bc9448054084a"
+  },
+  "executed": [
+    {
+      "suite": "Native PHP 8.4.24 lint on exact GitHub blob of meus-cursos.php",
+      "status": "PASS",
+      "checks": 1,
+      "errors": 0,
+      "verified_blob": true
+    },
+    {
+      "suite": "Native PHP 8.4.24 isolated rendering with synthetic config and legacy authentication stub",
+      "status": "PASS",
+      "checks": 63,
+      "errors": 0,
+      "verified_blob": true,
+      "cases": [
+        "authorized-development-V2-off",
+        "authorized-development-V2-on",
+        "confirmed-production",
+        "legacy-production-with-SIF_ENV-unset",
+        "apparent-production-origin-host-but-explicit-SIF_ENV-development",
+        "production-origin-mismatched-request-host",
+        "production-host-mismatched-Moodle-origin",
+        "unauthorized-production-site"
+      ],
+      "scope": "PHP CLI only; no real authentication, HTTP, database or production requests"
+    },
+    {
+      "suite": "UC106 source-level CJS executed under V8, simulated fs/path/assert over exact PR+main GitHub blobs",
+      "status": "PASS",
+      "checks": 67,
+      "errors": 0,
+      "scope": "Not native Node CLI/PHP/MySQL"
+    },
+    {
+      "suite": "UC107 source-level CJS executed under V8, simulated fs/path/assert over exact merged #1053 + PR page",
+      "status": "PASS",
+      "checks": 64,
+      "errors": 0,
+      "scope": "Not native Node CLI/PHP/MySQL; UC107 final tests deferred"
+    },
+    {
+      "suite": "Exact source-provenance comparison: original student HTML plus explicit reviewed deltas vs canonical candidate",
+      "status": "PASS",
+      "checks": 1,
+      "errors": 0,
+      "scope": "Textual byte-level comparison of fetched GitHub UTF-8 source; not browser or hosting"
+    }
+  ],
+  "static_selector_revalidation": {
+    "main_blob": "3a3ffaa2982ef66b0c838809a2e1eea947a07e47",
+    "integrated_pr": 1004,
+    "checks": [
+      "CourseCheckoutToken::verify($accessToken) present",
+      "Exact enrollment_id comparison present",
+      "Global IDPAG uniqueness NOT EXISTS present"
+    ],
+    "native_execution": "NOT_EXECUTED"
+  },
+  "not_executed": [
+    "Native python complete course_payment_canonical_layout_test.py runner",
+    "Native PHP course_payment_runtime_test.php and complete simulated mysqli fixtures",
+    "Native Node CLI course_payment_navigation/browser and contract runners",
+    "MySQL 8 migrations, indexes and record mapping",
+    "Real campus Moodle authentication and session",
+    "HTTP/TLS/CSRF/browser and payment redirect",
+    "SMTP, Redsys callback and SIF/AEAT",
+    "UC107-FIN final deferred tests, preproduction and production E2E"
+  ],
+  "no_changes_to": [
+    "main",
+    "original",
+    "codi-drive",
+    "database schema or data",
+    "hosting/FTP",
+    "secrets",
+    "flags",
+    "PAY/SIF fiscal writers"
+  ],
+  "final_state": "CODE_IN_PR1054_NOT_MERGED_NO_ENV_GO"
+}

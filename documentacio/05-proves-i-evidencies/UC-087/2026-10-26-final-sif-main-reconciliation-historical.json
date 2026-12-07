@@ -1,0 +1,30 @@
+{
+  "scope": "Three shared SIF paths after upstream integration; source-only reconciliation",
+  "created_utc": "2026-10-26T22:00:13.167882+00:00",
+  "old_base": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "our_parent": "2de24ead4df0ab3397e9646ea9c8f3b41d0de4c0",
+  "upstream_parent": "df6aebefdbb94ec62f85b9a6c2bb49212a71b026",
+  "upstream_bytes_preserved_except_prior_UC087_delta": true,
+  "files": {
+    "sif/src/Repository/CommercialOperationPartyRepository.php": {
+      "current_sha256": "b9952c0cd4beb032a49fcafb86e7214954a5928af9050b73612657b0aad752ca",
+      "upstream_sha256": "ad8b1f042d6ee76a5d4095dc77c61640e6ca3eed744c4975e4472474e8087ce8",
+      "removing_only_UC087_delta_equals_upstream": true
+    },
+    "sif/src/Service/DiscountEvidenceEnrollmentPolicy.php": {
+      "current_sha256": "f671050e96c8f60f444f175486cde1ac4b6969709021a4030eab25e7360308fb",
+      "upstream_sha256": "46590ad97b991f2f32f449ab6a15eedf56825f5bfa65d00f8c60f27596ba5d4e",
+      "removing_only_UC087_delta_equals_upstream": true
+    },
+    "sif/src/Service/PrismaStudentCourseCheckoutService.php": {
+      "current_sha256": "3d847d1bc49b9df728c22409342ce1d14b5744bbb8a24929cff06c0129dbc19c",
+      "upstream_sha256": "76bf1e6a3865660536238d8d686105b62628b41c3dd27dc0aa08eec8d0fb2a00",
+      "removing_only_UC087_delta_equals_upstream": true
+    }
+  },
+  "observed_owner_contract_change": "Upstream CommercialPdoBoundary converts allPDOException toSifException503; existing CURS stager native1062 recovery is unavailable on that exception route. Controlled503 is failclosed; future samekeyretry still looksup originaloperation. Prepared native fixture requires explicit reconciliation; no native execution.",
+  "native_php_node_sql_db_http_ddl_deploy_executed": false,
+  "final_code_head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "latest_main": "1cd9bfc12737c71e136ea03cd64bdfa88291f2b4",
+  "scope_note": "Historical merge06c9 before explicit academic API; final shared repository re-reviewed and hashed in final SIF peer."
+}

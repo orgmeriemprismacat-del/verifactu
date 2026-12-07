@@ -1,0 +1,825 @@
+{
+  "baseline": "b33d94f703ebfa86b2d2e3a61f114433cc859b9c",
+  "source_method": "Selective GitHub contents fetch at immutable commit; not full repository checkout",
+  "php": "PHP 8.3.6 (cli) (built: Jul 16 2026 18:30:41) (NTS)",
+  "database": "PDO test doubles only; no connection or DDL",
+  "source_blobs": [
+    {
+      "path": "README.md",
+      "sha": "387f259d868d93c534b7522287ea178b8d3a6de0"
+    },
+    {
+      "path": "original/web/ajax/enviarInscripcio.php",
+      "sha": "2c730d9193ff36b698d341e329a8f77273e3f089"
+    },
+    {
+      "path": "original/web/realitzaPagamentAutomatic.php",
+      "sha": "16400aaf2cd450391629a27af55cbbd1011a5bed"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-115/README.md",
+      "sha": "858b4db1cd1bada29c9e1cb3d0471fb5fe82f4ae"
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-112/20-integracio-selectiva-grup-pack-2026-10-16.md",
+      "sha": "30381d74a67aefb6e65e84d7d7d4d1688890dee8"
+    },
+    {
+      "path": "00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md",
+      "sha": "1138901b8c50c0509c0cb8d7f348af2787dd7a06"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-112/21-curs-usoc-utc-pre-tpv-2026-10-16.md",
+      "sha": "f687ac87f06b5520ba1de607316fb169f4fb56c5"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "sha": "3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-112/README.md",
+      "sha": "42b62e254798e4b1f1fe5abc5b6810439464e148"
+    },
+    {
+      "path": "codi-drive/web-actual/ajax/enviarInscripcio.php",
+      "sha": "8bbb14c764ca4e576ef5da61812e7a3775a5c970"
+    },
+    {
+      "path": "codi-drive/web-actual/realitzaPagamentAutomatic.php",
+      "sha": "ac648c72925675afa451a1c80a940a9ce0329171"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-106/README.md",
+      "sha": "93483bc891b335f42ffa271016a1fcc735bd95a8"
+    },
+    {
+      "path": "documentacio/README.md",
+      "sha": "032f0d2803c38df4ff654711e84844e1d227e8ff"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "sha": "5cb65378b29414193b3838c38bc632db09faf798"
+    },
+    {
+      "path": "sif/public/api/redsys/callback.php",
+      "sha": "15bf0259ffab16f13c4c5ee31626a3db17a25e14"
+    },
+    {
+      "path": "sif/public/api/redsys/group-intent.php",
+      "sha": "8bc144196a0b9b109a40568703895cbadd2c4dc6"
+    },
+    {
+      "path": "sif/public/api/redsys/course-intent.php",
+      "sha": "2628916530eb4f653702f71daacb7bb95e9dd9d0"
+    },
+    {
+      "path": "sif/tests/run-uc112-pack-intent-reuse-probe.php",
+      "sha": "a41e55058bfbffb6ee3676aa4166c64702087f5a"
+    },
+    {
+      "path": "sif/tests/run-uc063-offline.php",
+      "sha": "364c8f2a88abcea71f7c9f0a613884e636e075ab"
+    },
+    {
+      "path": "sif/tests/run-uc112-intent-expiry-offline.php",
+      "sha": "b5211d93a8b9fbc63592f1658e55b0cdf6c60d5c"
+    },
+    {
+      "path": "sif/tests/run-uc112-course-usoc-expiry-offline.php",
+      "sha": "c1fb9f7a567e8c39638d21f527f301a87ad213b8"
+    },
+    {
+      "path": "sif/tests/run-uc063-expiry-probe.php",
+      "sha": "870045e7e16cc5103198825371afe3ceb5b01d35"
+    },
+    {
+      "path": "sif/tests/run-uc112-group-intent-reuse-probe.php",
+      "sha": "46b8a48e2c45ba5f04eba227b73d0e90abd5bcd2"
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "sha": "8a96f6801d6d110f7fa5eb6f85b8ab3627a69f02"
+    },
+    {
+      "path": "web/realitzaPagamentAutomatic.php",
+      "sha": "25dec43354acb7d369650c93e8800129b2ee87d4"
+    },
+    {
+      "path": "sif/scripts/process-redsys-callback-queue.php",
+      "sha": "a0f2101ac95b373853a44537ad1767923b3b91b1"
+    },
+    {
+      "path": "sif/src/Repository/IncidentRepository.php",
+      "sha": "83812c081f6a68509af86a91faa70a171a2ce19f"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "sha": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "sha": "a22cc9073b0cd692fb3f7f0d72454c9a697bfd80"
+    },
+    {
+      "path": "sif/src/Repository/LegacyCourseSnapshotRepository.php",
+      "sha": "faaace012a7b89fd6a694b4f941f38a01ba13a09"
+    },
+    {
+      "path": "sif/src/Repository/RedsysNotificationRepository.php",
+      "sha": "e71ab197f16c14bdda6c663bb3e36b1b052cab64"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationRepository.php",
+      "sha": "7899f61db1eac5074719925edbf2002a4990b0c1"
+    },
+    {
+      "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+      "sha": "c5fcbe6c8b15fb655657b7e10940fb39a41be920"
+    },
+    {
+      "path": "sif/tests/Unit/Uc112CourseUsocExpiryTest.php",
+      "sha": "3870ef81607cea158b7f018bab2aee55bf424fc9"
+    },
+    {
+      "path": "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "sha": "da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1"
+    },
+    {
+      "path": "sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php",
+      "sha": "654be822cb3020801d600378187600cb2ea082e3"
+    },
+    {
+      "path": "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php",
+      "sha": "4614c713c13f3ee759f2e4309cc3848ec3cd1687"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/Unit/Uc112RedsysIntentExpiryTest.php",
+      "sha": "6de48fc427a432e7cac4dbc690cbf1542e133bd9"
+    },
+    {
+      "path": "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php",
+      "sha": "46ad98f45a6996e0c25c6824dc82b8d4974ee850"
+    },
+    {
+      "path": "sif/src/Service/CommercialTaxSnapshotGuard.php",
+      "sha": "1c245f5bd3ca01473752c060672e9345daf93d32"
+    },
+    {
+      "path": "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php",
+      "sha": "59b6d0e7c4dceac1a1ee170def8078abdae54c95"
+    },
+    {
+      "path": "sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php",
+      "sha": "0e4d3db8f7022a63e3960172bbe86472dcb01574"
+    },
+    {
+      "path": "sif/src/Service/CoursePaymentCommercialStager.php",
+      "sha": "a0ab69ce8be17fd3a87f80b97d6f305ed43366c8"
+    },
+    {
+      "path": "sif/tests/run-uc112-pack-balance-guard-offline.php",
+      "sha": "a8f05e97be0101d3fa24e4f5712389907325cbbe"
+    },
+    {
+      "path": "sif/README.md",
+      "sha": "86847e678a5d08b7f38179a020994cedd8f721e4"
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "sha": "4c6af7971804e6a61b8742a035d6cc7db5e5b02a"
+    },
+    {
+      "path": "sif/src/Service/RedsysInvoicePayloadBuilder.php",
+      "sha": "4071931f8672580d50aade4c971bbbae24f27009"
+    },
+    {
+      "path": "sif/src/Service/RedsysJobProcessor.php",
+      "sha": "6d57c45b5d4c777d94451ddd8f68b1830e179e98"
+    },
+    {
+      "path": "sif/config/ENVIRONMENTS.md",
+      "sha": "25876fadf65abbf6c51e9a73ec25cca7d26e7def"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "sha": "30e1145dc096758e534c42cfd90e0501403f7e94"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackWorker.php",
+      "sha": "3758593ff86ec2f136b22ac6612fe9a832befc94"
+    },
+    {
+      "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+      "sha": "9465957d4b90405398ce73223e9e507bd584b639"
+    },
+    {
+      "path": "sif/src/Service/UsocCommercialStager.php",
+      "sha": "88f238ef853c6f64fb08770e54db96b7aa4d54bf"
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "sha": "feb885e16323a0910437b066a2b7553d997af254"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackDispatcher.php",
+      "sha": "46ab4f38ab819494fc46670826b1a737c7d946aa"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "sha": "fbbbe4430615c08f9d7e659bae877c82e54a1221"
+    },
+    {
+      "path": "sif/src/Service/GroupInvoiceCommercialStager.php",
+      "sha": "e35702677880436af0f7cb648fc9c1f6c12be381"
+    },
+    {
+      "path": "sif/src/Service/RedsysWorkerResultClassifier.php",
+      "sha": "925dee3e61c29d1b0be06280ae6da338add6d783"
+    },
+    {
+      "path": "sif/src/Service/PackPaymentCommercialStager.php",
+      "sha": "9c372e6fd9a32cb8b8af12e8aeecef90b5502518"
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "sha": "fd3acea2b09ab81a5836b5e419685b688381cb32"
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseInvoiceService.php",
+      "sha": "fe1dabfcd694cc8cdea72980c795b6af461d4b2b"
+    },
+    {
+      "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+      "sha": "94351474c1be722a4e543c622d738d935e6870a1"
+    },
+    {
+      "path": "sif/src/Service/PackSharedProjectedBalanceGuard.php",
+      "sha": "982ffaebaf545ec13df23f7b747e3150da4e3b65"
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptWorkerBridge.php",
+      "sha": "2d6581202830ef60042a9deab9b46256796f6463"
+    }
+  ],
+  "runs": [
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc112-intent-expiry-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 13,
+      "failed": 0,
+      "stdout": "[PASS] testRejectsExpiredPendingReplayBeforeReturningPaymentTerms\n[PASS] testRejectsMalformedPendingReplayBeforeReturningPaymentTerms\n[PASS] testFuturePendingEquivalentOrderStillReusesSnapshot\n[PASS] testHistoricalNullDeadlineDoesNotAcquireInventedExpiry\n[PASS] testRejectsNewAlreadyExpiredOrderBeforeInsert\n[PASS] testRejectsNewMalformedDeadlineBeforeInsert\n[PASS] testExpiredConcurrentWinnerCannotBecomeSuccessfulReplay\n[PASS] testFreshFutureOrderInsertsSuccessfully\n[PASS] testNewNullDeadlineIsStillCompatibleWithLegacyCallers\n[PASS] testConcurrentFutureEquivalentWinnerReusesIdempotently\n[PASS] testCaseDistinctDsOrderNeverReusesAnIndexedMatch\n[PASS] testDistinctFrozenSnapshotStillConflictsForPendingOrder\n[PASS] testReviewIntentIsNeverOfferedAsPendingReplay\n13 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc112-group-intent-reuse-probe.php"
+      ],
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "stdout": "[PASS] testInvalidCalendarDateMustNotBeReused\n[PASS] testUtcDeadlineMustNotDependOnHostTimezone\n[PASS] testFutureExpiryReturnsFrozenTerms\n[PASS] testPastDeadlineCannotReopenPayment\n[PASS] testNullHistoricalDeadlineRemainsAccepted\n[PASS] testReviewIntentCannotBeReused\n[PASS] testSnapshotMismatchMustNotBeReused\n7 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc112-pack-intent-reuse-probe.php"
+      ],
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "stdout": "[PASS] testInvalidCalendarDateIsRejected\n[PASS] testUtcDeadlineIsIndependentOfHostTimezone\n[PASS] testFutureDeadlineReusesFrozenTerms\n[PASS] testPastDeadlineIsRejected\n[PASS] testHistoricalNullDeadlineRemainsCompatible\n[PASS] testReviewIntentCannotBeReused\n[PASS] testDivergentSnapshotCannotBeReused\n[PASS] testNotifiedIntentRequiresReconciliation\n8 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc112-pack-balance-guard-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "stdout": "[PASS] testFirstFractionWithExactZeroProjection\n[PASS] testSecondFractionRetainsPriorConfirmedCharge\n[PASS] testPreissuedF1CanReceiveFullReceiptWithoutPriorPayment\n[PASS] testOneCentFractionDoesNotRound\n[PASS] testStaleWebProjectionStopsCharge\n[PASS] testMissingFractionProjectionStopsCharge\n[PASS] testExtraPrecisionOrTamperedPendingStopsCharge\n[PASS] testOverpaymentRejectedAgainstFiscalLedger\n8 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc112-course-usoc-expiry-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 24,
+      "failed": 0,
+      "stdout": "[PASS] testPrePayRejectsImpossibleCalendarDate\n[PASS] testPrePayRejectsExpiredDeadline\n[PASS] testPrePayRejectsMissingDeadline\n[PASS] testPrePayRejectsReviewState\n[PASS] testPrePayRejectsBankIncompatibleOrder\n[PASS] testPrePayPreservesValidUtcDeadlineWithNonUtcHost\n[PASS] testPrePayRejectsUnnormalizedIsoTimestamp\n[PASS] testCourseReuseRejectsImpossibleCalendarDate\n[PASS] testCourseReuseRejectsExpiredDeadline\n[PASS] testCourseReusePreservesHistoricalNullDeadline\n[PASS] testCourseReuseReturnsFrozenOperationReferences\n[PASS] testCourseReuseRejectsNotifiedIntent\n[PASS] testUsocReuseRejectsImpossibleCalendarDate\n[PASS] testUsocReuseRejectsExpiredDeadline\n[PASS] testUsocReusePreservesHistoricalNullDeadline\n[PASS] testUsocReuseReturnsFrozenOrder\n[PASS] testUsocReuseRejectsSnapshotTampering\n[PASS] testUsocReuseRejectsReviewState\n[PASS] testUsocReuseRejectsExistingNotification\n[PASS] testPrePayRejectsWhitespaceInStoredBankOrder\n[PASS] testCourseReuseRejectsMalformedStoredBankOrder\n[PASS] testUsocReuseRejectsMalformedStoredBankOrder\n[PASS] testCourseProducerDoesNotTrimSuppliedBankOrder\n[PASS] testCourseProducerPreservesValidCaseExactOrder\n24 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc063-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 36,
+      "failed": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=UTC",
+        "sif/tests/run-uc063-expiry-probe.php"
+      ],
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "stdout": "[PASS] initial-read: expired intent rejected\n[PASS] duplicate-key-recovery: expired intent rejected\n2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc112-intent-expiry-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 13,
+      "failed": 0,
+      "stdout": "[PASS] testRejectsExpiredPendingReplayBeforeReturningPaymentTerms\n[PASS] testRejectsMalformedPendingReplayBeforeReturningPaymentTerms\n[PASS] testFuturePendingEquivalentOrderStillReusesSnapshot\n[PASS] testHistoricalNullDeadlineDoesNotAcquireInventedExpiry\n[PASS] testRejectsNewAlreadyExpiredOrderBeforeInsert\n[PASS] testRejectsNewMalformedDeadlineBeforeInsert\n[PASS] testExpiredConcurrentWinnerCannotBecomeSuccessfulReplay\n[PASS] testFreshFutureOrderInsertsSuccessfully\n[PASS] testNewNullDeadlineIsStillCompatibleWithLegacyCallers\n[PASS] testConcurrentFutureEquivalentWinnerReusesIdempotently\n[PASS] testCaseDistinctDsOrderNeverReusesAnIndexedMatch\n[PASS] testDistinctFrozenSnapshotStillConflictsForPendingOrder\n[PASS] testReviewIntentIsNeverOfferedAsPendingReplay\n13 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc112-group-intent-reuse-probe.php"
+      ],
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "stdout": "[PASS] testInvalidCalendarDateMustNotBeReused\n[PASS] testUtcDeadlineMustNotDependOnHostTimezone\n[PASS] testFutureExpiryReturnsFrozenTerms\n[PASS] testPastDeadlineCannotReopenPayment\n[PASS] testNullHistoricalDeadlineRemainsAccepted\n[PASS] testReviewIntentCannotBeReused\n[PASS] testSnapshotMismatchMustNotBeReused\n7 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc112-pack-intent-reuse-probe.php"
+      ],
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "stdout": "[PASS] testInvalidCalendarDateIsRejected\n[PASS] testUtcDeadlineIsIndependentOfHostTimezone\n[PASS] testFutureDeadlineReusesFrozenTerms\n[PASS] testPastDeadlineIsRejected\n[PASS] testHistoricalNullDeadlineRemainsCompatible\n[PASS] testReviewIntentCannotBeReused\n[PASS] testDivergentSnapshotCannotBeReused\n[PASS] testNotifiedIntentRequiresReconciliation\n8 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc112-pack-balance-guard-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "stdout": "[PASS] testFirstFractionWithExactZeroProjection\n[PASS] testSecondFractionRetainsPriorConfirmedCharge\n[PASS] testPreissuedF1CanReceiveFullReceiptWithoutPriorPayment\n[PASS] testOneCentFractionDoesNotRound\n[PASS] testStaleWebProjectionStopsCharge\n[PASS] testMissingFractionProjectionStopsCharge\n[PASS] testExtraPrecisionOrTamperedPendingStopsCharge\n[PASS] testOverpaymentRejectedAgainstFiscalLedger\n8 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc112-course-usoc-expiry-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 24,
+      "failed": 0,
+      "stdout": "[PASS] testPrePayRejectsImpossibleCalendarDate\n[PASS] testPrePayRejectsExpiredDeadline\n[PASS] testPrePayRejectsMissingDeadline\n[PASS] testPrePayRejectsReviewState\n[PASS] testPrePayRejectsBankIncompatibleOrder\n[PASS] testPrePayPreservesValidUtcDeadlineWithNonUtcHost\n[PASS] testPrePayRejectsUnnormalizedIsoTimestamp\n[PASS] testCourseReuseRejectsImpossibleCalendarDate\n[PASS] testCourseReuseRejectsExpiredDeadline\n[PASS] testCourseReusePreservesHistoricalNullDeadline\n[PASS] testCourseReuseReturnsFrozenOperationReferences\n[PASS] testCourseReuseRejectsNotifiedIntent\n[PASS] testUsocReuseRejectsImpossibleCalendarDate\n[PASS] testUsocReuseRejectsExpiredDeadline\n[PASS] testUsocReusePreservesHistoricalNullDeadline\n[PASS] testUsocReuseReturnsFrozenOrder\n[PASS] testUsocReuseRejectsSnapshotTampering\n[PASS] testUsocReuseRejectsReviewState\n[PASS] testUsocReuseRejectsExistingNotification\n[PASS] testPrePayRejectsWhitespaceInStoredBankOrder\n[PASS] testCourseReuseRejectsMalformedStoredBankOrder\n[PASS] testUsocReuseRejectsMalformedStoredBankOrder\n[PASS] testCourseProducerDoesNotTrimSuppliedBankOrder\n[PASS] testCourseProducerPreservesValidCaseExactOrder\n24 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc063-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 36,
+      "failed": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Europe/Madrid",
+        "sif/tests/run-uc063-expiry-probe.php"
+      ],
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "stdout": "[PASS] initial-read: expired intent rejected\n[PASS] duplicate-key-recovery: expired intent rejected\n2 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc112-intent-expiry-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 13,
+      "failed": 0,
+      "stdout": "[PASS] testRejectsExpiredPendingReplayBeforeReturningPaymentTerms\n[PASS] testRejectsMalformedPendingReplayBeforeReturningPaymentTerms\n[PASS] testFuturePendingEquivalentOrderStillReusesSnapshot\n[PASS] testHistoricalNullDeadlineDoesNotAcquireInventedExpiry\n[PASS] testRejectsNewAlreadyExpiredOrderBeforeInsert\n[PASS] testRejectsNewMalformedDeadlineBeforeInsert\n[PASS] testExpiredConcurrentWinnerCannotBecomeSuccessfulReplay\n[PASS] testFreshFutureOrderInsertsSuccessfully\n[PASS] testNewNullDeadlineIsStillCompatibleWithLegacyCallers\n[PASS] testConcurrentFutureEquivalentWinnerReusesIdempotently\n[PASS] testCaseDistinctDsOrderNeverReusesAnIndexedMatch\n[PASS] testDistinctFrozenSnapshotStillConflictsForPendingOrder\n[PASS] testReviewIntentIsNeverOfferedAsPendingReplay\n13 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc112-group-intent-reuse-probe.php"
+      ],
+      "exit_code": 0,
+      "passed": 7,
+      "failed": 0,
+      "stdout": "[PASS] testInvalidCalendarDateMustNotBeReused\n[PASS] testUtcDeadlineMustNotDependOnHostTimezone\n[PASS] testFutureExpiryReturnsFrozenTerms\n[PASS] testPastDeadlineCannotReopenPayment\n[PASS] testNullHistoricalDeadlineRemainsAccepted\n[PASS] testReviewIntentCannotBeReused\n[PASS] testSnapshotMismatchMustNotBeReused\n7 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc112-pack-intent-reuse-probe.php"
+      ],
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "stdout": "[PASS] testInvalidCalendarDateIsRejected\n[PASS] testUtcDeadlineIsIndependentOfHostTimezone\n[PASS] testFutureDeadlineReusesFrozenTerms\n[PASS] testPastDeadlineIsRejected\n[PASS] testHistoricalNullDeadlineRemainsCompatible\n[PASS] testReviewIntentCannotBeReused\n[PASS] testDivergentSnapshotCannotBeReused\n[PASS] testNotifiedIntentRequiresReconciliation\n8 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc112-pack-balance-guard-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 8,
+      "failed": 0,
+      "stdout": "[PASS] testFirstFractionWithExactZeroProjection\n[PASS] testSecondFractionRetainsPriorConfirmedCharge\n[PASS] testPreissuedF1CanReceiveFullReceiptWithoutPriorPayment\n[PASS] testOneCentFractionDoesNotRound\n[PASS] testStaleWebProjectionStopsCharge\n[PASS] testMissingFractionProjectionStopsCharge\n[PASS] testExtraPrecisionOrTamperedPendingStopsCharge\n[PASS] testOverpaymentRejectedAgainstFiscalLedger\n8 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc112-course-usoc-expiry-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 24,
+      "failed": 0,
+      "stdout": "[PASS] testPrePayRejectsImpossibleCalendarDate\n[PASS] testPrePayRejectsExpiredDeadline\n[PASS] testPrePayRejectsMissingDeadline\n[PASS] testPrePayRejectsReviewState\n[PASS] testPrePayRejectsBankIncompatibleOrder\n[PASS] testPrePayPreservesValidUtcDeadlineWithNonUtcHost\n[PASS] testPrePayRejectsUnnormalizedIsoTimestamp\n[PASS] testCourseReuseRejectsImpossibleCalendarDate\n[PASS] testCourseReuseRejectsExpiredDeadline\n[PASS] testCourseReusePreservesHistoricalNullDeadline\n[PASS] testCourseReuseReturnsFrozenOperationReferences\n[PASS] testCourseReuseRejectsNotifiedIntent\n[PASS] testUsocReuseRejectsImpossibleCalendarDate\n[PASS] testUsocReuseRejectsExpiredDeadline\n[PASS] testUsocReusePreservesHistoricalNullDeadline\n[PASS] testUsocReuseReturnsFrozenOrder\n[PASS] testUsocReuseRejectsSnapshotTampering\n[PASS] testUsocReuseRejectsReviewState\n[PASS] testUsocReuseRejectsExistingNotification\n[PASS] testPrePayRejectsWhitespaceInStoredBankOrder\n[PASS] testCourseReuseRejectsMalformedStoredBankOrder\n[PASS] testUsocReuseRejectsMalformedStoredBankOrder\n[PASS] testCourseProducerDoesNotTrimSuppliedBankOrder\n[PASS] testCourseProducerPreservesValidCaseExactOrder\n24 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc063-offline.php"
+      ],
+      "exit_code": 0,
+      "passed": 36,
+      "failed": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-d",
+        "date.timezone=Asia/Tokyo",
+        "sif/tests/run-uc063-expiry-probe.php"
+      ],
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "stdout": "[PASS] initial-read: expired intent rejected\n[PASS] duplicate-key-recovery: expired intent rejected\n2 passed, 0 failed\n",
+      "stderr": ""
+    }
+  ],
+  "lint": [
+    {
+      "path": "sif/public/api/redsys/callback.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/public/api/redsys/callback.php\n"
+    },
+    {
+      "path": "sif/public/api/redsys/course-intent.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/public/api/redsys/course-intent.php\n"
+    },
+    {
+      "path": "sif/public/api/redsys/group-intent.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/public/api/redsys/group-intent.php\n"
+    },
+    {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/public/api/redsys/intents/create.php\n"
+    },
+    {
+      "path": "sif/scripts/process-redsys-callback-queue.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/scripts/process-redsys-callback-queue.php\n"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Domain/UuidGenerator.php\n"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Exception/SifException.php\n"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Repository/CommercialOperationRepository.php\n"
+    },
+    {
+      "path": "sif/src/Repository/IncidentRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Repository/IncidentRepository.php\n"
+    },
+    {
+      "path": "sif/src/Repository/LegacyCourseSnapshotRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Repository/LegacyCourseSnapshotRepository.php\n"
+    },
+    {
+      "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Repository/RedsysCallbackQueueRepository.php\n"
+    },
+    {
+      "path": "sif/src/Repository/RedsysNotificationRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Repository/RedsysNotificationRepository.php\n"
+    },
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Repository/RedsysPaymentIntentRepository.php\n"
+    },
+    {
+      "path": "sif/src/Service/CommercialTaxSnapshotGuard.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/CommercialTaxSnapshotGuard.php\n"
+    },
+    {
+      "path": "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/CourseIntentSnapshotValidator.php\n"
+    },
+    {
+      "path": "sif/src/Service/CoursePaymentCommercialStager.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/CoursePaymentCommercialStager.php\n"
+    },
+    {
+      "path": "sif/src/Service/GroupInvoiceCommercialStager.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/GroupInvoiceCommercialStager.php\n"
+    },
+    {
+      "path": "sif/src/Service/PackPaymentCommercialStager.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/PackPaymentCommercialStager.php\n"
+    },
+    {
+      "path": "sif/src/Service/PackSharedProjectedBalanceGuard.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/PackSharedProjectedBalanceGuard.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackDispatcher.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysCallbackDispatcher.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysCallbackService.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysCallbackWorker.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysCallbackWorker.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseInvoiceService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysCourseInvoiceService.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysCoursePaymentIntentService.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysGroupPaymentIntentService.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysInvoicePayloadBuilder.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysInvoicePayloadBuilder.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysJobProcessor.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysJobProcessor.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysLegacySyncingProcessor.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysPackPaymentIntentService.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysPaymentIntentService.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysUsocInvoiceService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysUsocInvoiceService.php\n"
+    },
+    {
+      "path": "sif/src/Service/RedsysWorkerResultClassifier.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/RedsysWorkerResultClassifier.php\n"
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptWorkerBridge.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/SharedReceiptWorkerBridge.php\n"
+    },
+    {
+      "path": "sif/src/Service/UsocCommercialStager.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/Service/UsocCommercialStager.php\n"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/src/autoload.php\n"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/Support/Assert.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/Unit/PackSharedProjectedBalanceGuardTest.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/Uc112CourseUsocExpiryTest.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/Unit/Uc112CourseUsocExpiryTest.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/Unit/Uc112GroupIntentReuseExpiryTest.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php\n"
+    },
+    {
+      "path": "sif/tests/Unit/Uc112RedsysIntentExpiryTest.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/Unit/Uc112RedsysIntentExpiryTest.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc063-expiry-probe.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/run-uc063-expiry-probe.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc063-offline.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/run-uc063-offline.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc112-course-usoc-expiry-offline.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/run-uc112-course-usoc-expiry-offline.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc112-group-intent-reuse-probe.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/run-uc112-group-intent-reuse-probe.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc112-intent-expiry-offline.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/run-uc112-intent-expiry-offline.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc112-pack-balance-guard-offline.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/run-uc112-pack-balance-guard-offline.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc112-pack-intent-reuse-probe.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/sif/tests/run-uc112-pack-intent-reuse-probe.php\n"
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/web/ajax/enviarInscripcio.php\n"
+    },
+    {
+      "path": "web/realitzaPagamentAutomatic.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in /workspace/scratch/273a506a01dc/verifactu/web/realitzaPagamentAutomatic.php\n"
+    }
+  ],
+  "uc112_executions": 180,
+  "uc063_executions": 114,
+  "limits": [
+    "No MySQL races or full checkout test suite",
+    "No signed Redsys callbacks, worker or settlement execution",
+    "No HTTP, SMTP, PDF, QR, AEAT, DEV/PRE or deployment",
+    "Reflection tests exercise actual complete class definitions, bypassing constructors for specialized reuse; no source extraction or replacement classes"
+  ]
+}

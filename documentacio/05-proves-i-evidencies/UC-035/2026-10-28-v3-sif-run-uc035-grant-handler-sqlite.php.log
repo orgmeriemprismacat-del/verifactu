@@ -1,0 +1,17 @@
+PASS Signed lifecycle creates an independently approved token, reads/exports, reports activity and revokes
+PASS Authenticated management rejects and audits beneficiary assertion absent
+PASS Authenticated management rejects and audits beneficiary assertion scalar
+PASS Authenticated management rejects and audits beneficiary assertion source
+PASS Authenticated management rejects and audits beneficiary assertion identity
+PASS Authenticated management rejects and audits beneficiary assertion empty roles
+PASS Authenticated management rejects and audits beneficiary assertion numeric role
+PASS Authenticated management rejects and audits beneficiary assertion extra field
+PASS Authenticated management rejects and audits beneficiary assertion control character
+PASS A verified account without the configured auditor role cannot receive a grant
+PASS An empty auditor allowlist denies grant creation despite a valid account assertion
+PASS The grant management signed path is not interchangeable with the read path
+PASS Tampering with a server beneficiary assertion invalidates the complete HMAC
+PASS Management cannot run after an ignored replay-journal INSERT
+PASS Read credentials cannot be smuggled into management commands
+PASS Management method and body bounds reject before authentication
+UC035 signed grant lifecycle: 16 PASS, 0 FAIL; synthetic SQLite and trusted-channel assertions only.

@@ -1,0 +1,134 @@
+{
+  "schema": "prisma.uc063.status-notification-identity/1",
+  "date": "2026-10-16",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main_initial": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "base_main_revalidated": "ee8a0c1db9c89a8e9158818d86420eb4440926a1",
+  "branch": "audit/uc063-status-request-identity-20261016",
+  "pr": 1019,
+  "change_boundaries": [
+    "POST HMAC course-status DS_ORDER literal validation",
+    "SELECT-only CURS/USOC_ALUMNE notification DS_ORDER exact and populated IDPAG identity gate",
+    "PDO SELECT fixtures for UC-063 and UC-106 status only"
+  ],
+  "source_blobs": {
+    "service": "9e93d76d51c6a7c6020e60af189e7b4b50babaff",
+    "endpoint": "1f49dcc88db9d6e693bd6dfb1bd3ac4e87962457",
+    "uc063_offline": "1c295c55022944fbce8f7e2228fa1698107668ea",
+    "uc063_journal": "f3c708e79baa9c22db27d2643d323b607944d6eb",
+    "uc106_fixture": "238d30525609bdad363e721aabd48268e61bb8a4",
+    "uc063_request_runner": "b2164bf07cf222dbd743082ef8b6184c0f65becd",
+    "workflow": "76f4b47e121d2fa9e64ca65778de4c1a5be60c05"
+  },
+  "executed": [
+    {
+      "kind": "static_real_git_blobs",
+      "result": "PASS",
+      "passed": 27,
+      "failed": 0,
+      "notes": "Read exact full files via connected GitHub and compare immutable blob IDs to main; source/route/guard/fixture/workflow invariants. Not executable PHP tests."
+    },
+    {
+      "kind": "local_php_8.4.24_pure_microfixture",
+      "result": "PASS",
+      "passed": 35,
+      "failed": 0,
+      "php_lint": "PASS",
+      "notes": "35 checks on a manually reproduced isolated pure guard fixture: 5 valid order bytes, 16 invalid order bytes, 14 notification identity states. Not the full published service, API, or runner."
+    }
+  ],
+  "historical_not_reexecuted": [
+    {
+      "pr": 993,
+      "pr2": 1001,
+      "kind": "full_class_select_only_doubles",
+      "passed": 372,
+      "timezones": [
+        "UTC",
+        "Europe/Madrid",
+        "Asia/Tokyo"
+      ],
+      "note": "Previous SHA's run, not equivalent to tests of this PR."
+    },
+    {
+      "workflow_run": 38915037161,
+      "kind": "github_actions",
+      "result": "CI_BLOCKED_NO_STEPS",
+      "jobs": [
+        {
+          "job_id": 117020207735,
+          "task": "mysql_8.4",
+          "steps": null
+        },
+        {
+          "job_id": 117020207982,
+          "task": "php_8.4",
+          "steps": []
+        },
+        {
+          "job_id": 117020208077,
+          "task": "php_8.2",
+          "steps": null
+        }
+      ],
+      "note": "The job status failure has no executed step evidence; do not attribute a code FAIL."
+    }
+  ],
+  "not_executed": [
+    "php -l and native runner on an exact full private repo checkout",
+    "pdo_mysql MySQL 8.4 two-session race",
+    "HTTP HMAC with actual PAY/WEB hosts",
+    "Redsys signed callback and bank sandbox",
+    "worker fiscal transaction/payment allocations/AEAT",
+    "PDF QR SMTP WEB status projection",
+    "DEV/PRE/PROD hosting and E2E"
+  ],
+  "no_mutations": [
+    "original",
+    "codi-drive",
+    "main",
+    "MySQL schemas",
+    "user data",
+    "Redsys bank",
+    "flags",
+    "FTP",
+    "deploy"
+  ],
+  "status": "CODE_CANDIDATE_PUBLISHED__NOT_MERGED__NO_GO",
+  "restrictions": "Do not upgrade static/microfixture status to native E2E PASS or claim integration. Explicit approval required for merge and operations.",
+  "ci_latest_head": {
+    "head_before_evidence_append": "9c576229e871f8a5708032a4f68cac1645ff3e35",
+    "workflow": "UC-063 offline idempotency regression",
+    "run_id": 38962779686,
+    "run_status": "completed",
+    "conclusion": "failure",
+    "classification": "CI_BLOCKED_NO_RUNNER_OR_STEPS_NOT_CODE_FAILURE",
+    "jobs": [
+      {
+        "job_id": 117181724826,
+        "name": "PHP 8.4 PDO simulation",
+        "status": "failure",
+        "steps": null,
+        "runner_id": null,
+        "started_at": null
+      },
+      {
+        "job_id": 117181725083,
+        "name": "PHP 8.2 PDO simulation",
+        "status": "failure",
+        "steps": null,
+        "runner_id": null,
+        "started_at": null
+      },
+      {
+        "job_id": 117181725103,
+        "name": "MySQL 8.4 races/PACK replay",
+        "status": "failure",
+        "steps": null,
+        "runner_id": null,
+        "started_at": null
+      }
+    ],
+    "notes": "No step executed, therefore no PHP/MySQL result established. Failure is job status only; root cause not yet verified."
+  }
+}

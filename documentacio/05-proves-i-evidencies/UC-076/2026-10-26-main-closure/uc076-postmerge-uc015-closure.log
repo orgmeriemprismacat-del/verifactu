@@ -1,0 +1,14 @@
+{
+  "uc": "UC-015",
+  "type": "read_only_release_closure",
+  "checked": 5225,
+  "runtimeSources": 967,
+  "missingRuntime": 0,
+  "sifFiles": 1194,
+  "webFiles": 128,
+  "webRuntimeFiles": 690,
+  "privatePayDependencies": 83,
+  "requiresCompleteExecuted": false,
+  "phpInspectorsExecuted": false,
+  "hostingVerified": false
+}

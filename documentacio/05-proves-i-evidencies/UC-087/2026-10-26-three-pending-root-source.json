@@ -1,0 +1,247 @@
+{
+  "date": "2026-10-26",
+  "baseline": "05ca57599176cf513949131b620eba1525fc6a7b",
+  "main_sha": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+  "mode": "Python textual/hash/source checks only; not PHP, MySQL, HTTP or browser execution",
+  "checks": [
+    {
+      "label": "sifFiles unique",
+      "pass": true
+    },
+    {
+      "label": "webFiles unique",
+      "pass": true
+    },
+    {
+      "label": "webRuntimeFiles unique",
+      "pass": true
+    },
+    {
+      "label": "WEB destinations disjoint",
+      "pass": true
+    },
+    {
+      "label": "PAY dependencies unique",
+      "pass": true
+    },
+    {
+      "label": "regular declared new source: sif/src/Database/CommercialOperationPartyDocumentCapacityGuard.php",
+      "pass": true
+    },
+    {
+      "label": "regular declared new source: sif/database/migrations/2026_10_26_000002_uc087_academic_participant_capacity.sql",
+      "pass": true
+    },
+    {
+      "label": "regular declared new source: web/pagina_confirmacio_inscripcio_grup.php",
+      "pass": true
+    },
+    {
+      "label": "regular declared new source: web/ajax/mostrar_confirmacio_inscripcio_grup.php",
+      "pass": true
+    },
+    {
+      "label": "regular declared new source: web/js1619773569/mostrarConfirmacioInscripcioGrup.js",
+      "pass": true
+    },
+    {
+      "label": "regular declared new source: web/inc/GroupEnrollmentConfirmation.php",
+      "pass": true
+    },
+    {
+      "label": "private GRUP helper in PAY includes",
+      "pass": true
+    },
+    {
+      "label": "all main declarations retained: sifFiles",
+      "pass": true
+    },
+    {
+      "label": "all main declarations retained: webFiles",
+      "pass": true
+    },
+    {
+      "label": "all main declarations retained: webRuntimeFiles",
+      "pass": true
+    },
+    {
+      "label": "opaque binary issued proof",
+      "pass": true
+    },
+    {
+      "label": "all three cursors require error-free EOF",
+      "pass": true
+    },
+    {
+      "label": "unique GRUP responsible linkage",
+      "pass": true
+    },
+    {
+      "label": "every sibling product and state inspected",
+      "pass": true
+    },
+    {
+      "label": "no alternative CBC, PACK, payment or PII read",
+      "pass": true
+    },
+    {
+      "label": "private per-view handoff and early303",
+      "pass": true
+    },
+    {
+      "label": "cookie limited to dedicated read endpoint",
+      "pass": true
+    },
+    {
+      "label": "same environment explicit POST origin",
+      "pass": true
+    },
+    {
+      "label": "cleanup precedes confirmed JSON",
+      "pass": true
+    },
+    {
+      "label": "inert consumer DOM",
+      "pass": true
+    },
+    {
+      "label": "dedicated page route, parked route unchanged",
+      "pass": true
+    },
+    {
+      "label": "new public assets explicitly routed",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: web/DescompteGrup.php",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: web/inc/PackConfirmationToken.php",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: web/inc/GroupBillingConfirmation.php",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: web/inc/GroupBillingScopeReader.php",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: sif/src/Http/PayBrowserPrivacy.php",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: sif/src/Service/InvoiceService.php",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: sif/config/sif.php",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql",
+      "pass": true
+    },
+    {
+      "label": "existing owner/fiscal/history bytes retained: sif/database/bootstrap/sif_dev_full_2026-10-11.sql",
+      "pass": true
+    },
+    {
+      "label": "original and codi-drive immutable",
+      "pass": true
+    },
+    {
+      "label": "no effective secret/config activation delta",
+      "pass": true
+    }
+  ],
+  "passed": true,
+  "sources": {
+    "web/inc/GroupEnrollmentConfirmation.php": {
+      "sha256": "10dcbdb906e10c81dfb8fa9c6aa49ea6a6ceea8458ddfff20db30334134ea2fd",
+      "git_blob": "19f8dd50f5f7b706e171912ef1b529694998d82b"
+    },
+    "web/pagina_confirmacio_inscripcio_grup.php": {
+      "sha256": "98bc0798fa614e73e477a746a5a27eb12b8189dfd3c66579ad4e126ce10dc4e2",
+      "git_blob": "264ad127559ae22f6048a6853e4405b9c1253171"
+    },
+    "web/ajax/mostrar_confirmacio_inscripcio_grup.php": {
+      "sha256": "ff91ebadc308d06213278edf2fc5d46866628862a3ad3d00d7aea7af75661950",
+      "git_blob": "c4600ca9800acedd4c13db618d502303585a17ae"
+    },
+    "web/js1619773569/mostrarConfirmacioInscripcioGrup.js": {
+      "sha256": "0e040344f5eeecfa2f965a6d6bbeae5d3bda4ec64c92a58dedf0990ece9d852a",
+      "git_blob": "62ac2070310c67159077aafd9019c733cf750461"
+    },
+    "sif/config/pay-web-routes.php": {
+      "sha256": "6aed0228fa7313c0f55a5f327d4ef678ff9099a5b23016f17103d1e67330814d",
+      "git_blob": "d3dbbc23627d5d50a868054754921b54a84ce706"
+    },
+    "sif/src/Http/PayWebRouter.php": {
+      "sha256": "d20c7a0e05a56e0db015380fc093914af4c1f04399cc229201bdb4d24498b60e",
+      "git_blob": "82eb1ee5182e241bad666030f7f420d89119f88f"
+    },
+    "sif/config/pay-domain-deployment.json": {
+      "sha256": "1acdacecb57eec1a441b31467d311232fa4f9b79b3283896a992491ddb1c59fa",
+      "git_blob": "7df2664f4553b3d6ab7a6929335f8332f502f7e3"
+    },
+    "sif/config/pay-web-dependencies.json": {
+      "sha256": "8ac0ef3a0f3155a8ccda0286734950bb97a97612c2a4beb9cfb8892c47435db6",
+      "git_blob": "9ab062b743494071ed2c5e2b9dc5fc1661bcf9cd"
+    },
+    "web/DescompteGrup.php": {
+      "sha256": "f86350d53d7af8219f58d1c76bab512e68643863ee3d32114b11e134f70e68f2",
+      "git_blob": "781c2405368e7aac57dc54fa16c67371549d9f21"
+    },
+    "web/inc/PackConfirmationToken.php": {
+      "sha256": "ed64e6a8ad4230a32946519d279373455714dbc8e13856017cbfb68fb24d61a4",
+      "git_blob": "bd7b9e85e6f7e8503952bb90765c0a90521bdf21"
+    },
+    "web/inc/GroupBillingConfirmation.php": {
+      "sha256": "558641cb5c7cc687f2268e6748b1a5f54733f49ecd3fa3ffa9fa8bc4ba90ffb0",
+      "git_blob": "d03b3a8dfaad2642d06e6a77abd151a819c6714f"
+    },
+    "web/inc/GroupBillingScopeReader.php": {
+      "sha256": "d31af1faebee64a9e1d2d32077dcb32ba602cdd4a83f4620b3efa349ebf5c073",
+      "git_blob": "7934ebd62eb49e27a4e07b3f2c291462e7cdd63f"
+    },
+    "sif/src/Http/PayBrowserPrivacy.php": {
+      "sha256": "7f813132af862ad1bc959467d7853a17df550d67214eeb16b894e58ffd48d8e3",
+      "git_blob": "5eb11b46a5ccb4d1a87145190e9a5d2355d02909"
+    },
+    "sif/src/Service/FiscalRecipientIdentificationBoundary.php": {
+      "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+      "git_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b"
+    },
+    "sif/src/Service/InvoiceService.php": {
+      "sha256": "e1584d802f72c3660ed7288594426f0303d9bcd4603ce599878b12a4050ce1ed",
+      "git_blob": "a00aad30f5e1f9768c989f8b39d1e9677742a80d"
+    },
+    "sif/config/sif.php": {
+      "sha256": "36826473325218546d76a199b34512c1164b2bff289017c57f497aa2904b106b",
+      "git_blob": "ae3d16d0f5bc04b4183c2995b427e7efa8118896"
+    },
+    "sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql": {
+      "sha256": "68282c6ea16051372a74a4ca86ba7b6f00f823d895086959db89d115a6d289b5",
+      "git_blob": "00519e69952fad9ed62bcd5116b005b26b76e82c"
+    },
+    "sif/database/bootstrap/sif_dev_full_2026-10-11.sql": {
+      "sha256": "2aff2817574e9546f7c7b375f13eefacc1e6cfa404b675acb69df97c6a80588f",
+      "git_blob": "aa50acd6de91de4f9d66e9c2166c16cbff257e6c"
+    }
+  },
+  "not_executed": [
+    "PHP/Node CLI and native lints/tests",
+    "SQL/DDL/MySQL/concurrency",
+    "HTTP/browser/hosting",
+    "SMTP/Redsys/AEAT/PDF",
+    "builder/package/FTP/deploy/merge into main"
+  ],
+  "final_code_head": "ed47df4becd1542c22854cdd368171d625e1c83d"
+}

@@ -1,0 +1,389 @@
+<?php
+
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+use Closure;
+use PDO;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\PaymentStatusCalculator;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\OperationalEventRepository;
+use Prisma\Sif\Repository\PaymentActionEventRepository;
+use Prisma\Sif\Repository\PaymentRepository;
+
+/** UC-028 registers a settled external return. It never instructs a bank or changes fiscal records. */
+final class RefundRegistrationWorkflow
+{
+    private Closure $readEvidence;
+    private Closure $queueNotice;
+    private PaymentRepository $payments;
+    private PaymentService $paymentService;
+    private RefundRegistrationJournal $journal;
+    private RefundRegistrationSourceResolver $sources;
+
+    public function __construct(private PDO $db, private array $config, ?Closure $readEvidence = null, ?Closure $queueNotice = null)
+    {
+        $this->readEvidence = $readEvidence ?? fn (string $id): array => (new RefundRegistrationEvidenceSource($this->config))->load($id);
+        $this->queueNotice = $queueNotice ?? fn (PDO $db, array $case, array $context): array => (new RefundRegistrationNotificationService($this->config))->queue($db, $case, $context);
+        $this->payments = new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator());
+        $this->paymentService = new PaymentService(new TransactionRunner($db), new PaymentPayloadValidator(), $this->payments);
+        $this->journal = new RefundRegistrationJournal();
+        $this->sources = new RefundRegistrationSourceResolver();
+    }
+
+    /** Internal read boundary for the private sender; no new browser action or financial mutation. */
+    public function verifyCompletedResult(array $case): array
+    {
+        if (!$this->db->inTransaction()) throw new \LogicException('Completed refund verification requires a transaction');
+        if (($case['state'] ?? null) !== 'COMPLETED') throw SifException::conflict('Only a completed financial refund can be verified');
+        return $this->verifyResult($case);
+    }
+
+    public function run(array $actor, array $raw, string $channel = 'INTRANET'): array
+    {
+        if ($this->db->inTransaction()) throw new \LogicException('Refund registration owns its transaction');
+        if (!in_array($channel, ['INTRANET', 'CLI'], true)) throw SifException::forbidden('Unsupported refund registration channel');
+        // Filter role types before the existing context factory; never cast attacker-supplied objects.
+        $actor['roles'] = array_values(array_filter((array) ($actor['roles'] ?? []), 'is_string'));
+        $action = is_string($raw['action'] ?? null) ? $raw['action'] : '';
+        $auditActor = $actor;
+        unset($auditActor['effective_role']);
+        $policy = $this->config['refund_registration'] ?? [];
+        $auditRoles = (array) ($policy['write_roles'] ?? []);
+        if ($action === 'refund_status') $auditRoles = array_merge($auditRoles, (array) ($policy['read_roles'] ?? []));
+        $auditRoles = array_map(static fn (string $r) => strtoupper(trim($r)), array_values(array_filter($auditRoles, 'is_string')));
+        foreach ($actor['roles'] as $role) {
+            if (in_array(strtoupper(trim($role)), $auditRoles, true)) {
+                $auditActor['effective_role'] = strtoupper(trim($role)); break;
+            }
+        }
+        $audit = (new PaymentAuditContextFactory())->build($this->config, $auditActor, [],
+            $action === 'confirm_refund' ? 'LINK_REFUND' : 'VIEW', $channel, 'UC028_REFUND_REGISTRATION');
+        if (is_string($raw['case_id'] ?? null) && preg_match('/^[a-f0-9]{64}$/D', $raw['case_id'])) {
+            $audit['correlation_id'] = $raw['case_id'];
+            if ($action === 'confirm_refund') $audit['payment_idempotency_key'] = $this->paymentKey($raw['case_id']);
+        }
+        $gateway = new PaymentActionGateway($this->db, new TransactionRunner($this->db), new PaymentActionEventRepository(new UuidGenerator()));
+        $attempt = $gateway->begin($audit);
+        $locked = false; $lockName = ''; $result = null; $primary = null;
+        try {
+            $input = RefundRegistrationRequest::normalize($raw);
+            $role = $this->authorize($actor, $input['action']);
+            $audit['actor_role'] = $role;
+            $caseId = $input['action'] === 'preview_refund'
+                ? $this->caseId($this->evidence($input['evidence_id'], $audit)) : $input['case_id'];
+            $lockName = 'sif:uc028:' . substr($caseId, 0, 48);
+            if ((string) RefundRegistrationSql::column($this->db, 'SELECT GET_LOCK(?, 5)', [$lockName]) !== '1') {
+                throw SifException::conflict('Refund case is being processed; consult its status');
+            }
+            $locked = true;
+            $result = $gateway->runStarted($attempt, function (PDO $db) use ($input, $caseId, $audit): array {
+                $context = array_replace($audit, ['correlation_id' => $caseId]);
+                return match ($input['action']) {
+                    'preview_refund' => $this->preview($input, $caseId, $context),
+                    'confirm_refund' => $this->confirm($input, $context),
+                    'refund_status' => $this->status($caseId, $context),
+                    'queue_refund_notice' => $this->queue($caseId, $context),
+                };
+            });
+        } catch (\Throwable $error) {
+            $primary = $error;
+            $attempt->fail($error);
+        } finally {
+            if ($locked) {
+                try {
+                    if ((string) RefundRegistrationSql::column($this->db, 'SELECT RELEASE_LOCK(?)', [$lockName]) !== '1') {
+                        throw SifException::unavailable('Refund case lock release could not be verified');
+                    }
+                } catch (\Throwable $releaseError) {
+                    if ($result !== null) $result['lock_release_state'] = 'REVIEW_REQUIRED';
+                    elseif ($primary === null) $primary = $releaseError;
+                }
+            }
+        }
+        if ($primary !== null) throw $primary;
+        if ($input['action'] === 'confirm_refund' && $result['state'] === 'COMPLETED') {
+            // Financial commit already succeeded. Communication has its own request/transaction and recovery.
+            $noticeActor = $actor;
+            $noticeActor['request_id'] = (new UuidGenerator())->generate();
+            try {
+                $notice = $this->run($noticeActor, ['action' => 'queue_refund_notice', 'case_id' => $result['case_id']], $channel);
+                $result['notification'] = $notice['notification'];
+            } catch (\Throwable) {
+                $result['notification'] = ['status' => 'PENDING', 'state' => 'PENDING', 'recovery_action' => 'queue_refund_notice'];
+            }
+        }
+        // The gateway has consumed the real stored key. A legacy key may contain a bank reference;
+        // redact it only at this outward boundary, retaining the actual identity in private audit/journal.
+        if (isset($result['payment_idempotency_key'])) $result['payment_idempotency_key'] = $this->paymentKey($result['case_id']);
+        return $result;
+    }
+
+    private function authorize(array $actor, string $action): string
+    {
+        $policy = $this->config['refund_registration'] ?? [];
+        if (($policy['enabled'] ?? false) !== true) throw SifException::forbidden('Refund registration workflow is disabled');
+        if (!is_string($actor['actor_id'] ?? null) || trim($actor['actor_id']) === '') throw SifException::unauthorized('Authenticated refund operator required');
+        $roles = array_map(static fn (string $r) => strtoupper(trim($r)), $actor['roles']);
+        $allowed = (array) ($policy['write_roles'] ?? []);
+        if ($action === 'refund_status') $allowed = array_merge($allowed, (array) ($policy['read_roles'] ?? []));
+        $allowed = array_map(static fn (string $r) => strtoupper(trim($r)), array_values(array_filter($allowed, 'is_string')));
+        $granted = array_values(array_intersect($roles, $allowed));
+        if ($granted === []) throw SifException::forbidden('Actor cannot perform this refund registration action');
+        return $granted[0];
+    }
+
+    private function evidence(string $id, array $context): array
+    {
+        $evidence = ($this->readEvidence)($id);
+        if (($evidence['evidence_id'] ?? null) !== $id || !is_string($evidence['environment'] ?? null)
+            || strtoupper($evidence['environment']) !== $context['source_environment']) {
+            throw SifException::conflict('Refund evidence identity or environment does not match');
+        }
+        $this->sources->plan($evidence);
+        return $evidence;
+    }
+
+    private function caseId(array $evidence): string
+    {
+        // JSON preserves tuple boundaries even when an independently issued reference contains delimiters.
+        return hash('sha256', json_encode(['UC028', $evidence['environment'], $evidence['method'], $evidence['bank'], $evidence['external_refund_id']], JSON_THROW_ON_ERROR));
+    }
+
+    private function preview(array $input, string $id, array $context): array
+    {
+        unset($input['action']);
+        $evidence = $this->evidence($input['evidence_id'], $context);
+        if ($this->caseId($evidence) !== $id) throw SifException::conflict('Refund evidence changed during preview');
+        $old = $this->journal->load($this->db, $id);
+        if ($old !== null) {
+            $this->assertActor($old, $context);
+            $this->assertEvidence($old, $evidence);
+            if ($old['state'] === 'COMPLETED') {
+                if (!hash_equals($this->journal->hash($old['input']), $this->journal->hash($input))) throw SifException::conflict('Refund case already has another approved decision');
+                $review = $this->verifyResult($old);
+                return $this->view($old, true, 'VERIFIED') + $review;
+            }
+        }
+        $source = $this->sourceSnapshot($evidence, $id);
+        $ttl = $this->config['refund_registration']['preview_ttl_seconds'] ?? 1800;
+        if (!is_int($ttl) || $ttl < 1 || $ttl > 86400) throw SifException::unavailable('Refund preview lifetime configuration is invalid');
+        $case = ['case_id' => $id, 'actor_id' => $context['actor_id'], 'environment' => $context['source_environment'],
+            'state' => 'PREVIEWED', 'input' => $input, 'evidence' => $evidence,
+            'evidence_hash' => $this->journal->hash($evidence), 'source_hash' => $this->journal->hash($source),
+            'source_mode' => $source['mode'], 'expires_at' => time() + $ttl,
+            'notification' => ['status' => 'NOT_REQUESTED', 'state' => 'NOT_REQUESTED']];
+        $case['preview_hash'] = $this->journal->hash($case);
+        $this->journal->append($this->db, $case, 'PREVIEWED', $context);
+        return $this->view($case, false, 'VERIFIED');
+    }
+
+    private function confirm(array $input, array $context): array
+    {
+        $case = $this->case($input['case_id'], $context);
+        if (!hash_equals($case['preview_hash'], $input['preview_hash'])) throw SifException::conflict('Refund confirmation does not match the preview');
+        $evidence = $this->evidence($case['input']['evidence_id'], $context);
+        $this->assertEvidence($case, $evidence);
+        if ($case['state'] === 'COMPLETED') {
+            $review = $this->verifyResult($case);
+            return $this->view($case, true, 'VERIFIED') + $review;
+        }
+        if ($case['expires_at'] < time()) throw SifException::conflict('Refund proposal expired; preview it again');
+        $source = $this->sourceSnapshot($evidence, $case['case_id']);
+        if (!hash_equals($case['source_hash'], $this->journal->hash($source))) throw SifException::conflict('Refund sources changed; preview the complete plan again');
+        $plan = $this->sources->plan($evidence);
+        $payload = $this->payload($evidence, $case['case_id']);
+        $bindingHashes = null;
+        $result = $this->paymentService->registerPaymentInTransaction($this->db, $payload,
+            function (PDO $db, array $actualPayload, array $payment) use ($case, $evidence, $plan, $context, &$bindingHashes): void {
+                $this->verifyPayment($evidence, $payment['uuid_payment'], true);
+                foreach ($plan['parts'] as $index => $part) {
+                    if ($part['uuid_credit'] !== null) {
+                        (new RefundRegistrationCreditConsumer())->consume($db, $case['case_id'], $payment['uuid_payment'], $part, $context);
+                    } else {
+                        (new RefundRegistrationFundWriter())->persist($db, $part, $payment['uuid_payment'], $case['case_id'], $index + 1);
+                    }
+                }
+                // Repository reuse/repair must not leave partial provenance or an extra unapproved source.
+                $effects = $this->sources->verifyRecorded($db, $evidence, $payment['uuid_payment'], $case['case_id']);
+                $bindingHashes = $effects['source_binding_hashes'];
+            });
+        if (!is_array($bindingHashes)) throw SifException::unavailable('Refund origin binding verification did not complete');
+        $payment = $this->verifyPayment($evidence, $result['uuid_payment'], true);
+        $case['state'] = 'COMPLETED';
+        $case['source_binding_hashes'] = $bindingHashes;
+        $case['completed_by'] = $context['actor_id'];
+        $case['completed_at'] = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s');
+        $case['result'] = $result + ['payment_idempotency_key' => $payment['IDEMPOTENCY_KEY'],
+            'registration_idempotency_key' => $payload['idempotency_key'], 'allocation_count' => count($plan['parts']),
+            'invoice_count' => count($plan['allocations'])];
+        $case['notification'] = ['status' => 'PENDING', 'state' => 'PENDING', 'recovery_action' => 'queue_refund_notice'];
+        $this->journal->append($this->db, $case, 'COMPLETED', $context);
+        (new OperationalEventRepository(new UuidGenerator()))->append($this->db, [
+            'operation_type' => 'REFUND_REGISTERED', 'source_type' => 'REFUND_REGISTRATION_CASE', 'source_id' => null,
+            'uuid_payment' => $result['uuid_payment'], 'fiscal_impact' => 'NONE', 'economic_impact' => 'REFUND_RECORDED',
+            'status' => 'COMPLETED', 'reason_code' => $case['input']['reason_code'], 'actor_type' => $context['actor_type'],
+            'actor_id' => $context['actor_id'], 'actor_role' => $context['actor_role'], 'source_channel' => $context['source_channel'],
+            'correlation_id' => $case['case_id'], 'occurred_at' => $case['completed_at'],
+            'before_snapshot' => ['case_id' => $case['case_id'], 'source_hash' => $case['source_hash']],
+            'after_snapshot' => ['case_id' => $case['case_id'], 'uuid_payment' => $result['uuid_payment'], 'amount' => $evidence['amount'],
+                'allocation_count' => count($plan['parts']), 'evidence_hash' => $case['evidence_hash']],
+        ]);
+        foreach ($plan['parts'] as $part) {
+            if ($part['uuid_credit'] === null) {
+                (new RefundRegistrationFundWriter())->assertSharedCompatibility($this->db, $part, $result['uuid_payment']);
+            }
+        }
+        return $this->view($case, (bool) $result['idempotency_reused'], 'VERIFIED');
+    }
+
+    private function sourceSnapshot(array $evidence, string $caseId): array
+    {
+        $payload = $this->payload($evidence, $caseId);
+        $existing = $this->payments->findByExternalReceipt($this->db, $payload, true);
+        $byKey = RefundRegistrationSql::one($this->db, 'SELECT * FROM payment_transaction WHERE IDEMPOTENCY_KEY=? FOR UPDATE', [$payload['idempotency_key']]);
+        if ($byKey !== null && $existing !== null && $byKey['UUID_PAYMENT'] !== $existing['UUID_PAYMENT']) throw SifException::conflict('Refund case key and external receipt disagree');
+        $existing ??= $byKey;
+        if ($existing !== null) {
+            return ['mode' => 'EXISTING', 'payment' => $this->verifyPayment($evidence, $existing['UUID_PAYMENT']),
+                'effects' => $this->sources->verifyRecorded($this->db, $evidence, $existing['UUID_PAYMENT'], $caseId)];
+        }
+        return ['mode' => 'NEW', 'sources' => $this->sources->resolve($this->db, $evidence)];
+    }
+
+    private function payload(array $evidence, string $caseId): array
+    {
+        $plan = $this->sources->plan($evidence);
+        return ['idempotency_key' => $this->paymentKey($caseId), 'movement_type' => 'REFUND',
+            'method' => $evidence['method'], 'source_channel' => 'INTRANET', 'amount' => $evidence['amount'],
+            'movement_date' => $evidence['settled_at'], 'provider_ref' => $evidence['external_refund_id'],
+            'reference' => $evidence['reference'], 'bank' => $evidence['bank'], 'allocations' => $plan['allocations'],
+            'notes' => 'UC028 verified external refund', 'refund_evidence_hash' => $this->journal->hash($evidence),
+            'refund_beneficiary_hash' => $this->journal->hash($evidence['beneficiary']), 'refund_plan_hash' => $this->journal->hash($plan)];
+    }
+
+    private function verifyPayment(array $evidence, string $uuid, bool $requireClaims = false): array
+    {
+        $payment = RefundRegistrationSql::one($this->db, 'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE', [$uuid]);
+        if ($payment === null || $payment['TIPUS_MOVIMENT'] !== 'REFUND' || $payment['ESTAT'] !== 'CONFIRMED'
+            || $payment['METODE'] !== $evidence['method'] || $payment['DATA_MOVIMENT'] !== $evidence['settled_at']
+            || $payment['PROVIDER_REF'] !== $evidence['external_refund_id'] || $payment['REFERENCIA_BANCARIA'] !== $evidence['reference']
+            || $payment['BANK_NAME'] !== $evidence['bank'] || !empty($payment['DS_ORDER'])
+            || RefundRegistrationSourceResolver::cents($payment['IMPORT']) !== RefundRegistrationSourceResolver::cents($evidence['amount'])) {
+            throw SifException::conflict('Recorded refund differs from the settled external evidence');
+        }
+        $rows = RefundRegistrationSql::rows($this->db, 'SELECT UUID_FACTURA, IMPORT_ASSIGNAT, TIPUS_ASSIGNACIO FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA, ID FOR UPDATE', [$uuid]);
+        $actual = array_map(static fn ($r) => ['uuid_factura' => $r['UUID_FACTURA'], 'amount' => $r['IMPORT_ASSIGNAT'], 'allocation_type' => $r['TIPUS_ASSIGNACIO']], $rows);
+        if ($actual !== $this->sources->plan($evidence)['allocations']) throw SifException::conflict('Recorded refund invoice allocations differ from the complete approved plan');
+        if ($requireClaims) {
+            // Shared writers may run under PDO silent mode. Prove the receipt claims before committing this workflow.
+            foreach ([['PROVIDER_REF|' . $evidence['external_refund_id']],
+                ['BANK_REFERENCE|' . $evidence['reference'], 'BANK_REF|' . $evidence['reference']]] as $keys) {
+                $marks = implode(',', array_fill(0, count($keys), '?'));
+                $claims = RefundRegistrationSql::rows($this->db, "SELECT UUID_PAYMENT FROM payment_external_receipt_claim WHERE RECEIPT_KEY IN ({$marks}) FOR UPDATE", $keys);
+                if ($claims === []) throw SifException::unavailable('Refund external receipt claim was not persisted');
+                foreach ($claims as $claim) {
+                    if ($claim['UUID_PAYMENT'] !== $uuid) throw SifException::conflict('Refund external receipt has another owner');
+                }
+            }
+        }
+        return $payment;
+    }
+
+    private function status(string $id, array $context): array
+    {
+        $case = $this->case($id, $context);
+        $review = $case['state'] === 'COMPLETED' ? $this->verifyResult($case) : [];
+        $externalState = 'VERIFIED';
+        try { $this->assertEvidence($case, $this->evidence($case['input']['evidence_id'], $context)); }
+        catch (SifException $error) { $externalState = $error->getCode() === 503 ? 'UNAVAILABLE' : 'REVIEW'; }
+        catch (\Throwable) { $externalState = 'UNAVAILABLE'; }
+        return $this->view($case, $case['state'] === 'COMPLETED', $externalState) + $review;
+    }
+
+    private function queue(string $id, array $context): array
+    {
+        $case = $this->case($id, $context);
+        if ($case['state'] !== 'COMPLETED') throw SifException::conflict('Only a completed financial refund can be notified');
+        $this->assertEvidence($case, $this->evidence($case['input']['evidence_id'], $context));
+        $review = $this->verifyResult($case);
+        $notice = ($this->queueNotice)($this->db, $case, $context);
+        if (!is_array($notice) || !in_array($notice['state'] ?? null, ['CONTACT_REQUIRED', 'QUEUED', 'SENT', 'REVIEW_REQUIRED'], true)) {
+            throw SifException::unavailable('Refund notification queue returned an invalid state');
+        }
+        $case['notification'] = $notice + ['status' => $notice['state']];
+        $this->journal->append($this->db, $case, 'NOTICE', $context);
+        $response = $this->view($case, (bool) ($notice['idempotency_reused'] ?? false), 'VERIFIED');
+        $response['payment_audit_changeset']['notification_state'] = $notice['state'];
+        return $response + $review;
+    }
+
+    private function verifyResult(array $case): array
+    {
+        $this->verifyPayment($case['evidence'], $case['result']['uuid_payment'], true);
+        $effects = $this->sources->verifyRecorded($this->db, $case['evidence'], $case['result']['uuid_payment'], $case['case_id']);
+        $states = []; $review = false;
+        foreach ($effects['credit_consumptions'] as $credit) {
+            $states[] = ['uuid_credit' => $credit['uuid_credit'], 'state' => $credit['current_credit_state']];
+            $review = $review || $credit['current_credit_state_review_required'];
+        }
+        return ['credit_states' => $states, 'credit_review_required' => $review];
+    }
+
+    private function case(string $id, array $context): array
+    {
+        $case = $this->journal->load($this->db, $id);
+        if ($case === null) throw SifException::validation('Refund registration case not found');
+        $this->assertActor($case, $context);
+        return $case;
+    }
+
+    private function assertActor(array $case, array $context): void
+    {
+        if ($case['actor_id'] !== $context['actor_id'] || $case['environment'] !== $context['source_environment']) {
+            throw SifException::forbidden('Refund case belongs to another operator or environment');
+        }
+    }
+
+    private function assertEvidence(array $case, array $evidence): void
+    {
+        if (!hash_equals($case['evidence_hash'], $this->journal->hash($evidence)) || $this->caseId($evidence) !== $case['case_id']) {
+            throw SifException::conflict('Refund external identity, destination or evidence changed; review the existing case');
+        }
+    }
+
+    private function view(array $case, bool $reused, string $externalState): array
+    {
+        $evidence = $case['evidence'];
+        $plan = $this->sources->plan($evidence);
+        $response = ['ok' => true, 'case_id' => $case['case_id'], 'state' => $case['state'],
+            'preview_hash' => $case['preview_hash'], 'expires_at' => $case['expires_at'], 'idempotency_reused' => $reused,
+            'external_evidence_state' => $externalState,
+            'proposal' => ['amount' => $evidence['amount'], 'currency' => 'EUR', 'method' => $evidence['method'],
+                'bank' => $evidence['bank'], 'settled_at' => $evidence['settled_at'], 'reference_masked' => $this->mask($evidence['reference']),
+                'beneficiary' => ['type' => $evidence['beneficiary']['type'], 'name' => $evidence['beneficiary']['name'],
+                    'ref_masked' => $this->mask($evidence['beneficiary']['ref']), 'destination_verified' => $externalState === 'VERIFIED'],
+                'allocations' => array_map(static fn ($p) => array_intersect_key($p, array_flip(['uuid_factura', 'source_enrollment_id', 'amount', 'uuid_credit'])), $plan['parts']),
+                'reason_code' => $case['input']['reason_code'], 'reason' => $case['input']['reason'], 'decision_ref' => $case['input']['decision_ref']],
+            'notification' => $case['notification'],
+            'payment_audit_changeset' => ['operation' => 'UC028_REFUND_REGISTRATION', 'case_id' => $case['case_id'], 'state' => $case['state']]];
+        if ($case['state'] === 'COMPLETED') {
+            $response['uuid_payment'] = $case['result']['uuid_payment'];
+            $response['result'] = array_intersect_key($case['result'], array_flip([
+                'uuid_payment', 'allocation_count', 'invoice_count', 'idempotency_reused', 'registration_idempotency_key',
+            ]));
+            $response['payment_idempotency_key'] = $case['result']['payment_idempotency_key'];
+            $response['payment_audit_changeset']['uuid_payment'] = $case['result']['uuid_payment'];
+        }
+        return $response;
+    }
+
+    private function mask(string $value): string
+    {
+        return mb_strlen($value, 'UTF-8') > 4 ? '••••' . mb_substr($value, -4, null, 'UTF-8') : '••••';
+    }
+
+    private function paymentKey(string $caseId): string { return 'UC028|REFUND|' . $caseId; }
+}

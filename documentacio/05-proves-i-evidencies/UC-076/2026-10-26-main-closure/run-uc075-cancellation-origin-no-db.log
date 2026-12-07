@@ -1,0 +1,21 @@
+[PASS] ALTA source recovered
+[PASS] ALTA predecessor/request/approval fields preserved
+[PASS] ALTA source query is scoped and locked
+[PASS] SUBSANACIO source recovered
+[PASS] SUBSANACIO predecessor/request/approval fields preserved
+[PASS] SUBSANACIO source query is scoped and locked
+[PASS] transaction required
+[PASS] missing ALTA rejected
+[PASS] foreign source invoice rejected
+[PASS] source after cancellation rejected
+[PASS] source internal hash checked
+[PASS] rejected predecessor internal hash checked
+[PASS] rehashing source cannot replace frozen ALTA
+[PASS] missing frozen source rejected
+[PASS] AEAT huella validated independently of internal hash
+[PASS] unrelated mode remains unchanged
+[PASS] ordinary cancellation verifies real source without another lookup
+[PASS] ordinary cancellation validates predecessor internal hash
+[PASS] ordinary cancellation validates AEAT huella
+[PASS] SQL failures remain technical exceptions
+UC-075 cancellation origin: 20 PASS / 0 FAIL; PDO simulated, no MySQL/HTTP

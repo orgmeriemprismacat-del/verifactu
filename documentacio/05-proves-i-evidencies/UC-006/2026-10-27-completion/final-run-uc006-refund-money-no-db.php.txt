@@ -1,0 +1,21 @@
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testBuildsRefundPayloadForExistingInvoice
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testBuildsFallbackRefundIdempotencyWithoutReference
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRegistersExternallyConfirmedRedsysRefund
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundAmountNeverRoundsAThirdDecimalIntoCash
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundExactCentIsPreserved
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsRoundedOrApproximateMoneyInRefundBuilder
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testExactOneDecimalRefundDoesNotRoundOrChangeAllocation
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsNonIntegralRefundSourceEnrollmentIds
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testCannotOverrideFiscalRefundAllocationType
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundKeyCannotExceedPaymentTransactionColumn
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testExplicitEmptyEnrollmentIdDoesNotBypassFundLedger
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsInvalidRefundAmount
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationFundReconciliationMoneyTest::testConfirmedAllocationCentsStayExactWithoutFloat
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationFundReconciliationMoneyTest::testOverprecisionOrExponentCannotCreateSourceFundLots
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundPreproductionScriptTest::testScriptBuildsManualRefundPreproductionProcessor
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundPreviewScriptTest::testPreviewBuildsRefundPayloadWithoutRegisteringRefund
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testPaymentRegistrationApiIsPostOnlyAndUsesInternalAuthentication
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testGenericPaymentApiCannotBypassUc006RefundProvenance
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testPaymentRegistrationApiUsesSignedActorInsteadOfPayloadActor
+[PASS] Prisma\Sif\Tests\Integration\Uc002PaymentApiBoundaryTest::testPaymentRegistrationConfigurationIsFailClosedByDefault
+UC-006 exact refund contract: 20 passed, 0 failed

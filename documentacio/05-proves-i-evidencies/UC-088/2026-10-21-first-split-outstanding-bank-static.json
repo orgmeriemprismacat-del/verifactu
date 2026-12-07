@@ -1,0 +1,47 @@
+{
+  "uc": "UC-088; UC-087 dependency",
+  "reviewed_on": "2026-10-21",
+  "baseline_main": "ab6bed85cbab626661c80c9c4a422af69f9535a3",
+  "owner_pr": 856,
+  "kind": "Selective owner implementation, not whole PR merge",
+  "source_blobs": {
+    "reader": "26b3a759aa8c6d20daab1ccabcf628354f717946",
+    "fake_pdo": "e42b1e0be747b2a066387402fd352e9a3264d96a",
+    "source_runner": "598019c2eb389886ef35d8e379c24aa039f38ca2"
+  },
+  "tests": {
+    "static": {
+      "pass": 23,
+      "total": 23,
+      "fail": 0,
+      "execution": "Exact JS runner evaluated in isolated V8 using exact GitHub blobs with node-fs/path/assert read-only mocks. Not Node CLI."
+    },
+    "php_fakepdo": {
+      "status": "NOT EXECUTED / DEFERRED in full native checkout",
+      "cases_added": [
+        "pending PACK redsys_payment_intent with IDPAG",
+        "orphan redsys_notifications callback with IDPAG"
+      ],
+      "expected_locked_reads_for_two_members": 11
+    },
+    "mysql_concurrency": {
+      "status": "NOT EXECUTED / DEFERRED"
+    },
+    "redsys": {
+      "status": "NOT EXECUTED / DEFERRED"
+    }
+  },
+  "safety": [
+    "SELECT FOR UPDATE intent row for PACK IDPAG before checking CHARGE",
+    "SELECT FOR UPDATE Redsys notifications for same IDPAG",
+    "both fail-closed with 409 even if no registered CHARGE",
+    "preserves existing operation/line/fiscal/paid coverage safeguards",
+    "no bank writes, no DDL, no flags, no deployment"
+  ],
+  "remaining": [
+    "Trusted per-inscription BILLING_RECIPIENT commercial producer absent",
+    "Subsequent split ledger-aware adapter absent",
+    "Independent DS_ORDER and UUID_PAYMENT fiscal/bank writers absent",
+    "E2E deferred"
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "schema": "uc112-selective-integration-evidence-v1",
+  "date": "2026-10-16",
+  "base_commit": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+  "integration_commits": [
+    "f70c2e7157d0ab8c415e7869d803e3f5297f1ece",
+    "803d01c9f7fddf6aa91f69d56a9e83ab55b2193a"
+  ],
+  "source_paths": {
+    "sif/src/Service/RedsysGroupPaymentIntentService.php": {
+      "main_before_blob": "97df39103957c7d6090bc76d415f43a003690522",
+      "selected_from": "PR #852",
+      "after_blob": "30e1145dc096758e534c42cfd90e0501403f7e94"
+    },
+    "sif/src/Service/RedsysPackPaymentIntentService.php": {
+      "main_before_blob": "188bfcb1ee149020ea357bf22d44d1a75ca15f13",
+      "selected_from": "PR #856",
+      "after_blob": "fd3acea2b09ab81a5836b5e419685b688381cb32"
+    },
+    "sif/src/Service/RedsysPaymentIntentService.php": {
+      "main_before_and_after_blob": "4093537bfbc757ba503a2fcd16ba0f6ec28ec658",
+      "already_integrated_from": "PR #875"
+    }
+  },
+  "what_was_selected": "Only strict existing EXPIRES_AT UTC calendar/future gates for GRUP and PACK. No replacement of entire owner branches.",
+  "what_was_preserved": [
+    "main GRUP full PAY response contract",
+    "main PACK prepayment locked fiscal balance guard",
+    "main generic #875 expiry protection",
+    "main callback REVIEW handling",
+    "historical NULL EXPIRES_AT compatibility"
+  ],
+  "not_promoted": [
+    "F03 school payer takeover from PR #852",
+    "F01 multi-recipient fiscal features from PR #856",
+    "GRUP outbox/notification producer from PR #862",
+    "UC-063 DS_ORDER producer PR #960 (independent)",
+    "UC-017/018 gift cutover, parked PR #837",
+    "capacity reservation UC-115, deferred for non-limited ordinary courses"
+  ],
+  "local_execution": {
+    "runtime": "PHP 8.4.24",
+    "source": "Main-exact service sources plus only chosen owner hunks, reconstructed locally; local Git blob computed before GitHub commit",
+    "timezones": [
+      "UTC",
+      "Europe/Madrid",
+      "Asia/Tokyo"
+    ],
+    "suites": [
+      {
+        "name": "generic",
+        "cases": 13
+      },
+      {
+        "name": "group",
+        "cases": 7
+      },
+      {
+        "name": "pack",
+        "cases": 8
+      },
+      {
+        "name": "pack_fiscal_balance",
+        "cases": 8
+      }
+    ],
+    "unique_test_methods": 36,
+    "executions": 108,
+    "passed": 108,
+    "failed": 0,
+    "php_lint_checked": 19,
+    "php_lint_failed": 0
+  },
+  "limits": [
+    "No real PDO MySQL driver; mock/fake PDO and reflection used for isolated paths",
+    "CourseIntentSnapshotValidator stand-in not used in these GRUP-source generic regression cases",
+    "RedsysNotificationRepository replaced by narrow read stub in PACK probe",
+    "No real group/pack commercial staging or confirmation/worker execution",
+    "No signed Redsys callback or duplicate bank notification",
+    "No DDL or real data migration",
+    "No AEAT invoice emission, SMTP, documents or custody verification",
+    "No DEV/PRE/prod deployment, no FTP, no flags enabled",
+    "GitHub Actions in previous runs reported failure with empty steps; no CI PASS claimed"
+  ],
+  "closure": "Implementació de caducitat de GRUP/PACK testada OFFLINE, però no certificat UC-112 E2E; mantenir NO-GO d'entorn fins a proves autoritzades."
+}

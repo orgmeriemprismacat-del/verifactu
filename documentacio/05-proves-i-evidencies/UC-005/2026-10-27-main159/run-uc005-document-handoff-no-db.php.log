@@ -1,0 +1,9 @@
+[PASS] first: same issuer evidence
+[PASS] first: no second enqueue
+[PASS] replay: same issuer evidence
+[PASS] replay: no second enqueue
+[PASS] error: same issuer evidence
+[PASS] error: no second enqueue
+[PASS] historical-ready: same issuer evidence
+[PASS] historical-ready: no second enqueue
+UC-005 exact callback document block: 8 passed, 0 failed (no DB; not full confirm)

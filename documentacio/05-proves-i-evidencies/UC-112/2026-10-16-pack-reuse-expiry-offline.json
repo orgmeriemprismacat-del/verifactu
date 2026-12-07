@@ -1,0 +1,59 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-16",
+  "scope": "Specialised PACK payment-intent reuse boundary; source from main",
+  "main_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+  "main_service_blob": "188bfcb1ee149020ea357bf22d44d1a75ca15f13",
+  "owner_856_service_blob": "18ca0b1b8886a9b889aa0fbc837f5750c8092bb3",
+  "test_blob": "356a41d166fdefbe7f50ef3ec597103530728612",
+  "test_file": "sif/tests/Unit/Uc112PackIntentReuseExpiryTest.php",
+  "runner": "sif/tests/run-uc112-pack-intent-reuse-probe.php",
+  "method": "RedsysPackPaymentIntentService::existingIntentResult()",
+  "php": "8.4.24",
+  "test_count": 8,
+  "cases": [
+    "impossible date rejected",
+    "UTC future date independent of server timezone",
+    "valid future reuses terms",
+    "past rejects",
+    "historical NULL accepted",
+    "REVIEW rejects",
+    "snapshot mismatch rejects",
+    "notified order rejects"
+  ],
+  "main_results": {
+    "passed": 6,
+    "failed": 2,
+    "exit_code": 1,
+    "failing": [
+      "testInvalidCalendarDateIsRejected",
+      "testUtcDeadlineIsIndependentOfHostTimezone"
+    ]
+  },
+  "utc_candidate_only": {
+    "passed": 8,
+    "failed": 0,
+    "exit_code": 0,
+    "production_committed": false
+  },
+  "owner_856_plus_utc_local_dryrun": {
+    "patch_856_applies": true,
+    "utc_patch_applies_after_856": true,
+    "lint": "PASS",
+    "passed": 8,
+    "failed": 0,
+    "exit_code": 0,
+    "production_committed": false
+  },
+  "test_setup": "Complete main PACK service class with fake PDO and minimal read-method stand-in for RedsysNotificationRepository; owner PR create() fiscal guard is not invoked",
+  "critical_limits": [
+    "Tests bypass the complete checkout and fiscal confirmation path",
+    "No real PDO driver/database concurrency",
+    "No Redsys signed callback",
+    "No payment/invoice/AEAT",
+    "No DEV/PRE/PROD verification",
+    "No merge/FTP/migrations/flags"
+  ],
+  "owner": "PR #856 owns this production file. Do not implement a competing runtime fix from PR #935.",
+  "next": "Owner to reconcile strict UTC + exact date roundtrip, preserving fiscal recipient fail-closed guard, and execute tests with real dependencies."
+}

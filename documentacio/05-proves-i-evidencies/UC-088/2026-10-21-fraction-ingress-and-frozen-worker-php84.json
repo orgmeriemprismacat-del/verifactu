@@ -1,0 +1,143 @@
+{
+  "uc": "UC-088",
+  "date": "2026-10-21",
+  "decision": "DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT-2026-10-20-01 (integrated main)",
+  "target_pr": 1099,
+  "main_sha": "829ac867d93b27bafeba83ed4f626545774589dc",
+  "scope": "Fail-closed ingress and frozen-intent worker checks for selected per-payment fiscal fractions that PAY/SIF cannot yet stage or settle.",
+  "git_blobs": [
+    {
+      "path": "sif/src/Service/SharedPaymentFractionIngressBoundary.php",
+      "sha": "b295c53eeebe27b793b6eefd10992f3d150406ce"
+    },
+    {
+      "path": "sif/tests/run-uc088-fraction-ingress-no-db.php",
+      "sha": "e2a6da6509ea5c19e8c732609fe674c5b4ba58d6"
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "sha": "5cae4bf6498714e5f7224ef98f7cfa1917c8c1d6"
+    },
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "sha": "63c4040462d974f31ec5a538e4873c71319c8d15"
+    },
+    {
+      "path": "sif/src/Service/PackBillingConfirmationPolicy.php",
+      "sha": "c5cd80fb83f7d1972e3c1d878dab6aa8c4a30e81"
+    },
+    {
+      "path": "sif/src/Service/GroupBillingConfirmationPolicy.php",
+      "sha": "a23e812a687499f9da8f6b2994f9430c2b18b349"
+    },
+    {
+      "path": "sif/src/Service/SharedSingleRecipientWorkerBoundary.php",
+      "sha": "cc63ed8272598f12df84d331a5bca5bf2de7c730"
+    },
+    {
+      "path": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+      "sha": "c82648dc5c9739d685268f6fc89b9c6568693cb8"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "sha": "1833036521cc9562d2d6742b4ed9a6a4a78db752"
+    }
+  ],
+  "executed_locally": [
+    {
+      "kind": "php 8.4.24 exact-blob guard lint",
+      "result": "PASS",
+      "sha": "b295c53eeebe27b793b6eefd10992f3d150406ce"
+    },
+    {
+      "kind": "php 8.4.24 custom pure guard checks against exact-blob source",
+      "result": "PASS",
+      "passed": 44,
+      "failed": 0,
+      "topics": [
+        "full PACK/GRUP untouched",
+        "13 selection markers at root, billing confirmation and inscription",
+        "nested group scope",
+        "2000-item snapshot",
+        "ordinary course metadata"
+      ],
+      "note": "Ad hoc local runner; not the whole published run-uc088-fraction-ingress-no-db.php with five real source files."
+    },
+    {
+      "kind": "php 8.4.24 custom frozen-worker checks with exact guard and shared ingress class",
+      "result": "PASS",
+      "passed": 12,
+      "failed": 0,
+      "sha": "cc63ed8272598f12df84d331a5bca5bf2de7c730",
+      "note": "Ad hoc local runner, not the full published historical regression suite."
+    },
+    {
+      "kind": "old guard mutation negative control",
+      "result": "EXPECTED_FAIL",
+      "exit_code": 255,
+      "error": "accepted unsupported selected_inscription_ids at 0",
+      "restored_exact_sha": "b295c53eeebe27b793b6eefd10992f3d150406ce"
+    },
+    {
+      "kind": "five real production wiring sites, code read by connector with Git blob SHA",
+      "result": "PASS_STATIC",
+      "checks": 10,
+      "failed": 0,
+      "sites": [
+        "PACK intent creation",
+        "GRUP intent creation",
+        "PACK confirmation normalization",
+        "GRUP confirmation normalization",
+        "frozen-intent PACK/GRUP worker"
+      ]
+    },
+    {
+      "kind": "PHP 8.4.24 exact-blob owner worker historical PACK/GRUP regression",
+      "result": "PASS",
+      "passed": 48,
+      "failed": 0,
+      "sha": "cc63ed8272598f12df84d331a5bca5bf2de7c730",
+      "topics": [
+        "full PACK/GRUP compatible",
+        "historic fiscal selectors refused in root/pack scope/item/inscription"
+      ],
+      "note": "Local ad hoc runner reproducing existing historic rejection matrix; not claimed to be the exact published repository historical runner."
+    },
+    {
+      "kind": "manifest reconciliation against current main, read-only JSON",
+      "result": "PASS_STATIC",
+      "main_manifest_blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+      "branch_manifest_blob": "1833036521cc9562d2d6742b4ed9a6a4a78db752",
+      "sif_files": 972,
+      "main_sif_files": 964,
+      "missing_main_files": [],
+      "both_required_classes_present_exactly_once": true,
+      "notes": "Test now also asserts manifest dependencies during future CI runs; published complete test runner not executed locally."
+    }
+  ],
+  "workflow": ".github/workflows/uc088-single-recipient-payment-fraction-no-db.yml",
+  "workflow_status": "PUBLISHED_ONLY_NO_CI_PHP_PASS_CLAIM",
+  "not_executed": [
+    "full PHP repo test suite",
+    "complete published runner with all real source dependencies",
+    "MySQL transaction/concurrency",
+    "Redsys sandbox/real callback",
+    "WEB selection per recipient",
+    "per-enrollment fiscal party persistence",
+    "actual recipient-fraction settlement and invoice allocations",
+    "PDF/QR/AEAT/SMTP and environment tests"
+  ],
+  "architecture_limit": "The current PACK/GRUP commercial stagers and SharedInstallmentCommercialCoverageRepository stage the whole IDPAG under one fiscal PAYER. They do not have an approved per-recipient line-staging and bank intent route. Therefore explicit per-payment selection is denied (409) rather than ignored/charged as the whole operation. This is not UC-088 full implementation.",
+  "restrictions": "No merge, DDL, FTP, flags, payments, AEAT writes or deployment.",
+  "reconciled_main_sha": "0b8688a0d2676ec9e7c5da1d824bb23f574ffb1d",
+  "main_merge_commit": "5ad9149cb3ef07e1b0270819375cae147e6c8869",
+  "notes_main_reconciliation": "The integration branch merged main 0b8688a0d2676ec9e7c5da1d824bb23f574ffb1d (108 changes) without losing its own SIF modifications; conflict paths web/inc/PackBillingConfirmation.php and web/pagina_confirmar_facturacio_pack.php selected current main since differences were only comments and PAY page explanatory text. No PR merge to main."
+}

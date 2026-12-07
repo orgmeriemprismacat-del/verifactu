@@ -314,5 +314,12 @@
     "sql_worker": "NOT_EXECUTED in this test",
     "hosting_execution": "PENDING",
     "warnings": "Bundled QR library emits PHP deprecation notices; execution completed successfully."
+  },
+  "worker_sql_e2e_followup": {
+    "date": "2026-10-14",
+    "status": "LOCAL_PASS_8_OF_8",
+    "evidence": "2026-10-14-pdf-worker-sql-e2e.json",
+    "regression": "28 passed, 0 failed",
+    "hosting": "PENDING"
   }
 }

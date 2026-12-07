@@ -1,0 +1,40 @@
+{
+  "uc": "UC-080",
+  "date": "2026-10-27",
+  "branch": "feat/uc080-external-access-grants-20261027",
+  "base_main_sha": "e9ef6ea38dc612a1b32ca40f6874dce5f9c0579c",
+  "delta": "external grant authorization adapter, private issuer, repository, SQL and offline QA",
+  "executed_now": [
+    {
+      "kind": "isolated equivalent predicate (not versioned source)",
+      "runtime": "PHP 8.4.24 CLI",
+      "assertions": 9,
+      "pass": 9,
+      "fail": 0,
+      "scope": "DATE/DATETIME(6) UTC canonical parsing, fractional trailing-zero acceptance and invalid dates; copied relevant predicate rather than full code"
+    }
+  ],
+  "versioned_but_unexecuted": [
+    "sif/tests/run-uc080-external-document-grant-policy-no-db.php",
+    "sif/tests/run-uc080-external-document-grant-repository-no-db.php",
+    "sif/tests/run-uc080-external-grant-issuer-no-db.php"
+  ],
+  "github_actions": {
+    "run_id": 40466038639,
+    "job_name": "document-access-no-db",
+    "conclusion": "failure",
+    "steps": null,
+    "interpretation": "NOT a PHP test execution or PASS; no runner steps available"
+  },
+  "blocked": [
+    "UC-102/126 verified live identity and corporate representation integration",
+    "authenticated portal and administrative grant issuer/revoke routes",
+    "SQL MySQL8/transaction and revocation-race tests",
+    "cross-host HMAC/HTTP/ACL/QR",
+    "approval of pending identity/grant business decision",
+    "DEV/TEST rollout"
+  ],
+  "merged_main_internal": true,
+  "external_feature_enabled": false,
+  "development_complete_global": false
+}

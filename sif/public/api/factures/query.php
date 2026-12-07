@@ -92,5 +92,18 @@ try {
 
     throw SifException::validation('Unknown invoice query action');
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Selective adaptation of #219: query failures must not expose SQL,
+    // configuration values or private paths through the generic JSON helper.
+    // Keep domain 4xx messages/statuses, but do not trust an unexpected
+    // exception's message merely because it happens to carry a 4xx code.
+    $code = $exception->getCode();
+    $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
+    if ($exception instanceof SifException && $status < 500) {
+        JsonResponse::fromThrowable($exception);
+        return;
+    }
+    JsonResponse::send([
+        'ok' => false,
+        'error' => 'SIF invoice query failed',
+    ], $status);
 }

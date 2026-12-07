@@ -1,0 +1,94 @@
+{
+  "uc": "UC-054",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc054-queue-review-preflight-20261015",
+  "main_observed": "ad46034fa540eb50013149d2db46b833623e7eac",
+  "branch_code_head_before_docs": "f89cb83b395a76e93941a86f19940243442aff9f",
+  "issue": "The queue stores LOCKED_AT with MySQL NOW(), but old metrics computed its stale cutoff via PHP DateTimeImmutable; inconsistent timezones may misclassify stale workers.",
+  "change": {
+    "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+    "before_git_blob": "dc238160b92ff5ad92592bac650c758e9d8f6cc7",
+    "after_git_blob": "b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66",
+    "commit": "d0c8444cf6c75c0a82de916c213eacd42f8c84dd",
+    "readonly_sql": "SELECT COUNT(*) FROM fiscal_queue WHERE STATUS = 'PROCESSING' AND LOCKED_AT IS NOT NULL AND LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND)",
+    "bound_seconds": 900,
+    "writes": false
+  },
+  "tests_executed": {
+    "environment": "PHP 8.4.24 CLI; isolated local reconstruction from exact GitHub source bytes; no DB, certificate or SOAP",
+    "sha_verified": {
+      "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sif/src/Repository/FiscalQueueMetricsRepository.php": "b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66",
+      "sif/tests/run-uc054-queue-head-no-db.php": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b"
+    },
+    "git-hash-object_matches": true,
+    "php_lint": {
+      "files": 2,
+      "pass": 2,
+      "fail": 0
+    },
+    "php_run_uc054_queue_head_no_db": {
+      "pass": 6,
+      "fail": 0,
+      "exit_code": 0,
+      "cases": [
+        "review_head",
+        "retry_head",
+        "processing_head",
+        "empty_head",
+        "flow_control_hold",
+        "hold_without_head"
+      ]
+    },
+    "additional_properties": [
+      "all stale SELECTs use MySQL NOW() via DATE_SUB",
+      "parameter [900] bound",
+      "no SQL writes",
+      "queue/head/HOLD projection unchanged"
+    ]
+  },
+  "test_added_not_executed": {
+    "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
+    "git_blob": "f87ffe80d8958e0796dd054d4050e93241f46b11",
+    "method": "testStaleLocksUseDatabaseClockAcrossPhpTimezone",
+    "requirement": "MySQL 8 test fixture: one PROCESSING lock 3600 seconds old and another 60 seconds old; PHP timezone Pacific/Honolulu (stable margin from 900-second threshold)",
+    "status": "NO EXECUTAT"
+  },
+  "cross_uc_dependency": {
+    "uc": "UC-077",
+    "file": "sif/src/Service/FiscalQueueProcessor.php",
+    "method": "recoverStaleLocks",
+    "finding": "Recovery code still derives lockedBefore with a PHP clock, potentially diverging from MySQL LOCKED_AT; no competing edit was made.",
+    "owner_pull_request": 922,
+    "owner_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/922#issuecomment-6252773379",
+    "integrator_pull_request": 1147,
+    "integrator_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1147#issuecomment-6244035702"
+  },
+  "not_executed": [
+    "MySQL 8 date comparison and prepared interval end-to-end",
+    "UC-009/077 worker recovery with separate PHP and MySQL timezones",
+    "full eight PHP API/CLI source-contract runner",
+    "GitHub Actions functional tests",
+    "live API/roles/CSRF/HMAC and AEAT TEST",
+    "DEV/PRE/PROD, migration, FTP, deployment, flags"
+  ],
+  "governance": "Read-only metrics correction in #924 only; no merge or deployment authorization. Decision PROP-UC054-QUEUE-HEAD-2026-10-18-01 remains pending ratification.",
+  "negative_control": {
+    "purpose": "Confirm the new PHP/PDO-double regression fails against the exact previously published UC-054 metrics source, not a synthetic approximation.",
+    "previous_metrics_blob": "dc238160b92ff5ad92592bac650c758e9d8f6cc7",
+    "runner_blob": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
+    "sha_verified": true,
+    "executed": "php tests/run-uc054-queue-head-no-db.php",
+    "expected_failure_cases": 6,
+    "observed_failure_cases": 6,
+    "reason": "Old metrics binds a PHP DateTimeImmutable formatted cutoff instead of integer MySQL seconds; test rejects staleParams !== [900].",
+    "interpretation": "Expected FAIL on old code; NOT a failure of the corrected branch.",
+    "restored_new_metrics_sha": "b31f3d26d35e59d8a092f059c22c2ac6cb8bcf66",
+    "rerun_corrected": {
+      "pass": 6,
+      "fail": 0,
+      "exit": 0
+    }
+  }
+}

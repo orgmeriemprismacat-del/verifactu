@@ -1,0 +1,12 @@
+﻿Hallo,
+
+Iemand heeft het "opt in" verzoek ingediend voor inschrijving op de lijst(en) [LIST] met het volgende email adres: [EMAIL]
+
+Om misbruik van het systeem te voorkomen, ontvang je dit bevestigingsbericht om je te laten beslissen of je dat ook werkelijk wilt. Als je je wilt inschrijven, klik dan op de onderstaande link (of kopieer en plak hem in de adresbalk van je browser):
+
+[CONFIRM_URL]
+
+Als je je niet wilt inschrijven, kun je dit bericht negeren en zal er niets gebeuren.
+
+-- 
+[SIGNATURE]

@@ -1,0 +1,33 @@
+{
+  "scope": "read_only_manifest_comparison",
+  "sections": [
+    "sifFiles",
+    "webFiles",
+    "webRuntimeFiles"
+  ],
+  "missing_main_declared_entries": {
+    "sifFiles": [],
+    "webFiles": [],
+    "webRuntimeFiles": []
+  },
+  "missing_candidate_files": [],
+  "main_runtime_source_count": 884,
+  "undeclared_current_main_php_sql": [
+    "database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql",
+    "database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql",
+    "database/migrations/2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql",
+    "public/api/fact-relations/manage.php",
+    "src/Contract/FactRelationMaintenanceStore.php",
+    "src/Repository/PdoFactRelationMaintenanceStore.php",
+    "src/Service/FactRelationAuditPolicy.php",
+    "src/Service/FactRelationMaintenancePolicy.php",
+    "src/Service/FactRelationMaintenanceService.php"
+  ],
+  "current_main_manifest_complete": false,
+  "current_main_php_sql_missing_from_candidate_manifest": [],
+  "candidate_php_sql_complete": true,
+  "baseline_covered": true,
+  "files_exist": true,
+  "package_built": false,
+  "deployment_authorized": false
+}

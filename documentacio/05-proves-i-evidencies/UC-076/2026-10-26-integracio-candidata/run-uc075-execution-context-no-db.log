@@ -1,0 +1,21 @@
+[PASS] context uses resolved server role
+[PASS] unresolved actor cannot create execution context
+[PASS] forged scope with unrelated role denied
+[PASS] transport request must be UUID
+[PASS] missing server environment denied
+[PASS] missing executor denied before fiscal transaction
+[PASS] missing executor never touches PDO
+[PASS] real engine creates one registration and one queue item
+[PASS] executor frozen in immutable fiscal payload
+[PASS] audit links executor, approval and fiscal result
+[PASS] fiscal graph and audit share successful transaction
+[PASS] fresh transport nonce reuses functional command
+[PASS] replay creates neither duplicate registration nor duplicate execution audit
+[PASS] approved replay rejects changed queue type despite same request and approval
+[PASS] approved replay rejects a forged executor in the queue copy
+[PASS] approved replay rechecks immutable registration hash
+[PASS] rejected replay integrity checks do not create fiscal or audit rows
+[PASS] audit cannot be appended outside transaction
+[PASS] audit error is propagated
+[PASS] simulated transaction rolls back fiscal graph if audit fails
+UC-075 execution identity: 20 PASS / 0 FAIL; real engine, simulated PDO only

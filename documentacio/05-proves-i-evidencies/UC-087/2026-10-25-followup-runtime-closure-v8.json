@@ -1,0 +1,191 @@
+{
+  "date": "2026-10-25",
+  "baseline": "88b5e58fbf5ec1e2493d35fba4f853297049ae4b",
+  "self_test": {
+    "mode": "functions.exec V8; actual runner; filesystem/path/os/assert are in-memory fixtures including symlink metadata; no native Node/PHP or package build",
+    "exitCode": 0,
+    "logs": [
+      "PASS all fiscal/academic declarations are accepted, source absence is visible",
+      "PASS missing WEB runtime is rejected",
+      "PASS missing PAY dependency inventory entry is rejected",
+      "PASS duplicate WEB destination is rejected",
+      "PASS pre-existing PrismaPayUrls double placement is rejected",
+      "PASS duplicated dependency is rejected",
+      "PASS missing source closes strict package gate",
+      "PASS strict gate accepts all declared files in a synthetic checkout",
+      "PASS missing academic declaration is rejected: inc/Uc087EnrollmentDocumentInput.php",
+      "PASS missing academic PAY dependency is rejected: inc/Uc087EnrollmentDocumentInput.php",
+      "PASS missing academic source is rejected: inc/Uc087EnrollmentDocumentInput.php",
+      "PASS missing academic declaration is rejected: inc/Uc087EnrollmentSchemaGuard.php",
+      "PASS missing academic PAY dependency is rejected: inc/Uc087EnrollmentSchemaGuard.php",
+      "PASS missing academic source is rejected: inc/Uc087EnrollmentSchemaGuard.php",
+      "PASS missing academic declaration is rejected: inc/Uc087GroupStudentDocument.php",
+      "PASS missing academic PAY dependency is rejected: inc/Uc087GroupStudentDocument.php",
+      "PASS missing academic source is rejected: inc/Uc087GroupStudentDocument.php",
+      "PASS missing academic declaration is rejected: inc/Uc087LegacyStudentAccount.php",
+      "PASS missing academic PAY dependency is rejected: inc/Uc087LegacyStudentAccount.php",
+      "PASS missing academic source is rejected: inc/Uc087LegacyStudentAccount.php",
+      "PASS missing academic declaration is rejected: inc/Uc087StudentDocument.php",
+      "PASS missing academic PAY dependency is rejected: inc/Uc087StudentDocument.php",
+      "PASS missing academic source is rejected: inc/Uc087StudentDocument.php",
+      "PASS strict gate accepts an existing declared academic include edge",
+      "PASS new undeclared transitive helper is rejected",
+      "PASS declared but absent transitive source is rejected",
+      "PASS declared regular transitive source is accepted",
+      "PASS declared transitive symlink is rejected",
+      "PASS academic include cannot escape the WEB source tree",
+      "UC087 WEB/PAY manifest contract: 29/29 PASS (synthetic)"
+    ]
+  },
+  "real_source_gate": {
+    "mode": "functions.exec isolated V8; exact runner/config/helper source strings with read-only in-memory fs; all9 actual source files regular independently checked by Python; no native Node/PHP or package build",
+    "exitCode": 0,
+    "report": {
+      "scope": "source_closure_no_deploy",
+      "required_declarations": 9,
+      "sources_present": true,
+      "absent_sources": [],
+      "academic_include_edges": 3,
+      "package_built": false,
+      "deployment_authorized": false
+    }
+  },
+  "not_executed": [
+    "Native Node/PHP CLI or lint",
+    "release builder or package generation",
+    "DB/DDL/HTTP/browser/SMTP/Redsys/AEAT",
+    "CI as functional proof",
+    "deployment/FTP/secrets/flags"
+  ],
+  "python_source_checks": {
+    "baseline_omits_all_five_helpers_in_both_lists": true,
+    "all_five_helpers_have_one_runtime_declaration": true,
+    "all_five_helpers_have_one_pay_dependency": true,
+    "existing_runtime_order_and_entries_preserved": true,
+    "existing_dependency_order_and_entries_preserved": true,
+    "only_webRuntimeFiles_manifest_key_changes": true,
+    "no_public_runtime_duplicate_destinations": true,
+    "no_duplicate_manifest_or_dependency_paths": true,
+    "all_helpers_regular_sources": true,
+    "workflow_watches_academic_helpers": true,
+    "workflow_watches_mirrored_country_and_fiscal_helpers": true,
+    "all_literal_academic_includes_present_declared": true,
+    "all_helpers_follow_existing_dual_WEB_private_PAY_copy_rule": true,
+    "no_SQL_or_flags_added": true,
+    "all_nine_required_sources_regular": true
+  },
+  "literal_include_edges": [
+    {
+      "from": "inc/Uc087EnrollmentDocumentInput.php",
+      "to": "inc/Uc087StudentDocument.php"
+    },
+    {
+      "from": "inc/Uc087GroupStudentDocument.php",
+      "to": "inc/Uc087StudentDocument.php"
+    },
+    {
+      "from": "inc/Uc087StudentDocument.php",
+      "to": "inc/uc087/AeatRecipientCountryCatalog.php"
+    }
+  ],
+  "source_files": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "baseline_blob": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
+      "current_blob": "48fcad2df3e11063f077765de0e0ca5f6e052948",
+      "sha256": "f58a20312cd429fd43b89777d2750e5f5f1a087e91baa8b1209c7162af9dbc04"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "baseline_blob": "78323a27943f83267b21cac4a1a6250fd0f234dc",
+      "current_blob": "a98714ae4b8ba7c793cdab9889d2d7cf0ae06e17",
+      "sha256": "1c3a78e6b62e21ec53cf325b617c2a439b048a08903a125eab19f748f1f4492f"
+    },
+    {
+      "path": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+      "baseline_blob": "eb8590352ca7224da880b01dbbb84968880a758a",
+      "current_blob": "1b00cd30b385ecbca4707b83db02b28befa3fcaf",
+      "sha256": "c7910f8fe62d073e8a62fe3545d4d5bb7222f3f8269b1e778b982976d1018250"
+    },
+    {
+      "path": ".github/workflows/uc087-pay-manifest-composition-offline.yml",
+      "baseline_blob": "b85faa541b9bf67f55583ebbfe371b941ab82e7a",
+      "current_blob": "ef3dee8a06ff17db731fac96048748b6d3495b1c",
+      "sha256": "efa085c01c33f0c1442d7c8efebd6c6bce463b3720250b1bdafdecb9654c0bef"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "baseline_blob": "9bc90248eafdaf322ee1266475c02448dead046c",
+      "current_blob": "9bc90248eafdaf322ee1266475c02448dead046c",
+      "sha256": "eb4accfe937924f8cb52d6a5beb58e8c1504c22a3ef671230b170dc2ba36a495"
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.php",
+      "baseline_blob": "634a1491a6e0f046e2d4a4751d56767b7b96fe96",
+      "current_blob": "634a1491a6e0f046e2d4a4751d56767b7b96fe96",
+      "sha256": "912bce5f1b9aa0c3c515b616eb038a4b1eea10726c7a7c0c09fd4859737d3a85"
+    },
+    {
+      "path": "web/inc/Uc087EnrollmentDocumentInput.php",
+      "baseline_blob": "b3a9d52eae54bc1cf117d4b99e93edd9f7775728",
+      "current_blob": "b3a9d52eae54bc1cf117d4b99e93edd9f7775728",
+      "sha256": "a6c5c1c513f98b182d72da5d76ff456cf752afc00f85bdbf95ed07c434d1141b"
+    },
+    {
+      "path": "web/inc/Uc087EnrollmentSchemaGuard.php",
+      "baseline_blob": "d15b605a671e96b4d0d8c35d724e980cfe63d522",
+      "current_blob": "d15b605a671e96b4d0d8c35d724e980cfe63d522",
+      "sha256": "2024ff8d10817bdae116f521ac0e6d94fc2a0c674e2929f67db7eff10ff65c18"
+    },
+    {
+      "path": "web/inc/Uc087GroupStudentDocument.php",
+      "baseline_blob": "5dafa235a7f398d9561a3cf05918a6fa275498be",
+      "current_blob": "5dafa235a7f398d9561a3cf05918a6fa275498be",
+      "sha256": "139b2f1e72455a6c6028d228cf49ebab12dc8d05265f75700705a059c82ddc47"
+    },
+    {
+      "path": "web/inc/Uc087LegacyStudentAccount.php",
+      "baseline_blob": null,
+      "current_blob": "79905fa8115f957dfa3f66a97da61546aaa5b90c",
+      "sha256": "73045345ca561beab7508d7504e6dec660959eeaaafbdf7ef5bd358e3100a2c5"
+    },
+    {
+      "path": "web/inc/Uc087StudentDocument.php",
+      "baseline_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258",
+      "current_blob": "f4ac0c1e832ae76b24b02d2e7d3c540512d68258",
+      "sha256": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3"
+    },
+    {
+      "path": "web/inc/uc087/AeatRecipientCountryCatalog.php",
+      "baseline_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "current_blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e"
+    },
+    {
+      "path": "web/inc/FiscalRecipientIdentification.php",
+      "baseline_blob": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
+      "current_blob": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
+      "sha256": "4fe60d8aa3ac00756e4af65182fb5af70f4f80e4531da9b41fc2f21a5da5329a"
+    },
+    {
+      "path": "web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "baseline_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "current_blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674"
+    },
+    {
+      "path": "web/inc/uc087/SifException.php",
+      "baseline_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "current_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d"
+    }
+  ],
+  "summary": {
+    "synthetic_v8_checks_passed": 29,
+    "strict_actual_sources": 9,
+    "literal_include_edges": 3,
+    "python_source_checks_passed": 15,
+    "packages_built": 0,
+    "native_tests_executed": 0
+  }
+}

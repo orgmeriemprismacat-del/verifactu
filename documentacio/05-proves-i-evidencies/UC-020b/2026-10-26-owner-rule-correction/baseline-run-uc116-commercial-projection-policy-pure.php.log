@@ -1,0 +1,6 @@
+
+Fatal error: Uncaught RuntimeException: FAIL rejected remains blocked in /workspace/work/uc020-rule-baseline/sif/tests/run-uc116-commercial-projection-policy-pure.php:9
+Stack trace:
+#0 /workspace/work/uc020-rule-baseline/sif/tests/run-uc116-commercial-projection-policy-pure.php(23): ok(false, 'rejected remain...')
+#1 {main}
+  thrown in /workspace/work/uc020-rule-baseline/sif/tests/run-uc116-commercial-projection-policy-pure.php on line 9

@@ -1,0 +1,13 @@
+{
+  "scope": "Separate diagnostic; existing legacy PACK fixture fails with canonical HEAD processor before this USOC branch. Not a passing check or global-suite claim.",
+  "baseline": "802fb3dc22f81853226f51580f6bd13f5c78f785",
+  "baseline_processor_sha256": "b8281e54937a1444117683b24337ceb05d471c697b5ac2bf6a8a76819f935e73",
+  "baseline_result": "[FAIL] Prisma\\Sif\\Tests\\Integration\\RedsysLegacySyncingProcessorTest::testPackFullPaymentProjectsEachInscriptionBeforeJobCompletion: PACK legacy WEB projection has no SIF payment UUID\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysLegacySyncingProcessorTest::testProcessorContainsCumulativeGroupPaymentProjectionHook\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysLegacySyncingProcessorTest::testProcessorWithoutLegacySyncDoesNotTouchLegacyDatabase\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":1}\n",
+  "current_result": {
+    "file": "Integration/RedsysLegacySyncingProcessor",
+    "exit_code": 1,
+    "stdout": "[FAIL] Prisma\\Sif\\Tests\\Integration\\RedsysLegacySyncingProcessorTest::testPackFullPaymentProjectsEachInscriptionBeforeJobCompletion: PACK legacy WEB projection has no SIF payment UUID\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysLegacySyncingProcessorTest::testProcessorContainsCumulativeGroupPaymentProjectionHook\n[PASS] Prisma\\Sif\\Tests\\Integration\\RedsysLegacySyncingProcessorTest::testProcessorWithoutLegacySyncDoesNotTouchLegacyDatabase\nSIF_TEST_FILE_RESULT={\"passed\":2,\"failed\":1}\n",
+    "stderr": ""
+  },
+  "same_failure": true
+}

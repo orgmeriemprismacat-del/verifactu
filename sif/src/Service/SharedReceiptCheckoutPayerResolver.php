@@ -134,21 +134,10 @@ final class SharedReceiptCheckoutPayerResolver
             || !is_string($declared['document'] ?? null)) {
             throw SifException::conflict('Shared receipt payer has no valid PAY origin');
         }
-        $document = strtoupper((string) preg_replace('/[\s.\-]/', '', $declared['document']));
-        // The existing ledger requires a PERSON/ENTITY distinction. Never
-        // guess it for ambiguous or foreign document formats.
-        if (preg_match('/^(?:[0-9]{8}[A-Z]|[XYZ][0-9]{7}[A-Z])$/D', $document)) {
-            $type = 'PERSON';
-        } elseif (preg_match('/^[ABCDEFGHJKLMNPQRSUVW][0-9]{7}[0-9A-J]$/D', $document)) {
-            $type = 'ENTITY';
-        } else {
-            throw SifException::conflict('PAY payer document has no unambiguous person/entity classification');
-        }
-
-        $payer = [
-            'type' => $type,
-            'ref' => 'DOC-SHA256:' . hash('sha256', $document),
-        ];
+        // Keep payout evidence byte-for-byte compatible with prior CHARGEs.
+        // The pre-Redsys gate now uses the same classifier, so an ambiguous
+        // declared payer never reaches this settlement boundary as new money.
+        $payer = SharedDeclaredPayerIdentityPolicy::classify($declared['document']);
         $provenance = [
             'source' => 'PAY_CHECKOUT_DECLARED',
             'order' => $dsOrder,

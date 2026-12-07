@@ -1,0 +1,129 @@
+{
+  "date": "2026-11-13",
+  "timezone": "Europe/Madrid",
+  "base_commit": "fa869899f50383efea67765f1f8e0ad455cc0d77",
+  "previous_pr": 1745,
+  "decision": "DEC-INTRA-DESCOMPTES-DUES-VISTES-2026-11-13-01",
+  "tests": [
+    {
+      "test": "csp-http",
+      "checks": 68,
+      "command": "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php intranet/tests/test-discount-portal-csp-http.php",
+      "status": "PASS"
+    },
+    {
+      "test": "read-grants-dom",
+      "checks": 70,
+      "command": "NODE_PATH=/workspace/scratch/b7ab881f1dfc/novice-js-test/node_modules INTRA_TABLES_PHP_BIN=/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php node intranet/tests/discount-validation-read-grants-dom.test.cjs",
+      "status": "PASS"
+    },
+    {
+      "test": "entry",
+      "checks": 76,
+      "command": "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php intranet/tests/test-dev-validar-descomptes-entry.php",
+      "status": "PASS"
+    },
+    {
+      "test": "page-bootstrap",
+      "checks": 125,
+      "command": "/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php intranet/tests/test-validation-page-bootstrap.php",
+      "status": "PASS"
+    },
+    {
+      "test": "documentary-dom",
+      "checks": 136,
+      "command": "NODE_PATH=/workspace/scratch/b7ab881f1dfc/novice-js-test/node_modules INTRA_TABLES_PHP_BIN=/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php node intranet/tests/discount-validation-documentary-dom.test.cjs",
+      "status": "PASS"
+    },
+    {
+      "test": "dual-view-dom",
+      "checks": 461,
+      "command": "NODE_PATH=/workspace/scratch/b7ab881f1dfc/novice-js-test/node_modules INTRA_TABLES_PHP_BIN=/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php node intranet/tests/discount-validation-dual-view-dom.test.cjs",
+      "status": "PASS"
+    },
+    {
+      "test": "refresh-recovery-dom",
+      "checks": 156,
+      "command": "NODE_PATH=/workspace/scratch/b7ab881f1dfc/novice-js-test/node_modules INTRA_TABLES_PHP_BIN=/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php node intranet/tests/discount-validation-refresh-recovery-dom.test.cjs",
+      "status": "PASS"
+    },
+    {
+      "test": "tables-dom",
+      "checks": 115,
+      "command": "NODE_PATH=/workspace/scratch/b7ab881f1dfc/novice-js-test/node_modules INTRA_TABLES_PHP_BIN=/workspace/scratch/b7ab881f1dfc/php-runtime/bin/php node intranet/tests/discount-validation-tables-dom.test.cjs",
+      "status": "PASS"
+    }
+  ],
+  "summary": {
+    "suites": 8,
+    "checks": 1207,
+    "status": "PASS",
+    "php_lint_files": 2,
+    "javascript_syntax_files": 2
+  },
+  "runtime_hashes": {
+    "intranet/app/IntranetDevAccess.php": "98f23799ff63f399cfa7949d1f5fa4dd6beb30b8e7328b2910dca5f3ab6b23c2",
+    "intranet/public/js/validar-descomptes-taules.js": "f9365c821ebe602e8cbe0f2d0c3c85f7b45e10aade5ef4e581b4525210c834ca"
+  },
+  "before_fix": {
+    "csp": {
+      "status": "FAIL",
+      "checks": 68,
+      "failed_checks": 6,
+      "condition": "notifications ON overwrites private viewer CSP in original and alternative"
+    },
+    "read_grants": {
+      "status": "FAIL",
+      "assertion": "original opens a granted document when only case mutation grants are missing",
+      "actual": "viewer null"
+    }
+  },
+  "hosting_observations": {
+    "assets": [
+      {
+        "url": "https://intranet-dev.prisma.cat/js/validar-descomptes-taules.js",
+        "status": 200,
+        "bytes": 65177,
+        "sha256": "ac7b37a0d98cdcdc837663e9f5c2c391248b0368d59a4f95c91376419c3a8ec4",
+        "matches_pr1745": true
+      },
+      {
+        "url": "https://intranet-dev.prisma.cat/css/validar-descomptes-taules.css",
+        "status": 200,
+        "bytes": 6170,
+        "sha256": "34eac62b44eb2623ee59417cb3a4ff3591cbca88f6893781f1d661748ca5d762",
+        "matches_pr1745": true
+      },
+      {
+        "url": "https://intranet-dev.prisma.cat/css/validar-descomptes-alternatiu.css",
+        "status": 200,
+        "bytes": 10613,
+        "sha256": "ff37ccea27cf1143a565da526808b7fa66fcd6195f77727e69e1a71b12f4e470",
+        "matches_pr1745": true
+      }
+    ],
+    "alternative_route": {
+      "url": "https://intranet-dev.prisma.cat/alumnes/validar-descomptes-alternatiu/",
+      "http_status": 401,
+      "session_required": true,
+      "not_found": false
+    },
+    "browser": {
+      "original_route": "session required",
+      "root": "login form",
+      "authenticated_page_verified": false
+    }
+  },
+  "scope": {
+    "http": "real PHP renderer on temporary loopback HTTP server",
+    "dom": "real PHP views and shared JS with synthetic APIs and documents",
+    "live_php_version_verified": false,
+    "real_case_verified": false,
+    "live_viewer_rendering_verified": false,
+    "deployment_performed": false,
+    "validation_performed": false,
+    "grants_changed": false,
+    "configuration_changed": false,
+    "smtp_sent": false
+  }
+}

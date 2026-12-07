@@ -1,0 +1,972 @@
+{
+  "uc": "UC-001",
+  "date": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "operation": "rebase-with-one-main-parent-no-merge",
+  "main_snapshot": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "source_pr": 939,
+  "source_head": "0fe68f86ed1b1204629ad957e4d3d918924844f1",
+  "merge_base": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "main_tree": "431b6652aded7f5d8eea57815c1fddebeee7170e",
+  "source_tree": "2f844cc1f886f5bd40fc5ccc5050826abe61daae",
+  "counts": {
+    "source": 117,
+    "added": 93,
+    "modified": 24,
+    "exact_blobs": 116,
+    "one_additive_registry": 1
+  },
+  "overlap": [
+    "00-control/01-governanca/registre-decisions.md"
+  ],
+  "registry": {
+    "main_blob": "d410ade945ff17e9104e49f3a726efee37c55298",
+    "source_blob": "5b70d2bdc83b3e3f087308b4158b04e6faf0a856",
+    "reconciled_blob": "8be166e3f61476e89c79768b26d9f9291ed0ed18",
+    "method": "prepend UC001 approved decisions to exact main register"
+  },
+  "verification": {
+    "github_path_sha_mode": "PASS 117/117",
+    "php_execution_on_rebased_head": "NO EXECUTAT",
+    "mysql_http_browser_aead_pdf": "NO EXECUTAT",
+    "no_ftp_ddl_flags_or_deploy": true
+  },
+  "files": [
+    {
+      "path": ".github/workflows/uc001-historical-documents.yml",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "6e79de583910d92b2f6d80b4624f3cc2f4a83b01",
+      "reconciled_blob": "6e79de583910d92b2f6d80b4624f3cc2f4a83b01",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": ".github/workflows/uc001-integrated-no-db.yml",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "872e6671495f5af64d355cc0cbe84083057cfd42",
+      "reconciled_blob": "872e6671495f5af64d355cc0cbe84083057cfd42",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": ".github/workflows/uc001-legacy-guard-no-db.yml",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "916ccbf58f9986f24602abbd89cbeea04b4abece",
+      "reconciled_blob": "916ccbf58f9986f24602abbd89cbeea04b4abece",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "ee0ac95c4c43a1a51a0e037827b3970b00026124",
+      "reconciled_blob": "ee0ac95c4c43a1a51a0e037827b3970b00026124",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC001-INSC-FACTREL-2026-10-18-01.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "1fe65df05bdf46d692bdfa5a11463e7a1c18b747",
+      "reconciled_blob": "1fe65df05bdf46d692bdfa5a11463e7a1c18b747",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "5b70d2bdc83b3e3f087308b4158b04e6faf0a856",
+      "reconciled_blob": "8be166e3f61476e89c79768b26d9f9291ed0ed18",
+      "resolution": "merge-additive"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/35-auditoria-consolidacio-2026-10-14.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "f6b4046bfa5d0cd902a6d15ffadda66fddb4e5cf",
+      "reconciled_blob": "f6b4046bfa5d0cd902a6d15ffadda66fddb4e5cf",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/36-document-client-consolidacio-2026-10-15.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4817ad83131a3ccd36a9f53292328278cfa8016d",
+      "reconciled_blob": "4817ad83131a3ccd36a9f53292328278cfa8016d",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/37-integracio-conjunta-2026-10-16.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "8c2a559e7e32aae907dd26de3d4ceb17b09b956c",
+      "reconciled_blob": "8c2a559e7e32aae907dd26de3d4ceb17b09b956c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/38-pantalla-lectura-historic-2026-10-16.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "30db3c3fd10985d488d6993b5f3b7e5b6ae50a9b",
+      "reconciled_blob": "30db3c3fd10985d488d6993b5f3b7e5b6ae50a9b",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/39-revisio-resposta-modals-2026-10-16.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "9c290f3ff9f493d38a01b0c6bb0b5d77ebbacfd4",
+      "reconciled_blob": "9c290f3ff9f493d38a01b0c6bb0b5d77ebbacfd4",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/40-reauditoria-main-2026-10-16.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "d26398e6d953e34e8027ab1dc63c286f636e0f05",
+      "reconciled_blob": "d26398e6d953e34e8027ab1dc63c286f636e0f05",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/41-lector-documents-historics-2026-10-16.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "cd6640789da1868238e1f38504e8b6ee8779c261",
+      "reconciled_blob": "cd6640789da1868238e1f38504e8b6ee8779c261",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/42-retirada-metodes-fiscals-legacy-2026-10-16.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "3e460e5b8042354d5b43357689773dc1564e8363",
+      "reconciled_blob": "3e460e5b8042354d5b43357689773dc1564e8363",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/43-guard-lectures-mysqli-fail-closed-2026-10-16.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "fa5778b0824cbb360ac19eb995f20214779b72b4",
+      "reconciled_blob": "fa5778b0824cbb360ac19eb995f20214779b72b4",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/44-preflight-relacions-legacy-2026-10-17.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4e0dfeea25017857c3ef30a6acfe17ad7583cb1e",
+      "reconciled_blob": "4e0dfeea25017857c3ef30a6acfe17ad7583cb1e",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/45-consolidacio-codi-2026-10-17.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4c05d581447783d8738895b34cfd939379d355ef",
+      "reconciled_blob": "4c05d581447783d8738895b34cfd939379d355ef",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/46-manifest-integracio-2026-10-17.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "c005cb1871528ed7bb19fbcc232260b45294b83e",
+      "reconciled_blob": "c005cb1871528ed7bb19fbcc232260b45294b83e",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-001/README.md",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "0a8850edcf7473ac8fb46cfc6a71f0a5d5cc9a85",
+      "reconciled_blob": "0a8850edcf7473ac8fb46cfc6a71f0a5d5cc9a85",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-14-auditoria-consolidacio-consulta-documents.md",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4d393d498d512d1ecf5eb52aa62319957f6d9d47",
+      "reconciled_blob": "4d393d498d512d1ecf5eb52aa62319957f6d9d47",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-14-auditoria-manifest.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "e555971a330459d2b4a810246587d22b06ab0a74",
+      "reconciled_blob": "e555971a330459d2b4a810246587d22b06ab0a74",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/README.md",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "86b683c95368643f512ea78538b2ef306d5642e7",
+      "reconciled_blob": "86b683c95368643f512ea78538b2ef306d5642e7",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-2026-10-14/resultats.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "17555274803107e983397aa4af5d83418fca5431",
+      "reconciled_blob": "17555274803107e983397aa4af5d83418fca5431",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-2026-10-17/legacy-guard-checks.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "1d0958272b5a16a6e84cef9bad2702fe30a7c228",
+      "reconciled_blob": "1d0958272b5a16a6e84cef9bad2702fe30a7c228",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-2026-10-17/legacy-profile-checks.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "f91d6a564e88abda2bc9631ab17ef0d4efb9a03c",
+      "reconciled_blob": "f91d6a564e88abda2bc9631ab17ef0d4efb9a03c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-browser-history-20261016/list-search-modal-guards.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "94fabd01404f53266249ee3a0cdd699aa324bdfb",
+      "reconciled_blob": "94fabd01404f53266249ee3a0cdd699aa324bdfb",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-browser-history-20261016/modal-response-predicates.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "c2371547428fbdc9647eba751e2dcb9a26087de6",
+      "reconciled_blob": "c2371547428fbdc9647eba751e2dcb9a26087de6",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-browser-history-20261016/real-http-and-list-tests.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "da4b01f565f69ca25d9408dbae2ba1d43da28742",
+      "reconciled_blob": "da4b01f565f69ca25d9408dbae2ba1d43da28742",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-browser-history-20261016/results.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "276dcaa90dd78da2d9af0cc9c8c571392d411f94",
+      "reconciled_blob": "276dcaa90dd78da2d9af0cc9c8c571392d411f94",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-consolidacio-20261017/resultats.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "3ab108768f5b72bde92de51c78fb1cc9242bebce",
+      "reconciled_blob": "3ab108768f5b72bde92de51c78fb1cc9242bebce",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/browser-attempt.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "ba9119cf4f0cd5c48f764f78c0d69052a72e253a",
+      "reconciled_blob": "ba9119cf4f0cd5c48f764f78c0d69052a72e253a",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/core-with-native-mbstring.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "d89869ea75dceecf079cd397ded81946d7c9d789",
+      "reconciled_blob": "d89869ea75dceecf079cd397ded81946d7c9d789",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/main-boundary-after.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "2a1f13fefb3ab0ae9bb206df28ea54e22dce28fc",
+      "reconciled_blob": "2a1f13fefb3ab0ae9bb206df28ea54e22dce28fc",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/overlay-integrated-regression.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+      "reconciled_blob": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/reader-overlay.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+      "reconciled_blob": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/reader-runner.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+      "reconciled_blob": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-historic-reader-20261016/results.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "e26ba2485e194624e4285dd22fa74336259243fc",
+      "reconciled_blob": "e26ba2485e194624e4285dd22fa74336259243fc",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-integracio-2026-10-16/results.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "921f8f22fbcb473dd14508ad0464af2f0f5fb787",
+      "reconciled_blob": "921f8f22fbcb473dd14508ad0464af2f0f5fb787",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/candidate-boundary.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "9fbfeaa07a89cbe7cd09ab3744c3481c24d87a5d",
+      "reconciled_blob": "9fbfeaa07a89cbe7cd09ab3744c3481c24d87a5d",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/candidate-integrated.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+      "reconciled_blob": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/candidate-staged-audit.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "c77b13b4b5c3f04ae81509e466a9fac1208c03a7",
+      "reconciled_blob": "c77b13b4b5c3f04ae81509e466a9fac1208c03a7",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/main-boundary.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "d31b8fdb4d2ba0d4a18eedd19796ca64b8df2fcb",
+      "reconciled_blob": "d31b8fdb4d2ba0d4a18eedd19796ca64b8df2fcb",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/main-staged-audit.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "ae80b8390ee061e76f4d69d970851be1f5141981",
+      "reconciled_blob": "ae80b8390ee061e76f4d69d970851be1f5141981",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/main-unit-before.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "c5e8f38b89fd387abb4aa5efd8515bb5fb2b0cd1",
+      "reconciled_blob": "c5e8f38b89fd387abb4aa5efd8515bb5fb2b0cd1",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/negative-issue-policy.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "42d90df41855ac97e01b152f759447190ef4a69a",
+      "reconciled_blob": "42d90df41855ac97e01b152f759447190ef4a69a",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/negative-read-boundary.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "0694236299eb8db37f697e94073d97294c17f104",
+      "reconciled_blob": "0694236299eb8db37f697e94073d97294c17f104",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/results.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "af92251881de75c6470a943bc0ed0ab580fe58e3",
+      "reconciled_blob": "af92251881de75c6470a943bc0ed0ab580fe58e3",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/runner-mysql-prerequisite.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "e3279f19a8ea604329a5bb66d4204e7091903a10",
+      "reconciled_blob": "e3279f19a8ea604329a5bb66d4204e7091903a10",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-reauditoria-20261016/runner-unit-prerequisite.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "1fd4f00484804cffd966e1cad6eeef65b34f8fc1",
+      "reconciled_blob": "1fd4f00484804cffd966e1cad6eeef65b34f8fc1",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/core-after-retired.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "575de6b42d530889dca133b2fd6947c13e85e93d",
+      "reconciled_blob": "575de6b42d530889dca133b2fd6947c13e85e93d",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/historical-after-retired.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+      "reconciled_blob": "4128f40cf4042f8c0daadcaa1ebd86c5a1490dbc",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/main-boundary-retired.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "d31b8fdb4d2ba0d4a18eedd19796ca64b8df2fcb",
+      "reconciled_blob": "d31b8fdb4d2ba0d4a18eedd19796ca64b8df2fcb",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/overlay-after-retired.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+      "reconciled_blob": "9c8fa80cbd906ccc758d63d4f41f5f6ab83ec183",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/results.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "1b50f89ed570d6e901874bf783267e80fa1fb3cb",
+      "reconciled_blob": "1b50f89ed570d6e901874bf783267e80fa1fb3cb",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/retired-class-after.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "5c48132d44bf0dcafb0d06ddf92c738f613c12e2",
+      "reconciled_blob": "5c48132d44bf0dcafb0d06ddf92c738f613c12e2",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/retired-class-before.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "3d445fbccbb2e5a64cdc54f589a49cd73189d293",
+      "reconciled_blob": "3d445fbccbb2e5a64cdc54f589a49cd73189d293",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc001-retired-methods-20261016/retired-methods-runner.log",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "77b750efa1e5f41fcb2f6cf61ec8fbe309b6f394",
+      "reconciled_blob": "77b750efa1e5f41fcb2f6cf61ec8fbe309b6f394",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc007-read-boundary-20261014/results.json",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "c1d0dafb6c1685790e5b8288b4a3c8619bcebf5d",
+      "reconciled_blob": "c1d0dafb6c1685790e5b8288b4a3c8619bcebf5d",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "reconciled_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "reconciled_blob": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/SifInternalDocumentClient.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "319f0d4235afb3638ecffacb35dd73e966627150",
+      "reconciled_blob": "319f0d4235afb3638ecffacb35dd73e966627150",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/SifLegacyInvoiceMutationGuard.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "529cab0875ba9d90ca29929014a67c3e37fda0ca",
+      "reconciled_blob": "529cab0875ba9d90ca29929014a67c3e37fda0ca",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentReader.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "7a03a292458531a2c1a86ec445c8e52979bbf66c",
+      "reconciled_blob": "7a03a292458531a2c1a86ec445c8e52979bbf66c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentRuntime.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "49a84cbc19d7f1f14f88f4c8ac8f483a5db42001",
+      "reconciled_blob": "49a84cbc19d7f1f14f88f4c8ac8f483a5db42001",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/Uc001HistoricalFullReadGate.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "f593df082461e97586ac840f7299bd4af000e9f4",
+      "reconciled_blob": "f593df082461e97586ac840f7299bd4af000e9f4",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "836a3208254edac1ec110cbd8a911bd893bd113c",
+      "reconciled_blob": "836a3208254edac1ec110cbd8a911bd893bd113c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageView.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "a5e5e0e0fd4916bd07476ac5a47e57891d37abda",
+      "reconciled_blob": "a5e5e0e0fd4916bd07476ac5a47e57891d37abda",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/Uc001LegacyInvoiceDetail.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "reconciled_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/Uc001LegacyInvoiceLookup.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "2411ff84d58ed14f181e40ff15896c36662c96be",
+      "reconciled_blob": "2411ff84d58ed14f181e40ff15896c36662c96be",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/Uc001LegacyRelationProfile.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "21e12485bf17781dfc99914c5f5db4ba8877371e",
+      "reconciled_blob": "21e12485bf17781dfc99914c5f5db4ba8877371e",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/ajax/alumnes/descarregaFactura.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "a5c495f433b250f890861d8ebc919e6dff6da100",
+      "reconciled_blob": "a5c495f433b250f890861d8ebc919e6dff6da100",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "1bdc0c66f3f6bdb874a35879311fe929285a157a",
+      "reconciled_blob": "1bdc0c66f3f6bdb874a35879311fe929285a157a",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "b78d75f6b28a14a960c741db5f52db6785b8a262",
+      "reconciled_blob": "b78d75f6b28a14a960c741db5f52db6785b8a262",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifDocumentsHistorics.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "8162834d2279fbdde01e5a7b742ed7022196c18d",
+      "reconciled_blob": "8162834d2279fbdde01e5a7b742ed7022196c18d",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+      "reconciled_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/alumnes-factura.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "d05d8dd086913b6547384f1a1b6441b380c58b8d",
+      "reconciled_blob": "d05d8dd086913b6547384f1a1b6441b380c58b8d",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/cli/uc001-legacy-relation-profile.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "e23034e876df9d18211d755adf972334d56b33c7",
+      "reconciled_blob": "e23034e876df9d18211d755adf972334d56b33c7",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/css/uc001-historical-documents.css",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "38753e7c06e24812c2e57a92b32665a0043ba9c4",
+      "reconciled_blob": "38753e7c06e24812c2e57a92b32665a0043ba9c4",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/factures-historiques.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "57c57fb9a2f746329f5747db7cb64590a4c630b6",
+      "reconciled_blob": "57c57fb9a2f746329f5747db7cb64590a4c630b6",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "reconciled_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/js/uc001-historical-documents.js",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "bde13e9379b559f7dcbbde1e4f8f265ecd22d341",
+      "reconciled_blob": "bde13e9379b559f7dcbbde1e4f8f265ecd22d341",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/js/uc001-read-ui.js",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "3bdea117738627e9875fe5cefcf8b30d49f5e6ff",
+      "reconciled_blob": "3bdea117738627e9875fe5cefcf8b30d49f5e6ff",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/Uc001StagedInvoiceJsAudit.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "99f0cdac95508453c2071dc80a5f2080119d9597",
+      "reconciled_blob": "99f0cdac95508453c2071dc80a5f2080119d9597",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/run-uc001-boundary.sh",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "029259cc6f0f2ad9be34391854abf0c203610da7",
+      "reconciled_blob": "029259cc6f0f2ad9be34391854abf0c203610da7",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/run-uc001-historical-documents.sh",
+      "status": "added",
+      "mode": "100755",
+      "original_blob": "71883c655d6009722f05e784a5dbfd131ea0de86",
+      "reconciled_blob": "71883c655d6009722f05e784a5dbfd131ea0de86",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/run-uc001-retired-methods.sh",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "bc558d529cfaaf247bc0620426d9000458128c1c",
+      "reconciled_blob": "bc558d529cfaaf247bc0620426d9000458128c1c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/run-uc007-legacy-relation-mysqli.sh",
+      "status": "modified",
+      "mode": "100755",
+      "original_blob": "a23a18467161cc0782d6630d9caeafda8675331c",
+      "reconciled_blob": "a23a18467161cc0782d6630d9caeafda8675331c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-browser-history-boundary.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "48ab50cb8427f20c6644d3300d74736165631d37",
+      "reconciled_blob": "48ab50cb8427f20c6644d3300d74736165631d37",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-document-curl-budget.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "fc5b7a09ef0e0ad9221eeda37a47c5954f853f6a",
+      "reconciled_blob": "fc5b7a09ef0e0ad9221eeda37a47c5954f853f6a",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-document-targets.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "e04259961a7b9c820643ed2065c38e0dec57d0dd",
+      "reconciled_blob": "e04259961a7b9c820643ed2065c38e0dec57d0dd",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historic-http-disabled.py",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "024b2af04368200ce5db27b00e84df4294cd15ef",
+      "reconciled_blob": "024b2af04368200ce5db27b00e84df4294cd15ef",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historic-http-fake-auth.py",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "567e4fae5d4b642ea25ff301e85c70fe3aec6283",
+      "reconciled_blob": "567e4fae5d4b642ea25ff301e85c70fe3aec6283",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historical-document-reader.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "dcadd73efc2fe4dc05492252a4b769ffb520831c",
+      "reconciled_blob": "dcadd73efc2fe4dc05492252a4b769ffb520831c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historical-documents-http.py",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "c6f51e28bd5fa493aa6c3401947f6ba6caade3cc",
+      "reconciled_blob": "c6f51e28bd5fa493aa6c3401947f6ba6caade3cc",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-historical-full-read-gate.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "86fdbf81c479f51d905d58a024d9726520e09eaf",
+      "reconciled_blob": "86fdbf81c479f51d905d58a024d9726520e09eaf",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-history-list-no-db.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "b31c7180fd092a1587542f8078ca86a792d9703b",
+      "reconciled_blob": "b31c7180fd092a1587542f8078ca86a792d9703b",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-history-presenter-no-db.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4fd7cbf0109a561b3ce51ec1c6819b077235979c",
+      "reconciled_blob": "4fd7cbf0109a561b3ce51ec1c6819b077235979c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "12c6513558354865bce00c4ddc4d83ad1d981954",
+      "reconciled_blob": "12c6513558354865bce00c4ddc4d83ad1d981954",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-legacy-full-reader-no-sif.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "c98215244290cc7da7861aaf32002d6d9aecb78e",
+      "reconciled_blob": "c98215244290cc7da7861aaf32002d6d9aecb78e",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-legacy-id-range.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "19118c293bfc43a2cce2522618de80c932aac2e6",
+      "reconciled_blob": "19118c293bfc43a2cce2522618de80c932aac2e6",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-legacy-relation-profile.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "424689e2f4ee404cab773485622c36101b81622c",
+      "reconciled_blob": "424689e2f4ee404cab773485622c36101b81622c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "e2b96f7a34ef799172b6907b345467ac55845ba6",
+      "reconciled_blob": "e2b96f7a34ef799172b6907b345467ac55845ba6",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-retired-class-methods.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "940a394d2cee90c3b4b0b4730f7ade8f1931621c",
+      "reconciled_blob": "940a394d2cee90c3b4b0b4730f7ade8f1931621c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc001-staged-invoice-js.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "fc54cd4b852aa2a947b35a637c1312e518558016",
+      "reconciled_blob": "fc54cd4b852aa2a947b35a637c1312e518558016",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/test-uc007-legacy-relation-mysqli.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "7970094b0ab974f00bf3a7dd9c37c2949579e6a1",
+      "reconciled_blob": "7970094b0ab974f00bf3a7dd9c37c2949579e6a1",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/uc001_historic_modal_response_test.cjs",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4cb5b769e41ebe647769b66855d2ca68df43931c",
+      "reconciled_blob": "4cb5b769e41ebe647769b66855d2ca68df43931c",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/uc001_historical_documents_browser.cjs",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "a0dab8cd9c1cd5a532a948fb5d924002c65c480d",
+      "reconciled_blob": "a0dab8cd9c1cd5a532a948fb5d924002c65c480d",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/uc001_historical_documents_dom_test.cjs",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "bf70085ee5c59443ab3950d3b7f0470496c1c28b",
+      "reconciled_blob": "bf70085ee5c59443ab3950d3b7f0470496c1c28b",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "intranet/tests/uc001_legacy_search_response_test.cjs",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "ab51c69a8cf79abb911b733affa4e0334b741a79",
+      "reconciled_blob": "ab51c69a8cf79abb911b733affa4e0334b741a79",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceIssuePayloadPolicy.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "0d3e98ecfb653e4ed8fbd3c3eef3d9e2e995947e",
+      "reconciled_blob": "0d3e98ecfb653e4ed8fbd3c3eef3d9e2e995947e",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentStore.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+      "reconciled_blob": "e63dc9b99e47132b35905ef5a51bb93eb1bac6f5",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "sif/tests/Unit/InternalInvoiceIssuePayloadPolicyTest.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "ffe7fc70d523f348617a3557a510ce40b2ef84d3",
+      "reconciled_blob": "ffe7fc70d523f348617a3557a510ce40b2ef84d3",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "sif/tests/run-uc001-code-complete-no-db.sh",
+      "status": "added",
+      "mode": "100755",
+      "original_blob": "3baf3310d2dafdaf1e1c40e1b1b314c9f80e21f3",
+      "reconciled_blob": "3baf3310d2dafdaf1e1c40e1b1b314c9f80e21f3",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "sif/tests/run-uc001-integrated-no-db.sh",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "4f1af45858e3c929613b7abdca90d9e1ede1c92a",
+      "reconciled_blob": "4f1af45858e3c929613b7abdca90d9e1ede1c92a",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "sif/tests/run-uc001-issue-boundary.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "f9aea36ab91bcd6fc5ae712204a6e29273a5db8a",
+      "reconciled_blob": "f9aea36ab91bcd6fc5ae712204a6e29273a5db8a",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "sif/tests/run-uc001-reviewed-tests.php",
+      "status": "modified",
+      "mode": "100644",
+      "original_blob": "f5390a092e8868173a857a3dbb3045da60496ba8",
+      "reconciled_blob": "f5390a092e8868173a857a3dbb3045da60496ba8",
+      "resolution": "exact-blob"
+    },
+    {
+      "path": "sif/tests/run-uc007-read-boundary-no-db.php",
+      "status": "added",
+      "mode": "100644",
+      "original_blob": "586ffa9a9d4830f30b46414938bf9d0d25d2df8a",
+      "reconciled_blob": "586ffa9a9d4830f30b46414938bf9d0d25d2df8a",
+      "resolution": "exact-blob"
+    }
+  ]
+}

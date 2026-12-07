@@ -1,0 +1,282 @@
+UC-074 focused review · 26/10/2026 Europe/Madrid
+Snapshots independent, no operational flags or external services.
+
+[RUNTIME]
+PHP 8.4.27
+mbstring=present
+openssl=present
+pdo_mysql=present
+
+[main-scope]
+commit=0c7449ca7bbe28617bc52069cd2c8d7279f95809
+command=["docker", "run", "--rm", "--network", "none", "--user", "1000:1000", "-v", "/tmp:/tmp:ro", "-v", "/workspace:/workspace:ro", "-w", "/tmp/uc074-final-review-main-8h_1qyrv", "verifactu-php:8.4", "php", "-d", "date.timezone=Europe/Madrid", "sif/tests/run-uc074-scope-unit.php"]
+SNAPSHOT origin/main 0c7449ca7bbe28617bc52069cd2c8d7279f95809
+COMMAND docker run --rm --network none --user 1000:1000 -v /tmp:/tmp:ro -v /workspace:/workspace:ro -w /tmp/uc074-final-review-main-8h_1qyrv verifactu-php:8.4 php -d date.timezone=Europe/Madrid sif/tests/run-uc074-scope-unit.php
+NETWORK none; no live database/HTTP; source snapshots mounted read-only.
+
+[PASS] testResolvesAuthorizedFiscalCorrectionRole
+[PASS] testConfigurationMustContainAtLeastOneWriteRole
+[PASS] testRejectsConfiguredRoleBeyondAuditStorageLimit
+[PASS] testRejectsActorWithoutAuthorizedFiscalRole
+[PASS] testDoesNotTrustCallerProvidedScope
+[PASS] testRejectsMissingAuthenticatedActor
+[PASS] testRolesAreMatchedCaseInsensitivelyWithoutDuplication
+
+UC-074 fiscal scope: 7 passed, 0 failed
+
+EXIT 0
+exit=0
+
+[main-source-guards]
+commit=0c7449ca7bbe28617bc52069cd2c8d7279f95809
+command=["docker", "run", "--rm", "--network", "none", "--user", "1000:1000", "-v", "/tmp:/tmp:ro", "-v", "/workspace:/workspace:ro", "-w", "/tmp/uc074-final-review-main-8h_1qyrv", "verifactu-php:8.4", "php", "-d", "date.timezone=Europe/Madrid", "sif/tests/run-uc005-fiscal-guards-unit.php"]
+SNAPSHOT origin/main 0c7449ca7bbe28617bc52069cd2c8d7279f95809
+COMMAND docker run --rm --network none --user 1000:1000 -v /tmp:/tmp:ro -v /workspace:/workspace:ro -w /tmp/uc074-final-review-main-8h_1qyrv verifactu-php:8.4 php -d date.timezone=Europe/Madrid sif/tests/run-uc005-fiscal-guards-unit.php
+NETWORK none; no live database/HTTP; source snapshots mounted read-only.
+
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testFullInvoiceRejectsR5
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testF2SourceFailsClosedUntilBusinessFlowIsAccredited
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testRejectsInconsistentOrdinarySeriesAndType
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testAlreadyRectificativeSourceFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testF3SourceIsOutsideDeclaredScope
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testOrdinaryInvoiceAllowsOnlyR1R3R4
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testFullInvoiceCannotUseExcludedR2
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testRejectsMissingSourceSeriesFailClosed
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testRejectsUnknownSourceType
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testRejectsUnknownRectificationType
+[PASS] Prisma\Sif\Tests\Unit\FiscalRectificationTypeCompatibilityTest::testAcceptsCaseNormalizedSourceMetadata
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testDifferencesUsesSignedDeltaWithoutCreatingRefund
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testSubstitutionUsesFinalMinusOriginalNotFacialAmount
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testSubstitutionOfPreviousNegativeRectificationIsMathematicallySupported
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testZeroFinalSubstitutionIsDistinctFromZeroFiscalEffect
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testRejectsMissingOriginalTotalInSubstitution
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testRejectsInvalidModesAndImpreciseAmounts
+[PASS] Prisma\Sif\Tests\Unit\RectificationFiscalEffectCalculatorTest::testRejectsSubstitutionEffectOutsideSupportedPrecision
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testAcceptsCoherentAltaSource
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testRejectsHistoricalNoVerifactuSource
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testRejectsRejectedSourceAsSubsanationCase
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testRejectsAeatStateDivergence
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceGuardTest::testRejectsLatestFiscalRecordThatIsNotAlta
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceFingerprintTest::testIgnoresMutableLifecycleStates
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceFingerprintTest::testChangesWhenStableFiscalInvoiceDataChanges
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceFingerprintTest::testChangesWhenImmutableFiscalPayloadChanges
+[PASS] Prisma\Sif\Tests\Unit\FiscalCorrectionSourceFingerprintTest::testRejectsMissingFiscalRecordHash
+
+UC-005 fiscal guards: 27 passed, 0 failed
+
+EXIT 0
+exit=0
+
+[main-decision-fakepdo]
+commit=0c7449ca7bbe28617bc52069cd2c8d7279f95809
+command=["docker", "run", "--rm", "--network", "none", "--user", "1000:1000", "-v", "/tmp:/tmp:ro", "-v", "/workspace:/workspace:ro", "-w", "/tmp/uc074-final-review-main-8h_1qyrv", "verifactu-php:8.4", "php", "-d", "date.timezone=Europe/Madrid", "sif/tests/run-uc005-resolver-fakepdo-unit.php"]
+SNAPSHOT origin/main 0c7449ca7bbe28617bc52069cd2c8d7279f95809
+COMMAND docker run --rm --network none --user 1000:1000 -v /tmp:/tmp:ro -v /workspace:/workspace:ro -w /tmp/uc074-final-review-main-8h_1qyrv verifactu-php:8.4 php -d date.timezone=Europe/Madrid sif/tests/run-uc005-resolver-fakepdo-unit.php
+NETWORK none; no live database/HTTP; source snapshots mounted read-only.
+
+[PASS] testAcceptsUnchangedFiscalSourceAndActivePolicy
+[PASS] testStrictResolverRequiresExpectedPolicyVersion
+[PASS] testStrictResolverRequiresExpectedEnvironment
+[PASS] testRejectsApprovalWithoutSourceFingerprint
+[PASS] testRejectsOriginalChangedAfterApproval
+[PASS] testRejectsFiscalRecordHashChanged
+[PASS] testRejectsDifferentEnvironment
+[PASS] testRejectsStaleFiscalPolicy
+[PASS] testRejectsCorrectionPayloadMutation
+[PASS] testRejectsUnsupportedR5ForOrdinaryF1
+[PASS] testRejectsDecisionForAnotherInvoice
+[PASS] testRejectsNonApprovalAuditEvent
+[PASS] testRejectsMissingFiscalRecord
+[PASS] testRejectsMissingOriginalInvoice
+
+UC-005 UC-074 strict decision resolver: 14 passed, 0 failed
+
+EXIT 0
+exit=0
+
+[pr1296-policy]
+commit=77adaea33b8486e056159073189d4f3dee6d2c5c
+command=["docker", "run", "--rm", "--network", "none", "--user", "1000:1000", "-v", "/tmp:/tmp:ro", "-v", "/workspace:/workspace:ro", "-w", "/tmp/uc074-final-review-pr1296-ji3fd2uc", "verifactu-php:8.4", "php", "-d", "date.timezone=Europe/Madrid", "sif/tests/run-uc074-policy-version-no-db.php"]
+SNAPSHOT origin/pr-1296 77adaea33b8486e056159073189d4f3dee6d2c5c
+COMMAND docker run --rm --network none --user 1000:1000 -v /tmp:/tmp:ro -v /workspace:/workspace:ro -w /tmp/uc074-final-review-pr1296-ji3fd2uc verifactu-php:8.4 php -d date.timezone=Europe/Madrid sif/tests/run-uc074-policy-version-no-db.php
+NETWORK none; no live database/HTTP; source snapshots mounted read-only.
+
+[PASS] valid policy
+[PASS] whitespace normalized
+[PASS] older policy denied
+[PASS] unconfigured server denied
+[PASS] missing client version denied
+[PASS] empty client version denied
+[PASS] non-string version denied
+UC-074 policy boundary: 7 PASS / 0 FAIL
+
+EXIT 0
+exit=0
+
+[pr1313-no-effect]
+commit=7039d528ede10dc7e7fee99a364fef8d7d8ed7d2
+command=["docker", "run", "--rm", "--network", "none", "--user", "1000:1000", "-v", "/tmp:/tmp:ro", "-v", "/workspace:/workspace:ro", "-w", "/tmp/uc074-final-review-pr1313-6x03kjb1", "verifactu-php:8.4", "php", "-d", "date.timezone=Europe/Madrid", "sif/tests/run-uc074-no-effect-no-db.php"]
+SNAPSHOT origin/pr-1313 7039d528ede10dc7e7fee99a364fef8d7d8ed7d2
+COMMAND docker run --rm --network none --user 1000:1000 -v /tmp:/tmp:ro -v /workspace:/workspace:ro -w /tmp/uc074-final-review-pr1313-6x03kjb1 verifactu-php:8.4 php -d date.timezone=Europe/Madrid sif/tests/run-uc074-no-effect-no-db.php
+NETWORK none; no live database/HTTP; source snapshots mounted read-only.
+
+[PASS] approved bounded evidence has no R fields
+[PASS] missing policy configuration fails closed
+[PASS] unlisted reason is denied
+[PASS] unlisted source operation is denied
+[PASS] human confirmation must be true boolean
+[PASS] narrative must be substantive
+[PASS] unknown fiscal fields not accepted
+[PASS] unknown evidence fields not accepted
+[PASS] invalid business-operation reference not accepted
+[PASS] role configuration must be explicit
+[PASS] secretaria, gestio, facturacio can be explicitly granted
+[PASS] role spoofing is denied
+[PASS] no implicit UC005 role grants no-effect
+UC074 NO_FISCAL_EFFECT policy and scopes: 13 PASS / 0 FAIL
+
+EXIT 0
+exit=0
+
+[pr1313-source-evidence]
+commit=7039d528ede10dc7e7fee99a364fef8d7d8ed7d2
+command=["docker", "run", "--rm", "--network", "none", "--user", "1000:1000", "-v", "/tmp:/tmp:ro", "-v", "/workspace:/workspace:ro", "-w", "/tmp/uc074-final-review-pr1313-6x03kjb1", "verifactu-php:8.4", "php", "-d", "date.timezone=Europe/Madrid", "sif/tests/run-uc074-no-effect-source-evidence-no-db.php"]
+SNAPSHOT origin/pr-1313 7039d528ede10dc7e7fee99a364fef8d7d8ed7d2
+COMMAND docker run --rm --network none --user 1000:1000 -v /tmp:/tmp:ro -v /workspace:/workspace:ro -w /tmp/uc074-final-review-pr1313-6x03kjb1 verifactu-php:8.4 php -d date.timezone=Europe/Madrid sif/tests/run-uc074-no-effect-source-evidence-no-db.php
+NETWORK none; no live database/HTTP; source snapshots mounted read-only.
+
+[PASS] valid verified source proof
+[PASS] wrong fiscal classification rejected
+[PASS] wrong source UC rejected
+[PASS] false effect statement
+[PASS] source invoice mismatch
+[PASS] source operation kind mismatch
+[PASS] source operation id mismatch
+[PASS] original fingerprint changed
+[PASS] missing original source fingerprint
+[PASS] missing business source fingerprint
+[PASS] malformed business source fingerprint
+UC-074 source evidence: 11 PASS / 0 FAIL
+
+EXIT 0
+exit=0
+
+[READER CONTRACT PROBE — EXPECTED EXIT 1]
+{
+  "schema_version": 1,
+  "evidence_kind": "OFFLINE_READER_CONTRACT_PROBE",
+  "main_source_baseline": "0c7449ca7bbe28617bc52069cd2c8d7279f95809",
+  "synthetic_events": true,
+  "real_method_executed": "InvoiceQueryService::correctionDecisionProjection",
+  "invoice_query_constructor_executed": false,
+  "pure_fingerprint_helper_constructed": true,
+  "not_executed": [
+    "approval producers",
+    "business source verifier",
+    "database",
+    "transactions or locks",
+    "HTTP/HMAC",
+    "permissions or hosting"
+  ],
+  "source_identity": [
+    {
+      "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+      "git_blob_sha1": "361a5c17df62575ea628edc23cb969613bdddd01",
+      "sha256": "b3093a4dbca0b05ac4d388e787b2d2100c105e5a6a27ee54fc128dd8fbb64143"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionApprovalService.php",
+      "git_blob_sha1": "ee7db3960aa13a9d6b327916dec8d085099967af",
+      "sha256": "6a41569c9f934b83661001b8c0257cbcff2c28da7903dc3eea8516995dc9243f"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "git_blob_sha1": "aff75c383f55279b1cbff0426cb4ba01d0ad1550",
+      "sha256": "7eac96427a735ba34b679ccc3d71a0260d4486b1c03e038e91ebcfeb14ee7822"
+    },
+    {
+      "path": "sif/src/Service/RectificationDecisionFingerprint.php",
+      "git_blob_sha1": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+      "sha256": "12dc49f441a0432dc3d7854697d25671c59985e32908fe247c3c136b1ad6d7a0"
+    }
+  ],
+  "no_effect_fixture_provenance": {
+    "ref": "7039d528ede10dc7e7fee99a364fef8d7d8ed7d2",
+    "path": "sif/src/Service/FiscalNoEffectApprovalService.php",
+    "git_blob_sha1": "2f2eab15d24eae0dd5b7c181a57f39a62887f3db",
+    "executed": false,
+    "note": "Fixed successful-producer shape only; real #1313 source verifier is unavailable."
+  },
+  "control": {
+    "case": "main dedicated producer shape with correction snapshot",
+    "status": "PASS",
+    "observed": {
+      "event_uuid": "11111111-1111-4111-8111-111111111111",
+      "eligible_for_uc005": true,
+      "correction_fingerprint_valid": true,
+      "ready_for_uc005_ui": true,
+      "reason_code": "SYNTHETIC_PRICE_CORRECTION",
+      "correction_fingerprint": "06c81f071ff979e387054539d3579d3c7abdfc571db3944edacea880210a6988",
+      "correction": {
+        "amount": "-12.34",
+        "reason": "SYNTHETIC_PRICE_CORRECTION",
+        "mode": "DIFERENCIES",
+        "concept": "Synthetic audited correction"
+      },
+      "classification": {
+        "decision": "RECTIFICATION",
+        "source_uc": "UC-74",
+        "reason_code": "SYNTHETIC_PRICE_CORRECTION",
+        "policy_version": "synthetic-probe-policy",
+        "invoice_type": "R1",
+        "rectification_mode": "DIFERENCIES"
+      },
+      "occurred_at": "2026-10-26 00:00:00",
+      "recorded_at": "2026-10-26 00:00:00"
+    }
+  },
+  "contract_checks": [
+    {
+      "case": "main alternate approval snapshot remains consumable by the reader",
+      "status": "FAIL",
+      "expected": "Approved rectification snapshot readable with a validated correction fingerprint.",
+      "observed": {
+        "event_uuid": "11111111-1111-4111-8111-111111111111",
+        "eligible_for_uc005": true,
+        "correction_fingerprint_valid": false,
+        "ready_for_uc005_ui": false,
+        "reason_code": "SYNTHETIC_PRICE_CORRECTION",
+        "correction_fingerprint": "06c81f071ff979e387054539d3579d3c7abdfc571db3944edacea880210a6988",
+        "correction": null,
+        "classification": {
+          "decision": "RECTIFICATION",
+          "source_uc": "UC-74",
+          "reason_code": "SYNTHETIC_PRICE_CORRECTION",
+          "policy_version": "synthetic-probe-policy",
+          "invoice_type": "R1",
+          "rectification_mode": "DIFERENCIES"
+        },
+        "occurred_at": "2026-10-26 00:00:00",
+        "recorded_at": "2026-10-26 00:00:00"
+      },
+      "gap": "Alternate producer omits changeset.correction; reader cannot validate its correction fingerprint."
+    },
+    {
+      "case": "#1313 no-effect approval remains visible as its own decision type",
+      "status": "FAIL",
+      "expected": "NO_FISCAL_EFFECT exposed as an approval without requiring a rectification fingerprint.",
+      "observed": null,
+      "gap": "Reader requires correction_fingerprint for all decisions and hides this no-effect shape."
+    }
+  ],
+  "summary": {
+    "control_pass": 1,
+    "contract_pass": 0,
+    "contract_fail": 2,
+    "producer_execution": "NO EXECUTAT",
+    "environment_verification": "NO EXECUTAT"
+  }
+}
+
+EXISTING RUNNERS: 79 PASS / 0 FAIL. DIAGNOSTIC: 1 CONTROL PASS / 2 CONTRACT FAIL.
+NO EXECUTAT: producers/SQL/transactions/concurrency/HTTP/HMAC/hosting/AEAT/PDF/SMTP/full UC005075076 review.

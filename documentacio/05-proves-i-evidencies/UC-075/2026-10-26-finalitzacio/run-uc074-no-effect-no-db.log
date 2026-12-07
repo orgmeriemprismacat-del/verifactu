@@ -1,0 +1,14 @@
+[PASS] approved bounded evidence has no R fields
+[PASS] missing policy configuration fails closed
+[PASS] unlisted reason is denied
+[PASS] unlisted source operation is denied
+[PASS] human confirmation must be true boolean
+[PASS] narrative must be substantive
+[PASS] unknown fiscal fields not accepted
+[PASS] unknown evidence fields not accepted
+[PASS] invalid business-operation reference not accepted
+[PASS] role configuration must be explicit
+[PASS] secretaria, gestio, facturacio can be explicitly granted
+[PASS] role spoofing is denied
+[PASS] no implicit UC005 role grants no-effect
+UC074 NO_FISCAL_EFFECT policy and scopes: 13 PASS / 0 FAIL

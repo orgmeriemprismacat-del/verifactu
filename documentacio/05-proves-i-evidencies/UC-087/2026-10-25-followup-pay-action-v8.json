@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-25",
+  "baseline_sha": "88b5e58fbf5ec1e2493d35fba4f853297049ae4b",
+  "main_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "execution": "functions.exec isolated V8 on exact source strings; no PHP/Node CLI or session/HTTP execution",
+  "result": {
+    "checks": 22,
+    "mutations": 8,
+    "passed": true
+  },
+  "native_prepared_scenarios": 22,
+  "native_status": "NOT_EXECUTED_EXPLICITLY_DEFERRED",
+  "scope": "CURS/PAY only; PACK/GRUP owner code unchanged; IDOtro OFF unchanged",
+  "files": [
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "baseline_blob": "d6b883ec8c753b4c69d32b34862fe74799287780",
+      "final_git_blob": "dc2093759b5cfb30fa01f777df46d3b4535cd0af",
+      "sha256": "2206007487b76b41943be29978a7ad3f3ad92e99fe84ac6911faf4fe418efc36"
+    },
+    {
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "baseline_blob": "e48267ae2cc92633c8d8aae8df9d8ef7edb83ffe",
+      "final_git_blob": "6f8adae0b6d4f3f1d943c51db5ab7573f3ada80a",
+      "sha256": "4221a9f36cbaf20054cf6d52464768518750e1b6faa940cfbede9981e60a07f9"
+    },
+    {
+      "path": "web/tests/uc087_pay_correction_fixture.php",
+      "baseline_blob": "b2a01fee8055d907396711dad7bc1e06ff093448",
+      "final_git_blob": "d0d7e1c0c2dd1255be633a6405a48a71176ea351",
+      "sha256": "2ac6059ecabbf98a22de10f44919cb183b06f8ef5743e9e7da9d37bc0cf9b346"
+    },
+    {
+      "path": "web/tests/uc087_pay_correction_no_db.php",
+      "baseline_blob": "148d121edc199b6deb8bee57288dfaae561a703c",
+      "final_git_blob": "8deb9da8e83598007f8008ac8dd0027e97bc4a9e",
+      "sha256": "3a96fe9c9c047d4d498859a7529048976e548df450d80d0211727393334365b8"
+    },
+    {
+      "path": "web/tests/uc087_pay_action_contract_static.cjs",
+      "baseline_blob": null,
+      "final_git_blob": "64f8ef3c16d389d6447928bbf968e26ec74bf0cf",
+      "sha256": "8b6d50129b4aea6e8ba399771367d9e15cfff027ad6d6a20c1f98f489c675032"
+    }
+  ]
+}

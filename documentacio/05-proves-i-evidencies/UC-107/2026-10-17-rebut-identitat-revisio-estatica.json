@@ -1,0 +1,105 @@
+{
+  "uc": "UC-107",
+  "date": "2026-10-17",
+  "scope": "UC107/19 full receipt and batch identity, operator reconciliation, reserved UC106 crash recovery and WEB DEV/PRE schema runtime preflight",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main_sha": "31f60eeddc10f329ec202f0b7886756b0f8bc14f",
+  "reviewed_code_commit": "001faa2ab740355ea1ddf6a2021d8f50d95ca5b1",
+  "branch": "fix/uc107-batch-ack-enrollment-ids-20261017",
+  "method": "150 source-level invariant, sequence, metadata and read-only SQL checks evaluated in the authenticated GitHub connector against exact pinned source blobs. No native PHP/Node test execution, no database or hosting access.",
+  "checks": {
+    "static": {
+      "PASS": 150,
+      "FAIL": 0
+    },
+    "php_cli": "NO_EXECUTAT_AJORNAT",
+    "node_cli": "NO_EXECUTAT_AJORNAT",
+    "mysql_innodb": "NO_EXECUTAT_AJORNAT",
+    "smtp_redsys_sif_aeat": "NO_EXECUTAT_AJORNAT",
+    "e2e_uc107_fin_01_17": "NO_EXECUTAT_AJORNAT"
+  },
+  "reviewed_source_blobs": [
+    {
+      "path": "web/scripts/preflight-uc107-readonly.php",
+      "sha": "6671bf0299611166483c4a56678ff7a7ebbde93d"
+    },
+    {
+      "path": "web/tests/uc107_preflight_schema_contract_test.cjs",
+      "sha": "843f165b0cb9963c7929e8678ff2cdfeb5ac9108"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentReceipt.php",
+      "sha": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917"
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentBatchScope.php",
+      "sha": "e83614c81025f0de9d4104279b2bfcb3c912851b"
+    },
+    {
+      "path": "web/tests/fixtures/uc107_receipt_mysqli_model.php",
+      "sha": "c7dc709ff5942422bca96d44d7452f38289f1827"
+    },
+    {
+      "path": "web/tests/uc107_attempt_receipt_offline_test.php",
+      "sha": "d7ea45bf85b9e6de4039e023af822bc4af2e4abb"
+    },
+    {
+      "path": "web/tests/uc107_batch_receipt_offline_test.php",
+      "sha": "b1d4cc155a1dd83a54c1d704003bfd063b9487ef"
+    },
+    {
+      "path": "web/tests/uc107_receipt_lifecycle_contract_test.cjs",
+      "sha": "1f7f0ca5fc08817eab2163f99ca0b64d4196eff6"
+    },
+    {
+      "path": "web/scripts/reconcile-uc107-receipt.php",
+      "sha": "368bc0d54e9717d937e86ccc91c5913654ccdfa4"
+    },
+    {
+      "path": "web/tests/uc107_operator_abort_contract_test.cjs",
+      "sha": "a941641ce3c979aaacbb57c29d76a05413bb6d28"
+    },
+    {
+      "path": "web/database/diagnostics/UC107_RECEIPT_INTEGRITY_READ_ONLY.sql",
+      "sha": "b9ea53fd23569e9eac91faf19abdcb60878dc25c"
+    },
+    {
+      "path": "web/tests/uc107_receipt_diagnostic_readonly_contract_test.cjs",
+      "sha": "c3745a1987236877697b1c6807f9cba75e802e9c"
+    }
+  ],
+  "limitations": [
+    "Static assertions cannot establish PHP runtime correctness or transaction commitment",
+    "Real MySQL engine, schemas and contents not inspected",
+    "No deployment, FTP, DDL, flags, secrets, financial mutations or real environment changes",
+    "UC107-FIN-01..17 explicitly deferred to end of development",
+    "@@autocommit=1 does not necessarily exclude an explicit transaction already in progress; current writer ordering is inspected structurally only.",
+    "Static checks and fixture preparation do not certify functional correctness, concurrency, runtime compatibility, or production deployment.",
+    "No native execution of new same-session lock regressions; real MySQL GET_LOCK/IS_USED_LOCK ownership must be verified on separate physical sessions during the final test package.",
+    "The sibling receipt probe cannot guarantee discovery of legacy enrollments that have no UC107 receipt; an operator must independently verify all external economic and SMTP effects.",
+    "The CLI is never executed in this audit, including --read-only. --commit-abort is a real database mutation requiring explicit operator approval.",
+    "No native PHP/Node, MySQL or UC107-FIN-01..17 tests were run.",
+    "Independent UC106 journal linkage is by academic mutex and exact IDPAG or active enrollment, not an unequivocal shared attempt ID; human review of economic and SMTP history remains required.",
+    "Historical UC106 REVIEW_REQUIRED without an enrollment or IDPAG may conservatively block manual abort of a newer academic attempt; no implicit override is provided.",
+    "The 10 SELECT diagnostics require staged UC107 and UC106 tables for all but the metadata preflight. No SQL was executed.",
+    "Historical bootstrap WEB inscripcions schema is MyISAM while greenfield schema-next is InnoDB; the real hosting engine is unknown and required staging validation is deferred.",
+    "The independent UC106 journal has no explicit RECONCILED state; unresolved STARTED/REVIEW_REQUIRED may block UC107 operator abort pending an approved UC106 reconciliation workflow.",
+    "New WEB DEV/PRE schema preflight and its Node contract were only published, not executed in a configured hosting environment.",
+    "Shared IDPAG singleton readiness does not guarantee the IDPAG counter is not behind historical maxima, which is checked separately by UC014 after approved migrations.",
+    "UC107 confirmation-recovery metadata readiness is not proof of Moodle identity ownership, webhook security, V2 token delivery, operator authorization or deployment readiness."
+  ],
+  "additional_verified_invariants": [
+    "Individual and product STARTED claims now require the common idpag_sequence table to exist with InnoDB engine and initialized singleton ID=1 before durable receipt creation",
+    "Same 4 InnoDB tables required for individual channel: inscripcions, uc107_enrollment_receipt, idpag_sequence, course_enrollment_attempt_journal; 3 for PACK/GRUP receipt layer",
+    "mysqli synthetic model and PHP offline tests contain negative missing/MyISAM/uninitialized allocator cases for individuals and PACK/GRUP, but tests were NOT RUN",
+    "New CLI-only web/scripts/preflight-uc107-readonly.php restricts SIF_ENV development/preproduction and WEB web_dev/web_pre, rejecting pooled MySQL handles and unexpected selected schema",
+    "Preflight introspects TABLES, COLUMNS, STATISTICS, singleton allocator row (existence only), actual mysqli schema, autocommit, and required InnoDB engines with only SELECT queries",
+    "Future recovery metadata truthfully requires InnoDB reissue audit and Moodle binding tables, requisite columns, anti-replay UNIQUE single-column REQUEST_HASH and VERIFIED binding PRIMARY ENROLLMENT_ID",
+    "Preflight explicitly denies test execution, migration, flag activation, merge/deployment and real payment/fiscal action; native PHP/Node and MySQL were NOT executed",
+    "Read-only diagnostic SQL statement 01 now also lists idpag_sequence, uc107_confirmation_reissue_audit and uc106_campus_enrollment_binding; total remains 11 SELECT",
+    "Receipt academic key DNI/CURS/ANY/MES active 0/1, same-session lock, exact ID/IDPAG, product-only batch token boundaries, unique ACK final ID remain unchanged",
+    "Five writer orders INSERT→receipt→COMMIT→ACK verified as source-only with no actual MySQL commits run"
+  ],
+  "status": "SOURCE_STATIC_150_PASS_NO_NATIVE_DB_OR_E2E",
+  "explanation": "150/150 static/source checks PASS and 0 FAIL on code at 001faa2ab740355ea1ddf6a2021d8f50d95ca5b1. One initial static label typo was reconciled by reading the exact matching preflight contract; no change was required. Prior counts 93/125/73 etc were separate historical static-check sets, not cumulative."
+}

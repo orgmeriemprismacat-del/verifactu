@@ -34,6 +34,7 @@ try {
     $context = context($args);
 
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-invoice-before-payment-from-legacy', 'EXPORT');
     $legacyWebDb = ConnectionFactory::makeLegacy($config);
     $legacyIntranetDb = ConnectionFactory::makeLegacyIntranet($config);
 

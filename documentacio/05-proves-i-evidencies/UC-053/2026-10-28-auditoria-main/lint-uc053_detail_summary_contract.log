@@ -1,0 +1,7 @@
+COMMAND: ['$AUDIT_ROOT/runtime-bin/php', '-l', '$AUDIT_ROOT/aux-pr-tests/pr1021-composed-pr918/sif/tests/Contract/uc053_detail_summary_contract.php']
+CWD: $AUDIT_ROOT/aux-pr-tests
+EXIT: 0
+STDOUT:
+No syntax errors detected in $AUDIT_ROOT/aux-pr-tests/pr1021-composed-pr918/sif/tests/Contract/uc053_detail_summary_contract.php
+
+STDERR:

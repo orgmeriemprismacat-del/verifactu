@@ -1,0 +1,63 @@
+{
+  "uc": "UC-052",
+  "recorded_date": "2026-10-15",
+  "baseline_main_sha": "6f72def5b5b638e0582733a174190da7717bd9c6",
+  "test_environment": {
+    "php": "8.4.24",
+    "sapi": "CLI",
+    "database": "none",
+    "redsys": "none",
+    "autoload": "isolated fake runtime only",
+    "real_secrets_loaded": false,
+    "remote_hosting_tested": false
+  },
+  "files_exact_git_blobs": {
+    "baseline_health": "406dcb8356e207b9b6932a3b4ab6c8b5dfb6d6d1",
+    "corrected_health": "10affdf00f972a76bed5bb09db99683648446ee8",
+    "new_regression_runner": "b8cf02e2e33db409911943a4940c38a6c6469793"
+  },
+  "executions": [
+    {
+      "type": "PHP lint",
+      "cmd": "php -l sif/scripts/verify-redsys-callback-queue-health.php",
+      "blob_sha": "10affdf00f972a76bed5bb09db99683648446ee8",
+      "exit": 0,
+      "result": "PASS"
+    },
+    {
+      "type": "PHP lint",
+      "cmd": "php -l sif/tests/run-uc052-health-cli-no-db.php",
+      "blob_sha": "b8cf02e2e33db409911943a4940c38a6c6469793",
+      "exit": 0,
+      "result": "PASS"
+    },
+    {
+      "type": "CLI isolated regression",
+      "cmd": "php sif/tests/run-uc052-health-cli-no-db.php",
+      "target_blob_sha": "10affdf00f972a76bed5bb09db99683648446ee8",
+      "exit": 0,
+      "passed": 20,
+      "failed": 0,
+      "result": "PASS"
+    },
+    {
+      "type": "CLI negative control on old main",
+      "cmd": "php sif/tests/run-uc052-health-cli-no-db.php <old-main-health-blob>",
+      "target_blob_sha": "406dcb8356e207b9b6932a3b4ab6c8b5dfb6d6d1",
+      "exit": 1,
+      "passed": 4,
+      "failed": 16,
+      "result": "EXPECTED_FAIL_REPRODUCED",
+      "comment": "16 old parser boundary violations. Includes options ignored/casted and invalid thresholds loading config before failure."
+    }
+  ],
+  "not_executed": [
+    "MySQL SIF_ENV=test integration suite",
+    "two-worker lock concurrency",
+    "real callback HMAC/Redsys sandbox E2E",
+    "hosting/cron/health read-only connected",
+    "legacy WEB projection and notification outbox E2E",
+    "AEAT/PDF E2E"
+  ],
+  "scope": "Exact Git blobs reconstructed in isolated local validation runtime and verified with git hash-object. No database connection made."
+}

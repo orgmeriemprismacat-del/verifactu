@@ -1,0 +1,46 @@
+{
+	"@context": "https://schema.org",
+	"@type": "Course",
+	"url": "https://www.prisma.cat/cursos/PATHURL",
+	"thumbnailUrl": "https://www.prisma.cat/img/cursos/PATHURL.jpg",
+	"name": "La Veu: el Nostre Instrument",
+	"description": "Aquest curs ofereix coneixements, estratègies i recursos per aprendre a utilitzar la veu d'una manera eficaç, eficient i sana.",
+	"courseCode": "VEU",
+	"video":  {
+		"@type": "VideoObject",
+		"name": "Presentació curs La Veu: el Nostre Instrument per Alba Badell",
+		"description": "Aquest curs ofereix coneixements, estratègies i recursos per aprendre a utilitzar la veu d'una manera eficaç, eficient i sana.",
+		"thumbnailUrl": "https://www.prisma.cat/img/covers/PATHURL.jpg",
+		"embedUrl": "https://www.youtube.com/embed/IOQ28nX9b6Y",
+		"uploadDate": "2019-09-16T08:00:00+08:00"
+	},
+	"provider": {
+		"@type": "Organization",
+		"name": "PrisMa. Associació per al Desenvolupament Infantil i Familiar",
+		"sameAs": "https://www.prisma.cat/",
+		"logo": "https://www.prisma.cat/img/logo_prisma_light.png"
+	},
+	"hasCourseInstance": [{
+	   "@type": "CourseInstance",
+	   "courseMode": "Online",
+	   "courseWorkload": "PT30H",
+	   "instructor": [{
+		    "@type" "Person",
+		    "name": "Alba Badell Pons",
+		    "description": "Logopeda, Neurologopeda i diplomada en teràpia psicocorporal",
+		    "image": "https://www.prisma.cat/img/docents/alba-badell-pons-large.png"
+		 },
+		 {
+		    "@type" "Person",
+		    "name": "Jana Rosell Buchaca",
+		    "description": "Logopeda, màster en rehabilitació de patologies de la veu i màster en motricitat orofacial",
+		    "image": "https://www.prisma.cat/img/docents/jana-rosell-buchaca-large.png"
+		 }]
+	}],
+	"offers": [{
+	   "@type": "Offer",
+	   "category": "Paid",
+	   "priceCurrency": "EUR",
+	   "price": 70
+	}]
+}

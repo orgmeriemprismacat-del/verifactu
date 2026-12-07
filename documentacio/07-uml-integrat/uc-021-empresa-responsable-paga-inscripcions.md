@@ -1,5 +1,8 @@
 # UC-21 · Empresa o responsable paga inscripcions — fitxa i UML integrats
 
+> **DELIMITACIÓ UC-1764 (14/11/2026):** [nou control per correu de l'accés a pagament CURS](../04-casos-us/UC-1764/README.md), amb contacte alternatiu autoritzat des d'Intranet i històric a `payment_access_contact`. **No** implementa per si mateix el model complet UC-021 (empresa multinscripció, multi-receptor, ordre compartida o factura prèvia). La candidata OTP exigeix `IDPAG` únic per matrícula i no dedueix NIF fiscal del correu del centre: el centre confirma les seves dades a la pantalla fiscal. El `payment_access_contact` només dirigeix el **codi**, no substitueix `InvoiceBeforePaymentService`, `PaymentService` ni la titularitat de la factura. [UML complet](../04-casos-us/UC-014/21-uml-acces-codi-temporal-2026-11-14.md).
+
+
 **Abast:** un pagador extern (empresa, escola o persona responsable) assumeix el cost d'una o més inscripcions, sovint necessita una factura **abans** de fer la transferència. Aquest cas determina **qui és el receptor fiscal, quines inscripcions queden cobertes i com s'assignarà el cobrament**; UC-04 és únicament el nucli reutilitzable d'emissió abans de cobrar i UC-02 el registre posterior del moviment.
 
 **Estat:** `[PARCIAL_AVANÇAT]`. Flux intern operatiu: intranet segura → API interna signada → preview autoritatiu → fingerprint → confirmació → factura SIF pendent. El cobrament posterior, el guard Redsys CURS serialitzat, el ledger quantitatiu explícit per participant i les polítiques fail-closed de consulta/PDF ja estan implementats. Continuen pendents l'autenticador/portal extern del receptor, l'evidència E2E en `sif_test/sif_pre` i la validació operativa final.

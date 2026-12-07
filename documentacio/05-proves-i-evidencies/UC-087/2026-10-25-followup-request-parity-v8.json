@@ -1,0 +1,219 @@
+{
+  "baseline_sha": "88b5e58fbf5ec1e2493d35fba4f853297049ae4b",
+  "kind": "isolated functions.exec V8; exact browser functions and production async fragment with in-memory DOM/AJAX doubles",
+  "result": {
+    "checks": 203,
+    "passed": true,
+    "execution": "isolated real JS with in-memory DOM/AJAX doubles; no PHP/HTTP/DB"
+  },
+  "baseline_reproductions": [
+    {
+      "problem": "ordinary preview receives raw number unlike PHP",
+      "input": "12 345.678 z",
+      "actual": "12 345.678 z",
+      "expected": "12345678Z",
+      "reproduced": true
+    },
+    {
+      "problem": "ordinary preview receives raw number unlike PHP",
+      "input": "ab.cd/12-34",
+      "actual": "ab.cd/12-34",
+      "expected": "AB.CD/12-34",
+      "reproduced": true
+    },
+    {
+      "problem": "coupon preview receives previous global document",
+      "actual": "PREVIOUS-STUDENT",
+      "expected": "12345678Z",
+      "reproduced": true
+    },
+    {
+      "problem": "USOC starts two concurrent history requests",
+      "actual": 2,
+      "expected": 1,
+      "reproduced": true
+    },
+    {
+      "problem": "HTTP200 body0 from failed UC111 upload redirects as success",
+      "actual": {
+        "redirects": 1,
+        "errors": 0
+      },
+      "expected": {
+        "redirects": 0,
+        "errors": 1
+      },
+      "reproduced": true
+    }
+  ],
+  "native_status": "NOT_EXECUTED_EXPLICITLY_DEFERRED",
+  "not_executed": [
+    "PHP CLI/lint",
+    "Node CLI",
+    "native runners",
+    "HTTP/browser",
+    "database/DDL",
+    "SMTP/Redsys/AEAT",
+    "enrollment/receipt runtime"
+  ],
+  "scope": [
+    "canonical number only for readonly price/coupon/history lookups",
+    "original trimmed request representation preserved for typed receipt POST",
+    "USOC single sequential history path with explicit once-bound confirmation",
+    "UC111 client refuses false HTTP200 acknowledgment; server filename/auth untouched",
+    "UC111 proof number bound to original uc107Payload.dni after DOM/global changes",
+    "UC111 acknowledgement preserves accented Unicode edition/course filenames; rejects nested/backslash paths, traversal, controls and HTML"
+  ],
+  "prepared_native_command": "node web/tests/uc087_student_document_request_parity.cjs",
+  "source_files": [
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "baseline_blob": "bd8f8bd7e4c232f45930424b57c65c5b7dfce6c4",
+      "working_git_blob": "ddb56318783dd5aa28c0e902bb54bf6cca2d887a",
+      "sha256": "46ac68f9135735e2f80c5469badf0a88b93d9e7ee6c1e79a403dc5c4f851f191",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/js1619773569/mostrarInscripcions.min.js",
+          "blob": "73368bf3e290dc273754bffdccb78462ff913f42"
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcions.min.js",
+          "blob": "b425a4bf8b80f14f54c3796cddaea906db20aac2"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "baseline_blob": "5e4de87dd5538fd338e605176b50a698ce85fe6f",
+      "working_git_blob": "50e0f64c7c148ae3bbbe2bce087b107d82376892",
+      "sha256": "1f53400d83a181cd29ef678c45b842d3c1b7362246b95461dd768224348b9697",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "blob": "e8f6c2ebc8b62c1a8fb78aad905547f718ded729"
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "blob": "e8f6c2ebc8b62c1a8fb78aad905547f718ded729"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "baseline_blob": "3b26b4a53acc3a506f1ca0ca6e4b82c38560c52d",
+      "working_git_blob": "44b21969dbb81527318d56bbb6459db563295193",
+      "sha256": "1651a6fbc0f979cc2350c3437fb455475e37f1f52179e371033fc4db6e080650",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/js1619773569/mostrarInscripcioPack.min.js",
+          "blob": "2d91b33ac742fa1b148d586d19ec6cb484db2579"
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js",
+          "blob": "59a89f7c82c1338d8a2bc607df2d3fb398b027e6"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "baseline_blob": "f61c4b124d478e29e4d3d1b0db9f430b2cd83f8d",
+      "working_git_blob": "e06657b01ffcc6fd540d0b68500b539d1b0adde0",
+      "sha256": "efa751a2479da25d27e5dbadbff33f9255888478293b562cfb6d438fecdfe71a",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/js1619773569/mostrarInscripcioTaller.min.js",
+          "blob": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33"
+        },
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcioTaller.min.js",
+          "blob": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33"
+        }
+      ]
+    },
+    {
+      "path": "web/pagina_inscripcions.php",
+      "baseline_blob": "707f5f469197193e39229881066b666623b39990",
+      "working_git_blob": "3789208ca25841d1ab90da09f801934122adba19",
+      "sha256": "6e17c8d80e8dd8d4def9442bfe298c8e197ce7fcaaa78fea5211f0d17d388622",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/pagina_inscripcions.php",
+          "blob": "73ed63519d737145d24f42560e7a58f580d631d4"
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcions.php",
+          "blob": "73ed63519d737145d24f42560e7a58f580d631d4"
+        }
+      ]
+    },
+    {
+      "path": "web/pagina_inscripcio_afiliats.php",
+      "baseline_blob": "8973ed466a013efd3322efe22f97415982a5805b",
+      "working_git_blob": "c476bd800169b412215ef541079d10c41e267b88",
+      "sha256": "54c1a7c62c67d4700db0261b0dffb160d69e235ab11bf4919b5ed3711ecae173",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/pagina_inscripcio_afiliats.php",
+          "blob": "187ee8bdf0a9641f7167846bb6b739570fd441ad"
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcio_afiliats.php",
+          "blob": "187ee8bdf0a9641f7167846bb6b739570fd441ad"
+        }
+      ]
+    },
+    {
+      "path": "web/pagina_inscripcio_pack.php",
+      "baseline_blob": "3a6f7894bc9da0cc6bc0e705d377fd67ad93fcfa",
+      "working_git_blob": "3d8d6bbd2a606b11f2f5638a9928089ec8dc349c",
+      "sha256": "f83d5204ec9bb9f17a22eeb8dd1fccebd56ebcd5458781436445d625db848d4f",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/pagina_inscripcio_pack.php",
+          "blob": "7b0106b057c2f1e1e0e9eb2d972a6bf68a511aac"
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcio_pack.php",
+          "blob": "079460dcefcc7e67bf1c3698a9a406e01912b08c"
+        }
+      ]
+    },
+    {
+      "path": "web/pagina_inscripcio_taller.php",
+      "baseline_blob": "17f4d84a5007b2fcb8c391ba40f04e11a787430d",
+      "working_git_blob": "dfbddb2ac6ddbef562998dcf4d0e6d19d586c67c",
+      "sha256": "64954ba14115bfc18e22951a194ce1da587c3411763b9c350d48691273bcb238",
+      "read_only_counterparts": [
+        {
+          "path": "original/web/pagina_inscripcio_taller.php",
+          "blob": "79015b2591211513dceb8a0efd4d1c6d44ac0224"
+        },
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcio_taller.php",
+          "blob": "79015b2591211513dceb8a0efd4d1c6d44ac0224"
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_student_document_browser_pure.cjs",
+      "baseline_blob": "eb2084fadcd0e87da765a08995f538dca6e76fad",
+      "working_git_blob": "06e004a3a4446c9a1e9297dad53de29c49fd11f7",
+      "sha256": "025181b9bd65419f6e2c5e33094d8133698524b6dcaa24bb63e3821596b39242",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_taller_capture_contract_static.cjs",
+      "baseline_blob": "878e4bd3122f13858541dd37b4fb1139798364a4",
+      "working_git_blob": "e76132a6feffd5a7aee540644e32d006fe76bb4b",
+      "sha256": "c6a9d0eab7928b2381c6e80308c6114ea1d8381f6d618148c52aecf21c8d891d",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_student_document_request_parity.cjs",
+      "baseline_blob": null,
+      "working_git_blob": "594698a3352beec2c0de8e0ecb6cd76adedb46f5",
+      "sha256": "fc9e4432f6df620166b92849118606c12d3b2660e29e095c5c7bcb94e7080c69",
+      "read_only_counterparts": []
+    }
+  ]
+}

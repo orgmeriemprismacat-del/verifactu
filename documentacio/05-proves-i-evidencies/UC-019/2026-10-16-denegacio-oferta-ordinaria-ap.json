@@ -1,0 +1,739 @@
+{
+  "date": "2026-10-16",
+  "main_baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent_pr1004_head": "964b6ed3d56873d1fc829d28116d7c37d17aa736",
+  "decision": "DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01",
+  "original_blob": "80ad7ade3df319607e3ce2bcf5a12d9326b4db13",
+  "codi_drive_blob": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+  "source_method": "Intranet::sendMsgValidatCurosDescomptes",
+  "status": "IMPLEMENTED IN BRANCH; global UC019 PARTIAL; AP checkout guard dependency not fixed here",
+  "runtime": {
+    "php": "8.3.6",
+    "node": "v24.19.0",
+    "pdo_mysql": false,
+    "mysqli": false
+  },
+  "before": {
+    "status": "FAIL REPRODUCED",
+    "source_head": "964b6ed3d56873d1fc829d28116d7c37d17aa736",
+    "test": "exact old writer + PDO adapter: funded denial",
+    "expected": "TIPUS_DESC=0 or 1 and full ordinary/AP net",
+    "actual": "TIPUS_DESC=4, old amount unchanged",
+    "exit_code": 1
+  },
+  "dependency": {
+    "pr": 996,
+    "head": "6d3940b0d21d2483691e1afb1ff51d27ab3b29cd",
+    "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+    "status": "FAIL guard fragment reproduced, full service NOT EXECUTED",
+    "guard_input": {
+      "TIPUS_DESC": 1,
+      "VALID_DESC": 2
+    },
+    "actual": "Alumne PrisMa discount is not in a payable state.",
+    "required": "accept only reclassified AP denial verified by immutable offer; keep all other documentary gates",
+    "competing_implementation": false,
+    "other_owner_path": "web/inc/JasomNovicePaymentGate.php"
+  },
+  "tests": [
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-affiliate-discount-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 affiliate discount: 14 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-approved-quote-readonly-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 WEB approved quote: 31 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-commercial-stager-quote-guard-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 staging quote guards: 20 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-discounted-financing-contract-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 discounted financing pure: 23 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-entity-approved-quote-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 entity approved quote: 16 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-financing-hash-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "5 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-funded-course-amounts-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS: 12 assertions\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-intent-snapshot-offline.php"
+      ],
+      "exit_code": 0,
+      "stdout": "USOC snapshot: 6 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-secretaria-delivery-source-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 notice source and pre-send recheck: 27 PASS / 0 FAIL (PDO fixtures)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-secretaria-notification-plan-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 secretary notice plan: 24 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-secretaria-outbox-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 durable decision notices: 16 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-secretaria-payment-access-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 secretary access recovery: 21 PASS / 0 FAIL (PDO fixtures, no HTTP/SMTP)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-secretaria-pending-queue-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 pending queue: 9 PASS / 0 FAIL (PDO fixture)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-secretaria-request-boundary-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 request journal/outbox identity: 6 PASS / 0 FAIL (no SQL)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-secretaria-web-cas-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 secretary CAS: 42 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-serialization-policy-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS: canonical index and generated expression\nPASS: missing index\nPASS: nonunique index\nPASS: composite unique does not serialize inscription alone\nPASS: wrong index column\nPASS: missing generated column\nPASS: ordinary column\nPASS: virtual column rejected\nPASS: wrong active state rejected\nPASS: different partition key rejected\nPASS: pending replay requires schema\nPASS: pending replay with canonical schema\nPASS: completed replay remains readable without schema\nPASS: another actor rejected before schema\nUC019 schema policy: 14 PASS / 0 FAIL (PDO metadata fixtures; not MySQL integration)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-web-model-reader-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 WEB classification reader: 17 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "intranet/tests/run-uc020-validation-memo-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] reclassified USOC denial still uses durable SIF decision\n[PASS] different actor blocked\n[PASS] different enrollment blocked\n[PASS] different decision blocked\n[PASS] different request key blocked\n[PASS] old string memo blocked\n[PASS] old actorless tuple blocked\n[PASS] pending SIF decision blocked\n[PASS] lost SIF tracking blocked\n[PASS] wrong SIF request blocked\n[PASS] wrong SIF enrollment blocked\n[PASS] wrong SIF decision blocked\n[PASS] legacy mutation permission blocks replay\n[PASS] untracked discount retains actor binding\n[PASS] untracked memo cannot become SIF tracked silently\n[PASS] empty actor blocked\n[PASS] review required blocked\nUC020 validation memo: 17/17 passed; no DB/SMTP\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-n",
+        "web/tests/usoc_financing_tariff_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS 31 tariff checks (fake DB, no MySQL)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "web/tests/uc019_payment_handoff_selector_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 actual PAY selector: 15 PASS / 0 FAIL (isolated adapters, no real DB)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "web/tests/uc019_payment_handoff_token_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 encrypted enrollment handoff: 48 PASS / 0 FAIL (no network/SQL)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "intranet/tests/uc019-secretaria-boundary.test.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 secretary boundary: 18 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "intranet/tests/uc019-secretaria-runtime.test.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 browser controller: 17 PASS / 0 FAIL (DOM/fetch fixtures)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "web/tests/usoc_payment_model_boundary_test.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS WEB USOC payment-model boundary\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "web/tests/usoc_financing_tariff_wiring_test.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS financing tariff wiring (structural; not HTTP/MySQL)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "sif/tests/uc019-uc106-reader-contract.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS shared CURS reader: IDPAG, TALLER, DecimalAmount and USOC (structural)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "web/tests/uc106_course_idpag_uniqueness_test.cjs"
+      ],
+      "exit_code": 0,
+      "stdout": "PASS UC-106 WEB COURSE IDPAG cross-status uniqueness contract (structural)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php-cli-disabled-boundary",
+        "intranet/alumnes-validar-descomptes.php",
+        "GET"
+      ],
+      "exit_code": 0,
+      "stdout": "Validacio USOC no disponible o no autoritzada.503 before session",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php-cli-disabled-boundary",
+        "intranet/alumnes-validar-descomptes.php",
+        "POST"
+      ],
+      "exit_code": 0,
+      "stdout": "Validacio USOC no disponible o no autoritzada.503 before session",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php-cli-disabled-boundary",
+        "intranet/alumnes-validar-descomptes.php",
+        "PUT"
+      ],
+      "exit_code": 0,
+      "stdout": "Validacio USOC no disponible o no autoritzada.503 before session",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php-cli-disabled-boundary",
+        "intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+        "GET"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"ok\":false,\"status\":\"UNAVAILABLE\",\"httpStatus\":503,\"message\":\"Operacio de secretaria no disponible o no autoritzada.\"}503 before session",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php-cli-disabled-boundary",
+        "intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+        "POST"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"ok\":false,\"status\":\"UNAVAILABLE\",\"httpStatus\":503,\"message\":\"Operacio de secretaria no disponible o no autoritzada.\"}503 before session",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php-cli-disabled-boundary",
+        "intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+        "PUT"
+      ],
+      "exit_code": 0,
+      "stdout": "{\"ok\":false,\"status\":\"UNAVAILABLE\",\"httpStatus\":503,\"message\":\"Operacio de secretaria no disponible o no autoritzada.\"}503 before session",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc019-secretaria-denial-offer-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC019 denial ordinary/AP transaction, recovery, notice and access: 91 PASS / 0 FAIL (PDO model, no MySQL/SMTP)\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "web/tests/uc106_portal_payment_selector_test.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC106 + UC019 actual PAY selector: 18 PASS / 0 FAIL (isolated adapters, no real DB)\n",
+      "stderr": ""
+    }
+  ],
+  "syntax": [
+    {
+      "path": "intranet/SifInternalUsocClient.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in intranet/SifInternalUsocClient.php\n"
+    },
+    {
+      "path": "intranet/UC019SecretaryAccess.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in intranet/UC019SecretaryAccess.php\n"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php\n"
+    },
+    {
+      "path": "intranet/alumnes-validar-descomptes.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in intranet/alumnes-validar-descomptes.php\n"
+    },
+    {
+      "path": "intranet/js/uc019-secretaria.js",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "intranet/tests/uc019-secretaria-boundary.test.cjs",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "sif/config/sif.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/config/sif.php\n"
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/public/api/usoc/manage.php\n"
+    },
+    {
+      "path": "sif/scripts/process-usoc-secretary-notifications.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/scripts/process-usoc-secretary-notifications.php\n"
+    },
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/src/Database/ConnectionFactory.php\n"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryLegacyWriter.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/src/Service/UsocSecretaryLegacyWriter.php\n"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationPlan.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/src/Service/UsocSecretaryNotificationPlan.php\n"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/src/Service/UsocSecretaryNotificationService.php\n"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryValidationService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/src/Service/UsocSecretaryValidationService.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc019-secretaria-notification-plan-pure.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-outbox-no-db.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc019-secretaria-outbox-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc019-secretaria-web-cas-no-db.php\n"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNoticeDeliverySource.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/src/Service/UsocSecretaryNoticeDeliverySource.php\n"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryPaymentAccessService.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/src/Service/UsocSecretaryPaymentAccessService.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-delivery-source-no-db.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc019-secretaria-delivery-source-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-payment-access-no-db.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc019-secretaria-payment-access-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-pending-queue-no-db.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc019-secretaria-pending-queue-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-request-boundary-no-db.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc019-secretaria-request-boundary-no-db.php\n"
+    },
+    {
+      "path": "sif/tests/Support/Uc019DeliveryFixture.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/tests/Support/Uc019DeliveryFixture.php\n"
+    },
+    {
+      "path": "web/inc/LegacyPaymentToken.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in web/inc/LegacyPaymentToken.php\n"
+    },
+    {
+      "path": "web/ajax/mostrar_pagina_pagament_automatic.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in web/ajax/mostrar_pagina_pagament_automatic.php\n"
+    },
+    {
+      "path": "web/tests/uc019_payment_handoff_token_test.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in web/tests/uc019_payment_handoff_token_test.php\n"
+    },
+    {
+      "path": "web/tests/uc019_payment_handoff_selector_test.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in web/tests/uc019_payment_handoff_selector_test.php\n"
+    },
+    {
+      "path": "intranet/tests/uc019-secretaria-runtime.test.cjs",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "path": "web/tests/uc106_portal_payment_selector_test.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in web/tests/uc106_portal_payment_selector_test.php\n"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryDenialOffer.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/src/Service/UsocSecretaryDenialOffer.php\n"
+    },
+    {
+      "path": "sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php\n"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-denial-offer-no-db.php",
+      "exit_code": 0,
+      "output": "No syntax errors detected in sif/tests/run-uc019-secretaria-denial-offer-no-db.php\n"
+    }
+  ],
+  "yaml_parse": "PASS",
+  "legacy_decoder_prefix": "unchanged",
+  "manifest": [
+    {
+      "path": ".github/workflows/uc019-secretaria-offline.yml",
+      "sha256": "5e71664258f92d2b65bf86848d83579445981d6779a3af6ef578bb48c169df53"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC019-SECRETARIA-DEV-2026-10-16-01.md",
+      "sha256": "701d7dd208d5db34bec1fee8d74c19fad0247887dd37b0f31ff8390ca6cb9e89"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "sha256": "3be88494ef8c68206731069c1a6b50beece77590b64054be15f3c457cf7ca652"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-019/2026-10-16-secretaria-dev-segura.md",
+      "sha256": "6676ccf80a34023735ebd1e48829897bf24ae9afcd519a7a11f9b9d8255c980a"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-019/README.md",
+      "sha256": "4554c6e2b3b67d5336cd062f047f417cb3cb20b09899c14e9116c27fd5d80e60"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-019/2026-10-16-secretaria-notificacions-evidencia.json",
+      "sha256": "66df781ff77881e522740cf15a22bad155d8d0424b061459ada67a3cc00f504a"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-019/2026-10-16-secretaria-static-boundary.json",
+      "sha256": "cbdf23e4e0a8a322f70606520dc525f97b6db16257b0e26207ced572206e0044"
+    },
+    {
+      "path": "intranet/SifInternalUsocClient.php",
+      "sha256": "f4e802bf537ef3ac2029d8d3cf56d88d478a250a7ccf856020b3b1952362e236"
+    },
+    {
+      "path": "intranet/UC019SecretaryAccess.php",
+      "sha256": "597fb2284ccc6c3e9ff700713dc9dce60bfa08c4b20f3937ec8fee903425c0a4"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sendMsgValidatCurosDescomptes.php",
+      "sha256": "010d6a554db6c1b50e57a35fe9f962e4b9a00730a940c0d31509656197af2ecf"
+    },
+    {
+      "path": "intranet/alumnes-validar-descomptes.php",
+      "sha256": "1357da3f4b04824686d71ec9c8081701b222183f24c63b6e37f24bbbcf8b67fa"
+    },
+    {
+      "path": "intranet/js/uc019-secretaria.js",
+      "sha256": "5e0001a2fd836841ef3e952edecfd8bfb65ecb52e9eb11c9a37fc07f00abe704"
+    },
+    {
+      "path": "intranet/tests/uc019-secretaria-boundary.test.cjs",
+      "sha256": "b070752b396eecc3554b1402662ca5e99cb7db9fa9e68bc0e3aaa43c29864548"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "sha256": "867df6994c2dd332e54923f9147a6ed009dca25336b3c0d3a09ac1a4122ef860"
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "sha256": "ac6c165e6e1086494abdd15e9d9039ef5287677a943d073c5304f3095870cf3a"
+    },
+    {
+      "path": "sif/scripts/process-usoc-secretary-notifications.php",
+      "sha256": "158105979552c8930abfba03b4dbb8ab682ef7ae72bfc51420addd2e1e0d50af"
+    },
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "sha256": "91e381ffcb295a19596caa6168bbdfe6dafa6e599b1b85a7485fe2e2f1d7a46f"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryLegacyWriter.php",
+      "sha256": "cf215be72c1b06e0e946e2b88e3cb67a30965e541788946fa594044760776b70"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationPlan.php",
+      "sha256": "796f1f0d122dc618e95d3265ecc4d3015de45d7e7a802d314f711600e50b65e4"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNotificationService.php",
+      "sha256": "56c4e94a4d45c6907fd8ca8b5136b0c193910b4ad9d20ba7867c192190224963"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryValidationService.php",
+      "sha256": "79a6ce2a1e258cdc03680bb3a84f23c2c27714e8c78e6625cabc507854ae013c"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-notification-plan-pure.php",
+      "sha256": "4ea9e379896c4efb529e80b7b4029093b14fdf209e11f116223f94adad8e78d9"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-outbox-no-db.php",
+      "sha256": "80a9949333fda581780be425ee05548f505583f15da8521eb0f257062c0dec69"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-web-cas-no-db.php",
+      "sha256": "4f44853de02cc525a34402630027fe61b75b85cc9dfbacba371bf671f2dad17b"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryNoticeDeliverySource.php",
+      "sha256": "d33323b204023188f79210c9c700d4237df0e4b9ee660520d39eceaf66e3f8f0"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryPaymentAccessService.php",
+      "sha256": "4b8f89b096f729bb5516f62eb6aec0582d0c41c74488ed1d3f109950515a4479"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-delivery-source-no-db.php",
+      "sha256": "59a5d80892e1d1cdaa5b81edcb4aa23aff365c2d3a0c32a4acbddd4e23fcd313"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-payment-access-no-db.php",
+      "sha256": "1d4be3a4069baaca7b5c775cd7e0d39f32d246740fdf456dc9092af8b8a87d6d"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-pending-queue-no-db.php",
+      "sha256": "e8b5810419e0d8462d0f5c87b8c62bf9ce45a5279ac1164c3f43b14bed670c26"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-request-boundary-no-db.php",
+      "sha256": "649d65561f3d17f34d8dcc0587dd70a6e7aba39f1278afed022a9b92314712bb"
+    },
+    {
+      "path": "sif/tests/Support/Uc019DeliveryFixture.php",
+      "sha256": "a4617c172c339a08151d39d2f3bf6cc90b802867019e15f22429e15e1191bbba"
+    },
+    {
+      "path": "web/inc/LegacyPaymentToken.php",
+      "sha256": "dac89b07b9c419c9f61ed71907dcd0cbd0fbca54eae1fcaa4bdb9f12c5afcde9"
+    },
+    {
+      "path": "web/ajax/mostrar_pagina_pagament_automatic.php",
+      "sha256": "c694c24f1e8e788ec0efb9f533262092d969009a66baad1dae336f514e52164a"
+    },
+    {
+      "path": "web/tests/uc019_payment_handoff_token_test.php",
+      "sha256": "edfe04971985d3b59b97f731fc3d2b6047191a737ca0d624c5bd74f6141413da"
+    },
+    {
+      "path": "web/tests/uc019_payment_handoff_selector_test.php",
+      "sha256": "9c7c11be2f257d729bb822d135e789a5e1210f487f12569644630f3c3f385dbd"
+    },
+    {
+      "path": "intranet/tests/uc019-secretaria-runtime.test.cjs",
+      "sha256": "1165780482278647d6c4c7f9097b94d39055a8ba77326c0bad1936a7e86a1585"
+    },
+    {
+      "path": "sif/config/uc019-secretaria.runtime-secrets.example.ini",
+      "sha256": "8774c584d5e3ca803203c8194b7766d7dd2a2bc03db04545e3b8d4ff435d915b"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-019/2026-10-16-secretaria-implementacio-comunicacio.md",
+      "sha256": "582558bab2c4fe5250885053f0ba028fa566f1610ed48a59621838133eaa1f2b"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-019/2026-10-16-secretaria-implementacio-comunicacio.json",
+      "sha256": "ae6b05e7c31554e2f7564091d53f06a5701c3331f6738f546507c465b3ff3331"
+    },
+    {
+      "path": "sif/src/Service/UsocSecretaryDenialOffer.php",
+      "sha256": "c8cc0514bbb313ddde24e6f1e6b631aa15f61b789de721e510d03b8abfe8af5d"
+    },
+    {
+      "path": "sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php",
+      "sha256": "cacd13cdf1b7edf969adcf8d705aaed1026416ba6d4445afdc8428c35daafa84"
+    },
+    {
+      "path": "sif/tests/run-uc019-secretaria-denial-offer-no-db.php",
+      "sha256": "e6756ae207e4db3cf3d303e495b66ffefb43e6f4fa9aab6245957213fb5a406d"
+    },
+    {
+      "path": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+      "sha256": "18a83b99f8e71fe8275b34e9b2fa4107bef69aef0e497cbda3e40603b8596486"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC019-DENEGACIO-TARIFA-2026-10-16-01.md",
+      "sha256": "791058c4e2b15f1dbe3181dd6e2f8404fb468b80afb54bc16f16d8bf224a0a3c"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-019/2026-10-16-denegacio-oferta-ordinaria-ap.md",
+      "sha256": "3aaf0c2082a53a7fb20cc825db6de74487505ce5e0ec0214a4bfce63927192a2"
+    },
+    {
+      "path": "web/tests/uc106_portal_payment_selector_test.php",
+      "sha256": "50ebd96099b523182331c6a0d3e9503a477357f5c90d8803a3501ddf2818fff6"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-106/06-consumidor-pay-portal-secretaria-2026-10-16.md",
+      "sha256": "a38605515e5b52ddb5c69dab332e6295b33a384d529b07f611429fad0283a111"
+    }
+  ],
+  "not_executed": [
+    "MySQL/DDL/grants/two sessions",
+    "real HTTP/session/CSRF/HMAC",
+    "SMTP QA/provider",
+    "Redsys/callback",
+    "PDF/QR/AEAT/fiscal acceptance",
+    "hosting/menu/private runtime",
+    "end-to-end checkout including AP guard dependency"
+  ],
+  "prohibited_actions_performed": [],
+  "migration_prepared_only": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+  "historical_evidence_preserved": "2026-10-16-secretaria-implementacio-comunicacio.json",
+  "publication_parent": "bdcac772516511504e5c25a7f61389cf8b4d2011",
+  "concurrent_preserved_paths": [
+    "web/ajax/mostrar_pagina_pagament_automatic.php",
+    "web/tests/uc106_portal_payment_selector_test.php",
+    "documentacio/04-casos-us/UC-106/06-consumidor-pay-portal-secretaria-2026-10-16.md"
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-21",
+  "type": "Executable local PHP 8.4.24 no-DB contract suite, exact GitHub source blobs",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr_owner": 946,
+  "original_reconstructed_head": "6f806dd3b3452fc2430cac35dc9d43a0ba0a293f",
+  "runner": {
+    "path": "sif/tests/run-uc047-contracts-no-db.php",
+    "git_sha": "e7bf2a168eee39783a44bc35b72fad784ffd06ce",
+    "commit": "499c42351e0e71e7d093f8bc9b56406249c0e3fd"
+  },
+  "page_test": {
+    "path": "sif/tests/run-uc047-web-reader-no-db.php",
+    "git_sha": "ead136d0cf196607962c81746ccf3fd8d2c0aa19",
+    "commit": "9fbf86fc59086eb8df54f47037dfeef82ff02df3",
+    "description": "Exact canonical web/PagamentRegalAutomatic.php loaded without constructor, templates, HTTP, bank or MySQL"
+  },
+  "execution": {
+    "runtime": "PHP 8.4.24 CLI (NTS)",
+    "command": "php sif/tests/run-uc047-contracts-no-db.php",
+    "exit_code": 0,
+    "passed": 152,
+    "failed": 0,
+    "assertions": [
+      {
+        "name": "uc047-worker-release-mutations-no-db.php",
+        "pass": 11,
+        "fail": 0,
+        "git_blob": "0a2448ba6ef3a66f1739bc05b8cc27093f7db59d",
+        "sha_verified": true
+      },
+      {
+        "name": "uc047-worker-writer-preflight-no-db.php",
+        "pass": 17,
+        "fail": 0,
+        "git_blob": "0b3700cc9c25cede935bc08ce1350ded6389b9e8",
+        "sha_verified": true
+      },
+      {
+        "name": "uc047-journal-checkpoint-postconditions-no-db.php",
+        "pass": 18,
+        "fail": 0,
+        "git_blob": "ff4febf5cf0ca644664d5b3f1e3cf3a31d4aae94",
+        "sha_verified": true
+      },
+      {
+        "name": "uc047-projection-key-provenance-no-db.php",
+        "pass": 7,
+        "fail": 0,
+        "git_blob": "121a6789106b7254ea0e2d32e609b993d4b5f4a9",
+        "sha_verified": true
+      },
+      {
+        "name": "uc047-web-orphan-history-no-db.php",
+        "pass": 18,
+        "fail": 0,
+        "git_blob": "224330bbb1903ec4ad58f1ee523a016ad0f612ff",
+        "sha_verified": true
+      },
+      {
+        "name": "run-uc047-strict-reader-no-db.php",
+        "pass": 26,
+        "fail": 0,
+        "git_blob": "9f3bfd6d9d119fd0c919a0c460389b1c9753aea4",
+        "sha_verified": true
+      },
+      {
+        "name": "run-uc047-web-reader-no-db.php",
+        "pass": 41,
+        "fail": 0,
+        "git_blob": "ead136d0cf196607962c81746ccf3fd8d2c0aa19",
+        "sha_verified": true
+      },
+      {
+        "name": "uc047-web-writer-credentials-no-db.php",
+        "pass": 14,
+        "fail": 0,
+        "git_blob": "6d8b0c54764b843c80db6d1df249e3973bbe1af2",
+        "sha_verified": true
+      }
+    ],
+    "stdout_sha256": "e1244bb14184f8c691e77896be518bdc6c3b58679bb4df6ae14bfcf629d449b2",
+    "standalone_gift_page": {
+      "pass": 41,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "602cbb2f2a732becfa5380c3eed10b9cc58beb3d638752d2cc3d4a1743c59efc"
+    },
+    "lint": [
+      "run-uc047-contracts-no-db.php PASS",
+      "run-uc047-web-reader-no-db.php PASS",
+      "web/PagamentRegalAutomatic.php PASS",
+      "web/inc/PrismaPayUrls.php PASS"
+    ]
+  },
+  "verified_sources": {
+    "web/PagamentRegalAutomatic.php": "0e67a07e62a14f30c20ce821659d7745b1750aa7",
+    "web/inc/PrismaPayUrls.php": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
+    "web/inc/SifLegacySummaryReader.php": "c975d17abf2205d75d5fcdb107ee0e1c6042af19",
+    "sif/src/Repository/LegacySummaryProjectionJournal.php": "05da80138930fd19739d740c93e3950e66296ede",
+    "sif/src/Repository/VersionedLegacySummaryRepository.php": "bd890c23baffd27674f68167570d2d2edf26f890",
+    "sif/src/Service/RedsysLegacySyncingProcessor.php": "dbf9ebbc0f7c61c29f5e8ef59df9cdd5fb7eb8ff"
+  },
+  "key_assertions": [
+    "correct source state precedence over stale FACT_REL",
+    "REGAL PARTIAL/REFUNDED cannot show stale PAID",
+    "read-only mysqli failures 503 sanitized",
+    "strict UUID, revision, state/hash checks",
+    "fail-closed orphaned WEB history",
+    "SIF/WEB writer separation and no transaction aliasing",
+    "durable journal checkpoints and transition rollback",
+    "PROJECTION_KEY immutable history alignment",
+    "11 synthetic unsafe worker wiring mutants rejected"
+  ],
+  "coverage_limits": [
+    "Sparse manually reconstructed local source checkout, not full repository",
+    "PDO/mysql and mysqli connections are fake, no physical InnoDB/locks/permissions or durability test",
+    "Actual Redsys worker and real payment services never invoked by tested contract",
+    "HTTP/templates and full REGAL constructor not executed",
+    "Full sif/tests/run-uc047-offline.php not yet executed",
+    "Deployment manifest and worker composer remain PR #976 dependencies",
+    "GitHub Actions runner failure 0 steps not PHP validation"
+  ],
+  "no_mutations": [
+    "main not merged",
+    "no deploy/FTP",
+    "no DDL/DB changes",
+    "no flags/grants/cron",
+    "no payment issuance or AEAT"
+  ],
+  "release_status": "UC047 OWN BRANCH TESTED FOCALLY / INTEGRATION NO-GO"
+}

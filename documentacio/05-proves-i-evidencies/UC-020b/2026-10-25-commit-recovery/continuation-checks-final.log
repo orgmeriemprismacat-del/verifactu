@@ -1,0 +1,29 @@
+No syntax errors detected in sif/src/Service/SensitiveDiscountApprovedAmountBinder.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountCaseRegistrationService.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountPendingCommercialStager.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountPendingEnrollmentGuard.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountProjectionFinalizer.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountProjectionJournal.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountProjectionReconfirmation.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountWebProjectionWriter.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountWebReceiptVerifier.php
+No syntax errors detected in sif/tests/run-uc020b-offline-suite.php
+No syntax errors detected in sif/tests/run-uc020b-projection-finalizer-fakepdo.php
+No syntax errors detected in sif/tests/run-uc020b-projection-journal-fakepdo.php
+No syntax errors detected in sif/tests/run-uc020b-web-commercial-stager-fakepdo.php
+No syntax errors detected in web/inc/UC020bPendingEnrollmentWriter.php
+No syntax errors detected in web/tests/uc020b_pending_enrollment_writer_fakepdo.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountCommitAcknowledgement.php
+No syntax errors detected in sif/tests/run-uc020b-commit-acknowledgement-offline.php
+PASS single success reported
+PASS huge stderr and stdout fail without deadlock or fatal
+PASS child diagnostics are capped and do not flood logs
+PASS missing runner fails closed
+PASS cannot execute caller-supplied file path
+PASS conflicting arguments are rejected
+PASS fixed offline suite inventory retained
+UC-020b offline runner selftest: 7 PASS / 0 FAIL
+PASS hmac: UC020b WEB stage HMAC: 32 PASS / 0 FAIL
+PASS curl-mock: UC020b cURL failclosed mock: 15 PASS / 0 FAIL
+UC020b native offline WEB staging: 2 runners PASS / 0 FAIL

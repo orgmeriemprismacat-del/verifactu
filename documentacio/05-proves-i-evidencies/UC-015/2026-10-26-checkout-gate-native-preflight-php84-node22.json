@@ -1,0 +1,51 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-26",
+  "pr": 1311,
+  "source_head": "8f42aab59005aa539057644b1687bf64505406e2",
+  "source_file": "sif/tests/run-uc015-checkout-gates.cjs",
+  "source_git_blob_sha": "464e62c92a38d7c0c45653cbf24993756dd380cc",
+  "local_git_blob_sha": "464e62c92a38d7c0c45653cbf24993756dd380cc",
+  "tools": {
+    "node": "22.16.0",
+    "php": "8.4.24"
+  },
+  "native_executions": [
+    {
+      "command": "node --check sif/tests/run-uc015-checkout-gates.cjs",
+      "result": "PASS",
+      "exit_code": 0
+    },
+    {
+      "command": "node sif/tests/run-uc015-checkout-gates.cjs --help",
+      "result": "PASS",
+      "exit_code": 0
+    },
+    {
+      "command": "node sif/tests/run-uc015-checkout-gates.cjs --builder-only",
+      "result": "EXPECTED_FAIL_CLOSED_IN_PARTIAL_TREE",
+      "exit_code": 2,
+      "stderr": "UC015 preflight: missing checked-out file AGENTS.md"
+    }
+  ],
+  "checkout_complete": false,
+  "offline_full_suite_executed": false,
+  "builder_require_complete_executed": false,
+  "php_inspectors_executed": false,
+  "UC047_owner_PR": 946,
+  "UC047_owner_head": "93f444b6534afebc19121a15f70005932a1f71ca",
+  "UC047_owner_fix": "OFF/ON fixed on owner branch only; owner remains 139 commits behind main and unmerged",
+  "github_clone_available": false,
+  "github_clone_failure": "Could not resolve host: github.com",
+  "ci_error": "runner_id=0, steps=0; infrastructure not code",
+  "conclusion": "Only byte-exact syntax/help/preflight fail-closed confirmed; no GO for main or DEV",
+  "no_effects": [
+    "merge",
+    "DDL",
+    "FTP",
+    "flags",
+    "Redsys",
+    "SMTP",
+    "AEAT"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc069-snapshot-fiscal-20261016",
+  "owner_pr": 944,
+  "source_blobs": {
+    "page": "7180de406f76c9eef7ff62a8a6e77c36fa21c44c",
+    "javascript": "cb7f1e10a728b1be849c77b87ef68db78327bd59",
+    "runner": "bd8970f3682e09675d1ed8e0a7bf17ea8ffc2876"
+  },
+  "static_checks": [
+    {
+      "name": "page now references V2 20261017 cache key",
+      "result": "PASS"
+    },
+    {
+      "name": "old 20261009-p06 cache key absent",
+      "result": "PASS"
+    },
+    {
+      "name": "loaded JS source has billing_document input",
+      "result": "PASS"
+    },
+    {
+      "name": "loaded JS source has fiscal country and type fields",
+      "result": "PASS"
+    },
+    {
+      "name": "page 503 gate precedes bootstrap and has 503 status",
+      "result": "PASS"
+    }
+  ],
+  "executed": "5/5 direct static GitHub source checks, NOT full test runner",
+  "not_executed": [
+    "php -n intranet/tests/test-uc069-v2-asset-revision-no-db.php on complete checkout",
+    "browser cache/HTTP with flag enabled",
+    "GitHub Actions verified PASS",
+    "MySQL/HMAC/AEAT/PDF/SMTP"
+  ],
+  "gate": "OFF, unchanged"
+}

@@ -1,0 +1,26 @@
+{
+  "status": "PASS_LOCAL_REVIEW_ONLY_NOT_DEPLOYMENT",
+  "entries": 56,
+  "archive_regular_members": 58,
+  "archive_path": "/workspace/work/uc130-intranet-review-final-20261025.tar.gz",
+  "archive_sha256": "6b44b4a5d1ae46f0b2be28ea5bbd4d41678aa327b9fd62ad3fca6e8340ed1a9b",
+  "archive_bytes": 147491,
+  "all_source_archive_bytes_and_hashes": "PASS",
+  "checksum_manifest": "PASS",
+  "source_state": "staged local main tree after final metadata harmonization; all archived sources match publication snapshot",
+  "code_runtime_companion": {
+    "pull_request": 1319,
+    "head_sha": "6754dd011a5c4377037b9143e09cdeddebd4e9ba",
+    "runtime_code_commit": "6e06af61385bd0c0a3a77cf58a058ccc118ac20d"
+  },
+  "preflight_final": {
+    "status": "BLOCKED",
+    "pass": 63,
+    "blocked": 10,
+    "fail": 0,
+    "writes": false
+  },
+  "boundary_tests": 23,
+  "activation_authorized": false,
+  "safe_to_deploy": false
+}

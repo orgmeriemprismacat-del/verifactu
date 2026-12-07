@@ -1,0 +1,468 @@
+<?php
+
+declare(strict_types=1);
+namespace Prisma\Sif\Service;
+
+use PDO;
+use Prisma\Sif\Domain\CreditCompensationReceiptIdentity;
+use Prisma\Sif\Exception\SifException;
+
+/** Proves a bounded monetary DAG; traversal never spends its ancestors again. */
+final class RefundRegistrationMonetaryLineage
+{
+    private array $nodes = [];
+    private array $payments = [];
+    private array $credits = [];
+    private array $edges = [];
+    private array $invoices = [];
+    private array $visiting = [];
+    private array $proven = [];
+    private array $roots = [];
+    private array $courseChangeBindings = [];
+    private array $cancellationBindings = [];
+    private array $legacyCreditOwners = [];
+    private bool $ownershipConflict = false;
+
+    public function __construct(private PDO $db, private array $part, private ?string $ignoreRefundPayment = null)
+    {
+        if (!$db->inTransaction()) throw new \LogicException('Refund lineage requires a transaction');
+    }
+
+    /** Restricted interoperability seam for the owner of the shared ledger; PREVIEWED never authorizes it. */
+    public static function assertCompletedRefund(PDO $db, string $movementUuid): bool
+    {
+        if (!$db->inTransaction()) throw new \LogicException('Approved refund lineage requires a transaction');
+        $row = RefundRegistrationSql::one($db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE', [$movementUuid]);
+        if ($row === null || $row['MOVEMENT_TYPE'] !== 'REFUND_EXIT'
+            || !str_starts_with((string) ($row['IDEMPOTENCY_KEY'] ?? ''), 'UC028|REFUND_EXIT|')) return false;
+        $id = $row['CORRELATION_ID'] ?? null;
+        if (!is_string($id) || !preg_match('/^[a-f0-9]{64}$/D', $id)) throw SifException::conflict('UC028 refund approval identity is malformed');
+        $journal = new RefundRegistrationJournal();
+        $case = $journal->load($db, $id);
+        if ($case === null || $case['state'] !== 'COMPLETED') return false;
+        $evidence = $case['evidence'] ?? null;
+        if (!is_array($evidence) || !is_string($case['evidence_hash'] ?? null)
+            || !hash_equals($case['evidence_hash'], $journal->hash($evidence))
+            || ($case['input']['evidence_id'] ?? null) !== ($evidence['evidence_id'] ?? null)
+            || ($case['result']['uuid_payment'] ?? null) !== $row['UUID_PAYMENT']
+            || ($case['completed_by'] ?? null) !== ($case['actor_id'] ?? null) || empty($case['completed_by'])
+            || ($case['environment'] ?? null) !== strtoupper((string) ($evidence['environment'] ?? ''))
+            || $id !== hash('sha256', json_encode(['UC028', $evidence['environment'], $evidence['method'], $evidence['bank'], $evidence['external_refund_id']], JSON_THROW_ON_ERROR))) {
+            throw SifException::conflict('UC028 completed refund approval does not match its immutable evidence');
+        }
+        // This read-only boundary verifies receipt claims, the complete invoice/source plan,
+        // provenance and committed producer bindings. It never invokes a shared writer.
+        // The locked consumer above belongs to that payment, so the complete plan includes it.
+        (new RefundRegistrationWorkflow($db, []))->verifyCompletedResult($case);
+        return true;
+    }
+
+    public function availableSources(): array
+    {
+        $invoice = $this->part['uuid_factura']; $enrollment = $this->part['source_enrollment_id'];
+        $rows = RefundRegistrationSql::rows($this->db, "SELECT m.* FROM enrollment_fund_movement m
+            WHERE m.ID_INSC_DESTI=? AND ((m.MOVEMENT_TYPE IN ('EXTERNAL_ALLOCATION','COMPENSATION_ALLOCATION') AND m.UUID_FACTURA=?)
+                OR (m.MOVEMENT_TYPE='INTERNAL_TRANSFER' AND (m.DESTINATION_UUID_FACTURA=?
+                    OR (m.SOURCE_UUID_FACTURA IS NULL AND m.DESTINATION_UUID_FACTURA IS NULL))))
+            AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r WHERE r.MOVEMENT_TYPE='REVERSAL'
+                AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) ORDER BY m.ID FOR UPDATE", [$enrollment, $invoice, $invoice]);
+        $sources = []; $remaining = RefundRegistrationSourceResolver::cents($this->part['amount']); $selection = [];
+        foreach ($rows as $row) {
+            // Owner-reserved UC090 funds cannot be reused for an unrelated
+            // UC028 refund even when the family switch is later disabled.
+            if (($row['MOVEMENT_TYPE'] ?? null) === 'EXTERNAL_ALLOCATION'
+                && LateDiscountFamilyReservedLotFence::isReserved(
+                    $this->db, (string)($row['UUID_MOVEMENT'] ?? '')
+                )) {
+                continue;
+            }
+            $available = $this->remaining($row);
+            if ($available === 0) continue;
+            $candidate = new self($this->db, $this->part, $this->ignoreRefundPayment);
+            if ($row['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER'
+                && $candidate->transferScopes($row)['destination_invoice'] !== $invoice) continue;
+            $candidate->trace($row, $invoice, $enrollment, 0);
+            $roots = array_keys($candidate->roots);
+            $authorized = array_intersect($roots, $this->part['origin_payment_uuids']);
+            // A whole foreign lot remains untouched. A mixed lot cannot be assigned to its first root.
+            if ($authorized === []) continue;
+            $candidate->assertAuthorization();
+            foreach (['nodes', 'payments', 'credits', 'edges', 'invoices', 'roots', 'courseChangeBindings', 'cancellationBindings'] as $field) $this->$field += $candidate->$field;
+            if (count($this->nodes) > 2000) throw SifException::conflict('Monetary lineage requires a bounded manual review');
+            $sources[] = ['uuid_movement' => $row['UUID_MOVEMENT'], 'available' => RefundRegistrationSourceResolver::amount($available)];
+            if ($remaining > 0) {
+                $take = min($available, $remaining);
+                $selection[] = ['uuid_source_movement' => $row['UUID_MOVEMENT'], 'amount' => RefundRegistrationSourceResolver::amount($take)];
+                $remaining -= $take;
+            }
+        }
+        if ($remaining !== 0) throw SifException::conflict('Refund has insufficient attested monetary lineage in this invoice and enrollment');
+        return ['sources' => $sources, 'selection' => $selection, 'lineage' => $this->snapshot()];
+    }
+
+    public function verifyConsumer(array $consumer): array
+    {
+        if (($consumer['UUID_FACTURA'] ?? null) !== $this->part['uuid_factura']
+            || (int) ($consumer['ID_INSC_ORIGEN'] ?? 0) !== $this->part['source_enrollment_id']) {
+            throw SifException::conflict('Refund consumer is outside the attested invoice and enrollment');
+        }
+        $this->consumeEdges($consumer, $this->part['uuid_factura'], $this->part['source_enrollment_id'], 0);
+        $this->assertAuthorization();
+        return $this->snapshot();
+    }
+
+    public function verifyCredit(array $credit, bool $checkAvailable = true): array
+    {
+        $this->creditBacking($credit, null, 0, $checkAvailable);
+        $this->assertAuthorization();
+        return $this->snapshot();
+    }
+
+    private function trace(array $node, string $invoice, int $enrollment, int $depth): void
+    {
+        $this->assertNode($node, $depth);
+        $transfer = $node['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER' ? $this->transferScopes($node) : null;
+        $scope = $transfer === null ? ($node['UUID_FACTURA'] ?? null) : $transfer['destination_invoice'];
+        if ($scope !== $invoice || (int) ($node['ID_INSC_DESTI'] ?? 0) !== $enrollment) {
+            throw SifException::conflict('Monetary lineage crosses an unapproved invoice or enrollment');
+        }
+        $this->invoice($invoice);
+        $uuid = $node['UUID_MOVEMENT'];
+        if (isset($this->visiting[$uuid])) throw SifException::conflict('Monetary lineage contains a cycle');
+        if (isset($this->proven[$uuid])) return;
+        $this->visiting[$uuid] = true;
+        try {
+            if ($node['MOVEMENT_TYPE'] === 'EXTERNAL_ALLOCATION') {
+                $payment = $this->payment((string) $node['UUID_PAYMENT']);
+                if ($payment['TIPUS_MOVIMENT'] !== 'CHARGE' || $payment['ESTAT'] !== 'CONFIRMED') {
+                    throw SifException::conflict('Monetary lineage reaches an unapproved or unconfirmed original payer receipt');
+                }
+                $this->roots[$payment['UUID_PAYMENT']] = true;
+                $this->paymentCoverage($payment, $node, 'EXTERNAL_ALLOCATION');
+            } elseif ($node['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER') {
+                $origin = $transfer['source_invoice']; $originEnrollment = (int) ($node['ID_INSC_ORIGEN'] ?? 0);
+                if (!is_string($origin) || $origin === '' || $originEnrollment < 1 || $originEnrollment === $enrollment
+                    || !empty($node['UUID_PAYMENT']) || !empty($node['UUID_CREDIT']) || !empty($node['UUID_FACTURA'])) {
+                    throw SifException::conflict('Historical transfer has no complete authoritative invoice scopes');
+                }
+                $this->consumeEdges($node, $origin, $originEnrollment, $depth + 1);
+            } elseif ($node['MOVEMENT_TYPE'] === 'COMPENSATION_ALLOCATION') {
+                $creditUuid = $node['UUID_CREDIT'] ?? null;
+                if (!is_string($creditUuid) || $creditUuid === '') throw SifException::conflict('Applied monetary credit identity is missing');
+                $payment = $this->payment((string) $node['UUID_PAYMENT']);
+                if ($payment['TIPUS_MOVIMENT'] !== 'COMPENSATION' || $payment['ESTAT'] !== 'CONFIRMED'
+                    || ($payment['METODE'] ?? null) !== 'COMPENSACIO'
+                    || !CreditCompensationReceiptIdentity::matches($payment, $creditUuid)) {
+                    throw SifException::conflict('Applied monetary credit receipt does not match its funding credit');
+                }
+                $this->paymentCoverage($payment, $node, 'COMPENSATION_ALLOCATION');
+                $credit = RefundRegistrationSql::one($this->db, 'SELECT * FROM credit_balance WHERE UUID_CREDIT=? FOR UPDATE', [$creditUuid]);
+                if ($credit === null) throw SifException::conflict('Applied monetary credit is missing');
+                $this->creditBacking($credit, (int) $node['ID'], $depth + 1, true);
+            } else {
+                throw SifException::conflict('Refund source is not a monetary allocation or scoped transfer');
+            }
+            $this->proven[$uuid] = true;
+        } finally { unset($this->visiting[$uuid]); }
+    }
+
+    private function consumeEdges(array $consumer, string $invoice, int $enrollment, int $depth): void
+    {
+        $this->assertNode($consumer, $depth);
+        $this->invoice($invoice);
+        $rows = RefundRegistrationSql::rows($this->db, "SELECT * FROM enrollment_fund_movement_provenance
+            WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ORDRE,ID FOR UPDATE", [$consumer['UUID_MOVEMENT']]);
+        $sum = 0; $seen = []; $orders = [];
+        foreach ($rows as $edge) {
+            $amount = RefundRegistrationSourceResolver::cents($edge['IMPORT']);
+            if ($amount < 1 || isset($seen[$edge['UUID_SOURCE_MOVEMENT']]) || isset($orders[(int) $edge['ORDRE']]) || (int) $edge['ORDRE'] < 1) {
+                throw SifException::conflict('Monetary lineage consumption is duplicated or invalid');
+            }
+            $seen[$edge['UUID_SOURCE_MOVEMENT']] = true; $orders[(int) $edge['ORDRE']] = true;
+            $source = RefundRegistrationSql::one($this->db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE', [$edge['UUID_SOURCE_MOVEMENT']]);
+            if ($source === null || (int) $source['ID'] >= (int) $consumer['ID']
+                || $amount > RefundRegistrationSourceResolver::cents($source['IMPORT'])) {
+                throw SifException::conflict('Monetary lineage chronology or amount is inconsistent');
+            }
+            $this->remaining($source);
+            $this->trace($source, $invoice, $enrollment, $depth + 1);
+            $sum += $amount;
+        }
+        if ($sum !== RefundRegistrationSourceResolver::cents($consumer['IMPORT'])) throw SifException::conflict('Monetary lineage consumption does not cover its entire consumer');
+        $this->edges[$consumer['UUID_MOVEMENT']] = $rows;
+    }
+
+    private function creditBacking(array $credit, ?int $beforeLedgerId, int $depth, bool $checkAvailable): void
+    {
+        if ($depth > 32) throw SifException::conflict('Monetary lineage is too deep for automatic confirmation');
+        $uuid = $credit['UUID_CREDIT'];
+        $holder = $credit['HOLDER_ID'] ?? null;
+        if ($holder === null || $holder === '') $holder = $credit['HOLDER_NIF_CIF'] ?? null;
+        if (($credit['HOLDER_TYPE'] ?? null) === 'BILLING_PARTY') {
+            $binding = $this->legacyCreditSource($credit)->inspectCredit($credit);
+            $this->rememberCreditBinding($credit, $binding);
+            $this->legacyCreditOwners[$uuid] = $credit;
+            if ($binding['source_invoice'] !== $credit['UUID_FACTURA_ORIGEN']) throw SifException::conflict('Legacy monetary credit origin is inconsistent');
+        } elseif ($credit['HOLDER_TYPE'] !== $this->part['owner_type'] || $holder === null || (string) $holder !== $this->part['owner_ref']) {
+            $this->ownershipConflict = true;
+        }
+        $original = RefundRegistrationSourceResolver::cents($credit['IMPORT_ORIGINAL']);
+        $backing = RefundRegistrationSql::rows($this->db, "SELECT * FROM enrollment_fund_movement
+            WHERE UUID_CREDIT=? AND MOVEMENT_TYPE='CREDIT_CREATE' ORDER BY ID FOR UPDATE", [$uuid]);
+        $sum = 0;
+        foreach ($backing as $node) {
+            if ($node['UUID_FACTURA'] !== $credit['UUID_FACTURA_ORIGEN'] || (int) $node['ID_INSC_ORIGEN'] < 1
+                || (isset($binding) && (int) $node['ID_INSC_ORIGEN'] !== $binding['source_enrollment_id'])
+                || ($beforeLedgerId !== null && (int) $node['ID'] >= $beforeLedgerId)) {
+                throw SifException::conflict('Applied credit backing has an inconsistent invoice scope or chronology');
+            }
+            $id = $node['UUID_MOVEMENT'];
+            if (isset($this->visiting[$id])) throw SifException::conflict('Monetary credit lineage contains a cycle');
+            $this->visiting[$id] = true;
+            try { $this->consumeEdges($node, $credit['UUID_FACTURA_ORIGEN'], (int) $node['ID_INSC_ORIGEN'], $depth + 1); }
+            finally { unset($this->visiting[$id]); }
+            $sum += RefundRegistrationSourceResolver::cents($node['IMPORT']);
+        }
+        if ($sum < 1 || $sum !== $original) throw SifException::conflict('Promotional or unproven credit cannot back a refund');
+        $applications = RefundRegistrationSql::rows($this->db, "SELECT * FROM payment_transaction
+            WHERE TIPUS_MOVIMENT='COMPENSATION' AND ESTAT='CONFIRMED'
+            AND (PROVIDER_REF=? OR PROVIDER_REF=CONCAT('COMP|',SHA2(CONCAT(?,'|',IDEMPOTENCY_KEY),256)))
+            ORDER BY ID FOR UPDATE", [$uuid, $uuid]);
+        $spent = 0;
+        foreach ($applications as $payment) {
+            if (!CreditCompensationReceiptIdentity::matches($payment, $uuid)) throw SifException::conflict('Monetary credit application identity is inconsistent');
+            $spent += RefundRegistrationSourceResolver::cents($payment['IMPORT']);
+        }
+        $refundRows = RefundRegistrationSql::rows($this->db, "SELECT CHANGESET_JSON FROM sif_audit_event
+            WHERE RESOURCE_TYPE='REFUND_CREDIT_CONSUMPTION'
+            AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.consumption.uuid_credit'))=? ORDER BY ID FOR UPDATE", [$uuid]);
+        $seen = [];
+        foreach ($refundRows as $row) {
+            try { $stored = json_decode($row['CHANGESET_JSON'], true, 32, JSON_THROW_ON_ERROR); }
+            catch (\Throwable) { throw SifException::conflict('Monetary credit refund ledger is malformed'); }
+            $record = $stored['consumption'] ?? null;
+            if (($stored['schema_version'] ?? null) !== 1 || !is_array($record) || ($record['uuid_credit'] ?? null) !== $uuid
+                || !is_string($stored['sha256'] ?? null) || !hash_equals($stored['sha256'], (new RefundRegistrationJournal())->hash($record))
+                || isset($seen[$record['case_id'] ?? ''])) throw SifException::conflict('Monetary credit refund ledger is inconsistent');
+            $seen[$record['case_id']] = true;
+            $amount = RefundRegistrationSourceResolver::cents($record['amount']);
+            $refund = $this->payment($record['uuid_payment']);
+            if ($amount < 1 || $refund['TIPUS_MOVIMENT'] !== 'REFUND' || $refund['ESTAT'] !== 'CONFIRMED'
+                || $amount > RefundRegistrationSourceResolver::cents($refund['IMPORT'])
+                || RefundRegistrationSourceResolver::cents($record['before_available']) - RefundRegistrationSourceResolver::cents($record['after_available']) !== $amount) {
+                throw SifException::conflict('Monetary credit refund consumption has no confirmed economic effect');
+            }
+            $spent += $amount;
+        }
+        $available = RefundRegistrationSourceResolver::cents($credit['IMPORT_DISPONIBLE']);
+        if ($spent > $original || ($checkAvailable && $available > $original - $spent)) {
+            throw SifException::conflict('Monetary credit applications and cash refunds exceed its original backing');
+        }
+        $this->credits[$uuid] = ['credit' => $credit, 'backing' => $backing, 'applications' => $applications, 'refunds' => $refundRows];
+    }
+
+    private function remaining(array $source): int
+    {
+        $this->assertNode($source, 0);
+        $rows = RefundRegistrationSql::rows($this->db, "SELECT p.IMPORT FROM enrollment_fund_movement_provenance p
+            JOIN enrollment_fund_movement c ON c.UUID_MOVEMENT=p.UUID_MOVEMENT
+            WHERE p.UUID_SOURCE_MOVEMENT=? AND p.RELATION_TYPE='CONSUMES'
+            AND NOT EXISTS (SELECT 1 FROM enrollment_fund_movement r WHERE r.MOVEMENT_TYPE='REVERSAL'
+                AND r.REVERSES_UUID_MOVEMENT=c.UUID_MOVEMENT) ORDER BY p.ID FOR UPDATE", [$source['UUID_MOVEMENT']]);
+        $spent = array_sum(array_map(static fn ($r) => RefundRegistrationSourceResolver::cents($r['IMPORT']), $rows));
+        $remaining = RefundRegistrationSourceResolver::cents($source['IMPORT']) - $spent;
+        if ($remaining < 0) throw SifException::conflict('Monetary source is consumed beyond its original amount');
+        $this->edges['spent:' . $source['UUID_MOVEMENT']] = $rows;
+        return $remaining;
+    }
+
+    private function assertNode(array $node, int $depth): void
+    {
+        if ($depth > 32 || count($this->nodes) > 2000) throw SifException::conflict('Monetary lineage requires a bounded manual review');
+        if ((int) ($node['ID'] ?? 0) < 1 || ($node['CURRENCY'] ?? null) !== 'EUR'
+            || RefundRegistrationSourceResolver::cents($node['IMPORT'] ?? null) < 1) throw SifException::conflict('Invalid monetary lineage movement');
+        $reversed = RefundRegistrationSql::rows($this->db, "SELECT UUID_MOVEMENT FROM enrollment_fund_movement
+            WHERE MOVEMENT_TYPE='REVERSAL' AND REVERSES_UUID_MOVEMENT=? FOR UPDATE", [$node['UUID_MOVEMENT']]);
+        if ($reversed !== []) throw SifException::conflict('Monetary lineage contains a reversed movement');
+        $this->nodes[$node['UUID_MOVEMENT']] = $node;
+    }
+
+    private function payment(string $uuid): array
+    {
+        if (!isset($this->payments[$uuid])) {
+            $row = RefundRegistrationSql::one($this->db, 'SELECT * FROM payment_transaction WHERE UUID_PAYMENT=? FOR UPDATE', [$uuid]);
+            if ($row === null) throw SifException::conflict('Monetary lineage payment is missing');
+            $this->payments[$uuid] = $row;
+        }
+        return $this->payments[$uuid];
+    }
+
+    private function paymentCoverage(array $payment, array $node, string $type): void
+    {
+        $allocations = RefundRegistrationSql::rows($this->db, 'SELECT * FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY UUID_FACTURA, ID FOR UPDATE', [$payment['UUID_PAYMENT']]);
+        $lots = RefundRegistrationSql::rows($this->db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE=? ORDER BY ID FOR UPDATE', [$payment['UUID_PAYMENT'], $type]);
+        $allocationAmounts = []; $lotAmounts = []; $sum = 0;
+        foreach ($allocations as $allocation) {
+            $kind = $allocation['TIPUS_ASSIGNACIO'] ?? null;
+            if (!is_string($kind) || $kind === '' || mb_strlen($kind, 'UTF-8') > 30
+                || ($type === 'COMPENSATION_ALLOCATION' && $kind !== 'CREDIT_COMPENSATION')
+                || ($type === 'EXTERNAL_ALLOCATION' && !in_array($kind, ['INVOICE_PAYMENT', 'INSTALLMENT_PAYMENT'], true))) {
+                throw SifException::conflict('Historical monetary allocation type requires explicit reconciliation');
+            }
+            $amount = RefundRegistrationSourceResolver::cents($allocation['IMPORT_ASSIGNAT']); $sum += $amount;
+            $allocationAmounts[$allocation['UUID_FACTURA']] = ($allocationAmounts[$allocation['UUID_FACTURA']] ?? 0) + $amount;
+        }
+        foreach ($lots as $lot) {
+            if ($lot['CURRENCY'] !== 'EUR') throw SifException::conflict('Monetary payment lot currency is inconsistent');
+            $lotAmounts[$lot['UUID_FACTURA']] = ($lotAmounts[$lot['UUID_FACTURA']] ?? 0) + RefundRegistrationSourceResolver::cents($lot['IMPORT']);
+        }
+        if ($sum > RefundRegistrationSourceResolver::cents($payment['IMPORT'])) throw SifException::conflict('Monetary payment allocations exceed their receipt');
+        foreach ($lotAmounts as $invoice => $amount) {
+            if ($amount > ($allocationAmounts[$invoice] ?? 0)) throw SifException::conflict('Monetary payment lots exceed their invoice allocation');
+        }
+        if (($lotAmounts[$node['UUID_FACTURA']] ?? 0) < RefundRegistrationSourceResolver::cents($node['IMPORT'])) {
+            throw SifException::conflict('Monetary source lot is not covered by its payment invoice');
+        }
+        $this->edges['payment:' . $payment['UUID_PAYMENT']] = ['allocations' => $allocations, 'lots' => $lots];
+    }
+
+    private function invoice(string $uuid): void
+    {
+        if (isset($this->invoices[$uuid])) return;
+        $invoice = RefundRegistrationSql::one($this->db, 'SELECT UUID_FACTURA, NUM_VISIBLE, TOTAL, ESTAT_FACTURA, DATA_EMISSIO FROM factura WHERE UUID_FACTURA=? FOR UPDATE', [$uuid]);
+        if ($invoice === null || !in_array($invoice['ESTAT_FACTURA'], ['ISSUED', 'RECTIFIED'], true)
+            || empty($invoice['NUM_VISIBLE']) || empty($invoice['DATA_EMISSIO'])) throw SifException::conflict('Monetary lineage invoice requires reconciliation');
+        $this->invoices[$uuid] = $invoice;
+        $refunds = RefundRegistrationSql::rows($this->db, "SELECT pt.UUID_PAYMENT, pa.IMPORT_ASSIGNAT
+            FROM payment_transaction pt JOIN payment_allocation pa ON pa.UUID_PAYMENT=pt.UUID_PAYMENT
+            WHERE pa.UUID_FACTURA=? AND pt.TIPUS_MOVIMENT='REFUND' AND pt.ESTAT='CONFIRMED'
+            ORDER BY pt.ID,pa.ID FOR UPDATE", [$uuid]);
+        $expected = [];
+        foreach ($refunds as $refund) {
+            if ($refund['UUID_PAYMENT'] === $this->ignoreRefundPayment) continue;
+            $expected[$refund['UUID_PAYMENT']] = ($expected[$refund['UUID_PAYMENT']] ?? 0) + RefundRegistrationSourceResolver::cents($refund['IMPORT_ASSIGNAT']);
+        }
+        foreach ($expected as $paymentUuid => $amount) {
+            $exits = RefundRegistrationSql::rows($this->db, "SELECT * FROM enrollment_fund_movement
+                WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='REFUND_EXIT' ORDER BY ID FOR UPDATE", [$paymentUuid]);
+            $covered = 0;
+            foreach ($exits as $exit) {
+                if ($exit['UUID_FACTURA'] !== $uuid) continue;
+                $this->assertNode($exit, 0);
+                $this->historicalExitAttribution($exit);
+                $covered += RefundRegistrationSourceResolver::cents($exit['IMPORT']);
+            }
+            $records = RefundRegistrationSql::rows($this->db, "SELECT CHANGESET_JSON FROM sif_audit_event
+                WHERE RESOURCE_TYPE='REFUND_CREDIT_CONSUMPTION'
+                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.consumption.uuid_payment'))=?
+                AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON,'$.consumption.uuid_factura'))=? ORDER BY ID FOR UPDATE", [$paymentUuid, $uuid]);
+            foreach ($records as $row) {
+                try { $stored = json_decode($row['CHANGESET_JSON'], true, 32, JSON_THROW_ON_ERROR); }
+                catch (\Throwable) { throw SifException::conflict('Historical refund consumption proof is malformed'); }
+                $record = $stored['consumption'] ?? null;
+                if (($stored['schema_version'] ?? null) !== 1 || !is_array($record) || !is_string($stored['sha256'] ?? null)
+                    || !hash_equals($stored['sha256'], (new RefundRegistrationJournal())->hash($record))
+                    || $record['uuid_payment'] !== $paymentUuid || $record['uuid_factura'] !== $uuid) {
+                    throw SifException::conflict('Historical refund consumption proof is inconsistent');
+                }
+                $covered += RefundRegistrationSourceResolver::cents($record['amount']);
+            }
+            if ($covered !== $amount) throw SifException::conflict('Existing refund has incomplete source attribution; reconcile it before registering another return');
+        }
+        $this->edges['invoice-refunds:' . $uuid] = $refunds;
+    }
+
+    private function historicalExitAttribution(array $exit): void
+    {
+        $edges = RefundRegistrationSql::rows($this->db, "SELECT * FROM enrollment_fund_movement_provenance
+            WHERE UUID_MOVEMENT=? AND RELATION_TYPE='CONSUMES' ORDER BY ORDRE,ID FOR UPDATE", [$exit['UUID_MOVEMENT']]);
+        $sum = 0; $seen = [];
+        foreach ($edges as $edge) {
+            $source = RefundRegistrationSql::one($this->db, 'SELECT * FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? FOR UPDATE', [$edge['UUID_SOURCE_MOVEMENT']]);
+            $sourceScope = $source !== null && $source['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER'
+                ? $this->transferScopes($source, false)['destination_invoice'] : ($source['UUID_FACTURA'] ?? null);
+            if ($source === null || isset($seen[$source['UUID_MOVEMENT']])
+                || (int) $source['ID'] >= (int) $exit['ID'] || (int) $source['ID_INSC_DESTI'] !== (int) $exit['ID_INSC_ORIGEN']
+                || $sourceScope !== $exit['UUID_FACTURA']
+                || !in_array($source['MOVEMENT_TYPE'], ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION', 'INTERNAL_TRANSFER'], true)
+                || RefundRegistrationSourceResolver::cents($edge['IMPORT']) < 1) {
+                throw SifException::conflict('Historical refund provenance is incomplete or outside its source invoice');
+            }
+            $this->remaining($source);
+            $seen[$source['UUID_MOVEMENT']] = true;
+            $sum += RefundRegistrationSourceResolver::cents($edge['IMPORT']);
+        }
+        if ($sum !== RefundRegistrationSourceResolver::cents($exit['IMPORT'])) throw SifException::conflict('Historical refund provenance requires reconciliation');
+    }
+
+    private function snapshot(): array
+    {
+        foreach (['nodes', 'payments', 'credits', 'edges', 'invoices', 'courseChangeBindings', 'cancellationBindings'] as $field) ksort($this->$field, SORT_STRING);
+        $bindingHashes = [];
+        foreach ($this->courseChangeBindings as $identity => $binding) $bindingHashes['UC071|' . $identity] = $binding['binding_hash'];
+        foreach ($this->cancellationBindings as $identity => $binding) $bindingHashes['CANCELLATION|' . $identity] = $binding['binding_hash'];
+        ksort($bindingHashes, SORT_STRING);
+        return ['movements' => $this->nodes, 'payments' => $this->payments, 'credits' => $this->credits,
+            'provenance' => $this->edges, 'invoices' => $this->invoices, 'course_change_bindings' => $this->courseChangeBindings,
+            'cancellation_bindings' => $this->cancellationBindings,
+            'binding_hashes' => $bindingHashes];
+    }
+
+    /** Virtual scopes come from immutable producer records; the shared ledger row remains untouched. */
+    private function transferScopes(array $node, bool $recordBinding = true): array
+    {
+        $source = $node['SOURCE_UUID_FACTURA'] ?? null;
+        $destination = $node['DESTINATION_UUID_FACTURA'] ?? null;
+        if (is_string($source) && $source !== '' && is_string($destination) && $destination !== '') {
+            return ['source_invoice' => $source, 'destination_invoice' => $destination];
+        }
+        if ($source !== null || $destination !== null) throw SifException::conflict('Historical transfer has partial invoice scopes');
+        $key = (string) ($node['IDEMPOTENCY_KEY'] ?? '');
+        $cancellation = str_starts_with($key, 'CANCEL|') && str_ends_with($key, '|COMPENSATE');
+        if ($cancellation) $binding = (new RefundRegistrationCancellationBinding($this->db))->resolveTransfer($node);
+        elseif (str_starts_with($key, 'UC071|') && str_ends_with($key, '|REALLOCATE')) {
+            $binding = (new RefundRegistrationCourseChangeBinding($this->db))->resolveTransfer($node);
+        } else throw SifException::conflict('Unscoped transfer has no supported authoritative producer binding');
+        if ($binding['source_enrollment_id'] !== (int) $node['ID_INSC_ORIGEN']
+            || $binding['destination_enrollment_id'] !== (int) $node['ID_INSC_DESTI']) {
+            throw SifException::conflict('Legacy transfer binding has inconsistent enrollments');
+        }
+        if ($recordBinding) {
+            if ($cancellation) $this->cancellationBindings['transfer:' . $node['UUID_MOVEMENT']] = $binding;
+            else $this->courseChangeBindings['transfer:' . $node['UUID_MOVEMENT']] = $binding;
+        }
+        return $binding;
+    }
+
+    private function legacyCreditSource(array $credit): RefundRegistrationCourseChangeBinding|RefundRegistrationCancellationBinding
+    {
+        return match ($credit['SOURCE_TYPE'] ?? null) {
+            'COURSE_CHANGE' => new RefundRegistrationCourseChangeBinding($this->db),
+            'CANCELLATION' => new RefundRegistrationCancellationBinding($this->db),
+            default => throw SifException::conflict('Legacy credit has no supported authoritative producer binding'),
+        };
+    }
+
+    private function rememberCreditBinding(array $credit, array $binding): void
+    {
+        $identity = 'credit:' . $credit['UUID_CREDIT'];
+        if ($credit['SOURCE_TYPE'] === 'CANCELLATION') $this->cancellationBindings[$identity] = $binding;
+        else $this->courseChangeBindings[$identity] = $binding;
+    }
+
+    private function assertAuthorization(): void
+    {
+        if ($this->ownershipConflict || $this->roots === []
+            || array_diff(array_keys($this->roots), $this->part['origin_payment_uuids']) !== []) {
+            throw SifException::conflict('Monetary lineage includes another owner or an original receipt not covered by the signed source plan');
+        }
+        foreach ($this->legacyCreditOwners as $credit) {
+            // Economic lineage alone never proves ownership of a legacy BILLING_PARTY credit.
+            $binding = $this->legacyCreditSource($credit)->resolveCredit($credit, $this->part);
+            if ($binding['owner_type'] !== $this->part['owner_type'] || $binding['owner_ref'] !== $this->part['owner_ref']) {
+                throw SifException::conflict('Legacy monetary credit does not match the signed ownership binding');
+            }
+            $this->rememberCreditBinding($credit, $binding);
+        }
+    }
+}

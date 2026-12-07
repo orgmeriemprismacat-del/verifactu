@@ -1,0 +1,23 @@
+[PASS] UC002 workspace page stays hard 503
+[PASS] UC002 economic POST stays hard 503
+[PASS] UC002 reader and notes stay hard 503
+[PASS] Both obsolete GET mutators stay 410
+[PASS] Existing F1 installment routes only to signed client
+[PASS] Ordinary existing-invoice collection remains separate
+[PASS] Generic first uncovered F1 path is explicitly guarded
+[PASS] New invoice cannot mask an unmarked partial first F1
+[PASS] Private first-F1 settlement invokes the canonical handoff
+[PASS] Handoff uses the same transaction for issuer callback
+[PASS] First F1 and CHARGE are created in one issuer method
+[PASS] Independent evidence checked under row lock
+[PASS] Reader and migration reference the same immutable receipt table
+[PASS] PAY manifest preserves five critical UC023 runtime paths
+[PASS] Postcommit projection binds UUID_PAYMENT, invoice, idempotency and amount before WEB connection
+[PASS] Ordinary projection requires original INVOICE_PAYMENT allocation type
+[PASS] Replay derives original locked fund lot and never backfills missing funds
+[PASS] Lost-ACK recovery CLI excludes other invoice allocation types and shared receipts
+[PASS] Lost-ACK discovery filters duplicate/underallocated confirmed receipts
+[PASS] Recovery CLI fake covers partial/duplicate invoice discovery
+[PASS] Lost-ACK CLI regression checks refusal before any WEB writer is opened
+[PASS] First-F1 private service is NOT exposed by the current UC002 POST
+UC002/UC023 source composition: 22 checks, 0 failures; runtime_acceptance=NO_GO

@@ -1,0 +1,30 @@
+name: UC005 document handoff offline
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/RectificationCommandService.php'
+      - 'sif/src/Service/InvoiceService.php'
+      - 'sif/tests/run-uc005-document-handoff-no-db.php'
+      - 'sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php'
+      - '.github/workflows/uc005-document-handoff.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, openssl, pdo
+          coverage: none
+      - run: php -l sif/src/Service/RectificationCommandService.php
+      - run: php -l sif/tests/Integration/RectificationCommandServiceTest.php
+      - run: php sif/tests/run-uc005-document-handoff-no-db.php
+      - run: php sif/tests/run-uc055-document-queue-no-db.php
+      - run: php sif/tests/run-pdf-fiscal-unit.php

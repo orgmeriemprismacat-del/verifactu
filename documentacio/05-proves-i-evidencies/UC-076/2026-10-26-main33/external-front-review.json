@@ -1,0 +1,31 @@
+{
+  "scope": "static owner-source recheck only; no imports or tests of these branches claimed",
+  "common_pr": 1333,
+  "common_sha": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+  "policy_pr": 1296,
+  "policy_sha": "b5043da18d8606cb1fcf8df1dedcc3c78a2fcdff",
+  "both_prs": "OPEN / NOT_MERGED",
+  "files": [
+    {
+      "path": "intranet/InvoiceTreatmentWorkflow.php",
+      "blob": "5f6899e59ee8b9c9dbee89cff920763f21603f37",
+      "sha256": "84464b32521e30c43324ccdde2cbf889fb25ee2b0b4bf005a2be071dc5f0018b"
+    },
+    {
+      "path": "intranet/InvoiceTreatmentWorkflowRuntime.php",
+      "blob": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+      "sha256": "c31b1d5663075d226a9ab8385b07de0918a8c34fa00c59a5c7a3b3a522f80407"
+    },
+    {
+      "path": "intranet/js/invoice-treatment-workflow.js",
+      "blob": "4faf424538abc2ced0b72282b1796bc7d2d0ff04",
+      "sha256": "f798ed86d8f70add27a9d19335ff8f4405078ecd1dc4cc322e0cd54d80d6504a"
+    }
+  ],
+  "checks": {
+    "recipient_proposal": true,
+    "gateway_rectify": true,
+    "uc076_record_contract_absent": true
+  },
+  "conclusion": "Both fronts advanced UC005 execution recovery; UC076 entry remains unimplemented in common screen at the reviewed SHA."
+}

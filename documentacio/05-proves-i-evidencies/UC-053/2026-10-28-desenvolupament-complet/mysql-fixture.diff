@@ -1,0 +1,230 @@
+--- a/sif/tests/run-uc082-mysql.php
++++ b/sif/tests/run-uc082-mysql.php
+@@ -4,8 +4,14 @@
+ require __DIR__ . '/bootstrap.php';
+ 
+ use Prisma\Sif\Service\LegacyReconciliationComparisonService;
++use Prisma\Sif\Service\LegacyReconciliationEvidence;
++use Prisma\Sif\Service\LegacySummaryRecoveryService;
++use Prisma\Sif\Service\LegacySyncPostCommitVerifier;
++use Prisma\Sif\Repository\LegacySyncRepository;
+ 
+ // Only creates disposable fixtures on the explicitly configured local TEST server.
++// UC053 V3 fixture adaptation: schema and HTTP/MySQL execution remain a separate,
++// explicitly deferred environment gate. PHP lint does not execute this suite.
+ $dsn = (string) getenv('SIF_DB_DSN');
+ if (getenv('SIF_ENV') !== 'test'
+     || !preg_match('/^mysql:host=127\.0\.0\.1;port=[0-9]+;dbname=sif_test;charset=utf8mb4$/D', $dsn)) {
+@@ -30,21 +36,49 @@
+     foreach ($names as $name) $admin->exec("CREATE DATABASE `$name` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+     $sif = $connect(str_replace('dbname=sif_test;', 'dbname=' . $names[0] . ';', $dsn));
+     $web = $connect(str_replace('dbname=sif_test;', 'dbname=' . $names[1] . ';', $dsn));
+-    $sif->exec('CREATE TABLE factura (UUID_FACTURA CHAR(36) PRIMARY KEY, NUM_VISIBLE VARCHAR(80), ESTAT_COBRAMENT VARCHAR(30)) ENGINE=InnoDB');
+-    $sif->exec('CREATE TABLE fact_rels (UUID_FACTURA CHAR(36), SOURCE_TYPE VARCHAR(30), SOURCE_ID BIGINT, IDPAG INT, FACTURA_RELACIONADA INT) ENGINE=InnoDB');
+-    $sif->exec('CREATE TABLE payment_transaction (UUID_PAYMENT CHAR(36) PRIMARY KEY, IDPAG INT, DS_ORDER VARCHAR(40), IMPORT DECIMAL(12,2), ESTAT VARCHAR(30), TIPUS_MOVIMENT VARCHAR(30)) ENGINE=InnoDB');
++    $sif->exec('CREATE TABLE factura (UUID_FACTURA CHAR(36) PRIMARY KEY, NUM_VISIBLE VARCHAR(80),
++        TIPUS_FACTURA VARCHAR(10), ESTAT_FACTURA VARCHAR(30), ESTAT_COBRAMENT VARCHAR(30),
++        ESTAT_AEAT VARCHAR(30), SOURCE_CHANNEL VARCHAR(30), TOTAL DECIMAL(12,2)) ENGINE=InnoDB');
++    $sif->exec('CREATE TABLE factura_linia (ID BIGINT AUTO_INCREMENT PRIMARY KEY, UUID_FACTURA CHAR(36),
++        SOURCE_TYPE VARCHAR(30), SOURCE_ID BIGINT) ENGINE=InnoDB');
++    $sif->exec('CREATE TABLE factura_rectificacio (UUID_FACTURA_RECTIFICATIVA CHAR(36),
++        UUID_FACTURA_RECTIFICADA CHAR(36)) ENGINE=InnoDB');
++    $sif->exec('CREATE TABLE fact_rels (ID BIGINT AUTO_INCREMENT PRIMARY KEY, UUID_FACTURA CHAR(36),
++        SOURCE_TYPE VARCHAR(30), SOURCE_ID BIGINT, RELATION_TYPE VARCHAR(30), ID_FACTURA_LINIA BIGINT NULL,
++        IDPAG INT, DS_ORDER VARCHAR(40) NULL, FACTURA_RELACIONADA INT) ENGINE=InnoDB');
++    $sif->exec('CREATE TABLE payment_transaction (ID BIGINT AUTO_INCREMENT PRIMARY KEY, UUID_PAYMENT CHAR(36) UNIQUE,
++        IDPAG INT, DS_ORDER VARCHAR(40), IMPORT DECIMAL(12,2), ESTAT VARCHAR(30), TIPUS_MOVIMENT VARCHAR(30)) ENGINE=InnoDB');
+     $sif->exec('CREATE TABLE enrollment_fund_movement (ID BIGINT AUTO_INCREMENT PRIMARY KEY, UUID_MOVEMENT CHAR(36), MOVEMENT_TYPE VARCHAR(40), ID_INSC_ORIGEN BIGINT, ID_INSC_DESTI BIGINT, IMPORT DECIMAL(12,2), CURRENCY CHAR(3), REVERSES_UUID_MOVEMENT CHAR(36)) ENGINE=InnoDB');
+-    $sif->exec('CREATE TABLE payment_allocation (UUID_PAYMENT CHAR(36), UUID_FACTURA CHAR(36), IMPORT_ASSIGNAT DECIMAL(12,2)) ENGINE=InnoDB');
++    $sif->exec('CREATE TABLE payment_allocation (ID BIGINT AUTO_INCREMENT PRIMARY KEY,
++        UUID_PAYMENT CHAR(36), UUID_FACTURA CHAR(36), IMPORT_ASSIGNAT DECIMAL(12,2)) ENGINE=InnoDB');
+     $migration = file_get_contents(dirname(__DIR__) . '/database/migrations/2026_09_15_000003_add_functional_audit_control.sql');
+     foreach (['reconciliation_run', 'reconciliation_item', 'sif_audit_event', 'payment_action_event'] as $table) {
+         preg_match('/CREATE TABLE IF NOT EXISTS ' . $table . ' \(.*?;\s/s', $migration, $matches);
+         $sif->exec($matches[0]);
+     }
+     $web->exec('CREATE TABLE inscripcions (ID BIGINT PRIMARY KEY, IDPAG INT, FACTURA_RELACIONADA INT, A_PAGAR DECIMAL(12,2), PAGAMENT DECIMAL(12,2), OBSERVACIONS TEXT) ENGINE=InnoDB');
++    $web->exec('CREATE TABLE fact_rels (ID BIGINT AUTO_INCREMENT PRIMARY KEY, FACTURA_RELACIONADA INT,
++        SIF_UUID_FACTURA CHAR(36), TIPUS_DOCUMENT VARCHAR(30), SYNC_STATE VARCHAR(30)) ENGINE=InnoDB');
++    // V3 reads the UC047 structured proof from the first comparison, even when
++    // no summary has yet been projected. Missing schema is a distinct defect.
++    foreach (['2026_10_27_000001_add_legacy_reconciliation_commands.sql',
++        '2026_10_16_000047_add_legacy_summary_projection_journal.sql',
++        '2026_10_16_000048_add_legacy_summary_revisions.sql'] as $file) {
++        $sif->exec(file_get_contents(dirname(__DIR__) . '/database/migrations/' . $file));
++    }
++    $web->exec(file_get_contents(dirname(__DIR__, 2) . '/web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql'));
+     $invoice = '00000000-0000-4000-8000-000000000001';
+     $payment = '00000000-0000-4000-8000-000000000002';
+-    $sif->prepare("INSERT INTO factura VALUES (?, 'F1-1', 'PENDING')")->execute([$invoice]);
+-    $sif->prepare("INSERT INTO fact_rels VALUES (?, 'INSCRIPCIO', 1, 10, 20)")->execute([$invoice]);
++    $sif->prepare("INSERT INTO factura VALUES (?, 'F1-1', 'F1', 'ISSUED', 'PENDING', 'PENDING', 'WEB', 100)")->execute([$invoice]);
++    $addSource = static function (int $id) use ($sif, $invoice): void {
++        $sif->prepare("INSERT INTO factura_linia (UUID_FACTURA,SOURCE_TYPE,SOURCE_ID) VALUES (?, 'INSCRIPCIO', ?)")->execute([$invoice,$id]);
++        $line = (int) $sif->lastInsertId();
++        $sif->prepare("INSERT INTO fact_rels (UUID_FACTURA,SOURCE_TYPE,SOURCE_ID,RELATION_TYPE,ID_FACTURA_LINIA,IDPAG,FACTURA_RELACIONADA)
++            VALUES (?, 'INSCRIPCIO', ?, 'ORIGIN', ?, 10, 20)")->execute([$invoice,$id,$line]);
++    };
++    $addSource(1);
++    $web->prepare("INSERT INTO fact_rels (FACTURA_RELACIONADA,SIF_UUID_FACTURA,TIPUS_DOCUMENT,SYNC_STATE)
++        VALUES (20,?, 'INVOICE','VERIFIED')")->execute([$invoice]);
+     $web->exec("INSERT INTO inscripcions VALUES (1,10,20,100,0,'private note'), (2,11,21,100,25,'bank claim')");
+     $service = new LegacyReconciliationComparisonService($sif, $web);
+     $context = ['can_reconcile' => true, 'actor_id' => 'synthetic-worker', 'request_id' => 'req-1',
+@@ -55,13 +89,20 @@
+     $check($count('reconciliation_run') === 1 && $count('reconciliation_item') === 1, 'run and item committed');
+     $again = $service->compare([1,1], 'FIRST', $context);
+     $check($again['idempotency_reused'] && $again['uuid_run'] === $run['uuid_run'] && $count('reconciliation_item') === 1, 'equivalent retry and normalized key reuse items');
+-    $check(hash('sha256', json_encode($run['summary']['snapshot'], JSON_THROW_ON_ERROR)) === $run['summary']['input_hash'], 'persisted minimal snapshot reconstructs the input hash');
++    $check(LegacyReconciliationEvidence::hash($run['summary']['snapshot']) === $run['summary']['input_hash'], 'persisted V3 snapshot reconstructs the canonical input hash');
+     $check($count('payment_action_event') === 4 && $count('sif_audit_event') === 2, 'requests and terminals audited');
+     $check(!str_contains(json_encode($run), 'private note'), 'personal notes absent from output');
+     $reject(fn() => $service->compare([1], 'denied', array_replace($context, ['can_reconcile' => false])), 403, 'permission denied');
+     $check($count('reconciliation_run') === 1, 'denial creates no run');
+     $reject(fn() => $service->compare(['1'], 'invalid', $context), 422, 'untyped scope rejected');
+     $web->prepare('UPDATE inscripcions SET OBSERVACIONS = CONCAT(OBSERVACIONS, ?) WHERE ID = 1')->execute(["\nSIF F1-1 PENDING $invoice"]);
++    $notesOnly = $service->compare([1], 'first', $context);
++    $check($notesOnly['idempotency_reused'] && $notesOnly['summary']['input_hash'] === $run['summary']['input_hash']
++        && $notesOnly['items'][0]['DIFFERENCE_CODE'] === 'SYNC_PENDING', 'adding a legacy note neither changes V3 evidence nor resolves missing structured proof');
++    $summaryWriter = new LegacySummaryRecoveryService(new LegacySyncPostCommitVerifier(new LegacySyncRepository()));
++    $firstProjection = $summaryWriter->project($sif, $web,
++        [['source_type'=>'INSCRIPCIO','source_id'=>1,'factura_relacionada'=>20]], $invoice, 'F1-1', 'PENDING');
++    $check($firstProjection['status'] === 'VERIFIED', 'real UC047 projection establishes structured proof and its journal');
+     $reject(fn() => $service->compare([1], 'first', $context), 409, 'changed snapshot conflicts with old key');
+     $clean = $service->compare([1], 'clean', $context);
+     $check($clean['summary']['differences'] === 0, 'invoice before payment is not a payment mismatch');
+@@ -70,8 +111,9 @@
+     $web->exec('UPDATE inscripcions SET IDPAG=999 WHERE ID=1');
+     $conflict = $service->compare([1], 'conflict', $context);
+     $check(in_array('SOURCE_CONFLICT', array_column($conflict['items'], 'DIFFERENCE_CODE'), true), 'IDPAG conflict detected');
+-    $sif->prepare("INSERT INTO payment_transaction VALUES (?,10,'order-a',25,'CONFIRMED','CHARGE')")->execute([$payment]);
+-    $sif->prepare('INSERT INTO payment_allocation VALUES (?,?,25)')->execute([$payment, $invoice]);
++    $sif->prepare("INSERT INTO payment_transaction (UUID_PAYMENT,IDPAG,DS_ORDER,IMPORT,ESTAT,TIPUS_MOVIMENT)
++        VALUES (?,10,'order-a',25,'CONFIRMED','CHARGE')")->execute([$payment]);
++    $sif->prepare('INSERT INTO payment_allocation (UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT) VALUES (?,?,25)')->execute([$payment, $invoice]);
+     $web->exec('UPDATE inscripcions SET PAGAMENT=25 WHERE ID=1');
+     $allocated = $service->compare([1], 'allocated', $context);
+     $check(in_array('INDIVIDUAL_ALLOCATION_UNVERIFIED', array_column($allocated['items'], 'DIFFERENCE_CODE'), true), 'invoice allocation does not invent individual attribution');
+@@ -102,7 +144,7 @@
+     $check(in_array('ALLOCATION_AMOUNT_MISMATCH', array_column($amount['items'], 'DIFFERENCE_CODE'), true), 'exact decimal allocation mismatch detected');
+     $reject(fn() => $service->compare([1], 'allocated', $context), 409, 'new payment data cannot reuse old snapshot');
+     $sif->exec('UPDATE payment_allocation SET IMPORT_ASSIGNAT=15');
+-    $sif->prepare('INSERT INTO payment_allocation VALUES (?,?,15)')->execute([$payment, $invoice]);
++    $sif->prepare('INSERT INTO payment_allocation (UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT) VALUES (?,?,15)')->execute([$payment, $invoice]);
+     $summed = $service->compare([1], 'sum', $context);
+     $check(in_array('ALLOCATION_AMOUNT_MISMATCH', array_column($summed['items'], 'DIFFERENCE_CODE'), true), 'sum of allocations is compared with the receipt amount');
+     $sif->exec('UPDATE payment_allocation SET IMPORT_ASSIGNAT=13');
+@@ -116,12 +158,6 @@
+     $reject(fn() => $service->compare([1], 'incomplete', $context), 409, 'incomplete foreign run is never falsely completed');
+     $sif->exec("UPDATE reconciliation_run SET SUMMARY_JSON = JSON_SET(SUMMARY_JSON, '$.differences', 99) WHERE IDEMPOTENCY_KEY='UC082:missing-both'");
+     $reject(fn() => $service->compare([999], 'missing-both', $context), 409, 'inconsistent persisted item count rejected');
+-    $sif->exec(file_get_contents(dirname(__DIR__) . '/database/migrations/2026_10_27_000001_add_legacy_reconciliation_commands.sql'));
+-    $sif->exec("ALTER TABLE factura ADD ESTAT_FACTURA VARCHAR(30) NOT NULL DEFAULT 'ISSUED'");
+-    foreach (['2026_10_16_000047_add_legacy_summary_projection_journal.sql', '2026_10_16_000048_add_legacy_summary_revisions.sql'] as $file) {
+-        $sif->exec(file_get_contents(dirname(__DIR__) . '/database/migrations/' . $file));
+-    }
+-    $web->exec(file_get_contents(dirname(__DIR__, 2) . '/web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql'));
+     $webDsn = str_replace('dbname=sif_test;', 'dbname=' . $names[1] . ';', $dsn);
+     $workflow = new Prisma\Sif\Service\LegacyReconciliationWorkflow($sif, $web, ['TECH','READER'], ['TECH'], 'test', fn(): PDO => $connect($webDsn));
+     $readOnlyWorkflow = new Prisma\Sif\Service\LegacyReconciliationWorkflow($sif, $web, ['TECH','READER'], ['TECH'], 'test');
+@@ -139,31 +175,47 @@
+     $view = $workflow->dispatch($reader, ['action'=>'view', 'uuid_run'=>$panelRun['uuid_run']]);
+     $check($view['run']['UUID_RUN'] === $panelRun['uuid_run'], 'reader can inspect only a legacy reconciliation run');
+     $reject(fn() => $workflow->dispatch(['actor_id'=>'stranger','roles'=>['OTHER']], ['action'=>'list']), 403, 'unconfigured role denied backend');
+-    $web->exec("UPDATE inscripcions SET IDPAG=10,PAGAMENT=0,OBSERVACIONS='private note' WHERE ID=1");
+-    $repairRun = $service->compare([1], 'repairable', $context);
++    $web->exec('UPDATE inscripcions SET IDPAG=10,PAGAMENT=0 WHERE ID=1');
++    // A newly added participant has never been projected. Existing verified
++    // proof belongs to participant 1 and must not be reinterpreted as lost
++    // history for participant 3. No state/history row is removed to manufacture
++    // a repairable summary defect.
++    $web->exec("INSERT INTO inscripcions VALUES (3,10,20,100,0,'new participant A')");
++    $addSource(3);
++    $repairRun = $service->compare([3], 'repairable', $context);
+     $syncItem = array_values(array_filter($repairRun['items'], fn(array $i): bool => $i['DIFFERENCE_CODE']==='SYNC_PENDING'))[0];
+-    $repairPreview = $workflow->dispatch($tech, ['action'=>'preview','enrollment_ids'=>[1],'key'=>'repair-preview']);
++    $repairPreview = $workflow->dispatch($tech, ['action'=>'preview','enrollment_ids'=>[3],'key'=>'repair-preview']);
++    $reviewedItem = $workflow->readItemForInvestigation($syncItem['UUID_ITEM']);
+     $command = ['action'=>'resolve','uuid_item'=>$syncItem['UUID_ITEM'],'resolution'=>'SYNC_SUMMARY',
+-        'command_key'=>'repair-command','expected_hash'=>$repairPreview['input_hash'],'reason'=>'REPAIR_SUMMARY'];
++        'command_key'=>'repair-command','expected_hash'=>$repairPreview['input_hash'],'reason'=>'REPAIR_SUMMARY',
++        'expected_item_evidence_hash'=>$reviewedItem['item']['item_evidence_hash']];
+     $reject(fn() => $workflow->dispatch($reader, $command), 403, 'reader cannot resolve an item');
+     $reject(fn() => $readOnlyWorkflow->dispatch($tech, $command), 403, 'repair requires separately enabled writer');
+     $verifyBeforeRepair = array_replace($command, ['command_key'=>'verify-too-early','resolution'=>'VERIFY']);
+     $reject(fn() => $workflow->dispatch($tech, $verifyBeforeRepair), 409, 'unrepaired difference cannot be closed');
+     $resolvedItem = $workflow->dispatch($tech, $command);
+     $check($resolvedItem['status']==='RESOLVED', 'real UC047 writer repairs and verifies both sources');
+-    $check(str_contains((string)$web->query('SELECT OBSERVACIONS FROM inscripcions WHERE ID=1')->fetchColumn(), "SIF F1-1 PENDING $invoice"), 'summary repair persisted in WEB');
++    $repairedState = $web->query("SELECT NUM_VISIBLE,ESTAT_COBRAMENT,VERSION_NO FROM sif_legacy_summary_state
++        WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=3")->fetch(PDO::FETCH_ASSOC);
++    $check($repairedState['NUM_VISIBLE']==='F1-1' && $repairedState['ESTAT_COBRAMENT']==='PENDING'
++        && (int)$repairedState['VERSION_NO']===1, 'summary repair persists structured WEB identity, state and revision');
+     $repeatCommand = $workflow->dispatch($tech, $command);
+     $check($repeatCommand['idempotency_reused'], 'resolution response loss retry reuses completed command');
+-    $check((int)$web->query('SELECT COUNT(*) FROM sif_legacy_summary_history')->fetchColumn()===1, 'retry creates no duplicate WEB history');
++    $check((int)$web->query("SELECT COUNT(*) FROM sif_legacy_summary_history WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=3")->fetchColumn()===1,
++        'retry creates no duplicate WEB history for the selected participant');
+     $reject(fn() => $workflow->dispatch($tech, array_replace($command,['reason'=>'ANOTHER_REASON'])), 409, 'command key cannot bind another decision');
+-    $web->exec("INSERT INTO inscripcions VALUES (3,10,20,100,0,'other participant untouched')");
+-    $sif->prepare("INSERT INTO fact_rels VALUES (?, 'INSCRIPCIO', 3, 10, 20)")->execute([$invoice]);
+-    // Failure after the WEB commit must preserve its fact and permit a safe command replay.
+-    $web->exec("UPDATE inscripcions SET OBSERVACIONS='private note' WHERE ID=1");
+-    $interruptedRun = $service->compare([1], 'interrupted-repair', $context);
++    $participantANotes = $web->query('SELECT OBSERVACIONS FROM inscripcions WHERE ID=3')->fetchColumn();
++    $participantAState = $web->query("SELECT * FROM sif_legacy_summary_state WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=3")->fetch(PDO::FETCH_ASSOC);
++    // A second new participant B exercises a failure after its independent WEB
++    // commit. Participant A's historical proof stays intact throughout recovery.
++    $web->exec("INSERT INTO inscripcions VALUES (4,10,20,100,0,'new participant B')");
++    $addSource(4);
++    $interruptedRun = $service->compare([4], 'interrupted-repair', $context);
+     $interruptedItem = array_values(array_filter($interruptedRun['items'], fn(array $i): bool => $i['DIFFERENCE_CODE']==='SYNC_PENDING'))[0];
+-    $interruptedPreview = $workflow->dispatch($tech, ['action'=>'preview','enrollment_ids'=>[1],'key'=>'interrupted-preview']);
+-    $interruptedCommand = array_replace($command,['uuid_item'=>$interruptedItem['UUID_ITEM'],'command_key'=>'interrupted-command','expected_hash'=>$interruptedPreview['input_hash']]);
++    $interruptedPreview = $workflow->dispatch($tech, ['action'=>'preview','enrollment_ids'=>[4],'key'=>'interrupted-preview']);
++    $interruptedProof = $workflow->readItemForInvestigation($interruptedItem['UUID_ITEM']);
++    $interruptedCommand = array_replace($command,['uuid_item'=>$interruptedItem['UUID_ITEM'],'command_key'=>'interrupted-command',
++        'expected_hash'=>$interruptedPreview['input_hash'], 'expected_item_evidence_hash'=>$interruptedProof['item']['item_evidence_hash']]);
+     $sif->exec("CREATE TRIGGER fail_resolution BEFORE UPDATE ON reconciliation_item FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic final failure'");
+     try { $workflow->dispatch($tech,$interruptedCommand); throw new LogicException('Expected resolution failure'); }
+     catch (PDOException) { $check(true, 'failure after independent WEB commit propagated'); }
+@@ -172,9 +224,13 @@
+     $check($pendingView['commands'][0]['COMMAND_KEY']==='interrupted-command' && $pendingView['commands'][0]['STATUS']==='PENDING', 'durable command is discoverable after session state loss');
+     $sif->exec('DROP TRIGGER fail_resolution');
+     $resumed = $workflow->dispatch($tech,$interruptedCommand);
+-    $check($web->query('SELECT OBSERVACIONS FROM inscripcions WHERE ID=3')->fetchColumn()==='other participant untouched', 'group repair updates only selected enrollment');
++    $check($web->query('SELECT OBSERVACIONS FROM inscripcions WHERE ID=3')->fetchColumn()===$participantANotes
++        && $web->query("SELECT * FROM sif_legacy_summary_state WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=3")->fetch(PDO::FETCH_ASSOC)===$participantAState,
++        'group repair preserves participant A notes and structured proof');
+     $check($resumed['status']==='RESOLVED', 'interrupted repair resumes from verified WEB result');
+-    $check((int)$web->query('SELECT COUNT(*) FROM sif_legacy_summary_history')->fetchColumn()===1, 'interrupted repair never duplicates structured history');
++    $check((int)$web->query("SELECT COUNT(*) FROM sif_legacy_summary_history WHERE SOURCE_TYPE='INSCRIPCIO' AND SOURCE_ID=4")->fetchColumn()===1
++        && (int)$web->query('SELECT COUNT(*) FROM sif_legacy_summary_history')->fetchColumn()===3,
++        'interrupted repair preserves all three participant histories without duplicate revisions');
+     $check($count('factura')===1 && $count('payment_transaction')===1, 'repair creates no fiscal document or charge');
+     $web->exec('UPDATE inscripcions SET PAGAMENT=25 WHERE ID=1');
+     $fundRun = $service->compare([1], 'individual-before', $context);
+@@ -188,9 +244,11 @@
+     $web->exec('UPDATE inscripcions SET PAGAMENT=24 WHERE ID=1');
+     $mismatchPreview = $workflow->dispatch($tech,['action'=>'preview','enrollment_ids'=>[1],'key'=>'fund-mismatch']);
+     $check(in_array('INDIVIDUAL_AMOUNT_MISMATCH',$mismatchPreview['snapshot']['enrollments'][0]['differences'],true), 'canonical ledger amount mismatch detected exactly');
+-    $web->prepare('UPDATE inscripcions SET OBSERVACIONS=CONCAT(OBSERVACIONS,?) WHERE ID=1')->execute(["\nSIF F1-1 PENDING $invoice"]);
++    $web->prepare('UPDATE inscripcions SET OBSERVACIONS=CONCAT(OBSERVACIONS,?) WHERE ID=1')->execute([str_repeat("\nSIF F1-1 PENDING $invoice",2)]);
+     $duplicatePreview = $workflow->dispatch($tech,['action'=>'preview','enrollment_ids'=>[1],'key'=>'duplicates']);
+-    $check(in_array('DUPLICATE_SUMMARY_MARKER',$duplicatePreview['snapshot']['enrollments'][0]['differences'],true), 'duplicate summary notes detected');
++    $check($duplicatePreview['input_hash']===$mismatchPreview['input_hash']
++        && !in_array('DUPLICATE_SUMMARY_MARKER',$duplicatePreview['snapshot']['enrollments'][0]['differences'],true),
++        'duplicate historical notes are ignored without changing V3 evidence or structured diagnostics');
+ 
+     $sessionDirectory = sys_get_temp_dir() . '/uc082-sessions-' . $suffix;
+     mkdir($sessionDirectory, 0700);
+@@ -208,6 +266,9 @@
+     $serverEnv = getenv();
+     $serverEnv['SIF_DB_DSN'] = str_replace('dbname=sif_test;', 'dbname=' . $names[0] . ';', $dsn);
+     $serverEnv['SIF_LEGACY_DB_DSN'] = $webDsn;
++    // Disposable fixture credentials only, matching the connection above.
++    $serverEnv['SIF_LEGACY_DB_USER'] = (string) getenv('SIF_DB_USER');
++    $serverEnv['SIF_LEGACY_DB_PASSWORD'] = (string) getenv('SIF_DB_PASSWORD');
+     $serverEnv['SIF_RECONCILIATION_READ_ROLES'] = 'TECH,READER';
+     $serverEnv['SIF_RECONCILIATION_MANAGE_ROLES'] = 'TECH';
+     $serverEnv['SIF_PANEL_SESSION_NAME'] = 'SIFPANELSESSID';

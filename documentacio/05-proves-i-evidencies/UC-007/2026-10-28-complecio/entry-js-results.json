@@ -1,0 +1,115 @@
+{
+  "scope": "UC007_CONSULTA_ALUMNE_ENTRY_SYNTHETIC_DOM",
+  "node": "v24.22.1",
+  "passed": 25,
+  "failed": 0,
+  "tests": [
+    {
+      "name": "Missing entry leaves unrelated Consulta alumne untouched",
+      "status": "PASS"
+    },
+    {
+      "name": "DOMContentLoaded initializes the real form",
+      "status": "PASS"
+    },
+    {
+      "name": "Ready document initializes without waiting for a missed event",
+      "status": "PASS"
+    },
+    {
+      "name": "Identifier beyond JS safe integer is preserved as decimal text",
+      "status": "PASS"
+    },
+    {
+      "name": "Exact PHP integer maximum remains representable in navigation",
+      "status": "PASS"
+    },
+    {
+      "name": "Leading zeros normalize without numeric conversion",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"0\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"-1\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"1.5\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"1e3\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"9223372036854775808\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"9999999999999999999999999999999999999999\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"https://other.invalid/\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"<img src=x>\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid identifier cannot navigate: \"12/13\"",
+      "status": "PASS"
+    },
+    {
+      "name": "Actual server bound also supports a 32-bit host",
+      "status": "PASS"
+    },
+    {
+      "name": "Malformed server bound fails closed",
+      "status": "PASS"
+    },
+    {
+      "name": "Existing modal composes one canonical invoice link",
+      "status": "PASS"
+    },
+    {
+      "name": "Reused modal updates the current enrollment",
+      "status": "PASS"
+    },
+    {
+      "name": "Click re-reads selection instead of using the prior rendered ID",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid current modal selection cannot reuse a retained link",
+      "status": "PASS"
+    },
+    {
+      "name": "Delegated opt-in control navigates only to the fixed local reader",
+      "status": "PASS"
+    },
+    {
+      "name": "Unrelated controls retain their normal events",
+      "status": "PASS"
+    },
+    {
+      "name": "Bootstrap jQuery modal events refresh the same canonical link",
+      "status": "PASS"
+    }
+  ],
+  "limits": [
+    "NO_REAL_BROWSER",
+    "NO_HTTP_OR_DATABASE",
+    "NO_AUTHORIZATION_CLAIM",
+    "NO_LEGACY_MUTATION",
+    "NO_UC080_DOCUMENT_EXECUTION"
+  ]
+}

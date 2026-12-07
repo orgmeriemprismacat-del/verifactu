@@ -1,0 +1,63 @@
+name: UC-055 document boundaries (no DB)
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/uc055-document-boundaries.yml"
+      - "sif/src/Repository/DocumentRepository.php"
+      - "sif/src/Repository/DocumentJobRepository.php"
+      - "sif/src/Service/PrivateDocumentStore.php"
+      - "sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php"
+      - "sif/src/Exception/SifException.php"
+      - "sif/src/Domain/UuidGenerator.php"
+      - "sif/src/Database/TransactionRunner.php"
+      - "sif/src/Contract/InvoiceBeforePaymentDocumentQueueInterface.php"
+      - "sif/src/Service/InvoiceBeforePaymentDocumentQueueService.php"
+      - "sif/src/autoload.php"
+      - "sif/tests/run-uc055-document-metadata-no-db.php"
+      - "sif/tests/run-uc055-document-queue-no-db.php"
+      - "sif/tests/run-uc055-invoice-queue-no-db.php"
+      - "sif/tests/run-uc055-private-read-no-db.php"
+      - "sif/tests/run-uc055-document-availability-no-db.php"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc055-document-boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+      - name: PHP 8.4 CLI
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo
+          tools: none
+          coverage: none
+      - name: PHP lint of UC-055 boundaries and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l sif/src/Repository/DocumentRepository.php
+          php -l sif/src/Repository/DocumentJobRepository.php
+          php -l sif/src/Service/InvoiceBeforePaymentDocumentQueueService.php
+          php -l sif/src/Service/PrivateDocumentStore.php
+          php -l sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php
+          php -l sif/tests/run-uc055-document-metadata-no-db.php
+          php -l sif/tests/run-uc055-document-queue-no-db.php
+          php -l sif/tests/run-uc055-invoice-queue-no-db.php
+          php -l sif/tests/run-uc055-private-read-no-db.php
+          php -l sif/tests/run-uc055-document-availability-no-db.php
+      - name: Run UC-055 non-destructive PDO boundary regressions
+        shell: bash
+        run: |
+          set -euo pipefail
+          php sif/tests/run-uc055-document-metadata-no-db.php
+          php sif/tests/run-uc055-document-queue-no-db.php
+          php sif/tests/run-uc055-invoice-queue-no-db.php
+          php sif/tests/run-uc055-private-read-no-db.php
+          php sif/tests/run-uc055-document-availability-no-db.php

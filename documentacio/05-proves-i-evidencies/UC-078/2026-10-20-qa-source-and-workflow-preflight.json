@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "uc": "UC-078",
+  "pr_number": 1184,
+  "branch": "test/uc078-postmerge-offline-gates-20261019",
+  "source_main_at_check": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "branch_sha_before_evidence": "0958bc8fbec4fbb59d93f989a00425c34c621f0f",
+  "intent": "Complete test-only branch without re-adding production runtime already integrated by PR #1170 and #1177.",
+  "approved_format": "Recipient gets immutable PDF with embedded fiscal QR; XML is AEAT transmission only. No new business/fiscal policy.",
+  "published_changes": {
+    "workflow": {
+      "path": ".github/workflows/uc078-composed-offline.yml",
+      "git_blob": "a0f7a84a9209f718361bbb94b51e33c9f28486b5",
+      "commit": "0997dc8ebd9a33dca33423f463af02c4611f8002"
+    },
+    "node_preflight": {
+      "path": "sif/tests/uc078-composed-runtime-preflight.test.cjs",
+      "git_blob": "0b4e3b23e92a67c40b4c70e1ec5edf1b43b148f7",
+      "commit": "0958bc8fbec4fbb59d93f989a00425c34c621f0f"
+    }
+  },
+  "executed": {
+    "type": "static-source verification + exact JavaScript syntax and exact GitHub YAML bytes parsed locally; not full test runner execution",
+    "static_checks": {
+      "name": "39 read-only source, release, safety and CI completeness contracts",
+      "passed": 39,
+      "failed": 0,
+      "coverage": [
+        "11 executable PAY runtime files in manifest",
+        "immutable private reader hash and symlink path before/after I/O",
+        "metadata nonempty/PDO failure/positive identifier",
+        "job idempotency and HMAC before strict JSON document ID",
+        "FULL invoice scope and READY/ARCHIVED document download only",
+        "worker root and immutable PDF recovery/EOF and frozen recipient",
+        "backfill locked fiscal eligibility",
+        "8 owner regression suites present",
+        "18 distinct PHP runner command invocations and all files present",
+        "18 PHP runners included in CLI lint step",
+        "all 11 runtime sources wired to workflow triggers",
+        "absence of apply/migration/MySQL/FTP/destructive commands"
+      ],
+      "method": "Independent Node-equivalent check logic over current main GitHub blob contents, plus Git tree file-presence inspection; NOT node preflight executed in a complete repository checkout.",
+      "main_git_tree_sif": "7e413797eaa3291226024fb8acc172157cf23f02",
+      "tree_truncated": false,
+      "runtime_content_blob_examples": {
+        "private_store": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+        "document_repo": "adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+        "queue_repo": "315c94c9b6dca04d276b0fba1eebb4ef790d7052",
+        "strict_download_id": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+        "download_endpoint": "ac730efb4cac8f143ec8941ea09102f7fb6816a6",
+        "pdf_worker": "adfe7bc0c9a3c5ee45669ccd6a675ce41ec72b89",
+        "pdf_renderer": "540bee6465e1182a5864c5152ca5361bd672eb5a",
+        "manifest": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b"
+      }
+    },
+    "javascript_syntax": {
+      "path": "sif/tests/uc078-composed-runtime-preflight.test.cjs",
+      "git_blob_verified": "0b4e3b23e92a67c40b4c70e1ec5edf1b43b148f7",
+      "command": "node --check",
+      "version": "Node.js v22.16.0",
+      "result": "PASS"
+    },
+    "workflow_yaml_syntax": {
+      "path": ".github/workflows/uc078-composed-offline.yml",
+      "git_blob_verified": "a0f7a84a9209f718361bbb94b51e33c9f28486b5",
+      "parser": "Python PyYAML safe_load",
+      "result": "PASS",
+      "job_ids": [
+        "release-source-contract",
+        "php-offline-contracts"
+      ],
+      "job_steps": {
+        "release-source-contract": 5,
+        "php-offline-contracts": 8
+      },
+      "bash_lint_loop": {
+        "command": "bash -n",
+        "result": "PASS"
+      },
+      "pull_request_trigger_paths": 25,
+      "unique_php_runners": 18
+    }
+  },
+  "historical_prior_real_php_execution": {
+    "source_evidence": "documentacio/05-proves-i-evidencies/UC-078/2026-10-19-postmerge-qa-main-exact-php.json",
+    "passed": 91,
+    "failed": 0,
+    "this_pass_reexecution": false,
+    "note": "Five authentic PHP runners executed on 19/10 with exact source blobs in selective local fixture, NOT full checkout; do not add 91 to today's static checks as same kind of proof."
+  },
+  "no_new_runtime_changes": true,
+  "not_executed": [
+    "The 18 PHP runners on the complete exact GitHub checkout/head",
+    "The Node preflight run in a complete on-disk GitHub checkout (its source logic was reproduced on fetched blobs)",
+    "Real MySQL locks/concurrency, HTTP HMAC/revocation with database, SMTP/AEAT",
+    "Optically decoding QR from final immutable PDF and physical 30–40 mm check",
+    "Hosting filesystem permissions and deployment, all production operations",
+    "Crash PDF #696 intentionally deferred"
+  ],
+  "operational_constraints": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "ddl": false,
+    "migrations": false,
+    "flags": false,
+    "real_data": false,
+    "aeat": false,
+    "smtp": false
+  },
+  "code_complete": true,
+  "proof_scope": "Code and standalone QA implementation complete in branch; total CI/hosting QA not accredited.",
+  "known_ci_issue": "GitHub Actions jobs had conclusion=failure with steps=[]; this is not a functional PHP test result."
+}

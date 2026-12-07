@@ -1,0 +1,132 @@
+{
+  "uc": "UC-001",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "8e66340da13426a296a35e1fc04d853c82222223",
+  "candidate_before_docs": "a692983361eaf79abfb91b8635bca025ecbdd342",
+  "sources": {
+    "PR939": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+    "PR999": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+    "PR1015": "1847417fe144002f20b3663faa9e6f18da462470"
+  },
+  "new_runtime_files": {
+    "local_full_role_gate": "f593df082461e97586ac840f7299bd4af000e9f4",
+    "adapted_historical_runtime": "49a84cbc19d7f1f14f88f4c8ac8f483a5db42001",
+    "pure_gate_test": "86fdbf81c479f51d905d58a024d9726520e09eaf",
+    "adapted_http_fixture": "c6f51e28bd5fa493aa6c3401947f6ba6caade3cc",
+    "adapted_historical_runner": "71883c655d6009722f05e784a5dbfd131ea0de86",
+    "combined_no_db_runner": "3baf3310d2dafdaf1e1c40e1b1b314c9f80e21f3"
+  },
+  "executed_this_turn": [
+    {
+      "kind": "PHP 8.4.24 syntax",
+      "files": [
+        "intranet/Uc001HistoricalFullReadGate.php",
+        "intranet/tests/test-uc001-historical-full-read-gate.php"
+      ],
+      "result": "PASS"
+    },
+    {
+      "kind": "Pure real PHP role gate",
+      "command": "php intranet/tests/test-uc001-historical-full-read-gate.php (isolated local checkout of two exact SHA blobs)",
+      "pass": 14,
+      "fail": 0
+    },
+    {
+      "kind": "Negative test before bugfix",
+      "detail": "missing optional minimal-read configuration returned 503 instead of allowing valid FULL-only config",
+      "pass": 13,
+      "fail": 1,
+      "fixed": true
+    },
+    {
+      "kind": "Bash parser",
+      "command": "bash -n sif/tests/run-uc001-code-complete-no-db.sh",
+      "result": "PASS"
+    },
+    {
+      "kind": "Static cross-boundary audit of combined Git blobs",
+      "pass": 12,
+      "fail": 0,
+      "checks": [
+        "Historical runtime does not include local sif/src/autoload.php",
+        "Runtime invokes local FULL role gate",
+        "Historical navigation link",
+        "Invoice JS pin",
+        "Read UI JS pin",
+        "Two HTTP410 pins",
+        "Bounded cURL client",
+        "Signed SIF target verification",
+        "HTTP fixture requires no PAY source tree",
+        "PDF magic validation",
+        "Private document empty-file guard",
+        "No fiscal writer from historical reader"
+      ]
+    },
+    {
+      "kind": "Read-only inspection of complete monoliths",
+      "pass": 8,
+      "fail": 0,
+      "detail": "4 RuntimeException(410) early in Intranet.php and IntranetProva.php"
+    },
+    {
+      "kind": "Static gate filesystem inventory from combined Git tree",
+      "pass": 43,
+      "fail": 0,
+      "detail": "43/43 REQUIRED_FILES exist and nonempty; 4/4 pinned JS/HTTP410 SHA match"
+    }
+  ],
+  "source_pr_results_not_reexecuted": [
+    939,
+    999,
+    1015
+  ],
+  "not_executed": [
+    "bash sif/tests/run-uc001-code-complete-no-db.sh in full checkout",
+    "GitHub Actions with recorded steps",
+    "MySQL8 transaction, two workers, data values and permissions",
+    "actual browser session/ACL",
+    "real HMAC endpoints and custody bytes in DEV/PRE",
+    "PDF/QR worker and AEAT delivery",
+    "Redsys/SMTP/integrated commercial checkouts",
+    "hosting/preproduction/production E2E",
+    "Added NULL/0/empty legacy contract regression runner on new head",
+    "Full regression runner for approved shared legacy relation policy on this new integration HEAD"
+  ],
+  "notes": [
+    "No merge, FTP, DB migration, flag activation or environment secrets",
+    "Stage contains exact existing PR blobs except selective INTRANET/PAY role-gate adaptation and related tests",
+    "Legacy relation malformed-value policy remains unresolved in GitHub issue #444",
+    "Published full source test counts are not attributed to this new combined commit",
+    "GitHub Actions current failure without step details cannot be interpreted as a PHP test failure"
+  ],
+  "status": {
+    "documented": "candidate",
+    "implemented": "candidate branch pending publication",
+    "tested": "partial locally and static only",
+    "verified_in_environment": false,
+    "deployed": false
+  },
+  "reconciliation": {
+    "source_candidate": "a2026ffb88f8bbe086d4ad89f2cbbb273a5cd7c7",
+    "main_initial": "8e66340da13426a296a35e1fc04d853c82222223",
+    "main_rechecked": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+    "changed_paths": 113,
+    "overlaps": 0,
+    "verification": "SHA comparison of all candidate-changed paths"
+  },
+  "approved_decision": {
+    "id": "DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02",
+    "status": "ACORDADA",
+    "scope": [
+      "factures.factura_relacionada",
+      "inscripcions.FACTURA_RELACIONADA"
+    ],
+    "absence": [
+      "NULL",
+      0,
+      ""
+    ],
+    "invalid_error_code": 503
+  }
+}

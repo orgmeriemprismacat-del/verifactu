@@ -1,0 +1,513 @@
+{
+  "date": "2026-10-25",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pull_request": 1307,
+  "branch": "docs/uc087-no-manual-document-review-20261024",
+  "baseline_sha": "88b5e58fbf5ec1e2493d35fba4f853297049ae4b",
+  "main_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "source_code_head": "2de7cca008753a5ccc6cdabdb18f94f694a41e98",
+  "owner_sources": {
+    "1006": "216f17599a2671ea12de5660270723475bafe95d",
+    "856": "724f0f3c309756a14766cc084fdffc1be5190ce6"
+  },
+  "commits": [
+    {
+      "sha": "bf21d8adae4d113ce60e112dc67fef18937f4eed",
+      "subject": "fix(UC-087): detect noncanonical stored classifications in postflight"
+    },
+    {
+      "sha": "535eea7dcc0ed008aee4bb984846cd1034266df6",
+      "subject": "fix(UC-087): revoke obsolete consent on malformed billing actions"
+    },
+    {
+      "sha": "e15ba1ef755cbe0166750cc51e48df278301c85d",
+      "subject": "fix(UC-087): validate legacy account capacity before enrollment effects"
+    },
+    {
+      "sha": "dcbeb368eff737f0c11b024193672e6c0821ef23",
+      "subject": "fix(UC-087): include academic helpers in WEB and private PAY runtime"
+    },
+    {
+      "sha": "2de7cca008753a5ccc6cdabdb18f94f694a41e98",
+      "subject": "fix(UC-087): align document lookups and preserve original request recovery"
+    }
+  ],
+  "file_count": 43,
+  "files": [
+    {
+      "path": ".github/workflows/uc087-pay-manifest-composition-offline.yml",
+      "baseline_blob": "b85faa541b9bf67f55583ebbfe371b941ab82e7a",
+      "main_blob": "b85faa541b9bf67f55583ebbfe371b941ab82e7a",
+      "final_git_blob": "ef3dee8a06ff17db731fac96048748b6d3495b1c",
+      "sha256": "efa085c01c33f0c1442d7c8efebd6c6bce463b3720250b1bdafdecb9654c0bef"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01.md",
+      "baseline_blob": "59f4f24ab6bb49366e95b4c89f06165cb29c8702",
+      "main_blob": null,
+      "final_git_blob": "a49c8d773b686531f0d1b66bbdc3e14641857b0c",
+      "sha256": "4a1badc8512b99773dae100a22b44186d1b5f01ce3a188a319916077d482ef58"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "baseline_blob": "4fdd01d525b1df6d1c5fcd6555e790ff4d0a2553",
+      "main_blob": "b32c36bf4fa5aa77fd99dc1319b7717d26b953a3",
+      "final_git_blob": "f92b58b3424ef0993091db314c26408ff84f84e5",
+      "sha256": "df734788b1d3a45bfbfcb4d842a481e1f629c53ad63d81a47d66603c289e59ad"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-087/30-continuacio-captura-i-contractes-2026-10-25.md",
+      "baseline_blob": "975bea33ee5ba66b80dd2a4be74f2291934edb6d",
+      "main_blob": null,
+      "final_git_blob": "15ee9d2dad95747c55597634b8be97e05afb5a5c",
+      "sha256": "c05b12eed4f1830bccb99ebb525e9d35254ed6659b3d63b7ded3bfbf91ec8111"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-087/33-continuacio-preus-capacitat-i-runtime-2026-10-25.md",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "b25b203bf3f7e8cf8520b565ef83915e7d67ade7",
+      "sha256": "a5edc4564fcc09894f1a5e9cfedab3b5a2dd5b015676aeb2c46e0a70de045846"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-087/README.md",
+      "baseline_blob": "853da10bcfddea813bb23e8311984b61a30bc10e",
+      "main_blob": "37688c2030e48f6829e43bccf389f594f7157c02",
+      "final_git_blob": "abf7e2b4ad234b2f491068e1102299ab3a00ba64",
+      "sha256": "6315e8f7754d63e02637f51c36c7d674fbbc7b976df766ff3a605af8747981d8"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-25-followup-account-safety-v8.json",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "bfead05411e4425feea4466ff993471508123073",
+      "sha256": "5364f8a6d4e07c999e0c34b9f4d53975cbe868bcad8a5aada242fc17370dfaa6"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-25-followup-aggregate-v8.json",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "4607dbab3d31ca6459eb8b87f218511d6371c44f",
+      "sha256": "ca8ff4cc23a88b2865fb461a8b330ddbbe395bc3fa7d6e85c4b62cb1f02f8744"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-25-followup-pay-action-v8.json",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "5e0b6677c35692284695d46a0f76cb4a92c810d8",
+      "sha256": "942f4249cf6d4fea45824f2127d3927a2996f94750fb3dd833b84fcaee93f110"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-25-followup-postflight-static.json",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "08b015d058f3eec632912725c740cf60c34ae6b6",
+      "sha256": "c1d5b66aefa5541cb6d3641bb75ba60320838c8956dda79e42ff0f83a95a315f"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-25-followup-request-parity-v8.json",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "87c25976b967ab2fc4727717049159d0e530215c",
+      "sha256": "64ab652030edc04f1339ba8de0d3430e6448865ed3b61d40043c03ec716a9e34"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-087/2026-10-25-followup-runtime-closure-v8.json",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "728e6aa0f875517f60a35873951d3a75295ea522",
+      "sha256": "cee07fe38c5b32cb5cfc8ca59540a7afc6cf0e027930ea14d03441a0663d3cec"
+    },
+    {
+      "path": "documentacio/07-operacio-i-desplegaments/UC087-MIGRACIO-DOCUMENTS-WEB-2026-10-25.md",
+      "baseline_blob": "65c9514382615e7a37f443aacbd69df3aaabe264",
+      "main_blob": null,
+      "final_git_blob": "6f5e3f70bf83e4f73282bf88ca57fccde95bb2bb",
+      "sha256": "45c7cc2a69e947938f58380ac2b534cbef148ea3da4d9d4d0fafcd41159b7186"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "baseline_blob": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
+      "main_blob": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
+      "final_git_blob": "48fcad2df3e11063f077765de0e0ca5f6e052948",
+      "sha256": "f58a20312cd429fd43b89777d2750e5f5f1a087e91baa8b1209c7162af9dbc04",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "baseline_blob": "78323a27943f83267b21cac4a1a6250fd0f234dc",
+      "main_blob": "78323a27943f83267b21cac4a1a6250fd0f234dc",
+      "final_git_blob": "a98714ae4b8ba7c793cdab9889d2d7cf0ae06e17",
+      "sha256": "1c3a78e6b62e21ec53cf325b617c2a439b048a08903a125eab19f748f1f4492f",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+      "baseline_blob": "eb8590352ca7224da880b01dbbb84968880a758a",
+      "main_blob": "eb8590352ca7224da880b01dbbb84968880a758a",
+      "final_git_blob": "1b00cd30b385ecbca4707b83db02b28befa3fcaf",
+      "sha256": "c7910f8fe62d073e8a62fe3545d4d5bb7222f3f8269b1e778b982976d1018250",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "baseline_blob": "6fc0b16474c64ddede1821117d5690d9373df2b5",
+      "main_blob": "f92159e04b20d891bf1fbb5f8b6c97a2a698304d",
+      "final_git_blob": "8f63a7e63b64dffcc81cb5ebb0fd0a7bf3971496",
+      "sha256": "e64eb6424c078727b0d5c1f5eaa959013dbfa2470aa9c45409746ab07f011f13",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/DescompteGrup.php",
+          "blob": "75967f7ee77ad68654619cc74071dfa7bb2a4d8b"
+        },
+        {
+          "path": "original/web/DescompteGrup.php",
+          "blob": "dcda092f484ddf962d0ad4869514b32aa093846e"
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/enviaDades_DescompteGrup.php",
+      "baseline_blob": "0572adf37c3c4aa9f80b78df4f810830232249d3",
+      "main_blob": "b4e4261e925f30c396269e2022efb0a3db143558",
+      "final_git_blob": "fb6c65a8d10d42510e229649f1d17afa3712c79f",
+      "sha256": "b83c3900b12501d06329b06a6f954a5af262c75feeafac55de953471275cc95e",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/ajax/enviaDades_DescompteGrup.php",
+          "blob": "039101aacd103184f7315348f6f5bed4b1b5b32d"
+        },
+        {
+          "path": "original/web/ajax/enviaDades_DescompteGrup.php",
+          "blob": "039101aacd103184f7315348f6f5bed4b1b5b32d"
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "baseline_blob": "1653df0e34e4d9896f1c8b228eeb8ce25aebee7d",
+      "main_blob": "1268f890a1018eb9e694fc6420eb4a186c57c9d9",
+      "final_git_blob": "f3a47f76140393e26667b72eee59aa71e8bf043e",
+      "sha256": "9673d18db7ccb2929a60cf866f12e153d67ed5863ca1410078b2d24c67447159",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcio.php",
+          "blob": "8bbb14c764ca4e576ef5da61812e7a3775a5c970"
+        },
+        {
+          "path": "original/web/ajax/enviarInscripcio.php",
+          "blob": "2c730d9193ff36b698d341e329a8f77273e3f089"
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/enviarInscripcioAfiliat.php",
+      "baseline_blob": "0bc7eabe161d583419dc2f862e22b853a0dac62c",
+      "main_blob": "29e34c923eeec9c5f327b017baaa703c1acf083d",
+      "final_git_blob": "9c8af8bcb359695bf29ce388baa59990cce962ab",
+      "sha256": "738121cea81e53d729a4f73ae43bcbb9f785dcc001c37e7fdafddd4108449915",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioAfiliat.php",
+          "blob": "73ea0d64f81a03718d6f49a9b5b7feeac8361fc4"
+        },
+        {
+          "path": "original/web/ajax/enviarInscripcioAfiliat.php",
+          "blob": "8e01366e0273b30bb4fef06aa79023970711562a"
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/enviarInscripcioPack.php",
+      "baseline_blob": "863841cfe4ed7a8067cb02e04898b7ec0e7649de",
+      "main_blob": "2a9199efa57bdeca8ddc9ebe7b03cbd95f59d3e5",
+      "final_git_blob": "8608f09d304676928a42552a91f24ea204ddec8f",
+      "sha256": "4aa85bf868d84ca8215f91a0620fc7b5a0e5e4578424b40b8f6eee66e0090fc0",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioPack.php",
+          "blob": "2984d114e02b2686e1756856a281706117e364d8"
+        },
+        {
+          "path": "original/web/ajax/enviarInscripcioPack.php",
+          "blob": "817cf52d1cbc6bd6f85bf95ad1e9bbc551bb0ec1"
+        }
+      ]
+    },
+    {
+      "path": "web/ajax/enviarInscripcioTaller.php",
+      "baseline_blob": "650892e0dafdcfc10f00b49710939ac647ed294c",
+      "main_blob": "95620e85a2af904001b63588c5a25ce3b0070eed",
+      "final_git_blob": "908d7d178b17173c8291148cd61a1b91e22b1a35",
+      "sha256": "d845cfeb00aaa48edca56b58632694c3f30660a4ee67cf87991e6d43c5af8481",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/ajax/enviarInscripcioTaller.php",
+          "blob": "3aed806a108021aab84b9b941c0f042f63ea2417"
+        },
+        {
+          "path": "original/web/ajax/enviarInscripcioTaller.php",
+          "blob": "efea58eb1bf67ce367c426de76b63155525fbc06"
+        }
+      ]
+    },
+    {
+      "path": "web/database/diagnostics/UC087_STUDENT_DOCUMENT_POSTFLIGHT_READ_ONLY.sql",
+      "baseline_blob": "0f6c224c0dc2ba940467ceb3527f8af0f725bda5",
+      "main_blob": null,
+      "final_git_blob": "1f159d729d141352180f8c4947b7d1d79cd73da5",
+      "sha256": "b07330442f9407758d1ce50a87339a535358fa1f44a696210478f840532209ee",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "baseline_blob": "e48267ae2cc92633c8d8aae8df9d8ef7edb83ffe",
+      "main_blob": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "final_git_blob": "6f8adae0b6d4f3f1d943c51db5ab7573f3ada80a",
+      "sha256": "4221a9f36cbaf20054cf6d52464768518750e1b6faa940cfbede9981e60a07f9",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/inc/Uc087LegacyStudentAccount.php",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "79905fa8115f957dfa3f66a97da61546aaa5b90c",
+      "sha256": "73045345ca561beab7508d7504e6dec660959eeaaafbdf7ef5bd358e3100a2c5",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "baseline_blob": "3b26b4a53acc3a506f1ca0ca6e4b82c38560c52d",
+      "main_blob": "24a4c2744250cd2b3ab0e1af53582d4a6f4e7353",
+      "final_git_blob": "44b21969dbb81527318d56bbb6459db563295193",
+      "sha256": "1651a6fbc0f979cc2350c3437fb455475e37f1f52179e371033fc4db6e080650",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js",
+          "blob": "59a89f7c82c1338d8a2bc607df2d3fb398b027e6"
+        },
+        {
+          "path": "original/web/js1619773569/mostrarInscripcioPack.min.js",
+          "blob": "2d91b33ac742fa1b148d586d19ec6cb484db2579"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "baseline_blob": "f61c4b124d478e29e4d3d1b0db9f430b2cd83f8d",
+      "main_blob": "1313eb914126e4e82d2fc8a20226a489cb93bb74",
+      "final_git_blob": "e06657b01ffcc6fd540d0b68500b539d1b0adde0",
+      "sha256": "efa751a2479da25d27e5dbadbff33f9255888478293b562cfb6d438fecdfe71a",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcioTaller.min.js",
+          "blob": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33"
+        },
+        {
+          "path": "original/web/js1619773569/mostrarInscripcioTaller.min.js",
+          "blob": "4a5686c1225ff95cbb8e83ea06c607e0bb377f33"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "baseline_blob": "bd8f8bd7e4c232f45930424b57c65c5b7dfce6c4",
+      "main_blob": "3307e2969fadf30e960c036af24ce7ac2dadb71e",
+      "final_git_blob": "ddb56318783dd5aa28c0e902bb54bf6cca2d887a",
+      "sha256": "46ac68f9135735e2f80c5469badf0a88b93d9e7ee6c1e79a403dc5c4f851f191",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcions.min.js",
+          "blob": "b425a4bf8b80f14f54c3796cddaea906db20aac2"
+        },
+        {
+          "path": "original/web/js1619773569/mostrarInscripcions.min.js",
+          "blob": "73368bf3e290dc273754bffdccb78462ff913f42"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "baseline_blob": "5e4de87dd5538fd338e605176b50a698ce85fe6f",
+      "main_blob": "c19b4eda79c169dd87e24c5a7e9e9c910515d7f4",
+      "final_git_blob": "50e0f64c7c148ae3bbbe2bce087b107d82376892",
+      "sha256": "1f53400d83a181cd29ef678c45b842d3c1b7362246b95461dd768224348b9697",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "blob": "e8f6c2ebc8b62c1a8fb78aad905547f718ded729"
+        },
+        {
+          "path": "original/web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "blob": "e8f6c2ebc8b62c1a8fb78aad905547f718ded729"
+        }
+      ]
+    },
+    {
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "baseline_blob": "d6b883ec8c753b4c69d32b34862fe74799287780",
+      "main_blob": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+      "final_git_blob": "dc2093759b5cfb30fa01f777df46d3b4535cd0af",
+      "sha256": "2206007487b76b41943be29978a7ad3f3ad92e99fe84ac6911faf4fe418efc36",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/pagina_inscripcio_afiliats.php",
+      "baseline_blob": "8973ed466a013efd3322efe22f97415982a5805b",
+      "main_blob": "7da16c06b03a07af5aae077365e8e3f12829705f",
+      "final_git_blob": "c476bd800169b412215ef541079d10c41e267b88",
+      "sha256": "54c1a7c62c67d4700db0261b0dffb160d69e235ab11bf4919b5ed3711ecae173",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcio_afiliats.php",
+          "blob": "187ee8bdf0a9641f7167846bb6b739570fd441ad"
+        },
+        {
+          "path": "original/web/pagina_inscripcio_afiliats.php",
+          "blob": "187ee8bdf0a9641f7167846bb6b739570fd441ad"
+        }
+      ]
+    },
+    {
+      "path": "web/pagina_inscripcio_pack.php",
+      "baseline_blob": "3a6f7894bc9da0cc6bc0e705d377fd67ad93fcfa",
+      "main_blob": "994d1245a35452f89fb224ced63785eb8e9deefb",
+      "final_git_blob": "3d8d6bbd2a606b11f2f5638a9928089ec8dc349c",
+      "sha256": "f83d5204ec9bb9f17a22eeb8dd1fccebd56ebcd5458781436445d625db848d4f",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcio_pack.php",
+          "blob": "079460dcefcc7e67bf1c3698a9a406e01912b08c"
+        },
+        {
+          "path": "original/web/pagina_inscripcio_pack.php",
+          "blob": "7b0106b057c2f1e1e0e9eb2d972a6bf68a511aac"
+        }
+      ]
+    },
+    {
+      "path": "web/pagina_inscripcio_taller.php",
+      "baseline_blob": "17f4d84a5007b2fcb8c391ba40f04e11a787430d",
+      "main_blob": "e3ccb80e0428045dffa0ef5738b645aa76a39f12",
+      "final_git_blob": "dfbddb2ac6ddbef562998dcf4d0e6d19d586c67c",
+      "sha256": "64954ba14115bfc18e22951a194ce1da587c3411763b9c350d48691273bcb238",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcio_taller.php",
+          "blob": "79015b2591211513dceb8a0efd4d1c6d44ac0224"
+        },
+        {
+          "path": "original/web/pagina_inscripcio_taller.php",
+          "blob": "79015b2591211513dceb8a0efd4d1c6d44ac0224"
+        }
+      ]
+    },
+    {
+      "path": "web/pagina_inscripcions.php",
+      "baseline_blob": "707f5f469197193e39229881066b666623b39990",
+      "main_blob": "5a2465e84cc5129b3a4fc6bbe31a5287647e5b41",
+      "final_git_blob": "3789208ca25841d1ab90da09f801934122adba19",
+      "sha256": "6e17c8d80e8dd8d4def9442bfe298c8e197ce7fcaaa78fea5211f0d17d388622",
+      "read_only_counterparts": [
+        {
+          "path": "codi-drive/web-actual/pagina_inscripcions.php",
+          "blob": "73ed63519d737145d24f42560e7a58f580d631d4"
+        },
+        {
+          "path": "original/web/pagina_inscripcions.php",
+          "blob": "73ed63519d737145d24f42560e7a58f580d631d4"
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_legacy_student_account_no_db.php",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "6bc5ffb25327550ec8b6034df45226f0c9ad4b3d",
+      "sha256": "2e988346266bafa08adf388a7849c036c1e817d42c44d3265a9e0146d3692c7d",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_legacy_student_account_static.cjs",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "48034b503c61312902078d96605711aba260a6ef",
+      "sha256": "9d31b12d9a22f2bf7268308ba3c7d3edb9d1859d2ffdcd39d45d3fba18b4e100",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_pay_action_contract_static.cjs",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "64f8ef3c16d389d6447928bbf968e26ec74bf0cf",
+      "sha256": "8b6d50129b4aea6e8ba399771367d9e15cfff027ad6d6a20c1f98f489c675032",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_pay_correction_fixture.php",
+      "baseline_blob": "b2a01fee8055d907396711dad7bc1e06ff093448",
+      "main_blob": null,
+      "final_git_blob": "d0d7e1c0c2dd1255be633a6405a48a71176ea351",
+      "sha256": "2ac6059ecabbf98a22de10f44919cb183b06f8ef5743e9e7da9d37bc0cf9b346",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_pay_correction_no_db.php",
+      "baseline_blob": "148d121edc199b6deb8bee57288dfaae561a703c",
+      "main_blob": null,
+      "final_git_blob": "8deb9da8e83598007f8008ac8dd0027e97bc4a9e",
+      "sha256": "3a96fe9c9c047d4d498859a7529048976e548df450d80d0211727393334365b8",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_student_document_browser_pure.cjs",
+      "baseline_blob": "eb2084fadcd0e87da765a08995f538dca6e76fad",
+      "main_blob": null,
+      "final_git_blob": "06e004a3a4446c9a1e9297dad53de29c49fd11f7",
+      "sha256": "025181b9bd65419f6e2c5e33094d8133698524b6dcaa24bb63e3821596b39242",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_student_document_request_parity.cjs",
+      "baseline_blob": null,
+      "main_blob": null,
+      "final_git_blob": "594698a3352beec2c0de8e0ecb6cd76adedb46f5",
+      "sha256": "fc9e4432f6df620166b92849118606c12d3b2660e29e095c5c7bcb94e7080c69",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_student_schema_migration_static.py",
+      "baseline_blob": "8cc6bed90d83fa2221a8b68561e1b65cdde1e2c6",
+      "main_blob": null,
+      "final_git_blob": "80db36050b481b39e89add703b1e496b590435a9",
+      "sha256": "e66f720fb2d366e409fac9542941ca186c8ef0df12943e99275b59c254daa3d0",
+      "read_only_counterparts": []
+    },
+    {
+      "path": "web/tests/uc087_taller_capture_contract_static.cjs",
+      "baseline_blob": "878e4bd3122f13858541dd37b4fb1139798364a4",
+      "main_blob": null,
+      "final_git_blob": "e76132a6feffd5a7aee540644e32d006fe76bb4b",
+      "sha256": "c6a9d0eab7928b2381c6e80308c6114ea1d8381f6d618148c52aecf21c8d891d",
+      "read_only_counterparts": []
+    }
+  ],
+  "note": "Excludes this manifest self-hash; following documentation commit records these exact code sources. Prior delivery manifests are historical snapshots.",
+  "protected_trees_unchanged": true,
+  "states": {
+    "documented": true,
+    "implemented_in_branch": true,
+    "integrated_to_main": false,
+    "tested": "SOURCE_AND_ISOLATED_JS_ONLY",
+    "verified_in_environment": false,
+    "deployed": false
+  },
+  "remaining": [
+    "UC106 account-zero/nonrepresentable/collision policy",
+    "UC107/087 identity decision #1314",
+    "PACK #1006 and GRUP #856 fiscal owners",
+    "UC111 recent-title authenticated upload/opaque filename/server failure effects",
+    "Intranet/UC006 copies and edits",
+    "native tests, MySQL/environment and authorized publication/deployment"
+  ]
+}

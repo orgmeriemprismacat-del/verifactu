@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-26",
+  "baseline": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8",
+  "correction": "mysqli_stmt exposes both num_rows property and num_rows() method alias. Prior invalid-method diagnosis withdrawn.",
+  "official_source": {
+    "php_version": "8.3.13",
+    "commit": "dd8481e093498fd2e54d9009574ae58962c9332b",
+    "url": "https://github.com/php/php-src/blob/dd8481e093498fd2e54d9009574ae58962c9332b/ext/mysqli/mysqli.stub.php",
+    "sha256": "10c4f0f20d0a4fc55e532524abd1d586943be3c58db9720999a81e61da21ede8",
+    "declarations": [
+      {
+        "line": 1176,
+        "declaration": "public int|string $num_rows;"
+      },
+      {
+        "line": 1295,
+        "declaration": "public function num_rows(): int|string {}",
+        "alias": "mysqli_stmt_num_rows"
+      }
+    ]
+  },
+  "retained_real_fix": "History-hit path closes each distinct statement once; no duplicate close.",
+  "test_change": "Accept the method alias explicitly; reject missing row-count decision instead of rejecting a valid PHP spelling.",
+  "isolated_v8": {
+    "checks": 717,
+    "passed": true,
+    "execution": "actual JS function with in-memory delegated events; PHP source-only"
+  },
+  "source_sha256": {
+    "web/tests/uc087_document_event_lifecycle.cjs": "87f9b923b6d123cabe87c56bf2ea51de0249798e86616f2e989fdb99b47b3da0",
+    "web/ajax/buscarSiHaRealitzatElCurs.php": "6a661b39aabae4e221d70301758e68e1e57221ba446c25c5c587ca853e0c15e3"
+  },
+  "limits": [
+    "Official PHP source inspected over HTTPS; no application HTTP test.",
+    "No PHP/Node CLI, mysqli runtime, native lint, database, browser or environment test."
+  ]
+}

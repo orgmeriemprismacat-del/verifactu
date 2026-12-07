@@ -1,0 +1,71 @@
+@charset "utf-8";
+/* CSS Document */
+
+body
+{
+	font-family:Arial, Helvetica, sans-serif;
+	font-size:12px;
+}
+
+#tot
+{
+	width:800px;
+	margin:0 auto;
+	border: 1px solid #C9D1E6;
+}
+
+#cap1
+{
+	background-image:url(https://www.prisma.cat/imatges/cap1_audiovisuals.png);
+	background-repeat:no-repeat;
+	width:790px;
+	height:56px;
+	margin:5px;
+}
+
+#cap2
+{
+	background-image:url(https://www.prisma.cat/documents/imatges/generals/arxiuflash.png);
+	background-repeat:no-repeat;
+	width:790px;
+	height:100px;
+	margin:0 5px;
+}
+
+div.audiovisual
+{
+	width:650px;
+	margin:35px 75px;
+	text-align:center;
+}
+
+p.titol
+{
+	font-weight:bold;	
+	margin:0 75px;
+}
+
+p.durada
+{
+	margin:20px 75px 5px 75px;	
+}
+
+p.resum
+{
+	margin:20px 75px 15px 75px;
+	line-height:1.5;
+	text-align:justify;
+}
+
+a,
+a:visited
+{
+	text-decoration:none;
+	color:#242424;
+}
+
+a:hover
+{
+	text-decoration:none;
+	color:#FB4100;
+}

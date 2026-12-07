@@ -24,11 +24,18 @@ final class UsocEndToEndFlowTest
     public function testStudentRetryEntityRetryPartialAndFinalPaymentReachSingleReconciledCase(): void
     {
         $db = TestDatabase::fresh();
-        $legacy = new UsocEndToEndLegacySpyPdo([
-            $this->inscriptionRow(), $this->courseRow(),
-            $this->inscriptionRow(), $this->courseRow(),
-            $this->inscriptionRow(), $this->courseRow(),
-            $this->inscriptionRow(), $this->courseRow(),
+        $legacy = $this->legacyFixture($db);
+        $snapshot = (new LegacyUsocSnapshotRepository())->loadByIdpag($legacy, 980, '10.00', '90.00', 880);
+        // Frozen postal confirmation is supplied by checkout, not invented
+        // as a column on the historical WEB enrollment table.
+        $snapshot['confirmed_billing'] = $this->studentBilling();
+        $intentUuid = (new UuidGenerator())->generate();
+        (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->insert($db, [
+            'uuid_intent' => $intentUuid, 'ds_order' => 'ORDERUSOC-E2E-980',
+            'idpag' => 980, 'source_type' => 'USOC_ALUMNE', 'source_id' => '880',
+            'expected_amount' => '10.00', 'currency' => 'EUR', 'terminal' => '1',
+            'snapshot_json' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+            'status' => 'CREATED', 'created_by' => 'uc-013-e2e', 'expires_at' => null,
         ]);
 
         $notifications = new RedsysNotificationRepository();
@@ -36,7 +43,7 @@ final class UsocEndToEndFlowTest
             $db,
             'ORDERUSOC-E2E-980',
             980,
-            '75.00',
+            '10.00',
             '0000',
             true,
             ['source' => 'uc-013-e2e'],
@@ -53,20 +60,8 @@ final class UsocEndToEndFlowTest
             $cases
         );
 
-        $studentFirst = $studentService->issueStudentFromValidatedNotification(
-            $db,
-            $legacy,
-            'ORDERUSOC-E2E-980',
-            '25.00',
-            880
-        );
-        $studentRetry = $studentService->issueStudentFromValidatedNotification(
-            $db,
-            $legacy,
-            'ORDERUSOC-E2E-980',
-            '25.00',
-            880
-        );
+        $studentFirst = $studentService->issueFromIntentSnapshot($db, 'ORDERUSOC-E2E-980', $snapshot);
+        $studentRetry = $studentService->issueFromIntentSnapshot($db, 'ORDERUSOC-E2E-980', $snapshot);
 
         Assert::same(false, $studentFirst['idempotency_reused']);
         Assert::same(true, $studentRetry['idempotency_reused']);
@@ -88,8 +83,8 @@ final class UsocEndToEndFlowTest
         $entityInput = [
             'idpag' => 980,
             'id_insc' => 880,
-            'student_amount' => '75.00',
-            'amount' => '25.00',
+            'student_amount' => '10.00',
+            'amount' => '90.00',
             'student_invoice_uuid' => $studentFirst['uuid_factura'],
             'created_by' => 'uc-013-e2e',
             'correlation_id' => 'UC013-E2E-980',
@@ -99,6 +94,7 @@ final class UsocEndToEndFlowTest
                 'address' => 'Carrer Entitat 1',
                 'cp' => '08001',
                 'city' => 'Barcelona',
+                'province' => 'Barcelona',
                 'country' => 'ES',
                 'email' => 'facturacio-usoc@example.test',
             ],
@@ -129,7 +125,7 @@ final class UsocEndToEndFlowTest
             $db,
             $entityFirst['uuid_factura'],
             [
-                'amount' => '10.00',
+                'amount' => '30.00',
                 'movement_date' => '2026-09-30 09:00:00',
                 'reference' => 'UC013-E2E-PARTIAL',
                 'method' => 'TRANSFERENCIA',
@@ -143,7 +139,7 @@ final class UsocEndToEndFlowTest
             $db,
             $entityFirst['uuid_factura'],
             [
-                'amount' => '15.00',
+                'amount' => '60.00',
                 'movement_date' => '2026-09-30 10:00:00',
                 'reference' => 'UC013-E2E-FINAL',
                 'method' => 'TRANSFERENCIA',
@@ -163,16 +159,17 @@ final class UsocEndToEndFlowTest
         Assert::same(4, (int) $db->query('SELECT COUNT(*) FROM commercial_operation_party')->fetchColumn());
 
         $studentOperation = $db->query(
-            "SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, UUID_FACTURA
+            "SELECT UUID_OPERATION, UUID_INTENT, SOURCE_TYPE, SOURCE_ID, UUID_FACTURA
              FROM commercial_operation
              WHERE SOURCE_TYPE='USOC_ALUMNE'"
         )->fetch(\PDO::FETCH_ASSOC);
         $entityOperation = $db->query(
-            "SELECT UUID_OPERATION, SOURCE_TYPE, SOURCE_ID, UUID_FACTURA
+            "SELECT UUID_OPERATION, UUID_INTENT, SOURCE_TYPE, SOURCE_ID, UUID_FACTURA
              FROM commercial_operation
              WHERE SOURCE_TYPE='USOC_ENTITAT'"
         )->fetch(\PDO::FETCH_ASSOC);
 
+        Assert::same($intentUuid, $studentOperation['UUID_INTENT']);
         Assert::same('USOC_ALUMNE', $studentOperation['SOURCE_TYPE']);
         Assert::same('ID_INSC:880|IDPAG:980', $studentOperation['SOURCE_ID']);
         Assert::same($studentFirst['uuid_factura'], $studentOperation['UUID_FACTURA']);
@@ -196,90 +193,33 @@ final class UsocEndToEndFlowTest
         Assert::same($entityFirst['uuid_factura'], $finalCase['UUID_ENTITY_INVOICE']);
     }
 
-    private function inscriptionRow(): array
+    public function testRevokedQuoteCannotAuthorizeAnEntityObligation(): void
     {
-        return [
-            'ID' => 880,
-            'ANY' => 2026,
-            'MES' => '06',
-            'CURS' => 'COM',
-            'NOM' => 'Alumna',
-            'COGNOMS' => 'USOC',
-            'DNI' => '12345678Z',
-            'CORREU' => 'alumna@example.test',
-            'ADRECA' => 'Carrer Alumna 10',
-            'Codi_Postal' => '08002',
-            'Poblacio' => 'Barcelona',
-            'FACTURA_RELACIONADA' => 1880,
-            'A_PAGAR' => '75.00',
-            'PAGAMENT' => 1,
-            'IDPAG' => 980,
-            'TIPUS_DESC' => 4,
-            'VALID_DESC' => 1,
-            'FRACCIO' => 0,
-            'FRACCIONAT' => 0,
-        ];
+        $db = TestDatabase::fresh(); $legacy = $this->legacyFixture($db);
+        $legacy->exec('INSERT INTO usoc_enrollment_quote_revocation VALUES (1)');
+        Assert::throws(\Prisma\Sif\Exception\SifException::class,
+            fn () => (new LegacyUsocSnapshotRepository())->loadByIdpag($legacy, 980, '10.00', '90.00', 880), 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
     }
 
-    private function courseRow(): array
+    public function testAffiliateDiscountCannotBecomeEntityFinancing(): void
     {
-        return [
-            'NOM_CURS' => 'Comunicacio assertiva',
-            'DATAI' => '2026-06-10',
-            'DATAF' => '2026-06-20',
-            'HORES' => 12,
-        ];
-    }
-}
-
-final class UsocEndToEndLegacySpyPdo extends \PDO
-{
-    public array $preparedSql = [];
-    public array $executedParams = [];
-
-    public function __construct(private array $rows)
-    {
+        $db = TestDatabase::fresh(); $legacy = $this->legacyFixture($db);
+        $legacy->exec("UPDATE inscripcions SET USOC_PAYMENT_MODEL='AFFILIATE_DISCOUNT'");
+        Assert::throws(\Prisma\Sif\Exception\SifException::class,
+            fn () => (new LegacyUsocSnapshotRepository())->loadByIdpag($legacy, 980, '10.00', '90.00', 880), 409);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
     }
 
-    public function prepare(string $query, array $options = []): \PDOStatement|false
+    private function studentBilling(): array
     {
-        $this->preparedSql[] = $query;
-        return new UsocEndToEndLegacySpyStatement($this);
+        return ['name'=>'Alumna USOC', 'nif'=>'12345678Z', 'address'=>'Carrer Alumna 10',
+            'cp'=>'08002', 'city'=>'Barcelona', 'province'=>'Barcelona',
+            'country'=>'ES', 'email'=>'alumna@example.test'];
     }
 
-    public function nextRow(): mixed
+    private function legacyFixture(\PDO $sifDb): \PDO
     {
-        return $this->rows === [] ? false : array_shift($this->rows);
-    }
-
-    public function recordParams(?array $params): void
-    {
-        $this->executedParams[] = $params ?? [];
-    }
-}
-
-final class UsocEndToEndLegacySpyStatement extends \PDOStatement
-{
-    private mixed $row = null;
-
-    public function __construct(private UsocEndToEndLegacySpyPdo $db)
-    {
-    }
-
-    public function execute(?array $params = null): bool
-    {
-        $this->db->recordParams($params);
-        $this->row = $this->db->nextRow();
-        return true;
-    }
-
-    public function fetch(
-        int $mode = \PDO::FETCH_DEFAULT,
-        int $cursorOrientation = \PDO::FETCH_ORI_NEXT,
-        int $cursorOffset = 0
-    ): mixed {
-        $row = $this->row;
-        $this->row = false;
-        return $row;
+        return \Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create($sifDb);
     }
 }

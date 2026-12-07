@@ -1,0 +1,11 @@
+﻿Bonjour,
+
+Suite à votre demande, l'adresse e-mail suivante [EMAIL] a été supprimée avec succès de notre liste de diffusion [LIST].
+
+Si vous désirez vous inscrire à nouveau, merci de cliquer sur le lien suivant 
+(ou copier/coller celui-ci dans votre navigateur internet):
+
+[SUBSCRIBE_URL]
+
+-- 
+[SIGNATURE]

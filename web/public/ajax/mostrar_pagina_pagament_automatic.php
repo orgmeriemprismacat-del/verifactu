@@ -1,0 +1,165 @@
+<?php
+require_once (is_file(__DIR__ . '/../../app/PrismaWebLayout.php') ? __DIR__ . '/../../app/PrismaWebLayout.php' : __DIR__ . '/../PrismaWebLayout.php');
+
+require_once PrismaWebLayout::path('inc/PayBrowserAccess.php');
+
+include PrismaWebLayout::path('ConnexioBBDD_PreparedStatment.php');
+include PrismaWebLayout::path('inc/buscarPaginaStmt.php');
+include PrismaWebLayout::path('inc/missatgesError.php');
+include PrismaWebLayout::path('inc/LegacyPaymentToken.php');
+include PrismaWebLayout::path('Text.php');
+include PrismaWebLayout::path('Numero.php');
+include PrismaWebLayout::path('PagamentTallerAutomatic.php');
+include PrismaWebLayout::path('PagamentCursAutomatic.php');
+
+try {
+	$connexio = new ConnexioBBDDSTMT();
+	$connexio->connectarBD();
+
+	// Selective promotion of the UC-106 v1 handoff from the owner PR #1004.
+	// USOC secretary handoff is still owned by #1004; do not enable it here.
+	$accessToken = PayBrowserAccess::token('mostrar_pagina_pagament_automatic.php');
+	if (str_starts_with($accessToken, 'v1.')) {
+		// UC106 portal: reuse UC014's signed, expiring CURS handoff.
+		// The issuer checked the logged-in student; PAY rechecks durable identity.
+		require_once PrismaWebLayout::path('CourseCheckoutToken.php');
+		$courseAccess = CourseCheckoutToken::verify($accessToken);
+		$idpagClaim = (string) $courseAccess['idpag'];
+		$stmt = $connexio->prepare("SELECT ID FROM inscripcions WHERE IDPAG = ?
+			AND (TIPUS_INSC IS NULL OR TIPUS_INSC IN ('', 'I', 'R'))
+			AND `INSC CURS` IN ('0', '1', 'M')
+			AND (TIPUS_DESC IS NULL OR TIPUS_DESC <> 4 OR VALID_DESC = 1)
+			LIMIT 2");
+		$stmt->bind_param('s', $idpagClaim);
+		$stmt->execute();
+		$stmt->store_result();
+		if ($stmt->num_rows !== 1) {
+			throw new RuntimeException('COURSE_ACCESS_ENROLLMENT_NOT_UNIQUE', 409);
+		}
+		$stmt->bind_result($currentEnrollmentId);
+		$stmt->fetch();
+		$connexio->closeStmt();
+		if ((string) $currentEnrollmentId !== (string) $courseAccess['enrollment_id']) {
+			throw new RuntimeException('COURSE_ACCESS_ENROLLMENT_CHANGED', 409);
+		}
+		$originalIdPag = $courseAccess['idpag'];
+	} elseif (UsocPaymentHandoffToken::matches($accessToken)) {
+		$claims = UsocPaymentHandoffToken::verify($accessToken);
+		$stmt = $connexio->prepare('SELECT ID, IDPAG, CORREU, TIPUS_DESC, VALID_DESC, A_PAGAR, '
+			. 'USOC_PAYMENT_MODEL, ENTITAT, `INSC CURS`, TIPUS_INSC '
+			. 'FROM inscripcions WHERE IDPAG = ? LIMIT 2');
+		$idpagClaim = (string) $claims['idpag'];
+		$stmt->bind_param('s', $idpagClaim);
+		$stmt->execute();
+		$stmt->store_result();
+		if ($stmt->num_rows !== 1) {
+			throw new RuntimeException('USOC_HANDOFF_ENROLLMENT_NOT_UNIQUE', 409);
+		}
+		$stmt->bind_result($id, $idpag, $email, $type, $valid, $webPayable, $model, $entity, $state, $product);
+		$stmt->fetch();
+		UsocPaymentHandoffToken::assertEnrollment($claims, [
+			'ID' => $id, 'IDPAG' => $idpag, 'CORREU' => $email,
+			'TIPUS_DESC' => $type, 'VALID_DESC' => $valid,
+			'USOC_PAYMENT_MODEL' => $model, 'ENTITAT' => $entity,
+			'INSC CURS' => $state, 'TIPUS_INSC' => $product,
+		]);
+		$connexio->closeStmt();
+		if (in_array($claims['model'], ['DENIED_USOC_ORDINARY', 'DENIED_USOC_PRISMA'], true)) {
+			// The usoc2 token is access only. A WEB offer is needed before
+			// rendering the price; later POST and SIF independently recheck it.
+			require_once PrismaWebLayout::path('inc/Uc019DeniedWebOfferGuard.php');
+			Uc019DeniedWebOfferGuard::assertFrozenWebOffer(
+				$connexio->connexio, (int) $id, (int) $idpag,
+				(int) $type, (string) $webPayable
+			);
+		}
+		$originalIdPag = $claims['idpag'];
+	} else {
+		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
+						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
+		$stmt=$connexio->prepare($cnsParam);
+		$stmt->bind_param("s", $tipusParam);
+		$tipusParam = 'keyEncriptar';
+		$stmt->execute();
+		$stmt->bind_result($keyEncr);
+		$stmt->fetch();
+		$connexio->closeStmt();
+
+		$originalIdPag = LegacyPaymentToken::decode($accessToken, (string) $keyEncr);
+
+	}
+	// A denied USOC enrollment may only enter through the actor-bound,
+	// encrypted usoc2 secretary handoff. V1 portal and legacy tokens must
+	// never be promoted into an alternative course-payment bypass.
+	if (!UsocPaymentHandoffToken::matches($accessToken)) {
+		$denied = $connexio->prepare(
+			'SELECT ID,TIPUS_DESC,A_PAGAR FROM inscripcions WHERE IDPAG = ? '
+			. 'AND VALID_DESC = 2 AND TIPUS_DESC IN (0, 1) LIMIT 2'
+		);
+		$denyIdpag = (string) $originalIdPag;
+		$denied->bind_param('s', $denyIdpag);
+		$denied->execute();
+		$denied->store_result();
+		$hasDenied = $denied->num_rows > 0;
+        if($denied->num_rows>1)throw new RuntimeException('PAYMENT_ENROLLMENT_NOT_UNIQUE',409);
+        if($hasDenied){$denied->bind_result($deniedId,$deniedType,$deniedAmount);$denied->fetch();}
+		$denied->close();
+		if ($hasDenied) {
+            require_once PrismaWebLayout::path('inc/Uc020bDeniedWebOfferGuard.php');
+            if(!str_starts_with($accessToken,'v1.')||Uc020bDeniedWebOfferGuard::find($connexio->connexio,(int)$deniedId,(int)$originalIdPag,(int)$deniedType,$deniedAmount)===null)
+                throw new RuntimeException('UC019_DENIAL_REQUIRES_USOC2_HANDOFF',409);
+		}
+	}
+	$mostrar = '';
+
+	// Select the payment product only when the durable IDPAG has one
+	// academic source across all states. PACK/GRUP use different routes.
+	// Never select an arbitrary eligible sibling or cast IDPAG to double.
+	$cnsInsc = "SELECT TIPUS_INSC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1'
+			OR (`INSC CURS`='M' AND (TIPUS_INSC <> 'T' OR TIPUS_INSC IS NULL)))
+		AND NOT EXISTS (SELECT 1 FROM inscripcions other
+						WHERE other.IDPAG = inscripcions.IDPAG
+						  AND other.ID <> inscripcions.ID)
+		LIMIT 2";
+	$stmt=$connexio->prepare($cnsInsc);
+	$stmt->bind_param("s", $originalIdPag);
+	$stmt->execute();
+	$stmt->store_result();
+	if ($stmt->num_rows !== 1) {
+		$connexio->closeStmt();
+		throw new RuntimeException('PAYMENT_ENROLLMENT_NOT_UNIQUE', 409);
+	}
+	$stmt->bind_result($tipusInsc);
+	$stmt->fetch();
+	$connexio->closeStmt();
+
+	if ( $tipusInsc == 'T' ) {
+		$pagamentInscripcio = new PagamentTallerAutomatic($originalIdPag);
+		$mostrar = $pagamentInscripcio->mostrar();
+	}
+	else {
+		$pagamentInscripcio = new PagamentCursAutomatic($originalIdPag);
+		$mostrar = $pagamentInscripcio->mostrar();
+		// Public, non-personal release marker to distinguish stale PHP/Template.php
+		// from stale CSS/JS without exposing private paths or the payment token.
+		$uiMarker = "data-prisma-payment-ui='uc014-20261116f'";
+		header('X-Prisma-Course-Payment-UI: ' . (
+			str_contains($mostrar, $uiMarker) ? 'uc014-20261116f' : 'legacy-template'
+		));
+	}
+
+	$connexio->desconectarBD();
+	echo $mostrar;
+}
+catch(Throwable $e) {
+	if (isset($connexio) && is_object($connexio)) {
+		try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
+	}
+
+	if ($e->getCode()==404)
+		echo mostrarPagina404();
+	else
+		echo missatgeError('1501');
+}
+
+?>

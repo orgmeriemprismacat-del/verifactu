@@ -24,7 +24,7 @@ final class InvoiceBeforePaymentDocumentProjectionService
 
                 if ($jobDocument !== null
                     && strtoupper((string) ($jobDocument['TIPUS'] ?? '')) === 'PDF'
-                    && in_array($jobDocumentStatus, ['CREATED', 'READY', 'ARCHIVED'], true)) {
+                    && in_array($jobDocumentStatus, ['READY', 'ARCHIVED'], true)) {
                     $documentId = $jobDocumentId;
                     $documentStatus = 'READY';
                     $downloadAvailable = true;
@@ -36,12 +36,14 @@ final class InvoiceBeforePaymentDocumentProjectionService
             }
         } elseif ($pdfDocument !== null) {
             // Compatibility fallback for a pre-job document already under SIF custody.
+            // CREATED metadata alone never authorizes delivery: READY/ARCHIVED are the
+            // only states accepted by InvoiceDocumentAccessService::download().
             $storageStatus = strtoupper((string) ($pdfDocument['ESTAT'] ?? ''));
             $documentId = (int) ($pdfDocument['ID'] ?? 0);
             $downloadAvailable = $documentId > 0
-                && in_array($storageStatus, ['CREATED', 'READY', 'ARCHIVED'], true);
-            // Public status is READY for any PDF representation that is
-            // downloadable, mirroring completed document_job handling.
+                && in_array($storageStatus, ['READY', 'ARCHIVED'], true);
+            // Preserve the actual CREATED/ERROR status when bytes are not yet
+            // downloadable, rather than publishing a false READY marker.
             $documentStatus = $downloadAvailable ? 'READY' : $storageStatus;
         } else {
             $documentStatus = 'NOT_ENQUEUED';

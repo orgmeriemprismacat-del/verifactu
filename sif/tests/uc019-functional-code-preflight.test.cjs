@@ -1,0 +1,51 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const os=require('node:os');
+const {spawnSync}=require('node:child_process');
+const {inspect,checklist,requiredRuntime,requiredWebRuntime}=require('../scripts/preflight-uc019-functional-code.cjs');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'uc019-code-'));
+let passed=0;
+function ok(value,description){assert.ok(value,description);++passed;}
+function file(name,content){let p=path.join(root,name);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,content);}
+try{
+  const manifest={sifFiles:[...requiredRuntime],webRuntimeFiles:[...requiredWebRuntime]};
+  file('sif/config/pay-domain-deployment.json',JSON.stringify(manifest));
+  for(const c of checklist)file(c.file,c.require.join('\n'));
+  let result=inspect(root);
+  ok(result.code_ready===true,'complete synthetic implementation can pass code checks');
+  ok(result.operational_go===false,'code readiness never authorizes payments');
+  ok(result.tests.every(x=>x.status==='READY'),'each code contract present');
+  ok(result.owner_blockers.length===0,'no owner blockers for full fixture');
+  ok(result.missing_runtime.length===0,'runtime dependencies included');
+  const cmd=path.resolve(__dirname,'../scripts/preflight-uc019-functional-code.cjs');
+  let cli=spawnSync(process.execPath,[cmd,'--root',root],{encoding:'utf8'});
+  ok(cli.status===3&&JSON.parse(cli.stdout).operational_go===false,'full static fixture uses NO-GO exit 3');
+  const writer=checklist.find(x=>x.name==='affiliate_writer_hook');
+  file(writer.file,'<?php // owner hook pending');
+  result=inspect(root);
+  ok(result.code_ready===false,'missing owner hook blocks code readiness');
+  ok(result.owner_blockers.some(x=>x.owner_pr===978),'identifies #978');
+  const pay=checklist.find(x=>x.name==='denial_pay_dispatch');
+  file(pay.file,'<?php // owner hook pending');
+  result=inspect(root);
+  ok(result.owner_blockers.some(x=>x.owner_pr===996),'identifies #996');
+  cli=spawnSync(process.execPath,[cmd,'--root',root],{encoding:'utf8'});
+  ok(cli.status===2,'open owner hooks use blocking exit 2');
+  for(const c of [writer,pay])file(c.file,c.require.join('\n'));
+  const immutable=checklist.find(x=>x.name==='affiliate_sif_reader');
+  file(immutable.file,immutable.require.join('\n')+'\nFROM preu p INNER JOIN descomptes');
+  result=inspect(root);
+  ok(result.tests.find(x=>x.name==='affiliate_sif_reader').forbidden.length===1,'mutable tariff fallback rejected');
+  file(immutable.file,immutable.require.join('\n'));
+  manifest.sifFiles.splice(0,1);file('sif/config/pay-domain-deployment.json',JSON.stringify(manifest));
+  result=inspect(root);
+  ok(result.missing_runtime[0].startsWith('sif/'),'missing packaged SIF class blocks release');
+  file('sif/config/pay-domain-deployment.json','not-json');
+  result=inspect(root);
+  ok(result.missing_runtime.includes('INVALID_OR_MISSING_RUNTIME_MANIFEST'),'malformed manifest fails closed');
+  cli=spawnSync(process.execPath,[cmd,'--root'],{encoding:'utf8'});
+  ok(cli.status===2&&cli.stderr.includes('USAGE'),'missing argument fails closed');
+  console.log('UC019 functional code preflight: '+passed+' PASS / 0 FAIL');
+}finally{fs.rmSync(root,{force:true,recursive:true});}

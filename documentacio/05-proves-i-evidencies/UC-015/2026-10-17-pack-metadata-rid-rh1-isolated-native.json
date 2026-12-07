@@ -1,0 +1,79 @@
+{
+  "id": "UC015_PACK_SNAPSHOT_UNIQUENESS_AND_RID_RH1_2026_10_17",
+  "date": "2026-10-17",
+  "main_reviewed": "e61fb18b00840cf59219fb6d20077e73304e186c",
+  "owner_pr": 1006,
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "source_sha": {
+    "web/ajax/enviarInscripcioPack.php": "2a9199efa57bdeca8ddc9ebe7b03cbd95f59d3e5",
+    "web/inc/PackPaymentGate.php": "214f58982fca5449396c88231c2847fec802bb42",
+    "web/tests/uc015_pack_fraction_checkout_test.php": "f6a9f526d485af707ebfa96ce716176f0865dff4",
+    "web/tests/uc015_pack_canonical_seam_static_test.cjs": "f742363a3dc13a70cb1d1dcaea45057a6ad20aa1",
+    ".github/workflows/uc015-pack-verified-return.yml": "76ba10417bdd78bc571d0a3d860c928de85da643"
+  },
+  "executed": [
+    {
+      "type": "REAL_PHP_8_4_24_ISOLATED_SOURCE_EXCERPT",
+      "command": "php -n /tmp/uc015_pack_metadata_pure.php",
+      "result": "PASS",
+      "checks": 29,
+      "source_method_slice_fingerprint": "FNV1a32 0xcb553a36; 2055 bytes including method delimiter, matches GitHub",
+      "is_full_original_file": false
+    },
+    {
+      "type": "REAL_PHP_8_4_24_ISOLATED_SOURCE_EXCERPT",
+      "command": "php -n /tmp/uc015_pack_journal_excerpt.php",
+      "result": "PASS",
+      "checks": 17,
+      "source_journal_slice_fingerprint": "FNV1a32 0xd8a337c5; 1520 bytes including delimiter, matches GitHub",
+      "is_full_original_file": false,
+      "note": "This command also emits 29/29 from included parser fixture; only 17 additional checks are counted here."
+    },
+    {
+      "type": "REAL_PHP_LINT_EXCERPTS",
+      "commands": [
+        "php -n -l /tmp/uc015_pack_metadata_pure.php",
+        "php -n -l /tmp/uc015_pack_journal_excerpt.php"
+      ],
+      "result": "PASS",
+      "files": 2,
+      "is_full_original_file": false
+    },
+    {
+      "type": "STATIC_GITHUB_SOURCE_CHECKS",
+      "result": "PASS",
+      "assertions": 24,
+      "failed": 0,
+      "exact_blob_source": true
+    }
+  ],
+  "baseline_red": {
+    "previous_behavior": "Last duplicate PACK_TOTAL token silently overwrites first",
+    "synthetic_example": "PACK_TOTAL|50.00 PACK_TOTAL|50.01",
+    "legacy_result": "50.01 accepted",
+    "new_behavior": "PACK_SNAPSHOT_NOT_READY"
+  },
+  "added_but_not_executed": [
+    "php web/tests/uc015_pack_fraction_checkout_test.php against exact GitHub class",
+    "node web/tests/uc015_pack_canonical_seam_static_test.cjs against full checkout",
+    "whole PHP checkout/idempotency/parallel purchase suites",
+    "MySQL8 2 sessions, Redsys, bank callback, SMTP/outbox, AEAT/PDF/QR, browser, PRE/PROD E2E"
+  ],
+  "integrator": {
+    "pr": 1099,
+    "head_examined": "b91e84aa6c3f87c6a589db65ea556e7fc3bc1253",
+    "manifest_blob": "f4f5d6923b502899bbed2c0272a271ea3fd6dbf0",
+    "sif_pack_required_paths_present": true,
+    "pack_sources_current": false,
+    "coordination_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1099#issuecomment-6235849765"
+  },
+  "boundaries": {
+    "merged": false,
+    "production_deploy": false,
+    "migration": false,
+    "flags_changed": false,
+    "bank_payment": false,
+    "ready_for_release": false
+  },
+  "status": "IN_BRANCH_PARTIAL_NO_GO"
+}

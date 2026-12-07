@@ -1,0 +1,172 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "continuation_pr": 1395,
+  "continuation_base": "b6865276f04f3c5703e4facd71751c238e40ad02",
+  "owner_pr": 945,
+  "owner_head_before_publication": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+  "baseline_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+  "php": "8.3.6",
+  "files": [
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+      "sha256": "0f9896309d6f5c57043838012b2d336d138f672e485b5d3fd2960ad287eb244d",
+      "bytes": 16013,
+      "action": "MODIFIED"
+    },
+    {
+      "path": "intranet/tests/run-uc007-query-proxy-no-db.php",
+      "blob": "44004a31118c0c5fdcab45e02717987ab383f30f",
+      "sha256": "c9cfd7e7a5895dfc6aa611318a038b3bfbe811744a9c289b713994728af3fa13",
+      "bytes": 19079,
+      "action": "NEW"
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "blob": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "sha256": "be8399188d48522fbfce3c7828f4cd0ceae9d9267f21aae7202268eea1503344",
+      "bytes": 2942,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "blob": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+      "sha256": "d4d82ada33cb12785daa9e1ad3af7a8c0bc1c88e216b038521e3ccb59e310c8d",
+      "bytes": 4161,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryGateway.php",
+      "blob": "772d80cb4bfa31e3457c5f705b9d01c9d1f56be2",
+      "sha256": "b1598d485d8081ab90f2b0265c2aafc0c8cd99f0f444ce9d5263e66e53646ad1",
+      "bytes": 715,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "blob": "0d681c99857e864a2f65644c710461189232d31a",
+      "sha256": "309be681c472198d17642ba319d9a99e7ddab86773e22272328f150ea5107eab",
+      "bytes": 17403,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "blob": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "sha256": "51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a",
+      "bytes": 17161,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "sif/src/Service/InternalApiAuthenticator.php",
+      "blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "sha256": "9903a218caea5e564b92aa27cd1135a2c9d67b475d9e9b1bbe5cffc561f3a96b",
+      "bytes": 4607,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "blob": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "sha256": "cadf585f30b30f461def6efe4a24020e87b95f2c323da1a36c5d3de88647b9c2",
+      "bytes": 2030,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "blob": "c44d612947c1da2a45a62d1dc71bf9495098c352",
+      "sha256": "97ccec36178a82f0980bde9acac24dbabd7358ca10bc3953cdf819652bbe6f9e",
+      "bytes": 50042,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceQueryServiceTest.php",
+      "blob": "7268e170e17503423cb06951c71490e8a6692804",
+      "sha256": "5006f50d9933cb6ffbbbca628f9df871f811cf48c2c59237efe8cae140df4779",
+      "bytes": 28084,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceFiscalFamilyQueryTest.php",
+      "blob": "0e7aea79892641732ffe84f1d3f92206d99ae026",
+      "sha256": "d3255b431997a498063b61827717f722dbe96abb1389aa23aa8a9fff4bc99675",
+      "bytes": 7102,
+      "action": "READ_ONLY"
+    },
+    {
+      "path": "sif/tests/Unit/InternalInvoiceScopeResolverTest.php",
+      "blob": "a75769682d9985a0d8062bd1a57115a5e4e297ac",
+      "sha256": "d8accf3977eee418fb49bf6029c88d95e9e1b240141b04394d4532bc127eb03a",
+      "bytes": 2782,
+      "action": "READ_ONLY"
+    }
+  ],
+  "runs": [
+    {
+      "label": "baseline",
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "intranet/tests/run-uc007-query-proxy-no-db.php",
+        "--endpoint-file=/workspace/scratch/34662cf35439/audit_cache/uc007-completion-backend/sifFactures-baseline.php"
+      ],
+      "exit": 1,
+      "passed": 46,
+      "failed": 22,
+      "endpoint_blob": "fa0a317449b1de00a159991e89f029825be6790e"
+    },
+    {
+      "label": "corrected",
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "intranet/tests/run-uc007-query-proxy-no-db.php"
+      ],
+      "exit": 0,
+      "passed": 68,
+      "failed": 0,
+      "endpoint_blob": "86dadb110e299b81d4159a293e6238c17d1b9824"
+    }
+  ],
+  "lint": [
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "exit": 0,
+      "stdout": "No syntax errors detected in intranet/ajax/alumnes/sifFactures.php",
+      "stderr": ""
+    },
+    {
+      "path": "intranet/tests/run-uc007-query-proxy-no-db.php",
+      "exit": 0,
+      "stdout": "No syntax errors detected in intranet/tests/run-uc007-query-proxy-no-db.php",
+      "stderr": ""
+    }
+  ],
+  "scope": [
+    "exact positive enrollment ID before integer cast",
+    "view HTTP/envelope and requested UUID binding",
+    "FULL/MINIMAL common shape",
+    "zero/one/multiple/truncated enrollment outcomes",
+    "existing error mapping and disabled response"
+  ],
+  "interpretation": "22 failing baseline cases exercise two missing boundaries plus misleading VIEW metadata on an upstream error; they are not 22 independent defects. Status0 was already a generic502 and is a passing baseline control.",
+  "not_executed": [
+    "real PHP HTTP server/headers",
+    "real session/origin/environment gates",
+    "SIF client transport/HMAC/nonce",
+    "MySQL/WEB database",
+    "document download/custody/access",
+    "existing deferred suites #444/#1376/#696",
+    "hosting or deployment"
+  ],
+  "publication": "NOT_PERFORMED_BY_AGENT",
+  "independent_review": {
+    "agent": "uc007_pr_dependencies",
+    "mode": "READ_ONLY",
+    "result": "CONFORME",
+    "endpoint_blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+    "checks": [
+      "FULL/MINIMAL containers and common field types",
+      "factura DDL non-null fields",
+      "current UUID normalization",
+      "preserved upstream error mapping"
+    ],
+    "test_execution_by_reviewer": false
+  }
+}

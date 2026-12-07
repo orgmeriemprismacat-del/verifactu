@@ -1,0 +1,152 @@
+{
+    "create": {
+        "contract_version": "uc035.grant.v1",
+        "operation": "create",
+        "grant": {
+            "grant_id": "c3e72151-3a0d-4d93-81c1-0d5f66065d86",
+            "version": "1",
+            "beneficiary_actor_id": "Authenticated auditor",
+            "granted_by": "Synthetic auditor",
+            "invoice_uuids": [
+                "11111111-1111-4111-8111-111111111111",
+                "22222222-2222-4222-8222-222222222222"
+            ],
+            "can_export": true,
+            "valid_from": "2026-10-28T11:00:00Z",
+            "valid_until": "2026-10-28T13:00:00Z",
+            "status": "ACTIVE",
+            "reason": "Synthetic review of the explicit invoice selection",
+            "created_at": "2026-10-28T12:00:00.000000Z",
+            "revoked_at": null,
+            "revoked_by": null,
+            "revoke_reason": null
+        },
+        "token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "audit_event_uuid": "eb76902e-7f47-46c8-9c08-445e7d51c853"
+    },
+    "list": {
+        "contract_version": "uc035.grant.v1",
+        "operation": "list",
+        "grants": [
+            {
+                "grant_id": "c3e72151-3a0d-4d93-81c1-0d5f66065d86",
+                "version": "1",
+                "beneficiary_actor_id": "Authenticated auditor",
+                "granted_by": "Synthetic auditor",
+                "invoice_uuids": [
+                    "11111111-1111-4111-8111-111111111111",
+                    "22222222-2222-4222-8222-222222222222"
+                ],
+                "can_export": true,
+                "valid_from": "2026-10-28T11:00:00Z",
+                "valid_until": "2026-10-28T13:00:00Z",
+                "status": "ACTIVE",
+                "reason": "Synthetic review of the explicit invoice selection",
+                "created_at": "2026-10-28T12:00:00.000000Z",
+                "revoked_at": null,
+                "revoked_by": null,
+                "revoke_reason": null
+            }
+        ],
+        "page": {
+            "has_more": false,
+            "next_after_grant_id": null,
+            "limit": 25
+        },
+        "audit_event_uuid": "69a7b582-bac5-42b5-ab91-4d6f05a4df93"
+    },
+    "activity": {
+        "contract_version": "uc035.grant.v1",
+        "operation": "activity",
+        "grant_id": "c3e72151-3a0d-4d93-81c1-0d5f66065d86",
+        "events": [
+            {
+                "event_id": "1",
+                "uuid_event": "eb76902e-7f47-46c8-9c08-445e7d51c853",
+                "request_id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+                "actor_id": "Synthetic auditor",
+                "actor_role": "AUDITOR_FISCAL",
+                "action": "CREATE_FISCAL_AUDIT_GRANT",
+                "result": "CREATED",
+                "resource_type": "FISCAL_AUDIT_GRANT",
+                "resource_id": "c3e72151-3a0d-4d93-81c1-0d5f66065d86",
+                "read_selection": {
+                    "record_ids": [],
+                    "invoice_uuids": []
+                },
+                "occurred_at": "2026-10-28 12:00:00.000000"
+            },
+            {
+                "event_id": "3",
+                "uuid_event": "c2c2d3d0-f4c4-4600-ae62-ef7eb95a66c6",
+                "request_id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000004",
+                "actor_id": "Authenticated auditor",
+                "actor_role": "AUDITOR_TEMPORAL",
+                "action": "VIEW_FISCAL_HISTORY",
+                "result": "READ",
+                "resource_type": "FISCAL_HISTORY",
+                "resource_id": "11111111-1111-4111-8111-111111111111",
+                "read_selection": {
+                    "record_ids": [
+                        "1",
+                        "3",
+                        "4"
+                    ],
+                    "invoice_uuids": [
+                        "11111111-1111-4111-8111-111111111111"
+                    ]
+                },
+                "occurred_at": "2026-10-28 12:30:00.000000"
+            },
+            {
+                "event_id": "4",
+                "uuid_event": "7adb48a0-b77d-40aa-8385-e49af47275f0",
+                "request_id": "aaaaaaaa-aaaa-4aaa-8aaa-000000000006",
+                "actor_id": "Authenticated auditor",
+                "actor_role": "AUDITOR_TEMPORAL",
+                "action": "VIEW_FISCAL_HISTORY",
+                "result": "DENIED",
+                "resource_type": "FISCAL_HISTORY",
+                "resource_id": "33333333-3333-4333-8333-333333333333",
+                "read_selection": {
+                    "record_ids": [],
+                    "invoice_uuids": []
+                },
+                "occurred_at": "2026-10-28 12:30:00.000000"
+            }
+        ],
+        "page": {
+            "has_more": false,
+            "next_after_event_id": null,
+            "limit": 25,
+            "consistency": "APPEND_ONLY_LIVE_JOURNAL",
+            "timezone": "STORED_DATETIME_NO_OFFSET"
+        },
+        "audit_event_uuid": "ccefd5f9-c832-414b-9416-a7e7a3e208fd"
+    },
+    "revoke": {
+        "contract_version": "uc035.grant.v1",
+        "operation": "revoke",
+        "grant": {
+            "grant_id": "c3e72151-3a0d-4d93-81c1-0d5f66065d86",
+            "version": "2",
+            "beneficiary_actor_id": "Authenticated auditor",
+            "granted_by": "Synthetic auditor",
+            "invoice_uuids": [
+                "11111111-1111-4111-8111-111111111111",
+                "22222222-2222-4222-8222-222222222222"
+            ],
+            "can_export": true,
+            "valid_from": "2026-10-28T11:00:00Z",
+            "valid_until": "2026-10-28T13:00:00Z",
+            "status": "REVOKED",
+            "reason": "Synthetic review of the explicit invoice selection",
+            "created_at": "2026-10-28T12:00:00.000000Z",
+            "revoked_at": "2026-10-28T12:00:00.000000Z",
+            "revoked_by": "Synthetic auditor",
+            "revoke_reason": "Synthetic completed review"
+        },
+        "changed": true,
+        "audit_event_uuid": "100ce7c7-c415-4461-a92a-415a1fa318a8"
+    }
+}

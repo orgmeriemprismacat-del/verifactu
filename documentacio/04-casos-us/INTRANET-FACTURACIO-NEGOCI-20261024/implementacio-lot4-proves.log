@@ -1,0 +1,248 @@
+2026-10-25 Europe/Madrid | PHP8.4.27 / Node24 / Chromium
+Lot4: canonical read family; synthetic identity/upstream, no live DB or operational activation
+
+PHP
+PASS valid lookup forwards normalized UUID only once
+PASS invalid UUID #0 rejected before callback
+PASS invalid UUID #1 rejected before callback
+PASS invalid UUID #2 rejected before callback
+PASS invalid UUID #3 rejected before callback
+PASS invalid UUID #4 rejected before callback
+PASS invalid UUID #5 rejected before callback
+PASS invalid UUID #6 rejected before callback
+PASS invalid UUID #7 rejected before callback
+PASS invalid UUID #8 rejected before callback
+PASS rejects browser field action before callback
+PASS rejects browser field roles before callback
+PASS rejects browser field actor before callback
+PASS rejects browser field approval before callback
+PASS rejects browser field correction before callback
+PASS rejects browser field facts before callback
+PASS rejects browser field return_amount before callback
+PASS rejects browser field uuid_factura_other before callback
+PASS missing UUID and list-shaped request rejected
+PASS output allowlist omits raw fiscal XML, private billing and private payment references
+PASS unknown or redacted amounts are never inferred from payments
+PASS retains exact decimal string 0.00
+PASS retains exact decimal string -12.30
+PASS retains exact decimal string 999999999999.99
+PASS wrong response invoice cannot be displayed
+PASS malformed response #0 cannot be displayed
+PASS malformed response #1 cannot be displayed
+PASS malformed response #2 cannot be displayed
+PASS malformed response #3 cannot be displayed
+PASS upstream failure 401 cannot return invoice data
+PASS upstream failure 403 cannot return invoice data
+PASS upstream failure 404 cannot return invoice data
+PASS upstream failure 409 cannot return invoice data
+PASS upstream failure 500 cannot return invoice data
+PASS missing history does not infer NO_FISCAL_EFFECT or authority
+PASS recorded history cannot grant authority: executed=false
+PASS recorded history cannot grant authority: executed=true
+PASS recorded history cannot grant authority: executed='true'
+PASS all error messages omit driver messages and internal details
+PASS disabled or ambiguous read flags fail before session bootstrap
+PASS number search forwards normalized literal and rereads one UUID
+PASS number normalization counts Unicode characters and preserves literal separators
+PASS invalid invoice number #0 rejected before search or view
+PASS invalid invoice number #1 rejected before search or view
+PASS invalid invoice number #2 rejected before search or view
+PASS invalid invoice number #3 rejected before search or view
+PASS invalid invoice number #4 rejected before search or view
+PASS invalid invoice number #5 rejected before search or view
+PASS invalid invoice number #6 rejected before search or view
+PASS invalid invoice number #7 rejected before search or view
+PASS invalid invoice number #8 rejected before search or view
+PASS invalid invoice number #9 rejected before search or view
+PASS invalid invoice number #10 rejected before search or view
+PASS invalid invoice number #11 rejected before search or view
+PASS invalid invoice number #12 rejected before search or view
+PASS mixed or injected number criterion #0 rejected before callbacks
+PASS mixed or injected number criterion #1 rejected before callbacks
+PASS mixed or injected number criterion #2 rejected before callbacks
+PASS mixed or injected number criterion #3 rejected before callbacks
+PASS mixed or injected number criterion #4 rejected before callbacks
+PASS mixed or injected number criterion #5 rejected before callbacks
+PASS number lookup without search callback fails closed
+PASS zero authorized results is not found and does not view
+PASS duplicate accessible numbers never choose the first invoice
+PASS truncated number search with count=0 is ambiguous
+PASS truncated number search with count=1 is ambiguous
+PASS malformed number search response #0 rejected before view
+PASS malformed number search response #1 rejected before view
+PASS malformed number search response #2 rejected before view
+PASS malformed number search response #3 rejected before view
+PASS malformed number search response #4 rejected before view
+PASS malformed number search response #5 rejected before view
+PASS malformed number search response #6 rejected before view
+PASS malformed number search response #7 rejected before view
+PASS malformed number search response #8 rejected before view
+PASS search upstream failure 401 is never followed by view
+PASS search upstream failure 403 is never followed by view
+PASS search upstream failure 404 is never followed by view
+PASS search upstream failure 409 is never followed by view
+PASS search upstream failure 500 is never followed by view
+PASS invalid number-search candidate #0 rejected before view
+PASS invalid number-search candidate #1 rejected before view
+PASS invalid number-search candidate #2 rejected before view
+PASS invalid number-search candidate #3 rejected before view
+PASS number mismatch in search summary is a conflict without viewing
+PASS search metadata is not exposed or treated as the authorized view
+PASS number changed between search and authorized view is a conflict
+PASS missing number in reread cannot silently satisfy the search
+PASS changed UUID in authoritative reread is rejected
+PASS permission revoked after visible search is respected by reread
+Invoice treatment review backend: 90 PASS / 0 FAIL; pure adapter and deny-mode, no DB or HTTP
+PASS direct canonical graph retains IDs without floating point conversion
+PASS rectified origin belongs to ancestor but is resolved for queried invoice
+PASS relation rows are neither deduplicated nor counted as unique participants
+PASS resolved_relations absent or redacted NULL
+PASS resolved_relations absent or redacted 'missing'
+PASS resolved_relations empty is only an empty projection
+PASS resolved_relations malformed collection/row #0
+PASS resolved_relations malformed collection/row #1
+PASS resolved_relations malformed collection/row #2
+PASS resolved_relations malformed collection/row #3
+PASS resolved_relations malformed collection/row #4
+PASS resolved_relations malformed collection/row #5
+PASS payments absent or redacted NULL
+PASS payments absent or redacted 'missing'
+PASS payments empty is only an empty projection
+PASS payments malformed collection/row #0
+PASS payments malformed collection/row #1
+PASS payments malformed collection/row #2
+PASS payments malformed collection/row #3
+PASS payments malformed collection/row #4
+PASS payments malformed collection/row #5
+PASS never falls back to raw relations when resolved graph is unavailable
+PASS rejects inconsistent graph field RESOLVED_FOR_UUID
+PASS rejects inconsistent graph field UUID_FACTURA
+PASS rejects inconsistent graph field RELATION_RESOLUTION
+PASS inherited resolution cannot point to the current owner
+PASS missing graph identity UUID_FACTURA fails closed
+PASS missing graph identity RESOLVED_FOR_UUID fails closed
+PASS missing graph identity RELATION_RESOLUTION fails closed
+PASS partial source metadata stays unknown instead of synthesized
+PASS transaction amount and invoice allocation are separate exact strings
+PASS multiple allocations from same transaction are preserved in order
+PASS exact decimal is preserved 0.00
+PASS exact decimal is preserved -0.00
+PASS exact decimal is preserved -40.00
+PASS exact decimal is preserved 999999999999.99
+PASS exact decimal is preserved 00001.20
+PASS unknown/noncanonical money stays null #0
+PASS unknown/noncanonical money stays null #1
+PASS unknown/noncanonical money stays null #2
+PASS unknown/noncanonical money stays null #3
+PASS unknown/noncanonical money stays null #4
+PASS unknown/noncanonical money stays null #5
+PASS unknown/noncanonical money stays null #6
+PASS unknown/noncanonical money stays null #7
+PASS unknown/noncanonical money stays null #8
+PASS unknown/noncanonical money stays null #9
+PASS unknown/noncanonical money stays null #10
+PASS unknown/noncanonical money stays null #11
+PASS unknown/noncanonical money stays null #12
+PASS unknown/noncanonical money stays null #13
+PASS malformed payment UUID #0
+PASS malformed payment UUID #1
+PASS malformed payment UUID #2
+PASS malformed payment UUID #3
+PASS bank, provider and unapproved metadata are not projected
+PASS canonical MINIMAL visibility redaction remains empty and neutral
+PASS invalid trusted target identity fails before projection
+Invoice treatment context: 58 PASS / 0 FAIL; pure projection, no DB or HTTP
+PASS direct original to rectification preserves approved read fields only
+PASS querying the rectification accepts its original endpoint
+PASS full multi-hop family is accepted when querying root
+PASS full multi-hop family is accepted when querying middle
+PASS full multi-hop family is accepted when querying leaf
+PASS sibling rectification remains part of the family without touching current invoice
+PASS duplicates retain their source order rather than being hidden
+PASS connected graph does not classify fiscal legality or grant actions
+PASS uppercase UUIDs normalize without altering visible numbers
+PASS unrelated injected edge rejects the entire family
+PASS nonempty graph that omits queried invoice fails closed
+PASS self-loop is rejected even if connected to queried invoice
+PASS malformed family collection or row #0 fails closed
+PASS malformed family collection or row #1 fails closed
+PASS malformed family collection or row #2 fails closed
+PASS malformed family collection or row #3 fails closed
+PASS malformed family collection or row #4 fails closed
+PASS malformed family collection or row #5 fails closed
+PASS malformed family collection or row #6 fails closed
+PASS malformed family collection or row #7 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #0 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #1 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #2 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #3 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #4 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICADA #5 fails closed
+PASS missing endpoint UUID_FACTURA_RECTIFICADA fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #0 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #1 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #2 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #3 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #4 fails closed
+PASS malformed endpoint UUID_FACTURA_RECTIFICATIVA #5 fails closed
+PASS missing endpoint UUID_FACTURA_RECTIFICATIVA fails closed
+PASS missing or null family is unavailable 'missing'
+PASS missing or null family is unavailable NULL
+PASS empty family is an empty projection not proof no rectifications exist
+PASS raw relations and history cannot substitute for absent family
+PASS absent or malformed optional descriptions remain unknown without inference
+PASS real canonical MINIMAL policy preserves redacted family as neutral empty projection
+PASS family projection does not alter existing relation and movement availability
+Invoice treatment fiscal family: 41 PASS / 0 FAIL; pure graph projection, no DB or HTTP
+
+BROWSER
+PASS identifier validation rejects malformed, nil, unsupported version/variant and non-scalar values
+PASS visible-number normalization preserves zero padding, separators and Unicode with strict character/control validation
+PASS invalid lookup sends no HTTP and shows no stale detail
+PASS fixed POST lookup sends only UUID with required AJAX header and renders hostile values as text
+PASS proposal and confirmation stay blocked; economics separate and query link bound to invoice
+PASS facts remain transient without network, storage, or URL changes
+PASS declining clear preserves the unsent draft and invoice
+PASS declining new lookup preserves draft and sends no new request
+PASS accepted invoice change discards facts instead of submitting them
+PASS draft cancellation confirms discard without altering invoice or requesting mutation
+PASS authorization failure clears previous invoice and does not echo backend details
+PASS wrong-invoice server response is rejected before display
+PASS recorded execution displayed only as history; capability booleans cannot enable fiscal actions
+PASS accepted clear removes invoice and draft
+PASS unknown total is explicitly unavailable; zero total remains visible without phantom currency
+PASS new lookup aborts old request and ignores a late old success even if transport ignores abort
+PASS clear immediately removes previous data and late completion cannot restore it
+PASS real number selector defaults to visible number and sends only normalized exact text, preserving padding
+PASS ambiguous duplicate number fails closed with generic review message and no stale detail
+PASS valid invoice UUID with mismatched visible number is rejected
+PASS number lookup cannot disclose a response without a valid returned invoice UUID
+PASS declining mode change restores previous selector, label and name while preserving invoice and draft
+PASS accepted mode change discards draft and old criteria without submitting facts
+PASS explicit UUID selector retains the strict UUID-only request contract
+PASS changing mode aborts lookup and rejects late old number response; fresh UUID lookup stays isolated
+PASS relation graph displays exact references and inherited origin safely in an accessible table without academic inference
+PASS repeated movement allocations preserve zero and negative decimals without totals, deduplication, private fields or new actions
+PASS empty authorized projections do not assert that relations or economic movements do not exist
+PASS missing, redacted and malformed context stays unavailable instead of becoming invented rows or balances
+PASS clearing a review removes both context sections without persisting them
+PASS a failed replacement lookup removes the previous invoice context and hides raw failure data
+PASS criterion change preserves context when discard is declined and removes it when confirmed
+PASS a late response cannot restore origin or movement context after review clear
+PASS fiscal family renders both endpoints, multi-hop and sibling rows safely with accessible markup and current-invoice markers
+PASS declining a linked-invoice read preserves number mode, input, family and unsent draft without HTTP
+PASS accepted linked-invoice read asks once, switches to UUID and sends no facts or fiscal action
+PASS original and sibling navigation uses each endpoint UUID rather than assuming every edge touches the current invoice
+PASS linked invoice access denial clears the previous family and does not leak raw details or reuse related-invoice access
+PASS missing, minimal or malformed family data creates no inferred absence, unsafe target or fiscal authority
+PASS a stale linked-invoice response cannot overwrite a fresh authorized read even if transport ignores abort
+40 PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only
+
+HTTP
+PASS real Chromium + PHP page/proxy/gate composition; fixture session and upstream
+41 PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation
+
+LINT
+No syntax errors detected in intranet/InvoiceTreatmentContextProjection.php
+No syntax errors detected in intranet/factura-tractament.php
+No syntax errors detected in intranet/tests/test-invoice-treatment-family.php

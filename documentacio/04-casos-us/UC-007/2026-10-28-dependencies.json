@@ -1,0 +1,793 @@
+{
+  "schema_version": 1,
+  "observed_utc": "2026-10-27T23:57:05Z",
+  "user_facing_date_europe_madrid": "2026-10-28",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_snapshot": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "relevant_refs": [
+    {
+      "number": 219,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/219",
+      "title": "UC-007: tancament documental i CI dirigit",
+      "state": "closed",
+      "merged": false,
+      "draft": true,
+      "head_sha": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "head_branch": "audit/uc-007-tancament-2026-10-08",
+      "base_sha": "8beb42d9582febcaacebf6aea1b50a69f8478c92",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-12T02:44:54Z",
+      "closed_at": "2026-10-12T02:44:54Z",
+      "merged_at": null
+    },
+    {
+      "number": 339,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/339",
+      "title": "audit(UC-007): promoure autorització read-only d'intranet i provar fail-closed",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "07019c71af6e31ecb9844ace27a7419f605c2ce9",
+      "head_branch": "audit/uc-007-read-policy-2026-10-09",
+      "base_sha": "c87108f8420071bd2427594c2cd5c130f2c3378e",
+      "merge_commit_sha": "f6352c6a1ffc6cfff888c39fc30265165826b6cf",
+      "updated_at": "2026-10-09T11:15:59Z",
+      "closed_at": "2026-10-09T11:15:59Z",
+      "merged_at": "2026-10-09T11:15:59Z"
+    },
+    {
+      "number": 567,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/567",
+      "title": "fix(UC-007): rols FULL/MINIMAL sense solapaments i dossier #301",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "4b1e9765691f0abf5152454b4fbd8907d0c4c0cd",
+      "head_branch": "integration/uc007-role-scope-main-2026-10-11",
+      "base_sha": "ac4502746a9d5262c8187b26b8daf175dc7dce1a",
+      "merge_commit_sha": "06a2bda3701a4b7c12dfd571a99898c357a0a87a",
+      "updated_at": "2026-10-11T01:21:41Z",
+      "closed_at": "2026-10-11T01:21:41Z",
+      "merged_at": "2026-10-11T01:21:41Z"
+    },
+    {
+      "number": 575,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/575",
+      "title": "fix(UC-001/007): mysqli num_rows i fetch fail-closed, ports #440+#464",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "36cbaf62de8d5346f5c54a01c7a867377131cfec",
+      "head_branch": "integration/uc007-legacy-mysqli-guard-main-2026-10-11",
+      "base_sha": "e10b6caab82f174c1bbe4c1c675ca6b0a230e73b",
+      "merge_commit_sha": "bf8e018493281f583c9664e99f6566e5a65bbe57",
+      "updated_at": "2026-10-12T03:29:14Z",
+      "closed_at": "2026-10-11T01:56:07Z",
+      "merged_at": "2026-10-11T01:56:07Z"
+    },
+    {
+      "number": 576,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/576",
+      "title": "fix(UC-007): autorització URL única i propietat mysqli real des de #418",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "53eaacd3905d81baa2627d7f3fe9827247ae4e70",
+      "head_branch": "integration/uc007-unique-read-policy-main-2026-10-11",
+      "base_sha": "bf8e018493281f583c9664e99f6566e5a65bbe57",
+      "merge_commit_sha": "5da7f1be2bc632a51929d3cdb9eb7e3298e08ebb",
+      "updated_at": "2026-10-12T03:29:14Z",
+      "closed_at": "2026-10-11T01:58:14Z",
+      "merged_at": "2026-10-11T01:58:13Z"
+    },
+    {
+      "number": 589,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/589",
+      "title": "integration: preparació inactiva UC-111 secretaria i UC-007 lectura signada (#349 #417)",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "dea585b7ba27e8884f7f98db8b881461e6e08e10",
+      "head_branch": "integration/main-uc111-writer-uc007-read-context-20261011",
+      "base_sha": "12e00c156717de1e50acac8205f960be0cf15191",
+      "merge_commit_sha": "22ea321f8b4bbd33a9a0553c99ce3c35a5e49a99",
+      "updated_at": "2026-10-12T03:29:22Z",
+      "closed_at": "2026-10-11T03:52:32Z",
+      "merged_at": "2026-10-11T03:52:31Z"
+    },
+    {
+      "number": 592,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/592",
+      "title": "fix(UC-007): paginació de factures després d'aplicar permisos (#321 parcial)",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "f1de1e4a964f4e7b6b890dcf286b9795ec842773",
+      "head_branch": "integration/main-uc007-authorized-pagination-20261011",
+      "base_sha": "1a1ffa3f0f69f0a19805c76c701b29682cbc2738",
+      "merge_commit_sha": "9ec9b5b40a5730ddc3d63d8b2425696b52961fdb",
+      "updated_at": "2026-10-12T03:29:24Z",
+      "closed_at": "2026-10-11T05:08:12Z",
+      "merged_at": "2026-10-11T05:08:12Z"
+    },
+    {
+      "number": 645,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/645",
+      "title": "draft(UC-007): unificar PR antigues #321 i #409 sense retrocedir main",
+      "state": "closed",
+      "merged": false,
+      "draft": true,
+      "head_sha": "b20934ea8c7383fbf99fda603e14356587f110ce",
+      "head_branch": "integration/uc007-query-and-session-reconcile-2026-10-11",
+      "base_sha": "573a05e8ec2c0cd32007c8335553f72fa0c16d25",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-13T03:34:16Z",
+      "closed_at": "2026-10-13T03:34:15Z",
+      "merged_at": null
+    },
+    {
+      "number": 816,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/816",
+      "title": "integration(UC-007/PDF): famílies de factures, sessió i evidència documental (#645/#696)",
+      "state": "closed",
+      "merged": false,
+      "draft": true,
+      "head_sha": "877ecce1ccde71bdfb541ca89ffa6dd760b95325",
+      "head_branch": "integration/invoice-query-pdf-645-696-20261013",
+      "base_sha": "d443e8268fcee23809d5bec4768761853d3e3474",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-13T05:37:57Z",
+      "closed_at": "2026-10-13T05:37:56Z",
+      "merged_at": null
+    },
+    {
+      "number": 822,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/822",
+      "title": "integration(UC004/007/PDF): unir factura abans de cobrar, consulta i documents #703/#816",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "727fdab89f820796c3479daea627d61f4104cc33",
+      "head_branch": "integration/invoice-documents-703-816-20261013",
+      "base_sha": "9b09f4cc19d3391e014735906cc41259dc509e86",
+      "merge_commit_sha": "fbc71c1bfe1163e832554ed49f8be50552ae08b2",
+      "updated_at": "2026-10-13T12:37:41Z",
+      "closed_at": "2026-10-13T12:37:41Z",
+      "merged_at": "2026-10-13T12:37:41Z"
+    },
+    {
+      "number": 876,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/876",
+      "title": "fix(UC-007): cerques incompletes, documents buits i consolidació auditada",
+      "state": "closed",
+      "merged": false,
+      "draft": true,
+      "head_sha": "c66b915bb428015c4d911475480b60a45ce53aec",
+      "head_branch": "audit/uc007-read-boundary-consolidation-20261014",
+      "base_sha": "e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-18T18:27:17Z",
+      "closed_at": "2026-10-18T18:27:17Z",
+      "merged_at": null
+    },
+    {
+      "number": 879,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/879",
+      "title": "fix(UC-001): tancar la via genèrica de rectificació i consolidar auditoria",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "d760ec7afeef9246fb624a3485ecc8c07aa0c4f7",
+      "head_branch": "audit/uc001-consolidacio-20261014",
+      "base_sha": "e786a4ce04e3d2664dbea5f1f80b87071cc5fcd7",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-15T22:23:32Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 939,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/939",
+      "title": "integration(UC-001): fiscal boundary, document reader and staged historical UI",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "94201baf39c842d30ea21989ea488c4b8fa28f46",
+      "head_branch": "integration/uc001-issue-document-web-20261016",
+      "base_sha": "1c505ade36545099fe0d16251016ed2ef7b9fa7f",
+      "merge_commit_sha": "185da4b8fea1d680ebc603ff665e6b5c47ddecc5",
+      "updated_at": "2026-10-18T15:40:37Z",
+      "closed_at": "2026-10-18T02:24:56Z",
+      "merged_at": "2026-10-18T02:24:56Z"
+    },
+    {
+      "number": 945,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/945",
+      "title": "fix(UC-128): fase mínima fiscal, recuperació PAY i presència Unicode",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+      "head_branch": "audit/uc-128-postal-boundary-20261016",
+      "base_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-21T06:53:03Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 999,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/999",
+      "title": "fix/feat(UC-001): lector històric i retirada dels mètodes fiscals antics",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "6b7e6aa09b69b206a28c6cbe3364ab34971296f1",
+      "head_branch": "audit/uc001-main-tests-20261016",
+      "base_sha": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-17T07:35:09Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1015,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1015",
+      "title": "fix(UC-001/007): denegar lectures legacy amb false silenciós de MySQLi",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "1847417fe144002f20b3663faa9e6f18da462470",
+      "head_branch": "fix/uc001-legacy-mysqli-false-read-20261016",
+      "base_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-17T23:35:40Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1177,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1177",
+      "title": "integration(UC-078): llegir PDF privat, registrar metadata i descàrrega HMAC #876/#921/#923",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "3f8c4efcb4c92d2fd4a527bbe7f4b745937983c2",
+      "head_branch": "integration/uc087-uc078-secure-download-20261018",
+      "base_sha": "ae658a01e82964281ab362dd01c89dd441b589c4",
+      "merge_commit_sha": "1a584036647f73aec9477973264df85e5ef63125",
+      "updated_at": "2026-10-18T18:04:51Z",
+      "closed_at": "2026-10-18T18:04:51Z",
+      "merged_at": "2026-10-18T18:04:51Z"
+    },
+    {
+      "number": 1218,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1218",
+      "title": "integration(UC-002): #903/#1167/#1214/#1231 i UC-023 #1235, DRAFT",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "3c6ccb1621ddd2c50a8fab5607657d26b1225ba7",
+      "head_branch": "integration/uc002-903-1167-1214-snapshot-20261021",
+      "base_sha": "1cc52c1a29df4705e7ada057d47d740e0746331e",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-26T07:53:00Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1243,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1243",
+      "title": "integration(UC-002): nucli compartit amb opt-in OFF, revisió abans de main",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "21097844a09bbfc631d20ae81aed4883566fc322",
+      "head_branch": "integration/uc002-active-shared-core-review-20261023",
+      "base_sha": "1cc52c1a29df4705e7ada057d47d740e0746331e",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-23T17:06:46Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1261,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1261",
+      "title": "integration(UC-002/058): avís de rebut manual confirmat separat d'SAVE_SEND",
+      "state": "open",
+      "merged": false,
+      "draft": false,
+      "head_sha": "4a73bfa03544fcb9190c0d59d61a9a0eefb0f5f6",
+      "head_branch": "integration/uc002-uc058-manual-confirmed-receipt-main-20261024",
+      "base_sha": "2b9a78ab39d6ea47ae825d08a3347dd6e6987e13",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-24T01:16:48Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1296,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1296",
+      "title": "fix(UC005/074): font revisada sota lock, snapshot i composició main159",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "a24b5ab08cc64c89bc14f33b40e940237d82a584",
+      "head_branch": "audit/uc074-policy-boundary-20261024",
+      "base_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-27T08:14:23Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1316,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1316",
+      "title": "feat(UC-074/075/076): correccions fiscals aprovades i consumidors amb recuperació",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "8e888c791caeab0a881b5202a217b3f07411905b",
+      "head_branch": "feat/uc074-fiscal-record-approval-boundary-20261024",
+      "base_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-26T20:47:56Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1362,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1362",
+      "title": "fix/audit(UC-078): PDF-only, UUID i projeccions de permisos fail-closed",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "028cd932e7653449ba0bb81d24faca19d232d6a3",
+      "head_branch": "audit/uc078-pdf-only-document-delivery-20261027",
+      "base_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+      "merge_commit_sha": "b97250c3007ea6686fef71985165450e91dea53e",
+      "updated_at": "2026-10-27T06:40:12Z",
+      "closed_at": "2026-10-27T06:40:12Z",
+      "merged_at": "2026-10-27T06:40:12Z"
+    },
+    {
+      "number": 1363,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1363",
+      "title": "feat/fix(UC-080): auditar denegacions sense factura, HMAC i custòdia fail-closed",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "f6791954ce8ded382a159e2a067692da4cf8bf96",
+      "head_branch": "audit/uc080-access-failclosed-20261027",
+      "base_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-27T06:49:45Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1369,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1369",
+      "title": "integration(UC-078): PDF/QR internal signed access, durable audit and offline QA",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "c428fc327eab7f45e2cec1f71b6d6040fdcc42ce",
+      "head_branch": "integration/uc078-pdf-hmac-main-20261027",
+      "base_sha": "b97250c3007ea6686fef71985165450e91dea53e",
+      "merge_commit_sha": "3b9dadb5014a99cb8006ab7ed13ee553b8e04c01",
+      "updated_at": "2026-10-27T06:47:31Z",
+      "closed_at": "2026-10-27T06:47:31Z",
+      "merged_at": "2026-10-27T06:47:30Z"
+    },
+    {
+      "number": 1373,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1373",
+      "title": "feat(UC-080): desenvolupament complet del circuit extern de documents fiscals (QA postpujada #1376)",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "d550d5df098d50dd4fe8f2000e20eabb703c9222",
+      "head_branch": "feat/uc080-external-access-grants-20261027",
+      "base_sha": "e9ef6ea38dc612a1b32ca40f6874dce5f9c0579c",
+      "merge_commit_sha": "39901472e3092d98e775ed0377c510d1c5bb7c55",
+      "updated_at": "2026-10-27T08:09:49Z",
+      "closed_at": "2026-10-27T08:09:48Z",
+      "merged_at": "2026-10-27T08:09:48Z"
+    },
+    {
+      "number": 903,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/903",
+      "title": "feat/fix(UC-002): cobrament manual, repartiment i projecció WEB postcommit (DRAFT)",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "34b1f6907ce37698620e2a2b7a8b9590fe3537fe",
+      "head_branch": "fix/uc002-confirmed-workspace-projection-20261015",
+      "base_sha": "8ad7eadac467e089cb1e672b240563f391288cc5",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-23T12:41:00Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1067,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1067",
+      "title": "integration(UC-069): UC004-V2 HMAC + receptor fiscal i evidència atòmica (NO-GO)",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "fbb2d4c189d056abbc1ea62135d13d01150f1fa7",
+      "head_branch": "integration/uc069-v2-atomic-sif-20261017",
+      "base_sha": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-19T20:22:59Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1073,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1073",
+      "title": "integration(UC-069): cadena UC004-V2 HMAC → consentiment → evidència atòmica (gates 503 OFF)",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_sha": "cc8606d2754e7f7327b98d3bfd38cdda26475ff5",
+      "head_branch": "integration/uc069-atomic-v2-chain-20261017",
+      "base_sha": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-17T19:59:03Z",
+      "closed_at": null,
+      "merged_at": null
+    },
+    {
+      "number": 1377,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1377",
+      "title": "fix(UC-080): completar configuració, auditoria i fronteres externes (QA ajornada #1376)",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_sha": "2d1c7953051b9ba61627359f111afe8d6014a9e9",
+      "head_branch": "fix/uc080-external-boundaries-20261027",
+      "base_sha": "39901472e3092d98e775ed0377c510d1c5bb7c55",
+      "merge_commit_sha": "5e5a7f90c21bed9f7ed574969fbda4fc57389e81",
+      "updated_at": "2026-10-27T08:42:18Z",
+      "closed_at": "2026-10-27T08:42:18Z",
+      "merged_at": "2026-10-27T08:42:17Z"
+    }
+  ],
+  "source_comparisons": [
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "main_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+      "source_pr": 945,
+      "source_commit": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+      "source_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+      "equal": true
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "main_blob": "bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710",
+      "source_pr": 945,
+      "source_commit": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+      "source_blob": "80f805aecb14823ff73788acb8626c626d9ab8ec",
+      "equal": false
+    },
+    {
+      "path": "intranet/Uc001LegacyInvoiceLookup.php",
+      "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "main_blob": "2411ff84d58ed14f181e40ff15896c36662c96be",
+      "source_pr": 945,
+      "source_commit": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+      "source_blob": "2411ff84d58ed14f181e40ff15896c36662c96be",
+      "equal": true
+    },
+    {
+      "path": "intranet/Uc001HistoricalFullReadGate.php",
+      "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "main_blob": "f593df082461e97586ac840f7299bd4af000e9f4",
+      "source_pr": 945,
+      "source_commit": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+      "source_blob": "f593df082461e97586ac840f7299bd4af000e9f4",
+      "equal": true
+    }
+  ],
+  "confirmed_integrated_blobs": [
+    {
+      "path": "intranet/SifLegacyInvoiceMutationGuard.php",
+      "main_blob": "529cab0875ba9d90ca29929014a67c3e37fda0ca",
+      "source_pr": 1015,
+      "source_head": "1847417fe144002f20b3663faa9e6f18da462470",
+      "source_blob": "529cab0875ba9d90ca29929014a67c3e37fda0ca",
+      "integration_pr": 939
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "main_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+      "source_pr": 876,
+      "source_head": "c66b915bb428015c4d911475480b60a45ce53aec",
+      "source_blob": "fa0a317449b1de00a159991e89f029825be6790e",
+      "integration_pr": 939
+    },
+    {
+      "path": "sif/src/Repository/InternalApiRequestRepository.php",
+      "main_blob": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "source_pr": 1363,
+      "source_head": "f6791954ce8ded382a159e2a067692da4cf8bf96",
+      "source_blob": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "integration_pr": 1369
+    }
+  ],
+  "source_219_pending": [
+    {
+      "path": "sif/scripts/preflight-invoice-query.php",
+      "main_lookup": "404 at pinned main",
+      "source_head": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "source_blob": "46aacbff6d6db60a1e55dcf83942c28a26223595",
+      "needs_adaptation": "Raw DB exception output and old config checks; do not promote blindly."
+    },
+    {
+      "path": "sif/scripts/cleanup-internal-api-requests.php",
+      "main_lookup": "404 at pinned main",
+      "source_head": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "source_blob": "817824140b7e23dc83c9c5a557590af09c47c82e",
+      "needs_adaptation": "PDO false checks, strict CLI, bounded operations and retention policy need revalidation; touches shared HMAC/UC080 deferred context."
+    },
+    {
+      "path": "intranet/preflight-uc007-invoice-query.php",
+      "main_lookup": "404 at pinned main",
+      "source_path": "codi-drive/intranet-actual/preflight-uc007-invoice-query.php",
+      "source_head": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "source_blob": "cab95eb2e969b246bd4e360a7ee87030c16c0000",
+      "needs_adaptation": "Old assets versions1.10/2.3 and readiness rules; current canonical runtime must be used."
+    }
+  ],
+  "governance_sources": [
+    "AGENTS.md",
+    "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+    "00-control/01-governanca/registre-decisions.md",
+    "00-control/01-governanca/DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md",
+    "00-control/01-governanca/DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03.md"
+  ],
+  "issue_dependencies": [
+    {
+      "number": 715,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/715",
+      "meaning": "Reconcile59 paths from219; scripts, runtime/wiring/ACL and old docs remain explicitly not globally closed.",
+      "state": "open",
+      "updated_at": "2026-10-13T05:37:48Z"
+    },
+    {
+      "number": 1376,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/1376",
+      "meaning": "UC080 PHP/CI/MySQL8/HMAC/Moodle/PDF validation expressly deferred.",
+      "state": "open",
+      "updated_at": "2026-10-27T08:43:19Z"
+    },
+    {
+      "number": 444,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/444",
+      "meaning": "Legacy relation data validation, functional NULL/0/empty decision already approved.",
+      "state": "open",
+      "updated_at": "2026-10-18T02:27:13Z"
+    }
+  ],
+  "scope": "UC-007: reviewed source/integration refs and overlapping open PRs",
+  "open_scan": {
+    "queries": [
+      {
+        "query": "is:open updated:<2026-10-18",
+        "count": 78
+      },
+      {
+        "query": "is:open updated:2026-10-18..2026-10-23",
+        "count": 58
+      },
+      {
+        "query": "is:open updated:>=2026-10-24",
+        "count": 56
+      }
+    ],
+    "deduplicated_count": 192,
+    "all_filename_lists_read": true,
+    "paths_checked": [
+      "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+      "sif/src/Service/InvoiceQueryService.php",
+      "sif/src/Repository/InvoiceReadRepository.php",
+      "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "intranet/LegacyInvoiceReadAuthorization.php",
+      "intranet/SifInvoiceReadContext.php",
+      "intranet/SifInternalApiClient.php",
+      "intranet/ajax/alumnes/sifFactures.php",
+      "intranet/js/alumnes-factura.js",
+      "intranet/Uc001LegacyInvoiceLookup.php",
+      "intranet/Uc001LegacyLookupEndpoint.php",
+      "intranet/Uc001HistoricalFullReadGate.php",
+      "documentacio/04-casos-us/UC-007/README.md",
+      "sif/src/Repository/InternalApiRequestRepository.php",
+      "sif/scripts/preflight-invoice-query.php",
+      "sif/scripts/cleanup-internal-api-requests.php",
+      "intranet/preflight-uc007-invoice-query.php"
+    ],
+    "overlapping_prs": [
+      {
+        "number": 1296,
+        "title": "fix(UC005/074): font revisada sota lock, snapshot i composició main159",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1296",
+        "filename_list_read": true,
+        "file_count": 51,
+        "target_overlaps": [
+          "sif/src/Service/InvoiceQueryService.php"
+        ]
+      },
+      {
+        "number": 1363,
+        "title": "feat/fix(UC-080): auditar denegacions sense factura, HMAC i custòdia fail-closed",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1363",
+        "filename_list_read": true,
+        "file_count": 47,
+        "target_overlaps": [
+          "intranet/js/alumnes-factura.js",
+          "sif/src/Repository/InternalApiRequestRepository.php"
+        ]
+      },
+      {
+        "number": 1316,
+        "title": "feat(UC-074/075/076): correccions fiscals aprovades i consumidors amb recuperació",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1316",
+        "filename_list_read": true,
+        "file_count": 264,
+        "target_overlaps": [
+          "intranet/SifInternalApiClient.php"
+        ]
+      },
+      {
+        "number": 1218,
+        "title": "integration(UC-002): #903/#1167/#1214/#1231 i UC-023 #1235, DRAFT",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1218",
+        "filename_list_read": true,
+        "file_count": 265,
+        "target_overlaps": [
+          "intranet/SifInternalApiClient.php"
+        ]
+      },
+      {
+        "number": 1261,
+        "title": "integration(UC-002/058): avís de rebut manual confirmat separat d'SAVE_SEND",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1261",
+        "filename_list_read": true,
+        "file_count": 13,
+        "target_overlaps": [
+          "intranet/SifInternalApiClient.php"
+        ]
+      },
+      {
+        "number": 1243,
+        "title": "integration(UC-002): nucli compartit amb opt-in OFF, revisió abans de main",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1243",
+        "filename_list_read": true,
+        "file_count": 3,
+        "target_overlaps": [
+          "intranet/SifInternalApiClient.php"
+        ]
+      },
+      {
+        "number": 903,
+        "title": "feat/fix(UC-002): cobrament manual, repartiment i projecció WEB postcommit (DRAFT)",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/903",
+        "filename_list_read": true,
+        "file_count": 226,
+        "target_overlaps": [
+          "intranet/SifInternalApiClient.php"
+        ]
+      },
+      {
+        "number": 945,
+        "title": "fix(UC-128): fase mínima fiscal, recuperació PAY i presència Unicode",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/945",
+        "filename_list_read": true,
+        "file_count": 1500,
+        "target_overlaps": [
+          "documentacio/04-casos-us/UC-007/README.md",
+          "intranet/SifInternalApiClient.php",
+          "intranet/Uc001HistoricalFullReadGate.php",
+          "intranet/Uc001LegacyInvoiceLookup.php",
+          "intranet/ajax/alumnes/sifFactures.php",
+          "intranet/js/alumnes-factura.js"
+        ]
+      },
+      {
+        "number": 1073,
+        "title": "integration(UC-069): cadena UC004-V2 HMAC → consentiment → evidència atòmica (gates 503 OFF)",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1073",
+        "filename_list_read": true,
+        "file_count": 63,
+        "target_overlaps": [
+          "intranet/SifInternalApiClient.php"
+        ]
+      },
+      {
+        "number": 1067,
+        "title": "integration(UC-069): UC004-V2 HMAC + receptor fiscal i evidència atòmica (NO-GO)",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1067",
+        "filename_list_read": true,
+        "file_count": 100,
+        "target_overlaps": [
+          "intranet/SifInternalApiClient.php"
+        ]
+      }
+    ]
+  },
+  "limits": [
+    "Filename ownership scan is dated; reconsult before changing shared files.",
+    "Open source PRs can contain code already selectively integrated.",
+    "No runtime tests are inferred from metadata."
+  ],
+  "additional_exact_path_owners": {
+    "origin": "Scan de 192 PR obertes amb totes les llistes de paths i reconsulta puntual dels heads; resum al dossier 2026-10-28-auditoria-consolidacio.md.",
+    "exact_paths": {
+      "sif/public/api/factures/query.php": [],
+      "intranet/js/alumnes-mostrar-alumne-economica-sif.js": [],
+      "sif/tests/Integration/Uc007IntranetBoundaryTest.php": [],
+      "intranet/js/alumnes-mostrar-alumne.js": [
+        {
+          "pr": 1130,
+          "state": "open",
+          "head": "79c195e73bb5dd852f5c3429751bba34c4b0efcf"
+        }
+      ],
+      "intranet/alumnes-mostrar-alumne.php": [
+        {
+          "pr": 1167,
+          "state": "open",
+          "head": "96b319c7cc716678da5d4279ee8ac2fe0febbc0e"
+        },
+        {
+          "pr": 945,
+          "state": "open",
+          "head": "ce882f3f826b84686841c83fdaaac63c1d7ad331"
+        },
+        {
+          "pr": 1098,
+          "state": "open",
+          "head": "e8bec1c9b6cfe0c4e2aadc19bac99bd47ae42c75"
+        },
+        {
+          "pr": 1113,
+          "state": "open",
+          "head": "994d37be3e651a6b43b63577878f6a241875cfcc"
+        },
+        {
+          "pr": 1114,
+          "state": "open",
+          "head": "508b86af66b052e877fcdabfc6df3fa7c425052d"
+        }
+      ]
+    }
+  },
+  "source219_current_lot": {
+    "matrix": "2026-10-28-font219-reconciliacio.json",
+    "mapped_entries": 59,
+    "query_error_source": {
+      "pr": 219,
+      "commit": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "path": "sif/public/api/factures/query.php",
+      "blob": "87207710c3c956633bb011b28359edc0f53d48b3"
+    },
+    "preflight_source": {
+      "pr": 219,
+      "commit": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "path": "sif/scripts/preflight-invoice-query.php",
+      "blob": "46aacbff6d6db60a1e55dcf83942c28a26223595"
+    },
+    "state": "ADAPTED_IN_THIS_BRANCH_NOT_MERGED",
+    "remaining": "Cleanup retention, partial Intranet diagnostic, shared consumers, examples and selected coverage remain classified individually; #715 is not closed."
+  },
+  "independent_documentation_path": {
+    "path": "sif/config/README.md",
+    "open_pr_exact_matches": [],
+    "evidence": "No exact filename owner among the 192 open PR filename lists. Only the UC007 subsection and its activation-history qualification are revalidated."
+  }
+}

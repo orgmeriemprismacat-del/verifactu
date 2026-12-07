@@ -1,0 +1,21 @@
+sif/tests/run-uc030-031-composition-no-db.php
+[PASS] real producer 030, replay, metrics and one delivery with UC030 ON
+[PASS] real producer 031, replay, metrics and one delivery with UC030 OFF
+[PASS] real producer 031, replay, metrics and one delivery with UC030 ON
+[PASS] UC030 requires its enabled policy and explicit receipt while UC031 remains independently available
+[PASS] 030 preserves an interleaved pending invoice before its linked successor
+[PASS] 030 preserves persistent HOLD in both real metrics and the worker
+[PASS] 030 missing or corrupt evidence cannot resolve a terminal or create replacement evidence
+[PASS] 030 prepare_false is unavailable across metrics, selection, claim and worker
+[PASS] 030 execute_false is unavailable across metrics, selection, claim and worker
+[PASS] 030 reader_exception is unavailable across metrics, selection, claim and worker
+[PASS] 031 preserves an interleaved pending invoice before its linked successor
+[PASS] 031 preserves persistent HOLD in both real metrics and the worker
+[PASS] 031 missing or corrupt evidence cannot resolve a terminal or create replacement evidence
+[PASS] 031 prepare_false is unavailable across metrics, selection, claim and worker
+[PASS] 031 execute_false is unavailable across metrics, selection, claim and worker
+[PASS] 031 reader_exception is unavailable across metrics, selection, claim and worker
+[PASS] conflicting evidence families fail closed when enabled; OFF still preserves the valid UC031 contract
+[PASS] real UC031 rejected correction can continue through UC075 cancellation with both certificate families in one FIFO
+UC030/UC031 composition: 18 PASS / 0 FAIL
+NO EXECUTAT: MySQL locks/concurrency, external HMAC/HTTP/session, private evidence custody, real AEAT or hosting.

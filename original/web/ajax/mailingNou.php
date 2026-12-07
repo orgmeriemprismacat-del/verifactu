@@ -8,6 +8,7 @@ include("../inc/missatgesError.php");
 try {
 	$correu = $_GET['correu'];
 	$comprovaSpam = $_GET['comprova'];
+	$comprovaSpam = '';
 
 	$mostrar='ok';
 	$error=false;

@@ -1,0 +1,643 @@
+{
+  "uc": "UC-035",
+  "version": "v2",
+  "captured_at_utc": "2026-10-28T01:13:39.494320+00:00",
+  "base_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "previous_pr_head": "03deeb92c473021d39c308dbf15e8e8676f65928",
+  "status": "DEVELOPMENT_COMPLETE_INTERNAL_ROUTE",
+  "external_auditor_status": "BLOCKED_BY_ABSENT_UC059_CODE",
+  "executed_local_tests": [
+    {
+      "suite": "projector",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-projector-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-projector.log",
+      "last_line": "UC035 projector: 35 PASS / 0 FAIL",
+      "passed": 35,
+      "failed": 0,
+      "kind": "EXECUTED_LOCAL"
+    },
+    {
+      "suite": "service",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-read-service-sqlite.php"
+      ],
+      "exit_code": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-service.log",
+      "last_line": "UC035 native SQLite/service/HMAC: 78 PASS, 0 FAIL; no application migrations or external services.",
+      "passed": 78,
+      "failed": 0,
+      "kind": "EXECUTED_LOCAL"
+    },
+    {
+      "suite": "input-cursor",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-input-cursor-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-input-cursor.log",
+      "last_line": "RESULT 93 PASS / 0 FAIL",
+      "passed": 93,
+      "failed": 0,
+      "kind": "EXECUTED_LOCAL"
+    },
+    {
+      "suite": "chain-evidence",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-chain-evidence-sqlite.php"
+      ],
+      "exit_code": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-chain-evidence.log",
+      "last_line": "UC035 global chain and evidence: 35 PASS, 0 FAIL; SQLite fixtures only, no MySQL or hosting.",
+      "passed": 35,
+      "failed": 0,
+      "kind": "EXECUTED_LOCAL"
+    },
+    {
+      "suite": "pay-http",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-http-boundary-no-db.php"
+      ],
+      "exit_code": 0,
+      "passed": 19,
+      "failed": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-pay-http.log",
+      "kind": "EXECUTED_LOCAL_LOOPBACK",
+      "limits": "Private-loader/config sentinel; no SQL or hosting"
+    },
+    {
+      "suite": "workspace-sqlite",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-workspace-sqlite.php"
+      ],
+      "exit_code": 0,
+      "passed": 78,
+      "failed": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-workspace.log",
+      "kind": "EXECUTED_LOCAL_SQLITE"
+    },
+    {
+      "suite": "intranet-gate",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-channel-no-db.php",
+      "exit_code": 0,
+      "passed": 61,
+      "failed": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-gate.log",
+      "kind": "EXECUTED_LOCAL",
+      "limits": "Identity/transport or DOM doubled as described in the log; actual service DTO fixtures where specified"
+    },
+    {
+      "suite": "intranet-request",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-request-contract-no-db.php",
+      "exit_code": 0,
+      "passed": 56,
+      "failed": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-request.log",
+      "kind": "EXECUTED_LOCAL",
+      "limits": "Identity/transport or DOM doubled as described in the log; actual service DTO fixtures where specified"
+    },
+    {
+      "suite": "intranet-client",
+      "command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-client-contract-no-db.php /workspace/scratch/76ded8f0943b/metadata/uc035-workspace-ui-fixtures.json",
+      "exit_code": 0,
+      "passed": 33,
+      "failed": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-client.log",
+      "kind": "EXECUTED_LOCAL",
+      "limits": "Identity/transport or DOM doubled as described in the log; actual service DTO fixtures where specified"
+    },
+    {
+      "suite": "intranet-legacy_ui",
+      "command": "node intranet/tests/run-uc035-browser-contract-no-db.cjs /tmp/uc035-ui-v1-final.json",
+      "exit_code": 0,
+      "passed": 40,
+      "failed": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-legacy_ui.log",
+      "kind": "EXECUTED_LOCAL",
+      "limits": "Identity/transport or DOM doubled as described in the log; actual service DTO fixtures where specified"
+    },
+    {
+      "suite": "intranet-workspace",
+      "command": "node intranet/tests/run-uc035-workspace-contract-no-db.cjs /workspace/scratch/76ded8f0943b/metadata/uc035-workspace-ui-fixtures.json",
+      "exit_code": 0,
+      "passed": 87,
+      "failed": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-workspace.log",
+      "kind": "EXECUTED_LOCAL",
+      "limits": "Identity/transport or DOM doubled as described in the log; actual service DTO fixtures where specified"
+    },
+    {
+      "suite": "intranet-http",
+      "command": "python3 intranet/tests/test_uc035_channel_http.py --php /tmp/uc035-php-runtime/bin/php",
+      "exit_code": 0,
+      "passed": 212,
+      "failed": 0,
+      "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-http.log",
+      "kind": "EXECUTED_LOCAL",
+      "limits": "Identity/transport or DOM doubled as described in the log; actual service DTO fixtures where specified"
+    }
+  ],
+  "totals": {
+    "functional_pass": 827,
+    "functional_fail": 0,
+    "suites": 12
+  },
+  "static_package": {
+    "result": "PASS",
+    "mode": "STRICT_ACTUAL_SOURCE_BYTES",
+    "preserved_manifest_entries": 1291,
+    "uc035_additions": 12,
+    "sif_runtime_sources": 27,
+    "legacy_intranet_sources": 15,
+    "log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-package.log"
+  },
+  "syntax": [
+    {
+      "path": "intranet/SifFiscalAuditClient.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/SifFiscalAuditNavigation.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/SifFiscalAuditRuntimeGate.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAudit.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/js/sif-fiscal-workspace.js",
+      "language": "JavaScript",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/js/sif-registre-fiscal.js",
+      "language": "JavaScript",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/sif-registre-fiscal.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/sif-registres-aeat.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+      "language": "JavaScript",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+      "language": "JavaScript",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc035-channel-no-db.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc035-request-contract-no-db.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc035-workspace-contract-no-db.cjs",
+      "language": "JavaScript",
+      "result": "PASS"
+    },
+    {
+      "path": "intranet/tests/test_uc035_channel_http.py",
+      "language": "Python",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "language": "JSON",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/config/uc035-fiscal-audit-manifest-delta.json",
+      "language": "JSON",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/public/api/fiscal-records/query.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditReadRepository.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditWorkspaceRepository.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditChainVerifier.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditCursor.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditEvidenceProjector.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditInput.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadProjector.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadService.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditScope.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditWorkspaceService.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/tests/check-uc035-package.py",
+      "language": "Python",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/tests/export-uc035-projector-ui-fixtures.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc035-chain-evidence-sqlite.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc035-http-boundary-no-db.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc035-input-cursor-no-db.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc035-projector-no-db.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc035-read-service-sqlite.php",
+      "language": "PHP",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc035-workspace-sqlite.php",
+      "language": "PHP",
+      "result": "PASS"
+    }
+  ],
+  "sources": [
+    {
+      "path": "intranet/SifFiscalAuditClient.php",
+      "bytes": 11444,
+      "sha256": "0b9cf73ee76e012e7acccf41620fbf85f4f933236a77d1bb7ad51e7eda46f7b1",
+      "git_blob_sha": "0fd1a9c9ef091b0e6b1115463b00508e536ff3f8"
+    },
+    {
+      "path": "intranet/SifFiscalAuditNavigation.php",
+      "bytes": 2532,
+      "sha256": "20cbcb5350146c5d3b12dbdc7385f6a08cdbd13df8d33d4afe7d91bece7ed96f",
+      "git_blob_sha": "c8475ed4a843701816b14e1a1017ac47f47b927a"
+    },
+    {
+      "path": "intranet/SifFiscalAuditRuntimeGate.php",
+      "bytes": 3228,
+      "sha256": "ba24385602451e34c762fa1fc70e0958de052aaacf1432869892c96668247649",
+      "git_blob_sha": "b20948324e7a2755eb87c438a6ee0fa2d1531566"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAudit.php",
+      "bytes": 2771,
+      "sha256": "cc4f1bb854257ab55f3fb4d6f7407fa86a02e6515fbdaf5264f25420fb11ed03",
+      "git_blob_sha": "51bb11c26ad88bcf1e9fd035905e925418f25abe"
+    },
+    {
+      "path": "intranet/config/uc035-fiscal-audit.env.example",
+      "bytes": 1224,
+      "sha256": "d0d732fe73638e345390bd950c26833fe45d60f8a5170ebb079a66a8195c9764",
+      "git_blob_sha": "abdd931f985d6ff254d8219a26063fcab6dd0055"
+    },
+    {
+      "path": "intranet/css/sif-registre-fiscal.css",
+      "bytes": 4356,
+      "sha256": "75717c155864d914eba8348be40768cfa99ec8313d1ffa3a6d9f5f43fb4d01ca",
+      "git_blob_sha": "7afb9c351e1664d1816542d15a9b4cd8d0ff43ed"
+    },
+    {
+      "path": "intranet/js/sif-fiscal-workspace.js",
+      "bytes": 32668,
+      "sha256": "abbe517b331edfd36c7bde69ee1f643e5ebd5b2f6b3b5b0437e56e4fee228d1b",
+      "git_blob_sha": "bc058674ca78efcdf173114f28534822742eb2ab"
+    },
+    {
+      "path": "intranet/js/sif-registre-fiscal.js",
+      "bytes": 13944,
+      "sha256": "77a31cc9c0abf11fafe66ccf9b8643b0ea2ef49d780ca07b3d47bdd093bfbec7",
+      "git_blob_sha": "7d938047573a40ead5b7bad663e6fe37bbc6a701"
+    },
+    {
+      "path": "intranet/sif-registre-fiscal.php",
+      "bytes": 7443,
+      "sha256": "297977e9f53cd3323101112f8a4195e60da6b45d44b65f6de063321ec1c104cb",
+      "git_blob_sha": "ee36d23c2a9923b60da4a206b16f43ac87eeac80"
+    },
+    {
+      "path": "intranet/sif-registres-aeat.php",
+      "bytes": 8397,
+      "sha256": "8769b9837d861c5a6701451b592e5569ed48d5650a7dc1770f1906f986c992ec",
+      "git_blob_sha": "8addbb49eeef78315dc2e26791b199e9957f19cc"
+    },
+    {
+      "path": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+      "bytes": 3356,
+      "sha256": "24b93fa227d0d31355d8930914abef1ee7de9a52e628bb4b75095d2505d332b7",
+      "git_blob_sha": "ba3a7abf94add3c6f0cc28fea0b87c6d3a7f3889"
+    },
+    {
+      "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+      "bytes": 12807,
+      "sha256": "342dbae170c0fd821930443a6376751ea835676c2945c5f944e2cd8e0d6ca08b",
+      "git_blob_sha": "a48b55386725ffb74731b364971cc87ac307950a"
+    },
+    {
+      "path": "intranet/tests/run-uc035-channel-no-db.php",
+      "bytes": 6904,
+      "sha256": "bf5819018e1325444950c7d0ba135eedbbfef20753763384a297e8de8b638853",
+      "git_blob_sha": "3f4106bc7a202a24fe6c0c6c1473d0fa2986d3cc"
+    },
+    {
+      "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+      "bytes": 6027,
+      "sha256": "8aed837bb35a01ce590b4e54214422b1e12576f50932520ad502453cdfa1e12f",
+      "git_blob_sha": "54083dc631cbeebfc9098981dad2665c8cec1d79"
+    },
+    {
+      "path": "intranet/tests/run-uc035-request-contract-no-db.php",
+      "bytes": 4846,
+      "sha256": "1793dd3faecfa1d63ff85f59fee5beefc3e403bc7eab48d71d973bf0b1acd5f9",
+      "git_blob_sha": "ca5c4f58178586a49f373898959cbde1edf5af78"
+    },
+    {
+      "path": "intranet/tests/run-uc035-workspace-contract-no-db.cjs",
+      "bytes": 25755,
+      "sha256": "c39e61704f15d00165fe13df20dcd421970bdee37adf0a3eee5225ebd73f962c",
+      "git_blob_sha": "4eb31d573c421e622b5e4bcf9df45cde99a436a5"
+    },
+    {
+      "path": "intranet/tests/test_uc035_channel_http.py",
+      "bytes": 20947,
+      "sha256": "54d29006af1a7cd158c278970c8058a810c13e5aa351130be111ab9962d49cea",
+      "git_blob_sha": "1cfc648dd7988939978bfc89df5271a1cdd9043a"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "bytes": 118910,
+      "sha256": "551b4f76bc9206cb23418f438831c5ca6d1d775c879761c7476de4fd8408fbb4",
+      "git_blob_sha": "005f8b9466e3a6a822167d591b7d5e0b3d013852"
+    },
+    {
+      "path": "sif/config/uc035-fiscal-audit-manifest-delta.json",
+      "bytes": 2821,
+      "sha256": "724d598b48c5f01fe44fd05846a08a2ed757ec439dfae01e676a170fccfa17f1",
+      "git_blob_sha": "3c76583143b308ee681b1ab4b289a76362e7ebd9"
+    },
+    {
+      "path": "sif/public/api/fiscal-records/query.php",
+      "bytes": 3023,
+      "sha256": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+      "git_blob_sha": "1a05feaea500c8cc069701832d265d2b13e7dbea"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditReadRepository.php",
+      "bytes": 4534,
+      "sha256": "a02e598d9480f3db38789df00ed51c138d62477c6ddb769f0cde06a2be2a92c0",
+      "git_blob_sha": "f30ab31a7b6b24b7ff23325a2276197c08e0a880"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditWorkspaceRepository.php",
+      "bytes": 7625,
+      "sha256": "42dc0c08a0df3d10461ee0208875ff5d3d0e40e109bf7597a93a461083f79cb9",
+      "git_blob_sha": "eefb81a2380859dbbeb6d2baa901aaae2544dd45"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditChainVerifier.php",
+      "bytes": 12043,
+      "sha256": "f26fcae9d4dd63678ba0db10d55b380c8b0fcb604582a565b01cfcc0169e8c5d",
+      "git_blob_sha": "cdf41afe2f922ca670808d740f6f5188674b31e6"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditCursor.php",
+      "bytes": 6424,
+      "sha256": "275d6e40ea890b0761fdf8064fbb443838ec5f08956eb7d9ab43d8290e5a9144",
+      "git_blob_sha": "e43fe9b1a7613b387e0b5f4507e89ee2d7e2e05e"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditEvidenceProjector.php",
+      "bytes": 9976,
+      "sha256": "5448c885a1111ecb9834b9de30570f365e8a45eb7ddf356182b6dc1d35e0f0b1",
+      "git_blob_sha": "5d22a3da58807008a83db33b2f81d5db44224561"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditInput.php",
+      "bytes": 7167,
+      "sha256": "aa27afee98aefd57b653d967b88707014997caf445fad81c41a0bb0e9c3e8fba",
+      "git_blob_sha": "8aced1e76fdefede09933efc1b2028c8aecd4fc3"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+      "bytes": 4838,
+      "sha256": "afb4a037ef42742869cbb1c3589fdb4f6e955f9b7bac410296cb4460939a8e27",
+      "git_blob_sha": "fb8c6f8284a8179385daa96c4dbd12db66cfe693"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadProjector.php",
+      "bytes": 25026,
+      "sha256": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+      "git_blob_sha": "3e17b3580c37518851004c8e2a8fc51c4908a542"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadService.php",
+      "bytes": 10685,
+      "sha256": "62b2063e465b00b420f6104b3b2257ceb84800f1dc75d7b36b80dc4106bcbdcb",
+      "git_blob_sha": "c6fc5212aba04f58b6a5ff3caa76b7fcdc956632"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditScope.php",
+      "bytes": 2571,
+      "sha256": "3c64d2e932045ac54a2ddf0cd9ee1087091823e42de0116ce4c13521f0f90612",
+      "git_blob_sha": "5ba51f1533a3c7417a2fd25ca27b932854f98540"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditWorkspaceService.php",
+      "bytes": 20387,
+      "sha256": "2788e916cb6387c45aaaf3b8232521eea523b4adab98350e391a340409a3f17e",
+      "git_blob_sha": "60ada69e077d471ae563ffb9e2a5d5b2482d41da"
+    },
+    {
+      "path": "sif/tests/check-uc035-package.py",
+      "bytes": 14817,
+      "sha256": "bd26de0c1d4d1363074ffd2b620e6db9b33f7c7cf7d09d494ee66524baacf654",
+      "git_blob_sha": "653af4273d7611e21d4592802d4e6354e7c4065c"
+    },
+    {
+      "path": "sif/tests/export-uc035-projector-ui-fixtures.php",
+      "bytes": 6667,
+      "sha256": "a5d316bf687c59a65e175006f7a4e8e4f4b9b527303467ae116e75f0aceb1e5c",
+      "git_blob_sha": "c8178231b2f91f4c23ec7d0e97cc2ecc0ac41c11"
+    },
+    {
+      "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+      "bytes": 2757,
+      "sha256": "3a0dee614ad1bd8bc7839f0d04daaa357fbaed2fcd942a9328589abc3a19c0b6",
+      "git_blob_sha": "04fcb0e5661abee3275fa8652ed024b74b1caa19"
+    },
+    {
+      "path": "sif/tests/run-uc035-chain-evidence-sqlite.php",
+      "bytes": 29535,
+      "sha256": "3850afc5d46eba3fa8107d0c2c0c52f8682c6969061eeeae94d8a830260d06a4",
+      "git_blob_sha": "3b0516373d090994b3495bc1e8fe3c2ca58a89e5"
+    },
+    {
+      "path": "sif/tests/run-uc035-http-boundary-no-db.php",
+      "bytes": 9856,
+      "sha256": "61b30471cb2fb590cd81e5f1d208db445eb9ca7c9b74d12c87944bc17961a48c",
+      "git_blob_sha": "63cef8100b51cbc8e9daff6362ff8b52e84597d6"
+    },
+    {
+      "path": "sif/tests/run-uc035-input-cursor-no-db.php",
+      "bytes": 18062,
+      "sha256": "ad710afb8bb770f084e8697a6161fa24f07fe8140aec1260b4ec3054a110985a",
+      "git_blob_sha": "eebbcec38f37fd11f0734b4cb35c1484930e050a"
+    },
+    {
+      "path": "sif/tests/run-uc035-projector-no-db.php",
+      "bytes": 24549,
+      "sha256": "d3faf019f248da0a97a83b7cbf8cb3f4a230147e21eb813f4709a61c8d0eaec2",
+      "git_blob_sha": "5cda7e53d01ea22211785fea7a6e644d0f94805e"
+    },
+    {
+      "path": "sif/tests/run-uc035-read-service-sqlite.php",
+      "bytes": 30857,
+      "sha256": "998ae7ad4a2c28140176b1a376b469bbea8485da0806d29f38949823a6fde1c2",
+      "git_blob_sha": "f21fd06a37c74ed783f579eae76647bc1fbc5db4"
+    },
+    {
+      "path": "sif/tests/run-uc035-workspace-sqlite.php",
+      "bytes": 47085,
+      "sha256": "f0567efce29bfab8f38dee76d833f7d3d1dca5269416e1cd1039b6d7a27c4c04",
+      "git_blob_sha": "207991ee50f83636d22517512b54d00902e3f387"
+    }
+  ],
+  "supporting_evidence": {
+    "workspace-execution.json": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-workspace-execution.json",
+    "ui-execution.json": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-execution.json",
+    "ui-sources.json": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-sources.json",
+    "grant-dependencies.json": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-grant-dependencies.json",
+    "first-workspace-failures.log": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-first-workspace-failures.log",
+    "first-workspace-failures.json": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-first-workspace-failures.json",
+    "nonpositive-precheck.json": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-nonpositive-precheck.json",
+    "ui-fixtures.json": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-fixtures.json",
+    "ui-fixtures-evidence.json": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-fixtures-evidence.json"
+  },
+  "fixtures": {
+    "v2_dto_count": 17,
+    "v1_dto_count": 6,
+    "production_data": false
+  },
+  "known_shared_failures": {
+    "count": 2,
+    "probe": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+    "status": "PREVIOUSLY_REPRODUCED_UNMODIFIED_OTHER_FRONT",
+    "owners": [
+      975,
+      995
+    ],
+    "current_uc035_ui_executes_shared_panel": false
+  },
+  "not_executed": [
+    "MySQL engine and isolation/locking",
+    "Real identity/session/menu data",
+    "Native browser rendering",
+    "Apache/proxy/TLS and hosting",
+    "AEAT",
+    "SMTP",
+    "Deployment",
+    "FTP",
+    "Application DB migrations",
+    "Operational flag activation",
+    "Main merge"
+  ],
+  "ci": "REPORTED_SEPARATELY_FROM_LOCAL_PASS",
+  "environment_deferral": "Preserved express instruction; no credential or hosting access requested",
+  "notes": [
+    "Counts include the base cases in fixture-enabled suites once only.",
+    "SQLite fixtures are not application migrations.",
+    "Global verification can finish with FAIL; incomplete cannot be PASS.",
+    "Full UC035 for temporary external auditors is not declared complete."
+  ]
+}

@@ -1,0 +1,617 @@
+{
+  "intranet/ConnexioIntranet.php": {
+    "bytes": 420,
+    "git_blob_sha": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+    "sha256": "c9a9f3b9b27a4c4d277199bc9e9b71201ca93df874cae71603a5ba954dd96b9e"
+  },
+  "intranet/ConnexioWeb.php": {
+    "bytes": 402,
+    "git_blob_sha": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+    "sha256": "6591ab7791c026b57422608e96aa024a78df204477d06a41a7161cf0aaa85273"
+  },
+  "intranet/Intranet.php": {
+    "bytes": 1495831,
+    "git_blob_sha": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+    "sha256": "d43de5edcf1ed147e699adc249c251a1cff6885bb7bc1c516f32691daf3c9f84"
+  },
+  "intranet/IntranetIdentityEnvironment.php": {
+    "bytes": 4854,
+    "git_blob_sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+    "sha256": "a91959c92974ce306386f7393f5d3c76de9659d4e0f3cec8ca09340e2c5a683d"
+  },
+  "intranet/IntranetMutationCsrf.php": {
+    "bytes": 2637,
+    "git_blob_sha": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c",
+    "sha256": "76c5e25034600144bc8b443d50b834e17f7d4725afe1541a00e1acf182276d63"
+  },
+  "intranet/IntranetProva.php": {
+    "bytes": 1469686,
+    "git_blob_sha": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+    "sha256": "3b58fdb3e999a58e9d7a199c1613b8bace56de5669a2710beaedf2fa14c3c7ec"
+  },
+  "intranet/InvoiceFiscalCaseAccess.php": {
+    "bytes": 5644,
+    "git_blob_sha": "210b3978748603cff261e05539969f6f006a35e6",
+    "sha256": "fae8a003d289f81a83097747efd89e3c9fb1ef795183e61d5dce5e23359514ff"
+  },
+  "intranet/InvoiceFiscalCaseClient.php": {
+    "bytes": 7507,
+    "git_blob_sha": "0f0e63f33beb8f506629b732b4e190bac2e2449a",
+    "sha256": "60381a72655125f0f0a259f4651ddd86d9100495a75dcc56b026db48322a34ff"
+  },
+  "intranet/InvoiceFiscalCaseRequest.php": {
+    "bytes": 3701,
+    "git_blob_sha": "4651c1ecbd0dcc6a6dd96c06d102499dee4ff521",
+    "sha256": "98c06658e5cb5fab5806e740ed420edab9d62ce5d622ae692070f78b5f1aa11d"
+  },
+  "intranet/InvoiceReadDatabaseConnection.php": {
+    "bytes": 4185,
+    "git_blob_sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+    "sha256": "c18bb89bab39a6ecf77edbb8350ab4bd054f735b5954e8a5fd002d83b2c944fe"
+  },
+  "intranet/InvoiceTreatmentContextProjection.php": {
+    "bytes": 7587,
+    "git_blob_sha": "caef832b697c5c64d2647249d985f6e4da7593b1",
+    "sha256": "03c353b8d44ef6914c7ed40cb1a67d34d90da775b260893e33c9c6f23ea02332"
+  },
+  "intranet/InvoiceTreatmentReview.php": {
+    "bytes": 10207,
+    "git_blob_sha": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84",
+    "sha256": "632417c8488929deb027186629427068f90a107c2848cc8a81930c7fce9e9536"
+  },
+  "intranet/InvoiceTreatmentReviewRuntime.php": {
+    "bytes": 2698,
+    "git_blob_sha": "51deae526717fa233265a39c8a3dd305184a0c67",
+    "sha256": "958cff04b434daaf5b0d4c72d5a9c35988d6e2db3c1060b1eb7c73bbddbad7d3"
+  },
+  "intranet/InvoiceTreatmentWorkflow.php": {
+    "bytes": 11812,
+    "git_blob_sha": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+    "sha256": "9754b414cea5e02e50840fbf7d09aa768a59874373deecb6411ef600151dccfe"
+  },
+  "intranet/InvoiceTreatmentWorkflowRuntime.php": {
+    "bytes": 2625,
+    "git_blob_sha": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3",
+    "sha256": "c31b1d5663075d226a9ab8385b07de0918a8c34fa00c59a5c7a3b3a522f80407"
+  },
+  "intranet/LegacyConnexioWeb.php": {
+    "bytes": 6492,
+    "git_blob_sha": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+    "sha256": "31d168a474f71daf121ccaed86e49ab9a19c76d3ad9657615c0d3c46969adb82"
+  },
+  "intranet/LegacyInvoiceMutationAuthorization.php": {
+    "bytes": 2983,
+    "git_blob_sha": "214e56495463059d426261cc20d1877fa2601944",
+    "sha256": "4d52c2c44c2463d79ad1514beaf7de2a5a3201c49547348572ae2398eb6d2537"
+  },
+  "intranet/LegacyInvoiceReadAuthorization.php": {
+    "bytes": 1446,
+    "git_blob_sha": "a3b88a836e5799ef581e4667abfab29532283acc",
+    "sha256": "450f5fe89e29ad0519b6e8368b76ce78ce8e5d36236ebe9796a98763891dc5c9"
+  },
+  "intranet/LegacyInvoiceReadContext.php": {
+    "bytes": 2588,
+    "git_blob_sha": "d9454dffa94b5344d2380c75c4357a61f579d755",
+    "sha256": "56cc2046404b250f6a159e40220f6aeee605d248afb988fc2150f3d13a8247fd"
+  },
+  "intranet/SifAuthenticatedActor.php": {
+    "bytes": 754,
+    "git_blob_sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+    "sha256": "8026603c6480f17221c274d00e1502c39409a49e0b36d10335de0d7cec4f4ee6"
+  },
+  "intranet/SifInternalApiClient.php": {
+    "bytes": 50042,
+    "git_blob_sha": "c44d612947c1da2a45a62d1dc71bf9495098c352",
+    "sha256": "97ccec36178a82f0980bde9acac24dbabd7358ca10bc3953cdf819652bbe6f9e"
+  },
+  "intranet/SifInvoiceReadContext.php": {
+    "bytes": 2030,
+    "git_blob_sha": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+    "sha256": "cadf585f30b30f461def6efe4a24020e87b95f2c323da1a36c5d3de88647b9c2"
+  },
+  "intranet/Text.php": {
+    "bytes": 5787,
+    "git_blob_sha": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+    "sha256": "6446bba3a9ffa5b70a48241315bcff71a674268b9e5142f5851c6d9240c04dde"
+  },
+  "intranet/Uc001ReadChannelGate.php": {
+    "bytes": 3511,
+    "git_blob_sha": "d3d083ccd0427516be93c252bde1572021d6eff0",
+    "sha256": "329e44bff0b3087e511de61d54a49c2c5b7b6c22e68b11626e550758a593fa50"
+  },
+  "intranet/Uc076InvoiceSelection.php": {
+    "bytes": 4521,
+    "git_blob_sha": "4e0a3e8d058e85c4928f82803c94bd743aa39c2c",
+    "sha256": "d5cbc61882034cc34b67055c63051c8de78643f14a73391eb97f2a2f6bfe09fd"
+  },
+  "intranet/Uc076SubsanationAccess.php": {
+    "bytes": 1446,
+    "git_blob_sha": "fbc0da9c756dedec9e83fe3dd4175fca9c6f9187",
+    "sha256": "dcb924d1299b91828fe0b7ed701b17e35b7764432dfe86771c7208da2e8b7e0e"
+  },
+  "intranet/Uc076SubsanationConfig.php": {
+    "bytes": 2092,
+    "git_blob_sha": "e449f852e457e01392f621c8f37a2dcdc5b43f0d",
+    "sha256": "54f9f79a2ce2c560e7f4441a55019114104f22bd84e4fd8d10aebe58afecde2d"
+  },
+  "intranet/Uc076SubsanationSessionTransport.php": {
+    "bytes": 1289,
+    "git_blob_sha": "20ecd76386b12a0270c303201ea2fadebd453718",
+    "sha256": "c0f53655995ecab8245276325a651e33bb704c024957161d13c42797c1749959"
+  },
+  "intranet/Uc076SubsanationWorkflow.php": {
+    "bytes": 22420,
+    "git_blob_sha": "71aab6a21fae7f3b664504bb38491b3e573620be",
+    "sha256": "753b2123511b4e83c9ef9675db069a976ec0084f05059f1dfafe3b3b831a04e1"
+  },
+  "intranet/Usuari.php": {
+    "bytes": 4595,
+    "git_blob_sha": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+    "sha256": "7101ecc3bb11fe815b9f612fcb9725a2e48b66c01eeee4937df4ff9166781b97"
+  },
+  "intranet/factura-tractament.php": {
+    "bytes": 5037,
+    "git_blob_sha": "4da5e76a0cc4ac9a9d3fdeed38099c0b42cb27f3",
+    "sha256": "cf882f443af37894ca717b1261720f9723ddf42c34a891e9ded6a89444a2ffd2"
+  },
+  "intranet/tests/test-uc076-invoice-selection.php": {
+    "bytes": 8146,
+    "git_blob_sha": "88fbf873c0b9100259c99130bb48412199ffb577",
+    "sha256": "96d281291f7549254c3a005e44ee89069dd55154880c4216888203560d7984ee"
+  },
+  "intranet/tests/test-uc076-subsanation-workflow.php": {
+    "bytes": 16103,
+    "git_blob_sha": "c07d230e0f5b2eef08b1a90bba133c80ba742dff",
+    "sha256": "747639cedbe006ea6807ec2556e3f6880859cdae97bad519a8a729118db3cfd7"
+  },
+  "intranet/uc076-registre-subsanacio.php": {
+    "bytes": 7079,
+    "git_blob_sha": "f40430f6a3e3c28799860096facf15e57c04d3e8",
+    "sha256": "d9ce380e296cd49ffc1da8163f2830b660413e1e9a85682d86b7a7b99f67a786"
+  },
+  "sif/src/Aeat/AeatRecipientCountryCatalog.php": {
+    "bytes": 6110,
+    "git_blob_sha": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "sha256": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e"
+  },
+  "sif/src/Aeat/ClientCertificate.php": {
+    "bytes": 2378,
+    "git_blob_sha": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+    "sha256": "5ecca1e21517f99f982111705ba4ef3696e8f26c227b8d970d57bf6b9fa7c41a"
+  },
+  "sif/src/Aeat/EvidenceStore.php": {
+    "bytes": 3581,
+    "git_blob_sha": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+    "sha256": "1376e3ee3cb3add435b82154436d8a38c0a755bf7820218cbb0a9e5a21e24ee3"
+  },
+  "sif/src/Aeat/FiscalMapper.php": {
+    "bytes": 21911,
+    "git_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+    "sha256": "d79a7707539af7b2c8314fe0ed6e12b5f9f5cd883fdd1075af86adda62d1b210"
+  },
+  "sif/src/Aeat/FlowControlledTransport.php": {
+    "bytes": 4367,
+    "git_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+    "sha256": "3dca07912a37776c457767aeca6b6b04ac0512d4d31577328a71cf8c932d872f"
+  },
+  "sif/src/Aeat/PrivateRuntimePathPolicy.php": {
+    "bytes": 1942,
+    "git_blob_sha": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f",
+    "sha256": "eff24b5a6264794531c01867eb9dd2da955aec613a542cda29867101a4ea5e24"
+  },
+  "sif/src/Aeat/RecordFactory.php": {
+    "bytes": 8081,
+    "git_blob_sha": "117624bf4614d40a2feecc786317d62bff22ffb4",
+    "sha256": "5ad9ac224944b3b68c0f35f8a5012f4372075f3626fc9ded3accead7287f576a"
+  },
+  "sif/src/Aeat/RecordHash.php": {
+    "bytes": 1386,
+    "git_blob_sha": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+    "sha256": "e0bbe8468a6004e7cf4cc35da638c0c7e00ad53b2a5e66a84f08909faa77f198"
+  },
+  "sif/src/Aeat/RegistrationSnapshot.php": {
+    "bytes": 2609,
+    "git_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+    "sha256": "b037638110b5579a9a672b66c996b59cdd05ea00d0a494677a033db65b0a2f2c"
+  },
+  "sif/src/Aeat/ResponseParser.php": {
+    "bytes": 3823,
+    "git_blob_sha": "8d2f43ade67d5b94778e089ce733c1789811747d",
+    "sha256": "1849ac858b85f2defa74e1629dac612b6dc52491a17ea26f083a3b2ef93fa6d3"
+  },
+  "sif/src/Aeat/SchemaManifest.php": {
+    "bytes": 1686,
+    "git_blob_sha": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+    "sha256": "cb009eb51bb361fead6696533e9298ea806433f7c514f2e11868a369eedf120f"
+  },
+  "sif/src/Aeat/SerialWorker.php": {
+    "bytes": 5688,
+    "git_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+    "sha256": "b3bb8cadd9ae09706c90ee2ea05de80b2afaad6120e22ed9413eb92fbeed3047"
+  },
+  "sif/src/Aeat/SoapTransport.php": {
+    "bytes": 8945,
+    "git_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+    "sha256": "2776d04928a83a15760f565914eb9f3cc6d398da28ea081e235b774e64c69c98"
+  },
+  "sif/src/Aeat/XmlCodec.php": {
+    "bytes": 6917,
+    "git_blob_sha": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+    "sha256": "c43976b9604ae82ea2bb2081fbd97a6aba4422336ef1352f45a356f53a889b45"
+  },
+  "sif/src/Cli/FiscalRecordArguments.php": {
+    "bytes": 4122,
+    "git_blob_sha": "385562f9a599715de06393796c35f95b81b02432",
+    "sha256": "6cf8725ca684d130204b5e88f1a189cff5e0437d5cbeecdb06413b8b7f246e11"
+  },
+  "sif/src/Contract/AeatTransport.php": {
+    "bytes": 361,
+    "git_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+    "sha256": "616ae2e362e2cdf16e768e1ab3c1cca0092a67bd669c7bd122a51cedc233d792"
+  },
+  "sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php": {
+    "bytes": 477,
+    "git_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+    "sha256": "74d596b131d11bee35866df4303281175a4367f622be64b2da1fcfd21fb8dcf6"
+  },
+  "sif/src/Contract/FiscalCorrectionCaseSourceInterface.php": {
+    "bytes": 419,
+    "git_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+    "sha256": "af410e4843b54d56fea56e6ae44814220da215b285b3a33e798183d2f1635617"
+  },
+  "sif/src/Contract/FiscalCorrectionCaseStoreInterface.php": {
+    "bytes": 481,
+    "git_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+    "sha256": "ca11d2e2b28913b32144aa62e8e4c233263cfb0190912f4992b5e128dcfb7808"
+  },
+  "sif/src/Contract/PayloadIdempotencyValidatorInterface.php": {
+    "bytes": 454,
+    "git_blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+    "sha256": "bdc507ed170c8fdcfab56e683276d1b2d2daae76ebd2ed1521831ffddbd0e20b"
+  },
+  "sif/src/Database/TransactionRunner.php": {
+    "bytes": 1158,
+    "git_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+    "sha256": "abb4e67062b9d1d41df6646f820ef78a10ad438f6a138a17470a8b211c113b7f"
+  },
+  "sif/src/Domain/HashCalculator.php": {
+    "bytes": 1105,
+    "git_blob_sha": "da961c77daca03a625e0cc70aa05241b5685df08",
+    "sha256": "a36f4df5e2662a11e063c4aed1ac615b2d24af780dded8a1eacb2f956bff4010"
+  },
+  "sif/src/Domain/UuidGenerator.php": {
+    "bytes": 342,
+    "git_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sha256": "8e797b0a4c0a2be7c7548503533c1c61762c92920c1da52128772afaaaea47d7"
+  },
+  "sif/src/Exception/AeatDeliveryUncertainException.php": {
+    "bytes": 1868,
+    "git_blob_sha": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+    "sha256": "fb3445534c54e592256abd2b48ed7e7b349a90dfabc778befa76c48788e6e196"
+  },
+  "sif/src/Exception/AeatNotSentException.php": {
+    "bytes": 186,
+    "git_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+    "sha256": "18b6038b3045bbcc0dc8eecefc91cbc8a6e9e7362b8812d13d243cc926663986"
+  },
+  "sif/src/Exception/SifException.php": {
+    "bytes": 776,
+    "git_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+    "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d"
+  },
+  "sif/src/Repository/AeatOperationsReadRepository.php": {
+    "bytes": 6871,
+    "git_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+    "sha256": "4e5b58723a8cc9b9ad98070585ffa36062f5d85fb78a22238afbb63fb60278c0"
+  },
+  "sif/src/Repository/AeatSubmissionAttemptRepository.php": {
+    "bytes": 14426,
+    "git_blob_sha": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+    "sha256": "0aa47e0bbfa3d48cf3c9cc05355c1742053fe8d41cc366349bdbaa3a3d20a365"
+  },
+  "sif/src/Repository/CommercialOperationRepository.php": {
+    "bytes": 14069,
+    "git_blob_sha": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928",
+    "sha256": "32e7a38ab1ceb30fa912bbfd94f70ce36495538443dad5c3402382fd49885866"
+  },
+  "sif/src/Repository/FiscalCorrectionCaseRepository.php": {
+    "bytes": 5555,
+    "git_blob_sha": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+    "sha256": "e5fb7892b7d83e45113a515392fe24909443d84e496e3dc84ae7b1e80c0dd209"
+  },
+  "sif/src/Repository/FiscalQueueIncidentRepository.php": {
+    "bytes": 4618,
+    "git_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+    "sha256": "1d2d7885c783c4de1cb55a66991345ef0fcaac0e6735a9c729c40c7024c80a3a"
+  },
+  "sif/src/Repository/FiscalQueueMetricsRepository.php": {
+    "bytes": 7889,
+    "git_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+    "sha256": "a72bd97a5628a459405af110b090c62923dbac29c23829635c3151a644eb1173"
+  },
+  "sif/src/Repository/FiscalQueueRepository.php": {
+    "bytes": 14506,
+    "git_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+    "sha256": "4f631b43bc1830506420781cff009c07dec47e47f1d1be621b0306eb01d469fd"
+  },
+  "sif/src/Repository/FiscalQueueSchedulingHead.php": {
+    "bytes": 2361,
+    "git_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+    "sha256": "11184b16e43ba92a5eb02ec8369703ce7d3fa02099cd98879c1530bbd6b389c8"
+  },
+  "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php": {
+    "bytes": 19761,
+    "git_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+    "sha256": "a978bd2c66ddf951b66eefa74ce7e2273d0e0c793a6823571be037e67f2a8f51"
+  },
+  "sif/src/Repository/FiscalRecordRepository.php": {
+    "bytes": 11798,
+    "git_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+    "sha256": "d4f9de263bf71187744465e7a4352b6974602765812f34bb2a5fd923fadb52f6"
+  },
+  "sif/src/Repository/FiscalSubsanationSourceRepository.php": {
+    "bytes": 921,
+    "git_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+    "sha256": "2df9b96e90da896c84617894f18c6bc5c4355d27c1cc0f3b97b7c33b9ee3929d"
+  },
+  "sif/src/Repository/IncidentActionRepository.php": {
+    "bytes": 15618,
+    "git_blob_sha": "a8cc66eec98ba9316f6b1112de0f729d04b4c10a",
+    "sha256": "60d4617b180b98ee2383929c2b213fcb20b72c10fa67c438e0b66196d2517d0a"
+  },
+  "sif/src/Repository/IncidentRepository.php": {
+    "bytes": 23953,
+    "git_blob_sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+    "sha256": "4a41c4f6f66c94a53348bc36bcd5bee9ae25321de7179031362f72b223924d3b"
+  },
+  "sif/src/Repository/ManualPaymentInvoiceRepository.php": {
+    "bytes": 1370,
+    "git_blob_sha": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+    "sha256": "ff43870ebbb744020b1af80c021b33f53f2264fa82d30d99133f0e486f119f5d"
+  },
+  "sif/src/Repository/OperationalEventRepository.php": {
+    "bytes": 3167,
+    "git_blob_sha": "8765f00bce674af634fafb5d736d0d418094dbe9",
+    "sha256": "3fb5100908618b4ee4bca167eb00a1d595cb8ca5fdb2359dfe1f49ab0c76fdef"
+  },
+  "sif/src/Repository/SifAuditEventRepository.php": {
+    "bytes": 4843,
+    "git_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+    "sha256": "08316e4a3357daa452d87fd4ae2c2f45ad0c3dcffcfead0d8065d14c6731f711"
+  },
+  "sif/src/Service/AeatEvidenceReconciliationService.php": {
+    "bytes": 12766,
+    "git_blob_sha": "13b0533be11a0f2a6c843a97e3d45584319aaaaa",
+    "sha256": "be378b6110e53d56454d93b05b4abf3e54fcf1e17639b14c124ed2edf5f86b45"
+  },
+  "sif/src/Service/AeatLatestSubmissionAttemptGuard.php": {
+    "bytes": 3837,
+    "git_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+    "sha256": "d9f2b23f407e2d9324ada3ec3891d3716b95774a7bdc1ef14022321399cb6a84"
+  },
+  "sif/src/Service/AeatQueueHeadJsonProjection.php": {
+    "bytes": 845,
+    "git_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+    "sha256": "12f1dd0114c2ba0770670b1e4eb3368a41886c503733ab401b17228a9291f112"
+  },
+  "sif/src/Service/AeatQueueOperationalAlerts.php": {
+    "bytes": 8185,
+    "git_blob_sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+    "sha256": "8f5d31354cfa2ca99cb39daa0bb57b027e564201c2d424f022c815cf8fffa795"
+  },
+  "sif/src/Service/AeatReconciliationRecordGuard.php": {
+    "bytes": 3795,
+    "git_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+    "sha256": "de625bb331e120b40475a57a406d51be21176ee31b953597b3b7f73f06d7ed01"
+  },
+  "sif/src/Service/AeatReviewReconciliationService.php": {
+    "bytes": 8100,
+    "git_blob_sha": "ab83e67bcaa6ab16c7b3d204ce66a1424a644a8b",
+    "sha256": "4a5ca0c33763e426dae8c42b7d158a994a85692462fbadc79ed1968599bddc21"
+  },
+  "sif/src/Service/AeatTerminalResponseConsistency.php": {
+    "bytes": 3445,
+    "git_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+    "sha256": "65f13b612451226c743dd05273782185fb6eadaa347c3106060f4538da981576"
+  },
+  "sif/src/Service/FiscalCorrectionCaseExecutor.php": {
+    "bytes": 27911,
+    "git_blob_sha": "861cd1e1778ab8b2438f126059d083dc73637cd7",
+    "sha256": "70d12deb0bb81e871205b70d23bb45d7c2212604a75e5d8d3da49ae4f0abb4db"
+  },
+  "sif/src/Service/FiscalCorrectionCaseRuntime.php": {
+    "bytes": 1201,
+    "git_blob_sha": "2e604a2b139df318c2469dff71728b687dd40c05",
+    "sha256": "d8c611140ac22a017ea112b02681d44988d526edd7d225c2948c3319758c6a65"
+  },
+  "sif/src/Service/FiscalCorrectionCaseService.php": {
+    "bytes": 22408,
+    "git_blob_sha": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+    "sha256": "2311421033e45ddfd22c14a0826ae4d113c1143d44aed605344f6f28132336fc"
+  },
+  "sif/src/Service/FiscalCorrectionCaseSource.php": {
+    "bytes": 15746,
+    "git_blob_sha": "c792227dd2688ef5881c936403c216b4853925fd",
+    "sha256": "f0b24166a74e2f4bb96f5a78c12b3f3f2155a0f5eb91aa18b785de11012b31b2"
+  },
+  "sif/src/Service/FiscalCorrectionSourceFingerprint.php": {
+    "bytes": 2383,
+    "git_blob_sha": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+    "sha256": "4698d9d1ed249bb60351e6372d0800e189b727a8af63228b9fd206598a3c11c8"
+  },
+  "sif/src/Service/FiscalCorrectionSourceGuard.php": {
+    "bytes": 1644,
+    "git_blob_sha": "24df774570dd05f78227ee933fb13df90d284450",
+    "sha256": "4a2f5d04a03365fb4393d9e8a7e20d951f4b061b5de7c6071ddfc1e3e731827a"
+  },
+  "sif/src/Service/FiscalQueueProcessor.php": {
+    "bytes": 25407,
+    "git_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+    "sha256": "94c8a93284a09448c47f52166272e8a786e16f6fd814678c0f11e0688e4044ef"
+  },
+  "sif/src/Service/FiscalRecipientIdentificationBoundary.php": {
+    "bytes": 5549,
+    "git_blob_sha": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "sha256": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674"
+  },
+  "sif/src/Service/FiscalRecordExecutionObserver.php": {
+    "bytes": 272,
+    "git_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+    "sha256": "994308ee41e928a0bc0b66d455d2b20cdb08f61ad64b61360d7872f74b89ec92"
+  },
+  "sif/src/Service/FiscalRecordPayloadBuilder.php": {
+    "bytes": 6551,
+    "git_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+    "sha256": "b3ca2bacbd3befa0e786aee18527701ab79745172b4fbff9a0c197f438ffbcf9"
+  },
+  "sif/src/Service/FiscalRecordService.php": {
+    "bytes": 15083,
+    "git_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+    "sha256": "8dc280aaa7f1e7f89fcbcee662755e89f7b691323abcb708ba73bcb63ebb2bc3"
+  },
+  "sif/src/Service/FiscalRecordTransitionValidator.php": {
+    "bytes": 5451,
+    "git_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+    "sha256": "df8a32723c241c75e2aa718e764ee8b7c198d646430a877dc5cabaad3ae653ee"
+  },
+  "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php": {
+    "bytes": 2501,
+    "git_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+    "sha256": "7d5a5a2c6870288cef4fe66af052a11c097cb3b664ae2245a04bcaa9f2f02709"
+  },
+  "sif/src/Service/FiscalRecordUc074ApiRequest.php": {
+    "bytes": 10409,
+    "git_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+    "sha256": "bfc60daf57c603160619d980e3fba1eb3440fb51d73b3e884f67f65e926f1f09"
+  },
+  "sif/src/Service/FiscalRecordUc074ApprovalService.php": {
+    "bytes": 15927,
+    "git_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+    "sha256": "b1715d4dff6332e530000311b1450953a47d7b6121415333d7184f7923c38503"
+  },
+  "sif/src/Service/FiscalRecordUc074EvidenceGuard.php": {
+    "bytes": 6174,
+    "git_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+    "sha256": "155df2efba3bc4706f28671d795125e2ffacc15ab9fa38e1496d110e68fa7bdf"
+  },
+  "sif/src/Service/FiscalRecordUc074Fingerprint.php": {
+    "bytes": 974,
+    "git_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+    "sha256": "7e9735ccdb6025943698c777900bdc9563aea82e9fd84b56e4ee25b1df93b29a"
+  },
+  "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php": {
+    "bytes": 515,
+    "git_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+    "sha256": "cda4d01960cb3df8a572a1ea44b77c347656ca953707f3b997d60cc632b547b5"
+  },
+  "sif/src/Service/FiscalRecordUc075CancellationOrigin.php": {
+    "bytes": 6665,
+    "git_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+    "sha256": "c76c6868ecc5a6d2b01fa0dc97b911ce3f856edcafb29e4222ed190ea340624e"
+  },
+  "sif/src/Service/FiscalSubsanationAeatState.php": {
+    "bytes": 16453,
+    "git_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+    "sha256": "7b9f335fee93ee7e0718254f86ec3179d7fb44abe9ec8d6f88bf517628d17907"
+  },
+  "sif/src/Service/FiscalSubsanationExecutionAudit.php": {
+    "bytes": 1613,
+    "git_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+    "sha256": "e9fdfad3a3ba12909a609d8caf6192ceab22b22353be85ac7565d52055feaffc"
+  },
+  "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php": {
+    "bytes": 4959,
+    "git_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+    "sha256": "43684e0e588b14bc27fc89ccdb728e49d850b81ef07499010cde7aed65e89df4"
+  },
+  "sif/src/Service/FiscalSubsanationWorkflow.php": {
+    "bytes": 14515,
+    "git_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+    "sha256": "90834d6bc44aaab3d5c584a97002ba3a97f23eec86de1c544bd5cd4d43b02eff"
+  },
+  "sif/src/Service/InternalFiscalCorrectionScopeResolver.php": {
+    "bytes": 2215,
+    "git_blob_sha": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+    "sha256": "1e64d61d080607a6292c72686bb5bbb9083c41220f6fada36b57ee2743266094"
+  },
+  "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php": {
+    "bytes": 1907,
+    "git_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+    "sha256": "7ca54fd8f57d1845508fdf337d7e3f295aafd6ff52f828a7a0164bbe3cd66b51"
+  },
+  "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php": {
+    "bytes": 2017,
+    "git_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+    "sha256": "b5421d829b6a0ca4092188748a640c0988693ca0740f1d4b3bac7772ca14e16b"
+  },
+  "sif/src/Service/InvoicePayloadValidator.php": {
+    "bytes": 14974,
+    "git_blob_sha": "073d3c79d031121b50490c90344a7e759033276d",
+    "sha256": "309880355bd72280bed9b08372ad9b8105f57dcdb8c246701b8d73484a5c077c"
+  },
+  "sif/src/Service/PayloadIdempotencyValidator.php": {
+    "bytes": 2028,
+    "git_blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+    "sha256": "7f839638af5f12079d7c16e1c28e0b85a01b9c8d7a3d81eb1fb0f3c17032de0b"
+  },
+  "sif/src/Service/RectificationSourceAeatSendGuard.php": {
+    "bytes": 6203,
+    "git_blob_sha": "c74813024619fd63d7e7b52d84396f3466a24e64",
+    "sha256": "adc025d30ed8a75e97455d9ce84718e5d08a82fb3d2d38c7b780347314b41521"
+  },
+  "sif/src/Service/RectificationSourceAeatStatePolicy.php": {
+    "bytes": 1440,
+    "git_blob_sha": "c792f7105bd0529c06a4a6869a3e63bc3151c55c",
+    "sha256": "661818c336bac1d49f6649292a5e452415eac7d26dced36d1f28356db469d513"
+  },
+  "sif/src/autoload.php": {
+    "bytes": 349,
+    "git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110"
+  },
+  "sif/tests/Support/AeatFixtures.php": {
+    "bytes": 4098,
+    "git_blob_sha": "22fbe0568e881f9e76036fea7f9af1a05b7b277b",
+    "sha256": "652e580623eee62ddabd43043c4c0890a2dc04e6d71ee51e837678bb82352706"
+  },
+  "sif/tests/Support/Assert.php": {
+    "bytes": 2049,
+    "git_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sha256": "3460da2b8c16eee7ff9b98ed7fc449efaaa95d109aeb79e61d4dcaf7fab490c5"
+  },
+  "sif/tests/Support/Fixtures.php": {
+    "bytes": 2146,
+    "git_blob_sha": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925",
+    "sha256": "76e74521fe7695134cf6e0f2d2b301af6544d3abdd0be2537359bab07a025333"
+  },
+  "sif/tests/Support/SubsanationDatabase.php": {
+    "bytes": 12383,
+    "git_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+    "sha256": "10a4fa104e76446f5bf49128a9762c8a7cd79c856f0856f620d01b59e47ce9ad"
+  },
+  "sif/tests/run-uc054-queue-alerts-pure.php": {
+    "bytes": 16200,
+    "git_blob_sha": "846e9cb298f47622ae157e01449d679951839678",
+    "sha256": "06a28097254ded4f55c7f84efef207321870fe60c39a43ede2613f06154e0a71"
+  },
+  "sif/tests/run-uc054-queue-head-no-db.php": {
+    "bytes": 7134,
+    "git_blob_sha": "a6c2c2de75f2c3837cb65ebd7a3f1f631d7784fe",
+    "sha256": "b6fd496aa33df38b8f8ea822be88d821adaa8b7b87b8b0c7af3ec776dca0af68"
+  },
+  "sif/tests/run-uc077-queue-sqlite.php": {
+    "bytes": 24645,
+    "git_blob_sha": "e5d389557bd3396765fb46f13c3137d9a7c83807",
+    "sha256": "9ef733dd1801895ca30ce61975723781ae4017ebb8b8000717c7bb679f0a22e2"
+  },
+  "sif/tests/run-uc077-recovery-clock-no-db.php": {
+    "bytes": 7602,
+    "git_blob_sha": "809435981824f7caa6eb3b748fc007baac81320a",
+    "sha256": "71e8c84a1fe6cbf6f400a40f71b02b0ccea458ad62974b756dfa80d4a8d8f1c0"
+  },
+  "sif/tests/run-uc077-retry-clock-no-db.php": {
+    "bytes": 4654,
+    "git_blob_sha": "253dce05b745b147d19aa9a400d28724a6af6fff",
+    "sha256": "b35b4ac7144ac6e9baed110867dae14cc60d69e4968041a4e995b6daf37d6f91"
+  }
+}

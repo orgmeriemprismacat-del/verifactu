@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "main": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "head_before_documentation": "310ea2ff1cb4dd981a4f4711043c7064c0df9001",
+  "files": {
+    "web/inc/UC020bWebStageClient.php": "c24fdee8f5ab17ef9bae8d1e1766143185fbd16c",
+    "web/tests/uc020b_web_stage_hmac_pure.php": "f4b3f393d2cf0331ccdc6ff2e7046863051fc65f"
+  },
+  "changes": [
+    "strict boolean idempotency replay",
+    "disallow fiscal/payment/settlement operation statuses",
+    "confirm matching id and beneficiary",
+    "pure tested response parser refactor"
+  ],
+  "negative_tests_added": 9,
+  "negative_tests_executed": false,
+  "scope": "HMAC stage response only; no authorization, payment or deployment",
+  "ci": "NOT EXECUTED",
+  "mysql": "NOT EXECUTED"
+}

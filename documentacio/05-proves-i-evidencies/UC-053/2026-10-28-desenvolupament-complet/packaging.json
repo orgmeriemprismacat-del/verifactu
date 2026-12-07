@@ -1,0 +1,206 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "candidate_parent_sha": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+  "authorization": "Root expressly authorized the new UC053 module plus one composition call in the existing builder; no shared manifest or UC091 module change",
+  "builder_base_blob": "f1603445b49787f5be82f67df4aae391c242ce06",
+  "files": [
+    {
+      "path": "sif/config/uc053-runtime-manifest.cjs",
+      "git_blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "sha256": "915e4a2bcaa62ae440d57757df3979b1cde959eb70e04b5b298dd56ad7c7a493"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "git_blob": "6bcd8dac5fbc1cdf0ab3325962c5b39698c8f7bc",
+      "sha256": "9cd9ac2a4b79f8c0919f5fe45d7fab68c57ce51aea28a9f6f65ffc4dd09b3455"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs",
+      "git_blob": "67a53bcba642422ebb35a090601459aa6c08da08",
+      "sha256": "20ff371ad1f62797c4504aeed2a980512bec1903421266bf61b85af2b4373a54"
+    }
+  ],
+  "preserved_files": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "main_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+      "candidate_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+      "unchanged": true
+    },
+    {
+      "path": "sif/config/uc091-runtime-manifest.cjs",
+      "main_blob": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+      "candidate_blob": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+      "unchanged": true
+    }
+  ],
+  "builder_exact_diff": "--- a/sif/scripts/build-pay-dev-overlay.cjs\n+++ b/sif/scripts/build-pay-dev-overlay.cjs\n@@ -28,8 +28,9 @@\n const releaseGuide = {source:releaseGuideSource, destination:'LLEGIU-ABANS-DE-PUJAR.md',\n     sha256:crypto.createHash('sha256').update(releaseGuideBytes).digest('hex')};\n // Keep the current owner's PAY/WEB inventory intact. UC091 adds only reviewed files.\n-const manifest = require('../config/uc091-runtime-manifest.cjs')\n-    .extend(require('../config/pay-domain-deployment.json'));\n+const manifest = require('../config/uc053-runtime-manifest.cjs')\n+    .extend(require('../config/uc091-runtime-manifest.cjs')\n+        .extend(require('../config/pay-domain-deployment.json')));\n const dependencies = require('../config/pay-web-dependencies.json');\n // Refuse to package a stale manifest when SIF adds runtime PHP or SQL.\n // Files under tools/ and tests/ are intentionally not published automatically.\n",
+  "builder_reversed_hunk_equals_exact_main": true,
+  "checks": [
+    {
+      "name": "module-suite",
+      "argv": [
+        "node",
+        "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs"
+      ],
+      "cwd": "/workspace/scratch/9cccecca5e45/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "/workspace/scratch/9cccecca5e45/evidence/uc053-packaging-module-suite.log",
+      "summary": {
+        "pass": 25,
+        "fail": 0,
+        "scope": "pure UC053 module and real builder manifest expression; no package or environment"
+      }
+    },
+    {
+      "name": "syntax-1",
+      "argv": [
+        "node",
+        "--check",
+        "sif/config/uc053-runtime-manifest.cjs"
+      ],
+      "cwd": "/workspace/scratch/9cccecca5e45/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "/workspace/scratch/9cccecca5e45/evidence/uc053-packaging-syntax-1.log"
+    },
+    {
+      "name": "syntax-2",
+      "argv": [
+        "node",
+        "--check",
+        "sif/scripts/build-pay-dev-overlay.cjs"
+      ],
+      "cwd": "/workspace/scratch/9cccecca5e45/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "/workspace/scratch/9cccecca5e45/evidence/uc053-packaging-syntax-2.log"
+    },
+    {
+      "name": "syntax-3",
+      "argv": [
+        "node",
+        "--check",
+        "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs"
+      ],
+      "cwd": "/workspace/scratch/9cccecca5e45/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "/workspace/scratch/9cccecca5e45/evidence/uc053-packaging-syntax-3.log"
+    }
+  ],
+  "limits": [
+    "No global package generated or strict release build executed.",
+    "Only the real manifest composition statement is evaluated; no builder copying, PHP dependency inspector, DB, network, secrets or environment action.",
+    "Module preserves all base and UC091 inventories; lists 13 UC053 runtime files including the omitted private relation worker.",
+    "New runtime file existence and full dependency closure must be checked when root/other agents finish their files.",
+    "No owner branch, Git ref, PR, migration or flag mutated."
+  ],
+  "active_builder_fronts": [
+    {
+      "pr": 945,
+      "head": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+      "blob": "9bc90248eafdaf322ee1266475c02448dead046c"
+    },
+    {
+      "pr": 1006,
+      "head": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+      "blob": "3a1e3600a1255e8c15e098b45fd418e90372f3d2"
+    },
+    {
+      "pr": 1370,
+      "head": "0ee99d0ffc890e85330954f2578209e527166249",
+      "blob": "1d1f13f44911d980a8878b1353bc3e8d034db4be"
+    },
+    {
+      "pr": 1099,
+      "head": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+      "blob": "3a1e3600a1255e8c15e098b45fd418e90372f3d2"
+    },
+    {
+      "pr": 1350,
+      "head": "18d05ffa5ebae907ec9f20b8a41731750b0f3457",
+      "blob": "1d1f13f44911d980a8878b1353bc3e8d034db4be"
+    },
+    {
+      "pr": 1334,
+      "head": "67e54f9ab7a23ea007887d7dd35f87b84ec939b0",
+      "blob": "9551ab2cc46385187a23d47cbd8d04af6bc20ca2"
+    },
+    {
+      "pr": 976,
+      "head": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+      "blob": "9bc90248eafdaf322ee1266475c02448dead046c"
+    },
+    {
+      "pr": 885,
+      "head": "a86de5f8436742b72bc2bca6dce276a74a80317f",
+      "blob": "fbfd397803501acb3982136f81e038da160ca3cf"
+    }
+  ],
+  "ownership_resolution": "The shared builder is retained byte for byte apart from the one explicit UC053 module-composition call, authorized by root for this completion. No owner branch is changed; no owner implementation or shared manifest is replaced.",
+  "new_paths_have_no_other_open_pr_owner": true,
+  "final_module_source_presence": {
+    "checked_at": "2026-10-28T01:03:11.785370+00:00",
+    "files": [
+      {
+        "path": "sif/config/uc053-runtime-manifest.cjs",
+        "exists": true
+      },
+      {
+        "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+        "exists": true
+      },
+      {
+        "path": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+        "exists": true
+      },
+      {
+        "path": "sif/src/Service/LegacyReconciliationEvidence.php",
+        "exists": true
+      },
+      {
+        "path": "sif/src/Service/LegacyReconciliationDetailReader.php",
+        "exists": true
+      },
+      {
+        "path": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+        "exists": true
+      },
+      {
+        "path": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+        "exists": true
+      },
+      {
+        "path": "sif/src/Http/LegacyDivergencePanel.php",
+        "exists": true
+      },
+      {
+        "path": "sif/public/sif/divergencies/index.php",
+        "exists": true
+      },
+      {
+        "path": "sif/public/sif/divergencies/actions.php",
+        "exists": true
+      },
+      {
+        "path": "sif/public/sif/divergencies/app.js",
+        "exists": true
+      },
+      {
+        "path": "sif/scripts/review-legacy-divergence.php",
+        "exists": true
+      },
+      {
+        "path": "sif/scripts/sync-web-invoice-relations.php",
+        "exists": true
+      }
+    ],
+    "status": "PASS",
+    "scope": "Only presence of 13 declared UC053 module runtime files in local candidate; no build, server, DB or deployment."
+  },
+  "previous_candidate_sha_role": "Comparison baseline for the completion delta; not the final Git parent.",
+  "publication_parent_sha": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "published_code_commit_sha": "8c615767c5bd233db3850072ac8f6c1d7de2e90f"
+}

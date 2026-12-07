@@ -1,0 +1,66 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "case": "UC015-PACK-FROZEN-MEMBERS-01",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "base_head": "32faf540b3d959e07ccab03a0c7cc87bf5f1a68f",
+  "source_blobs": {
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "9fa0372c2938503e535ce91296b7bbbd417969c5",
+    "sif/tests/run-uc015-pack-return-no-db.php": "88867c45d6c23930e1225991f2ae559bc3255abd",
+    "sif/tests/run-uc015-pack-status-service-no-db.php": "9f38dcf85cd82e7d4d31ece5534d640b03442489"
+  },
+  "baseline": {
+    "policy": "cfc88fb5805a9c868b3bbe0b8e9cc34af53900d0",
+    "result": "FAIL expected",
+    "reason": "PACK members 701/702 but foreign enrollment 703 returned CONFIRMED"
+  },
+  "offline_runners": [
+    {
+      "name": "SIF policy",
+      "pass": 78,
+      "total": 78
+    },
+    {
+      "name": "SIF status service fake PDO",
+      "pass": 27,
+      "total": 27
+    },
+    {
+      "name": "PAY PACK browser VM",
+      "pass": 30,
+      "total": 30
+    },
+    {
+      "name": "PAY dependencies parser",
+      "pass": 16,
+      "total": 16
+    },
+    {
+      "name": "pure release contract",
+      "pass": 15,
+      "total": 15
+    }
+  ],
+  "total_checks": 166,
+  "failed": 0,
+  "php": "8.4.24",
+  "node": "22.16.0",
+  "actual_banks": false,
+  "actual_mysql": false,
+  "real_browser": false,
+  "ci_run": false,
+  "remaining": [
+    "multirecipient executor #856/#778/#679",
+    "SIF release manifest 3 PACK paths #976",
+    "MySQL/Redsys/SMTP/PDF/AEAT/real browser"
+  ],
+  "status": "DRAFT_CODE_ONLY_NO_GO",
+  "no_mutations": [
+    "merge",
+    "FTP",
+    "DDL",
+    "flags",
+    "actual payments",
+    "fiscal records"
+  ]
+}

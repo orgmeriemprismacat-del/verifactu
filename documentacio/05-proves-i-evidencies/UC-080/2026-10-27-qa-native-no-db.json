@@ -1,0 +1,50 @@
+{
+  "uc": "UC-080",
+  "date_local": "2026-10-27",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_main_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "branch": "audit/uc080-access-failclosed-20261027",
+  "runner": "sif/tests/run-uc080-document-access-no-db.php",
+  "execution_environment": "PHP 8.4.24 CLI / local isolated reconstruction, no connected repository checkout, no PDO SQLite/MySQL drivers",
+  "git_blobs_exact": {
+    "sif/tests/run-uc080-document-access-no-db.php": "8c7e8c096489f6f9900a545b42657b70dc2399ee",
+    "sif/src/Service/InvoiceDocumentAccessService.php": "dfae6a305f05e5ddc1e5ea0ccc0244a342632231",
+    "sif/src/Repository/FiscalDocumentAccessRepository.php": "cff17f5b7b12e48ee994543d4d757f0a7ad30856",
+    "sif/src/Service/PrivateDocumentStore.php": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+    "sif/src/Repository/DocumentAccessRepository.php": "e9e958148620bfd04ac9ddbdb8b4c84b98ddbd8c",
+    "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php": "6a98804ccda22444475253631369e042809510ea",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23"
+  },
+  "reconstructed_only": "Synthetic minimal autoload and interface; InvoiceReadRepository limited to its two production-equivalent findByUuid/findRelations SQL methods (whole 470-line source not loaded). All listed eight blobs hash-object matched GitHub SHA.",
+  "results": [
+    {
+      "type": "php_syntax",
+      "files": 8,
+      "status": "PASS",
+      "failures": 0,
+      "detail": "PHP -l on 8 exact blobs including new runner"
+    },
+    {
+      "type": "native_repository_smoke",
+      "checks": 6,
+      "status": "PASS",
+      "failures": 0,
+      "detail": "Persisted audit metadata and PDO prepare/execute ERRMODE_SILENT false rejection"
+    },
+    {
+      "type": "native_service_runner",
+      "checks": 21,
+      "status": "PASS",
+      "failures": 0,
+      "detail": "PDF READY/ARCHIVED, XML/QR/OTHER/empty DENIED with audit, CREATED, MINIMAL, audit prepare/execute false, missing document"
+    }
+  ],
+  "not_executed": [
+    "Native suite in full original GitHub checkout with full InvoiceReadRepository and actual project autoload",
+    "MySQL 8 integration, real HTTP HMAC and anti replay, signed browser/INTRANET session",
+    "External recipient/student/group/enterprise ACL, real file on PAY-DEV/TEST, deploy, CI",
+    "Explicitly postponed #696 physical PDF crash tests"
+  ],
+  "safety": "No actual database, network, SMTP, AEAT, FTP, deployment, migration or flag activation."
+}

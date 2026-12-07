@@ -1,0 +1,50 @@
+[PASS] proposal is durable, private plan is absent and confirmation is explicit
+[PASS] human confirmation displays frozen recipient and line while filtering private display fields
+[PASS] functional request replay is canonical and does not re-read sources
+[PASS] same functional request with changed facts is rejected
+[PASS] client roles and unknown proposal fields are rejected
+[PASS] unversioned action aliases cannot enter the workflow
+[PASS] floating point amounts are rejected recursively
+[PASS] nonserializable nested objects are rejected
+[PASS] explicit null details is not an object
+[PASS] explicit null source type is not the omitted default
+[PASS] invalid UTF-8 in nested details is rejected
+[PASS] oversized nested details is rejected before source access
+[PASS] excessive JSON depth is rejected before source access
+[PASS] oversized business facts are rejected
+[PASS] short legal basis is rejected
+[PASS] malformed invoice UUID is rejected
+[PASS] approval scope must be a backend strict boolean
+[PASS] another actor cannot inspect or confirm the case
+[PASS] case cannot cross configured environments
+[PASS] unavailable treatment is review required and cannot execute
+[PASS] confirmation requires a strict true boolean
+[PASS] confirmation rejects client executor plans
+[PASS] executor permission is checked before acceptance audit
+[PASS] source drift fails before acceptance audit
+[PASS] policy drift requires a fresh proposal
+[PASS] expired proposal cannot execute
+[PASS] expiry boundary is exclusive at the exact expiry second
+[PASS] successful confirmation audits before executor and filters result
+[PASS] completed confirmation replay returns same result exactly once
+[PASS] completed replay survives later policy expiry and source changes
+[PASS] completed replay still rejects a different fingerprint
+[PASS] canonical acknowledgement loss reconciles without re-execution
+[PASS] completion audit acknowledgement loss does not duplicate the effect
+[PASS] failed executor preserves uncertain case and hides backend errors
+[PASS] uncertain status reconciles only and never invokes executor
+[PASS] uncertain status tolerates unavailable reconciliation without execution or leakage
+[PASS] uncertain retry checks authoritative source before a new effect
+[PASS] explicit uncertain retry reuses the same case identity
+[PASS] uncertain canonical result is recovered before stale source policy or expiry
+[PASS] status recovers a canonical effect without execution or current-source validation
+[PASS] expired uncertain case cannot start a fresh effect
+[PASS] started case after process loss is recoverable by status without execution
+[PASS] proposal request lock excludes concurrent duplicate construction
+[PASS] case lock excludes a concurrent second confirmation
+[PASS] lock contention fails before source or executor
+[PASS] unknown case status is not found
+[PASS] status rejects extra input and does not execute a proposed case
+[PASS] approval scope remains mandatory on status and completed replay
+UC-074 case workflow: 48 PASS / 0 FAIL
+NO EXECUTAT: MySQL persistence/advisory locks, HTTP/HMAC, hosting and fiscal executor integration.

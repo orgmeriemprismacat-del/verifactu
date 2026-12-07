@@ -1,0 +1,90 @@
+{
+  "schema": "prisma.uc112.course_pre_tpv_replay_v20261018",
+  "date": "2026-10-18",
+  "scope": "UC-112 CURS frozen pre-TPV amounts and immutable commercial staging, in PR #1096 only",
+  "main_baseline": "dcc8e9ebe39fe9284de4cdaab741a9121389e89f",
+  "runtime_changed_blobs": {
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "d99702609e8d87d8049ca6308ea210c342baba32",
+    "sif/src/Service/CoursePaymentCommercialStager.php": "fc1e1765fd505709d2ff5a64a6596a54e82904e6"
+  },
+  "test_blobs": {
+    "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php": "d5226c66dc93d1d0694a0470d620ebcf91689344",
+    "sif/tests/run-uc112-course-staging-balance-no-db.php": "43313cb6b1a353fb1667769b841485312b65dce4",
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": "35617f791262bf0b33df66b11c3d9a6b32c19fb7",
+    "sif/tests/run-uc112-selective-offline.php": "ffe8f08314f1df65bfeb3d306b77a2bfcb78fe41",
+    "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs": "2e5f744a44a0f81501fd20534f6893734bac8e3d"
+  },
+  "implementation": [
+    "Freeze payment.pending_before against contract_total minus paid_before where present; receipt cannot exceed frozen pending.",
+    "Check trusted legacy inscription.A_PAGAR against payment.contract_total in both CURS consumer and commercial stager; accept exactly 1-2 decimal places with '.' or ',' while refusing float, bool and malformed values.",
+    "Guard CURS payer/source ID against boolean, float and PHP_INT_MAX saturation; optional frozen aliases must agree.",
+    "Commercial stage replays require original OPERATION_TYPE, SOURCE_CHANNEL, CLASSIFICATION, CLASSIFICATION_REASON, frozen PRICE/TAX JSON and authorized active status.",
+    "Commercial participant snapshots must retain legacy enrollment source identity; product line replays must retain PRODUCT type, no parent, READY_FOR_PAYMENT state, all monetary amounts, EXEMPT/E1 terms, description, rule version and frozen line snapshot.",
+    "Verified bank retirement already releases operation back to READY_FOR_PAYMENT in main; no automatic restoration when REVIEW or CANCELLED."
+  ],
+  "executed_native_php": [
+    {
+      "type": "byte-exact extracted private methods from published full validator",
+      "php_version": "8.4.24",
+      "source_method_bytes": 2501,
+      "fnv1a32": "b2ad8539",
+      "test": "10,100 cent-grid pairs + 10 legacy decimal/validation cases",
+      "pass": 10110,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "b0f16336343c26835218cd78f77e811955132d35468243cf1317488c61945487"
+    },
+    {
+      "type": "byte-exact extracted commercial assertOperationMatches method with equivalent pure money and JSON helpers",
+      "php_version": "8.4.24",
+      "source_method_bytes": 2153,
+      "fnv1a32": "d360cefe",
+      "test": "active status, linked intent status, REVIEW/CANCELLED and mutated frozen operation fields, JSON equivalent key order",
+      "pass": 21,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "22e30e276a75246a733cb01cdeab56b7af7999843035d468912c88e188bac932"
+    }
+  ],
+  "static_git_source_check": {
+    "files_examined": 7,
+    "checks": 15,
+    "pass": 15,
+    "fail": 0
+  },
+  "pending_native_execution": {
+    "full_validator": {
+      "examples_declared": 70,
+      "cent_grid_declared": 10100,
+      "status": "NOT EXECUTED on latest full-class runner blob"
+    },
+    "full_stager_negative": {
+      "examples_declared": 38,
+      "cent_grid_declared": 10100,
+      "status": "NOT EXECUTED on latest full-class runner blob"
+    },
+    "positive_stager_fake_pdo": {
+      "assertions_declared": 22,
+      "status": "NOT EXECUTED on actual complete stager and repositories"
+    },
+    "global_offline_php": {
+      "lint": 13,
+      "tests": 15,
+      "timezone_probes": 6,
+      "total": 34,
+      "status": "NOT EXECUTED as a single suite on full repository"
+    },
+    "node_source_probe": {
+      "self_test_fixtures_declared": 6,
+      "status": "NOT EXECUTED on latest file blob or complete checkout"
+    }
+  },
+  "integration_boundaries": [
+    "The real MySQL8 two-session transactional/locking proof and full checkouts are not run.",
+    "Bank evidence and Redsys signed callback, fiscal worker, AEAT/PDF/SMTP and DEV/PRE/PROD remain not executed.",
+    "UC-115 seat-reservation policy is paused; six stagers continue to store capacity_snapshot_json=null.",
+    "Generic Redsys IDPAG parser change belongs to PR #852, not #1096; shared GROUP/PACK owners #976/#856 unmodified.",
+    "No merge/rebase, DB migration, FTP, flags, hosting, bank charge or production data writes."
+  ],
+  "status": "Scoped CURS source changes and test runners are published in draft PR #1096; byte-exact method PHP passed; full UC-112 remains PARCIAL/NO-GO environment."
+}

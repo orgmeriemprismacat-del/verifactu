@@ -1,0 +1,76 @@
+{
+  "date": "2026-10-27",
+  "use_case": "UC-016",
+  "scope": "GRUP ordinari: un IDPAG, 3-500 participants, fraccions, un receptor fiscal per CHARGE",
+  "status": "DESENVOLUPAMENT COMPLET EN CANDIDATA / QA AJORNADA / NO DESPLEGAT",
+  "pull_request": 1372,
+  "code_head_before_documentation": "34bc53a385f023668fb26a254e2d317760ca514a",
+  "main_at_last_review": "5520b7068aa463cd9082d84aad70c413f9fd37e2",
+  "branch": "integration/uc016-uc091-locked-reconcile-20261027",
+  "source_blobs": {
+    "web/DescompteGrup.php": "5773e020b1a4604568f0a2c7f9643d0e1fe2adaa",
+    "web/ajax/enviaDades_DescompteGrup.php": "1ccc8cf05b9137301b4caf24ecd76c0a7d2aca77",
+    "web/ajax/mostrar_resum_dades_descompte_grup.php": "de5867702524fdebd67005e1e89a14e972dd46af",
+    "web/inc/Uc118GroupSummaryHtml.php": "921062929aa5a4df59aef12264130381ddd5df92",
+    "web/inc/Uc118GroupPresentedQuoteGate.php": "979f2caeb1ab458f7e955f0962066d67c262dfcf",
+    "web/inc/Uc118Uc091GroupHandoff.php": "27fed586c8a5b3befc7c494e6417c255c044da75",
+    "sif/src/Service/RedsysGroupPaymentIntentService.php": "8cb644edc607170b01aa29549829dbd144534e8b",
+    "sif/src/Service/Uc091GroupLockedPreIntentBoundary.php": "09dd8ca0b7fa2346d7c0ad0b5a3a0bc530f1f78c",
+    "sif/config/pay-domain-deployment.json": "f647cf6e6348aa88afe7ee4f6786df45bca15c4e"
+  },
+  "checks": {
+    "static_contract_exact_git_blobs": {
+      "passed": 20,
+      "failed": 0,
+      "scope": "WEB GET/POST academic consent; locked enrollment before quote stage; bank DS_ORDER after SIF coverage; fail-closed wrappers; UC088_V1 and UC130"
+    },
+    "run_time_symbol_resolution": {
+      "checked_classes": 13,
+      "missing_methods": 0
+    },
+    "release_inventory": {
+      "sifFiles": 1243,
+      "webFiles": 141,
+      "webRuntimeFiles": 723,
+      "missing_source_files": 0,
+      "duplicate_manifest_sources": 0,
+      "web_list_overlap": 0,
+      "complete_tree": true
+    },
+    "deferred_native_gate_material": {
+      "web_uc118_uc091_jobs_original": 66,
+      "added_academic_contract": "web/tests/uc016_uc118_academic_quote_roundtrip_contract.cjs",
+      "added_lint_php": "sif/tests/run-uc016-paid-before-presence-no-db.php",
+      "main_gate_invokes_web_gate": true,
+      "builder_require_complete": true
+    }
+  },
+  "implementation_completed": [
+    "WEB group enrollment and immutable accepted quote, typed academic document, single IDPAG and replay",
+    "GET academic edition and HTML, POST academic fingerprint, HMAC and CSRF before enrollment",
+    "Server-side academic consent checked again under WEB transaction before accepted quote journal",
+    "UC091 commercial snapshot and SIF immutable source binding",
+    "SIF fiscal coverage locked before Redsys DS_ORDER and audit journaling",
+    "Single charge per confirmed callback, idempotent worker and receipt allocation/projector",
+    "Private PAY status/return, SMTP postcommit and fail-closed conflicts",
+    "Strict source_type, per-payment fiscal receiver and UC130 ownership",
+    "Additive WEB/PAY manifest, offline regression runners and no automatic release activation"
+  ],
+  "qualification": "Implementation-complete status is about code in this branch, not completion of actual DEV/TEST/PRE/PROD acceptance or readiness for merge into moving main.",
+  "not_executed_this_cut": [
+    "php -l full head",
+    "PHP and Node gates on real checkout",
+    "strict builder positive execution",
+    "MySQL8 multi-connection/locks and migration",
+    "Redsys signed TEST E2E, duplicate callback and outbox",
+    "live HTTP/CSRF/SMTP/PDF/AEAT/FTP/hosting"
+  ],
+  "qa_issue_url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/1381",
+  "merge_to_main": false,
+  "feature_flags_activated": false,
+  "migrations_applied": false,
+  "bank_calls": false,
+  "emails_sent": false,
+  "aeat_calls": false,
+  "deployed": false
+}

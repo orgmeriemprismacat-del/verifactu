@@ -1,0 +1,63 @@
+PASS case proposal retains a JSON object and binds the source to the selected invoice
+PASS cause is transported without choosing a treatment: RECIPIENT_CORRECTION
+PASS cause is transported without choosing a treatment: RECTIFICATION
+PASS cause is transported without choosing a treatment: REGISTRATION_CANCELLATION
+PASS cause is transported without choosing a treatment: REGISTRATION_SUBSANATION
+PASS cause is transported without choosing a treatment: NO_CHANGE_REVIEW
+PASS cause is transported without choosing a treatment: NEW_ORDINARY
+PASS cause is transported without choosing a treatment: BEFORE_PAYMENT
+PASS cause is transported without choosing a treatment: OTHER
+PASS browser cannot inject source_type
+PASS browser cannot inject source_id
+PASS browser cannot inject actor
+PASS browser cannot inject roles
+PASS browser cannot inject confirmed
+PASS browser cannot inject decision
+PASS browser cannot inject execute
+PASS missing proposal field rejected: action
+PASS missing proposal field rejected: operation_request_id
+PASS missing proposal field rejected: uuid_factura
+PASS missing proposal field rejected: cause
+PASS missing proposal field rejected: business_facts
+PASS missing proposal field rejected: legal_basis
+PASS missing proposal field rejected: details
+PASS invalid proposal field rejected: details
+PASS invalid proposal field rejected: cause
+PASS invalid proposal field rejected: uuid_factura
+PASS invalid proposal field rejected: operation_request_id
+PASS invalid proposal field rejected: business_facts
+PASS invalid proposal field rejected: legal_basis
+PASS Unicode narratives retain their content and ordinary multiline facts
+PASS control or malformed UTF-8 facts rejected #0
+PASS control or malformed UTF-8 facts rejected #1
+PASS control or malformed UTF-8 facts rejected #2
+PASS confirmation carries only an existing case, fingerprint and explicit acceptance
+PASS confirmation must be a real true boolean: bool
+PASS confirmation must be a real true boolean: string
+PASS confirmation must be a real true boolean: int
+PASS confirmation must be a real true boolean: null
+PASS a confirmation cannot replace the proposal facts or fiscal type
+PASS case status requires only its case UUID
+PASS real page edit policy is parameterized and matched to authenticated role identifiers
+PASS missing ambiguous or unauthorized edit policy fails closed #0
+PASS missing ambiguous or unauthorized edit policy fails closed #1
+PASS missing ambiguous or unauthorized edit policy fails closed #2
+PASS missing ambiguous or unauthorized edit policy fails closed #3
+PASS missing ambiguous or unauthorized edit policy fails closed #4
+PASS missing authenticated identity is not a page capability
+PASS dedicated client safely derives PAY-DEV from the existing canonical query endpoint
+PASS dedicated client accepts only an explicitly configured canonical workflow path
+PASS loopback HTTP is available only in the explicit test environment
+PASS unsafe workflow endpoint or identity rejected #0
+PASS unsafe workflow endpoint or identity rejected #1
+PASS unsafe workflow endpoint or identity rejected #2
+PASS unsafe workflow endpoint or identity rejected #3
+PASS unsafe workflow endpoint or identity rejected #4
+PASS unsafe workflow endpoint or identity rejected #5
+PASS unsafe workflow endpoint or identity rejected #6
+PASS unsafe workflow endpoint or identity rejected #7
+PASS unsafe workflow endpoint or identity rejected #8
+PASS unsafe workflow endpoint or identity rejected #9
+PASS unsafe workflow endpoint or identity rejected #10
+PASS disabled workflow bootstrap mints no new capability or token
+Fiscal case consumer: 62 PASS / 0 FAIL; DTO, edit policy and transport configuration only

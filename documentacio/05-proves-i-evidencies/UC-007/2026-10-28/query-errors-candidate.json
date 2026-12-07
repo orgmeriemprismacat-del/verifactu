@@ -1,0 +1,86 @@
+{
+    "scope": "UC007_QUERY_ERROR_BOUNDARY_SYNTHETIC_NO_DB",
+    "php": "8.3.6",
+    "endpoint_blob": "f21dd831dcb1e479df36e48134ab9415df42f9ed",
+    "passed": 17,
+    "failed": 0,
+    "tests": [
+        {
+            "name": "GET rejected before config/database",
+            "status": "PASS"
+        },
+        {
+            "name": "PUT rejected before config/database",
+            "status": "PASS"
+        },
+        {
+            "name": "HEAD rejected before config/database",
+            "status": "PASS"
+        },
+        {
+            "name": "Configuration RuntimeException",
+            "status": "PASS"
+        },
+        {
+            "name": "Configuration Error",
+            "status": "PASS"
+        },
+        {
+            "name": "Configuration unavailable",
+            "status": "PASS"
+        },
+        {
+            "name": "Database PDOException",
+            "status": "PASS"
+        },
+        {
+            "name": "Database unavailable",
+            "status": "PASS"
+        },
+        {
+            "name": "Unexpected Error",
+            "status": "PASS"
+        },
+        {
+            "name": "Unexpected exception with 4xx code",
+            "status": "PASS"
+        },
+        {
+            "name": "Unexpected exception with non-error code",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 401",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 403",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 404",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 409",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 422",
+            "status": "PASS"
+        },
+        {
+            "name": "Domain SifException 503",
+            "status": "PASS"
+        }
+    ],
+    "limitations": [
+        "CLI_FIXTURE_ONLY",
+        "NO_HTTP",
+        "NO_DATABASE",
+        "NO_HMAC_OR_NONCE_EXECUTION",
+        "NO_UC080_QA",
+        "NO_HOSTING"
+    ]
+}
+

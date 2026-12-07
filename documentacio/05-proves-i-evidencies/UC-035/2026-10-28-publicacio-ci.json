@@ -1,0 +1,249 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pull_request": 1394,
+  "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1394",
+  "observed_commit_sha": "33586683f87909274945c70abdd9b36b75d4806b",
+  "base_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "observed_at_utc": "2026-10-28T00:24:02Z",
+  "remote_file_verification": {
+    "files": 44,
+    "matched_candidate_blobs": 44,
+    "added": 41,
+    "modified": 3,
+    "deletions": 0
+  },
+  "checks": [
+    {
+      "id": 122553640303,
+      "name": "uc088-mysql",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417576/job/122553640303"
+    },
+    {
+      "id": 122553640221,
+      "name": "uc088-contracts",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417576/job/122553640221"
+    },
+    {
+      "id": 122553640114,
+      "name": "PHP 8.2 - source and synthetic bank replay",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417557/job/122553640114"
+    },
+    {
+      "id": 122553640038,
+      "name": "channel-scope",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417631/job/122553640038"
+    },
+    {
+      "id": 122553639962,
+      "name": "uc082",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417618/job/122553639962"
+    },
+    {
+      "id": 122553639918,
+      "name": "uc010-tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417579/job/122553639918"
+    },
+    {
+      "id": 122553639795,
+      "name": "isolated-php-checks",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417499/job/122553639795"
+    },
+    {
+      "id": 122553639781,
+      "name": "unit-and-lint",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417585/job/122553639781"
+    },
+    {
+      "id": 122553639777,
+      "name": "PHP 8.4 - source and synthetic bank replay",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417557/job/122553639777"
+    },
+    {
+      "id": 122553639707,
+      "name": "execution-and-migration-recovery",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417500/job/122553639707"
+    },
+    {
+      "id": 122553639683,
+      "name": "audit",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417563/job/122553639683"
+    },
+    {
+      "id": 122553639681,
+      "name": "pure-contracts",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417554/job/122553639681"
+    },
+    {
+      "id": 122553639667,
+      "name": "preparation-mysql",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417500/job/122553639667"
+    },
+    {
+      "id": 122553639649,
+      "name": "uc111-tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417598/job/122553639649"
+    },
+    {
+      "id": 122553639596,
+      "name": "static-contract",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417523/job/122553639596"
+    },
+    {
+      "id": 122553639551,
+      "name": "uc006-tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417503/job/122553639551"
+    },
+    {
+      "id": 122553639333,
+      "name": "uc014-tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417473/job/122553639333"
+    },
+    {
+      "id": 122553639300,
+      "name": "mysql-receipts",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417554/job/122553639300"
+    },
+    {
+      "id": 122553639294,
+      "name": "sif-tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417480/job/122553639294"
+    },
+    {
+      "id": 122553639254,
+      "name": "uc044-offline",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417456/job/122553639254"
+    },
+    {
+      "id": 122553639229,
+      "name": "boundary",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417500/job/122553639229"
+    },
+    {
+      "id": 122553639218,
+      "name": "php-and-sif-tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417513/job/122553639218"
+    },
+    {
+      "id": 122553639148,
+      "name": "pay-domain",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417494/job/122553639148"
+    },
+    {
+      "id": 122553639120,
+      "name": "uc015-tests",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417470/job/122553639120"
+    },
+    {
+      "id": 122553639036,
+      "name": "offline-contract",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417448/job/122553639036"
+    },
+    {
+      "id": 122553638875,
+      "name": "uc044-mysql-http",
+      "status": "completed",
+      "conclusion": "failure",
+      "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417456/job/122553638875"
+    }
+  ],
+  "total_count": 26,
+  "sampled_job_steps": [
+    {
+      "job_id": 122553639294,
+      "result": {
+        "steps": []
+      }
+    },
+    {
+      "job_id": 122553639596,
+      "result": {
+        "steps": []
+      }
+    },
+    {
+      "job_id": 122553639148,
+      "result": {
+        "steps": []
+      }
+    }
+  ],
+  "sif_run_jobs": {
+    "jobs": [
+      {
+        "id": 122553639294,
+        "name": "sif-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 40608417480,
+        "logs_url": null,
+        "steps": null
+      }
+    ]
+  },
+  "sampled_log": {
+    "job_id": 122553639294,
+    "status": 404,
+    "code": "BlobNotFound"
+  },
+  "conclusion": "FAIL reported by GitHub; sampled jobs have no recorded steps and no retrievable SIF log; functional execution not evidenced; cause undetermined.",
+  "not_done": [
+    "rerun",
+    "workflow modifications",
+    "protection bypass",
+    "merge",
+    "deployment",
+    "operational flags"
+  ],
+  "main_after_publication_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "main_unchanged": true
+}

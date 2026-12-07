@@ -1,0 +1,93 @@
+{
+  "uc": "UC-080",
+  "date": "2026-10-27",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc080-access-failclosed-20261027",
+  "pr": 1363,
+  "main_base": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "scope": "Narrow shared SifAuditEventRepository fix used by UC-080 unresolved document accesses; no schema or permission changes.",
+  "source_sha": {
+    "previous_main_writer": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+    "fixed_branch_writer": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+    "new_runner": "dbd3c7b77decc792d3c6e5bdf60791a5aab6da07",
+    "dependent_exception": "666b776e462322f5112b52908a178e9a026cc979",
+    "dependent_uuid_generator": "7576a02193023ac92b6385964a7a40986fac3d23"
+  },
+  "baseline_reproduction": {
+    "php": "8.4.24 CLI",
+    "setup": "Exact main writer reconstructed byte-for-byte; Git hash-object matched main. Synthetic PDOStatement::execute returned false; prepare-false subcase temporarily excluded to isolate false execute.",
+    "status": "FAIL_EXPECTED",
+    "exit_code": 255,
+    "observed": "Writer did not throw when execute returned false, causing test 'Expected SifException: false execute returns 503' to fail. The prior prepare-false path raised a PHP Error, not silent success.",
+    "restored": "Fixed writer and full test runner restored and their Git blob hashes reverified."
+  },
+  "fixed_execution": {
+    "php": "8.4.24 CLI",
+    "test": "php sif/tests/run-uc080-sif-audit-writer-no-db.php",
+    "pass": 22,
+    "fail": 0,
+    "checks": "INSERT accepted and correlated, null fiscal resource, anonymous actor, timestamp, false prepare/execute fail 503, PDO exception propagated, required fields, retry, trusted actor, JSON changeset",
+    "remaining_suites": [
+      {
+        "runner": "run-uc080-document-access-no-db.php",
+        "pass": 17,
+        "fail": 0
+      },
+      {
+        "runner": "run-uc080-hmac-claim-no-db.php",
+        "pass": 19,
+        "fail": 0
+      },
+      {
+        "runner": "run-uc080-http-errors-no-db.php",
+        "pass": 15,
+        "fail": 0
+      },
+      {
+        "runner": "run-uc080-real-hmac-no-db.php",
+        "pass": 34,
+        "fail": 0
+      },
+      {
+        "runner": "run-uc080-signed-denial-http-no-db.php",
+        "pass": 91,
+        "fail": 0
+      },
+      {
+        "runner": "run-uc080-unresolved-attempt-http-no-db.php",
+        "pass": 87,
+        "fail": 0
+      }
+    ],
+    "total_pass": 285,
+    "total_fail": 0,
+    "php_lint": {
+      "files": 26,
+      "pass": 26,
+      "fail": 0
+    }
+  },
+  "environment_and_limits": {
+    "source": "Isolated local subset of byte-identical Git blobs, with reconstructed autoloader/InvoiceReadRepository two-method facade; neither a complete checkout nor a MySQL environment.",
+    "executed": "Seven real PHP scripts with synthetic PDO, plus loopback HTTP for two endpoint regressions.",
+    "not_executed": [
+      "PDO_MYSQL or PDO_SQLITE real driver/database (not available in local PHP)",
+      "full repository unit/integration suite",
+      "GH Actions PHP steps",
+      "PAY-DEV/TEST",
+      "real user external portal permissions",
+      "document response with actual PDF/QR"
+    ],
+    "impact_on_other_UCs": "SifAuditEventRepository is shared: behavior changes for all callers on silent PDO insert failure. No known open PR directly edits this class; downstream functional integration must be retested before merge.",
+    "excluded": [
+      "merge",
+      "FTP",
+      "deployment",
+      "migrations",
+      "flags",
+      "SMTP",
+      "AEAT",
+      "production data"
+    ]
+  }
+}

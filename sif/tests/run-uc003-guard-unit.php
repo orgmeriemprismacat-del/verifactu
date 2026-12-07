@@ -27,4 +27,4 @@ foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
 }
 
 echo sprintf('UC-003 guard unit: %d passed, %d failed', $passed, $failed) . PHP_EOL;
-exit($failed > 0 || $passed !== 11 ? 1 : 0);
+exit($failed > 0 || $passed !== 12 ? 1 : 0);

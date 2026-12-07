@@ -1,0 +1,697 @@
+{
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "sources": [
+    {
+      "path": "sif/README.md",
+      "blob_sha": "86847e678a5d08b7f38179a020994cedd8f721e4"
+    },
+    {
+      "path": "intranet/README.md",
+      "blob_sha": "12bbe5f7e0e331f01df9b2b06a12cba2bd958a9d"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "blob_sha": "3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904"
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "blob_sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/src/Contract/AeatTransport.php",
+      "blob_sha": "aa4e35a3dbd57f54f95caebb2f2fe82fd0a71f67"
+    },
+    {
+      "path": "sif/src/Aeat/PrivateRuntimePathPolicy.php",
+      "blob_sha": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f"
+    },
+    {
+      "path": "sif/src/Aeat/AeatReleaseGate.php",
+      "blob_sha": "9a8f416e502a9defe708315d2c53f2f5ce58057e"
+    },
+    {
+      "path": "sif/src/Aeat/SoapTransport.php",
+      "blob_sha": "ad26a6bd08236020633d1637a77bfa0cf0481419"
+    },
+    {
+      "path": "sif/src/Aeat/EvidenceStore.php",
+      "blob_sha": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707"
+    },
+    {
+      "path": "sif/src/Aeat/ClientCertificate.php",
+      "blob_sha": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795"
+    },
+    {
+      "path": "sif/src/Aeat/FlowControlledTransport.php",
+      "blob_sha": "824ec64258d922f85beadc42773835bfd986221a"
+    },
+    {
+      "path": "sif/tests/Unit/AeatReleaseGateTest.php",
+      "blob_sha": "9cfda12addfcc1196eab48bbb3d3b3dd4c34f40b"
+    },
+    {
+      "path": "sif/tests/Unit/FlowControlledTransportFailClosedTest.php",
+      "blob_sha": "8358cd43ca994065924f1fd80ec1ab8de1f793f6"
+    },
+    {
+      "path": "sif/tests/run-uc009-release-gate-pure.php",
+      "blob_sha": "5d17f9485924805b089d50436262f092458a0e68"
+    },
+    {
+      "path": "sif/scripts/run-aeat-worker.php",
+      "blob_sha": "eae36bc415181f69ac015cfa9942ceea0058589c"
+    },
+    {
+      "path": "sif/tests/run-uc009-tests.php",
+      "blob_sha": "525ada0ec0762d86bb4daef21484e00f6d488b23"
+    },
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "blob_sha": "e909da264a039b3a75da8f39d1af03299cd16080"
+    },
+    {
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "blob_sha": "4f0e52916def2356de34888830f3bfb5fc8c9263"
+    },
+    {
+      "path": "sif/public/api/aeat/operations.php",
+      "blob_sha": "47373efa16bc032e05dd2a1904c6e9aad6e27bb7"
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "blob_sha": "0cec6163c1d2a1b2dd06e8c82a68e335c988f329"
+    },
+    {
+      "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+      "blob_sha": "e570122e08a7478951ddf3583f7a9d763af66f37"
+    },
+    {
+      "path": "sif/src/Service/AeatReviewReconciliationService.php",
+      "blob_sha": "e19537fe35ebea8bc72dd991eac8f608ce41f5fd"
+    },
+    {
+      "path": "intranet/sif-registres-aeat.php",
+      "blob_sha": "7d8650c84bd7628630a7b6667afc2d17160fe65d"
+    },
+    {
+      "path": "intranet/ajax/sif/sifAeat.php",
+      "blob_sha": "a8f1ad5e1b09419516a772a342e8587b88dbd4dd"
+    },
+    {
+      "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+      "blob_sha": "30608ac6bade61f2192743ebb5ffaa575b951300"
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/sif/sifAeat.php",
+      "blob_sha": "402c67bf92838c0bcc339e7a35c0f135f5206b3c"
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+      "blob_sha": "7c3cfbabfa1ab472c1d29429ea0500493969b141"
+    },
+    {
+      "path": "codi-drive/intranet-actual/css/sif-registres-aeat.css",
+      "blob_sha": "49bd28c1f952c21e2d2c273d503c10a6fbd4368a"
+    },
+    {
+      "path": "codi-drive/intranet-actual/SifInternalAeatClient.php",
+      "blob_sha": "c35d809407e77726e2b64aae0e55f109458c4719"
+    },
+    {
+      "path": "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php",
+      "blob_sha": "8582d4dc05a6ec33b17ec71374003ea950709375"
+    },
+    {
+      "path": "intranet/js/sif-registres-aeat.js",
+      "blob_sha": "444a8b5289bb9fef563ace42cb6a00c3f98a92b9"
+    },
+    {
+      "path": "intranet/css/sif-registres-aeat.css",
+      "blob_sha": "49bd28c1f952c21e2d2c273d503c10a6fbd4368a"
+    },
+    {
+      "path": "intranet/SifInternalAeatClient.php",
+      "blob_sha": "f2f4923f4712184a82bd7f3a22aac42d89b4ebc5"
+    },
+    {
+      "path": "intranet/tests/run-uc009-panel-disabled.php",
+      "blob_sha": "8088a01ae01dff2667702540c35e5c1e9dcbeb4a"
+    },
+    {
+      "path": "intranet/tests/test-uc009-panel-static.php",
+      "blob_sha": "40fddc19e55b2383499797e0f870efd4d3f3bc08"
+    },
+    {
+      "path": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+      "blob_sha": "4d51affeb3a1decb4169dfb797df6fb3003c3a15"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "blob_sha": "337b98e557e9ef2d8cc72423961e47d1e98d1d1d"
+    },
+    {
+      "path": "sif/config/ENVIRONMENTS.md",
+      "blob_sha": "25876fadf65abbf6c51e9a73ec25cca7d26e7def"
+    },
+    {
+      "path": "sif/tests/README.md",
+      "blob_sha": "dd596a64e4232bccec9fc3df9516be862ed7222d"
+    },
+    {
+      "path": "sif/config/README.md",
+      "blob_sha": "7972d7dc2d5012a259b65f083385683f21836353"
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "blob_sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7"
+    },
+    {
+      "path": "intranet/cli/sync-sif-notificacions.php",
+      "blob_sha": "016f46427626b775360c6e4d1a7ac510e2cb137e"
+    },
+    {
+      "path": "intranet/SifIncidentSyncApplication.php",
+      "blob_sha": "40f3f0ad5fb09c1089dab7bd27c7ceaa9db2ac10"
+    }
+  ],
+  "prs": [
+    {
+      "number": 774,
+      "head_sha": "f0e9b709755663664a31832fc34153a03d2ac049",
+      "merged": true,
+      "state": "closed"
+    },
+    {
+      "number": 825,
+      "head_sha": "ff45b5ab59628eb632cc4d7572e51c9fd49b21fa",
+      "merged": true,
+      "state": "closed"
+    },
+    {
+      "number": 877,
+      "head_sha": "54c9980f68500bd334650874fa40d980b0b80212",
+      "merged": false,
+      "state": "open"
+    },
+    {
+      "number": 922,
+      "head_sha": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
+      "merged": false,
+      "state": "open"
+    },
+    {
+      "number": 924,
+      "head_sha": "ac5f3ba685a47081821c51cee3a9b8189545ce20",
+      "merged": false,
+      "state": "open"
+    },
+    {
+      "number": 975,
+      "head_sha": "c0cf62d943df924ec617ea917560b1a4672a5a43",
+      "merged": false,
+      "state": "open"
+    },
+    {
+      "number": 979,
+      "head_sha": "b62827796b52bde9549fcab215c57fbcb08f2526",
+      "merged": false,
+      "state": "open"
+    }
+  ],
+  "runtime": {
+    "php": "PHP 8.3.6 (cli) (built: Jul 16 2026 18:30:41) (NTS)",
+    "os": "Linux",
+    "snapshot": "partial GitHub sources, not a full checkout",
+    "missing_extensions": [
+      "pdo_mysql",
+      "mysqli",
+      "mbstring",
+      "curl",
+      "dom"
+    ]
+  },
+  "baseline_executions": [
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc009-release-gate-pure.php"
+      ],
+      "exit_code": 1,
+      "stdout": "[PASS] flat PAY private location is accepted\n[PASS] nested PAY parent private location is accepted\n[PASS] flat PAY public location is denied\n[PASS] nested PAY public location is denied\n[PASS] flat PAY source code location is denied\n[PASS] wrong release identifier is denied\n[PASS] wrong expected endpoint is denied\n[PASS] fromConfig constructor remains backwards compatible\n[PASS] revocation closes already configured gate\n[FAIL] world-readable release approval is denied: Unexpected release-gate decision.\n[PASS] symlink to private release approval is denied\n[PASS] private file in Git working tree is denied\n[PASS] private file accepted again after Git marker removed\n[PASS] malformed release approval is denied\nUC-009 release gate isolated: 13 passed, 1 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc009-release-controls-no-db.php"
+      ],
+      "exit_code": 1,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\AeatReleaseGateTest::testProductionGateFailsClosedUntilAllReleaseConditionsMatch\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatReleaseGateTest::testProductionTransportCannotBeConstructedWithoutReleaseGate\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatReleaseGateTest::testProductionGateRevocationStopsAlreadyConstructedTransport\n[FAIL] Prisma\\Sif\\Tests\\Unit\\AeatReleaseGateTest::testPermissionRevocationStopsAlreadyConstructedTransport: Expected false, got true\n[PASS] Prisma\\Sif\\Tests\\Unit\\FlowControlledTransportFailClosedTest::testAccepted300SecondWaitPersistFailureLeavesDurableHold\n[PASS] Prisma\\Sif\\Tests\\Unit\\FlowControlledTransportFailClosedTest::testPreSendHoldFailurePreventsHttp\n[PASS] Prisma\\Sif\\Tests\\Unit\\FlowControlledTransportFailClosedTest::testSuccessfulResponseReplacesHoldWithActual300SecondWait\nUC-009 offline release/flow controls: 6 PASS / 1 FAIL\n",
+      "stderr": ""
+    }
+  ],
+  "candidate_executions": [
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc009-release-gate-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] flat PAY private location is accepted\n[PASS] nested PAY parent private location is accepted\n[PASS] flat PAY public location is denied\n[PASS] nested PAY public location is denied\n[PASS] flat PAY source code location is denied\n[PASS] wrong release identifier is denied\n[PASS] wrong expected endpoint is denied\n[PASS] fromConfig constructor remains backwards compatible\n[PASS] revocation closes already configured gate\n[PASS] world-readable release approval is denied\n[PASS] symlink to private release approval is denied\n[PASS] private file in Git working tree is denied\n[PASS] private file accepted again after Git marker removed\n[PASS] malformed release approval is denied\nUC-009 release gate isolated: 14 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc009-release-controls-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "[PASS] Prisma\\Sif\\Tests\\Unit\\AeatReleaseGateTest::testProductionGateFailsClosedUntilAllReleaseConditionsMatch\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatReleaseGateTest::testProductionTransportCannotBeConstructedWithoutReleaseGate\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatReleaseGateTest::testProductionGateRevocationStopsAlreadyConstructedTransport\n[PASS] Prisma\\Sif\\Tests\\Unit\\AeatReleaseGateTest::testPermissionRevocationStopsAlreadyConstructedTransport\n[PASS] Prisma\\Sif\\Tests\\Unit\\FlowControlledTransportFailClosedTest::testAccepted300SecondWaitPersistFailureLeavesDurableHold\n[PASS] Prisma\\Sif\\Tests\\Unit\\FlowControlledTransportFailClosedTest::testPreSendHoldFailurePreventsHttp\n[PASS] Prisma\\Sif\\Tests\\Unit\\FlowControlledTransportFailClosedTest::testSuccessfulResponseReplacesHoldWithActual300SecondWait\nUC-009 offline release/flow controls: 7 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "intranet/tests/run-uc009-panel-disabled.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC009 disabled entries: 8 PASS / 0 FAIL; no session, HTTP or SQL\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "intranet/tests/test-uc009-panel-static.php"
+      ],
+      "exit_code": 0,
+      "stdout": "UC-009 STATIC: 41 assertions passed; no runtime calls executed.\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "node",
+        "--check",
+        "intranet/js/sif-registres-aeat.js"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "lint": [
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Aeat/AeatReleaseGate.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Aeat/AeatReleaseGate.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Unit/AeatReleaseGateTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Unit/AeatReleaseGateTest.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc009-release-controls-no-db.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc009-release-controls-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Aeat/PrivateRuntimePathPolicy.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Aeat/PrivateRuntimePathPolicy.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Aeat/SoapTransport.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Aeat/SoapTransport.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Aeat/EvidenceStore.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Aeat/EvidenceStore.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Aeat/ClientCertificate.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Aeat/ClientCertificate.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Aeat/FlowControlledTransport.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Aeat/FlowControlledTransport.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Unit/FlowControlledTransportFailClosedTest.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Unit/FlowControlledTransportFailClosedTest.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/Contract/AeatTransport.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/Contract/AeatTransport.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/Support/Assert.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/Support/Assert.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/bootstrap.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/bootstrap.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/src/autoload.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/src/autoload.php\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc009-release-gate-pure.php"
+      ],
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in sif/tests/run-uc009-release-gate-pure.php\n",
+      "stderr": ""
+    }
+  ],
+  "source_integrity": [
+    {
+      "path": "sif/README.md",
+      "actual_blob": "86847e678a5d08b7f38179a020994cedd8f721e4",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/README.md",
+      "actual_blob": "12bbe5f7e0e331f01df9b2b06a12cba2bd958a9d",
+      "baseline_match": true
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "actual_blob": "3a8a07d8228fe3ef8d6bce9ecf1ac179a369a904",
+      "baseline_match": true
+    },
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "actual_blob": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "actual_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "actual_blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "actual_blob": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Contract/AeatTransport.php",
+      "actual_blob": "aa4e35a3dbd57f54f95caebb2f2fe82fd0a71f67",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Aeat/PrivateRuntimePathPolicy.php",
+      "actual_blob": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Aeat/AeatReleaseGate.php",
+      "actual_blob": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+      "baseline_match": false
+    },
+    {
+      "path": "sif/src/Aeat/SoapTransport.php",
+      "actual_blob": "ad26a6bd08236020633d1637a77bfa0cf0481419",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Aeat/EvidenceStore.php",
+      "actual_blob": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Aeat/ClientCertificate.php",
+      "actual_blob": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Aeat/FlowControlledTransport.php",
+      "actual_blob": "824ec64258d922f85beadc42773835bfd986221a",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/tests/Unit/AeatReleaseGateTest.php",
+      "actual_blob": "df0cb8c6b2b8c14e923064e82435946b4b5f6d73",
+      "baseline_match": false
+    },
+    {
+      "path": "sif/tests/Unit/FlowControlledTransportFailClosedTest.php",
+      "actual_blob": "8358cd43ca994065924f1fd80ec1ab8de1f793f6",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/tests/run-uc009-release-gate-pure.php",
+      "actual_blob": "5d17f9485924805b089d50436262f092458a0e68",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/scripts/run-aeat-worker.php",
+      "actual_blob": "eae36bc415181f69ac015cfa9942ceea0058589c",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/tests/run-uc009-tests.php",
+      "actual_blob": "525ada0ec0762d86bb4daef21484e00f6d488b23",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "actual_blob": "e909da264a039b3a75da8f39d1af03299cd16080",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "actual_blob": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/public/api/aeat/operations.php",
+      "actual_blob": "47373efa16bc032e05dd2a1904c6e9aad6e27bb7",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "actual_blob": "0cec6163c1d2a1b2dd06e8c82a68e335c988f329",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+      "actual_blob": "e570122e08a7478951ddf3583f7a9d763af66f37",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Service/AeatReviewReconciliationService.php",
+      "actual_blob": "e19537fe35ebea8bc72dd991eac8f608ce41f5fd",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/sif-registres-aeat.php",
+      "actual_blob": "7d8650c84bd7628630a7b6667afc2d17160fe65d",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/ajax/sif/sifAeat.php",
+      "actual_blob": "a8f1ad5e1b09419516a772a342e8587b88dbd4dd",
+      "baseline_match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/sif-registres-aeat.php",
+      "actual_blob": "30608ac6bade61f2192743ebb5ffaa575b951300",
+      "baseline_match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/ajax/sif/sifAeat.php",
+      "actual_blob": "402c67bf92838c0bcc339e7a35c0f135f5206b3c",
+      "baseline_match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/js/sif-registres-aeat.js",
+      "actual_blob": "7c3cfbabfa1ab472c1d29429ea0500493969b141",
+      "baseline_match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/css/sif-registres-aeat.css",
+      "actual_blob": "49bd28c1f952c21e2d2c273d503c10a6fbd4368a",
+      "baseline_match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/SifInternalAeatClient.php",
+      "actual_blob": "c35d809407e77726e2b64aae0e55f109458c4719",
+      "baseline_match": true
+    },
+    {
+      "path": "codi-drive/intranet-actual/preflight-sif-registres-aeat-menu.php",
+      "actual_blob": "8582d4dc05a6ec33b17ec71374003ea950709375",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/js/sif-registres-aeat.js",
+      "actual_blob": "444a8b5289bb9fef563ace42cb6a00c3f98a92b9",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/css/sif-registres-aeat.css",
+      "actual_blob": "49bd28c1f952c21e2d2c273d503c10a6fbd4368a",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/SifInternalAeatClient.php",
+      "actual_blob": "f2f4923f4712184a82bd7f3a22aac42d89b4ebc5",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/tests/run-uc009-panel-disabled.php",
+      "actual_blob": "8088a01ae01dff2667702540c35e5c1e9dcbeb4a",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/tests/test-uc009-panel-static.php",
+      "actual_blob": "40fddc19e55b2383499797e0f870efd4d3f3bc08",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+      "actual_blob": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "actual_blob": "337b98e557e9ef2d8cc72423961e47d1e98d1d1d",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/config/ENVIRONMENTS.md",
+      "actual_blob": "25876fadf65abbf6c51e9a73ec25cca7d26e7def",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/tests/README.md",
+      "actual_blob": "dd596a64e4232bccec9fc3df9516be862ed7222d",
+      "baseline_match": true
+    },
+    {
+      "path": "sif/config/README.md",
+      "actual_blob": "7972d7dc2d5012a259b65f083385683f21836353",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "actual_blob": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/cli/sync-sif-notificacions.php",
+      "actual_blob": "016f46427626b775360c6e4d1a7ac510e2cb137e",
+      "baseline_match": true
+    },
+    {
+      "path": "intranet/SifIncidentSyncApplication.php",
+      "actual_blob": "40f3f0ad5fb09c1089dab7bd27c7ceaa9db2ac10",
+      "baseline_match": true
+    }
+  ],
+  "not_executed": [
+    "complete run-uc009-tests.php / TestDatabase::fresh",
+    "MySQL and concurrent workers",
+    "real HTTP/session/RBAC/CSRF/HMAC",
+    "AEAT/certificate/TLS/network",
+    "SMTP/notification projection",
+    "PDF/QR/crash",
+    "hosting/deployment/flags/migrations",
+    "GitHub CI at candidate SHA"
+  ]
+}

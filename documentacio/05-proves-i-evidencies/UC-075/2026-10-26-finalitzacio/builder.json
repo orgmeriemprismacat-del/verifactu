@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "sif/scripts/build-pay-dev-overlay.cjs",
+    "/workspace/work/uc075-final-pay-package-72969168e"
+  ],
+  "code_sha": "72969168e13a60eb1131acaca7b11f6a179f8e09",
+  "selected_files": 2764,
+  "readyToActivate": false,
+  "containsSecrets": false,
+  "missingRuntimeDependencies": [],
+  "local_only": true,
+  "published_or_deployed": false
+}

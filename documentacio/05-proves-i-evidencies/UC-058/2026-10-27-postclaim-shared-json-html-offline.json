@@ -1,0 +1,54 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_base": "a1479e8ff1f309ab423f37f13edd19d4c4a82b05",
+  "candidate_code_commit": "e56f740c37bc2eca8917788f152f8b6169141fb0",
+  "change": "PrivatePaymentNotificationWorker: postclaim persisted JSON comparison insensitive to object member order, strict about list order, keys and scalar types; explicit HTML revalidation before SMTP; include UC088 fiscal recipient in owner contract",
+  "blobs": {
+    "worker": "4633ab3d89065f2a949eb2f7a5daaad2363fc35f",
+    "nativeRegression": "66f71b875a16d732f19fc35d9383ea196152b8b9",
+    "ownerCoverage": "9e2c555df06dcb1cc4d6a3ac8e8640c750cd9b42",
+    "offlineGate": "84b64863ab4f5c9518d6948f57b4b42d69d4e5c2"
+  },
+  "verification": {
+    "staticSourceChecks": {
+      "status": "PASS",
+      "checks": [
+        "UC088 recipient scoped worker remains supported",
+        "postclaim re-read occurs after transaction claim",
+        "semantic JSON comparison occurs before re-rendering",
+        "HTML and all existing recipient/subject/text/attachments compare before transport",
+        "JSON excluded from byte-level identity foreach",
+        "13th offline regression listed in gate",
+        "owner coverage includes UC088 and UC020b explicit exclusion"
+      ]
+    },
+    "isolatedNativePhp": {
+      "version": "8.4.24",
+      "status": "PASS",
+      "testCases": 21,
+      "failures": 0,
+      "sourceEquivalentHelperSha256": "5a140067de498cbd27225d5de1aa4cdb9b0980d7f9873b0a1d7a772e93b903c5",
+      "fixtureSha256": "66c23f8bcca3f27ad7b24c4c08a015a2cbc2b6b49eec7e779485f72d9da5c3e2",
+      "mode": "Copy of semantic JSON method for isolated PHP execution; not the full repository checkout"
+    },
+    "fullOfflineGate": {
+      "suites": 13,
+      "executed": false,
+      "reason": "GitHub private checkout not available in PHP container; native workflow jobs observed with no steps in previous inspection"
+    },
+    "mysql": false,
+    "http": false,
+    "smtp": false,
+    "redsys": false,
+    "concurrency": false,
+    "deployed": false
+  },
+  "goNoGo": "CODE_CANDIDATE_READY_FOR_FULL_GATE; NO MERGE OR DEPLOY FROM THIS EVIDENCE",
+  "explicitlyExcluded": [
+    "UC020b COURSE_PRICE_UPDATED_ALUMNE requires its own approved transport",
+    "UC111 novice notices and WEB gift reservation/redemption owned elsewhere",
+    "UC002 SAVE_SEND notes outbox #1237"
+  ]
+}

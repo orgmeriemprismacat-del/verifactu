@@ -499,6 +499,19 @@ final class CourseChangeCommandService
 
     public function completeEconomic(array $actor, array $input): array
     {
+        return $this->executeEconomicCommand($actor, $input, false);
+    }
+
+    public function completeEconomicInTransaction(array $actor, array $input): array
+    {
+        if (!$this->db->inTransaction()) {
+            throw new \LogicException('Course-change command requires an active transaction');
+        }
+        return $this->executeEconomicCommand($actor, $input, true);
+    }
+
+    private function executeEconomicCommand(array $actor, array $input, bool $sharedTransaction): array
+    {
         $resolved = $this->assertActor($actor, true);
         if ($this->economicExecutor === null) {
             throw SifException::conflict(
@@ -511,7 +524,10 @@ final class CourseChangeCommandService
             $input['target_enrollment_id'] ?? null
         );
 
-        return $this->economicExecutor->execute(
+        $operation = $sharedTransaction
+            ? [$this->economicExecutor, 'executeInTransaction']
+            : [$this->economicExecutor, 'execute'];
+        return $operation(
             $uuid,
             $targetId,
             $resolved['actor_id'],

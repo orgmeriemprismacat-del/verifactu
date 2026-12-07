@@ -1,0 +1,98 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "base_main_sha": "f76463b7fedddbd566518c9fcb2b9967f3ba12f6",
+  "decision": "DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02",
+  "supersedes": "PROP-UC106-IDENTITAT-2026-10-17-01",
+  "original_provenance": {
+    "moodle_session": "original/intranet-alumne/inc/comprovarSessio.php@26a4ea1a1cbb6594376dca0ca4110261cdd03bb8",
+    "portal_lookup": "original/intranet-alumne/IntranetAlumne.php@cd54ba1ef2b36a1b320e71c11ca82ba1ad9c2ac4",
+    "web_writer": "original/web/ajax/enviarInscripcio.php@2c730d9193ff36b698d341e329a8f77273e3f089"
+  },
+  "git_blobs": {
+    "web/inc/Uc106VerifiedCampusAccess.php": "c85f7889474f5794f1c57cba3b6a7ee28d47cec5",
+    "web/inc/Uc107ConfirmationRecovery.php": "991866b91c9ab70387aa068f64257fe0eeedc495",
+    "web/scripts/preflight-uc107-readonly.php": "38705aa82e98dcac7385948ff6c9a9c6099596ef",
+    "web/tests/uc106_verified_binding_sqlite_model_test.py": "e9d5e5b2c7456aab9dda0886a8b95405eda39f53",
+    "web/tests/uc106_automatic_original_owner_contract_test.cjs": "455ac515c02dd62e3614022b6ebf3c13e8d8c2cd",
+    "web/tests/uc107_preflight_schema_contract_test.cjs": "3de419312e4919adb128b0e4e900b2f42f333dc8",
+    "intranet-alumne/tests/uc107_confirmation_navigation_contract_test.cjs": "63db7221c30ea78d4bae823101bddc00db5491b0",
+    "web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql": "5757aad358cf296faca28c7176291040fbab2ca5",
+    "web/database/diagnostics/UC106_VERIFIED_BINDING_PREFLIGHT_READ_ONLY.sql": "cc55893ab124e8693b4ec3e5748b24c6246a749f"
+  },
+  "execution": {
+    "php_version": "8.4.24 CLI -n",
+    "python_version": "3",
+    "v8": "source-level full CJS tests with mocked readonly filesystem and exact fetched GitHub bytes, not Node CLI",
+    "assertions_native_php": 46,
+    "assertions_sqlite_python": 20,
+    "assertions_v8_static": 135,
+    "executed": [
+      {
+        "runner": "isolated synthetic PHP mysqli and existing bridge double around the exact GitHub Uc106VerifiedCampusAccess.php",
+        "result": "27 PASS / 0 FAIL",
+        "covers": "original account, canonical username, no manual binding, IDPAG, paid confirmation, FOR UPDATE, numeric SQL coercion rejection"
+      },
+      {
+        "runner": "isolated synthetic PHP transaction, token-issuer double around the exact GitHub Uc107ConfirmationRecovery.php AND the exact Uc106VerifiedCampusAccess.php",
+        "result": "19 PASS / 0 FAIL",
+        "covers": "original WEB owner under transaction, audit, rollback, original IDPAG, sibling, Moodle internal ID as actor, staff independent"
+      },
+      {
+        "runner": "python3 web/tests/uc106_verified_binding_sqlite_model_test.py",
+        "result": "20 PASS / 0 FAIL",
+        "covers": "two courses one WEB owner, distinct owner, noncanonical IDs, duplicate IDPAG including inactive"
+      },
+      {
+        "runner": "V8 static web/tests/uc106_automatic_original_owner_contract_test.cjs",
+        "result": "26 PASS / 0 FAIL"
+      },
+      {
+        "runner": "V8 static web/tests/uc107_preflight_schema_contract_test.cjs",
+        "result": "42 structural checks PASS (48 internal assertions)"
+      },
+      {
+        "runner": "V8 static intranet-alumne/tests/uc107_confirmation_navigation_contract_test.cjs",
+        "result": "67 PASS / 0 FAIL"
+      },
+      {
+        "runner": "php -n -l web/inc/Uc106VerifiedCampusAccess.php",
+        "result": "PASS",
+        "integrity": "git hash-object matches c85f7889474f5794f1c57cba3b6a7ee28d47cec5"
+      },
+      {
+        "runner": "php -n -l web/inc/Uc107ConfirmationRecovery.php",
+        "result": "PASS",
+        "integrity": "git hash-object matches 991866b91c9ab70387aa068f64257fe0eeedc495"
+      }
+    ],
+    "verification_limit": "UC106 class and UC107 issuer exact GitHub source executed with isolated fake collaborators; no native execution of actual ExistingCoursePaymentAccess.php or UC107 token cryptographic implementation in these harnesses."
+  },
+  "test_suites_updated_but_NOT_rerun": [
+    "intranet-alumne/tests/course_payment_verified_binding_test.php",
+    "intranet-alumne/tests/course_payment_runtime_test.php",
+    "web/tests/uc107_confirmation_recovery_no_db.php",
+    "web/tests/uc106_verified_binding_contract_test.cjs",
+    "web/tests/uc107_preflight_schema_contract_test.cjs (native Node CLI)",
+    "intranet-alumne/tests/uc107_confirmation_navigation_contract_test.cjs (native Node CLI)"
+  ],
+  "real_services_not_executed": [
+    "Moodle installed login",
+    "WEB MySQL 8 database records and collision diagnostics",
+    "PHP-FPM/Apache physical routes",
+    "SMTP",
+    "PAY",
+    "SIF fiscal writes",
+    "Redsys",
+    "AEAT",
+    "browser/E2E",
+    "DB DDL/migrations",
+    "grants",
+    "user data mutations",
+    "flags",
+    "FTP/deployment"
+  ],
+  "operational_status": "PARTIAL_NO_GO",
+  "code_changes_side_effects": "GitHub branch only; no live data or environment alterations",
+  "note": "Legacy linked documents describing manual binding are historical and must be marked SUPERADA in their current indices before code merge."
+}

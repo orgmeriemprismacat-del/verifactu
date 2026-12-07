@@ -1,0 +1,88 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1054,
+  "source_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "state": "CODE_IN_DRAFT_NOT_MERGED_NO_DEPLOYMENT",
+  "implementation": [
+    {
+      "path": "intranet-alumne/meus-cursos.php",
+      "blob": "62c9d1a0f2b8459109aa64e265b8a2f88387bead",
+      "behavior": "DEV/PRE/TEST live current Moodle principal; PROD original authenticated legacy session; unknown env fail closed; __DIR__ anchored paths"
+    },
+    {
+      "path": "intranet-alumne/inc/Uc106StudentShellAuth.php",
+      "blob": "f93d773ab4ea91d7f1ad71e20532ecd99d749704",
+      "behavior": "Uses private PrismaPayUrls and existing CampusPaymentSession; no inferred WEB identity, DML or SQL, catches and hides errors"
+    },
+    {
+      "path": "intranet-alumne/scripts/uc106-runtime-preflight.php",
+      "blob": "57263b5ef29f7d665c1005bcf65745195931dbca",
+      "behavior": "Legacy include/bootstrap requirements apply only in PROD, current Moodle auth helper exists in all staged channels"
+    },
+    {
+      "path": "intranet-alumne/tests/course_payment_canonical_layout_test.py",
+      "blob": "d9a5702a41be91471feba6fd4d83d72abb93975e",
+      "behavior": "Pinned original/provenance and double-mode PHP fixture prepared; complete runner not executed"
+    }
+  ],
+  "executed_php": [
+    {
+      "test": "intranet-alumne/tests/uc106_student_shell_mode_test.php",
+      "blob": "288eaf74001a5a0cd108cb01e6770264356a273e",
+      "result": "PASS",
+      "assertions": 55
+    },
+    {
+      "test": "intranet-alumne/tests/uc106_runtime_preflight_test.php",
+      "blob": "870db607448440213c9a6c98aa155cb85500b67c",
+      "result": "PASS",
+      "assertions": 64
+    },
+    {
+      "test": "intranet-alumne/tests/uc106_runtime_layout_test.php",
+      "blob": "54976188edc00578a69a77edf6295f7735f77bb1",
+      "result": "PASS",
+      "assertions": 24
+    },
+    {
+      "test": "intranet-alumne/tests/uc106_campus_session_boundary_test.php",
+      "blob": "67457fd845eed6d0ebdc28cda17f8be58f90d3ee",
+      "result": "PASS",
+      "assertions": 65
+    },
+    {
+      "test": "intranet-alumne/tests/uc106_confirmation_script_gate_test.php",
+      "blob": "c6ca164078e39d151db472cdd4cc9c683b8509bf",
+      "result": "PASS",
+      "assertions": 22
+    }
+  ],
+  "totals": {
+    "native_php_assertions_pass": 230,
+    "native_php_lints_pass": 8
+  },
+  "methods": "PHP 8.4.24 native -n, all test/source blobs matched with git hash-object and Github create_blob; temporary isolated Moodle config/portal directories, no external services",
+  "prepared_not_executed": [
+    "Complete Python exact-layout integration test after modern auth fixture change",
+    "Complete native Node CSS/crypto provenance suite",
+    "Full native PHP course_payment_runtime_test.php with mysqli fixture",
+    "Actual DB and Moodle identity sessions, host/HTTP/TLS, Redsys/SMTP/SIF, AEAT, final E2E"
+  ],
+  "physical_migrations": "NOT_APPLIED",
+  "live_bindings": "NONE_VERIFIED",
+  "dependencies": [
+    "PR #1055 UC107 preflight",
+    "PR #1019 UC063 Redsys",
+    "PR #996 UC116 pending documentary approval"
+  ],
+  "forbidden_or_skipped": [
+    "main merge",
+    "FTP/deployment",
+    "flags",
+    "schema/data writes",
+    "secrets",
+    "original or codi-drive modifications"
+  ]
+}

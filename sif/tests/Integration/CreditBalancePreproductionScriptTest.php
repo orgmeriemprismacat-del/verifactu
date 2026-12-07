@@ -1,41 +1,41 @@
 <?php
 
+declare(strict_types=1);
 namespace Prisma\Sif\Tests\Integration;
-
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\CreditCreationFixture as Fixture;
+use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class CreditBalancePreproductionScriptTest
 {
-    public function testScriptBuildsCreditBalanceCreatorWithoutIssuingInvoices(): void
+    public function testCliUsesDurableWorkflowAndCannotBypassConfirmedOwnershipOrCreateRawValue(): void
     {
-        $source = file_get_contents(dirname(__DIR__, 2) . '/scripts/process-credit-balance.php');
-
-        if ($source === false) {
-            Assert::fail('Could not read credit balance processor script');
-        }
-
-        Assert::stringContainsString('/src/autoload.php', $source);
-        Assert::stringContainsString('PHP_SAPI !== \'cli\'', $source);
-        Assert::stringContainsString('SIF_ENV=production', $source);
-        Assert::stringContainsString('ConnectionFactory::make($config)', $source);
-        Assert::stringContainsString('new CreditBalanceService(', $source);
-        Assert::stringContainsString('new CreditBalanceRepository(new UuidGenerator())', $source);
-        Assert::stringContainsString('new CreditBalancePayloadBuilder()', $source);
-        Assert::stringContainsString('--holder-type=', $source);
-        Assert::stringContainsString('--holder-name=', $source);
-        Assert::stringContainsString('--source-type=', $source);
-        Assert::stringContainsString('createCredit($input)', $source);
-        Assert::stringContainsString('--source-enrollment-id=', $source);
-        Assert::stringContainsString('--correlation-id=', $source);
-        Assert::stringContainsString('--uuid-operation=', $source);
-        Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
-
-        if (str_contains($source, 'new InvoiceService(') || str_contains($source, 'issueInvoice(')) {
-            Assert::fail('Credit balance creator must not issue invoices.');
-        }
-
-        if (str_contains($source, 'registerPayment(')) {
-            Assert::fail('Credit balance creator must not register compensation payments.');
-        }
+        $db=TestDatabase::fresh(); $input=Fixture::create($db);
+        [$exit,$preview]=$this->command($input);
+        Assert::same(0,$exit); Assert::same('PREVIEWED',$preview['state']);
+        Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
+        $confirm=['action'=>'confirm_credit','case_id'=>$preview['case_id'],'preview_hash'=>$preview['preview_hash']];
+        [$exit,$first]=$this->command($confirm); Assert::same(0,$exit); Assert::same('COMPLETED',$first['state']);
+        [$exit,$second]=$this->command($confirm); Assert::same(0,$exit);
+        Assert::same($first['uuid_credit'],$second['uuid_credit']); Assert::same(true,$second['idempotency_reused']);
+        [$exit,$bad]=$this->command($confirm+['amount'=>'1.00']); Assert::same(1,$exit); Assert::same(422,$bad['code']);
+        [$exit,$denied]=$this->command($confirm,'LECTURA'); Assert::same(1,$exit); Assert::same(403,$denied['code']);
+        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
+        Assert::same(2,(int)$db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same('CLI',$db->query("SELECT SOURCE_CHANNEL FROM sif_audit_event WHERE ACTION='CREDIT_CREATION_COMPLETED'")->fetchColumn());
+    }
+    private function command(array $input,string $roles='GESTIO'): array
+    {
+        $args=[PHP_BINARY,dirname(__DIR__,2).'/scripts/process-credit-balance.php'];
+        foreach($input as $key=>$value) $args[]='--'.str_replace('_','-',$key).'='.(is_bool($value)?($value?'true':'false'):$value);
+        $env=array_merge(getenv(),['SIF_CREDIT_CREATION_ENABLED'=>'1','SIF_CREDIT_CREATION_WRITE_ROLES'=>'GESTIO',
+            'SIF_CREDIT_CREATION_CLI_ACTOR_ID'=>'secretaria','SIF_CREDIT_CREATION_CLI_ROLES'=>$roles]);
+        $process=proc_open($args,[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,null,$env);
+        if(!is_resource($process))throw new \RuntimeException('Cannot start credit CLI');
+        fclose($pipes[0]);$output=stream_get_contents($pipes[1]);$errors=stream_get_contents($pipes[2]);
+        fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
+        if($errors!=='')throw new \RuntimeException('Credit CLI warning/error: '.$errors);
+        return [$exit,json_decode($output,true,64,JSON_THROW_ON_ERROR)];
     }
 }

@@ -1,0 +1,36 @@
+{
+  "scope": "WEB_PUBLIC_PAY_ONLY_BOUNDARY_AND_REAL_APACHE_NO_DB",
+  "changedFiles": [
+    "web/public/.htaccess",
+    "web/tests/public-htaccess-docroot-no-db.cjs",
+    "web/tests/public-htaccess-apache-no-db.cjs"
+  ],
+  "actualApacheBefore": {
+    "recipientStatusFullSourceFixtureHttpStatus": 200,
+    "log": "pay-recipient-before.log"
+  },
+  "actualApacheAfter": {
+    "scope": "REAL_APACHE_2_4_TLS_ROUTE_FIXTURES_AND_ACTUAL_GROUP_GUARDS_NO_DB",
+    "passed": 1824,
+    "actualGuardAssertions": 33,
+    "failed": 0,
+    "hostingVerified": false,
+    "payOrDatabaseContacted": false
+  },
+  "staticChecks": 54,
+  "htaccessSha256": "f4b6ab34ed154fbba211ab87b989381927e050184c3410833f5892d1bc462872",
+  "coverage": [
+    "all10PAY-only status/return/JS files physically copied into public fixture",
+    "4WEBhostnames;GET/HEAD/POST",
+    "recipient query/encoded filenames/PATH_INFO",
+    "existingfriendlyroutesandPOSTpreservation",
+    "actualGRUPpreDBguards33"
+  ],
+  "unmodified": [
+    "economic/fiscal/HMAC/idempotencylogic",
+    "SIFrouter/runtime",
+    "sharedrecipienthelperclasses"
+  ],
+  "realDatabaseOrPayOrMailContacted": false,
+  "notes": "Other source physical paths reviewed:JSON-LD anchoredpublic,logsoutsidedocroot,templateincludes preserve methodscope,CLIsapp-root;noadditionalmigration-causedpathbugfound."
+}

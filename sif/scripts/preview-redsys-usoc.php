@@ -28,6 +28,7 @@ if ($dsOrder === '' || $usocAmount === null || $inscriptionId === null) {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-redsys-usoc', 'EXPORT');
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
     $notification = validatedNotification($notifications, $sifDb, $dsOrder);
@@ -129,16 +130,18 @@ function idpag(array $notification): int
 
 function amount(mixed $value, string $message): string
 {
-    if ($value === null || $value === '' || !is_numeric($value)) {
+    if (!is_string($value) && !is_int($value)) {
         throw SifException::validation($message);
     }
-
-    $amount = (float) $value;
-    if ($amount <= 0.0) {
+    try {
+        $cents = \Prisma\Sif\Domain\DecimalAmount::cents($value);
+    } catch (\InvalidArgumentException) {
         throw SifException::validation($message);
     }
-
-    return number_format($amount, 2, '.', '');
+    if ($cents <= 0) {
+        throw SifException::validation($message);
+    }
+    return \Prisma\Sif\Domain\DecimalAmount::format($cents);
 }
 
 function usage(string $script): void

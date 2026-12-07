@@ -1,0 +1,86 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1054,
+  "implementation": "RUNTIME_MOODLE_CAMPUS_PAY_BOUNDARY",
+  "base_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "candidate_code_git_blobs": {
+    "intranet-alumne/inc/CampusPaymentSession.php": "f20e520e500d38479514e1b0f4445722d3deb05c",
+    "intranet-alumne/tests/uc106_campus_session_boundary_test.php": "67457fd845eed6d0ebdc28cda17f8be58f90d3ee",
+    "web/tests/uc106_verified_binding_contract_test.cjs": "b68552af6d267939462dc640600181481a5d4e4b",
+    "intranet-alumne/scripts/uc106-runtime-preflight.php": "52bcfd475bf420b2068ccf8a9771aa47265c3c0f",
+    "intranet-alumne/tests/uc106_runtime_preflight_test.php": "11d7d7fcc39f717887cb95df68172d327e0dcd54"
+  },
+  "executed_local": [
+    {
+      "command": "php -n intranet-alumne/tests/uc106_campus_session_boundary_test.php",
+      "status": "PASS",
+      "checks": 65,
+      "method": "Native PHP 8.4.24 on Git-SHA-matched code and synthetic Moodle config/host in separate subprocesses"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_runtime_preflight_test.php",
+      "status": "PASS",
+      "checks": 59,
+      "method": "Native PHP 8.4.24 pure configuration fixtures"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_runtime_layout_test.php",
+      "status": "PASS",
+      "checks": 22,
+      "method": "Native PHP 8.4.24 on temporary folders and real inspectHost()"
+    },
+    {
+      "command": "php -n intranet-alumne/tests/uc106_confirmation_script_gate_test.php",
+      "status": "PASS",
+      "checks": 22,
+      "method": "Native PHP 8.4.24 on actual rendered PHP and synthetic Moodle/WEB"
+    },
+    {
+      "command": "php -n -l on seven PHP files",
+      "status": "PASS",
+      "files": 7
+    },
+    {
+      "command": "V8 evaluation of literal UC106 CJS contract over GitHub source blobs, fs/path/assert simulated",
+      "status": "PASS",
+      "checks": 83,
+      "native_node": false
+    },
+    {
+      "command": "V8 evaluation of literal UC107 CJS contract on GitHub source blobs",
+      "status": "PASS",
+      "checks": 64,
+      "native_node": false
+    }
+  ],
+  "runtime_controls": [
+    "SIF_ENV exact literal canonical set",
+    "production SIF_ENV requires exactly https://campus.prisma.cat",
+    "nonproduction SIF_ENV cannot bootstrap production campus",
+    "prebootstrap canonical HTTPS origin without credentials, port, path, query, fragment",
+    "reject normalized-whitespace production PAY URL bypass",
+    "prevent config.php from changing SIF_ENV or PRISMA_CAMPUS_EXPECTED_ORIGIN",
+    "require CFG.wwwroot equals expected origin and HTTP_HOST equals configured hostname",
+    "stable Moodle principal and guest/deleted/suspended/account validation preserved",
+    "read-only release preflight refuses an all-whitespace UC107 scoped HMAC key"
+  ],
+  "not_executed": [
+    "GitHub Actions jobs with steps (earlier workflow failure had steps=[])",
+    "real Moodle, MySQL/InnoDB, HTTPS/browser and auth roles",
+    "human approval and enrollment-specific verified mappings",
+    "WEB/PAY/SIF and Redsys banking",
+    "SMTP, AEAT, staged and production E2E"
+  ],
+  "excluded_actions": [
+    "merge",
+    "database or DDL",
+    "host secrets/config/flags",
+    "FTP/deployment",
+    "original/codi-drive edits"
+  ],
+  "status": "PR_CODE_VERIFIED_SYNTHETIC_ONLY_NO_ENV_GO",
+  "current_total_native_php_assertions": 168,
+  "source_level_uc106_v8_assertions": 83
+}
