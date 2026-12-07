@@ -30,4 +30,10 @@ if (substr_count($web, '$sendArchive($username, $password, $nameUser,') !== 2
     || str_contains($web, '$correuTo = \'resguard.gestio@prisma.cat\';')) {
     throw new RuntimeException('Legacy internal/buyer dispatch separation invalid');
 }
+if (str_contains($web, 'Consulta l’estat actual abans de fer cap gestió')
+    || str_contains($web, 'Resguard intern de gestió')
+    || !str_contains($web, 'dos dies laborables')
+    || !str_contains($web, 'per acordar-la')) {
+    throw new RuntimeException('Legacy mail wording regression');
+}
 echo "OK legacy REGAL source and manifest parity\n";
