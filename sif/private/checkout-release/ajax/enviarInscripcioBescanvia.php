@@ -767,7 +767,8 @@ try {
 	$msgInsc .= "<p><strong>Consentiment mailing:</strong> ".$escapeMail($constMailing)."</p>";
 	$msgInsc .= "<p><strong>Comentaris:</strong> ".$escapeMail($comentaris)."</p>";
 
-	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - matrícula ".(int) $idInserit);
+	// Restore the original internal subject (owner decision 2026-12-07).
+	$subjectMailInsc = $headerMail("Inscripció regal ".$codiCurs." ".$edicio." - ".$documentacio);
 	if ($comentaris != '') $subjectMailInsc .= " + O";
 
 
