@@ -97,20 +97,43 @@ La documentació històrica es conserva a [documentacio-pendent-validacio](../do
 
 Per cada afirmació distingim: **documentat**, **implementat**, **provat**, **evidenciat** i **desplegat**. Cap categoria implica automàticament les altres. Una prova de CI en estat failure o sense evidències no és prova superada. main no és sinònim de PROD.
 
-## Organització objectiu
+<a id="organització-objectiu"></a>
+<a id="index-documental-rutes-reals"></a>
 
-| Àmbit | Ruta de destinació (materialització progressiva) |
-|---|---|
-| Política documental i fonts | 00-governanca-documental/ |
-| Arquitectura, fluxos i sistemes | 01-arquitectura-i-context/ |
-| Bases de dades i migracions | 02-model-de-dades/ |
-| HTTP, callbacks i integracions | 03-contractes-i-integracions/ |
-| Fitxes, UML i traçabilitat | 04-casos-us/UC-XXX/ |
-| Proves i evidències | 05-proves-i-evidencies/ |
-| Compliment i versions AEAT | 06-compliment-aeat/ |
-| Procediments operatius i versions desplegades | 07-operacio-i-desplegaments/ |
+## Índex documental vigent: rutes reals i funció (07/12/2026)
 
-Les carpetes objectiu només s'han de materialitzar quan hi hagi contingut revisat i traçable, no amb fitxes inventades ni documents històrics copiats.
+Aquest índex descriu les rutes existents contrastades el **07/12/2026** a `main` (`596adf51808ac3d6af894368988190d54653233a`), en reconciliar la PR #851, no una proposta de reanomenament. Cal distingir dossiers consolidats, peces encara disperses, fonts històriques, control del projecte i proves executables. La vigència és **per document, per UC i per commit**: ni la carpeta ni un avís datat acrediten el HEAD actual, l'estat de les dades o l'entorn desplegat.
+
+| Zona real | Funció | Lectura i criteri de vigència |
+|---|---|---|
+| [`00-governanca-documental/`](00-governanca-documental/) | Política documental, classificació i fonts | Consultar la classificació de producte, compliment fiscal, desenvolupament i control; les decisions canòniques es mantenen a `00-control/` |
+| [`01-arquitectura-i-context/`](01-arquitectura-i-context/) | Arquitectura, separació WWW/PAY, rutes i fronteres | Contrastar amb codi i entorn abans d'atribuir-ne execució real |
+| [`03-contractes-i-integracions/`](03-contractes-i-integracions/) | Contractes HTTP, callbacks i integracions | Distingir especificació, implementació, compatibilitat i verificació |
+| [`04-casos-us/`](04-casos-us/) | Dossiers `UC-XXX/` consolidats progressivament: fitxa, recorregut, UML, decisions, traçabilitat i proves quan correspongui | La presència d'un dossier no implica UC acabada, E2E superat ni desplegament; consultar-ne la baseline i l'abast |
+| [`05-bases-de-dades/`](05-bases-de-dades/) | **Ubicació real** dels mapes de BD, diccionaris, diagnòstics i plans de migració | Separar model proposat, esquema inspeccionat, dades del tall i migració executada; el DDL executable continua a `sif/database/` des de l'arrel del repositori |
+| [`05-governanca-operacio/`](05-governanca-operacio/) | Peces existents de governança i operació, inclosos diccionari i documentació del panell | Conservar procedència i contrastar amb decisions de `00-control/` i procediments d'entorn; no és una segona autoritat de decisions |
+| [`05-proves-i-evidencies/`](05-proves-i-evidencies/) | Plans, comprovacions i evidències transversals | **Carpeta real**, no només objectiu futur; distingir prova prevista, executada i resultat vinculat a commit/entorn |
+| [`06-compliment-aeat/`](06-compliment-aeat/) | Documentació i decisions de compliment fiscal incorporades al repositori | **Carpeta real**; consultar aprovació, data, abast i pendents de validació fiscal; no acredita autorització d'activació |
+| [`06-fitxes-funcionals/`](06-fitxes-funcionals/) | Fitxes i recuperacions parcials que conviuen amb els dossiers | No assumir que aquí hi ha totes les fitxes del catàleg ni que estan revalidades; recuperar també les fonts històriques |
+| [`07-operacio-i-desplegaments/`](07-operacio-i-desplegaments/) | Procediments de configuració, desplegament i verificació per entorn | Un runbook no certifica que el desplegament s'hagi executat |
+| [`07-uml-integrat/`](07-uml-integrat/) | Fitxes integrades, UML, auditories i recuperacions que encara conviuen fora dels dossiers | Revalidar cada peça contra la seva baseline i decisions; no atribuir vigència global ni traslladar-la en bloc |
+| [`09-evidencies/`](09-evidencies/) | Evidències datades conservades en aquesta ruta, entre altres de PDF/QR i UC-009 | Coexisteix amb `05-proves-i-evidencies/`; conservar resultats i procedència, sense moure ni extrapolar-los al HEAD |
+| [`../00-control/`](../00-control/) | Decisions, auditories, baselines, estats, matrius i criteris d'acceptació | Consultar el registre vigent i la data/commit de cada tall |
+| [`../documentacio-pendent-validacio/06-fitxes-funcionals/`](../documentacio-pendent-validacio/06-fitxes-funcionals/) | Catàleg històric de fitxes funcionals de les UC | Font a recuperar i contrastar; no convertir automàticament en dossier vigent |
+| [`../documentacio-pendent-validacio/07-uml-integrat/`](../documentacio-pendent-validacio/07-uml-integrat/) | Fitxes integrades i UML històrics | Fonts de comparació, no validació automàtica d'AS-IS ni de FINAL |
+| [`../documentacio-pendent-validacio/09-evidencies/`](../documentacio-pendent-validacio/09-evidencies/) i [`09-proves-qa/` històric](../documentacio-pendent-validacio/09-proves-qa/) | Evidències i informes històrics associats al seu tall | Preservar origen, data, commit i resultat; no substituir la suite executable ni certificar canvis posteriors |
+| [`../sif/tests/`](../sif/tests/) i [`../.github/`](../.github/) | Proves executables i workflows | Consultar execucions i resultats concrets; codi de prova no equival a test superat |
+
+**Correcció i compatibilitat:** l'antiga taula d'«Organització objectiu» queda **SUPERADA PER aquest índex de rutes reals**, amb l'àncora `#organització-objectiu` conservada i l'entrada estable `#index-documental-rutes-reals`. `02-model-de-dades/` no és la ruta de consulta de BD: cal usar `05-bases-de-dades/`. En canvi, `03-contractes-i-integracions/`, `05-proves-i-evidencies/` i `06-compliment-aeat/` **sí que existeixen** i no s'han d'ometre ni presentar com a carpetes merament futures. No crear carpetes buides ni fer renames massius per ajustar-se a l'índex antic.
+
+**Ponts de consulta:** si una fitxa o UML no és a la recuperació parcial de `06-fitxes-funcionals/` o `07-uml-integrat/`, consultar el catàleg històric enllaçat a la taula i el dossier de la UC, quan existeixi. Un índex heretat pot enumerar més fitxes que les presents a la seva carpeta: això no prova absència documental ni justifica copiar-les totes. Els antecedents fiscals continuen a [`documentacio-pendent-validacio/01-compliment-aeat/`](../documentacio-pendent-validacio/01-compliment-aeat/); s'han de contrastar amb les peces actuals de compliment i les decisions aprovades.
+
+### Promoció selectiva per UC, sense trencar l'històric
+
+1. Prioritzar les UC necessàries per a **P1 WEB–PAY–SIF**, no promocionar indiscriminadament tot el catàleg d'UC. Les fitxes i els UML dispersos no impliquen absència documental; qualsevol estat històric s'ha de revalidar contra el HEAD actual.
+2. Per cada UC revalidada, contrastar peces disperses i fonts històriques amb `main`, decisions aprovades, recorreguts, dades i proves. Fixar data, commit/base, abast i diferències `AS-IS / TO-BE / GAP`; distingir **documentat, implementat, provat, evidenciat i desplegat**. Separar defecte de codi, funcionalitat absent, decisió pendent, dades pendents i prova posterior.
+3. Consolidar o actualitzar `04-casos-us/UC-XXX/` només per l'abast realment revalidat. Enllaçar des del dossier les fonts originals i, des de la peça substituïda, **«SUPERADA PER»** amb ruta, data/commit, motiu i secció afectada. Una promoció parcial no supera silenciosament la resta del document; conservar-la amb el seu estat.
+4. Mantenir enllaços d'anada i tornada entre dossier, fitxes, UML, proves i evidències. Referenciar les evidències en la ubicació conservada, sense duplicar-les ni reescriure resultats antics. No moure fitxers ni canviar dependències per aquesta tasca d'índex. La promoció documental no és tancament tècnic ni autorització de desplegament.
 
 ## Procediment transversal per a les UC
 
